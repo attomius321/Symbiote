@@ -2913,6 +2913,96 @@ describe.each(['github', 'gitlab'] as const)(
       ]);
     }, 30_000);
 
+    /**
+     * HV12 again (decision 1092): the request conflicts and Hive sends its writer `hive.land`;
+     * meanwhile the person resolves the conflict on the forge, and the writer merges main in too.
+     * Returned once Hive has taken the writer's turn's end: its push of that merge will be refused.
+     */
+    async function resolvedOnForge(branch: string) {
+      const { repo, remote, forge, s } = await requesting();
+      const worktree = await s.start(branch);
+      const runner = s.runner();
+      await s.fake.endTurn(worktree, { files: { 'src/a.ts': 'export const a = "six";\n' } });
+      await settle(runner, s, () => Promise.resolve(forge.requests.length === 1), 'opened');
+      // main moves on the forge, on the same line: the request conflicts; Hive asks the writer.
+      repo.write({ 'src/a.ts': 'export const a = "main";\n' });
+      repo.commit('M: a is main');
+      repo.git('push', '--quiet', 'origin', 'main');
+      repo.git('reset', '--quiet', '--hard', 'HEAD~1');
+      forge.conflict(12);
+      await settle(
+        runner,
+        s,
+        async () => (await readHive(s.where, branch))?.merges === 1,
+        'the conflict sent',
+      );
+      // Meanwhile the person resolves the conflict on the forge (HV12 again: #9, 16:37:01).
+      const person = tempDir();
+      folders.push(person);
+      gitIn(person, 'clone', '--quiet', remote, '.');
+      gitIn(person, 'checkout', '--quiet', branch);
+      try {
+        gitIn(person, 'merge', 'origin/main');
+      } catch {
+        // the conflict
+      }
+      writeFileSync(join(person, 'src', 'a.ts'), 'export const a = "main" + "six";\n');
+      gitIn(person, 'add', '-A');
+      gitIn(person, 'commit', '-qm', `Merge branch 'main' into ${branch}`);
+      gitIn(person, 'push', '--quiet', 'origin', branch);
+      forge.conflict(12, false);
+      // The writer merges main in too and ends its turn; Hive takes the turn's end.
+      try {
+        gitIn(worktree, 'merge', 'main');
+      } catch {
+        // the conflict
+      }
+      writeFileSync(join(worktree, 'src', 'a.ts'), 'export const a = "main" + "six";\n');
+      gitIn(worktree, 'add', '-A');
+      gitIn(worktree, 'commit', '-qm', `Merge main into ${branch}`);
+      await s.fake.endTurn(worktree);
+      await runner.tick();
+      expect(await stepOf(s, branch)).not.toBe('writing');
+      return { repo, forge, s, runner };
+    }
+
+    const endedOrStopped = (s: Setup, branch: string) => async () =>
+      ['landed', 'stuck'].includes((await stepOf(s, branch)) ?? '');
+
+    it('merged on the forge while the writer merged main in too: landed, not stopped (HV12 again)', async () => {
+      const { repo, forge, s, runner } = await resolvedOnForge('feature/six');
+      // The person merges the request while Hive checks and reviews the writer's merge (16:37:14).
+      const merge = forge.merge(12);
+      await settle(runner, s, endedOrStopped(s, 'feature/six'), 'landed or stopped');
+      // Its push is refused (fetch first): the request read at once, merged, the workspace landed.
+      expect(events(s.where, 'feature/six')).not.toContain('stuck');
+      expect(await stepOf(s, 'feature/six')).toBe('landed');
+      expect(repo.git('rev-parse', 'main')).toBe(merge);
+    }, 30_000);
+
+    it('closed on the forge while the writer merged main in: stopped as closed, not as a push', async () => {
+      const { forge, s, runner } = await resolvedOnForge('feature/seven');
+      forge.close(12);
+      await settle(runner, s, endedOrStopped(s, 'feature/seven'), 'landed or stopped');
+      const record = await readHive(s.where, 'feature/seven');
+      expect(record).toMatchObject({
+        step: 'stuck',
+        note: `its ${kind === 'github' ? 'pull' : 'merge'} request ${sign}12 was closed without a merge`,
+        request: { state: 'closed' },
+      });
+      expect(events(s.where, 'feature/seven')).toContain('request-closed');
+    }, 30_000);
+
+    it("open, its branch on the forge ahead of Hive's: stopped with the push's words (792)", async () => {
+      const { s, runner } = await resolvedOnForge('feature/eight');
+      await settle(runner, s, endedOrStopped(s, 'feature/eight'), 'landed or stopped');
+      const record = await readHive(s.where, 'feature/eight');
+      expect(record?.step).toBe('stuck');
+      expect(record?.note).toMatch(/^the branch was not pushed to origin: .*rejected/s);
+      expect(record?.request?.state).toBe('open');
+      expect(record?.request?.read).toBeDefined();
+    }, 30_000);
+
     it('cannot merge after two merges of main: stopped, with why, nothing sent', async () => {
       const { forge, s } = await requesting();
       const worktree = await s.start('feature/four');
