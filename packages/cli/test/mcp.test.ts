@@ -1,4 +1,4 @@
-import type { IssueRecord, McpCaller, NucleusActivityLine } from '@symbiote/core';
+import type { AgentOption, IssueRecord, McpCaller, NucleusActivityLine } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import { IssueRefused } from '../src/issue-classifier.js';
 import { MCP_TOOLS } from '../src/mcp-tools.js';
@@ -179,6 +179,18 @@ describe("Symbiote's MCP: the protocol (MC1, decision 359)", () => {
       type: 'string',
       enum: ['feature', 'fix', 'refactor', 'chore', 'spike'],
     });
+    // A start's own permission mode (V110), alone and in each of `workspaces`; Settings' without.
+    const mode = start?.inputSchema.properties.permissionMode as {
+      enum?: string[];
+      description?: string;
+    };
+    expect(mode.enum).toEqual(['default', 'acceptEdits', 'auto']);
+    expect(mode.description).toContain('Settings');
+    expect(mode.description).toContain('Codex');
+    const each = start?.inputSchema.properties.workspaces as {
+      items: { properties: Record<string, unknown> };
+    };
+    expect(each.items.properties.permissionMode).toEqual(mode);
     // What it costs and when to call it, for a client that reads only the description.
     expect(suggest?.description).toContain('starts nothing');
     expect(suggest?.description).toContain('only before a start the person asked for');
@@ -682,6 +694,122 @@ describe("Symbiote's MCP: asks (decision 361)", () => {
     expect(await words({ effort: 'xhigh', planFirst: false })).toBe(
       'Start fix/the-button, "The button", with Codex at xhigh',
     );
+  });
+
+  describe("a start's permission mode (V110, decision 1091)", () => {
+    const CLAUDE: AgentOption = { kind: 'claude', command: 'claude', permissionMode: 'default' };
+    const CODEX: AgentOption = { kind: 'codex', command: 'codex' };
+    const request = {
+      kind: 'fix',
+      title: 'The button',
+      branch: 'fix/the-button',
+      parts: { happens: 'It does nothing' },
+      planFirst: true,
+    };
+    /** The Confirm's words for `more`, declined; and what the start was given once confirmed. */
+    async function confirmed(
+      more: Record<string, unknown>,
+      agents: AgentOption[] = [CLAUDE, CODEX],
+    ) {
+      const { services, calls } = fakes({ agents });
+      const mcp = server(services);
+      const pending = call(mcp, 'start_workspace', { ...request, ...more });
+      const id = await askOf(mcp);
+      const words = mcp.asks().asks[0]?.words;
+      await mcp.answer({ id, yes: true });
+      await pending;
+      const started = calls.find((c) => c[0] === 'start')?.[1];
+      return { words, started };
+    }
+
+    it("names Settings' mode when the start names none, and leaves the start to take it", async () => {
+      const ask = await confirmed({});
+      expect(ask.words).toBe(
+        'Start fix/the-button, "The button", with Claude Code, in Ask mode, plan first',
+      );
+      expect(ask.started).not.toHaveProperty('permissionMode');
+      const setting = await confirmed({}, [{ ...CLAUDE, permissionMode: 'acceptEdits' }]);
+      expect(setting.words).toBe(
+        'Start fix/the-button, "The button", with Claude Code, in Accept edits mode, plan first',
+      );
+    });
+
+    it('passes a mode of its own for that start, named after the model and effort', async () => {
+      const own = await confirmed({ permissionMode: 'auto', model: 'opus', effort: 'high' });
+      expect(own.words).toBe(
+        'Start fix/the-button, "The button", with Claude Code on opus at high, in Auto mode, plan first',
+      );
+      expect(own.started).toMatchObject({ permissionMode: 'auto', via: 'nucleus' });
+      const picked = await confirmed({ agent: 'claude', permissionMode: 'acceptEdits' }, [
+        CODEX,
+        CLAUDE,
+      ]);
+      expect(picked.words).toBe(
+        'Start fix/the-button, "The button", with Claude Code, in Accept edits mode, plan first',
+      );
+    });
+
+    it('names no mode for Codex, and refuses one given with it before asking', async () => {
+      expect((await confirmed({}, [CODEX, CLAUDE])).words).toBe(
+        'Start fix/the-button, "The button", with Codex, plan first',
+      );
+      // Codex picked, or Codex the agent offered first: refused as the start would refuse it.
+      for (const [more, agents] of [
+        [{ agent: 'codex', permissionMode: 'auto' }, [CLAUDE, CODEX]],
+        [{ permissionMode: 'auto' }, [CODEX, CLAUDE]],
+      ] as const) {
+        const { services, calls } = fakes({ agents: [...agents] });
+        const mcp = server(services);
+        const done = await call(mcp, 'start_workspace', { ...request, ...more });
+        expect(done, JSON.stringify(more)).toMatchObject({
+          isError: true,
+          text: "permissionMode: a permission mode is Claude Code's: Codex runs in its sandbox",
+        });
+        expect(mcp.asks().asks).toEqual([]);
+        expect(calls.some((c) => c[0] === 'start')).toBe(false);
+      }
+    });
+
+    it('refuses a mode Symbiote does not start with', async () => {
+      const mcp = server(fakes({ agents: [CLAUDE] }).services);
+      const done = await call(mcp, 'start_workspace', { ...request, permissionMode: 'plan' });
+      expect(done.isError).toBe(true);
+      expect(mcp.asks().asks).toEqual([]);
+    });
+
+    it("says Auto while Hive mode is on: every start is Hive's (decision 773)", async () => {
+      const lines: NucleusActivityLine[] = [];
+      const mcp = server(fakes({ agents: [CLAUDE] }).services, {
+        record: (line) => void lines.push(line),
+        withoutConfirm: () => Promise.resolve('hive'),
+      });
+      await call(mcp, 'start_workspace', { ...request, permissionMode: 'default' });
+      expect(lines.find((l) => 'kind' in l && l.kind === 'confirm')).toMatchObject({
+        words:
+          'Start fix/the-button, "The button", with Claude Code, in Auto mode (Hive), plan first',
+      });
+    });
+
+    it("names each start's mode in a batch's Confirm, and passes each its own", async () => {
+      const { services, calls } = fakes({ agents: [{ ...CLAUDE, permissionMode: 'acceptEdits' }] });
+      const mcp = server(services);
+      const pending = call(mcp, 'start_workspace', {
+        workspaces: [
+          { ...request, title: 'One', branch: 'fix/one' },
+          { ...request, title: 'Two', branch: 'fix/two', permissionMode: 'auto' },
+        ],
+      });
+      const id = await askOf(mcp);
+      expect(mcp.asks().asks[0]?.items?.map((i) => [i.name, i.words])).toEqual([
+        ['fix/one', '“One”, with Claude Code, in Accept edits mode, plan first'],
+        ['fix/two', '“Two”, with Claude Code, in Auto mode, plan first'],
+      ]);
+      await mcp.answer({ id, yes: true });
+      await pending;
+      const starts = calls.filter((c) => c[0] === 'start').map((c) => c[1]);
+      expect(starts[0]).not.toHaveProperty('permissionMode');
+      expect(starts[1]).toMatchObject({ branch: 'fix/two', permissionMode: 'auto' });
+    });
   });
 
   it('says what a clean-up removes, merged or not', async () => {

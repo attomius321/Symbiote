@@ -2,6 +2,7 @@
 // record each call, a server over them, a tool's call and the ask it holds.
 import { readFileSync } from 'node:fs';
 import type {
+  AgentOption,
   BranchReviewInfo,
   Graph,
   IssueRecord,
@@ -152,6 +153,8 @@ export function fakes(
     startFromIssue?: (number: number) => Promise<WorkspaceStart>;
     /** The classifier's record of an issue, or its refusal (HV9c). */
     classify?: (number: number) => Promise<IssueRecord>;
+    /** The agents installed, the first the default: Codex alone unless given (V110). */
+    agents?: AgentOption[];
   } = {},
 ) {
   const calls: unknown[][] = [];
@@ -198,7 +201,7 @@ export function fakes(
             },
           ],
           worktrees: '../trial.worktrees/<branch>',
-          agents: [{ kind: 'codex', command: 'codex' }],
+          agents: options.agents ?? [{ kind: 'codex', command: 'codex' }],
           maxBrief: 20000,
           documents: {
             folder: 'symbiote/documents/<branch>',

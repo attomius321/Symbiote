@@ -158,7 +158,13 @@ describe('settingsNav (fix/settings-page)', () => {
       ['This repository', ['checks Checks', 'hive-mode Hive mode'], []],
       [
         'Agents',
-        ['nucleus Nucleus', 'merger Merger', 'scribe Scribe', 'advisor Suggest settings'],
+        [
+          'workspace-agents Workspace agents',
+          'nucleus Nucleus',
+          'merger Merger',
+          'scribe Scribe',
+          'advisor Suggest settings',
+        ],
         [],
       ],
       [
@@ -180,6 +186,7 @@ describe('settingsNav (fix/settings-page)', () => {
       [
         'Agents',
         [
+          'workspace-agents Workspace agents',
           'nucleus Alpha Ceph',
           'merger Merger',
           'scribe Scribe',
@@ -202,6 +209,8 @@ describe('settingsNav (fix/settings-page)', () => {
     ]);
     // An agent's page holds all its prompts.
     const agents = settingsNav(prompts, { hive: true })[1]?.entries ?? [];
+    // Workspace agents is a setting's page (V110): no prompts.
+    expect(agents[0]).toMatchObject({ key: 'workspace-agents', prompts: [] });
     expect(agents.find((e) => e.key === 'merger')?.prompts.map((p) => p.key)).toEqual([
       'merger',
       'merge.failed',
@@ -211,6 +220,7 @@ describe('settingsNav (fix/settings-page)', () => {
   it('keeps the settings that are not prompts when the prompts cannot be read', () => {
     expect(shape(settingsNav(null, { hive: true }))).toEqual([
       ['This repository', ['checks Checks', 'hive-mode Hive mode'], []],
+      ['Agents', ['workspace-agents Workspace agents'], []],
       ['This machine', ['skill-library Skill library'], []],
       ['This browser', ['appearance Appearance'], []],
     ]);
@@ -235,6 +245,12 @@ describe('settingsNav (fix/settings-page)', () => {
     expect(shape(filterNav(all, 'reviews'))).toEqual([
       ['Prompts', [], [['Reviews', ['verdict.approve', 'reviews']]]],
     ]);
+    // The agents' permission mode (V110): by its config key, its name, its choices.
+    for (const query of ['agent.permissionMode', 'permission', 'accept edits']) {
+      expect(shape(filterNav(all, query)), query).toEqual([
+        ['Agents', ['workspace-agents Workspace agents'], []],
+      ]);
+    }
     expect(filterNav(all, 'nothing like it')).toEqual([]);
   });
 

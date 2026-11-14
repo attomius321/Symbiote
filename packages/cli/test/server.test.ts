@@ -18,6 +18,7 @@ import {
   type MergeLogLine,
   type PromptChange,
   type CheckSetting,
+  type AgentSetting,
   type PromptSettings,
   type SkillChange,
   type SkillsState,
@@ -60,6 +61,7 @@ import type { PageAgent } from '../src/page-agent.js';
 import { PromptRefused } from '../src/prompts.js';
 import { type PromptSettingsService } from '../src/prompt-settings.js';
 import type { CheckSettingService } from '../src/check-setting.js';
+import type { AgentSettingService } from '../src/agent-setting.js';
 import { SkillRefused, type SkillOpen, type SkillsService } from '../src/skills.js';
 import { terminals as makeTerminals, type Pty, type SpawnPty } from '../src/terminal.js';
 
@@ -2861,6 +2863,86 @@ describe('symbiote view: the check in Settings (fix/settings-page)', () => {
       { commands: null, version: 'v1' },
       { commands: ['make'], version: 'v0' },
     ]);
+  });
+});
+
+describe("symbiote view: the agents' permission mode in Settings (V110)", () => {
+  const viewer = tempDir();
+  const C = 'c'.repeat(40);
+  let held: AgentSetting = { file: 'symbiote/config.json', permissionMode: 'default' };
+  const asked: unknown[] = [];
+  let broken = false;
+  const agentSetting: AgentSettingService = {
+    read: () => Promise.resolve(held),
+    set: (change) => {
+      asked.push(change);
+      if (broken) {
+        return Promise.reject(
+          new PromptRefused('symbiote/config.json is not JSON: fix it first', 409),
+        );
+      }
+      held = { ...held, permissionMode: change.permissionMode };
+      return Promise.resolve(held);
+    },
+  };
+  let server: ViewServer;
+  beforeAll(async () => {
+    writeFileSync(join(viewer, 'index.html'), '<html>viewer</html>');
+    server = await startTestServer({
+      viewerDir: viewer,
+      repository: {
+        history: new Histories({
+          state: () => Promise.resolve({ branch: 'main', head: C, version: 'v1' }),
+          stream: () => Promise.resolve(),
+          details: () => Promise.resolve([]),
+        }),
+        status: () =>
+          Promise.resolve({ version: 'v1', branch: 'main', head: C, changed: 0, operation: null }),
+        refs: () => Promise.resolve({ branches: [], remotes: [], tags: [] }),
+        checkout: () => Promise.reject(new Error('no')),
+        isCommit: () => Promise.resolve(true),
+        diffs: new Diffs(() => Promise.reject(new Error('no'))),
+        readFile: () => Promise.resolve(''),
+        agentSetting,
+      },
+    });
+  });
+  afterAll(async () => {
+    await server.close();
+    rmSync(viewer, { recursive: true, force: true });
+  });
+  const API = '/api/settings/agent';
+  const post = (body: unknown, headers: Record<string, string> = PAGE) =>
+    fetch(new URL(API, server.url), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+
+  it('reads the mode, saves one picked, refuses another and a page without its key', async () => {
+    expect(await (await fetch(new URL(API, server.url))).json()).toEqual({
+      file: 'symbiote/config.json',
+      permissionMode: 'default',
+    });
+    const saved = await post({ permissionMode: 'auto' });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({ file: 'symbiote/config.json', permissionMode: 'auto' });
+    expect(await (await fetch(new URL(API, server.url))).json()).toMatchObject({
+      permissionMode: 'auto',
+    });
+    for (const body of [
+      null,
+      {},
+      { permissionMode: 'plan' },
+      { permissionMode: 'bypassPermissions' },
+    ]) {
+      expect((await post(body)).status, JSON.stringify(body)).toBe(400);
+    }
+    // A write is the page's alone (SC1).
+    expect((await post({ permissionMode: 'acceptEdits' }, {})).status).toBe(403);
+    broken = true;
+    expect((await post({ permissionMode: 'acceptEdits' })).status).toBe(409);
+    expect(asked).toEqual([{ permissionMode: 'auto' }, { permissionMode: 'acceptEdits' }]);
   });
 });
 

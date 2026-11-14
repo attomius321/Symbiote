@@ -26,6 +26,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { workspaces, readWorkspaceConfig } from '../src/workspaces.js';
+import { agentSettingService } from '../src/agent-setting.js';
 
 /** Git's reads of a workspace's commits, counted (V94d): each passes on to core's own. */
 const gitCalls = vi.hoisted(() => ({
@@ -987,6 +988,35 @@ describe('workspaces', () => {
     // The agents' instructions and the folder's .gitignore, as for reviews.
     expect(existsSync(join(repo.root, 'symbiote', 'AGENTS.md'))).toBe(true);
     expect(existsSync(join(repo.root, 'symbiote', '.gitignore'))).toBe(true);
+  });
+
+  it("starts in Settings' permission mode unless the start picks its own, for that start only (V110)", async () => {
+    const { repo } = fresh();
+    const { claude, start } = fakeClaude();
+    const service_ = await service(repo, claude);
+    const setting = agentSettingService(repo.root);
+    await setting.set({ permissionMode: 'acceptEdits' });
+    // The Start page's first choice, and start_options': Settings'.
+    expect((await service_.options()).agents[0]?.permissionMode).toBe('acceptEdits');
+    await service_.start({ brief: 'Fix the discount', branch: 'fix/discount', planFirst: true });
+    expect(start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'fix/discount', permissionMode: 'acceptEdits' }),
+    );
+    await service_.start({
+      brief: 'Fix the rounding',
+      branch: 'fix/rounding',
+      planFirst: true,
+      permissionMode: 'auto',
+    });
+    expect(start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'fix/rounding', permissionMode: 'auto' }),
+    );
+    // The start's own choice changed no setting: the next start without one takes Settings'.
+    expect((await setting.read()).permissionMode).toBe('acceptEdits');
+    await service_.start({ brief: 'Fix the tax', branch: 'fix/tax', planFirst: true });
+    expect(start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'fix/tax', permissionMode: 'acceptEdits' }),
+    );
   });
 
   it('says a workspace was started through Nucleus or symbiote mcp: in its record and the list (MC1)', async () => {

@@ -82,6 +82,24 @@ export type PermissionMode = 'default' | 'acceptEdits' | 'auto';
 
 export const PERMISSION_MODES: readonly PermissionMode[] = ['default', 'acceptEdits', 'auto'];
 
+/**
+ * `GET /api/settings/agent` (V110): the permission mode every normal-mode start takes unless it
+ * picks its own, `agent.permissionMode` in the project's config, Ask (`default`) when unset.
+ */
+export interface AgentSetting {
+  /** The config file, repo-relative: `symbiote/config.json`. */
+  file: string;
+  /** The mode starts take: the file's, when Symbiote starts agents in it; else `default`. */
+  permissionMode: PermissionMode;
+  /** What the file sets when Symbiote does not start agents in it (`plan`): starts use Ask. */
+  unlisted?: string;
+}
+
+/** `POST /api/settings/agent` (V110): the mode to save as `agent.permissionMode`. */
+export interface AgentSettingChange {
+  permissionMode: PermissionMode;
+}
+
 /** An agent the start page offers (V20a). */
 export interface AgentOption {
   kind: AgentKind;

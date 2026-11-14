@@ -2,14 +2,17 @@
 // the start's options and advice, a message, a stop; a start, a restart and a clean-up asked.
 import {
   AGENT_KINDS,
+  PERMISSION_MODES,
   WORK_KINDS,
   type AgentKind,
   type McpCaller,
+  type PermissionMode,
   type SuggestRequest,
+  type WorkspaceOptions,
   type WorkspaceRequest,
   type WorkspaceSummary,
 } from '@symbiote/core';
-import { AGENT_NAMES } from './agent-levels.js';
+import { AGENT_NAMES, PERMISSION_NAMES } from './agent-levels.js';
 import { parseSuggestRequest, parseWorkspaceRequest } from './server-requests.js';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
 import type { McpLookup } from './mcp-lookup.js';
@@ -61,9 +64,24 @@ export function row(w: WorkspaceSummary) {
   };
 }
 
+/** What a start takes when it does not say: the agent offered first, Settings' mode (V110). */
+interface StartDefaults {
+  agent: AgentKind | undefined;
+  permissionMode: PermissionMode;
+}
+
+const startDefaults = (options: WorkspaceOptions): StartDefaults => ({
+  agent: options.agents[0]?.kind,
+  permissionMode: options.agents.find((a) => a.kind === 'claude')?.permissionMode ?? 'default',
+});
+
 /** The workspaces tools: those that run at once, and those that ask. */
 export function mcpWorkspaces(
-  { services, exclusive }: Pick<McpContext, 'services' | 'exclusive'>,
+  {
+    services,
+    exclusive,
+    options: mcpOptions,
+  }: Pick<McpContext, 'services' | 'exclusive' | 'options'>,
   { service, workspaceOf }: Pick<McpLookup, 'service' | 'workspaceOf'>,
 ) {
   const reads: Record<string, McpRead> = {
@@ -187,7 +205,7 @@ export function mcpWorkspaces(
   const ws = () => service('workspaces');
 
   /** One start's fields, checked as `/api/workspaces` checks them; its words but for the branch. */
-  async function startOf(fields: Args, agents: () => Promise<AgentKind | undefined>) {
+  async function startOf(fields: Args, defaults: () => Promise<StartDefaults>) {
     const picked = Object.fromEntries(
       START_FIELDS.filter((k) => fields[k] !== undefined).map((k) => [k, fields[k]]),
     );
@@ -203,11 +221,33 @@ export function mcpWorkspaces(
     if (request.agent !== undefined && !AGENT_KINDS.includes(request.agent)) {
       throw new ToolProblem(`agent: ${AGENT_KINDS.join(' or ')}`);
     }
-    const agent: AgentKind | undefined = request.agent ?? (await agents());
-    // The settings it starts with, so the person confirms them too (decision 584).
+    const own = request.permissionMode;
+    if (own !== undefined && !PERMISSION_MODES.includes(own)) {
+      throw new ToolProblem('permissionMode: default (Ask), acceptEdits or auto');
+    }
+    // Settings' mode and the agent offered first, read only when the start does not say (V110).
+    const known = request.agent !== undefined && (own !== undefined || request.agent === 'codex');
+    const settled = known ? null : await defaults();
+    const agent: AgentKind | undefined = request.agent ?? settled?.agent;
+    // Refused before asking, as the start would refuse it.
+    if (agent === 'codex' && own !== undefined) {
+      throw new ToolProblem(
+        "permissionMode: a permission mode is Claude Code's: Codex runs in its sandbox",
+      );
+    }
+    // The settings it starts with, so the person confirms them too (decisions 584, 1091): the
+    // start's own mode, else Settings'; every start is Hive's, in auto, while Hive is on (773).
+    const hive = (await mcpOptions.withoutConfirm?.().catch(() => undefined)) === 'hive';
+    const mode: PermissionMode = own ?? settled?.permissionMode ?? 'default';
+    const modeWords =
+      agent !== 'claude'
+        ? ''
+        : hive
+          ? ', in Auto mode (Hive)'
+          : `, in ${PERMISSION_NAMES[mode]} mode`;
     const by = `${agent ? `with ${AGENT_NAMES[agent]}` : 'with no agent installed'}${
       request.model ? ` on ${request.model}` : ''
-    }${request.effort ? ` at ${request.effort}` : ''}`;
+    }${request.effort ? ` at ${request.effort}` : ''}${modeWords}`;
     const rest = `${by}${request.planFirst ? ', plan first' : ''}${
       request.from ? `, from ${request.from}` : ''
     }`;
@@ -222,9 +262,10 @@ export function mcpWorkspaces(
 
   const asking: Record<string, McpAsking> = {
     async start_workspace(args, caller) {
-      const firstAgent = async () => (await ws().options()).agents[0]?.kind;
       if (args.workspaces === undefined) {
-        const { request, rest } = await startOf(args, firstAgent);
+        const { request, rest } = await startOf(args, async () =>
+          startDefaults(await ws().options()),
+        );
         const title = request.title ? `, "${request.title}"` : '';
         return {
           words: `Start ${request.branch}${title}, ${rest}`,
@@ -240,7 +281,7 @@ export function mcpWorkspaces(
         throw new ToolProblem(`workspaces: 1 to ${MAX_STARTS} starts`);
       }
       const [options, { workspaces }] = await Promise.all([ws().options(), ws().list()]);
-      const agent = () => Promise.resolve(options.agents[0]?.kind);
+      const defaults = () => Promise.resolve(startDefaults(options));
       const starts: Awaited<ReturnType<typeof startOf>>[] = [];
       for (const [i, one] of (listed as unknown[]).entries()) {
         if (!one || typeof one !== 'object' || Array.isArray(one)) {
@@ -253,7 +294,7 @@ export function mcpWorkspaces(
           throw new ToolProblem(`workspaces[${i + 1}]: unknown argument: ${unknown}`);
         }
         try {
-          starts.push(await startOf(one as Args, agent));
+          starts.push(await startOf(one as Args, defaults));
         } catch (error) {
           throw new ToolProblem(`workspaces[${i + 1}]: ${(error as Error).message}`);
         }

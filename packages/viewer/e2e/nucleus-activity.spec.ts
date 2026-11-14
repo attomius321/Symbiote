@@ -105,7 +105,7 @@ test('records a conversation and shows it on the Activity tab, live and after a 
     planFirst: true,
   });
   await expect(group(page, 'confirm')).toContainText(
-    'Confirm: Start fix/discount, "The discount", with Claude Code, plan first',
+    'Confirm: Start fix/discount, "The discount", with Claude Code, in Ask mode, plan first',
     POLL,
   );
   await ask(page).getByRole('button', { name: 'Decline' }).click();

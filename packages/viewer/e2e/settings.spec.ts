@@ -406,6 +406,8 @@ const ICONS: [group: string, name: string, drawing: string, tint: string][] = [
   ['Reviews', 'Changes or comments', 'M22 17a2', '--phase-test'],
   ['Reviews', 'Where the review is', 'M20 10c0 4.993', '--phase-test'],
   ['Reviews', 'symbiote/AGENTS.md', 'M19 17V5', '--phase-test'],
+  // V110: the agents a workspace starts, the Start page's Agent icon (lucide's bot).
+  ['Agents', 'Workspace agents', 'M12 8V4H8', '--phase-visual'],
   ['Agents', 'Nucleus', '<circle cx="12" cy="12" r="2.5">', '--phase-visual'],
   ['Agents', 'Merger', 'M6 21V9a9 9 0 0 0 9 9', '--phase-visual'],
   ['Agents', 'Scribe', 'M9.937 15.5', '--phase-visual'],
@@ -500,6 +502,8 @@ test('Appearance is an entry of its own: the theme and the intro; listed when th
   await expect(page.getByRole('alert')).toContainText('The prompts could not be read');
   await expect(list(page).getByRole('heading')).toHaveText([
     'This repository',
+    // The agents' permission mode is no prompt (V110).
+    'Agents',
     'This machine',
     'This browser',
   ]);
@@ -992,4 +996,89 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
   await find.press('Escape');
   await expect(find).toHaveValue('');
   await setHive(page, false);
+});
+
+// V110 (decisions 1090, 1091): the agents' permission mode, `agent.permissionMode`, the first
+// choice of every start; a start's own pick holds for that start only.
+test("Workspace agents: the permission mode saved as agent.permissionMode, every start's first choice; a draft's own pick for that start only", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  // Null while the server writes it: it truncates the file, then writes it.
+  const agent = () => {
+    try {
+      return (JSON.parse(readFileSync(config(), 'utf8')) as { agent?: Record<string, unknown> })
+        .agent;
+    } catch {
+      return null;
+    }
+  };
+  await page.goto(`${symbiote.url}settings`);
+  await agents(page).getByRole('button', { name: 'Workspace agents' }).click();
+  await expect(page).toHaveURL(`${symbiote.url}settings?prompt=workspace-agents`);
+  await expect(editor(page).getByRole('heading')).toHaveText(['Workspace agents', 'Permissions']);
+  const modes = editor(page).getByRole('radiogroup', { name: 'Permissions' });
+  const mode = (name: string) => modes.getByRole('radio', { name, exact: true });
+  // Ask with no key (no file here); each mode's sentence beside it, as its description.
+  expect(agent() ?? undefined).toBeUndefined();
+  await expect(mode('Ask')).toBeChecked();
+  await expect(mode('Ask')).toHaveAccessibleDescription(
+    'Asks before every edit, and before commands your settings do not allow.',
+  );
+  await expect(mode('Accept edits')).toHaveAccessibleDescription(
+    'Edits freely and runs file commands (rm, mv, cp, sed…) unasked; asks for other commands.',
+  );
+  await expect(mode('Auto')).toHaveAccessibleDescription(
+    'Claude decides what is safe: it approves routine actions and checks in on risky ones.',
+  );
+  // Picked, saved; the prompts' version read again after, as an agent page's save.
+  const reread = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/settings/prompts') && response.request().method() === 'GET',
+  );
+  await mode('Auto').check();
+  await expect(part(page, 'Permissions').getByRole('status')).toHaveText(
+    'Saved. Workspaces started from now on run in Auto, unless a start picks another mode.',
+  );
+  await expect.poll(agent).toEqual({ permissionMode: 'auto' });
+  await reread;
+  await page.reload();
+  await expect(mode('Auto')).toBeChecked();
+
+  // The Start page's first choice, and the mode its start runs in.
+  const start = page.getByRole('region', { name: 'Start a workspace' });
+  const permissions = start.getByLabel('Permissions');
+  const begin = async (what: string) => {
+    await page.goto(`${symbiote.url}git`);
+    await page.getByRole('link', { name: 'Start a workspace' }).click();
+    await start.getByRole('textbox', { name: 'Title' }).fill(what);
+    await start.getByRole('textbox', { name: 'Goal' }).fill(what);
+  };
+  await begin('Add a half function');
+  await expect(permissions.locator('option:checked')).toHaveText('Auto');
+  expect(await permissions.getAttribute('data-tip')).toContain('Settings, Workspace agents');
+  await start.getByRole('button', { name: 'Start workspace' }).click();
+  await expect(start).toBeHidden();
+  expect(symbiote.calls()[0]?.args).toEqual(expect.arrayContaining(['--permission-mode', 'auto']));
+
+  // A draft's own pick holds for its start, whatever Settings says meanwhile.
+  await begin('Add a third function');
+  await permissions.selectOption({ label: 'Accept edits' });
+  await start.getByRole('textbox', { name: 'Title' }).press('Escape');
+  await expect(start).toBeHidden();
+  await page.goto(`${symbiote.url}settings?prompt=workspace-agents`);
+  await mode('Ask').check();
+  await expect.poll(agent).toEqual({ permissionMode: 'default' });
+  await page.goto(`${symbiote.url}git`);
+  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await expect(permissions.locator('option:checked')).toHaveText('Accept edits');
+  await start.getByRole('button', { name: 'Start workspace' }).click();
+  await expect(start).toBeHidden();
+  expect(symbiote.calls()[1]?.args).toEqual(
+    expect.arrayContaining(['--permission-mode', 'acceptEdits']),
+  );
+  // That pick went with its start: the next one starts at Settings' Ask.
+  await page.goto(`${symbiote.url}git`);
+  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await expect(permissions.locator('option:checked')).toHaveText('Ask');
 });

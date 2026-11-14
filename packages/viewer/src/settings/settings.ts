@@ -88,7 +88,15 @@ export const CHECKS = 'checks';
 export const HIVE = 'hive-mode';
 export const LIBRARY = 'skill-library';
 export const APPEARANCE = 'appearance';
-export type EntryKey = PromptKey | typeof CHECKS | typeof HIVE | typeof LIBRARY | typeof APPEARANCE;
+/** The agents a workspace starts (V110): their permission mode, every start's first choice. */
+export const WORKSPACE_AGENTS = 'workspace-agents';
+export type EntryKey =
+  | PromptKey
+  | typeof CHECKS
+  | typeof HIVE
+  | typeof LIBRARY
+  | typeof APPEARANCE
+  | typeof WORKSPACE_AGENTS;
 
 /** An entry of Settings' list: a prompt's, an agent's (all its prompts), or a setting's. */
 export interface NavEntry {
@@ -125,6 +133,15 @@ const REPOSITORY: NavEntry[] = [
   setting(CHECKS, 'Checks', ['merge.checks', 'tests', 'commands']),
   setting(HIVE, 'Hive mode', ['hive.lands', 'landing', 'limits', 'budget', 'pause', 'rounds']),
 ];
+/** Not a prompt's: listed first among the agents, with or without the prompts. */
+const WORKSPACE_AGENTS_ENTRY = setting(WORKSPACE_AGENTS, 'Workspace agents', [
+  'agent.permissionMode',
+  'permission mode',
+  'permissions',
+  'ask',
+  'accept edits',
+  'auto',
+]);
 const MACHINE = [setting(LIBRARY, 'Skill library', ['skills', 'folder'])];
 const BROWSER = [
   setting(APPEARANCE, 'Appearance', ['theme', 'dark', 'light', 'text size', 'intro']),
@@ -135,9 +152,10 @@ const AGENT_ORDER: readonly PrebuiltAgent[] = ['Nucleus', 'Merger', 'Scribe', 'R
 
 /**
  * Settings' list (fix/settings-page) by what is set, in both modes: This repository (its check,
- * one for the merger and Hive, and Hive mode), Agents (each its page; Suggest settings', the
- * advisor's, last), Prompts in folding groups (Hive's first while it is on), This machine, This
- * browser. Without the prompts (`null`), the settings that are not prompts.
+ * one for the merger and Hive, and Hive mode), Agents (the workspaces' agents first, V110; each
+ * its page; Suggest settings', the advisor's, last), Prompts in folding groups (Hive's first while
+ * it is on), This machine, This browser. Without the prompts (`null`), the settings that are not
+ * prompts.
  */
 export function settingsNav(
   prompts: readonly PromptSetting[] | null,
@@ -148,7 +166,9 @@ export function settingsNav(
     { name: 'This machine', entries: MACHINE, folds: [] },
     { name: 'This browser', entries: BROWSER, folds: [] },
   ];
-  if (!prompts) return [repository, ...rest];
+  if (!prompts) {
+    return [repository, { name: 'Agents', entries: [WORKSPACE_AGENTS_ENTRY], folds: [] }, ...rest];
+  }
   const agents: NavEntry[] = [];
   const advisor: NavEntry[] = [];
   const folds: NavFold[] = [];
@@ -163,7 +183,7 @@ export function settingsNav(
     repository,
     {
       name: 'Agents',
-      entries: [...agents.sort((a, b) => rank(a) - rank(b)), ...advisor],
+      entries: [WORKSPACE_AGENTS_ENTRY, ...agents.sort((a, b) => rank(a) - rank(b)), ...advisor],
       folds: [],
     },
     { name: 'Prompts', entries: [], folds },
