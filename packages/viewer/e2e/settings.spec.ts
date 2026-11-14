@@ -68,9 +68,9 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
     'page',
   );
   // By what is set (fix/settings-page): this repository's check and Hive mode, the agents (each
-  // one page of its settings), the prompts in two folded groups, the Skill library (SK1) and
-  // Appearance (V51): 10 rows, where 20 were all open before.
-  await expect(list(page).getByRole('button')).toHaveCount(10);
+  // one page of its settings; the workspaces' agents first, V110), the prompts in two folded
+  // groups, the Skill library (SK1) and Appearance (V51): 11 rows, where 20 were all open before.
+  await expect(list(page).getByRole('button')).toHaveCount(11);
   await expect(list(page).getByRole('heading')).toHaveText([
     'This repository',
     'Agents',
@@ -79,6 +79,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
     'This browser',
   ]);
   await expect(agents(page).getByRole('button')).toHaveText([
+    'Workspace agents',
     'Nucleus',
     'Merger',
     'Scribe',
@@ -962,6 +963,7 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
     list(page).getByRole('region', { name: 'This repository' }).getByRole('button'),
   ).toHaveText([/^Checks/, /^Hive modeOn/]);
   await expect(list(page).getByRole('region', { name: 'Agents' }).getByRole('button')).toHaveText([
+    'Workspace agents',
     'Alpha Ceph',
     'Merger',
     'Scribe',

@@ -221,7 +221,7 @@ What holds now: [Reviews](area/reviews.md) · its decisions: [the register](deci
 | [V94](plan/v94-push-not-polling.md) | Push instead of polling: one server-sent stream per browser, the whole state then what changed; reviews cached; terminals on the stream; changes from files, hooks, Claude Code's list and Codex's server | ✅ | 897–907 | [journal](journal/v94-push-not-polling.md) |
 | Refactor | The tab a workspace's page shows: `shownTab`, a pure function with a test per state, out of `WorkspacePanel` | ✅ | | [journal](journal/refactor-workspace-tabs.md) |
 | [Fix](plan/fix-history-empty-indent.md) | History's empty state: both lines at one indent | planned | | |
-| [V110](plan/v110-permission-mode-setting.md) | The agents' permission mode in Settings (Agents › Workspace agents, `agent.permissionMode`): every normal-mode start's first choice; `start_workspace` takes `permissionMode` and its Confirm names each start's mode | planned | 1090–1091 | [journal](journal/v110-permission-mode-setting.md) |
+| [V110](plan/v110-permission-mode-setting.md) | The agents' permission mode in Settings (Agents › Workspace agents, `agent.permissionMode`): every normal-mode start's first choice; `start_workspace` takes `permissionMode` and its Confirm names each start's mode | built, ready for review | 1090–1091 | [journal](journal/v110-permission-mode-setting.md) |
 
 ### Agents
 

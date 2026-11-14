@@ -2,8 +2,8 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v110-permission-mode-setting.md)
 
-**Status:** planned (2026-11-14), on branch `feature/permission-mode-setting` (the workspace's,
-from `main` at `d531987`); the plan agreed by the person on 2026-11-14.
+**Status:** built (2026-11-14), on branch `feature/permission-mode-setting` (the workspace's,
+from `main` at `d531987`); the plan agreed by the person on 2026-11-14; ready for review.
 
 **Problem** (the brief: "the one from Settings would be the default"). Since fa606a2b (merged in
 834128ae), Symbiote passes Ask to Claude Code as `--permission-mode manual`
@@ -128,3 +128,33 @@ fix/default-permission-mode showed Claude Code taking `--permission-mode` by nam
 
 **Not in V110 (later)**: `agent.kind` and `agent.model` on the same page; a mode for Codex; the
 mode of an agent already running.
+
+## As built (V110)
+
+- **A mode the file sets that starts do not use** (`plan`, `bypassPermissions`): the API names it
+  (`unlisted`) and the page says starts use Ask until a mode is picked. Not in the plan; found
+  reading `readWorkspaceConfig`, which drops such a value without a word.
+- **The pick shows at once.** The radios first followed the saved value only, and the e2e's
+  `check()` found the click changed nothing until the save answered. The pick is shown while it
+  is saved, and the saved mode again if the save fails.
+- **Listed without the prompts.** When `/api/settings/prompts` fails, Settings still lists Agents
+  with Workspace agents: the page reads no prompt.
+- **The Confirm's words** say `in Ask mode`, `in Accept edits mode`, `in Auto mode`, and
+  `in Auto mode (Hive)` while Hive is on (read from the MCP's `withoutConfirm`). A start that
+  names Claude Code and no mode now reads the start's options for Settings' mode, as a start
+  naming no agent already did.
+- **`suggest_settings` lists `permissionMode` too**: it takes `start_workspace`'s fields so one
+  brief fits both (decision 997), and reads only the brief. `start_options`' description says
+  Claude Code's agent carries Settings' mode.
+- **A phone's width**: at 520 px and under, Permissions sits above its choices and each mode's
+  sentence under its name. The screenshots at 390 px showed the three columns cut the sentences to
+  two words a line.
+- **`writeConfig` lays out the section it adds to**: `{ "kind": "codex", "model": "opus" }` on one
+  line becomes one key a line, in the file's own indentation; the other sections stay as written.
+  As every key Settings writes.
+
+**Results.** `pnpm check`: 3,910 tests in 280 files. `pnpm test:e2e`: the viewer's 497 of 497 and
+the nexus's 32 of 32 (the first run's four failures in the journal). The new e2e test goes from
+Settings to two real starts of the fake agent: Auto from Settings, then a draft's own Accept
+edits, then Settings' Ask offered again. Nothing changes at run time beyond one read of the config
+file when the page opens. Not verified: a real Claude Code start, and the Hive note in a browser.

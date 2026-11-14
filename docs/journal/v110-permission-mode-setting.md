@@ -29,3 +29,53 @@ records (`symbiote/workspaces/fix/*.json`) and threads (`symbiote/threads/fix/*.
 - **Nucleus's Confirm names no mode.** Its words give the agent, model, effort, plan first and
   the branch started from (decision 584); `permissionMode` is not among `START_FIELDS`, so the
   tool refuses it as an unknown argument.
+
+## V110 — the agents' permission mode in Settings, every start's first choice (2026-11-14, branch `feature/permission-mode-setting`)
+
+Settings' Agents list opens with **Workspace agents**: Permissions as three radio rows, each mode
+with what it does in Claude Code's words, saved as `agent.permissionMode` when picked
+(`/api/settings/agent`). Every normal-mode start that names no mode takes it: the Start page's
+first choice and Nucleus's `start_workspace`. `start_workspace` takes `permissionMode` for one
+start, alone or in each of `workspaces`, and its Confirm names each start's mode. Decisions
+1090–1091.
+
+**Learned**:
+- **The start path needed nothing.** The server reads `symbiote/config.json` at each start, so
+  the setting needed only a writer and a page. The one start-side change is in the MCP's words: a
+  start naming Claude Code and no mode now reads the options, to name Settings' mode.
+- **A controlled radio fails Playwright's `check()`.** The radios followed the saved value only,
+  so the click changed nothing until the save answered, and `check()` said "did not change its
+  state". The page now shows the pick at once, and the saved mode again if the save fails.
+- **Three columns do not fit a phone.** At 390 px the name column (120 px) and the mode names
+  left the sentences two words a line. At 520 px and under, the name now sits above the choices
+  and each sentence under its mode's name.
+- **The style skill's `shots.mjs` hangs on every page since V94.** It waits for network idle,
+  and the page's server-sent stream never closes: a 30 s timeout. Screenshots here came from a
+  script that waits for the radios (`packages/viewer/coverage/v110/shots.mjs`, not committed).
+- **`writeConfig` lays out the section it adds a key to.** An `agent` object on one line became
+  one key a line in the file's indentation. The other sections stayed as written.
+- **Three older e2e specs counted Settings' list** (`settings.spec` twice, `alpha-ceph.spec`): one
+  more entry, Workspace agents, first among the agents.
+
+**Verification**: tests first, red for the right reasons: the module missing, no field in the
+tools' schema, no mode in the Confirm's words, `permissionMode` refused as an unknown argument,
+and the route not found. `pnpm check` ran 3,910 tests in 280 files; `pnpm build` passed. The
+tools' snapshot changed only by the new field (in `start_workspace`, its `workspaces` items and
+`suggest_settings`) and `start_options`' description.
+
+The first full `pnpm test:e2e` failed 4 of 497. Three were the list counts above. The fourth,
+`events.spec`'s 500 ms push-timing test ("a review from another process"), passed alone and in
+the second full run, which passed the viewer's 497 of 497 and the nexus's 32 of 32.
+
+The new e2e test picks Auto in Settings and finds `{ "agent": { "permissionMode": "auto" } }` in
+the file, kept on reload. The Start page then offers Auto first, and the fake agent gets
+`--permission-mode auto`. A draft's own Accept edits outlives a change of Settings to Ask and
+starts in `acceptEdits`. The next Start page offers Ask. A batch Confirm from Nucleus lists
+"in Ask mode" and "in Auto mode", and the two agents get `manual` and `auto`.
+
+Screenshots of the page, dark and light, at 1,440 and 390 px, with a row's hover, looked right
+after the two layout fixes above.
+
+Not verified: a real Claude Code start. The fake agent records the flag, and
+fix/default-permission-mode showed Claude Code taking `--permission-mode` by name. Hive mode's
+note on the page was checked by unit test only, not in a browser with Hive on.

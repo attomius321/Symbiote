@@ -420,8 +420,9 @@ comment and a label in Symbiote's own words, and closes it once landed; turn it 
 
 - **This repository**: **Checks**, the commands a merge runs before it lands and Hive runs on
   every commit (one check for both modes), and **Hive mode**;
-- **Agents**: the model, effort and prompts of Nucleus, the merger and Scribe, Hive's reviewer while
-  Hive is on, and **Suggest settings**;
+- **Agents**: **Workspace agents**, the permission mode every workspace you start runs in unless
+  its start picks another; the model, effort and prompts of Nucleus, the merger and Scribe, Hive's
+  reviewer while Hive is on, and **Suggest settings**;
 - **Prompts**: what Symbiote tells a workspace's agent and sends with a review, in groups you fold;
 - **This machine**: the skill library. **This browser**: **Appearance**, the theme, the text size
   and where Git shows a commit's details.

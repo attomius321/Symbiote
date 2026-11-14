@@ -9,8 +9,9 @@ uses: workspace, merger, verdict, Nucleus, Scribe and the others.
 
 A project's settings are in `symbiote/config.json`, at the root of the repository. Symbiote reads
 the file in the checkout where `symbiote view` runs. Commit it to share the settings with everyone
-who runs Symbiote there. **Settings** in the app writes `prompts` and the model and effort keys of
-the merger, Nucleus and Scribe, and leaves the rest of the file as it is.
+who runs Symbiote there. **Settings** in the app writes `prompts`, the model and effort keys of
+the merger, Nucleus and Scribe, and `agent.permissionMode`, and leaves the rest of the file as it
+is.
 
 ```jsonc
 {
@@ -27,7 +28,7 @@ the merger, Nucleus and Scribe, and leaves the rest of the file as it is.
 | `workspaces.branchPrefixes` | `feature/`, `fix/`, `refactor/`, `chore/`, `spike/` | The start of a new workspace's branch name, for each kind of work. Give only the kinds you change. |
 | `workspaces.worktrees` | `../{repo}.worktrees` | Where workspaces' worktrees go, relative to the checkout. `{repo}` is the checkout's folder name. |
 | `agent.kind` | `claude` | The agent offered first, if it is installed: `claude` or `codex`. |
-| `agent.permissionMode` | `default` | The permission mode offered first for Claude Code: `default` (**Ask**), `acceptEdits` or `auto`. Symbiote always passes it to Claude Code; `default` goes as `manual`, Claude Code's mode that asks, on versions that list that name. |
+| `agent.permissionMode` | `default` | Claude Code's permission mode for every workspace you start, unless the start picks its own: `default` (**Ask**), `acceptEdits` or `auto`. It is the Start page's first choice, and the mode of Nucleus's `start_workspace` when it names none. A start's own choice holds for that start only. An agent started again keeps the mode it started in, and while [Hive](#hive-mode) is on every start runs in `auto`. Set it in Settings' **Workspace agents** page. Symbiote always passes it to Claude Code; `default` goes as `manual`, Claude Code's mode that asks, on versions that list that name. |
 | `agent.model` | Claude Code's own | The model Claude Code starts on. Codex uses its own configuration's model. |
 | `nucleus.model`, `scribe.model` | `agent.model`, else the agent's own | The model each Nucleus or Scribe conversation starts on, if the agent offers it. |
 | `nucleus.effort`, `scribe.effort` | the agent's own | The effort level each Nucleus or Scribe conversation starts at, if the agent offers it. |
