@@ -107,6 +107,8 @@ An entry Hive queues has `by: 'hive'` (HV4). Every other entry is merged as abov
   the person's merge there lands it. Hive then fetches the start branch and fast-forwards it as a
   landing does (`--ff-only` in the checkout that has it; refused, tried again each minute). A
   request the forge cannot merge goes to the workspace's agent as a failed landing does (769).
+  A refused push of the branch stops the workspace (792), but the request on record is read first,
+  past its 60 s poll: merged on the forge meanwhile, it lands; closed, it stops as closed (1092).
   The merger and the queue take no part. A workspace started from an issue lands by
   `hive.issues.lands` instead, a request unless set to `queue` (HV10c, decision 1016); its
   request's description starts with `Closes #<n>.`.
@@ -238,6 +240,7 @@ when a later decision or a fix changed it.
 | 1017, 1065 | A workspace from an issue: `Closes #n.` first in its request's description; `Closes #n` the body of every merge commit the queue makes of it; the subject unchanged; a fast-forward closes nothing | HV10 |
 | 1088 | A Hive entry is `landed` only with its push answered: `landed` and `pushed` in one write | [the push fix](../plan/fix-queue-landing-push.md), amends 768 |
 | 1089 | Hive lands again only a `ready` its checkout refused ("was not moved"); a second landing of an entry while one runs is refused | the push fix, narrows 770 |
+| 1092 | A refused push at a landing by request reads the request on record first, past its poll: merged lands, closed stops as closed, open stops with the push's words | [the merged-while-pushing fix](../plan/fix-request-merged-while-pushing.md), narrows 792 |
 
 These no longer hold:
 

@@ -140,5 +140,5 @@ export type WatchRequest = (
   where: ReviewPlace,
   given: HiveFile,
   known?: WorkspaceSummary,
-  options?: { landing?: boolean },
+  options?: { landing?: boolean; now?: boolean },
 ) => Promise<GateSeen>;

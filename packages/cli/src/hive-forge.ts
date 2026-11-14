@@ -250,21 +250,22 @@ export function hiveForge(
    * - open and cannot merge, at landing: back to the writer (769);
    * - open: its graph review posted if it is not yet.
    * A failed read is recorded and tried again when due; with the branch merged already, it lands,
-   * saying the forge could not be read.
+   * saying the forge could not be read. `now` reads it past its poll: a landing's push refused,
+   * news of the forge's branch (1092).
    */
   async function watchRequest(
     where: ReviewPlace,
     given: HiveFile,
     known?: WorkspaceSummary,
-    { landing = false }: { landing?: boolean } = {},
+    { landing = false, now: atOnce = false }: { landing?: boolean; now?: boolean } = {},
   ): Promise<GateSeen> {
     const requests = lander?.requests;
     if (!requests || ctx.closed || !awaiting(given.request)) return { seen: 'none' };
-    if (!dueRead(given.request)) return { seen: 'not-due' };
+    if (!atOnce && !dueRead(given.request)) return { seen: 'not-due' };
     const record = (await readHive(where, given.branch)) ?? given;
     const request = record.request;
     if (!awaiting(request)) return { seen: 'none' };
-    if (!dueRead(request)) return { seen: 'not-due' };
+    if (!atOnce && !dueRead(request)) return { seen: 'not-due' };
     // Its read stamped first: whatever follows, the next waits its turn.
     const stamped: HiveFile = { ...record, request: { ...request, read: stamp() } };
     await save(where, stamped);

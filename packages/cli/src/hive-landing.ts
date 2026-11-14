@@ -147,10 +147,23 @@ export function hiveLand(
       await pushOut(where, branch, tip);
       record = (await readHive(where, branch)) ?? record;
     }
+    const unpushed = requests !== undefined && (!record.pushed?.ok || record.pushed.sha !== tip);
+    const onRecord = record.request;
+    if (unpushed && awaiting(onRecord)) {
+      // A refused push is news of the forge's branch: the request on record read first (1092),
+      // an open one past its poll. Merged lands the workspace, closed stops it; a merged one whose
+      // start branch is not brought up yet waits its turn at the gate.
+      const gate = await watchRequest(where, record, summary, {
+        landing: true,
+        now: onRecord.state === 'open',
+      });
+      if (gate.seen === 'ended' || onRecord.state === 'merged') return;
+      record = (await readHive(where, branch)) ?? record;
+    }
     const stop = async (note: string, kind: HiveStopKind = 'landing') =>
       void (await moveTo(where, record, { step: 'stuck', note }, 'stuck', { note, stop: kind }));
-    if (requests && (!record.pushed?.ok || record.pushed.sha !== tip)) {
-      // A request needs the branch on the forge (792).
+    if (unpushed) {
+      // Open, or none: a request needs the branch on the forge (792).
       return stop(`the branch was not pushed to origin: ${record.pushed?.error ?? 'not pushed'}`);
     }
     const { info } = await lander.reviews.resolve(branch);

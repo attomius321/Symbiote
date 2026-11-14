@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · Found by [HV12's run again](../journal/hv12-issue-loop-real-run.md) (its second entry)
 
-**Status:** planned (2026-11-14) by the spike `spike/hv12-real-run-again`.
+**Status:** built, ready for review (2026-11-14); planned by the spike `spike/hv12-real-run-again`.
 
 **Kind** fix · **Branch** `fix/request-merged-while-pushing` · **Size** S · **Depends on** none
 
@@ -141,3 +141,31 @@ The test above, on both fake forges; HV8's request tests unchanged (`closed with
 | # | Question | Decision | Why |
 |---|---|---|---|
 | 1092 | A landing's push of the branch fails while a request is on record: what does Hive read first? (narrows 792) | **The request, at once, past its poll: merged lands the workspace, closed stops it as `request-closed`, open stops it as 792 says, with the push's words** | HV12 again: the person resolved #9's conflict on GitHub and merged it while Hive's writer merged `main` in too. The push was refused 24 s after the merge, and Hive stopped a landed workspace for 13 s, until its 60 s poll came due. A refused push is news about the forge's branch: read it before saying the work stopped |
+
+## As built
+
+As planned, with two differences.
+
+- **The gate's `now`** (`watchRequest(…, { landing: true, now: true })`, `hive-forge.ts`) skips
+  both of its `dueRead` checks; everything after them is the gate's as before. `land`
+  (`hive-landing.ts`) reads the request through it when its push fails and the request on record
+  is awaited. `ended` (merged, closed, or its branch in the start branch already) returns; the
+  gate has landed or stopped it. Open, or a read that failed, stops with the push's words (792).
+- **A request already merged on record, its start branch not brought up yet** (the person's
+  checkout in the way, 770), is read at its poll, not at once, and a refused push does not stop
+  it: the landing waits its turn at the gate, which fetches and fast-forwards again. At once,
+  each round would push and fetch until the checkout moved; on `main` it stopped, saying the
+  branch was not pushed, for a request that had merged. No test reaches this case.
+- **Two more tests** beside the plan's, from the same start (`resolvedOnForge`): closed on the
+  forge while the writer merges `main` in, stopped as `request-closed` (red on `main`: stopped
+  as a push); and the out-of-scope case, open with the forge's branch ahead, stopped with the
+  push's words (green on `main` and here: 792 unchanged).
+
+## Results
+
+- The plan's test was red on `main` (`18bc6c5`) on both fake forges, `expected [ 'started',
+  'turn-ended', …(21) ] to not include 'stuck'`, and passes. The closed test was red on `main`
+  (stopped as a push, not as closed) and passes. The open test passes on both.
+- HV8's request tests unchanged: 22 of 22 on both forges with the three new ones (closed
+  without a merge, cannot merge…, the restart among them).
+- `pnpm check` (3896 tests) and `pnpm build` pass. Not run: a real forge.

@@ -284,7 +284,7 @@ What holds now: [Reviews](area/reviews.md) · its decisions: [the register](deci
 | [Fix](plan/fix-issue-resumed-answer.md) | A stopped workspace that goes on says so on its issue: "working on this again" and `symbiote: working` (HV12: "stopped" for 6 to 7 minutes of work) | built, ready for review | 1084 | [journal](journal/fix-issue-resumed-answer.md) |
 | [Fix](plan/fix-classifier-own-answers.md) | The classifier reads no answer of Symbiote's own: Hive's comments and labels left out of the snapshot and its hash; "an owner" (HV12: a stale "PR #9 is open" as a reason) | built, ready for review | 1086, 1087 | [journal](journal/fix-classifier-own-answers.md) |
 | [Fix](plan/fix-queue-landing-push.md) | A queue landing's push is recorded as it went: `landed` with its push answered; Hive never lands the queue's own `ready` (HV12: 2 of 2 `pushed: false` for pushes that went; one landing pushed twice) | built, ready for review | 1088–1089 | [journal](journal/fix-queue-landing-push.md) |
-| [Fix](plan/fix-request-merged-while-pushing.md) | A request merged while Hive pushes lands; it does not stop: a refused push reads the request first (HV12 again: a workspace stopped 13 s after its request merged) | planned | 1092 | |
+| [Fix](plan/fix-request-merged-while-pushing.md) | A request merged while Hive pushes lands; it does not stop: a refused push reads the request first (HV12 again: a workspace stopped 13 s after its request merged) | built, ready for review | 1092 | [journal](journal/fix-request-merged-while-pushing.md) |
 
 ### The merger
 
