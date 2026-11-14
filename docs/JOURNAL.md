@@ -491,3 +491,4 @@ merge commit.
 - 2026-11-14 [Fix — a queue landing's push is recorded as it went: `landed` with its push answered, landed once](journal/fix-queue-landing-push.md)
 - 2026-11-14 [Fix — the classifier reads no answer of Symbiote's own: its comments and labels left out](journal/fix-classifier-own-answers.md)
 - 2026-11-14 [Fix — npm's own update check does not stop an issue's writer: the check off, a `package.json` names npm](journal/fix-writer-npm-update-check.md)
+- 2026-11-14 [V110 spike — where a start's mode comes from, and what Ask cost](journal/v110-permission-mode-setting.md)
