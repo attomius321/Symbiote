@@ -314,6 +314,8 @@ export {
   type AgentModels,
   type AgentRunsOn,
   type AgentOption,
+  type AgentSetting,
+  type AgentSettingChange,
   type DefaultModel,
   type AgentStateName,
   type WorkspaceAgentState,

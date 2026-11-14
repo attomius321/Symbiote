@@ -21,6 +21,7 @@ import {
 } from './server-requests.js';
 import { parsePromptChange } from './prompt-settings.js';
 import { parseCheckChange } from './check-setting.js';
+import { parseAgentSettingChange } from './agent-setting.js';
 import { nucleusStart } from './nucleus-start.js';
 import { MAX_SKILL, parseSkillChange, parseSkillOpen } from './skills.js';
 import { symbioteMcp, type SymbioteMcp } from './mcp.js';
@@ -414,6 +415,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       issueStart,
       settings,
       checks,
+      agentSetting,
       usage,
       merges,
     } = repository;
@@ -554,6 +556,13 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     if (checks && url.pathname === '/api/settings/checks') {
       if (req.method === 'GET') return answer(res, () => checks.read());
       return written(req, res, parseCheckChange, (change) => answer(res, () => checks.set(change)));
+    }
+    // The agents' permission mode (V110): `agent.permissionMode`, every start's first choice.
+    if (agentSetting && url.pathname === '/api/settings/agent') {
+      if (req.method === 'GET') return answer(res, () => agentSetting.read());
+      return written(req, res, parseAgentSettingChange, (change) =>
+        answer(res, () => agentSetting.set(change)),
+      );
     }
     if (merges && url.pathname.startsWith('/api/merges')) {
       return mergesRoute(req, res, url, merges, repository.workspaces);

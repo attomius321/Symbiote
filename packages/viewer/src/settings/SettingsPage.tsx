@@ -10,6 +10,7 @@ import { useHive } from '../shell/hive.js';
 import {
   APPEARANCE,
   CHECKS,
+  WORKSPACE_AGENTS,
   HIVE,
   LIBRARY,
   filterNav,
@@ -29,6 +30,7 @@ import { ChecksPage, type ChecksNotice } from './ChecksPage.js';
 import { useAlphaCeph } from '../shell/names.js';
 import {
   AdviceIcon,
+  AgentIcon,
   AgentsFileIcon,
   AppearanceIcon,
   ApprovedIcon,
@@ -62,6 +64,7 @@ import { Loading } from '../ui/Loading.js';
 import { agentSettings } from './agent-settings.js';
 import { AdvisorPage, AgentPage } from './AgentPage.js';
 import { AppearancePage } from './AppearancePage.js';
+import { WorkspaceAgentsPage } from './WorkspaceAgentsPage.js';
 import { type Notice, PromptEditor } from './PromptEditor.js';
 
 const API = '/api/settings/prompts';
@@ -130,6 +133,8 @@ const ICONS: Partial<Record<EntryKey, () => ReactNode>> = {
   [LIBRARY]: FolderIcon,
   [HIVE]: HexagonIcon,
   [APPEARANCE]: AppearanceIcon,
+  // V110: the agents a workspace starts, the Start page's Agent icon.
+  [WORKSPACE_AGENTS]: AgentIcon,
 } satisfies Record<Exclude<EntryKey, 'library'>, () => ReactNode>;
 
 /** An entry's icon before its name (V93: plain, no tile); decorative. */
@@ -492,6 +497,9 @@ export function SettingsPage() {
             <HivePage onBack={back} onChecks={() => show(CHECKS)} />
           ) : open === LIBRARY ? (
             <LibraryPage onBack={back} />
+          ) : open === WORKSPACE_AGENTS ? (
+            // A save changes the file: the prompts' version is read again, as an agent page's.
+            <WorkspaceAgentsPage onSaved={() => void load()} onBack={back} />
           ) : current?.key === 'advisor' ? (
             <AdvisorPage onSaved={() => void load()} onBack={back}>
               {current.prompts.map((prompt) => editor(prompt, true, 'Instructions'))}

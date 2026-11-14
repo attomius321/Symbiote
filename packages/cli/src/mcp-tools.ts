@@ -3,6 +3,7 @@
 import {
   AGENT_KINDS,
   MERGE_STRATEGIES,
+  PERMISSION_MODES,
   WORK_KINDS,
   type McpCaller,
   type WithoutConfirm,
@@ -25,6 +26,7 @@ export const START_FIELDS = [
   'agent',
   'effort',
   'model',
+  'permissionMode',
   'from',
 ] as const;
 
@@ -139,6 +141,13 @@ const startFields = {
   agent: agentKind,
   effort: { type: 'string' },
   model: { type: 'string' },
+  // V110 (decision 1091): this start's own, else Settings' (start_options names it).
+  permissionMode: {
+    type: 'string',
+    enum: [...PERMISSION_MODES],
+    description:
+      "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto",
+  },
   from: {
     type: 'string',
     description: 'A branch to start from; the default branch otherwise',
@@ -203,7 +212,7 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     name: 'start_options',
     annotations: READS,
     description:
-      'What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models, the branches to start from.',
+      "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models (Claude Code's with the permission mode set in Settings), the branches to start from.",
     inputSchema: object(),
     needs: ['workspaces'],
   },

@@ -48,6 +48,7 @@ import { markMerged } from './mark-merged.js';
 import { projectCheck } from './merge-config.js';
 import { promptSettingsService } from './prompt-settings.js';
 import { checkSettingService } from './check-setting.js';
+import { agentSettingService } from './agent-setting.js';
 import { nucleus } from './nucleus.js';
 import { scribe } from './scribe.js';
 import { skillsService } from './skills.js';
@@ -340,6 +341,8 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       settings: promptSettingsService(repo, { hive: () => hive.on() }),
       // One check for both modes: the merger's and Hive's (fix/settings-page).
       checks: checkSettingService(repo, repo.root),
+      // The agents' permission mode, every normal-mode start's first choice (V110).
+      agentSetting: agentSettingService(repo.root),
       nucleus: nucleus(repo, cacheDir, {
         claude: claudeOf,
         codex: codexOf,

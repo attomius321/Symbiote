@@ -95,8 +95,10 @@ test('Hive on: Alpha Ceph in the sidenav (open and folded), its page, the title 
   const agents = page
     .getByRole('navigation', { name: 'Settings' })
     .getByRole('region', { name: 'Agents' });
-  // The person's own agent first (fix/settings-page); Hive's reviewer and the advisor after.
+  // The workspaces' agents (V110), then the person's own agent (fix/settings-page); Hive's
+  // reviewer and the advisor after.
   await expect(agents.getByRole('button')).toHaveText([
+    'Workspace agents',
     'Alpha Ceph',
     'Merger',
     'Scribe',

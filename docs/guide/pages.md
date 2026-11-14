@@ -189,9 +189,13 @@ to narrow the list: an entry's name, an agent's prompt, or a config key such as 
   characters), its model and effort, and shows the repository's **Standing**: what was classified
   under the current classifier, the takes judged, and whether Hive may start work from an issue
   without your click.
-- **Agents**: Nucleus (Alpha Ceph while Hive is on), the merger, Scribe, Hive's running reviewer
-  while Hive is on, and **Suggest settings**. Each page has the agent's model, its effort and its
-  prompts. These are set only here; the agents' own pages have no such choices.
+- **Agents**: **Workspace agents**, then Nucleus (Alpha Ceph while Hive is on), the merger,
+  Scribe, Hive's running reviewer while Hive is on, and **Suggest settings**. **Workspace agents**
+  holds **Permissions**: Claude Code's permission mode for every workspace you start (Ask, Accept
+  edits or Auto, each with what it does), saved as `agent.permissionMode`. It is the Start page's
+  first choice and the mode of Nucleus's starts when they name none. A start's own choice holds for
+  that start only. Each other page has the agent's model, its effort and its prompts. These are
+  set only here; the agents' own pages have no such choices.
 - **Prompts**: what Symbiote tells a workspace's agent (one prompt for each kind of work, plan
   first or not), the verdicts and files of a review, and Hive's messages while Hive is on. Each
   group folds; a folded group still shows **not saved** or **changed**. Change a prompt, insert its

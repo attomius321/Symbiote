@@ -184,7 +184,7 @@ test("an agent of the person's starts a workspace through symbiote mcp, on their
   const folder = running.repo.split('/').at(-1) ?? '';
   await expect(ask(page)).toHaveAccessibleName(`e2e-agent in ${folder} asks`, POLL);
   await expect(ask(page).locator('.ask-words')).toHaveText(
-    `e2e-agent in ${folder} asks: Start fix/discount, "The discount", with Claude Code, plan first`,
+    `e2e-agent in ${folder} asks: Start fix/discount, "The discount", with Claude Code, in Ask mode, plan first`,
   );
   // Not Nucleus's: its mark stays.
   await expect(nucleusLink(page)).not.toHaveAttribute('data-tip', 'Nucleus\nWaits for you');
@@ -234,7 +234,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
   await expect(toggle()).toBeEnabled();
   const asked = nucleus.call('start_workspace', brief('fix/asked', 'Asked first'));
   await expect(ask(page).locator('.ask-words')).toHaveText(
-    'Nucleus asks: Start fix/asked, "Asked first", with Claude Code, plan first',
+    'Nucleus asks: Start fix/asked, "Asked first", with Claude Code, in Ask mode, plan first',
     POLL,
   );
   await ask(page).getByRole('button', { name: 'Confirm' }).click();
@@ -327,7 +327,12 @@ test('Nucleus starts three workspaces with one Confirm, one unticked, and cleans
   await nucleus.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
   await page.goto(`${running.url}git`);
   const starting = nucleus.call('start_workspace', {
-    workspaces: [brief3('fix/one', 'One'), brief3('fix/two', 'Two'), brief3('fix/three', 'Three')],
+    workspaces: [
+      brief3('fix/one', 'One'),
+      // A start's own permission mode (V110), for that start only.
+      { ...brief3('fix/two', 'Two'), permissionMode: 'auto' },
+      brief3('fix/three', 'Three'),
+    ],
   });
   await expect(bar(page).locator('.ask-head .ask-words')).toHaveText(
     'Nucleus asks: Start 3 workspaces',
@@ -336,7 +341,8 @@ test('Nucleus starts three workspaces with one Confirm, one unticked, and cleans
   const rows = bar(page).locator('.ask-item');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('fix/one');
-  await expect(rows.nth(0)).toContainText('“One”, with Claude Code, plan first');
+  await expect(rows.nth(0)).toContainText('“One”, with Claude Code, in Ask mode, plan first');
+  await expect(rows.nth(1)).toContainText('“Two”, with Claude Code, in Auto mode, plan first');
   await expect(bar(page).getByRole('button', { name: 'Confirm 3' })).toBeEnabled();
   await bar(page)
     .getByRole('checkbox', { name: /fix\/three/ })
@@ -354,6 +360,12 @@ test('Nucleus starts three workspaces with one Confirm, one unticked, and cleans
       { branch: 'fix/three', outcome: 'declined' },
     ],
   });
+  // Each in its own mode: Settings' Ask (as its help names it), and the start's Auto.
+  const modeOf = (name: string) => {
+    const args = running.calls().find((c) => c.args.includes(name))?.args ?? [];
+    return args[args.indexOf('--permission-mode') + 1];
+  };
+  expect([modeOf('fix/one'), modeOf('fix/two')]).toEqual(['manual', 'auto']);
   // All done: the bar goes, the cards say it.
   await expect(bar(page)).toHaveCount(0, POLL);
   await expect(page.locator('.sidenav [data-branch="fix/one"]')).toBeVisible(POLL);
@@ -409,7 +421,7 @@ test("a Confirm nobody answers lapses and stays on the person's bar; confirmed l
   await expect(bar(page)).toHaveClass(/lapsed/, POLL);
   await expect(bar(page)).toHaveAccessibleName('Nucleus asked');
   await expect(bar(page).locator('.ask-words')).toContainText(
-    'Start fix/late, "Late", with Claude Code, plan first',
+    'Start fix/late, "Late", with Claude Code, in Ask mode, plan first',
   );
   await expect(bar(page).locator('.ask-words .ask-who')).toHaveText(/^Nucleus asked at .+:$/);
   await expect(bar(page).locator('.ask-left')).toHaveText('No answer in time: nothing done yet');

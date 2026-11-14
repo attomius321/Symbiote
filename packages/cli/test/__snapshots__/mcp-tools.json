@@ -114,7 +114,7 @@
           },
           {
             "name": "start_options",
-            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models, the branches to start from.",
+            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models (Claude Code's with the permission mode set in Settings), the branches to start from.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -170,6 +170,15 @@
                 },
                 "model": {
                   "type": "string"
+                },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                 },
                 "from": {
                   "type": "string",
@@ -241,6 +250,15 @@
                 "model": {
                   "type": "string"
                 },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
+                },
                 "from": {
                   "type": "string",
                   "description": "A branch to start from; the default branch otherwise"
@@ -293,6 +311,15 @@
                       },
                       "model": {
                         "type": "string"
+                      },
+                      "permissionMode": {
+                        "type": "string",
+                        "enum": [
+                          "default",
+                          "acceptEdits",
+                          "auto"
+                        ],
+                        "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                       },
                       "from": {
                         "type": "string",
@@ -912,7 +939,7 @@
           },
           {
             "name": "start_options",
-            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models, the branches to start from.",
+            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models (Claude Code's with the permission mode set in Settings), the branches to start from.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -968,6 +995,15 @@
                 },
                 "model": {
                   "type": "string"
+                },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                 },
                 "from": {
                   "type": "string",
@@ -1039,6 +1075,15 @@
                 "model": {
                   "type": "string"
                 },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
+                },
                 "from": {
                   "type": "string",
                   "description": "A branch to start from; the default branch otherwise"
@@ -1091,6 +1136,15 @@
                       },
                       "model": {
                         "type": "string"
+                      },
+                      "permissionMode": {
+                        "type": "string",
+                        "enum": [
+                          "default",
+                          "acceptEdits",
+                          "auto"
+                        ],
+                        "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                       },
                       "from": {
                         "type": "string",
@@ -1710,7 +1764,7 @@
           },
           {
             "name": "start_options",
-            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models, the branches to start from.",
+            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models (Claude Code's with the permission mode set in Settings), the branches to start from.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -1766,6 +1820,15 @@
                 },
                 "model": {
                   "type": "string"
+                },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                 },
                 "from": {
                   "type": "string",
@@ -1837,6 +1900,15 @@
                 "model": {
                   "type": "string"
                 },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
+                },
                 "from": {
                   "type": "string",
                   "description": "A branch to start from; the default branch otherwise"
@@ -1889,6 +1961,15 @@
                       },
                       "model": {
                         "type": "string"
+                      },
+                      "permissionMode": {
+                        "type": "string",
+                        "enum": [
+                          "default",
+                          "acceptEdits",
+                          "auto"
+                        ],
+                        "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                       },
                       "from": {
                         "type": "string",
@@ -2566,7 +2647,7 @@
           },
           {
             "name": "start_options",
-            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models, the branches to start from.",
+            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models (Claude Code's with the permission mode set in Settings), the branches to start from.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -2622,6 +2703,15 @@
                 },
                 "model": {
                   "type": "string"
+                },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                 },
                 "from": {
                   "type": "string",
@@ -2693,6 +2783,15 @@
                 "model": {
                   "type": "string"
                 },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
+                },
                 "from": {
                   "type": "string",
                   "description": "A branch to start from; the default branch otherwise"
@@ -2745,6 +2844,15 @@
                       },
                       "model": {
                         "type": "string"
+                      },
+                      "permissionMode": {
+                        "type": "string",
+                        "enum": [
+                          "default",
+                          "acceptEdits",
+                          "auto"
+                        ],
+                        "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                       },
                       "from": {
                         "type": "string",
@@ -3364,7 +3472,7 @@
           },
           {
             "name": "start_options",
-            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models, the branches to start from.",
+            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models (Claude Code's with the permission mode set in Settings), the branches to start from.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -3420,6 +3528,15 @@
                 },
                 "model": {
                   "type": "string"
+                },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                 },
                 "from": {
                   "type": "string",
@@ -3491,6 +3608,15 @@
                 "model": {
                   "type": "string"
                 },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
+                },
                 "from": {
                   "type": "string",
                   "description": "A branch to start from; the default branch otherwise"
@@ -3543,6 +3669,15 @@
                       },
                       "model": {
                         "type": "string"
+                      },
+                      "permissionMode": {
+                        "type": "string",
+                        "enum": [
+                          "default",
+                          "acceptEdits",
+                          "auto"
+                        ],
+                        "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                       },
                       "from": {
                         "type": "string",
@@ -4162,7 +4297,7 @@
           },
           {
             "name": "start_options",
-            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models, the branches to start from.",
+            "description": "What start_workspace takes here: the kinds of work and their brief parts, the agents with their levels and models (Claude Code's with the permission mode set in Settings), the branches to start from.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -4218,6 +4353,15 @@
                 },
                 "model": {
                   "type": "string"
+                },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                 },
                 "from": {
                   "type": "string",
@@ -4289,6 +4433,15 @@
                 "model": {
                   "type": "string"
                 },
+                "permissionMode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "acceptEdits",
+                    "auto"
+                  ],
+                  "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
+                },
                 "from": {
                   "type": "string",
                   "description": "A branch to start from; the default branch otherwise"
@@ -4341,6 +4494,15 @@
                       },
                       "model": {
                         "type": "string"
+                      },
+                      "permissionMode": {
+                        "type": "string",
+                        "enum": [
+                          "default",
+                          "acceptEdits",
+                          "auto"
+                        ],
+                        "description": "Claude Code's permission mode for this start only: default (Ask: it asks before each edit and command), acceptEdits or auto. Without it, the one set in Settings (start_options gives it). Not for Codex. While Hive mode is on, every start runs in auto"
                       },
                       "from": {
                         "type": "string",

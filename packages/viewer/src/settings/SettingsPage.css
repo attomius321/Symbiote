@@ -521,6 +521,58 @@ p.settings-section.settings-about {
   overflow-wrap: anywhere;
 }
 
+/* The agents' permission mode (V110): each mode a row of the control's column, its radio, its
+   name and what it does beside it, the names in one column; a row's hover a wash of the text, as a
+   list's. The radio stays at the column's start: the row's padding is taken back on the left. */
+.settings-rows > .settings-part > .settings-modes {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  row-gap: 2px;
+  justify-self: stretch;
+  margin-left: -8px;
+}
+
+.settings-mode {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.settings-mode:hover {
+  background: var(--hover);
+}
+
+/* The row's name on the first mode's line, not centred on the three. */
+.settings-rows > .settings-permissions {
+  align-items: start;
+}
+
+.settings-rows > .settings-permissions > h3 {
+  padding-top: 4px;
+}
+
+/* On the name's first line, however its words wrap. */
+.settings-mode > input {
+  align-self: start;
+  margin-top: calc((1lh - 16px) / 2);
+}
+
+.settings-mode-name {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.settings-mode-says {
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
 .settings-editor textarea {
   display: block;
   box-sizing: border-box;
@@ -663,12 +715,23 @@ p.settings-section.settings-about {
 }
 
 @media (max-width: 520px) {
-  .library-settings .settings-rows > .settings-part {
+  .library-settings .settings-rows > .settings-part,
+  .settings-rows > .settings-permissions {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .library-settings .settings-rows > .settings-part > :not(h3) {
+  .library-settings .settings-rows > .settings-part > :not(h3),
+  .settings-rows > .settings-permissions > :not(h3) {
     grid-column: 1;
+  }
+
+  /* A phone (V110): what a mode does under its name. */
+  .settings-rows > .settings-part > .settings-modes {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .settings-mode-says {
+    grid-column: 2;
   }
 }
 

@@ -1,11 +1,18 @@
 // Whether an agent can start at an effort level (V30b) and on a model (V47): the checks a
 // workspace's start, Nucleus, Scribe and the merger share, for Claude Code and Codex alike.
-import type { AgentEfforts, AgentKind, AgentModel } from '@symbiote/core';
+import type { AgentEfforts, AgentKind, AgentModel, PermissionMode } from '@symbiote/core';
 
 /** Each agent's name, as messages say it. */
 export const AGENT_NAMES: Record<AgentKind, string> = {
   claude: 'Claude Code',
   codex: 'Codex',
+};
+
+/** Claude Code's permission modes as Symbiote names them, the Start page's and Settings' (V110). */
+export const PERMISSION_NAMES: Record<PermissionMode, string> = {
+  default: 'Ask',
+  acceptEdits: 'Accept edits',
+  auto: 'Auto',
 };
 
 /** Why `effort` is not an effort level at all: a word, never an option or a sentence (V30b). */

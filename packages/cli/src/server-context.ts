@@ -30,6 +30,7 @@ import type { MarkMerged } from './mark-merged.js';
 import type { Merger } from './merges.js';
 import type { PromptSettingsService } from './prompt-settings.js';
 import type { CheckSettingService } from './check-setting.js';
+import type { AgentSettingService } from './agent-setting.js';
 import type { UsageService } from './usage.js';
 import type { IntroRecord } from './intro.js';
 import type { HiveRecord } from './hive.js';
@@ -115,6 +116,8 @@ export interface RepositoryOptions {
   settings?: PromptSettingsService;
   /** The check, one for the merger and Hive (fix/settings-page): `/api/settings/checks`. */
   checks?: CheckSettingService;
+  /** The agents' permission mode, every start's first choice (V110): `/api/settings/agent`. */
+  agentSetting?: AgentSettingService;
   /**
    * Nucleus, the person's orchestrator in the checkout (V35, NU1): `/nucleus` (`/scout`, its address
    * before NU1, too), `/api/nucleus…`.
