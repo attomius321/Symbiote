@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Direction B: lanes — Symbiote</title>
+    <link rel="stylesheet" href="../../hive-redesign/src/kit.css" />
+    <link rel="stylesheet" href="ht.css" />
+    <script src="../../hive-redesign/src/kit.js"></script>
+    <script src="ht.js"></script>
+    <script src="states.js"></script>
+    <style>
+      /* Direction B: time runs left to right; each workspace a lane, its participants rows in it,
+         what each did as a bar or a mark; Hive's own participants a lane above and below. */
+      .tl {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .axis,
+      .tl-row {
+        display: grid;
+        grid-template-columns: 300px 120px minmax(0, 1fr);
+        align-items: center;
+      }
+      .axis {
+        height: 36px;
+        flex: none;
+        border-bottom: 1px solid var(--line);
+        color: var(--faint);
+        font-size: var(--size-caption);
+        font-variant-numeric: tabular-nums;
+      }
+      .axis .ticks,
+      .tl-row .plot {
+        position: relative;
+        height: 100%;
+      }
+      .axis .ticks span {
+        position: absolute;
+        top: 10px;
+        transform: translateX(-50%);
+      }
+      .lanes {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        position: relative;
+      }
+      .lane-b {
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0;
+      }
+      .lane-b.picked {
+        background: var(--selected);
+      }
+      .tl-row {
+        height: 24px;
+      }
+      .tl-row .who-c {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+        font-size: var(--size-small);
+        padding-left: 10px;
+      }
+      .tl-row .who-c .i {
+        color: var(--faint);
+      }
+      .lane-name {
+        grid-row: span 5;
+        align-self: start;
+        padding: 2px 16px 0 14px;
+        min-width: 0;
+      }
+      .lane-name .t {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .lane-name .b {
+        color: var(--faint);
+        font-size: var(--size-caption);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .lane-name .stage {
+        margin-top: 6px;
+      }
+      .lane-grid {
+        display: grid;
+        grid-template-columns: 300px 120px minmax(0, 1fr);
+      }
+      .lane-grid .rows {
+        grid-column: 2 / 4;
+      }
+      .barx {
+        position: absolute;
+        top: 6px;
+        height: 12px;
+        border-radius: 3px;
+        background: color-mix(in srgb, var(--c) 30%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent);
+      }
+      .barx.live {
+        background: color-mix(in srgb, var(--c) 42%, transparent);
+      }
+      .dotx {
+        position: absolute;
+        top: 7px;
+        width: 10px;
+        height: 10px;
+        margin-left: -5px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .now-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--text);
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      .now-tag {
+        position: absolute;
+        top: 6px;
+        transform: translateX(-50%);
+        padding: 0 6px;
+        border-radius: 4px;
+        background: var(--raised);
+        color: var(--text);
+        font-weight: 600;
+      }
+      .detail {
+        flex: none;
+        display: grid;
+        grid-template-columns: 120px minmax(0, 1fr) auto;
+        column-gap: 16px;
+        align-items: center;
+        padding: 10px 16px;
+        border-top: 1px solid var(--line);
+        font-size: var(--size-small);
+      }
+      .detail .tx {
+        font-family: var(--mono);
+        font-size: var(--size-code, 14px);
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        color: var(--faint);
+        font-size: var(--size-caption);
+        align-items: center;
+      }
+      .legend i {
+        display: inline-block;
+        width: 14px;
+        height: 8px;
+        border-radius: 2px;
+        margin-right: 5px;
+        vertical-align: 0;
+        background: color-mix(in srgb, var(--c) 35%, transparent);
+        box-shadow: inset 0 0 0 1px var(--c);
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const s = STATES.several;
+      const q = new URLSearchParams(location.search);
+      if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+      const { svg, pIcon } = HT;
+      // The window shown: 19:20 to 19:50; each lane's spans are its records' (HV4's and HV5's
+      // shifted to the composed moment, as on the recommended page).
+      const T0 = 19 * 60 + 20, T1 = 19 * 60 + 50;
+      const x = (hhmmss) => {
+        const [h, m, sec = 0] = hhmmss.split(':').map(Number);
+        return ((h * 60 + m + sec / 60 - T0) / (T1 - T0)) * 100;
+      };
+      const bar = (a, b, c, live) => `<span class="barx ${live ? 'live' : ''}" style="left:${x(a)}%;width:${x(b) - x(a)}%;--c:var(--${c})"></span>`;
+      const dot = (a, c) => `<span class="dotx" style="left:${x(a)}%;--c:var(--${c})"></span>`;
+      const ROWS = ['writer', 'hive', 'check', 'review', 'queue'];
+      const lanes = [
+        {
+          l: s.lanes[0],
+          rows: {
+            writer: bar('19:23:15', '19:46:52', 'ok'),
+            hive: dot('19:23:16', 'muted') + dot('19:46:52', 'ok') + dot('19:46:55', 'ok'),
+            check: bar('19:46:55', '19:48:10', 'run', true),
+          },
+        },
+        {
+          l: s.lanes[1],
+          picked: true,
+          rows: {
+            writer: bar('19:20:00', '19:36:53', 'ok') + bar('19:36:53', '19:38:33', 'ok'),
+            hive: dot('19:36:50', 'fail') + dot('19:36:53', 'muted') + dot('19:38:36', 'ok'),
+            check: bar('19:38:36', '19:45:58', 'ok'),
+            review: bar('19:45:58', '19:48:10', 'run', true),
+          },
+        },
+        {
+          l: s.lanes[2],
+          rows: {
+            writer: bar('19:20:00', '19:29:27', 'ok'),
+            hive: dot('19:29:30', 'ok') + dot('19:47:29', 'ok'),
+            check: bar('19:29:30', '19:36:57', 'ok'),
+            review: bar('19:36:57', '19:47:28', 'ok'),
+            queue: bar('19:47:29', '19:48:10', 'muted', true),
+          },
+        },
+        {
+          l: s.lanes[3],
+          rows: { writer: bar('19:20:00', '19:48:10', 'run', true), hive: dot('19:20:00', 'muted') },
+        },
+      ];
+      const ticks = Array.from({ length: 6 }, (_, k) => {
+        const t = T0 + k * 5;
+        return `<span style="left:${(k * 5 * 100) / (T1 - T0)}%">${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</span>`;
+      }).join('');
+      const laneHtml = (L) => `
+        <div class="lane-b ${L.picked ? 'picked' : ''}">
+          <div class="lane-grid">
+            <div class="lane-name">
+              <div class="t">${L.l.title}</div>
+              <div class="b"><span class="mono">${L.l.branch}</span></div>
+              <div class="stage"><span class="track">${Kit.track(L.l.track)}</span><span class="word ${L.l.tone ?? 'run'}">${L.l.word}</span><span class="faint" style="font-size:var(--size-caption)">${L.l.time} · $${L.l.spend.toFixed(2)}</span></div>
+            </div>
+            <div class="rows">${ROWS.map(
+              (r) => `<div class="tl-row" style="grid-template-columns:120px minmax(0,1fr)"><span class="who-c">${pIcon(r)}${HT.P[r][0]}</span><span class="plot">${L.rows[r] ?? ''}</span></div>`,
+            ).join('')}</div>
+          </div>
+        </div>`;
+      const hiveRow = (who, html) =>
+        `<div class="tl-row"><span></span><span class="who-c">${pIcon(who)}${HT.P[who][0]}</span><span class="plot">${html}</span></div>`;
+      document.body.innerHTML = `
+        <div class="app">
+          <nav class="nav">${HT.sidenav(s)}</nav>
+          <main class="main">
+            ${HT.head({ ...s, pane: false })}
+            <section class="card tl">
+              <div class="axis"><span style="padding-left:14px">Lanes · 19:20 to now</span><span></span><span class="ticks">${ticks}<span class="now-tag" style="left:${x('19:48:10')}%">19:48:10</span></span></div>
+              <div class="lanes">
+                <div class="lane-b" style="padding:4px 0">
+                  ${hiveRow('usage', bar('19:20:00', '19:48:10', 'muted'))}
+                </div>
+                ${lanes.map(laneHtml).join('')}
+                <div style="position:absolute;top:0;bottom:0;left:calc(420px + (100% - 420px) * ${x('19:48:10') / 100})" class="now-line"></div>
+              </div>
+              <div class="detail">
+                <span class="who-c" style="display:flex;gap:6px;align-items:center;color:var(--muted)">${pIcon('review')}Reviewer</span>
+                <span class="tx">19:47:12 · “I’ve spotted a possible regression: the ‘merged outside’ check also reads origin/main…”</span>
+                <span class="legend"><span><i style="--c:var(--run)"></i>at work now</span><span><i style="--c:var(--ok)"></i>done, passed</span><span><i style="--c:var(--fail)"></i>failed</span><span><kbd>←</kbd><kbd>→</kbd> mark to mark</span><span><kbd>↵</kbd> its terminal</span></span>
+              </div>
+            </section>
+          </main>
+          <footer class="status">${HT.statusbar(s)}</footer>
+        </div>`;
+    </script>
+  </body>
+</html>

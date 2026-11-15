@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Terminal — Symbiote</title>
+    <link rel="stylesheet" href="../../hive-redesign/src/kit.css" />
+    <link rel="stylesheet" href="ht.css" />
+    <script src="../../hive-redesign/src/kit.js"></script>
+    <script src="ht.js"></script>
+    <script src="states.js"></script>
+  </head>
+  <body>
+    <script>
+      // ?state=<name>&theme=light: one of states.js's states, as the recommended page draws it.
+      const name = new URLSearchParams(location.search).get('state') ?? 'several';
+      HT.render(STATES[name]);
+    </script>
+  </body>
+</html>
