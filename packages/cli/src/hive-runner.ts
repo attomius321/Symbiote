@@ -16,7 +16,8 @@
 // writer's first start, each message, a restart, each running review — goes through one gate
 // (`paced`), which holds it while Claude's usage is at or over the threshold, or unknown, and stops
 // a workspace that reached its budget (decisions 796–801). HV11: the steps of a workspace from an
-// issue answered on it, after each look (decisions 1071–1075).
+// issue answered on it, after each look (decisions 1071–1075). HV13a: the labelled issues read and
+// who set the label checked, while Hive is on (decisions 1100–1105).
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { GitRepo } from '@symbiote/core';
@@ -30,6 +31,7 @@ import { symbioteFolder } from './workspace-record.js';
 import type { Running, Reviewing, HiveRunnerOptions, HiveContext } from './hive-context.js';
 import { hiveRound, slug } from './hive-round.js';
 import { issueAnswerer } from './issue-answering.js';
+import { issueWatch } from './issue-watch.js';
 import { hiveWriting } from './hive-writing.js';
 import { hiveChecking } from './hive-checking.js';
 import { hiveReviewing } from './hive-reviewing.js';
@@ -161,6 +163,17 @@ export function hiveRunner(
         ...(log ? { log } : {}),
       })
     : undefined;
+  // HV13a: the label watch, with the same forge, after the answers; it reads only while Hive is
+  // on, at most once every `hive.issues.watch.every` seconds (decision 1104).
+  const watch = requests
+    ? issueWatch({
+        folder: async () => symbioteFolder(await reviewPlace(repo, cacheDir)),
+        root,
+        forge: () => requests.forge(),
+        now,
+        ...(log ? { log } : {}),
+      })
+    : undefined;
 
   const writtenAt = (file: string) =>
     stat(file).then(
@@ -263,6 +276,7 @@ export function hiveRunner(
       }
     }
     if (!ctx.closed) await answerer?.tick();
+    if (!ctx.closed) await watch?.tick();
   }
 
   function tick(): Promise<void> {

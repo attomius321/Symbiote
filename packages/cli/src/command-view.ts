@@ -55,6 +55,7 @@ import { skillsService } from './skills.js';
 import { readClaudeUsage, readCodexUsage, usageService } from './usage.js';
 import { workspaces } from './workspaces.js';
 import { dueAnswer, hiveAnsweringService } from './issue-answering.js';
+import { issueWatchService } from './issue-watch.js';
 import { ownAnswers } from './issue-record.js';
 import { viewIssueStarter } from './issue-start.js';
 import { hiveSandboxService } from './writer-reach.js';
@@ -393,6 +394,11 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     hiveReviewer: reviewerSettingsService(repo.root, claudeOf),
     hiveLanding: hiveLandingService(repo, repo.root, ctx.env),
     hiveAnswering: hiveAnsweringService(repo, repo.root, ctx.env),
+    // HV13a: the label watch's setting and the Issues page's verdicts; the watch is the runner's.
+    hiveWatch: issueWatchService(repo, repo.root, ctx.env, {
+      hive: () => hive.on(),
+      folder: async () => symbioteFolder(await reviewPlace(repo, cacheDir)),
+    }),
     hiveSandbox: hiveSandboxService(repo.root),
     hivePacing: hivePacingService(repo.root, pacing, { read: ctx.env.SYMBIOTE_USAGE !== 'off' }),
     // Settings' switch: the runner told at once (HV2), another process's change read at its tick.

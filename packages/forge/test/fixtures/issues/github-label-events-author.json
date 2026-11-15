@@ -1,0 +1,24 @@
+[
+  {
+    "id": 35912654838,
+    "event": "issue_type_added",
+    "actor": {
+      "login": "KurathSec",
+      "type": "User"
+    },
+    "created_at": "2026-11-12T12:44:52Z"
+  },
+  {
+    "id": 35912655616,
+    "event": "labeled",
+    "actor": {
+      "login": "KurathSec",
+      "type": "User"
+    },
+    "created_at": "2026-11-12T12:44:52Z",
+    "label": {
+      "name": "pending triage",
+      "color": "B3C4DD"
+    }
+  }
+]

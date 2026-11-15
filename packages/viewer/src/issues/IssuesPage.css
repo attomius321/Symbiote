@@ -571,3 +571,29 @@
     display: none;
   }
 }
+
+/* The label watch's verdict (HV13a, decision 1105): a row's chip beside the classifier's, and the
+   card's line under the labels. */
+.issues-row-line > .issues-watch {
+  flex: none;
+  align-self: flex-start;
+  margin-left: auto;
+}
+
+.issues-row-line > .issues-watch + .issues-decision {
+  margin-left: 0;
+}
+
+.issues-watched {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+
+.issues-watched > .status-label {
+  flex: none;
+}

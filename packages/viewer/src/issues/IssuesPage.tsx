@@ -9,6 +9,8 @@ import type {
   IssueRecord,
   IssueSource,
   IssueSummary,
+  IssueWatchAnswer,
+  IssueWatchVerdict,
   WorkspaceStart,
   WorkspaceSummary,
 } from '@symbiote/core';
@@ -37,6 +39,7 @@ import {
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { issueTokens } from './issue-text.js';
+import { verdictChip, verdictLine, WATCH_ADDRESS } from './watch.js';
 import {
   authorName,
   commentsWords,
@@ -85,6 +88,7 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
   const [resizing, setResizing] = useState(false);
   const asked = useRef(0);
   const classifier = useClassifier(round);
+  const watched = useWatched(round);
   const listed = useWorkspaces().list;
 
   // The search asks once typing rests.
@@ -265,6 +269,7 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
               now={now}
               decided={classifier.decided}
               running={classifier.running}
+              watched={watched}
               opened={opened}
               onPick={pick}
               onMore={more}
@@ -285,6 +290,7 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
             number={number}
             round={round}
             classifier={classifier}
+            watched={number ? watched.get(number) : undefined}
             workspace={number ? opened.get(number) : undefined}
           />
         </div>
@@ -302,6 +308,7 @@ function IssueRows({
   now,
   decided,
   running,
+  watched,
   opened,
   onPick,
   onMore,
@@ -315,6 +322,8 @@ function IssueRows({
   /** Each classified issue's decision (decision 1055). */
   decided: ReadonlyMap<number, IssueDecision>;
   running: ReadonlySet<number>;
+  /** Each labelled issue's verdict (HV13a, decision 1105). */
+  watched: ReadonlyMap<number, IssueWatchVerdict>;
   /** Each issue's open workspace (HV10b, decision 1013). */
   opened: ReadonlyMap<number, WorkspaceSummary>;
   onPick: (number: number) => void;
@@ -358,6 +367,7 @@ function IssueRows({
                 <span className="issues-row-line">
                   <span className="issues-row-number">#{issue.number}</span>
                   <span className="issues-row-title">{issue.title}</span>
+                  <WatchChip verdict={watched.get(issue.number)} />
                   <DecisionChip
                     decision={decided.get(issue.number)}
                     running={running.has(issue.number)}
@@ -547,6 +557,35 @@ function useClassifier(round: number): ClassifierState {
   };
 }
 
+/**
+ * The label watch's verdicts (HV13a, decision 1105), by number: read on opening and on Refresh,
+ * as the rows are (decision 950); none where the server has no watch.
+ */
+function useWatched(round: number): ReadonlyMap<number, IssueWatchVerdict> {
+  const [read, setRead] = useState<IssueWatchAnswer | null>(null);
+  useEffect(() => {
+    let live = true;
+    getJson<IssueWatchAnswer>(WATCH_ADDRESS)
+      .then((answer) => live && setRead(answer))
+      .catch(() => live && setRead(null));
+    return () => {
+      live = false;
+    };
+  }, [round]);
+  return new Map((read?.verdicts ?? []).map((v) => [v.number, v]));
+}
+
+/** A row's verdict of the label watch (HV13a): Let in or Left out, why in its tip. */
+function WatchChip({ verdict }: { verdict: IssueWatchVerdict | undefined }) {
+  if (!verdict) return null;
+  const chip = verdictChip(verdict);
+  return (
+    <span className="issues-watch" {...tip(chip.tip)}>
+      <StatusLabel tone={chip.tone}>{chip.word}</StatusLabel>
+    </span>
+  );
+}
+
 /** The issue's record (HV9b), or null when it was never classified (404). */
 async function readClassification(number: number): Promise<IssueRecord | null> {
   const response = await fetch(classificationAddress(number));
@@ -560,11 +599,14 @@ function IssueCard({
   number,
   round,
   classifier,
+  watched,
   workspace,
 }: {
   number: number | undefined;
   round: number;
   classifier: ClassifierState;
+  /** The label watch's verdict on it (HV13a). */
+  watched: IssueWatchVerdict | undefined;
   /** The issue's open workspace (HV10b). */
   workspace: WorkspaceSummary | undefined;
 }) {
@@ -689,6 +731,19 @@ function IssueCard({
               </span>
             </p>
             {issue.labels.length > 0 && <Labels labels={issue.labels} />}
+            {watched && (
+              <p className="issues-watched">
+                <StatusLabel tone={verdictChip(watched).tone}>
+                  {verdictChip(watched).word}
+                </StatusLabel>
+                <span>
+                  {verdictLine(watched)}{' '}
+                  <span className="issues-muted" {...tip(longDate(watched.at))}>
+                    {relativeTime(watched.at, now)}
+                  </span>
+                </span>
+              </p>
+            )}
             {issue.body.trim() ? text(issue.body) : <p className="issues-muted">No description.</p>}
             <h3 className="issues-comments-head">
               Comments <span className="count">{issue.comments}</span>

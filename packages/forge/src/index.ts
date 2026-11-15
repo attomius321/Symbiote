@@ -21,6 +21,7 @@ export type {
   IssueQuery,
   IssueSummary,
   IssueWriteState,
+  LabelSetter,
   NewChangeRequest,
   NewLabel,
   Review,

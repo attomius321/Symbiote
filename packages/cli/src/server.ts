@@ -8,6 +8,7 @@ import type { Pair } from './diffs.js';
 import {
   parseHiveChange,
   parseAnswer,
+  parseWatchChange,
   parseLandsBy,
   parseSandboxDomains,
   parseHivePacing,
@@ -307,6 +308,17 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       return written(req, res, parseAnswer, ({ answer: on }) =>
         answer(res, () => answering.set(on)),
       );
+    }
+    // HV13a: the label watch's setting, and the Issues page's verdicts.
+    const watching = options.hiveWatch;
+    if (watching && url.pathname === '/api/hive/watch') {
+      if (req.method === 'GET') return read(req, res, () => watching.read());
+      return written(req, res, parseWatchChange, (change) =>
+        answer(res, () => watching.set(change)),
+      );
+    }
+    if (watching && url.pathname === '/api/issues/watch') {
+      return read(req, res, () => watching.answer());
     }
     // HV10b: the hosts an issue's writer may reach.
     const sandbox = options.hiveSandbox;

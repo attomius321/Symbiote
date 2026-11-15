@@ -38,6 +38,7 @@ import type { ReviewerSettings } from './hive-review.js';
 import type { HiveSandboxService } from './writer-reach.js';
 import type { HiveLandingService } from './hive-request.js';
 import type { HiveAnsweringService } from './issue-answering.js';
+import type { IssueWatchService } from './issue-watch.js';
 import type { HivePacingService } from './hive-pacing.js';
 import type { HiveWorkspace } from './hive-workspace.js';
 import type { Histories } from './history.js';
@@ -202,6 +203,11 @@ export interface ViewServerOptions {
   hiveLanding?: HiveLandingService;
   /** Enables `/api/hive/answering` (HV11): `hive.issues.answer`, the labels, the account. */
   hiveAnswering?: HiveAnsweringService;
+  /**
+   * Enables `/api/hive/watch` (HV13a): `hive.issues.watch`, why it cannot read; and
+   * `/api/issues/watch`, the Issues page's verdicts.
+   */
+  hiveWatch?: IssueWatchService;
   /** Enables `/api/hive/sandbox` (HV10b): an issue writer's hosts, `hive.sandbox.allowedDomains`. */
   hiveSandbox?: HiveSandboxService;
   /** Enables `/api/hive/pacing` (HV5): the usage threshold, the budget, Hive's pause now. */
