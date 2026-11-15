@@ -151,8 +151,8 @@ the watch does not wait for them: `hive.issues.atOnce` at 1 keeps the load of on
 
 ## HV13a — The watch
 
-**Status:** being built (2026-11-15) on `feature/hv13a-label-watch` (from `main` at `d661b62`).
-Journal: [hv13-issue-intake](../journal/hv13-issue-intake.md).
+**Status:** built, ready for review (2026-11-15) on `feature/hv13a-label-watch` (from `main` at
+`d661b62`). Journal: [hv13-issue-intake](../journal/hv13-issue-intake.md).
 
 HV13a reads and records; it classifies nothing and starts nothing. What it lets in waits in the
 issues' records for HV13b's queue.
@@ -219,6 +219,37 @@ A second account without write access is left to HV13c.
 | 1103 | Where is it recorded? | **`let-in` and `left-out` events in `symbiote/issues/<n>.jsonl`, with the forge, the label event and its actor and access; the watch's state in `symbiote/issues/watch.json`. No `<n>.json`: that is the classifier's** | HV13b's queue reads the events, in the order of their label events |
 | 1104 | Where and how often does it read? | **In Hive's runner, by its lock, after the answers, at most once every `every` seconds (30 to 3,600, 60 by default); Hive off reads nothing** | One runner a repository; Hive off pauses everything (decision 690) |
 | 1105 | What do Settings and the Issues page show? | **Settings: on or off, the label (never one of HV11's), how often, why it is off. Issues: Let in or Left out on each row, who set the label and why in the card** | Recorded beats silent |
+
+**As built** (2026-11-15):
+
+- **Files**: `packages/forge/src/github.ts`, `gitlab.ts` (`labelledIssues`, `labelSetter`; the
+  `LabelSetter` type in `types.ts`); `packages/cli/src/issue-watch.ts` (the watch, its config, its
+  service), ticked in `hive-runner.ts` after the answers; `WatchedEvent` in `issue-record.ts`;
+  `/api/hive/watch` and `/api/issues/watch` in `server.ts`; the types `IssueWatch*` in
+  `packages/core/src/hive.ts`; Settings' rows in `settings/HivePage.tsx` (words in
+  `watch-words.ts`), the page's chip and line in `issues/IssuesPage.tsx` (words in `watch.ts`).
+- **A label's name is matched without case**, as GitHub's labels are unique without case. The
+  record keeps the name as `hive.issues.watch.label` spells it.
+- **Each forge refusal has its place.** A 401, 403 or 429 while reading who set a label ends that
+  read's judging: the forge will not answer the next issues either. Any other failure skips to the
+  next issue. GitLab's member read counts only a 404 as "outside the project": a failed read is
+  no answer, never a "none" that would leave an issue out once and for all.
+- **GitHub's events are read page by page**, through the API's own `next` addresses only (the
+  token goes nowhere else), 10 pages (1,000 events) at most.
+- **A left-out issue that changed is read once a change.** The `updated` the watch read is kept
+  in memory, so a comment on a left-out issue costs one read of its events, not one a minute. A
+  new `symbiote view` reads it once again.
+- **The first read** comes at the runner's first look once Hive is on, or once a new
+  `symbiote view` holds the runner's lock; then once every `every` seconds.
+- **Settings' rows**: **Label watch** (On, Off, and the state: Reading, Paused, Off, Cannot read),
+  **Watched label** (a field and Save), **Read every** (30 s, 1, 2, 5, 15 min, 1 h; a value set
+  by hand within the bounds is offered too). The Hive off dialog lists nothing of the watch:
+  HV13b's queue is what it would list (decision 1032).
+
+**Results**: see the journal's HV13a entry. In short: a real read of the person's scratch
+repository let in its one labelled issue whose label the person set (`admin`); vite's
+permission read was refused with the watch's words (403); a 304 of vite's labelled list spent
+nothing (10 calls counted for 11 reads).
 
 **Not in HV13 (later)**: webhooks in place of polling (Symbiote runs on the person's machine, with
 no address a forge can reach); several repositories in one queue; priorities from labels; issues

@@ -174,6 +174,12 @@ starts only with this click. Once started, the card and the issue's row show the
 branch and Hive's step, and the workspace's card and page show `#n`; on its page `#n` opens the
 issue here. While the workspace is open, the issue offers no second start.
 
+**The label watch.** With the [label watch](../reference/configuration.md#watching-a-label) on,
+each issue it judged carries **Let in** or **Left out** in its row; the chip's tip says who set
+the label. The issue's card says who set it, their access, and when the watch decided. An issue
+is let in only when someone with write access set the label: one set by a form, an outsider or a
+bot is left out. The page reads the verdicts when it opens and on **Refresh**.
+
 ## Settings
 
 **Settings** (`s`) lists what you set, the same way in both modes. Type in **Find a setting**
@@ -185,7 +191,8 @@ to narrow the list: an entry's name, an agent's prompt, or a config key such as 
   set, the page shows the check Symbiote finds, and **Reset to found** goes back to it. **Hive
   mode** is Hive's switch and its settings (see [Hive
   mode](../reference/configuration.md#hive-mode)); its row **The check** opens **Checks**. Its
-  **Issues** group sets what the classifier reads of the project (**The project**, at most 4,000
+  **Issues** group sets the label watch (**Label watch**, **Watched label**, **Read every**; it
+  says why when it cannot read) and what the classifier reads of the project (**The project**, at most 4,000
   characters), its model and effort, and shows the repository's **Standing**: what was classified
   under the current classifier, the takes judged, and whether Hive may start work from an issue
   without your click.

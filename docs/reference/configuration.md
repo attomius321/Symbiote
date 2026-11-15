@@ -48,6 +48,7 @@ is.
 | `hive.budget` | none | Dollars a workspace Hive drives may spend, by Claude Code's own count: its agent's sessions and its running reviews. Reached, Hive stops the workspace. See [Pacing: usage and budget](#pacing-usage-and-budget). |
 | `hive.reviewer.model` | `opus` | The model [Hive's running reviewer](#the-running-reviewer) is asked on. Set it in Settings' **Hive mode** page, under **Running reviewer**. |
 | `hive.reviewer.effort` | `high` | The effort level the running reviewer is asked at, if its model takes it. |
+| `hive.issues.watch` | off | The [label watch](#watching-a-label): `{ "on": true, "label": "symbiote", "every": 60 }`. While Hive is on, Hive reads `origin`'s open issues with the label every `every` seconds (30 to 3,600) and lets in an issue whose label someone with write access set. `label` has 1 to 50 characters, no comma, and is none of `hive.issues.labels`. Set it in Settings' **Hive mode** page, rows **Label watch**, **Watched label** and **Read every**. |
 | `hive.issues.about` | none | What the project is and what Hive may take on, in your words, at most 4,000 characters. The classifier reads it on each issue; without it, classifying is refused. See [Classifying an issue](#classifying-an-issue). Set it in Settings' **Hive mode** page, under **Issues**: it refuses to save a longer text. |
 | `hive.classifier.model` | `opus` | The model [the classifier](#classifying-an-issue) runs on, if Claude Code lists it. Set it in Settings' **Hive mode** page, under **Issues**. |
 | `hive.classifier.effort` | `high` | The effort level the classifier runs at, if its model takes it. |
@@ -484,6 +485,37 @@ shows the cards and drives nothing, until the first one stops.
 
 With Hive off, a workspace Hive drove is reviewed and landed as any other, from its review.
 
+### Watching a label
+
+With the label watch on, an issue comes to Hive with no click. Someone with write access to the
+repository sets the label (`symbiote` unless `hive.issues.watch.label` names another), and Hive
+records the issue as let in. HV13a records it and stops there: it classifies nothing and starts
+nothing.
+
+- **The read**: while Hive is on, Hive's runner reads `origin`'s open issues with the label, the
+  100 most recently updated, every `every` seconds (60 by default). Each read sends the ETag of
+  the last one. An answer of 304 costs nothing from GitHub's rate limit. Hive off pauses the
+  reads; Hive on resumes them at the runner's next look.
+- **Who set the label**: for each issue it has not judged, Symbiote reads the last event that
+  added the label and who made it: GitHub's issue events, GitLab's label events. Then it reads
+  their access. On GitHub, a collaborator permission of `admin` or `write` lets the issue in
+  (`maintain` counts as `write`). On GitLab, an access level of Developer (30) or above does.
+- **Left out**: a label set by anyone else is left out. So is a label set by a bot or an app,
+  because who asked it is not known. A form that labels new issues sets the label as the issue's
+  author. On vite, 52 of 138 label events came from such forms.
+- **Read once**: an issue let in is not read again. An issue left out is read again only after it
+  changes, and only a new label event makes a new verdict.
+- **When the watch cannot read**: GitLab answers label events only with a token. GitHub answers
+  a user's permission only to a token that may push to the repository. Without a token, or
+  without push access on GitHub, the watch judges nothing. Settings' **Label watch** row says why.
+
+Each verdict is a line in the issue's `symbiote/issues/<number>.jsonl`, `let-in` or `left-out`.
+The line names the label event, who set the label, their access and the issue's `updated` time.
+`symbiote/issues/watch.json` keeps the last read: when, how many issues, how many let in and
+left out, and the forge's refusal. The Issues page shows **Let in** or **Left out** on each
+labelled issue, and who set the label in its card (`GET /api/issues/watch`). Settings reads and
+sets the watch with `GET` and `POST /api/hive/watch`.
+
 ### Classifying an issue
 
 Before Hive starts anything from an issue of `origin`'s GitHub or GitLab, a classifier reads it
@@ -516,7 +548,8 @@ it records a decision and starts nothing. `POST /api/issues/<number>/classify` i
 
 Symbiote keeps the last decision in `symbiote/issues/<number>.json`, beside `hive.json`, and each
 step, one line an event, in `symbiote/issues/<number>.jsonl` (`classified`, `classified-again`,
-`failed`; `started` and `judged` from the [start](#starting-work-from-an-issue) on). `GET /api/issues/<number>/classification` reads it back, and `GET
+`failed`; `started` and `judged` from the [start](#starting-work-from-an-issue) on; `let-in` and
+`left-out` from the [label watch](#watching-a-label)). `GET /api/issues/<number>/classification` reads it back, and `GET
 /api/issues/classifications` lists every record's decision. The record holds the snapshot (its
 hash, its text, what was read and left out, Symbiote's flags), the answer, the decision, the
 brief, the time and the cost, and the classifier's identity: Claude Code's version, the model, the
