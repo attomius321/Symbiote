@@ -10,7 +10,7 @@ Designs only: static HTML, CSS and SVG in Symbiote's theme as it is on `main` (`
 by Chromium at 1×, 2560 × 1360 (the person's 27" 1440p at 100 %, the window maximized) and
 1440 × 900, dark and light. Nothing in `packages/` changed.
 
-Review page: [index.html](index.html), published as <https://claude.ai/artifact/REVIEW_PAGE_LINK>
+Review page: [index.html](index.html), published as <https://claude.ai/artifact/SV9nGfath1JkcBbK2TJfDU>
 (private to its owner until shared).
 
 ![Several groups at once](proofs/03-several.webp)
