@@ -496,3 +496,4 @@ merge commit.
 - 2026-11-14 [V110 — the agents' permission mode in Settings, every start's first choice](journal/v110-permission-mode-setting.md)
 - 2026-11-14 [Fix — a request merged while Hive pushes lands; it does not stop: a refused push reads the request first](journal/fix-request-merged-while-pushing.md)
 - 2026-11-15 [HV7a spike — the transcript at list prices, the writer's mark, Claude Code's trust](journal/hv7a-unattended-guards.md)
+- 2026-11-15 [HV7a — the budget from the first turn, Hive off stops what writers started, trust said before a start](journal/hv7a-unattended-guards.md)

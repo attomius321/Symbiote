@@ -2,9 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/hv7a-unattended-guards.md)
 
-**Status:** planned (2026-11-15), on branch `feature/hv7a-unattended-guards` (the workspace's,
-from `main` at `d661b62`); the person's OK given with the brief ("after the plan go with
-recommendation").
+**Status:** built, ready for review (2026-11-15), on branch `feature/hv7a-unattended-guards`
+(the workspace's, from `main` at `d661b62`); the person's OK given with the brief ("after the
+plan go with recommendation").
 
 **Problem** (the brief: "HV13 starts work while no one watches the first turn"). Decision 1033
 puts three of [HV7](hv7-steadier-loop.md)'s parts before HV13's label watch. The graph runs of
@@ -146,3 +146,47 @@ last.
 **Not in HV7a**: HV7's other parts (a failed check run again, checks at once, no second check at
 landing), which stay in HV7, proposed. HV13. A landed workspace cleaned up (HV4's later list).
 Codex writers (Hive drives Claude Code only).
+
+## As built (HV7a)
+
+- **The spend's record is written when it moved $0.05** while the writer works: a look every 2 s
+  would rewrite the record at each look. The budget is compared with the spend read, not the one
+  written.
+- **A model the table does not know** is priced at the table's dearest output price (Fable 5.1's
+  $10 / $50).
+- **e2e servers get a Claude Code config folder of their own** (`CLAUDE_CONFIG_DIR`, empty).
+  `serveCommits` had none, so its views read the person's `~/.claude.json`, found their scratch
+  repositories untrusted and held three specs' writers.
+- **The trust notes are `role="note"`**: a page's `status` is its save message (two specs looked
+  it up by that role).
+- **Where the trust is said**: the answer to Hive on, `/api/hive/state`, the question's "Before it
+  starts" (a warning: Hive still turns on), Settings' Hive mode page, Start's brief, and each held
+  workspace's card ("Paused: Claude Code does not trust …").
+- **Decision 1099 not used.**
+
+**Results.**
+
+- Unit: 20 new tests (the spend, 5; the processes, 5 with a real `sleep` stopped and one left; the
+  trust, 3; the runner, 6; the server, 1), red first for the right reasons; the viewer's 2 unit
+  tests and its e2e test were written with their code. `pnpm check`: 3,936
+  tests pass. e2e: 498 viewer and 32 nexus tests pass (a first run failed 3 issue specs on the
+  person's own trust record; fixed above).
+- **Real run** (2026-11-15, this branch's build, its own view and `SYMBIOTE_CACHE_DIR`, Opus at
+  `high`, scratch repositories `/tmp/hv10a-reach/loc`, trusted, and `/tmp/hv7a-untrusted/loc`,
+  new):
+  - **Budget**: `hive.budget` $0.50, a large goal. The record said $0.39 at 13 s; the next
+    message (about 3 min of output) took it to $0.89, and Hive stopped the writer 3.5 min into
+    its first turn: "its spend passed its budget during its turn: $0.89 of $0.50 (the writer
+    $0.89, no review). Hive stopped its agent". The transcript had no `cost-state` before; the
+    one Claude Code wrote at the stop said $0.8872064, the transcript at list prices $0.887206.
+  - **Hive off**: a writer told to leave `nohup sleep 3000 &` and `nohup python3 -m http.server
+    8765 &` in its worktree; each carried its session id (`a3dac09a…`). Beside them, a `sleep
+    3001` with no session id and a `sleep 3002` with another session's (the person's stand-ins).
+    Hive off at 10:39:29.8 stopped the session at :30.7 and `sleep 3000`, its shell and the
+    server at :30.8 (`processes-stopped`); 3001 and 3002 kept running.
+  - **Trust**: in the new clone, `/api/hive/state` and Hive on said `untrusted:
+    /tmp/hv7a-untrusted/loc`; the start was held (`paused`, `trust`), no session. The person ran
+    `claude` there and accepted; at the next look Hive said `goes-on` and started the writer, not
+    as a restart.
+  - Each stop's `cost-state` against the transcript at list prices: $0.89 / $0.89, $0.50 /
+    $0.50, $0.42 / $0.42. The run cost $1.81.
