@@ -306,6 +306,11 @@ export interface HiveFinding {
  */
 export interface HiveReview {
   round: number;
+  /**
+   * The run it belongs to (decision 1141): 1, then one more at each restart of the rounds (the
+   * person's message, a landing sent back). Absent in a record before it: the detail fills it.
+   */
+  run?: number;
   /** The commit reviewed. */
   at: string;
   verdict: 'approved' | 'changes' | 'failed' | 'unavailable';
@@ -334,6 +339,13 @@ export interface HiveCheckStep {
 /** A check Hive ran on a workspace's branch (decision 654). */
 export interface HiveCheck {
   round: number;
+  /** The run it belongs to (decision 1141), as a review's. */
+  run?: number;
+  /**
+   * When its round's writer started, as Hive saw it (decision 1143): Hive's message taken, past
+   * any pause; the start, or the person's message, in a run's first round. Absent before it.
+   */
+  wrote?: string;
   /** The commit it ran on. */
   at: string;
   ok: boolean;
@@ -428,6 +440,21 @@ export interface WorkspaceHive {
 }
 
 /**
+ * How a run of a workspace's rounds ended (decision 1141): the rounds started again at `at`, by
+ * the person's message (after a stop, with its note) or by a landing sent back to the writer.
+ */
+export interface HiveRunEnd {
+  run: number;
+  at: string;
+  by: 'message' | 'landing';
+  /** It had stopped, and why. */
+  after?: 'stuck';
+  note?: string;
+  /** The landing's outcome that sent it back. */
+  outcome?: HiveLanding['outcome'];
+}
+
+/**
  * `GET /api/workspaces/hive?branch=` (HV3, decision 681): what Hive did with a workspace, for its
  * Review tab: each round's check and running review, and whether Land is asked.
  */
@@ -436,6 +463,10 @@ export interface WorkspaceHiveDetail {
   step: HiveStep;
   round: number;
   rounds: number;
+  /** The run Hive is on (decision 1141): absent, 1. */
+  run?: number;
+  /** Each earlier run's end, oldest first: every check and review says its run. */
+  runs?: HiveRunEnd[];
   /** Hive mode, now: Land only while it is on. */
   on: boolean;
   /** The commit checked and reviewed: the one Land approves. */

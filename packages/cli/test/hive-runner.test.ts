@@ -619,10 +619,29 @@ describe('Hive, on', () => {
     expect(stuck?.note).toMatch(/failed 3 times/);
     expect(s.fake.resume).toHaveBeenCalledTimes(2);
 
-    // The person's message starts the rounds again.
+    // Each check says its run and when its writer started (decisions 1141, 1143).
+    expect(stuck?.run).toBe(1);
+    expect(stuck?.checks.map((c) => [c.round, c.run])).toEqual([
+      [1, 1],
+      [2, 1],
+      [3, 1],
+    ]);
+    for (const c of stuck?.checks ?? []) expect(c.wrote! <= c.started!).toBe(true);
+
+    // The person's message starts the rounds again: a new run, the stop said in the first's end.
     await s.service.reply({ branch: 'feature/cap', text: 'Add fixed.txt.' });
     await runner.tick();
-    expect(await readHive(s.where, 'feature/cap')).toMatchObject({ step: 'writing', round: 1 });
+    const again = await readHive(s.where, 'feature/cap');
+    expect(again).toMatchObject({ step: 'writing', round: 1, run: 2 });
+    expect(again?.runs).toEqual([
+      {
+        run: 1,
+        at: expect.any(String) as string,
+        by: 'message',
+        after: 'stuck',
+        note: stuck?.note,
+      },
+    ]);
     // Hive's messages read as Hive's in the thread, the person's as theirs (AR2, decision 741).
     const prompts = (await s.service.thread('feature/cap')).entries.filter(
       (e) => e.kind === 'prompt',
@@ -636,7 +655,11 @@ describe('Hive, on', () => {
     await s.fake.endTurn(worktree, { files: { 'fixed.txt': 'yes\n' } });
     await runner.tick();
     await runner.idle();
-    expect((await readHive(s.where, 'feature/cap'))?.step).toBe('landing');
+    const landing = await readHive(s.where, 'feature/cap');
+    expect(landing?.step).toBe('landing');
+    expect(landing?.checks.at(-1)).toMatchObject({ round: 1, run: 2, ok: true });
+    // Its writer started at the person's message, not at the stop.
+    expect(landing?.checks.at(-1)?.wrote).toBe(again?.wrote);
   }, 30_000);
 
   it('asks the writer to commit what it left, and checks only a clean tree', async () => {
@@ -1319,7 +1342,70 @@ describe("Hive's running reviewer (HV3)", () => {
       landings: [{ at: tip, into: 'main', outcome: 'landed' }],
       pushed: { sha: tip, ok: true },
     });
+    expect(detail?.run).toBe(1);
+    expect(detail?.runs).toBeUndefined();
+    expect(detail?.checks.map((c) => c.run)).toEqual([1, 1]);
     expect(await tab.detail('feature/none')).toBeNull();
+  });
+
+  it('the Run tab of a record before decision 1141: its runs split by its events', async () => {
+    const s = await setup(repository(['true']));
+    const tab = hiveWorkspace(s.git, cache, { hive: s.hive });
+    const check = (round: number, started: string) => ({
+      round,
+      at: 'a'.repeat(40),
+      ok: false,
+      ms: 1000,
+      started,
+    });
+    await writeHive(s.where, {
+      branch: 'feature/old',
+      step: 'writing',
+      round: 1,
+      rounds: 2,
+      since: '2026-10-30T11:00:00.000Z',
+      started: '2026-10-30T10:00:00.000Z',
+      checks: [
+        check(1, '2026-10-30T10:10:00.000Z'),
+        check(2, '2026-10-30T10:20:00.000Z'),
+        check(1, '2026-10-30T11:10:00.000Z'),
+      ],
+      reviews: [],
+    });
+    mkdirSync(dirname(hiveEventsPath(s.where, 'feature/old')), { recursive: true });
+    writeFileSync(
+      hiveEventsPath(s.where, 'feature/old'),
+      [
+        { at: '2026-10-30T10:21:00.000Z', kind: 'stuck', note: 'the check failed 2 times' },
+        {
+          at: '2026-10-30T11:00:01.000Z',
+          kind: 'rounds-again',
+          prompt: '2026-10-30T11:00:00.000Z',
+        },
+      ]
+        .map((e) => JSON.stringify(e) + '\n')
+        .join(''),
+    );
+    const detail = await tab.detail('feature/old');
+    expect(detail?.checks.map((c) => [c.round, c.run])).toEqual([
+      [1, 1],
+      [2, 1],
+      [1, 2],
+    ]);
+    expect(detail).toMatchObject({
+      run: 2,
+      runs: [
+        {
+          run: 1,
+          at: '2026-10-30T11:00:00.000Z',
+          by: 'message',
+          after: 'stuck',
+          note: 'the check failed 2 times',
+        },
+      ],
+    });
+    // Read, never written: the record stays as it was.
+    expect((await readHive(s.where, 'feature/old'))?.run).toBeUndefined();
   });
 
   it("asks the reviewer on the project's model and level", async () => {
@@ -2123,7 +2209,9 @@ describe('Hive lands on its own (HV4, decisions 767–770)', () => {
       'the conflict sent',
     );
     const asked = await readHive(s.where, 'feature/two');
-    expect(asked).toMatchObject({ step: 'writing', round: 1, merges: 1 });
+    expect(asked).toMatchObject({ step: 'writing', round: 1, merges: 1, run: 2 });
+    // The landing sent back ends run 1 (decision 1141).
+    expect(asked?.runs).toMatchObject([{ run: 1, by: 'landing', outcome: 'conflict' }]);
     expect(asked?.landings).toMatchObject([{ outcome: 'conflict', files: ['src/a.ts'] }]);
     // Its entry is out of the queue: main is free for other merges.
     expect((await s.merges?.list())?.merges).toEqual([]);
@@ -2146,10 +2234,15 @@ describe('Hive lands on its own (HV4, decisions 767–770)', () => {
     expect(readFileSync(join(repo.root, 'src', 'a.ts'), 'utf8')).toBe(
       'export const a = "main" + "two";\n',
     );
-    expect((await readHive(s.where, 'feature/two'))?.landings).toMatchObject([
-      { outcome: 'conflict' },
-      { outcome: 'landed' },
+    const landed = await readHive(s.where, 'feature/two');
+    expect(landed?.landings).toMatchObject([{ outcome: 'conflict' }, { outcome: 'landed' }]);
+    expect(landed?.checks.map((c) => [c.round, c.run])).toEqual([
+      [1, 1],
+      [1, 2],
     ]);
+    // Run 2's writer started when it took Hive's message: after the landing failed.
+    const sent = landed?.runs?.[0]?.at ?? 'no end';
+    expect((landed?.checks.at(-1)?.wrote ?? '') >= sent).toBe(true);
   });
 
   it('stops after two merges of main, with why, and sends nothing more', async () => {
@@ -2579,6 +2672,9 @@ describe('A message is not the writer asking (fix/hive-spurious-decide, decision
     const again = await readHive(s.where, 'feature/again');
     expect(again).toMatchObject({ step: 'writing', round: 1 });
     expect(again?.decided).toBeUndefined();
+    // Nothing ran before the stop: the same run, no end said (decision 1141).
+    expect(again?.run).toBe(1);
+    expect(again?.runs).toBeUndefined();
     ask();
     await runner.tick();
     await runner.idle();

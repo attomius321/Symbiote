@@ -2030,6 +2030,34 @@ describe('workspaces', () => {
     await expect(s.changes('feature/nope')).rejects.toMatchObject({ status: 404 });
   });
 
+  it("marks a merge of main in, and main's commits it brought, apart from the writer's own (decision 1144)", async () => {
+    const { repo } = fresh();
+    const s = await service(repo, fakeClaude().claude);
+    const { workspace } = await s.start({ brief: 'One', branch: 'feature/one', planFirst: false });
+    const path = workspace.worktree.path;
+    await commitIn(path, 'src/c.ts', 'export const c = 1;\n');
+    const own = await gitIn(path, 'rev-parse', 'HEAD');
+    // Another workspace lands in main meanwhile; the writer merges main in.
+    await commitIn(repo.root, 'src/m.ts', 'export const m = 1;\n');
+    const theirs = repo.git('rev-parse', 'main');
+    await gitIn(path, 'merge', '--quiet', '--no-edit', 'main');
+    const merge = await gitIn(path, 'rev-parse', 'HEAD');
+    const marks = (listed: { sha: string; merge?: true; side?: true }[]) =>
+      listed.map((c) => [c.sha, c.merge ?? false, c.side ?? false]);
+    // Before landing, main's commit is the base's: the writer's commit and its merge.
+    expect(marks((await s.changes('feature/one')).commits.listed)).toEqual([
+      [merge, true, false],
+      [own, false, false],
+    ]);
+    // Landed, the commits from where it started: main's is listed, marked as brought in.
+    repo.git('merge', '--quiet', '--ff-only', 'feature/one');
+    const landed = marks((await s.changes('feature/one')).commits.listed);
+    expect(landed).toHaveLength(3);
+    expect(landed).toContainEqual([merge, true, false]);
+    expect(landed).toContainEqual([own, false, false]);
+    expect(landed).toContainEqual([theirs, false, true]);
+  });
+
   it("starts a workspace's commits at its fork point after a rebase, at its base once merged; its branch or worktree gone (V29d)", async () => {
     const { repo, shas } = fresh();
     const s = await service(repo, fakeClaude().claude);

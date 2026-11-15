@@ -54,6 +54,14 @@ export async function readBranchChanges(
     commitLineCounts(repo, between.shas),
   ]);
   const lines = new Map(counts.map((count) => [count.path, count]));
+  // The branch's own line (decision 1144): first parents from its tip, among those listed. A
+  // commit off it was brought in by a merge: the start branch's, another workspace's landing. A
+  // tip not among them (not listed) marks none.
+  const parents = new Map(commits.map((c) => [c.sha, c.parents]));
+  const own = new Set<string>();
+  for (let sha: string | undefined = tip; sha && parents.has(sha); sha = parents.get(sha)?.[0]) {
+    own.add(sha);
+  }
   let added = 0;
   let removed = 0;
   for (const count of counts) {
@@ -63,12 +71,14 @@ export async function readBranchChanges(
   return {
     commits: {
       count: between.count,
-      listed: commits.map(({ sha, subject, author, date }) => ({
+      listed: commits.map(({ sha, subject, author, date, parents: of }) => ({
         sha,
         subject,
         author,
         date,
         ...perCommit.get(sha),
+        ...(of.length > 1 ? { merge: true as const } : {}),
+        ...(own.size === 0 || own.has(sha) ? {} : { side: true as const }),
       })),
     },
     files: {

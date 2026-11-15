@@ -101,7 +101,7 @@ export function hiveWriting(
     if (!summary) return;
     const state = summary.agent.state;
     if (SESSION_STATES.has(state) || ['failed', 'stopped', 'not-started'].includes(state)) {
-      const theirs: HiveFile = { ...given };
+      const theirs: HiveFile = { ...given, wrote: stamp() };
       delete theirs.unstarted;
       delete theirs.paused;
       await save(where, theirs);
@@ -110,7 +110,8 @@ export function hiveWriting(
     }
     const record = await paced(where, given);
     if (!record) return;
-    const next: HiveFile = { ...record, since: stamp() };
+    // Its writer starts now, past the pause that held it (decision 1143).
+    const next: HiveFile = { ...record, since: stamp(), wrote: stamp() };
     delete next.unstarted;
     await save(where, next);
     try {

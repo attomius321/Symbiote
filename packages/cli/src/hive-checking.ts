@@ -176,6 +176,9 @@ export function hiveChecking(
     const fresh = (await readHive(where, record.branch)) ?? record;
     const ran: HiveCheck = {
       round: fresh.round,
+      // Its run and its writer's start (decisions 1141, 1143); a record before them has none.
+      ...(fresh.run !== undefined ? { run: fresh.run } : {}),
+      ...(fresh.wrote ? { wrote: fresh.wrote } : {}),
       at: tip,
       ok: failedCommand === undefined,
       ms: Date.now() - began,

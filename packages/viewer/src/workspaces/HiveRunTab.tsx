@@ -1,8 +1,9 @@
 // A Hive workspace's Run tab (V92, decisions 860–867; its Review tab since HV3): a stop or a
 // landing first, then each round on a timeline — the writer's commits, the check's commands with
 // their times and the log's tail while it runs, the running review and its proven defects as cards,
-// the landing — the round Hive is on open and the older ones folded to a line. HV8's request and
-// HV5's pause above them. Its facts and spend are the side card's (`RunFacts`).
+// the landing — the round Hive is on open and the older ones folded to a line; each earlier run
+// (decision 1142) a line under them, opening to its rounds. HV8's request and HV5's pause above
+// them. Its facts and spend are the side card's (`RunFacts`).
 import { useState } from 'react';
 import type {
   HiveLanding,
@@ -24,7 +25,13 @@ import {
   reviewWords,
   stepWords,
 } from './hive-rounds.js';
-import { landedWords, runRounds, stopWords, type RunRound } from './run-timeline.js';
+import {
+  landedWords,
+  runTimeline,
+  stopWords,
+  type RunGroup,
+  type RunRound,
+} from './run-timeline.js';
 import { Loading } from '../ui/Loading.js';
 import { hm, short } from './run-words.js';
 import { FullLog } from './RunLog.js';
@@ -49,6 +56,7 @@ function OpenRound({
   branch: string;
   round: RunRound;
   detail: WorkspaceHiveDetail;
+  /** The start branch: what a landing merges into, what the writer merged in. */
   into: string;
   /** An older round opened: folds it again. */
   onFold?: () => void;
@@ -80,7 +88,7 @@ function OpenRound({
         )}
       </div>
       <ol className="run-items">
-        <WriterItem round={round} running={writing} />
+        <WriterItem round={round} running={writing} into={into} />
         <CheckItem branch={branch} round={round} live={live?.kind === 'check' ? live : undefined} />
         <ReviewItem
           branch={branch}
@@ -104,6 +112,84 @@ function FoldedRound({ round, onOpen }: { round: RunRound; onOpen: () => void })
       {round.gist && <span className="run-gist">{round.gist}</span>}
       {round.facts && <span className="run-when">{round.facts}</span>}
     </button>
+  );
+}
+
+/**
+ * An earlier run (decision 1142): folded to one line, how it ended and when; opened, its rounds,
+ * each folded to a line, and its landings that did not land.
+ */
+function EarlierRun({
+  branch,
+  group,
+  detail,
+  into,
+  request,
+  opened,
+  toggle,
+}: {
+  branch: string;
+  group: RunGroup;
+  detail: WorkspaceHiveDetail;
+  into: string;
+  request: HiveRequest | undefined;
+  opened: ReadonlySet<string>;
+  toggle: (key: string) => void;
+}) {
+  const key = `run ${group.run}`;
+  const line = (
+    <>
+      <b>Run {group.run}</b>
+      <StatusLabel tone={TONES[group.status.tone]}>{group.status.text}</StatusLabel>
+      <span className="run-gist">{group.gist}</span>
+      {group.at !== undefined && <span className="run-when">{hm(group.at)}</span>}
+    </>
+  );
+  if (!opened.has(key)) {
+    return (
+      <button
+        type="button"
+        className="run-folded"
+        onClick={() => toggle(key)}
+        aria-expanded={false}
+      >
+        <ChevronIcon open={false} />
+        {line}
+      </button>
+    );
+  }
+  return (
+    <section className="run-earlier" aria-label={`Run ${group.run}`}>
+      <button type="button" className="run-folded" onClick={() => toggle(key)} aria-expanded>
+        <ChevronIcon open />
+        {line}
+      </button>
+      <div className="run-earlier-rounds">
+        {group.landings.map((landing) => (
+          <FailedLanding
+            key={`${landing.entry}-${landing.queued}`}
+            branch={branch}
+            landing={landing}
+            request={request}
+          />
+        ))}
+        {group.rounds.map((round) => {
+          const roundKey = `${group.run}.${round.round}`;
+          return opened.has(roundKey) ? (
+            <OpenRound
+              key={round.round}
+              branch={branch}
+              round={round}
+              detail={detail}
+              into={into}
+              onFold={() => toggle(roundKey)}
+            />
+          ) : (
+            <FoldedRound key={round.round} round={round} onOpen={() => toggle(roundKey)} />
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -161,7 +247,8 @@ export function HiveRunTab({
   /** Message the writer: the Thread's box, the one way to send it a message. */
   onMessage: () => void;
 }) {
-  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
+  // Keys of what is opened: an earlier round's "<run>.<round>", an earlier run's "run <n>".
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const now = useSeconds();
   const branch = workspace.branch;
   if (error) {
@@ -180,15 +267,17 @@ export function HiveRunTab({
       </div>
     );
   }
-  const rounds = runRounds(detail, commits, workspace.created);
+  const {
+    current: rounds,
+    earlier,
+    landings: failedLandings,
+  } = runTimeline(detail, commits, workspace.created);
+  const run = detail.run ?? 1;
   const stop = stopWords(detail);
   const landed = landedWords(detail);
-  const failedLandings = (detail.landings ?? []).filter(
-    (l) => l.outcome !== undefined && l.outcome !== 'landed',
-  );
   const lastCheck = detail.checks.at(-1);
   const into = workspace.from ?? 'main';
-  const toggle = (n: number) =>
+  const toggle = (n: string) =>
     setOpened((all) => {
       const next = new Set(all);
       if (next.has(n)) next.delete(n);
@@ -268,20 +357,33 @@ export function HiveRunTab({
           request={detail.request}
         />
       ))}
-      {rounds.map((round) =>
-        round.current || opened.has(round.round) ? (
+      {rounds.map((round) => {
+        const key = `${run}.${round.round}`;
+        return round.current || opened.has(key) ? (
           <OpenRound
-            key={round.round}
+            key={key}
             branch={branch}
             round={round}
             detail={detail}
             into={into}
-            {...(round.current ? {} : { onFold: () => toggle(round.round) })}
+            {...(round.current ? {} : { onFold: () => toggle(key) })}
           />
         ) : (
-          <FoldedRound key={round.round} round={round} onOpen={() => toggle(round.round)} />
-        ),
-      )}
+          <FoldedRound key={key} round={round} onOpen={() => toggle(key)} />
+        );
+      })}
+      {earlier.map((group) => (
+        <EarlierRun
+          key={group.run}
+          branch={branch}
+          group={group}
+          detail={detail}
+          into={into}
+          request={detail.request}
+          opened={opened}
+          toggle={toggle}
+        />
+      ))}
     </div>
   );
 }

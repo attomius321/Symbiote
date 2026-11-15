@@ -191,7 +191,12 @@ export function hiveReviewing(
       () => true,
       () => false,
     );
-    const review: HiveReview = { ...outcome.review, ...(logged ? { log } : {}) };
+    const review: HiveReview = {
+      ...outcome.review,
+      // Its run (decision 1141); a record before it has none.
+      ...(fresh.run !== undefined ? { run: fresh.run } : {}),
+      ...(logged ? { log } : {}),
+    };
     const after: HiveFile = { ...fresh, reviews: [...fresh.reviews, review] };
     delete after.review;
     await save(where, after);

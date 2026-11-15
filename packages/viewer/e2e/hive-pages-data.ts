@@ -254,6 +254,53 @@ export function hivePages(now = Date.now()) {
   };
 }
 
+/**
+ * The stopped workspace after the person's message (decision 1141): its first run of 3 rounds
+ * stopped, its second run's round 1 checked and reviewed now; the writer merged main in, which
+ * brought another workspace's landing along.
+ */
+export function restartedPages(now = Date.now()): ReturnType<typeof hivePages> {
+  const ago = (minutes: number) => now - minutes * MINUTE;
+  const pages = hivePages(now);
+  const stopped = pages.details[STOPPED];
+  const old = pages.changes[STOPPED];
+  if (!stopped || !old) throw new Error('no stopped workspace');
+  const again: WorkspaceHiveDetail = {
+    ...stopped,
+    step: 'reviewing',
+    round: 1,
+    run: 2,
+    runs: [{ run: 1, at: iso(ago(20)), by: 'message', after: 'stuck', note: stopped.note ?? '' }],
+    checks: [
+      ...stopped.checks.map((check) => ({ ...check, run: 1 })),
+      { ...passed(1, sha('9d0e1f2'), ago(12), [20_000, 110_000, 48_000, 300_000]), run: 2 },
+    ],
+    reviews: stopped.reviews.map((review) => ({ ...review, run: 1 })),
+  };
+  delete again.note;
+  const merge: WorkspaceCommit = {
+    ...commit('8c7b6a5', "Merge branch 'main' into feature/import-feed", ago(16), 0, 0),
+    merge: true,
+  };
+  const side: WorkspaceCommit = {
+    ...commit('7a6b5c4', 'Merge feature/price-rounding: round prices once', ago(30), 41, 9),
+    side: true,
+  };
+  return {
+    ...pages,
+    details: { ...pages.details, [STOPPED]: again },
+    changes: {
+      ...pages.changes,
+      [STOPPED]: changes(STOPPED, [
+        commit('9d0e1f2', 'Give the feed import a minute in the e2e test', ago(13), 3, 1),
+        merge,
+        side,
+        ...old.commits.listed,
+      ]),
+    },
+  };
+}
+
 /** Answers each Hive workspace's detail, changes and log reads from `pages` (read only). */
 export async function mockHivePages(page: Page, pages = hivePages()): Promise<void> {
   const branchOf = (url: string) => new URL(url).searchParams.get('branch') ?? '';
