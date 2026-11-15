@@ -789,7 +789,6 @@ function Orchestrator({ onSaid }: { onSaid: (said: Said) => void }) {
       <Row
         id="hive-orchestrator-proof"
         name="Alpha Ceph's calls"
-        tone={state && !state.proof.proven ? 'fail' : undefined}
         help={state ? proofWords(state.proof) : <Loading inline>Reading…</Loading>}
       >
         {state && (
