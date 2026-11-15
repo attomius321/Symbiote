@@ -214,7 +214,7 @@ export function HivePage({
         </p>
       )}
       {state?.untrusted && (
-        <p className="settings-notice error hive-untrusted" role="status">
+        <p className="settings-notice error hive-untrusted" role="note">
           Claude Code does not trust <code>{state.untrusted}</code>: Hive&apos;s writers wait until
           it does. Run <code>claude</code> there once and accept; Hive starts them then.
         </p>

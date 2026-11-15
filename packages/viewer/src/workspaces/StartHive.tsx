@@ -53,7 +53,7 @@ export function useHiveStart(on: boolean): {
 export function HiveTrustLine({ folder }: { folder: string | undefined }) {
   if (!folder) return null;
   return (
-    <p className="start-hive-check none hive-untrusted" role="status">
+    <p className="start-hive-check none hive-untrusted" role="note">
       <AlertIcon />
       <span>
         Claude Code does not trust <code>{folder}</code>: the writer waits until it does. Run{' '}

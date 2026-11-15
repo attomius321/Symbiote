@@ -330,7 +330,10 @@ mode*, where you decide. You turn Hive on per repository, in **Settings**, **Hiv
 - **Hive stays within limits.** It stops after 3 rounds of fixes. Your Claude subscription counts
   your use in windows of time, such as 5 hours and a week. While any window's use is at 90 % or
   more, Hive starts no agent until that window resets. It stops a workspace whose spend reaches the
-  budget you set, in dollars. Turning Hive off stops its agents, checks and reviews.
+  budget you set, in dollars, even in the middle of its first turn. Turning Hive off stops its
+  agents, checks and reviews, and the commands its agents left running in their worktrees. A
+  repository Claude Code does not trust is said when Hive turns on, and Hive's agents wait there
+  until you trust it.
 
 ![A workspace Hive landed: its steps all done, its Run tab with the landing in main, round 2's check and approving review, and round 1 folded with its proven defect](docs/images/hive.png)
 
