@@ -1107,3 +1107,9 @@
   background: color-mix(in srgb, var(--ok) 14%, transparent);
   color: var(--ok);
 }
+
+/* The label watch's label (HV13a): a name, wider than a budget. */
+.hive-watch-label input {
+  width: 20ch;
+  font-variant-numeric: normal;
+}

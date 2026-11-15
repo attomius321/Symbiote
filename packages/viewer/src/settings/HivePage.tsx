@@ -8,6 +8,7 @@ import type {
   HivePacingSetting,
   HiveSandboxSetting,
   HiveState,
+  IssueWatchSetting,
 } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 import { useShell } from '../shell/shell-context.js';
@@ -31,6 +32,7 @@ import { pauseWords } from '../workspaces/hive-rounds.js';
 import { budgetOf, LANDS_BY, pauseAtWords, pauseChoices } from './hive-switch.js';
 import { aboutCount, standingWords } from './classifier-words.js';
 import { Loading } from '../ui/Loading.js';
+import { everyWords, watchSaved, watchState } from './watch-words.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = (n: number) => String(n).padStart(2, '0');
@@ -235,6 +237,7 @@ export function HivePage({
         <ReviewerLevels onSaid={setSaid} />
       </Group>
       <Group name="Issues" about="the classifier reads each issue before Hive starts anything">
+        <IssueWatch onSaid={setSaid} />
         <IssuesClassifier onSaid={setSaid} />
         <WriterNetwork onSaid={setSaid} />
         <IssueAnswers onSaid={setSaid} />
@@ -249,10 +252,11 @@ export function HivePage({
         <span>
           Kept in <code>symbiote/config.json</code> as <code>hive.lands</code>,{' '}
           <code>hive.usage.pauseAt</code>, <code>hive.budget</code>, <code>hive.reviewer.*</code>,{' '}
-          <code>hive.issues.about</code>, <code>hive.issues.lands</code>,{' '}
-          <code>hive.issues.answer</code>, <code>hive.issues.labels</code>,{' '}
-          <code>hive.sandbox.allowedDomains</code> and <code>hive.classifier.*</code>. On or off:{' '}
-          <code>symbiote/hive.json</code>, never committed.
+          <code>hive.issues.watch</code>, <code>hive.issues.about</code>,{' '}
+          <code>hive.issues.lands</code>, <code>hive.issues.answer</code>,{' '}
+          <code>hive.issues.labels</code>, <code>hive.sandbox.allowedDomains</code> and{' '}
+          <code>hive.classifier.*</code>. On or off: <code>symbiote/hive.json</code>, never
+          committed.
         </span>
       </p>
       {asking === 'on' && (
@@ -699,6 +703,125 @@ const ANSWER_CHOICES = [
   { on: true, label: 'On' },
   { on: false, label: 'Off' },
 ] as const;
+
+/**
+ * The label watch (HV13a, decisions 1028, 1101, 1104, 1105): on or off, its state (reading, paused
+ * while Hive is off, or why it cannot read), the label, how often (`hive.issues.watch`).
+ */
+function IssueWatch({ onSaid }: { onSaid: (said: Said) => void }) {
+  const [setting, setSetting] = useState<IssueWatchSetting | null>(null);
+  const [label, setLabel] = useState('');
+  const [busy, setBusy] = useState(false);
+  const hive = useHive();
+  useEffect(() => {
+    let live = true;
+    getJson<IssueWatchSetting>('/api/hive/watch')
+      .then((read) => {
+        if (!live) return;
+        setSetting(read);
+        setLabel(read.label);
+      })
+      .catch((failed: unknown) => live && onSaid({ text: (failed as Error).message, error: true }));
+    return () => {
+      live = false;
+    };
+  }, [onSaid, hive]);
+  const save = async (change: { on?: boolean; label?: string; every?: number }) => {
+    setBusy(true);
+    try {
+      const answer = await postJson<IssueWatchSetting>('/api/hive/watch', change);
+      setSetting(answer);
+      setLabel(answer.label);
+      onSaid({ text: watchSaved(answer) });
+    } catch (failed) {
+      onSaid({
+        text: `The label watch could not be set: ${(failed as Error).message}`,
+        error: true,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const state = setting ? watchState(setting) : null;
+  const typed = label.trim();
+  const changed = setting !== null && typed !== '' && typed !== setting.label;
+  return (
+    <>
+      <Row
+        id="hive-issues-watch"
+        name="Label watch"
+        tone={state?.tone === 'error' ? 'fail' : undefined}
+        help={state ? state.help : <Loading inline>Reading…</Loading>}
+      >
+        {state && (
+          <StatusLabel tone={state.tone} className="hive-watch-state">
+            {state.value}
+          </StatusLabel>
+        )}
+        <span className="scopes" role="group" aria-label="Label watch on or off">
+          {ANSWER_CHOICES.map((choice) => (
+            <button
+              key={choice.label}
+              type="button"
+              className={setting?.on === choice.on ? 'scope active' : 'scope'}
+              aria-pressed={setting?.on === choice.on}
+              disabled={busy || !setting}
+              onClick={() => void save({ on: choice.on })}
+            >
+              {choice.label}
+            </button>
+          ))}
+        </span>
+      </Row>
+      <Row
+        id="hive-watch-label-name"
+        name="Watched label"
+        help="Set by someone who may write to the repository, it brings the issue in; set by a form, an outsider or a bot, it does not."
+      >
+        <form
+          className="hive-budget hive-watch-label"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (changed) void save({ label: typed });
+          }}
+        >
+          <input
+            id="hive-watch-label"
+            aria-labelledby="hive-watch-label-name"
+            value={label}
+            maxLength={50}
+            spellCheck={false}
+            disabled={busy || !setting}
+            onChange={(event) => setLabel(event.target.value)}
+          />
+          {changed && (
+            <button type="submit" className="button secondary" disabled={busy}>
+              Save
+            </button>
+          )}
+        </form>
+      </Row>
+      <Row
+        id="hive-watch-every"
+        name="Read every"
+        help="One read of the labelled issues; one that finds nothing new costs nothing of GitHub's limit."
+      >
+        <select
+          aria-labelledby="hive-watch-every"
+          value={setting ? String(setting.every) : ''}
+          disabled={busy || !setting}
+          onChange={(event) => void save({ every: Number(event.target.value) })}
+        >
+          {setting?.everyChoices.map((seconds) => (
+            <option key={seconds} value={seconds}>
+              {everyWords(seconds)}
+            </option>
+          ))}
+        </select>
+      </Row>
+    </>
+  );
+}
 
 /** What the token's account may do, in words (decision 1077). */
 const WRITE_WORDS: Record<NonNullable<HiveAnsweringSetting['account']>['write'], string> = {
