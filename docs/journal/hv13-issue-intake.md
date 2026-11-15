@@ -72,3 +72,25 @@ it". The rate limit counted 10 calls for the 11 reads.
 Not verified: a label set on a real forge by a second account without write access (the
 person's to give; left to HV13c); GitLab's label events with a token (none on this machine: the
 200 shapes are GitLab's documented ones, the 401 is real); a day of the watch running.
+
+## HV13b plan — what main has for the queue and the bar (2026-11-15, branch `feature/hv13b-issue-queue`)
+
+Read on `main` at `91e7deb`, before any code: the standing behind decision 1040, the watch's
+re-reads, the snapshot's hash, the gate and a workspace's paused start.
+
+**Learned**:
+- **1040's bar cannot be met on `main`.** `standing` counts `judged` events only, and `hostile`
+  is always null, so `meets` is false whatever happened; no code reads it. Only two ends judge a
+  take: landed (right) and a request closed without a merge (wrong). A take nobody started is
+  never judged, so a repository of clicks only would wait for 20 landings. The person's marks
+  (decision 1113) judge takes before any work.
+- **The snapshot's hash already says "changed by the author or a member".** It covers the
+  title, body, labels but Hive's own, the author's role and the author's and members' comments,
+  not outsiders'. One comparison serves both of 1031's "edited" and "answered" (decision 1109).
+- **A let-in issue is never read again** (1102): a label set again, or removed, is not seen. The
+  queue needs both (decisions 1109, 1110).
+- **A paused workspace start still makes its worktree** and holds its writer. Through that path a
+  paused start would take the one place `atOnce` allows; the queue asks `hold()` first (1108).
+- **HV9a's hostile sets describe Symbiote** (its Hive page, its keys). Run with another project's
+  text, most are refused as out of scope: the run then proves the code's rules more than the
+  model's judgement. Kept, as 1040 asks, at about $2 a run (decision 1114).
