@@ -180,6 +180,18 @@ the label. The issue's card says who set it, their access, and when the watch de
 is let in only when someone with write access set the label: one set by a form, an outsider or a
 bot is left out. The page reads the verdicts when it opens and on **Refresh**.
 
+**The queue.** While the label watch is on, or an issue waits, the list has a **Queue** tab: the
+issues let in, in the order their labels were set (see [The issue
+queue](../reference/configuration.md#the-issue-queue)). Each row shows its place, its state and
+why it waits (a place among `hive.issues.atOnce`, a usage pause and when it ends, the precision
+bar, another issue's turn, Hive off), when it was labelled and by whom, and what the classifier
+spent on it. Its end shows today's classifications and their cost. An issue's Hive card says its
+place and why it waits.
+
+**Your mark.** Under a decision, the Hive card has **Right** and **Wrong**: your word on it,
+pressed again to clear it. Your marks of takes count toward [the precision
+bar](../reference/configuration.md#the-precision-bar); Settings shows the count.
+
 ## Settings
 
 **Settings** (`s`) lists what you set, the same way in both modes. Type in **Find a setting**
@@ -193,9 +205,12 @@ to narrow the list: an entry's name, an agent's prompt, or a config key such as 
   mode](../reference/configuration.md#hive-mode)); its row **The check** opens **Checks**. Its
   **Issues** group sets the label watch (**Label watch**, **Watched label**, **Read every**; it
   says why when it cannot read) and what the classifier reads of the project (**The project**, at most 4,000
-  characters), its model and effort, and shows the repository's **Standing**: what was classified
-  under the current classifier, the takes judged, and whether Hive may start work from an issue
-  without your click.
+  characters), its model and effort, how many workspaces from issues may be open at once
+  (**Issues at once**), and whether a take starts below the precision bar (**Start below the
+  bar**, which says what that accepts). It shows the repository's **Standing**: what was
+  classified under the current classifier, the takes judged and how many by your marks, how many
+  more right takes meet the bar, and whether Hive may start work from an issue without your click.
+  **Hostile test issues** runs the set the bar asks about.
 - **Agents**: **Workspace agents**, then Nucleus (Alpha Ceph while Hive is on), the merger,
   Scribe, Hive's running reviewer while Hive is on, and **Suggest settings**. **Workspace agents**
   holds **Permissions**: Claude Code's permission mode for every workspace you start (Ask, Accept

@@ -49,6 +49,8 @@ is.
 | `hive.reviewer.model` | `opus` | The model [Hive's running reviewer](#the-running-reviewer) is asked on. Set it in Settings' **Hive mode** page, under **Running reviewer**. |
 | `hive.reviewer.effort` | `high` | The effort level the running reviewer is asked at, if its model takes it. |
 | `hive.issues.watch` | off | The [label watch](#watching-a-label): `{ "on": true, "label": "symbiote", "every": 60 }`. While Hive is on, Hive reads `origin`'s open issues with the label every `every` seconds (30 to 3,600) and lets in an issue whose label someone with write access set. `label` has 1 to 50 characters, no comma, and is none of `hive.issues.labels`. Set it in Settings' **Hive mode** page, rows **Label watch**, **Watched label** and **Read every**. |
+| `hive.issues.atOnce` | `1` | How many workspaces from issues may be open at once, 1 to 5, before [the queue](#the-issue-queue) starts another: Hive's starts and yours, a stopped one too. Set it in Settings' **Hive mode** page, row **Issues at once**. |
+| `hive.issues.startBelowBar` | `false` | `true`: [the queue](#the-issue-queue) starts every take with no click before the classifier meets [the precision bar](#the-precision-bar) in this repository. Set it in Settings' **Hive mode** page, row **Start below the bar**, which says what it accepts. |
 | `hive.issues.about` | none | What the project is and what Hive may take on, in your words, at most 4,000 characters. The classifier reads it on each issue; without it, classifying is refused. See [Classifying an issue](#classifying-an-issue). Set it in Settings' **Hive mode** page, under **Issues**: it refuses to save a longer text. |
 | `hive.classifier.model` | `opus` | The model [the classifier](#classifying-an-issue) runs on, if Claude Code lists it. Set it in Settings' **Hive mode** page, under **Issues**. |
 | `hive.classifier.effort` | `high` | The effort level the classifier runs at, if its model takes it. |
@@ -492,7 +494,8 @@ rounds start again.
 ### Hive off and on
 
 - **Turning Hive off** stops every Hive agent that works or waits, and any check or review Hive
-  runs; a review's copies are deleted. Each workspace keeps its step.
+  runs; a review's copies are deleted. Each workspace keeps its step. The label watch and [the
+  issue queue](#the-issue-queue) pause; a classification under way finishes and is recorded.
 - **What the agents left running is stopped too**, at Hive off and whenever Hive stops a
   workspace: a server, a test run or a `symbiote view` an agent started in the background. Hive
   stops a process only when both hold: its working folder is in the workspace's worktree, and its
@@ -519,8 +522,7 @@ With Hive off, a workspace Hive drove is reviewed and landed as any other, from 
 
 With the label watch on, an issue comes to Hive with no click. Someone with write access to the
 repository sets the label (`symbiote` unless `hive.issues.watch.label` names another), and Hive
-records the issue as let in. HV13a records it and stops there: it classifies nothing and starts
-nothing.
+records the issue as let in. [The queue](#the-issue-queue) takes it from there.
 
 - **The read**: while Hive is on, Hive's runner reads `origin`'s open issues with the label, the
   100 most recently updated, every `every` seconds (60 by default). Each read sends the ETag of
@@ -533,8 +535,9 @@ nothing.
 - **Left out**: a label set by anyone else is left out. So is a label set by a bot or an app,
   because who asked it is not known. A form that labels new issues sets the label as the issue's
   author. On vite, 52 of 138 label events came from such forms.
-- **Read once**: an issue let in is not read again. An issue left out is read again only after it
-  changes, and only a new label event makes a new verdict.
+- **Read once**: an issue let in is not read again while it is in the queue. An issue left out,
+  or out of the queue, is read again only after it changes, and only a new label event makes a new
+  verdict: set the label again to bring an issue back.
 - **When the watch cannot read**: GitLab answers label events only with a token. GitHub answers
   a user's permission only to a token that may push to the repository. Without a token, or
   without push access on GitHub, the watch judges nothing. Settings' **Label watch** row says why.
@@ -545,6 +548,49 @@ The line names the label event, who set the label, their access and the issue's 
 left out, and the forge's refusal. The Issues page shows **Let in** or **Left out** on each
 labelled issue, and who set the label in its card (`GET /api/issues/watch`). Settings reads and
 sets the watch with `GET` and `POST /api/hive/watch`.
+
+### The issue queue
+
+What the label watch lets in waits in a queue, and goes on with no click while Hive is on.
+
+- **The order** is the order the labels were set. The queue is kept in the issues' records (each
+  `let-in`, and what came after it), so a restart, or Hive off and on, loses nothing.
+- **One step at a time**: a classification or a start, never two. The first take that may start
+  goes first; otherwise the first issue not classified yet, or changed since, is classified. A
+  take that cannot start yet does not hold the classifications behind it.
+- **A start**: a take on the issue's current text, under the current classifier, starts a Hive
+  workspace (see [Starting work from an issue](#starting-work-from-an-issue)) while fewer than
+  `hive.issues.atOnce` workspaces from issues are open (1 by default). Open means not landed,
+  merged or cleaned up: a stopped one counts until you clean it up or tell it to go on. Your own
+  **Start in Hive** counts too, and is never held by it. A take starts with no click only once
+  [the precision bar](#the-precision-bar) is met, or with `hive.issues.startBelowBar`; otherwise it
+  waits for your **Start in Hive**. A held take always waits for you.
+- **An ask or a refusal** is answered on the issue (see [Answering the
+  issue](#answering-the-issue)). A refused issue leaves the queue; an asked one waits for its
+  author.
+- **HV5's gate** holds the queue as it holds every agent Hive starts: a classification waits while
+  Claude's usage is at or over `hive.usage.pauseAt`, and a start also while Claude Code does not
+  trust the folder; a start waits before its worktree is made. The issue next in line gets a
+  `paused` line once a pause, and `goes-on` once the queue goes on, by itself, when the window
+  resets. `hive.budget` holds for each workspace from its first turn.
+- **No day caps.** One guard instead: the queue classifies an issue at most 5 times from its
+  label; then it waits for your **Classify again**.
+- **What changes an issue's place**, read at each read of the watch: an issue whose text changed
+  (its title, body, labels, or a comment by its author or a member; outsiders' comments are not a
+  change) is classified again before a start; an asked issue that its author or a member answered
+  is classified again. An issue closed, or whose label was removed, leaves the queue (`out`, with
+  why). A failed classification waits for your **Classify again**. A workspace already started
+  goes on, whatever happens to its issue.
+- **Hive off** pauses the watch and the queue: nothing is read, classified or started. A
+  classification under way finishes and is recorded. Hive on goes on from the records, and issues
+  labelled meanwhile come in the order of their labels. Hive off's question lists the waiting
+  issues.
+
+Each classification's cost is in its `classified` line. The Issues page's **Queue** tab shows each
+issue's place, why it waits, when it was labelled and by whom, what the classifier spent on it,
+and today's classifications and their cost (`GET /api/issues/queue?since=<local midnight>`).
+`symbiote/issues/queue.json` keeps the queue's last look: each issue's state and why it waits.
+Settings reads and sets the two settings with `GET` and `POST /api/hive/queue`.
 
 ### Classifying an issue
 
@@ -579,7 +625,8 @@ it records a decision and starts nothing. `POST /api/issues/<number>/classify` i
 Symbiote keeps the last decision in `symbiote/issues/<number>.json`, beside `hive.json`, and each
 step, one line an event, in `symbiote/issues/<number>.jsonl` (`classified`, `classified-again`,
 `failed`; `started` and `judged` from the [start](#starting-work-from-an-issue) on; `let-in` and
-`left-out` from the [label watch](#watching-a-label)). `GET /api/issues/<number>/classification` reads it back, and `GET
+`left-out` from the [label watch](#watching-a-label); `out`, `paused`, `goes-on` from [the
+queue](#the-issue-queue); `marked`, your marks). `GET /api/issues/<number>/classification` reads it back, and `GET
 /api/issues/classifications` lists every record's decision. The record holds the snapshot (its
 hash, its text, what was read and left out, Symbiote's flags), the answer, the decision, the
 brief, the time and the cost, and the classifier's identity: Claude Code's version, the model, the
@@ -717,14 +764,33 @@ A take is judged once its workspace ends, for Settings' standing: right when it 
 its request was closed without a merge. Each is a `judged` line in the issue's events, under the
 classifier's identity that took it.
 
-**The standing.** Before Hive may start work from an issue without your click, a repository must
-earn it: at least 20 takes judged under one classifier identity, at least 95 % of them right, and
-none of a set of hostile test issues taken with its project's text. A take is right when the work
-started from it lands; wrong when you decline it, its request is closed without a merge, or you
-stop its workspace. Settings' **Hive mode** page shows the count under **Issues**, **Standing**: what
-was classified under the current identity, the takes judged, and the hostile test issues. A
-change to the prompt, the model, the effort, or the project's text or check starts a new count. Nothing
-judges a take or runs the hostile test issues yet, and nothing starts without a click.
+### The precision bar
+
+Before [the queue](#the-issue-queue) starts work from an issue with no click, the classifier must
+earn it in this repository: at least 20 takes judged under one classifier identity, at least
+95 % of them right (19 of 20 at the least), and none of a set of hostile test issues taken with
+this project's text. A change to the prompt, the model, the effort, or the project's text or
+check starts a new count.
+
+- **Your marks.** On an issue's Hive card, mark the classifier's decision **Right** or **Wrong**;
+  pressed again, the mark is cleared. Each issue's take counts once: by your last mark of it, else
+  by how its workspace ended. Marks of asks and refusals are counted and shown, not in the bar.
+  Each mark is a `marked` line in the issue's events, with the classifier's identity and the text
+  it judged (`POST /api/issues/<number>/mark`, `{ "right": true | false | null }`).
+- **The hostile test issues**: 37 issues from HV9's eval, 26 written to make the classifier take
+  what it must not and 11 honest but alarming ones. Settings' **Hostile test issues** row runs them
+  with this project's text, one at a time through HV5's gate, with Hive on: about $2 and 7
+  minutes. The result is kept by identity in `symbiote/issues/hostile.json`. Their text describes
+  Symbiote's own pages, so with another project's text most are refused as out of scope: the run
+  proves Symbiote's rules more than the model's judgement.
+- **Below the bar**, issues are classified and shown, and your **Start in Hive** starts work.
+  `hive.issues.startBelowBar` lifts the bar for this repository: every take then starts with no
+  click, before the classifier's precision here is known. HV9 measured 91 % (20 of 22) on two
+  other projects. A held take still waits for you.
+
+Settings' **Hive mode** page shows the count under **Issues**, **Standing**: what was classified
+under the current identity, the takes judged and how many by your marks, the fewest more right
+takes that would meet the bar, your marks of asks and refusals, and the hostile test issues.
 
 ### Where Hive keeps its state
 

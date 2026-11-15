@@ -253,8 +253,8 @@ nothing (10 calls counted for 11 reads).
 
 ## HV13b — The queue
 
-**Status:** planned (2026-11-15) in the workspace `feature/hv13b-issue-queue` (from `main` at
-`91e7deb`); the person's OK: "go with your recommendations". Journal:
+**Status:** built, ready for review (2026-11-15) in the workspace `feature/hv13b-issue-queue`
+(from `main` at `91e7deb`); planned with the person's OK: "go with your recommendations". Journal:
 [hv13-issue-intake](../journal/hv13-issue-intake.md).
 
 HV13a lets issues in; nothing happens next without a click. HV13b classifies each let-in issue in
@@ -420,6 +420,45 @@ The Issues page:
 **Not in HV13b**: HV13c (a day on the scratch forges, a second account without write access);
 webhooks; issues without a label; several repositories in one queue; priorities from labels;
 HV7's other parts.
+
+**As built** (2026-11-15):
+
+- **Files**: `packages/cli/src/issue-queue.ts` (the queue, its settings, the page's service),
+  ticked in `hive-runner.ts` with the list the watch read at that tick (`issueWatch().tick()` now
+  answers it); `issue-record.ts`'s new events (`out`, `paused`, `goes-on`, `marked`) and
+  `leftQueue`; the standing, the marks and the hostile run in `issue-classifier.ts`, the 37 test
+  issues in `issue-hostile.ts`; the routes `/api/issues/queue`, `/api/hive/queue`,
+  `/api/issues/<n>/mark`, `/api/hive/classifier/hostile` in `server.ts` and `server-pages.ts`, the
+  waiting issues in `server-hive.ts`; the types `IssueQueue*`, `IssueMark`, `HostileRun` in
+  `packages/core/src/issues.ts`. The viewer: `issues/queue.ts` (words), `issues/QueueRows.tsx`
+  (the tab and its read), the marks in `HiveCard.tsx`; Settings' rows in `settings/HivePage.tsx`
+  (words in `classifier-words.ts`); Hive off's list in `HiveOff.tsx` (words in `hive-switch.ts`).
+- **The queue follows the watch.** With `hive.issues.watch.on` off, the queue does nothing, though
+  issues let in before still wait: the watch is the one switch for work with no click.
+- **It looks every 5 s, and at once after a watch read or its own step.** The standing it reads
+  (the check's commands may cost two git calls) is kept 15 s, and dropped after each step: a mark
+  shows within 15 s.
+- **A refusal leaves the queue at the next look**, from the record, as any other decision; so does
+  a refusal recorded before the label was set, on the same text.
+- **The let-in event keeps the issue's title** (`WatchedEvent.title`), so a row names the issue
+  before any classification.
+- **The standing counts each issue once** (decision 1113): `main` counted each `judged` line, so an
+  issue started twice counted twice. `needed` is the fewest more right takes, computed with a
+  tolerance for the float's last bit (12 right and 1 wrong: 7).
+- **The hostile run's `taken`** counts a take that is not held: a held take waits for the person
+  and starts nothing. A run stopped by Hive off is kept as far as it went and says so; only a whole
+  run counts for the bar.
+- **Hive off's question also asks when only issues wait**, and its first line says how many.
+- **The e2e harness turns Hive on through `POST /api/hive`.** A runner that first looked while the
+  repository had no git user watches Symbiote's cache for `hive.json`, so a `hive.json` written by
+  hand into the repository afterwards is never seen (found while writing `issues-queue.spec.ts`;
+  not changed here: Settings' switch tells the runner).
+
+**Results**: a real run on the person's private scratch repository, the bar lifted by
+`hive.issues.startBelowBar`: two issues the person labelled went from their label to landed with
+no click, in 93 and 123 s; the second waited for the first's place and started 4 s after it
+landed. A start from a label cost $0.22 and $0.31 (the classifier, the writer, the running review,
+by Claude Code's count). The journal's HV13b entry has the steps and what was not verified.
 
 **Not in HV13 (later)**: webhooks in place of polling (Symbiote runs on the person's machine, with
 no address a forge can reach); several repositories in one queue; priorities from labels; issues
