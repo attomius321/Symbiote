@@ -1,0 +1,373 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hive's Terminal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+  /* LOCAL-FONTS-START: the spike's own copy of Geist, for reading this page offline */
+  @font-face { font-family: 'Geist'; src: url('../../packages/viewer/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+  @font-face { font-family: 'Geist Mono'; src: url('../../packages/viewer/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+  /* LOCAL-FONTS-END */
+
+  /* Layout: one reading column for the words, the proofs wider than it; Hive's ink, its crimson
+     only as identity, states in their colours. The tokens are Symbiote's Hive mode (base.css). */
+  :root {
+    --bg: #09090b; --panel: #0f0f12; --raised: #18181d; --line: #24242b; --line-2: #2f2f37;
+    --text: #f3f2f5; --muted: #a6a4ae; --faint: #7b7983;
+    --hive: #e5243f; --hive-text: #ff8090;
+    --you: #9886ff; --run: #f2b33d; --ok: #3fcf8e; --error: #ff6166; --info: #5cc8d8;
+    --sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --mono: 'Geist Mono', ui-monospace, monospace;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f3f3f5; --panel: #ffffff; --raised: #f0f0f3; --line: #dcdce2; --line-2: #d3d3da;
+      --text: #121216; --muted: #595762; --faint: #7c7a85;
+      --hive: #c8102e; --hive-text: #b30f2a;
+      --you: #5b3fd9; --run: #8f5b00; --ok: #137a4a; --error: #cf2330; --info: #0a7383;
+      --shadow: 0 1px 2px rgb(18 18 22 / 6%);
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f3f5; --panel: #ffffff; --raised: #f0f0f3; --line: #dcdce2; --line-2: #d3d3da;
+    --text: #121216; --muted: #595762; --faint: #7c7a85;
+    --hive: #c8102e; --hive-text: #b30f2a;
+    --you: #5b3fd9; --run: #8f5b00; --ok: #137a4a; --error: #cf2330; --info: #0a7383;
+    --shadow: 0 1px 2px rgb(18 18 22 / 6%);
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 15px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 40px 80px;
+  }
+  .wrap { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+  .read { max-width: 760px; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; letter-spacing: 0; }
+  h1 { font-size: 34px; line-height: 1.15; }
+  h2 { font-size: 22px; line-height: 1.3; }
+  h3 { font-size: 16px; line-height: 1.35; }
+  p { margin: 0; }
+  a { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--hive-text); }
+  code, .mono { font-family: var(--mono); font-size: 0.92em; }
+  kbd {
+    display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 4px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-2);
+    color: var(--muted); font: 500 12px/1 var(--mono);
+  }
+  section { display: flex; flex-direction: column; gap: 18px; }
+  .muted { color: var(--muted); }
+
+  /* The head: the mark, the name, the person's words. */
+  .top { display: flex; flex-direction: column; gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 8px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--hive-text); background: color-mix(in srgb, var(--hive) 13%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hive) 34%, transparent);
+  }
+  .pill svg { width: 10px; height: 11px; fill: var(--hive); }
+  .quote {
+    border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line);
+    padding: 14px 18px; color: var(--muted); font-size: 15px;
+  }
+  .quote b { color: var(--text); font-weight: 500; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); font-size: 14px; }
+  .facts b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Proofs: each a frame that opens at 1x. */
+  figure { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .shot {
+    display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden;
+    background: var(--panel); box-shadow: var(--shadow), 0 0 0 1px var(--line); cursor: zoom-in;
+  }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 2560 / 1360; }
+  .shot.narrow img { aspect-ratio: 1440 / 900; }
+  .shot:focus-visible { outline: 2px solid var(--hive-text); outline-offset: 3px; }
+  figcaption { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--muted); }
+  figcaption b { color: var(--text); font-weight: 600; font-size: 15px; }
+  figcaption .src { font-size: 13px; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+  .seg {
+    display: inline-flex; padding: 2px; gap: 2px; border-radius: 9px; background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .seg button {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--muted); font: 500 14px var(--sans); cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: var(--shadow), inset 0 0 0 1px var(--line-2); }
+  .seg button:focus-visible { outline: 2px solid var(--hive-text); outline-offset: 1px; }
+
+  /* The three directions. */
+  .dirs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .dir { display: flex; flex-direction: column; gap: 12px; }
+  .dir .tag { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .dir.rec .tag { color: var(--ok); }
+  .dir ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .dir ul b { color: var(--text); font-weight: 500; }
+
+  /* The states: two to a row. */
+  .states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+
+  /* Tables. */
+  .tbl { overflow-x: auto; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td:first-child { white-space: nowrap; font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; }
+
+  .decisions { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .decisions li { border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .decisions li b { color: var(--text); font-weight: 600; font-size: 15px; }
+
+  .parts { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: part; }
+  .parts li { counter-increment: part; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+  .parts li::before { content: "Part " counter(part); color: var(--faint); font-size: 12px; font-weight: 600; }
+  .parts li b { color: var(--text); font-size: 15px; font-weight: 600; }
+  .parts li.risk { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--run) 45%, var(--line)); }
+  .parts .size { margin-top: auto; color: var(--text); font-size: 13px; font-weight: 500; }
+
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+
+  /* 1x: the proof at its own size, scrolled. */
+  .lightbox { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: color-mix(in srgb, var(--bg) 92%, transparent); }
+  .lightbox[hidden] { display: none; }
+  .lb-head {
+    display: flex; align-items: center; gap: 12px; flex: none; min-height: 48px;
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+    border-bottom: 1px solid var(--line); background: var(--panel); font-size: 14px;
+  }
+  .lb-head b { font-weight: 600; }
+  .lb-head .sp { flex: 1; }
+  .lb-head button { height: 30px; padding: 0 12px; border-radius: 8px; border: 0; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--text); font: 500 14px var(--sans); cursor: pointer; }
+  .lb-body { flex: 1; overflow: auto; }
+  .lb-body img { display: block; max-width: none; }
+
+  @media (max-width: 1100px) {
+    .dirs { grid-template-columns: 1fr; }
+    .states { grid-template-columns: 1fr; }
+    .decisions { grid-template-columns: 1fr; }
+    .parts { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    h1 { font-size: 28px; }
+    .parts { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shot { transition: box-shadow 150ms; }
+    .shot:hover { box-shadow: var(--shadow), 0 0 0 1px var(--line-2); }
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="pill"><svg viewBox="0 0 12 13"><polygon points="6,0.5 11.5,3.5 11.5,9.5 6,12.5 0.5,9.5 0.5,3.5"/></svg>Hive</span>Symbiote · a design, not built</div>
+    <h1>Hive's Terminal</h1>
+    <div class="read" style="display:flex;flex-direction:column;gap:14px">
+      <p class="quote">“<b>I need something special for Hive mode, like a Terminal where I can see every agent with his loop, every participant.</b>”</p>
+      <p>A page for Hive mode that reads like a terminal. <b>Now</b> shows who does what: one lane a workspace, with its loop, who acts in it, the time and the spend, and what waits for you first. The <b>stream</b> holds every participant's lines in time order, filtered as you need. The <b>pane</b> beside it shows the picked lane's live output: the writer's Claude Code, then the check, the reviewer, the landing, as the loop moves on.</p>
+      <p class="muted">Every screen is drawn from real records: the issue loop's scratch runs of 14 and 15 November and Symbiote's own Hive runs of 2 November, with their event names, commands, times and costs. Rendered at 1× on your screen's width (2560 × 1360), in today's theme, dark and light. Click any screen to see it at 1×.</p>
+    </div>
+    <div class="facts"><span><b>3</b> directions</span><span><b>10</b> states</span><span><b>26</b> proofs, both themes</span><span><b>0</b> new tokens</span><span>text contrast <b>4.5:1</b> or more on every ground</span></div>
+  </header>
+
+  <section>
+    <div class="bar"><h2>The recommended page, four workspaces at once</h2>
+      <div class="seg" role="group" aria-label="Theme of the proofs"><button type="button" id="th-dark" aria-pressed="true" data-theme-set="dark">Dark</button><button type="button" id="th-light" aria-pressed="false" data-theme-set="light">Light</button></div>
+    </div>
+    <figure>
+      <button class="shot" type="button" data-src="03-several" aria-label="Open several at once at 1x"><img alt="Hive's terminal with four workspaces: one checking, one in review, one queued to land, one writing" data-src="03-several" src="proofs/03-several.webp" loading="eager" width="2560" height="1360"></button>
+      <figcaption><b>Several at once</b><span>One lane in its check (<code>pnpm check</code>, 1:15 of the last passing run's 7:22), one in review (round 2: the reviewer's own words as it works), one queued to land, one writing. The picked lane's reviewer fills the pane.</span><span class="src">Four workspaces of 2 November, each with its own records' lines, times and costs, put at one moment.</span></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Three directions</h2>
+    <p class="read muted">All three on the same moment as above. C is recommended: it keeps what each participant said, and in what order, which is what you read to know what happened; it takes B's lanes cut to one line each, and A's pane, one at a time.</p>
+    <div class="dirs">
+      <div class="dir">
+        <figure><button class="shot" type="button" data-src="a-panes" aria-label="Open direction A at 1x"><img alt="Direction A: four panes like a terminal multiplexer" data-src="a-panes" src="proofs/a-panes.webp" loading="lazy" width="2560" height="1360"></button></figure>
+        <span class="tag">A · Panes</span>
+        <h3>A multiplexer: one pane a workspace</h3>
+        <ul><li><b>For:</b> every agent's own output at once, like tmux.</li><li><b>Against:</b> Hive's messages, the check's verdicts and the order across workspaces are nowhere; a pane is mostly empty while its check runs; past four workspaces the panes are too small to read.</li></ul>
+      </div>
+      <div class="dir">
+        <figure><button class="shot" type="button" data-src="b-lanes" aria-label="Open direction B at 1x"><img alt="Direction B: workspaces as lanes on a time axis" data-src="b-lanes" src="proofs/b-lanes.webp" loading="lazy" width="2560" height="1360"></button></figure>
+        <span class="tag">B · Lanes</span>
+        <h3>Time left to right, participants as rows</h3>
+        <ul><li><b>For:</b> concurrency, durations and rounds at a glance.</li><li><b>Against:</b> the words hide behind marks, a click each; a 0.16 s check is invisible beside a 35-minute writer turn; it is a chart, not a terminal.</li></ul>
+      </div>
+      <div class="dir rec">
+        <figure><button class="shot" type="button" data-src="03-several" aria-label="Open direction C at 1x"><img alt="Direction C: the board, the stream and the pane" data-src="03-several" src="proofs/03-several.webp" loading="lazy" width="2560" height="1360"></button></figure>
+        <span class="tag">C · Stream · recommended</span>
+        <h3>One stream under a board of lanes, a live pane beside it</h3>
+        <ul><li><b>For:</b> every participant's words and their order; who does what now; one agent's live output at full width.</li><li><b>Against:</b> a long stream needs filters and folding to stay readable. Both are drawn.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ten states, one page</h2>
+    <div class="states" id="states"></div>
+  </section>
+
+  <section>
+    <h2>Who takes part, and where they speak</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Participant</th><th>Its lines come from</th><th>On the page</th></tr></thead>
+      <tbody>
+        <tr><td>Writer</td><td>Its hooks' records and transcript: each tool call, its sentences, its turn's end</td><td>Stream; its lane's Now line; the pane (its terminal)</td></tr>
+        <tr><td>Hive</td><td><code>hive/&lt;branch&gt;.jsonl</code>: started, <code>hive.check</code>, <code>hive.review</code>, <code>hive.plan</code>, <code>hive.decide</code>, <code>hive.land</code> sent, pushed, stuck, off, rounds again</td><td>Stream, its hexagon</td></tr>
+        <tr><td>Check</td><td><code>check-started</code>, <code>check</code>, and its log</td><td>Stream; Now's time against the last passing run; the pane</td></tr>
+        <tr><td>Reviewer</td><td><code>review-started</code>, <code>review</code>, its log: each command, its <code>say</code> and <code>think</code> lines, Symbiote's rerun</td><td>Stream; the pane</td></tr>
+        <tr><td>Merge queue</td><td><code>land-queued</code>, <code>landed</code>, <code>land-failed</code>. A conflict goes back to the writer as <code>hive.land</code>: Hive's merges get no merger agent</td><td>Stream; Now</td></tr>
+        <tr><td>GitHub</td><td><code>request-opened</code>, <code>request-reviewed</code>, each 60 s read, merged or closed</td><td>Stream; Your turn</td></tr>
+        <tr><td>Label watch</td><td><code>issues/watch.json</code>, each issue's <code>let-in</code> or <code>left-out</code></td><td>Now's Issues; stream</td></tr>
+        <tr><td>Issue queue</td><td><code>queue.json</code>: each issue's place and why it waits</td><td>Now's Issues; stream</td></tr>
+        <tr><td>Classifier</td><td><code>classified</code> (decision, cost), the issue's answer (reasons, the brief)</td><td>Now's Issues; stream; the pane for an issue</td></tr>
+        <tr><td>Usage, Budget</td><td>The usage read every 5 minutes, <code>paused</code>, <code>goes-on</code>; the spend from the transcript at each look</td><td>Limits; Now's spend; stream</td></tr>
+        <tr><td>You</td><td>What you did, and what waits for you</td><td>Your turn; stream, in violet</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Keys</h2>
+    <p class="read muted">None of them types into a writer: its own terminal has the keys once you open it. The letters are ones the shell leaves free.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><kbd>`</kbd></td><td>Hive's terminal, from any page (as <kbd>t</kbd> opens the Overview, <kbd>u</kbd> Issues)</td></tr>
+        <tr><td><kbd>[</kbd></td><td>Focus: fold the sidenav, as today</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Now, then the stream, then the pane</td></tr>
+        <tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>The next or previous lane in Now, line in the stream (or the arrows)</td></tr>
+        <tr><td><kbd>y</kbd></td><td>The next thing that waits for you</td></tr>
+        <tr><td><kbd>End</kbd></td><td>The newest line, following again; scrolling up pauses following</td></tr>
+        <tr><td><kbd>↵</kbd></td><td>The line's or lane's workspace terminal, its Writer tab</td></tr>
+        <tr><td><kbd>r</kbd></td><td>Its Run tab</td></tr>
+        <tr><td><kbd>o</kbd> · <kbd>⇧</kbd><kbd>O</kbd></td><td>Its issue on the Issues page · its request or issue on GitHub</td></tr>
+        <tr><td><kbd>l</kbd></td><td>The full log of the check, review or merge the line is about</td></tr>
+        <tr><td><kbd>/</kbd> · <kbd>p</kbd> · <kbd>f</kbd> · <kbd>Esc</kbd></td><td>Filter by words · by participants · the picked lane only · every filter off</td></tr>
+        <tr><td><kbd>v</kbd> · <kbd>1</kbd>–<kbd>4</kbd> · <kbd>0</kbd> · <kbd>z</kbd></td><td>Split the pane on or off · pin it to the writer, check, reviewer, landing · follow the loop again · zoom it</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Decisions taken</h2>
+    <ul class="decisions">
+      <li><b>A page of its own, Terminal</b>Second in Hive mode's sidenav, key <kbd>`</kbd>. The Overview stays the page <code>/</code> opens: it answers how the day goes, this one what happens now.</li>
+      <li><b>Participants by icon and name, never by colour</b>Colour stays for state, as settled: amber the agent's turn, violet yours, green done, red failed, cyan paused.</li>
+      <li><b>Hive's mark in the stream is grey</b>At 12 px a crimson hexagon read as a red failure dot beside the green and amber marks. Crimson stays on the S, the Hive pill and the one crimson action: New goal, or Turn on Hive when off.</li>
+      <li><b>Your turn first, each workspace once</b>It holds what is not a lane (a host, a folder to trust, an asked issue, a held start) and the lanes that wait on you, with the button that answers each. Those lanes are not repeated under In flight.</li>
+      <li><b>The stream is Symbiote's words, in the theme</b>Geist Mono 14 px on 24 px rows, light in the light theme. What an agent draws (Claude Code, a check's output) stays on the terminal's dark ground, as today.</li>
+      <li><b>The pane follows the loop</b>Whoever acts now in the picked lane, so one place shows a whole round as it happens. <kbd>1</kbd>–<kbd>4</kbd> pins one participant.</li>
+      <li><b>Spend per lane, against its budget</b>Amber from 85 %, red at the budget; the day's total in the head. The classifier's cost is its own line: the budget counts a workspace's writer and reviews.</li>
+      <li><b>Stopped lanes say why, and the way on</b>The reason's label in red, the rest in text; Message the writer and Raise the budget as secondary buttons.</li>
+      <li><b>Words in muted, marks in faint</b>The app keeps faint for icons and separators (V87): its 4.1 and 3.7:1 are under what text needs.</li>
+      <li><b>Hive off keeps the page</b>In normal mode's look: what Hive stopped, what goes on, each workspace's step, and Turn on Hive. Under 1800 px the pane folds and the participants fold into one menu.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Contrast of the page's own grounds</h2>
+    <p class="read muted">All tokens are today's; these grounds are mixes of them. WCAG 2 ratios; text needs 4.5, marks 3.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Ground</th><th>Dark</th><th>Light</th></tr></thead>
+      <tbody>
+        <tr><td>A card</td><td class="n">muted 7.78 · run 10.29 · ok 9.59 · error 6.52 · info 9.76 · you 6.55</td><td class="n">muted 7.08 · run 5.73 · ok 5.37 · error 5.34 · info 5.54 · you 6.65</td></tr>
+        <tr><td>A picked lane or line</td><td class="n">text 14.02 · muted 6.36 · run 8.40 · ok 7.84 · error 5.33 · info 7.97 · you 5.35</td><td class="n">text 15.82 · muted 6.00 · run 4.85 · ok 4.55 · error 4.52 · info 4.69 · you 5.63</td></tr>
+        <tr><td>Your turn</td><td class="n">text 15.57 · muted 7.06 · you 5.94</td><td class="n">text 16.59 · muted 6.29 · you 5.90</td></tr>
+        <tr><td>Your turn, picked</td><td class="n">text 13.43 · muted 6.09 · you 5.13</td><td class="n">text 14.31 · muted 5.43 · you 5.09</td></tr>
+        <tr><td>The terminal</td><td class="n" colspan="2">fg 16.67 · dim 6.32 · green 10.52 · red 8.04 · amber 10.42 · blue 10.40 · violet 8.04 · cyan 11.45 (both themes)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>What it would take to build</h2>
+    <p class="read muted">Five parts, each a workspace to brief, in this order. The fourth carries the risk.</p>
+    <ol class="parts">
+      <li><b>The lines</b>One pure derivation from what Hive records (events, issues, the queue, requests, usage and budget reads, check and review logs, the writer's tool calls) to participant lines; an API and its events; folding. The Overview's feed has the words to start from.<span class="size">CLI and core</span></li>
+      <li><b>The page and Now</b>The route, sidenav entry and key; the head's figures; lanes from the existing Hive groups and row words; Your turn's derivation; the issues' rows; the limits.<span class="size">Viewer</span></li>
+      <li><b>The stream</b>A list that draws only the lines in view (a day is thousands), the filters, following and End, a line opened to its whole message, the keys.<span class="size">Viewer</span></li>
+      <li class="risk"><b>The pane</b>The check's, review's and landing's logs exist. The writer's terminal does not: a second view must not attach the session again (each remount starts a Claude Code process). It needs a read-only copy of the output, measured first.<span class="size">Viewer and CLI</span></li>
+      <li><b>The rest</b>The keys sheet, the narrow window, the light theme; e2e per state with the fake agent, the page-frame and targets specs; screenshots against these proofs.<span class="size">Viewer, e2e</span></li>
+    </ol>
+  </section>
+</div>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Proof at 1x">
+  <div class="lb-head"><b id="lb-title"></b><span class="muted">1× · scroll to see it all</span><span class="sp"></span><button type="button" id="lb-close">Close</button></div>
+  <div class="lb-body"><img id="lb-img" alt=""></div>
+</div>
+
+<script>
+  const STATES = [
+    ['01-idle', 'Hive on, nothing to do', 'The label watch reads every 30 s, the queue is empty; a prompt says what Hive waits for.', 'HV13b, 15 Nov, before the labels.'],
+    ['02-writing', 'One workspace writing', 'Its writer’s commands and sentences in the stream, its Claude Code in the pane, its spend read from its transcript.', 'HV5’s writer, 2 Nov 13:30, its transcript.'],
+    ['04-issue', 'An issue coming in', '#13 and #14 let in by the label watch; #13 classified (7.9 s, $0.047), written, checked, in review; #14 taken and waiting for its place. The pane shows #14’s classification and brief.', 'HV13b, 15:16:35–15:17:24, its records and view log.'],
+    ['05-paused', 'A usage pause', '#8’s writer start held until the window resets; the requests’ reads go on, as they start no agent; #3’s start paused in the queue.', 'HV12’s real pause, 13:02:26, its threshold lowered to 30 % to force it.'],
+    ['06-stopped', 'Stopped: 3 rounds, and a budget', 'One lane stopped after three rounds of proven defects, with the defect, its test and Symbiote’s rerun; one stopped by its budget during its turn. The stream filtered to the two.', 'HV4’s real stop at 08:48:19; the redesign’s writer passing $25 at 20:24:44 by its transcript.'],
+    ['07-your-merge', 'Four requests wait for your merge', 'Each a lane in Your turn with Open on GitHub; the forge read every 60 s.', 'HV12, 13:04:40, pull requests #9 to #12.'],
+    ['08-your-turn', 'Your other turns', 'A host to allow (two writers stopped by the sandbox), an issue asked of its author, a take held for Start in Hive.', 'HV12, 12:55.'],
+    ['09-trust', 'A folder to trust', 'A writer’s start held until Claude Code trusts the clone; Your turn says how, the pane gives the command and the brief.', 'HV13b’s moment, its clone not trusted; the wait is HV7a’s.'],
+    ['10-hive-off', 'Hive off', 'Normal mode’s look: the check stopped at [69/394], two writers and what they left running stopped; each workspace keeps its step; Turn on Hive.', '2 Nov 19:49:22, the real Hive off.'],
+    ['11-keys', 'The keys sheet', 'Every key of the page, by what it does.', ''],
+    ['03-several-1440', 'A narrower window', 'At 1440 × 900 the pane folds away and the participants fold into one menu.', ''],
+  ];
+  const grid = document.getElementById('states');
+  grid.innerHTML = STATES.map(([src, title, what, from]) => `
+    <figure>
+      <button class="shot ${src.endsWith('1440') ? 'narrow' : ''}" type="button" data-src="${src}" aria-label="Open ${title} at 1x"><img alt="${title}" data-src="${src}" src="proofs/${src}.webp" loading="lazy"></button>
+      <figcaption><b>${title}</b><span>${what}</span>${from ? `<span class="src">${from}</span>` : ''}</figcaption>
+    </figure>`).join('');
+
+  let theme = 'dark';
+  try { theme = localStorage.getItem('proof-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch { /* storage may be blocked */ }
+  const file = (src) => `proofs/${src}${theme === 'light' ? '-light' : ''}.webp`;
+  function setTheme(next) {
+    theme = next;
+    try { localStorage.setItem('proof-theme', next); } catch { /* storage may be blocked */ }
+    document.querySelectorAll('img[data-src]').forEach((img) => { img.src = file(img.dataset.src); });
+    document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === next)));
+  }
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  setTheme(theme);
+
+  const box = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lb-img');
+  const lbTitle = document.getElementById('lb-title');
+  let opener = null;
+  document.addEventListener('click', (e) => {
+    const shot = e.target.closest('.shot');
+    if (!shot) return;
+    opener = shot;
+    lbImg.src = file(shot.dataset.src);
+    lbImg.alt = shot.querySelector('img').alt;
+    lbTitle.textContent = shot.querySelector('img').alt;
+    box.hidden = false;
+    document.getElementById('lb-close').focus();
+  });
+  const close = () => { box.hidden = true; opener?.focus(); };
+  document.getElementById('lb-close').addEventListener('click', close);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
+</script>

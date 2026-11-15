@@ -6,8 +6,8 @@ participant" (workspace `feature/hive-terminal-design`, 15 November 2026). Desig
 HTML and CSS in Symbiote's theme as it is on `main` (`b3f2e8e`), rendered by Chromium at 1×.
 Nothing in `packages/` changed.
 
-Review page: [index.html](index.html), also published as a private artifact (its link is in the
-branch's report).
+Review page: [index.html](index.html), published as
+<https://claude.ai/artifact/26kXju9cFBzGG4X7uHNcTu> (private to its owner until shared).
 
 ## The page
 
