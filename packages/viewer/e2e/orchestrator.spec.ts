@@ -1,0 +1,307 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test, type Page } from '@playwright/test';
+import { E2E_NUCLEUS_KEY } from './page-key.js';
+import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
+
+// Alpha Ceph as orchestrator (NU10, decisions 1118–1128): Settings → Hive sets what it does without
+// the person's Confirm while Hive is on; a call goes at once only when the kernel proves it comes
+// from the bridge of Alpha Ceph's own Claude Code process. Here that process is a stand-in that
+// registers itself in Claude Code's registry, as Claude Code does, and starts the real bridge as
+// its child; the spec's own bridge, holding the same key, is "another program".
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+const BRIDGE = join(root, 'packages/cli/dist/mcp-stdio.js');
+const BRANCH = 'feature/halve';
+
+let symbiote: RunningWorkspaces;
+let clients: ChildProcess[] = [];
+const errors: string[] = [];
+
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on('pageerror', (error) => errors.push(error.message));
+});
+
+test.afterEach(() => {
+  for (const client of clients) client.kill();
+  clients = [];
+  symbiote.stop();
+  expect(errors).toEqual([]);
+});
+
+/** `symbiote view`'s record for the bridge, in its cache. */
+const viewRecord = () => {
+  const [file = ''] = readdirSync(join(symbiote.cache, 'views'));
+  return join(symbiote.cache, 'views', file);
+};
+
+/** An MCP client over a process's stdin and stdout: a tool's call as its text and JSON. */
+function client(args: string[], env: Record<string, string>) {
+  const child = spawn(process.execPath, args, {
+    cwd: symbiote.repo,
+    env: { ...process.env, ...env },
+  });
+  clients.push(child);
+  const waiting = new Map<number, (message: Record<string, unknown>) => void>();
+  let buffer = '';
+  let id = 0;
+  child.stdout?.on('data', (data: Buffer) => {
+    buffer += data.toString();
+    for (let at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
+      const message = JSON.parse(buffer.slice(0, at)) as Record<string, unknown>;
+      buffer = buffer.slice(at + 1);
+      waiting.get(message.id as number)?.(message);
+      waiting.delete(message.id as number);
+    }
+  });
+  const request = (method: string, params: unknown = {}) =>
+    new Promise<Record<string, unknown>>((resolve) => {
+      const n = ++id;
+      waiting.set(n, resolve);
+      child.stdin?.write(`${JSON.stringify({ jsonrpc: '2.0', id: n, method, params })}\n`);
+    });
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const answer = await request('tools/call', { name, arguments: args });
+    const result = answer.result as { content: { text: string }[]; isError?: boolean };
+    const text = result.content[0]?.text ?? '';
+    let value: Record<string, unknown> = {};
+    try {
+      value = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      // A problem in words.
+    }
+    return { isError: result.isError === true, text, value };
+  };
+  const description = async (name: string) =>
+    (
+      (await request('tools/list')).result as { tools: { name: string; description: string }[] }
+    ).tools.find((t) => t.name === name)?.description ?? '';
+  return { child, request, call, description };
+}
+
+/**
+ * Alpha Ceph's process, as Claude Code runs a background session: registered in
+ * `<CLAUDE_CONFIG_DIR>/sessions/<pid>.json` with its session and the kernel's start time, its MCP
+ * server (the real bridge, with this view's arguments) a child of it, its stdio relayed.
+ */
+async function alphaCeph(page: Page) {
+  // Nucleus's page opens its conversation (V50): its record names the session Symbiote started.
+  await page.goto(`${symbiote.url}nucleus?activity`);
+  const file = join(symbiote.repo, 'symbiote', 'nucleus.json');
+  await expect.poll(() => existsSync(file), POLL).toBe(true);
+  const { sessionId: SESSION } = JSON.parse(readFileSync(file, 'utf8')) as { sessionId: string };
+  const sessions = join(symbiote.claudeConfig, 'sessions');
+  mkdirSync(sessions, { recursive: true });
+  const script = `
+const fs = require('fs');
+const { spawn } = require('child_process');
+const start = fs.readFileSync('/proc/' + process.pid + '/stat', 'utf8').split(') ').pop().split(' ')[19];
+fs.writeFileSync(${JSON.stringify(sessions)} + '/' + process.pid + '.json', JSON.stringify({
+  pid: process.pid, sessionId: ${JSON.stringify(SESSION)}, procStart: start, kind: 'bg',
+}));
+const bridge = spawn(process.execPath, ${JSON.stringify([BRIDGE, '--as', 'nucleus', '--view', viewRecord()])}, {
+  env: { ...process.env, CLAUDE_CODE_SESSION_ID: ${JSON.stringify(SESSION)} },
+  stdio: ['pipe', 'pipe', 'inherit'],
+});
+process.stdin.pipe(bridge.stdin);
+bridge.stdout.pipe(process.stdout);
+process.stdin.on('end', () => bridge.kill());
+`;
+  return client(['-e', script], { SYMBIOTE_NUCLEUS_KEY: E2E_NUCLEUS_KEY });
+}
+
+/** The spec's own bridge with Nucleus's key, read as any program of the user can read it. */
+const forger = () =>
+  client([BRIDGE, '--as', 'nucleus', '--view', viewRecord()], {
+    SYMBIOTE_NUCLEUS_KEY: E2E_NUCLEUS_KEY,
+  });
+
+/** A request as the page makes it: its key goes with it (Playwright's config). */
+const post = (page: Page, path: string, body: unknown) =>
+  page.evaluate(
+    async ({ path, body }) => {
+      const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      return (await response.json()) as unknown;
+    },
+    { path, body },
+  );
+
+const hive = (page: Page, on: boolean) => post(page, '/api/hive', { on });
+const ask = (page: Page) => page.locator('.ask-bar');
+const POLL = { timeout: 20_000 };
+const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+
+/** Hive's record of the workspace. */
+const record = () =>
+  JSON.parse(
+    readFileSync(join(symbiote.repo, 'symbiote', 'hive', 'feature', 'halve.json'), 'utf8'),
+  ) as { step: string };
+
+/** Starts a Hive workspace from the Start page, as the person does. */
+async function startHive(page: Page) {
+  await page.goto(`${symbiote.url}start`);
+  await startPage(page).getByRole('textbox', { name: 'Title' }).fill('Halve it');
+  await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
+  await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
+  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await expect(startPage(page)).toBeHidden();
+}
+
+/** The project's check (`merge.checks`). */
+const setChecks = (checks: string[]) => {
+  mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
+  writeFileSync(
+    join(symbiote.repo, 'symbiote', 'config.json'),
+    JSON.stringify({ merge: { checks } }),
+  );
+};
+
+test('Settings → Hive sets each group of Alpha Ceph as orchestrator, kept out of git, and says whether its calls are proven', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
+  const group = page.getByRole('group', { name: /Alpha Ceph as orchestrator/ });
+  await expect(group).toBeVisible();
+  // No conversation yet: its calls cannot be proven, and the row says what holds meanwhile.
+  await expect(group.getByRole('group', { name: "Alpha Ceph's calls" })).toContainText(
+    'Not proven now: Nucleus has no conversation. Its actions ask for your Confirm until they are.',
+  );
+  const file = join(symbiote.repo, 'symbiote', 'orchestrator.json');
+  const kept = () => JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  for (const [name, key] of [
+    ['Agents', 'agents'],
+    ['Merges', 'merges'],
+    ['Verdicts', 'verdicts'],
+    ['Clean-ups', 'cleanups'],
+    ['Marking merged', 'marks'],
+  ] as const) {
+    const choice = group.getByRole('group', { name: `${name} on or off` });
+    await expect(choice.getByRole('button', { name: 'Off' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await choice.getByRole('button', { name: 'On' }).click();
+    await expect(choice.getByRole('button', { name: 'On' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect.poll(() => kept()[key]).toBe(true);
+  }
+  await expect(page.locator('.settings-notice')).toContainText(
+    'Saved. Alpha Ceph marks merged work merged without your Confirm once Hive mode is on.',
+  );
+  // Never committed: git does not see it.
+  const choice = group.getByRole('group', { name: 'Merges on or off' });
+  await choice.getByRole('button', { name: 'Off' }).click();
+  await expect.poll(() => kept().merges).toBe(false);
+  await page.reload();
+  await expect(
+    group.getByRole('group', { name: 'Merges on or off' }).getByRole('button', { name: 'Off' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    group.getByRole('group', { name: 'Clean-ups on or off' }).getByRole('button', { name: 'On' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});
+
+test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from another program, or with Hive off, waits for a Confirm", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  symbiote = await serveWorkspaces();
+  setChecks(['true']);
+  await page.goto(`${symbiote.url}git`);
+  await hive(page, true);
+  await startHive(page);
+  symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
+  symbiote.report(BRANCH, 'Done: half.ts.');
+  // Hive lands it: the check passes, the running reviewer finds nothing, the queue merges it.
+  await expect.poll(() => record().step, { timeout: 60_000 }).toBe('landed');
+  await post(page, '/api/hive/orchestrator', { group: 'cleanups', on: true });
+
+  const own = await alphaCeph(page);
+  await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  const forged = forger();
+  await forged.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  // Told which tools act at once: its own process only.
+  expect(await own.description('clean_workspace')).toContain(
+    "Acts at once, without the person's Confirm, for merged workspaces Hive drives",
+  );
+  expect(await forged.description('clean_workspace')).toContain("Waits for the person's Confirm");
+
+  // Another program with the key: asked, and the Confirm says why.
+  const refused = forged.call('clean_workspace', { branch: BRANCH });
+  await expect(ask(page).locator('.ask-because')).toContainText(
+    "Asked because: Not from Alpha Ceph's own process: the call came from pid",
+    POLL,
+  );
+  await ask(page).getByRole('button', { name: 'Decline' }).click();
+  expect((await refused).text).toContain('The person declined');
+
+  // Hive off: Alpha Ceph's own call asks as before.
+  await hive(page, false);
+  const off = own.call('clean_workspace', { branch: BRANCH });
+  await expect(ask(page).locator('.ask-words')).toContainText(`Clean up ${BRANCH}`, POLL);
+  await expect(ask(page).locator('.ask-because')).toHaveCount(0);
+  await ask(page).getByRole('button', { name: 'Decline' }).click();
+  expect((await off).text).toContain('The person declined');
+
+  // Hive on: its own call goes at once, and Nucleus's Activity says so.
+  await hive(page, true);
+  const done = await own.call('clean_workspace', { branch: BRANCH });
+  expect(done.isError).toBe(false);
+  expect(done.value).toMatchObject({ withoutConfirm: 'orchestrator' });
+  await expect(ask(page)).toHaveCount(0);
+  expect(existsSync(symbiote.folder(BRANCH))).toBe(false);
+  await expect(
+    page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
+  ).toContainText(`Done without a Confirm: Clean up ${BRANCH}`, POLL);
+  await expect(
+    page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
+  ).toContainText('Alpha Ceph as orchestrator · Clean-ups');
+});
+
+test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it again at once; the program's call asks", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  symbiote = await serveWorkspaces();
+  setChecks(['test -f fixed.txt']);
+  await page.goto(`${symbiote.url}git`);
+  await hive(page, true);
+  await startHive(page);
+  // From here on Claude Code takes every message into a copy, whose hooks record nothing.
+  symbiote.copies();
+  symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
+  symbiote.report(BRANCH, 'Done: half.ts.');
+  await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
+  await post(page, '/api/hive/orchestrator', { group: 'agents', on: true });
+  const own = await alphaCeph(page);
+  await own.request('initialize', {});
+  const forged = forger();
+  await forged.request('initialize', {});
+
+  const refused = forged.call('restart_agent', { branch: BRANCH });
+  await expect(ask(page).locator('.ask-because')).toContainText(
+    "Not from Alpha Ceph's own process",
+    POLL,
+  );
+  await ask(page).getByRole('button', { name: 'Decline' }).click();
+  expect((await refused).text).toContain('The person declined');
+
+  const starts = () => symbiote.calls().filter((c) => c.args[0] === '--bg').length;
+  const before = starts();
+  const done = await own.call('restart_agent', { branch: BRANCH });
+  expect(done.value, done.text).toMatchObject({ withoutConfirm: 'orchestrator' });
+  expect(starts()).toBe(before + 1);
+  await expect(
+    page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
+  ).toContainText('Alpha Ceph as orchestrator · Agents', POLL);
+});

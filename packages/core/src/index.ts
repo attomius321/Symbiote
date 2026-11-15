@@ -289,7 +289,13 @@ export type {
   McpCaller,
   McpItemOutcome,
   McpVia,
+  OrchestratorChange,
+  OrchestratorGroup,
+  OrchestratorGroups,
+  OrchestratorProof,
+  OrchestratorState,
 } from './mcp.js';
+export { ORCHESTRATOR_GROUPS } from './mcp.js';
 export type {
   ConfirmAnswer,
   ConfirmItem,

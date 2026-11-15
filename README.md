@@ -345,6 +345,15 @@ for Hive's own marks, and
 Nucleus, the agent [below](#nucleus-ask-about-your-repository), is called *Alpha Ceph*: the same
 agent, told what Hive does. Hive drives Claude Code only, and its reviews run on Linux only.
 
+Alpha Ceph can also pick up where Hive stopped, without your **Confirm**. In **Settings**, **Hive
+mode**, under **Alpha Ceph as orchestrator**, turn on what it may do: start a stopped agent again,
+act on merges, record verdicts, clean up merged workspaces, mark merged work. All are off at first.
+It acts only on Hive's workspaces and within Hive's limits: it never goes past a budget or the
+usage pause, never force-pushes, and never deletes work that is not merged. Symbiote checks with
+the kernel that each such call comes from Alpha Ceph's own process. A call from any other program
+waits for your **Confirm**, which says why. Nucleus's **Activity** tab records each action
+([how](docs/reference/configuration.md#alpha-ceph-as-orchestrator)).
+
 ![Settings' Hive mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](docs/images/hive-settings.png)
 
 In Hive mode the **Overview** shows Hive's day: how many workspaces are in flight, landed today,

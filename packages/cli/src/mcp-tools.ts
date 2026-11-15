@@ -6,6 +6,7 @@ import {
   PERMISSION_MODES,
   WORK_KINDS,
   type McpCaller,
+  type OrchestratorGroup,
   type WithoutConfirm,
 } from '@symbiote/core';
 
@@ -86,12 +87,49 @@ const REMOVES: ToolAnnotations = {
 export const ASKS =
   " Waits for the person's Confirm in Symbiote, 10 minutes at most; unanswered, it stays on their Symbiote bar for 24 hours, to confirm later. Nothing is done without it.";
 
+/** Why a start goes without a Confirm (NU8): the person's setting, or Hive mode. */
+export type StartWithoutConfirm = Exclude<WithoutConfirm, 'orchestrator'>;
+
 /** What `start_workspace` says in ASKS's place when Nucleus's start goes without a Confirm (NU8). */
-export const STARTS_AT_ONCE: Record<WithoutConfirm, string> = {
+export const STARTS_AT_ONCE: Record<StartWithoutConfirm, string> = {
   setting:
     " Starts at once, without the person's Confirm: they turned on Start workspaces without a Confirm in Symbiote's Settings. Say first in one line what you start.",
   hive: " Starts at once, without the person's Confirm: Hive mode is on. Say first in one line what you start.",
 };
+
+/** The groups as Settings → Hive names them (NU10, decision 1121). */
+export const GROUP_NAMES: Record<OrchestratorGroup, string> = {
+  agents: 'Agents',
+  merges: 'Merges',
+  verdicts: 'Verdicts',
+  cleanups: 'Clean-ups',
+  marks: 'Marking merged',
+};
+
+/** What each orchestrated tool does at once, its limit (decision 1124), as its description says. */
+const AT_ONCE_LIMITS: Record<string, string> = {
+  restart_agent:
+    "on a workspace Hive stopped, once for each kind of stop, never past a budget, sandbox, landing or closed-request stop, nor while Hive's usage pause holds",
+  queue_merge:
+    "for a workspace Hive stopped, at the commit its check passed on and its running reviewer did not ask to change, queued as Hive's",
+  finish_review:
+    "on a workspace Hive drives; an approve only where Hive stopped, at the commit its check passed on and its running reviewer did not ask to change, its merge queued as Hive's",
+  land_merge: 'for a ready merge of a workspace Hive drives',
+  merge_resolution:
+    "on a workspace Hive drives; an approve only once the resolution's check passed",
+  retry_merge: 'for a merge of a workspace Hive drives, once for each merge and commit',
+  recheck_merge: 'for a merge of a workspace Hive drives, once for each merge and commit',
+  remove_merge: 'for a failed or landed merge of a workspace Hive drives',
+  clean_workspace: 'for merged workspaces Hive drives; never with unmerged: true',
+  mark_merged: 'as described',
+};
+
+/**
+ * What an orchestrated tool says in ASKS's place for a proven Alpha Ceph call with its group on
+ * while Hive is on (NU10, decision 1127).
+ */
+export const actsAtOnce = (name: string, group: OrchestratorGroup) =>
+  ` Acts at once, without the person's Confirm, ${AT_ONCE_LIMITS[name] ?? 'as described'}: Hive mode is on and they turned on Alpha Ceph as orchestrator → ${GROUP_NAMES[group]}. Otherwise it waits for the person's Confirm in Symbiote, 10 minutes at most, and its answer says why. Say first in one line what you do.`;
 
 const branch = { type: 'string', description: "A workspace's branch, as feature/x" };
 

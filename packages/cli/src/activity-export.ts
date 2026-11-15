@@ -19,6 +19,7 @@ import type {
   WorkspaceThread,
 } from '@symbiote/core';
 import { redactDeep } from './nucleus-record.js';
+import { GROUP_NAMES } from './mcp-tools.js';
 import type { WorkspaceFile } from './workspace-record.js';
 
 export const EXPORT_FORMATS = ['markdown', 'jsonl'] as const;
@@ -560,6 +561,15 @@ function nucleusEntryPiece(entry: NucleusEntry, zone: string): Piece | null {
       return item(at, zone, 'New conversation: this one ended');
     case 'confirm':
       if (entry.stage === 'skipped') {
+        if (entry.why === 'orchestrator') {
+          // NU10 (decision 1126): Alpha Ceph's own call, by the group the person turned on.
+          return item(
+            at,
+            zone,
+            `Done without a Confirm (Alpha Ceph as orchestrator: ${GROUP_NAMES[entry.group ?? 'agents']}): ${entry.words} (${code(entry.tool)})`,
+            itemLines(entry.items),
+          );
+        }
         // NU8 (decision 785): none asked, by the person's setting or while Hive mode is on.
         const why = entry.why === 'hive' ? 'Hive mode' : 'your setting';
         return item(
@@ -582,7 +592,9 @@ function nucleusEntryPiece(entry: NucleusEntry, zone: string): Piece | null {
         ? item(
             at,
             zone,
-            `Confirm asked: ${entry.words} (${code(entry.tool)})`,
+            `Confirm asked: ${entry.words} (${code(entry.tool)})${
+              entry.because ? `. Asked because: ${entry.because}` : ''
+            }`,
             itemLines(entry.items),
           )
         : item(at, zone, `${CONFIRM_ENDS[entry.answer]} after ${duration(entry.ms)}`);

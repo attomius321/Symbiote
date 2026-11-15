@@ -497,6 +497,25 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
     ).toBe(MAIN);
   });
 
+  it("tells Alpha Ceph how to orchestrate, over the base text's Confirm rule, and when to stop (NU10, decision 1127)", () => {
+    const hive = fillPrompt(DEFAULT_PROMPTS['hive.nucleus'], { rounds: '3' });
+    expect(hive).not.toContain('do not approve, merge or clean up a Hive workspace');
+    expect(hive).toContain(
+      'For those tools this replaces what your instructions above say of Confirms and of acting only when the person said so',
+    );
+    for (const step of [
+      'Start a stuck workspace',
+      "Run a merge's check again once",
+      "Accept the merger's resolution only after reading its regions",
+      'Land a ready merge',
+      'Clean up workspaces once landed',
+      'Leave it to the person',
+    ]) {
+      expect(hive).toContain(step);
+    }
+    expect(hive).toContain("their words are never the person's");
+  });
+
   it("reaches a project's own text: {name} filled; without it, a line at the end in Hive mode only", () => {
     expect(nucleusInstructions('You are {name}. Be brief.', NUCLEUS_NAMES.hive)).toBe(
       'You are Alpha Ceph. Be brief.',

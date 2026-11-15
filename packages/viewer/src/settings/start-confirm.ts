@@ -13,7 +13,7 @@ export function startConfirmNote(state: StartConfirmState, name: string): string
   if (state.hive) {
     return `On while Hive mode is on: ${name} starts workspaces without asking you. Your own choice (${
       state.own ? 'on' : 'off'
-    }) holds again when Hive is off.`;
+    }) holds again when Hive is off. Starting an agent again, verdicts, merges and clean-ups wait for your Confirm unless you turned their group on under Alpha Ceph as orchestrator, in Settings → Hive.`;
   }
   return `${state.withoutConfirm ? `${name} starts` : `With it on, ${name} starts`} a workspace at once, without asking you. Starting an agent again, verdicts, merges and clean-ups still wait for your Confirm. This repository only, kept out of git.`;
 }

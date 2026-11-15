@@ -15,7 +15,7 @@ describe('startConfirmNote', () => {
 
   it("while Hive is on: on, in Alpha Ceph's name, the person's choice kept", () => {
     expect(startConfirmNote({ withoutConfirm: true, own: false, hive: true }, 'Alpha Ceph')).toBe(
-      'On while Hive mode is on: Alpha Ceph starts workspaces without asking you. Your own choice (off) holds again when Hive is off.',
+      'On while Hive mode is on: Alpha Ceph starts workspaces without asking you. Your own choice (off) holds again when Hive is off. Starting an agent again, verdicts, merges and clean-ups wait for your Confirm unless you turned their group on under Alpha Ceph as orchestrator, in Settings → Hive.',
     );
     expect(
       startConfirmNote({ withoutConfirm: true, own: true, hive: true }, 'Alpha Ceph'),

@@ -109,7 +109,9 @@ export function serverNucleus(
     res.on('close', () => {
       if (!res.writableEnded) hungUp.abort();
     });
-    const answer = await mcp.handle(message, callerOf(req, keys), hungUp.signal);
+    // The connection, for the kernel to say whose process made the call (NU10, decision 1118).
+    const peer = { remotePort: req.socket.remotePort ?? 0, localPort: req.socket.localPort ?? 0 };
+    const answer = await mcp.handle(message, callerOf(req, keys), hungUp.signal, peer);
     if (hungUp.signal.aborted) return;
     if (answer) return json(res, 200, answer);
     // A notification has no answer; a call ended without one, by the server closing.

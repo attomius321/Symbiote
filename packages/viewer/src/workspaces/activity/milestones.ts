@@ -2,6 +2,7 @@
 // the verdict, a session's end; Nucleus's own (NU2) and its Confirms.
 import type { PromptFrom, ThreadEntry } from '@symbiote/core';
 import { AGENT_NAMES } from '../workspaces.js';
+import { GROUP_NAMES } from '../../settings/orchestrator-words.js';
 import { askedFor, promptFrom } from '../thread-items.js';
 import type { ActivityEvent, NucleusOwn } from './events.js';
 import {
@@ -95,20 +96,33 @@ function confirmGroup(
 ): ActivityGroup {
   const words = (event.asked ?? event.ended)?.words ?? '';
   const did = itemsDetail(event) ?? event.did?.output;
-  // None asked (NU8, decision 785): the person's setting or Hive mode started it at once.
+  // None asked (NU8, decision 785): the person's setting or Hive mode started it at once; since
+  // NU10 (decision 1126), Alpha Ceph as orchestrator did it, by the group the person turned on.
   if (event.ended?.stage === 'skipped') {
+    const skipped = event.ended;
     return {
       ...base,
       ...times([event]),
       kind: 'confirm',
       milestone: true,
-      title: `Started without a Confirm: ${words}`,
-      summary: event.ended.tool,
+      title: `${skipped.why === 'orchestrator' ? 'Done' : 'Started'} without a Confirm: ${words}`,
+      summary: skipped.tool,
       ...(did ? { detail: did } : {}),
       status: 'done',
-      said: WITHOUT_CONFIRM[event.ended.why],
+      said:
+        skipped.why === 'orchestrator'
+          ? {
+              text: `Alpha Ceph as orchestrator · ${GROUP_NAMES[skipped.group ?? 'agents']}`,
+              tone: 'muted',
+            }
+          : WITHOUT_CONFIRM[skipped.why],
     };
   }
+  // Asked although its group goes without one (NU10): not proven Alpha Ceph's, or past a limit.
+  const because =
+    event.asked?.stage === 'asked' && event.asked.because
+      ? `Asked because: ${event.asked.because}`
+      : undefined;
   const end = event.later ?? event.ended;
   const answer = end?.stage === 'ended' ? end.answer : undefined;
   // Unanswered while Nucleus works on: it waits for the person; else its end was never recorded.
@@ -124,8 +138,10 @@ function confirmGroup(
       answer === 'late' ||
       (!answer && event.asked?.stage === 'asked' && event.asked.items)) &&
     did
-      ? { detail: did }
-      : {}),
+      ? { detail: because ? `${because}\n${did}` : did }
+      : because
+        ? { detail: because }
+        : {}),
     status: !answer
       ? live
         ? 'waiting'

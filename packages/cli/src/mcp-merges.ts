@@ -5,6 +5,7 @@ import { approveAndQueue, type Approved } from './approve-merge.js';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
 import type { McpLookup } from './mcp-lookup.js';
 import { via, ToolProblem, short, plural, words, branchOf, idOf, count } from './mcp-tools.js';
+import { hiveOf, landingLimit, type AtOnce } from './mcp-limits.js';
 
 /** An approval's answer: its queue entry as a row (MC3). */
 export const approvedRow = (approved: Approved) =>
@@ -71,6 +72,48 @@ export function mcpMerges(
   { services }: Pick<McpContext, 'services'>,
   { service, entryOf }: Pick<McpLookup, 'service' | 'entryOf'>,
 ) {
+  /** Rechecks and retries Alpha Ceph made at once, by tool, entry and commit (decision 1124). */
+  const doneOnce = new Set<string>();
+
+  /** Whether `branch` is a workspace Hive drives (decision 1123), as a limit's words when not. */
+  const hiveLimit = async (branch: string) => {
+    const facts = await hiveOf(services.orchestrator, branch);
+    return typeof facts === 'string' ? facts : undefined;
+  };
+
+  /** A queueing's limit at `head` (decisions 1124, 1125), as an `AtOnce`. */
+  async function landing(branch: string, head: string | null | undefined): Promise<AtOnce> {
+    const limit = await landingLimit(services, branch, head);
+    return limit ? { limit } : {};
+  }
+
+  /** A merge action's limit on entry `e`: a workspace Hive drives, and `also`'s own. */
+  const onEntry = (e: MergeEntry, also?: () => string | undefined) => async (): Promise<AtOnce> => {
+    const limit = (await hiveLimit(e.branch)) ?? also?.();
+    return limit ? { limit } : {};
+  };
+
+  /**
+   * A recheck's or a retry's limit: once at once for each entry and approved commit; the act
+   * remembers it.
+   */
+  const once =
+    (tool: string, e: MergeEntry, act: () => Promise<unknown>) => async (): Promise<AtOnce> => {
+      const key = `${tool}\u0000${e.id}\u0000${e.head}`;
+      const limit =
+        (await hiveLimit(e.branch)) ??
+        (doneOnce.has(key)
+          ? `Alpha Ceph ${tool === 'recheck_merge' ? 'ran its check again' : 'merged it again'} once already at ${short(e.head)}: the person decides`
+          : undefined);
+      if (limit) return { limit };
+      return {
+        act: async () => {
+          doneOnce.add(key);
+          return act();
+        },
+      };
+    };
+
   /**
    * A branch nobody approved at its tip, as its review resolves it (MC3, decision 992); null when
    * there is no such branch, or no reviews here.
@@ -130,6 +173,7 @@ export function mcpMerges(
         return {
           words: `Merge ${branch} into ${waiting.into} with a merge commit: it cannot fast-forward`,
           act: () => merger.mergeCommit(waiting.id).then(mergeRow),
+          atOnce: onEntry(waiting),
         };
       }
       const target = into ?? targets.into;
@@ -146,25 +190,31 @@ export function mcpMerges(
         const fastForward = (strategy ?? targets.strategy) === 'fast-forward';
         const read = (side: 'base' | 'head', path: string) =>
           services.readFile(side === 'base' ? pair.base : pair.head, path);
+        const approve = (by?: 'hive') =>
+          approveAndQueue(
+            { reviews, merges: merger },
+            info,
+            {
+              event: 'approve',
+              body: 'Approved through queue_merge: merged without a review in Symbiote.',
+              comments: [],
+              via: via(caller),
+            },
+            read,
+            { into: target, ...(strategy ? { strategy } : {}), ...(by ? { by } : {}) },
+          ).then(approvedRow);
         return {
           words: `Approve ${branch} at ${short(info.head)} (not reviewed in Symbiote) and ${
             fastForward
               ? `fast-forward ${target} to it: no merge commit`
               : `merge it into ${target}`
           }`,
-          act: () =>
-            approveAndQueue(
-              { reviews, merges: merger },
-              info,
-              {
-                event: 'approve',
-                body: 'Approved through queue_merge: merged without a review in Symbiote.',
-                comments: [],
-                via: via(caller),
-              },
-              read,
-              { into: target, ...(strategy ? { strategy } : {}) },
-            ).then(approvedRow),
+          act: () => approve(),
+          // NU10 (decision 1125): at once, queued as Hive's, so Hive's landing rules hold.
+          atOnce: async () => {
+            const at = await landing(branch, info.head);
+            return at.limit ? at : { act: () => approve('hive') };
+          },
         };
       }
       if (!target) throw new ToolProblem('into: the branch to merge into');
@@ -179,14 +229,24 @@ export function mcpMerges(
           `${target} has commits ${branch} does not: it cannot fast-forward (strategy merge: a merge commit)`,
         );
       }
+      const enqueue = (by?: 'hive') =>
+        merger
+          .enqueue({
+            branch,
+            into: target,
+            ...(strategy ? { strategy } : {}),
+            ...(by ? { by } : {}),
+          })
+          .then(mergeRow);
       return {
         words: fastForward
           ? `Fast-forward ${target} to ${branch} at ${short(head)}: no merge commit`
           : `Merge ${branch} at ${short(head)} into ${target}`,
-        act: () =>
-          merger
-            .enqueue({ branch, into: target, ...(strategy ? { strategy } : {}) })
-            .then(mergeRow),
+        act: () => enqueue(),
+        atOnce: async () => {
+          const at = await landing(branch, head);
+          return at.limit ? at : { act: () => enqueue('hive') };
+        },
       };
     },
 
@@ -200,6 +260,7 @@ export function mcpMerges(
       return {
         words: `Land the merge of ${e.branch} into ${e.into}${e.merge ? ` (${short(e.merge)})` : ''}`,
         act: () => service('merges').land(e.id).then(mergeRow),
+        atOnce: onEntry(e),
       };
     },
 
@@ -216,26 +277,37 @@ export function mcpMerges(
         ? {
             words: `Accept the merger's resolution of ${e.branch} into ${e.into} (${regions}), and land it`,
             act: () => service('merges').approve(e.id).then(mergeRow),
+            // Amends decision 147 for this case (NU10, 1124): only once its check passed.
+            atOnce: onEntry(e, () =>
+              e.check?.ok === true
+                ? undefined
+                : `the resolution's check ${e.check?.ok === false ? 'failed' : 'has not passed'}: the person decides`,
+            ),
           }
         : {
             words: `Ask the merger again on ${e.branch} into ${e.into}: "${comments.slice(0, 120)}"`,
             act: () => service('merges').requestChanges(e.id, comments).then(mergeRow),
+            atOnce: onEntry(e),
           };
     },
 
     async retry_merge(args) {
       const e = await entryOf(idOf(args));
+      const act = () => service('merges').retry(e.id).then(mergeRow);
       return {
         words: `Merge ${e.branch} into ${e.into} again`,
-        act: () => service('merges').retry(e.id).then(mergeRow),
+        act,
+        atOnce: once('retry_merge', e, act),
       };
     },
 
     async recheck_merge(args) {
       const e = await entryOf(idOf(args));
+      const act = () => service('merges').recheck(e.id).then(mergeRow);
       return {
         words: `Run the check of ${e.branch}'s merge into ${e.into} again`,
-        act: () => service('merges').recheck(e.id).then(mergeRow),
+        act,
+        atOnce: once('recheck_merge', e, act),
       };
     },
 
@@ -283,6 +355,8 @@ export function mcpMerges(
           await busy(plan.into);
           return marks.mark(plan.into);
         },
+        // NU10: the repository's own commands, one commit, pushed as merge.push says.
+        atOnce: () => Promise.resolve({}),
       };
     },
 
@@ -294,6 +368,12 @@ export function mcpMerges(
           service('merges')
             .remove(e.id)
             .then(() => ({ removed: e.id })),
+        // Never a merge Hive or the queue still works on (decision 1124).
+        atOnce: onEntry(e, () =>
+          e.state === 'failed' || e.state === 'landed'
+            ? undefined
+            : `${e.branch}'s merge is ${e.state}: only a failed or landed one goes out at once`,
+        ),
       };
     },
   };

@@ -249,12 +249,12 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 | `suggest_settings` | Suggested settings for a brief, as **Suggest settings** on the Start page: a model, an effort level, plan first and why. It runs one turn of the agent's small model and starts nothing | |
 | `classify_issue` | Classifies an issue by its number, as **Classify** on the Issues page: take, ask or refuse, the reasons, and for a take the work and the brief it would start. It runs one turn of the classifier on your subscription (Opus at `high`, about $0.03), records the decision and starts nothing. Only with Hive mode on and [`hive.issues.about`](configuration.md#classifying-an-issue) written | |
 | `start_from_issue` | Starts a Hive workspace from an issue the classifier took on its current text, as **Start in Hive** on the Issues page: the brief, branch, model and effort from the decision; `from` a branch other than the default. Refused with Hive off, for an issue not taken, a closed issue, a held take, or one with a workspace open. See [Starting work from an issue](configuration.md#starting-work-from-an-issue) | Yes, but not Nucleus's while Hive mode is on |
-| `reply`, `stop_agent`, `restart_agent` | Send a message to a workspace's agent; stop it; start it again | Yes, to start again |
-| `clean_workspace` | Clean a workspace up, or with `branches` up to 20 in one **Confirm** | Yes |
-| `review`, `finish_review` | A branch's change as Symbiote's graph; a verdict on it. An approval queues its merge in the same **Confirm**, as **Approve** then **Merge into** do on the page; `merge: false` records the verdict alone, and `into` and `strategy` are as `queue_merge`'s | Yes, for a verdict |
+| `reply`, `stop_agent`, `restart_agent` | Send a message to a workspace's agent; stop it; start it again | Yes, to start again, unless [Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) lets it go at once |
+| `clean_workspace` | Clean a workspace up, or with `branches` up to 20 in one **Confirm** | Yes, unless Alpha Ceph as orchestrator lets it go at once |
+| `review`, `finish_review` | A branch's change as Symbiote's graph; a verdict on it. An approval queues its merge in the same **Confirm**, as **Approve** then **Merge into** do on the page; `merge: false` records the verdict alone, and `into` and `strategy` are as `queue_merge`'s | Yes, for a verdict, unless Alpha Ceph as orchestrator lets it go at once |
 | `merges`, `merge_log` | The merge queue; a merge's log | |
-| `queue_merge`, `land_merge`, `merge_resolution`, `retry_merge`, `recheck_merge`, `remove_merge` | The merge page's actions; `queue_merge` takes a `strategy`, `merge` or `fast-forward`, as `--strategy`. On a branch nobody approved, a workspace's or not, `queue_merge` approves its tip in the same **Confirm** | Yes |
-| `mark_merged` | Marks merged work in the docs, as `mark-merged.mjs` and the "Docs: merged" commit do by hand: the commands `merged` names in [`symbiote/config.json`](configuration.md#the-settings-file-symbioteconfigjson), run at the default branch's tip in Symbiote's cache, one commit, moved onto the branch and pushed as the merger does. Listed only where the repository names those commands; refused while a merge into the branch is under way | Yes |
+| `queue_merge`, `land_merge`, `merge_resolution`, `retry_merge`, `recheck_merge`, `remove_merge` | The merge page's actions; `queue_merge` takes a `strategy`, `merge` or `fast-forward`, as `--strategy`. On a branch nobody approved, a workspace's or not, `queue_merge` approves its tip in the same **Confirm** | Yes, unless Alpha Ceph as orchestrator lets it go at once |
+| `mark_merged` | Marks merged work in the docs, as `mark-merged.mjs` and the "Docs: merged" commit do by hand: the commands `merged` names in [`symbiote/config.json`](configuration.md#the-settings-file-symbioteconfigjson), run at the default branch's tip in Symbiote's cache, one commit, moved onto the branch and pushed as the merger does. Listed only where the repository names those commands; refused while a merge into the branch is under way | Yes, unless Alpha Ceph as orchestrator lets it go at once |
 | `usage`, `code_map` | Your subscriptions' usage; where the code is, by folder | |
 | `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most | |
 
@@ -277,7 +277,12 @@ If you do not answer within 10 minutes, the agent is told that nothing was done 
 keeps the ask for 24 hours, muted: "Nucleus asked at 14:02 … No answer in 10 minutes". **Confirm**
 then checks it again and does it; **Dismiss** drops it. `overview` tells the agent what became of
 it.
-Only Nucleus's `start_workspace` can go without one, while
+Only Nucleus's calls can go without one. Its `start_workspace` goes at once while
 [Start workspaces without a Confirm](configuration.md#starting-workspaces-without-a-confirm) or
-Hive mode is on. Its description and Symbiote's instructions to Nucleus say so, and its answer has
-`withoutConfirm`: `setting` or `hive`.
+Hive mode is on. While Hive is on, the groups you turn on under
+[Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) go at once too, each
+within its limit. Either needs, while Hive is on, a call that
+[comes from Alpha Ceph's own process](configuration.md#alpha-cephs-own-process). Each tool's
+description and Symbiote's instructions to Nucleus say what goes at once, and its answer has
+`withoutConfirm`: `setting`, `hive` or `orchestrator`. When a call asks although its group is on,
+the bar says why under its words: "Asked because: …".

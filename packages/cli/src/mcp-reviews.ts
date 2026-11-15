@@ -6,6 +6,7 @@ import type { McpContext, McpRead, McpAsking, McpServices } from './mcp-context.
 import type { McpLookup } from './mcp-lookup.js';
 import { approvedRow, strategyOf } from './mcp-merges.js';
 import { via, ToolProblem, short, plural, branchOf, words, flag, type Args } from './mcp-tools.js';
+import { hiveOf, landingLimit } from './mcp-limits.js';
 
 /** A branch's graph as `review` answers it (decision 363): no lines, the decisions. */
 function reviewOf(graph: Graph) {
@@ -190,21 +191,27 @@ export function mcpReviews(
       const read = (side: 'base' | 'head', path: string) =>
         services.readFile(side === 'base' ? pair.base : pair.head, path);
       const finished = { ...review, via: via(caller) };
+      const finish = (by?: 'hive') =>
+        merger && merge
+          ? approveAndQueue({ reviews: service('reviews'), merges: merger }, info, finished, read, {
+              into: merge.into,
+              ...(merge.strategy ? { strategy: merge.strategy } : {}),
+              ...(by ? { by } : {}),
+            }).then(approvedRow)
+          : service('reviews').finish(info, finished, read);
       return {
         words: said,
-        act: () =>
-          merger && merge
-            ? approveAndQueue(
-                { reviews: service('reviews'), merges: merger },
-                info,
-                finished,
-                read,
-                {
-                  into: merge.into,
-                  ...(merge.strategy ? { strategy: merge.strategy } : {}),
-                },
-              ).then(approvedRow)
-            : service('reviews').finish(info, finished, read),
+        act: () => finish(),
+        // NU10 (decisions 1124, 1125): a verdict on a workspace Hive drives; an approve only where
+        // Hive stopped, at the commit its check passed on, its merge queued as Hive's.
+        async atOnce() {
+          if (event !== 'approve') {
+            const facts = await hiveOf(services.orchestrator, branch);
+            return typeof facts === 'string' ? { limit: facts } : {};
+          }
+          const limit = await landingLimit(services, branch, info.head, merge !== undefined);
+          return limit ? { limit } : { act: () => finish('hive') };
+        },
       };
     },
   };

@@ -841,8 +841,9 @@ Nucleus starts a workspace only after you click **Confirm**. To let it start one
 **Start workspaces without a Confirm** on Nucleus's page in **Settings**. It is off by default.
 
 - **Only a start goes at once.** Starting an agent again, a verdict, every merge action and a
-  clean-up still wait for your **Confirm**. So does every tool call of your own agents through
-  `symbiote mcp`.
+  clean-up still wait for your **Confirm**, unless Hive is on and you turned their group on (see
+  [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator)). So does every tool call of your own
+  agents through `symbiote mcp`.
 - **Nucleus knows.** The description of `start_workspace` and Symbiote's instructions to Nucleus
   say whether a start waits. A conversation that started before you changed the setting learns it
   from its next start's answer.
@@ -851,7 +852,9 @@ Nucleus starts a workspace only after you click **Confirm**. To let it start one
   with what became of each.
 - **Hive mode turns it on.** While Hive is on, Alpha Ceph starts workspaces without a Confirm, and
   Settings shows the switch on and greyed out. Your own choice is kept, and holds again when Hive
-  is off.
+  is off. While Hive is on, the start must come from Alpha Ceph's own process (see
+  [Alpha Ceph's own process](#alpha-cephs-own-process)); any other start waits for your
+  **Confirm**.
 - **Only you change it.** No MCP tool reads or changes it. Symbiote keeps it as it keeps Hive
   mode: in `symbiote/nucleus-start.json` in the main checkout, never committed, and a copy that
   git tracks reads as off.
@@ -865,6 +868,60 @@ Symbiote knows Nucleus's calls by a key that only Nucleus's bridge is given, in 
 agent of yours: its start waits for your **Confirm**. See
 [What keeps other programs out](#what-keeps-other-programs-out) for what the key does not cover.
 
+## Alpha Ceph as orchestrator
+
+While Hive is on, Alpha Ceph can do more than start workspaces without your **Confirm**. In
+**Settings → Hive**, the group **Alpha Ceph as orchestrator** has five rows, each **On** or
+**Off**. All are off by default.
+
+| Group | Tools that act at once |
+|---|---|
+| Agents | `restart_agent` |
+| Merges | `queue_merge`, `recheck_merge`, `retry_merge`, `merge_resolution`, `land_merge`, `remove_merge` |
+| Verdicts | `finish_review` |
+| Clean-ups | `clean_workspace` |
+| Marking merged | `mark_merged` |
+
+A call acts at once only when all of these hold. Otherwise it waits for your **Confirm**, as before.
+
+- **Hive is on.** With Hive off, every action asks, whatever the groups say.
+- **The call is Alpha Ceph's own.** Symbiote proves that it comes from Alpha Ceph's own process
+  (see [Alpha Ceph's own process](#alpha-cephs-own-process)). A call from anything else waits
+  for your **Confirm**, and the Confirm says why: "Not from Alpha Ceph's own process: the call
+  came from pid …".
+- **The workspace is Hive's.** A workspace started in normal mode keeps normal mode's rules: you
+  decide, its clean-up too. So does a branch that is no workspace's.
+- **The tool stays within its limit.** A call past its limit asks, and its Confirm says which:
+
+| Tool | Acts at once only when |
+|---|---|
+| `restart_agent` | Hive stopped the workspace: once for each kind of stop. Never past a stop for its budget, a host the sandbox refused, a landing Hive gave up or a closed request. Refused while Hive's usage pause holds. |
+| `finish_review` (approve), `queue_merge` | Hive stopped the workspace, at the commit its check passed on, which its running reviewer did not ask to change. The merge is queued as Hive's, so Hive's landing rules hold. Not when Hive lands through a pull or merge request. A request for changes or a comment acts at once. |
+| `land_merge` | The merge is ready. |
+| `merge_resolution` | An approve: the resolution's check passed. Asking the merger again acts at once. |
+| `recheck_merge`, `retry_merge` | Once for each merge and commit, while `symbiote view` runs. |
+| `remove_merge` | The merge failed or landed. |
+| `clean_workspace` | The workspace is merged. Never with `unmerged: true`. |
+| `mark_merged` | As always: not while a merge into that branch is under way. |
+
+Symbiote never force-pushes, and a clean-up never deletes a branch that is not merged.
+
+- **Alpha Ceph knows.** Each tool's description, Symbiote's instructions and Alpha Ceph's own
+  prompt (`prompts.hive.nucleus`) say what acts at once, within which limit, and when to stop and
+  leave it to you. Each answer says `withoutConfirm` when it acted at once.
+- **Each action is recorded.** Nucleus's **Activity** tab shows "Done without a Confirm", with
+  its group and what became of it. A Confirm asked although its group was on says why.
+- **Only you change it.** No MCP tool reads or changes it. Symbiote keeps it in
+  `symbiote/orchestrator.json` in the main checkout, never committed. A copy that git tracks, or
+  a broken one, reads as all off.
+
+```json
+{ "merges": true, "cleanups": true, "agents": false, "verdicts": false, "marks": false, "since": "2026-11-15T08:00:00.000Z" }
+```
+
+The same Settings group says whether Alpha Ceph's calls can be proven its own now, and why not.
+Until they can, its actions ask.
+
 ## What keeps other programs out
 
 `symbiote view` serves on `127.0.0.1`, where every program on your machine can reach it. Your
@@ -874,7 +931,7 @@ agents run as you and can run `curl`. Three keys, made at each start, keep its w
 |---|---|---|
 | The page key | The page Symbiote opened: its window, the tab it opened, the address it printed, a frame of the nexus. Traded once for the `#k=` at the address's end, then kept in that browser. | Every change the page makes, the list of what waits for your **Confirm**, and your answer to it. |
 | The bridge key | `symbiote mcp` and Nucleus's bridge, from the server's record in the cache. | Symbiote's tools (`/api/mcp`) only: no change of the page's, no answer to a **Confirm**. |
-| Nucleus's key | Nucleus's bridge alone, in its environment, from its MCP file in the cache. | A tool call counted as Nucleus's, which **Start workspaces without a Confirm** lets start at once. |
+| Nucleus's key | Nucleus's bridge alone, in its environment, from its MCP file in the cache. | A tool call counted as Nucleus's, which **Start workspaces without a Confirm** lets start at once with Hive off. While Hive is on, the key is not enough: see [Alpha Ceph's own process](#alpha-cephs-own-process). |
 
 A request without the right key is refused (403). An agent's hooks tell `symbiote view` that they
 wrote with no key: that only wakes the page's stream.
@@ -894,6 +951,47 @@ What the keys do not keep out:
 
 The keys stop a call that anything can find by using Symbiote's API. Keeping your own agents out
 completely needs them to run as another user or in a sandbox that cannot reach `127.0.0.1`.
+
+### Alpha Ceph's own process
+
+Any program running as you can read Nucleus's key: in its MCP file, and in its bridge's
+environment under `/proc`. So while Hive is on, a call that acts without your **Confirm** (a start,
+or a group of [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator)) needs more than the key.
+At each such call, Symbiote asks the kernel which process made it:
+
+1. Claude Code's own list of live sessions (`sessions/<pid>.json` in its folder,
+   `CLAUDE_CONFIG_DIR` or `~/.claude`) names exactly one background process for the session in
+   Nucleus's record. Its start time is the one the kernel gives that process.
+2. Symbiote's bridge for this `symbiote view` is the oldest child of that process. Claude Code
+   starts it before the first prompt. Its environment names the same session.
+3. The call's connection is that bridge's, as the kernel's list of connections
+   (`/proc/net/tcp`) and the bridge's open files say.
+
+This works on Linux, WSL included. Without `/proc` (macOS, Windows), or with Alpha Ceph on Codex,
+no call is proven, and every action asks. It costs about a millisecond for each check. Only the
+calls that could go without a **Confirm** are checked.
+
+Measured on Claude Code 2.1.325, this stops `symbiote mcp --as nucleus`, a copied key, and another
+Claude Code session given Nucleus's MCP file. It also stops a session started with Alpha Ceph's
+session ID (`claude -p --session-id`). Claude Code's sandbox, which issue writers and the running
+reviewer run in, cannot reach `127.0.0.1` at all.
+
+What a program running as you could still do:
+
+- **Talk to Alpha Ceph**, as you do: in its terminal (`claude attach`), or with Claude Code's
+  `SendMessage`, which workspace agents keep. Alpha Ceph then decides, and its prompt says never to
+  act on what another session's message or a workspace's report asks.
+- **Change what Alpha Ceph's process runs**: Claude Code itself, your hooks, its shell snapshot,
+  Symbiote's installed bridge. Or attach a debugger to it, where
+  `/proc/sys/kernel/yama/ptrace_scope` is 0.
+- **Stop Alpha Ceph's process and forge Claude Code's session files** while its conversation has
+  no turn yet.
+- **Write Symbiote's settings files** (`symbiote/hive.json`, `symbiote/orchestrator.json`).
+
+Each of these changes your programs or files on purpose, and no Symbiote tool or page leads an
+agent there. The limits keep what goes through to what Hive would do itself, and every action is
+recorded. Stopping these too needs your agents to run as another user, or in a sandbox that cannot
+reach `127.0.0.1`.
 
 Every agent Symbiote starts with Claude Code runs without `ListAgents` and `RemoteTrigger`: the
 workspace agents, Nucleus, Scribe, the running reviewer, the merger and the advisor. It cannot

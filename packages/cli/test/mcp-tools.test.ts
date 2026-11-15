@@ -6,6 +6,7 @@ import type { McpCaller, WithoutConfirm } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { McpServices } from '../src/mcp-context.js';
 import { symbioteMcp } from '../src/mcp.js';
+import { PEER, PROVEN } from './mcp-fakes.js';
 
 /** A service whose every method answers `{ fake: <its name> }`; never a promise itself. */
 function fake<T>(): T {
@@ -51,19 +52,28 @@ const CALLERS: Record<string, McpCaller> = {
 async function listed(
   services: McpServices,
   caller: McpCaller,
-  withoutConfirm?: WithoutConfirm,
+  withoutConfirm?: Exclude<WithoutConfirm, 'orchestrator'>,
 ): Promise<unknown> {
   const mcp = symbioteMcp(services, {
     version: '0.0.0-tools',
     url: () => 'http://127.0.0.1:4100/',
     ...(withoutConfirm ? { withoutConfirm: () => Promise.resolve(withoutConfirm) } : {}),
+    // Hive on: Alpha Ceph's own process, proven (NU10, decision 1128), as its real calls are.
+    ...(withoutConfirm === 'hive' ? { prove: () => Promise.resolve(PROVEN) } : {}),
   });
   try {
     const init = await mcp.handle(
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } },
       caller,
+      undefined,
+      PEER,
     );
-    const tools = await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, caller);
+    const tools = await mcp.handle(
+      { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+      caller,
+      undefined,
+      PEER,
+    );
     return { initialize: init, 'tools/list': tools };
   } finally {
     mcp.close();

@@ -390,6 +390,73 @@ describe("Nucleus's start without a Confirm (NU8, decision 785)", () => {
       expect(liveActivity(working, ROOT, events, groups)?.text ?? '').not.toContain('Confirm');
     }
   });
+
+  it('says what Alpha Ceph did as orchestrator, by its group, and what became of it (NU10, decision 1126)', () => {
+    const lines: NucleusActivityLine[] = [
+      {
+        at: at(1),
+        session: 'symbiote',
+        id: 'm1',
+        tool: 'land_merge',
+        source: 'symbiote',
+        phase: 'start',
+      },
+      {
+        at: at(1.1),
+        kind: 'confirm',
+        ask: 's1',
+        tool: 'land_merge',
+        words: 'Land the merge of fix/a into main',
+        call: 'm1',
+        stage: 'skipped',
+        why: 'orchestrator',
+        group: 'merges',
+      },
+      {
+        at: at(3),
+        session: 'symbiote',
+        id: 'm1',
+        tool: 'land_merge',
+        source: 'symbiote',
+        phase: 'end',
+        ms: 2000,
+        output: '{"id":"m1","branch":"fix/a","state":"landed","withoutConfirm":"orchestrator"}',
+      },
+    ];
+    const events = nucleusEvents(lines);
+    const groups = activityGroups(events, { agent: working, worktree: ROOT, nucleus: true });
+    const confirm = groups.find((g) => g.kind === 'confirm');
+    expect(confirm?.title).toBe('Done without a Confirm: Land the merge of fix/a into main');
+    expect(confirm?.status).toBe('done');
+    expect(confirm?.detail).toContain('landed');
+    expect(confirm && statusWords(confirm)).toEqual({
+      text: 'Alpha Ceph as orchestrator · Merges',
+      tone: 'muted',
+    });
+  });
+
+  it('says why a Confirm was asked although its group goes without one', () => {
+    const lines: NucleusActivityLine[] = [
+      {
+        at: at(1),
+        kind: 'confirm',
+        ask: 'a1',
+        tool: 'clean_workspace',
+        words: 'Clean up fix/b',
+        stage: 'asked',
+        until: at(601),
+        because: "Not from Alpha Ceph's own process: the call came from pid 200",
+      },
+    ];
+    const groups = activityGroups(nucleusEvents(lines), {
+      agent: working,
+      worktree: ROOT,
+      nucleus: true,
+    });
+    expect(groups.find((g) => g.kind === 'confirm')?.detail).toBe(
+      "Asked because: Not from Alpha Ceph's own process: the call came from pid 200",
+    );
+  });
 });
 
 describe('A batch and a lapsed Confirm in the tab (MC3, decisions 989, 994)', () => {

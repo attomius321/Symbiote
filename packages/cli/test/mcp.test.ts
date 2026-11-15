@@ -17,6 +17,8 @@ import {
   fakes,
   server,
   workspace,
+  ALPHA_CEPH,
+  PEER,
   type Mcp,
 } from './mcp-fakes.js';
 
@@ -782,7 +784,7 @@ describe("Symbiote's MCP: asks (decision 361)", () => {
       const lines: NucleusActivityLine[] = [];
       const mcp = server(fakes({ agents: [CLAUDE] }).services, {
         record: (line) => void lines.push(line),
-        withoutConfirm: () => Promise.resolve('hive'),
+        ...ALPHA_CEPH,
       });
       await call(mcp, 'start_workspace', { ...request, permissionMode: 'default' });
       expect(lines.find((l) => 'kind' in l && l.kind === 'confirm')).toMatchObject({
@@ -1233,12 +1235,19 @@ describe("Symbiote's MCP: Nucleus starts without a Confirm (NU8, decisions 782-7
   };
   /** The tools' descriptions and the instructions, as `caller` reads them. */
   async function texts(mcp: Mcp, caller: McpCaller = NUCLEUS) {
-    const listed = (await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, caller)) as {
+    const listed = (await mcp.handle(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      caller,
+      undefined,
+      PEER,
+    )) as {
       result: { tools: { name: string; description: string }[] };
     };
     const init = (await mcp.handle(
       { jsonrpc: '2.0', id: 2, method: 'initialize', params: {} },
       caller,
+      undefined,
+      PEER,
     )) as { result: { instructions: string } };
     return { tools: listed.result.tools, instructions: init.result.instructions };
   }
@@ -1276,7 +1285,7 @@ describe("Symbiote's MCP: Nucleus starts without a Confirm (NU8, decisions 782-7
 
   it('starts at once while Hive is on, and says so', async () => {
     const { services } = fakes();
-    const mcp = server(services, { withoutConfirm: () => Promise.resolve('hive') });
+    const mcp = server(services, { ...ALPHA_CEPH });
     const done = await call(mcp, 'start_workspace', request);
     expect(done.value).toMatchObject({ withoutConfirm: 'hive' });
     expect(mcp.asks().asks).toEqual([]);
@@ -1357,9 +1366,7 @@ describe("Symbiote's MCP: Nucleus starts without a Confirm (NU8, decisions 782-7
       await texts(server(fakes().services), { via: 'mcp', client: 'codex' }),
     );
 
-    const hive = await texts(
-      server(fakes().services, { withoutConfirm: () => Promise.resolve('hive') }),
-    );
+    const hive = await texts(server(fakes().services, { ...ALPHA_CEPH }));
     expect(hive.tools.find((t) => t.name === 'start_workspace')?.description).toContain(
       'Hive mode is on',
     );
@@ -1374,7 +1381,12 @@ describe("Symbiote's MCP: Nucleus starts without a Confirm (NU8, decisions 782-7
 
 describe("Symbiote's MCP: start_from_issue (HV10b, decisions 1011, 1012, 1061)", () => {
   async function listed(mcp: Mcp, caller: McpCaller = NUCLEUS) {
-    const answer = (await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, caller)) as {
+    const answer = (await mcp.handle(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      caller,
+      undefined,
+      PEER,
+    )) as {
       result: {
         tools: {
           name: string;
@@ -1401,9 +1413,7 @@ describe("Symbiote's MCP: start_from_issue (HV10b, decisions 1011, 1012, 1061)",
     expect(tool?.annotations).toEqual({ readOnlyHint: false, destructiveHint: false });
     expect(tool?.description).toContain("the person's Confirm");
     expect(tool?.description).toContain('start_workspace');
-    const hive = await listed(
-      server(fakes().services, { withoutConfirm: () => Promise.resolve('hive') }),
-    );
+    const hive = await listed(server(fakes().services, { ...ALPHA_CEPH }));
     expect(hive?.description).toContain(
       "Starts at once, without the person's Confirm: Hive mode is on.",
     );
@@ -1411,7 +1421,7 @@ describe("Symbiote's MCP: start_from_issue (HV10b, decisions 1011, 1012, 1061)",
 
   it("starts Nucleus's at once while Hive is on: by Nucleus, from the branch given", async () => {
     const { services, calls } = fakes();
-    const mcp = server(services, { withoutConfirm: () => Promise.resolve('hive') });
+    const mcp = server(services, { ...ALPHA_CEPH });
     const done = await call(mcp, 'start_from_issue', { number: 12, from: 'release' });
     expect(done.isError).toBe(false);
     expect(done.value).toMatchObject({
@@ -1424,7 +1434,7 @@ describe("Symbiote's MCP: start_from_issue (HV10b, decisions 1011, 1012, 1061)",
 
   it("asks the person's own agents through symbiote mcp, and starts on their yes", async () => {
     const { services, calls } = fakes();
-    const mcp = server(services, { withoutConfirm: () => Promise.resolve('hive') });
+    const mcp = server(services, { ...ALPHA_CEPH });
     const pending = call(mcp, 'start_from_issue', { number: 12 }, { via: 'mcp', client: 'codex' });
     const id = await askOf(mcp);
     expect(mcp.asks().asks[0]?.words).toBe('Start a Hive workspace from issue #12');
@@ -1438,7 +1448,7 @@ describe("Symbiote's MCP: start_from_issue (HV10b, decisions 1011, 1012, 1061)",
       startFromIssue: () =>
         Promise.reject(new Error('Issue #12 is not taken: the classifier refused it')),
     });
-    const mcp = server(services, { withoutConfirm: () => Promise.resolve('hive') });
+    const mcp = server(services, { ...ALPHA_CEPH });
     const refused = await call(mcp, 'start_from_issue', { number: 12 });
     expect(refused).toMatchObject({
       isError: true,
@@ -1474,7 +1484,7 @@ describe("Symbiote's MCP: start_from_issue (HV10b, decisions 1011, 1012, 1061)",
     const { services } = fakes({
       startFromIssue: (number) => starter.start(number, { by: 'nucleus' }),
     });
-    const mcp = server(services, { withoutConfirm: () => Promise.resolve('hive') });
+    const mcp = server(services, { ...ALPHA_CEPH });
     expect(await call(mcp, 'start_from_issue', { number: 14 })).toMatchObject({
       isError: true,
       text: 'Issue #14 is closed: reopen it to start work on it',

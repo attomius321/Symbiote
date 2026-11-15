@@ -9,6 +9,7 @@ import type {
   McpAsk,
   McpCaller,
   NucleusActivityLine,
+  OrchestratorGroup,
   WithoutConfirm,
 } from '@symbiote/core';
 import { headOf } from './nucleus-activity.js';
@@ -96,7 +97,16 @@ export function mcpConfirm({
     prepared: Prepared,
     caller: McpCaller,
     signal: AbortSignal,
-    { again, recording }: { again: () => Promise<Prepared>; recording: Recording | null },
+    {
+      again,
+      recording,
+      because,
+    }: {
+      again: () => Promise<Prepared>;
+      recording: Recording | null;
+      /** Why it asks although its group goes without a Confirm (NU10, decision 1126). */
+      because?: string;
+    },
   ) {
     const key = callerKey(caller);
     if ([...held.values()].some((h) => !h.ask.stage && callerKey(h.ask.by) === key)) {
@@ -119,6 +129,7 @@ export function mcpConfirm({
       by: caller,
       at: at.toISOString(),
       until: new Date(at.getTime() + askMs).toISOString(),
+      ...(because ? { because } : {}),
       ...('items' in prepared
         ? {
             items: prepared.items.map((item, i) => ({
@@ -361,10 +372,14 @@ export function mcpConfirm({
           stage: 'asked',
           until: ask.until,
           ...(items ? { items } : {}),
+          ...(ask.because ? { because: ask.because } : {}),
         });
       },
-      /** A start that went without a Confirm (NU8, decision 785): its words and why. */
-      skipped(tool: string, prepared: Prepared, why: WithoutConfirm) {
+      /**
+       * A call that went without a Confirm: a start (NU8, decision 785), or Alpha Ceph's as
+       * orchestrator with its group (NU10, decision 1126): its words and why.
+       */
+      skipped(tool: string, prepared: Prepared, why: WithoutConfirm, group?: OrchestratorGroup) {
         const at = now();
         const id = `s${++asked}-${at.getTime().toString(36)}`;
         const items =
@@ -382,6 +397,7 @@ export function mcpConfirm({
           call: head.id,
           stage: 'skipped',
           why,
+          ...(group ? { group } : {}),
           ...(items ? { items } : {}),
         });
         return { id, tool, words: prepared.words };

@@ -1,0 +1,151 @@
+// Alpha Ceph as orchestrator (NU10): what it does without the person's Confirm while Hive mode is
+// on, by group (decision 1120), kept as NU8 keeps its switch: `symbiote/orchestrator.json` beside
+// `hive.json`, never committed (a tracked file reads as all off), set only by Settings. And what
+// the tools' limits read of a Hive workspace (decision 1124): its step, the commit Hive would land,
+// the stops Hive recorded.
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import {
+  mainWorktree,
+  ORCHESTRATOR_GROUPS,
+  trackedFiles,
+  type GitRepo,
+  type HivePause,
+  type HiveReview,
+  type HiveStep,
+  type OrchestratorGroup,
+  type OrchestratorGroups,
+} from '@symbiote/core';
+import { writeFileWhole } from './file-write.js';
+import { prepareSymbioteFolder, reviewPlace } from './reviews.js';
+import { HIVE_STOPS, hiveEventsPath, readHive, type HiveStopKind } from './hive-record.js';
+import { readIssueLandsBy, readLandsBy } from './hive-request.js';
+
+/** Each asked tool's group (decision 1120); starts are NU8's, outside the groups. */
+export const ORCHESTRATED: Readonly<Record<string, OrchestratorGroup>> = {
+  restart_agent: 'agents',
+  queue_merge: 'merges',
+  recheck_merge: 'merges',
+  retry_merge: 'merges',
+  merge_resolution: 'merges',
+  land_merge: 'merges',
+  remove_merge: 'merges',
+  finish_review: 'verdicts',
+  clean_workspace: 'cleanups',
+  mark_merged: 'marks',
+};
+
+/** Every group off: the default, and what a missing, broken, foreign or tracked file reads as. */
+export const ALL_OFF: OrchestratorGroups = Object.fromEntries(
+  ORCHESTRATOR_GROUPS.map((group) => [group, false]),
+) as OrchestratorGroups;
+
+/** What a Hive workspace's records say, for the tools' limits. */
+export interface HiveFacts {
+  step: HiveStep;
+  /** The commit Hive's landing would take: the one its check passed on (or found none). */
+  checked?: string;
+  /** Hive's stops, oldest first, from its events (`stuck`, decision 1072). */
+  stops: HiveStopKind[];
+  /** Its running reviewer's last verdict, and the commit it was on (HV3). */
+  review?: Pick<HiveReview, 'at' | 'verdict'>;
+}
+
+/** Alpha Ceph as orchestrator: the person's groups, and what the limits read. */
+export interface Orchestrator {
+  groups(): Promise<OrchestratorGroups>;
+  /** Sets one group; the file keeps the others. */
+  set(group: OrchestratorGroup, on: boolean): Promise<OrchestratorGroups>;
+  /** A Hive workspace's facts; null when Hive drives no workspace on `branch`. */
+  hive(branch: string): Promise<HiveFacts | null>;
+  /** Hive's usage gate now (HV5): its pause, or null. */
+  paused(): Promise<HivePause | null>;
+  /** How Hive lands a workspace: a workspace from an issue by `hive.issues.lands`, else `hive.lands`. */
+  lands(issue: boolean): 'queue' | 'request';
+}
+
+/** The groups in a file's value; anything not a group, or not `true`, is off. */
+export function groupsOf(value: unknown): OrchestratorGroups {
+  const v = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return Object.fromEntries(
+    ORCHESTRATOR_GROUPS.map((group) => [group, (v as Record<string, unknown>)[group] === true]),
+  ) as OrchestratorGroups;
+}
+
+/** The stop kinds of a workspace's Hive events, oldest first. */
+export function stopsOf(events: string): HiveStopKind[] {
+  const stops: HiveStopKind[] = [];
+  for (const line of events.split('\n')) {
+    if (!line.includes('"stuck"')) continue;
+    try {
+      const event = JSON.parse(line) as { kind?: unknown; stop?: unknown };
+      if (event.kind === 'stuck' && HIVE_STOPS.includes(event.stop as HiveStopKind)) {
+        stops.push(event.stop as HiveStopKind);
+      }
+    } catch {
+      // A line cut by a crash.
+    }
+  }
+  return stops;
+}
+
+/** Alpha Ceph as orchestrator for `repo`: its file placed as Hive's (`reviewPlace`). */
+export function repositoryOrchestrator(
+  repo: GitRepo,
+  cacheDir: string,
+  {
+    now = () => new Date(),
+    paused = () => Promise.resolve(null),
+  }: { now?: () => Date; paused?: () => Promise<HivePause | null> } = {},
+): Orchestrator {
+  const NAME = 'orchestrator.json';
+  const place = async () => {
+    const where = await reviewPlace(repo, cacheDir);
+    return { where, file: join(dirname(where.dir), NAME) };
+  };
+  const read = async (file: string): Promise<unknown> => {
+    try {
+      return JSON.parse(await readFile(file, 'utf8')) as unknown;
+    } catch {
+      return null;
+    }
+  };
+  async function groups(): Promise<OrchestratorGroups> {
+    const { where, file } = await place();
+    const value = await read(file);
+    if (value === null) return { ...ALL_OFF };
+    if (where.place !== 'cache') {
+      const main = { ...repo, root: mainWorktree(repo) };
+      if ((await trackedFiles(main, `symbiote/${NAME}`)).length > 0) return { ...ALL_OFF };
+    }
+    return groupsOf(value);
+  }
+  return {
+    groups,
+    async set(group, on) {
+      const { where, file } = await place();
+      await prepareSymbioteFolder(where, { agents: false });
+      const next = { ...groupsOf(await read(file)), [group]: on };
+      await writeFileWhole(
+        file,
+        `${JSON.stringify({ ...next, since: now().toISOString() }, null, 2)}\n`,
+      );
+      return groups();
+    },
+    async hive(branch) {
+      const { where } = await place();
+      const record = await readHive(where, branch);
+      if (!record) return null;
+      const events = await readFile(hiveEventsPath(where, branch), 'utf8').catch(() => '');
+      const review = record.reviews.at(-1);
+      return {
+        step: record.step,
+        ...(record.checked ? { checked: record.checked } : {}),
+        stops: stopsOf(events),
+        ...(review ? { review: { at: review.at, verdict: review.verdict } } : {}),
+      };
+    },
+    paused,
+    lands: (issue) => (issue ? readIssueLandsBy(repo.root) : readLandsBy(repo.root)),
+  };
+}

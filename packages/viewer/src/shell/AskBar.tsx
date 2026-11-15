@@ -123,6 +123,7 @@ export function AskBar() {
         {ask.stage === 'doing' ? <Loading inline>Doing it</Loading> : left}
         {more > 0 && <span className="ask-more">{more} more after it</span>}
         {actions && <div className="ask-actions">{actions}</div>}
+        {ask.because && <p className="ask-because">Asked because: {ask.because}</p>}
         {ask.failed && <p className="ask-error error">Failed: {ask.failed}</p>}
         {error && <p className="ask-error error">{error}</p>}
       </section>
@@ -144,6 +145,7 @@ export function AskBar() {
         {left}
         {more > 0 && <span className="ask-more">{more} more after it</span>}
         {actions && <div className="ask-actions">{actions}</div>}
+        {ask.because && <p className="ask-because">Asked because: {ask.because}</p>}
       </div>
       <ul className="ask-items">
         {ask.items.map((item) => {

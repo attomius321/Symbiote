@@ -10,6 +10,8 @@ import type {
   HiveState,
   IssueQueueSetting,
   IssueWatchSetting,
+  OrchestratorGroup,
+  OrchestratorState,
 } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 import { useShell } from '../shell/shell-context.js';
@@ -40,6 +42,7 @@ import {
 } from './classifier-words.js';
 import { Loading } from '../ui/Loading.js';
 import { everyWords, watchSaved, watchState } from './watch-words.js';
+import { GROUPS, GROUP_HELP, GROUP_NAMES, proofWords, savedWords } from './orchestrator-words.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = (n: number) => String(n).padStart(2, '0');
@@ -256,6 +259,12 @@ export function HivePage({
         <WriterNetwork onSaid={setSaid} />
         <IssueAnswers onSaid={setSaid} />
       </Group>
+      <Group
+        name="Alpha Ceph as orchestrator"
+        about="what it does without your Confirm while Hive is on"
+      >
+        <Orchestrator onSaid={setSaid} />
+      </Group>
       {said && (
         <p className={`settings-notice${said.error ? ' error' : ''}`} role="status">
           {said.text}
@@ -271,7 +280,8 @@ export function HivePage({
           <code>hive.issues.lands</code>, <code>hive.issues.answer</code>,{' '}
           <code>hive.issues.labels</code>, <code>hive.sandbox.allowedDomains</code> and{' '}
           <code>hive.classifier.*</code>. On or off: <code>symbiote/hive.json</code>, never
-          committed.
+          committed. Alpha Ceph&apos;s groups: <code>symbiote/orchestrator.json</code>, never
+          committed either.
         </span>
       </p>
       {asking === 'on' && (
@@ -718,6 +728,78 @@ const ANSWER_CHOICES = [
   { on: true, label: 'On' },
   { on: false, label: 'Off' },
 ] as const;
+
+/**
+ * Alpha Ceph as orchestrator (NU10, decisions 1120, 1121): what it does without the person's
+ * Confirm while Hive is on, by group, all off by default; and whether its calls can be proven its
+ * own here (1118), without which every action asks.
+ */
+function Orchestrator({ onSaid }: { onSaid: (said: Said) => void }) {
+  const [state, setState] = useState<OrchestratorState | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getJson<OrchestratorState>('/api/hive/orchestrator')
+      .then((read) => live && setState(read))
+      .catch((failed: unknown) => live && onSaid({ text: (failed as Error).message, error: true }));
+    return () => {
+      live = false;
+    };
+  }, [onSaid]);
+  const pick = async (group: OrchestratorGroup, on: boolean) => {
+    setBusy(true);
+    try {
+      const next = await postJson<OrchestratorState>('/api/hive/orchestrator', { group, on });
+      setState(next);
+      onSaid({ text: savedWords(group, on, next.hive) });
+    } catch (failed) {
+      onSaid({
+        text: `${GROUP_NAMES[group]} could not be set: ${(failed as Error).message}`,
+        error: true,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      {GROUPS.map((group) => (
+        <Row
+          key={group}
+          id={`hive-orchestrator-${group}`}
+          name={GROUP_NAMES[group]}
+          help={GROUP_HELP[group]}
+        >
+          <span className="scopes" role="group" aria-label={`${GROUP_NAMES[group]} on or off`}>
+            {ANSWER_CHOICES.map((choice) => (
+              <button
+                key={choice.label}
+                type="button"
+                className={state?.groups[group] === choice.on ? 'scope active' : 'scope'}
+                aria-pressed={state?.groups[group] === choice.on}
+                disabled={busy || !state}
+                onClick={() => void pick(group, choice.on)}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </span>
+        </Row>
+      ))}
+      <Row
+        id="hive-orchestrator-proof"
+        name="Alpha Ceph's calls"
+        help={state ? proofWords(state.proof) : <Loading inline>Reading…</Loading>}
+      >
+        {state && (
+          <span className={`hive-value${state.proof.proven ? ' is-ok' : ' is-warning'}`}>
+            {state.proof.proven ? 'Proven' : 'Not proven'}
+          </span>
+        )}
+      </Row>
+    </>
+  );
+}
 
 /**
  * The label watch (HV13a, decisions 1028, 1101, 1104, 1105): on or off, its state (reading, paused

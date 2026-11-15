@@ -1,13 +1,7 @@
 // What Symbiote's MCP is given and what its tools share (decision 962): the services, the options
 // and their times, the asks held for the person, the one-at-a-time rule. A family of tools takes a
 // `Pick<>` of `McpContext` (decision 963).
-import type {
-  McpAsk,
-  McpCaller,
-  NucleusActivityLine,
-  RepoStatus,
-  WithoutConfirm,
-} from '@symbiote/core';
+import type { McpAsk, McpCaller, NucleusActivityLine, RepoStatus } from '@symbiote/core';
 import type { CodeMap } from '@symbiote/monitor';
 import type { DiffStatus, Pair } from './diffs.js';
 import type { IssueStarter } from './issue-start.js';
@@ -20,6 +14,9 @@ import type { PageAgent } from './page-agent.js';
 import type { Workspaces } from './workspace-context.js';
 import type { Args } from './mcp-tools.js';
 import type { Recording } from './mcp-confirm.js';
+import type { AtOnce } from './mcp-limits.js';
+import type { Orchestrator } from './orchestrator.js';
+import type { Peer, Proof } from './nucleus-proof.js';
 
 /** What the tools are given: `symbiote view`'s services (`RepositoryOptions`). */
 export interface McpServices {
@@ -68,6 +65,8 @@ export interface McpServices {
   monitor?: { map(): Promise<CodeMap> };
   /** Nucleus (NU2): its activity, taken out (V84). */
   nucleus?: Pick<PageAgent, 'exportActivity'>;
+  /** Alpha Ceph as orchestrator (NU10): the person's groups, and what the limits read. */
+  orchestrator?: Pick<Orchestrator, 'groups' | 'hive' | 'paused' | 'lands'>;
 }
 
 export interface McpOptions {
@@ -95,7 +94,14 @@ export interface McpOptions {
    * Why Nucleus's `start_workspace` goes without the person's Confirm now (NU8, decisions 783,
    * 784): Hive mode on, or the person's setting; undefined: it asks. Read at each call and listing.
    */
-  withoutConfirm?: () => Promise<WithoutConfirm | undefined>;
+  withoutConfirm?: () => Promise<'setting' | 'hive' | undefined>;
+  /** Whether Hive mode is on (NU10): Alpha Ceph's groups act only then. Read at each call. */
+  hive?: () => Promise<boolean>;
+  /**
+   * Whether a call's connection is Alpha Ceph's own bridge's (NU10, decision 1118): needed for
+   * every call that goes without a Confirm while Hive is on. None: no call is proven.
+   */
+  prove?: (peer: Peer) => Promise<Proof>;
   /** Each ask held or let go (V94a): the page's stream sends the asks then. */
   onAsks?: () => void;
   /** How long a lapsed ask is kept for a late yes (MC3, decision 994): 24 hours. */
@@ -115,9 +121,16 @@ export interface PreparedItem {
  * An asked call's way to the person: its words, then what to do on the yes; or a batch's items,
  * done in order on the yes, each said `did` once done (`started`, `cleaned`).
  */
-export type Prepared =
+export type Prepared = (
   | { words: string; act: () => Promise<unknown> }
-  | { words: string; items: PreparedItem[]; did: string };
+  | { words: string; items: PreparedItem[]; did: string }
+) & {
+  /**
+   * What lets Alpha Ceph's call go at once (NU10, decision 1124): read only when its group is on
+   * and the call is proven; a tool without one always asks.
+   */
+  atOnce?: () => Promise<AtOnce>;
+};
 
 /** An ask held for the person (decision 361): waiting, then lapsed, being done or done (MC3). */
 export interface Held {
