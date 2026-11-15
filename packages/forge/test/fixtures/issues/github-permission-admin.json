@@ -1,0 +1,15 @@
+{
+  "permission": "admin",
+  "role_name": "admin",
+  "user": {
+    "login": "attomius321",
+    "type": "User",
+    "permissions": {
+      "admin": true,
+      "maintain": true,
+      "push": true,
+      "triage": true,
+      "pull": true
+    }
+  }
+}

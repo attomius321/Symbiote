@@ -1,0 +1,15 @@
+{
+  "permission": "none",
+  "role_name": "",
+  "user": {
+    "login": "octocat",
+    "type": "User",
+    "permissions": {
+      "admin": false,
+      "maintain": false,
+      "push": false,
+      "triage": false,
+      "pull": false
+    }
+  }
+}

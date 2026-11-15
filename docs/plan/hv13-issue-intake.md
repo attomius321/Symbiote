@@ -1,6 +1,6 @@
 # HV13 — Issues come in: a label watch and a start queue
 
-[Index](../PLAN.md) · Journal: none yet; measured in
+[Index](../PLAN.md) · [Journal](../journal/hv13-issue-intake.md); first measured in
 [the chore's journal](../journal/chore-hive-issue-loop-gaps.md)
 
 **Status:** planned (2026-11-12) by the chore `chore/hive-issue-loop-gaps` (from `main` at
@@ -148,6 +148,77 @@ the watch does not wait for them: `hive.issues.atOnce` at 1 keeps the load of on
 | 1031 | What changes a waiting issue? | **An edit: classified again; an ask answered by the author or a member: classified again; the label removed or the issue closed: out of the queue; a started workspace goes on** | Only the author and the project's people can move an issue on |
 | 1032 | Hive off and on? | **Off pauses the watch and the queue, a running classification finishes; on resumes them from the records; Hive off's dialog lists the waiting issues** | Decisions 690 and 771: Hive off stops everything and says what |
 | 1033 | What must come before it? | **HV12's real run, and HV7's budget from the first turn, Hive off stopping what writers started, and trust said before a start** | Unattended starts need limits that see the first turn |
+
+## HV13a — The watch
+
+**Status:** being built (2026-11-15) on `feature/hv13a-label-watch` (from `main` at `d661b62`).
+Journal: [hv13-issue-intake](../journal/hv13-issue-intake.md).
+
+HV13a reads and records; it classifies nothing and starts nothing. What it lets in waits in the
+issues' records for HV13b's queue.
+
+**Measured** (2026-11-15, read only):
+
+| What | Answer |
+|---|---|
+| vite #24083's events | one `labeled` (`pending triage`) by the author, `NONE`, at the issue's creation: the form |
+| vite #15410's events | the author's `pending triage`, then `bug: upstream`, `feat: css`, `p3-minor-bug` by bluwy |
+| `GET …/collaborators/bluwy/permission` on vite, the person's token | **403, "Must have push access to view collaborator permission"** |
+| the same on the person's scratch repository | `admin` for the person; 200 and `none` for a stranger (octocat) |
+| two 304s of the labelled list (scratch) | `x-ratelimit-used` 31 before and after: nothing spent |
+| gitlab-runner's `resource_label_events`, no token | 401; its labelled list reads without one |
+
+The 403 is new: GitHub says who may write only to a token that may push. Hive's token pushes
+(it lands by request, HV8), so on the person's own repositories this holds; on any other, the
+watch cannot check and stays off.
+
+**Design**
+
+- **`hive.issues.watch`** in `symbiote/config.json`: `{ "on": true, "label": "symbiote",
+  "every": 60 }`. Absent, or `on` not `true`: off. `label` 1 to 50 characters, never one of
+  HV11's own labels (`hive.issues.labels`); `every` in seconds, 30 to 3,600, 60 by default.
+- **The forge** (`packages/forge`), on both forges:
+  - `labelledIssues(label)`: the open issues with the label, most recently updated first, 100 at
+    most, never a pull request. A conditional read (IS1's cache of ETags).
+  - `labelSetter(number, label)`: the last event that added the label (GitHub's issue events,
+    `labeled`; GitLab's `resource_label_events`, `add`), its actor, and the actor's access:
+    GitHub's collaborator `permission` (`admin`, `write`; `maintain` reads as `write`), GitLab's
+    member access level through `members/all` (inherited ones too). Null when no event added it.
+- **The watch** (`packages/cli/src/issue-watch.ts`) runs in Hive's runner, after the issues'
+  answers, at a tick at most once every `every` seconds. Hive off: the runner reads nothing,
+  so the watch reads nothing. For each labelled issue:
+  - with a verdict already: nothing, unless it was left out and its `updated` changed; then its
+    events are read again, and a new label event gives a new verdict;
+  - else its setter is read: write access lets it in; anything else leaves it out, with why.
+- **Records**: an event in `symbiote/issues/<n>.jsonl`, `let-in` or `left-out`, with the forge,
+  the label, the label event's id and time, the actor, their access, the issue's `updated`. The
+  watch's own state in `symbiote/issues/watch.json`: the last read, what it found, why it is off.
+- **Off, with why**, in Settings: no token (both forges: GitLab answers 401 for label events,
+  GitHub 60 reads an hour), a GitHub token without push access (the 403 above), origin on no
+  forge.
+- **Settings' Hive page**, Issues group: the watch on or off, the label, how often; why it is
+  off. `GET`/`POST /api/hive/watch`.
+- **The Issues page**: each labelled issue with a verdict gets a chip, Let in or Left out, and its
+  card says who set the label and why. `GET /api/issues/watch`, read on opening and on Refresh
+  (decision 950: nothing polled).
+
+**Verification**: forge tests on recorded answers (vite's two issues; the scratch repository's
+two permissions and the 403; gitlab-runner's labelled list and its 401; GitLab's 200 shapes from
+its documentation, no token here to record them); the watch's tests over the fake forge (let in
+within one read, left out recorded once, Hive off reads nothing, a 304 costs nothing); e2e on
+Settings and the Issues page; one read-only run on `symbiote-hv12-scratch` with the person's `gh`.
+A second account without write access is left to HV13c.
+
+**Decisions** (1027 and 1028 confirmed, with these):
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1100 | Who counts as having write access? | **GitHub: the collaborator `permission` `admin` or `write` (`maintain` is `write` there; `triage` and `read` are not); GitLab: access level 30 (Developer) or above, inherited ones too. A label set by a bot or an app (GitHub's `type: Bot`) is left out: who asked it is not known** | A workflow that labels every new issue would let anyone in |
+| 1101 | When does the watch stay off? | **No token on either forge; a GitHub token without push access; origin on no forge. Settings says which; nothing is left out for it** | GitHub answers 403 for permissions without push access; GitLab 401 for label events without a token. Stopping beats guessing |
+| 1102 | When is an issue read again? | **Once it has a verdict, never, unless it was left out and its `updated` changed: then its label events are read again, and only a new label event makes a new verdict** | Recorded once; a maintainer may set the label again after an outsider |
+| 1103 | Where is it recorded? | **`let-in` and `left-out` events in `symbiote/issues/<n>.jsonl`, with the forge, the label event and its actor and access; the watch's state in `symbiote/issues/watch.json`. No `<n>.json`: that is the classifier's** | HV13b's queue reads the events, in the order of their label events |
+| 1104 | Where and how often does it read? | **In Hive's runner, by its lock, after the answers, at most once every `every` seconds (30 to 3,600, 60 by default); Hive off reads nothing** | One runner a repository; Hive off pauses everything (decision 690) |
+| 1105 | What do Settings and the Issues page show? | **Settings: on or off, the label (never one of HV11's), how often, why it is off. Issues: Let in or Left out on each row, who set the label and why in the card** | Recorded beats silent |
 
 **Not in HV13 (later)**: webhooks in place of polling (Symbiote runs on the person's machine, with
 no address a forge can reach); several repositories in one queue; priorities from labels; issues
