@@ -159,6 +159,12 @@ through the merge queue, a $10 budget). Two issues opened with the person's `gh`
 created and set the label. The person was asked before Hive was turned on, and it was turned off
 after.
 
+Found, not fixed here: the Hive card offers **Start in Hive** again on an issue that is closed and
+whose workspace landed (#14 after the real run): `startOffer` (`issues/classification.ts`) looks at
+the workspace's step and the record's decision, not at the issue's state. The queue never starts it
+again (it left the queue with `started`, and the watch reads open issues only), but a click would.
+A fix of its own.
+
 Not verified: the bar met on a real repository (the e2e meets it with seeded marks and the fake
 classifier; the real run used the override); a real run of the hostile test issues (about $2); a
 usage pause on a real window, and Hive off during a real classification (the unit and runner tests
