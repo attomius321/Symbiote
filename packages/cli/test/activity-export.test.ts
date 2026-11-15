@@ -537,6 +537,41 @@ describe('Nucleus as Markdown: a start without a Confirm (NU8, decision 785)', (
     );
     expect(text).not.toContain('declined');
   });
+
+  it('says what Alpha Ceph did without one as orchestrator, and why an ask asked (NU10, decision 1126)', () => {
+    const at = (s: number) => `2026-11-15T08:00:0${s}.000Z`;
+    const text = markdown({
+      ...nucleus,
+      lines: [
+        {
+          at: at(1),
+          kind: 'confirm',
+          ask: 's1',
+          tool: 'land_merge',
+          words: 'Land the merge of fix/a into main',
+          stage: 'skipped',
+          why: 'orchestrator',
+          group: 'merges',
+        },
+        {
+          at: at(2),
+          kind: 'confirm',
+          ask: 'a2',
+          tool: 'clean_workspace',
+          words: 'Clean up fix/b',
+          stage: 'asked',
+          until: at(9),
+          because: "Not from Alpha Ceph's own process: the call came from pid 200",
+        },
+      ],
+    });
+    expect(text).toContain(
+      '- 08:00:01 · Done without a Confirm (Alpha Ceph as orchestrator: Merges): Land the merge of fix/a into main (`land_merge`)',
+    );
+    expect(text).toContain(
+      "Confirm asked: Clean up fix/b (`clean_workspace`). Asked because: Not from Alpha Ceph's own process: the call came from pid 200",
+    );
+  });
 });
 
 describe('Nucleus as Markdown: a batch and a lapsed Confirm (MC3, decisions 989, 994)', () => {

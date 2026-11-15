@@ -52,6 +52,11 @@ export interface McpAsk {
   kept?: string;
   /** A single ask confirmed late that failed: why (MC3). */
   failed?: string;
+  /**
+   * Why it asks although its group goes without a Confirm (NU10, decision 1126): not from Alpha
+   * Ceph's own process, or past its tool's limit.
+   */
+  because?: string;
 }
 
 /** `GET /api/mcp/asks`: the open asks, oldest first. */
@@ -67,4 +72,34 @@ export interface McpAnswer {
   id: string;
   yes: boolean;
   items?: string[];
+}
+
+/**
+ * What Alpha Ceph does without the person's Confirm while Hive mode is on (NU10, decision 1120), by
+ * group: starting an agent again, the merge actions, verdicts, clean-ups, marking merged work.
+ */
+export const ORCHESTRATOR_GROUPS = ['agents', 'merges', 'verdicts', 'cleanups', 'marks'] as const;
+export type OrchestratorGroup = (typeof ORCHESTRATOR_GROUPS)[number];
+
+/** Each group on or off: the person's choice, all off by default. */
+export type OrchestratorGroups = Record<OrchestratorGroup, boolean>;
+
+/**
+ * Whether Alpha Ceph's calls can be proven to come from its own process now (decision 1118): the
+ * process Claude Code runs its session in, or why not.
+ */
+export type OrchestratorProof =
+  { proven: true; pid: number; session: string } | { proven: false; why: string };
+
+/** `GET /api/hive/orchestrator`: the groups, whether Hive is on, whether calls are proven now. */
+export interface OrchestratorState {
+  groups: OrchestratorGroups;
+  hive: boolean;
+  proof: OrchestratorProof;
+}
+
+/** `POST /api/hive/orchestrator`: one group on or off. */
+export interface OrchestratorChange {
+  group: OrchestratorGroup;
+  on: boolean;
 }

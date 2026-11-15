@@ -53,6 +53,8 @@ import type { IssueStarter } from './issue-start.js';
 import type { IssueClassifier } from './issue-classifier.js';
 import type { IssuesService } from './issues.js';
 import type { ServerKeys } from './server-keys.js';
+import type { Orchestrator } from './orchestrator.js';
+import type { NucleusProof } from './nucleus-proof.js';
 
 /** Posts reviews to the change request being viewed (`symbiote pr` only). */
 export interface ReviewTarget {
@@ -127,6 +129,11 @@ export interface RepositoryOptions {
   nucleus?: PageAgent;
   /** The checkout's skills (V41): `/skills`, `/api/skills`. */
   skills?: SkillsService;
+  /**
+   * Alpha Ceph as orchestrator (NU10, decision 1120): its groups, set in Settings → Hive
+   * (`/api/hive/orchestrator`), and what the MCP's limits read.
+   */
+  orchestrator?: Orchestrator;
   /** Scribe, the Skills page's agent that writes skills (V41): `/api/scribe…`. */
   scribe?: PageAgent;
   /** Where the checkout's code is, by file (RM1): `/monitor`, `/api/monitor…`. */
@@ -198,6 +205,11 @@ export interface ViewServerOptions {
    * `start_workspace` goes without a Confirm, on while `hive` is; the MCP reads it at each call.
    */
   nucleusStart?: HiveRecord;
+  /**
+   * Whether an MCP call is Alpha Ceph's own process's (NU10, decision 1118): every call that goes
+   * without a Confirm while Hive is on needs it; none, and no call is proven.
+   */
+  nucleusProof?: NucleusProof;
   /** How long an MCP ask waits for the person before it lapses (MC3; e2e's `SYMBIOTE_ASK_MS`). */
   askMs?: number;
   /**

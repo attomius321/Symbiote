@@ -2,11 +2,18 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { NUCLEUS_NAMES, type BranchReviewInfo, type Graph } from '@symbiote/core';
+import {
+  NUCLEUS_NAMES,
+  type BranchReviewInfo,
+  type Graph,
+  type OrchestratorState,
+} from '@symbiote/core';
 import { silentLog } from '@symbiote/log';
 import type { Pair } from './diffs.js';
+import type { Peer } from './nucleus-proof.js';
 import {
   parseHiveChange,
+  parseOrchestratorChange,
   parseAnswer,
   parseWatchChange,
   parseQueueChange,
@@ -159,6 +166,14 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
         ...(repository.nucleus?.record ? { record: repository.nucleus.record } : {}),
         // Its start without a Confirm: the person's setting, or Hive mode (NU8, decision 784).
         ...(startSetting ? { withoutConfirm: () => startSetting.why() } : {}),
+        // Alpha Ceph as orchestrator (NU10): Hive on, and its calls proven its own process's.
+        ...(options.hive ? { hive: () => options.hive?.on() ?? Promise.resolve(false) } : {}),
+        ...(options.nucleusProof
+          ? {
+              prove: (peer: Peer) =>
+                options.nucleusProof?.prove(peer) ?? Promise.reject(new Error('no proof')),
+            }
+          : {}),
       })
     : undefined;
   const log = options.log ?? silentLog();
@@ -417,6 +432,27 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     if (url.pathname === '/api/diffs') return startDiff(req, res, repository);
     if (url.pathname === '/api/diffs/stop') return stopDiff(req, res, repository);
     if (mcp && url.pathname.startsWith('/api/mcp')) return mcpRoute(req, res, url, mcp);
+    // Alpha Ceph as orchestrator (NU10, decision 1120): set in Settings → Hive, never by a tool.
+    const orchestrator = repository?.orchestrator;
+    if (orchestrator && url.pathname === '/api/hive/orchestrator') {
+      const state = async (): Promise<OrchestratorState> => ({
+        groups: await orchestrator.groups(),
+        hive: (await options.hive?.on().catch(() => false)) ?? false,
+        proof: options.nucleusProof
+          ? await options.nucleusProof.state().catch((error: unknown) => ({
+              proven: false as const,
+              why: (error as Error).message,
+            }))
+          : { proven: false, why: 'Symbiote cannot prove a process here' },
+      });
+      if (req.method === 'GET') return answer(res, state);
+      return written(req, res, parseOrchestratorChange, ({ group, on }) =>
+        answer(res, async () => {
+          await orchestrator.set(group, on);
+          return state();
+        }),
+      );
+    }
     // Settings' switch (NU8, decision 782): the person's alone, never an MCP tool's.
     if (startSetting && url.pathname === '/api/nucleus/start-confirm') {
       if (req.method === 'GET') return answer(res, () => startSetting.read());

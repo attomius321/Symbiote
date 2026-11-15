@@ -34,6 +34,8 @@ import { startViewServer } from './server.js';
 import { symbioteConfigDir } from './intro.js';
 import { repositoryHive } from './hive.js';
 import { repositoryNucleusStart } from './nucleus-start.js';
+import { repositoryOrchestrator } from './orchestrator.js';
+import { nucleusProof } from './nucleus-proof.js';
 import { hiveRunner } from './hive-runner.js';
 import { findConfinement, reviewerSettingsService } from './hive-review.js';
 import { hiveWorkspace } from './hive-workspace.js';
@@ -50,7 +52,7 @@ import { projectCheck } from './merge-config.js';
 import { promptSettingsService } from './prompt-settings.js';
 import { checkSettingService } from './check-setting.js';
 import { agentSettingService } from './agent-setting.js';
-import { nucleus } from './nucleus.js';
+import { nucleus, nucleusBridgeArgs } from './nucleus.js';
 import { scribe } from './scribe.js';
 import { skillsService } from './skills.js';
 import { readClaudeUsage, readCodexUsage, usageService } from './usage.js';
@@ -230,6 +232,16 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     hive: () => hive.on(),
     hivePacing: pacing,
   });
+  // Nucleus (V35), Alpha Ceph while Hive is on: its key in its bridge's environment alone (SC1,
+  // decision 931); its record names the session whose process proves its calls (NU10).
+  const nucleusAgent = nucleus(repo, cacheDir, {
+    claude: claudeOf,
+    codex: codexOf,
+    env: ctx.env,
+    terminals,
+    hive: () => hive.on(),
+    nucleusKey: keys.nucleus,
+  });
   /** The `symbiote/` folder that holds the issues' records, beside Hive's switch (HV9b). */
   const issuesFolder = async () => symbioteFolder(await reviewPlace(repo, cacheDir));
   // HV13b: origin's forge for the queue, kept 30 s: finding it reads git twice, and GitHub's token
@@ -387,15 +399,9 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       checks: checkSettingService(repo, repo.root),
       // The agents' permission mode, every normal-mode start's first choice (V110).
       agentSetting: agentSettingService(repo.root),
-      nucleus: nucleus(repo, cacheDir, {
-        claude: claudeOf,
-        codex: codexOf,
-        env: ctx.env,
-        terminals,
-        hive: () => hive.on(),
-        // Its key, in its bridge's environment alone (SC1, decision 931).
-        nucleusKey: keys.nucleus,
-      }),
+      nucleus: nucleusAgent,
+      // Alpha Ceph as orchestrator (NU10): its groups; a restart through Hive's usage gate.
+      orchestrator: repositoryOrchestrator(repo, cacheDir, { paused: () => pacing.hold() }),
       skills: skillsService(repo, {
         codexInstalled: async () => (await codexOf()) !== null,
         library,
@@ -466,6 +472,12 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     hiveCheck: () => projectCheck(repo, repo.root, 'HEAD'),
     hiveTrust: () => trust.untrusted(),
     nucleusStart: nucleusStartSetting,
+    // Whether an MCP call is Alpha Ceph's own process's (NU10, decision 1118).
+    nucleusProof: nucleusProof({
+      conversation: () => nucleusAgent.conversation?.() ?? Promise.resolve(null),
+      claudeDir: ctx.env.CLAUDE_CONFIG_DIR?.trim() || join(homedir(), '.claude'),
+      bridgeArgs: nucleusBridgeArgs(viewFile(cacheDir, repo.commonDir)),
+    }),
     // How long an MCP ask waits before it lapses: 10 minutes unless set (the viewer's e2e sets it).
     ...(Number(ctx.env.SYMBIOTE_ASK_MS) > 0 ? { askMs: Number(ctx.env.SYMBIOTE_ASK_MS) } : {}),
     // The page's stream (V94); `SYMBIOTE_EVENTS=off`: the pages poll as before.

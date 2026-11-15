@@ -4,6 +4,7 @@ import {
   AGENT_KINDS,
   HISTORY_SCOPES,
   MERGE_STRATEGIES,
+  ORCHESTRATOR_GROUPS,
   WORK_KINDS,
   type AgentKind,
   type BriefParts,
@@ -16,6 +17,8 @@ import {
   type McpAnswer,
   type MergeRequest,
   type MergeStrategy,
+  type OrchestratorChange,
+  type OrchestratorGroup,
   type PermissionMode,
   type ReviewFile,
   type PageAgentAsk,
@@ -233,6 +236,17 @@ export function parseHiveChange(text: string): { on: boolean } {
   const value = JSON.parse(text) as Record<string, unknown> | null;
   if (typeof value?.on !== 'boolean') throw new Error('on: true or false');
   return { on: value.on };
+}
+
+/** `{ group, on }`: one group of Alpha Ceph as orchestrator on or off (NU10, decision 1120). */
+export function parseOrchestratorChange(text: string): OrchestratorChange {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  const group = value?.group;
+  if (!ORCHESTRATOR_GROUPS.includes(group as OrchestratorGroup)) {
+    throw new Error(`group: one of ${ORCHESTRATOR_GROUPS.join(', ')}`);
+  }
+  if (typeof value?.on !== 'boolean') throw new Error('on: true or false');
+  return { group: group as OrchestratorGroup, on: value.on };
 }
 
 /** `{ by }`: how Hive lands, the merge queue or a pull or merge request (HV8). */

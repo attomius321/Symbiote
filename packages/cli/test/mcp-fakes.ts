@@ -30,6 +30,15 @@ export const graph = JSON.parse(
 ) as Graph;
 
 export const NUCLEUS: McpCaller = { via: 'nucleus' };
+/** A call's connection, as `/api/mcp` hands the MCP (NU10): what a proof reads. */
+export const PEER = { remotePort: 50001, localPort: 45005 };
+/** Alpha Ceph's own process, as the kernel proves it (NU10, decision 1118). */
+export const PROVEN = { proven: true as const, pid: 100, bridge: 101, session: 's-1' };
+/** Hive mode on, with Alpha Ceph's calls proven its own: what its starts need (decision 1128). */
+export const ALPHA_CEPH = {
+  withoutConfirm: () => Promise.resolve('hive' as const),
+  prove: () => Promise.resolve(PROVEN),
+};
 export const SUGGESTION: WorkspaceSuggestion = {
   agent: 'codex',
   model: 'gpt-6',
@@ -487,6 +496,7 @@ export async function call(
     { jsonrpc: '2.0', id: ++ids, method: 'tools/call', params: { name, arguments: args } },
     caller,
     signal,
+    PEER,
   );
   const result = (
     answer as { result?: { content: { type: string; text: string }[]; isError?: boolean } }

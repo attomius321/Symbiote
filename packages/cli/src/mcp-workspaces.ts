@@ -16,6 +16,7 @@ import { AGENT_NAMES, PERMISSION_NAMES } from './agent-levels.js';
 import { parseSuggestRequest, parseWorkspaceRequest } from './server-requests.js';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
 import type { McpLookup } from './mcp-lookup.js';
+import { hiveOf, pauseWords, restartLimit, type AtOnce } from './mcp-limits.js';
 import {
   via,
   ToolProblem,
@@ -334,6 +335,16 @@ export function mcpWorkspaces(
           exclusive('a workspace is being started', () =>
             service('workspaces').startAgent(branch),
           ).then((started) => ({ workspace: row(started.workspace) })),
+        // NU10 (decision 1124): a workspace Hive stopped, once a kind of stop, through Hive's gate.
+        async atOnce(): Promise<AtOnce> {
+          const facts = await hiveOf(services.orchestrator, branch);
+          if (typeof facts === 'string') return { limit: facts };
+          const limit = restartLimit(branch, facts);
+          if (limit) return { limit };
+          const pause = await services.orchestrator?.paused();
+          if (pause) throw new ToolProblem(pauseWords(pause));
+          return {};
+        },
       };
     },
 
@@ -347,6 +358,7 @@ export function mcpWorkspaces(
             ? `Clean up ${branch}: its agent's sessions and its worktree; its branch stays, not merged`
             : `Clean up ${branch}: its agent's sessions and its worktree, and its branch once merged`,
           act: () => ws().clean({ branch, ...(unmerged ? { unmerged: true } : {}) }),
+          atOnce: async () => ({ limit: await cleanLimit([branch], unmerged) }),
         };
       }
       // Several in one Confirm (MC3, decision 987).
@@ -396,8 +408,27 @@ export function mcpWorkspaces(
         words: `Clean up ${plural(items.length, 'workspace')}: each one's worktree and agent sessions, and its branch once merged`,
         items,
         did: 'cleaned',
+        atOnce: async () => ({ limit: await cleanLimit(branches, unmerged) }),
       };
     },
   };
+
+  /**
+   * A clean-up's limit (NU10, decision 1124): only merged workspaces Hive drives; never with
+   * `unmerged`, which removes the worktree of work not merged.
+   */
+  async function cleanLimit(branches: readonly string[], unmerged: boolean) {
+    if (unmerged) return 'unmerged: true cleans up work that is not merged: the person decides';
+    const { workspaces } = await ws().list();
+    const kept: string[] = [];
+    for (const branch of branches) {
+      const facts = await hiveOf(services.orchestrator, branch);
+      const merged = workspaces.find((w) => w.branch === branch)?.merged === true;
+      if (typeof facts === 'string') kept.push(facts);
+      else if (!merged) kept.push(`${branch} is not merged: the person decides`);
+    }
+    return kept.length > 0 ? kept.join('; ') : undefined;
+  }
+
   return { reads, asking };
 }

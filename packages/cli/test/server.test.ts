@@ -4064,9 +4064,17 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
   it('is on while Hive is on, and not changed then: 409, the choice kept', async () => {
     const own = switchOf(false);
     const hive = switchOf(true);
-    const server = await start({ nucleusStart: own, hive });
+    // Alpha Ceph's own process, proven (NU10, decision 1128): what a start needs while Hive is on.
+    const proven = {
+      prove: () => Promise.resolve({ proven: true as const, pid: 100, bridge: 101, session: 's' }),
+      state: () => Promise.resolve({ proven: true as const, pid: 100, session: 's' }),
+    };
+    const server = await start({ nucleusStart: own, hive, nucleusProof: proven });
     expect(await read(server)).toEqual({ withoutConfirm: true, own: false, hive: true });
     expect(await instructions(server, 'nucleus')).toContain('Hive mode is on');
+    // The key alone, from a process the kernel does not prove Alpha Ceph's: its starts ask.
+    const unproven = await start({ nucleusStart: own, hive });
+    expect(await instructions(unproven, 'nucleus')).not.toContain('starts at once');
     const refused = await turn(server, '{"on":true}');
     expect(refused.status).toBe(409);
     expect(((await refused.json()) as { error: string }).error).toContain('Hive mode is on');
@@ -4091,6 +4099,67 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
   it('is not there without a record', async () => {
     const server = await start({});
     expect((await fetch(new URL('/api/nucleus/start-confirm', server.url))).status).toBe(404);
+  });
+
+  // Alpha Ceph as orchestrator (NU10, decisions 1120, 1121): the groups, set by the page only.
+  describe('/api/hive/orchestrator', () => {
+    const groupsOf = () => {
+      let groups = { agents: false, merges: false, verdicts: false, cleanups: false, marks: false };
+      return {
+        get value() {
+          return groups;
+        },
+        groups: () => Promise.resolve(groups),
+        set: (group: keyof typeof groups, on: boolean) => {
+          groups = { ...groups, [group]: on };
+          return Promise.resolve(groups);
+        },
+        hive: () => Promise.resolve(null),
+        paused: () => Promise.resolve(null),
+        lands: () => 'queue' as const,
+      };
+    };
+    const post = (server: ViewServer, body: string, headers: Record<string, string> = PAGE) =>
+      fetch(new URL('/api/hive/orchestrator', server.url), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body,
+      });
+
+    it('answers the groups, Hive and whether calls are proven; sets one group with the page key', async () => {
+      const orchestrator = groupsOf();
+      const server = await start({
+        repository: { ...repository, orchestrator },
+        hive: switchOf(true),
+        nucleusProof: {
+          prove: () => Promise.resolve({ proven: false, why: 'no' }),
+          state: () => Promise.resolve({ proven: false, why: 'Nucleus has no conversation' }),
+        },
+      });
+      expect(await (await fetch(new URL('/api/hive/orchestrator', server.url))).json()).toEqual({
+        groups: { agents: false, merges: false, verdicts: false, cleanups: false, marks: false },
+        hive: true,
+        proof: { proven: false, why: 'Nucleus has no conversation' },
+      });
+      const turned = await post(server, '{"group":"merges","on":true}');
+      expect(turned.status).toBe(200);
+      expect(((await turned.json()) as { groups: { merges: boolean } }).groups.merges).toBe(true);
+      expect(orchestrator.value.merges).toBe(true);
+    });
+
+    it('refuses a write without the page key, and a group that is none', async () => {
+      const orchestrator = groupsOf();
+      const server = await start({ repository: { ...repository, orchestrator } });
+      expect((await post(server, '{"group":"merges","on":true}', BRIDGE)).status).toBe(403);
+      expect((await post(server, '{"group":"everything","on":true}')).status).toBe(400);
+      expect((await post(server, '{"group":"merges","on":"yes"}')).status).toBe(400);
+      expect(orchestrator.value.merges).toBe(false);
+    });
+
+    it('is not there without an orchestrator', async () => {
+      const server = await start({});
+      expect((await fetch(new URL('/api/hive/orchestrator', server.url))).status).toBe(404);
+    });
   });
 });
 

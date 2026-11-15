@@ -1,7 +1,7 @@
 // Nucleus's start without a Confirm (NU8): the person's setting, kept as Hive mode is, in
 // `symbiote/nucleus-start.json` and never committed (decision 782); on whatever it says while Hive
 // mode is on (decision 783). Read by the MCP at each call (`withoutConfirm`), set only by Settings.
-import type { GitRepo, WithoutConfirm } from '@symbiote/core';
+import type { GitRepo } from '@symbiote/core';
 import { repositorySwitch, type HiveRecord } from './hive.js';
 import { WorkspaceRefused } from './workspace-record.js';
 
@@ -15,7 +15,7 @@ export interface NucleusStartState {
 /** The setting as the MCP and Settings read it. */
 export interface NucleusStart {
   /** Why Nucleus's start goes without a Confirm now: Hive first, then the setting; else none. */
-  why(): Promise<WithoutConfirm | undefined>;
+  why(): Promise<'setting' | 'hive' | undefined>;
   read(): Promise<NucleusStartState>;
   /** The person's choice; refused (409) while Hive is on, which decides then. */
   set(on: boolean): Promise<void>;

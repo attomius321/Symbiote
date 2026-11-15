@@ -93,11 +93,26 @@ const NUCLEUS: PageAgentSpec = {
   },
 };
 
+/** Symbiote's MCP bridge as Nucleus's configuration starts it (MC1). */
+const NUCLEUS_BRIDGE = fileURLToPath(new URL('./mcp-stdio.js', import.meta.url));
+
+/**
+ * The arguments after its program that Nucleus's bridge runs with for this view (`page-agent.ts`):
+ * what proves its process (NU10, decision 1118).
+ */
+export const nucleusBridgeArgs = (viewRecord: string): string[] => [
+  NUCLEUS_BRIDGE,
+  '--as',
+  NUCLEUS.mcp?.as ?? 'nucleus',
+  '--view',
+  viewRecord,
+];
+
 /** Nucleus in `repo`'s checkout, its record beside the reviews (`symbiote/`, else Symbiote's cache). */
 export function nucleus(repo: GitRepo, cacheDir: string, options: PageAgentOptions): PageAgent {
   return pageAgent(NUCLEUS, repo, cacheDir, {
     gate: fileURLToPath(new URL('./nucleus-hook.js', import.meta.url)),
-    bridge: fileURLToPath(new URL('./mcp-stdio.js', import.meta.url)),
+    bridge: NUCLEUS_BRIDGE,
     ...options,
   });
 }

@@ -15,6 +15,8 @@ import type { BranchReviews } from './reviews.js';
 export interface ApprovedMerge {
   into: string;
   strategy?: MergeStrategy;
+  /** Queued as Hive's (NU10, decision 1125): Alpha Ceph's approval without a Confirm. */
+  by?: 'hive';
 }
 
 /** The verdict, and its merge queued or why the queue refused it. */
@@ -39,6 +41,7 @@ export async function approveAndQueue(
       branch: info.branch,
       into: merge.into,
       ...(merge.strategy ? { strategy: merge.strategy } : {}),
+      ...(merge.by ? { by: merge.by } : {}),
     });
     return { ...finished, merge: entry };
   } catch (error) {

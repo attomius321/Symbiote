@@ -3,8 +3,17 @@
 // stdio bridge (`mcp-bridge.ts`, decision 358). The protocol's few methods by hand (decision 359).
 // A tool that changes a branch's fate waits for the person's Confirm on Symbiote's pages, 10 minutes
 // at most (an ask, decision 361); the others run at once. Nucleus's start goes without one while
-// the person's setting or Hive mode says so (NU8, decision 784).
-import type { McpAnswer, McpAsks, McpCaller, WithoutConfirm } from '@symbiote/core';
+// the person's setting or Hive mode says so (NU8, decision 784). Since NU10, while Hive is on, the
+// groups the person turned on go without one for Alpha Ceph's own calls, proven by the kernel
+// (`nucleus-proof.ts`), on workspaces Hive drives, within each tool's limit (`mcp-limits.ts`).
+import type {
+  McpAnswer,
+  McpAsks,
+  McpCaller,
+  OrchestratorGroup,
+  OrchestratorGroups,
+  WithoutConfirm,
+} from '@symbiote/core';
 import type {
   McpServices,
   McpOptions,
@@ -13,6 +22,7 @@ import type {
   McpContext,
   McpRead,
   McpAsking,
+  Prepared,
 } from './mcp-context.js';
 import { AnswerRefused, lapsedText, mcpConfirm } from './mcp-confirm.js';
 import { mcpLookup } from './mcp-lookup.js';
@@ -22,8 +32,12 @@ import {
   ASKS,
   STARTS_AT_ONCE,
   MCP_TOOLS,
+  actsAtOnce,
   type Args,
+  type StartWithoutConfirm,
 } from './mcp-tools.js';
+import { ORCHESTRATED } from './orchestrator.js';
+import type { Peer, Proof } from './nucleus-proof.js';
 import { mcpOverview } from './mcp-overview.js';
 import { mcpWorkspaces } from './mcp-workspaces.js';
 import { mcpReviews } from './mcp-reviews.js';
@@ -61,8 +75,16 @@ export type McpResponse =
   | { jsonrpc: '2.0'; id: string | number | null; error: { code: number; message: string } };
 
 export interface SymbioteMcp {
-  /** One JSON-RPC message from `caller`; null for a notification, or once `signal` aborted. */
-  handle(message: unknown, caller: McpCaller, signal?: AbortSignal): Promise<McpResponse | null>;
+  /**
+   * One JSON-RPC message from `caller` over the connection `peer` (NU10: what proves a call
+   * Alpha Ceph's own); null for a notification, or once `signal` aborted.
+   */
+  handle(
+    message: unknown,
+    caller: McpCaller,
+    signal?: AbortSignal,
+    peer?: Peer,
+  ): Promise<McpResponse | null>;
   /** The asks waiting for the person, oldest first. */
   asks(): McpAsks;
   /**
@@ -152,7 +174,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   async function startsAtOnce(
     name: string,
     caller: McpCaller,
-  ): Promise<WithoutConfirm | undefined> {
+  ): Promise<StartWithoutConfirm | undefined> {
     const starts = name === 'start_workspace' || name === 'start_from_issue';
     if (!starts || caller.via !== 'nucleus' || !options.withoutConfirm) {
       return undefined;
@@ -162,15 +184,62 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     return name === 'start_from_issue' && why !== 'hive' ? undefined : why;
   }
 
+  /** Whether Hive mode is on now; a read that fails is off. */
+  const hiveOn = () => options.hive?.().catch(() => false) ?? Promise.resolve(false);
+
+  /** The person's groups now (NU10); none when there is no orchestrator or its read fails. */
+  const groupsNow = (): Promise<OrchestratorGroups | undefined> =>
+    services.orchestrator?.groups().catch(() => undefined) ?? Promise.resolve(undefined);
+
+  /** Why a call is not proven Alpha Ceph's own, in the Confirm's words; undefined once proven. */
+  const unproven = async (proof: () => Promise<Proof>) => {
+    const found = await proof();
+    return found.proven ? undefined : `Not from Alpha Ceph's own process: ${found.why}`;
+  };
+
+  /**
+   * Whether `name`'s call goes without the person's Confirm, and why (NU8; NU10, decisions
+   * 1122–1128): a start by the person's setting (Hive off) or, proven Alpha Ceph's own, while
+   * Hive is on; a tool of a group the person turned on, proven, within its limit, while Hive is
+   * on. Else it asks: `because` says why when only the proof or the limit kept it from going.
+   */
+  async function decide(
+    name: string,
+    caller: McpCaller,
+    prepared: Prepared,
+    proof: () => Promise<Proof>,
+  ): Promise<
+    | { why: WithoutConfirm; group?: OrchestratorGroup; act?: () => Promise<unknown> }
+    | { because?: string }
+  > {
+    if (caller.via !== 'nucleus') return {};
+    const started = await startsAtOnce(name, caller);
+    if (started) {
+      // Decision 1128: while Hive is on, a start needs the proof too.
+      const no = started === 'hive' ? await unproven(proof) : undefined;
+      return no ? { because: no } : { why: started };
+    }
+    const group = ORCHESTRATED[name];
+    if (!group || !(await hiveOn()) || !(await groupsNow())?.[group]) return {};
+    const no = await unproven(proof);
+    if (no) return { because: no };
+    const at = prepared.atOnce
+      ? await prepared.atOnce()
+      : { limit: 'it has no limit to act within' };
+    if (at.limit) return { because: at.limit };
+    return { why: 'orchestrator', group, ...(at.act ? { act: at.act } : {}) };
+  }
+
   /** A tool's call: its value, or its problem in words; Nucleus's recorded (NU2). */
   async function run(
     name: string,
     args: Args,
     caller: McpCaller,
     signal: AbortSignal,
+    proof: () => Promise<Proof>,
   ): Promise<{ text: string; isError?: true } | null> {
     const recording = recorder(name, args, caller);
-    const done = await answerOf(name, args, caller, signal, recording);
+    const done = await answerOf(name, args, caller, signal, recording, proof);
     recording?.ended(done);
     return done;
   }
@@ -181,6 +250,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     caller: McpCaller,
     signal: AbortSignal,
     recording: ReturnType<typeof recorder>,
+    proof: () => Promise<Proof>,
   ): Promise<{ text: string; isError?: true } | null> {
     try {
       // An argument its schema does not name: refused before anything runs (decision 997).
@@ -202,9 +272,10 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       if (!prepare) throw new ToolProblem(`unknown tool: ${name}`);
       const prepared = await prepare(args, caller, signal);
       const said = prepared.words;
-      const why = await startsAtOnce(name, caller);
-      if (why) {
-        const skipped = recording?.skipped(name, prepared, why);
+      const decided = await decide(name, caller, prepared, proof);
+      if ('why' in decided) {
+        const { why, group } = decided;
+        const skipped = recording?.skipped(name, prepared, why, group);
         if ('items' in prepared) {
           const out = await confirm.runBatch(null, prepared, undefined);
           if (skipped) {
@@ -212,16 +283,23 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
           }
           return { text: JSON.stringify({ results: out.results, withoutConfirm: why }) };
         }
-        const started = (await prepared.act()) as Record<string, unknown>;
-        return { text: JSON.stringify({ ...started, withoutConfirm: why }) };
+        const value = await (decided.act ?? prepared.act)();
+        const fields =
+          value && typeof value === 'object' && !Array.isArray(value) ? value : { result: value };
+        return { text: JSON.stringify({ ...fields, withoutConfirm: why }) };
       }
+      const because = decided.because;
       // A late yes prepares the call again: checked as it is then (MC3, decision 994).
       const again = () => prepare(args, caller, closing.signal);
       const {
         answer: answered,
         done,
         ask: held,
-      } = ask(name, prepared, caller, signal, { again, recording });
+      } = ask(name, prepared, caller, signal, {
+        again,
+        recording,
+        ...(because ? { because } : {}),
+      });
       recording?.asked(held);
       try {
         const { answer, items } = await answered;
@@ -250,6 +328,31 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     }
   }
 
+  /**
+   * What goes at once for `caller` now, for the texts (NU8, NU10): the start's why (proven while
+   * Hive is on, decision 1128) and the orchestrated tools listed whose group is on, proven.
+   */
+  async function atOnceNow(
+    caller: McpCaller,
+    proof: () => Promise<Proof>,
+  ): Promise<{ start?: StartWithoutConfirm; orchestrated: Map<string, OrchestratorGroup> }> {
+    let start = await startsAtOnce('start_workspace', caller);
+    const orchestrated = new Map<string, OrchestratorGroup>();
+    if (caller.via !== 'nucleus' || !(start === 'hive' || (await hiveOn()))) {
+      return { ...(start ? { start } : {}), orchestrated };
+    }
+    const proven = !(await unproven(proof));
+    if (start === 'hive' && !proven) start = undefined;
+    if (proven) {
+      const groups = await groupsNow();
+      for (const tool of tools.filter(listedNow)) {
+        const group = ORCHESTRATED[tool.name];
+        if (group && groups?.[group]) orchestrated.set(tool.name, group);
+      }
+    }
+    return { ...(start ? { start } : {}), orchestrated };
+  }
+
   const reply = (id: string | number | null, result: unknown): McpResponse => ({
     jsonrpc: '2.0',
     id,
@@ -262,7 +365,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   });
 
   return {
-    async handle(message, caller, signal) {
+    async handle(message, caller, signal, peer) {
       if (
         !message ||
         typeof message !== 'object' ||
@@ -276,18 +379,40 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       const raw = (message as { id?: unknown }).id;
       const id = typeof raw === 'string' || typeof raw === 'number' ? raw : null;
       const p = (params && typeof params === 'object' ? params : {}) as Record<string, unknown>;
+      // Whether this message's connection is Alpha Ceph's own bridge's (NU10): read once, if asked.
+      let proven: Promise<Proof> | undefined;
+      const proof = () =>
+        (proven ??=
+          options.prove && peer
+            ? options.prove(peer).catch((error: unknown): Proof => ({
+                proven: false,
+                why: (error as Error).message,
+              }))
+            : Promise.resolve<Proof>({
+                proven: false,
+                why: 'Symbiote cannot prove a process here',
+              }));
       if (method === 'initialize') {
-        const why = await startsAtOnce('start_workspace', caller);
+        const { start: why, orchestrated } = await atOnceNow(caller, proof);
         // MC3: a lapsed Confirm stays on the person's bar; several starts or clean-ups, one call.
         const lapse =
           ' Unanswered, a Confirm stays on their Symbiote bar to confirm later: do not ask again unless they say so. Several starts or clean-ups go in one call, one Confirm.';
         const fromIssue =
           why === 'hive' && tools.some((t) => t.name === 'start_from_issue' && listedNow(t));
-        const waits = why
+        const starts = why
           ? `start_workspace${fromIssue ? ' and start_from_issue start' : ' starts'} at once, without the person's Confirm (${
               why === 'hive' ? 'Hive mode is on' : 'their setting in Symbiote'
-            }): say first in one line what you start. The tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
-          : `The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
+            }): say first in one line what you start. `
+          : '';
+        // NU10 (decision 1127): what acts at once as orchestrator, each within its limit.
+        const acts =
+          orchestrated.size > 0
+            ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why. `
+            : '';
+        const waits =
+          why || acts
+            ? `${starts}${acts}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
+            : `The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
         return reply(id, {
           protocolVersion:
             typeof p.protocolVersion === 'string' ? p.protocolVersion : LATEST_PROTOCOL,
@@ -300,7 +425,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       }
       if (method === 'ping') return reply(id, {});
       if (method === 'tools/list') {
-        const why = await startsAtOnce('start_workspace', caller);
+        const { start: why, orchestrated } = await atOnceNow(caller, proof);
         const fromIssue = why === 'hive' ? why : undefined;
         return reply(id, {
           tools: tools.filter(listedNow).map(({ name, description, inputSchema, annotations }) => {
@@ -310,9 +435,14 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
                 : name === 'start_from_issue'
                   ? fromIssue
                   : undefined;
+            const group = orchestrated.get(name);
             return {
               name,
-              description: at ? description.replace(ASKS, STARTS_AT_ONCE[at]) : description,
+              description: at
+                ? description.replace(ASKS, STARTS_AT_ONCE[at])
+                : group
+                  ? description.replace(ASKS, actsAtOnce(name, group))
+                  : description,
               inputSchema,
               annotations,
             };
@@ -329,7 +459,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         return failure(id, -32602, 'arguments: an object');
       }
       const both = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal;
-      const done = await run(name, args as Args, caller, both);
+      const done = await run(name, args as Args, caller, both, proof);
       if (!done) return null;
       return reply(id, {
         content: [{ type: 'text', text: done.text }],

@@ -5,6 +5,7 @@
 // serves `GET /api/nucleus/activity`.
 import type { ActivityEntry } from './workspace-activity.js';
 import type { AgentKind } from './agents.js';
+import type { OrchestratorGroup } from './mcp.js';
 
 /** The tokens a turn used, as its agent reported them. */
 export interface TurnTokens {
@@ -64,9 +65,10 @@ export interface NucleusCall extends ActivityEntry, Omit<Of, 'at' | 'turn'> {
  * Hive mode is on.
  */
 export type ConfirmStage =
-  | { stage: 'asked'; until: string; items?: ConfirmItem[] }
+  | { stage: 'asked'; until: string; items?: ConfirmItem[]; because?: string }
   | { stage: 'ended'; answer: ConfirmAnswer; ms: number }
-  | { stage: 'skipped'; why: WithoutConfirm; items?: ConfirmItem[] }
+  /** NU10: `why: 'orchestrator'` with its group, Alpha Ceph's act proven its own. */
+  | { stage: 'skipped'; why: WithoutConfirm; group?: OrchestratorGroup; items?: ConfirmItem[] }
   /** A batch's items once done (MC3), or a single ask confirmed late (`items` absent). */
   | { stage: 'done'; items?: ConfirmItem[]; error?: string };
 
@@ -86,8 +88,11 @@ export interface ConfirmItem {
   error?: string;
 }
 
-/** Why Nucleus's `start_workspace` goes without a Confirm (NU8): the person's setting, or Hive mode. */
-export type WithoutConfirm = 'setting' | 'hive';
+/**
+ * Why a call of Nucleus's goes without a Confirm: a start by the person's setting or while Hive
+ * mode is on (NU8); since NU10, Alpha Ceph as orchestrator, by its group (decision 1122).
+ */
+export type WithoutConfirm = 'setting' | 'hive' | 'orchestrator';
 
 /** Anything else that happened in a conversation. */
 export type NucleusEntry = Of &
