@@ -52,6 +52,15 @@
   margin: 0;
 }
 
+/* Why it asks although Alpha Ceph's group goes without a Confirm (NU10): not its own process, or
+   past a limit. Under the words, as the person reads before answering. */
+.ask-because {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 /* A batch (MC3, decision 988): the head as the one-line bar, then a row an item — its tick (or, once
    confirmed, its state), its branch and its words in columns, a reason under them. Ten rows show;
    more scroll inside the bar. Lapsed (decision 994): the clock muted, the bar as before. */

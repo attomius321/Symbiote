@@ -283,10 +283,12 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
   expect(await startDescription()).toContain("Waits for the person's Confirm");
 
   // Hive on (its record, as Settings' switch writes it): on and fixed, the person's choice kept.
+  // This bridge is the spec's own process, not Alpha Ceph's Claude Code session's child: with the
+  // key alone, its start asks while Hive is on (NU10, decision 1128; orchestrator.spec.ts proves it).
   const hive = join(running.repo, 'symbiote', 'hive.json');
   writeFileSync(hive, '{ "on": true }\n');
   try {
-    expect(await startDescription()).toContain('Hive mode is on');
+    expect(await startDescription()).toContain("Waits for the person's Confirm");
     await page.reload();
     await expect(toggle()).toBeChecked();
     await expect(toggle()).toBeDisabled();
