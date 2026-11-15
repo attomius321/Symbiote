@@ -28,9 +28,10 @@ const old = (over: Partial<HiveFile>): HiveFile => {
 const lines = (...events: object[]) => events.map((e) => JSON.stringify(e)).join('\n') + '\n';
 
 describe('a record before decision 1141, split by its events', () => {
-  // As feature/hive-pull-requests' events: messages before any check stay in run 1; three rounds
-  // and a stop; the person's message; two rounds and a stop (an event without `after`, before
-  // 1084); the person's message, and the run it started.
+  // As feature/hive-pull-requests' events (with a message before any check, as
+  // feature/hv3-running-reviewer's): it stays in run 1; three rounds and a stop; the person's
+  // message; two rounds and a stop (events without `after`, before 1084); the person's message,
+  // and the run it started.
   const events = lines(
     { at: '2026-11-02T08:05:00.000Z', kind: 'rounds-again', prompt: '2026-11-02T08:04:59.000Z' },
     { at: '2026-11-02T08:14:24.000Z', kind: 'check', round: 1, ok: true },

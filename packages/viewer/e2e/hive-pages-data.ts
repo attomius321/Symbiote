@@ -270,16 +270,16 @@ export function restartedPages(now = Date.now()): ReturnType<typeof hivePages> {
     step: 'reviewing',
     round: 1,
     run: 2,
-    runs: [{ run: 1, at: iso(ago(20)), by: 'message', after: 'stuck', note: stopped.note ?? '' }],
+    runs: [{ run: 1, at: iso(ago(13)), by: 'message', after: 'stuck', note: stopped.note ?? '' }],
     checks: [
       ...stopped.checks.map((check) => ({ ...check, run: 1 })),
-      { ...passed(1, sha('9d0e1f2'), ago(12), [20_000, 110_000, 48_000, 300_000]), run: 2 },
+      { ...passed(1, sha('9d0e1f2'), ago(9.5), [20_000, 110_000, 48_000, 300_000]), run: 2 },
     ],
     reviews: stopped.reviews.map((review) => ({ ...review, run: 1 })),
   };
   delete again.note;
   const merge: WorkspaceCommit = {
-    ...commit('8c7b6a5', "Merge branch 'main' into feature/import-feed", ago(16), 0, 0),
+    ...commit('8c7b6a5', "Merge branch 'main' into feature/import-feed", ago(12), 0, 0),
     merge: true,
   };
   const side: WorkspaceCommit = {
@@ -292,7 +292,7 @@ export function restartedPages(now = Date.now()): ReturnType<typeof hivePages> {
     changes: {
       ...pages.changes,
       [STOPPED]: changes(STOPPED, [
-        commit('9d0e1f2', 'Give the feed import a minute in the e2e test', ago(13), 3, 1),
+        commit('9d0e1f2', 'Give the feed import a minute in the e2e test', ago(10), 3, 1),
         merge,
         side,
         ...old.commits.listed,
