@@ -307,29 +307,41 @@ export interface StartOffer {
   start: boolean;
   /** A held take (decision 1034): the click is the person's, and why it waits for it. */
   held?: string;
+  /** A take on a closed issue (decision 1116): why it is not offered. */
+  closed?: string;
   workspace?: { branch: string; step?: string; tone?: StatusTone };
 }
 
 /**
  * Start in Hive (decision 1011): with Hive on, for a take on the issue's current text (its hash
  * read and the record's), when the issue has no workspace open (1014); that workspace instead.
+ * Not on a closed issue (1116): its words instead, as the server's refusal says them.
  */
 export function startOffer({
   hive,
   record,
   snapshot,
   workspace,
+  state,
 }: {
   hive: boolean;
   record: IssueRecord | null;
   snapshot: string | undefined;
   workspace: WorkspaceSummary | undefined;
+  /** The issue's state as the page read it. */
+  state?: 'open' | 'closed';
 }): StartOffer {
   if (workspace && workspace.hive?.step !== 'landed') {
     return { start: false, workspace: { branch: workspace.branch, ...hiveStepChip(workspace) } };
   }
   if (!hive || record?.decision !== 'take' || !snapshot || snapshot !== record.snapshot?.hash) {
     return { start: false };
+  }
+  if (state === 'closed') {
+    return {
+      start: false,
+      closed: `Issue #${record.number} is closed: reopen it to start work on it.`,
+    };
   }
   return record.held?.length
     ? { start: true, held: `Held for your click: ${holdWords(record.held)}.` }

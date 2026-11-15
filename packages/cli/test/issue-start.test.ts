@@ -17,6 +17,7 @@ import {
   issueSlug,
   issueStarter,
   openWorkspaceOf,
+  viewIssueStarter,
   type IssueStartContext,
 } from '../src/issue-start.js';
 import { parseWorkspaceRequest } from '../src/server-requests.js';
@@ -98,6 +99,9 @@ function starter(
     hash?: string;
     workspaces?: WorkspaceSummary[];
     taken?: string[];
+    /** The issue's state as the forge says it now (fix closed-issue-not-startable). */
+    state?: 'open' | 'closed';
+    why?: string;
   } = {},
 ) {
   const folder = tempDir();
@@ -114,7 +118,12 @@ function starter(
         return Promise.resolve(over.again ?? recordOf());
       },
     },
-    now: () => Promise.resolve({ hash: over.hash ?? HASH, forge: FORGE }),
+    now: () =>
+      Promise.resolve(
+        over.why
+          ? { why: over.why }
+          : { hash: over.hash ?? HASH, forge: FORGE, ...(over.state ? { state: over.state } : {}) },
+      ),
     folder: () => Promise.resolve(folder),
     workspaces: () => Promise.resolve(over.workspaces ?? []),
     taken: (branch) => Promise.resolve((over.taken ?? []).includes(branch)),
@@ -287,6 +296,93 @@ describe('startFromIssue (HV10b)', () => {
     ]);
     expect([a.status, b.status].sort()).toEqual(['fulfilled', 'rejected']);
     expect(started).toHaveLength(1);
+  });
+});
+
+describe('startFromIssue: a closed issue (fix closed-issue-not-startable)', () => {
+  const CLOSED = 'Issue #3 is closed: reopen it to start work on it';
+
+  it('refuses a closed issue with words, whoever asks, before it is classified again', async () => {
+    for (const by of ['page', 'nucleus', 'mcp', 'hive'] as const) {
+      // Its text changed too: a closed issue is not classified again on the way to a refusal.
+      const { service, started, classified, folder } = starter({
+        state: 'closed',
+        hash: 'c'.repeat(64),
+      });
+      expect(await refusal(service.start(3, { by }))).toEqual({ status: 409, message: CLOSED });
+      expect(started).toEqual([]);
+      expect(classified).toEqual([]);
+      expect(await readIssueEvents(folder, 3)).toEqual([]);
+    }
+  });
+
+  it('refuses it though its earlier workspace landed; starts it again once reopened', async () => {
+    const landed = summary({ issue: ISSUE, hive: { step: 'landed' } as WorkspaceSummary['hive'] });
+    const closed = starter({ state: 'closed', workspaces: [landed] });
+    expect(await refusal(closed.service.start(3, { by: 'page' }))).toEqual({
+      status: 409,
+      message: CLOSED,
+    });
+    expect(closed.started).toEqual([]);
+    // Reopened (HV12's runs reverted and reopened issues 1 and 2): only its state decides.
+    const reopened = starter({
+      state: 'open',
+      workspaces: [landed],
+      taken: ['fix/3-forge-errors-log-the-authorization'],
+    });
+    await reopened.service.start(3, { by: 'page' });
+    expect(reopened.started[0]?.branch).toBe('fix/3-forge-errors-log-the-authorization-2');
+  });
+
+  it("refuses with the forge's words when the issue cannot be read, never a guess at its state", async () => {
+    const { service, started } = starter({ why: 'GitHub answered 502: Bad Gateway' });
+    expect(await refusal(service.start(3, { by: 'page' }))).toEqual({
+      status: 409,
+      message: 'GitHub answered 502: Bad Gateway',
+    });
+    expect(started).toEqual([]);
+  });
+
+  it("reads the state from the forge when the start is asked: symbiote view's starter", async () => {
+    const state = 'closed';
+    const reads: number[] = [];
+    const started: WorkspaceRequest[] = [];
+    const folder = tempDir();
+    const service = viewIssueStarter({ root: folder } as never, {
+      hive: () => Promise.resolve(true),
+      classifier: {
+        record: () => Promise.resolve(recordOf()),
+        classify: () => Promise.reject(new Error('not classified again')),
+      },
+      issues: {
+        one: (number) => {
+          reads.push(number);
+          return Promise.resolve({
+            token: true,
+            forge: FORGE,
+            issue: { state } as never,
+            snapshot: HASH,
+          });
+        },
+      },
+      workspaces: {
+        list: () => Promise.resolve({ workspaces: [] } as never),
+        start: (request) => {
+          started.push(request);
+          return Promise.resolve({
+            workspace: summary({ branch: request.branch, issue: request.issue }),
+            prompt: '',
+          });
+        },
+      },
+      folder: () => Promise.resolve(folder),
+    });
+    expect(await refusal(service.start(3, { by: 'page' }))).toEqual({
+      status: 409,
+      message: CLOSED,
+    });
+    expect(reads).toEqual([3]);
+    expect(started).toEqual([]);
   });
 });
 

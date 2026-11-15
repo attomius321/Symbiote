@@ -804,6 +804,7 @@ function IssueCard({
                   record,
                   snapshot: answer?.read?.snapshot,
                   workspace,
+                  state: issue.state,
                 })}
                 starting={classifier.starting.has(number)}
                 startRefused={classifier.startRefused[number]}
