@@ -46,7 +46,7 @@ one line (`RoundItems.tsx`, `mergeWords`). Decisions 1141–1144.
   record not written), `workspaces.test.ts` (a merge of main and the commit it brought, before
   and after landing).
 - `pnpm check`: 4,093 tests pass. `pnpm build` passes.
-- `pnpm test:e2e`: see the line below. `hive-pages.spec.ts` has a restarted workspace: the new
+- `pnpm test:e2e`: 512 viewer and 32 nexus tests pass. `hive-pages.spec.ts` has a restarted workspace: the new
   round alone and clean, no stop panel, the merge one line, Run 1 one line that opens to its
   rounds.
 - The Run tab on the restarted workspace at 1440 × 1000, both themes (the e2e records; the
