@@ -326,7 +326,7 @@ test("Settings saves the project's text and the classifier's model; the standing
 }) => {
   const running = await serve({ answers: [answer({})], about: null });
   await page.goto(`${running.url}settings?prompt=hive-mode`);
-  const group = page.getByRole('group', { name: 'Issues' });
+  const group = page.getByRole('group', { name: /^Issues the classifier/ });
   await expect(group.getByRole('group', { name: 'Standing' })).toContainText('Not counted');
   const text = group.getByRole('textbox', { name: 'The project' });
   await text.fill(ABOUT);
