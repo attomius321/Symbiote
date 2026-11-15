@@ -503,3 +503,4 @@ merge commit.
 - 2026-11-15 [HV13b — the queue: a let-in issue classified, then started, asked or refused, with no click](journal/hv13-issue-intake.md)
 - 2026-11-15 [Fix — a closed issue is not started again: the start refuses it, the card says so](journal/fix-closed-issue-not-startable.md)
 - 2026-11-15 [NU10 spike — who can call as Alpha Ceph, and what the kernel can prove](journal/nu10-alpha-ceph-orchestrator.md)
+- 2026-11-15 [NU10 — Alpha Ceph's own process proven; its groups act at once within Hive's limits](journal/nu10-alpha-ceph-orchestrator.md)

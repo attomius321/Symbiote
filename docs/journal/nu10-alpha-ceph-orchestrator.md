@@ -51,3 +51,38 @@ environment) were stopped and removed after; the scratch repositories were delet
 
 The person's choices at the plan's OK: Hive-mode starts need the proof too; a restart after a
 `rounds` or `asked` stop goes at once once ("as long it is running autonomously").
+
+## NU10 — Alpha Ceph's own process proven; its groups act at once within Hive's limits (2026-11-15, branch `feature/nu10-alpha-ceph-orchestrator`)
+
+Built decisions 1118–1128: `nucleus-proof.ts` (the kernel's proof, at each call),
+`orchestrator.ts` (the groups in `symbiote/orchestrator.json`, Hive's facts the limits read),
+`mcp-limits.ts` and an `atOnce` on each asked tool, the MCP's one `decide` step, Settings →
+Hive's group, the Confirm bar's "Asked because", the Activity's "Done without a Confirm", the
+texts and `hive.nucleus`.
+
+**Learned**:
+- **Today's code had two ways past Hive's guards behind a Confirm**, harmless while the person
+  confirmed but not once Alpha Ceph acts alone: `startAgent` skips Hive's usage gate and resets
+  the round and answer caps, and an MCP approval queues without `by: 'hive'`. So the limits are
+  per tool, and an approval without a Confirm is queued as Hive's.
+- **"Restart after `failed` once" needed a count.** `restarted` is not reset by a restart, so a
+  writer that fails at once would stop at once again; without counting the stops, Alpha Ceph
+  would restart it forever. The count is per kind of stop, from Hive's events.
+- **Opening Nucleus's page starts a conversation.** The e2e's first stand-in wrote a session of
+  its own into `nucleus.json`, and the page then wrote the fake Claude Code's: every call read
+  "no live process for Nucleus's session session-…". The stand-in now takes the session the record
+  names, as a real start does. The proof's words said exactly what was wrong.
+- **The proof needs no state.** The bridge is the oldest child running this view's bridge
+  arguments: a later hook or command made to look like it is younger. Nothing to keep across a
+  restart of `symbiote view`.
+
+**Verification**: tests first. The proof: 13 tests, 10 red against a stub of today's rule (the key
+alone), one on the real kernel (a stand-in session and its bridge child proven; the test's own
+process, holding the same key, refused by its pid). The MCP path: 16 tests, 13 red against main's
+`decide`; the store 5, the API 3, the export 1, the Activity 2 (red first), Settings' words 3 and
+the note 2 (red first). NU8's tests that start under Hive now give a proven Alpha Ceph; the tool
+list and instructions with Hive off equal main's. `pnpm check`: 290 files, 4,075 tests.
+`orchestrator.spec.ts` (3 e2e tests, 17.5 s): each group set in Settings, kept out of git; a
+landed Hive workspace cleaned up at once by the stand-in, recorded "Done without a Confirm ·
+Clean-ups"; a writer stopped for an unseen turn started again at once; the spec's own bridge with
+the same key asked, its Confirm naming its pid; Hive off, Alpha Ceph's own call asked.

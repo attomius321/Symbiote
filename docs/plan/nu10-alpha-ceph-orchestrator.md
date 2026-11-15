@@ -2,9 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/nu10-alpha-ceph-orchestrator.md)
 
-**Status:** planned (2026-11-15), on branch `feature/nu10-alpha-ceph-orchestrator` (the
+**Status:** built (2026-11-15), on branch `feature/nu10-alpha-ceph-orchestrator` (the
 workspace's, from `main` at `b3f2e8e`); the person's OK given the same day ("Go with
-recommended… as long it is running autonomously").
+recommended… as long it is running autonomously"). See "As built" and "Results".
 
 **Problem** (the person: "I want these to work, unlimited for Alpha Ceph. We need to secure it to
 do these things, and these settings should be controlled from Settings: Hive mode with Alpha Ceph
@@ -132,7 +132,7 @@ below. Otherwise it asks, as today, and the ask says why when its group is on.
 
 | Tool | Acts at once only when |
 |---|---|
-| `restart_agent` | Hive stopped the agent as `failed` or `unseen`; or as `rounds` or `asked` once (the person's choice: a restart resets those caps, so a second such stop asks). Through Hive's usage gate: refused while usage is paused, with when it resumes. `budget`, `sandbox`, `landing` and `request-closed` stops ask |
+| `restart_agent` | Hive stopped the agent: once for each kind of stop, `failed`, `unseen`, `rounds` or `asked` (the person's choice for the last two; a restart resets those caps, so a second such stop asks). Through Hive's usage gate: refused while usage is paused, with when it resumes. `budget`, `sandbox`, `landing` and `request-closed` stops ask |
 | `finish_review` approve, `queue_merge` | At the commit Hive's own landing would take (the record's `checked` is the branch's tip; not a limit stop), queued as Hive's (`by: 'hive'`), so Hive's landing rules hold. `request-changes` and `comment` act at once |
 | `land_merge` | The entry is `ready` |
 | `merge_resolution` | Approve: the resolution's check passed (amends decision 147 for this case). Ask the merger again: at once |
@@ -227,7 +227,7 @@ the viewer and e2e (NU10c); the real check and docs (NU10d).
 | 1121 | Where they are set | **Settings → Hive, a group "Alpha Ceph as orchestrator": five groups and whether Alpha Ceph's calls can be proven here; Nucleus's page points there while Hive is on** | The brief: "Hive mode with Alpha Ceph as orchestrator"; the starts' switch stays where 786 put it |
 | 1122 | What acts without a Confirm | **Hive on, the tool's group on, the call proven, the target a Hive workspace (`mark_merged`: the repository), within the tool's limit; else it asks, saying why when its group is on; Hive off, as today** | The brief; "stopping beats guessing" |
 | 1123 | A normal-mode workspace still open while Hive is on | **Asks, its clean-up too; a branch that is no workspace's asks** | It was started under normal mode's rules: the person decides (CLAUDE.md) |
-| 1124 | The limits | **Restart: after `failed` or `unseen`, after `rounds` or `asked` once, through Hive's usage gate; other stops ask. Approve and queue: at the commit Hive would land. Land: ready. Resolution: its check passed. Recheck and retry: once per entry and commit. Remove: failed or landed. Clean-up: merged. Mark merged: as today** | Hive's limits held (the brief); the person: "as long it is running autonomously" for the once after rounds or asked |
+| 1124 | The limits | **Restart: a workspace Hive stopped, once for each kind of stop (`failed`, `unseen`, `rounds`, `asked`), through Hive's usage gate; `budget`, `sandbox`, `landing` and `request-closed` stops ask. Approve and queue: at the commit Hive would land. Land: ready. Resolution: its check passed. Recheck and retry: once per entry and commit. Remove: failed or landed. Clean-up: merged. Mark merged: as today** | Hive's limits held (the brief); the person: "as long it is running autonomously" for the once after rounds or asked |
 | 1125 | Alpha Ceph's approvals | **Queued as Hive's (`by: 'hive'`), so Hive's landing rules hold (no merger agent, pushed, followed)** | An MCP approval today skips Hive's check and review |
 | 1126 | The record | **`confirm` `skipped` with `why: 'orchestrator'` and the group, shown "Done without a Confirm"; an ask with its group on carries why it asked, on the Confirm bar and in the record** | The brief: recorded, why, what became of it; a forged call visible to the person |
 | 1127 | What Alpha Ceph is told | **Each tool's description and the server's instructions follow the groups and the proof; each answer says `withoutConfirm`; `hive.nucleus` gets the orchestrating rules; `NUCLEUS` and every text with Hive off unchanged** | The brief: told |
@@ -236,3 +236,26 @@ the viewer and e2e (NU10c); the real check and docs (NU10d).
 **Not in NU10 (later)**: agents as another user or every Hive writer in the issue writer's
 sandbox; Codex as Nucleus (never proven: it asks); Alpha Ceph past a budget, usage, sandbox,
 landing or closed-request stop.
+
+## As built (NU10)
+
+- **The proof** (`nucleus-proof.ts`) is as planned, stateless, with one more fact in its "not
+  proven" words: on a refusal it scans `/proc` for the process that holds the connection and names
+  it ("the call came from pid 4242 (node …/mcp-stdio.js --as nucleus …)"), so the person's
+  Confirm says who called. The bridge's command line is compared after its program, so another
+  Node binary still matches; the arguments come from one place, `nucleusBridgeArgs` in
+  `nucleus.ts`, which Nucleus's MCP file and the proof both use.
+- **A restart's "once"** is once for each kind of stop, counted from Hive's events (`stuck` with
+  its `stop`), not only after `rounds` and `asked`: a second `failed` or `unseen` stop asks too, so
+  a writer that fails at once is not restarted forever. The plan's `failed` and `unseen` "always"
+  would have looped.
+- **The limits live beside each tool** (`atOnce` on a prepared call, `mcp-limits.ts` for the shared
+  rules), read only when the call is proven and its group is on. A tool without one asks.
+- **The proof is checked before the limit**: a call from another program learns nothing of the
+  workspace's state from its refusal.
+- **Recheck and retry's "once"** is kept in memory: it starts again when `symbiote view` restarts.
+- **Hive-mode starts** need the proof (1128). NU8's e2e test, whose bridge is the spec's own
+  process, now sees the start ask under Hive, as decision 1128 says.
+- **The e2e's Alpha Ceph** is a stand-in process that registers itself in the fake Claude Code's
+  folder as Claude Code does, and runs the real bridge as its child. It takes the session that
+  opening Nucleus's page recorded, as a real start does.
