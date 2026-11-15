@@ -279,8 +279,9 @@ export function HivePage({
           <code>hive.issues.startBelowBar</code>, <code>hive.issues.about</code>,{' '}
           <code>hive.issues.lands</code>, <code>hive.issues.answer</code>,{' '}
           <code>hive.issues.labels</code>, <code>hive.sandbox.allowedDomains</code> and{' '}
-          <code>hive.classifier.*</code>. On or off: <code>symbiote/hive.json</code>; Alpha
-          Ceph&apos;s groups: <code>symbiote/orchestrator.json</code>; neither ever committed.
+          <code>hive.classifier.*</code>. On or off: <code>symbiote/hive.json</code>, never
+          committed. Alpha Ceph&apos;s groups: <code>symbiote/orchestrator.json</code>, never
+          committed either.
         </span>
       </p>
       {asking === 'on' && (
