@@ -614,6 +614,33 @@ test('an agent that starts waiting while you are elsewhere: one line in the stat
   await expect(panel(page, branch)).toBeVisible();
 });
 
+test('a permission to run a long heredoc: the status bar stays as tall as it was (fix/bottom-bar-fix)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}`);
+  await startFrom(page, 'Add a half function');
+  const branch = 'feature/add-a-half-function';
+  await page.getByRole('link', { name: 'Git' }).first().click();
+  const bar = page.getByRole('contentinfo', { name: 'Status bar' });
+  await expect(bar.locator('.statusbar-seg').first()).toBeVisible(POLL);
+  const before = (await bar.boundingBox())!.height;
+  // The screenshot's: a whole script written by `cat <<'EOF'`, 2 KB over 60 lines.
+  const command = `cat > /tmp/gen.mjs <<'EOF'\n${"import { readFileSync } from 'node:fs';\n".repeat(60)}EOF`;
+  symbiote.hook(branch, {
+    hook_event_name: 'PermissionRequest',
+    tool_name: 'Bash',
+    tool_input: { command },
+  });
+  symbiote.session(branch, { state: 'blocked', waitingFor: 'permission prompt' });
+  await expect(bar).toContainText(
+    "Add a half function waits for you: Permission to run cat > /tmp/gen.mjs <<'EOF'…",
+    POLL,
+  );
+  await expect(bar).not.toContainText('readFileSync');
+  expect((await bar.boundingBox())!.height).toBe(before);
+});
+
 test('Symbiote not answering: what was read stays, said to be old, and comes back by itself (V48)', async ({
   page,
 }) => {

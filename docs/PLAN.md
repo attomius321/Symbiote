@@ -360,6 +360,7 @@ What holds now: [The merger](area/merger.md) · its decisions: [the register](de
 | Fix | Whatever is under way moves: the loader arc turns wherever it is drawn (it turned only in a sidenav row), loading lines and busy buttons have it, the review page's bar sweeps, outlines pulse | ✅ | | [journal](journal/fix-static-loadings.md) |
 | Fix | Settings by what is set (This repository, Agents, Prompts in folding groups, This machine, This browser; a filter), and the check set from Settings: one `merge.checks` for the merger and Hive | ✅ | | [journal](journal/fix-settings-page.md) |
 | Fix | The Overview fits the main area and never scrolls as a page: each list scrolls in its card under its head, the inbox (Hive: in flight) keeps its rows first, a column scrolls only when its cards' minimums do not fit | ✅ | | [journal](journal/fix-overview-fits-the-page.md) |
+| Fix | The status bar stays one line high: a notice that a workspace waits, finished or stopped is the first line of what it says, cut at 120 characters with "…" (a permission to run a 2 KB heredoc made the bar 11 lines high) | built, ready for review | | [journal](journal/fix-bottom-bar-fix.md) |
 | [Fix](plan/fix-api-error-page.md) | A server that answers with errors says so; loading words that fit the page | planned | | |
 | [V95](plan/v95-reads-that-fail.md) | Reads and saves that say when they fail | planned | 935–937 | [journal](journal/v95-reads-that-fail.md) |
 | [Fix](plan/fix-server-words.md) | The server's refusals in words, never its JSON | planned | | |
