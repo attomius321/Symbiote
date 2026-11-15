@@ -597,3 +597,55 @@
 .issues-watched > .status-label {
   flex: none;
 }
+
+/* HV13b: the queue (decision 1115). A row's place as a round count where the list's rows have
+   their state's icon; why it waits under its title. */
+.issues-queue-note {
+  margin: 4px 8px 8px;
+}
+
+.issues-queue-problem {
+  margin: 0 8px 8px;
+  font-size: var(--size-small);
+}
+
+.issues-queue-place {
+  flex: none;
+  min-width: 22px;
+  margin-top: 1px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.issues-row-line > .issues-queue-state {
+  align-self: flex-start;
+  margin-left: auto;
+}
+
+.issues-queue-why {
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+
+/* The card's line: the issue's place in the queue and why it waits. */
+.issues-hive-queued {
+  margin: 8px 0 0;
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+
+/* The person's mark (decision 1113): Right and Wrong, what it counts toward. */
+.issues-hive-mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--size-small);
+}
+
+.issues-hive-mark .issues-hive-label {
+  margin: 0;
+}

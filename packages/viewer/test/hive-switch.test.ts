@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { hiveReadiness, nameOf, offWords } from '../src/settings/hive-switch.js';
+import {
+  hiveReadiness,
+  nameOf,
+  offHead,
+  offWords,
+  queueOffItems,
+} from '../src/settings/hive-switch.js';
 
 describe("Hive's switch, in words (HV4, decisions 771, 772)", () => {
   it('says what Hive off does to each step in flight, and what on again does', () => {
@@ -14,6 +20,39 @@ describe("Hive's switch, in words (HV4, decisions 771, 772)", () => {
   it('names a workspace by its title, else its branch', () => {
     expect(nameOf({ branch: 'feature/a', title: 'A' })).toBe('A');
     expect(nameOf({ branch: 'feature/a' })).toBe('feature/a');
+  });
+});
+
+describe('Hive off and the issue queue (HV13b, decision 1112)', () => {
+  it('lists the issue being classified and those waiting, five at most', () => {
+    expect(
+      queueOffItems({
+        classifying: { number: 7, title: 'It breaks' },
+        waiting: [{ number: 9, title: 'Second' }, { number: 12 }],
+      }),
+    ).toEqual([
+      { name: '#7 It breaks', words: 'its classification finishes and is recorded' },
+      {
+        name: '#9 Second',
+        words: 'waits in the queue; on again, it goes on in the order of its label',
+      },
+      { name: '#12', words: 'waits in the queue; on again, it goes on in the order of its label' },
+    ]);
+    const many = Array.from({ length: 8 }, (_, i) => ({ number: i + 1 }));
+    const items = queueOffItems({ waiting: many });
+    expect(items).toHaveLength(6);
+    expect(items[5]).toEqual({ name: '3 more issues', words: 'wait in the queue as the others' });
+    expect(queueOffItems({})).toEqual([]);
+  });
+
+  it('says what is at work in its first line', () => {
+    expect(offHead(1, {})).toBe('Hive is at work on a workspace. Turning it off:');
+    expect(offHead(2, { waiting: [{ number: 9 }] })).toBe(
+      'Hive is at work on 2 workspaces, and 1 issue is in its queue. Turning it off:',
+    );
+    expect(
+      offHead(0, { waiting: [{ number: 9 }, { number: 3 }], classifying: { number: 7 } }),
+    ).toBe('Hive’s queue holds 3 issues. Turning it off:');
   });
 });
 

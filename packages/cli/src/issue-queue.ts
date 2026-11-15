@@ -57,7 +57,7 @@ const LOOK_MS = 5_000;
  * How long the standing read is kept between steps: it finds the check (git, without
  * `merge.checks`) and reads every record. A mark shows within this.
  */
-const STANDING_MS = 30_000;
+const STANDING_MS = 15_000;
 
 /** Every queue file's first key: what it is. */
 const QUEUE_ABOUT =

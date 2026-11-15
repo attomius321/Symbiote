@@ -1,12 +1,12 @@
 // Turning Hive off (HV4, decision 771): asked first while Hive's work is in flight, saying what
-// happens to each workspace; at once otherwise. One way for Settings' Hive page and the Overview's
+// happens to each workspace and, since HV13b, to the issues in its queue (1112); at once otherwise. One way for Settings' Hive page and the Overview's
 // head (V91).
 import { useState } from 'react';
 import type { HiveState } from '@symbiote/core';
 import { setHive } from '../shell/hive.js';
 import { getJson } from '../ui/http.js';
 import { PowerIcon } from '../ui/icons.js';
-import { nameOf, offWords } from './hive-switch.js';
+import { nameOf, offHead, offWords, queueOffItems } from './hive-switch.js';
 
 /**
  * Turn off Hive: a secondary with red words (V88). While Hive's work is in flight it asks first;
@@ -22,7 +22,7 @@ export function TurnOffHive({
   icon?: boolean;
   onError: (error: string | null) => void;
 }) {
-  const [flight, setFlight] = useState<HiveState['flight'] | null>(null);
+  const [flight, setFlight] = useState<HiveState | null>(null);
   const [busy, setBusy] = useState(false);
 
   const turnOff = async () => {
@@ -45,7 +45,8 @@ export function TurnOffHive({
       normal: [],
       flight: [],
     }));
-    if (read.flight.length > 0) setFlight(read.flight);
+    // HV13b: the issues in the queue are paused too, and said (decision 1112).
+    if (read.flight.length > 0 || queueOffItems(read).length > 0) setFlight(read);
     else await turnOff();
   };
 
@@ -58,7 +59,7 @@ export function TurnOffHive({
       {flight && (
         <HiveOffQuestion
           busy={busy}
-          flight={flight}
+          state={flight}
           onTurnOff={() => void turnOff()}
           onCancel={() => setFlight(null)}
         />
@@ -74,15 +75,17 @@ export function TurnOffHive({
  */
 function HiveOffQuestion({
   busy,
-  flight,
+  state,
   onTurnOff,
   onCancel,
 }: {
   busy: boolean;
-  flight: HiveState['flight'];
+  state: HiveState;
   onTurnOff: () => void;
   onCancel: () => void;
 }) {
+  const flight = state.flight;
+  const queue = queueOffItems(state);
   return (
     <div
       className="dialog-backdrop"
@@ -104,14 +107,16 @@ function HiveOffQuestion({
         }}
       >
         <h2 id="hive-off-question">Turn off Hive mode?</h2>
-        <p id="hive-off-detail">
-          Hive is at work on {flight.length === 1 ? 'a workspace' : `${flight.length} workspaces`}.
-          Turning it off:
-        </p>
+        <p id="hive-off-detail">{offHead(flight.length, state)}</p>
         <ul className="hive-off-list">
           {flight.map((w) => (
             <li key={w.branch}>
               <strong>{nameOf(w)}</strong>: {offWords(w.step, w.request)}.
+            </li>
+          ))}
+          {queue.map((issue) => (
+            <li key={issue.name}>
+              <strong>{issue.name}</strong>: {issue.words}.
             </li>
           ))}
         </ul>
