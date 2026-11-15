@@ -113,6 +113,62 @@ export interface HiveAnsweringSetting {
   why?: string;
 }
 
+/** Why the label watch reads nothing (HV13a, decision 1101): the forge will not say who set a label. */
+export type IssueWatchBlock = 'no-forge' | 'no-token' | 'no-push';
+
+/**
+ * `GET /api/hive/watch` (HV13a, decisions 1028, 1101, 1104): `hive.issues.watch` (on, the label,
+ * how often in seconds), origin's forge, why the watch cannot read there, whether Hive is on (off
+ * pauses it), and its last read.
+ */
+export interface IssueWatchSetting {
+  on: boolean;
+  label: string;
+  every: number;
+  /** The choices of `every` Settings offers, in seconds; the one set is among them. */
+  everyChoices: number[];
+  hive: boolean;
+  forge?: { kind: 'github' | 'gitlab'; host: string; project: string };
+  blocked?: { kind: IssueWatchBlock; why: string };
+  /** The watch's last read (`symbiote/issues/watch.json`). */
+  read?: IssueWatchRead;
+}
+
+/** A read of the labelled issues (HV13a): when, what it found, what it could not do. */
+export interface IssueWatchRead {
+  at: string;
+  label: string;
+  /** Open issues with the label. */
+  issues: number;
+  /** Issues let in and left out by this read. */
+  letIn: number;
+  leftOut: number;
+  /** The forge's refusal, when it read nothing or not all. */
+  problem?: string;
+}
+
+/** A labelled issue let in or left out by the watch (HV13a, decisions 1100, 1103). */
+export interface IssueWatchVerdict {
+  number: number;
+  verdict: 'let-in' | 'left-out';
+  label: string;
+  /** Who added the label, and their access in the forge's words. */
+  by: string;
+  access: string;
+  /** Why it was left out: no write access, or a bot set the label. */
+  why?: 'no-write' | 'bot';
+  labelledAt: string;
+  /** When the watch decided. */
+  at: string;
+}
+
+/** `GET /api/issues/watch` (HV13a, decision 1105): the label watched and each issue's verdict. */
+export interface IssueWatchAnswer {
+  on: boolean;
+  label: string;
+  verdicts: IssueWatchVerdict[];
+}
+
 /** An ecosystem a repository's root files name, and its hosts (HV10, decision 1052). */
 export interface WriterEcosystem {
   name: string;

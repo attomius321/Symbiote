@@ -1,7 +1,7 @@
 // An issue's record (HV9b, decision 1007): `symbiote/issues/<number>.json`, the classifier's last
 // decision on it, and each step an event in `<number>.jsonl` (`classified`, `failed`,
 // `classified-again`; HV10's `started` and `judged`; HV11's `due`, `answered`, `labelled`, `closed`,
-// `write-failed`, `not-written`). Kept beside Hive's switch (`repositorySwitch`):
+// `write-failed`, `not-written`; HV13a's `let-in`, `left-out`). Kept beside Hive's switch (`repositorySwitch`):
 // the main checkout's `symbiote/`, which git ignores, or Symbiote's cache. A record of another
 // origin is never read.
 import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
@@ -131,18 +131,39 @@ export interface NotWrittenEvent {
     | 'gave-up';
 }
 
+/**
+ * A labelled issue let in or left out by the watch (HV13a, decisions 1100, 1103): the label event
+ * it judged, who set the label and their access, the issue's `updated` then (a left-out issue
+ * changed since is read again, 1102). HV13b's queue reads the `let-in` ones.
+ */
+export interface WatchedEvent {
+  event: 'let-in' | 'left-out';
+  at: string;
+  forge: IssueForge;
+  label: string;
+  /** The forge's id of the label event judged. */
+  labelEvent: string;
+  labelledAt: string;
+  by: string;
+  access: string;
+  /** Why it was left out: no write access, or a bot's label. */
+  why?: 'no-write' | 'bot';
+  /** The issue's `updated` when judged. */
+  updated: string;
+}
+
 /** HV11's events: a step due and what was written of it. */
 export type AnswerEvent =
   DueEvent | AnsweredEvent | LabelledEvent | ClosedEvent | WriteFailedEvent | NotWrittenEvent;
 
 /** A line of `<number>.jsonl`. */
-export type IssueEvent = ClassifiedEvent | JudgedEvent | StartedEvent | AnswerEvent;
+export type IssueEvent = ClassifiedEvent | JudgedEvent | StartedEvent | AnswerEvent | WatchedEvent;
 
-/** Appends one of HV10's or HV11's events to issue `number`'s `<number>.jsonl`. */
+/** Appends one of HV10's, HV11's or HV13a's events to issue `number`'s `<number>.jsonl`. */
 export async function appendIssueEvent(
   folder: string,
   number: number,
-  event: StartedEvent | JudgedEvent | AnswerEvent,
+  event: StartedEvent | JudgedEvent | AnswerEvent | WatchedEvent,
 ): Promise<void> {
   await mkdir(join(folder, 'issues'), { recursive: true });
   await appendFile(fileOf(folder, number, 'jsonl'), `${JSON.stringify(event)}\n`);

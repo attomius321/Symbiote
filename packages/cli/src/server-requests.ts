@@ -283,6 +283,24 @@ export function parseHivePacing(text: string): {
   };
 }
 
+/** `{ on?, label?, every? }` (HV13a): the label watch's setting; its values checked by the service. */
+export function parseWatchChange(text: string): { on?: boolean; label?: string; every?: number } {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  if (!value || typeof value !== 'object') throw new Error('{ on?, label?, every? }');
+  const { on, label, every } = value;
+  if (on !== undefined && typeof on !== 'boolean') throw new Error('on: true or false');
+  if (label !== undefined && typeof label !== 'string') throw new Error('label: a label’s name');
+  if (every !== undefined && typeof every !== 'number') throw new Error('every: seconds');
+  if (on === undefined && label === undefined && every === undefined) {
+    throw new Error('on, label or every');
+  }
+  return {
+    ...(on !== undefined ? { on } : {}),
+    ...(label !== undefined ? { label } : {}),
+    ...(every !== undefined ? { every } : {}),
+  };
+}
+
 /** `{ branch, text, stop? }`: a message for a workspace's agent (V18c). */
 export function parseWorkspaceReply(text: string): WorkspaceReply {
   const value = JSON.parse(text) as Record<string, unknown> | null;
