@@ -9,6 +9,7 @@ import {
   parseHiveChange,
   parseAnswer,
   parseWatchChange,
+  parseQueueChange,
   parseLandsBy,
   parseSandboxDomains,
   parseHivePacing,
@@ -47,8 +48,10 @@ import { serverMerges } from './server-merges.js';
 import { serverTerminals } from './server-terminals.js';
 import {
   monitorMap,
+  hostileRun,
   issueClassification,
   issueClassify,
+  issueMark,
   issueStartOne,
   issueList,
   issueOne,
@@ -519,6 +522,21 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     if (issueClassifier && url.pathname === '/api/issues/classifications') {
       return read(req, res, () => issueClassifier.decisions());
     }
+    // HV13b: the queue in order, why each waits, the classifier's spend since the page's midnight.
+    const queue = options.issueQueue;
+    if (queue && url.pathname === '/api/issues/queue') {
+      const since = url.searchParams.get('since') ?? undefined;
+      if (since !== undefined && Number.isNaN(Date.parse(since))) {
+        return send(res, 400, 'since: an ISO time');
+      }
+      return read(req, res, () =>
+        queue.answer(since === undefined ? undefined : new Date(since).toISOString()),
+      );
+    }
+    if (queue && url.pathname === '/api/hive/queue') {
+      if (req.method === 'GET') return read(req, res, () => queue.setting());
+      return written(req, res, parseQueueChange, (change) => answer(res, () => queue.set(change)));
+    }
     if (issues) {
       // The Issues page (IS1), a page of the shell's, and its reads.
       if (url.pathname === '/issues') return serveSite(req, res, url, '/', undefined);
@@ -539,6 +557,12 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       }
       const kept = /^\/api\/issues\/([^/]*)\/classification$/.exec(url.pathname);
       if (kept) return issueClassification(req, res, kept[1] ?? '', issueClassifier);
+      // HV13b: the person's mark of a classification, with the page key.
+      const mark = /^\/api\/issues\/([^/]*)\/mark$/.exec(url.pathname);
+      if (mark) return issueMark(req, res, mark[1] ?? '', issueClassifier, written);
+      if (url.pathname === '/api/hive/classifier/hostile') {
+        return hostileRun(req, res, issueClassifier, written);
+      }
       // Settings' Issues group (HV9c): the project's text, the model and effort, the standing.
       if (url.pathname === '/api/hive/classifier') {
         return read(req, res, () => issueClassifier.settings());

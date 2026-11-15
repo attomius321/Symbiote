@@ -263,6 +263,10 @@ export interface HiveState {
     /** Waiting for the person's merge of this request on the forge (HV8): Hive off leaves it open. */
     request?: { forge: 'github' | 'gitlab'; number: number };
   }[];
+  /** The issues waiting in the queue (HV13b, decision 1112): Hive off pauses them. */
+  waiting?: { number: number; title?: string }[];
+  /** The issue the queue is classifying: it finishes and is recorded (1112). */
+  classifying?: { number: number; title?: string };
 }
 
 /** Hive's push of a workspace's branch to `origin` (HV4, decision 768). */

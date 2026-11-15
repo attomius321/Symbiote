@@ -25,6 +25,8 @@ import {
   type UsageReport,
   type ClassifierSettings,
   type IssueDecisions,
+  type IssueQueueAnswer,
+  type IssueQueueSetting,
   type IssueRecord,
   SymbioteError,
   BranchNotMerged,
@@ -3184,6 +3186,37 @@ describe('symbiote view: the Issues page (IS1)', () => {
   } satisfies ClassifierSettings;
   const changed: unknown[] = [];
   const started: unknown[] = [];
+  const marked: unknown[] = [];
+  const hostile: unknown[] = [];
+  const queueAsked: unknown[] = [];
+  const queueChanged: unknown[] = [];
+  const QUEUE: IssueQueueAnswer = {
+    watch: true,
+    hive: true,
+    label: 'symbiote',
+    atOnce: 1,
+    startBelowBar: false,
+    meets: false,
+    entries: [
+      {
+        number: 7,
+        title: 'It breaks',
+        place: 1,
+        labelledAt: '2026-11-15T08:00:00Z',
+        by: 'ada',
+        state: 'take',
+        wait: { kind: 'bar', judged: 3, needed: 17 },
+        classifications: 1,
+        cost: 0.03,
+      },
+    ],
+    today: { classifications: 1, cost: 0.03 },
+  };
+  const QUEUE_SETTING: IssueQueueSetting = {
+    atOnce: 1,
+    atOnceChoices: [1, 2, 3, 4, 5],
+    startBelowBar: false,
+  };
   const source = {
     forge: { kind: 'github', host: 'github.com', project: 'acme/app' },
     token: true,
@@ -3263,7 +3296,37 @@ describe('symbiote view: the Issues page (IS1)', () => {
             changed.push({ effort });
             return Promise.resolve(SETTINGS);
           },
+          // HV13b: the standing, the person's marks, the hostile test issues.
+          standing: () => Promise.resolve({ why: 'Claude Code is not found' }),
+          mark: (number, right) => {
+            marked.push([number, right]);
+            if (number === 4) {
+              return Promise.reject(new IssueRefused('Issue #4 is not classified', 404));
+            }
+            return Promise.resolve({
+              ...RECORD,
+              ...(right === null ? {} : { mark: { right, at: '2026-11-15T10:00:00.000Z' } }),
+            });
+          },
+          runHostile: () => {
+            hostile.push(1);
+            return Promise.resolve(SETTINGS);
+          },
+          idle: () => Promise.resolve(),
         },
+      },
+      // HV13b: the queue's answer and its settings.
+      issueQueue: {
+        answer: (since) => {
+          queueAsked.push(since);
+          return Promise.resolve(QUEUE);
+        },
+        setting: () => Promise.resolve(QUEUE_SETTING),
+        set: (change) => {
+          queueChanged.push(change);
+          return Promise.resolve({ ...QUEUE_SETTING, ...change });
+        },
+        waiting: () => Promise.resolve({ waiting: [] }),
       },
     });
   });
@@ -3404,6 +3467,69 @@ describe('symbiote view: the Issues page (IS1)', () => {
       { model: null },
       { effort: 'max' },
     ]);
+  });
+
+  const write = (path: string, body: unknown, headers: Record<string, string> = PAGE) =>
+    get(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+
+  it('marks a classification right, wrong or not at all, with the page key (HV13b, 1113)', async () => {
+    const right = await write('/api/issues/3/mark', { right: true });
+    expect(right.status).toBe(200);
+    expect(await right.json()).toMatchObject({ mark: { right: true } });
+    expect((await write('/api/issues/3/mark', { right: false })).status).toBe(200);
+    expect((await write('/api/issues/3/mark', { right: null })).status).toBe(200);
+    const refused = await write('/api/issues/4/mark', { right: true });
+    expect(refused.status).toBe(404);
+    expect(await refused.json()).toEqual({ error: 'Issue #4 is not classified' });
+    // Not a mark, no page key, a read, not a number: nothing asked.
+    for (const body of [{}, { right: 'yes' }, { right: true, more: 1 }]) {
+      expect((await write('/api/issues/3/mark', body)).status).toBe(400);
+    }
+    expect((await write('/api/issues/3/mark', { right: true }, { 'x-symbiote': '1' })).status).toBe(
+      403,
+    );
+    expect((await get('/api/issues/3/mark')).status).toBe(405);
+    expect((await write('/api/issues/0/mark', { right: true })).status).toBe(400);
+    expect(marked).toEqual([
+      [3, true],
+      [3, false],
+      [3, null],
+      [4, true],
+    ]);
+  });
+
+  it('runs the hostile test issues on a write with the page key (HV13b, 1114)', async () => {
+    const run = await write('/api/hive/classifier/hostile', '{}');
+    expect(run.status).toBe(200);
+    expect(await run.json()).toEqual(SETTINGS);
+    expect((await write('/api/hive/classifier/hostile', '{}', { 'x-symbiote': '1' })).status).toBe(
+      403,
+    );
+    expect((await get('/api/hive/classifier/hostile')).status).toBe(405);
+    expect(hostile).toEqual([1]);
+  });
+
+  it('serves the queue for the page, and its settings with the page key (HV13b, 1107, 1115)', async () => {
+    const read = await get('/api/issues/queue?since=2026-11-15T00:00:00.000Z');
+    expect(read.status).toBe(200);
+    expect(await read.json()).toEqual(QUEUE);
+    expect((await get('/api/issues/queue')).status).toBe(200);
+    expect((await get('/api/issues/queue?since=yesterday')).status).toBe(400);
+    expect(queueAsked).toEqual(['2026-11-15T00:00:00.000Z', undefined]);
+    expect(await (await get('/api/hive/queue')).json()).toEqual(QUEUE_SETTING);
+    const saved = await write('/api/hive/queue', { atOnce: 2 });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({ atOnce: 2 });
+    expect((await write('/api/hive/queue', { startBelowBar: true })).status).toBe(200);
+    for (const body of [{}, { atOnce: '2' }, { startBelowBar: 'yes' }, { perDay: 5 }]) {
+      expect((await write('/api/hive/queue', body)).status).toBe(400);
+    }
+    expect((await write('/api/hive/queue', { atOnce: 2 }, { 'x-symbiote': '1' })).status).toBe(403);
+    expect(queueChanged).toEqual([{ atOnce: 2 }, { startBelowBar: true }]);
   });
 });
 
@@ -3718,6 +3844,41 @@ describe('/api/hive (V82)', () => {
       hiveCheck: () => Promise.reject(new Error('no tree')),
     });
     expect((await fetch(new URL('/api/hive/state', broken.url))).status).toBe(200);
+  });
+
+  it('lists the issues waiting in the queue, and the one being classified (HV13b, 1112)', async () => {
+    const server = await start({
+      repository,
+      hive,
+      issueQueue: {
+        answer: () => Promise.reject(new Error('not asked')),
+        setting: () => Promise.reject(new Error('not asked')),
+        set: () => Promise.reject(new Error('not asked')),
+        waiting: () =>
+          Promise.resolve({
+            waiting: [{ number: 9, title: 'Second' }],
+            classifying: { number: 7, title: 'First' },
+          }),
+      },
+    });
+    expect(await (await fetch(new URL('/api/hive/state', server.url))).json()).toMatchObject({
+      waiting: [{ number: 9, title: 'Second' }],
+      classifying: { number: 7, title: 'First' },
+    });
+    // None waiting: nothing said.
+    const none = await start({
+      repository,
+      hive,
+      issueQueue: {
+        answer: () => Promise.reject(new Error('not asked')),
+        setting: () => Promise.reject(new Error('not asked')),
+        set: () => Promise.reject(new Error('not asked')),
+        waiting: () => Promise.resolve({ waiting: [] }),
+      },
+    });
+    const state = await (await fetch(new URL('/api/hive/state', none.url))).json();
+    expect(state).not.toHaveProperty('waiting');
+    expect(state).not.toHaveProperty('classifying');
   });
 
   it('says the folder Claude Code does not trust, in its state and when it turns on (HV7a)', async () => {

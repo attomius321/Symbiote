@@ -9,6 +9,7 @@ import type { IssueClassifier } from './issue-classifier.js';
 import type { IssuesService } from './issues.js';
 import type { RepositoryOptions, ViewServerOptions } from './server-context.js';
 import { answer, json, send, type ServerHttp } from './server-http.js';
+import { parseMark } from './server-requests.js';
 
 /** The checkout's map (RM1), or why there is none (no commit yet): 409 with its words. */
 export async function monitorMap(
@@ -115,6 +116,33 @@ export async function issueStartOne(
   return written(req, res, parseNoBody, () =>
     answer(res, () => starter.start(Number(number), { by: 'page' })),
   );
+}
+
+/**
+ * `POST /api/issues/<n>/mark` (HV13b, decision 1113): the person's mark of the issue's
+ * classification, `{ right }` (null clears it), with the page key; the record with its mark.
+ */
+export async function issueMark(
+  req: IncomingMessage,
+  res: ServerResponse,
+  number: string,
+  classifier: IssueClassifier,
+  written: ServerHttp['written'],
+): Promise<void> {
+  if (!ISSUE_NUMBER.test(number)) return send(res, 400, "an issue's number");
+  return written(req, res, parseMark, ({ right }) =>
+    answer(res, () => classifier.mark(Number(number), right)),
+  );
+}
+
+/** `POST /api/hive/classifier/hostile` (HV13b, decision 1114): HV9a's hostile issues run. */
+export async function hostileRun(
+  req: IncomingMessage,
+  res: ServerResponse,
+  classifier: IssueClassifier,
+  written: ServerHttp['written'],
+): Promise<void> {
+  return written(req, res, parseNoBody, () => answer(res, () => classifier.runHostile()));
 }
 
 /** `GET /api/issues/<n>/classification` (HV9b): the issue's record, or 404 without one. */

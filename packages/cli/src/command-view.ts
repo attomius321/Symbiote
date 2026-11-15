@@ -24,7 +24,7 @@ import { codeMaps } from '@symbiote/monitor';
 import { Diffs, pairKey } from './diffs.js';
 import { Histories, slowListingHint } from './history.js';
 import { gitPage } from './git-page.js';
-import { hiveLandingService, hiveRequests } from './hive-request.js';
+import { hiveLandingService, hiveRequests, originForge } from './hive-request.js';
 import { issuesService } from './issues.js';
 import { viewIssueClassifier } from './issue-classifier.js';
 import { hivePacing, hivePacingService } from './hive-pacing.js';
@@ -57,6 +57,7 @@ import { readClaudeUsage, readCodexUsage, usageService } from './usage.js';
 import { workspaces } from './workspaces.js';
 import { dueAnswer, hiveAnsweringService } from './issue-answering.js';
 import { issueWatchService } from './issue-watch.js';
+import { issueQueueService } from './issue-queue.js';
 import { ownAnswers } from './issue-record.js';
 import { viewIssueStarter } from './issue-start.js';
 import { hiveSandboxService } from './writer-reach.js';
@@ -229,6 +230,17 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     hive: () => hive.on(),
     hivePacing: pacing,
   });
+  /** The `symbiote/` folder that holds the issues' records, beside Hive's switch (HV9b). */
+  const issuesFolder = async () => symbioteFolder(await reviewPlace(repo, cacheDir));
+  // HV13b: origin's forge for the queue, kept 30 s: finding it reads git twice, and GitHub's token
+  // may be `gh auth token`'s, a process each time, where the queue looks every 5 s.
+  let origin: { at: number; found: ReturnType<typeof originForge> } | undefined;
+  const queueForge = () => {
+    if (!origin || Date.now() - origin.at > 30_000) {
+      origin = { at: Date.now(), found: originForge(repo, ctx.env) };
+    }
+    return origin.found;
+  };
   // The Issues page (IS1) and the classifier (HV9b), shared with the start from an issue (HV10).
   // Symbiote's own answers on an issue are never part of what the classifier reads (1086).
   const repoIssues = issuesService(repo, ctx.env, undefined, async (number) =>
@@ -238,6 +250,9 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     env: ctx.env,
     hive: () => hive.on(),
     claude: claudeOf,
+    // HV13b: HV9a's hostile test issues run through HV5's gate.
+    gate: () => pacing.usage(),
+    log: log.log,
   });
   const issueStart = viewIssueStarter(repo, {
     hive: () => hive.on(),
@@ -291,6 +306,23 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       }),
     },
     pacing,
+    // HV13b: the queue of what the label watch lets in, after it: classified, then started, asked
+    // or refused with no click, one at a time; the Issues page's read of an issue and its start.
+    issues: {
+      folder: issuesFolder,
+      root: repo.root,
+      forge: queueForge,
+      async read(number) {
+        const read = await repoIssues.one(number);
+        if (read.problem) return { why: read.problem.message };
+        if (!read.issue || !read.snapshot) return { why: `Issue #${number} could not be read` };
+        return { issue: read.issue, hash: read.snapshot };
+      },
+      classifier,
+      starter: issueStart,
+      workspaces: async () => (await repoWorkspaces.list()).workspaces,
+      pacing,
+    },
     log: log.log,
   });
   // The branches hidden from Git's graph (decision 645): the listing, its search and the status's
@@ -408,7 +440,16 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     // HV13a: the label watch's setting and the Issues page's verdicts; the watch is the runner's.
     hiveWatch: issueWatchService(repo, repo.root, ctx.env, {
       hive: () => hive.on(),
-      folder: async () => symbioteFolder(await reviewPlace(repo, cacheDir)),
+      folder: issuesFolder,
+    }),
+    // HV13b: the queue as the Issues page and Settings read it; the queue itself is the runner's.
+    issueQueue: issueQueueService({
+      root: repo.root,
+      folder: issuesFolder,
+      forge: queueForge,
+      hive: () => hive.on(),
+      classifier,
+      doing: () => hiveRun.queueDoing(),
     }),
     hiveSandbox: hiveSandboxService(repo.root),
     hivePacing: hivePacingService(repo.root, pacing, { read: ctx.env.SYMBIOTE_USAGE !== 'off' }),
