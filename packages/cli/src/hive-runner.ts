@@ -38,6 +38,7 @@ import { hiveReviewing } from './hive-reviewing.js';
 import { hiveLand } from './hive-landing.js';
 import { hiveForge } from './hive-forge.js';
 import { hiveOff } from './hive-off.js';
+import { stopWriterProcesses } from './writer-processes.js';
 
 /** Hive's runner of a repository. */
 export interface HiveRunner {
@@ -90,6 +91,7 @@ export function hiveRunner(
     landRetryMs = LAND_RETRY_MS,
     requestPollMs = REQUEST_POLL_MS,
     pacing,
+    leftovers = (worktree, sessions) => stopWriterProcesses({ worktree, sessions }),
     log,
   }: HiveRunnerOptions,
 ): HiveRunner {
@@ -128,6 +130,7 @@ export function hiveRunner(
     landRetryMs,
     requestPollMs,
     pacing,
+    leftovers,
     log,
     closed: false,
     actions,

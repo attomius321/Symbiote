@@ -3720,6 +3720,33 @@ describe('/api/hive (V82)', () => {
     expect((await fetch(new URL('/api/hive/state', broken.url))).status).toBe(200);
   });
 
+  it('says the folder Claude Code does not trust, in its state and when it turns on (HV7a)', async () => {
+    const server = await start({
+      repository,
+      hive,
+      hiveTrust: () => Promise.resolve('/tmp/hv12/loc'),
+    });
+    expect(await (await fetch(new URL('/api/hive/state', server.url))).json()).toMatchObject({
+      untrusted: '/tmp/hv12/loc',
+    });
+    expect(await (await turn(server, '{"on":true}')).json()).toEqual({
+      on: true,
+      untrusted: '/tmp/hv12/loc',
+    });
+    // Off says nothing of it; trusted or not known says nothing either.
+    expect(await (await turn(server, '{"on":false}')).json()).toEqual({ on: false });
+    const trusted = await start({ repository, hive, hiveTrust: () => Promise.resolve(null) });
+    expect(await (await turn(trusted, '{"on":true}')).json()).toEqual({ on: true });
+    const broken = await start({
+      repository,
+      hive,
+      hiveTrust: () => Promise.reject(new Error('EACCES')),
+    });
+    expect(await (await fetch(new URL('/api/hive/state', broken.url))).json()).not.toHaveProperty(
+      'untrusted',
+    );
+  });
+
   /** Open workspaces as the list gives them: a branch, Hive's step or none, merged or not. */
   const listing = (
     ...open: { branch: string; hive?: string; merged?: boolean; title?: string }[]

@@ -282,14 +282,22 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       if (req.method !== 'GET') return send(res, 405, 'method not allowed');
       const hive = options.hive;
       return answer(res, async () => {
-        const [on, since, state, check] = await Promise.all([
+        const [on, since, state, check, untrusted] = await Promise.all([
           hive.on(),
           sinceOf(hive),
           hiveState(),
           // A check that cannot be read is none: the question says so (V92).
           options.hiveCheck?.().catch(() => null) ?? Promise.resolve(null),
+          // HV7a: the folder Claude Code does not trust, said before any writer starts.
+          options.hiveTrust?.().catch(() => null) ?? Promise.resolve(null),
         ]);
-        return { on, ...(since ? { since } : {}), ...state, ...(check ? { check } : {}) };
+        return {
+          on,
+          ...(since ? { since } : {}),
+          ...state,
+          ...(check ? { check } : {}),
+          ...(untrusted ? { untrusted } : {}),
+        };
       });
     }
     const landing = options.hiveLanding;

@@ -35,7 +35,7 @@ export function serverHive(
     mcp,
     busy,
   }: Pick<ServerContext, 'log' | 'mcp' | 'busy'> & {
-    options: Pick<ViewServerOptions, 'hive'>;
+    options: Pick<ViewServerOptions, 'hive' | 'hiveTrust'>;
     repository: Pick<RepositoryOptions, 'nucleus' | 'workspaces'> | undefined;
   },
   { written }: Pick<ServerHttp, 'written'>,
@@ -71,7 +71,9 @@ export function serverHive(
         void nucleusFollows(on).catch((error: unknown) =>
           log.log.warn({ err: error }, "Nucleus's conversation did not follow Hive"),
         );
-        return { on };
+        // HV7a: on, the folder Claude Code does not trust, before any writer starts.
+        const untrusted = on ? await options.hiveTrust?.().catch(() => null) : null;
+        return { on, ...(untrusted ? { untrusted } : {}) };
       }),
     );
   }

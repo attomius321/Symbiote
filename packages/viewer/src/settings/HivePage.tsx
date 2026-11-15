@@ -215,6 +215,12 @@ export function HivePage({
           {error}
         </p>
       )}
+      {state?.untrusted && (
+        <p className="settings-notice error hive-untrusted" role="note">
+          Claude Code does not trust <code>{state.untrusted}</code>: Hive&apos;s writers wait until
+          it does. Run <code>claude</code> there once and accept; Hive starts them then.
+        </p>
+      )}
       <Group name="Landing" about="where finished work goes">
         <HiveLanding
           check={state?.check}

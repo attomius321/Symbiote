@@ -24,7 +24,7 @@ import { pauseEvent, spendOf } from './hive-pacing.js';
 import { readPrompts } from './prompts.js';
 import { fillPrompt } from './prompt-text.js';
 import type { ReviewPlace } from './reviews.js';
-import { readThreadEnd } from './thread.js';
+import { readThread, readThreadEnd } from './thread.js';
 import { readRecord, symbioteFolder } from './workspace-record.js';
 import { answerOfHiveEvent, dueAnswer } from './issue-answering.js';
 import { judgeTake } from './issue-record.js';
@@ -75,7 +75,8 @@ function samePause(recorded: HivePause | undefined, pause: HivePause): boolean {
     recorded.until === pause.until &&
     recorded.minutes === pause.minutes &&
     recorded.scope === pause.scope &&
-    recorded.why === pause.why
+    recorded.why === pause.why &&
+    recorded.folder === pause.folder
   );
 }
 
@@ -97,6 +98,7 @@ export function hiveRound(
     | 'actions'
     | 'closed'
     | 'lander'
+    | 'leftovers'
     | 'log'
     | 'merges'
     | 'now'
@@ -107,7 +109,7 @@ export function hiveRound(
   >,
   { watchRequest }: { watchRequest: WatchRequest },
 ) {
-  const { actions, lander, log, merges, now, pacing, repo, root, workspaces } = ctx;
+  const { actions, lander, leftovers, log, merges, now, pacing, repo, root, workspaces } = ctx;
   /** Messages that failed once: their failure is an event once. */
   const failed = new Set<string>();
 
@@ -131,6 +133,29 @@ export function hiveRound(
     log?.info({ branch, hive: kind, ...data }, `hive ${kind}`);
     await judged(where, branch, kind, data, at);
     await answered(where, branch, kind, data, at);
+    // Each stop Hive makes ends what the writer left running (HV7a, decision 1096).
+    if (kind === 'stuck') await stopLeft(where, branch);
+  }
+
+  /**
+   * Stops what the writer left running in its worktree (HV7a, decisions 1095, 1096): the processes
+   * there with one of the sessions its thread names; the event says which. A failure is logged.
+   */
+  async function stopLeft(where: ReviewPlace, branch: string): Promise<void> {
+    if (!leftovers || ctx.closed) return;
+    try {
+      const summary = await workspaces.summaryOf(branch);
+      if (!summary) return;
+      const thread = await readThread(symbioteFolder(where), branch, Number.POSITIVE_INFINITY);
+      const sessions = [...new Set(thread.map((e) => e.session).filter(Boolean))];
+      const processes = await leftovers(summary.worktree.path, sessions);
+      if (processes.length > 0) await event(where, branch, 'processes-stopped', { processes });
+    } catch (error) {
+      log?.warn(
+        { branch, error: (error as Error).message },
+        'hive could not stop what a writer left',
+      );
+    }
   }
 
   /**
@@ -385,16 +410,66 @@ export function hiveRound(
     return next;
   }
 
-  /** The writer's spend by Claude Code's count, written when it changed (HV5, decision 801). */
+  /**
+   * The writer's spend (HV5, decision 801; HV7a, 1093), written when it changed: by `step` at
+   * least, while the writer works (a look every 2 s would write each time).
+   */
   async function noteSpent(
     where: ReviewPlace,
     record: HiveFile,
     writer: number | undefined,
+    step = 0,
   ): Promise<HiveFile> {
-    if (writer === undefined || record.spent?.writer === writer) return record;
+    const was = record.spent?.writer;
+    if (writer === undefined || was === writer) return record;
+    if (was !== undefined && Math.abs(writer - was) < step) return record;
     const next: HiveFile = { ...record, spent: { writer, at: stamp() } };
     await save(where, next);
     return next;
+  }
+
+  /**
+   * At or over `hive.budget` (decisions 801, 1094): the workspace stopped, with why, and true. At a
+   * start, nothing more starts; `during` its turn, Hive stops its agent first.
+   */
+  async function overBudget(
+    where: ReviewPlace,
+    given: HiveFile,
+    during: boolean,
+    writer = given.spent?.writer,
+  ): Promise<boolean> {
+    const budget = pacing?.config().budget ?? null;
+    if (budget === null) return false;
+    const spend = spendOf(given, writer, budget);
+    if (spend.total < budget) return false;
+    const record = await noteSpent(where, given, writer);
+    const who =
+      spend.writer === undefined
+        ? "the writer's cost not read"
+        : `the writer ${dollars(spend.writer)}`;
+    const reviews = spend.reviewed
+      ? `${plural(spend.reviewed, 'review')} ${dollars(spend.reviews)}`
+      : 'no review';
+    const what = `${dollars(spend.total)} of ${dollars(budget)} (${who}, ${reviews})`;
+    if (during) {
+      await workspaces.stopAgent(record.branch).catch((error: unknown) => {
+        log?.warn(
+          { branch: record.branch, error: (error as Error).message },
+          'hive could not stop a writer',
+        );
+      });
+    }
+    const note = during
+      ? `its spend passed its budget during its turn: ${what}. Hive stopped its agent. Raise the budget in Settings, then send it a message to go on`
+      : `its spend reached its budget: ${what}. Raise the budget in Settings, then send it a message to go on`;
+    await moveTo(
+      where,
+      record,
+      { step: 'stuck', note, message: undefined, paused: undefined },
+      'stuck',
+      { note, stop: 'budget', spent: spend.total, budget },
+    );
+    return true;
   }
 
   /**
@@ -404,33 +479,17 @@ export function hiveRound(
    * start waits: the pause in the record (once a pause), the step kept. Once it may start, the
    * pause is gone. The record to start with; null: held or stopped. Without `pacing`, as before.
    */
-  async function paced(where: ReviewPlace, given: HiveFile): Promise<HiveFile | null> {
+  async function paced(
+    where: ReviewPlace,
+    given: HiveFile,
+    { review = false }: { review?: boolean } = {},
+  ): Promise<HiveFile | null> {
     if (!pacing || ctx.closed) return given;
-    const { budget } = pacing.config();
     const thread = await readThreadEnd(symbioteFolder(where), given.branch);
     let record = await noteSpent(where, given, await pacing.writer(thread));
-    if (budget !== null) {
-      const spend = spendOf(record, record.spent?.writer, budget);
-      if (spend.total >= budget) {
-        const writer =
-          spend.writer === undefined
-            ? "the writer's cost not read"
-            : `the writer ${dollars(spend.writer)}`;
-        const reviews = spend.reviewed
-          ? `${plural(spend.reviewed, 'review')} ${dollars(spend.reviews)}`
-          : 'no review';
-        const note = `its spend reached its budget: ${dollars(spend.total)} of ${dollars(budget)} (${writer}, ${reviews}). Raise the budget in Settings, then send it a message to go on`;
-        await moveTo(
-          where,
-          record,
-          { step: 'stuck', note, message: undefined, paused: undefined },
-          'stuck',
-          { note, stop: 'budget', spent: spend.total, budget },
-        );
-        return null;
-      }
-    }
-    const pause = await pacing.usage();
+    if (await overBudget(where, record, false)) return null;
+    // A writer's start waits on Claude Code's trust too (HV7a); a review (`claude -p`) does not.
+    const pause = review ? await pacing.usage() : await pacing.hold();
     if (pause) {
       if (!samePause(record.paused, pause)) {
         await save(where, { ...record, paused: pause });
@@ -573,8 +632,10 @@ export function hiveRound(
     nextRound,
     moveTo,
     noteSpent,
+    overBudget,
     paced,
     roundsAgain,
+    stopLeft,
     pushOut,
     landingFailed,
     act,

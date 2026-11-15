@@ -59,6 +59,32 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
     ]);
   });
 
+  it('warns of a folder Claude Code does not trust: Hive turns on, its writers wait (HV7a)', () => {
+    const untrusted = hiveReadiness({
+      state: {
+        normal: [],
+        check: { commands: ['npm test'], source: 'symbiote/config.json (merge.checks)' },
+        untrusted: '/tmp/hv12/loc',
+      },
+      pacing,
+      rounds: 3,
+    });
+    expect(untrusted.ready).toBe(true);
+    expect(untrusted.items.map((item) => item.key)).toEqual([
+      'check',
+      'normal',
+      'trust',
+      'limits',
+      'access',
+    ]);
+    expect(untrusted.items[2]).toEqual({
+      key: 'trust',
+      mark: 'warn',
+      text: 'Claude Code does not trust this folder',
+      detail: '/tmp/hv12/loc: writers wait until you run claude there once and accept',
+    });
+  });
+
   it('blocks with no check set, and says so', () => {
     const none = hiveReadiness({ state: { normal: [] }, pacing, rounds: 3 });
     expect(none.ready).toBe(false);

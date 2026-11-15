@@ -229,7 +229,7 @@ export interface WorkspacesOptions {
    * Hive's gate (HV5, decision 796): a Hive writer's start waits while it says so, and Hive's
    * runner starts it later. Without it, every start goes at once.
    */
-  hivePacing?: Pick<HivePacing, 'usage'>;
+  hivePacing?: Pick<HivePacing, 'hold'>;
 }
 
 /** What `workspaces()`'s modules share: its options, where things are kept, its lookups. */

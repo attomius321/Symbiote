@@ -193,7 +193,8 @@ export interface HiveSandboxSetting {
  * (`unknown`), until a read succeeds. Kept in Hive's record of each workspace it held (`paused`).
  */
 export interface HivePause {
-  reason: 'usage' | 'unknown';
+  /** `trust` (HV7a, decision 1098): Claude Code does not trust `folder`; a writer's start waits. */
+  reason: 'usage' | 'unknown' | 'trust';
   /** The window over the threshold: its length (300: 5 hours, 10,080: a week), a model's scope. */
   minutes?: number;
   scope?: string;
@@ -205,6 +206,8 @@ export interface HivePause {
   until?: string;
   /** Why usage is not known: the read's words. */
   why?: string;
+  /** The folder Claude Code does not trust (`trust`). */
+  folder?: string;
   /** When Hive paused. */
   since: string;
 }
@@ -245,6 +248,11 @@ export interface HiveState {
    * it (`merge.checks`, else one guessed from the repository), and where from; absent: none.
    */
   check?: { commands: string[]; source: string };
+  /**
+   * The folder Claude Code does not trust (HV7a, decision 1098): Hive's writers wait until it does;
+   * absent when trusted or not known.
+   */
+  untrusted?: string;
   /** Open workspaces started in normal mode and not merged: Hive does not turn on (decision 772). */
   normal: { branch: string; title?: string }[];
   /** Hive's workspaces writing, checking, reviewing or landing: what Hive off stops (771). */

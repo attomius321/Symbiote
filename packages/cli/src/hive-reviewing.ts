@@ -81,7 +81,8 @@ export function hiveReviewing(
       return;
     }
     // The running reviewer is an agent: through the gate (HV5, decision 796).
-    const gated = await paced(where, record);
+    // A review is `claude -p`: no trust to wait on (HV7a).
+    const gated = await paced(where, record, { review: true });
     if (!gated) return;
     record = gated;
     const [claude, confine] = await Promise.all([reviewer.claude(), reviewer.confine()]);

@@ -454,14 +454,37 @@ each running review. The check, a landing and a request's watch start no agent, 
   An account without usage windows (an API key) sets `hive.usage.pauseAt` to `false`. With
   `SYMBIOTE_USAGE=off` Symbiote reads no usage, and Hive does not pause for it.
 
-**The budget** (`hive.budget`, none by default) is in dollars per workspace, by Claude Code's own
-count: what its agent's sessions cost (the `cost-state` Claude Code writes in each session's
-transcript at the end of a turn) and what each running review cost. Before each start, Hive adds
-them up; at the budget or above, it stops the workspace, and the card says
-**Stopped: its spend reached its budget: $20.40 of $20.00 (the writer $14.10, 3 reviews $6.30)**.
-A turn or a review already running finishes first, so a workspace can end a turn or a review over
-its budget. To go on, raise the budget in Settings, then send the agent a message. The **Review**
-tab says what each workspace spent: **Spent $47.20: the writer $29.18, 8 reviews $18.02**.
+**The budget** (`hive.budget`, none by default) is in dollars per workspace: what its agent's
+sessions cost and what each running review cost. A session's cost is Claude Code's own count (the
+`cost-state` it writes in the session's transcript when the session stops) while that is the
+transcript's newest line with a count. Until then, Symbiote prices the transcript itself at the
+API's list prices: each message's tokens once, the session's subagents included. On Hive's real
+runs this matched Claude Code's count to the cent; with subagents it ran up to 4 % under it, until
+Claude Code's count is written. Hive reads it at every look while the agent works, and before
+each start:
+
+- **During a turn**, at the budget or above, Hive stops the agent and the workspace. The card says
+  **Stopped: its spend passed its budget during its turn: $41.20 of $40.00 (the writer $41.20, no
+  review). Hive stopped its agent**.
+- **Before a start**, at the budget or above, it stops the workspace: **Stopped: its spend reached
+  its budget: $20.40 of $20.00 (the writer $14.10, 3 reviews $6.30)**. A review already running
+  finishes first, so a workspace can end a review over its budget.
+
+To go on, raise the budget in Settings, then send the agent a message. The **Review** tab says
+what each workspace spent: **Spent $47.20: the writer $29.18, 8 reviews $18.02**.
+
+**A repository Claude Code does not trust.** Claude Code starts no session in a folder you have not
+trusted ("Workspace not trusted"). Symbiote reads Claude Code's own record of it
+(`hasTrustDialogAccepted` in `~/.claude.json`, or in `$CLAUDE_CONFIG_DIR`) and writes nothing
+there. Trust is the repository's main checkout's: a trusted parent folder does not count.
+
+- **Turning Hive on** says the folder in the question and on Settings' **Hive mode** page. Hive
+  still turns on.
+- **Each start** waits: the agent's first start, a message to it, a restart. The card says
+  **Paused: Claude Code does not trust /home/you/project**, and so does **Start a workspace**.
+  Run `claude` in that folder once and accept its prompt: Hive starts the agent at its next look.
+- When `~/.claude.json` cannot be read, Hive does not wait. An agent Claude Code refuses is
+  started again once, then stopped with why.
 
 A message you send the agent while Hive holds its own drops Hive's: your turn goes first, and the
 rounds start again.
@@ -469,7 +492,14 @@ rounds start again.
 ### Hive off and on
 
 - **Turning Hive off** stops every Hive agent that works or waits, and any check or review Hive
-  runs; a review's copies are deleted. Each workspace keeps its step. Its card says **Hive off:
+  runs; a review's copies are deleted. Each workspace keeps its step.
+- **What the agents left running is stopped too**, at Hive off and whenever Hive stops a
+  workspace: a server, a test run or a `symbiote view` an agent started in the background. Hive
+  stops a process only when both hold: its working folder is in the workspace's worktree, and its
+  environment names one of that agent's Claude Code sessions (`CLAUDE_CODE_SESSION_ID`, which
+  Claude Code sets in every command it runs). Your own shells, editors and Claude Code sessions in
+  the worktree have no such session, or another one, and keep running. Each process gets SIGTERM,
+  then SIGKILL after 3 s. The workspace's events list what was stopped. On Linux only. Its card says **Hive off:
   paused**. A landing already in the merge queue goes on: the queue merges, checks, lands and
   pushes it, and Hive records it once it is on again. You can still talk to the agent: Hive does
   nothing while it is off.

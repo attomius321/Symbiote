@@ -215,9 +215,14 @@ export function goesOnWords(until: string, now: number): string {
 
 /**
  * Hive's pause in words (HV5, decision 802): "Paused: usage 92 % of the 5-hour window, goes on at
- * 16:10"; "Paused: usage unknown (Claude's usage answered 429)".
+ * 16:10"; "Paused: usage unknown (Claude's usage answered 429)"; "Paused: Claude Code does not
+ * trust /tmp/hv12/loc" (HV7a).
  */
 export function pauseWords(pause: HivePause, now: number): string {
+  // HV7a (decision 1098): the writer's start waits until Claude Code trusts the folder.
+  if (pause.reason === 'trust') {
+    return `Paused: Claude Code does not trust ${pause.folder ?? 'the folder'}`;
+  }
   if (pause.reason === 'unknown') {
     return `Paused: usage unknown${pause.why ? ` (${pause.why})` : ''}`;
   }

@@ -28,6 +28,7 @@ import { hiveLandingService, hiveRequests } from './hive-request.js';
 import { issuesService } from './issues.js';
 import { viewIssueClassifier } from './issue-classifier.js';
 import { hivePacing, hivePacingService } from './hive-pacing.js';
+import { claudeConfigFile, claudeTrust } from './claude-trust.js';
 import { childRunner } from './runner.js';
 import { startViewServer } from './server.js';
 import { symbioteConfigDir } from './intro.js';
@@ -207,8 +208,18 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     },
     { off: ctx.env.SYMBIOTE_USAGE === 'off' },
   );
+  // HV7a: Claude Code's trust, read from its config without writing it; keyed by the main checkout.
+  const mainCheckout = basename(repo.commonDir) === '.git' ? dirname(repo.commonDir) : repo.root;
+  const trust = claudeTrust({
+    file: claudeConfigFile(ctx.env, homedir()),
+    folders: [...new Set([mainCheckout, repo.root])],
+  });
   // HV5: one gate before every agent Hive starts, reading Claude's windows through that copy.
-  const pacing = hivePacing({ root: repo.root, usage: (maxAgeMs) => usage.claude(maxAgeMs) });
+  const pacing = hivePacing({
+    root: repo.root,
+    usage: (maxAgeMs) => usage.claude(maxAgeMs),
+    trust: () => trust.untrusted(),
+  });
   const repoWorkspaces = workspaces(repo, cacheDir, {
     claude: claudeOf,
     codex: codexOf,
@@ -412,6 +423,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     },
     // The check Hive would run (V92): the default checkout's, as the runner finds it.
     hiveCheck: () => projectCheck(repo, repo.root, 'HEAD'),
+    hiveTrust: () => trust.untrusted(),
     nucleusStart: nucleusStartSetting,
     // How long an MCP ask waits before it lapses: 10 minutes unless set (the viewer's e2e sets it).
     ...(Number(ctx.env.SYMBIOTE_ASK_MS) > 0 ? { askMs: Number(ctx.env.SYMBIOTE_ASK_MS) } : {}),

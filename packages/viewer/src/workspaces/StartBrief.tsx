@@ -5,7 +5,7 @@ import type { BriefPart, CheckGuess, WorkKindSpec, WorkspaceOptions } from '@sym
 import { HINTS, morePartsOf, checkWords, type BriefForm } from './brief.js';
 import { AttachIcon, ChevronIcon, ChoreIcon, MarkdownIcon } from '../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../ui/markdown.js';
-import { HiveCheckLine, useHiveCheck } from './StartHive.js';
+import { HiveCheckLine, HiveTrustLine, type useHiveStart } from './StartHive.js';
 import { tip } from '../ui/tip.js';
 
 /** The goal (or a kind's main part) as Markdown, as the agent's brief will be drawn (V63). */
@@ -42,6 +42,7 @@ export function StartBrief({
   guess,
   hive,
   hiveCheck,
+  untrusted,
   documentsCard,
 }: {
   form: BriefForm;
@@ -58,7 +59,9 @@ export function StartBrief({
   tooLong: boolean;
   guess: CheckGuess | null;
   hive: boolean;
-  hiveCheck: ReturnType<typeof useHiveCheck>;
+  hiveCheck: ReturnType<typeof useHiveStart>['check'];
+  /** The folder Claude Code does not trust (HV7a): said under Hive's check. */
+  untrusted: string | undefined;
   documentsCard: ReactNode;
 }) {
   const [moreShown, setMoreShown] = useState(false);
@@ -156,7 +159,10 @@ export function StartBrief({
         />
       </div>
       {hive ? (
-        <HiveCheckLine check={hiveCheck} />
+        <>
+          <HiveCheckLine check={hiveCheck} />
+          <HiveTrustLine folder={untrusted} />
+        </>
       ) : (
         guess && (
           <p className="start-check-line workspace-check-guess">

@@ -138,6 +138,8 @@ async function startSymbiote(
       ...(extraEnv.SYMBIOTE_CACHE_DIR || extraEnv.SYMBIOTE_LOG_DIR ? {} : { SYMBIOTE_LOG: 'off' }),
       // A config folder of its own: never your skill library (SK1); a spec may pass its own.
       XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'symbiote-e2e-config-')),
+      // Never your Claude Code config either (HV7a reads its trust): an empty one of its own.
+      CLAUDE_CONFIG_DIR: mkdtempSync(join(tmpdir(), 'symbiote-e2e-claude-')),
       SYMBIOTE_PAGE_KEY: E2E_PAGE_KEY,
       SYMBIOTE_NUCLEUS_KEY: E2E_NUCLEUS_KEY,
       ...extraEnv,
@@ -665,6 +667,8 @@ export interface RunningWorkspaces extends Running, Opens {
   config: string;
   /** Symbiote's cache for it (`SYMBIOTE_CACHE_DIR`): where its record for the MCP bridge is. */
   cache: string;
+  /** The fake Claude Code's config folder (`CLAUDE_CONFIG_DIR`): its `.claude.json` (HV7a). */
+  claudeConfig: string;
   /** `main`'s commits, oldest first: the fixture's base and head. */
   shas: string[];
   /** What the fake Claude Code started. */
@@ -1410,6 +1414,7 @@ export async function serveWorkspaces({
     freshAddress: () => running.freshAddress(),
     repo,
     config: join(fake, 'config', 'symbiote'),
+    claudeConfig,
     cache,
     shas,
     folder,
