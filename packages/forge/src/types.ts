@@ -1,4 +1,4 @@
-import type { Issue, IssuePage, IssueQuery } from '@symbiote/core';
+import type { Issue, IssuePage, IssueQuery, IssueSummary } from '@symbiote/core';
 
 export type ForgeKind = 'github' | 'gitlab';
 
@@ -104,6 +104,27 @@ export interface TokenAccount {
   write: 'yes' | 'no' | 'unknown';
 }
 
+/**
+ * Who last added a label to an issue (HV13a, decisions 1027, 1100), and whether they may write to
+ * the repository: GitHub's collaborator permission `admin` or `write`, GitLab's access level 30
+ * (Developer) or above. A bot's label is never theirs to vouch for.
+ */
+export interface LabelSetter {
+  /** The label event's id: a new one is a new setting of the label. */
+  event: string;
+  /** When the label was added. */
+  at: string;
+  login: string;
+  /** GitHub's `type: Bot`: its access is not read. */
+  bot?: true;
+  write: boolean;
+  /**
+   * The access in the forge's words: GitHub's role (`admin`, `maintain`, `write`, `triage`,
+   * `read`, `none`), GitLab's level (`owner` … `guest`, `none`), or `bot`.
+   */
+  access: string;
+}
+
 export interface Forge {
   readonly kind: ForgeKind;
   /** `owner/repo` or `group/subgroup/project`. */
@@ -139,6 +160,17 @@ export interface Forge {
   issueState(number: number): Promise<IssueWriteState>;
   /** Who the token writes as, and whether it may write to issues (HV11, decision 1077). */
   tokenAccount(): Promise<TokenAccount>;
+  /**
+   * The open issues with `label`, most recently updated first, 100 at most, never a pull
+   * request: a conditional read (HV13a, decision 1028).
+   */
+  labelledIssues(label: string): Promise<IssueSummary[]>;
+  /**
+   * Who last added `label` to issue `number`, and their access (HV13a, decision 1100); null when
+   * no event added it. A `ForgeError` when the forge will not say: GitLab without a token, GitHub
+   * to a token that may not push (decision 1101).
+   */
+  labelSetter(number: number, label: string): Promise<LabelSetter | null>;
 }
 
 /** What a forge adapter reads from the environment: tokens and API URL overrides. */

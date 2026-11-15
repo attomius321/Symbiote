@@ -27,6 +27,7 @@ import type {
   IssueQuery,
   IssueSummary,
   IssueWriteState,
+  LabelSetter,
   NewChangeRequest,
   NewLabel,
   Review,
@@ -72,6 +73,24 @@ interface GitHubIssue {
   /** Its conversation is locked (HV11). */
   locked?: boolean;
 }
+
+/** An issue event (HV13a): `labeled` carries its label. */
+interface GitHubEvent {
+  id: number;
+  event: string;
+  actor: GitHubUser | null;
+  created_at: string;
+  label?: { name?: string };
+}
+
+/** A collaborator's permission (HV13a): `permission` the legacy one, `role_name` the role. */
+interface GitHubPermission {
+  permission?: string;
+  role_name?: string;
+}
+
+/** Pages of issue events read at most for a label's last setter: 1,000 events. */
+const EVENT_PAGES = 10;
 
 interface GitHubUser {
   login: string;
@@ -361,6 +380,66 @@ export class GitHubForge implements Forge {
             ? 'yes'
             : 'no',
     };
+  }
+
+  /** The open issues with `label` (HV13a, decision 1028): one page of 100, pull requests dropped. */
+  async labelledIssues(label: string): Promise<IssueSummary[]> {
+    const { body } = await this.read<GitHubIssue[]>(
+      `/repos/${this.project}/issues?state=open&labels=${encodeURIComponent(label)}&sort=updated&direction=desc&per_page=100`,
+    );
+    return body.filter((item) => !item.pull_request).map(summaryOf);
+  }
+
+  /**
+   * The last `labeled` event of `label` on issue `number`, its actor and their permission
+   * (decision 1100): `admin` or `write` may write (`maintain` is `write` in `permission`). A
+   * bot's is not read. GitHub answers permissions only to a token that may push: its 403 says so.
+   */
+  async labelSetter(number: number, label: string): Promise<LabelSetter | null> {
+    const wanted = label.toLowerCase();
+    let found: GitHubEvent | undefined;
+    let url: string | undefined =
+      `${this.apiBase}/repos/${this.project}/issues/${number}/events?per_page=100`;
+    for (let pages = 0; url && pages < EVENT_PAGES; pages++) {
+      const answer: ReadAnswer<GitHubEvent[]> = await read<GitHubEvent[]>(url, {
+        tokenHint: this.tokenHint,
+        headers: this.headers(),
+      });
+      for (const event of answer.body) {
+        if (event.event === 'labeled' && event.label?.name?.toLowerCase() === wanted) found = event;
+      }
+      // Only the API's own next page: the token goes nowhere else.
+      url = answer.next?.startsWith(`${this.apiBase}/`) ? answer.next : undefined;
+    }
+    if (!found) return null;
+    const login = found.actor?.login ?? 'ghost';
+    const base = { event: String(found.id), at: found.created_at, login };
+    if (found.actor?.type === 'Bot') return { ...base, bot: true, write: false, access: 'bot' };
+    if (!found.actor) return { ...base, write: false, access: 'none' };
+    let permission: GitHubPermission;
+    try {
+      ({ body: permission } = await this.read<GitHubPermission>(
+        `/repos/${this.project}/collaborators/${encodeURIComponent(login)}/permission`,
+      ));
+    } catch (error) {
+      if (error instanceof ForgeError && error.status === 404) {
+        return { ...base, write: false, access: 'none' };
+      }
+      if (
+        error instanceof ForgeError &&
+        error.status === 403 &&
+        /push access/i.test(error.answer)
+      ) {
+        throw new ForgeError(
+          `GitHub says who may write to ${this.project} only to a token that may push to it`,
+          403,
+          error.answer,
+        );
+      }
+      throw error;
+    }
+    const write = permission.permission === 'admin' || permission.permission === 'write';
+    return { ...base, write, access: permission.role_name || permission.permission || 'none' };
   }
 
   private requireToken(what: string): void {

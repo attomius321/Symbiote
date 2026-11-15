@@ -37,6 +37,11 @@ export interface FakeIssue {
   closedBy?: 'api' | 'keyword';
   /** GitHub's `state_reason` of a close through the API. */
   stateReason?: string;
+  /**
+   * Who added each label and when (HV13a), by its name: its label event. A label without one was
+   * added by the issue's author at its creation, as a form does.
+   */
+  labelledBy?: Record<string, { login: string; at: string }>;
 }
 
 /** A label of the fake project (HV11). */
@@ -59,6 +64,13 @@ export interface FakeForge {
   issuesFail?: number;
   /** The project's labels (HV11). */
   labels: FakeLabel[];
+  /**
+   * Each account's access (HV13a), by login: GitHub's permission (`admin`, `write`, `read`,
+   * `none`), GitLab's level from it (50, 30, 20, none). Anyone else: `none`.
+   */
+  access: Record<string, 'admin' | 'write' | 'read' | 'none'>;
+  /** A status every permission read answers with, while set (HV13a: GitHub's 403). */
+  permissionsFail?: number;
   /** A status every write to an issue answers with, while set (HV11: a refused write). */
   writesFail?: number;
   /** The project's default branch (HV11): a request merged into it closes the issues it names. */
@@ -180,6 +192,30 @@ export async function fakeForge(kind: FakeForgeKind, remote = ''): Promise<FakeF
     description: i.body,
     discussion_locked: i.locked ?? null,
   });
+  /** The issues with `label` (HV13a), when the list asks for one. */
+  const labelled = (list: FakeIssue[], label: string | null) =>
+    label === null
+      ? list
+      : list.filter((i) =>
+          (i.labels ?? []).some((l) => l.name.toLowerCase() === label.toLowerCase()),
+        );
+  /** Each label's event (HV13a): who added it and when, an id of its own. */
+  const labelEvents = (i: FakeIssue) =>
+    (i.labels ?? []).map((label) => {
+      const by = i.labelledBy?.[label.name] ?? { login: i.author, at: '2026-11-01T10:00:00Z' };
+      const id = [...`${i.number}\n${label.name}\n${by.login}\n${by.at}`].reduce(
+        (h, c) => (h * 31 + c.charCodeAt(0)) >>> 0,
+        7,
+      );
+      return { id, label, ...by };
+    });
+  /** GitLab's user ids for the accounts that set labels (HV13a): 5000 on. */
+  const userIds = new Map<string, number>();
+  const userId = (login: string) => {
+    if (!userIds.has(login)) userIds.set(login, 5000 + userIds.size);
+    return userIds.get(login) ?? 0;
+  };
+  const GITLAB_LEVELS = { admin: 50, write: 30, read: 20, none: 0 } as const;
   const byUpdate = (list: FakeIssue[]) =>
     [...list].sort((a, b) => b.updated.localeCompare(a.updated) || b.number - a.number);
   /** A page of `items` by `per_page` and `page`, and whether there is another. */
@@ -201,14 +237,50 @@ export async function fakeForge(kind: FakeForgeKind, remote = ''): Promise<FakeF
     if (request.method !== 'GET') return undefined;
     if (kind === 'github') {
       const list = `/repos/${PROJECT}/issues`;
+      const events = new RegExp(`^${list}/(\\d+)/events$`).exec(path);
+      if (events) {
+        const issue = issues.find((i) => i.number === Number(events[1]));
+        if (!issue) return undefined;
+        return {
+          body: labelEvents(issue).map((e) => ({
+            id: e.id,
+            event: 'labeled',
+            actor: { login: e.login, type: e.login.endsWith('[bot]') ? 'Bot' : 'User' },
+            created_at: e.at,
+            label: { name: e.label.name, color: e.label.color },
+          })),
+        };
+      }
+      const permission = new RegExp(`^/repos/${PROJECT}/collaborators/([^/]+)/permission$`).exec(
+        path,
+      );
+      if (permission) {
+        if (fake.permissionsFail) {
+          return {
+            status: fake.permissionsFail,
+            body: { message: 'Must have push access to view collaborator permission.' },
+          };
+        }
+        const login = decodeURIComponent(permission[1] ?? '');
+        const level = fake.access[login] ?? 'none';
+        return {
+          body: { permission: level, role_name: level === 'none' ? '' : level, user: { login } },
+        };
+      }
       const one = new RegExp(`^${list}/(\\d+)(/comments)?$`).exec(path);
       const issue = one ? issues.find((i) => i.number === Number(one[1])) : undefined;
       if (path !== list && path !== '/search/issues' && !issue) return undefined;
       if (fake.issuesFail) return { status: fake.issuesFail, body: { message: 'Server Error' } };
       if (path === list) {
         const state = params.get('state') ?? 'open';
-        const shown = byUpdate(issues.filter((i) => state === 'all' || i.state === state));
-        const pulls = requests
+        const label = params.get('labels');
+        const shown = byUpdate(
+          labelled(
+            issues.filter((i) => state === 'all' || i.state === state),
+            label,
+          ),
+        );
+        const pulls = (label === null ? requests : [])
           .filter((r) => state === 'all' || (state === 'open') === (r.state === 'open'))
           .map((r) => ({
             ...github(r),
@@ -262,8 +334,32 @@ export async function fakeForge(kind: FakeForgeKind, remote = ''): Promise<FakeF
     const project = `/projects/${encodeURIComponent(PROJECT)}`;
     const one = new RegExp(`^${project}/issues/(\\d+)(/notes)?$`).exec(path);
     const member = new RegExp(`^${project}/members/all/(\\d+)$`).exec(path);
+    const events = new RegExp(`^${project}/issues/(\\d+)/resource_label_events$`).exec(path);
+    if (events) {
+      if (!request.headers['private-token'])
+        return { status: 401, body: { message: '401 Unauthorized' } };
+      const issue = issues.find((i) => i.number === Number(events[1]));
+      if (!issue) return { status: 404, body: { message: '404 Not found' } };
+      return {
+        body: labelEvents(issue).map((e) => ({
+          id: e.id,
+          user: { id: userId(e.login), username: e.login },
+          created_at: e.at,
+          resource_type: 'Issue',
+          label: { name: e.label.name, color: `#${e.label.color}` },
+          action: 'add',
+        })),
+      };
+    }
     if (path !== `${project}/issues` && !one && !member) return undefined;
     if (fake.issuesFail) return { status: fake.issuesFail, body: { message: 'Server Error' } };
+    if (member && Number(member[1]) >= 5000) {
+      const login = [...userIds].find(([, id]) => id === Number(member[1]))?.[0] ?? '';
+      const level = GITLAB_LEVELS[fake.access[login] ?? 'none'];
+      return level
+        ? { body: { access_level: level } }
+        : { status: 404, body: { message: '404 Not found' } };
+    }
     if (member) {
       const role = issues.find((i) => 1000 + i.number === Number(member[1]))?.role ?? 'NONE';
       const level = LEVELS[role];
@@ -275,10 +371,13 @@ export async function fakeForge(kind: FakeForgeKind, remote = ''): Promise<FakeF
       const state = params.get('state');
       const words = (params.get('search') ?? '').toLowerCase();
       const found = byUpdate(
-        issues.filter(
-          (i) =>
-            (!state || (state === 'opened') === (i.state === 'open')) &&
-            i.title.toLowerCase().includes(words),
+        labelled(
+          issues.filter(
+            (i) =>
+              (!state || (state === 'opened') === (i.state === 'open')) &&
+              i.title.toLowerCase().includes(words),
+          ),
+          params.get('labels'),
         ),
       );
       const { items, next } = pageOf(found.map(gitlabIssue), params);
@@ -518,6 +617,7 @@ export async function fakeForge(kind: FakeForgeKind, remote = ''): Promise<FakeF
     requests,
     issues,
     labels,
+    access: {},
     defaultBranch: 'main',
     calls: api.requests,
     reviews,

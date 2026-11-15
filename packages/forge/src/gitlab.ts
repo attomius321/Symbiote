@@ -1,6 +1,6 @@
 import { SymbioteError } from '@symbiote/core';
 import { hostOf, unless } from './github.js';
-import { api, paged, read, type ReadAnswer } from './http.js';
+import { api, ForgeError, paged, read, type ReadAnswer } from './http.js';
 import {
   COMMENTS,
   ISSUES_PER_PAGE,
@@ -22,6 +22,7 @@ import type {
   IssueQuery,
   IssueSummary,
   IssueWriteState,
+  LabelSetter,
   NewChangeRequest,
   NewLabel,
   Review,
@@ -70,6 +71,29 @@ interface GitLabNote {
   author: { id?: number; username: string; bot?: boolean } | null;
   created_at: string;
   system?: boolean;
+}
+
+/** A label event (HV13a): GitLab's Resource label events API. */
+interface GitLabLabelEvent {
+  id: number;
+  user: { id?: number; username: string } | null;
+  created_at: string;
+  label: { name?: string } | null;
+  action: 'add' | 'remove';
+}
+
+/** Pages of label events read at most for a label's last setter: 1,000 events. */
+const EVENT_PAGES = 10;
+
+/** GitLab's access levels in its words (HV13a); `none` outside the project. */
+function levelWord(level: number | undefined): string {
+  if (level === undefined || level <= 0) return 'none';
+  if (level >= 50) return 'owner';
+  if (level >= 40) return 'maintainer';
+  if (level >= 30) return 'developer';
+  if (level >= 20) return 'reporter';
+  if (level >= 15) return 'planner';
+  return 'guest';
 }
 
 /** A member's access level in words (decision 951): developer, reporter and guest are members. */
@@ -312,6 +336,55 @@ export class GitLabForge implements Forge {
       login: user.username,
       write: scopes === null ? 'unknown' : scopes.includes('api') ? 'yes' : 'no',
     };
+  }
+
+  /** The open issues with `label` (HV13a, decision 1028): one page of 100. */
+  async labelledIssues(label: string): Promise<IssueSummary[]> {
+    const { body } = await this.read<GitLabIssue[]>(
+      `/issues?state=opened&labels=${encodeURIComponent(label)}&order_by=updated_at&sort=desc&per_page=100`,
+    );
+    return body.map(summaryOf);
+  }
+
+  /**
+   * The last `add` of `label` among issue `number`'s label events, its user and their access
+   * level, inherited ones too (decision 1100): 30 (Developer) or above may write. GitLab answers
+   * label events only with a token (401 without one, decision 1101): none, nothing is read.
+   */
+  async labelSetter(number: number, label: string): Promise<LabelSetter | null> {
+    if (!this.token) {
+      throw new ForgeError(
+        `GitLab says who set a label only with a token: set ${TOKEN_HINT}`,
+        401,
+        '',
+      );
+    }
+    const wanted = label.toLowerCase();
+    let found: GitLabLabelEvent | undefined;
+    for (let page = 1; page <= EVENT_PAGES; page++) {
+      const answer = await this.read<GitLabLabelEvent[]>(
+        `/issues/${number}/resource_label_events?per_page=100${page > 1 ? `&page=${page}` : ''}`,
+      );
+      for (const event of answer.body) {
+        if (event.action === 'add' && event.label?.name?.toLowerCase() === wanted) found = event;
+      }
+      if (!(Number(answer.nextPage) > page)) break;
+    }
+    if (!found) return null;
+    const base = {
+      event: String(found.id),
+      at: found.created_at,
+      login: found.user?.username ?? 'ghost',
+    };
+    // Only a 404 is "outside the project": any other failure is no answer, never a "none".
+    const level =
+      found.user?.id === undefined
+        ? undefined
+        : await this.read<{ access_level?: number }>(`/members/all/${found.user.id}`).then(
+            (answer) => answer.body.access_level,
+            unless<number | undefined>(404, undefined),
+          );
+    return { ...base, write: (level ?? 0) >= 30, access: levelWord(level) };
   }
 
   /** A read outside the project's API: the token's user and the token itself. */
