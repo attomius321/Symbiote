@@ -86,3 +86,27 @@ list and instructions with Hive off equal main's. `pnpm check`: 290 files, 4,075
 landed Hive workspace cleaned up at once by the stand-in, recorded "Done without a Confirm ·
 Clean-ups"; a writer stopped for an unseen turn started again at once; the spec's own bridge with
 the same key asked, its Confirm naming its pid; Hive off, Alpha Ceph's own call asked.
+
+## NU10 real check — a stolen key asks, Alpha Ceph's own process acts at once (2026-11-15, branch `feature/nu10-alpha-ceph-orchestrator`)
+
+A scratch repository at `/tmp/hive-hv3/loc`, this branch's build, its own view and cache, Hive on,
+every group on; removed after. The numbers are in the plan's Results. The proof read
+"Proven" on a real background session (pid 97009, its bridge 10659 as its child); a bridge with
+the key stolen from the MCP file and from `/proc/10659/environ` called all eleven asked tools twice:
+each waited for a Confirm naming its pid, or was refused by the work's state; the real Alpha Ceph,
+in its live session, cleaned up a landed Hive workspace and marked merged work at once, recorded.
+The person's 5-hour window was at 99 %: Hive's gate held the writer 97 minutes, and the prompted
+half waited for the reset.
+
+**Learned**:
+- **A message from the page reaches Alpha Ceph without its tools** on Claude Code 2.1.325: the
+  page's send stops the idle session and resumes it, and the resumed turn starts with
+  `pendingMcpServers: ["symbiote"]`, about 200 ms before the bridge connects. Alpha Ceph answered
+  "The Symbiote MCP server was still connecting". `main` sends the same way: a fix of its own.
+- **The base prompt contradicted the orchestrator**: Nucleus's text (kept byte for byte for normal
+  mode) says every clean-up and merge waits for the person and only when they said so; Alpha Ceph
+  repeated it while its tools were missing. Hive's text now says it replaces that rule for the tools
+  that act at once (a test checks it; normal mode's text is still main's by its SHA-256).
+
+Not verified: Codex as Nucleus, macOS, a forger that writes Claude Code's session files or plants
+code in Alpha Ceph's process (decision 1119's residual).

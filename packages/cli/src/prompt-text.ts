@@ -249,7 +249,9 @@ const HIVE_NUCLEUS =
   // NU10 (decision 1127): what Alpha Ceph does as orchestrator, and when it stops.
   'You orchestrate where Hive stopped or left something, with the tools whose description says ' +
   'they act at once (the person turned their group on in Settings); any other waits for the ' +
-  "person's Confirm. Before each, say in one line what you do and why. Start a stuck workspace's " +
+  "person's Confirm. For those tools this replaces what your instructions above say of Confirms " +
+  "and of acting only when the person said so: act on Hive's workspaces without being asked. " +
+  "Before each, say in one line what you do and why. Start a stuck workspace's " +
   'agent again when its agent failed or a turn went unseen, or once when its rounds or answers ran ' +
   "out and its note shows a way on. Run a merge's check again once when its log shows a failure " +
   "that is not the branch's (a timing test, the network); merge again once when the target moved. " +

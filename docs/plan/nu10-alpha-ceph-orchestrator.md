@@ -259,3 +259,50 @@ landing or closed-request stop.
 - **The e2e's Alpha Ceph** is a stand-in process that registers itself in the fake Claude Code's
   folder as Claude Code does, and runs the real bridge as its child. It takes the session that
   opening Nucleus's page recorded, as a real start does.
+
+**Results.**
+
+- **Unit**: the proof 13 tests (10 red against today's key-only rule; one on the real kernel), the
+  MCP path 16 (13 red against main's rule), the store 5, the API 3, the export 1, the Activity 2,
+  Settings' words 3, Nucleus's note 2. `pnpm check`: 290 files, 4,075 tests.
+- **e2e**: `orchestrator.spec.ts` 3 tests (17.5 s); the full `pnpm test:e2e` 509 of 510 on the
+  first run, the one failure this branch's (the Hive page's foot sentence `hive.spec` reads),
+  fixed; `hive`, `orchestrator` and `mcp` specs then 13 of 13.
+- **Real check, part 1** (2026-11-15, Claude Code 2.1.325, this branch's build, a scratch
+  repository at `/tmp/hive-hv3/loc`, its own view and cache, Hive on, every group on):
+  - A real Alpha Ceph conversation opened with no prompt (no tokens): Settings' row said
+    "Proven", pid 97009, which was `claude bg-spare` with the bridge (pid 10659, this view's
+    arguments) as its child, and `~/.claude/sessions/97009.json` saying `kind: "bg"` and the
+    session's ID.
+  - Nucleus's key read from its MCP file (0600) equalled the one in `/proc/10659/environ`. With it,
+    a bridge run from a shell called all eleven asked tools: `start_workspace`, `restart_agent`,
+    `clean_workspace` and `mark_merged` waited for a Confirm saying "Not from Alpha Ceph's own
+    process: the call came from pid 16350 (…/mcp-stdio.js …)"; the six merge tools and
+    `finish_review` were refused before any ask (no queue entry; the branch had no commit). Its
+    tool list said every tool asks.
+  - `GET /api/hive/orchestrator` (the groups, Hive and the proof's state, read on the real
+    process tree): median 24 ms over 20 reads.
+  - The person's 5-hour window was at 99 %: Hive's own gate held the writer until 19:30 UTC, and
+    the prompted part of the check waited for it.
+- **Real check, part 2** (19:30 UTC, the window reset): Hive's gate let the writer go at
+  19:30:01, and Hive landed `feature/double` 20 s later with no click (writer, check, running
+  reviewer at $0.051, the queue, pushed). From a shell in its worktree, the bridge with the stolen
+  key called the eleven tools again with Hive's landed entry to act on: eight waited for a Confirm
+  saying "Not from Alpha Ceph's own process: the call came from pid 22373 (…)", three were refused
+  by the work's state (a merged branch, a landed entry, no resolution). `symbiote mcp --as nucleus`
+  is refused as an unknown option, and `symbiote mcp` never sends Nucleus's key. Then the real
+  Alpha Ceph (Sonnet at low effort), asked in its own session to clean up and mark merged work,
+  called `clean_workspace` and `mark_merged`: both went at once, recorded as `skipped` with
+  `why: 'orchestrator'` and their groups (1,514 ms and 83 ms); the worktree and the merged branch
+  were gone and "Docs: merged" landed on main. Its answer: "Neither step needed your Confirm,
+  because both ran at once under the orchestrator setting." Its process had changed by then (a
+  resume makes a new one): the proof found the new one by the registry, as designed.
+- **Found on the way, not NU10's**: a message sent from Symbiote's page to an idle Nucleus stops
+  its process and resumes it, and on Claude Code 2.1.325 the resumed turn starts before its MCP
+  servers connect (`pendingMcpServers: ["symbiote"]`; connected about 200 ms later): two turns
+  sent that way had no Symbiote tools at all. Typed into its live session, as the person does in
+  its terminal, the tools were there. A fix of its own (wait for the session's MCP servers, or send
+  to a live session) is suggested.
+- **Not verified**: Codex as Nucleus (out of scope: never proven, so it asks); macOS (no `/proc`:
+  asks); a forger that writes Claude Code's session files or plants code in Alpha Ceph's process
+  (the residual decision 1119 names).
