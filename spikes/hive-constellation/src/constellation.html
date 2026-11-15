@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hive — Constellation</title>
+    <link rel="stylesheet" href="cons.css" />
+    <script src="icons.js"></script>
+    <script src="cons.js"></script>
+    <script src="states.js"></script>
+    <script src="panels.js"></script>
+  </head>
+  <body class="still">
+    <script>
+      // ?state=<name> &theme=light &layout=orbit &pick=<id> &hover=1 &live (animations on)
+      const q = new URLSearchParams(location.search);
+      if (q.has('live')) document.body.classList.replace('still', 'live');
+      const S = window.STATES[q.get('state') ?? 'several'];
+      if (window.panelFor) window.panelFor(S, q.get('pick'));
+      if (!q.has('hover') && !(q.get('pick') ?? '').endsWith('.jump')) delete S.hover;
+      window.renderConstellation(S, { theme: q.get('theme') ?? 'dark', layout: q.get('layout') ?? 'spine', floatPanel: q.has('float'), noPanel: q.has('nopanel') || S.noPanelState });
+    </script>
+  </body>
+</html>

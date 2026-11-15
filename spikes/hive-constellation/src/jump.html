@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hive — a group's workspace, from the constellation</title>
+    <link rel="stylesheet" href="cons.css" />
+    <script src="icons.js"></script>
+    <script src="cons.js"></script>
+    <script src="states.js"></script>
+    <style>
+      .crumb {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px 0 8px;
+        border-radius: var(--radius-control);
+        background: var(--raised);
+        box-shadow: inset 0 0 0 1px var(--line-2);
+        color: var(--muted);
+        font-size: var(--size-small);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .crumb b {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .steps {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: var(--radius-control);
+        box-shadow: inset 0 0 0 1px var(--line);
+        font-size: var(--size-small);
+        white-space: nowrap;
+      }
+      .steps .track {
+        display: inline-flex;
+        align-items: center;
+      }
+      .steps .track svg {
+        width: 12px;
+        height: 13px;
+      }
+      .steps .track svg polygon {
+        fill: var(--raised);
+        stroke: var(--faint);
+        stroke-width: 1.5;
+      }
+      .steps .track svg.now polygon {
+        fill: color-mix(in srgb, var(--run) 30%, transparent);
+        stroke: var(--run);
+        stroke-width: 2;
+      }
+      .steps .track i {
+        width: 10px;
+        height: 2px;
+        background: var(--line-2);
+      }
+      .steps .sep {
+        width: 1px;
+        height: 16px;
+        background: var(--line);
+      }
+      .ws-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border-radius: var(--radius-card);
+        background: var(--panel);
+        box-shadow: inset 0 0 0 1px var(--line);
+        overflow: hidden;
+      }
+      .ws-tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 44px;
+        padding: 0 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .ws-tab {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: var(--radius-control);
+        color: var(--muted);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .ws-tab small {
+        color: var(--muted);
+        font-size: var(--size-caption);
+        font-weight: 400;
+      }
+      .ws-tab.on {
+        color: var(--text);
+      }
+      .ws-tab.on::after {
+        content: '';
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: -7px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--primary);
+      }
+      .ws-tab .live {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--run);
+      }
+      .term {
+        flex: 1;
+        min-height: 0;
+        padding: 14px 18px;
+        background: var(--term);
+        color: #dfe2ea;
+        font: 400 var(--size-code) / 1.6 var(--mono);
+        white-space: pre;
+        overflow: hidden;
+      }
+      .term .w {
+        color: #ffffff;
+      }
+      .term .g {
+        color: #3fcf8e;
+      }
+      .term .r {
+        color: #ff6166;
+      }
+      .term .d {
+        color: #9097a6;
+      }
+      .term .b {
+        color: #6cb6ff;
+      }
+      .term .a {
+        color: #f2b33d;
+      }
+      .term .c {
+        color: #ff8a65;
+      }
+      .term .v {
+        color: #9886ff;
+      }
+      .term .rule {
+        color: #3a3f4b;
+      }
+      .term .cursor {
+        display: inline-block;
+        width: 9px;
+        height: 18px;
+        vertical-align: -3px;
+        background: #dfe2ea;
+      }
+      .term .hive-msg {
+        display: block;
+        margin: -14px -18px 12px;
+        padding: 10px 18px;
+        background: #0d0f14;
+        color: #b4bac6;
+      }
+      .ws-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 14px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: var(--size-small);
+        white-space: nowrap;
+      }
+      .ws-bar b {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .ws-bar .end {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .side {
+        flex: none;
+        width: 400px;
+        display: flex;
+        flex-direction: column;
+        border-radius: var(--radius-card);
+        background: var(--panel);
+        box-shadow: inset 0 0 0 1px var(--line);
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body class="still">
+    <script>
+      const q = new URLSearchParams(location.search);
+      const S = window.STATES[q.get('state') ?? 'writing'];
+      const { svg, status, P } = window.Cons;
+      S.panel = null;
+      window.renderConstellation(S, { theme: q.get('theme') ?? 'dark', noPanel: true });
+      document.querySelector('.nav-item.on')?.classList.remove('on');
+      const hex = (cls) => `<svg class="${cls}" viewBox="0 0 12 13"><polygon points="6,0.5 11.5,3.5 11.5,9.5 6,12.5 0.5,9.5 0.5,3.5"/></svg>`;
+      document.querySelector('.head').outerHTML = `<header class="head">
+        <span class="crumb">${svg('arrow-left', 's14')}<b>Constellation</b></span>
+        <span class="tile">${svg('feature', 's18')}</span>
+        <div style="min-width:0"><h1>HV5: Hive paces itself by usage — a pause until the window resets, a budget cap</h1>
+        <div class="sub"><span class="mono">feature/hv5-usage-pacing</span><span class="sep">·</span>from main<span class="sep">·</span>started 13:10 by you<span class="sep">·</span>Opus · xhigh · auto</div></div>
+        <div class="actions"><span class="steps"><span class="track">${hex('now')}<i></i>${hex('')}<i></i>${hex('')}<i></i>${hex('')}</span><span class="t-run" style="font-weight:600">Write</span><span class="muted">round 1 of 3</span><span class="sep"></span><span class="muted">Time</span><b class="num">19:12</b><span class="sep"></span><span class="muted">Spend</span><b class="num">$9.37</b><span class="muted">of $25</span></span>
+        <span class="icon-button">${svg('more')}</span></div>
+      </header>`;
+      const body = `<span class="hive-msg"><span class="d">&gt; Hive · round 1 of 3:</span> the brief, with Hive's paragraph: “Hive drives this workspace… no person answers… commit before you end a turn.”</span><span class="w">●</span> Red for the right reasons (messages sent while paused; one comparison differs
+  only by commit SHAs, which I'll normalize). Implementing the runner side.
+
+<span class="g">●</span> <span class="w">Bash</span>(python3 - &lt;&lt;'EOF' … packages/cli/src/hive-runner.ts …)
+  <span class="d">⎿</span>  <span class="r">packages/cli/test/server.test.ts(2942,9): error TS2741: Property 'claude' is</span>
+     <span class="r">missing in type '{ report: …; settled: … }' but required in type 'UsageService'.</span>
+
+<span class="w">●</span> Now <span class="b">workspaces.start</span> holding a Hive writer, and the Review tab's detail
+  (pause and spend):
+
+<span class="g">●</span> <span class="w">Bash</span>(timeout 300 npx vitest run packages/cli/test/hive-pacing-runner.test.ts …)
+  <span class="d">⎿</span>       <span class="r">×</span> gives the same steps, events and messages as no gate at all <span class="d">1047ms</span>
+          Tests  <span class="r">1 failed</span> <span class="d">|</span> <span class="g">10 passed</span> <span class="d">(11)</span>
+
+<span class="w">●</span> Test-harness bug: both runs share the fake reviewer's counter. Measuring each
+  run's own reviews:
+
+<span class="g">●</span> <span class="w">Bash</span>(python3 - &lt;&lt;'EOF' … packages/cli/test/hive-pacing-runner.test.ts …)
+  <span class="d">⎿</span>   Test Files  <span class="g">15 passed</span> <span class="d">(15)</span>
+          Tests  <span class="g">176 passed</span> <span class="d">(176)</span>
+
+<span class="w">●</span> 176 pass, HV4/HV8 runner suites untouched. Running the whole CLI suite in the
+  background while I wire <span class="b">main.ts</span> and the server.
+
+<span class="g">●</span> <span class="w">Bash</span>(sed -i "71a import { hivePacing, hivePacingService } from './hive-pacing.js';" …)
+  <span class="d">⎿  857:      hiveWorkspace: hiveWorkspace(repo, cacheDir, { hive }),</span>
+
+<span class="g">●</span> <span class="w">Bash</span>(tail -8 cli-tests.txt)
+  <span class="d">⎿</span>   Test Files  <span class="g">67 passed</span> <span class="d">(67)</span>
+          Tests  <span class="g">1426 passed</span> <span class="d">(1426)</span>
+
+<span class="w">●</span> The CLI suite passes (1,426 tests) and <span class="b">tsc -p packages/cli</span> is clean.
+  Formatting, linting and committing the gate and runner.
+
+<span class="a">●</span> <span class="w">Bash</span>(npx prettier --write $(git diff --name-only; git ls-files --others
+       --exclude-standard) &gt;/dev/null &amp;&amp; npx eslint $(git diff --name-only -- '*.ts' …)
+  <span class="d">⎿  Running…</span>
+
+<span class="c">✻ Formatting and linting…</span> <span class="d">(14s · ↓ 1.2k tokens · esc to interrupt)</span>
+
+<span class="rule">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</span>
+&gt; <span class="cursor"></span>
+<span class="rule">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</span>
+  <span class="v">⏵⏵ auto mode on</span>`;
+      const side = `<aside class="side">
+        <div class="p-head"><span class="what" style="color:var(--text);font-weight:600">Run</span><span class="what">· round 1 of 3</span></div>
+        <div class="p-body">
+          <div class="p-sec"><div class="p-label">The loop</div>${P.loop([
+            ['now', 'Write', 'since 13:10:59', '19:12'],
+            ['', 'Check', 'install · check · build · e2e', '~7:22'],
+            ['', 'Review', 'Opus · xhigh, sandboxed', ''],
+            ['', 'Land', 'merge queue into main', ''],
+          ])}</div>
+          <div class="p-sec"><div class="p-label">Spend<span class="end"><b style="color:var(--text);font-weight:600">$9.37</b> of $25</span></div>${P.bar(37.5)}<div class="p-sub" style="margin-top:8px">the writer $9.37 · read 13:30:06</div></div>
+          <div class="p-sec"><div class="p-label">In the constellation</div>${P.mini([
+            ['spin', 'run', 'group 1 of 1 · slot 1', ''],
+            ['coins', 'muted', 'Limits read its spend', '4 s'],
+          ])}<div class="jumps">${P.jump('orbit', 'Back to the constellation')}</div></div>
+        </div></aside>`;
+      document.querySelector('.body').innerHTML = `<div class="ws-card">
+          <div class="ws-tabs">
+            <span class="ws-tab on">${svg('terminal', 's14')}Writer <small>Claude Code</small><span class="live"></span></span>
+            <span class="ws-tab">${svg('target', 's14')}Run</span>
+            <span class="ws-tab">${svg('thread', 's14')}Thread</span>
+            <span class="ws-tab">${svg('activity', 's14')}Activity</span>
+            <span class="ws-tab">${svg('file', 's14')}Brief</span>
+            <span style="margin-left:auto" class="icon-button">${svg('columns', 's14')}</span><span class="icon-button">${svg('maximize', 's14')}</span>
+          </div>
+          <div class="term">${body}</div>
+          <div class="ws-bar">${svg('hexagon', 's14 t-muted')}<b>Hive drives this writer</b><span>· it answers the writer's questions and sends it what the check and the reviewer found</span><span class="end">What you type reaches the writer · <span class="kbd">Alt</span><span class="kbd">←</span> back to the constellation</span></div>
+        </div>${side}`;
+    </script>
+  </body>
+</html>
