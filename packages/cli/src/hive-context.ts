@@ -8,6 +8,7 @@ import type { HiveRecord } from './hive.js';
 import type { HiveFile } from './hive-record.js';
 import type { Confine, ReviewRun } from './hive-review.js';
 import type { HivePacing } from './hive-pacing.js';
+import type { IssueQueueOptions } from './issue-queue.js';
 import type { HiveRequests } from './hive-request.js';
 import type { Merger } from './merges.js';
 import type { GroupRun, RunGroup, SpawnGroup } from './programs.js';
@@ -109,6 +110,11 @@ export interface HiveRunnerOptions {
    * with one of its sessions; what it stopped. By default `/proc` is read (Linux; elsewhere none).
    */
   leftovers?: Leftovers;
+  /**
+   * The issue queue (HV13b): with it, what the label watch lets in is classified and started,
+   * asked or refused, after the watch at each look while Hive is on.
+   */
+  issues?: Omit<IssueQueueOptions, 'now' | 'log'> & Partial<Pick<IssueQueueOptions, 'now'>>;
   log?: Pick<Logger, 'info' | 'warn'>;
 }
 

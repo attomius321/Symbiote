@@ -1,13 +1,14 @@
 // An issue's record (HV9b, decision 1007): `symbiote/issues/<number>.json`, the classifier's last
 // decision on it, and each step an event in `<number>.jsonl` (`classified`, `failed`,
 // `classified-again`; HV10's `started` and `judged`; HV11's `due`, `answered`, `labelled`, `closed`,
-// `write-failed`, `not-written`; HV13a's `let-in`, `left-out`). Kept beside Hive's switch (`repositorySwitch`):
+// `write-failed`, `not-written`; HV13a's `let-in`, `left-out`; HV13b's `out`, `paused`, `goes-on`,
+// `marked`). Kept beside Hive's switch (`repositorySwitch`):
 // the main checkout's `symbiote/`, which git ignores, or Symbiote's cache. A record of another
 // origin is never read.
 import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { writeFileWhole } from './file-write.js';
-import type { IssueForge, IssueRecord } from '@symbiote/core';
+import type { HivePause, IssueForge, IssueMark, IssueRecord } from '@symbiote/core';
 import type { AnswerStep } from './issue-answer.js';
 
 /** Every issue record's first key: where an agent that opens one learns what it is. */
@@ -150,20 +151,67 @@ export interface WatchedEvent {
   why?: 'no-write' | 'bot';
   /** The issue's `updated` when judged. */
   updated: string;
+  /** Its title then (HV13b): the queue's rows name it before any classification. */
+  title?: string;
 }
 
 /** HV11's events: a step due and what was written of it. */
 export type AnswerEvent =
   DueEvent | AnsweredEvent | LabelledEvent | ClosedEvent | WriteFailedEvent | NotWrittenEvent;
 
-/** A line of `<number>.jsonl`. */
-export type IssueEvent = ClassifiedEvent | JudgedEvent | StartedEvent | AnswerEvent | WatchedEvent;
+/**
+ * An issue out of the queue (HV13b, decisions 1109, 1110): refused, its label removed, or closed.
+ * A new label event lets it in again.
+ */
+export interface OutEvent {
+  event: 'out';
+  at: string;
+  why: 'refused' | 'unlabelled' | 'closed';
+  /** The watched label it was let in by. */
+  label: string;
+}
 
-/** Appends one of HV10's, HV11's or HV13a's events to issue `number`'s `<number>.jsonl`. */
+/** HV5's gate holding the queue at this issue (HV13b, decision 1108): once a pause. */
+export interface QueuePausedEvent {
+  event: 'paused';
+  at: string;
+  /** What waits: its classification or its start. */
+  step: 'classify' | 'start';
+  pause: Omit<HivePause, 'since'>;
+}
+
+/** The gate let the queue go on at this issue (decision 1108). */
+export interface GoesOnEvent {
+  event: 'goes-on';
+  at: string;
+  step: 'classify' | 'start';
+}
+
+/**
+ * The person's mark of a classification (HV13b, decision 1113): of the identity, text and
+ * decision it was given on; `right: null` clears it.
+ */
+export interface MarkedEvent {
+  event: 'marked';
+  at: string;
+  identity: string;
+  hash: string;
+  decision: IssueRecord['decision'];
+  right: boolean | null;
+}
+
+/** HV13b's events: the queue's and the person's marks. */
+export type QueueEvent = OutEvent | QueuePausedEvent | GoesOnEvent | MarkedEvent;
+
+/** A line of `<number>.jsonl`. */
+export type IssueEvent =
+  ClassifiedEvent | JudgedEvent | StartedEvent | AnswerEvent | WatchedEvent | QueueEvent;
+
+/** Appends one of HV10's, HV11's, HV13a's or HV13b's events to issue `number`'s `<number>.jsonl`. */
 export async function appendIssueEvent(
   folder: string,
   number: number,
-  event: StartedEvent | JudgedEvent | AnswerEvent | WatchedEvent,
+  event: StartedEvent | JudgedEvent | AnswerEvent | WatchedEvent | QueueEvent,
 ): Promise<void> {
   await mkdir(join(folder, 'issues'), { recursive: true });
   await appendFile(fileOf(folder, number, 'jsonl'), `${JSON.stringify(event)}\n`);
@@ -208,9 +256,10 @@ export async function writeIssueRecord(
     ...(record.snapshot?.hash ? { hash: record.snapshot.hash } : {}),
     ...(record.run ? { cost: record.run.cost } : {}),
   };
-  // `about` first, Symbiote's words whatever the record held.
+  // `about` first, Symbiote's words whatever the record held; the person's mark is its events'.
   const written: IssueRecord = { about: ISSUE_RECORD_ABOUT, ...record };
   written.about = ISSUE_RECORD_ABOUT;
+  delete written.mark;
   await writeFileWhole(
     fileOf(folder, record.number, 'json'),
     `${JSON.stringify(written, null, 2)}\n`,
@@ -290,4 +339,26 @@ export async function judgeTake(
     why,
     branch,
   });
+}
+
+/**
+ * The person's mark of `record`'s classification (HV13b, decision 1113): the last `marked` of its
+ * identity and text; none when there is none, or the last cleared it.
+ */
+export function markOf(events: readonly IssueEvent[], record: IssueRecord): IssueMark | undefined {
+  const last = events.findLast(
+    (e): e is MarkedEvent =>
+      e.event === 'marked' &&
+      e.identity === record.classifier?.identity &&
+      e.hash === record.snapshot?.hash,
+  );
+  return last && typeof last.right === 'boolean' ? { right: last.right, at: last.at } : undefined;
+}
+
+/**
+ * Whether an issue let in at `at` (an index of its events) has left the queue since (HV13b,
+ * decisions 1106, 1110): started, or out.
+ */
+export function leftQueue(events: readonly IssueEvent[], at: number): boolean {
+  return events.slice(at + 1).some((e) => e.event === 'started' || e.event === 'out');
 }

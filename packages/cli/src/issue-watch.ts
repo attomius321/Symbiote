@@ -4,7 +4,8 @@
 // nothing), and for each issue not judged yet reads who last added the label and their access.
 // Write access lets the issue in; anyone else's label, or a bot's, leaves it out. Each verdict is
 // an event in the issue's `<number>.jsonl`, once a label event; the watch's own state is
-// `issues/watch.json`. It classifies nothing and starts nothing: HV13b's queue reads what it let in.
+// `issues/watch.json`. It classifies nothing and starts nothing: HV13b's queue reads what it let in,
+// and the list each read gives (`tick`'s answer).
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,7 +26,7 @@ import { writeFileWhole } from './file-write.js';
 import { originForge } from './hive-request.js';
 import { readAnswerConfig } from './issue-answer.js';
 import { IssueRefused } from './issue-classifier.js';
-import { appendIssueEvent, readIssueEvents, type WatchedEvent } from './issue-record.js';
+import { appendIssueEvent, leftQueue, readIssueEvents, type WatchedEvent } from './issue-record.js';
 import { CONFIG_FILES } from './plugins.js';
 
 /** The label watched, and how often, unless set (decision 1028; HV8's request poll is 60 s). */
@@ -191,20 +192,22 @@ export function issueWatch({
   /** Left-out issues read again since their verdict, by number: the `updated` read. */
   const checked = new Map<number, string>();
 
-  async function tick(): Promise<void> {
+  /** One read when due: the labelled issues it read, for the queue (HV13b); null when none. */
+  async function tick(): Promise<IssueSummary[] | null> {
     const config = readWatchConfig(root);
-    if (!config.on) return;
+    if (!config.on) return null;
     const at = now();
-    if (readAt !== undefined && at.getTime() - readAt < config.every * 1000) return;
+    if (readAt !== undefined && at.getTime() - readAt < config.every * 1000) return null;
     readAt = at.getTime();
     try {
-      await read(config, at);
+      return await read(config, at);
     } catch (error) {
       log?.warn({ error: (error as Error).message }, 'issue watch failed');
+      return null;
     }
   }
 
-  async function read(config: WatchConfig, at: Date): Promise<void> {
+  async function read(config: WatchConfig, at: Date): Promise<IssueSummary[] | null> {
     const dir = await folder();
     const state: WatchFile = {
       about: WATCH_ABOUT,
@@ -221,30 +224,31 @@ export function issueWatch({
     if (!f) {
       state.blocked = 'no-forge';
       state.problem = 'why' in found ? found.why : 'origin is on no forge';
-      return save();
+      await save();
+      return null;
     }
     state.forge = forgeOf(f);
     if (!f.token) {
       state.blocked = 'no-token';
       state.problem = noTokenWords(f);
-      return save();
+      await save();
+      return null;
     }
     let issues: IssueSummary[];
     try {
       issues = await f.labelledIssues(config.label);
     } catch (error) {
       state.problem = (error as Error).message;
-      return save();
+      await save();
+      return null;
     }
     state.issues = issues.length;
     for (const issue of issues) {
-      const verdict = lastVerdict(
-        await readIssueEvents(dir, issue.number),
-        state.forge,
-        config.label,
-      );
-      // Let in: HV13b's from here (decision 1102). Left out: read again once it changed.
-      if (verdict?.event === 'let-in') continue;
+      const events = await readIssueEvents(dir, issue.number);
+      const verdict = lastVerdict(events, state.forge, config.label);
+      // Let in: the queue's while it is in it (decisions 1102, 1110). Out of the queue, or left
+      // out: read again once it changed, and only a new label event makes a new verdict.
+      if (verdict?.event === 'let-in' && !leftQueue(events, events.lastIndexOf(verdict))) continue;
       if (
         verdict &&
         (verdict.updated === issue.updated || checked.get(issue.number) === issue.updated)
@@ -276,6 +280,7 @@ export function issueWatch({
         access: setter.access,
         ...(setter.write ? {} : { why: setter.bot ? ('bot' as const) : ('no-write' as const) }),
         updated: issue.updated,
+        title: issue.title,
       };
       await appendIssueEvent(dir, issue.number, event);
       if (setter.write) state.letIn += 1;
@@ -285,7 +290,8 @@ export function issueWatch({
         'issue watch',
       );
     }
-    return save();
+    await save();
+    return issues;
   }
 
   return { tick };

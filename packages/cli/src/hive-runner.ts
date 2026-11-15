@@ -31,6 +31,7 @@ import { symbioteFolder } from './workspace-record.js';
 import type { Running, Reviewing, HiveRunnerOptions, HiveContext } from './hive-context.js';
 import { hiveRound, slug } from './hive-round.js';
 import { issueAnswerer } from './issue-answering.js';
+import { issueQueue } from './issue-queue.js';
 import { issueWatch } from './issue-watch.js';
 import { hiveWriting } from './hive-writing.js';
 import { hiveChecking } from './hive-checking.js';
@@ -54,6 +55,8 @@ export interface HiveRunner {
   close(): Promise<void>;
   /** Stops as a killed process would (tests): nothing killed or written, the lock left behind. */
   abandon(): void;
+  /** The issue queue's step in flight here (HV13b): the issue being classified or started. */
+  queueDoing(): { number: number; step: 'classify' | 'start' } | undefined;
 }
 
 /** How long a message Claude Code took may go without its prompt in the thread (decision 719). */
@@ -92,6 +95,7 @@ export function hiveRunner(
     requestPollMs = REQUEST_POLL_MS,
     pacing,
     leftovers = (worktree, sessions) => stopWriterProcesses({ worktree, sessions }),
+    issues,
     log,
   }: HiveRunnerOptions,
 ): HiveRunner {
@@ -177,6 +181,9 @@ export function hiveRunner(
         ...(log ? { log } : {}),
       })
     : undefined;
+
+  // HV13b: the queue of what the watch let in, after it; one step at a time, through the gate.
+  const queue = issues ? issueQueue({ now, ...issues, ...(log ? { log } : {}) }) : undefined;
 
   const writtenAt = (file: string) =>
     stat(file).then(
@@ -279,7 +286,8 @@ export function hiveRunner(
       }
     }
     if (!ctx.closed) await answerer?.tick();
-    if (!ctx.closed) await watch?.tick();
+    const read = ctx.closed ? null : ((await watch?.tick()) ?? null);
+    if (!ctx.closed) await queue?.tick(read);
   }
 
   function tick(): Promise<void> {
@@ -329,6 +337,8 @@ export function hiveRunner(
         await ticking;
         await Promise.all(actions.values());
       }
+      // A classification under way finishes, Hive on or off (decision 1112).
+      await queue?.idle();
     },
     async close() {
       if (ctx.closed) return;
@@ -349,6 +359,9 @@ export function hiveRunner(
     abandon() {
       ctx.closed = true;
       clearTimeout(timer);
+    },
+    queueDoing() {
+      return queue?.doing();
     },
   };
 }

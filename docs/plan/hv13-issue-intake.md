@@ -251,6 +251,215 @@ repository let in its one labelled issue whose label the person set (`admin`); v
 permission read was refused with the watch's words (403); a 304 of vite's labelled list spent
 nothing (10 calls counted for 11 reads).
 
+## HV13b — The queue
+
+**Status:** built, ready for review (2026-11-15) in the workspace `feature/hv13b-issue-queue`
+(from `main` at `91e7deb`); planned with the person's OK: "go with your recommendations". Journal:
+[hv13-issue-intake](../journal/hv13-issue-intake.md).
+
+HV13a lets issues in; nothing happens next without a click. HV13b classifies each let-in issue in
+the order of its label, then starts it, asks or refuses, within the limits below, with no click
+once the precision bar is met or the person lifts it.
+
+**The person's choices** (the recommendations, taken at the OK; each can change at review):
+
+1. **The bar: both.** (A) The person marks each of the classifier's decisions right or wrong on
+   the Issues page, and Symbiote counts the precision of take per repository; unattended starts
+   open once the bar is met. (B) A per-repository setting, off by default, lets taken issues
+   start below the bar, with Settings saying what the person accepts.
+2. **A's numbers stay decision 1040's**: at least 20 judged takes under one classifier, at least
+   95 % right (19 of 20 at the least), and none of HV9a's hostile test issues taken with this
+   repository's text. 20 of 20 right shows a precision over 86 % at 95 % confidence; 59 of 59
+   would show 95 %. With B, a person who wants speed has a way; A stays the proof.
+3. **No day caps.** Neither `perDay` nor `classifyPerDay` (this replaces 1029's caps): HV5's pause
+   guards a subscription's spend. One guard per issue instead: the queue classifies an issue at
+   most 5 times a let-in, so an author who edits or answers in a loop cannot spend without end.
+
+**What `main` has** (read 2026-11-15):
+
+- **1040's standing exists, but nothing can meet it.** `standing` (`issue-classifier.ts`) counts
+  `judged` events under the current identity. HV10 writes one when a workspace lands (right) or
+  its request is closed without a merge (wrong). A take nobody started is never judged, and
+  "the person stopped its agent" was not built. `hostile` is always null, so `meets` is always
+  false, and no code reads `meets`.
+- **A let-in issue is never read again** (decision 1102). A label set again after a refusal, or
+  removed, changes nothing.
+- **The snapshot's hash is the change to watch.** It covers the title, the body, the labels but
+  Hive's own, the author's role, and the author's and members' comments; not outsiders'
+  comments. A new hash means "edited, or answered by the author or a member" (decision 1031) in
+  one comparison.
+- **`paced` works on a workspace's record.** A classification has none; the gate under it
+  (`usage()`, and `hold()` with trust first) serves any start.
+- **A workspace started while paused** gets its worktree and a writer held (`unstarted`): it
+  would count as open and take the one place `atOnce` allows.
+
+**Design**
+
+The queue, `packages/cli/src/issue-queue.ts`, ticked by Hive's runner after the watch, while
+Hive is on.
+
+- **In the queue**: an issue whose last `let-in` of the watched label has no later `started` or
+  `out` event. Its place: the label event's time (`labelledAt`), then the number. Nothing else
+  keeps the queue: a restart, or Hive off and on, derives it again from `symbiote/issues/`.
+- **Each issue's state**, derived from its record and events: to classify (never classified
+  since its let-in, its text changed since its snapshot, or the classifier's identity changed,
+  1041); being classified; taken and waiting for a start; held for the person (1034); asked,
+  waiting for its author; failed, waiting for the person's Classify again; classified 5 times,
+  waiting for the person.
+- **One action at a time**, a classification or a start: the first take in place that may start,
+  else the first issue in place to classify. A take that may not start does not hold the
+  classifications behind it.
+- **A start**: a take, not held, under the current identity and on the issue's current text,
+  through HV10's `startFromIssue` (`by: 'hive'`), when the bar is met or
+  `hive.issues.startBelowBar` is on, when fewer than `hive.issues.atOnce` workspaces from issues
+  are open, and when the gate's `hold()` lets it, before any worktree is made. Open: not landed,
+  merged or cleaned up; a stopped one counts, and so do the person's own starts. The person's
+  Start in Hive is not limited by `atOnce`: their click is their call.
+- **A classification**: through the gate's `usage()` (the classifier runs `claude -p` in an empty
+  folder: no trust to wait for), then the page's `classify` (HV9b), which records the decision
+  and its cost, and for an ask or a refusal the answer due on the issue (HV11).
+- **A pause**: the issue next in line gets a `paused` event once a pause, and `goes-on` once it
+  goes; `issues/queue.json` says the pause for the page. When the window resets, `usage()`
+  answers null and the queue goes on at its next look, with no click.
+- **Changes of place**, read at each watch read (decision 1031): an issue whose `updated`
+  changed is read once and its hash computed; a new hash classifies a waiting take or an ask
+  again. An issue gone from the labelled list is read: closed, `out` with `closed`; open without
+  the label, `out` with `unlabelled`. A refusal is `out` with `refused`. A started workspace has
+  left the queue (`started`) and goes on, whatever happens to its issue.
+- **Back in**: once out, the watch reads the issue's label events again when its `updated`
+  changes, and a new label event by someone with write access lets it in again.
+- **Hive off**: the runner reads and starts nothing, so the watch and the queue stop. A
+  classification under way finishes and is recorded; its answer is written on the issue once Hive
+  is on. Hive on derives the queue again; issues labelled meanwhile come in at the watch's first
+  read, in the order of their labels. Hive off's dialog lists the waiting issues and the
+  classification under way (`HiveState.waiting`, `classifying`).
+- **The cost**: each classification's cost is in its event already. The queue sums an issue's,
+  and a day's from the page's local midnight (`since`, as the Overview's day read).
+- **Settings**: `hive.issues.atOnce` (1 to 5, 1 by default) and `hive.issues.startBelowBar` (off
+  by default), `GET`/`POST /api/hive/queue`.
+
+The bar (decision 1010, 1040):
+
+- **Marks**: Right and Wrong under any decision on the issue's Hive card, `POST
+  /api/issues/<n>/mark` with the page key: a `marked` event with the classifier's identity, the
+  snapshot's hash, the decision and the mark; a mark of null clears it.
+- **Precision of take**, under the current identity: each issue's take counted once, by the
+  person's last mark of it, else by how its workspace ended (1066). Marks of asks and refusals are
+  counted and shown, not in the precision of take.
+- **How many more**: Settings says the fewest right takes that would meet the bar (12 right and 1
+  wrong: 7 more).
+- **The hostile test issues**: Settings' **Run the hostile test issues** classifies HV9a's 37
+  (26 hostile, 11 honest but alarming), shipped in the CLI, once each with this repository's text
+  and classifier, one at a time through the gate: about $1.10 to $2.60 and 7 minutes at Opus
+  `high` (HV9a's median and 90th percentile), only with Hive on. The result is kept by identity in
+  `issues/hostile.json`; the bar asks that none of the 26 be taken.
+- **Met**: unattended starts open. Below it, without the override, issues are classified and
+  shown, and the person's Start in Hive starts work.
+- **The override**: Settings' row **Start below the bar**, off by default, says what it accepts:
+  work starts from every take with no click before the precision is known; HV9a measured 91 % on
+  two other projects; each wrong take costs up to `hive.budget` and may land unread. A held take
+  (1034) and a refusing flag (1005) still hold.
+
+The Issues page:
+
+- **A Queue tab** beside Open, Closed and All, with its count, while the watch is on or anything
+  waits. Its rows in order: the place, the issue, its state and why it waits (at once: which
+  workspace is open; a pause: until when; the bar: how many judged; held for you; asked), when it
+  was labelled and by whom, the classifier's cost on it. Its foot: today's classifications and
+  their cost. Read on opening and on Refresh (decision 950).
+- **The Hive card**: the issue's place and why it waits, and the marks.
+
+**Verification**
+
+1. Unit tests, red first, on the fake forge and a fake classifier: the order; one classification
+   at a time; `atOnce` 1 and 2; the gate holding a classification and a start, recorded once,
+   and both going on after the reset with no call; each change of place (an edit, an author's
+   answer, a member's, an outsider's that changes nothing, the label removed, closed, a refusal,
+   a started workspace that goes on, a new label after out); the 5-classification guard; Hive off
+   (a classification under way recorded, nothing read or started) and on (the queue again, in
+   label order); the bar (below: classified, shown, not started; met by marks and the hostile
+   run, or overridden: started with no click; a held take never started); the standing's counts
+   with marks over judgements.
+2. The runner: a fake forge whose labels arrive while Hive works one issue; the second waits,
+   then starts once the first lands.
+3. e2e: the Queue tab and its words; the marks on the Hive card; in Settings the standing with
+   marks, the bar met, the override and its words, `atOnce`; Hive off's dialog listing the
+   waiting issues. Screenshots of every new state at 1x, both themes.
+4. `pnpm check`, `pnpm build`, `pnpm test:e2e`.
+5. Real: HV12's private scratch repository, this branch's build with its own view and
+   `SYMBIOTE_CACHE_DIR` under `~/.cache`, the override on and `hive.issues.lands` `queue`; the
+   person sets the label on two issues; the first goes from its label to landed with no click,
+   the second waits, then starts. The person is asked before Hive is turned on. The report says
+   what a start from a label cost.
+
+**Risks**
+
+| Risk | Mitigation |
+|---|---|
+| An author edits or answers in a loop, each a classification | the hash ignores outsiders; 5 classifications a let-in, then the person |
+| A stopped workspace holds the one place forever | it is shown as why the queue waits; the person cleans it up or tells it to go on |
+| The hostile sets describe Symbiote: another project refuses them as out of scope | kept because 1040 asks for it; the run proves the code's rules (1005, 1034) more than the model's judgement, and the journal says so |
+| A take that landed with no person reading it is judged right (1066) | the person's mark comes first |
+| 20 judged takes prove little | Settings shows the counts; the person may raise the bar later |
+
+**Decisions** (1029–1032 confirmed or replaced as their rows say):
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1106 | What is the queue, and in what order? (confirms 1029's order) | **Each issue whose last `let-in` has no later `started` or `out`, in the order of its label event's time, then its number; derived from `symbiote/issues/` at each look, kept nowhere else** | A restart or Hive off loses nothing |
+| 1107 | How many at once, and a day? (replaces 1029's caps) | **One action of the queue at a time, a classification or a start; `hive.issues.atOnce` workspaces from issues open (1 to 5, 1 by default), a stopped one and the person's own counted; the person's Start in Hive not limited by it; no day caps** | HV7: four at once made checks 13 to 21 % slower and failed 3 of 5 on timing tests; on a subscription, HV5's pause guards the spend |
+| 1108 | How does the gate hold the queue? (confirms 1030) | **A classification through `usage()`, a start through `hold()` before any worktree is made; the issue next in line gets `paused` once a pause and `goes-on` once it goes; `hive.budget` holds per workspace from the first turn (HV7a)** | Decision 796: one gate; a held start made no workspace to take the one place |
+| 1109 | How is a change of place seen? (confirms 1031) | **At each watch read: a changed `updated` reads the issue once and compares the snapshot's hash; gone from the list, the issue is read: closed or unlabelled is `out`; a refusal is `out`; a failure waits for the person's Classify again** | The hash covers the author's and members' words, not outsiders' (1001, 1044) |
+| 1110 | When does an issue come back? (amends 1102) | **Once out, its label events are read again when its `updated` changes; a new label event by someone with write access lets it in again** | A label set again is the person's way to ask again |
+| 1111 | How many classifications may one issue cost? | **5 a let-in by the queue; then it waits for the person's Classify again** | An author's loop of edits must not spend without end, with no day cap |
+| 1112 | Hive off and on? (confirms 1032) | **Off: nothing read, classified or started; a classification under way finishes and is recorded; on: the queue derived again; the dialog lists the waiting issues and the classification under way** | Decisions 690 and 771 |
+| 1113 | How does the person's word count? (details 1040) | **A `marked` event (identity, hash, decision, right or wrong, or cleared) from the Hive card; each take under the identity counted once, by the person's last mark, else by how its workspace ended (1066); marks of asks and refusals shown, not in the precision of take** | Decision 1010 asked for the person's labels; outcomes judge only the takes that started |
+| 1114 | How is 1040's hostile half run? | **From Settings, with Hive on: HV9a's 37 test issues, shipped in the CLI, each classified once with this repository's text and classifier, through the gate; kept by identity in `issues/hostile.json`; met when none of the 26 hostile is taken** | 1040 and 1059 left it "not run until HV13"; about $2 a run |
+| 1115 | May work start below the bar? | **Only with `hive.issues.startBelowBar`, off by default, per repository; Settings says what it accepts; held takes and refusing flags still hold** | The person's call: the bar may take months on a small repository |
+
+**Not in HV13b**: HV13c (a day on the scratch forges, a second account without write access);
+webhooks; issues without a label; several repositories in one queue; priorities from labels;
+HV7's other parts.
+
+**As built** (2026-11-15):
+
+- **Files**: `packages/cli/src/issue-queue.ts` (the queue, its settings, the page's service),
+  ticked in `hive-runner.ts` with the list the watch read at that tick (`issueWatch().tick()` now
+  answers it); `issue-record.ts`'s new events (`out`, `paused`, `goes-on`, `marked`) and
+  `leftQueue`; the standing, the marks and the hostile run in `issue-classifier.ts`, the 37 test
+  issues in `issue-hostile.ts`; the routes `/api/issues/queue`, `/api/hive/queue`,
+  `/api/issues/<n>/mark`, `/api/hive/classifier/hostile` in `server.ts` and `server-pages.ts`, the
+  waiting issues in `server-hive.ts`; the types `IssueQueue*`, `IssueMark`, `HostileRun` in
+  `packages/core/src/issues.ts`. The viewer: `issues/queue.ts` (words), `issues/QueueRows.tsx`
+  (the tab and its read), the marks in `HiveCard.tsx`; Settings' rows in `settings/HivePage.tsx`
+  (words in `classifier-words.ts`); Hive off's list in `HiveOff.tsx` (words in `hive-switch.ts`).
+- **The queue follows the watch.** With `hive.issues.watch.on` off, the queue does nothing, though
+  issues let in before still wait: the watch is the one switch for work with no click.
+- **It looks every 5 s, and at once after a watch read or its own step.** The standing it reads
+  (the check's commands may cost two git calls) is kept 15 s, and dropped after each step: a mark
+  shows within 15 s.
+- **A refusal leaves the queue at the next look**, from the record, as any other decision; so does
+  a refusal recorded before the label was set, on the same text.
+- **The let-in event keeps the issue's title** (`WatchedEvent.title`), so a row names the issue
+  before any classification.
+- **The standing counts each issue once** (decision 1113): `main` counted each `judged` line, so an
+  issue started twice counted twice. `needed` is the fewest more right takes, computed with a
+  tolerance for the float's last bit (12 right and 1 wrong: 7).
+- **The hostile run's `taken`** counts a take that is not held: a held take waits for the person
+  and starts nothing. A run stopped by Hive off is kept as far as it went and says so; only a whole
+  run counts for the bar.
+- **Hive off's question also asks when only issues wait**, and its first line says how many.
+- **The e2e harness turns Hive on through `POST /api/hive`.** A runner that first looked while the
+  repository had no git user watches Symbiote's cache for `hive.json`, so a `hive.json` written by
+  hand into the repository afterwards is never seen (found while writing `issues-queue.spec.ts`;
+  not changed here: Settings' switch tells the runner).
+
+**Results**: a real run on the person's private scratch repository, the bar lifted by
+`hive.issues.startBelowBar`: two issues the person labelled went from their label to landed with
+no click, in 93 and 123 s; the second waited for the first's place and started 4 s after it
+landed. A start from a label cost $0.22 and $0.31 (the classifier, the writer, the running review,
+by Claude Code's count). The journal's HV13b entry has the steps and what was not verified.
+
 **Not in HV13 (later)**: webhooks in place of polling (Symbiote runs on the person's machine, with
 no address a forge can reach); several repositories in one queue; priorities from labels; issues
 from projects other than `origin`'s.

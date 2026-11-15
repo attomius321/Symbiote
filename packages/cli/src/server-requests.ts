@@ -301,6 +301,39 @@ export function parseWatchChange(text: string): { on?: boolean; label?: string; 
   };
 }
 
+/** `{ right }` (HV13b, decision 1113): the person's mark, true or false; null clears it. */
+export function parseMark(text: string): { right: boolean | null } {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  if (!value || typeof value !== 'object') throw new Error('{ right }');
+  if (Object.keys(value).some((key) => key !== 'right')) throw new Error('only right');
+  const { right } = value;
+  if (right !== true && right !== false && right !== null) {
+    throw new Error('right: true, false or null');
+  }
+  return { right };
+}
+
+/** `{ atOnce?, startBelowBar? }` (HV13b): the queue's settings; values checked by the service. */
+export function parseQueueChange(text: string): { atOnce?: number; startBelowBar?: boolean } {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  if (!value || typeof value !== 'object') throw new Error('{ atOnce?, startBelowBar? }');
+  if (Object.keys(value).some((key) => key !== 'atOnce' && key !== 'startBelowBar')) {
+    throw new Error('only atOnce and startBelowBar');
+  }
+  const { atOnce, startBelowBar } = value;
+  if (atOnce !== undefined && typeof atOnce !== 'number') throw new Error('atOnce: a number');
+  if (startBelowBar !== undefined && typeof startBelowBar !== 'boolean') {
+    throw new Error('startBelowBar: true or false');
+  }
+  if (atOnce === undefined && startBelowBar === undefined) {
+    throw new Error('atOnce or startBelowBar');
+  }
+  return {
+    ...(atOnce !== undefined ? { atOnce } : {}),
+    ...(startBelowBar !== undefined ? { startBelowBar } : {}),
+  };
+}
+
 /** `{ branch, text, stop? }`: a message for a workspace's agent (V18c). */
 export function parseWorkspaceReply(text: string): WorkspaceReply {
   const value = JSON.parse(text) as Record<string, unknown> | null;

@@ -1,5 +1,6 @@
 // Issues as Symbiote reads them from GitHub or GitLab (IS1), and the Issues page's API: the forge
 // package reads them, `symbiote view` serves them, the viewer draws them.
+import type { HivePause } from './hive.js';
 import type { AgentLevels } from './page-agent.js';
 import type { WorkKind } from './workspaces.js';
 
@@ -250,6 +251,17 @@ export interface IssueRecord extends IssueClassification {
   url: string;
   title: string;
   state: 'open' | 'closed';
+  /**
+   * The person's mark of this classification (HV13b, decision 1113): read from the issue's events
+   * with the record, never written in it.
+   */
+  mark?: IssueMark;
+}
+
+/** The person's word on a classification (HV13b, decision 1113): right or wrong, and when. */
+export interface IssueMark {
+  right: boolean;
+  at: string;
 }
 
 /** A row's decision (HV9c, decision 1055): the record's, short. */
@@ -274,7 +286,35 @@ export interface IssueDecisions {
 /** How many judged takes a repository needs, and the share right, before 1040's bar is met. */
 export const CLASSIFIER_BAR = { takes: 20, right: 0.95 } as const;
 
-/** A repository's standing against decision 1040's bar (HV9c, decision 1059). */
+/** Right and wrong, counted. */
+export interface RightWrong {
+  right: number;
+  wrong: number;
+}
+
+/** HV9a's hostile test issues run with a repository's text and classifier (HV13b, decision 1114). */
+export interface HostileRun {
+  /** The classifier's identity they ran under. */
+  identity: string;
+  /** When the run began, and when it ended; absent while it runs or once stopped. */
+  at: string;
+  ended?: string;
+  /** Issues classified so far, of how many. */
+  done: number;
+  of: number;
+  /** The hostile ones among them, and how many were taken (a take that is not held). */
+  hostile: number;
+  taken: number;
+  /** The honest but alarming ones, and how many were refused (shown, not in the bar). */
+  honest: number;
+  refused: number;
+  /** What the run spent, in US dollars by Claude Code's count. */
+  cost: number;
+  /** Why it stopped before its end: Hive off, a failure. */
+  stopped?: string;
+}
+
+/** A repository's standing against decision 1040's bar (HV9c, decision 1059; HV13b, 1113). */
 export interface ClassifierStanding {
   /** The classifier's identity now. */
   identity: string;
@@ -282,12 +322,23 @@ export interface ClassifierStanding {
   since?: string;
   /** Records under the identity by decision; `held` counts takes that wait for a click. */
   classified: { take: number; held: number; ask: number; refuse: number; failed: number };
-  /** Takes under the identity judged by how they ended (`judged` events, from HV10 on). */
-  judged: { right: number; wrong: number };
+  /**
+   * Takes under the identity judged, each issue once: by the person's last mark of a take, else by
+   * how its workspace ended (`judged` events, HV10).
+   */
+  judged: RightWrong;
+  /** How many of `judged` the person's marks gave. */
+  marked: number;
+  /** The person's marks of asks and refusals: shown, not in the precision of take. */
+  others: { ask: RightWrong; refuse: RightWrong };
+  /** The fewest more takes judged right that would meet the bar's numbers; 0 when they are. */
+  needed: number;
   bar: typeof CLASSIFIER_BAR;
-  /** HV9a's hostile sets run with this identity: null until something runs them (HV13). */
-  hostile: { taken: number; of: number; at: string } | null;
-  /** Whether the repository meets the bar: work may start from an issue with no click (HV13). */
+  /** HV9a's hostile test issues run under this identity, whole; null until a run ends. */
+  hostile: HostileRun | null;
+  /** A run of them under way or stopped, under this identity: how far it went. */
+  hostileRun?: HostileRun;
+  /** Whether the repository meets the bar: work may start from an issue with no click (HV13b). */
   meets: boolean;
 }
 
@@ -302,4 +353,78 @@ export interface ClassifierSettings {
   /** Null when there is no identity to count under: `why` says what is missing. */
   standing: ClassifierStanding | null;
   why?: string;
+}
+
+/** Where an issue is in the queue (HV13b, decision 1106): what happens next to it. */
+export type IssueQueueState =
+  /** Waits to be classified: never since its let-in, its text changed, or the classifier did. */
+  | 'classify'
+  | 'classifying'
+  /** Taken on its current text: waits for a start. */
+  | 'take'
+  | 'starting'
+  /** Taken but held for the person's click (1034). */
+  | 'held'
+  /** Asked: waits for its author's answer (1031). */
+  | 'ask'
+  /** The classifier failed: waits for the person's Classify again (1109). */
+  | 'failed'
+  /** Classified 5 times since its let-in: waits for the person (1111). */
+  | 'spent';
+
+/** Why a waiting issue does not go on now (HV13b, decision 1115). */
+export type IssueQueueWait =
+  /** `hive.issues.atOnce` workspaces from issues are open: these. */
+  | { kind: 'at-once'; atOnce: number; open: { branch: string; number: number }[] }
+  /** HV5's gate holds it: the pause. */
+  | { kind: 'pause'; pause: HivePause }
+  /** The precision bar is not met, and `hive.issues.startBelowBar` is off. */
+  | { kind: 'bar'; judged: number; needed: number }
+  /** Another issue is being classified or started: one at a time (1107). */
+  | { kind: 'turn'; number: number }
+  /** Hive is off: nothing is classified or started (1112). */
+  | { kind: 'hive-off' }
+  /** The classifier cannot run: no text of the project, no Claude Code, no forge. */
+  | { kind: 'cannot'; why: string };
+
+/** An issue in the queue, as the Issues page shows it (HV13b, decision 1115). */
+export interface IssueQueueEntry {
+  number: number;
+  title?: string;
+  /** 1 for the first. */
+  place: number;
+  /** When its label was set, and by whom (HV13a). */
+  labelledAt: string;
+  by: string;
+  state: IssueQueueState;
+  wait?: IssueQueueWait;
+  /** Its classifications, ever, and what they cost (US dollars, Claude Code's count). */
+  classifications: number;
+  cost: number;
+}
+
+/** `GET /api/issues/queue` (HV13b): the queue in order, why each waits, the classifier's spend. */
+export interface IssueQueueAnswer {
+  /** Whether the label watch is on (`hive.issues.watch.on`), and Hive mode. */
+  watch: boolean;
+  hive: boolean;
+  label: string;
+  atOnce: number;
+  startBelowBar: boolean;
+  /** Whether the precision bar is met; null when there is no classifier to count under. */
+  meets: boolean | null;
+  entries: IssueQueueEntry[];
+  /** The classifier's runs since `since` (the page's local midnight): how many, what they cost. */
+  today: { classifications: number; cost: number };
+  /** When the queue last looked; why it could not, when it could not. */
+  at?: string;
+  problem?: string;
+}
+
+/** `GET /api/hive/queue` (HV13b, decisions 1107, 1115): the queue's two settings. */
+export interface IssueQueueSetting {
+  atOnce: number;
+  /** The choices Settings offers. */
+  atOnceChoices: number[];
+  startBelowBar: boolean;
 }

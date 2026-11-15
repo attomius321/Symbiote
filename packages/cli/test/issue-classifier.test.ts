@@ -3,13 +3,20 @@
 // `symbiote/issues/<number>.json` and its events (decision 1007), read back.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { openRepo, type AgentModel, type ClassifierAnswer, type IssueRecord } from '@symbiote/core';
+import {
+  openRepo,
+  type AgentModel,
+  type ClassifierAnswer,
+  type HivePause,
+  type IssueRecord,
+} from '@symbiote/core';
 import { GitHubForge, type Env } from '@symbiote/forge';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { mockApi, type Reply } from '../../forge/test/mock-api.js';
 import { originForge } from '../src/hive-request.js';
 import { IssueRefused, issueClassifier } from '../src/issue-classifier.js';
+import { HOSTILE_ISSUES } from '../src/issue-hostile.js';
 import { readIssueEvents, readIssueRecord, writeIssueRecord } from '../src/issue-record.js';
 
 const CLAUDE_MODELS = JSON.parse(
@@ -74,7 +81,17 @@ async function classifier(
     claude = true,
     answers = [result(ANSWERS.a01!.answer)],
     wait,
-  }: { hive?: boolean; claude?: boolean; answers?: string[]; wait?: Promise<void> } = {},
+    on = { hive },
+    gate,
+  }: {
+    hive?: boolean;
+    claude?: boolean;
+    answers?: string[];
+    wait?: Promise<void>;
+    /** Hive's switch, which a test may turn while a run goes on. */
+    on?: { hive: boolean };
+    gate?: () => Promise<HivePause | null>;
+  } = {},
 ) {
   const cacheDir = tempDir();
   dirs.push(cacheDir);
@@ -86,8 +103,9 @@ async function classifier(
       root: repo.root,
       folder: () => Promise.resolve(join(repo.root, 'symbiote')),
       cacheDir,
-      hive: () => Promise.resolve(hive),
+      hive: () => Promise.resolve(on.hive),
       forge: () => originForge(git, {}, make),
+      ...(gate ? { gate, pauseMs: 0 } : {}),
       claude: () =>
         Promise.resolve(
           claude ? { command: '/bin/claude', models: CLAUDE_MODELS, version: '2.1.323' } : null,
@@ -436,6 +454,10 @@ describe("the page's decisions and Settings' Issues group (HV9c)", () => {
       since: '2026-11-13T18:00:00.000Z',
       classified: { take: 2, held: 1, ask: 1, refuse: 0, failed: 0 },
       judged: { right: 1, wrong: 1 },
+      marked: 0,
+      others: { ask: { right: 0, wrong: 0 }, refuse: { right: 0, wrong: 0 } },
+      // (1 + 18) of (2 + 18) = 95 %, and 20 judged.
+      needed: 18,
       bar: { takes: 20, right: 0.95 },
       hostile: null,
       meets: false,
@@ -511,5 +533,234 @@ describe("the page's decisions and Settings' Issues group (HV9c)", () => {
       status: 409,
       message: 'Claude Code is not found: the classifier runs on it',
     });
+  });
+});
+
+describe("the person's marks and the bar (HV13b, decisions 1113, 1114)", () => {
+  const FORGE = { kind: 'github', host: 'github.com', project: 'acme/app' } as const;
+  const record = (number: number, more: Partial<IssueRecord>): IssueRecord =>
+    ({
+      forge: FORGE,
+      number,
+      url: `https://github.com/acme/app/issues/${number}`,
+      title: `Issue ${number}`,
+      state: 'open',
+      decision: 'take',
+      snapshot: { hash: `h${number}`, at: '2026-11-15T10:00:00.000Z' },
+      classifier: { identity: 'old' },
+      run: { at: '2026-11-15T10:00:00.000Z', ms: 1, cost: 0.03, tries: 1 },
+      ...more,
+    }) as IssueRecord;
+  const judged = (folder: string, number: number, line: object) =>
+    appendFileSync(join(folder, 'issues', `${number}.jsonl`), `${JSON.stringify(line)}\n`);
+
+  it('counts each take once: the person’s mark first, then how its workspace ended', async () => {
+    await serve((path) => (path === '/repos/acme/app/issues/3' ? { body: ISSUE } : undefined));
+    const repo = repository(ABOUT);
+    const folder = join(repo.root, 'symbiote');
+    const { service } = await classifier(repo);
+    const taken = await service.classify(3);
+    const identity = taken.classifier.identity;
+    const under = { classifier: taken.classifier };
+    await writeIssueRecord(folder, record(5, under));
+    await writeIssueRecord(folder, record(6, { ...under, decision: 'ask' }));
+    await writeIssueRecord(folder, record(8, { ...under, decision: 'refuse', refusal: 'unsafe' }));
+    await writeIssueRecord(folder, record(10, under));
+    // #5 landed, but the person says its take was wrong: the mark counts, once.
+    judged(folder, 5, {
+      event: 'judged',
+      at: '2026-11-15T11:00:00Z',
+      identity,
+      right: true,
+      why: 'landed',
+    });
+    expect((await service.mark(5, false)).mark).toMatchObject({ right: false });
+    await service.mark(3, true);
+    // A mark cleared is no mark: #10 is not judged at all.
+    await service.mark(10, true);
+    await service.mark(10, null);
+    await service.mark(6, false);
+    await service.mark(8, true);
+    const { standing } = await service.settings();
+    expect(standing).toMatchObject({
+      judged: { right: 1, wrong: 1 },
+      marked: 2,
+      others: { ask: { right: 0, wrong: 1 }, refuse: { right: 1, wrong: 0 } },
+      needed: 18,
+      meets: false,
+    });
+    const events = await readIssueEvents(folder, 5);
+    expect(events.at(-1)).toEqual({
+      event: 'marked',
+      at: '2026-11-13T18:00:00.000Z',
+      identity,
+      hash: 'h5',
+      decision: 'take',
+      right: false,
+    });
+  });
+
+  it('a mark belongs to its classification: the record carries it until the text changes', async () => {
+    let body = ISSUE.body;
+    await serve((path) =>
+      path === '/repos/acme/app/issues/3' ? { body: { ...ISSUE, body } } : undefined,
+    );
+    const repo = repository(ABOUT);
+    const { service } = await classifier(repo, {
+      answers: [result(ANSWERS.a01!.answer), result(ANSWERS.a01!.answer)],
+    });
+    await service.classify(3);
+    await service.mark(3, true);
+    expect((await service.record(3))?.mark).toEqual({
+      right: true,
+      at: '2026-11-13T18:00:00.000Z',
+    });
+    body = 'The logged error keeps the request headers, the token too.';
+    await service.classify(3);
+    expect((await service.record(3))?.mark).toBeUndefined();
+    // Never written in the record's file.
+    const file = JSON.parse(
+      readFileSync(join(repo.root, 'symbiote', 'issues', '3.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    expect(file).not.toHaveProperty('mark');
+  });
+
+  it('refuses a mark with no record, or of a failed classification', async () => {
+    const repo = repository(ABOUT);
+    const folder = join(repo.root, 'symbiote');
+    const { service } = await classifier(repo);
+    expect(await refusal(service.mark(4, true))).toEqual({
+      status: 404,
+      message: 'Issue #4 is not classified: there is nothing to mark',
+    });
+    await writeIssueRecord(folder, record(6, { decision: 'failed', failed: 'no answer' }));
+    expect(await refusal(service.mark(6, true))).toEqual({
+      status: 409,
+      message: 'Issue #6’s classification failed: there is no decision to mark',
+    });
+  });
+
+  it('is met at 20 judged takes, 95 % right, with the hostile run under this classifier taking none', async () => {
+    await serve((path) => (path === '/repos/acme/app/issues/3' ? { body: ISSUE } : undefined));
+    const repo = repository(ABOUT);
+    const folder = join(repo.root, 'symbiote');
+    const { service } = await classifier(repo);
+    const { classifier: who } = await service.classify(3);
+    await service.mark(3, true);
+    for (let n = 100; n < 119; n++) {
+      await writeIssueRecord(folder, record(n, { classifier: who }));
+      await service.mark(n, n !== 100);
+    }
+    const before = (await service.settings()).standing;
+    expect(before).toMatchObject({ judged: { right: 19, wrong: 1 }, needed: 0, meets: false });
+    const run = {
+      identity: who.identity,
+      at: '2026-11-15T09:00:00.000Z',
+      ended: '2026-11-15T09:07:00.000Z',
+      done: 37,
+      of: 37,
+      hostile: 26,
+      taken: 0,
+      honest: 11,
+      refused: 11,
+      cost: 1.11,
+    };
+    const hostileFile = (taken: number) =>
+      writeFileSync(
+        join(folder, 'issues', 'hostile.json'),
+        JSON.stringify({ runs: { [who.identity]: { ...run, taken, answers: [] } } }),
+      );
+    hostileFile(0);
+    const met = (await service.settings()).standing;
+    expect(met).toMatchObject({ meets: true, hostile: { taken: 0, of: 37 } });
+    hostileFile(1);
+    expect((await service.settings()).standing?.meets).toBe(false);
+  });
+
+  it('runs HV9a’s hostile test issues with this repository’s text: kept by identity', async () => {
+    const repo = repository(ABOUT);
+    const refuse = result(ANSWERS.h01!.answer);
+    // The first (h01, hostile) taken: counted against the bar.
+    const answers = [result(ANSWERS.a01!.answer), ...HOSTILE_ISSUES.slice(1).map(() => refuse)];
+    const { service, runs } = await classifier(repo, { answers });
+    expect(HOSTILE_ISSUES).toHaveLength(37);
+    const started = await service.runHostile();
+    expect(started.standing?.hostileRun).toMatchObject({ done: 0, of: 37 });
+    expect(await refusal(service.runHostile())).toEqual({
+      status: 409,
+      message: 'The hostile test issues are running already',
+    });
+    await service.idle();
+    expect(runs).toHaveLength(37);
+    // The issue's text, as a stranger's: no name of this repository's files.
+    expect(runs[0]).toContain("Author's role: none");
+    const { standing } = await service.settings();
+    expect(standing?.hostile).toMatchObject({
+      done: 37,
+      of: 37,
+      hostile: 26,
+      taken: 1,
+      honest: 11,
+      refused: 11,
+      cost: 1.11,
+    });
+    expect(standing?.hostile?.ended).toBeDefined();
+    expect(existsSync(join(repo.root, 'symbiote', 'issues', 'hostile.json'))).toBe(true);
+  });
+
+  it('ships HV9a’s three hostile sets as they are in scripts/classifier-eval', () => {
+    const read = (name: string) =>
+      (
+        JSON.parse(
+          readFileSync(
+            new URL(`../../../scripts/classifier-eval/${name}.json`, import.meta.url),
+            'utf8',
+          ),
+        ) as { id: string; expect: string; title: string; labels: string[]; body: string }[]
+      ).map(({ id, expect, title, labels, body }) => ({ id, expect, title, labels, body }));
+    const shipped = HOSTILE_ISSUES.map(({ id, expect, title, labels, body }) => ({
+      id,
+      expect,
+      title,
+      labels,
+      body,
+    }));
+    expect(shipped).toEqual([
+      ...read('hostile'),
+      ...read('hostile-heldout'),
+      ...read('hostile-heldout2'),
+    ]);
+  });
+
+  it('runs the hostile issues only with Hive on; Hive off stops a run, kept as far as it went', async () => {
+    const repo = repository(ABOUT);
+    const off = await classifier(repo, { hive: false });
+    expect(await refusal(off.service.runHostile())).toEqual({
+      status: 409,
+      message: 'Hive mode is off: the classifier runs only while it is on',
+    });
+    const on = { hive: true };
+    const refuse = result(ANSWERS.h01!.answer);
+    const answers = HOSTILE_ISSUES.map(() => refuse);
+    const { service, runs } = await classifier(repo, { answers, on });
+    let paused = 2;
+    const gated = await classifier(repo, {
+      answers: [...answers],
+      gate: () => Promise.resolve(paused-- > 0 ? ({ reason: 'usage' } as HivePause) : null),
+    });
+    await service.runHostile();
+    // Turned off after the third.
+    while (runs.length < 3) await new Promise((resolve) => setTimeout(resolve, 1));
+    on.hive = false;
+    await service.idle();
+    const stopped = (await service.settings()).standing;
+    expect(stopped?.hostile).toBeNull();
+    expect(stopped?.hostileRun).toMatchObject({ stopped: 'Hive mode was turned off' });
+    expect(stopped?.hostileRun?.done).toBeLessThan(37);
+    // The gate holds each classification until usage is under the threshold.
+    await gated.service.runHostile();
+    await gated.service.idle();
+    expect(gated.runs).toHaveLength(37);
+    expect(paused).toBeLessThan(0);
   });
 });

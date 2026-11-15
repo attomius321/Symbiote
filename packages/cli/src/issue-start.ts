@@ -19,8 +19,11 @@ import type { IssuesService } from './issues.js';
 import { briefOf, MAX_BRIEF, partsFor } from './workspace-brief.js';
 import type { Workspaces } from './workspace-context.js';
 
-/** Who asks for the start: the page's click is the person's; Nucleus and `symbiote mcp` are not. */
-export type IssueStartBy = 'page' | 'nucleus' | 'mcp';
+/**
+ * Who asks for the start: the page's click is the person's; Nucleus and `symbiote mcp` are not, nor
+ * the queue (HV13b), which starts a take with no click.
+ */
+export type IssueStartBy = 'page' | 'nucleus' | 'mcp' | 'hive';
 
 /** What a start from an issue needs: Hive, the classifier, the issue now, the workspaces. */
 export interface IssueStartContext {
@@ -190,7 +193,7 @@ export function issueStarter(ctx: IssueStartContext) {
       model: answer.model,
       effort: answer.effort,
       ...(from ? { from } : {}),
-      ...(by === 'page' ? {} : { via: by }),
+      ...(by === 'nucleus' || by === 'mcp' ? { via: by } : {}),
       issue,
     });
     await appendIssueEvent(await ctx.folder(), number, {

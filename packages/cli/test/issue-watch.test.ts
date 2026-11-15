@@ -271,7 +271,8 @@ describe('how often, and when it reads nothing (decisions 1101, 1104)', () => {
   it('a forge that cannot be read: the tick resolves, and the problem is kept', async () => {
     const s = await setup();
     s.fake.issuesFail = 500;
-    await expect(s.watch.tick()).resolves.toBeUndefined();
+    // No list for the queue (HV13b): the read failed.
+    await expect(s.watch.tick()).resolves.toBeNull();
     expect(String(s.state().problem)).toContain('500');
   });
 });

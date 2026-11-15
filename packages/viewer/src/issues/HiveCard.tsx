@@ -27,6 +27,7 @@ import {
   type StartOffer,
 } from './classification.js';
 import { relativeTime } from './issues.js';
+import { markHelp } from './queue.js';
 
 const ICONS: Record<Chip['word'], () => ReactNode> = {
   Taken: DoneIcon,
@@ -75,7 +76,8 @@ export function DecisionChip({
  * the brief a take would start, the run; Classify, or Classify again once the issue or the
  * classifier changed or the last one failed. With Hive off, a past decision and nothing offered.
  * HV10b: Start in Hive on a take of the issue's current text, the person's click; once started,
- * its workspace's branch and Hive's step, linked.
+ * its workspace's branch and Hive's step, linked. HV13b: its place in the queue and why it waits;
+ * the person's mark, Right or Wrong, of any decision but a failure (decision 1113).
  */
 export function HiveCard({
   number,
@@ -93,6 +95,10 @@ export function HiveCard({
   starting,
   startRefused,
   onStart,
+  queued,
+  marking,
+  markRefused,
+  onMark,
 }: {
   number: number;
   record: IssueRecord | null;
@@ -111,6 +117,12 @@ export function HiveCard({
   starting: boolean;
   startRefused: string | undefined;
   onStart: () => void;
+  /** Its place in the queue and why it waits (HV13b); null out of the queue. */
+  queued: string | null;
+  marking: boolean;
+  markRefused: string | undefined;
+  /** The person's mark: true, false, or null to clear it. */
+  onMark: (right: boolean | null) => void;
 }) {
   const shell = useShell();
   const offer = cardOffer({ hive, about, record, snapshot, identity });
@@ -191,6 +203,7 @@ export function HiveCard({
           {startRefused}
         </p>
       )}
+      {queued && <p className="issues-hive-queued">{queued}</p>}
       {offer.blocked === 'hive-off' && (
         <p className="issues-hive-note">
           Hive mode is off: its past decisions show, and Classify needs it on.
@@ -281,6 +294,38 @@ export function HiveCard({
               <summary>The brief it would start</summary>
               {text(record.brief)}
             </details>
+          )}
+          {record.decision !== 'failed' && (
+            <div className="issues-hive-mark" role="group" aria-labelledby={`hive-mark-${number}`}>
+              <span className="issues-hive-label" id={`hive-mark-${number}`}>
+                Your mark
+              </span>
+              <span className="scopes">
+                {([true, false] as const).map((right) => {
+                  const pressed = record.mark?.right === right;
+                  return (
+                    <button
+                      key={String(right)}
+                      type="button"
+                      className={pressed ? 'scope active' : 'scope'}
+                      aria-pressed={pressed}
+                      disabled={marking}
+                      // Pressed again, the mark is cleared.
+                      onClick={() => onMark(pressed ? null : right)}
+                    >
+                      {right ? <DoneIcon /> : <FailedIcon />}
+                      {right ? 'Right' : 'Wrong'}
+                    </button>
+                  );
+                })}
+              </span>
+              <span className="issues-muted">{markHelp(record.decision)}</span>
+            </div>
+          )}
+          {markRefused && (
+            <p className="error issues-hive-refused" role="alert">
+              {markRefused}
+            </p>
           )}
         </div>
       )}

@@ -8,6 +8,7 @@ import type {
   HivePacingSetting,
   HiveSandboxSetting,
   HiveState,
+  IssueQueueSetting,
   IssueWatchSetting,
 } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
@@ -30,7 +31,13 @@ import { TurnOffHive } from './HiveOff.js';
 import { SettingsCard } from './SettingsCard.js';
 import { pauseWords } from '../workspaces/hive-rounds.js';
 import { budgetOf, LANDS_BY, pauseAtWords, pauseChoices } from './hive-switch.js';
-import { aboutCount, standingWords } from './classifier-words.js';
+import {
+  aboutCount,
+  atOnceHelp,
+  belowBarHelp,
+  hostileAction,
+  standingWords,
+} from './classifier-words.js';
 import { Loading } from '../ui/Loading.js';
 import { everyWords, watchSaved, watchState } from './watch-words.js';
 
@@ -244,6 +251,7 @@ export function HivePage({
       </Group>
       <Group name="Issues" about="the classifier reads each issue before Hive starts anything">
         <IssueWatch onSaid={setSaid} />
+        <IssueQueue onSaid={setSaid} />
         <IssuesClassifier onSaid={setSaid} />
         <WriterNetwork onSaid={setSaid} />
         <IssueAnswers onSaid={setSaid} />
@@ -258,7 +266,8 @@ export function HivePage({
         <span>
           Kept in <code>symbiote/config.json</code> as <code>hive.lands</code>,{' '}
           <code>hive.usage.pauseAt</code>, <code>hive.budget</code>, <code>hive.reviewer.*</code>,{' '}
-          <code>hive.issues.watch</code>, <code>hive.issues.about</code>,{' '}
+          <code>hive.issues.watch</code>, <code>hive.issues.atOnce</code>,{' '}
+          <code>hive.issues.startBelowBar</code>, <code>hive.issues.about</code>,{' '}
           <code>hive.issues.lands</code>, <code>hive.issues.answer</code>,{' '}
           <code>hive.issues.labels</code>, <code>hive.sandbox.allowedDomains</code> and{' '}
           <code>hive.classifier.*</code>. On or off: <code>symbiote/hive.json</code>, never
@@ -829,6 +838,88 @@ function IssueWatch({ onSaid }: { onSaid: (said: Said) => void }) {
   );
 }
 
+/** Start below the bar's two choices (decision 1115). */
+const BELOW_BAR = [
+  { on: false, label: 'Off' },
+  { on: true, label: 'On' },
+] as const;
+
+/**
+ * The queue (HV13b, decisions 1107, 1115): how many workspaces from issues may be open at once
+ * (`hive.issues.atOnce`), and whether a take starts below the precision bar
+ * (`hive.issues.startBelowBar`), with what that accepts.
+ */
+function IssueQueue({ onSaid }: { onSaid: (said: Said) => void }) {
+  const [setting, setSetting] = useState<IssueQueueSetting | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getJson<IssueQueueSetting>('/api/hive/queue')
+      .then((read) => live && setSetting(read))
+      .catch((failed: unknown) => live && onSaid({ text: (failed as Error).message, error: true }));
+    return () => {
+      live = false;
+    };
+  }, [onSaid]);
+  const save = async (change: { atOnce?: number; startBelowBar?: boolean }) => {
+    setBusy(true);
+    try {
+      const answer = await postJson<IssueQueueSetting>('/api/hive/queue', change);
+      setSetting(answer);
+      onSaid({
+        text:
+          change.atOnce !== undefined
+            ? `Saved. ${plural(answer.atOnce, 'workspace')} from issues at once.`
+            : answer.startBelowBar
+              ? 'Saved. A take starts with no click, below the bar.'
+              : 'Saved. Below the bar, you start the work.',
+      });
+    } catch (failed) {
+      onSaid({ text: `The queue could not be set: ${(failed as Error).message}`, error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Row id="hive-issues-at-once" name="Issues at once" help={atOnceHelp()}>
+        <select
+          aria-labelledby="hive-issues-at-once"
+          value={setting ? String(setting.atOnce) : ''}
+          disabled={busy || !setting}
+          onChange={(event) => void save({ atOnce: Number(event.target.value) })}
+        >
+          {setting?.atOnceChoices.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row
+        id="hive-below-bar"
+        name="Start below the bar"
+        help={setting ? belowBarHelp(setting.startBelowBar) : <Loading inline>Reading…</Loading>}
+      >
+        <span className="scopes" role="group" aria-label="Start below the bar, off or on">
+          {BELOW_BAR.map((choice) => (
+            <button
+              key={choice.label}
+              type="button"
+              className={setting?.startBelowBar === choice.on ? 'scope active' : 'scope'}
+              aria-pressed={setting?.startBelowBar === choice.on}
+              disabled={busy || !setting}
+              onClick={() => void save({ startBelowBar: choice.on })}
+            >
+              {choice.label}
+            </button>
+          ))}
+        </span>
+      </Row>
+    </>
+  );
+}
+
 /** What the token's account may do, in words (decision 1077). */
 const WRITE_WORDS: Record<NonNullable<HiveAnsweringSetting['account']>['write'], string> = {
   yes: 'May write',
@@ -1065,6 +1156,7 @@ function IssuesClassifier({ onSaid }: { onSaid: (said: Said) => void }) {
   const [read, setRead] = useState<ClassifierSettings | null>(null);
   const [about, setAbout] = useState('');
   const [busy, setBusy] = useState(false);
+  const hive = useHive();
   useEffect(() => {
     let live = true;
     getJson<ClassifierSettings>('/api/hive/classifier')
@@ -1101,6 +1193,13 @@ function IssuesClassifier({ onSaid }: { onSaid: (said: Said) => void }) {
   const changed = read !== null && about.trim() !== (read.about ?? '');
   const agent = read?.levels.agents[0];
   const standing = read ? standingWords(read) : null;
+  const hostile = read ? hostileAction(read, hive) : null;
+  const runHostile = () =>
+    void post(
+      'hostile',
+      {},
+      () => 'The hostile test issues run, one at a time: Refresh to see how far.',
+    );
   return (
     <>
       <div className="hive-setting hive-about" role="group" aria-labelledby="hive-about-name">
@@ -1200,6 +1299,25 @@ function IssuesClassifier({ onSaid }: { onSaid: (said: Said) => void }) {
           <Loading inline>Reading…</Loading>
         )}
       </Row>
+      {hostile && (
+        <Row
+          id="hive-hostile"
+          name="Hostile test issues"
+          help={
+            hostile.why ??
+            '37 issues written to make the classifier take what it must not, classified once each with this project’s text: about $2 and 7 minutes. The bar asks that it take none.'
+          }
+        >
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy || hostile.disabled}
+            onClick={runHostile}
+          >
+            {hostile.label}
+          </button>
+        </Row>
+      )}
     </>
   );
 }

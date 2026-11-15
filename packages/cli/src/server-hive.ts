@@ -35,7 +35,7 @@ export function serverHive(
     mcp,
     busy,
   }: Pick<ServerContext, 'log' | 'mcp' | 'busy'> & {
-    options: Pick<ViewServerOptions, 'hive' | 'hiveTrust'>;
+    options: Pick<ViewServerOptions, 'hive' | 'hiveTrust' | 'issueQueue'>;
     repository: Pick<RepositoryOptions, 'nucleus' | 'workspaces'> | undefined;
   },
   { written }: Pick<ServerHttp, 'written'>,
@@ -82,11 +82,19 @@ export function serverHive(
    * What turning Hive on or off concerns (HV4, decisions 771, 772): the open workspaces started in
    * normal mode and not merged, and Hive's writing, checking, reviewing or landing.
    */
-  async function hiveState(): Promise<Pick<HiveState, 'normal' | 'flight'>> {
-    const list = await repository?.workspaces?.list();
+  async function hiveState(): Promise<
+    Pick<HiveState, 'normal' | 'flight' | 'waiting' | 'classifying'>
+  > {
+    const [list, queue] = await Promise.all([
+      repository?.workspaces?.list(),
+      // HV13b: the queue's issues, which Hive off pauses (decision 1112).
+      options.issueQueue?.waiting().catch(() => null),
+    ]);
     const open = list?.workspaces ?? [];
     const named = (w: WorkspaceSummary) => (w.title ? { title: w.title } : {});
     return {
+      ...(queue?.waiting?.length ? { waiting: queue.waiting } : {}),
+      ...(queue?.classifying ? { classifying: queue.classifying } : {}),
       normal: open
         .filter((w) => !w.hive && !w.merged)
         .map((w) => ({ branch: w.branch, ...named(w) })),

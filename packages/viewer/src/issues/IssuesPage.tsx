@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import type {
   Issue,
   IssueAnswer,
+  IssueQueueAnswer,
   IssueDecision,
   IssueDecisions,
   IssueFilter,
@@ -27,6 +28,8 @@ import { longDate } from '../history/commits.js';
 import { useShell } from '../shell/shell-context.js';
 import { useHive } from '../shell/hive.js';
 import { DecisionChip, HiveCard } from './HiveCard.js';
+import { QueueRows, useQueue } from './QueueRows.js';
+import { markAddress, queueLine } from './queue.js';
 import {
   DECISIONS_ADDRESS,
   classificationAddress,
@@ -75,7 +78,8 @@ interface List {
  * The Issues page (IS1): origin's GitHub or GitLab issues, read only. The list (a state, a search
  * on titles, 30 a page and Load more) beside the issue picked (its text and comments, a link to
  * it); the issue in the address (`?number=`). Nothing is polled: a read on opening, on Refresh,
- * on a state or a search (decision 950).
+ * on a state or a search (decision 950). HV13b: a Queue tab while the label watch is on or an
+ * issue waits, the queue in order with why each waits; the person's marks on the Hive card.
  */
 export function IssuesPage({ number }: { number?: number | undefined }) {
   const shell = useShell();
@@ -89,6 +93,11 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
   const asked = useRef(0);
   const classifier = useClassifier(round);
   const watched = useWatched(round);
+  // HV13b: the queue, read again after this page's Classify, Start in Hive or mark.
+  const queue = useQueue(round, classifier.changes);
+  const [queueTab, setQueueTab] = useState(false);
+  const queueShown = queue !== null && (queue.watch || queue.entries.length > 0);
+  const onQueue = queueTab && queueShown;
   const listed = useWorkspaces().list;
 
   // The search asks once typing rests.
@@ -227,54 +236,76 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
                   key={each}
                   type="button"
                   role="tab"
-                  aria-selected={state === each}
-                  onClick={() => setState(each)}
+                  aria-selected={!onQueue && state === each}
+                  onClick={() => {
+                    setQueueTab(false);
+                    setState(each);
+                  }}
                 >
                   {label}
                 </button>
               ))}
+              {queueShown && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={onQueue}
+                  onClick={() => setQueueTab(true)}
+                >
+                  Queue
+                  {queue.entries.length > 0 && (
+                    <span className="count">{queue.entries.length}</span>
+                  )}
+                </button>
+              )}
             </div>
-            <div className="issues-filters">
-              <label className="issues-search">
-                <SearchIcon />
-                <input
-                  type="search"
-                  aria-label="Search issue titles"
-                  placeholder="Search titles…"
-                  value={typed}
-                  maxLength={200}
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={(event) => setTyped(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') setSearch(typed.trim());
-                    if (event.key !== 'Escape' || typed === '') return;
-                    event.preventDefault();
-                    setTyped('');
-                    setSearch('');
-                  }}
+            {onQueue ? (
+              <QueueRows queue={queue} picked={number} now={now} onPick={pick} />
+            ) : (
+              <>
+                <div className="issues-filters">
+                  <label className="issues-search">
+                    <SearchIcon />
+                    <input
+                      type="search"
+                      aria-label="Search issue titles"
+                      placeholder="Search titles…"
+                      value={typed}
+                      maxLength={200}
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={(event) => setTyped(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') setSearch(typed.trim());
+                        if (event.key !== 'Escape' || typed === '') return;
+                        event.preventDefault();
+                        setTyped('');
+                        setSearch('');
+                      }}
+                    />
+                  </label>
+                </div>
+                {note && (
+                  <p className="issues-note" role="note">
+                    {note}
+                  </p>
+                )}
+                <IssueRows
+                  list={list}
+                  state={state}
+                  search={search}
+                  picked={number}
+                  now={now}
+                  decided={classifier.decided}
+                  running={classifier.running}
+                  watched={watched}
+                  opened={opened}
+                  onPick={pick}
+                  onMore={more}
+                  onRetry={() => setRound((n) => n + 1)}
                 />
-              </label>
-            </div>
-            {note && (
-              <p className="issues-note" role="note">
-                {note}
-              </p>
+              </>
             )}
-            <IssueRows
-              list={list}
-              state={state}
-              search={search}
-              picked={number}
-              now={now}
-              decided={classifier.decided}
-              running={classifier.running}
-              watched={watched}
-              opened={opened}
-              onPick={pick}
-              onMore={more}
-              onRetry={() => setRound((n) => n + 1)}
-            />
           </section>
           <Resizer
             gutter
@@ -290,6 +321,7 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
             number={number}
             round={round}
             classifier={classifier}
+            queue={queue}
             watched={number ? watched.get(number) : undefined}
             workspace={number ? opened.get(number) : undefined}
           />
@@ -476,6 +508,13 @@ export interface ClassifierState {
   started: Readonly<Record<number, WorkspaceSummary>>;
   startRefused: Readonly<Record<number, string>>;
   start: (number: number) => void;
+  /** HV13b: the person's marks this page made (the record with its mark), and their refusals. */
+  marked: Readonly<Record<number, IssueRecord>>;
+  marking: ReadonlySet<number>;
+  markRefused: Readonly<Record<number, string>>;
+  mark: (number: number, right: boolean | null) => void;
+  /** How many of this page's Classify, Start in Hive and marks have ended: the queue reads again. */
+  changes: number;
 }
 
 /**
@@ -490,6 +529,11 @@ function useClassifier(round: number): ClassifierState {
   const [starting, setStarting] = useState<ReadonlySet<number>>(new Set());
   const [started, setStarted] = useState<Record<number, WorkspaceSummary>>({});
   const [startRefused, setStartRefused] = useState<Record<number, string>>({});
+  const [marked, setMarked] = useState<Record<number, IssueRecord>>({});
+  const [marking, setMarking] = useState<ReadonlySet<number>>(new Set());
+  const [markRefused, setMarkRefused] = useState<Record<number, string>>({});
+  const [changes, setChanges] = useState(0);
+  const changed = useCallback(() => setChanges((n) => n + 1), []);
 
   useEffect(() => {
     let live = true;
@@ -501,37 +545,79 @@ function useClassifier(round: number): ClassifierState {
     };
   }, [round]);
 
-  const classify = useCallback((number: number) => {
-    const without = (all: Record<number, string>) => {
-      const rest = { ...all };
-      delete rest[number];
-      return rest;
-    };
-    setRunning((was) => new Set([...was, number]));
-    setRefused(without);
-    postJson<IssueRecord>(classifyAddress(number), {})
-      .then((record) => setFresh((was) => ({ ...was, [number]: record })))
-      .catch((failed: unknown) =>
-        setRefused((was) => ({ ...was, [number]: (failed as Error).message })),
-      )
-      .finally(() => setRunning((was) => new Set([...was].filter((n) => n !== number))));
-  }, []);
+  const classify = useCallback(
+    (number: number) => {
+      const without = (all: Record<number, string>) => {
+        const rest = { ...all };
+        delete rest[number];
+        return rest;
+      };
+      setRunning((was) => new Set([...was, number]));
+      setRefused(without);
+      postJson<IssueRecord>(classifyAddress(number), {})
+        .then((record) => {
+          setFresh((was) => ({ ...was, [number]: record }));
+          // A new classification has no mark: the one made here was of the last.
+          setMarked((was) => {
+            const rest = { ...was };
+            delete rest[number];
+            return rest;
+          });
+        })
+        .catch((failed: unknown) =>
+          setRefused((was) => ({ ...was, [number]: (failed as Error).message })),
+        )
+        .finally(() => {
+          setRunning((was) => new Set([...was].filter((n) => n !== number)));
+          changed();
+        });
+    },
+    [changed],
+  );
 
   // Start in Hive (HV10b): the person's click; the server classifies a changed issue first.
-  const start = useCallback((number: number) => {
-    setStarting((was) => new Set([...was, number]));
-    setStartRefused((was) => {
-      const rest = { ...was };
-      delete rest[number];
-      return rest;
-    });
-    postJson<WorkspaceStart>(startAddress(number), {})
-      .then(({ workspace }) => setStarted((was) => ({ ...was, [number]: workspace })))
-      .catch((failed: unknown) =>
-        setStartRefused((was) => ({ ...was, [number]: (failed as Error).message })),
-      )
-      .finally(() => setStarting((was) => new Set([...was].filter((n) => n !== number))));
-  }, []);
+  const start = useCallback(
+    (number: number) => {
+      setStarting((was) => new Set([...was, number]));
+      setStartRefused((was) => {
+        const rest = { ...was };
+        delete rest[number];
+        return rest;
+      });
+      postJson<WorkspaceStart>(startAddress(number), {})
+        .then(({ workspace }) => setStarted((was) => ({ ...was, [number]: workspace })))
+        .catch((failed: unknown) =>
+          setStartRefused((was) => ({ ...was, [number]: (failed as Error).message })),
+        )
+        .finally(() => {
+          setStarting((was) => new Set([...was].filter((n) => n !== number)));
+          changed();
+        });
+    },
+    [changed],
+  );
+
+  // HV13b: the person's mark of a decision (decision 1113); its record answers with the mark.
+  const mark = useCallback(
+    (number: number, right: boolean | null) => {
+      setMarking((was) => new Set([...was, number]));
+      setMarkRefused((was) => {
+        const rest = { ...was };
+        delete rest[number];
+        return rest;
+      });
+      postJson<IssueRecord>(markAddress(number), { right })
+        .then((record) => setMarked((was) => ({ ...was, [number]: record })))
+        .catch((failed: unknown) =>
+          setMarkRefused((was) => ({ ...was, [number]: (failed as Error).message })),
+        )
+        .finally(() => {
+          setMarking((was) => new Set([...was].filter((n) => n !== number)));
+          changed();
+        });
+    },
+    [changed],
+  );
 
   const decided = new Map((read?.decisions ?? []).map((d) => [d.number, d]));
   for (const record of Object.values(fresh)) {
@@ -554,6 +640,11 @@ function useClassifier(round: number): ClassifierState {
     started,
     startRefused,
     start,
+    marked,
+    marking,
+    markRefused,
+    mark,
+    changes,
   };
 }
 
@@ -599,12 +690,15 @@ function IssueCard({
   number,
   round,
   classifier,
+  queue,
   watched,
   workspace,
 }: {
   number: number | undefined;
   round: number;
   classifier: ClassifierState;
+  /** The queue (HV13b): the issue's place and why it waits. */
+  queue: IssueQueueAnswer | null;
   /** The label watch's verdict on it (HV13a). */
   watched: IssueWatchVerdict | undefined;
   /** The issue's open workspace (HV10b). */
@@ -660,8 +754,9 @@ function IssueCard({
   const forge = issue ? FORGE_NAMES[issue.forge] : undefined;
   const now = Date.now();
   const ending = issue ? commentsWords(issue) : undefined;
-  // The record: this page's Classify's, else the one read; undefined until read.
-  const record = fresh ?? (kept?.number === number ? kept.record : undefined);
+  // The record: this page's mark's, else its Classify's, else the one read; undefined until read.
+  const record =
+    classifier.marked[number] ?? fresh ?? (kept?.number === number ? kept.record : undefined);
 
   return (
     <section className="issues-card issues-issue" aria-label={`Issue #${number}`}>
@@ -713,6 +808,10 @@ function IssueCard({
                 starting={classifier.starting.has(number)}
                 startRefused={classifier.startRefused[number]}
                 onStart={() => classifier.start(number)}
+                queued={queue ? queueLine(queue, number, now) : null}
+                marking={classifier.marking.has(number)}
+                markRefused={classifier.markRefused[number]}
+                onMark={(right) => classifier.mark(number, right)}
               />
             )}
             <h3 className="issues-title">{issue.title}</h3>

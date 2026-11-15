@@ -40,6 +40,7 @@ import type { HiveLandingService } from './hive-request.js';
 import type { HiveAnsweringService } from './issue-answering.js';
 import type { IssueWatchService } from './issue-watch.js';
 import type { HivePacingService } from './hive-pacing.js';
+import type { IssueQueueService } from './issue-queue.js';
 import type { HiveWorkspace } from './hive-workspace.js';
 import type { Histories } from './history.js';
 import type { GitPage } from './git-page.js';
@@ -213,6 +214,11 @@ export interface ViewServerOptions {
    * `/api/issues/watch`, the Issues page's verdicts.
    */
   hiveWatch?: IssueWatchService;
+  /**
+   * Enables `/api/issues/queue` and `/api/hive/queue` (HV13b): the queue in order, why each waits,
+   * its settings; and the waiting issues in `/api/hive/state`.
+   */
+  issueQueue?: IssueQueueService;
   /** Enables `/api/hive/sandbox` (HV10b): an issue writer's hosts, `hive.sandbox.allowedDomains`. */
   hiveSandbox?: HiveSandboxService;
   /** Enables `/api/hive/pacing` (HV5): the usage threshold, the budget, Hive's pause now. */

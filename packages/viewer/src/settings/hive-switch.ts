@@ -1,5 +1,6 @@
 // What turning Hive mode on or off concerns, in words (HV4, decisions 771, 772): the workspaces
-// in normal mode that keep it off, and what Hive off does to each Hive workspace in flight. Pure.
+// in normal mode that keep it off, and what Hive off does to each Hive workspace in flight and,
+// since HV13b, to the issues in its queue (decision 1112). Pure.
 import type { HiveLandsBy, HivePacingSetting, HiveState, HiveStep } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 
@@ -33,6 +34,52 @@ export function offWords(step: HiveStep, request?: HiveState['flight'][number]['
     default:
       return open ? `nothing runs for it; ${open}` : 'nothing runs for it';
   }
+}
+
+/** The issue queue as Hive off pauses it (HV13b, decision 1112). */
+type Queue = Pick<HiveState, 'waiting' | 'classifying'>;
+
+/** The most waiting issues the dialog names; the rest in one line. */
+const NAMED = 5;
+
+const issueName = (issue: { number: number; title?: string }) =>
+  issue.title ? `#${issue.number} ${issue.title}` : `#${issue.number}`;
+
+/**
+ * What turning Hive off does to the issue queue (decision 1112): a classification under way
+ * finishes and is recorded; each waiting issue waits, and goes on in its label's order when Hive
+ * is on again. Five named at most, the rest in one line.
+ */
+export function queueOffItems(queue: Queue): { name: string; words: string }[] {
+  const waiting = queue.waiting ?? [];
+  const named = waiting.length > NAMED + 1 ? waiting.slice(0, NAMED) : waiting;
+  const rest = waiting.length - named.length;
+  return [
+    ...(queue.classifying
+      ? [
+          {
+            name: issueName(queue.classifying),
+            words: 'its classification finishes and is recorded',
+          },
+        ]
+      : []),
+    ...named.map((issue) => ({
+      name: issueName(issue),
+      words: 'waits in the queue; on again, it goes on in the order of its label',
+    })),
+    ...(rest > 0
+      ? [{ name: `${rest} more issues`, words: 'wait in the queue as the others' }]
+      : []),
+  ];
+}
+
+/** The dialog's first line: the workspaces at work, and the issues in the queue. */
+export function offHead(flight: number, queue: Queue): string {
+  const issues = (queue.waiting?.length ?? 0) + (queue.classifying ? 1 : 0);
+  const work = flight === 1 ? 'a workspace' : `${flight} workspaces`;
+  if (flight > 0 && issues === 0) return `Hive is at work on ${work}. Turning it off:`;
+  if (flight === 0) return `Hive’s queue holds ${plural(issues, 'issue')}. Turning it off:`;
+  return `Hive is at work on ${work}, and ${plural(issues, 'issue')} ${issues === 1 ? 'is' : 'are'} in its queue. Turning it off:`;
 }
 
 /** How Hive lands, the two choices of Settings' Hive page (HV8, decision 788). */
