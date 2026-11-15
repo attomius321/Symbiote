@@ -85,7 +85,7 @@ export function budgetWords(budget: number | null): string {
 
 /** One thing Hive checks before it turns on (V92, decision 872). */
 export interface ReadyItem {
-  key: 'check' | 'normal' | 'limits' | 'access';
+  key: 'check' | 'normal' | 'trust' | 'limits' | 'access';
   /** `fail` keeps Turn on Hive off; `warn` is said, never blocks. */
   mark: 'ok' | 'fail' | 'warn';
   text: string;
@@ -110,7 +110,7 @@ export function hiveReadiness({
   pacing,
   rounds,
 }: {
-  state: Pick<HiveState, 'normal' | 'check'> | null;
+  state: (Pick<HiveState, 'normal' | 'check'> & Partial<Pick<HiveState, 'untrusted'>>) | null;
   pacing: (Pick<HivePacingSetting, 'pauseAt' | 'budget'> & Partial<HivePacingSetting>) | null;
   rounds: number;
 }): { items: ReadyItem[]; ready: boolean } {
@@ -162,6 +162,17 @@ export function hiveReadiness({
     text: 'Full access',
     detail: 'its agents can run anything on this machine',
   };
-  const items = [check, normal, limits, access];
+  // HV7a (decision 1098): Hive turns on, but its writers wait until Claude Code trusts the folder.
+  const trust: ReadyItem[] = state?.untrusted
+    ? [
+        {
+          key: 'trust',
+          mark: 'warn',
+          text: 'Claude Code does not trust this folder',
+          detail: `${state.untrusted}: writers wait until you run claude there once and accept`,
+        },
+      ]
+    : [];
+  const items = [check, normal, ...trust, limits, access];
   return { items, ready: state !== null && items.every((item) => item.mark !== 'fail') };
 }

@@ -13,6 +13,7 @@ import type { Merger } from './merges.js';
 import type { GroupRun, RunGroup, SpawnGroup } from './programs.js';
 import type { BranchReviews, ReviewPlace } from './reviews.js';
 import type { Workspaces } from './workspace-context.js';
+import type { ProcessStopped } from './writer-processes.js';
 
 /** How a branch is being landed (decision 717): merged, or in the merge queue. */
 export type Landing = 'merged' | 'queued';
@@ -103,8 +104,16 @@ export interface HiveRunnerOptions {
    * the loop), every start goes as before HV5.
    */
   pacing?: HivePacing;
+  /**
+   * Stops what a writer left running in its worktree (HV7a, decision 1096): the processes there
+   * with one of its sessions; what it stopped. By default `/proc` is read (Linux; elsewhere none).
+   */
+  leftovers?: Leftovers;
   log?: Pick<Logger, 'info' | 'warn'>;
 }
+
+/** What stops a writer's processes left in `worktree`, given its sessions (HV7a). */
+export type Leftovers = (worktree: string, sessions: string[]) => Promise<ProcessStopped[]>;
 
 /** What `hiveRunner`'s steps share. */
 export interface HiveContext {
@@ -122,6 +131,7 @@ export interface HiveContext {
   landRetryMs: number;
   requestPollMs: number;
   pacing: HivePacing | undefined;
+  leftovers: Leftovers | undefined;
   log: Pick<Logger, 'info' | 'warn'> | undefined;
   /** Set once the runner closes or is abandoned: a killed process writes nothing more. */
   closed: boolean;

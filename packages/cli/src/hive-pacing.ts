@@ -5,7 +5,7 @@
 // writer's `cost-state` and its running reviews' `cost` — against `hive.budget`. The runner
 // (`hive-runner.ts`, `paced`) and the workspaces' start record what it answers.
 import { existsSync, readFileSync } from 'node:fs';
-import { open, stat } from 'node:fs/promises';
+import { open, readdir, stat } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import type {
   HivePacingSetting,
@@ -17,7 +17,6 @@ import type {
 import { CONFIG_FILES } from './plugins.js';
 import { PromptRefused } from './prompts.js';
 import { writeConfig } from './config-write.js';
-import { fileWindow } from './thread.js';
 import type { ClaudeUsageRead } from './usage.js';
 
 /** The threshold without the project's (the brief: 90 %). */
@@ -146,13 +145,23 @@ const samePause = (a: Omit<HivePause, 'since'>, b: Omit<HivePause, 'since'>) =>
 export interface HivePacing {
   /** The pause now, read when the one held has ended; null: Hive may start an agent. */
   usage(): Promise<HivePause | null>;
+  /**
+   * The pause of a writer's start (HV7a, decision 1098): Claude Code not trusting the folder, read
+   * at each ask, else `usage()`. A running review (`claude -p`) needs no trust: it asks `usage()`.
+   */
+  hold(): Promise<HivePause | null>;
+  /** The folder Claude Code does not trust, read now; null: trusted, or not known. */
+  untrusted(): Promise<string | null>;
   /** The pause held now, without a read (Settings says it). */
   current(): HivePause | null;
   /** The pauses Hive recorded (a new runner, Hive on again): the one that ends last is held. */
   prime(pauses: readonly HivePause[]): void;
   /** The project's threshold and budget, read now. */
   config(): HivePacingConfig;
-  /** The writer's spend by Claude Code's own count, from the transcripts its thread names. */
+  /**
+   * The writer's spend, from the transcripts its thread names: Claude Code's count, else the
+   * transcript at list prices (HV7a).
+   */
   writer(thread: readonly ThreadEntry[]): Promise<number | undefined>;
 }
 
@@ -165,13 +174,19 @@ export function hivePacing({
   root,
   usage,
   now = () => new Date(),
+  trust,
 }: {
   root: string;
   usage: (maxAgeMs: number) => Promise<ClaudeUsageRead>;
   now?: () => Date;
+  /** The folder Claude Code does not trust (HV7a); without it, every folder is trusted. */
+  trust?: () => Promise<string | null>;
 }): HivePacing {
   let held: HivePause | null = null;
-  const costs = transcriptCosts();
+  /** The trust pause held, while the same folder is untrusted: its `since` kept. */
+  let distrust: HivePause | null = null;
+  const untrusted = () => (trust ? trust().catch(() => null) : Promise.resolve(null));
+  const costs = transcriptSpend();
   /** The pause held, while it holds: its window not reset, the threshold not raised past it. */
   const holding = (pauseAt: number): HivePause | null =>
     held?.reason === 'usage' &&
@@ -180,7 +195,25 @@ export function hivePacing({
     (held.percent ?? 0) >= pauseAt
       ? held
       : null;
-  return {
+  const pacing: HivePacing = {
+    async hold() {
+      const folder = await untrusted();
+      if (!folder) {
+        distrust = null;
+        return pacing.usage();
+      }
+      if (distrust?.folder !== folder) {
+        const { pauseAt } = readPacingConfig(root);
+        distrust = {
+          reason: 'trust',
+          folder,
+          pauseAt: pauseAt === false ? PAUSE_AT : pauseAt,
+          since: now().toISOString(),
+        };
+      }
+      return distrust;
+    },
+    untrusted,
     async usage() {
       const { pauseAt } = readPacingConfig(root);
       if (pauseAt === false) {
@@ -221,6 +254,7 @@ export function hivePacing({
       return total;
     },
   };
+  return pacing;
 }
 
 /**
@@ -250,32 +284,161 @@ export function costIn(text: string): number | undefined {
   return undefined;
 }
 
-/** How much of a transcript's end is read for its count: at rest it is the last line. */
-const COST_END = 256 * 1024;
+/**
+ * List prices, $ per million tokens (HV7a, decision 1093): input, output, cache reads; a cache
+ * write is 1.25× input for 5 min, 2× for 1 h. The claude-api skill's table of 2026-11-03.
+ */
+export const PRICES: Readonly<Record<string, readonly [number, number, number]>> = {
+  'claude-fable-5-2': [8, 40, 0.2],
+  'claude-mythos-5-2': [8, 40, 0.2],
+  'claude-fable-5-1': [10, 50, 1],
+  'claude-mythos-5-1': [10, 50, 1],
+  'claude-fable-5': [10, 50, 1],
+  'claude-opus-5-5': [4, 20, 0.2],
+  'claude-opus-5': [5, 25, 0.5],
+  'claude-opus-4-8': [5, 25, 0.5],
+  'claude-opus-4-7': [5, 25, 0.5],
+  'claude-opus-4-6': [5, 25, 0.5],
+  'claude-sonnet-5-5': [2, 10, 0.1],
+  'claude-sonnet-5': [2, 10, 0.2],
+  'claude-sonnet-4-6': [3, 15, 0.3],
+  'claude-haiku-5-5': [0.1, 0.5, 0.01],
+  'claude-haiku-4-5': [1, 5, 0.1],
+};
+
+/** The dearest prices of the table: a model it does not know (the budget stops early, not late). */
+const DEAREST = Object.values(PRICES).reduce((a, b) => (b[1] > a[1] ? b : a));
+
+/** A message's `usage` as Claude Code's transcript has it. */
+export interface TranscriptUsage {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_read_input_tokens?: number;
+  cache_creation_input_tokens?: number;
+  cache_creation?: { ephemeral_5m_input_tokens?: number; ephemeral_1h_input_tokens?: number };
+}
+
+const tokens = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0);
 
 /**
- * Reads transcripts' counts, each again only when its size or time changed: its last 256 KB, the
- * whole file once when that end holds none (HV8's 9.5 MB transcript: the count was its last line).
- * An end without one keeps the count read before; a file gone keeps it too.
+ * What a message's usage costs at list price (decision 1093). Claude Code's `<synthetic>` lines
+ * use nothing; a model the table does not know is priced as its dearest.
  */
-export function transcriptCosts({ window = fileWindow }: { window?: typeof fileWindow } = {}): {
-  of(path: string): Promise<number | undefined>;
-} {
-  const reads = new Map<string, { size: number; mtimeMs: number; cost: number | undefined }>();
+export function listPrice(model: string, usage: TranscriptUsage): number {
+  const [input, output, read] = PRICES[model] ?? DEAREST;
+  const split = usage.cache_creation;
+  const hour = tokens(split?.ephemeral_1h_input_tokens);
+  const minutes = split
+    ? tokens(split.ephemeral_5m_input_tokens)
+    : tokens(usage.cache_creation_input_tokens);
+  return (
+    (tokens(usage.input_tokens) * input +
+      tokens(usage.output_tokens) * output +
+      tokens(usage.cache_read_input_tokens) * read +
+      minutes * input * 1.25 +
+      hour * input * 2) /
+    1_000_000
+  );
+}
+
+/** A transcript as read so far: its offset, each message's price, the last count and its place. */
+interface SpendRead {
+  read: number;
+  size: number;
+  mtimeMs: number;
+  messages: Map<string, number>;
+  priced: number;
+  /** Claude Code's last `cost-state`, and whether no usage came after it. */
+  count?: number;
+  newest: boolean;
+}
+
+/** Reads whole lines of `path` from `from`: the text and where the next read starts. */
+async function linesFrom(path: string, from: number, size: number) {
+  const handle = await open(path, 'r');
+  try {
+    const buffer = Buffer.alloc(size - from);
+    await handle.read(buffer, 0, buffer.length, from);
+    const end = buffer.lastIndexOf(0x0a) + 1;
+    return { text: buffer.subarray(0, end).toString('utf8'), next: from + end };
+  } finally {
+    await handle.close();
+  }
+}
+
+/** One line of a transcript into what was read: a count, or an assistant message's usage. */
+function readLine(into: SpendRead, line: string): void {
+  if (line.includes('"cost-state"')) {
+    const count = costIn(line);
+    if (count !== undefined) {
+      into.count = count;
+      into.newest = true;
+    }
+    return;
+  }
+  // Most lines are not a message's usage: parse only those that may be.
+  if (!line.includes('"usage"') || !line.includes('"assistant"')) return;
+  let message: { id?: unknown; model?: unknown; usage?: TranscriptUsage } | undefined;
+  try {
+    message = (JSON.parse(line) as { type?: unknown; message?: typeof message }).message;
+  } catch {
+    return;
+  }
+  if (!message || typeof message.id !== 'string' || !message.usage) return;
+  if (typeof message.usage !== 'object') return;
+  const model = typeof message.model === 'string' ? message.model : '';
+  const price = listPrice(model, message.usage);
+  // Claude Code writes a line per content block, each with the message's usage: once.
+  into.priced += price - (into.messages.get(message.id) ?? 0);
+  into.messages.set(message.id, price);
+  into.newest = false;
+}
+
+/**
+ * Reads transcripts' spend (HV7a, decision 1093), each from where the last read stopped: Claude
+ * Code's `cost-state` while it is the newest line with a count; otherwise the transcript at list
+ * prices, each message once, with its subagents' transcripts (`<session>/subagents/*.jsonl`),
+ * never below an older `cost-state`. Whole lines only; a file shorter than read is read anew.
+ */
+export function transcriptSpend(): { of(path: string): Promise<number | undefined> } {
+  const reads = new Map<string, SpendRead>();
+  /** The file read on, or as it was when it did not change or is gone. */
+  async function readOn(path: string): Promise<SpendRead | undefined> {
+    const before = reads.get(path);
+    const file = await stat(path).catch(() => null);
+    if (!file) return before;
+    if (before && before.mtimeMs === file.mtimeMs && before.size === file.size) return before;
+    const kept: SpendRead =
+      before && before.read <= file.size
+        ? before
+        : { read: 0, size: 0, mtimeMs: 0, messages: new Map(), priced: 0, newest: false };
+    const { text, next } = await linesFrom(path, kept.read, file.size);
+    for (const line of text.split('\n')) if (line) readLine(kept, line);
+    kept.read = next;
+    kept.size = file.size;
+    kept.mtimeMs = file.mtimeMs;
+    reads.set(path, kept);
+    return kept;
+  }
   return {
     async of(path) {
-      const before = reads.get(path);
-      const file = await stat(path).catch(() => null);
-      if (!file) return before?.cost;
-      if (before && before.size === file.size && before.mtimeMs === file.mtimeMs)
-        return before.cost;
-      let cost = costIn((await window(path, COST_END)).text);
-      if (cost === undefined && !before && file.size > COST_END) {
-        cost = costIn((await window(path, file.size)).text);
+      const main = await readOn(path);
+      const folder = join(path.replace(/\.jsonl$/, ''), 'subagents');
+      const names = await readdir(folder).catch(() => [] as string[]);
+      let subagents = 0;
+      let any = main !== undefined && (main.messages.size > 0 || main.count !== undefined);
+      for (const name of names.filter((n) => n.endsWith('.jsonl')).sort()) {
+        const read = await readOn(join(folder, name));
+        if (read && read.messages.size > 0) {
+          subagents += read.priced;
+          any = true;
+        }
       }
-      cost ??= before?.cost;
-      reads.set(path, { size: file.size, mtimeMs: file.mtimeMs, cost });
-      return cost;
+      if (!any) return undefined;
+      if (main?.newest && main.count !== undefined) return main.count;
+      // To a millionth of a dollar: a sum of many prices is not exact.
+      const priced = Math.round(((main?.priced ?? 0) + subagents) * 1e6) / 1e6;
+      return Math.max(main?.count ?? 0, priced);
     },
   };
 }

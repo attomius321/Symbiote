@@ -45,7 +45,7 @@ import {
   type DocumentEntry,
 } from './documents.js';
 import { StartAgent } from './StartAgent.js';
-import { HiveHow, useHiveCheck } from './StartHive.js';
+import { HiveHow, useHiveStart } from './StartHive.js';
 import { useHive } from '../shell/hive.js';
 import { StartDocuments } from './StartDocuments.js';
 import { StartKinds } from './StartKinds.js';
@@ -229,8 +229,8 @@ function StartForm({
     picked && !(onCommit && at) ? { sha: picked.sha, from: picked.name } : { sha: at ?? '' };
   // Hive drives Claude Code only (HV2, decision 658): while it is on, the one agent offered.
   const hive = useHive();
-  // The check Hive will run (V92, decision 871).
-  const hiveCheck = useHiveCheck(hive);
+  // The check Hive will run (V92, decision 871); the folder Claude Code does not trust (HV7a).
+  const { check: hiveCheck, untrusted } = useHiveStart(hive);
   const offered = hive ? options.agents.filter((a) => a.kind === 'claude') : options.agents;
   const agent = hive
     ? (offered[0] ?? null)
@@ -512,6 +512,7 @@ function StartForm({
               guess={guess}
               hive={hive}
               hiveCheck={hiveCheck}
+              untrusted={untrusted}
               documentsCard={documentsCard}
             />
           </section>

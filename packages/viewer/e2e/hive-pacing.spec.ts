@@ -213,3 +213,51 @@ test('the Run tab says what a workspace spent, against its budget', async ({ pag
   await expect(spend).toContainText('1 review $0.42');
   await expect(spend.locator('.run-bar')).toHaveClass(/is-over/);
 });
+
+test('a folder Claude Code does not trust: Hive on and Settings say it, the writer waits on its row, then starts once trusted (HV7a)', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  symbiote = await serveWorkspaces({ usage: { claude: usage(10, Date.now() + 3_600_000) } });
+  setConfig({ merge: { checks: ['true'] } });
+  // Claude Code's config as the person's has it: other folders trusted, not this one.
+  const claudeJson = join(symbiote.claudeConfig, '.claude.json');
+  const profile = JSON.parse(readFileSync(claudeJson, 'utf8')) as Record<string, unknown>;
+  const trusting = (folders: string[]) =>
+    writeFileSync(
+      claudeJson,
+      JSON.stringify({
+        ...profile,
+        projects: Object.fromEntries(
+          ['/elsewhere', ...folders].map((f) => [f, { hasTrustDialogAccepted: true }]),
+        ),
+      }),
+    );
+  trusting([]);
+  await page.goto(`${symbiote.url}git`);
+  const on = await page.evaluate(async () => {
+    const response = await fetch('/api/hive', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
+      body: '{"on":true}',
+    });
+    return (await response.json()) as { on: boolean; untrusted?: string };
+  });
+  expect(on).toEqual({ on: true, untrusted: symbiote.repo });
+  await startHalve(page);
+  await page.reload();
+  await expect(card(page).locator('.hive-row-state')).toHaveText(
+    `Paused · Claude Code does not trust ${symbiote.repo}`,
+  );
+  expect(starts()).toHaveLength(0);
+  // Settings' Hive page says it too.
+  await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
+  await expect(page.locator('.hive-untrusted')).toContainText(
+    `Claude Code does not trust ${symbiote.repo}`,
+  );
+  // The person trusts it in Claude Code: the writer starts by itself.
+  trusting([symbiote.repo]);
+  await expect.poll(() => starts().length, { timeout: 30_000 }).toBe(1);
+  await page.reload();
+  await expect(page.locator('.hive-untrusted')).toHaveCount(0);
+});

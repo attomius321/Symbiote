@@ -6,6 +6,7 @@ import type { HiveState } from '@symbiote/core';
 import { reviewerWords, useHiveSettings } from '../overview/HiveOverview.js';
 import { getJson } from '../ui/http.js';
 import {
+  AlertIcon,
   ChecksIcon,
   ClockIcon,
   CoinsIcon,
@@ -16,20 +17,50 @@ import {
 } from '../ui/icons.js';
 import { plural } from '../ui/plural.js';
 
-/** The check Hive would run (`/api/hive/state`): undefined while read, null when none is set. */
-export function useHiveCheck(on: boolean): HiveState['check'] | null | undefined {
-  const [check, setCheck] = useState<HiveState['check'] | null | undefined>(undefined);
+/**
+ * What a start in Hive says of the repository (`/api/hive/state`): the check Hive would run
+ * (undefined while read, null when none is set) and the folder Claude Code does not trust (HV7a).
+ */
+export function useHiveStart(on: boolean): {
+  check: HiveState['check'] | null | undefined;
+  untrusted?: string;
+} {
+  const [read, setRead] = useState<{ check: HiveState['check'] | null; untrusted?: string }>();
   useEffect(() => {
     if (!on) return;
     let live = true;
     getJson<HiveState>('/api/hive/state')
-      .then((read) => live && setCheck(read.check ?? null))
-      .catch(() => live && setCheck(null));
+      .then(
+        (state) =>
+          live &&
+          setRead({
+            check: state.check ?? null,
+            ...(state.untrusted ? { untrusted: state.untrusted } : {}),
+          }),
+      )
+      .catch(() => live && setRead({ check: null }));
     return () => {
       live = false;
     };
   }, [on]);
-  return check;
+  return read ?? { check: undefined };
+}
+
+/**
+ * The folder Claude Code does not trust (HV7a, decision 1098), said before the writer starts:
+ * Hive holds its start until the person trusts it, then starts it by itself.
+ */
+export function HiveTrustLine({ folder }: { folder: string | undefined }) {
+  if (!folder) return null;
+  return (
+    <p className="start-hive-check none hive-untrusted" role="status">
+      <AlertIcon />
+      <span>
+        Claude Code does not trust <code>{folder}</code>: the writer waits until it does. Run{' '}
+        <code>claude</code> there once and accept; Hive starts it then.
+      </span>
+    </p>
+  );
 }
 
 /** Where the check comes from, short: `merge.checks`, else the file it was found in. */

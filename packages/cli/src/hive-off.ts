@@ -17,9 +17,18 @@ export function hiveOff(
     toStop,
     workspaces,
   }: Pick<HiveContext, 'checks' | 'copiesOf' | 'log' | 'reviews' | 'toStop' | 'workspaces'>,
-  { event, queue, save, turnOf }: Pick<HiveRoundSteps, 'event' | 'queue' | 'save' | 'turnOf'>,
+  {
+    event,
+    queue,
+    save,
+    stopLeft,
+    turnOf,
+  }: Pick<HiveRoundSteps, 'event' | 'queue' | 'save' | 'stopLeft' | 'turnOf'>,
 ) {
-  /** Hive turned off (decision 655): its checks killed, its working writers to stop. */
+  /**
+   * Hive turned off (decision 655): its checks killed, its working writers to stop, then what
+   * every writer left running in its worktree (HV7a, decision 1096).
+   */
   async function turnOff(where: ReviewPlace, records: HiveFile[]): Promise<void> {
     for (const record of records) {
       const running = checks.get(record.branch);
@@ -40,6 +49,7 @@ export function hiveOff(
       await event(where, record.branch, 'off', { step: record.step });
     }
     await stopWriters(where);
+    for (const record of records) await stopLeft(where, record.branch);
   }
 
   /** Stops each writer Hive off must stop, while it works or waits; a failure is tried again. */

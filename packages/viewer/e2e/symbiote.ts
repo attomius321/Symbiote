@@ -665,6 +665,8 @@ export interface RunningWorkspaces extends Running, Opens {
   config: string;
   /** Symbiote's cache for it (`SYMBIOTE_CACHE_DIR`): where its record for the MCP bridge is. */
   cache: string;
+  /** The fake Claude Code's config folder (`CLAUDE_CONFIG_DIR`): its `.claude.json` (HV7a). */
+  claudeConfig: string;
   /** `main`'s commits, oldest first: the fixture's base and head. */
   shas: string[];
   /** What the fake Claude Code started. */
@@ -1410,6 +1412,7 @@ export async function serveWorkspaces({
     freshAddress: () => running.freshAddress(),
     repo,
     config: join(fake, 'config', 'symbiote'),
+    claudeConfig,
     cache,
     shas,
     folder,

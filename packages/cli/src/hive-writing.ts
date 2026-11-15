@@ -9,6 +9,9 @@ import { readActivityEnd } from './thread.js';
 import { symbioteFolder } from './workspace-record.js';
 import { refusedHosts } from './writer-reach.js';
 
+/** How much a working writer's spend moves before the record says it again (HV7a): $0.05. */
+const SPENT_STEP = 0.05;
+
 /** How much of the activity file's end a turn's refused hosts are read from. */
 const REFUSED_BYTES = 512_000;
 
@@ -59,6 +62,7 @@ export function hiveWriting(
     moveTo,
     nextRound,
     noteSpent,
+    overBudget,
     paced,
     queue,
     save,
@@ -76,6 +80,7 @@ export function hiveWriting(
     | 'moveTo'
     | 'nextRound'
     | 'noteSpent'
+    | 'overBudget'
     | 'paced'
     | 'queue'
     | 'save'
@@ -188,6 +193,13 @@ export function hiveWriting(
     if (landing) return leaveTo(where, record, landing);
     // No gate waits for the person in Hive mode (HV4, decision 773).
     const state = summary.agent.state;
+    // The budget from the first turn (HV7a, decision 1094): while the writer works, its spend as
+    // its transcript says it; past the budget, Hive stops it, before its session ever stops.
+    if (pacing && !turn.ended && SESSION_STATES.has(state)) {
+      const writer = await pacing.writer(turn.thread);
+      if (await overBudget(where, record, true, writer)) return;
+      record = await noteSpent(where, record, writer, SPENT_STEP);
+    }
     if (state === 'failed' || state === 'not-started') return restart(where, record, summary);
     if (message?.taken && !message.sent && arrived(turn.thread, message)) {
       record = await seen(where, record, message);

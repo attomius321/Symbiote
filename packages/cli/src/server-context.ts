@@ -187,6 +187,11 @@ export interface ViewServerOptions {
    */
   hiveCheck?: () => Promise<{ commands: string[]; source: string } | null>;
   /**
+   * The folder Claude Code does not trust (HV7a, decision 1098), for `/api/hive/state` and Hive
+   * on's answer; null when trusted or not known.
+   */
+  hiveTrust?: () => Promise<string | null>;
+  /**
    * Enables `/api/nucleus/start-confirm` (NU8): the person's setting with which Nucleus's
    * `start_workspace` goes without a Confirm, on while `hive` is; the MCP reads it at each call.
    */

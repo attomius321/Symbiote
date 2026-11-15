@@ -11,7 +11,8 @@ import {
   readPacingConfig,
   setPacing,
   spendOf,
-  transcriptCosts,
+  listPrice,
+  transcriptSpend,
   usagePause,
   writerTranscripts,
 } from '../src/hive-pacing.js';
@@ -275,34 +276,22 @@ describe('what a workspace spent', () => {
     expect(costIn('{"type":"cost-state","totalCostUSD":"1"}')).toBeUndefined();
   });
 
-  it('reads a transcript again only when it changed; its whole once when its end has none', async () => {
+  it('a cost-state newest is the count; a transcript read on from where it stopped', async () => {
     const path = join(root, 'session.jsonl');
     writeFileSync(
       path,
       `${state(2)}\n${'{"type":"assistant","x":"' + 'y'.repeat(300_000) + '"}'}\n`,
     );
-    let windows = 0;
-    const costs = transcriptCosts({
-      window: async (file, bytes) => {
-        windows += 1;
-        const { fileWindow } = await import('../src/thread.js');
-        return fileWindow(file, bytes);
-      },
-    });
-    // Past the end's 256 KB: the whole file, once.
-    expect(await costs.of(path)).toBe(2);
-    expect(windows).toBe(2);
-    expect(await costs.of(path)).toBe(2);
-    expect(windows).toBe(2);
+    const spend = transcriptSpend();
+    // A line with no usage after it: Claude Code's count still the newest.
+    expect(await spend.of(path)).toBe(2);
+    expect(await spend.of(path)).toBe(2);
     appendFileSync(path, `${state(3.5)}\n`);
-    expect(await costs.of(path)).toBe(3.5);
-    expect(windows).toBe(3);
+    expect(await spend.of(path)).toBe(3.5);
     appendFileSync(path, '{"type":"user"}\n');
-    // An end without one keeps the count read before.
-    expect(await costs.of(path)).toBe(3.5);
-    expect(await costs.of(join(root, 'gone.jsonl'))).toBeUndefined();
+    expect(await spend.of(path)).toBe(3.5);
+    expect(await spend.of(join(root, 'gone.jsonl'))).toBeUndefined();
   });
-
   it("the writer's transcripts are those its thread names, absolute .jsonl files, once each", () => {
     const thread: ThreadEntry[] = [
       {
@@ -387,5 +376,71 @@ describe("Settings' pacing", () => {
     for (const body of ['{}', '{"pauseAt":"80"}', '{"budget":"5"}', 'null', '{"pauseAt":true}']) {
       expect(() => parseHivePacing(body)).toThrow();
     }
+  });
+});
+
+describe('the spend from the transcript (HV7a, decision 1093)', () => {
+  const state = (total: number) =>
+    JSON.stringify({ type: 'cost-state', sessionId: 's', totalCostUSD: total, modelUsage: {} });
+  /** An assistant line of message `id`, as Claude Code writes one per content block. */
+  const said = (id: string, usage: Record<string, unknown>, model = 'claude-opus-5-5') =>
+    JSON.stringify({ type: 'assistant', message: { id, model, role: 'assistant', usage } });
+  const M = 1_000_000;
+
+  it("prices a message's usage at list prices: input, output, cache reads and both cache writes", () => {
+    expect(listPrice('claude-opus-5-5', { input_tokens: M })).toBeCloseTo(4);
+    expect(listPrice('claude-opus-5-5', { output_tokens: M })).toBeCloseTo(20);
+    expect(listPrice('claude-opus-5-5', { cache_read_input_tokens: M })).toBeCloseTo(0.2);
+    expect(
+      listPrice('claude-opus-5-5', {
+        cache_creation_input_tokens: 2 * M,
+        cache_creation: { ephemeral_5m_input_tokens: M, ephemeral_1h_input_tokens: M },
+      }),
+    ).toBeCloseTo(4 * 1.25 + 4 * 2);
+    // No split: Claude Code's default, 5 minutes.
+    expect(listPrice('claude-sonnet-5-5', { cache_creation_input_tokens: M })).toBeCloseTo(2.5);
+    expect(listPrice('claude-sonnet-5-5', { cache_read_input_tokens: M })).toBeCloseTo(0.1);
+    // A model the table does not know: the dearest price in it, so the budget stops early.
+    expect(listPrice('claude-new-9', { output_tokens: M })).toBeCloseTo(50);
+    expect(listPrice('<synthetic>', {})).toBe(0);
+  });
+
+  it("matches Claude Code's count of a real writer: HV7's D3a, $10.99", async () => {
+    // Its 356 assistant and user lines cut to their usage; its cost-state was $10.9854804.
+    const fixture = join(import.meta.dirname, 'fixtures', 'transcripts', 'hv7-d3a.jsonl');
+    expect(await transcriptSpend().of(fixture)).toBeCloseTo(10.9855, 3);
+  });
+
+  it("counts each message's usage once, its subagents, and never less than an older count", async () => {
+    const path = join(root, 'abc.jsonl');
+    const usage = { output_tokens: 100_000 }; // $2.00 on Opus 5.5
+    writeFileSync(path, `${said('m1', usage)}\n${said('m1', usage)}\n`);
+    const spend = transcriptSpend();
+    expect(await spend.of(path)).toBeCloseTo(2);
+    // Its subagents' transcripts, beside it in a folder of its name.
+    mkdirSync(join(root, 'abc', 'subagents'), { recursive: true });
+    writeFileSync(join(root, 'abc', 'subagents', 'agent-1.jsonl'), `${said('s1', usage)}\n`);
+    expect(await spend.of(path)).toBeCloseTo(4);
+    // Claude Code's count at a stop, newest: it is the spend.
+    appendFileSync(path, `${state(9)}\n`);
+    expect(await spend.of(path)).toBe(9);
+    // A message after it: the count stays the floor until the transcript passes it.
+    appendFileSync(path, `${said('m2', usage)}\n`);
+    expect(await spend.of(path)).toBe(9);
+    for (let i = 3; i <= 5; i++) appendFileSync(path, `${said(`m${i}`, usage)}\n`);
+    expect(await spend.of(path)).toBeCloseTo(12);
+  });
+
+  it('reads whole lines only: a line still being written waits for the next read', async () => {
+    const path = join(root, 'cut.jsonl');
+    const line = said('m1', { output_tokens: 100_000 });
+    writeFileSync(path, line.slice(0, 40));
+    const spend = transcriptSpend();
+    expect(await spend.of(path)).toBeUndefined();
+    appendFileSync(path, `${line.slice(40)}\n`);
+    expect(await spend.of(path)).toBeCloseTo(2);
+    // Written anew, shorter than read: read again from its start.
+    writeFileSync(path, `${said('n1', { output_tokens: 50_000 })}\n`);
+    expect(await spend.of(path)).toBeCloseTo(1);
   });
 });

@@ -228,8 +228,9 @@ export function workspaceLifecycle(
         worktree: folder,
       };
       await prepareSymbioteFolder(where, { text: readPrompts(root).text.reviews });
-      // HV5: a Hive writer starts through Hive's gate; held, Hive's runner starts it later.
-      const pause = hiving ? await hivePacing?.usage() : null;
+      // HV5: a Hive writer starts through Hive's gate (HV7a: trust, then usage); held, Hive's
+      // runner starts it later.
+      const pause = hiving ? await hivePacing?.hold() : null;
       // Hive's record before its writer starts (decision 652): its first turn from now on.
       if (hiving) {
         const first = firstRecord(workspace.branch, workspace.created);

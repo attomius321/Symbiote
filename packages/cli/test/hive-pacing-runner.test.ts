@@ -30,6 +30,7 @@ import type { Workspaces } from '../src/workspace-context.js';
 import { workspaces } from '../src/workspaces.js';
 import type { AgentSession, ClaudeCode } from '../src/claude-code.js';
 import type { ClaudeUsageRead } from '../src/usage.js';
+import type { ProcessStopped } from '../src/writer-processes.js';
 
 const HOOK = '/opt/symbiote/dist/agent-hook.js';
 const MIN = 60_000;
@@ -154,7 +155,17 @@ function fakeClaude(symbiote: string, now: () => Date, transcripts: string) {
     Object.assign(session, { state: 'blocked', status: 'idle' });
     await hook(session, { hook_event_name: 'Stop', last_assistant_message: 'Done.' });
   };
-  return { claude, start, resume, stop, sessionIn, endTurn };
+  /** The writer at work spends `dollars` (HV7a): a message's usage in its transcript, no count. */
+  const use = (worktree: string, dollars: number, id = `msg-${Math.random()}`) => {
+    const session = sessionIn(worktree);
+    if (!session) throw new Error(`no session in ${worktree}`);
+    const usage = { output_tokens: Math.round((dollars / 20) * 1_000_000) };
+    appendFileSync(
+      transcriptOf(session),
+      `${JSON.stringify({ type: 'assistant', message: { id, model: 'claude-opus-5-5', role: 'assistant', usage } })}\n`,
+    );
+  };
+  return { claude, start, resume, stop, sessionIn, endTurn, use };
 }
 
 /** One run of the fake reviewer: its answer, its cost, and a file it waits for. */
@@ -273,6 +284,14 @@ interface Setup {
   usage: ReturnType<typeof usage>;
   queue: MergeEntry[];
   runner: (options?: { paced?: boolean }) => HiveRunner;
+  /** What Hive asked to stop of what writers left running (HV7a): each worktree and its sessions. */
+  left: ReturnType<
+    typeof vi.fn<
+      (worktree: string, sessions: string[]) => Promise<{ pid: number; command: string }[]>
+    >
+  >;
+  /** The folder Claude Code does not trust, as the gate reads it; null: trusted. */
+  untrust: (folder: string | null) => void;
   turn: (on: boolean, runner?: HiveRunner) => Promise<void>;
   start: (branch: string) => Promise<string>;
 }
@@ -286,8 +305,18 @@ async function setup(repo: TestRepo, { paced = true }: { paced?: boolean } = {})
   const reviewer = fakeReviewer(join(cache, 'fake-reviewer'));
   const fakeUsage = usage();
   const queue: MergeEntry[] = [];
+  let untrusted: string | null = null;
+  const left = vi.fn<(worktree: string, sessions: string[]) => Promise<ProcessStopped[]>>(() =>
+    Promise.resolve([]),
+  );
   /** A gate as `symbiote view` makes one: a new one for each runner, as a restart would. */
-  const gate = () => hivePacing({ root: repo.root, usage: fakeUsage.read, now });
+  const gate = () =>
+    hivePacing({
+      root: repo.root,
+      usage: fakeUsage.read,
+      now,
+      trust: () => Promise.resolve(untrusted),
+    });
   const service = workspaces(git, cache, {
     claude: () => Promise.resolve(fake.claude),
     now,
@@ -306,6 +335,10 @@ async function setup(repo: TestRepo, { paced = true }: { paced?: boolean } = {})
     reviewer,
     usage: fakeUsage,
     queue,
+    left,
+    untrust: (folder) => {
+      untrusted = folder;
+    },
     runner: ({ paced: withGate = paced } = {}) => {
       const made = hiveRunner(git, cache, {
         hive,
@@ -318,6 +351,7 @@ async function setup(repo: TestRepo, { paced = true }: { paced?: boolean } = {})
           confine: () => Promise.resolve(unconfined),
         },
         ...(withGate ? { pacing: gate() } : {}),
+        leftovers: left,
       });
       runners.push(made);
       return made;
@@ -727,5 +761,148 @@ describe('under the threshold with no budget', () => {
     const withGate = await run(true);
     expect(withGate).toEqual(without);
     expect(without).toMatchObject({ step: 'landing', round: 2, starts: 1, reviews: 1 });
+  });
+});
+
+describe('the budget from the first turn (HV7a, decisions 1093, 1094)', () => {
+  it('stops a writer whose first turn passes it, with why, before its session ever stops', async () => {
+    const repo = repository(['true'], { budget: 1 });
+    const s = await setup(repo);
+    await s.turn(true);
+    const worktree = await s.start('feature/first-turn');
+    const runner = s.runner();
+    await look(runner);
+    // At work, no count from Claude Code yet: $0.60 by the transcript at list prices, then $1.30.
+    s.fake.use(worktree, 0.6);
+    await look(runner);
+    expect(await readHive(s.where, 'feature/first-turn')).toMatchObject({
+      step: 'writing',
+      spent: { writer: 0.6 },
+    });
+    expect(s.fake.stop).not.toHaveBeenCalled();
+    s.fake.use(worktree, 0.7);
+    await look(runner);
+    expect(s.fake.stop).toHaveBeenCalledTimes(1);
+    const stuck = await readHive(s.where, 'feature/first-turn');
+    expect(stuck).toMatchObject({ step: 'stuck', spent: { writer: 1.3 } });
+    expect(stuck?.note).toBe(
+      'its spend passed its budget during its turn: $1.30 of $1.00 (the writer $1.30, no review). Hive stopped its agent. Raise the budget in Settings, then send it a message to go on',
+    );
+    expect(events(s.where, 'feature/first-turn').at(-1)).toMatchObject({
+      kind: 'stuck',
+      stop: 'budget',
+      spent: 1.3,
+      budget: 1,
+    });
+    // What it left running is stopped with it.
+    expect(s.left).toHaveBeenCalledWith(worktree, ['session-1']);
+    await look(runner, 2);
+    expect(s.fake.stop).toHaveBeenCalledTimes(1);
+    expect(s.fake.resume).not.toHaveBeenCalled();
+  });
+
+  it('without a budget, a turn at work is only read', async () => {
+    const repo = repository(['true']);
+    const s = await setup(repo);
+    await s.turn(true);
+    const worktree = await s.start('feature/no-budget');
+    const runner = s.runner();
+    await look(runner);
+    s.fake.use(worktree, 50);
+    await look(runner, 2);
+    expect(s.fake.stop).not.toHaveBeenCalled();
+    expect(await readHive(s.where, 'feature/no-budget')).toMatchObject({
+      step: 'writing',
+      spent: { writer: 50 },
+    });
+  });
+});
+
+describe('what writers left running (HV7a, decisions 1095, 1096)', () => {
+  it("is stopped at Hive off, for every workspace, with the writer's sessions", async () => {
+    const repo = repository(['test -f fixed.txt']);
+    const s = await setup(repo);
+    await s.turn(true);
+    const one = await s.start('feature/one');
+    const two = await s.start('feature/two');
+    const runner = s.runner();
+    await look(runner);
+    s.left.mockImplementation((worktree) =>
+      Promise.resolve(worktree === one ? [{ pid: 4242, command: 'node symbiote view' }] : []),
+    );
+    await s.turn(false, runner);
+    await look(runner);
+    expect(s.left.mock.calls.map(([worktree, sessions]) => [worktree, sessions]).sort()).toEqual(
+      [
+        [one, ['session-1']],
+        [two, ['session-2']],
+      ].sort(),
+    );
+    expect(
+      events(s.where, 'feature/one').find((e) => e.kind === 'processes-stopped'),
+    ).toMatchObject({ processes: [{ pid: 4242, command: 'node symbiote view' }] });
+    expect(kinds(s.where, 'feature/two')).not.toContain('processes-stopped');
+  });
+
+  it('is stopped at each stop Hive makes', async () => {
+    const repo = repository(['false']);
+    const s = await setup(repo);
+    await s.turn(true);
+    const worktree = await s.start('feature/stops');
+    const runner = s.runner();
+    await look(runner);
+    // Three turns whose check fails: the rounds spent, Hive stops.
+    for (let round = 1; round <= 3; round++) {
+      await s.fake.endTurn(worktree, { files: { [`f${round}.txt`]: '1\n' } });
+      await look(runner, 3);
+    }
+    expect(await readHive(s.where, 'feature/stops')).toMatchObject({ step: 'stuck' });
+    expect(s.left).toHaveBeenCalledWith(worktree, ['session-1']);
+  });
+});
+
+describe('trust said before a start (HV7a, decisions 1097, 1098)', () => {
+  it("holds the writer's start while Claude Code does not trust the folder, then starts it by itself", async () => {
+    const repo = repository(['true']);
+    const s = await setup(repo);
+    s.untrust(repo.root);
+    await s.turn(true);
+    await s.start('feature/untrusted');
+    expect(s.fake.start).not.toHaveBeenCalled();
+    const held = await readHive(s.where, 'feature/untrusted');
+    expect(held).toMatchObject({ unstarted: true, paused: { reason: 'trust', folder: repo.root } });
+    expect(events(s.where, 'feature/untrusted').at(-1)).toMatchObject({
+      kind: 'paused',
+      reason: 'trust',
+      folder: repo.root,
+    });
+    const runner = s.runner();
+    await look(runner, 2);
+    expect(s.fake.start).not.toHaveBeenCalled();
+    // The person trusts it: the next look starts the writer, once, not as a restart.
+    s.untrust(null);
+    await look(runner, 2);
+    expect(s.fake.start).toHaveBeenCalledTimes(1);
+    const going = await readHive(s.where, 'feature/untrusted');
+    expect(going?.paused).toBeUndefined();
+    expect(going?.restarted).toBeUndefined();
+    expect(kinds(s.where, 'feature/untrusted')).toContain('writer-started');
+  });
+
+  it('holds a message to the writer too, but no running review', async () => {
+    const repo = repository(['test -f fixed.txt']);
+    const s = await setup(repo);
+    await s.turn(true);
+    const worktree = await s.start('feature/later');
+    const runner = s.runner();
+    await look(runner);
+    s.untrust(repo.root);
+    await s.fake.endTurn(worktree, { files: { 'a.txt': '1\n' } });
+    await look(runner, 3);
+    expect(s.fake.resume).not.toHaveBeenCalled();
+    expect((await readHive(s.where, 'feature/later'))?.paused).toMatchObject({ reason: 'trust' });
+    s.untrust(null);
+    await look(runner, 2);
+    expect(s.fake.resume).toHaveBeenCalledTimes(1);
   });
 });

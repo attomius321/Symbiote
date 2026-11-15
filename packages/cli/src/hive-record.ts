@@ -381,7 +381,8 @@ function requestOf(value: unknown): HiveRequest | null {
 export function pauseOf(value: unknown): HivePause | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
-  const reason = v.reason === 'usage' || v.reason === 'unknown' ? v.reason : null;
+  const reason =
+    v.reason === 'usage' || v.reason === 'unknown' || v.reason === 'trust' ? v.reason : null;
   const number = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null);
   const pauseAt = number(v.pauseAt);
   if (!reason || pauseAt === null || !text(v.since)) return null;
@@ -395,6 +396,7 @@ export function pauseOf(value: unknown): HivePause | null {
     pauseAt,
     ...(text(v.until) ? { until: text(v.until) } : {}),
     ...(text(v.why) ? { why: text(v.why) } : {}),
+    ...(text(v.folder) ? { folder: text(v.folder) } : {}),
     since: text(v.since),
   };
 }

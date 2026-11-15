@@ -52,6 +52,10 @@ describe('the pause in words', () => {
         NOW,
       ),
     ).toBe('Paused: usage 92 % of the week (opus), goes on Sun 8 Nov at 23:00');
+    // HV7a: Claude Code does not trust the folder.
+    expect(
+      pauseWords({ reason: 'trust', folder: '/tmp/hv12/loc', pauseAt: 90, since: iso(NOW) }, NOW),
+    ).toBe('Paused: Claude Code does not trust /tmp/hv12/loc');
     // Its time has come: the next look starts what waits.
     expect(goesOnWords(iso(NOW - 1_000), NOW)).toBe('now');
     // A window that does not say when it resets.
