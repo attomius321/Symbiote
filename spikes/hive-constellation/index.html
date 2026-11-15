@@ -1,4 +1,4 @@
-<title>Hive's constellation</title>
+<title>Hive Live</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -251,8 +251,8 @@
 <div class="wrap">
   <header class="read" style="display:flex;flex-direction:column;gap:14px">
     <span class="mark"><svg viewBox="0 0 12 13" aria-hidden="true"><polygon points="6,0.5 11.5,3.5 11.5,9.5 6,12.5 0.5,9.5 0.5,3.5"/></svg>Hive mode · designs</span>
-    <h1>Hive's constellation</h1>
-    <p class="lede">Hive's live view as a graph: each workspace Hive drives is a working group, named by its branch, its loop drawn inside it; what the groups share runs through the middle; wires show who talks to whom now. From any group, its details and a jump to its workspace.</p>
+    <h1>Live</h1>
+    <p class="lede">Hive mode's Live tab, a graph: each workspace Hive drives is a working group, named by its branch, its loop drawn inside it; what the groups share runs through the middle; wires show who talks to whom now. From any group, its details and a jump to its workspace.</p>
     <div class="meta"><span><code>feature/hive-constellation-design</code></span><span>15 November 2026</span><span>Rendered at 1×, 2560 × 1360 and 1440 × 900, both themes</span><span>Nothing in <code>packages/</code> changed</span></div>
     <blockquote><b>The ask:</b> “The Hive's terminal is bad. I would like a graph that represents the current working groups, like a constellation with all the agents working, and a clear separation by workspace and branch. From there I can see some details and I can jump to workspaces.”</blockquote>
   </header>
@@ -266,7 +266,7 @@
   <section>
     <h2>The recommendation: the spine</h2>
     <p class="read">Four groups at once, from this repository's own Hive runs of 2 November (one in its check, one in review, one queued to land, one writing). HV4 is picked: its details card says what its reviewer said last, its loop, its rounds and its spend, with the jumps to its terminal and Run tab.</p>
-    <button class="shot" data-name="03-several" type="button"><img alt="The constellation with four groups at once" loading="lazy"></button>
+    <button class="shot" data-name="03-several" type="button"><img alt="Live with four groups at once" loading="lazy"></button>
     <div class="read" style="display:flex;flex-direction:column;gap:10px">
       <h3>How to read it</h3>
       <ul class="decisions">
@@ -285,7 +285,7 @@
       <div class="card">
         <button class="shot" data-name="a-orbit" type="button"><img alt="Take A, the orbit" loading="lazy"></button>
         <h3>A · Orbit</h3>
-        <p>Hive in the middle, the shared participants on a ring round it, the groups on an outer ring. <b>For:</b> the most constellation-like; short wires. <b>Against:</b> the ring gives the shared participants no order, so intake and landing do not read as a flow; wires and chips cross the ring's labels; a seventh group has no place.</p>
+        <p>Hive in the middle, the shared participants on a ring round it, the groups on an outer ring. <b>For:</b> looks most like stars round a core; short wires. <b>Against:</b> the ring gives the shared participants no order, so intake and landing do not read as a flow; wires and chips cross the ring's labels; a seventh group has no place.</p>
       </div>
       <div class="card pick">
         <button class="shot" data-name="03-several" type="button"><img alt="Take B, the spine" loading="lazy"></button>
@@ -331,7 +331,7 @@
     <p class="muted">A design workspace: the designer's calls, not asked.</p>
     <ul class="decisions">
       <li><b>B, the spine.</b> The shared core reads as a flow, every group is one channel from it, and slots never move.</li>
-      <li><b>A page of its own, Constellation</b>, second in the sidenav, key <code>l</code>. The Overview stays the page <code>/</code> opens (“how is the day going”); this one answers “who does what now”, in place of the rejected terminal page.</li>
+      <li><b>A page of its own, Live</b>, second in the sidenav, key <code>l</code>. The Overview stays the page <code>/</code> opens (“how is the day going”); this one answers “who does what now”, in place of the rejected terminal page.</li>
       <li><b>The loop is the app's stage track</b>, larger, so a group reads like the workspace it opens. A few hexagons on lines are not a honeycomb.</li>
       <li><b>Groups keep their slot</b>: a new one takes the first free slot, top row first; nothing moves when another comes or goes. Past six, a third row.</li>
       <li><b>Wires only for what is live</b>: a message while what it started runs, a relation while it holds; bright for 30 s, then faded. Each has a chip in words: colour is never alone. Circuit traces with 45° corners, from the turn-on question's art.</li>
@@ -367,9 +367,9 @@
     <p class="muted">In parts, each a workspace Nucleus can brief, in this order.</p>
     <ol class="parts">
       <li><b>The wires' words</b> (core and CLI): one pure derivation, tested per kind, from Hive's events, the issue records, the merge queue, the requests' reads and the usage and budget reads to <code>{ from, to, tone, words, at }</code>; a new <code>hive</code> part of the <code>/api/events</code> stream with the last minute of them.</li>
-      <li><b>The layout</b> (viewer, pure): <code>constellation.ts</code> places the spine, the slots (kept per branch), the stations, the ports and each wire's lane; tested like <code>flow.ts</code>.</li>
+      <li><b>The layout</b> (viewer, pure): <code>live-layout.ts</code> places the spine, the slots (kept per branch), the stations, the ports and each wire's lane; tested like <code>flow.ts</code>.</li>
       <li><b>The canvas</b>: React Flow with those positions (no dagre), groups as parent nodes, one custom edge for the trace, its chip and the pulse.</li>
-      <li><b>The details card and the jumps</b>: what each participant said last (the writer's activity, the reviewer's log), the hover card, the jumps, and “← Constellation” in the workspace head.</li>
+      <li><b>The details card and the jumps</b>: what each participant said last (the writer's activity, the reviewer's log), the hover card, the jumps, and “← Live” in the workspace head.</li>
       <li><b>The page and the rest</b>: the sidenav entry and key, the figures, forming, landed and stopped groups, Hive off, the narrow window, the light theme, e2e specs per state and screenshots against these proofs.</li>
     </ol>
     <p class="muted">The risk is the first part's timing: a wire must appear when its message is sent, not at the next read. Measure it on a real run.</p>
@@ -405,7 +405,7 @@
   const DETAILS = [
     ['13-hover', 'Hovering a station', 'The check’s commands and times; the picked group’s card beside.'],
     ['14-jump-from', 'The jump, from', 'The writer’s hover card and the Terminal button, focused.'],
-    ['15-jump-to', 'The jump, to', 'The group’s workspace, its terminal; “← Constellation” in the head.'],
+    ['15-jump-to', 'The jump, to', 'The group’s workspace, its terminal; “← Live” in the head.'],
   ];
   const NARROW = [
     ['16-several-1440', 'Four groups', 'One line a shared participant; the card closed.'],

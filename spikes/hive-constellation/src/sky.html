@@ -100,7 +100,7 @@
         edges: [],
         panel: null,
       };
-      window.renderConstellation(S, { theme: q.get('theme') ?? 'dark', noPanel: true });
+      window.renderLive(S, { theme: q.get('theme') ?? 'dark', noPanel: true });
       document.querySelector('.canvas-foot .keys').innerHTML =
         '<span class="kbd">j</span><span class="kbd">k</span> a row<span class="sep"></span><span class="kbd">←</span><span class="kbd">→</span> earlier, later<span class="sep"></span><span class="kbd">↵</span> its terminal';
       const stage = document.querySelector('.stage');

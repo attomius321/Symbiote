@@ -1,4 +1,4 @@
-// The moments the constellation is drawn in, from real records. `loc` is the scratch repository of
+// The moments Live is drawn in, from real records. `loc` is the scratch repository of
 // HV12 (14 Nov 2026, docs/journal/hv12-issue-loop-real-run.md) and HV13b (15 Nov,
 // hv13-issue-intake.md): durations, `npm test`. `Symbiote` is this repository's own Hive runs of
 // 2 Nov 2026 (symbiote/hive/*.jsonl, their check and review logs, the writers' transcripts priced at

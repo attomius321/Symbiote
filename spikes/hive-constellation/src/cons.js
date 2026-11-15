@@ -1,4 +1,4 @@
-// Hive's constellation: draws a state (states.js) as a page of the app — the shell, the canvas with
+// Hive's Live page: draws a state (states.js) as a page of the app — the shell, the canvas with
 // the shared core and the working groups, and the details card. Two layouts: `spine` (take B, the
 // one recommended: the shared participants on one line, in → Hive → out, the groups in fixed slots
 // above and below it) and `orbit` (take A: Hive in the middle, the shared participants round it, the
@@ -55,7 +55,7 @@
 
   const NAV_ITEMS = (S) => [
     ['overview', 'Overview'],
-    ['orbit', 'Constellation', 'l'],
+    ['orbit', 'Live', 'l'],
     [S.mode === 'normal' ? 'nucleus' : 'alpha', S.mode === 'normal' ? 'Nucleus' : 'Alpha Ceph'],
     ['git', 'Git'],
     ['skills', 'Skills'],
@@ -72,7 +72,7 @@
             : icon === 'nucleus'
               ? `<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>`
               : svg(icon);
-        return `<div class="nav-item${name === 'Constellation' ? ' on' : ''}">${i}<span>${name}</span></div>`;
+        return `<div class="nav-item${name === 'Live' ? ' on' : ''}">${i}<span>${name}</span></div>`;
       })
       .join('');
     const row = (r) =>
@@ -127,7 +127,7 @@
         : `<span class="btn primary">${svg('plus', 's14')}New goal</span>`;
     return `<header class="head">
       <span class="tile">${svg('orbit', 's18')}</span>
-      <div><h1>Constellation</h1><div class="sub">${(S.sub ?? []).join('<span class="sep">·</span>')}</div></div>
+      <div><h1>Live</h1><div class="sub">${(S.sub ?? []).join('<span class="sep">·</span>')}</div></div>
       <div class="actions"><span class="figs">${figs}</span>${primary}</div>
     </header>`;
   }
@@ -626,7 +626,7 @@
 
   // ---------- The page ----------
 
-  window.renderConstellation = function (S, opts = {}) {
+  window.renderLive = function (S, opts = {}) {
     const narrow = innerWidth < 2000;
     S.narrow = narrow;
     const root = document.documentElement;

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Hive — a group's workspace, from the constellation</title>
+    <title>Hive — a group's workspace, from Live</title>
     <link rel="stylesheet" href="cons.css" />
     <script src="icons.js"></script>
     <script src="cons.js"></script>
@@ -209,11 +209,11 @@
       const S = window.STATES[q.get('state') ?? 'writing'];
       const { svg, status, P } = window.Cons;
       S.panel = null;
-      window.renderConstellation(S, { theme: q.get('theme') ?? 'dark', noPanel: true });
+      window.renderLive(S, { theme: q.get('theme') ?? 'dark', noPanel: true });
       document.querySelector('.nav-item.on')?.classList.remove('on');
       const hex = (cls) => `<svg class="${cls}" viewBox="0 0 12 13"><polygon points="6,0.5 11.5,3.5 11.5,9.5 6,12.5 0.5,9.5 0.5,3.5"/></svg>`;
       document.querySelector('.head').outerHTML = `<header class="head">
-        <span class="crumb">${svg('arrow-left', 's14')}<b>Constellation</b></span>
+        <span class="crumb">${svg('arrow-left', 's14')}<b>Live</b></span>
         <span class="tile">${svg('feature', 's18')}</span>
         <div style="min-width:0"><h1>HV5: Hive paces itself by usage — a pause until the window resets, a budget cap</h1>
         <div class="sub"><span class="mono">feature/hv5-usage-pacing</span><span class="sep">·</span>from main<span class="sep">·</span>started 13:10 by you<span class="sep">·</span>Opus · xhigh · auto</div></div>
@@ -274,10 +274,10 @@
             ['', 'Land', 'merge queue into main', ''],
           ])}</div>
           <div class="p-sec"><div class="p-label">Spend<span class="end"><b style="color:var(--text);font-weight:600">$9.37</b> of $25</span></div>${P.bar(37.5)}<div class="p-sub" style="margin-top:8px">the writer $9.37 · read 13:30:06</div></div>
-          <div class="p-sec"><div class="p-label">In the constellation</div>${P.mini([
+          <div class="p-sec"><div class="p-label">On Live</div>${P.mini([
             ['spin', 'run', 'group 1 of 1 · slot 1', ''],
             ['coins', 'muted', 'Limits read its spend', '4 s'],
-          ])}<div class="jumps">${P.jump('orbit', 'Back to the constellation')}</div></div>
+          ])}<div class="jumps">${P.jump('orbit', 'Back to Live')}</div></div>
         </div></aside>`;
       document.querySelector('.body').innerHTML = `<div class="ws-card">
           <div class="ws-tabs">
@@ -289,7 +289,7 @@
             <span style="margin-left:auto" class="icon-button">${svg('columns', 's14')}</span><span class="icon-button">${svg('maximize', 's14')}</span>
           </div>
           <div class="term">${body}</div>
-          <div class="ws-bar">${svg('hexagon', 's14 t-muted')}<b>Hive drives this writer</b><span>· it answers the writer's questions and sends it what the check and the reviewer found</span><span class="end">What you type reaches the writer · <span class="kbd">Alt</span><span class="kbd">←</span> back to the constellation</span></div>
+          <div class="ws-bar">${svg('hexagon', 's14 t-muted')}<b>Hive drives this writer</b><span>· it answers the writer's questions and sends it what the check and the reviewer found</span><span class="end">What you type reaches the writer · <span class="kbd">Alt</span><span class="kbd">←</span> back to Live</span></div>
         </div>${side}`;
     </script>
   </body>

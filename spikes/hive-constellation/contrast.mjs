@@ -1,4 +1,4 @@
-// The constellation's contrast (WCAG 2), by the rules of packages/viewer/test/tokens.test.ts: words
+// Live's contrast (WCAG 2), by the rules of packages/viewer/test/tokens.test.ts: words
 // ≥ 4.5:1, state marks and wires ≥ 3:1, region lines ≥ 1.2:1. Every ground the design adds is a mix
 // of today's tokens (src/cons.css); this computes each mix as color-mix(in srgb) does.
 // `node spikes/hive-constellation/contrast.mjs` prints the tables the README quotes.

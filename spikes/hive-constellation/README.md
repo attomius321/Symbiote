@@ -1,10 +1,11 @@
-# Hive's constellation: the working groups as a live graph
+# Live: Hive's working groups as a graph
 
 A design for Hive mode's live view as a graph. The person, after the terminal design
 (`spikes/hive-terminal` on `feature/hive-terminal-design`): "The Hive's terminal is bad. I would like
 a graph that represents the current working groups, like a constellation with all the agents
 working, and a clear separation by workspace and branch. From there I can see some details and I can
-jump to workspaces." (workspace `feature/hive-constellation-design`, 15 November 2026.)
+jump to workspaces." (workspace `feature/hive-constellation-design`, 15 November 2026.) The page
+is called **Live**, the person's name for it ("Constellation" in the first proofs).
 
 Designs only: static HTML, CSS and SVG in Symbiote's theme as it is on `main` (`4dd173d`), rendered
 by Chromium at 1×, 2560 × 1360 (the person's 27" 1440p at 100 %, the window maximized) and
@@ -17,8 +18,7 @@ Review page: [index.html](index.html), published as <https://claude.ai/artifact/
 
 ## The page
 
-**Constellation**, a page in Hive mode's sidenav under the Overview (key `l`, free in today's
-viewer). The canvas, and the details card beside it.
+**Live**, a tab in Hive mode's sidenav under the Overview (key `l`, free in today's viewer). The canvas, and the details card beside it.
 
 - **Working groups.** One for each workspace Hive drives: a card on the canvas, named by its branch
   in a tab on its top edge (as the review graph names a project's frame), with "from #13" when an
@@ -56,7 +56,7 @@ viewer). The canvas, and the details card beside it.
 
 | Take | What it is | For | Against |
 |---|---|---|---|
-| [A · Orbit](proofs/a-orbit.webp) | Hive in the middle, the shared participants on a ring round it, the groups on an outer ring | Reads most like a constellation; every wire is short | The ring gives the shared participants no order, so intake and landing are not read as a flow; wires and their chips cross the ring's labels; a seventh group has no place on the ring |
+| [A · Orbit](proofs/a-orbit.webp) | Hive in the middle, the shared participants on a ring round it, the groups on an outer ring | Looks most like stars round a core; every wire is short | The ring gives the shared participants no order, so intake and landing are not read as a flow; wires and their chips cross the ring's labels; a seventh group has no place on the ring |
 | **B · Spine** (recommended) | The shared participants on one line, in → Hive → out; groups in fixed slots above and below | The flow reads left to right; every group is one channel from the core; slots never move; the loop reads the same in every group; legible at 1 and at 6 (proofs 01–03b) | Less of a sky; a seventh group needs a third row or the canvas to pan |
 | [C · The day's sky](proofs/c-sky.webp) | Time left to right (HV12's real day); each workspace a row of stars, one a step; landings drop to `main` | The day's history: how long each waited, stopped or paused, the reverts | "Who acts now" is a sliver at the right edge; the loop's stations are anonymous dots; nothing to jump from but a row |
 
@@ -84,7 +84,7 @@ Each in dark and light (`proofs/<name>-light.webp`), 2560 × 1360. The moments a
 | [11-conflict](proofs/11-conflict.webp) | A landing that conflicts: #2 landed; #1's queue merge conflicted, the queue told Hive, Hive sent its writer `hive.land` | HV12, 13:11:45 |
 | [12-hive-off](proofs/12-hive-off.webp) | Hive off: normal mode's look, each group paused at its step, what Hive stopped, Turn on Hive | 2 Nov 19:49:30, the real Hive off |
 | [13-hover](proofs/13-hover.webp) | Hovering the check: its commands and times | as 03 |
-| [14-jump-from](proofs/14-jump-from.webp), [15-jump-to](proofs/15-jump-to.webp) | The jump: the writer's hover card and the picked group's Terminal button; then its workspace's terminal (HV5's real Claude Code output), "← Constellation" in the head | as 02 |
+| [14-jump-from](proofs/14-jump-from.webp), [15-jump-to](proofs/15-jump-to.webp) | The jump: the writer's hover card and the picked group's Terminal button; then its workspace's terminal (HV5's real Claude Code output), "← Live" in the head | as 02 |
 | [16-several-1440](proofs/16-several-1440.webp), [16b-six-1440](proofs/16b-six-1440.webp), [17-picked-1440](proofs/17-picked-1440.webp) | A smaller window (1440 × 900): the details card floats over the canvas when something is picked; one line a shared participant | as 03 |
 | [18-film](proofs/18-film.mp4), [18-film-strip](proofs/18-film-strip.webp), [film/f1–f7](proofs/film) | A group forming and landing: let in, classified, formed, written and checked, landed, the next group starts, the first settled into `main` | HV13b, 15:16:37 to 15:18:26: the Hive records of `fix/13-clock-of-a-negative-span` and `fix/14-format-drops-milliseconds` |
 | [19-live](proofs/19-live.mp4) | The live page for 6 s: acting stations breathe, pulses travel the wires | as 03 |
@@ -111,7 +111,7 @@ None of them types into a writer: its own terminal has the keys once you open it
 
 | Key | What it does |
 |---|---|
-| `l` | The constellation, from any page (free in today's viewer: `t g s i m u h a n w` are taken) |
+| `l` | Live, from any page (free in today's viewer: `t g s i m u h a n w` are taken) |
 | `j` `k` | The next or previous group, in slot order |
 | `Tab` | The picked group's participants, station by station, then the spine |
 | `↵` | The picked group's workspace, its terminal |
@@ -128,13 +128,13 @@ The person was not asked: this is a design workspace, and these are the designer
 
 - **B, the spine, recommended**, for the reasons in the takes' table: the shared core reads as a
   flow, every group is one channel from it, and slots never move.
-- **A page of its own, Constellation**, second in the sidenav. The Overview stays the page `/`
-  opens: it answers "how is the day going"; the constellation "who does what now". It replaces the
+- **A page of its own, Live**, second in the sidenav. The Overview stays the page `/`
+  opens: it answers "how is the day going"; Live "who does what now". It replaces the
   rejected terminal page.
 - **The loop is the app's stage track.** Write · Check · Review · Land as hexagons on a line, larger,
   as `StageTrack` and the turn-on question draw them, so a group reads like the workspace it opens.
-  The round is an arc back from Review to Write, with three pips. A constellation of a few
-  hexagons on lines is not a honeycomb.
+  The round is an arc back from Review to Write, with three pips. A few hexagons on lines
+  are not a honeycomb.
 - **Groups keep their slot.** A new group takes the first free slot, top row first; one that leaves
   frees it. Nothing moves when another comes or goes. Past six, a third row (the canvas pans).
 - **Wires only for what is live.** A message stays while what it started runs (a check, a review)
@@ -205,7 +205,7 @@ In parts, each a workspace Nucleus can brief, in this order:
    group's station or a shared participant. A new part of `/api/events` (V94a's stream), `hive`,
    carries the last minute of them, the issue queue and the usage read. The Overview's `feed.ts`
    has the words for Hive's events to start from.
-2. **The layout** (viewer, pure): `constellation.ts` places the spine (three regions under three
+2. **The layout** (viewer, pure): `live-layout.ts` places the spine (three regions under three
    columns), the slots (kept per branch while a group lives, first free slot for a new one), the
    stations, the ports and each wire's lane, at any canvas size. Tested like `flow.ts`: same input,
    same picture; a group arriving moves no other.
@@ -218,7 +218,7 @@ In parts, each a workspace Nucleus can brief, in this order:
    card from the workspace list and the `hive` part (what it said last: the writer's tool calls
    from its activity records, the reviewer's lines from its log), the hover card, the jumps to the
    workspace's terminal and Run tab (`Workspace.tsx` addresses), the issue and the request. The way
-   back: "← Constellation" in the workspace head when it was opened from here.
+   back: "← Live" in the workspace head when it was opened from here.
 5. **The page and the rest**: the sidenav entry and key, the head's figures (`hiveFigures`), forming,
    landed (30 s) and stopped groups, Hive off, the narrow window, the light theme, e2e specs per
    state with the fake agent and `page.route` records (as `overview-data.ts`), `page-frame` and
@@ -232,7 +232,7 @@ them; measure the delay from a `hive.review` sent to its wire drawn on a real ru
 
 | File | What it is |
 |---|---|
-| `src/constellation.html` | The page: `?state=<name>`, `&theme=light`, `&layout=orbit` (take A), `&pick=<g2 \| limits \| hive>`, `&hover=1`, `&float=1`, `&nopanel`, `&live` (animations on) |
+| `src/live.html` | The page: `?state=<name>`, `&theme=light`, `&layout=orbit` (take A), `&pick=<g2 \| limits \| hive>`, `&hover=1`, `&float=1`, `&nopanel`, `&live` (animations on) |
 | `src/cons.js`, `src/cons.css` | The renderer (the shell, the spine and orbit layouts, groups, stations, wires, the details and hover cards) and its styles, over today's tokens |
 | `src/states.js` | The thirteen states and the film's seven frames, from the records named above |
 | `src/panels.js` | Picks what the details card shows |

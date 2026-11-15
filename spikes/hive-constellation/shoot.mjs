@@ -1,7 +1,7 @@
-// Renders the constellation's proofs: `env -u WAYLAND_DISPLAY node spikes/hive-constellation/shoot.mjs
+// Renders Live's proofs: `env -u WAYLAND_DISPLAY node spikes/hive-constellation/shoot.mjs
 // [--png] [shot…]` from the repository's root, after `pnpm install` (Geist from the viewer's
-// node_modules, Playwright from the root's). A shot is `page?query`: `constellation?state=several`,
-// `constellation?state=several&theme=light`, `…&w=1440`. 1×, at the person's screen (2560 × 1360:
+// node_modules, Playwright from the root's). A shot is `page?query`: `live?state=several`,
+// `live?state=several&theme=light`, `…&w=1440`. 1×, at the person's screen (2560 × 1360:
 // a 27" 1440p at 100 %, the window maximized, less the taskbar and the app's title bar) unless `w`
 // says otherwise. Writes `proofs/<name>.webp`, lossless (Chromium's own encoder).
 import { chromium } from '@playwright/test';
@@ -32,23 +32,23 @@ export const STATES = [
 const named = args.filter((a) => !a.startsWith('--'));
 const all = [
   ...STATES.flatMap(([s, n]) => [
-    [`constellation?state=${s}`, n],
-    [`constellation?state=${s}&theme=light`, `${n}-light`],
+    [`live?state=${s}`, n],
+    [`live?state=${s}&theme=light`, `${n}-light`],
   ]),
-  ['constellation?state=several&hover=1', '13-hover'],
-  ['constellation?state=several&hover=1&theme=light', '13-hover-light'],
-  ['constellation?state=writing&pick=g1.jump', '14-jump-from'],
-  ['constellation?state=writing&pick=g1.jump&theme=light', '14-jump-from-light'],
+  ['live?state=several&hover=1', '13-hover'],
+  ['live?state=several&hover=1&theme=light', '13-hover-light'],
+  ['live?state=writing&pick=g1.jump', '14-jump-from'],
+  ['live?state=writing&pick=g1.jump&theme=light', '14-jump-from-light'],
   ['jump?state=writing', '15-jump-to'],
   ['jump?state=writing&theme=light', '15-jump-to-light'],
-  ['constellation?state=six&w=1440', '16b-six-1440'],
-  ['constellation?state=six&w=1440&theme=light', '16b-six-1440-light'],
-  ['constellation?state=several&w=1440', '16-several-1440'],
-  ['constellation?state=several&w=1440&theme=light', '16-several-1440-light'],
-  ['constellation?state=several&w=1440&pick=g2&float=1', '17-picked-1440'],
-  ['constellation?state=several&w=1440&pick=g2&float=1&theme=light', '17-picked-1440-light'],
-  ['constellation?state=several&layout=orbit', 'a-orbit'],
-  ['constellation?state=several&layout=orbit&theme=light', 'a-orbit-light'],
+  ['live?state=six&w=1440', '16b-six-1440'],
+  ['live?state=six&w=1440&theme=light', '16b-six-1440-light'],
+  ['live?state=several&w=1440', '16-several-1440'],
+  ['live?state=several&w=1440&theme=light', '16-several-1440-light'],
+  ['live?state=several&w=1440&pick=g2&float=1', '17-picked-1440'],
+  ['live?state=several&w=1440&pick=g2&float=1&theme=light', '17-picked-1440-light'],
+  ['live?state=several&layout=orbit', 'a-orbit'],
+  ['live?state=several&layout=orbit&theme=light', 'a-orbit-light'],
   ['sky', 'c-sky'],
   ['sky?theme=light', 'c-sky-light'],
 ];

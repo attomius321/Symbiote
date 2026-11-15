@@ -1,4 +1,4 @@
-// The constellation over time: `env -u WAYLAND_DISPLAY node spikes/hive-constellation/film.mjs` from
+// Live over time: `env -u WAYLAND_DISPLAY node spikes/hive-constellation/film.mjs` from
 // the repository's root (Playwright from the root's node_modules, ffmpeg on the PATH).
 //
 // - proofs/film/f1…f7.webp (and -light): HV13b's seven moments (states.js `film1`…`film7`), each
@@ -27,7 +27,7 @@ for (const theme of ['dark', 'light']) {
   for (let k = 1; k <= 7; k++) {
     const page = await browser.newPage({ viewport: { width: 2560, height: 1360 }, deviceScaleFactor: 1 });
     page.on('pageerror', (e) => errors.push(`film${k}: ${e.message}`));
-    await page.goto(`file://${here}/src/constellation.html?state=film${k}&theme=${theme}`);
+    await page.goto(`file://${here}/src/live.html?state=film${k}&theme=${theme}`);
     await page.evaluate(() => document.fonts.ready);
     const png = `${tmp}/f${k}-${theme}.png`;
     await page.screenshot({ path: png, clip: { x: CROP.x, y: CROP.y, width: CROP.w, height: CROP.h } });
@@ -62,7 +62,7 @@ const ctx = await browser.newContext({
   recordVideo: { dir: tmp, size: { width: 1280, height: 680 } },
 });
 const live = await ctx.newPage();
-await live.goto(`file://${here}/src/constellation.html?state=several&live`);
+await live.goto(`file://${here}/src/live.html?state=several&live`);
 await live.evaluate(() => document.fonts.ready);
 await live.waitForTimeout(6500);
 await ctx.close();
