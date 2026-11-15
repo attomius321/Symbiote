@@ -146,6 +146,11 @@ files); 4 server tests. Viewer: 11 queue words, 5 Settings words, 2 Hive off wor
 `issues-queue.spec.ts` (4): the Queue tab's order and words and the marks; the bar met by 20 marks
 and a hostile run of the fake classifier, then a take started with no click; the override doing
 the same; Hive off's list. Screenshots of every new state at 1x, dark and light (not kept).
+`pnpm check`: 4,029 tests; `pnpm build`; `pnpm test:e2e`: 504 of 506 viewer tests in the full
+run, and 32 nexus tests. The two failures, `issues-start.spec.ts:116` (its teardown's `rmSync`:
+`ENOTEMPTY` while the view stopped) and `settings.spec.ts:1005` (a permission mode's select),
+passed alone 5 times each; neither runs the label watch, so the queue reads and writes nothing
+there.
 
 Real, on the person's private `symbiote-hv12-scratch`, this branch's build: its view in a clone at
 `/tmp/hv10a-reach/loc` (trusted), its own cache `~/.cache/symbiote-hv13b`, the run's settings
