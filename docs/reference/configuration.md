@@ -647,8 +647,14 @@ since its snapshot, it is classified again first, and the new decision holds. It
 
 - with Hive off;
 - an issue never classified, asked, refused, or whose classification failed;
+- a closed issue, whose state is read from the forge when the start is asked: "Issue #14 is
+  closed: reopen it to start work on it". Reopened, it starts again, though an earlier workspace
+  of it landed;
 - a held take, from Nucleus or `symbiote mcp`: only your click on the page starts one;
 - an issue whose workspace is not yet landed, merged or cleaned up: one workspace an issue.
+
+When the forge cannot be read, the start is refused in the forge's words, as for a changed issue:
+the start never guesses the state.
 
 The workspace takes the classifier's kind, title, parts, model and effort. A part its kind has no
 place for (a fix's "What is known", say) goes to Notes under its heading, as

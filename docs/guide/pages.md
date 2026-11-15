@@ -172,7 +172,8 @@ Hive**: a Hive workspace from the classifier's brief, never the issue's text, on
 work from an issue](../reference/configuration.md#starting-work-from-an-issue)). A held take
 starts only with this click. Once started, the card and the issue's row show the workspace's
 branch and Hive's step, and the workspace's card and page show `#n`; on its page `#n` opens the
-issue here. While the workspace is open, the issue offers no second start.
+issue here. While the workspace is open, the issue offers no second start. A closed issue offers
+none either, landed or not: the card says to reopen it, and once reopened it is offered again.
 
 **The label watch.** With the [label watch](../reference/configuration.md#watching-a-label) on,
 each issue it judged carries **Let in** or **Left out** in its row; the chip's tip says who set

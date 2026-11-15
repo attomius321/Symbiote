@@ -198,6 +198,7 @@ export function HiveCard({
           )}
         </p>
       )}
+      {started.closed && <p className="issues-hive-note issues-hive-closed">{started.closed}</p>}
       {startRefused && (
         <p className="error issues-hive-refused" role="alert">
           {startRefused}

@@ -1,6 +1,7 @@
 // A Hive workspace from an issue (HV10b, decisions 1011–1014, 1061, 1062): one function behind the
 // Issues page's Start in Hive and Nucleus's `start_from_issue`. It starts only an issue the
-// classifier took on the issue's current text, with Hive on, and one workspace an issue at a time.
+// classifier took on the issue's current text, with Hive on, while the issue is open (decision
+// 1116), and one workspace an issue at a time.
 import {
   listRefs,
   type GitRepo,
@@ -30,10 +31,12 @@ export interface IssueStartContext {
   hive(): Promise<boolean>;
   classifier: Pick<IssueClassifier, 'record' | 'classify'>;
   /**
-   * The issue as the classifier would read it now (decision 1057): its snapshot's hash and its
-   * forge, or why it cannot be read.
+   * The issue as the classifier would read it now (decision 1057): its snapshot's hash, its forge
+   * and its state on the forge (decision 1116), or why it cannot be read.
    */
-  now(number: number): Promise<{ hash: string; forge: IssueForge } | { why: string }>;
+  now(
+    number: number,
+  ): Promise<{ hash: string; forge: IssueForge; state?: 'open' | 'closed' } | { why: string }>;
   /** The `symbiote/` folder that holds the issues' records (HV9b). */
   folder(): Promise<string>;
   /** The open workspaces (not cleaned up), as the page lists them. */
@@ -140,6 +143,10 @@ export function issueStarter(ctx: IssueStartContext) {
     }
     const now = await ctx.now(number);
     if ('why' in now) throw new IssueRefused(now.why, 409);
+    // Closed, though landed by a workspace: finished work (decision 1116). Reopened, it starts.
+    if (now.state === 'closed') {
+      throw new IssueRefused(`Issue #${number} is closed: reopen it to start work on it`, 409);
+    }
     // Changed since its snapshot: classified again first, and the new decision holds (1011).
     if (record.snapshot?.hash !== now.hash) record = await ctx.classifier.classify(number);
     if (record.decision !== 'take') {
@@ -249,8 +256,10 @@ export function viewIssueStarter(
     async now(number) {
       const read = await issues.one(number);
       if (read.problem) return { why: read.problem.message };
-      if (!read.forge || !read.snapshot) return { why: `Issue #${number} could not be read` };
-      return { hash: read.snapshot, forge: read.forge };
+      if (!read.forge || !read.snapshot || !read.issue) {
+        return { why: `Issue #${number} could not be read` };
+      }
+      return { hash: read.snapshot, forge: read.forge, state: read.issue.state };
     },
     folder,
     workspaces: async () => (await workspaces.list()).workspaces,

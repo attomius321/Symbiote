@@ -1,6 +1,7 @@
 import type { AgentOption, IssueRecord, McpCaller, NucleusActivityLine } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import { IssueRefused } from '../src/issue-classifier.js';
+import { issueStarter } from '../src/issue-start.js';
 import { MCP_TOOLS } from '../src/mcp-tools.js';
 import { parseSuggestRequest } from '../src/server-requests.js';
 import { WorkspaceRefused } from '../src/workspace-record.js';
@@ -1446,5 +1447,38 @@ describe("Symbiote's MCP: start_from_issue (HV10b, decisions 1011, 1012, 1061)",
     const wrong = await call(mcp, 'start_from_issue', { number: 'twelve' });
     expect(wrong).toMatchObject({ isError: true, text: "number: an issue's number, as 12" });
     expect(calls.filter((c) => c[0] === 'startFromIssue')).toHaveLength(1);
+  });
+
+  it("answers a closed issue in the start's words: nothing starts (fix closed-issue-not-startable)", async () => {
+    const started: unknown[] = [];
+    const starter = issueStarter({
+      hive: () => Promise.resolve(true),
+      classifier: {
+        record: () => Promise.resolve({ decision: 'take' } as IssueRecord),
+        classify: () => Promise.reject(new Error('not classified again')),
+      },
+      now: () =>
+        Promise.resolve({
+          hash: 'a'.repeat(64),
+          forge: { kind: 'github', host: 'github.com', project: 'acme/app' },
+          state: 'closed',
+        }),
+      folder: () => Promise.resolve('/nowhere'),
+      workspaces: () => Promise.resolve([]),
+      taken: () => Promise.resolve(false),
+      start: (request) => {
+        started.push(request);
+        return Promise.reject(new Error('started'));
+      },
+    });
+    const { services } = fakes({
+      startFromIssue: (number) => starter.start(number, { by: 'nucleus' }),
+    });
+    const mcp = server(services, { withoutConfirm: () => Promise.resolve('hive') });
+    expect(await call(mcp, 'start_from_issue', { number: 14 })).toMatchObject({
+      isError: true,
+      text: 'Issue #14 is closed: reopen it to start work on it',
+    });
+    expect(started).toEqual([]);
   });
 });

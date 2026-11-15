@@ -212,3 +212,39 @@ test("Settings: an issue's landing, a request by default, and its writer's netwo
     'npm.corp.example',
   );
 });
+
+test('A closed issue: no Start in Hive, its words on the card and from the server; reopened, it starts', async ({
+  page,
+}) => {
+  const running = await serve();
+  await page.goto(`${running.url}issues?number=1`);
+  const hive = card(page);
+  await hive.getByRole('button', { name: 'Classify', exact: true }).click();
+  await expect(hive.locator('.issues-hive-decision')).toHaveText('Taken', { timeout: 30_000 });
+  const start = hive.getByRole('button', { name: 'Start in Hive' });
+  await expect(start).toBeVisible();
+
+  // Closed on the forge after the page read it: the server reads its state and refuses the click.
+  forge!.issues[0]!.state = 'closed';
+  await start.click();
+  const words = 'Issue #1 is closed: reopen it to start work on it';
+  await expect(hive.locator('.issues-hive-refused')).toHaveText(words);
+  expect(starts()).toEqual([]);
+
+  // Read again: the card offers no start, and says why.
+  await page.reload();
+  await expect(hive.locator('.issues-hive-decision')).toHaveText('Taken');
+  await expect(hive.locator('.issues-hive-closed')).toHaveText(`${words}.`);
+  await expect(hive.getByRole('button', { name: 'Start in Hive' })).toHaveCount(0);
+
+  // Reopened: offered again, and it starts.
+  forge!.issues[0]!.state = 'open';
+  await page.reload();
+  await expect(hive.locator('.issues-hive-closed')).toHaveCount(0);
+  await hive.getByRole('button', { name: 'Start in Hive' }).click();
+  await expect(hive.locator('.issues-hive-workspace')).toContainText(
+    'Its workspacefix/1-the-search-ignores-case',
+    { timeout: 20_000 },
+  );
+  expect(starts()).toHaveLength(1);
+});

@@ -296,6 +296,48 @@ describe('Start in Hive and the workspace of an issue (HV10b, decisions 1011, 10
     );
   });
 
+  it('offers no Start in Hive on a closed issue and says why; a reopened one is offered again', () => {
+    const now = TAKE.snapshot.hash;
+    const closed = 'Issue #12 is closed: reopen it to start work on it.';
+    expect(
+      startOffer({
+        hive: true,
+        record: TAKE,
+        snapshot: now,
+        workspace: undefined,
+        state: 'closed',
+      }),
+    ).toEqual({ start: false, closed });
+    // Its workspace landed, the issue closed: what HV13b's queue leaves behind.
+    const landed = workspace({ hive: { step: 'landed', round: 1, rounds: 3 } });
+    expect(
+      startOffer({ hive: true, record: TAKE, snapshot: now, workspace: landed, state: 'closed' }),
+    ).toEqual({ start: false, closed });
+    expect(
+      startOffer({ hive: true, record: TAKE, snapshot: now, workspace: landed, state: 'open' }),
+    ).toEqual({ start: true });
+    // Nothing to start on a closed issue anyway: no words about its state.
+    expect(
+      startOffer({
+        hive: true,
+        record: { ...TAKE, decision: 'refuse' },
+        snapshot: now,
+        workspace: undefined,
+        state: 'closed',
+      }),
+    ).toEqual({ start: false });
+    // Its workspace still open shows, closed or not.
+    expect(
+      startOffer({
+        hive: true,
+        record: TAKE,
+        snapshot: now,
+        workspace: workspace(),
+        state: 'closed',
+      }),
+    ).toMatchObject({ start: false, workspace: { branch: 'fix/12-the-search-ignores-case' } });
+  });
+
   it("says Hive's step in a word and a tone", () => {
     expect(hiveStepChip(workspace({ hive: undefined }))).toBeUndefined();
     const step = (s: NonNullable<WorkspaceSummary['hive']>['step']) =>
