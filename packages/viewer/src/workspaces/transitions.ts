@@ -4,6 +4,22 @@ import type { Notice } from '../shell/shell-context.js';
 import { workspaceHref, workspaceName } from './workspaces.js';
 import type { WorkspaceRow } from './workspace-groups.js';
 
+/** The longest a transition's line is, its "…" included: about half a 1280 px window's bar. */
+export const NOTICE_LENGTH = 120;
+
+/**
+ * One line of at most `NOTICE_LENGTH` characters: the first line said, spaces folded, cut with
+ * "…". An ask can be a whole command (a 2 KB heredoc made the status bar 11 lines high,
+ * fix/bottom-bar-fix); the full text stays on the workspace's page and its card's tip.
+ */
+function oneLine(text: string): string {
+  const [first = ''] = text.split(/\r?\n/);
+  const line = first.replace(/\s+/g, ' ').trim();
+  const cut = line !== text.trim();
+  if (line.length <= NOTICE_LENGTH && !cut) return line;
+  return `${line.slice(0, NOTICE_LENGTH - 1).trimEnd()}…`;
+}
+
 /** What one transition says: "Pick a store waits for you: Asks: Which store?". */
 function said(row: WorkspaceRow, before: WorkspaceRow): string | null {
   const name = workspaceName(row.workspace);
@@ -62,7 +78,7 @@ export function transitionNotice(
   const [first] = told;
   if (!first) return null;
   const more = told.length > 1 ? ` (and ${told.length - 1} more)` : '';
-  return { text: `${first.text}${more}`, href: workspaceHref(first.branch) };
+  return { text: `${oneLine(first.text)}${more}`, href: workspaceHref(first.branch) };
 }
 
 /** A card's move (FLIP): how far up or down it was before, or that it is new. */

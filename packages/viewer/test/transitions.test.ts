@@ -1,6 +1,6 @@
 import type { WorkspaceSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { moves, transitionNotice } from '../src/workspaces/transitions.js';
+import { moves, NOTICE_LENGTH, transitionNotice } from '../src/workspaces/transitions.js';
 import { allRows, workspaceGroups } from '../src/workspaces/workspace-groups.js';
 
 // What the status bar says when an agent moves on while the person is elsewhere (V48), and how
@@ -52,6 +52,42 @@ describe('transitionNotice (V48)', () => {
     });
     // The same read again: nothing new to say.
     expect(transitionNotice(after, after, null)).toBeNull();
+  });
+
+  it('says a long, many-line ask on one short line: the bar stays one line high', () => {
+    // The screenshot of 2026-11-15: a permission to run a 2 KB heredoc made the bar 11 lines.
+    const command = `cat > $CLAUDE_JOB_DIR/tmp/gen.mjs <<'EOF'\n${"import { x } from 'node:fs';\n".repeat(60)}EOF`;
+    const before = rows(summary('feature/store', working));
+    const after = rows(
+      summary(
+        'feature/store',
+        { state: 'needs-you', kind: 'claude', waitingFor: 'permission' },
+        {
+          activity: {
+            asks: {
+              at: '2026-10-25T10:05:00.000Z',
+              session: 's',
+              kind: 'asks',
+              tool: 'Bash',
+              input: JSON.stringify({ command }),
+            },
+          },
+        },
+      ),
+    );
+    const notice = transitionNotice(before, after, null);
+    expect(notice?.href).toBe('/?branch=feature%2Fstore');
+    expect(notice?.text).toBe(
+      "store waits for you: Permission to run cat > $CLAUDE_JOB_DIR/tmp/gen.mjs <<'EOF'…",
+    );
+    // A failure's long error too: one line, at most NOTICE_LENGTH characters.
+    const failed = rows(
+      summary('feature/a', { state: 'failed', kind: 'codex', error: 'x '.repeat(300) }),
+    );
+    const said = transitionNotice(rows(summary('feature/a', working)), failed, null)?.text ?? '';
+    expect(said).not.toContain('\n');
+    expect(said.length).toBeLessThanOrEqual(NOTICE_LENGTH);
+    expect(said.endsWith('…')).toBe(true);
   });
 
   it('says an agent finished, or failed', () => {
