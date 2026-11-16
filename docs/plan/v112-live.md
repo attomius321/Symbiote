@@ -1,0 +1,253 @@
+# V112 — Live: Hive's working groups as a graph
+
+[Index](../PLAN.md) · [Journal](../journal/v112-live.md)
+
+**Status:** V112a in progress (2026-11-16), on branch `feature/v112a-live-wires` (the workspace's,
+from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b–e planned.
+
+**Problem** (the person, after the terminal design: "I would like a graph that represents the
+current working groups, like a constellation with all the agents working, and a clear separation
+by workspace and branch"; the design `spikes/hive-constellation/`, take B, the spine, merged as
+`1cdaf64e`; the page is called **Live**, key `l`). The page draws wires: who talked to whom now.
+Today nothing on `/api/events` says it. Hive's events, the issues' records and the merge queue are
+on disk, and only the Overview's feed reads Hive's events, through its day read.
+
+Measured on today's build (`2c27c19`): a real `symbiote view` on a scratch repository with HV13b's
+records (#13 and #14 of 15 November, `/tmp/hv10a-reach/loc/symbiote/`), a script timing each write
+to the first event `/api/events` sends about it, 10 writes each:
+
+| Write | Heard on the stream | What arrives |
+|---|---|---|
+| A `hive.review` message appended to `hive/<branch>.jsonl` | 10 of 10; median 31 ms, max 32 | a `touched` event naming the file; no part carries the message |
+| A `let-in` appended to `issues/14.jsonl` | 0 of 10 | nothing: `issues/` is not watched, and no part reads it, not even the safety read |
+| The merge queue's `merges.json` written | 10 of 10; median 42 ms, max 50 | the `merges` part |
+
+In the real records Hive's `hive.review` follows its `review` event by 40–58 ms (three rounds of
+2 November in `symbiote/hive/`), and is in the writer's thread 2.5 s later (`sent`).
+
+What causes it:
+
+1. No part of the stream carries Hive's events: the `workspaces` part shows each workspace's step,
+   and a line appended to its events changes no summary.
+2. `symbiote/issues/` is not among the watched folders (decision 904's `RECORD_FOLDERS`), and
+   `partsOfRecord` maps it to no part.
+3. The Overview's words for Hive's events are in the viewer (`overview/feed.ts`), where the server
+   cannot use them.
+
+**Goal**: the stream sends a seventh part, `hive`: the last minute of messages as wires, the
+relations that still hold, the label watch, the issue queue and the limits. One pure function
+derives it, in the Overview's words. A message's wire is on the stream within about 300 ms of its
+line on disk, not at the 60 s safety read. The other six parts and the Overview stay exactly as
+they are.
+
+## The five parts
+
+From the spike README's "What it would take to build", each a workspace of its own, in this order:
+
+| # | Part | Output |
+|---|---|---|
+| **V112a** | The wires' words | The `hive` part, its type in core, one set of Hive's words, the stream's triggers, the delay measured |
+| V112b | The layout (viewer, pure) | `live-layout.ts`: the spine (three regions under three columns), the slots kept per group (its branch, or its issue while it forms; the first free slot, top row first; past six a third row), the stations, the ports, each wire's lane. Tested like `flow.ts`: same input, same picture; a group arriving moves no other. Input: the `workspaces` part's Hive workspaces and this part |
+| V112c | The canvas | React Flow at V112b's positions (no dagre): groups as parent nodes, the spine's participants as nodes, one custom edge (the chamfered trace, its chip at the group's end, one pulse per wire `id`). A wire is bright for 30 s by its `at`, faded after, gone after 60 s unless it `holds`. Reduced motion stops the pulse and the breathing ring |
+| V112d | The details card and the jumps | The picked group's, station's or participant's card (what it said last: the writer's tool calls from its activity, the reviewer's lines from its log), the hover card, the jumps (Terminal, Run tab, the issue, the request), "← Live" in the workspace head |
+| V112e | The page and the rest | The sidenav entry and key `l`, the head's figures (`hiveFigures`), forming, landed (30 s) and stopped groups, Hive off, the narrow window, the light theme, e2e per state with the fake agent and `page.route` records, `page-frame` and `targets`, screenshots against the proofs |
+
+## The `hive` part (V112a; V112b and V112c start from it)
+
+The types are core's (`packages/core/src/live.ts`); the viewer imports them as types and adds
+`hive?: LiveHive | null` to `Parts` (`shell/events.ts`).
+
+```ts
+/** The participants on the spine, in its order: Issues, Hive, Landing. */
+export type LiveShared =
+  | 'watch' | 'issues' | 'classifier'
+  | 'alpha' | 'hive' | 'limits'
+  | 'merge-queue' | 'main' | 'forge';
+/** A group's stations: its loop, and its request when it lands by one. */
+export type LiveStation = 'write' | 'check' | 'review' | 'land' | 'request';
+export type LiveEnd = LiveStation | LiveShared;
+
+/** A working group: its branch; before the branch is made, its issue. */
+export interface LiveGroup { branch?: string; issue?: number }
+
+export interface LiveWire {
+  /** Stable across reads: the canvas pulses a message once. */
+  id: string;
+  /** The record it came from: Hive's event kind, an issue's event, `queued`, `paused`… */
+  kind: string;
+  /** Whose station `from` or `to` is; on a wire between two participants, the group it concerns. */
+  group?: LiveGroup;
+  from: LiveEnd;
+  to: LiveEnd;
+  tone: HiveTone;   // the feed's: you | run | ok | fail | info | idle
+  icon: HiveIcon;   // the feed's thirteen, and tag, classify, queued, spend, push, send, trust, sandbox, held
+  words: string;
+  /** When it was said; for a relation, since when it holds (ISO). */
+  at: string;
+  /** A relation that holds now: drawn until it ends, never faded. */
+  holds?: true;
+}
+
+export interface LiveHive {
+  on: boolean;
+  /** The last minute's messages and the relations that hold, oldest first. */
+  wires: LiveWire[];
+  watch: { on: boolean; every: number; at?: string };
+  /** As `GET /api/issues/queue` answers it; null with the label watch off. */
+  queue: IssueQueueAnswer | null;
+  /** As `GET /api/hive/pacing` answers it, with Claude's usage as last read. */
+  limits: HivePacingSetting & { usage?: UsageSubscription };
+}
+```
+
+Groups never talk to each other: Hive or a shared participant is always one end, so one `group`
+says whose station an end is. The groups themselves (their step, round, title) are the
+`workspaces` part's; a forming group is an entry of `queue`.
+
+## Who talks to whom
+
+The words are the feed's where it has them; the others are new, in the same module.
+
+**Hive's events** (`hive/<branch>.jsonl`; the group is the branch):
+
+| Kind | From → to | Tone | Words |
+|---|---|---|---|
+| `started` | `hive` → write; from an issue `issues` → write; by Alpha Ceph (`via: nucleus`) `alpha` → write | idle | Started from its brief |
+| `writer-started` | hive → write | run | Started its writer |
+| `message` | hive → write | run; `hive.land` fail | by key: Sent the check's failure, Sent the review's defects, Asked to commit, Asked to go on, Asked to merge main in, Approved its plan, Told to decide: no one answers |
+| `send-failed` | hive → write | fail | Message not delivered |
+| `turn-ended` | write → hive | idle | Turn ended |
+| `pushed` | write → forge | idle; fail when refused | Pushed 97ea058, Push refused |
+| `check-started` | hive → check | run | Check started on 97ea058; holds while the record's `check` runs |
+| `check`, `check-stopped` | check → hive | ok or fail | Check passed, Check failed: npm test, Check stopped |
+| `review-started` | hive → review | run | Running review started; holds while the record's `review` runs |
+| `review`, `review-stopped` | review → hive | ok or fail | 2 defects proven by failing tests, Review passed: no defect proven, Review failed, Review stopped |
+| `land-queued` | land → merge-queue | run | Queued to land in main |
+| `landed` | land → main | ok | Landed in main, pushed |
+| `land-failed` | merge-queue → hive | fail | Landing failed: conflict |
+| `stuck` | `budget` limits → write; `sandbox` write → limits; any other hive → write | fail | Stopped: $25.02 of $25.00, Stopped: the sandbox refused a host, Stopped after 3 rounds… |
+| `paused`, `goes-on` | limits → write | info | Paused for usage, Goes on |
+| `restarted`, `rounds-again` | hive → write | run | Started its writer again, Started its rounds again |
+| `answered` | write → hive | ok | Answered with a report |
+| `request-opened`, `request-updated` | request → forge | run | Opened its request, Updated its request |
+| `request-reviewed`, `request-review-failed` | hive → forge | idle or fail | Review posted: 3 findings, Review not posted |
+| `request-merged`, `request-closed` | forge → request | ok or fail | Its request was merged, Its request was closed |
+| the writer's spend read (the record's `spent.at`) | write → limits | idle | Spend read: $9.37 of $25 |
+
+**The issues' events** (`issues/<n>.jsonl`; the group is the issue):
+
+| Kind | From → to | Words |
+|---|---|---|
+| `let-in` | watch → issues | Let in #13, #14 (the let-ins of one watch read, one wire) |
+| `left-out`, `out` | watch → issues | Left out #15; #13 left the queue |
+| `classified`, `classified-again`, `failed` | classifier → issues | #14: take, #14: asked its author, #14: declined, #14: classifier failed |
+| `paused`, `goes-on` | limits → issues | #3: start held, #3 goes on |
+
+**Relations that hold** (from the records' state now; `holds: true`):
+
+| Relation | From → to | Words |
+|---|---|---|
+| Hive's merge queue entry, queued | land → merge-queue | Queued 2nd |
+| The same, merging | merge-queue → main | Merging into main |
+| An open request, as last read | request → forge, violet | #9: waits for your merge; #9: conflicts with main |
+| A pause for usage or unknown usage | limits → write | Held for usage |
+| A pause for trust | hive → write, violet | Start held: folder not trusted |
+| The issue queue's waits | issues → the forming group's write, or issues → classifier | Waits: 1 at once, Held for your Start in Hive, Classifying, Starting, Waits its turn |
+
+**No wire** for Hive's own bookkeeping: the step marks (`reviewing`, `landing`, `checking`), a
+message's `taken` and `sent` (its wire stands), `off`, `on`, `stopped`, `orphan-killed`,
+`processes-stopped`; an issue's `started` (Hive's draws it); an issue's answers on the forge
+(`due`, `answered`, `labelled`, `closed`, `judged`, `write-failed`, `not-written`, `marked`).
+
+**What is not recorded.** Everything the design draws is recorded: no new record is needed. Two
+limits: the writer's spend is written only when it changed by a step (`noteSpent`), so the spend
+wire shows changes, not every read; and usage reads stay in memory, so a usage change reaches the
+page at the part's next read (60 s at most; its copy is read every 5 minutes anyway).
+
+## One set of words
+
+`packages/core/src/hive-words.ts` holds Hive's words: the feed's moved there, and the new ones.
+It imports nothing. The CLI uses it for the wires; the viewer imports it at runtime through a
+subpath, `@symbiote/core/hive-words` (core's `exports`, the viewer's `paths` and Vite alias,
+Vitest's alias), its one runtime import from core. The rule "the viewer imports only types from
+core" exists because core pulls ts-morph; this file cannot, and a test refuses an import in it.
+`overview/feed.ts` takes `what`, `tone` and `icon` from it and keeps its own `about` (the name, the
+round, the model).
+
+## The stream
+
+- `hive` joins the parts (`EVENT_PARTS`), read as `live-read.ts` answers it.
+- `issues` joins the watched folders. `hive/`, `issues/`, `hive.json`, `config.json` and the merge
+  queue's `merges.json` read `hive`; so do writes to `/api/hive`, `/api/issues` and `/api/merges`.
+- `hiveEvent` and `appendIssueEvent` tell the stream in-process, as whole writes do
+  (`onWritten`): the view that drives Hive hears its own lines where no file event comes
+  (`/mnt/c`).
+- The usage is the copy the status bar's reads keep (`usageService().kept()`): the part never asks
+  the vendor, so no page's first state waits on a usage read.
+- Wires older than a minute are left out at each read; the page ages wires by its own clock
+  (V112c), since a part is read only on a trigger or the safety read.
+
+## Files
+
+| File | What |
+|---|---|
+| `packages/core/src/live.ts` | The part's types |
+| `packages/core/src/hive-words.ts` | Hive's words, imported by nothing |
+| `packages/cli/src/live-wires.ts` | The pure derivation: what is read → `LiveHive` |
+| `packages/cli/src/live-read.ts` | The reads: Hive's records and the last minute of their events, the workspace records (`issue`, `via`), the issues' events, `watch.json`, `merges.json`, the queue, pacing, the usage copy; each file parsed again only when its size or time changed |
+| `packages/cli/src/events.ts` | The part and its triggers |
+| `packages/cli/src/hive-record.ts`, `issue-record.ts`, `file-write.ts` | Appends told in-process |
+| `packages/cli/src/usage.ts` | `kept()` |
+| `packages/cli/src/server.ts`, `command-view.ts`, `server-context.ts` | Wiring |
+| `packages/viewer/src/overview/feed.ts`, `shell/events.ts` | The words from core; the part's type |
+
+## Verification
+
+1. **Tests first** (`packages/cli/test/live-wires.test.ts`): a case per Hive event kind, issue
+   event, merge entry state, request, pause reason, queue wait and the spend read; a message
+   61 s old left out, a hold kept at any age, ids stable across reads, one wire for an issue's
+   start. `test/events.test.ts`: the new triggers, an in-process append reaching the stream.
+2. **Real records**: trimmed copies of HV13b's (with the issues and `merges.json`), HV12's (a
+   pause, requests, sandbox stops, `land-failed` then `hive.land`) and this repository's (the
+   `hive.review` rounds, a stop after 3 rounds) in `packages/cli/test/fixtures/live/`. At the
+   proofs' moments (HV13b 15:17:24 and 15:17:37; HV12 13:02:40 and 13:11:45) the wires are the
+   README's, in the feed's words. Holds are tested in unit cases: the fixtures keep each record's
+   final state.
+3. **Nothing else changes**: `overview-feed.test.ts` passes untouched; the other parts' JSON as
+   before.
+4. **Timing**: the same scratch repository served by this branch's build; #13's real lines
+   replayed with their spacing, and a `review` then `hive.review` 50 ms apart; 20 rounds, from each
+   append to the `change` carrying its wire's `id`; median and max. Expected about 280 ms for the
+   message: the 250 ms between two reads of one part (decision 899) decides it.
+5. **Cost**: the part's read on this repository's 14 Hive records and on HV12's, cold and warm,
+   budget 5 ms warm; the bundle's size with the subpath import.
+6. `pnpm check`, `pnpm build`, the Overview's and Hive's e2e (`overview.spec.ts`,
+   `hive-pages.spec.ts`).
+
+**Risks**
+
+| Risk | Mitigation |
+|---|---|
+| A message older than a minute stays in the part until the next read | The page ages wires by its own clock (V112c); skew only with a browser on another machine |
+| A read on every Hive record change costs every page | Files kept by size and time; only event files touched in the last minute read; cost measured |
+| A runtime import from core into the viewer | A test refuses any import in `hive-words.ts`; the bundle's size compared |
+| No file events on `/mnt/c` | The view driving Hive tells the stream in-process; another view hears at its safety read |
+
+**Order**: the words module (the Overview unchanged), then the derivation's tests and the
+derivation, then the reads and the stream, then the measurements.
+
+**Proposed decisions**:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1145 | Where Live's wires come from | **The server, as a seventh part of `/api/events`, `hive`: the last minute of messages, the relations that hold, the label watch, the issue queue and the limits; one pure function derives it; the page ages wires by its own clock** | The records are the server's; a part is sent when its JSON changes (897–899) |
+| 1146 | A wire's shape | **`{ id, kind, group?, from, to, tone, icon, words, at, holds? }`; an end is a station of `group` or a participant on the spine; a group is its branch, or its issue before the branch is made** | Groups never talk to each other: one `group` says whose station; a stable `id` pulses a message once |
+| 1147 | Hive's words | **One set, `packages/core/src/hive-words.ts`, importing nothing; the viewer's one runtime import from core, `@symbiote/core/hive-words`** (narrows the viewer's "types only from core") | The brief: no second set. The rule exists because core pulls ts-morph, which this file cannot |
+| 1148 | When the part is read | **`issues/` is watched; Hive's and the issues' appends tell the stream in-process; their files, `merges.json`, `config.json` and `hive.json` read `hive`** (extends 904) | An issue's events reached no part (0 of 10); a file event comes in 31 ms; `/mnt/c` gives none |
+| 1149 | Holds | **From the records' state now; wires from their events; a running check or review keeps its start's wire** | The records say what is true now, the events what was said |
+| 1150 | Who started a group; what draws nothing | **The issue queue, Alpha Ceph (`via: nucleus`), else Hive; Hive's own bookkeeping and an issue's answers on the forge draw no wire** | The design's participants; one wire per start |
+| 1151 | The usage in the part | **The copy the status bar's reads keep: the part never asks the vendor** | The stream reads every part before a page's first state; a first usage read takes seconds |
+
+**Not in V112a (later)**: the layout, the canvas, the details card and the page (V112b–e); no
+merger agent for Hive's merges (decision 769); an issue's answers on the forge as wires; a usage
+change sent at once.

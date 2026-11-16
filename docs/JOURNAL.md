@@ -509,3 +509,4 @@ merge commit.
 - 2026-11-16 [Fix — the Run tab after Hive goes on again: a run in the record, the earlier runs folded](journal/fix-run-tab-rounds-again.md)
 - 2026-11-16 [V111 spike — the threads' senders and task ends, and a prototype on real records](journal/v111-thread-one-tab.md)
 - 2026-11-16 [V111 — one Thread tab: every message as Markdown, the work folded between](journal/v111-thread-one-tab.md)
+- 2026-11-16 [V112a spike — what the stream hears of Hive today](journal/v112-live.md)
