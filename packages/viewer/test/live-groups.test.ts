@@ -1,0 +1,181 @@
+// V112b (decision 1164): which working groups Live draws — the sidenav's In flight and Stopped
+// Hive workspaces in the order they started, then the issues taken, starting or held that have no
+// workspace yet, in the queue's order. A layout with nothing kept gives slots in this order.
+import type {
+  IssueQueueAnswer,
+  IssueQueueEntry,
+  LiveHive,
+  WorkspaceHive,
+  WorkspaceIssue,
+  WorkspaceSummary,
+} from '@symbiote/core';
+import { describe, expect, it } from 'vitest';
+import { liveGroups } from '../src/live/live-groups.js';
+
+const TIP = 'c'.repeat(40);
+const summary = (branch: string, over: Partial<WorkspaceSummary> = {}): WorkspaceSummary => ({
+  branch,
+  base: 'a'.repeat(40),
+  from: 'main',
+  created: '2026-11-15T15:00:00.000Z',
+  planFirst: false,
+  brief: 'A goal',
+  worktree: { path: `/w/${branch}`, exists: true, changed: 0 },
+  tip: TIP,
+  ahead: 1,
+  merged: false,
+  agent: { state: 'working', kind: 'claude', id: 's1' },
+  ...over,
+});
+const hive = (over: Partial<WorkspaceHive> = {}): WorkspaceHive => ({
+  step: 'writing',
+  round: 1,
+  rounds: 3,
+  ...over,
+});
+const issue = (number: number): WorkspaceIssue => ({
+  forge: 'github',
+  host: 'github.com',
+  project: 'o/loc',
+  number,
+  url: `https://github.com/o/loc/issues/${number}`,
+  title: `Issue ${number}`,
+  hash: 'h',
+  queue: true,
+});
+const entry = (number: number, over: Partial<IssueQueueEntry> = {}): IssueQueueEntry => ({
+  number,
+  place: 1,
+  labelledAt: '2026-11-15T15:10:00.000Z',
+  by: 'someone',
+  state: 'take',
+  classifications: 1,
+  cost: 0.04,
+  ...over,
+});
+const part = (entries: IssueQueueEntry[]): LiveHive => {
+  const queue: IssueQueueAnswer = {
+    watch: true,
+    hive: true,
+    label: 'symbiote',
+    atOnce: 1,
+    startBelowBar: true,
+    meets: true,
+    entries,
+    today: { classifications: entries.length, cost: 0 },
+  };
+  return {
+    on: true,
+    wires: [],
+    watch: { on: true, every: 30 },
+    queue,
+    limits: { pauseAt: 90, budget: null, read: true },
+  };
+};
+const NOW = Date.parse('2026-11-15T16:00:00.000Z');
+
+describe('the groups Live draws', () => {
+  it('draws Hive’s workspaces in flight and stopped, in the order they started', () => {
+    const groups = liveGroups(
+      [
+        summary('feature/b', { created: '2026-11-15T15:05:00.000Z', hive: hive() }),
+        summary('feature/a', { created: '2026-11-15T15:01:00.000Z', hive: hive() }),
+        summary('feature/stuck', {
+          created: '2026-11-15T15:03:00.000Z',
+          agent: { state: 'ready', kind: 'claude' },
+          hive: hive({ step: 'stuck', round: 3, note: 'stopped after 3 rounds' }),
+        }),
+      ],
+      null,
+      null,
+      NOW,
+    );
+    expect(groups).toEqual([
+      { key: 'feature/a', branch: 'feature/a', tether: true },
+      { key: 'feature/stuck', branch: 'feature/stuck' },
+      { key: 'feature/b', branch: 'feature/b', tether: true },
+    ]);
+  });
+
+  it('leaves out normal mode’s workspaces, finished ones and those landed', () => {
+    const groups = liveGroups(
+      [
+        summary('feature/normal'),
+        summary('feature/finished', { hive: hive(), finished: '2026-11-15T15:30:00.000Z' }),
+        summary('feature/landed', {
+          merged: true,
+          agent: { state: 'done', kind: 'claude' },
+          hive: hive({ step: 'landed' }),
+        }),
+        summary('feature/live', { hive: hive() }),
+      ],
+      null,
+      null,
+      NOW,
+    );
+    expect(groups.map((g) => g.key)).toEqual(['feature/live']);
+  });
+
+  it('gives a workspace with a request its fifth station, and its issue', () => {
+    const [group] = liveGroups(
+      [
+        summary('fix/9-x', {
+          issue: issue(9),
+          hive: hive({
+            step: 'landing',
+            request: {
+              forge: 'github',
+              number: 12,
+              url: 'https://github.com/o/loc/pull/12',
+              into: 'main',
+              at: TIP,
+              opened: '2026-11-15T15:20:00.000Z',
+              state: 'open',
+            },
+          }),
+        }),
+      ],
+      null,
+      null,
+      NOW,
+    );
+    expect(group).toEqual({
+      key: 'fix/9-x',
+      branch: 'fix/9-x',
+      issue: 9,
+      request: true,
+      tether: true,
+    });
+  });
+
+  it('forms a group for each issue taken, starting or held, keyed by its issue, after the workspaces', () => {
+    const groups = liveGroups(
+      [summary('fix/13-clock', { issue: issue(13), hive: hive() })],
+      null,
+      part([
+        // #13's workspace is made: its entry no longer forms a group.
+        entry(13, { state: 'starting', labelledAt: '2026-11-15T14:00:00.000Z' }),
+        entry(14, { place: 2, labelledAt: '2026-11-15T15:10:00.000Z' }),
+        entry(15, { place: 3, state: 'held', labelledAt: '2026-11-15T14:50:00.000Z' }),
+        entry(16, { place: 4, state: 'classify' }),
+        entry(17, { place: 5, state: 'ask' }),
+        entry(18, { place: 6, state: 'classifying' }),
+        entry(19, { place: 7, state: 'failed' }),
+        entry(20, { place: 8, state: 'spent' }),
+      ]),
+      NOW,
+    );
+    // In the queue's order, though #15 was labelled before #14: a forming group waits behind the
+    // workspaces in flight, and the queue says which goes first.
+    expect(groups).toEqual([
+      { key: 'fix/13-clock', branch: 'fix/13-clock', issue: 13, tether: true },
+      { key: '#14', issue: 14, forming: true },
+      { key: '#15', issue: 15, forming: true },
+    ]);
+  });
+
+  it('draws nothing with no workspaces and no queue', () => {
+    expect(liveGroups(null, null, null, NOW)).toEqual([]);
+    expect(liveGroups([], null, part([]), NOW)).toEqual([]);
+  });
+});

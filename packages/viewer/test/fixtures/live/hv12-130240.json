@@ -1,0 +1,71 @@
+{
+  "on": true,
+  "wires": [
+    {
+      "id": "feature/2-support-days-d-in-parse@2026-11-14T13:01:41.880Z@request-opened",
+      "kind": "request-opened",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse",
+        "issue": 2
+      },
+      "from": "request",
+      "to": "forge",
+      "tone": "run",
+      "icon": "request",
+      "words": "Opened its request",
+      "at": "2026-11-14T13:01:41.880Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse@2026-11-14T13:01:43.171Z@request-reviewed",
+      "kind": "request-reviewed",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse",
+        "issue": 2
+      },
+      "from": "hive",
+      "to": "forge",
+      "tone": "idle",
+      "icon": "review",
+      "words": "Review posted: 0 findings",
+      "at": "2026-11-14T13:01:43.171Z"
+    },
+    {
+      "id": "fix/8-dur-exits-0-when-an@2026-11-14T13:02:26.800Z@paused",
+      "kind": "paused",
+      "group": {
+        "branch": "fix/8-dur-exits-0-when-an",
+        "issue": 8
+      },
+      "from": "limits",
+      "to": "write",
+      "tone": "info",
+      "icon": "pause",
+      "words": "Paused for usage",
+      "at": "2026-11-14T13:02:26.800Z"
+    },
+    {
+      "id": "fix/8-dur-exits-0-when-an@2026-11-14T13:02:26.800Z@started",
+      "kind": "started",
+      "group": {
+        "branch": "fix/8-dur-exits-0-when-an",
+        "issue": 8
+      },
+      "from": "issues",
+      "to": "write",
+      "tone": "idle",
+      "icon": "start",
+      "words": "Started from its brief",
+      "at": "2026-11-14T13:02:26.800Z"
+    }
+  ],
+  "watch": {
+    "on": false,
+    "every": 30
+  },
+  "queue": null,
+  "limits": {
+    "pauseAt": 90,
+    "budget": null,
+    "read": true
+  }
+}

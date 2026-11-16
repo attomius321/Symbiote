@@ -1,0 +1,940 @@
+// Live's layout (V112b, decisions 1159–1163): everything the Live canvas draws, placed as plain
+// data — the spine of shared participants, each working group's slot, stations, track and arc,
+// and one route for each pair of ends that talk (a group's station and a participant, or two
+// participants), each in a lane of its own with its corners cut at 45° (the design's circuit
+// traces, `spikes/hive-constellation/src/cons.js`). Pure: no DOM, no React. V112c hands the
+// positions to React Flow as they are.
+//
+// Nothing already drawn moves when a group or a wire comes or goes: each group keeps its slot and
+// each route its port, lanes and arrival while it lives. That needs what the last layout gave, so
+// the last layout's `kept` is an input: the same input and `kept` give the same picture. Selection
+// and hover are never an input (the viewer's rule: they are classes).
+import type { LiveEnd, LiveShared, LiveStation, LiveWire } from '@symbiote/core';
+import type { LiveGroupIn } from './live-groups.js';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The spine's three regions under the three columns, in the order work flows (core's order). */
+export const LIVE_REGIONS = [
+  { name: 'Issues', participants: ['watch', 'issues', 'classifier'] },
+  { name: 'Hive', participants: ['alpha', 'hive', 'limits'] },
+  { name: 'Landing', participants: ['merge-queue', 'main', 'forge'] },
+] as const satisfies readonly { name: string; participants: readonly LiveShared[] }[];
+
+/** A group's stations in its loop's order, the request last (core's `LIVE_STATIONS`). */
+export const LIVE_STATION_ORDER = [
+  'write',
+  'check',
+  'review',
+  'land',
+  'request',
+] as const satisfies readonly LiveStation[];
+
+export interface LiveLayoutInput {
+  /** The canvas's width: it decides the scale and the groups' width. Its height places nothing. */
+  width: number;
+  /** The groups to draw (`liveGroups`): with nothing kept, they take slots in this order. */
+  groups: readonly LiveGroupIn[];
+  /** The wires to draw: the `hive` part's, as the page ages them (V112c). */
+  wires: readonly LiveWire[];
+}
+
+/** What a layout gives the next one, so that nothing it drew moves (decision 1160). */
+export interface LiveKept {
+  /** Each group's slot, by its key. */
+  slots: Record<string, number>;
+  /** Each route's places, by its key. */
+  routes: Record<string, LiveKeptRoute>;
+}
+
+export interface LiveKeptRoute {
+  /** Its port's place at its station; its arrival's at its participant (a lift: at each end). */
+  port?: number;
+  arrive?: number;
+  arriveB?: number;
+  /** Its lane in each channel it runs along, in path order; its lane in a gap between groups. */
+  lanes?: number[];
+  gutter?: number;
+  /** Left out for room while its newest wire was this one's `at` (decision 1163). */
+  dropped?: string;
+}
+
+/** A participant on the spine. */
+export interface LiveParticipantBox {
+  /** Its centre's x, and the top of its box (disc, name, lines). */
+  x: number;
+  y: number;
+  width: number;
+  disc: { x: number; y: number; r: number };
+  /** Where a route from above ends (over its disc), and one from below (under its words). */
+  top: number;
+  bottom: number;
+}
+
+export interface LiveSpine {
+  /** The band's top (the region labels) and height. */
+  top: number;
+  height: number;
+  /** The line through the discs, and the arrows between the regions on it. */
+  bus: { y: number; x1: number; x2: number };
+  arrows: Point[];
+  regions: { name: (typeof LIVE_REGIONS)[number]['name']; x: number; y: number }[];
+  participants: Record<LiveShared, LiveParticipantBox>;
+}
+
+/** A station, relative to its group: its hexagon's centre and the width its words may take. */
+export interface LiveStationBox {
+  name: LiveStation;
+  x: number;
+  y: number;
+  width: number;
+}
+
+export interface LiveGroupBox {
+  key: string;
+  branch?: string;
+  issue?: number;
+  forming: boolean;
+  slot: number;
+  /** 0 above the spine, 1 below it, 2 and on further below. */
+  row: number;
+  column: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Relative to the group: the branch tab on its top edge. */
+  tab: { x: number; y: number; height: number; maxWidth: number };
+  stations: LiveStationBox[];
+  /** The stage track between two stations, `to` the later one. */
+  track: { x1: number; x2: number; y: number; to: LiveStation }[];
+  /** The round's arc from Review back to Write, its arrowhead and its chip's centre. */
+  arc: { path: string; arrow: string; chip: Point };
+  /** The top of the line that says who acts now. */
+  live: number;
+}
+
+/** An end of a route: a station or a participant; a tether's group end is `group`. */
+export type LiveRouteEnd = LiveEnd | 'group';
+
+/** A route: the trace every wire between its two ends travels (decision 1161). */
+export interface LiveRoute {
+  /** `<group> <station> <participant>`, `<participant> <participant>`, or `<group> tether`. */
+  key: string;
+  kind: 'station' | 'spine' | 'tether';
+  group?: string;
+  station?: LiveStation;
+  /** Its first point's end and its last's. */
+  ends: [LiveRouteEnd, LiveRouteEnd];
+  /** Its wires' ids, oldest first; the newest's `at`; whether one holds. */
+  wires: string[];
+  newest?: string;
+  holds: boolean;
+  /** Its corners before they are cut, and its path with them cut at 45°. */
+  points: Point[];
+  path: string;
+  length: number;
+  /** Where it leaves its group, and where its chip goes: on it, just outside the group. */
+  port?: Point;
+  chip?: Point;
+  /** Each end and the way a wire arrives there (degrees, 0 to the right, 90 down). */
+  start: { x: number; y: number; angle: number };
+  end: { x: number; y: number; angle: number };
+}
+
+/** A wire not drawn, and why: its group is not drawn, its ends are not known, or no room. */
+export interface LiveLeftOut {
+  id: string;
+  why: 'no-group' | 'no-end' | 'no-room';
+}
+
+export interface LiveLayout {
+  scale: 'large' | 'small';
+  width: number;
+  /** Everything placed, with the first two rows always in it. */
+  bounds: Box;
+  spine: LiveSpine;
+  /** In slot order. */
+  groups: LiveGroupBox[];
+  /** By key. */
+  routes: LiveRoute[];
+  left: LiveLeftOut[];
+  kept: LiveKept;
+}
+
+/** A scale's numbers, from `cons.js` at 2560 and 1440 px, but the channel (decision 1162). */
+interface Scale {
+  name: 'large' | 'small';
+  groupMax: number;
+  groupMin: number;
+  groupHeight: number;
+  gap: number;
+  margin: number;
+  pad: number;
+  inset: number;
+  arcY: number;
+  trackY: number;
+  liveTop: number;
+  /** From a row's edge to the spine (and between rows below it). */
+  channel: number;
+  /** Between two lanes. */
+  pitch: number;
+}
+
+const LARGE: Scale = {
+  name: 'large',
+  groupMax: 540,
+  groupMin: 420,
+  groupHeight: 240,
+  gap: 44,
+  margin: 40,
+  pad: 16,
+  inset: 44,
+  arcY: 86,
+  trackY: 130,
+  liveTop: 198,
+  channel: 170,
+  pitch: 12,
+};
+const SMALL: Scale = {
+  name: 'small',
+  groupMax: 380,
+  groupMin: 300,
+  groupHeight: 218,
+  gap: 22,
+  margin: 20,
+  pad: 14,
+  inset: 40,
+  arcY: 74,
+  trackY: 112,
+  liveTop: 176,
+  channel: 106,
+  pitch: 8,
+};
+/** A canvas wider than this is drawn at the large scale (`cons.js`'s `big`). */
+export const LARGE_ABOVE = 1500;
+
+/** Above the first row: its tabs stand 12 px over its edge. */
+const TOP = 24;
+const SPINE_HEIGHT = 128;
+/** From the spine's top: a participant's box, its disc's centre (the bus). */
+const NODE_TOP = 30;
+const BUS = 48;
+const DISC = 18;
+const HIVE_DISC = 26;
+/** The branch tab: 24 px high, half over the group's top edge. */
+const TAB = 12;
+/** A chip's centre from where its route leaves the group; the first lane from there. */
+const CHIP = 19;
+const CHIP_BAND = 34;
+/** The last lane from the spine: over its region labels. */
+const SPINE_CLEAR = 16;
+/** A station's ports and a participant's arrivals, on each side: their spacing and how many. */
+const PORT_PITCH = 8;
+const PORTS = 4;
+const ARRIVE_PITCH = 8;
+const ARRIVALS = 6;
+/** Lanes in a gap between two groups (a third row's way up): their spacing. */
+const GUTTER_PITCH = 6;
+/** Two parallel pieces closer than this read as one. */
+const NEAR = 5;
+/** A corner's cut: a station's route, a spine's. */
+const CUT = 12;
+const CUT_SPINE = 10;
+
+const SPINE_ORDER: readonly LiveShared[] = LIVE_REGIONS.flatMap((r) => r.participants);
+const SHARED = new Set<string>(SPINE_ORDER);
+const STATIONS = new Set<string>(LIVE_STATION_ORDER);
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+const pt = (x: number, y: number): Point => ({ x: r2(x), y: r2(y) });
+
+/** A straight piece of a route: across (`h`) at `c` from `a` to `b`, or down at `c`. */
+interface Piece {
+  h: boolean;
+  c: number;
+  a: number;
+  b: number;
+  owner: string;
+}
+const piece = (owner: string, p: Point, q: Point): Piece =>
+  p.y === q.y
+    ? { h: true, c: p.y, a: Math.min(p.x, q.x), b: Math.max(p.x, q.x), owner }
+    : { h: false, c: p.x, a: Math.min(p.y, q.y), b: Math.max(p.y, q.y), owner };
+const piecesOf = (owner: string, points: readonly Point[]) =>
+  points
+    .slice(1)
+    .map((q, i) => piece(owner, points[i]!, q))
+    .filter((p) => p.b - p.a > 0.01);
+
+/** A path through points, each corner cut at 45° by up to `cut` (`cons.js`'s `chamfer`). */
+export function chamfer(points: readonly Point[], cut: number): { path: string; length: number } {
+  const q = points.filter(
+    (p, i) => i === 0 || Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y) > 0.5,
+  );
+  const out: Point[] = [q[0]!];
+  for (let i = 1; i < q.length - 1; i++) {
+    const a = q[i - 1]!;
+    const b = q[i]!;
+    const n = q[i + 1]!;
+    const l1 = Math.hypot(b.x - a.x, b.y - a.y);
+    const l2 = Math.hypot(n.x - b.x, n.y - b.y);
+    const k = Math.min(cut, l1 / 2, l2 / 2);
+    out.push(
+      pt(b.x + ((a.x - b.x) * k) / l1, b.y + ((a.y - b.y) * k) / l1),
+      pt(b.x + ((n.x - b.x) * k) / l2, b.y + ((n.y - b.y) * k) / l2),
+    );
+  }
+  out.push(q[q.length - 1]!);
+  let length = 0;
+  for (let i = 1; i < out.length; i++)
+    length += Math.hypot(out[i]!.x - out[i - 1]!.x, out[i]!.y - out[i - 1]!.y);
+  const path = out.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  return { path, length: r2(length) };
+}
+
+/** What a route asks for: its ends, its wires. */
+interface Want {
+  key: string;
+  kind: LiveRoute['kind'];
+  group?: GroupPlace;
+  station?: LiveStation;
+  /** A station's or a tether's participant; a spine route's two, in the spine's order. */
+  to?: LiveShared;
+  a?: LiveShared;
+  b?: LiveShared;
+  wires: LiveWire[];
+  newest: string;
+  holds: boolean;
+}
+
+interface GroupPlace {
+  input: LiveGroupIn;
+  key: string;
+  slot: number;
+  row: number;
+  column: number;
+  x: number;
+  y: number;
+  /** Each station's x, relative to the group. */
+  stations: Map<LiveStation, number>;
+}
+
+/** A route placed: its points, pieces, the places it holds and what it keeps. */
+interface Placed {
+  want: Want;
+  points: Point[];
+  pieces: Piece[];
+  holds: string[];
+  kept: LiveKeptRoute;
+  port?: Point;
+  chip?: Point;
+}
+
+/** The layout: see the file's head. */
+export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout {
+  const S = input.width > LARGE_ABOVE ? LARGE : SMALL;
+  const gw = Math.min(
+    S.groupMax,
+    Math.max(S.groupMin, (input.width - 2 * S.margin - 2 * S.gap) / 3),
+  );
+  const x0 = Math.max(S.margin, (input.width - 3 * gw - 2 * S.gap) / 2);
+  const cols = [0, 1, 2].map((i) => x0 + i * (gw + S.gap));
+  const col = (i: number) => cols[i]!;
+  const gh = S.groupHeight;
+  const spineTop = TOP + gh + S.channel;
+  const spineBottom = spineTop + SPINE_HEIGHT;
+  const rowTop = (row: number) =>
+    row === 0 ? TOP : spineBottom + S.channel + (row - 1) * (gh + S.channel);
+
+  // ---------- The spine ----------
+  const participants = {} as Record<LiveShared, LiveParticipantBox>;
+  LIVE_REGIONS.forEach((region, i) =>
+    region.participants.forEach((name: LiveShared, k) => {
+      const x = col(i) + (gw * (2 * k + 1)) / 6;
+      const r = name === 'hive' ? HIVE_DISC : DISC;
+      const cy = spineTop + BUS;
+      participants[name] = {
+        x: r2(x),
+        y: r2(spineTop + NODE_TOP),
+        width: r2(gw / 3 - 8),
+        disc: { x: r2(x), y: r2(cy), r },
+        top: r2(cy - r - 3),
+        bottom: r2(spineBottom),
+      };
+    }),
+  );
+  const first = participants[SPINE_ORDER[0]!];
+  const last = participants[SPINE_ORDER[SPINE_ORDER.length - 1]!];
+  const busY = r2(spineTop + BUS);
+  const spine: LiveSpine = {
+    top: r2(spineTop),
+    height: SPINE_HEIGHT,
+    bus: { y: busY, x1: first.x, x2: last.x },
+    arrows: [pt(col(1) - S.gap / 2, busY), pt(col(2) - S.gap / 2, busY)],
+    regions: LIVE_REGIONS.map((region, i) => ({
+      name: region.name,
+      x: r2(col(i)),
+      y: r2(spineTop - 2),
+    })),
+    participants,
+  };
+
+  // ---------- Slots (decision 1160) ----------
+  const groupsIn: LiveGroupIn[] = [];
+  const seen = new Set<string>();
+  for (const g of input.groups) {
+    if (seen.has(g.key)) continue;
+    seen.add(g.key);
+    groupsIn.push(g);
+  }
+  const before = kept?.slots ?? {};
+  const slots = new Map<string, number>();
+  const used = new Set<number>();
+  for (const g of groupsIn) {
+    const s = before[g.key];
+    if (s !== undefined && s >= 1 && !used.has(s)) {
+      slots.set(g.key, s);
+      used.add(s);
+    }
+  }
+  // A forming group's slot goes to its workspace when its branch is made; so do its lanes.
+  const renamed = new Map<string, string>();
+  for (const g of groupsIn) {
+    if (slots.has(g.key) || g.issue === undefined || g.forming) continue;
+    const forming = `#${g.issue}`;
+    const s = before[forming];
+    if (s === undefined || used.has(s) || seen.has(forming)) continue;
+    slots.set(g.key, s);
+    used.add(s);
+    renamed.set(forming, g.key);
+  }
+  let free = 1;
+  for (const g of groupsIn) {
+    if (slots.has(g.key)) continue;
+    while (used.has(free)) free++;
+    slots.set(g.key, free);
+    used.add(free);
+  }
+
+  // ---------- The wires, as routes (decision 1161) ----------
+  const drawnIssue = new Map<number, string>();
+  for (const g of groupsIn) {
+    if (g.issue !== undefined && !drawnIssue.has(g.issue) && !g.branch)
+      drawnIssue.set(g.issue, g.key);
+  }
+  for (const g of groupsIn) {
+    if (g.issue !== undefined && !drawnIssue.has(g.issue)) drawnIssue.set(g.issue, g.key);
+  }
+  const groupOf = (w: LiveWire): string | undefined => {
+    const branch = w.group?.branch;
+    if (branch !== undefined && seen.has(branch)) return branch;
+    const issue = w.group?.issue;
+    return issue === undefined ? undefined : drawnIssue.get(issue);
+  };
+  const wires = [...input.wires].sort(
+    (a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id),
+  );
+  const left: LiveLeftOut[] = [];
+  const asks = new Map<
+    string,
+    {
+      kind: Want['kind'];
+      group?: string;
+      station?: LiveStation;
+      to?: LiveShared;
+      a?: LiveShared;
+      b?: LiveShared;
+      wires: LiveWire[];
+    }
+  >();
+  const requested = new Set<string>();
+  for (const w of wires) {
+    const fromStation = STATIONS.has(w.from);
+    const toStation = STATIONS.has(w.to);
+    if (fromStation || toStation) {
+      const station = (fromStation ? w.from : w.to) as LiveStation;
+      const other = fromStation ? w.to : w.from;
+      if ((fromStation && toStation) || !SHARED.has(other)) {
+        left.push({ id: w.id, why: 'no-end' });
+        continue;
+      }
+      const group = groupOf(w);
+      if (group === undefined) {
+        left.push({ id: w.id, why: 'no-group' });
+        continue;
+      }
+      if (station === 'request') requested.add(group);
+      const key = `${group} ${station} ${other}`;
+      const ask = asks.get(key) ?? {
+        kind: 'station' as const,
+        group,
+        station,
+        to: other as LiveShared,
+        wires: [],
+      };
+      ask.wires.push(w);
+      asks.set(key, ask);
+      continue;
+    }
+    if (!SHARED.has(w.from) || !SHARED.has(w.to) || w.from === w.to) {
+      left.push({ id: w.id, why: 'no-end' });
+      continue;
+    }
+    const [a, b] = [w.from as LiveShared, w.to as LiveShared].sort(
+      (p, q) => SPINE_ORDER.indexOf(p) - SPINE_ORDER.indexOf(q),
+    ) as [LiveShared, LiveShared];
+    const key = `${a} ${b}`;
+    const ask = asks.get(key) ?? { kind: 'spine' as const, a, b, wires: [] };
+    ask.wires.push(w);
+    asks.set(key, ask);
+  }
+
+  // ---------- The groups ----------
+  const places = new Map<string, GroupPlace>();
+  const groups: LiveGroupBox[] = [];
+  for (const g of [...groupsIn].sort((p, q) => slots.get(p.key)! - slots.get(q.key)!)) {
+    const slot = slots.get(g.key)!;
+    const row = Math.floor((slot - 1) / 3);
+    const column = (slot - 1) % 3;
+    const x = col(column);
+    const y = rowTop(row);
+    const names = LIVE_STATION_ORDER.filter(
+      (s) => s !== 'request' || g.request || requested.has(g.key),
+    );
+    const firstX = S.pad + S.inset;
+    const step = (gw - 2 * (S.pad + S.inset)) / (names.length - 1);
+    const stations = new Map<LiveStation, number>(names.map((s, k) => [s, firstX + k * step]));
+    places.set(g.key, { input: g, key: g.key, slot, row, column, x, y, stations });
+    const at = (s: LiveStation) => stations.get(s)!;
+    const top = S.trackY - 22;
+    const xw = r2(at('write'));
+    const xr = r2(at('review'));
+    const ay = S.arcY;
+    const rr = 10;
+    groups.push({
+      key: g.key,
+      ...(g.branch !== undefined ? { branch: g.branch } : {}),
+      ...(g.issue !== undefined ? { issue: g.issue } : {}),
+      forming: g.forming === true,
+      slot,
+      row,
+      column,
+      x: r2(x),
+      y: r2(y),
+      width: r2(gw),
+      height: gh,
+      tab: { x: 14, y: -TAB, height: 2 * TAB, maxWidth: r2(gw - 28) },
+      stations: names.map((name) => ({
+        name,
+        x: r2(at(name)),
+        y: S.trackY,
+        width: Math.floor(step - 8),
+      })),
+      track: names.slice(1).map((to, k) => ({
+        x1: r2(at(names[k]!) + 17),
+        x2: r2(at(to) - (to === 'request' ? 16 : 17)),
+        y: S.trackY,
+        to,
+      })),
+      arc: {
+        path: `M${xr},${top} L${xr},${ay + rr} Q${xr},${ay} ${r2(xr - rr)},${ay} L${r2(xw + rr)},${ay} Q${xw},${ay} ${xw},${ay + rr} L${xw},${top - 1}`,
+        arrow: `M${r2(xw - 4.5)},${top - 7} L${r2(xw + 4.5)},${top - 7} L${xw},${top - 1} Z`,
+        chip: pt((xw + xr) / 2, ay),
+      },
+      live: S.liveTop,
+    });
+  }
+
+  const wants: Want[] = [];
+  for (const [key, ask] of asks) {
+    const last = ask.wires[ask.wires.length - 1]!;
+    wants.push({
+      key,
+      kind: ask.kind,
+      ...(ask.group !== undefined ? { group: places.get(ask.group)! } : {}),
+      ...(ask.station !== undefined ? { station: ask.station } : {}),
+      ...(ask.to !== undefined ? { to: ask.to } : {}),
+      ...(ask.a !== undefined ? { a: ask.a, b: ask.b! } : {}),
+      wires: ask.wires,
+      newest: last.at,
+      holds: ask.wires.some((w) => w.holds),
+    });
+  }
+  const talking = new Set(wants.flatMap((w) => (w.group ? [w.group.key] : [])));
+  for (const g of places.values()) {
+    if (g.input.tether && !talking.has(g.key))
+      wants.push({
+        key: `${g.key} tether`,
+        kind: 'tether',
+        group: g,
+        to: 'hive',
+        wires: [],
+        newest: '',
+        holds: false,
+      });
+  }
+
+  // ---------- Room: channels, gaps, ports, arrivals ----------
+  const lanesIn = (channel: number) =>
+    Math.floor((S.channel - CHIP_BAND - SPINE_CLEAR - (channel === 0 ? 0 : TAB)) / S.pitch) + 1;
+  /** A lane's y: channel 0 is above the spine, channel r above row r; lane 0 nearest the group. */
+  const laneY = (channel: number, k: number) =>
+    channel === 0
+      ? rowTop(0) + gh + CHIP_BAND + k * S.pitch
+      : rowTop(channel) - TAB - CHIP_BAND - k * S.pitch;
+  /**
+   * Lanes in the order a route looks for one: the one it kept first, then from the group's edge,
+   * or from the spine's.
+   */
+  const laneOrder = (channel: number, from: 'group' | 'spine', keep?: number) => {
+    const n = lanesIn(channel);
+    const ks = Array.from({ length: n }, (_, k) => k);
+    return keptFirst(from === 'group' ? ks : ks.reverse(), keep);
+  };
+  const gutterReach = S.gap / 2 - 4;
+  const gutterOffsets: number[] = [0];
+  for (let k = 1; k * GUTTER_PITCH <= gutterReach; k++)
+    gutterOffsets.push(-k * GUTTER_PITCH, k * GUTTER_PITCH);
+  const gutterX = (g: number, k: number) =>
+    (g < 3 ? col(g) - S.gap / 2 : col(2) + gw + S.gap / 2) + gutterOffsets[k]!;
+  /** The gap between groups nearest `x`; of two as near, the one nearer the group. */
+  const nearestGap = (x: number, centre: number) =>
+    [0, 1, 2, 3].sort(
+      (p, q) =>
+        Math.abs(gutterX(p, 0) - x) - Math.abs(gutterX(q, 0) - x) ||
+        Math.abs(gutterX(p, 0) - centre) - Math.abs(gutterX(q, 0) - centre) ||
+        p - q,
+    )[0]!;
+
+  const pieces: Piece[] = [];
+  const taken = new Map<string, string>();
+  const placedBy = new Map<string, Placed>();
+  const clear = (cand: readonly Piece[]) =>
+    cand.every((p) =>
+      pieces.every(
+        (q) =>
+          q.h !== p.h ||
+          Math.abs(q.c - p.c) >= NEAR ||
+          Math.min(p.b, q.b) - Math.max(p.a, q.a) <= -S.pitch,
+      ),
+    );
+  const take = (p: Placed) => {
+    pieces.push(...p.pieces);
+    for (const h of p.holds) taken.set(h, p.want.key);
+    placedBy.set(p.want.key, p);
+  };
+  const release = (key: string) => {
+    const p = placedBy.get(key);
+    if (!p) return;
+    placedBy.delete(key);
+    for (let i = pieces.length - 1; i >= 0; i--) if (pieces[i]!.owner === key) pieces.splice(i, 1);
+    for (const h of p.holds) taken.delete(h);
+  };
+  /** The places free on one side, the kept one first when it is free. */
+  const freeOf = (prefix: string, count: number, keep: number | undefined) => {
+    const out: number[] = [];
+    if (keep !== undefined && keep < count && !taken.has(`${prefix}${keep}`)) out.push(keep);
+    for (let k = 0; k < count; k++) if (k !== keep && !taken.has(`${prefix}${k}`)) out.push(k);
+    return out;
+  };
+
+  /** Where a route ends at a participant: over its disc (`top`) or under its words. */
+  const arrival = (to: LiveShared, side: 'top' | 'bottom', from: number, keep?: number) => {
+    const p = participants[to];
+    const sign = from < p.x ? -1 : 1;
+    const prefix = `arrive ${to} ${side} ${sign} `;
+    return freeOf(prefix, ARRIVALS, keep).map((k) => ({
+      k,
+      hold: `${prefix}${k}`,
+      at: pt(p.x + sign * (k + 0.5) * ARRIVE_PITCH, side === 'top' ? p.top : p.bottom),
+    }));
+  };
+
+  /** A station's route, or a tether, from its group to its participant. */
+  const fromGroup = (want: Want, keep: LiveKeptRoute | undefined): Placed | null => {
+    const g = want.group!;
+    const to = participants[want.to!];
+    const edge = g.row === 0 ? g.y + gh : g.y;
+    const out = g.row === 0 ? 1 : -1;
+    const centre = g.x + gw / 2;
+    const sx = want.station ? g.x + g.stations.get(want.station)! : centre;
+    // A third row and on: along its own row's channel to the gap nearest the participant, then up
+    // it, so that the channel under the spine, which the row below the spine uses too, carries
+    // only the last stretch.
+    const gutter = g.row >= 2 ? nearestGap(to.x, centre) : undefined;
+    const heading = gutter !== undefined ? gutterX(gutter, 0) : to.x;
+    const portSign = heading < sx ? -1 : 1;
+    const ports: { k?: number; hold?: string; x: number }[] = want.station
+      ? freeOf(`port ${g.key} ${want.station} ${portSign} `, PORTS, keep?.port).map((k) => ({
+          k,
+          hold: `port ${g.key} ${want.station} ${portSign} ${k}`,
+          x: sx + portSign * (k + 0.5) * PORT_PITCH,
+        }))
+      : [{ x: sx }];
+    const port = ports[0];
+    if (!port) return null;
+    const p0 = pt(port.x, edge);
+    const chip = pt(port.x, edge + out * (g.row === 0 ? CHIP : TAB + CHIP));
+    const lanesFrom = want.kind === 'tether' ? 'spine' : 'group';
+    const side = g.row === 0 ? 'top' : 'bottom';
+    const base = (hold: string[], points: Point[], k: LiveKeptRoute): Placed => ({
+      want,
+      points,
+      pieces: piecesOf(want.key, points),
+      holds: [...(port.hold ? [port.hold] : []), ...hold],
+      kept: { ...(port.k !== undefined ? { port: port.k } : {}), ...k },
+      port: p0,
+      ...(want.kind === 'station' ? { chip } : {}),
+    });
+    if (gutter === undefined) {
+      const channel = g.row === 0 ? 0 : 1;
+      for (const end of arrival(want.to!, side, p0.x, keep?.arrive)) {
+        if (Math.abs(end.at.x - p0.x) < 0.5) {
+          const straight = base([end.hold], [p0, end.at], { arrive: end.k });
+          if (clear(straight.pieces)) return straight;
+          continue;
+        }
+        const order = laneOrder(channel, lanesFrom, keep?.lanes?.[0]);
+        for (const k of order) {
+          const y = laneY(channel, k);
+          const points = [p0, pt(p0.x, y), pt(end.at.x, y), end.at];
+          const cand = base([end.hold], points, { arrive: end.k, lanes: [k] });
+          if (clear(cand.pieces)) return cand;
+        }
+      }
+      return null;
+    }
+    // Up the gap: a lane above the group's row, the gap, a lane under the spine, the participant.
+    const gaps = keptFirst(
+      gutterOffsets.map((_, k) => k),
+      keep?.gutter,
+    );
+    for (const gk of gaps) {
+      const gx = r2(gutterX(gutter, gk));
+      const order1 = laneOrder(g.row, 'group', keep?.lanes?.[0]);
+      const k1 = order1.find((k) => {
+        const y = laneY(g.row, k);
+        return clear(piecesOf(want.key, [p0, pt(p0.x, y), pt(gx, y)]));
+      });
+      if (k1 === undefined) continue;
+      const y1 = r2(laneY(g.row, k1));
+      for (const end of arrival(want.to!, 'bottom', gx, keep?.arrive)) {
+        const order2 = laneOrder(1, 'spine', keep?.lanes?.[1]);
+        for (const k2 of order2) {
+          const y2 = laneY(1, k2);
+          const points = [p0, pt(p0.x, y1), pt(gx, y1), pt(gx, y2), pt(end.at.x, y2), end.at];
+          const cand = base([end.hold], points, { arrive: end.k, lanes: [k1, k2], gutter: gk });
+          if (clear(cand.pieces)) return cand;
+        }
+      }
+    }
+    return null;
+  };
+
+  /** Two participants: neighbours along the bus, the others over a lane above the labels. */
+  const onSpine = (want: Want, keep: LiveKeptRoute | undefined): Placed | null => {
+    const a = participants[want.a!];
+    const b = participants[want.b!];
+    const neighbours = Math.abs(SPINE_ORDER.indexOf(want.a!) - SPINE_ORDER.indexOf(want.b!)) === 1;
+    if (neighbours) {
+      const points = [pt(a.x + a.disc.r + 4, busY), pt(b.x - b.disc.r - 4, busY)];
+      const cand: Placed = {
+        want,
+        points,
+        pieces: piecesOf(want.key, points),
+        holds: [],
+        kept: {},
+        chip: pt((points[0]!.x + points[1]!.x) / 2, busY - 24),
+      };
+      return clear(cand.pieces) ? cand : null;
+    }
+    for (const ea of arrival(want.a!, 'top', b.x, keep?.arrive)) {
+      for (const eb of arrival(want.b!, 'top', a.x, keep?.arriveB)) {
+        const order = laneOrder(0, 'spine', keep?.lanes?.[0]);
+        for (const k of order) {
+          const y = laneY(0, k);
+          const points = [ea.at, pt(ea.at.x, y), pt(eb.at.x, y), eb.at];
+          const cand: Placed = {
+            want,
+            points,
+            pieces: piecesOf(want.key, points),
+            holds: [ea.hold, eb.hold],
+            kept: { arrive: ea.k, arriveB: eb.k, lanes: [k] },
+            chip: pt((ea.at.x + eb.at.x) / 2, y),
+          };
+          if (clear(cand.pieces)) return cand;
+        }
+      }
+    }
+    return null;
+  };
+
+  const plan = (want: Want, keep?: LiveKeptRoute) =>
+    want.kind === 'spine' ? onSpine(want, keep) : fromGroup(want, keep);
+
+  // ---------- Placing: what was kept, then what is new, then the tethers ----------
+  const previous = new Map<string, LiveKeptRoute>();
+  for (const [key, route] of Object.entries(kept?.routes ?? {})) {
+    const [head, ...rest] = key.split(' ');
+    const to = head !== undefined ? renamed.get(head) : undefined;
+    const now = to !== undefined ? [to, ...rest].join(' ') : key;
+    if (!previous.has(now) || to === undefined) previous.set(now, route);
+  }
+  const dropped = new Map<string, string>();
+  const byAge = (p: Want, q: Want) =>
+    p.newest.localeCompare(q.newest) || p.key.localeCompare(q.key);
+  const routes = wants.filter((w) => w.kind !== 'tether');
+  const fresh: Want[] = [];
+  for (const want of [...routes].sort((p, q) => p.key.localeCompare(q.key))) {
+    const keep = previous.get(want.key);
+    if (keep?.dropped !== undefined && keep.dropped >= want.newest) {
+      dropped.set(want.key, keep.dropped);
+      continue;
+    }
+    const again = keep && keep.dropped === undefined ? plan(want, keep) : null;
+    if (again && sameAs(again.kept, keep!)) take(again);
+    else fresh.push(want);
+  }
+  for (const want of fresh.sort(byAge)) {
+    const p = plan(want, previous.get(want.key));
+    if (p) {
+      take(p);
+      continue;
+    }
+    // No room: the oldest route that holds nothing, older than this one, gives way (1163).
+    const victims = [...placedBy.values()]
+      .map((v) => v.want)
+      .filter((v) => v.kind !== 'tether' && !v.holds && byAge(v, want) < 0)
+      .sort(byAge);
+    let placed = false;
+    for (const victim of victims) {
+      const keepVictim = placedBy.get(victim.key)!;
+      release(victim.key);
+      const q = plan(want, previous.get(want.key));
+      if (q) {
+        take(q);
+        dropped.set(victim.key, victim.newest);
+        placed = true;
+        break;
+      }
+      take(keepVictim);
+    }
+    if (!placed) dropped.set(want.key, want.newest);
+  }
+  for (const want of wants
+    .filter((w) => w.kind === 'tether')
+    .sort((p, q) => p.key.localeCompare(q.key))) {
+    const p = plan(want, previous.get(want.key));
+    if (p) take(p);
+  }
+  for (const want of routes) {
+    if (dropped.has(want.key)) for (const w of want.wires) left.push({ id: w.id, why: 'no-room' });
+  }
+  const when = new Map(input.wires.map((w) => [w.id, w.at]));
+  left.sort(
+    (p, q) =>
+      (when.get(p.id) ?? '').localeCompare(when.get(q.id) ?? '') || p.id.localeCompare(q.id),
+  );
+
+  // ---------- Out ----------
+  const out: LiveRoute[] = [...placedBy.values()]
+    .sort((p, q) => p.want.key.localeCompare(q.want.key))
+    .map((p) => route(p));
+  const keptOut: LiveKept = {
+    slots: Object.fromEntries(
+      [...slots].sort((p, q) => p[1] - q[1]).map(([key, slot]) => [key, slot]),
+    ),
+    routes: Object.fromEntries(
+      [
+        ...[...placedBy.values()].map((p): [string, LiveKeptRoute] => [p.want.key, p.kept]),
+        ...[...dropped].map(([key, newest]): [string, LiveKeptRoute] => [key, { dropped: newest }]),
+      ].sort((p, q) => p[0].localeCompare(q[0])),
+    ),
+  };
+  const lastRow = Math.max(1, ...groups.map((g) => g.row));
+  const xs = [col(0) - S.margin, col(2) + gw + S.margin];
+  const ys = [0, rowTop(lastRow) + gh + TOP];
+  for (const r of out) {
+    xs.push(...r.points.map((p) => p.x));
+    ys.push(...r.points.map((p) => p.y));
+  }
+  const bounds: Box = {
+    x: r2(Math.min(...xs)),
+    y: r2(Math.min(...ys)),
+    width: r2(Math.max(...xs) - Math.min(...xs)),
+    height: r2(Math.max(...ys) - Math.min(...ys)),
+  };
+  return {
+    scale: S.name,
+    width: input.width,
+    bounds,
+    spine,
+    groups,
+    routes: out,
+    left,
+    kept: keptOut,
+  };
+}
+
+/** The places in their order, the kept one first. */
+function keptFirst(order: number[], keep: number | undefined): number[] {
+  return keep !== undefined && order.includes(keep)
+    ? [keep, ...order.filter((k) => k !== keep)]
+    : order;
+}
+
+/** Whether a route was placed where it was kept. */
+function sameAs(now: LiveKeptRoute, keep: LiveKeptRoute): boolean {
+  return (
+    now.port === keep.port &&
+    now.arrive === keep.arrive &&
+    now.arriveB === keep.arriveB &&
+    now.gutter === keep.gutter &&
+    (now.lanes ?? []).join() === (keep.lanes ?? []).join()
+  );
+}
+
+/** The direction from one point to the next, in degrees. */
+const angle = (from: Point, to: Point) =>
+  Math.round((Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI);
+
+function route(p: Placed): LiveRoute {
+  const { want, points } = p;
+  const { path, length } = chamfer(points, want.kind === 'spine' ? CUT_SPINE : CUT);
+  const ends: [LiveRouteEnd, LiveRouteEnd] =
+    want.kind === 'spine'
+      ? [want.a!, want.b!]
+      : [want.kind === 'tether' ? 'group' : want.station!, want.to!];
+  const first = points[0]!;
+  const second = points[1]!;
+  const end = points[points.length - 1]!;
+  const before = points[points.length - 2]!;
+  return {
+    key: want.key,
+    kind: want.kind,
+    ...(want.group ? { group: want.group.key } : {}),
+    ...(want.station ? { station: want.station } : {}),
+    ends,
+    wires: want.wires.map((w) => w.id),
+    ...(want.newest ? { newest: want.newest } : {}),
+    holds: want.holds,
+    points,
+    path,
+    length,
+    ...(p.port ? { port: p.port } : {}),
+    ...(p.chip ? { chip: p.chip } : {}),
+    start: { ...first, angle: angle(second, first) },
+    end: { ...end, angle: angle(before, end) },
+  };
+}

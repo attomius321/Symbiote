@@ -1,0 +1,41 @@
+{
+  "on": true,
+  "wires": [
+    {
+      "id": "feature/hive-pull-requests@2026-11-02T08:48:19.109Z@review",
+      "kind": "review",
+      "group": {
+        "branch": "feature/hive-pull-requests"
+      },
+      "from": "review",
+      "to": "hive",
+      "tone": "fail",
+      "icon": "bug",
+      "words": "1 defect proven by failing tests",
+      "at": "2026-11-02T08:48:19.109Z"
+    },
+    {
+      "id": "feature/hive-pull-requests@2026-11-02T08:48:19.147Z@stuck",
+      "kind": "stuck",
+      "group": {
+        "branch": "feature/hive-pull-requests"
+      },
+      "from": "hive",
+      "to": "write",
+      "tone": "fail",
+      "icon": "stopped",
+      "words": "Stopped",
+      "at": "2026-11-02T08:48:19.147Z"
+    }
+  ],
+  "watch": {
+    "on": false,
+    "every": 30
+  },
+  "queue": null,
+  "limits": {
+    "pauseAt": 90,
+    "budget": null,
+    "read": true
+  }
+}

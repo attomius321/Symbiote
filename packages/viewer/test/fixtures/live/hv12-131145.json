@@ -1,0 +1,281 @@
+{
+  "on": true,
+  "wires": [
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:10:52.114Z@started",
+      "kind": "started",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "issues",
+      "to": "write",
+      "tone": "idle",
+      "icon": "start",
+      "words": "Started from its brief",
+      "at": "2026-11-14T13:10:52.114Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:10:54.187Z@started",
+      "kind": "started",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "issues",
+      "to": "write",
+      "tone": "idle",
+      "icon": "start",
+      "words": "Started from its brief",
+      "at": "2026-11-14T13:10:54.187Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:12.921Z@turn-ended",
+      "kind": "turn-ended",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "write",
+      "to": "hive",
+      "tone": "idle",
+      "icon": "answered",
+      "words": "Turn ended",
+      "at": "2026-11-14T13:11:12.921Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:14.972Z@turn-ended",
+      "kind": "turn-ended",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "write",
+      "to": "hive",
+      "tone": "idle",
+      "icon": "answered",
+      "words": "Turn ended",
+      "at": "2026-11-14T13:11:14.972Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:15.303Z@pushed",
+      "kind": "pushed",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "write",
+      "to": "forge",
+      "tone": "idle",
+      "icon": "push",
+      "words": "Pushed · db74fce",
+      "at": "2026-11-14T13:11:15.303Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:15.307Z@check-started",
+      "kind": "check-started",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "hive",
+      "to": "check",
+      "tone": "run",
+      "icon": "check",
+      "words": "Check started · db74fce",
+      "at": "2026-11-14T13:11:15.307Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:15.533Z@check",
+      "kind": "check",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "check",
+      "to": "hive",
+      "tone": "ok",
+      "icon": "check",
+      "words": "Check passed",
+      "at": "2026-11-14T13:11:15.533Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:15.647Z@review-started",
+      "kind": "review-started",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "hive",
+      "to": "review",
+      "tone": "run",
+      "icon": "review",
+      "words": "Running review started · db74fce",
+      "at": "2026-11-14T13:11:15.647Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:17.376Z@pushed",
+      "kind": "pushed",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "write",
+      "to": "forge",
+      "tone": "idle",
+      "icon": "push",
+      "words": "Pushed · 1a34b71",
+      "at": "2026-11-14T13:11:17.376Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:17.380Z@check-started",
+      "kind": "check-started",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "hive",
+      "to": "check",
+      "tone": "run",
+      "icon": "check",
+      "words": "Check started · 1a34b71",
+      "at": "2026-11-14T13:11:17.380Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:17.603Z@check",
+      "kind": "check",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "check",
+      "to": "hive",
+      "tone": "ok",
+      "icon": "check",
+      "words": "Check passed",
+      "at": "2026-11-14T13:11:17.603Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:17.701Z@review-started",
+      "kind": "review-started",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "hive",
+      "to": "review",
+      "tone": "run",
+      "icon": "review",
+      "words": "Running review started · 1a34b71",
+      "at": "2026-11-14T13:11:17.701Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:30.742Z@review",
+      "kind": "review",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "review",
+      "to": "hive",
+      "tone": "ok",
+      "icon": "review",
+      "words": "Review passed: no defect proven",
+      "at": "2026-11-14T13:11:30.742Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:32.300Z@land-queued",
+      "kind": "land-queued",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "land",
+      "to": "merge-queue",
+      "tone": "run",
+      "icon": "merge",
+      "words": "Queued to land in main",
+      "at": "2026-11-14T13:11:32.300Z"
+    },
+    {
+      "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:34.467Z@landed",
+      "kind": "landed",
+      "group": {
+        "branch": "feature/2-support-days-d-in-parse-2",
+        "issue": 2
+      },
+      "from": "land",
+      "to": "main",
+      "tone": "ok",
+      "icon": "merge",
+      "words": "Landed in main",
+      "at": "2026-11-14T13:11:34.467Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:40.562Z@review",
+      "kind": "review",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "review",
+      "to": "hive",
+      "tone": "ok",
+      "icon": "review",
+      "words": "Review passed: no defect proven",
+      "at": "2026-11-14T13:11:40.562Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:41.443Z@land-queued",
+      "kind": "land-queued",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "land",
+      "to": "merge-queue",
+      "tone": "run",
+      "icon": "merge",
+      "words": "Queued to land in main",
+      "at": "2026-11-14T13:11:41.443Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:43.526Z@land-failed",
+      "kind": "land-failed",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "merge-queue",
+      "to": "hive",
+      "tone": "fail",
+      "icon": "merge",
+      "words": "Landing failed: conflict",
+      "at": "2026-11-14T13:11:43.526Z"
+    },
+    {
+      "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:11:43.529Z@message",
+      "kind": "message",
+      "group": {
+        "branch": "fix/1-parse-1h-30m-throws-a-2",
+        "issue": 1
+      },
+      "from": "hive",
+      "to": "write",
+      "tone": "fail",
+      "icon": "send",
+      "words": "Asked to merge main in",
+      "at": "2026-11-14T13:11:43.529Z"
+    }
+  ],
+  "watch": {
+    "on": false,
+    "every": 30
+  },
+  "queue": null,
+  "limits": {
+    "pauseAt": 90,
+    "budget": null,
+    "read": true
+  }
+}

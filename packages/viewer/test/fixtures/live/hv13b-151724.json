@@ -1,0 +1,151 @@
+{
+  "on": true,
+  "wires": [
+    {
+      "id": "let-in@2026-11-15T15:16:35.471Z@13,14",
+      "kind": "let-in",
+      "from": "watch",
+      "to": "issues",
+      "tone": "ok",
+      "icon": "tag",
+      "words": "Let in #13, #14",
+      "at": "2026-11-15T15:16:35.471Z"
+    },
+    {
+      "id": "issue@13@2026-11-15T15:16:37.560Z@classified",
+      "kind": "classified",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "classifier",
+      "to": "issues",
+      "tone": "ok",
+      "icon": "classify",
+      "words": "#13 taken",
+      "at": "2026-11-15T15:16:37.560Z"
+    },
+    {
+      "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:16:47.983Z@started",
+      "kind": "started",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "issues",
+      "to": "write",
+      "tone": "idle",
+      "icon": "start",
+      "words": "Started from its brief",
+      "at": "2026-11-15T15:16:47.983Z"
+    },
+    {
+      "id": "issue@14@2026-11-15T15:16:52.069Z@classified",
+      "kind": "classified",
+      "group": {
+        "issue": 14
+      },
+      "from": "classifier",
+      "to": "issues",
+      "tone": "ok",
+      "icon": "classify",
+      "words": "#14 taken",
+      "at": "2026-11-15T15:16:52.069Z"
+    },
+    {
+      "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:10.465Z@turn-ended",
+      "kind": "turn-ended",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "write",
+      "to": "hive",
+      "tone": "idle",
+      "icon": "answered",
+      "words": "Turn ended",
+      "at": "2026-11-15T15:17:10.465Z"
+    },
+    {
+      "id": "fix/13-clock-of-a-negative-span@spend@2026-11-15T15:17:10.466Z",
+      "kind": "spend",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "write",
+      "to": "limits",
+      "tone": "idle",
+      "icon": "spend",
+      "words": "Spend read: $0.01",
+      "at": "2026-11-15T15:17:10.466Z"
+    },
+    {
+      "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.796Z@pushed",
+      "kind": "pushed",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "write",
+      "to": "forge",
+      "tone": "idle",
+      "icon": "push",
+      "words": "Pushed · 97ea058",
+      "at": "2026-11-15T15:17:13.796Z"
+    },
+    {
+      "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.800Z@check-started",
+      "kind": "check-started",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "hive",
+      "to": "check",
+      "tone": "run",
+      "icon": "check",
+      "words": "Check started · 97ea058",
+      "at": "2026-11-15T15:17:13.800Z"
+    },
+    {
+      "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.953Z@check",
+      "kind": "check",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "check",
+      "to": "hive",
+      "tone": "ok",
+      "icon": "check",
+      "words": "Check passed",
+      "at": "2026-11-15T15:17:13.953Z"
+    },
+    {
+      "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:14.002Z@review-started",
+      "kind": "review-started",
+      "group": {
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13
+      },
+      "from": "hive",
+      "to": "review",
+      "tone": "run",
+      "icon": "review",
+      "words": "Running review started · 97ea058",
+      "at": "2026-11-15T15:17:14.002Z"
+    }
+  ],
+  "watch": {
+    "on": true,
+    "every": 30,
+    "at": "2026-11-15T15:19:11.870Z"
+  },
+  "queue": null,
+  "limits": {
+    "pauseAt": 90,
+    "budget": null,
+    "read": true
+  }
+}
