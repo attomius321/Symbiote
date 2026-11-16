@@ -1,0 +1,463 @@
+<title>Hive Live</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one reading column (the decisions, the tables) inside a wide one for the proofs, which
+     are 2560 px screens shown scaled, each opening at 1× on a click. Symbiote's Hive ink and type. */
+  :root {
+    --bg: #09090b;
+    --panel: #0f0f12;
+    --raised: #18181d;
+    --line: #24242b;
+    --text: #f3f2f5;
+    --muted: #a6a4ae;
+    --hive: #e5243f;
+    --hive-text: #ff8090;
+    --you: #9886ff;
+    --run: #f2b33d;
+    --ok: #3fcf8e;
+    --error: #ff6166;
+    --info: #5cc8d8;
+    --sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --mono: 'Geist Mono', ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) {
+      --bg: #f3f3f5;
+      --panel: #ffffff;
+      --raised: #f0f0f3;
+      --line: #dcdce2;
+      --text: #121216;
+      --muted: #595762;
+      --hive: #c8102e;
+      --hive-text: #b30f2a;
+      --you: #5b3fd9;
+      --run: #8f5b00;
+      --ok: #137a4a;
+      --error: #cf2330;
+      --info: #0a7383;
+      color-scheme: light;
+    }
+  }
+  :root[data-theme='light'] {
+    --bg: #f3f3f5;
+    --panel: #ffffff;
+    --raised: #f0f0f3;
+    --line: #dcdce2;
+    --text: #121216;
+    --muted: #595762;
+    --hive: #c8102e;
+    --hive-text: #b30f2a;
+    --you: #5b3fd9;
+    --run: #8f5b00;
+    --ok: #137a4a;
+    --error: #cf2330;
+    --info: #0a7383;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 15px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-block: 40px 80px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+  }
+  .read { max-width: 760px; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; }
+  h1 { font-size: 34px; line-height: 1.15; }
+  h2 { font-size: 22px; line-height: 1.25; }
+  h3 { font-size: 16px; }
+  p { margin: 0; }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .meta code, code { font: 400 13px/1.4 var(--mono); }
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--hive-text);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .mark svg { width: 12px; height: 13px; fill: var(--hive); }
+  section { display: flex; flex-direction: column; gap: 16px; }
+  .lede { font-size: 17px; line-height: 1.55; }
+  .muted { color: var(--muted); }
+  blockquote {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--muted);
+  }
+  blockquote b { color: var(--text); font-weight: 500; }
+  .shot {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+    cursor: zoom-in;
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    padding: 10px 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar .title { font-weight: 600; margin-right: auto; }
+  .seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .seg button {
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font: 500 14px var(--sans);
+    cursor: pointer;
+  }
+  .seg button[aria-pressed='true'] { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+  .seg button:focus-visible { outline: 2px solid var(--you); }
+  .takes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .card.pick { box-shadow: inset 0 0 0 1.5px var(--you); }
+  .card .shot { box-shadow: none; border-radius: 6px; }
+  .card h3 { display: flex; align-items: center; gap: 8px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--you) 16%, transparent);
+    color: var(--you);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .card p { font-size: 14px; color: var(--muted); }
+  .card p b { color: var(--text); font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .state .src { font-size: 13px; }
+  .film { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .frame { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .frame .t { font-size: 14px; }
+  .frame .t b { display: block; font: 500 13px var(--mono); color: var(--muted); margin-bottom: 2px; }
+  video { width: 100%; border-radius: 10px; background: #000; box-shadow: inset 0 0 0 1px var(--line); }
+  ul.decisions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+  ul.decisions b { font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  td.num { font-variant-numeric: tabular-nums; }
+  ol.parts { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+  ol.parts b { font-weight: 600; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 12px 20px; font-size: 14px; }
+  .swatches span { display: inline-flex; align-items: center; gap: 8px; }
+  .swatches i { width: 12px; height: 12px; border-radius: 50%; }
+  dialog {
+    width: min(96vw, 2600px);
+    max-height: 94vh;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 24px 72px rgb(0 0 0 / 60%);
+  }
+  dialog::backdrop { background: rgb(3 3 4 / 72%); }
+  dialog .dhead {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  dialog .dhead button { margin-left: auto; }
+  dialog .dbody { overflow: auto; max-height: calc(94vh - 52px); }
+  dialog img { display: block; max-width: none; }
+  .btn {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text);
+    font: 500 14px var(--sans);
+    cursor: pointer;
+  }
+  @media (max-width: 900px) {
+    .takes, .grid { grid-template-columns: minmax(0, 1fr); }
+    .frame { grid-template-columns: minmax(0, 1fr); }
+    h1 { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) { video { display: none; } }
+</style>
+
+<div class="wrap">
+  <header class="read" style="display:flex;flex-direction:column;gap:14px">
+    <span class="mark"><svg viewBox="0 0 12 13" aria-hidden="true"><polygon points="6,0.5 11.5,3.5 11.5,9.5 6,12.5 0.5,9.5 0.5,3.5"/></svg>Hive mode · designs</span>
+    <h1>Live</h1>
+    <p class="lede">Hive mode's Live tab, a graph: each workspace Hive drives is a working group, named by its branch, its loop drawn inside it; what the groups share runs through the middle; wires show who talks to whom now. From any group, its details and a jump to its workspace.</p>
+    <div class="meta"><span><code>feature/hive-constellation-design</code></span><span>15 November 2026</span><span>Rendered at 1×, 2560 × 1360 and 1440 × 900, both themes</span><span>Nothing in <code>packages/</code> changed</span></div>
+    <blockquote><b>The ask:</b> “The Hive's terminal is bad. I would like a graph that represents the current working groups, like a constellation with all the agents working, and a clear separation by workspace and branch. From there I can see some details and I can jump to workspaces.”</blockquote>
+  </header>
+
+  <div class="bar">
+    <span class="title">Proofs in</span>
+    <span class="seg" role="group" aria-label="Proofs' theme"><button id="t-dark" type="button" aria-pressed="true">Dark</button><button id="t-light" type="button" aria-pressed="false">Light</button></span>
+    <span class="muted" style="font-size:13px">Click a screen to see it at 1×</span>
+  </div>
+
+  <section>
+    <h2>The recommendation: the spine</h2>
+    <p class="read">Four groups at once, from this repository's own Hive runs of 2 November (one in its check, one in review, one queued to land, one writing). HV4 is picked: its details card says what its reviewer said last, its loop, its rounds and its spend, with the jumps to its terminal and Run tab.</p>
+    <button class="shot" data-name="03-several" type="button"><img alt="Live with four groups at once" loading="lazy"></button>
+    <div class="read" style="display:flex;flex-direction:column;gap:10px">
+      <h3>How to read it</h3>
+      <ul class="decisions">
+        <li><b>A group is a workspace.</b> Its branch is the tab on its top edge (“from #13” when an issue started it). Inside, Write · Check · Review · Land, the app's stage track, larger. The arc from Review back to Write carries the round and three pips: red a round whose review proved defects, amber this one, green one that passed.</li>
+        <li><b>The spine is what they share</b>, in the order work flows: Issues (label watch, issue queue, classifier), Hive (Alpha Ceph, Hive, Limits: the usage gate and budgets), Landing (merge queue, <code>main</code>, GitHub).</li>
+        <li><b>A wire is a conversation that is live</b>: a circuit trace from the station it concerns to the participant, an arrow at the receiver, a chip at the group's end saying what and when. Older ones fade; a quiet group keeps a dotted tether to Hive.</li>
+        <li><b>Who acts now is filled amber</b>, a ring breathing round it. Violet is your turn, red stopped, cyan paused, green passed or landed.</li>
+      </ul>
+      <div class="swatches"><span><i style="background:var(--run)"></i>the agent's turn, in progress</span><span><i style="background:var(--you)"></i>your turn</span><span><i style="background:var(--ok)"></i>passed, landed</span><span><i style="background:var(--error)"></i>failed, stopped</span><span><i style="background:var(--info)"></i>paused</span><span><i style="background:var(--hive)"></i>Hive's identity only</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Three takes</h2>
+    <div class="takes">
+      <div class="card">
+        <button class="shot" data-name="a-orbit" type="button"><img alt="Take A, the orbit" loading="lazy"></button>
+        <h3>A · Orbit</h3>
+        <p>Hive in the middle, the shared participants on a ring round it, the groups on an outer ring. <b>For:</b> looks most like stars round a core; short wires. <b>Against:</b> the ring gives the shared participants no order, so intake and landing do not read as a flow; wires and chips cross the ring's labels; a seventh group has no place.</p>
+      </div>
+      <div class="card pick">
+        <button class="shot" data-name="03-several" type="button"><img alt="Take B, the spine" loading="lazy"></button>
+        <h3>B · Spine <span class="pill">Recommended</span></h3>
+        <p>The shared participants on one line, in → Hive → out; groups in fixed slots above and below. <b>For:</b> the flow reads left to right; every group is one channel from the core; slots never move; legible at 1 and at 6. <b>Against:</b> less of a sky; past six groups the canvas pans.</p>
+      </div>
+      <div class="card">
+        <button class="shot" data-name="c-sky" type="button"><img alt="Take C, the day's sky" loading="lazy"></button>
+        <h3>C · The day's sky</h3>
+        <p>Time left to right over HV12's real day; each workspace a row of stars, one a step; landings drop to <code>main</code>. <b>For:</b> the day's history, waits, stops, the reverts. <b>Against:</b> who acts now is a sliver at the right edge; the loop's stations are anonymous dots.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Every state</h2>
+    <p class="read muted">Real records: <code>loc</code> is the scratch repository of HV12 (14 November) and HV13b (15 November); <code>Symbiote</code> is this repository's Hive runs of 2 November. Times are the records' (UTC).</p>
+    <div class="grid" id="states"></div>
+  </section>
+
+  <section>
+    <h2>Details, and the jump</h2>
+    <div class="grid" id="details"></div>
+  </section>
+
+  <section>
+    <h2>A smaller window, 1440 × 900</h2>
+    <div class="grid" id="narrow"></div>
+  </section>
+
+  <section>
+    <h2>Over time: a group forming and landing</h2>
+    <p class="read">HV13b, 15 November: two issues labelled, let in, classified, started one at a time, landed. Every frame is the records' moment (the Hive records of <code>fix/13-clock-of-a-negative-span</code> and <code>fix/14-format-drops-milliseconds</code>, and the journal).</p>
+    <video id="film" src="proofs/18-film.mp4" controls muted playsinline loop preload="metadata"></video>
+    <div class="film" id="frames"></div>
+    <h3 style="margin-top:12px">The live page, 6 seconds</h3>
+    <p class="read muted">Acting stations breathe; a pulse runs along a wire when its message is sent. Under reduced motion both stay still.</p>
+    <video src="proofs/19-live.mp4" controls muted playsinline loop preload="metadata"></video>
+  </section>
+
+  <section class="read">
+    <h2>Decisions taken</h2>
+    <p class="muted">A design workspace: the designer's calls, not asked.</p>
+    <ul class="decisions">
+      <li><b>B, the spine.</b> The shared core reads as a flow, every group is one channel from it, and slots never move.</li>
+      <li><b>A page of its own, Live</b>, second in the sidenav, key <code>l</code>. The Overview stays the page <code>/</code> opens (“how is the day going”); this one answers “who does what now”, in place of the rejected terminal page.</li>
+      <li><b>The loop is the app's stage track</b>, larger, so a group reads like the workspace it opens. A few hexagons on lines are not a honeycomb.</li>
+      <li><b>Groups keep their slot</b>: a new one takes the first free slot, top row first; nothing moves when another comes or goes. Past six, a third row.</li>
+      <li><b>Wires only for what is live</b>: a message while what it started runs, a relation while it holds; bright for 30 s, then faded. Each has a chip in words: colour is never alone. Circuit traces with 45° corners, from the turn-on question's art.</li>
+      <li><b>Who acts stands out by fill and a breathing ring</b>, never by size: layout never moves with state.</li>
+      <li><b>Colour stays for state</b>; crimson is Hive's identity only (its hexagon, the pill, one crimson action a page).</li>
+      <li><b>You are not a node.</b> What waits for you is violet where it waits, first in the details card, and <code>y</code> walks it.</li>
+      <li><b>Usage gate and budgets are one participant, Limits</b>; the details card splits them.</li>
+      <li><b>No merger's agent is drawn</b>: Hive's merges get none (decision 769). A conflict goes back to the writer, and the canvas shows that path.</li>
+      <li><b>A landed group stays 30 s</b>, then folds into <code>main</code>'s stars; a stopped group stays until you act on it; a forming group is named by its issue until its branch is made.</li>
+      <li><b>The details card is the review graph's detail panel</b>; under 2000 px it floats over the canvas.</li>
+      <li><b>Hive off keeps the page</b> in normal mode's look, each group paused at its step.</li>
+    </ul>
+  </section>
+
+  <section class="read">
+    <h2>Contrast</h2>
+    <p class="muted">Today's tokens only; every ground the design adds is a mix of them. WCAG 2, by <code>contrast.mjs</code>: words ≥ 4.5:1, marks and wires ≥ 3:1, region lines ≥ 1.2:1. All pass.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Ground</th><th>Dark</th><th>Light</th></tr></thead>
+      <tbody>
+        <tr><td>The canvas</td><td class="num">text 17.84 · muted 8.09 · you 6.81 · error 6.78</td><td class="num">text 16.86 · muted 6.39 · error 4.81 · ok 4.85</td></tr>
+        <tr><td>A group, the details card</td><td class="num">text 17.16 · muted 7.78 · you 6.55 · error 6.52</td><td class="num">text 18.69 · muted 7.08 · error 5.34 · run 5.73</td></tr>
+        <tr><td>A stopped line, a why box</td><td class="num">text 15.73 · muted 7.14 · error 5.98</td><td class="num">text 16.42 · muted 6.22 · error 4.69</td></tr>
+        <tr><td>Your line, your row</td><td class="num">text 15.39 · muted 6.98 · you 5.88</td><td class="num">text 16.32 · muted 6.19 · you 5.81</td></tr>
+        <tr><td>A station's mark, a wire</td><td class="num">3.19 (edge) to 10.70</td><td class="num">3.37 (edge) to 6.65</td></tr>
+        <tr><td>Region lines: a group's edge, a tether</td><td class="num">1.29 · 1.50</td><td class="num">1.23 · 1.34</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="read">
+    <h2>What it would take to build</h2>
+    <p class="muted">In parts, each a workspace Nucleus can brief, in this order.</p>
+    <ol class="parts">
+      <li><b>The wires' words</b> (core and CLI): one pure derivation, tested per kind, from Hive's events, the issue records, the merge queue, the requests' reads and the usage and budget reads to <code>{ from, to, tone, words, at }</code>; a new <code>hive</code> part of the <code>/api/events</code> stream with the last minute of them.</li>
+      <li><b>The layout</b> (viewer, pure): <code>live-layout.ts</code> places the spine, the slots (kept per branch), the stations, the ports and each wire's lane; tested like <code>flow.ts</code>.</li>
+      <li><b>The canvas</b>: React Flow with those positions (no dagre), groups as parent nodes, one custom edge for the trace, its chip and the pulse.</li>
+      <li><b>The details card and the jumps</b>: what each participant said last (the writer's activity, the reviewer's log), the hover card, the jumps, and “← Live” in the workspace head.</li>
+      <li><b>The page and the rest</b>: the sidenav entry and key, the figures, forming, landed and stopped groups, Hive off, the narrow window, the light theme, e2e specs per state and screenshots against these proofs.</li>
+    </ol>
+    <p class="muted">The risk is the first part's timing: a wire must appear when its message is sent, not at the next read. Measure it on a real run.</p>
+  </section>
+
+  <section class="read">
+    <h2>Sources</h2>
+    <p class="muted">In the repository, <code>spikes/hive-constellation/</code>: the renderer (<code>src/cons.js</code>, <code>src/cons.css</code>), the states (<code>src/states.js</code>), takes A (<code>?layout=orbit</code>) and C (<code>src/sky.html</code>), the jump (<code>src/jump.html</code>), <code>shoot.mjs</code>, <code>film.mjs</code>, <code>contrast.mjs</code>, and the README with every table.</p>
+  </section>
+</div>
+
+<dialog id="zoom" aria-label="A screen at 1×">
+  <div class="dhead"><span id="zoom-name"></span><button class="btn" id="zoom-close" type="button">Close</button></div>
+  <div class="dbody"><img id="zoom-img" alt=""></div>
+</dialog>
+
+<script>
+  const STATES = [
+    ['01-idle', 'Hive on, nothing to do', 'The label watch reads every 30 s; the first slot says what starts a group.', 'HV13b, 15:15:20'],
+    ['02-writing', 'One group writing', 'Its writer acting; Limits reads its spend from its transcript.', 'HV5, 2 Nov 13:30'],
+    ['03-several', 'Several at once', 'In its check, in review (round 2), queued 2nd, writing.', 'Four workspaces of 2 Nov at 19:48:10'],
+    ['03b-six', 'Six at once', 'The same moment with HV6 writing and docs-merged-hive merging first.', 'HV6’s and docs-merged-hive’s records'],
+    ['04-issue', 'An issue coming in', 'Let in, classified; #13 in review, #14 forming, waiting for its place.', 'HV13b, 15:17:24'],
+    ['05-paused', 'A usage pause', 'Starts held until Sat 21:59 (cyan); the requests’ reads go on (violet).', 'HV12, 13:02:40'],
+    ['06-stopped', 'Stopped', 'After 3 rounds of proven defects, and by a budget.', 'HV4 08:48:19; the redesign 20:24:46'],
+    ['07-your-merge', 'Your merge', 'Four requests waiting for you, each wired to GitHub.', 'HV12, 13:04:40'],
+    ['08-your-turn', 'Your other turns', 'A host to allow, an issue asked of its author, a take held for your click.', 'HV12, 12:55'],
+    ['09-trust', 'A folder to trust', '#13’s writer held until Claude Code trusts the clone.', 'HV13b with the clone not trusted'],
+    ['10-landing', 'A group landing', '#13 landed in main, 93 s after its label; #14 starts.', 'HV13b, 15:17:37'],
+    ['11-conflict', 'A landing that conflicts', 'The queue tells Hive; Hive sends the writer hive.land (no merger agent, decision 769).', 'HV12, 13:11:45'],
+    ['12-hive-off', 'Hive off', 'Normal mode’s look; each group paused at its step.', '2 Nov 19:49:30'],
+  ];
+  const DETAILS = [
+    ['13-hover', 'Hovering a station', 'The check’s commands and times; the picked group’s card beside.'],
+    ['14-jump-from', 'The jump, from', 'The writer’s hover card and the Terminal button, focused.'],
+    ['15-jump-to', 'The jump, to', 'The group’s workspace, its terminal; “← Live” in the head.'],
+  ];
+  const NARROW = [
+    ['16-several-1440', 'Four groups', 'One line a shared participant; the card closed.'],
+    ['16b-six-1440', 'Six groups', 'Still one slot each.'],
+    ['17-picked-1440', 'A group picked', 'The details card floats over the canvas.'],
+  ];
+  const FRAMES = [
+    ['15:16:37', 'The label watch lets #13 and #14 in; the queue sends #13 to the classifier.'],
+    ['15:16:45', 'The classifier takes #13: a fix (7.9 s, $0.047).'],
+    ['15:16:48', 'A group forms in the first free slot; its writer starts with the classifier’s brief.'],
+    ['15:17:14', 'Written in one turn, pushed, checked in 0.16 s; the running review starts. #14 waits for a place.'],
+    ['15:17:36', 'Approved and landed through the merge queue: main pushed, 93 s after the label.'],
+    ['15:17:40', '#14 starts in the next slot; #13 stays 30 s, landed.'],
+    ['15:18:26', '#14 lands, 123 s after its label; #13 has left, one of main’s stars.'],
+  ];
+  let light = false;
+  try {
+    const t = document.documentElement.dataset.theme;
+    light = t ? t === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+  } catch {}
+  const src = (name) => `proofs/${name}${light ? '-light' : ''}.webp`;
+  const card = (id, [name, title, line, from]) => {
+    document.getElementById(id).insertAdjacentHTML(
+      'beforeend',
+      `<div class="card state"><button class="shot" data-name="${name}" type="button"><img alt="${title}" loading="lazy"></button><h3>${title}</h3><p>${line}</p>${from ? `<p class="src">${from}</p>` : ''}</div>`,
+    );
+  };
+  STATES.forEach((s) => card('states', s));
+  DETAILS.forEach((s) => card('details', s));
+  NARROW.forEach((s) => card('narrow', s));
+  FRAMES.forEach(([at, t], k) =>
+    document.getElementById('frames').insertAdjacentHTML(
+      'beforeend',
+      `<div class="frame"><div class="t"><b>${at}</b>${t}</div><button class="shot" data-name="film/f${k + 1}" type="button"><img alt="${at}" loading="lazy"></button></div>`,
+    ),
+  );
+  const paint = () => {
+    for (const b of document.querySelectorAll('.shot')) b.querySelector('img').src = src(b.dataset.name);
+    document.getElementById('t-dark').setAttribute('aria-pressed', String(!light));
+    document.getElementById('t-light').setAttribute('aria-pressed', String(light));
+  };
+  document.getElementById('t-dark').addEventListener('click', () => { light = false; paint(); });
+  document.getElementById('t-light').addEventListener('click', () => { light = true; paint(); });
+  paint();
+  const zoom = document.getElementById('zoom');
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.shot');
+    if (!b) return;
+    document.getElementById('zoom-img').src = src(b.dataset.name);
+    document.getElementById('zoom-name').textContent = `${b.dataset.name}${light ? ', light' : ''} · 1×`;
+    zoom.showModal();
+  });
+  document.getElementById('zoom-close').addEventListener('click', () => zoom.close());
+  zoom.addEventListener('click', (e) => { if (e.target === zoom) zoom.close(); });
+</script>

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hive — the day's sky (take C)</title>
+    <link rel="stylesheet" href="cons.css" />
+    <script src="icons.js"></script>
+    <script src="cons.js"></script>
+    <style>
+      .sky-label {
+        position: absolute;
+        left: 16px;
+        width: 300px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sky-label .t {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: var(--size-small);
+        font-weight: 600;
+      }
+      .sky-label .b {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--muted);
+        font: 400 var(--size-caption) / 1.35 var(--mono);
+      }
+      .sky-label.rail .b {
+        font-family: var(--sans);
+      }
+      .sky-label.rail .t {
+        color: var(--muted);
+        font-size: var(--size-caps);
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .tick {
+        position: absolute;
+        transform: translateX(-50%);
+        color: var(--muted);
+        font-size: var(--size-caption);
+        font-variant-numeric: tabular-nums;
+      }
+      .mark-label {
+        position: absolute;
+        transform: translate(-50%, 0);
+        color: var(--muted);
+        font-size: var(--size-caption);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .mark-label b {
+        font-weight: 500;
+        color: var(--text);
+      }
+      .star {
+        stroke-width: 2;
+      }
+      .now-line {
+        stroke: var(--edge);
+        stroke-dasharray: 2 3;
+      }
+      .row-line {
+        stroke: var(--line);
+      }
+    </style>
+  </head>
+  <body class="still">
+    <script>
+      // Take C, the day's sky: HV12's real run (14 Nov 2026, docs/journal/hv12-issue-loop-real-run.md,
+      // its timeline and step table). Time runs left to right; each workspace is a row of stars, one a
+      // step; what is shared is a rail; every landing drops to main. The landings of #10 and #11 are
+      // placed inside the journal's range (13:05:41–13:07:50), unlabelled: the journal gives no exact
+      // time for them.
+      const q = new URLSearchParams(location.search);
+      const { svg } = window.Cons;
+      const S = {
+        repo: 'loc',
+        sub: ['<span class="mono">attomius321/symbiote-hv12-scratch</span>', 'Hive on since 12:50', 'Friday 14 November, 12:50 to now', 'budget $20 a workspace'],
+        figs: [['In flight', '0'], ['Your turn', '0'], ['Landed today', '6'], ['Spent today', '$2.11']],
+        nav: {
+          flight: [],
+          landed: [
+            { title: '#1 parse("1h 30m") throws a TypeError', when: '13:12' },
+            { title: '#2 Support days ("d") in parse and format', when: '13:11' },
+            { title: '#1 parse("1h 30m") throws a TypeError', when: '#9' },
+            { title: '#2 Support days ("d") in parse and format', when: '#10' },
+            { title: '#8 dur exits 0 when an input cannot be parsed', when: '#11' },
+            { title: '#3 Make it faster', when: '#12' },
+          ],
+        },
+        status: { flight: 0, landed: 6, five: 40, week: 40 },
+        core: {},
+        groups: [],
+        edges: [],
+        panel: null,
+      };
+      window.renderLive(S, { theme: q.get('theme') ?? 'dark', noPanel: true });
+      document.querySelector('.canvas-foot .keys').innerHTML =
+        '<span class="kbd">j</span><span class="kbd">k</span> a row<span class="sep"></span><span class="kbd">←</span><span class="kbd">→</span> earlier, later<span class="sep"></span><span class="kbd">↵</span> its terminal';
+      const stage = document.querySelector('.stage');
+      const W = stage.clientWidth;
+      const t = (hms) => {
+        const [h, m, s = 0] = hms.split(':').map(Number);
+        return h * 3600 + m * 60 + s;
+      };
+      const T0 = t('12:50:00');
+      const T1 = t('13:14:00');
+      const X0 = 360;
+      const X1 = W - 40;
+      const x = (hms) => X0 + ((t(hms) - T0) / (T1 - T0)) * (X1 - X0);
+      // Rows: the shared rails, then each workspace in the order it started.
+      const rows = [
+        { rail: true, t: 'Issues', b: 'Classify, Start in Hive · the classifier' },
+        { rail: true, t: 'Hive', b: 'on, pauses, your answers' },
+        { t: '#1 parse("1h 30m") throws a TypeError', b: 'fix/1-parse-1h-30m-throws-a' },
+        { t: '#2 Support days ("d") in parse and format', b: 'feature/2-support-days-d-in-parse' },
+        { t: '#8 dur exits 0 when an input cannot be parsed', b: 'fix/8-dur-exits-0-when-an' },
+        { t: '#3 Make it faster', b: 'refactor/3-make-it-faster' },
+        { t: '#2 Support days ("d") in parse and format', b: 'feature/2-support-days-d-in-parse-2' },
+        { t: '#1 parse("1h 30m") throws a TypeError', b: 'fix/1-parse-1h-30m-throws-a-2' },
+        { rail: true, t: 'main', b: 'merges, reverts, pushes' },
+      ];
+      const TOP = 70;
+      const gap = (stage.clientHeight - TOP - 60) / (rows.length - 1);
+      const y = (i) => TOP + i * gap;
+      const H = [];
+      const out = [];
+      rows.forEach((r, i) => {
+        H.push(`<div class="sky-label${r.rail ? ' rail' : ''}" style="top:${y(i) - 20}px"><span class="t">${r.t}</span><span class="b">${r.b}</span></div>`);
+        out.push(`<line class="row-line" x1="${X0 - 20}" x2="${X1}" y1="${y(i)}" y2="${y(i)}" ${r.rail ? '' : 'style="opacity:.6"'}/>`);
+      });
+      for (let m = 50; m <= 74; m += 2) {
+        const hh = m >= 60 ? 13 : 12;
+        const mm = String(m % 60).padStart(2, '0');
+        H.push(`<span class="tick" style="left:${x(`${hh}:${mm}:00`)}px;top:18px">${hh}:${mm}</span>`);
+      }
+      const tone = { run: 'var(--run)', ok: 'var(--ok)', bad: 'var(--error)', you: 'var(--you)', info: 'var(--info)', muted: 'var(--edge)' };
+      // A span: a dashed line between two times on a row, in a state's colour.
+      const span = (i, a, b, k, dash = '5 4') =>
+        out.push(`<line x1="${x(a)}" x2="${x(b)}" y1="${y(i)}" y2="${y(i)}" style="stroke:${tone[k]};stroke-width:2;stroke-dasharray:${dash}"/>`);
+      const solid = (i, a, b, k = 'muted') =>
+        out.push(`<line x1="${x(a)}" x2="${x(b)}" y1="${y(i)}" y2="${y(i)}" style="stroke:${tone[k]};stroke-width:2;opacity:.75"/>`);
+      const star = (i, at, k, r = 5, filled = true) =>
+        out.push(`<circle class="star" cx="${x(at)}" cy="${y(i)}" r="${r}" style="fill:${filled ? tone[k] : 'var(--bg)'};stroke:${tone[k]}"/>`);
+      const label = (i, at, html, above = true) =>
+        H.push(`<span class="mark-label" style="left:${x(at)}px;top:${y(i) + (above ? -30 : 10)}px">${html}</span>`);
+      const drop = (i, at, k = 'ok', to = rows.length - 1) =>
+        out.push(`<path d="M${x(at)},${y(i) + 6} L${x(at)},${y(to) - 6}" style="stroke:${tone[k]};stroke-width:1.5;opacity:.45;fill:none"/>`);
+
+      // Issues rail: the classifications (8 issues, 12:51–12:53; #3 again 13:01:50; #1, #2 again 13:10:52–55).
+      ['12:51:10', '12:51:43', '12:52:00', '12:52:20', '12:52:39', '12:52:50', '12:53:00', '12:53:09'].forEach((a, k) => star(0, a, k === 1 ? 'you' : k === 6 || k === 4 ? 'muted' : 'ok', 4));
+      label(0, '12:52:10', '8 issues classified · #3 asked, #4–#7 refused');
+      star(0, '13:01:19', 'you', 4);
+      label(0, '13:01:19', 'you answered #3', false);
+      star(0, '13:01:50', 'ok', 4);
+      label(0, '13:01:50', '#3 taken');
+      star(0, '13:10:52', 'ok', 4);
+      star(0, '13:10:55', 'ok', 4);
+      label(0, '13:10:53', '#1, #2 taken again');
+      // Hive rail.
+      star(1, '12:50:42', 'ok', 5);
+      label(1, '12:50:42', '<b>Hive on</b>');
+      star(1, '13:01:09', 'you', 5);
+      label(1, '13:01:09', 'you allowed registry.npmjs.org');
+      span(1, '13:02:26', '13:02:49', 'info', '3 3');
+      label(1, '13:02:37', 'paused: usage', false);
+      star(1, '13:09:00', 'you', 5);
+      label(1, '13:09:00', 'lands by the queue now', false);
+      // #1, first workspace.
+      star(2, '12:54:16', 'run', 5, false);
+      label(2, '12:54:16', 'started');
+      star(2, '12:54:41', 'bad', 5);
+      span(2, '12:54:41', '13:01:10', 'bad');
+      label(2, '12:57:50', 'stopped: a host refused · 6 min 29 s');
+      solid(2, '13:01:10', '13:01:36');
+      star(2, '13:01:16', 'muted', 4);
+      star(2, '13:01:17', 'ok', 4);
+      star(2, '13:01:33', 'ok', 4);
+      star(2, '13:01:36', 'you', 5, false);
+      span(2, '13:01:36', '13:07:08', 'you');
+      label(2, '13:04:20', '#9 waits for your merge');
+      star(2, '13:07:50', 'ok', 6);
+      drop(2, '13:07:50');
+      // #2, first workspace.
+      star(3, '12:54:16', 'run', 5, false);
+      star(3, '12:54:36', 'bad', 5);
+      span(3, '12:54:36', '13:01:16', 'bad');
+      label(3, '12:57:50', 'stopped: a host refused · 6 min 40 s');
+      solid(3, '13:01:16', '13:01:41');
+      star(3, '13:01:20', 'muted', 4);
+      star(3, '13:01:21', 'ok', 4);
+      star(3, '13:01:37', 'ok', 4);
+      star(3, '13:01:41', 'you', 5, false);
+      span(3, '13:01:41', '13:06:20', 'you');
+      label(3, '13:04:00', '#10 waits for your merge');
+      star(3, '13:07:00', 'ok', 6);
+      drop(3, '13:07:00');
+      // #8.
+      star(4, '13:02:26', 'info', 5, false);
+      span(4, '13:02:26', '13:02:49', 'info', '3 3');
+      solid(4, '13:02:50', '13:03:35');
+      star(4, '13:03:19', 'muted', 4);
+      star(4, '13:03:21', 'ok', 4);
+      star(4, '13:03:33', 'ok', 4);
+      star(4, '13:03:35', 'you', 5, false);
+      span(4, '13:03:35', '13:05:30', 'you');
+      label(4, '13:02:30', 'paused, 23 s', false);
+      star(4, '13:06:15', 'ok', 6);
+      drop(4, '13:06:15');
+      // #3.
+      star(5, '13:03:00', 'run', 5, false);
+      solid(5, '13:03:00', '13:03:41');
+      star(5, '13:03:21', 'muted', 4);
+      star(5, '13:03:23', 'ok', 4);
+      star(5, '13:03:39', 'ok', 4);
+      star(5, '13:03:41', 'you', 5, false);
+      span(5, '13:03:41', '13:04:52', 'you');
+      label(5, '13:04:16', '#12');
+      star(5, '13:05:41', 'ok', 6);
+      label(5, '13:05:41', 'landed', false);
+      drop(5, '13:05:41');
+      // #2 again, through the queue.
+      star(6, '13:10:55', 'run', 5, false);
+      solid(6, '13:10:55', '13:11:34');
+      star(6, '13:11:14', 'muted', 4);
+      star(6, '13:11:14', 'ok', 4);
+      star(6, '13:11:30', 'ok', 4);
+      star(6, '13:11:34', 'ok', 6);
+      label(6, '13:11:34', 'landed in 40 s', false);
+      drop(6, '13:11:34');
+      // #1 again: a conflict, the writer merges main in, landed.
+      star(7, '13:10:52', 'run', 5, false);
+      solid(7, '13:10:52', '13:11:41');
+      star(7, '13:11:15', 'muted', 4);
+      star(7, '13:11:38', 'ok', 4);
+      star(7, '13:11:43', 'bad', 5);
+      label(7, '13:11:43', 'conflict');
+      solid(7, '13:11:43', '13:12:33', 'run');
+      star(7, '13:12:33', 'ok', 6);
+      label(7, '13:12:33', 'landed', false);
+      drop(7, '13:12:33');
+      // main: the merges (by the person on GitHub, then the queue), the reverts.
+      ['13:05:41', '13:06:15', '13:07:00', '13:07:50', '13:11:34', '13:12:33'].forEach((a) => star(8, a, 'ok', 5));
+      star(8, '13:09:40', 'bad', 5);
+      label(8, '13:09:40', 'reverted #9, #10', false);
+      label(8, '13:06:45', 'your four merges, seen 38–56 s later', false);
+      // Now.
+      out.push(`<line class="now-line" x1="${x('13:12:40')}" x2="${x('13:12:40')}" y1="${TOP - 30}" y2="${y(rows.length - 1) + 20}"/>`);
+      H.push(`<span class="mark-label" style="left:${x('13:12:40')}px;top:${TOP - 54}px"><b>now</b></span>`);
+      stage.insertAdjacentHTML('beforeend', `<svg class="wires" aria-hidden="true">${out.join('')}</svg>${H.join('')}`);
+    </script>
+  </body>
+</html>
