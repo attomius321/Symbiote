@@ -1,6 +1,6 @@
 // What the Activity tab's groups are made of (V73): a group's kinds, status and fields, the events
 // in a phase, a run of calls and the context they are read in, and the small reads of a call.
-import type { TurnTokens, WorkspaceAgentState } from '@symbiote/core';
+import type { PromptFrom, TurnTokens, WorkspaceAgentState } from '@symbiote/core';
 import { callKind, testCommand, shownCommand, type WorkKind } from './classify.js';
 import type { ActivityEvent, ToolCall } from './events.js';
 import { testCounts, type TestCounts } from './test-summary.js';
@@ -63,6 +63,14 @@ export interface ActivityGroup {
   /** An answer's turn (NU2): its tokens and time, as its agent reported them. */
   tokens?: TurnTokens;
   took?: number;
+  /** A message (V111, decision 1133): who sent it, in a word or two ("You", "Hive"). */
+  sender?: string;
+  /** Who of Symbiote's senders, or the person, sent a prompt: its mark on the rail. */
+  from?: PromptFrom;
+  /** Whose side it is on: the agent's, the person's, Symbiote's senders', the brief's. */
+  side?: 'agent' | 'person' | 'symbiote' | 'brief';
+  /** Its whole words, drawn as Markdown. */
+  text?: string;
 }
 
 export type CallEvent = Extract<ActivityEvent, { kind: 'call' }>;
@@ -91,6 +99,8 @@ export interface Context {
   nucleus?: true;
   /** Nucleus's name, "Alpha Ceph" in Hive mode: its messages' titles (AR2). */
   nucleusName?: string;
+  /** The calls by their IDs: a task's end is said by its call's description (V111). */
+  calls?: ReadonlyMap<string, ToolCall>;
 }
 
 export const plural = (n: number, one: string, many: string) =>

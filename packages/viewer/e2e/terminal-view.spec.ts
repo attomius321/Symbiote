@@ -66,12 +66,7 @@ test('the head says the steps; the tabs name the agent and what runs in each she
   ).toBeVisible();
   await expect(head.locator('.head-steps')).toContainText('Commits0');
   // The agent's tab by its name, with an amber dot while it works; then the views.
-  await expect(tabs(page).getByRole('tab')).toHaveText([
-    'Claude Code',
-    'Thread',
-    'Activity',
-    'Brief',
-  ]);
+  await expect(tabs(page).getByRole('tab')).toHaveText(['Claude Code', 'Thread', 'Brief']);
   const agent = tabs(page).getByRole('tab', { name: 'Claude Code' });
   await expect(agent).toHaveAttribute('aria-selected', 'true');
   await expect(agent.locator('.stab-dot')).toHaveAttribute('data-state', 'run');
@@ -239,7 +234,7 @@ test('a plan that waits: typeset, and Approve plan types the OK into its termina
   await expect(bar(page)).toContainText('The plan waits for your OK');
 
   await tabs(page).getByRole('tab', { name: 'Thread' }).click();
-  const plan = panel(page).locator('.thread-plan');
+  const plan = panel(page).locator('.spine-plan');
   await expect(plan).toBeVisible();
   await expect(plan.getByRole('heading', { name: 'Save a cart' })).toBeVisible();
   const reply = panel(page).locator('form.reply');

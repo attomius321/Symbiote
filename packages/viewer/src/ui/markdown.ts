@@ -1,6 +1,8 @@
-// Agents' reports in the thread, drawn as Markdown: marked's lexer reads them, and its tokens
-// become React elements here. No HTML string is ever made, so there is nothing to sanitize: HTML
-// in a report shows as text, and links go only to the web or to mail.
+// Messages in the thread, whoever wrote them (V111, decision 1133; the agents' reports since
+// 2026-10-18), and a workspace's brief, drawn as Markdown: marked's lexer reads them, and its
+// tokens become React elements here. No HTML string is ever made, so there is nothing to
+// sanitize: HTML in a message shows as text, links go only to the web or to mail, and images are
+// never loaded.
 import { createElement as h, Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { MarkedOptions, Token, Tokens } from 'marked';
 
@@ -80,6 +82,18 @@ function block(token: Token, key: number): ReactNode {
     default:
       return 'text' in token && typeof token.text === 'string' ? token.text : null;
   }
+}
+
+/**
+ * A line of Markdown as inline elements, no block around them (V111): a heading's or a
+ * paragraph's words, for a one-line summary in a row.
+ */
+export function markdownLine(tokens: readonly Token[]): ReactNode[] {
+  const first = tokens.find((token) => token.type !== 'space');
+  if (!first) return [];
+  const words = (first as { tokens?: Token[] }).tokens;
+  if (words) return inline(words);
+  return 'text' in first && typeof first.text === 'string' ? [first.text] : [];
 }
 
 /** A list item's part: its task box, read only, then what it holds. */

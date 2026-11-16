@@ -1,7 +1,8 @@
-// Nucleus's Activity tab (NU2): what it did, across its conversations, as a workspace's Activity
-// tab draws it (`ActivityTimeline`, V73's timeline and V74's colours): the person's messages and
-// its answers, its calls with the gate's decisions, the web, Symbiote's tools and each Confirm,
-// its sessions' own events. Read from `/api/nucleus/activity` with Nucleus's state, while shown.
+// Nucleus's Activity tab (NU2): what it did, across its conversations, as a workspace's Thread
+// tab draws it (`ActivityTimeline`, V73's timeline and V74's colours; V111's spine, decision
+// 1136): the person's messages and its answers open as Markdown, its calls with the gate's
+// decisions, the web and Symbiote's tools folded between them, each Confirm standing, its
+// sessions' own events. Read from `/api/nucleus/activity` with Nucleus's state, while shown.
 import { useEffect, useMemo, useState } from 'react';
 import type { NucleusActivity as Activity, PageAgentState } from '@symbiote/core';
 import { ActivityTimeline } from '../workspaces/activity/ActivityTimeline.js';
@@ -68,6 +69,7 @@ export function NucleusActivity({ read }: { read: PageAgentState | null }) {
       ready
       cut={activity.cut}
       exportFrom="/api/nucleus/activity/export"
+      label="Activity"
     />
   );
 }

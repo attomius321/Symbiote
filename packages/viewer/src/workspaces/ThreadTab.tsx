@@ -1,10 +1,19 @@
-// A workspace's Thread tab (V18c): what its agent was told and reported, and the person's messages.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+// A workspace's Thread tab (V18c; V111, decisions 1131–1137): its conversation and the work
+// between, in one tab — every message open as Markdown, whoever sent it; the work between two
+// messages folded to a line that opens to its phases (V73) and each call; a live strip on top
+// while the agent works or waits; the raw stream one switch away (`activity/ActivityTimeline.tsx`,
+// shared with Nucleus's Activity since NU2). Read with the list (every 5 s while its agent works
+// or waits) and when its files are written.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { WorkspaceSummary, WorkspaceThread } from '@symbiote/core';
 import { useTouched } from '../shell/events.js';
-import type { WorkspaceThread } from '@symbiote/core';
-import { markdownNodes, useMarkdown } from '../ui/markdown.js';
-import { threadItems } from './thread-items.js';
-import { tip } from '../ui/tip.js';
+import { useNucleusName } from '../shell/names.js';
+import { useChanges } from './ChangesPanel.js';
+import { useTools } from './activity/api.js';
+import { ActivityTimeline } from './activity/ActivityTimeline.js';
+import { activityEvents, rawLines } from './activity/events.js';
+import { activityGroups } from './activity/groups.js';
+import { liveActivity } from './activity/live.js';
 import { Loading } from '../ui/Loading.js';
 
 /**
@@ -29,90 +38,67 @@ export function useThread(branch: string, version: unknown): [WorkspaceThread | 
   return [thread, useCallback(() => setAsked((n) => n + 1), [])];
 }
 
-const timeOf = (at: string) =>
-  new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-
-/**
- * What the agent was told and reported, newest last; what it waits on as a line. It opens at its
- * end and follows new entries; a read with nothing new leaves it where the person scrolled. The
- * agent's reports are drawn as Markdown (plain text until the lexer is loaded); the person's
- * messages and Symbiote's prompt as written.
- */
 export function ThreadTab({
+  workspace,
   thread,
-  worktree,
+  version,
   plan = false,
   unrecorded = "Symbiote keeps an agent's messages from V18c on: Talk shows this one's.",
 }: {
+  workspace: WorkspaceSummary;
   thread: WorkspaceThread | null;
-  worktree: string;
-  /** A plan waits for the person's OK (V89): its report, the last, typeset as a document. */
+  /** The list as last read: its commits and tools are read again with it. */
+  version: unknown;
+  /** A plan waits for the person's OK (V89, decision 833): its report typeset, the tab at it. */
   plan?: boolean;
   /** What is said when Symbiote kept none of its messages (History's own words, V77). */
   unrecorded?: string;
 }) {
-  const list = useRef<HTMLOListElement>(null);
-  const items = thread ? threadItems(thread.entries, worktree) : [];
-  const lexer = useMarkdown();
-  useLayoutEffect(() => {
-    const box = list.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [items.length, lexer]);
+  const changes = useChanges(workspace.branch, version);
+  const commits = changes && typeof changes === 'object' ? changes.commits.listed : null;
+  const read = useTools(workspace.branch, version);
+  const tools = read?.tools;
+  const worktree = workspace.worktree.path;
+  const events = useMemo(
+    () => activityEvents(workspace, thread, tools, commits),
+    [workspace, thread, tools, commits],
+  );
+  const nucleusName = useNucleusName();
+  const groups = useMemo(
+    () => activityGroups(events, { agent: workspace.agent, worktree, nucleusName }),
+    [events, workspace.agent, worktree, nucleusName],
+  );
+  const live = useMemo(
+    () => liveActivity(workspace.agent, worktree, events, groups),
+    [workspace.agent, worktree, events, groups],
+  );
   if (!thread) return <Loading className="hint">Reading its messages…</Loading>;
+  const said = !thread.recorded
+    ? unrecorded
+    : thread.entries.length === 0
+      ? 'Nothing yet: the agent’s reports, your messages and its work show here.'
+      : null;
   return (
-    <>
-      {!thread.recorded && <p className="hint">{unrecorded}</p>}
-      {thread.recorded && items.length === 0 && (
-        <p className="hint">Nothing yet: the agent's reports and your messages show here.</p>
-      )}
-      {items.length > 0 && (
-        <ol ref={list} className="thread">
-          {items.map((item, i, all) => {
-            const key = `${i}:${item.at}`;
-            if (item.who === 'line' || item.who === 'waits') {
-              return (
-                <li key={key} className={`thread-${item.who}`} {...tip(timeOf(item.at))}>
-                  {item.text}
-                </li>
-              );
-            }
-            if (item.who === 'symbiote') {
-              return (
-                <li key={key} className="thread-item thread-symbiote">
-                  <details>
-                    <summary>
-                      {item.label ?? "Symbiote's prompt"} ·{' '}
-                      <time dateTime={item.at}>{timeOf(item.at)}</time>
-                    </summary>
-                    <div className="thread-text">{item.text}</div>
-                  </details>
-                </li>
-              );
-            }
-            // The plan: the newest of the agent's reports, while it waits for the person's OK.
-            const isPlan =
-              plan &&
-              item.who === 'agent' &&
-              !all.slice(i + 1).some((later) => later.who === 'agent');
-            return (
-              <li
-                key={key}
-                className={`thread-item thread-${item.who}${isPlan ? ' thread-plan' : ''}`}
-              >
-                <div className="thread-who">
-                  {item.who === 'agent' ? 'Agent' : (item.label ?? 'You')} ·{' '}
-                  <time dateTime={item.at}>{timeOf(item.at)}</time>
-                </div>
-                {item.who === 'agent' && lexer ? (
-                  <div className="thread-text markdown">{markdownNodes(lexer(item.text))}</div>
-                ) : (
-                  <div className="thread-text">{item.text}</div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </>
+    <ActivityTimeline
+      events={events}
+      groups={groups}
+      live={live}
+      raw={() => rawLines(workspace, thread, tools, commits)}
+      worktree={worktree}
+      ready={read !== null}
+      cut={read?.cut === true}
+      plan={plan}
+      exportFrom={`/api/workspaces/activity/export?branch=${encodeURIComponent(workspace.branch)}`}
+      after={
+        <>
+          {said && <li className="activity-note-row hint">{said}</li>}
+          {read && !read.tools && thread.recorded && (
+            <li className="activity-note-row hint">
+              Its commands and edits are not recorded: its agent started before Symbiote kept them.
+            </li>
+          )}
+        </>
+      }
+    />
   );
 }

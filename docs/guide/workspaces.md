@@ -111,20 +111,27 @@ or Codex's thread. If you change them in the terminal (`/model`, `/effort`), the
 the agent's next answer. Until the agent answers, it shows what the agent started with; hover it
 to see that.
 
-The page has four tabs:
+The page has three tabs:
 
 - **Terminal**: the agent's own terminal, as Claude Code or Codex draws it. Answer
   questions and permission prompts here, as you would in your own terminal. Leaving the tab does
   not stop the agent. To give the agent an image, paste it (Ctrl+V) or use **Attach images**.
-- **Thread**: the agent's plans and reports, your messages, and what it waited for.
-- **Activity**: the agent's work as phases, such as exploring the code, implementing, testing,
-  debugging and committing. Each kind of phase has its own colour on the timeline. Your messages,
-  the agent's questions and its reports sit between the phases.
+- **Thread**: the conversation, and the agent's work between its messages.
 - **Brief**: what the agent was asked, with the documents you gave it.
 
-On the **Activity** tab, each phase shows when it started, how long it took and its status.
-Click a phase to see its events, and click an event to see its whole command, output and exit
-code. While the agent works, a line at the top says what it is running. **Raw events** lists every
+On the **Thread** tab, every message is open and drawn as Markdown, whoever wrote it: the agent's
+plans, reports and questions, your messages, and those of Hive, Nucleus and Symbiote. Symbiote's
+first prompt, with your brief, is one line until you click it. A plan that waits for your OK
+stands out, and the tab opens at its top.
+
+The agent's work between two messages is one line: its kinds of work as coloured dots, then what
+it did, such as "Explored 12× · edited 3 files · ran tests 2× (1 failed) · 1 commit". Click the
+line to see its phases, such as exploring the code, implementing, testing, debugging and
+committing. Each phase shows when it started, how long it took and its status. Click a phase to
+see its events, and click an event to see its whole command, output and exit code. When a command
+the agent ran in the background ends, a small row in the phase says so: a check mark or a cross,
+the command's description and how long it ran. Click the row to see the whole command. While the
+agent works, a line at the top says what it is running. **Raw events** lists every
 line Symbiote recorded. **Export** saves the whole activity as one Markdown file, for you or
 another agent to read, or copies it to paste into an agent's chat. `symbiote activity` prints the
 same file in a terminal (see [An exported activity](../reference/commands.md#an-exported-activity)).
@@ -240,7 +247,7 @@ A cleaned-up workspace goes to **History** (`h`, under Monitor in the sidenav). 
 them newest first, by the day they were cleaned up. Search them by title, branch or brief, or
 show one kind of work.
 
-Pick one to read it: its **Activity**, **Thread**, **Brief** and **Changes**, as its page showed
+Pick one to read it: its **Thread**, **Brief** and **Changes**, as its page showed
 them, with nothing to answer or run. Its commits are still shown after its branch is deleted:
 Symbiote finds them from the commit you approved, which the merge keeps. **Open the change** shows
 those commits' files and graph, as comparing two commits in Git does. A workspace's old link

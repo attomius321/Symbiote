@@ -16,7 +16,6 @@ import {
   CollapseIcon,
   CommentIcon,
   CommitIcon,
-  CopyIcon,
   DocumentsIcon,
   FileIcon,
   FlaskIcon,
@@ -55,16 +54,13 @@ import {
   type Tone,
 } from './words.js';
 import { StatusLabel, type StatusTone } from '../../ui/StatusLabel.js';
+import { CopyButton, Fact, timeOf } from './EventFacts.js';
+import { NoticeRow } from './TaskRow.js';
+import { taskEnds } from './spine.js';
+import { taskOutcome } from './task-end.js';
 
 /** How many events an open group draws before "Show all". */
 const SHOWN = 50;
-
-export const timeOf = (at: string, seconds = false) =>
-  new Date(at).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(seconds ? { second: '2-digit' } : {}),
-  });
 
 const ICONS: Record<GroupKind, () => ReactNode> = {
   explore: SearchIcon,
@@ -150,37 +146,6 @@ function EventIcon({ event }: { event: ActivityEvent }) {
 /** A group's duration, when both its ends are recorded. */
 const groupMs = (group: ActivityGroup) =>
   group.start && group.end ? Date.parse(group.end) - Date.parse(group.start) : undefined;
-
-/** A copy button for a command's whole text: a check for a moment once copied. */
-function CopyButton({ text, what }: { text: string; what: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className="icon-button activity-copy"
-      aria-label={`Copy ${what}`}
-      {...tip(copied ? 'Copied' : `Copy ${what}`)}
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        });
-      }}
-    >
-      {copied ? <CheckIcon /> : <CopyIcon />}
-    </button>
-  );
-}
-
-/** One thing recorded of an event, labelled. */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </>
-  );
-}
 
 /** Everything recorded of a call: its whole command, its output or error, its exit code, times. */
 function CallFacts({ call, running }: { call: ToolCall; running: boolean }) {
@@ -407,7 +372,7 @@ function EventRow({
   );
 }
 
-/** What a milestone opens to: a report as Markdown, a prompt or a verdict as written, a question. */
+/** What a milestone opens to: a report or the review's verdict as Markdown (V111), a question. */
 function MilestoneDetail({ group, lexer }: { group: ActivityGroup; lexer: Lexer | null }) {
   const asks = group.events[0]?.kind === 'asks' ? group.events[0].entry : null;
   if (asks) {
@@ -440,7 +405,7 @@ function MilestoneDetail({ group, lexer }: { group: ActivityGroup; lexer: Lexer 
     );
   }
   if (group.detail === undefined) return null;
-  if (group.kind === 'report' && lexer) {
+  if ((group.kind === 'report' || group.kind === 'verdict') && lexer) {
     return <div className="activity-detail markdown">{markdownNodes(lexer(group.detail))}</div>;
   }
   return <div className="activity-detail plain">{group.detail}</div>;
@@ -448,7 +413,7 @@ function MilestoneDetail({ group, lexer }: { group: ActivityGroup; lexer: Lexer 
 
 /** Whether a group opens: its events, or a milestone's words. */
 const opens = (group: ActivityGroup) =>
-  group.events.some((e) => e.kind === 'call' || e.kind === 'commit') ||
+  group.events.some((e) => e.kind === 'call' || e.kind === 'commit' || e.kind === 'prompt') ||
   group.detail !== undefined ||
   group.kind === 'asks';
 
@@ -459,6 +424,7 @@ function GroupRowView({
   worktree,
   lexer,
   fresh,
+  inFold = false,
 }: {
   group: ActivityGroup;
   open: boolean;
@@ -466,6 +432,8 @@ function GroupRowView({
   worktree: string;
   lexer: Lexer | null;
   fresh: boolean;
+  /** A phase of a fold opened on the Thread's spine (V111). */
+  inFold?: boolean;
 }) {
   // Drawn once opened, kept while closed: closing slides as opening does.
   const [drawn, setDrawn] = useState(open);
@@ -474,7 +442,12 @@ function GroupRowView({
   const ms = groupMs(group);
   const status = statusWords(group);
   const parts = summaryParts(group);
-  const events = group.events.filter((e) => e.kind === 'call' || e.kind === 'commit');
+  // Its calls and commits, and the task ends and hand-backs at their times (V111).
+  const events = group.events.filter(
+    (e) => e.kind === 'call' || e.kind === 'commit' || e.kind === 'prompt',
+  );
+  const ends = taskEnds(group.events);
+  const endsFailed = ends.filter((t) => taskOutcome(t) === 'failed').length;
   const shown = all ? events : events.slice(0, SHOWN);
   const StatusIcon = status ? STATUS_ICONS[group.status] : undefined;
   const phase = groupPhase(group.kind);
@@ -487,6 +460,7 @@ function GroupRowView({
     phase ? `phase-${phase}` : '',
     group.failures > 0 ? 'has-failures' : '',
     fresh ? 'fresh' : '',
+    inFold ? 'in-fold' : '',
   ]
     .filter((c) => c !== '')
     .join(' ');
@@ -518,7 +492,7 @@ function GroupRowView({
         )}
         {expandable && <ChevronIcon open={open} />}
       </span>
-      {(parts.length > 0 || group.task || group.failures > 0) && (
+      {(parts.length > 0 || group.task || group.failures > 0 || ends.length > 0) && (
         <span className="activity-summary">
           {group.task && <span className="activity-task">{group.task}</span>}
           {parts.map((part, i) => (
@@ -540,6 +514,17 @@ function GroupRowView({
             <span className="activity-part tone-warning">
               {parts.length > 0 && <span className="activity-sep"> · </span>}
               {group.failures} failed
+            </span>
+          )}
+          {ends.length > 0 && (
+            <span className={`activity-part${endsFailed > 0 ? ' tone-error' : ''}`}>
+              {(parts.length > 0 || group.failures > 0) && (
+                <span className="activity-sep"> · </span>
+              )}
+              {ends.length === 1
+                ? 'a background task ended'
+                : `${ends.length} background tasks ended`}
+              {endsFailed > 0 && (ends.length === 1 ? ': failed' : `, ${endsFailed} failed`)}
             </span>
           )}
         </span>
@@ -585,16 +570,20 @@ function GroupRowView({
               <MilestoneDetail group={group} lexer={lexer} />
               {shown.length > 0 && (
                 <ol className="activity-events" aria-label={`Events of ${group.title}`}>
-                  {shown.map((event) => (
-                    <EventRow
-                      key={event.key}
-                      event={event}
-                      worktree={worktree}
-                      running={
-                        group.status === 'running' && event.kind === 'call' && !event.call.end
-                      }
-                    />
-                  ))}
+                  {shown.map((event) =>
+                    event.kind === 'prompt' ? (
+                      <NoticeRow key={event.key} event={event} />
+                    ) : (
+                      <EventRow
+                        key={event.key}
+                        event={event}
+                        worktree={worktree}
+                        running={
+                          group.status === 'running' && event.kind === 'call' && !event.call.end
+                        }
+                      />
+                    ),
+                  )}
                 </ol>
               )}
               {events.length > shown.length && (
@@ -618,6 +607,7 @@ export const GroupRow = memo(
   (a, b) =>
     a.open === b.open &&
     a.fresh === b.fresh &&
+    a.inFold === b.inFold &&
     a.lexer === b.lexer &&
     a.worktree === b.worktree &&
     a.onToggle === b.onToggle &&

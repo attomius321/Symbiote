@@ -12,7 +12,7 @@ explains the terms this page uses: workspace, merger, verdict, Nucleus and the o
 | `symbiote diff <base> [head]` | Compares `head` (default `HEAD`) with `base` and prints the changed symbols and the findings. |
 | `symbiote pr [<number>]` | Opens a GitHub pull request or a GitLab merge request for review. `symbiote mr` is the same command. |
 | `symbiote merge <branch>` | Merges the commit that your review of `branch` approved, as **Merge into** does in the app, and prints each step. |
-| `symbiote activity [<branch>]` | Prints a workspace's activity as one Markdown file, as its **Activity** tab shows it, for you or an agent to read. Without a branch, the checked-out branch's workspace: an agent runs it in its worktree. With `--nucleus`, Nucleus's activity. No running `symbiote view` is needed. See [An exported activity](#an-exported-activity). |
+| `symbiote activity [<branch>]` | Prints a workspace's activity as one Markdown file, as its **Thread** tab shows it, for you or an agent to read. Without a branch, the checked-out branch's workspace: an agent runs it in its worktree. With `--nucleus`, Nucleus's activity. No running `symbiote view` is needed. See [An exported activity](#an-exported-activity). |
 | `symbiote mcp` | Gives an agent of yours Symbiote's tools. See [Symbiote's tools for your own agent](#symbiotes-tools-for-your-own-agent). |
 | `symbiote app install` | Adds Symbiote's window to your desktop's apps, on Linux and WSL. `symbiote app uninstall` removes it. |
 | `symbiote-nexus` | Opens Symbiote nexus: every `symbiote view` running on this machine, as tabs in one window, the repositories it knows and your home's folders as a tree, found by any part of their path. It starts a Symbiote in a repository, or makes a folder one with `git init` after asking you. It serves on port 7347; run it again and it opens the one running. It runs until you press Ctrl+C or close its window. Closing it stops no Symbiote, not even the ones it started. `./install.sh` adds it to `~/.local/bin`. |
@@ -98,10 +98,10 @@ The [review guide](../guide/review-and-ci.md#findings) explains each finding.
 
 ## An exported activity
 
-**Export**, on any **Activity** tab, `symbiote activity` and the `activity` tool give the same
-file. It holds the whole record, not only the newest megabyte that the tab reads. Values of your
-environment variables named like secrets, and tokens by their shape, are replaced with
-`[redacted]`.
+**Export**, on a workspace's **Thread** tab or Nucleus's **Activity** tab, `symbiote activity` and
+the `activity` tool give the same file. It holds the whole record, not only the newest megabyte
+that the tab reads. Values of your environment variables named like secrets, and tokens by their
+shape, are replaced with `[redacted]`.
 
 The Markdown file starts with front matter: the branch, the agent, its model and effort, the
 first and last times, the time zone, the counts (messages, calls, failed calls, commits), and

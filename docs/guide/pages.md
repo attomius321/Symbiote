@@ -80,10 +80,11 @@ choose what it starts with. Nucleus never edits files.
   See [Starting workspaces without a
   Confirm](../reference/configuration.md#starting-workspaces-without-a-confirm).
 - **New conversation** starts over.
-- **Its Activity tab** shows what it did, across conversations. It lists your messages and its
-  answers with their tokens, and every command, file read, search and page it asked for. Each shows
-  what its gate allowed or refused. Each call of Symbiote's tools is there too, and each **Confirm**
-  with your answer. **Export** takes it out as a workspace's does (`symbiote activity --nucleus`).
+- **Its Activity tab** shows what it did, across conversations, as a workspace's **Thread** tab
+  does. Your messages and its answers are open, with their tokens. Between them, one line sums up
+  its work; click it to see every command, file read, search and page it asked for. Each shows
+  what its gate allowed or refused. Each call of Symbiote's tools is there too. Each **Confirm**
+  stands on its own line, with your answer. **Export** takes it out as a workspace's does (`symbiote activity --nucleus`).
 
 While Hive mode is on, Nucleus is called *Alpha Ceph*, its icon is the Hive Mind, and it is told
 what Hive does. Turning Hive on or off starts its next conversation, unless it is answering or

@@ -4,6 +4,7 @@ import type { PromptFrom, ThreadEntry } from '@symbiote/core';
 import { AGENT_NAMES } from '../workspaces.js';
 import { GROUP_NAMES } from '../../settings/orchestrator-words.js';
 import { askedFor, promptFrom } from '../thread-items.js';
+import { taskEnd, taskWords } from './task-end.js';
 import type { ActivityEvent, NucleusOwn } from './events.js';
 import {
   type ActivityGroup,
@@ -203,6 +204,16 @@ function nucleusGroup(entry: NucleusOwn, base: Base, context: Context): Activity
 export const questionsOf = (entry: Extract<ThreadEntry, { kind: 'asks' }>) =>
   (entry.questions ?? []).map((q) => q.question).join('; ');
 
+/** Who sent a message, as its row on the Thread's spine heads it (V111, decision 1133). */
+function senderName(from: PromptFrom, context: Context): string {
+  if (from === 'person') return 'You';
+  if (from === 'verdict') return 'Your verdict';
+  return senderOf(from, context);
+}
+
+/** The first heading of a text, else its first line: what a folded brief shows. */
+const headingOf = (text: string) => /^#{1,6}\s+(.+?)\s*#*\s*$/m.exec(text)?.[1] ?? firstLine(text);
+
 /** Who sent a message, as a milestone's title starts (AR2, decision 741). */
 function senderOf(from: PromptFrom, context: Context): string {
   switch (from) {
@@ -256,9 +267,12 @@ export function milestone(
           kind: 'prompt',
           milestone: true,
           title: "Symbiote's prompt",
-          summary: firstLine(entry.text),
+          summary: headingOf(entry.text),
           detail: entry.text,
           status: 'done',
+          sender: "Symbiote's prompt",
+          side: 'brief',
+          text: entry.text,
         };
       }
       if (from === 'subagent') {
@@ -272,12 +286,16 @@ export function milestone(
         };
       }
       if (from === 'task') {
-        const said = /<summary>([^<]+)<\/summary>/.exec(entry.text)?.[1]?.trim();
+        // In words, its entities decoded (V111, decision 1135): the call's own description first.
+        const task = taskEnd(entry.text);
+        const about = task?.call ? context.calls?.get(task.call)?.about : undefined;
+        const words = task ? taskWords(task, about) : { text: 'A background task ended' };
         return {
           ...base,
           kind: 'notice',
           milestone: false,
-          title: said ?? 'A background task ended',
+          title: words.text,
+          ...(words.code ? { summary: words.code } : {}),
           detail: entry.text,
           status: 'done',
         };
@@ -291,6 +309,10 @@ export function milestone(
         title: `${senderOf(from, context)}: ${line}`,
         ...(entry.text.trim() !== line ? { detail: entry.text } : {}),
         status: 'done',
+        sender: senderName(from, context),
+        from,
+        side: from === 'person' || from === 'verdict' ? 'person' : 'symbiote',
+        text: entry.text.replace(/<\/?pasted_content[^>]*>/g, '').trim(),
       };
     }
     case 'asks': {
@@ -308,6 +330,9 @@ export function milestone(
         title: entry.questions ? `Asked: ${questionsOf(entry)}` : `Asked for p${asked.slice(1)}`,
         ...(options.length > 0 ? { summary: options.join(' · ') } : {}),
         status: waiting ? 'waiting' : 'done',
+        sender: AGENT_NAMES[context.agent.kind ?? 'claude'],
+        side: 'agent',
+        text: entry.questions ? questionsOf(entry) : asked,
       };
     }
     case 'report':
@@ -319,6 +344,11 @@ export function milestone(
         summary: firstLine(event.entry.text).replace(/^#+\s*/, ''),
         detail: event.entry.text,
         status: 'done',
+        sender: context.nucleus
+          ? (context.nucleusName ?? 'Nucleus')
+          : AGENT_NAMES[context.agent.kind ?? 'claude'],
+        side: 'agent',
+        text: event.entry.text,
         ...(event.tokens ? { tokens: event.tokens } : {}),
         ...(event.ms !== undefined ? { took: event.ms } : {}),
       };

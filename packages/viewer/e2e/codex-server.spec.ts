@@ -87,21 +87,27 @@ test('Codex on its app server, without terminals: its thread from there, a turn 
   // Its plan, then a turn the person typed in Codex's own terminal: both in the thread.
   server.reply(id, 'Plan\n1. Add half(a) to src/half.ts\n2. Test it');
   await expect(workspaceRow(page)).toContainText('Plan ready: read it and answer', POLL);
-  await expect(here.locator('.thread-agent ol li').first()).toHaveText(
+  await expect(here.locator('.spine-message.side-agent ol li').first()).toHaveText(
     'Add half(a) to src/half.ts',
     POLL,
   );
   // Typed in the person's own terminal (Talk): back on the page, it is read again (focus).
   server.typed(id, 'Go ahead, from the terminal');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(here.locator('.thread-you').last()).toHaveText(/Go ahead, from the terminal/, POLL);
+  await expect(here.locator('.spine-message.side-person').last()).toHaveText(
+    /Go ahead, from the terminal/,
+    POLL,
+  );
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
 
   // A message while it works joins its turn: sent at once, nothing stopped.
   await expect(here.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
   await box(page).fill('Also test it.');
   await box(page).press('Control+Enter');
-  await expect(here.locator('.thread-you').last()).toHaveText(/Also test it\./, POLL);
+  await expect(here.locator('.spine-message.side-person').last()).toHaveText(
+    /Also test it\./,
+    POLL,
+  );
   expect(server.thread(id).turns.map((t) => t.status)).toEqual(['completed', 'inProgress']);
   expect(server.calls.map((c) => c.method)).toContain('turn/steer');
   expect(server.calls.map((c) => c.method)).not.toContain('turn/interrupt');
@@ -112,7 +118,7 @@ test('Codex on its app server, without terminals: its thread from there, a turn 
   // tab the reply box answers it, no bar under it).
   await expect(workspaceRow(page)).toContainText('May I run pnpm install with the network?', POLL);
   await expect(here.getByRole('region', { name: 'Its steps' })).toContainText('asks you');
-  await expect(here.locator('.thread-agent').last()).toContainText(
+  await expect(here.locator('.spine-message.side-agent').last()).toContainText(
     'May I run pnpm install with the network?',
     POLL,
   );
@@ -120,7 +126,10 @@ test('Codex on its app server, without terminals: its thread from there, a turn 
   // It commits and answers: ready for review.
   symbiote.commit(BRANCH, 'src/half.ts', 'export const half = (a: number) => a / 2;\n', 'Add half');
   server.reply(id, 'Added half, committed.');
-  await expect(here.locator('.thread-agent').last()).toContainText('Added half, committed.', POLL);
+  await expect(here.locator('.spine-message.side-agent').last()).toContainText(
+    'Added half, committed.',
+    POLL,
+  );
   await expect(workspaceRow(page)).toContainText('Ready for review', POLL);
 });
 
@@ -201,7 +210,7 @@ test("Codex's own terminal in its panel: the trust it asks for, a turn typed the
 
   // The thread, read only, has it; leaving the terminal hangs it up, the thread goes on.
   await here.getByRole('tab', { name: 'Thread' }).click();
-  await expect(here.locator('.thread-you').last()).toContainText('Go ahead.', POLL);
+  await expect(here.locator('.spine-message.side-person').last()).toContainText('Go ahead.', POLL);
   await expect(box(page)).toBeHidden();
   await expect.poll(() => symbiote.codexHangups()).toEqual([id]);
   expect(server.thread(id).turns.at(-1)?.status).toBe('inProgress');

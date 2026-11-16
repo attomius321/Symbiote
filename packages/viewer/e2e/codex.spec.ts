@@ -105,7 +105,7 @@ test('a workspace with Codex: picked when it starts, its plan in the thread, a r
 
   // The turn ends with a plan: drawn in the thread, "plan ready".
   symbiote.codexTurn(BRANCH, { text: 'Plan\n1. Add half(a) to src/half.ts\n2. Test it' });
-  await expect(here.locator('.thread-agent ol li').first()).toHaveText(
+  await expect(here.locator('.spine-message.side-agent ol li').first()).toHaveText(
     'Add half(a) to src/half.ts',
     POLL,
   );
@@ -119,7 +119,7 @@ test('a workspace with Codex: picked when it starts, its plan in the thread, a r
   // A reply: the same thread resumed with the text, the same sandbox.
   await box(page).fill('OK, go ahead.');
   await box(page).press('Control+Enter');
-  await expect(here.locator('.thread-you')).toContainText('OK, go ahead.', POLL);
+  await expect(here.locator('.spine-message.side-person')).toContainText('OK, go ahead.', POLL);
   expect(symbiote.codexCalls().at(-1)).toEqual({
     args: [
       'exec',
@@ -135,13 +135,16 @@ test('a workspace with Codex: picked when it starts, its plan in the thread, a r
     ],
     cwd: folder,
   });
-  await expect(here.locator('.thread-line')).toHaveText('Continued');
+  await expect(here.locator('.activity-title', { hasText: 'Continued' })).toHaveText('Continued');
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
 
   // It commits and reports: ready for review.
   symbiote.commit(BRANCH, 'src/half.ts', 'export const half = (a: number) => a / 2;\n', 'Add half');
   symbiote.codexTurn(BRANCH, { text: 'Added half, committed.' });
-  await expect(here.locator('.thread-agent').last()).toContainText('Added half, committed.', POLL);
+  await expect(here.locator('.spine-message.side-agent').last()).toContainText(
+    'Added half, committed.',
+    POLL,
+  );
   await expect(workspaceRow(page)).toContainText('Ready for review', POLL);
 });
 

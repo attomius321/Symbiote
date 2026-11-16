@@ -5,7 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // History (V77): the finished workspaces under Monitor (`h`), the picked one beside the list,
-// read only — its Activity, Thread, Brief and Changes — from Symbiote's files and git.
+// read only — its Thread (its activity in it since V111), Brief and Changes — from Symbiote's files
+// and git.
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
 
@@ -137,19 +138,19 @@ test('History, under Monitor: the cleaned-up workspaces, the picked one read onl
   const half = picked(page, HALF);
   await expect(half.locator('h2')).toContainText('Add a half function');
   await expect(half.locator('h2 .history-outcome')).toHaveText('Merged into main');
-  // Read only: its four tabs, no terminal, no shells, no reply, no Clean up.
-  await expect(half.getByRole('tab')).toHaveText(['Activity', 'Thread', 'Brief', 'Changes']);
-  await expect(half.getByRole('tab', { name: 'Activity' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  // Read only: its three tabs, Thread first (V111), no terminal, no shells, no reply, no Clean up.
+  await expect(half.getByRole('tab')).toHaveText(['Thread', 'Brief', 'Changes']);
+  await expect(half.getByRole('tab', { name: 'Thread' })).toHaveAttribute('aria-selected', 'true');
   await expect(half.getByRole('button', { name: /Clean up|Stop the agent|New shell/ })).toHaveCount(
     0,
   );
   await expect(half.locator('textarea')).toHaveCount(0);
-  // Its commit is in its Activity though its branch is gone.
+  // Its commit is in its Thread, in the work folded there, though its branch is gone.
   expect(git('branch', '--list', HALF)).toBe('');
-  await expect(half.getByRole('list', { name: 'Activity' })).toContainText('Add half', POLL);
+  const work = half.locator('.spine-fold-line');
+  await expect(work).toContainText('1 commit', POLL);
+  await work.click();
+  await expect(half.getByRole('list', { name: 'Thread' })).toContainText('Add half');
   await half.getByRole('tab', { name: 'Changes' }).click();
   await expect(half.getByRole('region', { name: 'Commits' })).toContainText('Add half');
   await expect(half.getByRole('region', { name: 'Files' })).toContainText('half.ts');
@@ -182,8 +183,9 @@ test('History, under Monitor: the cleaned-up workspaces, the picked one read onl
   );
   // Its thread and its recorded command, from Symbiote's files.
   await picked(page, OLD).getByRole('tab', { name: 'Thread' }).click();
-  await expect(picked(page, OLD).locator('.thread')).toContainText('Scout now starts at the set');
-  await picked(page, OLD).getByRole('tab', { name: 'Activity' }).click();
+  await expect(picked(page, OLD).getByRole('list', { name: 'Thread' })).toContainText(
+    'Scout now starts at the set',
+  );
   await expect(picked(page, OLD).locator('.activity-counts')).toContainText('1 call');
   // Exported from History too (V84): its record says when it finished.
   await picked(page, OLD).getByRole('button', { name: 'Export' }).click();

@@ -1,5 +1,5 @@
 // History (V77): the finished workspaces — cleaned up, their records kept — in a card, by the day
-// they finished, and the one picked beside them, read only: its Activity, Thread, Brief and
+// they finished, and the one picked beside them, read only: its Thread (its activity in it since V111), Brief and
 // Changes (decisions 561–563). Under Monitor in the sidenav (`h`), at `/workspace-history`; the
 // picked one in `?branch=`, its tab after it (`&brief`).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -16,7 +16,6 @@ import { getJson } from '../ui/http.js';
 import { tip } from '../ui/tip.js';
 import { startDiff } from '../history/api.js';
 import { useShell } from '../shell/shell-context.js';
-import { ActivityTab } from './ActivityTab.js';
 import { BriefTab } from './BriefTab.js';
 import { ChangesPanel, useChanges } from './ChangesPanel.js';
 import { KIND_ICONS } from './StartKinds.js';
@@ -41,7 +40,6 @@ import { useNucleusName } from '../shell/names.js';
 import { Loading } from '../ui/Loading.js';
 
 const TAB_NAMES: Record<HistoryView, string> = {
-  activity: 'Activity',
   thread: 'Thread',
   brief: 'Brief',
   changes: 'Changes',
@@ -408,16 +406,12 @@ function FinishedCard({
         {!workspace && summary === null && (
           <Loading className="hint history-reading">Reading it…</Loading>
         )}
-        {workspace && view === 'activity' && (
-          <div className="workspace-activity">
-            <ActivityTab workspace={workspace} thread={thread} version={entry} />
-          </div>
-        )}
         {workspace && view === 'thread' && (
-          <div className="workspace-thread">
+          <div className="workspace-thread workspace-activity">
             <ThreadTab
+              workspace={workspace}
               thread={thread}
-              worktree={workspace.worktree.path}
+              version={entry}
               unrecorded={unrecorded(workspace)}
             />
           </div>

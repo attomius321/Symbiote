@@ -510,7 +510,8 @@ describe('activityGroups (V73)', () => {
       ],
     );
     expect(groups.slice(2).map((g) => [g.kind, g.milestone, g.title])).toEqual([
-      ['notice', false, 'Background command "Run e2e" completed (exit code 0)'],
+      // In words, the command's description Claude Code quoted (V111, decision 1135).
+      ['notice', false, 'Run e2e'],
       ['notice', false, 'A background task ended'],
       ['message', true, 'You: FAIL  packages/a.test.ts'],
     ]);

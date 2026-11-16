@@ -11,7 +11,8 @@ describe("a workspace's tab in its address", () => {
   it('reads the other tabs as before', () => {
     expect(viewOfSearch('?branch=x&thread')).toBe('thread');
     expect(viewOfSearch('?branch=x&terminal')).toBe('terminal');
-    expect(viewOfSearch('?branch=x&activity')).toBe('activity');
+    // The Activity tab's address opens Thread since V111 (decision 1132).
+    expect(viewOfSearch('?branch=x&activity')).toBe('thread');
     expect(viewOfSearch('?branch=x&brief')).toBe('brief');
     expect(viewOfSearch('?branch=x&shell=2')).toBe('shell');
     expect(viewOfSearch('?branch=x')).toBeNull();
