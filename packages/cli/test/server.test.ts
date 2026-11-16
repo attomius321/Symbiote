@@ -4249,6 +4249,21 @@ describe("Nucleus's conversation follows Hive (V86, decisions 750, 1152)", () =>
     await expect.poll(() => done).toEqual(['renew', 'open {}', 'renew', 'open {}']);
   });
 
+  it('turned on and at once off: the second waits for the first reset, then resets again (decision 1152)', async () => {
+    on = false;
+    const { agent, done } = nucleusWith({ state: 'answered' });
+    const open = agent.open.bind(agent);
+    // The reset takes a while, as Claude Code's start does.
+    agent.open = async (request) => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return open(request);
+    };
+    const server = await start(agent);
+    expect((await post(server, '/api/hive', { on: true })).status).toBe(200);
+    expect((await post(server, '/api/hive', { on: false })).status).toBe(200);
+    await expect.poll(() => done).toEqual(['renew', 'open {}', 'renew', 'open {}']);
+  });
+
   it('leaves none, and one already named for the mode', async () => {
     on = false;
     const none = nucleusWith(null);

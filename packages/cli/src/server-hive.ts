@@ -51,6 +51,13 @@ export function serverHive(
   },
   { written }: Pick<ServerHttp, 'written'>,
 ) {
+  /**
+   * The reset of Nucleus's conversation after the last switch, while it runs (decision 1152): the
+   * next switch waits for it, or it would read its lock as Nucleus answering, or find no
+   * conversation mid-reset and leave the new one under the wrong name.
+   */
+  let following: Promise<void> | null = null;
+
   /** Whether Hive mode is on; a record that cannot be read is off. */
   async function hiveOn(): Promise<boolean> {
     return (await options.hive?.on().catch(() => false)) ?? false;
@@ -79,6 +86,7 @@ export function serverHive(
         }
         // Nor while Nucleus is busy under the other name (decision 1152, amends 750): the switch
         // ends its conversation, and no work in progress is cut off.
+        await following;
         const nucleus = await nucleusBusy(on);
         if (nucleus) {
           throw new WorkspaceRefused(
@@ -88,9 +96,14 @@ export function serverHive(
         }
         await hive.set(on);
         // After the answer: the arrival does not wait on an agent's start.
-        void nucleusFollows(on).catch((error: unknown) =>
-          log.log.warn({ err: error }, "Nucleus's conversation did not follow Hive"),
-        );
+        const reset: Promise<void> = nucleusFollows(on)
+          .catch((error: unknown) =>
+            log.log.warn({ err: error }, "Nucleus's conversation did not follow Hive"),
+          )
+          .finally(() => {
+            if (following === reset) following = null;
+          });
+        following = reset;
         // HV7a: on, the folder Claude Code does not trust, before any writer starts.
         const untrusted = on ? await options.hiveTrust?.().catch(() => null) : null;
         return { on, ...(untrusted ? { untrusted } : {}) };

@@ -118,6 +118,9 @@ As designed after the person's correction.
 - The MCP gets the queue service from the view server's options (`issueQueue`), the one the
   Issues page reads. The repository's services are unchanged.
 - The Settings icon of `hive.queue` is the waiting clock.
+- A switch waits for the previous switch's reset while it runs. Without that, Hive off and on at
+  once was refused as "Nucleus is answering" (the reset's lock), or lost its reset. The full e2e
+  suite found it (`orchestrator.spec.ts`).
 - Not done: Alpha Ceph is not told when the watch is turned on or off during a conversation. Its
   text is set when the conversation starts, as `{rounds}` and Hive's text are, and a running
   conversation is not told anything (686).
