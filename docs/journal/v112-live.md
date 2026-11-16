@@ -155,3 +155,24 @@ Not verified: nothing is drawn before V112c (no screenshot against the proofs); 
 plain SVG at four moments and looked at; chips' packing along a group's edge (V112c).
 
 Merged into main (2026-11-17).
+
+## V112c spike — what drawing the layout asks for (2026-11-17, branch `feature/v112c-live-canvas`)
+
+Read V112b's layout and what it leaves to the canvas, the design's renderer (`cons.js`, `cons.css`)
+and its proofs 04, 11 and 16, and how the viewer draws React Flow at fixed positions
+(`diff/Canvas.tsx`, `graph/FileNode.tsx`). Ran the layout on V112a's six real moments at both
+canvases and counted the chips each group's edge carries, with their words' widths from Geist's
+measured advances (`map-labels.ts`).
+
+**Learned**:
+- **The proofs drew a few wires; the parts have them all**: HV12's 13:11:45 has 19 wires over 14
+  routes, proof 11 draws 3. At HV13b's 15:17:37, #13 has 8 routes leaving its edge, four at Write
+  (anchors at x 45, 63, 69 and 75 of 540 px), and their chips need about 1,662 px with their words,
+  220 as icons. A chip a route cannot keep its words at a busy group: the row folds them (decision
+  1167).
+- **At 1440 both rows and the spine are 784 px high with their tabs**, in the spike's 754 px canvas:
+  0.96 shows them whole, captions at 12.5 px (decision 1168).
+- **Nothing reads the `hive` part yet**, and nothing carries a group's spend or `main`'s tip: a node
+  says what the stream's parts carry (decision 1171).
+- **A pulse can be CSS on the route's own path**: a dash of zero length with a round cap, moved by
+  `stroke-dashoffset`, so reduced motion stops it without a script (decision 1166).

@@ -5,7 +5,9 @@
 **Status:** V112a merged into `main` on 2026-11-16 (built 2026-11-16), on branch `feature/v112a-live-wires` (the
 workspace's, from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b
 built, ready for review (2026-11-16), on branch `feature/v112b-live-layout` (the workspace's, from
-`main` at `48a95fc`); the person's OK on 2026-11-16 ("Continue"). V112c–e planned.
+`main` at `48a95fc`); the person's OK on 2026-11-16 ("Continue"). V112c in progress (2026-11-17), on
+branch `feature/v112c-live-canvas` (the workspace's, from `main` at `3cd393e`); the person's OK on
+2026-11-17 ("Continue"). V112d–e planned.
 
 **Problem** (the person, after the terminal design: "I would like a graph that represents the
 current working groups, like a constellation with all the agents working, and a clear separation
@@ -519,3 +521,137 @@ Not verified: nothing is drawn yet (V112c), so no screenshot against the proofs;
 output was drawn as plain SVG at four moments and looked at (not committed). A route's chip
 packing along a group's edge is V112c's: several routes at one station put their chips' anchors
 6 px apart. The cost on another machine.
+
+## V112c — the canvas
+
+**Problem.** Measured on `main` at `3cd393e`, V112b's layout run on V112a's six real moments:
+
+- **Nothing draws the `hive` part**: no component of the viewer reads it, and V112b's layout is
+  plain data.
+- **The chips do not fit their groups**: at HV13b's 15:17:37, #13 has 8 routes leaving its edge,
+  four of them at Write, their chips' anchors at x 45, 63, 69 and 75 of a 540 px group. Their words
+  at the 13 px caption size need about 1,662 px (Geist's measured advances, `map-labels.ts`); as
+  icons alone, 220. At HV12's 13:11:45 the two groups have 7 and 6 chips, from 19 wires; proof 11
+  drew 3.
+- **At 1440 the rows do not fit**: the two rows and the spine, tabs included, are 784 px high (12
+  to 796); the spike's canvas is 754 px: 0.96 fits them.
+- **A reload gives slots again in start order**: nothing keeps the last layout's `kept`.
+
+**Goal**: React Flow draws V112b's layout at its positions (no dagre): the groups as parent nodes
+and their stations as child nodes, the spine's nine participants as nodes, and one node for the bus,
+its arrows and the region labels; the wires as one custom edge, `live`, that draws a route's path
+(the chamfered trace, a pad at the port, an arrow at the receiver, the chip at the group's end; a
+tether dotted). Wires age by the page's clock; each wire pulses once; reduced motion stops the pulse
+and the breathing ring.
+
+### Design
+
+- **The page, before V112e**: `/live` (`shell/pages.ts`), with no sidenav entry and no key: a
+  `PageHead` "Live" (no figures yet) and the canvas card, its foot the legend and the zoom (−, the
+  zoom, +, fit).
+- **The data**: `useLive` reads the `hive` part from the stream; `workspaces`, `reviews`, `merges`
+  and `nucleus` are `useWorkspaces`'. With no `hive` part (`?poll`, an older `symbiote view`) the
+  canvas draws the groups and their tethers, no wire. The layout runs on a part's change, a resize
+  and a wire gone by the clock; never on the clock's tick or a hover (1159).
+- **What a node says** (`live-words.ts`, pure), only what the stream's parts carry: a group's tab
+  (its branch, "from #n"), its title and state (`hiveRowWords`), the round's chip and pips (rounds
+  before it red, this one by its state), the stations' states (`hiveSteps`) and facts (`hive.check`,
+  `review`, `pushed`, `landing`, `request`, the merge queue), the line of who acts now (`hive.live`:
+  the check's step, the reviewer's last call; else the writer's `activity`). A participant's lines:
+  the watch, the queue and the limits from `hive`; the merge queue from `merges`; Alpha Ceph from
+  `nucleus`; Hive on or off and its groups. What no part carries (`main`'s tip, the day's counts)
+  is left out. Forming, landed and stopped groups and Hive off look as V112e makes them: until then
+  a stopped group shows `hiveSteps`' red station, a forming one is drawn as any group.
+- **Age** (`live-age.ts`, pure): bright under 30 s after its `at` (a wire said a little in the
+  future, a skewed clock, too), faded until 60 s, then gone, but a hold, always bright. A route shows
+  its newest wire's tone, brightness and arrow. The classes change on a timer set for the next
+  boundary; only the chips' ages ("10 s", "1:15") tick every second.
+- **Pulse and ring**: the pulse is a dot drawn by `stroke-dasharray` with a round cap along the
+  route's path, moved by `stroke-dashoffset` from the wire's `from` to its `to`, once per wire `id`,
+  at 260 px/s and 0.9 s at least (`cons.js`): CSS, so `prefers-reduced-motion` stops it with no
+  script. The acting station's ring breathes (2.4 s, transform and opacity); reduced motion holds
+  it still, as the proofs draw it.
+- **Chips** (`live-chips.ts`, pure; V112b's first note): one row along a group's edge facing the
+  spine, in its ports' order; each as near its port as the others let it, 4 px apart, within the
+  group's width and half the gap beside it. When the row overflows, chips fold to their icon (their
+  words in a tooltip): the faded ones first, holds last; the newest keeps its words. Their widths
+  from Geist's measured advances at the text size the person set, so the packing stays pure; an e2e
+  test compares them with Chromium's. The spine's chips pack the same way in a row of their own.
+- **The first view** (fit or pan): fits the layout's bounds, which always hold both rows (a group
+  arriving below moves nothing), at most 100 %, and never under the zoom that draws 13 px captions
+  under 12 px (0.92): under it, the view pans from the top. 2560: 100 %, centred; 1440: 0.96, the
+  rows and the spine whole, captions at 12.5 px. Fitted again on a resize, a change of scale and
+  the fit button, never on a part's change; a third row by panning.
+- **`kept` across a reload**: in the tab's session (blocked storage tolerated), with its scale; on
+  a change of scale only the slots go on, the routes are laid out afresh, as at a first load at
+  that width.
+- **No change to the `hive` part or the routing**: drawing has shown nothing wrong in either yet;
+  if it does, it is recorded here with the moment that shows it.
+
+### Files (V112c)
+
+| File | What |
+|---|---|
+| `packages/viewer/src/live/live-age.ts`, `live-chips.ts`, `live-words.ts`, `live-flow.ts` | Pure: phases, the chips' rows, the nodes' words, the layout as React Flow's nodes and edges (stable ids, parents first) |
+| `packages/viewer/src/live/LivePage.tsx`, `LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`, `useLive.ts`, `Live.css` | The page, the canvas, the nodes, the edge, the reader, the styles (in `styles.css`'s list) |
+| `packages/viewer/src/shell/pages.ts`, `Shell.tsx` | `/live` |
+| `packages/viewer/test/live-age.test.ts`, `live-chips.test.ts`, `live-words.test.ts`, `live-flow.test.ts` | Tests first |
+| `packages/viewer/e2e/live.spec.ts`, `e2e/live-data.ts` | The six moments served through `page.route` |
+
+### Verification (V112c)
+
+1. **Tests first**, red before: `live-age` with a pinned clock (0, 29.9, 30, 59.9 and 60 s; a hold
+   at 10 minutes; a skewed clock; the next boundary); `live-chips` (no overlap, the ports' order,
+   inside its row, the fold's order, the newest's words; the six moments at both scales);
+   `live-words` per state (writing, checking 2/4, reviewing, queued, merging, waiting for your
+   merge, paused, a conflict sent back to the writer; participants on and off); `live-flow` (the
+   same input, the same nodes and edges; a phase change touches only the edges' data).
+2. **e2e** (`live.spec.ts`): a real `symbiote view` (`serveWorkspaces`), `/api/events` answered by
+   `page.route` with a `state` holding the moment's parts, the page's clock pinned at the moment.
+   The `hive` part is V112a's fixture; the `workspaces` are written from the records (step, round,
+   check, review, landing at that time; each field citing its record). Each moment at 2560 × 1360
+   and 1440 × 900: every group, station and participant, one trace a route, no two chips
+   overlapping, no page error. Age: 30 s on, faded; 60 s on, gone, a hold kept. A second `state`
+   with one wire more: its pulse runs once. `reducedMotion: 'reduce'`: no animation on a pulse or a
+   ring, the ring drawn still.
+3. **Side by side with the proofs**, both scales, dark: HV13b 15:17:24 with proof 04, 15:17:37
+   with 10; HV12 13:02:40 with 05, 13:11:45 with 11; HV4 08:22:51 with 03's HV4 group, 08:48:30
+   with 06; the 1440 shots also beside 16 and 16b (the only 1440 proofs), for the scale's sizes. On
+   one review page, each difference named: the proofs drew a few wires where the parts have them
+   all, V112d's card, V112e's forming, landed and stopped looks.
+4. **Cost** on the busiest real moment (HV12 13:11:45) and on nine groups at V112b's measured peak,
+   both scales, 10 rounds (median, p95): first paint (navigation to the canvas drawn), a frame's
+   main-thread time while pulses and rings run (long animation frames, frame intervals), a `hive`
+   change (layout and commit), the second's tick.
+5. `pnpm check`, `pnpm build`, `pnpm test:e2e`.
+
+**Risks**
+
+| Risk | Mitigation |
+|---|---|
+| At a busy group most chips show only their icon | The newest message and every hold keep their words; a folded chip's words in its tooltip; folds counted on the moments and the replay |
+| A chip moved from its port is no longer on its wire | Chips keep their wires' order and tone; the largest offset measured |
+| A pulse paints its path again each frame | Only new wires pulse, once; frames measured |
+| React Flow checks every edge on each frame of a pan (V8c) | About 60 routes at most; frames measured |
+| The written workspaces drift from the records | Each field cites its record |
+| The viewer's canvas at 1440 is not the spike's 754 px | The fit's rule does not depend on it; the height measured |
+
+**Proposed decisions**:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1165 | How a wire ages | **Bright for 30 s after its `at`, faded until 60 s, then gone; a hold always bright; by the page's clock. A route shows its newest wire. A wire gone by the clock lays the canvas out again** (extends 1159) | The part is read on a trigger: a message may stay in it past its minute (1145) |
+| 1166 | When a wire pulses | **Once per `id`, when the page first draws it while open; the wires already there at the first paint do not pulse; never under reduced motion** | The page shows a state, not a replay: opening Live after a burst would start a dozen pulses at once |
+| 1167 | A group's chips | **One row along the edge facing the spine, in its ports' order, packed; the newest and the holds keep their words, then the others by age while there is room; the rest their icon, their words in a tooltip** | 8 chips at #13's edge need 1,662 px of a 540 px group; icons alone 220 |
+| 1168 | The first view | **Fits both rows and the spine, at most 100 %, never under 0.92 (13 px captions at 12 px): under it, panned from the top. Fitted again on a resize, a change of scale or the fit button only** | 784 px in 754 at 1440: 0.96 shows every group one channel from the core |
+| 1169 | `kept` across a reload | **In the tab's session, with its scale; a change of scale keeps the slots only** | A reload must move no group; another scale moves everything anyway |
+| 1170 | How the canvas is opened before V112e | **`/live`, no sidenav entry, no key; e2e and the shots serve each moment through `page.route` on `/api/events`, the page's clock pinned** | The sidenav entry is V112e's; the real records give the moments, not a running Hive |
+| 1171 | What a node says | **Only what the stream's parts carry, through `live-words.ts`; nothing read for Live alone** | The details card (V112d) reads the rest |
+
+**Not in V112c**: picks, the details card, the hover card and the jumps (V112d); the sidenav
+entry and every key, `f` and zoom's too; the head's figures; forming, landed, stopped and Hive off's
+looks; the narrow window, the light theme; `page-frame` and `targets` (V112e).
+
+**Order**: the pure modules and their tests; the page, the nodes and the edge (`symbiote-style`);
+the e2e harness and spec; the shots against the proofs, fixing what differs; the measurements; the
+docs.
