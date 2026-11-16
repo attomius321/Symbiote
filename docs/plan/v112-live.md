@@ -294,7 +294,10 @@ Tests: `hive-words.test.ts` 5, `live-wires.test.ts` 17 (one per kind of source),
 5 at the proofs' moments (HV13b 15:17:24 and 15:17:37, HV12 13:02:40 and 13:11:45, HV4's rounds)
 and 1 of the read's walk,
 `events.test.ts` 4 more (the triggers, an issue's file from another process, an append in-process,
-`hive` alone), `usage.test.ts` 1 more; `overview-feed.test.ts` unchanged and passing.
+`hive` alone), `usage.test.ts` 1 more; `overview-feed.test.ts` unchanged and passing. `pnpm check`:
+4,141 of 4,143, the two failures passing alone (the classifier's hostile run reads its progress
+while a fake answer may have finished; the syntax test's 2,000 lines in a few ms), neither touched
+here. `pnpm build`. e2e: `overview.spec.ts`, `hive-pages.spec.ts`, `events.spec.ts`, 20 of 20.
 
 Not verified: a real Hive run (no writer was started: the replay appends the lines a run writes);
 the in-process path's delay (the replay is another process; in-process appends skip the file

@@ -75,7 +75,8 @@ moved there; the viewer imports it at runtime through `@symbiote/core/hive-words
 The part on a real `symbiote view` built from the branch, on a scratch copy of HV13b's records:
 20 replayed rounds of #13, 200 of 200 wires (results in the plan). Read cost on copies of real
 records: 1.9–2.2 ms warm on this repository's 14, 1.4–1.5 ms on HV12's 6. The viewer's main script
-grows 2,975 bytes.
+grows 2,975 bytes. `pnpm check` 4,141 of 4,143 (two load-sensitive tests, passing alone, untouched
+here); `pnpm build`; e2e `overview`, `hive-pages`, `events`: 20 of 20.
 
 Not verified: a real Hive run with a writer; the in-process path's delay; a disk without file
 events (`/mnt/c`); one wire of 2.6 s on the first replay, not seen again, its cause not found.
