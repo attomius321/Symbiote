@@ -376,7 +376,7 @@ What holds now: [The merger](area/merger.md) · its decisions: [the register](de
 | [Fix](plan/fix-time-formats.md) | Durations in one format across the Overview and the Run tab | planned | | |
 | [V98](plan/v98-pages-on-demand.md) | Pages loaded on demand: a smaller first script | planned | 942–943 | [journal](journal/v98-pages-on-demand.md) |
 | [Chore](plan/chore-react-lint.md) | React's hooks and accessibility lint rules, as warnings first | planned | | |
-| [V112](plan/v112-live.md) | Live: Hive's working groups as a graph, who talks to whom now; V112a the wires' words, a `hive` part of `/api/events` in the Overview's words; V112b the layout, pure: the spine, the groups' kept slots, the stations, a route a pair of ends | V112a built, ready for review; V112b planned | 1145–1151, 1156, 1159–1164 | [journal](journal/v112-live.md) |
+| [V112](plan/v112-live.md) | Live: Hive's working groups as a graph, who talks to whom now; V112a the wires' words, a `hive` part of `/api/events` in the Overview's words; V112b the layout, pure: the spine, the groups' kept slots, the stations, a route a pair of ends | V112a built, ready for review; V112b built, ready for review | 1145–1151, 1156, 1159–1164 | [journal](journal/v112-live.md) |
 
 ### Native window
 

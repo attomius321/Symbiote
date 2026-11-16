@@ -112,3 +112,44 @@ would draw.
   classified, one once it is taken; proof 08 draws a take held for the person's Start as one. An
   issue not yet classified that waits its turn has an `issues → write` wire in V112a's part
   (`live-wires.ts`), whose group the layout cannot draw.
+
+## V112b — the layout, pure: the spine, kept slots, a route for each pair of ends (2026-11-16, branch `feature/v112b-live-layout`)
+
+Built `packages/viewer/src/live/live-layout.ts` and `live-groups.ts` (decisions 1159–1164), tests
+first. Read `cons.js`'s numbers by rendering the spike's page in Chromium at the proofs' windows,
+then replayed V112a's real records through the layout, each moment with the last one's `kept`,
+and measured its cost at 1, 6 and 9 groups.
+
+**Learned**:
+- **The replay found what the unit tests did not**: the first layout passed its 22 tests, and the
+  replay and the load showed five places where room ran out. Under a group's tab (rows below the
+  spine) a channel had two lanes fewer. Hive's six arrivals a side could not take nine groups. A
+  third row climbed the gap beside its group and crowded the channel under the spine. A request
+  opened right over GitHub pushed out its own push for 45 s. And a full channel made every newcomer
+  try every older route: 113 ms for nine bursting groups.
+- **Floating-point noise picked a gap**: Hive is exactly midway between the two gaps beside its
+  column, and 1e-13 px sent every third-row route up the same one. Distances are compared to half a
+  pixel now.
+- **Ports from the outermost inward nest a station's routes**: with the inner port given first,
+  the oldest route took the port nearest the station and the lane nearest the group, so every
+  newer one crossed it just under the station (the SVG drawing showed it; no test did). Lanes from
+  the group's edge and ports from the outside in cross neither at the port nor at the arrival.
+- **8 px lanes at 1440 were too wide, 6 are legible**: nine lanes in the plan's 98 px draw six
+  groups at the canvas's measured peak whole; eight lanes at 8 px in 106 px left 5 of 45 out.
+- **What a full channel drops in real runs is a landed group's last words**: at 1440 one wire of
+  HV13b and one of HV12, each in the last 1 to 2 s before their group, landed 30 s before, left
+  the canvas. At 2560 none.
+- **A forming group's entry has no time but its label's**: ordering by it put #14 before #13. The
+  queue's order after the workspaces' is what the proofs show.
+- **A bare SVG document never screenshots** in this Chromium (30 s timeouts, animation frames
+  fine); the same SVG inside an HTML page does.
+
+**Verification**: `live-groups.test.ts` 5 and `live-layout.test.ts` 23, red first (the full
+channel's and the station's other side's against the code before them); V112a's six real moments
+at both scales, every wire drawn, no two routes in one lane. The replay (9,810 moments a scale): no
+lane shared, no slot or living route moved. The cost: under 1 ms (p95) with `kept` at every load;
+from nothing 2.5 ms (p95) for nine groups at the measured peak at 2560, 8.2 at 1440. `pnpm check`
+4,197 of 4,197; `pnpm build`.
+
+Not verified: nothing is drawn before V112c (no screenshot against the proofs); the layout drawn as
+plain SVG at four moments and looked at; chips' packing along a group's edge (V112c).
