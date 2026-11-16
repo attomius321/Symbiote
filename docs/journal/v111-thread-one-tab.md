@@ -36,3 +36,42 @@ themes at 2560×1440 and 1440×900 ([the plan's page](https://claude.ai/artifact
 
 **Verification**: measurements only; the prototype is not the build. Not verified in the spike:
 History, a Hive workspace's tabs, a waiting question, a Codex workspace.
+
+## V111 — one Thread tab: every message as Markdown, the work folded between (2026-11-16, branch `feature/thread-activity-one-tab`)
+
+The Thread tab now draws Activity's groups as a spine (decisions 1131–1137): every message open
+and drawn by `ui/markdown.ts`, whoever sent it; Symbiote's prompt folded to its heading; the plan
+typeset and the tab opened at it; the work between two messages one line that opens to its phases;
+a background task's end a row in the phase at its time, in its call's words, its command decoded
+when opened. The Activity tab is gone (`&activity` opens Thread; History's tabs are Thread, Brief,
+Changes); Nucleus's Activity draws the same spine.
+
+**Learned**:
+- **The review's verdict was drawn twice**: as a message ("Your review: Changes requested") and,
+  once sent, as the person's verdict in Symbiote's words. The e2e test that sends a verdict found
+  two senders where one was asked for. The review's verdict now stands as a line that opens to its
+  words.
+- **Opening at the plan stopped the view following the end**: the reply under it, sent, was out of
+  sight (`workspaces.spec.ts`'s "the newest is in view"). The view follows the end again once no
+  plan waits.
+- **A short read joins the phase next to it** (`stragglers`): a task's end placed "in the phase it
+  starts" landed in the test run before two reads, which `runs.ts` had merged. The unit test now
+  has the reads form their own phase; the rule holds.
+- **`useSyncExternalStore` needs a server snapshot to render in a test**: `NucleusIcon` reads Hive
+  mode through `useHive`, which threw under `renderToStaticMarkup`. It is off there now.
+- **Drawing every message costs on Nucleus**: its 131 messages took long tasks from 59 to 162 ms
+  (rows are memoised by their words, each text lexed once); first rows stayed within noise.
+
+**Verification**: tests first, `task-end.test.ts` (9) and `thread-spine.test.ts` (13) red on stubs
+for the right reason; `pnpm check` 4,099 tests; `pnpm build`; e2e: the viewer suite 511 of 513 in
+one run under other workspaces' load (load average about 12); the two others passed when run
+alone: `issues-start.spec.ts:216` (an issue's Start, no part of this tab) and
+`orchestrator.spec.ts:214` (a 120 s timeout; it reads Nucleus's Activity, which draws the spine,
+and passed in the earlier run of the affected specs too). The nexus suite 32 of 32. Real records, main's build and the branch's alternated: on the
+largest record first rows 189–223 ms against Activity's 216–217 (budget 240), 1,352 DOM nodes
+against 4,016, scroll p95 17.0 ms, the largest fold open in 23 ms. Screenshots of the tab on copies
+of five workspaces' records and Nucleus's, both themes at 2560×1440 and 1440×900; the README's
+image from the e2e harness.
+
+Not verified: a Codex workspace's thread on real records (the e2e suite's Codex specs pass); a
+Hive workspace's Run tab beside it on real records (`hive-pages.spec.ts` passes).

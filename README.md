@@ -268,7 +268,7 @@ agent and model, its brief, commits and files. **‹›** in the head opens the 
 
 ![A workspace waiting for you: its agent's plan in the Thread tab with Approve plan under it, its steps above with Your OK in violet, and the side card with the workspace's facts and brief](docs/images/workspace.png)
 
-![A workspace's Activity tab: phases of exploring, a commit, implementing, a failed test run and debugging that passes, under what the agent is doing now](docs/images/activity.png)
+![A workspace's Thread tab: your message drawn as Markdown, then the work after it on one line, opened to its phases: an implementation, a failed test run, and debugging that passes, with the e2e suite's end as a row in it; then its commit](docs/images/thread.png)
 
 ### Review the branch and tell the agent
 

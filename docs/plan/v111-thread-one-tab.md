@@ -2,8 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v111-thread-one-tab.md)
 
-**Status:** planned (2026-11-16), on branch `feature/thread-activity-one-tab` (the workspace's,
-from `main` at `698ff8f`); the person's OK on 2026-11-16 ("Thread. Go as recommended").
+**Status:** built, ready for review (2026-11-16), on branch `feature/thread-activity-one-tab` (the
+workspace's, from `main` at `698ff8f`); the person's OK on 2026-11-16 ("Thread. Go as
+recommended").
 
 **Problem** (asked: "not everything handles the format, and I end up with \*\*\*TEXT\*\*\*. A
 background task ended message is hard to read"; the person agreed to combine Thread and Activity
@@ -191,3 +192,53 @@ unchanged; its conversation page is out of scope.
 
 **Not in V111**: the terminal view; Hive's Run tab; the export's format; Nucleus's conversation
 page; a reading width for messages on wide screens (offered, the person kept them full width).
+
+## As built (V111)
+
+- **The review's verdict stands on its own line** (1131, 1133): the plan drew it as a message.
+  With the verdict sent ("Your verdict", the person's message in Symbiote's words), its words
+  were drawn twice (an e2e test caught it). The review's verdict is now a line, "Review: Changes
+  requested", opening to its words as Markdown; the verdict sent is the message.
+- **The view follows the end again once a plan is answered** (1137): opening at the plan's head
+  stopped the tab following the end, and the reply sent under it was out of sight (e2e). When no
+  plan waits any more, the view goes back to the end and follows it.
+- **Opening a fold follows too**: the view follows the end when a message or a phase is added,
+  not only a message.
+- **A phase holding a task's end says so** in its summary ("a background task ended", red with
+  "failed"), so it is found without opening each phase; a lone task's end (Nucleus's MCP tasks
+  between two answers) is its row on the spine, as the spike found.
+- **Shared parts moved**: `Fact`, `CopyButton` and `timeOf` from `GroupRow.tsx` to
+  `activity/EventFacts.tsx`, for `activity/TaskRow.tsx`; `markdownLine` in `ui/markdown.ts` draws
+  the folded brief's heading; `useHive` gives a server snapshot (off), so a row with Nucleus's
+  icon renders in a test.
+- **`threadItems` is gone** with the old list (its tests with it); `promptFrom`, `askedFor`,
+  `replyMode` and `verdictToSend` stay in `thread-items.ts`.
+- **e2e**: `activity.spec.ts` is `thread.spec.ts`, reached by `&activity`; the other specs' Thread
+  selectors (`.thread-you`, `.thread-agent`, `.thread-plan`) moved to the spine's; "your messages
+  stay as written" became "your message is drawn as Markdown".
+- **README**: `docs/images/activity.png` is `docs/images/thread.png`, the Thread tab with a fold
+  open and a task's end in its phase, from the e2e harness (`packages/viewer/coverage/`, not kept);
+  not quantized (182 KB against the old 64 KB).
+
+**Results.**
+
+- Tests first: `task-end.test.ts` (9) and `thread-spine.test.ts` (13) red on stubs, then green.
+  `pnpm check`: 293 files, 4,099 tests. e2e: the viewer suite 511 of 513 under load, the two
+  others (`issues-start.spec.ts:216`, `orchestrator.spec.ts:214`) passed alone; nexus 32 of 32.
+- The largest record (`feature/redesign-finish`, 1,072 calls read), main's build and the branch's
+  alternated, 3 rounds of 5 loads, under other workspaces' load (load average 7–11); the two quiet
+  rounds' medians, from navigation to the list's first row:
+
+  | Tab | First rows | Rows | DOM nodes | Scroll p95 |
+  |---|---|---|---|---|
+  | main's Activity | 216, 217 ms | 159 | 4,016 | 16.9 ms |
+  | main's Thread | 170, 185 ms | 27 | 891 | 16.9 ms |
+  | The one tab | 223, 189 ms | 29 | 1,352 | 17.0 ms |
+
+  Within the budget (≤ 240 ms). Its largest fold (36 phases) opens in 17–28 ms (median 23).
+- Nucleus's Activity (131 messages): first rows 172 / 153 ms on main, 226 / 163 ms on the branch
+  in the quiet rounds; long tasks 59 ms on main, 162 ms on the branch (every message lexed and
+  drawn), under the prototype's 169 ms; scroll at 60 fps.
+- Screenshots on copies of real records (`refactor/cli-services`, `fix/ci-green`,
+  `feature/redesign-reviews` at its plan, Nucleus's record, `chore/remove-cpr` in History), both
+  themes at 2560×1440 and 1440×900.
