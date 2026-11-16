@@ -2,8 +2,8 @@
 // step, written whole after each one, and `<branch>.jsonl`, its events, one JSON line each; beside
 // the workspace records, the branch's slashes as folders. What Hive needs to resume at the step a
 // stop, Hive off or a killed `symbiote view` left: the writer's session and git hold the rest.
-import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
-import { dirname, join, relative } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import type {
   HiveCheck,
   HiveCheckStep,
@@ -18,7 +18,7 @@ import type {
   HiveStep,
   WorkspaceHive,
 } from '@symbiote/core';
-import { writeFileWhole } from './file-write.js';
+import { appendFileTold, writeFileWhole } from './file-write.js';
 import { sortKeys, type ReviewPlace } from './reviews.js';
 import { symbioteFolder, workspacePath } from './workspace-record.js';
 
@@ -584,8 +584,7 @@ export async function hiveEvent(
 ): Promise<void> {
   const path = hiveEventsPath(where, branch);
   const said = Object.entries(data).filter(([key]) => key !== 'at' && key !== 'kind');
-  await mkdir(dirname(path), { recursive: true });
-  await appendFile(path, `${JSON.stringify({ at, kind, ...Object.fromEntries(said) })}\n`);
+  await appendFileTold(path, `${JSON.stringify({ at, kind, ...Object.fromEntries(said) })}\n`);
 }
 
 /**

@@ -2,29 +2,15 @@
 // Hive's from its own log (`hive/<branch>.jsonl`, decision 695's kinds). In words, the newest
 // first; an event Hive writes for itself (a turn's end, a message sent) is left out. Pure.
 import type { DayEvent, MergeEntry, WorkspaceDay, WorkspaceSummary } from '@symbiote/core';
+import { hiveWords, type HiveIcon, type HiveTone } from '@symbiote/core/hive-words';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { modelName } from '../workspaces/run-choices.js';
 import { isToday } from './day.js';
 import type { MergedRow } from './normal-overview.js';
-import { plural } from '../ui/plural.js';
 
-export type FeedIcon =
-  | 'question'
-  | 'permission'
-  | 'plan'
-  | 'review'
-  | 'answered'
-  | 'start'
-  | 'merge'
-  | 'check'
-  | 'bug'
-  | 'stopped'
-  | 'pause'
-  | 'request'
-  | 'run';
-
-/** Violet the person's turn, amber the agent's, green done, red failed (V88). */
-export type FeedTone = 'you' | 'run' | 'ok' | 'fail' | 'info' | 'idle';
+/** The feed's icons and tones are Hive's words' (decision 1147). */
+export type FeedIcon = HiveIcon;
+export type FeedTone = HiveTone;
 
 export interface FeedItem {
   key: string;
@@ -135,99 +121,61 @@ export function normalFeed(
   return newestFirst(items);
 }
 
-/** One of Hive's events in words; null for those Hive writes for itself. */
-function hiveWords(
-  event: DayEvent,
-  name: string,
-): Pick<FeedItem, 'icon' | 'tone' | 'what' | 'about'> | null {
+/**
+ * Hive's events the feed shows, in Hive's words (decision 1147); the others (a turn's end, a
+ * message sent, a push, a check's start) Hive writes for itself, and Live draws them.
+ */
+const FEED_KINDS: ReadonlySet<string> = new Set([
+  'started',
+  'check',
+  'review-started',
+  'review',
+  'land-queued',
+  'landed',
+  'land-failed',
+  'stuck',
+  'answered',
+  'paused',
+  'goes-on',
+  'restarted',
+  'request-opened',
+  'request-merged',
+  'request-closed',
+]);
+
+/** What the feed says under an event's words: its workspace, and what else the record says. */
+function aboutOf(event: DayEvent, name: string): string {
   const data = event.data ?? {};
   const round = typeof data.round === 'number' ? `round ${data.round}` : undefined;
   const text = (key: string) => (typeof data[key] === 'string' ? data[key] : undefined);
   switch (event.kind) {
-    case 'started':
-      return { icon: 'start', tone: 'idle', what: 'Started from its brief', about: name };
     case 'check':
-      return data.ok === true
-        ? { icon: 'check', tone: 'ok', what: 'Check passed', about: joined(name, round) }
-        : {
-            icon: 'check',
-            tone: 'fail',
-            what: text('failed') ? `Check failed: ${text('failed')}` : 'Check failed',
-            about: joined(name, round),
-          };
+    case 'review':
+      return joined(name, round);
     case 'review-started': {
       const model = text('model');
-      return {
-        icon: 'review',
-        tone: 'run',
-        what: 'Running review started',
-        about: joined(name, model && modelName(model)),
-      };
-    }
-    case 'review': {
-      const kept = typeof data.kept === 'number' ? data.kept : 0;
-      if (data.verdict === 'changes' && kept > 0) {
-        return {
-          icon: 'bug',
-          tone: 'fail',
-          what: `${plural(kept, 'defect')} proven by failing tests`,
-          about: joined(name, round),
-        };
-      }
-      if (data.verdict === 'approved') {
-        return {
-          icon: 'review',
-          tone: 'ok',
-          what: 'Review passed: no defect proven',
-          about: joined(name, round),
-        };
-      }
-      return { icon: 'review', tone: 'fail', what: 'Review failed', about: joined(name, round) };
+      return joined(name, model && modelName(model));
     }
     case 'land-queued':
-      return {
-        icon: 'merge',
-        tone: 'run',
-        what: `Queued to land in ${text('into') ?? 'its branch'}`,
-        about: joined(name, short(data.commit)),
-      };
-    case 'landed': {
-      const pushed =
-        data.pushed === true ||
-        (typeof data.pushed === 'object' && (data.pushed as { ok?: unknown } | null)?.ok === true);
-      return {
-        icon: 'merge',
-        tone: 'ok',
-        what: `Landed${text('into') ? ` in ${text('into')}` : ''}${pushed ? ', pushed' : ''}`,
-        about: joined(name, short(data.merge)),
-      };
-    }
-    case 'land-failed':
-      return {
-        icon: 'merge',
-        tone: 'fail',
-        what: `Landing failed${text('outcome') ? `: ${text('outcome')}` : ''}`,
-        about: name,
-      };
+      return joined(name, short(data.commit));
+    case 'landed':
+      return joined(name, short(data.merge));
     case 'stuck':
-      return { icon: 'stopped', tone: 'fail', what: 'Stopped', about: joined(name, text('note')) };
-    case 'answered':
-      return { icon: 'answered', tone: 'ok', what: 'Answered with a report', about: name };
-    case 'paused':
-      return { icon: 'pause', tone: 'info', what: 'Paused for usage', about: name };
-    case 'goes-on':
-      return { icon: 'run', tone: 'info', what: 'Goes on', about: name };
-    case 'restarted':
-      return { icon: 'run', tone: 'run', what: 'Started its writer again', about: name };
-    case 'request-opened':
-      return { icon: 'request', tone: 'run', what: 'Opened its request', about: name };
-    case 'request-merged':
-      return { icon: 'request', tone: 'ok', what: 'Its request was merged', about: name };
-    case 'request-closed':
-      return { icon: 'request', tone: 'fail', what: 'Its request was closed', about: name };
+      return joined(name, text('note'));
     default:
-      return null;
+      return name;
   }
+}
+
+/** One of Hive's events in words; null for those Hive writes for itself. */
+function feedWords(
+  event: DayEvent,
+  name: string,
+): Pick<FeedItem, 'icon' | 'tone' | 'what' | 'about'> | null {
+  if (!FEED_KINDS.has(event.kind)) return null;
+  const words = hiveWords(event.kind, event.data);
+  if (!words) return null;
+  return { icon: words.icon, tone: words.tone, what: words.what, about: aboutOf(event, name) };
 }
 
 /** Hive's events of today. */
@@ -240,7 +188,7 @@ export function hiveFeed(
   const items: FeedItem[] = [];
   for (const [i, event] of (day?.events ?? []).entries()) {
     if (event.source !== 'hive' || !isToday(event.at, now)) continue;
-    const words = hiveWords(event, name(event.branch));
+    const words = feedWords(event, name(event.branch));
     if (words) items.push({ key: `e${i}`, at: event.at, branch: event.branch, ...words });
   }
   return newestFirst(items);

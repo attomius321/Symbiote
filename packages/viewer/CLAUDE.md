@@ -323,7 +323,9 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
   (`e2e/context.spec.ts`).
 - Anything `<ReactFlow>` hands to every node (`onNodeClick`, the minimap's `nodeClassName`) keeps
   its identity across renders (`useCallback`, module-level): a new function re-renders every node.
-- Import only **types** from `@symbiote/core`; anything else must work in a browser.
+- Import only **types** from `@symbiote/core`; anything else must work in a browser. The one
+  runtime import is Hive's words, `@symbiote/core/hive-words` (decision 1147): a file that imports
+  nothing, aliased to its source in `vite.config.ts`.
 - Graphs from older Symbiote versions must still open: treat new graph fields as optional.
 
 ## Tests

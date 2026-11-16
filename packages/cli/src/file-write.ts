@@ -2,10 +2,13 @@
 // half of one, and safe to call twice at once — two tabs saving one review, a page's last save
 // as it closes: one temporary name for both made one write fail and could leave a broken file.
 import { randomBytes } from 'node:crypto';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-/** Who is told of each file written whole: the page's stream (V94a), by the file's path. */
+/**
+ * Who is told of each file written whole, or appended to by `appendFileTold`: the page's stream
+ * (V94a), by the file's path.
+ */
 const written = new Set<(path: string) => void>();
 
 /** Tells `listener` the path of each file this process writes whole; the way to stop. */
@@ -25,6 +28,17 @@ export async function writeFileWhole(
   mode?: number,
 ): Promise<void> {
   await writeWhole(path, data, mode);
+  for (const listener of written) listener(path);
+}
+
+/**
+ * Appends `data` to `path`, its folder made first, and tells the listeners as a whole write does:
+ * Hive's and the issues' events reach the page's stream from the process that wrote them, where
+ * no file event comes (`/mnt/c`; V112a, decision 1148).
+ */
+export async function appendFileTold(path: string, data: string): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  await appendFile(path, data);
   for (const listener of written) listener(path);
 }
 

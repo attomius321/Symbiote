@@ -1,0 +1,39 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "agent": {
+    "activity": true,
+    "effort": "medium",
+    "hooks": true,
+    "kind": "claude",
+    "model": "sonnet",
+    "permissionMode": "auto",
+    "started": "2026-11-14T12:54:16.818Z"
+  },
+  "base": "f39b7c6b2b96355e1293c137e2c68307c04232f6",
+  "branch": "fix/1-parse-1h-30m-throws-a",
+  "brief": "From issue #1 (https://github.com/attomius321/symbiote-hv12-scratch/issues/1).\n\n# Fix: Make parse accept whitespace between units, e.g. \"1h 30m\"\n\n## What happens\n`parse('1h 30m')` throws a TypeError when units are separated by a space, but `parse('1h30m')` works. A regex match in parse seems to return null, and the code then indexes into that null result.\n\n## How to reproduce\nQuoted from the issue:\n```js\nimport { parse } from 'durations';\nparse('1h 30m');\n```\n```\nTypeError: Cannot read properties of null (reading '1')\n    at Module.parse (src/index.js:14:26)\n```\n\n## Where to look\nsrc/index.js (parse, near line 14); add tests in test/.\n\n## Notes\nAllow whitespace between unit segments. Leave behaviour for inputs without spaces unchanged. Add a regression test for '1h 30m'.\n\nWhat is known: Expected result: `5400000`, the same as `parse('1h30m')`.\n\nOut of scope: No new dependencies and no CI or release changes.\n\n## Done when\nparse('1h 30m') returns 5400000, and npm test passes with a new test covering it.\n",
+  "by": "antonyotopolniceanu@gmail.com",
+  "created": "2026-11-14T12:54:16.109Z",
+  "from": "main",
+  "hive": true,
+  "issue": {
+    "forge": "github",
+    "hash": "1340e62cb808e34ce5ad7c811f999a6ad6da369d63586e9de8812623e182ee0e",
+    "host": "github.com",
+    "number": 1,
+    "project": "attomius321/symbiote-hv12-scratch",
+    "title": "parse(\"1h 30m\") throws a TypeError",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/issues/1"
+  },
+  "kind": "fix",
+  "parts": {
+    "doneWhen": "parse('1h 30m') returns 5400000, and npm test passes with a new test covering it.",
+    "happens": "`parse('1h 30m')` throws a TypeError when units are separated by a space, but `parse('1h30m')` works. A regex match in parse seems to return null, and the code then indexes into that null result.",
+    "notes": "Allow whitespace between unit segments. Leave behaviour for inputs without spaces unchanged. Add a regression test for '1h 30m'.\n\nWhat is known: Expected result: `5400000`, the same as `parse('1h30m')`.\n\nOut of scope: No new dependencies and no CI or release changes.",
+    "reproduce": "Quoted from the issue:\n```js\nimport { parse } from 'durations';\nparse('1h 30m');\n```\n```\nTypeError: Cannot read properties of null (reading '1')\n    at Module.parse (src/index.js:14:26)\n```",
+    "where": "src/index.js (parse, near line 14); add tests in test/."
+  },
+  "planFirst": false,
+  "title": "Make parse accept whitespace between units, e.g. \"1h 30m\"",
+  "worktree": "/tmp/hv12-real/loc.worktrees/fix-1-parse-1h-30m-throws-a"
+}

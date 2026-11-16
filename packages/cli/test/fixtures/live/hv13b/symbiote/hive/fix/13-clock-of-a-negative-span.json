@@ -1,0 +1,69 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "fix/13-clock-of-a-negative-span",
+  "checked": "97ea058976bc1fd11592b4882151222ab0c013d6",
+  "checks": [
+    {
+      "at": "97ea058976bc1fd11592b4882151222ab0c013d6",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-15T15-17-13-797Z-a3a97a",
+      "ms": 156,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-15T15:17:13.797Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 155,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "97ea058976bc1fd11592b4882151222ab0c013d6",
+      "ended": "2026-11-15T15:17:35.379Z",
+      "entry": "d5974eae-6d26-453e-8e88-1a7d3f3fd614",
+      "into": "main",
+      "merge": "fbf190ab3f0b02df19dfeee7bc7ae3707bc431e8",
+      "outcome": "landed",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      },
+      "queued": "2026-11-15T15:17:30.265Z",
+      "round": 1
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-15T15:17:13.795Z",
+    "ok": true,
+    "sha": "97ea058976bc1fd11592b4882151222ab0c013d6"
+  },
+  "reviews": [
+    {
+      "at": "97ea058976bc1fd11592b4882151222ab0c013d6",
+      "cost": 0.15933759999999997,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-15T15-17-14-001Z-6b405f",
+      "model": "opus",
+      "ms": 14445,
+      "ran": "First, `npm test` (node --test): all 14 tests passed, including the change's two new clock tests. Then I ran a node script that calls clock() and format() side by side on -1, -0.5, -5e-324, -1e300, -0, 0, NaN, Infinity, -Infinity, \"x\", undefined, null and 3_735_000. Both functions threw the identical RangeError with the identical message for every invalid input. Both accepted 0 and -0, and clock(3_735_000) still gives \"1:02:15\". Separately, clock() doesn't zero-pad seconds: clock(0) returns \"0:00:0\". That predates this change, and the brief puts clock()'s handling of valid spans out of scope, so I didn't report it as a finding. I added no test files, so there is nothing to keep or delete.",
+      "round": 1,
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-15T15:17:36.840Z",
+  "spent": {
+    "at": "2026-11-15T15:17:10.466Z",
+    "writer": 0.010001
+  },
+  "started": "2026-11-15T15:16:47.983Z",
+  "step": "landed"
+}

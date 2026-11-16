@@ -14,7 +14,13 @@
 // the same stream: a tab listens to a terminal by the stream's ID, and the holder relays it.
 import { useSyncExternalStore } from 'react';
 import { write } from '../ui/http.js';
-import type { BranchReviewList, MergeList, PageAgentState, WorkspaceList } from '@symbiote/core';
+import type {
+  BranchReviewList,
+  LiveHive,
+  MergeList,
+  PageAgentState,
+  WorkspaceList,
+} from '@symbiote/core';
 
 /** The shell's state, as the stream sends it: each part as its own read answers it. */
 export interface Parts {
@@ -25,6 +31,8 @@ export interface Parts {
   scribe?: PageAgentState | null;
   /** That the asks changed (SC1): the page reads them with its key, `/api/mcp/asks`. */
   asks?: { changes: number } | null;
+  /** Live's wires (V112a): who talks to whom in Hive now. */
+  hive?: LiveHive | null;
 }
 export type PartName = keyof Parts;
 

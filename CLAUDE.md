@@ -99,7 +99,8 @@ node packages/nexus/dist/bin.js [--browser|--no-open]  # every running symbiote 
   *why* is not obvious; no comments that restate the code.
 - Leave absent optional fields absent (`...(x ? { x } : {})`), as the codebase does.
 - Plugins and the viewer import only **types** from `@symbiote/core` (core pulls ts-morph; the viewer is
-  a browser bundle). New runtime dependencies need a reason recorded in the milestone's plan.
+  a browser bundle), but for the viewer's one runtime import, `@symbiote/core/hive-words`, which
+  imports nothing (decision 1147). New runtime dependencies need a reason recorded in the milestone's plan.
 - Paths in the analysis and the graph are repo-relative POSIX; positions are 1-based.
 
 ## Tests

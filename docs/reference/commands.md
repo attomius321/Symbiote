@@ -49,7 +49,7 @@ browser if it opened the browser at the start, and prints it otherwise. See
 ## How the app stays up to date
 
 `symbiote view` tells its pages what changed as it changes: an agent's state, a commit, a review,
-an ask, a merge's steps. Each browser gets one stream of these changes, `GET /api/events`
+an ask, a merge's steps, and in Hive mode each message between Hive, its agents and the queues. Each browser gets one stream of these changes, `GET /api/events`
 (server-sent events). Its first event is the whole state, then only what changed. Of the asks it
 says only that they changed: the page reads them with its key. One tab of the
 browser holds the stream and passes it to the other tabs, terminals' output included. Chrome
@@ -57,9 +57,9 @@ gives a site 6 connections, and one stream per tab would take them all.
 
 Symbiote learns of a change from:
 
-- what it writes itself: records, merges, Symbiote's tools' asks;
-- the files other processes write: `symbiote/` and git's branches (a commit made in any
-  terminal);
+- what it writes itself: records, merges, Symbiote's tools' asks, Hive's and the issues' events;
+- the files other processes write: `symbiote/` (the issues' records too) and git's branches (a
+  commit made in any terminal);
 - each hook of an agent it started, which tells the running `symbiote view` once it has written;
 - Claude Code's list of sessions, read every 5 s while an agent works or waits;
 - Codex's app server, which says when a thread's state changes;

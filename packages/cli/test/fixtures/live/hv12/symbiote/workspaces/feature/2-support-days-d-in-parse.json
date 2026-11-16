@@ -1,0 +1,39 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "agent": {
+    "activity": true,
+    "effort": "medium",
+    "hooks": true,
+    "kind": "claude",
+    "model": "sonnet",
+    "permissionMode": "auto",
+    "started": "2026-11-14T12:54:18.377Z"
+  },
+  "base": "f39b7c6b2b96355e1293c137e2c68307c04232f6",
+  "branch": "feature/2-support-days-d-in-parse",
+  "brief": "From issue #2 (https://github.com/attomius321/symbiote-hv12-scratch/issues/2).\n\n# Feature: Support a days unit (\"d\", 24 hours) in parse and format\n\n## Goal\nAdd a day unit `d`, equal to 24 hours (86,400,000 ms). `parse` should accept it alone and combined with other units. `format` should express spans of 24 hours or more using days, so long multi-day run times are easier to read. Today `parse('2d')` throws and a 51-hour span formats as `51h`.\n\n## Where to look\nThe parse and format implementations in `src/`. If the `dur` CLI in `bin/` has its own list of units or its own help text, update that too. Add tests in `test/`.\n\n## Out of scope\nUnits bigger than a day (weeks, months, years). CI, release or dependency changes.\n\n## Notes\nKeep the existing formatting style, for example the space between parts as in `2d 3h`. Spans under 24 hours must format exactly as they do now. Update any existing tests that expect `format` output of 24h or more, because those now use days.\n\nWhat is known: Values the owner expects:\n- `parse('2d')` returns `172800000`\n- `parse('1d12h')` returns `129600000`\n- `format(183_600_000)` returns `2d 3h`\n\nToday `parse('2d')` throws and `format(183_600_000)` returns `51h`.\n\n## Done when\n`parse('2d') === 172800000`, `parse('1d12h') === 129600000` and `format(183_600_000) === '2d 3h'`. Tests for all three exist in `test/`, and `npm test` passes.\n",
+  "by": "antonyotopolniceanu@gmail.com",
+  "created": "2026-11-14T12:54:17.733Z",
+  "from": "main",
+  "hive": true,
+  "issue": {
+    "forge": "github",
+    "hash": "2c8e8839ce310268c80fd637390273c1959938af3e98b545161254b02cb6cf8f",
+    "host": "github.com",
+    "number": 2,
+    "project": "attomius321/symbiote-hv12-scratch",
+    "title": "Support days (\"d\") in parse and format",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/issues/2"
+  },
+  "kind": "feature",
+  "parts": {
+    "doneWhen": "`parse('2d') === 172800000`, `parse('1d12h') === 129600000` and `format(183_600_000) === '2d 3h'`. Tests for all three exist in `test/`, and `npm test` passes.",
+    "goal": "Add a day unit `d`, equal to 24 hours (86,400,000 ms). `parse` should accept it alone and combined with other units. `format` should express spans of 24 hours or more using days, so long multi-day run times are easier to read. Today `parse('2d')` throws and a 51-hour span formats as `51h`.",
+    "notes": "Keep the existing formatting style, for example the space between parts as in `2d 3h`. Spans under 24 hours must format exactly as they do now. Update any existing tests that expect `format` output of 24h or more, because those now use days.\n\nWhat is known: Values the owner expects:\n- `parse('2d')` returns `172800000`\n- `parse('1d12h')` returns `129600000`\n- `format(183_600_000)` returns `2d 3h`\n\nToday `parse('2d')` throws and `format(183_600_000)` returns `51h`.",
+    "outOfScope": "Units bigger than a day (weeks, months, years). CI, release or dependency changes.",
+    "where": "The parse and format implementations in `src/`. If the `dur` CLI in `bin/` has its own list of units or its own help text, update that too. Add tests in `test/`."
+  },
+  "planFirst": false,
+  "title": "Support a days unit (\"d\", 24 hours) in parse and format",
+  "worktree": "/tmp/hv12-real/loc.worktrees/feature-2-support-days-d-in-parse"
+}

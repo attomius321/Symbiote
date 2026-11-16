@@ -1,0 +1,61 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "feature/2-support-days-d-in-parse-2",
+  "checked": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+  "checks": [
+    {
+      "at": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-11-15-304Z-3b8f22",
+      "ms": 219,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-14T13:11:15.304Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 218,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+      "ended": "2026-11-14T13:11:34.395Z",
+      "entry": "811dd4cc-37de-47ab-b24e-fa8f7ca1dc0f",
+      "into": "main",
+      "merge": "d170b823ab118acf733ca395e8cc842987d27078",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:11:32.298Z",
+      "round": 1
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:11:15.302Z",
+    "ok": true,
+    "sha": "db74fcee21dd747ab7353020414a5f3eccf6963f"
+  },
+  "reviews": [
+    {
+      "at": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+      "cost": 0.120891,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-11-15-647Z-319596",
+      "model": "opus",
+      "ms": 15087,
+      "ran": "`npm test`: all 10 tests passed, including the unchanged tests for spans under 24 hours. I also spot-checked by hand with node -e: parse('2d')=172800000, parse('1d12h')=129600000, format(183_600_000)='2d 3h', and format of 51 hours = '2d 3h'. Round trips (parse then format) of 1d2h3m4s, 10d, 1d500ms, 3d0h and 0d gave the expected output, and format(90e9)='1041d 16h'. On the CLI, `dur 2d 1d12h` and `dur 1d30m 2x` printed the right values, and the second exited 1 for the bad input. I didn't write any test files because nothing failed, so there were no failing tests to keep.",
+      "round": 1,
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:11:34.464Z",
+  "started": "2026-11-14T13:10:54.187Z",
+  "step": "landed"
+}

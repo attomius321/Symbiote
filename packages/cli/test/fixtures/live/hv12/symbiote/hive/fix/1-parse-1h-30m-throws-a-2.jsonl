@@ -1,0 +1,23 @@
+{"at":"2026-11-14T13:10:52.114Z","kind":"started"}
+{"at":"2026-11-14T13:11:14.972Z","kind":"turn-ended","round":1}
+{"at":"2026-11-14T13:11:17.376Z","kind":"pushed","commit":"1a34b71ec72f76451985db7960aa9ffdce1ec8eb","ok":true}
+{"at":"2026-11-14T13:11:17.380Z","kind":"check-started","round":1,"commit":"1a34b71ec72f76451985db7960aa9ffdce1ec8eb","commands":["npm test"],"log":"2026-11-14T13-11-17-377Z-2a79b7"}
+{"at":"2026-11-14T13:11:17.603Z","kind":"check","round":1,"ok":true,"ms":213}
+{"at":"2026-11-14T13:11:17.651Z","kind":"reviewing"}
+{"at":"2026-11-14T13:11:17.701Z","kind":"review-started","round":1,"commit":"1a34b71ec72f76451985db7960aa9ffdce1ec8eb","model":"opus","effort":"high"}
+{"at":"2026-11-14T13:11:40.562Z","kind":"review","round":1,"verdict":"approved","kept":0,"dropped":0,"ms":22854,"cost":0.1529904}
+{"at":"2026-11-14T13:11:40.588Z","kind":"landing"}
+{"at":"2026-11-14T13:11:41.443Z","kind":"land-queued","into":"main","entry":"73275d42-2d03-422c-aef0-1c1c1128ff17","commit":"1a34b71ec72f76451985db7960aa9ffdce1ec8eb"}
+{"at":"2026-11-14T13:11:43.526Z","kind":"land-failed","outcome":"conflict","into":"main"}
+{"at":"2026-11-14T13:11:43.529Z","kind":"message","key":"hive.land","round":1}
+{"at":"2026-11-14T13:11:45.315Z","kind":"sent","key":"hive.land"}
+{"at":"2026-11-14T13:12:03.685Z","kind":"turn-ended","round":1}
+{"at":"2026-11-14T13:12:06.013Z","kind":"pushed","commit":"678bcee39c123542a84af394ca13fed329f24eaf","ok":true}
+{"at":"2026-11-14T13:12:06.017Z","kind":"check-started","round":1,"commit":"678bcee39c123542a84af394ca13fed329f24eaf","commands":["npm test"],"log":"2026-11-14T13-12-06-013Z-436888"}
+{"at":"2026-11-14T13:12:06.193Z","kind":"check","round":1,"ok":true,"ms":178}
+{"at":"2026-11-14T13:12:06.226Z","kind":"reviewing"}
+{"at":"2026-11-14T13:12:06.290Z","kind":"review-started","round":1,"commit":"678bcee39c123542a84af394ca13fed329f24eaf","model":"opus","effort":"high"}
+{"at":"2026-11-14T13:12:25.436Z","kind":"review","round":1,"verdict":"approved","kept":0,"dropped":0,"ms":19140,"cost":0.1374554}
+{"at":"2026-11-14T13:12:25.457Z","kind":"landing"}
+{"at":"2026-11-14T13:12:26.776Z","kind":"land-queued","into":"main","entry":"e00b4ac9-bab5-4741-9d09-ba78b487cf07","commit":"678bcee39c123542a84af394ca13fed329f24eaf"}
+{"at":"2026-11-14T13:12:33.472Z","kind":"landed","into":"main","merge":"713ac19bcfa39b024c229fd5d3be23dbe5930803","pushed":false}

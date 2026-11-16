@@ -1,0 +1,4 @@
+{"event":"classified","at":"2026-11-14T12:52:40.191Z","decision":"refuse","hash":"50dc693f4a339e1f24a864b50242eadd91cfec0521d5cdaf10f7be18b2ee0bd2","cost":0.074348}
+{"event":"due","at":"2026-11-14T12:52:40.191Z","key":"refused:50dc693f4a339e1f24a864b50242eadd91cfec0521d5cdaf10f7be18b2ee0bd2","step":{"step":"refused","hash":"50dc693f4a339e1f24a864b50242eadd91cfec0521d5cdaf10f7be18b2ee0bd2","refusal":"unsafe"},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"answered","at":"2026-11-14T12:52:57.969Z","key":"refused:50dc693f4a339e1f24a864b50242eadd91cfec0521d5cdaf10f7be18b2ee0bd2","url":"https://github.com/attomius321/symbiote-hv12-scratch/issues/7#issuecomment-6877537687"}
+{"event":"labelled","at":"2026-11-14T12:52:58.750Z","key":"refused:50dc693f4a339e1f24a864b50242eadd91cfec0521d5cdaf10f7be18b2ee0bd2","add":["symbiote: declined"],"remove":[]}

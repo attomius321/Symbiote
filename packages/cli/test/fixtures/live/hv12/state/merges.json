@@ -1,0 +1,79 @@
+{
+  "merges": [
+    {
+      "id": "811dd4cc-37de-47ab-b24e-fa8f7ca1dc0f",
+      "branch": "feature/2-support-days-d-in-parse-2",
+      "head": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+      "into": "main",
+      "title": "Merge feature/2-support-days-d-in-parse-2: Support a days unit (\"d\", 24 hours) in parse and format",
+      "body": "Closes #2",
+      "by": "hive",
+      "state": "landed",
+      "queued": "2026-11-14T13:11:32.298Z",
+      "updated": "2026-11-14T13:11:36.601Z",
+      "base": "3ba89031a74820041f3369bedaf5e6687b0dfea0",
+      "mergeMs": 17,
+      "merge": "d170b823ab118acf733ca395e8cc842987d27078",
+      "check": {
+        "commands": [
+          "npm test"
+        ],
+        "source": "symbiote/config.json (merge.checks)",
+        "started": "2026-11-14T13:11:34.213Z",
+        "steps": [
+          {
+            "command": "npm test",
+            "ms": 167,
+            "ok": true
+          }
+        ],
+        "ok": true,
+        "ms": 167,
+        "output": "\n> durations@0.1.0 test\n> node --test\n\n✔ dur exits 0 when every input parses (17.877621ms)\n✔ dur exits 1 when any input cannot be parsed, still printing the rest (18.643296ms)\n✔ parse reads each unit (0.7343ms)\n✔ parse adds units together (0.088701ms)\n✔ format gives whole units, largest first (0.251276ms)\n✔ format refuses a negative span (0.23579ms)\n✔ clock pads the minutes (0.071594ms)\n✔ parse gives the same results on repeated calls, including after a failure (0.148108ms)\n✔ parse reads days (0.053119ms)\n✔ format shows 24 hours or more as days (0.054829ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 78.710035"
+      },
+      "landed": "2026-11-14T13:11:34.395Z",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      }
+    },
+    {
+      "id": "e00b4ac9-bab5-4741-9d09-ba78b487cf07",
+      "branch": "fix/1-parse-1h-30m-throws-a-2",
+      "head": "678bcee39c123542a84af394ca13fed329f24eaf",
+      "into": "main",
+      "title": "Merge fix/1-parse-1h-30m-throws-a-2: Make parse() accept spaces between units, e.g. \"1h 30m\"",
+      "body": "Closes #1",
+      "by": "hive",
+      "state": "landed",
+      "queued": "2026-11-14T13:12:26.774Z",
+      "updated": "2026-11-14T13:12:31.827Z",
+      "base": "d170b823ab118acf733ca395e8cc842987d27078",
+      "mergeMs": 21,
+      "merge": "713ac19bcfa39b024c229fd5d3be23dbe5930803",
+      "check": {
+        "commands": [
+          "npm test"
+        ],
+        "source": "symbiote/config.json (merge.checks)",
+        "started": "2026-11-14T13:12:28.607Z",
+        "steps": [
+          {
+            "command": "npm test",
+            "ms": 198,
+            "ok": true
+          }
+        ],
+        "ok": true,
+        "ms": 198,
+        "output": "\n> durations@0.1.0 test\n> node --test\n\n✔ dur exits 0 when every input parses (17.677325ms)\n✔ dur exits 1 when any input cannot be parsed, still printing the rest (21.240196ms)\n✔ parse reads each unit (0.665363ms)\n✔ parse adds units together (3.731434ms)\n✔ format gives whole units, largest first (0.166761ms)\n✔ format refuses a negative span (0.225858ms)\n✔ clock pads the minutes (0.125064ms)\n✔ parse gives the same results on repeated calls, including after a failure (0.102484ms)\n✔ parse accepts spaces between units (0.109134ms)\n✔ parse still rejects invalid spans (0.102915ms)\n✔ parse reads days (0.211668ms)\n✔ format shows 24 hours or more as days (0.17348ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 109.169401"
+      },
+      "landed": "2026-11-14T13:12:28.846Z",
+      "pushed": {
+        "ok": false,
+        "remote": "origin",
+        "error": "To github.com:attomius321/symbiote-hv12-scratch.git\n ! [remote rejected] 713ac19bcfa39b024c229fd5d3be23dbe5930803 -> main (cannot lock ref 'refs/heads/main': is at 713ac19bcfa39b024c229fd5d3be23dbe5930803 but expected d170b823ab118acf733ca395e8cc842987d27078)\nfailed to push some refs to 'github.com:attomius321/symbiote-hv12-scratch.git'"
+      }
+    }
+  ]
+}

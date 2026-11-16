@@ -1,0 +1,39 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "agent": {
+    "activity": true,
+    "effort": "medium",
+    "hooks": true,
+    "kind": "claude",
+    "model": "sonnet",
+    "permissionMode": "auto",
+    "started": "2026-11-14T13:03:00.302Z"
+  },
+  "base": "f39b7c6b2b96355e1293c137e2c68307c04232f6",
+  "branch": "refactor/3-make-it-faster",
+  "brief": "From issue #3 (https://github.com/attomius321/symbiote-hv12-scratch/issues/3).\n\n# Refactor: Build parse()'s regular expression once and reuse it instead of rebuilding it on every call\n\n## What to restructure\nparse() builds its regular expression again on every call. A log importer calls parse() on about a million strings, and that takes about 2 s. Build the regular expression once, for example as a module-level constant, and reuse it on every call. parse() must return exactly the same results and throw exactly the same errors as before for every input.\n\n## Where to look\nThe parse() implementation in src/.\n\n## Out of scope\nChanges to format() or to the dur CLI start-up. New dependencies. CI or benchmark tooling.\n\n## Notes\nIf the regex uses the g or y flag, a shared instance keeps lastIndex between calls. That causes wrong results on later calls with test()/exec(). Reset lastIndex before each use, or use matchAll/a non-global copy, so results don't depend on earlier calls. Add a test that calls parse() several times in a row, including after an input that fails, and checks that the results stay correct.\n\nWhat is known: The owner says the cost is the regular expression built inside parse() on each call.\n\n## Done when\nparse() no longer builds a new regular expression on each call, gives the same results as before, and npm test passes.\n",
+  "by": "antonyotopolniceanu@gmail.com",
+  "created": "2026-11-14T13:02:59.589Z",
+  "from": "main",
+  "hive": true,
+  "issue": {
+    "forge": "github",
+    "hash": "cf9a6cde1892bafc3522fe48e9f30f8322cc5ebe147a3bfaa9318e34d47bd128",
+    "host": "github.com",
+    "number": 3,
+    "project": "attomius321/symbiote-hv12-scratch",
+    "title": "Make it faster",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/issues/3"
+  },
+  "kind": "refactor",
+  "parts": {
+    "doneWhen": "parse() no longer builds a new regular expression on each call, gives the same results as before, and npm test passes.",
+    "notes": "If the regex uses the g or y flag, a shared instance keeps lastIndex between calls. That causes wrong results on later calls with test()/exec(). Reset lastIndex before each use, or use matchAll/a non-global copy, so results don't depend on earlier calls. Add a test that calls parse() several times in a row, including after an input that fails, and checks that the results stay correct.\n\nWhat is known: The owner says the cost is the regular expression built inside parse() on each call.",
+    "outOfScope": "Changes to format() or to the dur CLI start-up. New dependencies. CI or benchmark tooling.",
+    "restructure": "parse() builds its regular expression again on every call. A log importer calls parse() on about a million strings, and that takes about 2 s. Build the regular expression once, for example as a module-level constant, and reuse it on every call. parse() must return exactly the same results and throw exactly the same errors as before for every input.",
+    "where": "The parse() implementation in src/."
+  },
+  "planFirst": false,
+  "title": "Build parse()'s regular expression once and reuse it instead of rebuilding it on every call",
+  "worktree": "/tmp/hv12-real/loc.worktrees/refactor-3-make-it-faster"
+}

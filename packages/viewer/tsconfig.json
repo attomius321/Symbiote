@@ -9,6 +9,7 @@
     "moduleResolution": "Bundler",
     "paths": {
       "@symbiote/core": ["../core/src/index.ts"],
+      "@symbiote/core/hive-words": ["../core/src/hive-words.ts"],
       "@symbiote/monitor": ["../monitor/src/index.ts"]
     }
   },

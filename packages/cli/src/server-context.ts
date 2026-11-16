@@ -32,6 +32,7 @@ import type { PromptSettingsService } from './prompt-settings.js';
 import type { CheckSettingService } from './check-setting.js';
 import type { AgentSettingService } from './agent-setting.js';
 import type { UsageService } from './usage.js';
+import type { LiveService } from './live-read.js';
 import type { IntroRecord } from './intro.js';
 import type { HiveRecord } from './hive.js';
 import type { ReviewerSettings } from './hive-review.js';
@@ -146,6 +147,8 @@ export interface RepositoryOptions {
   issueStart?: IssueStarter;
   /** Each subscription's windows of use (V29c): `GET /api/usage`, from a 5-min copy. */
   usage?: Pick<UsageService, 'report' | 'settled'>;
+  /** Live's wires (V112a): who talks to whom in Hive now, `/api/events`'s `hive` part. */
+  live?: LiveService;
   /**
    * The folders holding records (V94a): `symbiote/` (or the cache's) and the merge queue's. A
    * record written there by this process is news for the page's stream, `/api/events`.

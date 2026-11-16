@@ -1,0 +1,11 @@
+{"event":"let-in","at":"2026-11-15T15:16:35.471Z","forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"},"label":"symbiote","labelEvent":"36197046417","labelledAt":"2026-11-15T15:16:23Z","by":"attomius321","access":"admin","updated":"2026-11-15T15:16:23Z","title":"format() drops milliseconds"}
+{"event":"classified","at":"2026-11-15T15:16:52.069Z","decision":"take","hash":"f5e39916c9e4924d9b0e2ff7d619e1211b27193bf12ad271d0b440e0dced2a62","cost":0.027102}
+{"event":"started","at":"2026-11-15T15:17:40.592Z","branch":"fix/14-format-drops-milliseconds","identity":"0d5f60e4d5a7578a72a9e8595fdee5e39176ffed0f137701315ea9547efa5378"}
+{"event":"due","at":"2026-11-15T15:17:40.592Z","key":"taken:fix/14-format-drops-milliseconds","step":{"step":"taken","branch":"fix/14-format-drops-milliseconds"},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"answered","at":"2026-11-15T15:17:43.449Z","key":"taken:fix/14-format-drops-milliseconds","url":"https://github.com/attomius321/symbiote-hv12-scratch/issues/14#issuecomment-6896723512"}
+{"event":"labelled","at":"2026-11-15T15:17:44.248Z","key":"taken:fix/14-format-drops-milliseconds","add":["symbiote: working"],"remove":[]}
+{"event":"judged","at":"2026-11-15T15:18:26.773Z","identity":"0d5f60e4d5a7578a72a9e8595fdee5e39176ffed0f137701315ea9547efa5378","right":true,"why":"landed","branch":"fix/14-format-drops-milliseconds"}
+{"event":"due","at":"2026-11-15T15:18:26.773Z","key":"landed:fix/14-format-drops-milliseconds","step":{"step":"landed","branch":"fix/14-format-drops-milliseconds","via":"queue","into":"main","sha":"bc0b4c484c7bc9e69b248096f0668cde580029f3"},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"answered","at":"2026-11-15T15:18:28.033Z","key":"landed:fix/14-format-drops-milliseconds","url":"https://github.com/attomius321/symbiote-hv12-scratch/issues/14#issuecomment-6896733116"}
+{"event":"labelled","at":"2026-11-15T15:18:28.919Z","key":"landed:fix/14-format-drops-milliseconds","add":[],"remove":["symbiote: working"]}
+{"event":"closed","at":"2026-11-15T15:18:28.920Z","key":"landed:fix/14-format-drops-milliseconds","by":"forge"}

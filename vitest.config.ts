@@ -5,6 +5,10 @@ export default defineConfig({
   resolve: {
     // Tests run against workspace sources, so no build is needed first.
     alias: {
+      // Before the package itself: an alias matches its subpaths too (decision 1147).
+      '@symbiote/core/hive-words': fileURLToPath(
+        new URL('./packages/core/src/hive-words.ts', import.meta.url),
+      ),
       '@symbiote/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
       '@symbiote/forge': fileURLToPath(new URL('./packages/forge/src/index.ts', import.meta.url)),
       '@symbiote/monitor': fileURLToPath(

@@ -178,8 +178,8 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     : undefined;
   const log = options.log ?? silentLog();
   if (repository && options.events !== false) {
-    // The page's six reads (decision 898), each as its own route answers it.
-    const { workspaces, reviews, merges, nucleus, scribe } = repository;
+    // The page's six reads (decision 898), each as its own route answers it; Live's wires (V112a).
+    const { workspaces, reviews, merges, nucleus, scribe, live } = repository;
     events = eventStream({
       read: {
         ...(workspaces ? { workspaces: () => workspaces.list() } : {}),
@@ -188,6 +188,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
         ...(nucleus ? { nucleus: () => nucleus.state() } : {}),
         ...(scribe ? { scribe: () => scribe.state() } : {}),
         ...(mcp ? { asks: () => Promise.resolve({ changes: asksChanged }) } : {}),
+        ...(live ? { hive: () => live.read() } : {}),
       },
       ...(repository.recordFolders ? { roots: repository.recordFolders } : {}),
       // Terminals' output on the browser's one stream (V94b, decision 903).

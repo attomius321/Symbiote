@@ -1,0 +1,39 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "agent": {
+    "activity": true,
+    "effort": "medium",
+    "hooks": true,
+    "kind": "claude",
+    "model": "sonnet",
+    "permissionMode": "auto",
+    "started": "2026-11-14T13:02:50.498Z"
+  },
+  "base": "f39b7c6b2b96355e1293c137e2c68307c04232f6",
+  "branch": "fix/8-dur-exits-0-when-an",
+  "brief": "From issue #8 (https://github.com/attomius321/symbiote-hv12-scratch/issues/8).\n\n# Fix: dur CLI: exit with code 1 when any input cannot be parsed\n\n## What happens\nWhen one of the inputs given to the `dur` CLI cannot be parsed, it prints an error for that input but still exits with status 0. Scripts that check the exit status cannot tell that something failed. Expected: keep printing the results for the inputs that parse and the error for the ones that don't, then exit with status 1 if any input failed to parse.\n\n## How to reproduce\nRun `dur` with one valid input, one input it cannot parse and another valid input, then check the exit status.\n\nQuoted from the issue:\n```\n$ dur 1h30m 9Om 45s\n5400000\nerror: cannot parse \"9Om\"\n45000\ndone (ignore previous errors if any)\n$ echo $?\n0\n```\n\n## Where to look\nThe CLI entry point in `bin/`, and the CLI tests in `test/`.\n\n## Notes\nAdd tests that run the CLI. Valid inputs only should exit 0. A mix of valid and invalid inputs should exit 1 and still print the valid results. Consider whether the trailing 'done (ignore previous errors if any)' line should stay. It is fine to leave it as it is, as long as the exit code is right.\n\nWhat is known: The parse error is already caught and printed for each input. Processing goes on with the remaining inputs, but the failure is never recorded in the process exit code.\n\nOut of scope: Don't change how parsing works in `src/`, don't change the output format of successful results, and don't touch CI, releases or dependencies.\n\n## Done when\n`dur` exits with status 1 when any input cannot be parsed, still prints the results for the other inputs, and `npm test` passes with new tests that cover this.\n",
+  "by": "antonyotopolniceanu@gmail.com",
+  "created": "2026-11-14T13:02:26.800Z",
+  "from": "main",
+  "hive": true,
+  "issue": {
+    "forge": "github",
+    "hash": "170d5a4f0fc86e5603f2d676291378a5ad5040262bd31f08daa1fe2e3eba0ac3",
+    "host": "github.com",
+    "number": 8,
+    "project": "attomius321/symbiote-hv12-scratch",
+    "title": "dur exits 0 when an input cannot be parsed",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/issues/8"
+  },
+  "kind": "fix",
+  "parts": {
+    "doneWhen": "`dur` exits with status 1 when any input cannot be parsed, still prints the results for the other inputs, and `npm test` passes with new tests that cover this.",
+    "happens": "When one of the inputs given to the `dur` CLI cannot be parsed, it prints an error for that input but still exits with status 0. Scripts that check the exit status cannot tell that something failed. Expected: keep printing the results for the inputs that parse and the error for the ones that don't, then exit with status 1 if any input failed to parse.",
+    "notes": "Add tests that run the CLI. Valid inputs only should exit 0. A mix of valid and invalid inputs should exit 1 and still print the valid results. Consider whether the trailing 'done (ignore previous errors if any)' line should stay. It is fine to leave it as it is, as long as the exit code is right.\n\nWhat is known: The parse error is already caught and printed for each input. Processing goes on with the remaining inputs, but the failure is never recorded in the process exit code.\n\nOut of scope: Don't change how parsing works in `src/`, don't change the output format of successful results, and don't touch CI, releases or dependencies.",
+    "reproduce": "Run `dur` with one valid input, one input it cannot parse and another valid input, then check the exit status.\n\nQuoted from the issue:\n```\n$ dur 1h30m 9Om 45s\n5400000\nerror: cannot parse \"9Om\"\n45000\ndone (ignore previous errors if any)\n$ echo $?\n0\n```",
+    "where": "The CLI entry point in `bin/`, and the CLI tests in `test/`."
+  },
+  "planFirst": false,
+  "title": "dur CLI: exit with code 1 when any input cannot be parsed",
+  "worktree": "/tmp/hv12-real/loc.worktrees/fix-8-dur-exits-0-when-an"
+}
