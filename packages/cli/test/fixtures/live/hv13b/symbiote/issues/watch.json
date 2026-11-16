@@ -1,0 +1,13 @@
+{
+  "about": "Symbiote's label watch (HV13a): its last read of the labelled issues. Agents: do not edit it.",
+  "at": "2026-11-15T15:19:11.870Z",
+  "label": "symbiote",
+  "issues": 0,
+  "letIn": 0,
+  "leftOut": 0,
+  "forge": {
+    "kind": "github",
+    "host": "github.com",
+    "project": "attomius321/symbiote-hv12-scratch"
+  }
+}

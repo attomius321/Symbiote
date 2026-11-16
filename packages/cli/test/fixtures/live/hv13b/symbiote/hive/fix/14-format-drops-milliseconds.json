@@ -1,0 +1,69 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "fix/14-format-drops-milliseconds",
+  "checked": "bc0b4c484c7bc9e69b248096f0668cde580029f3",
+  "checks": [
+    {
+      "at": "bc0b4c484c7bc9e69b248096f0668cde580029f3",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-15T15-18-04-304Z-5a29e9",
+      "ms": 163,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-15T15:18:04.304Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 162,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "bc0b4c484c7bc9e69b248096f0668cde580029f3",
+      "ended": "2026-11-15T15:18:25.927Z",
+      "entry": "b1a0e445-ec55-448d-9b1e-c9a20b996c28",
+      "into": "main",
+      "merge": "9b5e479117926420a4f235e7c976927a19dc8fae",
+      "outcome": "landed",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      },
+      "queued": "2026-11-15T15:18:20.191Z",
+      "round": 1
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-15T15:18:04.302Z",
+    "ok": true,
+    "sha": "bc0b4c484c7bc9e69b248096f0668cde580029f3"
+  },
+  "reviews": [
+    {
+      "at": "bc0b4c484c7bc9e69b248096f0668cde580029f3",
+      "cost": 0.1211858,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-15T15-18-04-670Z-bff82b",
+      "model": "opus",
+      "ms": 13898,
+      "ran": "`npm test`: all 16 tests passed, including the new ones in test/durations.test.js. I also ran node scripts by hand. These round trips came back as the same string: \"1s 500ms\", \"250ms\", \"1d 1ms\", \"2d 3h 4m 5s 6ms\", \"999ms\" and \"1m 30s 1ms\". I checked edge values too: format(0) gives \"0s\", format(1000) gives \"1s\", format(86_400_001) gives \"1d 1ms\", and a very large value (1e15+7) ends in \"7ms\" and parses back to the same number. Fractional inputs are floored, so 999.9 gives \"999ms\" and 0.5 gives \"0s\"; the brief doesn't cover fractions. I added no test files, because nothing failed.",
+      "round": 1,
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-15T15:18:26.772Z",
+  "spent": {
+    "at": "2026-11-15T15:18:01.781Z",
+    "writer": 0.160355
+  },
+  "started": "2026-11-15T15:17:40.592Z",
+  "step": "landed"
+}

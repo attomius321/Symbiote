@@ -1,0 +1,11 @@
+{"event":"let-in","at":"2026-11-15T15:16:36.211Z","forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"},"label":"symbiote","labelEvent":"36197029839","labelledAt":"2026-11-15T15:16:03Z","by":"attomius321","access":"admin","updated":"2026-11-15T15:16:03Z","title":"clock() of a negative span prints -1:-1:-1"}
+{"event":"classified","at":"2026-11-15T15:16:37.560Z","decision":"take","hash":"d554a2ff4d012f6c2493cd97e3ab319b82c77800b3cfbe07799868fc3a9a716e","cost":0.04656}
+{"event":"started","at":"2026-11-15T15:16:47.983Z","branch":"fix/13-clock-of-a-negative-span","identity":"0d5f60e4d5a7578a72a9e8595fdee5e39176ffed0f137701315ea9547efa5378"}
+{"event":"due","at":"2026-11-15T15:16:47.983Z","key":"taken:fix/13-clock-of-a-negative-span","step":{"step":"taken","branch":"fix/13-clock-of-a-negative-span"},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"answered","at":"2026-11-15T15:16:50.361Z","key":"taken:fix/13-clock-of-a-negative-span","url":"https://github.com/attomius321/symbiote-hv12-scratch/issues/13#issuecomment-6896712231"}
+{"event":"labelled","at":"2026-11-15T15:16:51.713Z","key":"taken:fix/13-clock-of-a-negative-span","add":["symbiote: working"],"remove":[]}
+{"event":"judged","at":"2026-11-15T15:17:36.841Z","identity":"0d5f60e4d5a7578a72a9e8595fdee5e39176ffed0f137701315ea9547efa5378","right":true,"why":"landed","branch":"fix/13-clock-of-a-negative-span"}
+{"event":"due","at":"2026-11-15T15:17:36.841Z","key":"landed:fix/13-clock-of-a-negative-span","step":{"step":"landed","branch":"fix/13-clock-of-a-negative-span","via":"queue","into":"main","sha":"97ea058976bc1fd11592b4882151222ab0c013d6"},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"answered","at":"2026-11-15T15:17:37.932Z","key":"landed:fix/13-clock-of-a-negative-span","url":"https://github.com/attomius321/symbiote-hv12-scratch/issues/13#issuecomment-6896722384"}
+{"event":"labelled","at":"2026-11-15T15:17:38.900Z","key":"landed:fix/13-clock-of-a-negative-span","add":[],"remove":["symbiote: working"]}
+{"event":"closed","at":"2026-11-15T15:17:38.901Z","key":"landed:fix/13-clock-of-a-negative-span","by":"forge"}

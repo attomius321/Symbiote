@@ -1,0 +1,81 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "fix/1-parse-1h-30m-throws-a",
+  "checked": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+  "checks": [
+    {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-01-19-065Z-402e13",
+      "ms": 142,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-14T13:01:19.065Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 141,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "ended": "2026-11-14T13:07:50.536Z",
+      "entry": "#9",
+      "into": "main",
+      "merge": "0f2105650f8ad38e096fc0642908352cebfb31f8",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:01:36.994Z",
+      "round": 1,
+      "via": "request"
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:01:19.064Z",
+    "ok": true,
+    "sha": "63a19bcbfe615338514c9bf6ff5bd7b85da61361"
+  },
+  "request": {
+    "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+    "forge": "github",
+    "into": "main",
+    "merge": "0f2105650f8ad38e096fc0642908352cebfb31f8",
+    "number": 9,
+    "opened": "2026-11-14T13:01:36.994Z",
+    "pulled": {
+      "at": "2026-11-14T13:07:50.536Z",
+      "ok": true
+    },
+    "read": "2026-11-14T13:07:48.086Z",
+    "review": {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "posted": 0
+    },
+    "state": "merged",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/pull/9"
+  },
+  "reviews": [
+    {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "cost": 0.1550616,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-01-19-274Z-e7b690",
+      "model": "opus",
+      "ms": 14277,
+      "ran": "`npm test`: all 6 tests pass, including the new 'parse allows whitespace between units'. Calling parse directly: '1h 30m', '1h\\n30m' and '2h  0m' (two spaces) give the expected values, and '1h30m' still returns 5400000. '1m 30s 500ms' returns 90500. The CLI also works: `node bin/dur.js \"1h 30m\" 1h30m 90s bogus` prints 5400000, 5400000, 90000, then a parse error for \"bogus\". Invalid input ('x', '1x', '1h x') throws the same TypeError as it did before the change (I checked the old code), and '' still returns 0. Every case I tried behaved correctly, so I added no test files.",
+      "round": 1,
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:07:50.536Z",
+  "started": "2026-11-14T12:54:16.109Z",
+  "step": "landed"
+}

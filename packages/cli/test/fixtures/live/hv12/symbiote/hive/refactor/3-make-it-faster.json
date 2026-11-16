@@ -1,0 +1,81 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "refactor/3-make-it-faster",
+  "checked": "ef26167c2f54b592df9c68b9e967afa7e24e7500",
+  "checks": [
+    {
+      "at": "ef26167c2f54b592df9c68b9e967afa7e24e7500",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-03-23-835Z-0659d5",
+      "ms": 136,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-14T13:03:23.835Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 136,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "ef26167c2f54b592df9c68b9e967afa7e24e7500",
+      "ended": "2026-11-14T13:05:48.252Z",
+      "entry": "#12",
+      "into": "main",
+      "merge": "05a4f99975b7b3c135439e6da217d1284eafaea5",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:03:41.611Z",
+      "round": 1,
+      "via": "request"
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:03:23.834Z",
+    "ok": true,
+    "sha": "ef26167c2f54b592df9c68b9e967afa7e24e7500"
+  },
+  "request": {
+    "at": "ef26167c2f54b592df9c68b9e967afa7e24e7500",
+    "forge": "github",
+    "into": "main",
+    "merge": "05a4f99975b7b3c135439e6da217d1284eafaea5",
+    "number": 12,
+    "opened": "2026-11-14T13:03:41.611Z",
+    "pulled": {
+      "at": "2026-11-14T13:05:48.252Z",
+      "ok": true
+    },
+    "read": "2026-11-14T13:05:46.029Z",
+    "review": {
+      "at": "ef26167c2f54b592df9c68b9e967afa7e24e7500",
+      "posted": 0
+    },
+    "state": "merged",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/pull/12"
+  },
+  "reviews": [
+    {
+      "at": "ef26167c2f54b592df9c68b9e967afa7e24e7500",
+      "cost": 0.1075206,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-03-24-121Z-d79036",
+      "model": "opus",
+      "ms": 14953,
+      "ran": "I ran `npm test`, and all 6 tests passed, including the new test that calls parse() several times in a row. I also ran a one-off comparison script, which I kept in $TMPDIR and did not add to the repo. It ran each input three times in a row through the old parse() (from f39b7c6) and the new one, and compared the result, or the error type and message. Inputs: '', '1h', '1h30m', '250ms', '1m30s500ms', 'abc', '1h30', 'ms', '1hms', '0s', a 20-digit hour count, '1 h', '1H', ' 1h', '1h ', undefined, null, 5, '1m1m', '1s1', '12mss', '1msx'. There were 0 mismatches. I added no test files to the repo, since none failed.",
+      "round": 1,
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:05:48.252Z",
+  "started": "2026-11-14T13:02:59.589Z",
+  "step": "landed"
+}

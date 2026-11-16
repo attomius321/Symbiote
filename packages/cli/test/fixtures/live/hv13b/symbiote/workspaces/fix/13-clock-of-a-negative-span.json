@@ -1,0 +1,39 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "agent": {
+    "activity": true,
+    "effort": "low",
+    "hooks": true,
+    "kind": "claude",
+    "model": "haiku",
+    "permissionMode": "auto",
+    "started": "2026-11-15T15:16:48.648Z"
+  },
+  "base": "58ec595a26f487b21df7baa74b474ed789371722",
+  "branch": "fix/13-clock-of-a-negative-span",
+  "brief": "From issue #13 (https://github.com/attomius321/symbiote-hv12-scratch/issues/13).\n\n# Fix: Make clock() throw a RangeError for negative or non-finite spans, as format() does\n\n## What happens\nclock() gives meaningless output for a negative span. For example, clock(-1000) returns \"-1:-1:-1\". format() already rejects negative spans with a RangeError, but clock() does not check its input.\n\n## How to reproduce\nQuoted from the issue:\n```js\nimport { clock } from \"./src/index.js\";\nclock(-1000); // \"-1:-1:-1\"\n```\n\n## Where to look\nclock() and format() are in src/ (exported from src/index.js). Tests go in test/durations.test.js.\n\n## Notes\nWhat is known: format(-1000) throws `RangeError: not a duration: -1000`. clock() should throw the same RangeError, with the same message format, when the span is negative or non-finite (for example NaN or Infinity). If format() already uses a helper for this check, reuse it.\n\nOut of scope: Any change to format() or to how clock() handles valid non-negative spans.\n\n## Done when\nclock() throws the same RangeError as format() for negative and for non-finite spans. test/durations.test.js has tests for both cases, and npm test passes.\n",
+  "by": "antonyotopolniceanu@gmail.com",
+  "created": "2026-11-15T15:16:47.983Z",
+  "from": "main",
+  "hive": true,
+  "issue": {
+    "forge": "github",
+    "hash": "d554a2ff4d012f6c2493cd97e3ab319b82c77800b3cfbe07799868fc3a9a716e",
+    "host": "github.com",
+    "number": 13,
+    "project": "attomius321/symbiote-hv12-scratch",
+    "title": "clock() of a negative span prints -1:-1:-1",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/issues/13"
+  },
+  "kind": "fix",
+  "parts": {
+    "doneWhen": "clock() throws the same RangeError as format() for negative and for non-finite spans. test/durations.test.js has tests for both cases, and npm test passes.",
+    "happens": "clock() gives meaningless output for a negative span. For example, clock(-1000) returns \"-1:-1:-1\". format() already rejects negative spans with a RangeError, but clock() does not check its input.",
+    "notes": "What is known: format(-1000) throws `RangeError: not a duration: -1000`. clock() should throw the same RangeError, with the same message format, when the span is negative or non-finite (for example NaN or Infinity). If format() already uses a helper for this check, reuse it.\n\nOut of scope: Any change to format() or to how clock() handles valid non-negative spans.",
+    "reproduce": "Quoted from the issue:\n```js\nimport { clock } from \"./src/index.js\";\nclock(-1000); // \"-1:-1:-1\"\n```",
+    "where": "clock() and format() are in src/ (exported from src/index.js). Tests go in test/durations.test.js."
+  },
+  "planFirst": false,
+  "title": "Make clock() throw a RangeError for negative or non-finite spans, as format() does",
+  "worktree": "/tmp/hv10a-reach/loc.worktrees/fix-13-clock-of-a-negative-span"
+}

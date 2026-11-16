@@ -1,0 +1,159 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "feature/hive-pull-requests",
+  "checked": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+  "checks": [
+    {
+      "at": "d86f48b37343bf0e0e49e2e4afa66469ece26a65",
+      "ms": 442575,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-02T08:07:02.252Z"
+    },
+    {
+      "at": "8d3f5e8da1744335ba8c659974ca98bfe2d63f5b",
+      "ms": 441436,
+      "ok": true,
+      "round": 2,
+      "started": "2026-11-02T08:24:36.675Z"
+    },
+    {
+      "at": "a86c6e019d883c9638f9fe2e0b6f71cc3c9a4d59",
+      "ms": 442622,
+      "ok": true,
+      "round": 3,
+      "started": "2026-11-02T08:37:09.953Z"
+    },
+    {
+      "at": "41aff6fcf59aae7d1d365e6910024df20c8c71be",
+      "ms": 437776,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-02T09:09:01.189Z"
+    },
+    {
+      "at": "2c7dedfba0c36992a92da6858ccd2254c75d3638",
+      "failed": "pnpm test:e2e",
+      "ms": 420662,
+      "ok": false,
+      "round": 2,
+      "started": "2026-11-02T09:25:15.065Z"
+    },
+    {
+      "at": "e2ca0a5547288cf8c997433241073adc69d97eb3",
+      "ms": 441085,
+      "ok": true,
+      "round": 3,
+      "started": "2026-11-02T09:34:11.744Z"
+    },
+    {
+      "at": "7bd889b64233f629ba65a3eedd71c9649965902e",
+      "ms": 440069,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-02T10:00:51.339Z"
+    },
+    {
+      "at": "e5a79d1cf84ba86301cf07a195031480b5db4e67",
+      "ms": 443410,
+      "ok": true,
+      "round": 2,
+      "started": "2026-11-02T10:14:50.805Z"
+    },
+    {
+      "at": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+      "ms": 445721,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-02T12:00:50.211Z"
+    }
+  ],
+  "landings": [
+    {
+      "at": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+      "ended": "2026-11-02T12:24:09.759Z",
+      "entry": "d7cd243a-bcb9-461b-bd72-ade6eba95fc1",
+      "into": "main",
+      "merge": "b045a99caa14bae6e61d5db8e9c60f63dc944d99",
+      "outcome": "landed",
+      "queued": "2026-11-02T12:16:45.079Z",
+      "round": 1
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-02T12:00:50.209Z",
+    "ok": true,
+    "sha": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71"
+  },
+  "reviews": [
+    {
+      "at": "d86f48b37343bf0e0e49e2e4afa66469ece26a65",
+      "cost": 3.0679874,
+      "ms": 505059,
+      "round": 1,
+      "verdict": "changes",
+      "findings": []
+    },
+    {
+      "at": "8d3f5e8da1744335ba8c659974ca98bfe2d63f5b",
+      "cost": 1.3472962,
+      "ms": 219186,
+      "round": 2,
+      "verdict": "changes",
+      "findings": []
+    },
+    {
+      "at": "a86c6e019d883c9638f9fe2e0b6f71cc3c9a4d59",
+      "cost": 1.5288034000000001,
+      "ms": 226236,
+      "round": 3,
+      "verdict": "changes",
+      "findings": []
+    },
+    {
+      "at": "41aff6fcf59aae7d1d365e6910024df20c8c71be",
+      "cost": 3.439240599999999,
+      "ms": 470932,
+      "round": 1,
+      "verdict": "changes",
+      "findings": []
+    },
+    {
+      "at": "e2ca0a5547288cf8c997433241073adc69d97eb3",
+      "cost": 1.6014499999999998,
+      "ms": 207564,
+      "round": 3,
+      "verdict": "changes",
+      "findings": []
+    },
+    {
+      "at": "7bd889b64233f629ba65a3eedd71c9649965902e",
+      "cost": 2.0368984,
+      "ms": 321374,
+      "round": 1,
+      "verdict": "changes",
+      "findings": []
+    },
+    {
+      "at": "e5a79d1cf84ba86301cf07a195031480b5db4e67",
+      "cost": 1.7481698000000003,
+      "ms": 313129,
+      "round": 2,
+      "verdict": "changes",
+      "findings": []
+    },
+    {
+      "at": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+      "cost": 3.2476432000000006,
+      "ms": 508266,
+      "round": 1,
+      "verdict": "approved",
+      "findings": []
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-02T12:24:11.877Z",
+  "started": "2026-11-02T07:35:57.386Z",
+  "step": "landed"
+}

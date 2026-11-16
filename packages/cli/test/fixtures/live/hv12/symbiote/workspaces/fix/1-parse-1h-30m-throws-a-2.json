@@ -1,0 +1,39 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "agent": {
+    "activity": true,
+    "effort": "medium",
+    "hooks": true,
+    "kind": "claude",
+    "model": "sonnet",
+    "permissionMode": "auto",
+    "started": "2026-11-14T13:10:53.064Z"
+  },
+  "base": "3ba89031a74820041f3369bedaf5e6687b0dfea0",
+  "branch": "fix/1-parse-1h-30m-throws-a-2",
+  "brief": "From issue #1 (https://github.com/attomius321/symbiote-hv12-scratch/issues/1).\n\n# Fix: Make parse() accept spaces between units, e.g. \"1h 30m\"\n\n## What happens\nparse() throws a TypeError when the units in a span are separated by spaces, as in '1h 30m'. It should return the same value as for '1h30m', which is 5400000 ms.\n\n## How to reproduce\nQuoted from the issue:\n```js\nimport { parse } from 'durations';\nparse('1h 30m');\n```\n```\nTypeError: Cannot read properties of null (reading '1')\n    at Module.parse (src/index.js:14:26)\n```\n\n## Where to look\nsrc/index.js (parse), and tests in test/.\n\n## Notes\nAdd tests covering '1h 30m' === 5400000 and checking it equals parse('1h30m'). Consider also covering multiple spaces and leading or trailing whitespace. Keep inputs that are invalid today invalid.\n\nWhat is known: The error comes from src/index.js line 14, where code indexes into a regex match result that is null. The pattern probably doesn't allow whitespace between unit groups, or the input isn't normalised before matching.\n\nOut of scope: Changes to formatting output, the CLI's behaviour beyond what parse() fixes, CI, releases and dependencies.\n\n## Done when\nparse('1h 30m') returns 5400000, the same as parse('1h30m'), and npm test passes.\n",
+  "by": "antonyotopolniceanu@gmail.com",
+  "created": "2026-11-14T13:10:52.114Z",
+  "from": "main",
+  "hive": true,
+  "issue": {
+    "forge": "github",
+    "hash": "4f2c3a60a803711dbdc67ba13571be7c96c396c572e0ee402013893a23cba4f1",
+    "host": "github.com",
+    "number": 1,
+    "project": "attomius321/symbiote-hv12-scratch",
+    "title": "parse(\"1h 30m\") throws a TypeError",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/issues/1"
+  },
+  "kind": "fix",
+  "parts": {
+    "doneWhen": "parse('1h 30m') returns 5400000, the same as parse('1h30m'), and npm test passes.",
+    "happens": "parse() throws a TypeError when the units in a span are separated by spaces, as in '1h 30m'. It should return the same value as for '1h30m', which is 5400000 ms.",
+    "notes": "Add tests covering '1h 30m' === 5400000 and checking it equals parse('1h30m'). Consider also covering multiple spaces and leading or trailing whitespace. Keep inputs that are invalid today invalid.\n\nWhat is known: The error comes from src/index.js line 14, where code indexes into a regex match result that is null. The pattern probably doesn't allow whitespace between unit groups, or the input isn't normalised before matching.\n\nOut of scope: Changes to formatting output, the CLI's behaviour beyond what parse() fixes, CI, releases and dependencies.",
+    "reproduce": "Quoted from the issue:\n```js\nimport { parse } from 'durations';\nparse('1h 30m');\n```\n```\nTypeError: Cannot read properties of null (reading '1')\n    at Module.parse (src/index.js:14:26)\n```",
+    "where": "src/index.js (parse), and tests in test/."
+  },
+  "planFirst": false,
+  "title": "Make parse() accept spaces between units, e.g. \"1h 30m\"",
+  "worktree": "/tmp/hv12-real/loc.worktrees/fix-1-parse-1h-30m-throws-a-2"
+}

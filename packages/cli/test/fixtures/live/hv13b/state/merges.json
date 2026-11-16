@@ -1,0 +1,76 @@
+{
+  "merges": [
+    {
+      "id": "d5974eae-6d26-453e-8e88-1a7d3f3fd614",
+      "branch": "fix/13-clock-of-a-negative-span",
+      "head": "97ea058976bc1fd11592b4882151222ab0c013d6",
+      "into": "main",
+      "title": "Merge fix/13-clock-of-a-negative-span: Make clock() throw a RangeError for negative or non-finite spans, as format() does",
+      "body": "Closes #13",
+      "by": "hive",
+      "state": "landed",
+      "queued": "2026-11-15T15:17:30.265Z",
+      "updated": "2026-11-15T15:17:35.379Z",
+      "base": "58ec595a26f487b21df7baa74b474ed789371722",
+      "mergeMs": 15,
+      "merge": "fbf190ab3f0b02df19dfeee7bc7ae3707bc431e8",
+      "check": {
+        "commands": [
+          "npm test"
+        ],
+        "source": "symbiote/config.json (merge.checks)",
+        "started": "2026-11-15T15:17:32.379Z",
+        "steps": [
+          {
+            "command": "npm test",
+            "ms": 163,
+            "ok": true
+          }
+        ],
+        "ok": true,
+        "ms": 163
+      },
+      "landed": "2026-11-15T15:17:35.379Z",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      }
+    },
+    {
+      "id": "b1a0e445-ec55-448d-9b1e-c9a20b996c28",
+      "branch": "fix/14-format-drops-milliseconds",
+      "head": "bc0b4c484c7bc9e69b248096f0668cde580029f3",
+      "into": "main",
+      "title": "Merge fix/14-format-drops-milliseconds: format() keeps leftover milliseconds as a trailing ms unit so parse and format round-trip",
+      "body": "Closes #14",
+      "by": "hive",
+      "state": "landed",
+      "queued": "2026-11-15T15:18:20.191Z",
+      "updated": "2026-11-15T15:18:25.928Z",
+      "base": "fbf190ab3f0b02df19dfeee7bc7ae3707bc431e8",
+      "mergeMs": 19,
+      "merge": "9b5e479117926420a4f235e7c976927a19dc8fae",
+      "check": {
+        "commands": [
+          "npm test"
+        ],
+        "source": "symbiote/config.json (merge.checks)",
+        "started": "2026-11-15T15:18:22.349Z",
+        "steps": [
+          {
+            "command": "npm test",
+            "ms": 160,
+            "ok": true
+          }
+        ],
+        "ok": true,
+        "ms": 160
+      },
+      "landed": "2026-11-15T15:18:25.927Z",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      }
+    }
+  ]
+}

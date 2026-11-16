@@ -1,0 +1,81 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "fix/8-dur-exits-0-when-an",
+  "checked": "9d778988fa3bf6c01fceb52e7a97e144b9b3486f",
+  "checks": [
+    {
+      "at": "9d778988fa3bf6c01fceb52e7a97e144b9b3486f",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-03-21-420Z-abc719",
+      "ms": 196,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-14T13:03:21.420Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 196,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "9d778988fa3bf6c01fceb52e7a97e144b9b3486f",
+      "ended": "2026-11-14T13:05:41.843Z",
+      "entry": "#11",
+      "into": "main",
+      "merge": "8d3dadddbb8535172872f246bc0b023c10b16dfe",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:03:35.955Z",
+      "round": 1,
+      "via": "request"
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:03:21.411Z",
+    "ok": true,
+    "sha": "9d778988fa3bf6c01fceb52e7a97e144b9b3486f"
+  },
+  "request": {
+    "at": "9d778988fa3bf6c01fceb52e7a97e144b9b3486f",
+    "forge": "github",
+    "into": "main",
+    "merge": "8d3dadddbb8535172872f246bc0b023c10b16dfe",
+    "number": 11,
+    "opened": "2026-11-14T13:03:35.955Z",
+    "pulled": {
+      "at": "2026-11-14T13:05:41.843Z",
+      "ok": true
+    },
+    "read": "2026-11-14T13:05:38.915Z",
+    "review": {
+      "at": "9d778988fa3bf6c01fceb52e7a97e144b9b3486f",
+      "posted": 0
+    },
+    "state": "merged",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/pull/11"
+  },
+  "reviews": [
+    {
+      "at": "9d778988fa3bf6c01fceb52e7a97e144b9b3486f",
+      "cost": 0.09684419999999999,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-03-21-719Z-7997e0",
+      "model": "opus",
+      "ms": 11734,
+      "ran": "`npm test`: all 7 tests pass, including the 2 new CLI tests. I also ran `node bin/dur.js` by hand on these inputs:\n- `1h30m 9Om 45s` (the case from the issue): prints 5400000 and 45000 plus the error for 9Om, exit 1\n- `9Om` alone: exit 1\n- `1h30m 9Om` (invalid input last): exit 1\n- no arguments: exit 0\n- `1h30m` alone: exit 0\n- `\"1h 30m\"` (one argument with a space, which doesn't parse): exit 1\n- `9Om` piped to `head -0`: exit 1\n\nEvery exit code matched the brief, and the 'done' line stays, which the brief allows. I added no tests of my own, so there were no test files to keep or delete.",
+      "round": 1,
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:05:41.843Z",
+  "started": "2026-11-14T13:02:26.800Z",
+  "step": "landed"
+}

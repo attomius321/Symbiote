@@ -1,0 +1,81 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "feature/2-support-days-d-in-parse",
+  "checked": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+  "checks": [
+    {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-01-23-188Z-403e6d",
+      "ms": 140,
+      "ok": true,
+      "round": 1,
+      "started": "2026-11-14T13:01:23.188Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 140,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "ended": "2026-11-14T13:06:55.254Z",
+      "entry": "#10",
+      "into": "main",
+      "merge": "cf59c2af67d6223c71cf07aea82dbc111a4dcc29",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:01:41.879Z",
+      "round": 1,
+      "via": "request"
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:01:23.186Z",
+    "ok": true,
+    "sha": "600bd0f64a1104b7d9c14d7581ad371c4029d84f"
+  },
+  "request": {
+    "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+    "forge": "github",
+    "into": "main",
+    "merge": "cf59c2af67d6223c71cf07aea82dbc111a4dcc29",
+    "number": 10,
+    "opened": "2026-11-14T13:01:41.879Z",
+    "pulled": {
+      "at": "2026-11-14T13:06:55.254Z",
+      "ok": true
+    },
+    "read": "2026-11-14T13:06:52.928Z",
+    "review": {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "posted": 0
+    },
+    "state": "merged",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/pull/10"
+  },
+  "reviews": [
+    {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "cost": 0.1138594,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-01-23-384Z-19491d",
+      "model": "opus",
+      "ms": 14370,
+      "ran": "`npm test` with an extra test file of mine added: all 9 tests passed, the 7 in the project plus my 2. My tests checked `parse` with `1d`, `1d0h` and all units together (`2d3h4m5s6ms`). They also checked `format` on `1d 1s`, `10d 1h 1m 1s`, `1d 12h` (parse then format), `23h`, and a value just over one day with leftover milliseconds (gives `1d`). I also ran `node bin/dur.js 2d 1d12h`, which printed 172800000 and 129600000. Because every test passed, I deleted my test file.",
+      "round": 1,
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:06:55.254Z",
+  "started": "2026-11-14T12:54:17.733Z",
+  "step": "landed"
+}

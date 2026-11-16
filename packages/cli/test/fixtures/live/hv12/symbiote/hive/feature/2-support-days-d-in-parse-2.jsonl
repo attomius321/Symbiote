@@ -1,0 +1,11 @@
+{"at":"2026-11-14T13:10:54.187Z","kind":"started"}
+{"at":"2026-11-14T13:11:12.921Z","kind":"turn-ended","round":1}
+{"at":"2026-11-14T13:11:15.303Z","kind":"pushed","commit":"db74fcee21dd747ab7353020414a5f3eccf6963f","ok":true}
+{"at":"2026-11-14T13:11:15.307Z","kind":"check-started","round":1,"commit":"db74fcee21dd747ab7353020414a5f3eccf6963f","commands":["npm test"],"log":"2026-11-14T13-11-15-304Z-3b8f22"}
+{"at":"2026-11-14T13:11:15.533Z","kind":"check","round":1,"ok":true,"ms":219}
+{"at":"2026-11-14T13:11:15.592Z","kind":"reviewing"}
+{"at":"2026-11-14T13:11:15.647Z","kind":"review-started","round":1,"commit":"db74fcee21dd747ab7353020414a5f3eccf6963f","model":"opus","effort":"high"}
+{"at":"2026-11-14T13:11:30.742Z","kind":"review","round":1,"verdict":"approved","kept":0,"dropped":0,"ms":15087,"cost":0.120891}
+{"at":"2026-11-14T13:11:30.762Z","kind":"landing"}
+{"at":"2026-11-14T13:11:32.300Z","kind":"land-queued","into":"main","entry":"811dd4cc-37de-47ab-b24e-fa8f7ca1dc0f","commit":"db74fcee21dd747ab7353020414a5f3eccf6963f"}
+{"at":"2026-11-14T13:11:34.467Z","kind":"landed","into":"main","merge":"d170b823ab118acf733ca395e8cc842987d27078","pushed":false}

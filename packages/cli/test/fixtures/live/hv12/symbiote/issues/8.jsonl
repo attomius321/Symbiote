@@ -1,0 +1,11 @@
+{"event":"classified","at":"2026-11-14T12:52:57.477Z","decision":"take","hash":"170d5a4f0fc86e5603f2d676291378a5ad5040262bd31f08daa1fe2e3eba0ac3","cost":0.031242}
+{"event":"started","at":"2026-11-14T13:02:26.800Z","branch":"fix/8-dur-exits-0-when-an","identity":"0d5f60e4d5a7578a72a9e8595fdee5e39176ffed0f137701315ea9547efa5378"}
+{"event":"due","at":"2026-11-14T13:02:26.800Z","key":"taken:fix/8-dur-exits-0-when-an","step":{"step":"taken","branch":"fix/8-dur-exits-0-when-an"},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"answered","at":"2026-11-14T13:02:28.747Z","key":"taken:fix/8-dur-exits-0-when-an","url":"https://github.com/attomius321/symbiote-hv12-scratch/issues/8#issuecomment-6877642759"}
+{"event":"labelled","at":"2026-11-14T13:02:29.454Z","key":"taken:fix/8-dur-exits-0-when-an","add":["symbiote: working"],"remove":[]}
+{"event":"due","at":"2026-11-14T13:03:35.956Z","key":"request:11","step":{"step":"request","number":11,"url":"https://github.com/attomius321/symbiote-hv12-scratch/pull/11"},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"answered","at":"2026-11-14T13:03:37.288Z","key":"request:11","url":"https://github.com/attomius321/symbiote-hv12-scratch/issues/8#issuecomment-6877656056"}
+{"event":"judged","at":"2026-11-14T13:05:41.844Z","identity":"0d5f60e4d5a7578a72a9e8595fdee5e39176ffed0f137701315ea9547efa5378","right":true,"why":"landed","branch":"fix/8-dur-exits-0-when-an"}
+{"event":"due","at":"2026-11-14T13:05:41.844Z","key":"landed:fix/8-dur-exits-0-when-an","step":{"step":"landed","branch":"fix/8-dur-exits-0-when-an","via":"request","into":"main","number":11},"forge":{"kind":"github","host":"github.com","project":"attomius321/symbiote-hv12-scratch"}}
+{"event":"labelled","at":"2026-11-14T13:05:43.219Z","key":"landed:fix/8-dur-exits-0-when-an","add":[],"remove":["symbiote: working"]}
+{"event":"closed","at":"2026-11-14T13:06:44.521Z","key":"landed:fix/8-dur-exits-0-when-an","by":"forge"}
