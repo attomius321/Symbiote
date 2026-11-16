@@ -112,7 +112,7 @@ describe('a group in flight', () => {
     expect(states(g)).toEqual({ write: 'done', check: 'now', review: 'todo', land: 'todo' });
     expect(g.acting).toBe('check');
     expect(g.stations.write?.fact).toBe('pushed 97ea058');
-    expect(g.stations.check?.fact).toBe('pnpm lint · 1:15');
+    expect(g.stations.check).toEqual({ state: 'now', fact: 'pnpm lint', since: ago(75) });
     expect(g.live).toEqual({ who: 'Check', words: 'pnpm lint', tone: 'run', since: ago(75) });
   });
 
@@ -127,7 +127,7 @@ describe('a group in flight', () => {
     expect(g.round?.pips).toEqual(['bad', 'now', 'todo']);
     expect(states(g)).toEqual({ write: 'done', check: 'done', review: 'now', land: 'todo' });
     expect(g.stations.check?.fact).toBe('passed · 7 s');
-    expect(g.stations.review?.fact).toBe('round 2 · 2:12');
+    expect(g.stations.review).toEqual({ state: 'now', fact: 'round 2', since: ago(132) });
     expect(g.live).toEqual({
       who: 'Reviewer',
       words: 'Bash: pnpm vitest run',
@@ -336,7 +336,7 @@ describe('the spine’s participants', () => {
     });
 
   it('the label watch: how often, and when it reads next; off when off', () => {
-    expect(say('watch')).toEqual({ name: 'Label watch', lines: ['every 30 s · next in 11 s'] });
+    expect(say('watch')).toEqual({ name: 'Label watch', lines: ['every 30 s'], next: ago(-11) });
     expect(say('watch', { hive: part({ watch: { on: false, every: 30 } }) })).toEqual({
       name: 'Label watch',
       lines: ['off'],
@@ -361,6 +361,10 @@ describe('the spine’s participants', () => {
       '#14 waits · 1 at once',
     ]);
     expect(say('issues').lines).toEqual(['empty']);
+    const starting = queue([{ ...waiting.entries[0]!, state: 'starting' }]);
+    expect(say('issues', { hive: part({ queue: starting }) }).lines).toEqual([
+      '#14 starts · 1 at once',
+    ]);
     expect(say('classifier').lines).toEqual(['today 2 · $0.07']);
     const classifying = queue([
       {

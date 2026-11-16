@@ -63,7 +63,8 @@ export const Empty = ({ children }: { children: ReactNode }) => (
   <p className="overview-empty">{children}</p>
 );
 
-const ICONS: Record<FeedIcon, () => ReactNode> = {
+/** Hive's icons by name (decision 1147): the feed's, and Live's chips' (V112c). */
+export const FEED_ICONS: Record<FeedIcon, () => ReactNode> = {
   question: QuestionIcon,
   permission: PermissionIcon,
   plan: BellIcon,
@@ -95,7 +96,7 @@ export function Feed({ items, empty }: { items: readonly FeedItem[]; empty: Reac
   return (
     <ol className="feed" aria-label="Today's events">
       {items.map((item) => {
-        const Icon = ICONS[item.icon];
+        const Icon = FEED_ICONS[item.icon];
         return (
           <li key={item.key} className="feed-event" data-tone={item.tone}>
             <time className="feed-when" dateTime={item.at}>

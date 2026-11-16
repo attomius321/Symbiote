@@ -420,6 +420,8 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       return serveSite(req, res, url, '/', undefined);
     // The Overview (V91), a page of the shell's, the one `/` opens.
     if (url.pathname === '/overview') return serveSite(req, res, url, '/', undefined);
+    // Live (V112c), a page of the shell's, reached by its address until V112e.
+    if (url.pathname === '/live') return serveSite(req, res, url, '/', undefined);
     if (url.pathname === '/api/history') return historyRows(req, res, url, repository);
     if (url.pathname === '/api/history/shape') return historyShape(req, res, url, repository);
     if (url.pathname === '/api/history/refs') return historyRefs(req, res, url, repository);

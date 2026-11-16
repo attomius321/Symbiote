@@ -220,6 +220,7 @@ const PATHS = [
   '/git',
   '/history',
   '/overview',
+  '/live',
   '/api/history?scope=all&from=0&to=10',
   '/api/history?scope=none',
   '/api/history/shape?scope=all&version=v1',

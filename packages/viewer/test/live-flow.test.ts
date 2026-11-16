@@ -88,7 +88,7 @@ describe('the nodes', () => {
     const { layout, says } = moment(name, at, groups, LARGE);
     const nodes = liveNodes(layout, says, SAYS, {});
     const ids = nodes.map((n) => n.id);
-    expect(ids[0]).toBe('spine');
+    expect(ids.slice(0, 2)).toEqual(['spine', 'regions']);
     for (const g of layout.groups) {
       const box = nodes.find((n) => n.id === `g:${g.key}`)!;
       expect(box).toMatchObject({

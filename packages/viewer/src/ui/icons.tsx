@@ -1061,3 +1061,94 @@ export const EditorIcon = () => (
     <path d="m6 8-4 4 4 4" />
   </Icon>
 );
+
+// Live (V112c): its page's icon and the participants' and stations' marks the design draws
+// (`spikes/hive-constellation/src/icons.js`), lucide's paths (ISC).
+
+/** Live: lucide's orbit. */
+export const OrbitIcon = () => (
+  <Icon lucide>
+    <circle cx="12" cy="12" r="3" />
+    <circle cx="19" cy="5" r="2" />
+    <circle cx="5" cy="19" r="2" />
+    <path d="M10.4 21.9a10 10 0 0 0 9.941-15.416" />
+    <path d="M13.5 2.1a10 10 0 0 0-9.841 15.416" />
+  </Icon>
+);
+
+/** A group's Check: lucide's list-checks. */
+export const ListChecksIcon = () => (
+  <Icon lucide>
+    <path d="m3 17 2 2 4-4" />
+    <path d="m3 7 2 2 4-4" />
+    <path d="M13 6h8" />
+    <path d="M13 12h8" />
+    <path d="M13 18h8" />
+  </Icon>
+);
+
+/** The label watch: lucide's tag. */
+export const TagIcon = () => (
+  <Icon lucide>
+    <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+    <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+  </Icon>
+);
+
+/** The issue queue: lucide's list-ordered. */
+export const ListOrderedIcon = () => (
+  <Icon lucide>
+    <path d="M10 12h11" />
+    <path d="M10 18h11" />
+    <path d="M10 6h11" />
+    <path d="M4 10h2" />
+    <path d="M4 6h1v4" />
+    <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+  </Icon>
+);
+
+/** The classifier: lucide's scale. */
+export const ScaleIcon = () => (
+  <Icon lucide>
+    <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+    <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+    <path d="M7 21h10" />
+    <path d="M12 3v18" />
+    <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
+  </Icon>
+);
+
+/** Hive's limits, its usage gate and budgets: lucide's gauge. */
+export const GaugeIcon = () => (
+  <Icon lucide>
+    <path d="m12 14 4-4" />
+    <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+  </Icon>
+);
+
+/** A pull or merge request, and its forge: lucide's git-pull-request. */
+export const PullRequestIcon = () => (
+  <Icon lucide>
+    <circle cx="18" cy="18" r="3" />
+    <circle cx="6" cy="6" r="3" />
+    <path d="M13 6h3a2 2 0 0 1 2 2v7" />
+    <path d="M6 9v12" />
+  </Icon>
+);
+
+/** Zoom out (Live's canvas, V112c): lucide's minus. */
+export const MinusIcon = () => (
+  <Icon lucide>
+    <path d="M5 12h14" />
+  </Icon>
+);
+
+/** Fit the canvas (V112c): lucide's scan, four corners. */
+export const FitIcon = () => (
+  <Icon lucide>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+  </Icon>
+);

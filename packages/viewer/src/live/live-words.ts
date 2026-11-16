@@ -17,7 +17,7 @@ import type {
 import type { LiveGroupIn } from './live-groups.js';
 import { clockOf } from '../overview/day.js';
 import { plural } from '../ui/plural.js';
-import { clockWords, liveWords } from '../workspaces/hive-live.js';
+import { liveWords } from '../workspaces/hive-live.js';
 import { costWords, durationWords, pauseWords, requestName } from '../workspaces/hive-rounds.js';
 import { modelName } from '../workspaces/run-choices.js';
 import { hiveRowWords } from '../workspaces/workspace-groups.js';
@@ -37,6 +37,8 @@ export type LivePip = 'todo' | 'bad' | 'now' | 'ok' | 'you' | 'info';
 export interface LiveStationWords {
   state: LiveStationState;
   fact?: string;
+  /** While it runs: since when, a clock after its fact the station counts on (`1:15`). */
+  since?: string;
 }
 
 export interface LiveGroupWords {
@@ -67,6 +69,8 @@ const STATIONS = ['write', 'check', 'review', 'land'] as const;
 const ordinal = (n: number) =>
   n % 100 >= 11 && n % 100 <= 13 ? `${n}th` : `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 const short = (sha: string) => sha.slice(0, 7);
+/** A check's time: "0.16 s" under a second, as the design's facts say it; else "7 s", "7 min 23 s". */
+const timeOf = (ms: number) => (ms < 1000 ? `${(ms / 1000).toFixed(2)} s` : durationWords(ms));
 /** A landing that ended without landing. */
 const failedLanding = (hive: WorkspaceHive) =>
   hive.landing?.outcome !== undefined && hive.landing.outcome !== 'landed';
@@ -122,7 +126,6 @@ function facts(
   workspace: WorkspaceSummary,
   merges: MergeList | null,
   acting: LiveStation | undefined,
-  now: number,
 ): Partial<Record<LiveStation, string>> {
   const hive = workspace.hive!;
   const out: Partial<Record<LiveStation, string>> = {};
@@ -132,14 +135,14 @@ function facts(
   if (write) out.write = write;
   const live = hive.live;
   if (live?.kind === 'check') {
-    out.check = `${live.commands[live.step] ?? 'check'} · ${clockWords(now - Date.parse(live.started))}`;
+    out.check = live.commands[live.step] ?? 'check';
   } else if (hive.check) {
     out.check = hive.check.ok
-      ? `passed · ${durationWords(hive.check.ms)}`
+      ? `passed · ${timeOf(hive.check.ms)}`
       : `failed${hive.check.failed ? `: ${hive.check.failed}` : ''}`;
   }
   if (live?.kind === 'review') {
-    out.review = `round ${hive.round} · ${clockWords(now - Date.parse(live.started))}`;
+    out.review = `round ${hive.round}`;
   } else if (hive.review) {
     const { verdict, kept } = hive.review;
     out.review =
@@ -325,10 +328,15 @@ export function groupWords(input: LiveGroupWordsInput): LiveGroupWords {
       acting = 'request';
     }
   }
-  for (const [name, fact] of Object.entries(facts(workspace, merges, acting, now))) {
+  const said = facts(workspace, merges, acting);
+  for (const [name, fact] of Object.entries(said)) {
     const station = stations[name as LiveStation];
     if (station && fact) station.fact = fact;
   }
+  // What runs counts its time on.
+  const running =
+    hive.live?.kind === 'check' ? 'check' : hive.live?.kind === 'review' ? 'review' : undefined;
+  if (running && hive.live && stations[running]) stations[running].since = hive.live.started;
   const current: LivePip =
     hive.step === 'landed' || hive.step === 'answered'
       ? 'ok'
@@ -342,7 +350,7 @@ export function groupWords(input: LiveGroupWordsInput): LiveGroupWords {
   const pips = Array.from({ length: Math.max(hive.rounds, hive.round) }, (_, i): LivePip =>
     i + 1 < hive.round ? 'bad' : i + 1 === hive.round ? current : 'todo',
   );
-  const live = liveLine(workspace, status, facts(workspace, merges, acting, now), merges, now);
+  const live = liveLine(workspace, status, said, merges, now);
   return {
     title: workspaceName(workspace),
     status,
@@ -359,13 +367,15 @@ export interface LiveParticipantWords {
   name: string;
   lines: string[];
   quiet?: true;
+  /** The label watch's next read: its first line says in how long, counting down. */
+  next?: string;
 }
 
 export interface LiveParticipantInput {
   hive: LiveHive | null;
   merges: MergeList | null;
   nucleus: PageAgentState | null;
-  /** The groups drawn, and how many of them form. */
+  /** The groups drawn that have a workspace, and those that form. */
   groups: number;
   forming: number;
   now: number;
@@ -403,12 +413,11 @@ export function participantWords(
     case 'watch': {
       const watch = hive?.watch;
       if (!watch?.on) return quiet(called, ['off']);
-      const next = watch.at ? Date.parse(watch.at) + watch.every * 1000 - now : NaN;
+      const next = watch.at ? Date.parse(watch.at) + watch.every * 1000 : NaN;
       return {
         name: called,
-        lines: [
-          `every ${watch.every} s${Number.isFinite(next) ? ` · next in ${Math.max(0, Math.round(next / 1000))} s` : ''}`,
-        ],
+        lines: [`every ${watch.every} s`],
+        ...(Number.isFinite(next) ? { next: new Date(next).toISOString() } : {}),
       };
     }
     case 'issues': {
@@ -421,12 +430,10 @@ export function participantWords(
         .map((e) => `#${e.number}`)
         .join(', ');
       const more = waiting.length > 3 ? ` +${waiting.length - 3}` : '';
-      return {
-        name: called,
-        lines: [
-          `${shown}${more} ${waiting.length === 1 ? 'waits' : 'wait'} · ${queue.atOnce} at once`,
-        ],
-      };
+      const one = waiting.length === 1;
+      const starting = waiting.every((e) => e.state === 'starting');
+      const verb = starting ? (one ? 'starts' : 'start') : one ? 'waits' : 'wait';
+      return { name: called, lines: [`${shown}${more} ${verb} · ${queue.atOnce} at once`] };
     }
     case 'classifier': {
       const queue = hive?.queue;

@@ -21,6 +21,11 @@ export type Route =
   /** Origin's GitHub or GitLab issues, read only (IS1), at `/issues`; the one read in `?number=`. */
   | { page: 'issues'; number?: number }
   /**
+   * Live (V112), Hive's working groups as a graph, at `/live`: reached by its address alone until
+   * V112e gives it the sidenav's entry and its key (decision 1170).
+   */
+  | { page: 'live' }
+  /**
    * History (V77), at `/workspace-history`: the finished workspaces; the one picked in `?branch=`,
    * its tab in the address too (`&brief`), which the page reads as a workspace's does.
    */
@@ -48,6 +53,7 @@ const SCOUT_PAGE = '/scout';
 export const SKILLS_PAGE = '/skills';
 export const MONITOR_PAGE = '/monitor';
 export const ISSUES_PAGE = '/issues';
+export const LIVE_PAGE = '/live';
 /** History (V77): not `/history`, Git's address until V66, still moved to `/git`. */
 export const WORKSPACE_HISTORY_PAGE = '/workspace-history';
 export const START_PAGE = '/start';
@@ -84,6 +90,8 @@ export function routeTitle(
       return pageTitle(route.path, 'Monitor', repo);
     case 'issues':
       return pageTitle(route.number ? `#${route.number}` : undefined, 'Issues', repo);
+    case 'live':
+      return pageTitle('Live', repo);
     case 'workspace-history':
       return pageTitle(route.branch ? (name ?? route.branch) : undefined, 'History', repo);
     case 'settings':
@@ -154,6 +162,8 @@ export function hrefOf(route: Route): string {
       return route.path ? `${MONITOR_PAGE}?path=${encodeURIComponent(route.path)}` : MONITOR_PAGE;
     case 'issues':
       return route.number ? `${ISSUES_PAGE}?number=${route.number}` : ISSUES_PAGE;
+    case 'live':
+      return LIVE_PAGE;
     case 'workspace-history':
       return route.branch
         ? `${WORKSPACE_HISTORY_PAGE}?branch=${encodeURIComponent(route.branch)}`
@@ -184,6 +194,7 @@ export function routeOf(pathname: string, search: string): { route: Route; moved
   if (pathname === NUCLEUS_PAGE) return { route: { page: 'nucleus' } };
   if (pathname === SCOUT_PAGE) return { route: { page: 'nucleus' }, moved: NUCLEUS_PAGE };
   if (pathname === SKILLS_PAGE) return { route: { page: 'skills' } };
+  if (pathname === LIVE_PAGE) return { route: { page: 'live' } };
   const params = new URLSearchParams(search);
   if (pathname === MONITOR_PAGE) {
     const path = params.get('path');
@@ -230,6 +241,7 @@ export function inShell(url: URL): boolean {
     url.pathname === SKILLS_PAGE ||
     url.pathname === MONITOR_PAGE ||
     url.pathname === ISSUES_PAGE ||
+    url.pathname === LIVE_PAGE ||
     url.pathname === WORKSPACE_HISTORY_PAGE ||
     url.pathname === START_PAGE ||
     url.pathname === '/' ||

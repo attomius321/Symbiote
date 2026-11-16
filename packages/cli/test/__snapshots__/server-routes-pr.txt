@@ -39,6 +39,7 @@ GET /api/reviews → 404 not found
 GET /git → 404 not found
 GET /history → 404 not found
 GET /overview → 404 not found
+GET /live → 404 not found
 GET /api/history?scope=all&from=0&to=10 → 404 not found
 GET /api/history?scope=none → 404 not found
 GET /api/history/shape?scope=all&version=v1 → 404 not found
@@ -223,6 +224,7 @@ POST /api/reviews → 405 method not allowed
 POST /git → 405 method not allowed
 POST /history → 405 method not allowed
 POST /overview → 405 method not allowed
+POST /live → 405 method not allowed
 POST /api/history?scope=all&from=0&to=10 → 405 method not allowed
 POST /api/history?scope=none → 405 method not allowed
 POST /api/history/shape?scope=all&version=v1 → 405 method not allowed

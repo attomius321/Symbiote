@@ -1,0 +1,886 @@
+/* Live (V112c): Hive's working groups on a canvas, as the design draws them
+   (`spikes/hive-constellation/src/cons.css`, take B, the spine) in today's tokens. Colour is for
+   state: amber the agent's turn, violet the person's, green passed or landed, red failed or
+   stopped, cyan paused; Hive's crimson only for its hexagon on the spine. */
+
+.live {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.live-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: 0 var(--page-pad) var(--page-pad);
+}
+
+/* The canvas's card: its edge an outline, so React Flow's origin stays on the card's (V61). */
+.live-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
+.live-reading {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.live-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The page's type scale, not the review graph's smaller one (`.react-flow` in base.css, 438):
+   the design's sizes are the page's, and the chips' widths are measured at its caption. */
+.react-flow.live-flow {
+  --size-caps: inherit;
+  --size-caption: inherit;
+  --size-small: inherit;
+  --size-body: inherit;
+  --size-title: inherit;
+  /* The marks' sizes are the layout's geometry, not the page's density: `live-layout.ts` places
+     the stations, the discs and each wire's ends by them (`cons.js`'s numbers). */
+  --live-disc: 36px;
+  --live-hive: 52px;
+  --live-hex-width: 30px;
+  --live-hex-height: 33px;
+  --live-star: 28px;
+  --live-ring-width: 46px;
+  --live-ring-height: 51px;
+}
+
+.live-handle {
+  visibility: hidden;
+}
+
+/* The chips over the wires (an edge is drawn at z-index 1, over the groups it leaves). */
+.react-flow.live-flow .react-flow__edgelabel-renderer {
+  z-index: 2;
+}
+
+/* ---------- The foot: what the colours say, the zoom ---------- */
+
+.live-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: var(--height-top);
+  padding: 0 12px 0 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--size-caption);
+  white-space: nowrap;
+}
+
+.live-foot .live-legend .status-word {
+  color: var(--muted);
+}
+
+.live-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.live-zoom-value {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The spine ---------- */
+
+.live-spine {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.live-spine-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.live-bus {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+
+.live-bus-arrow {
+  fill: var(--edge);
+}
+
+.live-region {
+  position: absolute;
+  color: var(--muted);
+  font-size: var(--size-caps);
+  font-weight: 500;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.live-participant {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  text-align: center;
+}
+
+.live-disc {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--live-disc);
+  height: var(--live-disc);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  color: var(--muted);
+}
+
+.live-disc .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.live-participant-name {
+  margin-top: 8px;
+  font-size: var(--size-small);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.live-participant-line {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-participant[data-quiet] .live-participant-name {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.live-participant[data-quiet] .live-disc {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.live-participant[data-quiet] .live-disc .icon {
+  color: var(--faint);
+}
+
+.live-participant[data-tone='run'] .live-disc {
+  background: color-mix(in srgb, var(--run) 14%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--run);
+  color: var(--run);
+}
+
+.live-participant[data-tone='ok'] .live-disc {
+  background: color-mix(in srgb, var(--ok) 12%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--ok);
+  color: var(--ok);
+}
+
+.live-participant[data-tone='you'] .live-disc {
+  background: color-mix(in srgb, var(--you) 16%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--you);
+  color: var(--you);
+}
+
+.live-participant[data-tone='info'] .live-disc {
+  background: color-mix(in srgb, var(--info) 14%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--info);
+  color: var(--info);
+}
+
+.live-participant[data-tone='error'] .live-disc {
+  background: color-mix(in srgb, var(--error) 12%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--error);
+  color: var(--error);
+}
+
+/* Hive: its crimson hexagon, the identity (never a state). */
+.live-participant[data-participant='hive'] .live-disc,
+.live-participant[data-participant='hive'][data-tone='run'] .live-disc,
+.live-participant[data-participant='hive'][data-tone='ok'] .live-disc,
+.live-participant[data-participant='hive'][data-tone='error'] .live-disc,
+.live-participant[data-participant='hive'][data-tone='info'] .live-disc {
+  width: var(--live-hive);
+  height: var(--live-hive);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.live-hive-mark {
+  width: var(--live-hive);
+  height: var(--live-hive);
+}
+
+.live-hive-mark .outer {
+  fill: color-mix(in srgb, var(--hive) 16%, var(--panel));
+  stroke: var(--hive);
+  stroke-width: 2;
+}
+
+.live-hive-mark .core {
+  fill: var(--hive);
+}
+
+.live-participant[data-participant='hive'] .live-participant-name {
+  margin-top: 6px;
+  font-size: var(--size-body);
+}
+
+.live-participant[data-participant='alpha'] .live-disc .icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- A working group ---------- */
+
+.live-group {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-lift);
+}
+
+.live-tab {
+  position: absolute;
+  top: -12px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--muted);
+  font: 400 var(--size-caption) / 1 var(--mono);
+  white-space: nowrap;
+}
+
+.live-tab .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.live-tab-branch {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-tab-from {
+  flex: none;
+  font-family: var(--sans);
+}
+
+.live-tab-from b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.live-group-head {
+  position: absolute;
+  top: 20px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-group-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.live-group-status {
+  flex: none;
+}
+
+.live-group-sub {
+  position: absolute;
+  top: 44px;
+  left: 16px;
+  right: 16px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-group-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.live-track {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 2;
+}
+
+.live-track[data-done] {
+  stroke: color-mix(in srgb, var(--ok) 55%, transparent);
+}
+
+.live-track[data-to='request'] {
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.live-arc {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+
+.live-arc-arrow {
+  fill: var(--edge);
+}
+
+/* The round: its chip on the arc that goes back from Review to Write. */
+.live-round {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--muted);
+  font-size: var(--size-caption);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.live-pips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.live-pips i[data-pip='bad'] {
+  background: var(--error);
+  box-shadow: none;
+}
+
+.live-pips i[data-pip='now'] {
+  background: var(--run);
+  box-shadow: none;
+}
+
+.live-pips i[data-pip='ok'] {
+  background: var(--ok);
+  box-shadow: none;
+}
+
+.live-pips i[data-pip='you'] {
+  background: var(--you);
+  box-shadow: none;
+}
+
+.live-pips i[data-pip='info'] {
+  background: var(--info);
+  box-shadow: none;
+}
+
+/* Who acts now and what it does: one line at the group's foot. */
+.live-now {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--height-tall);
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--size-caption);
+  white-space: nowrap;
+}
+
+.live-now-who {
+  flex: none;
+}
+
+.live-now-who .status-word {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.live-now-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-now-age {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- A station: a hexagon on the track, its name and one fact ---------- */
+
+.live-station {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  text-align: center;
+}
+
+.live-hex {
+  position: relative;
+  flex: none;
+  width: var(--live-hex-width);
+  height: var(--live-hex-height);
+}
+
+.live-hex-shape {
+  position: absolute;
+  inset: 0;
+  width: var(--live-hex-width);
+  height: var(--live-hex-height);
+  overflow: visible;
+}
+
+.live-hex-shape polygon {
+  fill: var(--raised);
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+
+.live-hex > .icon {
+  position: absolute;
+  left: 8px;
+  top: 9.5px;
+  width: 14px;
+  height: 14px;
+  color: var(--faint);
+}
+
+.live-station-name,
+.live-station-fact {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.live-station-name {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--size-small);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.live-station-fact {
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-station[data-state='done'] .live-hex-shape polygon {
+  fill: color-mix(in srgb, var(--ok) 16%, var(--panel));
+  stroke: var(--ok);
+}
+
+.live-station[data-state='done'] .live-hex > .icon {
+  color: var(--ok);
+}
+
+.live-station[data-state='now'] .live-hex-shape polygon {
+  fill: color-mix(in srgb, var(--run) 22%, var(--panel));
+  stroke: var(--run);
+  stroke-width: 2;
+}
+
+.live-station[data-state='now'] .live-hex > .icon {
+  color: var(--run);
+}
+
+.live-station[data-state='you'] .live-hex-shape polygon {
+  fill: color-mix(in srgb, var(--you) 22%, var(--panel));
+  stroke: var(--you);
+  stroke-width: 2;
+}
+
+.live-station[data-state='you'] .live-hex > .icon {
+  color: var(--you);
+}
+
+.live-station[data-state='info'] .live-hex-shape polygon {
+  fill: color-mix(in srgb, var(--info) 18%, var(--panel));
+  stroke: var(--info);
+  stroke-width: 2;
+}
+
+.live-station[data-state='info'] .live-hex > .icon {
+  color: var(--info);
+}
+
+.live-station[data-state='bad'] .live-hex-shape polygon {
+  fill: color-mix(in srgb, var(--error) 18%, var(--panel));
+  stroke: var(--error);
+  stroke-width: 2;
+}
+
+.live-station[data-state='bad'] .live-hex > .icon {
+  color: var(--error);
+}
+
+.live-station[data-state='now'] .live-station-name,
+.live-station[data-state='you'] .live-station-name,
+.live-station[data-state='bad'] .live-station-name,
+.live-station[data-state='info'] .live-station-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.live-station[data-state='done'] .live-station-name {
+  color: var(--text);
+}
+
+/* The request beyond Land: a round star. */
+.live-station[data-station='request'] .live-hex {
+  width: var(--live-star);
+  height: var(--live-star);
+  margin: 2px 0 3px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+}
+
+.live-station[data-station='request'] .live-hex > .icon {
+  left: 7px;
+  top: 7px;
+}
+
+.live-station[data-station='request'][data-state='you'] .live-hex {
+  background: color-mix(in srgb, var(--you) 22%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--you);
+}
+
+.live-station[data-station='request'][data-state='done'] .live-hex {
+  background: color-mix(in srgb, var(--ok) 16%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--ok);
+}
+
+.live-station[data-station='request'][data-state='bad'] .live-hex {
+  background: color-mix(in srgb, var(--error) 14%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+
+/* Who acts now: a ring round its hexagon that breathes (still under reduced motion). */
+.live-ring {
+  position: absolute;
+  top: -9px;
+  left: -8px;
+  width: var(--live-ring-width);
+  height: var(--live-ring-height);
+  overflow: visible;
+  pointer-events: none;
+  animation: live-breathe 2.4s ease-out infinite;
+}
+
+.live-ring polygon {
+  fill: none;
+  stroke: color-mix(in srgb, var(--run) 45%, transparent);
+  stroke-width: 1.5;
+}
+
+.live-station[data-state='you'] .live-ring polygon {
+  stroke: color-mix(in srgb, var(--you) 50%, transparent);
+}
+
+@keyframes live-breathe {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+/* ---------- Wires ---------- */
+
+.live-wire path,
+.live-wire circle {
+  fill: none;
+}
+
+.live-wire-under {
+  stroke: var(--bg);
+  stroke-width: 6;
+}
+
+.live-wire-trace {
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.live-wire .live-wire-arrow {
+  fill: var(--edge);
+}
+
+.live-wire .live-wire-pad {
+  fill: var(--panel);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.live-wire[data-tone='run'] .live-wire-trace,
+.live-wire[data-tone='run'] .live-wire-pad,
+.live-wire[data-tone='run'] .live-pulse {
+  stroke: var(--run);
+}
+
+.live-wire[data-tone='ok'] .live-wire-trace,
+.live-wire[data-tone='ok'] .live-wire-pad,
+.live-wire[data-tone='ok'] .live-pulse {
+  stroke: var(--ok);
+}
+
+.live-wire[data-tone='error'] .live-wire-trace,
+.live-wire[data-tone='error'] .live-wire-pad,
+.live-wire[data-tone='error'] .live-pulse {
+  stroke: var(--error);
+}
+
+.live-wire[data-tone='you'] .live-wire-trace,
+.live-wire[data-tone='you'] .live-wire-pad,
+.live-wire[data-tone='you'] .live-pulse {
+  stroke: var(--you);
+}
+
+.live-wire[data-tone='info'] .live-wire-trace,
+.live-wire[data-tone='info'] .live-wire-pad,
+.live-wire[data-tone='info'] .live-pulse {
+  stroke: var(--info);
+}
+
+.live-wire[data-tone='info'] .live-wire-trace {
+  stroke-dasharray: 5 4;
+}
+
+.live-wire[data-tone='run'] .live-wire-arrow {
+  fill: var(--run);
+}
+
+.live-wire[data-tone='ok'] .live-wire-arrow {
+  fill: var(--ok);
+}
+
+.live-wire[data-tone='error'] .live-wire-arrow {
+  fill: var(--error);
+}
+
+.live-wire[data-tone='you'] .live-wire-arrow {
+  fill: var(--you);
+}
+
+.live-wire[data-tone='info'] .live-wire-arrow {
+  fill: var(--info);
+}
+
+/* A message older than 30 s: faded, its chip still says what and when (decision 1165). */
+.live-wire[data-phase='faded'] .live-wire-trace,
+.live-wire[data-phase='faded'] .live-wire-arrow,
+.live-wire[data-phase='faded'] .live-wire-pad {
+  opacity: 0.45;
+}
+
+/* A group with no wire now: a dotted tether to Hive. */
+.live-wire[data-kind='tether'] .live-wire-trace {
+  stroke: var(--line-2);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 4;
+}
+
+/* A message's pulse: a dot that runs its route once (decision 1166), from its sender. */
+.live-pulse {
+  stroke: var(--edge);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 0 101;
+  animation: live-pulse 1s linear 1 forwards;
+}
+
+.live-pulse[data-reverse] {
+  animation-direction: reverse;
+}
+
+@keyframes live-pulse {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* What travels, and how long ago: at the group's end of its wire. */
+.live-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border-radius: 9999px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--shadow-lift);
+  color: var(--text);
+  font-size: var(--size-caption);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: all;
+}
+
+.live-chip .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.live-chip[data-folded] {
+  justify-content: center;
+  padding: 0;
+}
+
+.live-chip-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-chip-age {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-chip[data-faded] {
+  color: var(--muted);
+}
+
+.live-chip[data-tone='run'] .icon {
+  color: var(--run);
+}
+
+.live-chip[data-tone='ok'] .icon {
+  color: var(--ok);
+}
+
+.live-chip[data-tone='error'] .icon {
+  color: var(--error);
+}
+
+.live-chip[data-tone='you'] .icon {
+  color: var(--you);
+}
+
+.live-chip[data-tone='info'] .icon {
+  color: var(--info);
+}
+
+/* Reduced motion: no pulse runs, the ring stays as the proofs draw it. */
+@media (prefers-reduced-motion: reduce) {
+  .live-pulse {
+    display: none;
+    animation: none;
+  }
+
+  .live-ring {
+    animation: none;
+  }
+}

@@ -21,10 +21,13 @@ const TONE: Record<LiveWire['tone'], LiveWireTone> = {
   idle: 'muted',
 };
 
-/** The bus, its arrows and the region labels, relative to the spine's node. */
+/** The bus and its arrows, relative to the spine's node. */
 export interface LiveSpineData extends Record<string, unknown> {
   bus: { y: number; x1: number; x2: number };
   arrows: Point[];
+}
+/** The region labels, relative to their node: drawn over the wires, which may cross them. */
+export interface LiveRegionsData extends Record<string, unknown> {
   regions: { name: string; x: number; y: number }[];
 }
 export interface LiveParticipantData extends Record<string, unknown> {
@@ -60,9 +63,11 @@ interface NodeBase<T extends string, D> {
   width: number;
   height: number;
   parentId?: string;
+  zIndex?: number;
 }
 export type LiveNode =
   | NodeBase<'live-spine', LiveSpineData>
+  | NodeBase<'live-regions', LiveRegionsData>
   | NodeBase<'live-participant', LiveParticipantData>
   | NodeBase<'live-group', LiveGroupData>
   | NodeBase<'live-station', LiveStationData>;
@@ -107,6 +112,8 @@ export const STATION_HEIGHT = 76;
 const HEX_HALF = 16.5;
 /** Above a participant's box: the region labels' band; the spine's node starts there. */
 const SPINE_PAD = 4;
+/** The region labels' band, from the spine's node's top. */
+const REGIONS_HEIGHT = 20;
 /** How far a group's row of chips may reach past its edges, into the gap beside it. */
 const CHIP_REACH = 8;
 
@@ -136,6 +143,18 @@ export function liveNodes(
       data: {
         bus: { y: spine.bus.y - top, x1: spine.bus.x1 - left, x2: spine.bus.x2 - left },
         arrows: spine.arrows.map((a) => ({ x: a.x - left, y: a.y - top })),
+      },
+    },
+    {
+      // Over the wires (an edge is at z-index 1): at 1440 the Landing region's label starts
+      // where a wire arrives at the merge queue from the left.
+      id: 'regions',
+      type: 'live-regions',
+      position: { x: left, y: top },
+      width: layout.bounds.width,
+      height: REGIONS_HEIGHT,
+      zIndex: 2,
+      data: {
         regions: spine.regions.map((r) => ({ name: r.name, x: r.x - left, y: r.y - top })),
       },
     },

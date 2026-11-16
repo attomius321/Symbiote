@@ -247,6 +247,13 @@ describe('Monitor (RM1)', () => {
       'src · Monitor · symbiote — Symbiote',
     );
   });
+
+  it('opens Live at /live, a page of the shell with no sidenav entry yet (V112c, 1170)', () => {
+    expect(routeOf('/live', '')).toEqual({ route: { page: 'live' } });
+    expect(hrefOf({ page: 'live' })).toBe('/live');
+    expect(inShell(new URL('http://symbiote/live'))).toBe(true);
+    expect(routeTitle({ page: 'live' }, 'symbiote')).toBe('Live · symbiote — Symbiote');
+  });
 });
 
 describe('History (V77)', () => {

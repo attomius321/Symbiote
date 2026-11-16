@@ -116,6 +116,42 @@ describe('the groups Live draws', () => {
     expect(groups.map((g) => g.key)).toEqual(['feature/live']);
   });
 
+  it('draws a group for 30 s after it landed, with no tether (V112c, decision 1172)', () => {
+    const landed = (branch: string, ended: string, created: string) =>
+      summary(branch, {
+        created,
+        merged: true,
+        agent: { state: 'done', kind: 'claude' },
+        hive: hive({
+          step: 'landed',
+          landing: {
+            round: 1,
+            at: TIP,
+            into: 'main',
+            entry: 'e',
+            queued: '2026-11-15T15:59:20.000Z',
+            ended,
+            outcome: 'landed',
+          },
+        }),
+      });
+    const groups = liveGroups(
+      [
+        landed('fix/13', '2026-11-15T15:59:48.000Z', '2026-11-15T15:58:00.000Z'),
+        landed('fix/12', '2026-11-15T15:59:29.000Z', '2026-11-15T15:57:00.000Z'),
+        summary('fix/14', { created: '2026-11-15T15:59:00.000Z', hive: hive() }),
+      ],
+      null,
+      null,
+      NOW,
+    );
+    // fix/12 landed 31 s ago: gone; fix/13 12 s ago: drawn, in the order it started.
+    expect(groups).toEqual([
+      { key: 'fix/13', branch: 'fix/13', landed: true },
+      { key: 'fix/14', branch: 'fix/14', tether: true },
+    ]);
+  });
+
   it('gives a workspace with a request its fifth station, and its issue', () => {
     const [group] = liveGroups(
       [
