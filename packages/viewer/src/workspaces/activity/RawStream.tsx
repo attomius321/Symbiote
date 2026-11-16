@@ -4,7 +4,8 @@
 import { memo, useState, type MouseEvent } from 'react';
 import { shownCommand } from './classify.js';
 import type { RawLine } from './events.js';
-import { phaseClass, timeOf } from './GroupRow.js';
+import { phaseClass } from './GroupRow.js';
+import { timeOf } from './EventFacts.js';
 import { rawPhase } from './words.js';
 
 const firstLine = (text: string) =>

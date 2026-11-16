@@ -81,7 +81,7 @@ describe("the tab a workspace's page shows (V45, V89)", () => {
       ...none,
       view: 'thread',
     });
-    expect(shownTab(state({ chosen: 'activity' }))).toEqual({ ...none, view: 'activity' });
+    expect(shownTab(state({ chosen: 'brief' }))).toEqual({ ...none, view: 'brief' });
   });
 
   it("shows Run only for Hive's workspaces", () => {
@@ -122,7 +122,7 @@ describe("the tab a workspace's page shows (V45, V89)", () => {
 
   it("splits the agent's terminal with a shell, its neighbour once it went", () => {
     const open = [shell(1), shell(2), shell(4)];
-    expect(shownTab(state({ split: 2, shells: open, chosen: 'activity' }))).toEqual({
+    expect(shownTab(state({ split: 2, shells: open, chosen: 'brief' }))).toEqual({
       ...none,
       splitNumber: 2,
       view: 'terminal',
@@ -142,9 +142,9 @@ describe("the tab a workspace's page shows (V45, V89)", () => {
   });
 
   it('does not split with no shell left, no shells or no terminal', () => {
-    expect(shownTab(state({ split: 2, shells: [], chosen: 'activity' }))).toEqual({
+    expect(shownTab(state({ split: 2, shells: [], chosen: 'brief' }))).toEqual({
       ...none,
-      view: 'activity',
+      view: 'brief',
     });
     expect(shownTab(state({ split: 2, shells: [shell(2)], shellsCan: false }))).toEqual({
       ...none,

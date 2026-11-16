@@ -103,22 +103,25 @@ export function byDay(rows: readonly FinishedWorkspace[], now: Date): HistoryDay
   return days;
 }
 
-/** The picked workspace's tabs (V77, decision 562), Activity first. */
-export type HistoryView = 'activity' | 'thread' | 'brief' | 'changes';
-export const HISTORY_VIEWS: readonly HistoryView[] = ['activity', 'thread', 'brief', 'changes'];
+/**
+ * The picked workspace's tabs (V77, decision 562), Thread first since V111 (decision 1132): its
+ * conversation and the work between, Activity's tab until then.
+ */
+export type HistoryView = 'thread' | 'brief' | 'changes';
+export const HISTORY_VIEWS: readonly HistoryView[] = ['thread', 'brief', 'changes'];
 
-/** The tab an address names (`&brief`, as a workspace's); Activity without one. */
+/** The tab an address names (`&brief`, as a workspace's); Thread without one, or `&activity`. */
 export function historyView(search: string): HistoryView {
   const params = new URLSearchParams(search);
-  return HISTORY_VIEWS.find((view) => params.has(view)) ?? 'activity';
+  return HISTORY_VIEWS.find((view) => params.has(view)) ?? 'thread';
 }
 
-/** `href` showing `view`: its name after the rest of the address, none for Activity. */
+/** `href` showing `view`: its name after the rest of the address, none for Thread. */
 export function withHistoryView(href: string, view: HistoryView): string {
   const url = new URL(href, 'http://symbiote');
-  for (const each of HISTORY_VIEWS) url.searchParams.delete(each);
+  for (const each of [...HISTORY_VIEWS, 'activity']) url.searchParams.delete(each);
   const search = url.searchParams.toString();
-  const tab = view === 'activity' ? '' : view;
+  const tab = view === 'thread' ? '' : view;
   const query = [search, tab].filter(Boolean).join('&');
   return `${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
 }

@@ -1,11 +1,10 @@
 // A workspace's tabs (V21, V29a, V45; named sessions since V89, decision 827): the agent's terminal
-// by its agent's name with a dot for its state, its views (thread, activity since V48, brief; a
-// Hive workspace's Run, HV3, V92), then its shells, each with the program in its foreground and a
+// by its agent's name with a dot for its state, its views (Thread, with its activity since V111;
+// Brief; a Hive workspace's Run, HV3, V92), then its shells, each with the program in its foreground and a
 // close button, and a new shell's button; at the strip's end, attaching images, Split and Focus.
 import type { ReactNode, RefObject } from 'react';
 import type { WorkspaceAgentState, WorkspaceShell } from '@symbiote/core';
 import {
-  ActivityIcon,
   CloseIcon,
   ExpandIcon,
   FileIcon,
@@ -20,13 +19,12 @@ import { terminalHint } from './workspaces.js';
 import { agentDot } from './workspace-steps.js';
 import { tip } from '../ui/tip.js';
 
-export type View = 'terminal' | 'thread' | 'activity' | 'brief' | 'run' | 'shell';
+export type View = 'terminal' | 'thread' | 'brief' | 'run' | 'shell';
 /** The agent's own tabs: a shell's is picked by its number. */
 export type AgentView = Exclude<View, 'shell'>;
 
 const TAB_NAMES: Record<Exclude<AgentView, 'terminal'>, string> = {
   thread: 'Thread',
-  activity: 'Activity',
   brief: 'Brief',
   run: 'Run',
 };
@@ -34,7 +32,6 @@ const TAB_NAMES: Record<Exclude<AgentView, 'terminal'>, string> = {
 /** Each tab's icon, as the proofs draw them (V93). */
 const TAB_ICONS: Record<Exclude<AgentView, 'terminal'>, () => ReactNode> = {
   thread: ThreadIcon,
-  activity: ActivityIcon,
   brief: FileIcon,
   run: HexagonIcon,
 };

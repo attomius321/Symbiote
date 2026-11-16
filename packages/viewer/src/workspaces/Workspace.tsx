@@ -3,7 +3,6 @@ import type { TerminalAvailability } from '@symbiote/core';
 import { AttachImages, type OpenedTerminal } from './AgentTerminal.js';
 import { reviewMarks, type ReviewMark } from '../history/branchReviews.js';
 import { useNucleusName } from '../shell/names.js';
-import { ActivityTab } from './ActivityTab.js';
 import { BriefTab } from './BriefTab.js';
 import { HiveRunTab } from './HiveRunTab.js';
 import { useHiveDetail } from './useHiveDetail.js';
@@ -323,7 +322,6 @@ function WorkspacePanel({
     ...(workspace.hive ? (['run'] as const) : []),
     ...(terminals ? (['terminal'] as const) : []),
     'thread',
-    'activity',
     'brief',
   ];
   // In Hive mode Hive lands a workspace it drives (HV4, decision 774): no review of the person's.
@@ -447,11 +445,6 @@ function WorkspacePanel({
             onFocus={toggleFocus}
           />
           <div className="workspace-body">
-            {view === 'activity' && (
-              <div className="workspace-activity">
-                <ActivityTab workspace={workspace} thread={thread} version={version} />
-              </div>
-            )}
             {view === 'run' && (
               <HiveRunTab
                 workspace={workspace}
@@ -492,8 +485,13 @@ function WorkspacePanel({
               address={address}
             />
             {view === 'thread' && (
-              <div className="workspace-thread">
-                <ThreadTab thread={thread} worktree={workspace.worktree.path} plan={planWaits} />
+              <div className="workspace-thread workspace-activity">
+                <ThreadTab
+                  workspace={workspace}
+                  thread={thread}
+                  version={version}
+                  plan={planWaits}
+                />
                 {terminals && !planWaits && (
                   <p className="hint thread-readonly">
                     <span className="thread-readonly-icon">

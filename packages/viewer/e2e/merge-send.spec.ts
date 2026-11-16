@@ -115,7 +115,9 @@ test("a failed merge check: Send to the agent types it into the branch's agent, 
   // Its thread says it was Symbiote's message, not the person's.
   await panel.getByRole('tab', { name: 'Thread' }).click();
   await expect(
-    panel.locator('.thread-symbiote summary', { hasText: "Symbiote's message" }),
+    panel.locator('.spine-message.side-symbiote .spine-sender', { hasText: 'Symbiote' }),
   ).toBeVisible(POLL);
-  await expect(panel.locator('.thread-you', { hasText: 'Symbiote merged' })).toHaveCount(0);
+  await expect(
+    panel.locator('.spine-message.side-person', { hasText: 'Symbiote merged' }),
+  ).toHaveCount(0);
 });

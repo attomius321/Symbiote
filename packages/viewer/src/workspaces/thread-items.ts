@@ -1,26 +1,6 @@
-// A workspace's thread as its panel shows it (V18c): its entries as items, who sent a prompt, what
-// the agent asks, how the box answers it, and the review's verdict to send.
+// A workspace's thread (V18c): who sent a prompt, what the agent asks, how the box answers it, and
+// the review's verdict to send. The Thread tab draws its entries through Activity's groups (V111).
 import type { WorkspaceAgentState, WorkspaceThread, PromptFrom, ThreadEntry } from '@symbiote/core';
-
-/** One line of a workspace's thread as its panel shows it (V18c). */
-export interface ThreadItem {
-  /** Symbiote's prompt, the agent's report, the person's message, what it waits on, or a note. */
-  who: 'symbiote' | 'agent' | 'you' | 'waits' | 'line';
-  at: string;
-  text: string;
-  /**
-   * Its heading when not the plain one (AR2): who of Symbiote's sent it ("Hive's message"), or
-   * "Your verdict" for the person's verdict in Symbiote's words.
-   */
-  label?: string;
-}
-
-/** The heading of a message one of Symbiote's senders typed (AR2, decision 741). */
-const SENT_LABELS: Readonly<Partial<Record<PromptFrom, string>>> = {
-  hive: "Hive's message",
-  nucleus: "Nucleus's message",
-  merger: "Symbiote's message",
-};
 
 /**
  * Who sent a prompt: as the thread's reader labelled it (AR2), else, for a thread read before,
@@ -64,72 +44,6 @@ export function askedFor(entry: Extract<ThreadEntry, { kind: 'asks' }>, worktree
     return `Permission to edit ${inside ? path.slice(inside.length) : path}`;
   }
   return `Permission to use ${entry.tool}`;
-}
-
-/** What an agent waits on, in the thread's words: a question and its options, or a permission. */
-function waitsFor(entry: Extract<ThreadEntry, { kind: 'asks' }>, worktree?: string): string {
-  const asked = askedFor(entry, worktree);
-  return entry.questions ? asked : `Waiting: p${asked.slice(1)}`;
-}
-
-/**
- * A thread's entries as the panel shows them: the first prompt is Symbiote's, later ones the
- * person's messages; reports are the agent's; what it waited on in words; a session started after
- * the first as a line. Ends and Claude Code's notices are left out (the state says as much).
- */
-export function threadItems(entries: readonly ThreadEntry[], worktree?: string): ThreadItem[] {
-  const items: ThreadItem[] = [];
-  let started = false;
-  let prompted = false;
-  for (const entry of entries) {
-    const { at } = entry;
-    switch (entry.kind) {
-      case 'start':
-        if (started) {
-          const text =
-            entry.source === 'resume'
-              ? 'Continued'
-              : entry.source === 'fork'
-                ? 'A copy of the session started'
-                : 'Started again';
-          items.push({ who: 'line', at, text });
-        }
-        started = true;
-        break;
-      case 'prompt': {
-        const from = promptFrom(entry, !prompted);
-        prompted = true;
-        if (from === 'task') {
-          const said = /<summary>([^<]+)<\/summary>/.exec(entry.text)?.[1]?.trim();
-          items.push({
-            who: 'line',
-            at,
-            text: `A background task ended${said ? `: ${said}` : ''}`,
-          });
-        } else if (from === 'subagent') {
-          items.push({ who: 'line', at, text: 'A subagent handed back its report' });
-        } else if (from === 'person') {
-          items.push({ who: 'you', at, text: entry.text });
-        } else if (from === 'verdict') {
-          // The person's decision, in Symbiote's words: theirs, shown whole, named for what it is.
-          items.push({ who: 'you', at, text: entry.text, label: 'Your verdict' });
-        } else {
-          const label = SENT_LABELS[from];
-          items.push({ who: 'symbiote', at, text: entry.text, ...(label ? { label } : {}) });
-        }
-        break;
-      }
-      case 'report':
-        items.push({ who: 'agent', at, text: entry.text });
-        break;
-      case 'asks':
-        items.push({ who: 'waits', at, text: waitsFor(entry, worktree) });
-        break;
-      default:
-        break;
-    }
-  }
-  return items;
 }
 
 /**

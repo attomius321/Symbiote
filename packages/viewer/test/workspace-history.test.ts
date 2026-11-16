@@ -127,20 +127,21 @@ describe('byDay (V77)', () => {
   });
 });
 
-describe("History's tab in the address (V77)", () => {
-  it('reads the tab, Activity without one', () => {
-    expect(historyView('?branch=x')).toBe('activity');
+describe("History's tab in the address (V77; Thread first since V111)", () => {
+  it("reads the tab, Thread without one or for Activity's old address", () => {
+    expect(historyView('?branch=x')).toBe('thread');
+    expect(historyView('?branch=x&activity')).toBe('thread');
     expect(historyView('?branch=x&brief')).toBe('brief');
     expect(historyView('?branch=x&thread')).toBe('thread');
     expect(historyView('?branch=x&changes')).toBe('changes');
-    expect(historyView('?branch=x&terminal')).toBe('activity');
+    expect(historyView('?branch=x&terminal')).toBe('thread');
   });
 
-  it('writes the tab after the branch, Activity as none', () => {
+  it('writes the tab after the branch, Thread as none', () => {
     expect(withHistoryView('/workspace-history?branch=feature%2Fx', 'brief')).toBe(
       '/workspace-history?branch=feature%2Fx&brief',
     );
-    expect(withHistoryView('/workspace-history?branch=feature%2Fx&brief', 'activity')).toBe(
+    expect(withHistoryView('/workspace-history?branch=feature%2Fx&brief', 'thread')).toBe(
       '/workspace-history?branch=feature%2Fx',
     );
     expect(withHistoryView('/workspace-history?branch=x&thread', 'changes')).toBe(

@@ -248,12 +248,13 @@ Under the head, the tabs:
   a violet dot when it waits for you and an amber one while it works. Answer its questions and
   permission prompts here, as you would in your own terminal. To give it an image, paste it or use
   **Attach images**.
-- **Thread**: the agent's plans and reports, and your messages. When a plan waits for your OK,
-  **Approve plan** types the OK into the agent's terminal and sends it. **Send reply** does the
-  same with what you wrote.
-- **Activity**: what the agent did, as a timeline of phases such as exploring, implementing, testing
-  and debugging. Click a phase to see each command and its output. **Export** saves it as one
-  Markdown file, for you or another agent to read.
+- **Thread**: the conversation, and the work between. Every message is open: the agent's plans
+  and reports, your messages, and those of Hive, Nucleus and Symbiote. The work between two
+  messages is one line, such as "Explored 12× · edited 3 files · ran tests 2× · 1 commit". Click it
+  to see its phases, such as exploring, implementing, testing and debugging, and click a phase to
+  see each command and its output. When a plan waits for your OK, **Approve plan** types the OK
+  into the agent's terminal and sends it. **Send reply** does the same with what you wrote.
+  **Export** saves it all as one Markdown file, for you or another agent to read.
 - **Brief**: what the agent was asked: the *brief*, written from your answers on the Start page.
 
 The **+** after the tabs opens a shell in the workspace's folder. A shell's tab names the program
@@ -267,7 +268,7 @@ agent and model, its brief, commits and files. **‹›** in the head opens the 
 
 ![A workspace waiting for you: its agent's plan in the Thread tab with Approve plan under it, its steps above with Your OK in violet, and the side card with the workspace's facts and brief](docs/images/workspace.png)
 
-![A workspace's Activity tab: phases of exploring, a commit, implementing, a failed test run and debugging that passes, under what the agent is doing now](docs/images/activity.png)
+![A workspace's Thread tab: your message drawn as Markdown, then the work after it on one line, opened to its phases: an implementation, a failed test run, and debugging that passes, with the e2e suite's end as a row in it; then its commit](docs/images/thread.png)
 
 ### Review the branch and tell the agent
 

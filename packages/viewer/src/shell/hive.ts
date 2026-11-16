@@ -73,5 +73,6 @@ function subscribe(listener: () => void): () => void {
 
 /** Whether Hive mode is on, updated when Settings turns it on or off. */
 export function useHive(): boolean {
-  return useSyncExternalStore(subscribe, isHive);
+  // Off on a server's render (a test's): no page there.
+  return useSyncExternalStore(subscribe, isHive, () => false);
 }

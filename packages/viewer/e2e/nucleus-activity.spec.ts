@@ -5,7 +5,8 @@ import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // Nucleus's Activity tab (NU2): what its session's hooks (the built gate and recorder, run as
 // Claude Code runs them, by a fake Claude Code) and Symbiote's MCP record, drawn as a workspace's
-// Activity tab draws its own; live, and again after `symbiote view` restarts.
+// Thread tab draws its own (V111: messages open, its work folded between); live, and again after
+// `symbiote view` restarts.
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
 
@@ -24,6 +25,15 @@ const nucleusPage = (page: Page) => page.getByRole('region', { name: 'Nucleus' }
 const tab = (page: Page, name: string) => nucleusPage(page).getByRole('tab', { name });
 const timeline = (page: Page) => nucleusPage(page).getByRole('list', { name: 'Activity' });
 const group = (page: Page, kind: string) => timeline(page).locator(`.activity-group.kind-${kind}`);
+/** A message on the spine (V111): the person's, or Nucleus's answer. */
+const message = (page: Page, kind: string) => timeline(page).locator(`.spine-message.kind-${kind}`);
+
+/** Every fold of work opened, its phases on the rail (V111, decision 1136). */
+const openFolds = async (page: Page) => {
+  const closed = timeline(page).locator('.spine-fold-line[aria-expanded="false"]');
+  await expect(timeline(page).locator('.spine-fold-line').first()).toBeVisible(POLL);
+  while ((await closed.count()) > 0) await closed.first().click();
+};
 const ask = (page: Page) => page.getByRole('region', { name: /asks$/ });
 const activityFile = () => join(symbiote.repo, 'symbiote', 'nucleus-activity.jsonl');
 
@@ -118,8 +128,12 @@ test('records a conversation and shows it on the Activity tab, live and after a 
   });
 
   const shown = async () => {
-    await expect(group(page, 'report')).toContainText('Answered', POLL);
-    await expect(group(page, 'message')).toContainText('You: What changed lately?');
+    // Its answer and your message, open on the spine; its work folded between them.
+    await expect(message(page, 'report')).toContainText('One commit: the discount.', POLL);
+    await expect(message(page, 'report').locator('.spine-sender')).toHaveText('Nucleus');
+    await expect(message(page, 'message')).toContainText('What changed lately?');
+    await expect(message(page, 'message').locator('.spine-sender')).toHaveText('You');
+    await openFolds(page);
     // The refused command stays in its phase, with the gate's reason one click away.
     const explore = group(page, 'explore');
     await expect(explore.locator('.activity-summary')).toContainText('1 refused');

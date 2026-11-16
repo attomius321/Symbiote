@@ -915,7 +915,7 @@ test("the panel: the agent's plan, a reply that continues its session, its next 
   const steps = Array.from({ length: 40 }, (_, i) => `${i + 2}. Another step`).join('\n');
   symbiote.report(branch, `Plan\n1. Add half(a) to src/half.ts\n${steps}\nCheck: a unit test`);
   // Drawn as Markdown: the plan's steps are a numbered list.
-  await expect(here.locator('.thread-agent ol li').first()).toHaveText(
+  await expect(here.locator('.spine-message.side-agent ol li').first()).toHaveText(
     'Add half(a) to src/half.ts',
     POLL,
   );
@@ -924,7 +924,7 @@ test("the panel: the agent's plan, a reply that continues its session, its next 
   // The reply: the live session stopped, then continued with the text and no other flag.
   await box(page, branch).fill('OK, name it half.');
   await box(page, branch).press('Control+Enter');
-  await expect(here.locator('.thread-you')).toContainText('OK, name it half.', POLL);
+  await expect(here.locator('.spine-message.side-person')).toContainText('OK, name it half.', POLL);
   expect(symbiote.stops()).toEqual(['fake0']);
   expect(resumes()).toEqual([
     {
@@ -932,9 +932,9 @@ test("the panel: the agent's plan, a reply that continues its session, its next 
       cwd: symbiote.folder(branch),
     },
   ]);
-  await expect(here.locator('.thread-line')).toHaveText('Continued');
+  await expect(here.locator('.activity-title', { hasText: 'Continued' })).toHaveText('Continued');
   // The newest is in view: the thread opens at its end, and follows it.
-  await expect(here.locator('.thread-you')).toBeInViewport();
+  await expect(here.locator('.spine-message.side-person').last()).toBeInViewport();
   await expect(box(page, branch)).toHaveValue('');
   await expect(workspaceRow(page, branch)).toHaveAttribute('data-tone', 'run', POLL);
 
@@ -945,10 +945,9 @@ test("the panel: the agent's plan, a reply that continues its session, its next 
     tool_input: { command: 'npm test' },
   });
   symbiote.session(branch, { state: 'blocked', waitingFor: 'permission prompt' });
-  await expect(here.locator('.thread-waits')).toHaveText(
-    'Waiting: permission to run npm test',
-    POLL,
-  );
+  const asks = here.locator('.spine-message.kind-asks.waiting');
+  await expect(asks).toContainText('Permission to run npm test', POLL);
+  await expect(asks.locator('.spine-status')).toHaveText('Waiting for you');
 });
 
 test('a working agent: Stop and send asks first, then ends its turn to send', async ({ page }) => {
@@ -963,7 +962,10 @@ test('a working agent: Stop and send asks first, then ends its turn to send', as
   await expect(here).toContainText("Sending stops the agent's turn");
   expect(symbiote.stops()).toEqual([]);
   await here.getByRole('button', { name: 'Stop it and send' }).click();
-  await expect(here.locator('.thread-you')).toContainText('Use a / 2, not a * 0.5.', POLL);
+  await expect(here.locator('.spine-message.side-person')).toContainText(
+    'Use a / 2, not a * 0.5.',
+    POLL,
+  );
   expect(symbiote.stops()).toEqual(['fake0']);
   expect(resumes()).toHaveLength(1);
 });
@@ -993,11 +995,14 @@ test('Send the verdict: a review fills the box, from the panel and from the Revi
   await expect(box(page, branch)).toHaveValue(/Address this review of the branch/, POLL);
   await expect(box(page, branch)).toHaveValue(/Name it halve\./);
   await panel(page, branch).getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(panel(page, branch).locator('.thread-you')).toContainText('Name it halve.', POLL);
-  // Sent as it was filled in, it is the person's verdict in Symbiote's words (AR2, decision 741).
-  await expect(panel(page, branch).locator('.thread-you .thread-who')).toContainText(
-    'Your verdict',
+  await expect(panel(page, branch).locator('.spine-message.side-person')).toContainText(
+    'Name it halve.',
+    POLL,
   );
+  // Sent as it was filled in, it is the person's verdict in Symbiote's words (AR2, decision 741).
+  await expect(
+    panel(page, branch).locator('.spine-message.side-person .spine-sender'),
+  ).toContainText('Your verdict');
   expect(resumes()[0]?.args.at(-1)).toContain('Address this review of the branch');
   // Sent: the panel no longer offers it.
   await expect(panel(page, branch).getByRole('button', { name: 'Send the verdict' })).toHaveCount(
@@ -1376,7 +1381,7 @@ test("the agent's session in a terminal in its panel: keys, the thread, hang-up,
 
   // What was typed reached the agent as the person's message: the thread, its history, has it.
   await here.getByRole('tab', { name: 'Thread' }).click();
-  await expect(here.locator('.thread-you').last()).toContainText('hello', POLL);
+  await expect(here.locator('.spine-message.side-person').last()).toContainText('hello', POLL);
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function&thread`);
   // Read only: answering is the terminal's.
   await expect(box(page, branch)).toBeHidden();
@@ -1384,7 +1389,7 @@ test("the agent's session in a terminal in its panel: keys, the thread, hang-up,
   await expect.poll(() => symbiote.hangups()).toEqual(['fake0']);
   // The address keeps the thread; the thread leads back to the terminal.
   await page.reload();
-  await expect(here.locator('.thread-you').last()).toContainText('hello', POLL);
+  await expect(here.locator('.spine-message.side-person').last()).toContainText('hello', POLL);
   await here.getByRole('button', { name: 'open its terminal' }).click();
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
@@ -1710,7 +1715,7 @@ test("a workspace's shells: each its own, kept across tabs and a reload, closed 
   const here = panel(page, branch);
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
   // The agent's tabs as they were, the shells after them.
-  await expect(here.getByRole('tab')).toHaveText(['Claude Code', 'Thread', 'Activity', 'Brief']);
+  await expect(here.getByRole('tab')).toHaveText(['Claude Code', 'Thread', 'Brief']);
   await here.getByRole('button', { name: 'New shell' }).click();
   await expect(shellTab(page, branch, 1)).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function&shell=1`);
@@ -1730,7 +1735,6 @@ test("a workspace's shells: each its own, kept across tabs and a reload, closed 
   await expect(here.getByRole('tab')).toHaveText([
     'Claude Code',
     'Thread',
-    'Activity',
     'Brief',
     'Shell 1',
     'Shell 2',
@@ -1799,7 +1803,7 @@ test('without terminals, the panel keeps Talk in its menu, and no Terminal tab',
   await page.goto(`${symbiote.url}`);
   await startFrom(page, 'Add a half function');
   const here = panel(page, 'feature/add-a-half-function');
-  await expect(here.getByRole('tab')).toHaveText(['Thread', 'Activity', 'Brief']);
+  await expect(here.getByRole('tab')).toHaveText(['Thread', 'Brief']);
   // No shells either (V45).
   await expect(here.getByRole('button', { name: 'New shell' })).toHaveCount(0);
   await here.getByRole('button', { name: 'More actions' }).click();
@@ -1809,7 +1813,7 @@ test('without terminals, the panel keeps Talk in its menu, and no Terminal tab',
   );
 });
 
-test("an agent's report is drawn as Markdown; HTML in it, and your messages, stay as written", async ({
+test("an agent's report and your message are drawn as Markdown; HTML in them stays as written (V111, decision 1133)", async ({
   page,
 }) => {
   // Your message goes through the box: where no terminal runs (V21).
@@ -1822,7 +1826,7 @@ test("an agent's report is drawn as Markdown; HTML in it, and your messages, sta
     branch,
     '## Done\n\n**What changed**\n- **half** (`src/half.ts`): added.\n  - tested\n\n<b>raw</b> [docs](https://example.com)',
   );
-  const report = here.locator('.thread-agent').last();
+  const report = here.locator('.spine-message.side-agent').last();
   await expect(report.locator('h4')).toHaveText('Done', POLL);
   await expect(report.locator('strong').first()).toHaveText('What changed');
   await expect(report.locator('ul > li > strong')).toHaveText('half');
@@ -1831,13 +1835,15 @@ test("an agent's report is drawn as Markdown; HTML in it, and your messages, sta
   await expect(report).toContainText('<b>raw</b>');
   await expect(report.locator('a')).toHaveAttribute('href', 'https://example.com');
   await expect(report).not.toContainText('**');
-  // Your messages are shown as you typed them. Sent once the list says the turn ended: before
-  // that, sending would stop a working agent, and asks first.
+  // Your messages too (decision 1133). Sent once the list says the turn ended: before that,
+  // sending would stop a working agent, and asks first.
   // V93: the head's pill says it (proof 02); the reply box answers, no bar under it.
   await expect(here.locator('.workspace-pill')).toHaveText('Plan ready · your turn', POLL);
-  await box(page, branch).fill('Keep **this** as typed.');
+  await box(page, branch).fill('Draw **this**, and <b>this</b> as typed.');
   await box(page, branch).press('Control+Enter');
-  await expect(here.locator('.thread-you').last()).toContainText('Keep **this** as typed.', POLL);
+  const yours = here.locator('.spine-message.side-person').last();
+  await expect(yours.locator('strong')).toHaveText('this', POLL);
+  await expect(yours).toContainText('Draw this, and <b>this</b> as typed.');
 });
 
 test("the records' folder before V25 left beside today's: Workspaces says so (V25)", async ({

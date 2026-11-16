@@ -43,7 +43,7 @@ import {
   modelName,
   runsOnWords,
 } from '../src/workspaces/run-choices.js';
-import { replyMode, threadItems, verdictToSend } from '../src/workspaces/thread-items.js';
+import { replyMode, verdictToSend } from '../src/workspaces/thread-items.js';
 
 describe('effortChoices and keptEffort (V30b)', () => {
   const claude: AgentOption = {
@@ -1207,113 +1207,6 @@ describe('shortAge', () => {
     expect(shortAge('2026-10-18T12:00:00.000Z', now)).toBe('2h');
     expect(shortAge('2026-10-15T14:00:00.000Z', now)).toBe('3d');
     expect(shortAge('2026-08-01T14:00:00.000Z', now)).toBe('78d');
-  });
-});
-
-describe('threadItems', () => {
-  const at = (n: number) => `2026-10-15T09:0${n}:00.000Z`;
-  /** An entry without its time and session (`Omit` taken over each kind). */
-  type Body<T> = T extends unknown ? Omit<T, 'at' | 'session'> : never;
-  const e = (n: number, entry: Body<ThreadEntry>, session = 's1') => ({
-    at: at(n),
-    session,
-    ...entry,
-  });
-
-  it("shows Symbiote's prompt, the agent's reports, the person's messages, and what the agent waits on", () => {
-    const items = threadItems(
-      [
-        e(0, { kind: 'start', source: 'startup' }),
-        e(0, { kind: 'prompt', text: 'You are starting a new feature…' }),
-        e(1, {
-          kind: 'asks',
-          tool: 'AskUserQuestion',
-          questions: [{ question: 'End with !?', options: ['Yes', 'No'] }],
-        }),
-        e(2, { kind: 'report', text: 'The plan' }),
-        e(2, { kind: 'notice', type: 'idle_prompt', message: 'Claude is waiting for your input' }),
-        e(2, { kind: 'end', reason: 'other' }),
-        e(3, { kind: 'start', source: 'resume' }),
-        e(3, { kind: 'prompt', text: 'OK, go ahead.' }),
-        e(4, {
-          kind: 'asks',
-          tool: 'Edit',
-          input: JSON.stringify({ file_path: '/w/app.worktrees/x/src/greet.js' }),
-        }),
-        e(5, {
-          kind: 'asks',
-          tool: 'Bash',
-          input: JSON.stringify({ command: 'git commit -m "Add farewell"' }),
-        }),
-        e(6, { kind: 'start', source: 'fork' }, 's2'),
-        e(6, { kind: 'asks', tool: 'WebFetch', input: '{"url":"https://example.com"}' }, 's2'),
-      ],
-      '/w/app.worktrees/x',
-    );
-    expect(items).toEqual([
-      { who: 'symbiote', at: at(0), text: 'You are starting a new feature…' },
-      { who: 'waits', at: at(1), text: 'Asks: End with !? — Yes · No' },
-      { who: 'agent', at: at(2), text: 'The plan' },
-      { who: 'line', at: at(3), text: 'Continued' },
-      { who: 'you', at: at(3), text: 'OK, go ahead.' },
-      { who: 'waits', at: at(4), text: 'Waiting: permission to edit src/greet.js' },
-      { who: 'waits', at: at(5), text: 'Waiting: permission to run git commit -m "Add farewell"' },
-      { who: 'line', at: at(6), text: 'A copy of the session started' },
-      { who: 'waits', at: at(6), text: 'Waiting: permission to use WebFetch' },
-    ]);
-  });
-
-  it("shows Symbiote's own messages as Symbiote's, by who sent them (AR2, decision 741)", () => {
-    const said = (n: number, text: string, from: string, key?: string) =>
-      e(n, { kind: 'prompt', text, from: from as never, ...(key ? { key } : {}) });
-    expect(
-      threadItems([
-        e(0, { kind: 'start', source: 'startup' }),
-        said(0, 'Start', 'start'),
-        said(1, 'Symbiote ran the check', 'hive', 'hive.check'),
-        said(2, 'Rebase it.', 'nucleus'),
-        said(3, 'Approved the branch', 'verdict', 'verdict.approve'),
-        said(4, 'Symbiote merged it', 'merger', 'merge.failed'),
-        said(
-          5,
-          '<task-notification>\n<summary>Background command "e2e" completed</summary>',
-          'task',
-        ),
-        said(6, '<agent-message from="a1"> Found it.', 'subagent'),
-        said(7, 'Thanks', 'person'),
-        // A restart's start prompt, later in the thread.
-        e(8, { kind: 'start', source: 'startup' }, 's2'),
-        e(8, { kind: 'prompt', text: 'Start again', from: 'start' }, 's2'),
-      ]),
-    ).toEqual([
-      { who: 'symbiote', at: at(0), text: 'Start' },
-      { who: 'symbiote', at: at(1), text: 'Symbiote ran the check', label: "Hive's message" },
-      { who: 'symbiote', at: at(2), text: 'Rebase it.', label: "Nucleus's message" },
-      { who: 'you', at: at(3), text: 'Approved the branch', label: 'Your verdict' },
-      { who: 'symbiote', at: at(4), text: 'Symbiote merged it', label: "Symbiote's message" },
-      {
-        who: 'line',
-        at: at(5),
-        text: 'A background task ended: Background command "e2e" completed',
-      },
-      { who: 'line', at: at(6), text: 'A subagent handed back its report' },
-      { who: 'you', at: at(7), text: 'Thanks' },
-      { who: 'line', at: at(8), text: 'Started again' },
-      { who: 'symbiote', at: at(8), text: 'Start again' },
-    ]);
-  });
-
-  it('says a later fresh start, and keeps a broken input readable', () => {
-    expect(
-      threadItems([
-        e(0, { kind: 'start', source: 'startup' }),
-        e(1, { kind: 'start', source: 'startup' }, 's2'),
-        e(1, { kind: 'asks', tool: 'Bash', input: '{"command":"npm run' }, 's2'),
-      ]),
-    ).toEqual([
-      { who: 'line', at: at(1), text: 'Started again' },
-      { who: 'waits', at: at(1), text: 'Waiting: permission to use Bash' },
-    ]);
   });
 });
 
