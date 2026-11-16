@@ -73,9 +73,6 @@ Two limits apply to the window:
 
 ## Try it
 
-The first time Symbiote opens, a few seconds of intro play over the page. A click or any key ends
-it, and `SYMBIOTE_INTRO=off` turns it off.
-
 ### See your branch as a graph
 
 You need a git repository with your branch checked out, a branch that changes some TypeScript or
@@ -502,8 +499,8 @@ Outside the repository, Symbiote writes:
   the nexus found and saw running. A
   running review's throwaway copies are there until the review ends. So is a copy of the script that
   records each agent's thread, about 23 KB for each build of Symbiote;
-- its settings for this machine, `~/.config/symbiote` on Linux: the skill library's folder, the
-  folders you pinned in the nexus, and whether the intro was seen;
+- its settings for this machine, `~/.config/symbiote` on Linux: the skill library's folder and the
+  folders you pinned in the nexus;
 - the skill library's skills, when you or Scribe save one. Symbiote commits and pushes the library
   only if Settings says so.
 

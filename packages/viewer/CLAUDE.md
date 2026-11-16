@@ -34,7 +34,6 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
-| `intro/` | The first-time intro (V39): the koi engine, its rig and images, the overlay |
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
@@ -190,17 +189,6 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   turns the HTML marked finds into text, links and breaks before `ui/markdown.ts` draws it (no
   HTML string, images never loaded); `test/issue-text.test.ts` and `e2e/issues.spec.ts` feed it
   hostile text. The e2e serves the fake forge of `packages/forge/test/fake-forge.ts`, with issues.
-- `src/intro/` — the first-time intro (V39). `intro.ts` (main bundle): `askIntro` asks `/api/intro`
-  (absolute, like `/api/history`) during `main.tsx`'s font wait, never on a `?graph=` page;
-  `startIntro` puts `.intro` on `document.body` before the first render. `play.ts` and the engine
-  (`koi-intro.ts`, the person's, kept as delivered: only Prettier and non-null reads differ),
-  `koi-rig.json` and five WebP images are a chunk of their own. `koi-aux.webp` is a lossless data
-  map: serve it byte for byte. The e2e harness runs every server with `SYMBIOTE_INTRO=off`;
-  `intro.spec.ts` turns it on with a config folder of its own. The app's icon and the favicon are
-  the engine's last frame (`scripts/desktop/icon.mjs`): rerun it after changing the engine or
-  its assets. A WebGL context can be lost before the engine listens (Chromium's GPU process
-  falling back to software: Xvfb, WSL): `play.ts` takes the loss from the canvas's start and
-  plays again on a new canvas; the app turns hardware GL off on WSL (`packages/desktop/src/gpu.ts`).
 - The stylesheet: plain CSS in parts beside what they draw, **listed in cascade order by
   `src/styles.css`**, which `main.tsx` imports after React Flow's stylesheet. At equal
   specificity a later part wins, so a part is added to that list, never imported by its
@@ -250,7 +238,7 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
 - **In the app, the page is the browser's.** Symbiote's window (`shell/TitleBar.tsx`) adds a
   38 px title bar over the page — Back, Forward, the window's title, the window's buttons — and
   changes nothing under it: no part of a page moves into the bar or is hidden for it; only what
-  covers the whole window (the intro, the narrow drawer) starts under it (`e2e/title-bar.spec.ts`
+  covers the whole window (the narrow drawer) starts under it (`e2e/title-bar.spec.ts`
   compares the two page by page). The bar had taken a workspace's tabs and History's branches out
   of their cards, and V61's restyle of those cards missed it (fix/title-bar-desktop).
 - **Every page fills the main area** (V72, decision 507): no `max-width` or centring of a page,

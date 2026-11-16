@@ -550,7 +550,7 @@ Floating surfaces are the only ones with blur and large shadows: a handful of el
   `--side`, opaque; the icon in the group's colour at stroke 1.75, the open entry's `--accent` at
   2.25; the tiles in line with the group's heading. A page is its heading (with its chip and "?") over
   its sections; a prebuilt agent's settings rows (`.settings-rows`: the name an `h3` in
-  `--muted` 500) then a section per prompt. A setting of this browser's (the theme, the intro)
+  `--muted` 500) then a section per prompt. A setting of this browser's (the theme, the text size)
   is an entry of the list, not a control in the head.
 - A page that waits (a diff's analysis, V71): one card (560 px at most) in the middle of the main
   area, a state rather than a page to work in (V72 left it centred). Its head is the start

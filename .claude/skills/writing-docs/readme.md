@@ -46,7 +46,7 @@ decision, and links from the code and from other docs depend on it.
 7. What files does Symbiote write in my repository, and are they committed?
 8. What does Symbiote send over the network?
 9. How do I run it on pull requests in CI?
-10. How do I turn off the intro, the usage bars or the agent's terminal?
+10. How do I turn off the usage bars or the agent's terminal?
 
 ## Rewriting it
 

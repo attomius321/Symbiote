@@ -512,3 +512,4 @@ merge commit.
 - 2026-11-16 [V112a spike — what the stream hears of Hive today](journal/v112-live.md)
 - 2026-11-16 [V112a — the wires' words: a `hive` part of `/api/events`](journal/v112-live.md)
 - 2026-11-16 [Fix — Alpha Ceph knows the issue queue; Hive switches only while Nucleus is at rest](journal/fix-alpha-ceph-follows-hive.md)
+- 2026-11-16 [Chore — Remove the first-time intro, the koi](journal/chore-remove-koi-intro.md)

@@ -74,10 +74,10 @@ For a custom view (a zoom level, a selection), write a short Playwright script o
 
 Other workspaces run their checks on the same machine while you run yours.
 
-- A timing spec that fails only under their load (`intro.spec.ts`'s animation against the wall
-  clock; journals `hv2-hive-runner.md`, `ar2-defaults-from-ar1.md`) is not your branch's fault until
-  it fails alone too: run it alone, repeated (`--repeat-each 5`), then the whole check. If it
-  passes, report it as flaky; do not change tests outside your brief.
+- A timing spec that fails only under their load (an animation against the wall clock; journals
+  `hv2-hive-runner.md`, `ar2-defaults-from-ar1.md`) is not your branch's fault until it fails
+  alone too: run it alone, repeated (`--repeat-each 5`), then the whole check. If it passes,
+  report it as flaky; do not change tests outside your brief.
 - `app.spec.ts` starts an Xvfb from `:99` up. A spike's own display takes a number from 160 up
   whose `/tmp/.X<n>-lock` is absent, and is stopped by its PID, never `pkill` by name: that can
   stop another session's run.
