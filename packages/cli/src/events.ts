@@ -11,7 +11,10 @@ import type { PageAgentState, WorkspaceList } from '@symbiote/core';
 import { watchTree, type Watched } from './events-watch.js';
 import { onWritten } from './file-write.js';
 
-/** The parts of the state, each a read the page made on its own (decision 898). */
+/**
+ * The parts of the state, each a read the page made on its own (decision 898); and Live's wires
+ * (`hive`, V112a, decision 1145): who talks to whom in Hive now.
+ */
 export const EVENT_PARTS = [
   'workspaces',
   'reviews',
@@ -19,6 +22,7 @@ export const EVENT_PARTS = [
   'nucleus',
   'scribe',
   'asks',
+  'hive',
 ] as const;
 export type EventPart = (typeof EVENT_PARTS)[number];
 
@@ -50,8 +54,14 @@ const TIMING: EventTiming = {
   again: 500,
 };
 
-/** The records' folders watched in the records' folder (decision 904); its own files too. */
-const RECORD_FOLDERS = new Set(['reviews', 'workspaces', 'threads', 'activity', 'hive']);
+/**
+ * The records' folders watched in the records' folder (decision 904); its own files too. The
+ * issues' since V112a (decision 1148): Live draws their let-ins and classifications.
+ */
+const RECORD_FOLDERS = new Set(['reviews', 'workspaces', 'threads', 'activity', 'hive', 'issues']);
+
+/** A check's or a review's log, a round's kept tests (`hive/<branch>/logs/`, `…/r<n>/`). */
+const HIVE_BESIDE = /\/(logs|r\d+)\//;
 
 export interface EventStreamOptions {
   /** Each part's read: the JSON its own route answers. A part without one is sent as null. */
@@ -127,11 +137,16 @@ export function partsOfRecord(path: string): EventPart[] {
   if (first === 'reviews') return ['reviews', 'workspaces'];
   if (first === 'workspaces') return ['workspaces', 'reviews'];
   if (first === 'threads' || first === 'activity') return ['workspaces'];
-  if (first === 'hive' || first === 'hive.json') return ['workspaces'];
+  // Hive's records and events are Live's too (V112a); its logs and kept tests only the Run tab's.
+  if (first === 'hive') {
+    return HIVE_BESIDE.test(parts.join('/')) ? ['workspaces'] : ['workspaces', 'hive'];
+  }
+  if (first === 'hive.json') return ['workspaces', 'hive'];
+  if (first === 'issues') return ['hive'];
   if (first.startsWith('nucleus')) return ['nucleus'];
   if (first.startsWith('scribe')) return ['scribe'];
-  if (first === 'merges.json') return ['merges', 'workspaces', 'reviews'];
-  if (first === 'config.json') return ['merges', 'workspaces'];
+  if (first === 'merges.json') return ['merges', 'workspaces', 'reviews', 'hive'];
+  if (first === 'config.json') return ['merges', 'workspaces', 'hive'];
   return [];
 }
 
@@ -143,12 +158,14 @@ export function partsOfWrite(pathname: string): EventPart[] {
   if (pathname.includes('/api/state/')) return ['reviews'];
   if (pathname === '/api/workspaces/draft') return [];
   if (pathname.startsWith('/api/workspaces')) return ['workspaces', 'reviews'];
-  if (pathname.startsWith('/api/merges')) return ['merges', 'workspaces', 'reviews'];
+  if (pathname.startsWith('/api/merges')) return ['merges', 'workspaces', 'reviews', 'hive'];
   if (pathname === '/api/reviews') return ['reviews'];
   if (pathname.startsWith('/api/nucleus')) return ['nucleus', 'workspaces'];
   if (pathname.startsWith('/api/scribe')) return ['scribe'];
   if (pathname.startsWith('/api/mcp')) return ['asks', 'workspaces', 'reviews', 'merges'];
-  if (pathname.startsWith('/api/hive')) return ['workspaces'];
+  if (pathname.startsWith('/api/hive')) return ['workspaces', 'hive'];
+  // A classification, a start from an issue, a mark (V112a): Live's issue queue.
+  if (pathname.startsWith('/api/issues')) return ['hive'];
   return [];
 }
 

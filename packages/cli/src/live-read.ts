@@ -89,6 +89,25 @@ function watchedAt(text: string): string | undefined {
   }
 }
 
+/**
+ * Hive's records under `dir` (`<branch>.json`), by their path in it. A record's own folder (its
+ * logs, its round's kept tests) is not walked: git keeps no branch inside another's name, and the
+ * logs made a recursive listing two thirds of a read (4 of 6 ms on this repository's 14 records).
+ */
+async function recordNames(dir: string, prefix = ''): Promise<string[]> {
+  const entries = await readdir(join(dir, prefix), { withFileTypes: true }).catch(() => []);
+  const files = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
+  const nested = await Promise.all(
+    entries
+      .filter((e) => e.isDirectory() && !files.has(`${e.name}.json`))
+      .map((e) => recordNames(dir, join(prefix, e.name))),
+  );
+  return [
+    ...[...files].filter((name) => name.endsWith('.json')).map((name) => join(prefix, name)),
+    ...nested.flat(),
+  ];
+}
+
 /** The `hive` part's read. */
 export function liveService(o: LiveReadOptions): LiveService {
   const now = o.now ?? Date.now;
@@ -99,62 +118,56 @@ export function liveService(o: LiveReadOptions): LiveService {
       return null;
     }
   });
-  const workspaces = new Map<
-    string,
-    { size: number; mtimeMs: number; value: WorkspaceFile | null }
-  >();
+  /** Each workspace's issue and who started it: set at its start, so read once it is found. */
+  const starts = new Map<string, Pick<LiveGroupInput, 'issue' | 'via'>>();
   const hiveLines = kept((text) => linesOf(text, 'kind'));
   const issueLines = kept((text) => linesOf(text, 'event'));
   const watchRead = kept(watchedAt);
 
-  async function workspaceOf(folder: string, branch: string): Promise<WorkspaceFile | null> {
-    let path: string;
+  async function startOf(
+    folder: string,
+    branch: string,
+  ): Promise<Pick<LiveGroupInput, 'issue' | 'via'>> {
+    const known = starts.get(branch);
+    if (known) return known;
+    let workspace: WorkspaceFile | null = null;
     try {
-      path = workspacePath(join(folder, 'workspaces'), branch);
+      workspace = await readWorkspace(workspacePath(join(folder, 'workspaces'), branch));
     } catch {
-      return null;
+      // Not a branch's name.
     }
-    const file = await statOf(path);
-    if (!file) return null;
-    const known = workspaces.get(path);
-    if (known && known.size === file.size && known.mtimeMs === file.mtimeMs) return known.value;
-    const value = await readWorkspace(path);
-    workspaces.set(path, { ...file, value });
-    return value;
+    if (!workspace) return {};
+    const start = {
+      ...(workspace.issue ? { issue: workspace.issue.number } : {}),
+      ...(workspace.via ? { via: workspace.via } : {}),
+    };
+    starts.set(branch, start);
+    return start;
   }
 
   async function groups(folder: string, since: number): Promise<LiveGroupInput[]> {
     const dir = join(folder, 'hive');
-    const names = await readdir(dir, { recursive: true }).catch(() => [] as string[]);
     const read = await Promise.all(
-      names
-        .filter((name) => name.endsWith('.json'))
-        .map(async (name): Promise<LiveGroupInput | null> => {
-          const path = join(dir, name);
-          const file = await statOf(path);
-          if (!file) return null;
-          const record = await records(path, file.size, file.mtimeMs);
-          // The file must be its branch's, as `readHives` has it.
-          if (!record) return null;
-          try {
-            if (relative(dir, workspacePath(dir, record.branch)) !== name) return null;
-          } catch {
-            return null;
-          }
-          const eventsPath = `${path.slice(0, -'.json'.length)}.jsonl`;
-          const events = await statOf(eventsPath);
-          const lines =
-            events && events.mtimeMs >= since
-              ? ((await hiveLines(eventsPath, events.size, events.mtimeMs)) ?? [])
-              : [];
-          const workspace = await workspaceOf(folder, record.branch);
-          return {
-            record,
-            events: lines,
-            ...(workspace?.issue ? { issue: workspace.issue.number } : {}),
-            ...(workspace?.via ? { via: workspace.via } : {}),
-          };
-        }),
+      (await recordNames(dir)).map(async (name): Promise<LiveGroupInput | null> => {
+        const path = join(dir, name);
+        const file = await statOf(path);
+        if (!file) return null;
+        const record = await records(path, file.size, file.mtimeMs);
+        // The file must be its branch's, as `readHives` has it.
+        if (!record) return null;
+        try {
+          if (relative(dir, workspacePath(dir, record.branch)) !== name) return null;
+        } catch {
+          return null;
+        }
+        const eventsPath = `${path.slice(0, -'.json'.length)}.jsonl`;
+        const events = await statOf(eventsPath);
+        const lines =
+          events && events.mtimeMs >= since
+            ? ((await hiveLines(eventsPath, events.size, events.mtimeMs)) ?? [])
+            : [];
+        return { record, events: lines, ...(await startOf(folder, record.branch)) };
+      }),
     );
     return read.filter((group): group is LiveGroupInput => group !== null);
   }

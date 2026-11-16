@@ -5,9 +5,9 @@
 // `marked`). Kept beside Hive's switch (`repositorySwitch`):
 // the main checkout's `symbiote/`, which git ignores, or Symbiote's cache. A record of another
 // origin is never read.
-import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { writeFileWhole } from './file-write.js';
+import { appendFileTold, writeFileWhole } from './file-write.js';
 import type { HivePause, IssueForge, IssueMark, IssueRecord } from '@symbiote/core';
 import type { AnswerStep } from './issue-answer.js';
 
@@ -213,8 +213,7 @@ export async function appendIssueEvent(
   number: number,
   event: StartedEvent | JudgedEvent | AnswerEvent | WatchedEvent | QueueEvent,
 ): Promise<void> {
-  await mkdir(join(folder, 'issues'), { recursive: true });
-  await appendFile(fileOf(folder, number, 'jsonl'), `${JSON.stringify(event)}\n`);
+  await appendFileTold(fileOf(folder, number, 'jsonl'), `${JSON.stringify(event)}\n`);
 }
 
 const fileOf = (folder: string, number: number, ext: 'json' | 'jsonl') =>
@@ -264,8 +263,7 @@ export async function writeIssueRecord(
     fileOf(folder, record.number, 'json'),
     `${JSON.stringify(written, null, 2)}\n`,
   );
-  await mkdir(join(folder, 'issues'), { recursive: true });
-  await appendFile(fileOf(folder, record.number, 'jsonl'), `${JSON.stringify(event)}\n`);
+  await appendFileTold(fileOf(folder, record.number, 'jsonl'), `${JSON.stringify(event)}\n`);
   return event;
 }
 

@@ -58,8 +58,10 @@ import { skillsService } from './skills.js';
 import { readClaudeUsage, readCodexUsage, usageService } from './usage.js';
 import { workspaces } from './workspaces.js';
 import { dueAnswer, hiveAnsweringService } from './issue-answering.js';
-import { issueWatchService } from './issue-watch.js';
+import { issueWatchService, readWatchConfig } from './issue-watch.js';
 import { issueQueueService } from './issue-queue.js';
+import { liveService } from './live-read.js';
+import { mergeQueue } from './merge-queue.js';
 import { ownAnswers } from './issue-record.js';
 import { viewIssueStarter } from './issue-start.js';
 import { hiveSandboxService } from './writer-reach.js';
@@ -337,6 +339,29 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     },
     log: log.log,
   });
+  // HV13b: the queue as the Issues page and Settings read it; the queue itself is the runner's.
+  const queueService = issueQueueService({
+    root: repo.root,
+    folder: issuesFolder,
+    forge: queueForge,
+    hive: () => hive.on(),
+    classifier,
+    doing: () => hiveRun.queueDoing(),
+  });
+  const pacingService = hivePacingService(repo.root, pacing, {
+    read: ctx.env.SYMBIOTE_USAGE !== 'off',
+  });
+  // Live (V112a): who talks to whom in Hive now, `/api/events`'s `hive` part, from what Hive, the
+  // issues and the merge queue record; Claude's usage from the status bar's copy.
+  const live = liveService({
+    folder: issuesFolder,
+    on: () => hive.on(),
+    merges: () => mergeQueue(join(cacheDir, 'state', repo.id)).read(),
+    watch: () => readWatchConfig(repo.root),
+    queue: () => queueService.answer(),
+    pacing: () => pacingService.read(),
+    usage: () => usage.claudeKept(),
+  });
   // The branches hidden from Git's graph (decision 645): the listing, its search and the status's
   // version all leave them out, so a version read by one fits the others.
   const hidden = repositoryHiddenBranches(repo, cacheDir);
@@ -388,6 +413,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       }),
       terminals,
       merges: repoMerges,
+      live,
       // MC3 (decision 990): merged work marked in the docs, where the repository says how.
       marks: markMerged(repo, cacheDir),
       hiveWorkspace: hiveWorkspace(repo, cacheDir, { hive }),
@@ -448,17 +474,9 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       hive: () => hive.on(),
       folder: issuesFolder,
     }),
-    // HV13b: the queue as the Issues page and Settings read it; the queue itself is the runner's.
-    issueQueue: issueQueueService({
-      root: repo.root,
-      folder: issuesFolder,
-      forge: queueForge,
-      hive: () => hive.on(),
-      classifier,
-      doing: () => hiveRun.queueDoing(),
-    }),
+    issueQueue: queueService,
     hiveSandbox: hiveSandboxService(repo.root),
-    hivePacing: hivePacingService(repo.root, pacing, { read: ctx.env.SYMBIOTE_USAGE !== 'off' }),
+    hivePacing: pacingService,
     // Settings' switch: the runner told at once (HV2), another process's change read at its tick.
     hive: {
       on: () => hive.on(),

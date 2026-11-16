@@ -436,6 +436,11 @@ export interface UsageService {
    * of Claude's alone, waited for; the 429 wait still holds.
    */
   claude(maxAgeMs: number): Promise<ClaudeUsageRead>;
+  /**
+   * Claude's numbers as last read, never a read (V112a, decision 1151): Live's limits take the
+   * copy the status bar's reads keep. Undefined before the first read, or with usage off.
+   */
+  claudeKept(): UsageSubscription | undefined;
   /** Resolves once the read under way (if any) is done: for tests. */
   settled(): Promise<void>;
 }
@@ -540,6 +545,7 @@ export function usageService(
         ...(last?.failed !== undefined ? { failed: last.failed } : {}),
       };
     },
+    claudeKept: () => (off ? undefined : (kept.get('claude')?.subscription ?? undefined)),
     settled: () => reading ?? Promise.resolve(),
   };
 }

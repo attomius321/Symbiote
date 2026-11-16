@@ -5226,7 +5226,7 @@ describe("symbiote view: the page's stream, /api/events (V94a)", () => {
     );
     expect(text).toMatch(/^retry: 1000\n\nevent: id\n/);
     expect(text).toContain(
-      'event: state\ndata: {"parts":{"workspaces":{"place":"repository","workspaces":[{"branch":"feature/x","agent":{"state":"working"}}]},"reviews":null,"merges":null,"nucleus":null,"scribe":null,"asks":{"changes":0}}}',
+      'event: state\ndata: {"parts":{"workspaces":{"place":"repository","workspaces":[{"branch":"feature/x","agent":{"state":"working"}}]},"reviews":null,"merges":null,"nucleus":null,"scribe":null,"asks":{"changes":0},"hive":null}}',
     );
     expect(text).toContain(
       'event: change\ndata: {"parts":{"workspaces":{"place":"repository","workspaces":[{"branch":"feature/x","agent":{"state":"stopped"}}]}}}',

@@ -17,7 +17,7 @@ import {
   type EventPart,
   type EventStream,
 } from '../src/events.js';
-import { writeFileWhole } from '../src/file-write.js';
+import { appendFileTold, writeFileWhole } from '../src/file-write.js';
 
 interface Event {
   name: string;
@@ -151,6 +151,7 @@ describe('the stream (V94a)', () => {
         nucleus: null,
         scribe: null,
         asks: { asks: [] },
+        hive: null,
       },
     });
     page.close();
@@ -279,6 +280,24 @@ describe('the stream (V94a)', () => {
     page.close();
   });
 
+  it("hears this process's appends to Hive's and the issues' events: the hive part read at once", async () => {
+    const root = mkdtempSync(join(tmpdir(), 'events-'));
+    folders.push(root);
+    const { url, values } = await serve({}, [root]);
+    const page = await listen(url);
+    await page.next('state');
+    values.hive = { wires: [{ id: 'a' }] };
+    await appendFileTold(join(root, 'hive', 'fix', 'a.jsonl'), '{"kind":"message"}\n');
+    expect((await page.next('change')).data).toEqual({ parts: { hive: { wires: [{ id: 'a' }] } } });
+    const after = page.events.length;
+    values.hive = { wires: [{ id: 'b' }] };
+    await appendFileTold(join(root, 'issues', '14.jsonl'), '{"event":"let-in"}\n');
+    expect((await page.next('change', after)).data).toEqual({
+      parts: { hive: { wires: [{ id: 'b' }] } },
+    });
+    page.close();
+  });
+
   it('ends every stream when closed, and reads nothing after', async () => {
     const { url, reads, stream } = await serve({ safety: 40, alive: 40 });
     const page = await listen(url);
@@ -301,13 +320,24 @@ describe('what a write touches (V94a)', () => {
     expect(partsOfRecord('workspaces/feature/x.json')).toEqual(['workspaces', 'reviews']);
     expect(partsOfRecord('threads/feature/x.jsonl')).toEqual(['workspaces']);
     expect(partsOfRecord('activity/feature/x.jsonl')).toEqual(['workspaces']);
-    expect(partsOfRecord('hive/feature/x.json')).toEqual(['workspaces']);
-    expect(partsOfRecord('hive.json')).toEqual(['workspaces']);
+    expect(partsOfRecord('hive/feature/x.json')).toEqual(['workspaces', 'hive']);
+    expect(partsOfRecord('hive/feature/x.jsonl')).toEqual(['workspaces', 'hive']);
+    // A check's or a review's log, a round's tests: the Run tab's, not Live's.
+    expect(partsOfRecord('hive/feature/x/logs/2026-11-15T15-17-13-797Z-a3a97a.jsonl')).toEqual([
+      'workspaces',
+    ]);
+    expect(partsOfRecord('hive/feature/x/r1/test/a.test.ts')).toEqual(['workspaces']);
+    expect(partsOfRecord('hive.json')).toEqual(['workspaces', 'hive']);
+    // The issues' records (V112a): Live's alone.
+    expect(partsOfRecord('issues/13.jsonl')).toEqual(['hive']);
+    expect(partsOfRecord('issues/13.json')).toEqual(['hive']);
+    expect(partsOfRecord('issues/queue.json')).toEqual(['hive']);
+    expect(partsOfRecord('issues/watch.json')).toEqual(['hive']);
     expect(partsOfRecord('nucleus.json')).toEqual(['nucleus']);
     expect(partsOfRecord('nucleus-activity.jsonl')).toEqual(['nucleus']);
     expect(partsOfRecord('scribe.json')).toEqual(['scribe']);
-    expect(partsOfRecord('merges.json')).toEqual(['merges', 'workspaces', 'reviews']);
-    expect(partsOfRecord('config.json')).toEqual(['merges', 'workspaces']);
+    expect(partsOfRecord('merges.json')).toEqual(['merges', 'workspaces', 'reviews', 'hive']);
+    expect(partsOfRecord('config.json')).toEqual(['merges', 'workspaces', 'hive']);
     // What Symbiote writes on reads, or keeps for itself: nothing to tell.
     expect(partsOfRecord('claude-settings.json')).toEqual([]);
     expect(partsOfRecord('AGENTS.md')).toEqual([]);
@@ -318,7 +348,12 @@ describe('what a write touches (V94a)', () => {
     expect(partsOfWrite('/api/workspaces')).toEqual(['workspaces', 'reviews']);
     expect(partsOfWrite('/api/workspaces/stop')).toEqual(['workspaces', 'reviews']);
     expect(partsOfWrite('/api/workspaces/draft')).toEqual([]);
-    expect(partsOfWrite('/api/merges/approve')).toEqual(['merges', 'workspaces', 'reviews']);
+    expect(partsOfWrite('/api/merges/approve')).toEqual([
+      'merges',
+      'workspaces',
+      'reviews',
+      'hive',
+    ]);
     expect(partsOfWrite('/api/reviews')).toEqual(['reviews']);
     expect(partsOfWrite('/api/state/abc/review')).toEqual(['reviews']);
     expect(partsOfWrite('/review/feature%2Fx/api/state/review')).toEqual(['reviews']);
@@ -326,7 +361,10 @@ describe('what a write touches (V94a)', () => {
     expect(partsOfWrite('/api/scribe/send')).toEqual(['scribe']);
     expect(partsOfWrite('/api/mcp')).toEqual(['asks', 'workspaces', 'reviews', 'merges']);
     expect(partsOfWrite('/api/mcp/answer')).toEqual(['asks', 'workspaces', 'reviews', 'merges']);
-    expect(partsOfWrite('/api/hive')).toEqual(['workspaces']);
+    expect(partsOfWrite('/api/hive')).toEqual(['workspaces', 'hive']);
+    expect(partsOfWrite('/api/hive/pacing')).toEqual(['workspaces', 'hive']);
+    expect(partsOfWrite('/api/issues/13/classify')).toEqual(['hive']);
+    expect(partsOfWrite('/api/issues/13/start')).toEqual(['hive']);
     expect(partsOfWrite('/api/terminals/abc123/in')).toEqual([]);
     expect(partsOfWrite('/api/logs')).toEqual([]);
     expect(partsOfWrite('/api/events/ping')).toEqual([]);
@@ -455,6 +493,7 @@ describe('changes from outside (V94c, decisions 904–906)', () => {
           return Promise.resolve(workspaces);
         },
         reviews: count('reviews', { reviews: [] }),
+        hive: count('hive', { wires: [] }),
       },
       roots: () => Promise.resolve([records]),
       git: gitDir,
@@ -553,6 +592,19 @@ describe('changes from outside (V94c, decisions 904–906)', () => {
     writeFileSync(join(t.gitDir, 'packed-refs'), '# pack-refs\n');
     await wait(150);
     expect(t.reads.reviews).toBeGreaterThan(after.reviews ?? 0);
+    page.close();
+  });
+
+  it("hears another process's writes to the issues' records: the hive part read (V112a)", async () => {
+    const t = await outside(finished, { live: 60_000 });
+    mkdirSync(join(t.records, 'issues'));
+    const page = await listen(t.url);
+    await page.next('state');
+    await wait(50);
+    const before = t.reads.hive ?? 0;
+    appendFileSync(join(t.records, 'issues', '14.jsonl'), '{"event":"let-in"}\n');
+    await wait(150);
+    expect(t.reads.hive).toBeGreaterThan(before);
     page.close();
   });
 

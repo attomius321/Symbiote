@@ -482,6 +482,20 @@ describe('usageService', () => {
     expect((await usage.report()).subscriptions[0]?.windows[0]?.usedPercent).toBe(20);
   });
 
+  it("gives Claude's copy as last read, never reading for it (V112a, decision 1151)", async () => {
+    const claude = reader({ subscription: sub('claude', 10) });
+    const codex = reader({ subscription: sub('codex', 1) });
+    const usage = usageService({ claude: claude.read, codex: codex.read }, { now: () => NOW });
+    expect(usage.claudeKept()).toBeUndefined();
+    expect(claude.reads()).toBe(0);
+    await usage.report();
+    expect(usage.claudeKept()?.windows[0]?.usedPercent).toBe(10);
+    expect(claude.reads()).toBe(1);
+    const off = usageService({ claude: claude.read, codex: codex.read }, { off: true });
+    await off.report();
+    expect(off.claudeKept()).toBeUndefined();
+  });
+
   it('backs off for 5 minutes after a 429, and keeps the last numbers through an error', async () => {
     let now = NOW;
     const claude = reader(
