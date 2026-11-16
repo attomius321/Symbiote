@@ -133,7 +133,8 @@ and leaves any other brace as text:
 | `hive.plan` | Hive's OK to a plan the agent wrote first, in place of yours | none |
 | `hive.decide` | What Hive sends an agent that asks you a question or for a permission: no one answers in Hive mode, so it decides | none |
 | `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, which you cannot change. In Settings it is the **Reviewer** page; its model and effort are on the **Hive mode** page | none |
-| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}` |
+| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{queue}` |
+| `hive.queue` | What `{queue}` in `hive.nucleus` becomes while the [label watch](#watching-a-label) is on: that the issue queue starts workspaces itself, that they are Hive's, and that a queued issue is the queue's to start. With the watch off, the line holding `{queue}` goes. A `hive.nucleus` of your own without `{queue}` gets it at its end | `{label}`, `{atOnce}` (as "1 workspace") |
 
 Settings lists Hive's prompts, in a group of their own, only while Hive is on. Settings lists what
 each placeholder stands for. Symbiote ignores a prompt it cannot use, uses its
@@ -143,7 +144,7 @@ cases:
 - It is neither text nor a list of lines.
 - It lacks a required placeholder.
 - It is too long. The limits are 8,000 characters for a start prompt, for Nucleus's and Scribe's
-  and for `hive.nucleus`; 1,000 for `plan.*`, `documents`, `verdict.*` and the other `hive.*`; and
+  and for `hive.nucleus` and `hive.queue`; 1,000 for `plan.*`, `documents`, `verdict.*` and the other `hive.*`; and
   20,000 for `reviews`, `merger`, `hive.reviewer` and `hive.classify`.
 
 Prompts cannot widen what Symbiote's helpers may do. Whatever its prompt says, Nucleus cannot edit
@@ -232,10 +233,15 @@ landed, red for failed or stopped.
 
 While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words, and its icon
 is the Hive Mind. Alpha Ceph's instructions end with what Hive does with the workspaces it starts
-(`hive.nucleus`). It starts them without your **Confirm** (see
+(`hive.nucleus`) and, while the label watch is on, that the issue queue starts workspaces itself
+(`hive.queue`). It starts them without your **Confirm** (see
 [Starting workspaces without a Confirm](#starting-workspaces-without-a-confirm)). Its records and files keep the name `nucleus`. Turning Hive on or off ends the
-conversation and starts the next under the new name, unless it is answering or waiting on you: then
-it keeps its name, and its page says so until **New conversation**.
+conversation and starts the next under the new name. Hive does not turn on or off while Nucleus
+(Alpha Ceph) is answering, waits on a dialog in its terminal, or waits for your **Confirm**: the
+question says which, and **Turn on Hive** or **Turn off Hive mode** stays off until its turn ends
+or you answer. A Confirm that lapsed does not hold it: Symbiote does a late yes, not the
+conversation. A conversation under the other name, from a switch in another `symbiote view` or one
+that got busy as Hive switched, keeps its name, and its page says so until **New conversation**.
 
 The question shows traces that route into a Hive Mind and keep moving while it is open. Turning Hive
 on takes 1.4 seconds: the question's four steps light up, the question folds into its Mind, Hive's
@@ -585,6 +591,9 @@ What the label watch lets in waits in a queue, and goes on with no click while H
   is classified again. An issue closed, or whose label was removed, leaves the queue (`out`, with
   why). A failed classification waits for your **Classify again**. A workspace already started
   goes on, whatever happens to its issue.
+- **Not an agent's to start.** Nucleus's `start_from_issue` of an issue in the queue is refused:
+  it would pass the queue's order, `hive.issues.atOnce` and the gate. `overview` lists the queue
+  to it, each issue's state and what it waits for.
 - **Hive off** pauses the watch and the queue: nothing is read, classified or started. A
   classification under way finishes and is recorded. Hive on goes on from the records, and issues
   labelled meanwhile come in the order of their labels. Hive off's question lists the waiting
@@ -675,6 +684,11 @@ call; `POST /api/workspaces` never sets `issue`.
 Nucleus is told to use `start_from_issue` for work from an issue and never to copy an issue's text
 into `start_workspace` (the prompt `hive.nucleus`). That is a rule in a prompt, not a guard: the
 guards are the writer's reach and the landing below.
+
+While the label watch is on, an issue in [the queue](#the-issue-queue) is the queue's to start:
+`start_from_issue` refuses it, from Nucleus and through `symbiote mcp`, and says so. Your **Start
+in Hive** still starts it. A workspace the queue started has `"queue": true` in its record's
+`issue`.
 
 #### The writer's reach
 
