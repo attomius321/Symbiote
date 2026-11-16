@@ -50,6 +50,9 @@ pipeline is given: each file and symbol goes to its own language's adapter.
   compatible, changing one is not. Every call goes through `runHook`: a throwing hook disables the
   plugin for that revision with a warning. Without plugins the adapter must behave exactly as
   before — `test/plugins.test.ts` checks it.
+- **Hive's words** (`src/hive-words.ts`, V112a): the viewer bundles this file at runtime
+  (`@symbiote/core/hive-words`), so it imports nothing, not even a type; `test/hive-words.test.ts`
+  refuses one.
 
 ## Graph JSON changes
 

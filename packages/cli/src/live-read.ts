@@ -89,18 +89,22 @@ function watchedAt(text: string): string | undefined {
   }
 }
 
+/** In a record's own folder, its checks' and reviews' logs and its rounds' kept tests. */
+const BESIDE_RECORD = /^(logs|r\d+)$/;
+
 /**
- * Hive's records under `dir` (`<branch>.json`), by their path in it. A record's own folder (its
- * logs, its round's kept tests) is not walked: git keeps no branch inside another's name, and the
- * logs made a recursive listing two thirds of a read (4 of 6 ms on this repository's 14 records).
+ * Hive's records under `dir` (`<branch>.json`), by their path in it. A record's logs and kept
+ * tests (`<branch>/logs/`, `<branch>/r<n>/`) are not walked: they made a recursive listing two
+ * thirds of a read (4 of 6 ms on this repository's 14 records). The rest of its folder is: a
+ * record outlives its branch, and a later branch's name may be inside it (`spike`, `spike/x`).
  */
-async function recordNames(dir: string, prefix = ''): Promise<string[]> {
+async function recordNames(dir: string, prefix = '', ofRecord = false): Promise<string[]> {
   const entries = await readdir(join(dir, prefix), { withFileTypes: true }).catch(() => []);
   const files = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
   const nested = await Promise.all(
     entries
-      .filter((e) => e.isDirectory() && !files.has(`${e.name}.json`))
-      .map((e) => recordNames(dir, join(prefix, e.name))),
+      .filter((e) => e.isDirectory() && !(ofRecord && BESIDE_RECORD.test(e.name)))
+      .map((e) => recordNames(dir, join(prefix, e.name), files.has(`${e.name}.json`))),
   );
   return [
     ...[...files].filter((name) => name.endsWith('.json')).map((name) => join(prefix, name)),

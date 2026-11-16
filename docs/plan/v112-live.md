@@ -2,8 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v112-live.md)
 
-**Status:** V112a in progress (2026-11-16), on branch `feature/v112a-live-wires` (the workspace's,
-from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b–e planned.
+**Status:** V112a built, ready for review (2026-11-16), on branch `feature/v112a-live-wires` (the
+workspace's, from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b–e
+planned.
 
 **Problem** (the person, after the terminal design: "I would like a graph that represents the
 current working groups, like a constellation with all the agents working, and a clear separation
@@ -251,3 +252,57 @@ derivation, then the reads and the stream, then the measurements.
 **Not in V112a (later)**: the layout, the canvas, the details card and the page (V112b–e); no
 merger agent for Hive's merges (decision 769); an issue's answers on the forge as wires; a usage
 change sent at once.
+
+## As built (V112a)
+
+- **Live's part goes alone** (decision 1156, new): the stream sends the parts read together in one
+  change, once all are read. On the first replay a message's wire waited for the `workspaces` read
+  that the same file change started: 200–300 ms for the lines that came with one, against 50 ms
+  alone. `hive` is now read and sent in a batch of its own (`ALONE` in `events.ts`).
+- **A record's logs are not walked**: a recursive listing of `hive/` took 4 of a read's 6 ms on
+  this repository's 14 records, walking every check log and kept test. The read skips a record's
+  `logs/` and `r<n>/` and walks the rest of its folder: a record outlives its branch, and a later
+  branch's name may be inside it (`spike`, then `spike/x`; a test). A workspace's issue and starter
+  are read once (they are set at its start).
+- **Hive's logs read only `workspaces`**: `hive/<branch>/logs/` and `…/r<n>/` change during a
+  check or a review, every output line; they are the Run tab's, not Live's.
+- **Words**: a wire's detail follows its words after a dot (`Pushed · 97ea058`, `Stopped · a host
+  refused`, `Stopped · $25.02 of $25.00`); an issue's decision is the Issues page's chip (`#14
+  taken`, `asked its author`, `refused`, `classification failed`). A stop recorded before HV11's
+  kinds (decision 1072; HV4's of 2 November) says "Stopped" alone: its note is never read. The
+  Overview's one change: a trust pause reads "Start held: folder not trusted" (it read "Paused for
+  usage"); a usage pause it shows as before.
+- **Holds**: an issue asked of its author, or taken and about to start, holds nothing (its message
+  said it). A queued landing's place counts the queue as it merges: the entry merging first, then
+  every queued one, the person's too. A pause while the review waits holds Limits → Review.
+- **Replayable moments**: lines after `now` and groups started after it are left out, so the real
+  records' tests read each moment of a run from the records as the run left them.
+- **The usage copy** is `usageService().claudeKept()`.
+
+**Results.**
+
+| What | Before (`2c27c19`) | V112a |
+|---|---|---|
+| A Hive event appended by another process (20 replayed rounds of HV13b's #13, each line at its real time) | a `touched` event in 31 ms, no part | its wire on the stream: 200 of 200, median 53 ms, max 262 |
+| A `hive.review` sent 50 ms after its review | not sent | 257 ms (median; max 262): decision 899's 250 ms between two reads of one part |
+| An issue's `let-in` | 0 of 10 sent | 20 of 20, median 47 ms, max 51 |
+| The part's read, warm (cold), on copies of real records | — | 1.9–2.2 ms (11–14) on this repository's 14 Hive records; 1.4–1.5 ms (8–12) on HV12's 6 |
+| The part's read in a running view (debug log, 180 reads) | — | median 20 ms, p90 25, max 34: the issue queue's answer is most of it (11–28 ms on its own route) |
+| The viewer's main script | 1,283,480 bytes | 1,286,455 (+2,975: `hive-words.ts` alone) |
+
+Tests: `hive-words.test.ts` 5, `live-wires.test.ts` 17 (one per kind of source), `live-wires-real.test.ts`
+5 at the proofs' moments (HV13b 15:17:24 and 15:17:37, HV12 13:02:40 and 13:11:45, HV4's rounds)
+and 1 of the read's walk,
+`events.test.ts` 4 more (the triggers, an issue's file from another process, an append in-process,
+`hive` alone), `usage.test.ts` 1 more; `overview-feed.test.ts` unchanged and passing.
+
+Not verified: a real Hive run (no writer was started: the replay appends the lines a run writes);
+the in-process path's delay (the replay is another process; in-process appends skip the file
+watch); a disk without file events (`/mnt/c`). One wire took 2.6 s on the first replay, when each
+line waited for the previous one's wire; the debug log of the third run shows no read over 34 ms,
+and its cause was not found.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1156 | When Live's part is sent | **On its own: read in a batch of its own and sent once read, never in one change with the parts read with it** (extends 899) | On the replay its wires waited 200–300 ms for the `workspaces` read the same change started, against 50 ms alone |
+

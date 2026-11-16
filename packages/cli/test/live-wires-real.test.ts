@@ -2,10 +2,14 @@
 // requests and conflict, HV4's review rounds and stop (`fixtures/live/README.md`), read by the
 // part's own read at the moments the design's proofs show (`spikes/hive-constellation/`). The
 // records are as their runs left them: what a wire said at a moment comes from their events.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { LiveHive, MergeEntry } from '@symbiote/core';
+import { firstRecord } from '../src/hive-record.js';
 import { liveService } from '../src/live-read.js';
 
 const fixture = (name: string) =>
@@ -115,5 +119,41 @@ describe('real records', () => {
       ['08:48:19', H, 'review → hive', '1 defect proven by failing tests'],
       ['08:48:19', H, 'hive → write', 'Stopped'],
     ]);
+  });
+});
+
+describe('the read', () => {
+  it('finds a record whose name is inside an older one’s, and walks no record’s logs', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'live-read-'));
+    try {
+      const hive = join(root, 'hive');
+      const at = '2026-11-15T15:17:00.000Z';
+      // A landed `spike`, whose record outlives its branch, and a later `spike/x`.
+      mkdirSync(join(hive, 'spike', 'logs'), { recursive: true });
+      mkdirSync(join(hive, 'spike', 'r1'), { recursive: true });
+      for (const branch of ['spike', 'spike/x']) {
+        writeFileSync(join(hive, `${branch}.json`), JSON.stringify(firstRecord(branch, at)));
+        writeFileSync(
+          join(hive, `${branch}.jsonl`),
+          `${JSON.stringify({ at: '2026-11-15T15:17:10.000Z', kind: 'turn-ended' })}\n`,
+        );
+      }
+      // What a record's logs folder holds is never a record, even one that reads like one.
+      writeFileSync(
+        join(hive, 'spike', 'logs', 'y.json'),
+        JSON.stringify(firstRecord('spike/logs/y', at)),
+      );
+      const part = await liveService({
+        folder: () => Promise.resolve(root),
+        on: () => Promise.resolve(true),
+        merges: () => Promise.resolve([]),
+        watch: () => ({ on: false, every: 30 }),
+        pacing: () => Promise.resolve({ pauseAt: 90, budget: null, read: true }),
+        now: () => Date.parse('2026-11-15T15:17:24.000Z'),
+      }).read();
+      expect(part.wires.map((w) => w.group?.branch).sort()).toEqual(['spike', 'spike/x']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
