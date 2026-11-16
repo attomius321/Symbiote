@@ -177,6 +177,12 @@ export interface WorkspaceCommit {
   /** Its lines added and removed, binary files left out (V92: a Hive round's writer). */
   added?: number;
   removed?: number;
+  /**
+   * A merge commit (decision 1144); `side`: not on the branch's own line, brought in by a merge
+   * (the start branch's commits, another workspace's landing).
+   */
+  merge?: true;
+  side?: true;
 }
 
 /** A file changed on a workspace's branch, or not committed in its worktree (V29d). */

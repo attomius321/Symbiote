@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { hiveMocks, mockOverview } from './overview-data.js';
-import { LANDED, LIVE, STOPPED, mockHivePages } from './hive-pages-data.js';
+import { LANDED, LIVE, STOPPED, mockHivePages, restartedPages } from './hive-pages-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // Hive's pages (V92, decisions 860–874), as spikes/hive-redesign's proofs draw them: the Run tab
@@ -157,6 +157,39 @@ test('the Run tab of a workspace Hive stopped: why, the failing output, Message 
     'aria-selected',
     'true',
   );
+});
+
+test("the Run tab after the person's message: the new run's round clean, the stopped run one line", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}git`);
+  await post(page, '/api/hive', { on: true });
+  await mockOverview(page, hiveMocks());
+  await mockHivePages(page, restartedPages());
+  await page.goto(`${symbiote.url}?branch=${encodeURIComponent(STOPPED)}&run`);
+  const one = round(page, 1);
+  await expect(one.locator('.run-round-head')).toContainText('In progress');
+  // The stop is the earlier run's: no panel while Hive works again.
+  await expect(run(page).getByRole('alert')).toHaveCount(0);
+  await expect(run(page).getByRole('region', { name: /^Round/ })).toHaveCount(1);
+  const writer = one.getByRole('listitem', { name: 'Writer' });
+  await expect(writer).toContainText('worked on your message');
+  await expect(writer).toContainText('Give the feed import a minute in the e2e test');
+  // Its merge of main is one line; the landing it brought along is not the writer's.
+  await expect(writer).toContainText('merged main in, with 1 of its commits');
+  await expect(writer).not.toContainText('round prices once');
+  await expect(writer).toContainText('+3');
+  // The stopped run, one line under it; opened, its rounds, each a line.
+  const earlier = run(page).getByRole('button', { name: /^Run 1\b/ });
+  await expect(earlier).toContainText('Stopped after 3 rounds');
+  await expect(earlier).toContainText('check failed');
+  await earlier.click();
+  const first = run(page).getByRole('region', { name: 'Run 1' });
+  await expect(first.locator('.run-folded')).toHaveCount(4);
+  await expect(first.getByRole('button', { name: /^Round 3\b/ })).toContainText('Check failed');
+  await first.getByRole('button', { name: /^Round 3\b/ }).click();
+  await expect(first.getByRole('region', { name: 'Round 3' })).toContainText('pnpm test:e2e');
 });
 
 test("the sidenav in Hive mode: In flight, Stopped, Landed today; each row two lines; Hive's pill", async ({

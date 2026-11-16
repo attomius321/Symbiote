@@ -383,8 +383,12 @@ with each command and its time, the running review with its model, time, cost an
 in the round Hive is on, the landing. While the check runs, the command running shows its time
 against the last passing run's and a bar, and the log's last lines come under the commands. A
 defect proven by a test is a card: the defect, the test, its command and Symbiote's rerun.
-Older rounds fold to one line; click one to open it. **Full log** opens a check's or review's
-output. A workspace Hive stopped starts with why, the failing output and **Message the
+Older rounds fold to one line; click one to open it. A message after a stop, or a landing Hive
+sends back to the writer, starts a new run: its rounds count from 1 again, and each earlier run
+folds to one line under them, how it ended and when (**Run 1 · Stopped after 3 rounds · check
+failed**); click it for its rounds. The writer's time counts from when it took Hive's message, not
+a pause or a wait for a merge, and a merge of the start branch in is one line (**merged main
+in**), not the commits it brought. **Full log** opens a check's or review's output. A workspace Hive stopped starts with why, the failing output and **Message the
 writer**, which opens the **Thread** tab's box: a message starts its rounds again. A landed
 one starts with where it landed and what was pushed. The side card shows the run's facts
 (stage, writer, reviewer, where it lands, the last push) and its spend against the budget. Its **Landing**

@@ -14,6 +14,7 @@ import type {
   HivePush,
   HiveRequest,
   HiveReview,
+  HiveRunEnd,
   HiveStep,
   WorkspaceHive,
 } from '@symbiote/core';
@@ -78,6 +79,19 @@ export interface HiveFile {
   step: HiveStep;
   round: number;
   rounds: number;
+  /**
+   * The run Hive is on (decision 1141): 1, one more each time the rounds start again after a
+   * check or a review (the person's message, a landing sent back). Absent in a record before it:
+   * its events split it (`hive-runs.ts`).
+   */
+  run?: number;
+  /** Each earlier run's end, oldest first. */
+  runs?: HiveRunEnd[];
+  /**
+   * When the round's writer started (decision 1143): Hive's message taken, past any pause; the
+   * writer's start, or the person's message. Each check keeps it; a round's message clears it.
+   */
+  wrote?: string;
   /**
    * When the step began. In `writing`, a turn counts as ended only once a prompt at least this
    * new reached the writer: before Hive's message arrives, the last report is the turn before.
@@ -216,6 +230,8 @@ function checkOf(value: unknown): HiveCheck | null {
   if (!count(v.round) || !text(v.at) || typeof v.ok !== 'boolean') return null;
   return {
     round: count(v.round),
+    ...(count(v.run) ? { run: count(v.run) } : {}),
+    ...(text(v.wrote) ? { wrote: text(v.wrote) } : {}),
     at: text(v.at),
     ok: v.ok,
     ms: ms(v.ms),
@@ -266,6 +282,7 @@ function reviewOf(value: unknown): HiveReview | null {
   if (!count(v.round) || !text(v.at) || !verdict) return null;
   return {
     round: count(v.round),
+    ...(count(v.run) ? { run: count(v.run) } : {}),
     at: text(v.at),
     verdict,
     ms: typeof v.ms === 'number' && v.ms >= 0 ? v.ms : 0,
@@ -283,7 +300,7 @@ function reviewOf(value: unknown): HiveReview | null {
 }
 
 /** A record's fields Symbiote knows, or null when it is not one. */
-const OUTCOMES: readonly NonNullable<HiveLanding['outcome']>[] = [
+export const OUTCOMES: readonly NonNullable<HiveLanding['outcome']>[] = [
   'landed',
   'conflict',
   'check-failed',
@@ -414,6 +431,22 @@ function pushOf(value: unknown): HivePush | null {
   };
 }
 
+/** A run's end as the record keeps it (decision 1141); null when it is not one. */
+function runEndOf(value: unknown): HiveRunEnd | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  if (!count(v.run) || !text(v.at) || (v.by !== 'message' && v.by !== 'landing')) return null;
+  const outcome = OUTCOMES.find((o) => o === v.outcome);
+  return {
+    run: count(v.run),
+    at: text(v.at),
+    by: v.by,
+    ...(v.after === 'stuck' ? { after: 'stuck' as const } : {}),
+    ...(text(v.note) ? { note: text(v.note) } : {}),
+    ...(outcome ? { outcome } : {}),
+  };
+}
+
 export function parseHive(value: unknown): HiveFile | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const v = value as Record<string, unknown>;
@@ -428,6 +461,11 @@ export function parseHive(value: unknown): HiveFile | null {
     step,
     round: count(v.round),
     rounds: count(v.rounds) || HIVE_ROUNDS,
+    ...(count(v.run) ? { run: count(v.run) } : {}),
+    ...(Array.isArray(v.runs)
+      ? { runs: v.runs.map(runEndOf).filter((e): e is HiveRunEnd => e !== null) }
+      : {}),
+    ...(text(v.wrote) ? { wrote: text(v.wrote) } : {}),
     since: text(v.since),
     started: text(v.started) || text(v.since),
     ...(v.interrupted === true ? { interrupted: true as const } : {}),
@@ -591,8 +629,10 @@ export function firstRecord(branch: string, at: string): HiveFile {
     step: 'writing',
     round: 1,
     rounds: HIVE_ROUNDS,
+    run: 1,
     since: at,
     started: at,
+    wrote: at,
     checks: [],
     reviews: [],
   };

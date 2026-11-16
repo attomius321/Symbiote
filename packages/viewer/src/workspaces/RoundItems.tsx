@@ -28,7 +28,7 @@ import {
   requestKind,
   verdictWords,
 } from './hive-rounds.js';
-import { checkRows, type RunRound } from './run-timeline.js';
+import { checkRows, mergeWords, type RunRound } from './run-timeline.js';
 import { modelName } from './run-choices.js';
 import { ChecksMark, Item, type ItemState } from './RunItem.js';
 import { Loading } from '../ui/Loading.js';
@@ -116,15 +116,25 @@ function Defect({
 }
 
 /** The writer's commits in a round, its lines and its time. */
-export function WriterItem({ round, running }: { round: RunRound; running: boolean }) {
+export function WriterItem({
+  round,
+  running,
+  into,
+}: {
+  round: RunRound;
+  running: boolean;
+  /** The start branch: a merge of it in is one line (decision 1144). */
+  into: string;
+}) {
   const { writer } = round;
+  const merged = mergeWords(into, writer);
   const lines = writer.commits.length > 0;
   return (
     <Item
       name="Writer"
       state={running ? 'run' : 'ok'}
       icon={<PencilIcon />}
-      words={running && !lines ? 'writing' : writer.words}
+      words={running && !lines && !merged ? 'writing' : writer.words}
       end={
         <>
           {lines && (
@@ -137,8 +147,15 @@ export function WriterItem({ round, running }: { round: RunRound; running: boole
         </>
       }
     >
-      {lines && (
+      {(lines || merged) && (
         <ul className="run-commits" aria-label="Its commits">
+          {merged && (
+            <li className="run-merged">
+              <MergeIcon />
+              <code>{short(writer.merges[0]?.sha ?? '')}</code>
+              <span>{merged}</span>
+            </li>
+          )}
           {writer.commits.slice(0, 6).map((commit: WorkspaceCommit) => (
             <li key={commit.sha}>
               <CommitIcon />

@@ -8,6 +8,7 @@ import type { HiveRecord } from './hive.js';
 import { hiveLive, hiveLogs, isHiveLogId } from './hive-live.js';
 import { readPacingConfig, spendOf } from './hive-pacing.js';
 import { hiveTestsDir, readHive, readHives, shownPause, type HiveFile } from './hive-record.js';
+import { runsOf } from './hive-runs.js';
 import { reviewPlace } from './reviews.js';
 
 /** What the Review tab asks of a Hive workspace. */
@@ -66,16 +67,20 @@ export function hiveWorkspace(
       const on = await hive.on().catch(() => false);
       // What runs now (decision 697), while Hive is on.
       const live = on ? await hiveLive(where, record, () => readHives(where)) : undefined;
+      // Its runs (decision 1141): a record before them split by its events' restarts.
+      const runs = await runsOf(where, record);
       return {
         branch: record.branch,
         step: record.step,
         round: record.round,
         rounds: record.rounds,
+        ...(runs.run !== undefined ? { run: runs.run } : {}),
+        ...(runs.runs ? { runs: runs.runs } : {}),
         on,
         ...(record.checked ? { checked: record.checked } : {}),
         ...(record.note ? { note: record.note } : {}),
-        checks: record.checks,
-        reviews: record.reviews,
+        checks: runs.checks,
+        reviews: runs.reviews,
         ...(live ? { live } : {}),
         tests: join(hiveTestsDir(where, branch, 1), '..'),
         ...(record.landings?.length ? { landings: record.landings } : {}),

@@ -1,8 +1,21 @@
 // V92 (decisions 861–866): a Hive workspace's Run tab — each round as a timeline (the writer, the
 // check, the running review), older rounds folded to a line, a stop or a landing in words. Pure.
-import type { HiveCheck, HiveReview, WorkspaceCommit, WorkspaceHiveDetail } from '@symbiote/core';
+import type {
+  HiveCheck,
+  HiveLanding,
+  HiveReview,
+  WorkspaceCommit,
+  WorkspaceHiveDetail,
+} from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { checkRows, landedWords, runRounds, stopWords } from '../src/workspaces/run-timeline.js';
+import {
+  checkRows,
+  landedWords,
+  mergeWords,
+  runRounds,
+  runTimeline,
+  stopWords,
+} from '../src/workspaces/run-timeline.js';
 
 const sha = (c: string) => c.repeat(40);
 const commit = (c: string, added: number, removed: number): WorkspaceCommit => ({
@@ -152,6 +165,199 @@ describe('the rounds on a timeline (decision 861)', () => {
     expect(rounds[0]?.round).toBe(1);
     expect(rounds[0]?.writer.commits).toEqual([]);
     expect(rounds[0]?.status.text).toBe('In progress');
+  });
+});
+
+describe('a run started again: its rounds clean, the earlier runs folded (decisions 1141–1144)', () => {
+  // Run 1: three rounds whose checks failed, stopped at 12:31; the person's message at 12:45
+  // starts run 2. Newest first: e is run 2's, d round 3's, c round 2's, b and a round 1's.
+  const RUN = [commit('e', 4, 2), ...COMMITS];
+  const failed = (round: number, c: string, started: string) =>
+    check({ round, run: 1, at: sha(c), ok: false, failed: 'npm test', started, ms: 60_000 });
+  const stopped = {
+    round: 1,
+    rounds: 3,
+    checks: [
+      failed(1, 'b', '2026-11-03T12:37:00.000Z'),
+      failed(2, 'c', '2026-11-03T12:40:00.000Z'),
+      failed(3, 'd', '2026-11-03T12:44:00.000Z'),
+    ],
+    run: 2,
+    runs: [
+      {
+        run: 1,
+        at: '2026-11-03T12:55:00.000Z',
+        by: 'message' as const,
+        after: 'stuck' as const,
+        note: 'the check failed 3 times: npm test',
+      },
+    ],
+  };
+
+  it("after a restart, the newest row is the new run's round 1, not the old run's round 3", () => {
+    const rounds = runRounds(detail({ ...stopped, step: 'writing' }), RUN, CREATED);
+    expect(rounds.map((r) => [r.round, r.current, r.status.text])).toEqual([
+      [1, true, 'In progress'],
+    ]);
+  });
+
+  it("draws the new run's round 1 alone, in progress, from the person's message", () => {
+    const writing = detail({ ...stopped, step: 'writing' });
+    const { current, earlier } = runTimeline(writing, RUN, CREATED);
+    expect(current.map((r) => [r.round, r.current, r.status.text])).toEqual([
+      [1, true, 'In progress'],
+    ]);
+    expect(current[0]?.from).toBe(Date.parse('2026-11-03T12:55:00.000Z'));
+    expect(current[0]?.writer.commits.map((c) => c.subject)).toEqual(['Commit e']);
+    expect(current[0]?.writer.words).toBe('worked on your message');
+    // runRounds is the current run's.
+    expect(runRounds(writing, RUN, CREATED).map((r) => r.round)).toEqual([1]);
+    // The earlier run folds to a line, its rounds kept to open.
+    expect(earlier).toHaveLength(1);
+    expect(earlier[0]).toMatchObject({
+      run: 1,
+      status: { text: 'Stopped after 3 rounds', tone: 'fail' },
+      gist: 'check failed',
+      at: Date.parse('2026-11-03T12:45:00.000Z'),
+      landings: [],
+    });
+    expect(earlier[0]?.rounds.map((r) => [r.round, r.current, r.status.text])).toEqual([
+      [3, false, 'Check failed'],
+      [2, false, 'Check failed'],
+      [1, false, 'Check failed'],
+    ]);
+    expect(earlier[0]?.rounds[2]?.writer.commits.map((c) => c.subject)).toEqual([
+      'Commit b',
+      'Commit a',
+    ]);
+  });
+
+  it("puts the new run's check on its round 1, the newest row, never the old round 3", () => {
+    const checking = detail({
+      ...stopped,
+      step: 'reviewing',
+      checks: [
+        ...stopped.checks,
+        check({ round: 1, run: 2, at: sha('e'), started: '2026-11-03T13:01:00.000Z' }),
+      ],
+    });
+    const { current, earlier } = runTimeline(checking, RUN, CREATED);
+    expect(current.map((r) => [r.round, r.status.text])).toEqual([[1, 'In progress']]);
+    expect(current[0]?.check?.at).toBe(sha('e'));
+    expect(current[0]?.writer.commits.map((c) => c.subject)).toEqual(['Commit e']);
+    expect(current[0]?.writer.ms).toBe(6 * 60_000);
+    expect(earlier[0]?.rounds[0]?.check?.at).toBe(sha('d'));
+  });
+
+  it("says a run sent back by a landing, and its writer's merge of main as one line", () => {
+    // Run 1: round 1 proved a defect, round 2 approved; its landing conflicted at 12:50 and
+    // went back. The writer merged main in (m), which brought main's commit s along.
+    const merge: WorkspaceCommit = {
+      ...commit('m', 0, 0),
+      subject: "Merge branch 'main' into feature/discount",
+      merge: true,
+    };
+    const side: WorkspaceCommit = {
+      ...commit('s', 40, 3),
+      subject: 'Merge feature/other: its landing',
+      side: true,
+    };
+    const conflicted: HiveLanding = {
+      round: 2,
+      at: sha('c'),
+      into: 'main',
+      entry: 'm1',
+      queued: '2026-11-03T12:49:00.000Z',
+      ended: '2026-11-03T12:49:30.000Z',
+      outcome: 'conflict',
+    };
+    const back = detail({
+      step: 'reviewing',
+      round: 1,
+      checks: [
+        check({ round: 1, run: 1, at: sha('b'), started: '2026-11-03T12:37:00.000Z' }),
+        check({ round: 2, run: 1, at: sha('c'), started: '2026-11-03T12:40:00.000Z' }),
+        check({
+          round: 1,
+          run: 2,
+          at: sha('m'),
+          wrote: '2026-11-03T13:00:00.000Z',
+          started: '2026-11-03T13:00:40.000Z',
+        }),
+      ],
+      reviews: [
+        review({ round: 1, run: 1, at: sha('b'), verdict: 'changes', findings: [finding('x')] }),
+        review({ round: 2, run: 1, at: sha('c') }),
+      ],
+      run: 2,
+      runs: [{ run: 1, at: '2026-11-03T12:50:00.000Z', by: 'landing', outcome: 'conflict' }],
+    });
+    const { current, earlier } = runTimeline(back, [merge, side, ...COMMITS.slice(1)], CREATED);
+    expect(current.map((r) => [r.round, r.current])).toEqual([[1, true]]);
+    const writer = current[0]?.writer;
+    expect(writer?.words).toBe('went back to land');
+    // Its own commits only: the merge is a line, main's commit is not the writer's.
+    expect(writer?.commits).toEqual([]);
+    expect(writer?.merges.map((c) => c.sha)).toEqual([sha('m')]);
+    expect(writer?.brought).toBe(1);
+    expect([writer?.added, writer?.removed]).toEqual([0, 0]);
+    expect(mergeWords('main', writer!)).toBe('merged main in, with 1 of its commits');
+    // The wait for the merge queue and the send-back is not the writer's: from its message on.
+    expect(writer?.ms).toBe(40_000);
+    expect(current[0]?.from).toBe(Date.parse('2026-11-03T13:00:00.000Z'));
+    expect(earlier[0]).toMatchObject({
+      run: 1,
+      status: { text: 'Sent back after 2 rounds', tone: 'warn' },
+      gist: 'it conflicted with the start branch',
+    });
+    // The landing that sent it back goes with run 1, not above the new run's rounds.
+    const timeline = runTimeline(
+      { ...back, landings: [conflicted, { ...conflicted, queued: '2026-11-03T13:02:00.000Z' }] },
+      [merge, side, ...COMMITS.slice(1)],
+      CREATED,
+    );
+    expect(timeline.earlier[0]?.landings.map((l) => l.queued)).toEqual([conflicted.queued]);
+    expect(timeline.landings.map((l) => l.queued)).toEqual(['2026-11-03T13:02:00.000Z']);
+    expect(earlier[0]?.rounds.map((r) => [r.round, r.status.text])).toEqual([
+      [2, 'Approved'],
+      [1, '1 defect proven'],
+    ]);
+  });
+
+  it("leaves a pause out of the writer's time: from when its message was taken", () => {
+    const paused = detail({
+      step: 'reviewing',
+      round: 2,
+      checks: [
+        check({ round: 1, at: sha('b'), started: '2026-11-03T12:37:00.000Z', ms: 60_000 }),
+        check({
+          round: 2,
+          at: sha('c'),
+          wrote: '2026-11-03T13:30:00.000Z',
+          started: '2026-11-03T13:32:00.000Z',
+        }),
+      ],
+    });
+    const [two] = runTimeline(paused, COMMITS.slice(1), CREATED).current;
+    expect(two?.writer.ms).toBe(2 * 60_000);
+  });
+
+  it("says a merge's other commits as one line, with how many it brought", () => {
+    const writer = { commits: [], merges: [commit('m', 0, 0)], brought: 3 };
+    expect(mergeWords('main', writer)).toBe('merged main in, with 3 of its commits');
+    expect(mergeWords('main', { ...writer, brought: 0 })).toBe('merged main in');
+    expect(mergeWords('main', { ...writer, merges: [] })).toBeNull();
+  });
+
+  it('draws an old record, with no run, as one run', () => {
+    const old = detail({
+      step: 'stuck',
+      round: 2,
+      checks: [check({ round: 1, at: sha('b') }), check({ round: 2, at: sha('c'), ok: false })],
+    });
+    const { current, earlier } = runTimeline(old, COMMITS.slice(1), CREATED);
+    expect(current.map((r) => r.round)).toEqual([2, 1]);
+    expect(earlier).toEqual([]);
   });
 });
 

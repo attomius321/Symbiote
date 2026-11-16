@@ -21,6 +21,7 @@ import {
   type HiveMessageKey,
 } from './hive-record.js';
 import { pauseEvent, spendOf } from './hive-pacing.js';
+import { nextRun } from './hive-runs.js';
 import { readPrompts } from './prompts.js';
 import { fillPrompt } from './prompt-text.js';
 import type { ReviewPlace } from './reviews.js';
@@ -65,6 +66,14 @@ const ANSWERED: ReadonlySet<string> = new Set([
   'landed',
   'stuck',
   'rounds-again',
+]);
+
+/** Hive's messages that start a round, or a run (a landing sent back). */
+const ROUND_KEYS: ReadonlySet<HiveMessageKey> = new Set<HiveMessageKey>([
+  'hive.check',
+  'hive.review',
+  'hive.commit',
+  'hive.land',
 ]);
 
 /** The same pause as the record's: its reason, window and reset (HV5): an event once a pause. */
@@ -246,6 +255,8 @@ export function hiveRound(
       message: { key, text, at, ...(stop ? { stop: true as const } : {}) },
     };
     delete next.interrupted;
+    // A round's message: its writer starts once it takes it (decision 1143).
+    if (ROUND_KEYS.has(key)) delete next.wrote;
     await save(where, next);
     await event(where, record.branch, 'message', { key, round: next.round });
     return next;
@@ -292,8 +303,10 @@ export function hiveRound(
       }
     }
     failed.delete(record.branch);
-    const fresh = (await readHive(where, record.branch)) ?? record;
-    if (fresh.message?.at !== message.at) return;
+    const read = (await readHive(where, record.branch)) ?? record;
+    if (read.message?.at !== message.at) return;
+    // The round's writer starts here, past any pause the gate held it for (decision 1143).
+    const fresh: HiveFile = read.wrote ? read : { ...read, wrote: stamp() };
     if (arrived(await readThreadEnd(symbiote, record.branch), message)) {
       await seen(where, fresh, message);
       return;
@@ -519,10 +532,19 @@ export function hiveRound(
       record = { ...record };
       delete record.request;
     }
+    // A new run once this one ran a check or a review (decision 1141); its writer starts here.
+    const runs = await nextRun(where, record, {
+      at,
+      by: 'message',
+      ...after,
+      ...(after.after && record.note ? { note: record.note } : {}),
+    });
     await moveTo(
       where,
       record,
       {
+        ...runs,
+        wrote: at,
         step: 'writing',
         round: 1,
         since: at,
@@ -594,7 +616,9 @@ export function hiveRound(
       await event(where, record.branch, 'stuck', { note, stop: 'landing' });
       return;
     }
-    const next = await queue(where, { ...after, merges, round: 1 }, 'hive.land', {
+    // The landing sent back starts a new run (decision 1141).
+    const runs = await nextRun(where, after, { at: stamp(), by: 'landing', outcome });
+    const next = await queue(where, { ...after, ...runs, merges, round: 1 }, 'hive.land', {
       why,
       branch: record.branch,
       at: short(done.at),
