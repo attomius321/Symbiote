@@ -173,6 +173,22 @@ describe('the stream (V94a)', () => {
     page.close();
   });
 
+  it("sends Live's part on its own: its wires never wait on a slower part's read (V112a)", async () => {
+    const { url, values, stream } = await serve({}, [], { workspaces: 300 });
+    const page = await listen(url);
+    await page.next('state');
+    values.workspaces = { workspaces: [{ branch: 'a' }] };
+    values.hive = { wires: [{ id: 'm' }] };
+    const t0 = Date.now();
+    stream.changed(['workspaces', 'hive'], 'test');
+    const first = await page.next('change');
+    expect(first.data).toEqual({ parts: { hive: { wires: [{ id: 'm' }] } } });
+    expect(Date.now() - t0).toBeLessThan(250);
+    const second = await page.next('change', page.events.indexOf(first) + 1);
+    expect(second.data).toEqual({ parts: { workspaces: { workspaces: [{ branch: 'a' }] } } });
+    page.close();
+  });
+
   it('reads a part at most once in `between`, and once more after a trigger meanwhile', async () => {
     // `between` 1 s: the burst of 20 triggers 5 ms apart took over 200 ms on macOS's runner
     // (fix-ci-green), and a second read after `between` is the right one.

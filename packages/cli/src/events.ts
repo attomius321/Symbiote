@@ -60,6 +60,9 @@ const TIMING: EventTiming = {
  */
 const RECORD_FOLDERS = new Set(['reviews', 'workspaces', 'threads', 'activity', 'hive', 'issues']);
 
+/** Parts read and sent on their own, never in one change with the others (V112a). */
+const ALONE: ReadonlySet<EventPart> = new Set<EventPart>(['hive']);
+
 /** A check's or a review's log, a round's kept tests (`hive/<branch>/logs/`, `…/r<n>/`). */
 const HIVE_BESIDE = /\/(logs|r\d+)\//;
 
@@ -339,21 +342,29 @@ export function eventStream(options: EventStreamOptions): EventStream {
     const reasons = [...why];
     why.clear();
     const t0 = performance.now();
-    void readParts(due).then((changed) => {
-      if (changed.size > 0 && !closed) {
-        broadcast(event('change', partsJson(changed)));
-        options.log?.debug(
-          {
-            read: due,
-            changed: [...changed.keys()],
-            why: reasons,
-            ms: Math.round(performance.now() - t0),
-          },
-          'events changed',
-        );
-      }
-      schedule();
-    });
+    // Live's part on its own (V112a): its wires never wait for the workspaces' read, which took
+    // ~200 ms on the replayed run and held a message's wire behind it.
+    const batches = [
+      due.filter((part) => !ALONE.has(part)),
+      due.filter((part) => ALONE.has(part)),
+    ].filter((batch) => batch.length > 0);
+    for (const batch of batches) {
+      void readParts(batch).then((changed) => {
+        if (changed.size > 0 && !closed) {
+          broadcast(event('change', partsJson(changed)));
+          options.log?.debug(
+            {
+              read: batch,
+              changed: [...changed.keys()],
+              why: reasons,
+              ms: Math.round(performance.now() - t0),
+            },
+            'events changed',
+          );
+        }
+        schedule();
+      });
+    }
     schedule();
   }
 
