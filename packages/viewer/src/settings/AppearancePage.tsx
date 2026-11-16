@@ -1,9 +1,7 @@
-// Settings' Appearance page (V51): this browser's theme, text size, where Git's details go, and the
-// intro again.
+// Settings' Appearance page (V51): this browser's theme, text size and where Git's details go.
 import { setTextSize, useTextSize, type TextSize } from '../shell/text-size.js';
 import { setTheme, useTheme, type Theme } from '../shell/theme.js';
 import { setDetailsPlace, useDetailsPlace, type DetailsPlace } from '../history/details.js';
-import { startIntro } from '../intro/intro.js';
 import { SettingsCard } from './SettingsCard.js';
 
 const THEMES: { theme: Theme; label: string }[] = [
@@ -27,8 +25,8 @@ const PLACES: { place: DetailsPlace; label: string }[] = [
 
 /**
  * This browser's Appearance (V51, decision 388; in the head before): the page's theme (V29b,
- * decision 179), dark unless chosen, the text size (V87c), where Git's commit details go (V66b),
- * and the first-time intro again (V39), as often as one likes.
+ * decision 179), dark unless chosen, the text size (V87c) and where Git's commit details go
+ * (V66b).
  */
 export function AppearancePage({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
@@ -93,17 +91,6 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
             Where Git shows the selected commit: beside its rows or under them. Kept in this
             browser.
           </p>
-        </section>
-        <section className="settings-part" aria-label="Intro">
-          <h3>Intro</h3>
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => startIntro({ record: false })}
-          >
-            Play the intro
-          </button>
-          <p className="settings-row-note">The first-time intro again; nothing is recorded.</p>
         </section>
       </div>
     </SettingsCard>

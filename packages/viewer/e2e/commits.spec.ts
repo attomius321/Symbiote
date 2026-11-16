@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { showGraph, serveCommits, wholeFirst, type RunningCommits } from './symbiote.js';
 
@@ -18,6 +21,33 @@ test.beforeEach(({ page }) => {
 });
 
 test.afterEach(() => expect(errors).toEqual([]));
+
+// No first-time intro (decision 1157; V39's koi before): someone with a fresh config folder opens
+// on the first page, the Overview, with nothing over it; nothing is asked for one or kept.
+test('a fresh config opens on the first page with nothing over it, and keeps no record', async ({
+  page,
+}) => {
+  const home = mkdtempSync(join(tmpdir(), 'symbiote-e2e-home-'));
+  const fresh = await serveCommits({ HOME: home, XDG_CONFIG_HOME: join(home, '.config') });
+  try {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/intro') asked.push(request.method());
+    });
+    await page.goto(fresh.url);
+    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page.locator('.overview')).toBeVisible();
+    await expect(page.locator('.intro')).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.intro')).toHaveCount(0);
+    expect(asked).toEqual([]);
+    expect((await page.request.get(`${fresh.url}api/intro`)).status()).toBe(404);
+    expect(existsSync(join(home, '.config', 'symbiote', 'intro.json'))).toBe(false);
+  } finally {
+    fresh.stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
 
 const short = (sha: string | undefined) => (sha ?? '').slice(0, 7);
 /** The row whose subject is, or starts with, `subject`. */

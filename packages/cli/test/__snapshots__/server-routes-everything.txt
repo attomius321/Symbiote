@@ -19,7 +19,7 @@ GET /api/logs → 405 method not allowed
 GET /api/events → 200 text/event-stream
 GET /api/events/ping → 405 method not allowed
 GET /api/events/listen → 405 method not allowed
-GET /api/intro → 200 {"show":true}
+GET /api/intro → 404 not found
 GET /api/hive → 200 {"on":false}
 GET /api/hive/state → 200 {"on":false,"normal":[],"flight":[]}
 GET /api/hive/landing → 200 {"fake":"read"}
@@ -203,7 +203,7 @@ POST /api/logs → 400 level: error or warn
 POST /api/events → 405 method not allowed
 POST /api/events/ping → 204
 POST /api/events/listen → 400 stream: the stream's ID; terminal: a terminal's ID
-POST /api/intro → 204
+POST /api/intro → 405 method not allowed
 POST /api/hive → 400 on: true or false
 POST /api/hive/state → 405 method not allowed
 POST /api/hive/landing → 400 by: "queue" or "request"

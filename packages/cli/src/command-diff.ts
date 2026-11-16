@@ -3,7 +3,6 @@
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   analyzeGit,
@@ -30,7 +29,6 @@ import { frameworkHints, loadPlugins } from './plugins.js';
 import { startViewServer } from './server.js';
 import { addressWith, runKeys, type ServerKeys } from './server-keys.js';
 import type { ChangeFiles, ReviewTarget } from './server-context.js';
-import { introRecord, symbioteConfigDir, type IntroRecord } from './intro.js';
 import { repositoryHive } from './hive.js';
 import { vsCodeOpener } from './editor.js';
 import { fileStateStore, stateDir } from './state.js';
@@ -243,7 +241,6 @@ export async function serve(
     state: fileStateStore(stateDir(defaultCacheDir(ctx.env), repo.id, graph)),
     ...(review ? { review } : {}),
     open: vsCodeOpener(repo, ctx.env),
-    intro: introOf(ctx),
     hive: repositoryHive(repo, defaultCacheDir(ctx.env)),
     ...(ctx.log ? { log: ctx.log } : {}),
   });
@@ -257,7 +254,6 @@ export async function serve(
   return 0;
 }
 
-/** The first-time intro's record (V39), in Symbiote's config folder; `SYMBIOTE_INTRO=off`: none. */
 /** A change's files from the repository's git (V60): their lines and one file's diff. */
 export function changeFiles(repo: GitRepo): ChangeFiles {
   return {
@@ -265,12 +261,6 @@ export function changeFiles(repo: GitRepo): ChangeFiles {
     blobs: (from, to) => listChangedBlobs(repo, from, to),
     diff: (from, to, file) => fileDiff(repo, from, to, file),
   };
-}
-
-/** Whether a person saw the first-time intro (V39), kept in Symbiote's folder on this system. */
-export function introOf(ctx: CliContext): IntroRecord {
-  const folder = symbioteConfigDir(ctx.env, process.platform, homedir());
-  return introRecord(join(folder, 'intro.json'), { off: ctx.env.SYMBIOTE_INTRO === 'off' });
 }
 
 /** A graph in one line: files, symbols changed, findings. */
