@@ -272,6 +272,13 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     issues: repoIssues,
     workspaces: repoWorkspaces,
     folder: async () => symbioteFolder(await reviewPlace(repo, cacheDir)),
+    // Decision 1146: where the queue's issues are, as the queue finds origin's forge.
+    forge: async () => {
+      const found = await queueForge();
+      return found.forge
+        ? { kind: found.forge.kind, host: found.forge.host, project: found.forge.project }
+        : null;
+    },
     // HV11: the take answered on the issue; Hive's runner writes it.
     due: async (number, step, forge, at) =>
       dueAnswer(symbioteFolder(await reviewPlace(repo, cacheDir)), number, step, {

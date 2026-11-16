@@ -208,7 +208,18 @@ export function issueRead(value: unknown): { issue?: WorkspaceIssue } {
   const number = v.number;
   if (!forge || !host || !project || !url || title === null || !hash) return {};
   if (typeof number !== 'number' || !Number.isInteger(number) || number < 1) return {};
-  return { issue: { forge, host, project, number, url, title, hash } };
+  return {
+    issue: {
+      forge,
+      host,
+      project,
+      number,
+      url,
+      title,
+      hash,
+      ...(v.queue === true ? { queue: true as const } : {}),
+    },
+  };
 }
 
 /** The documents' names that are names Symbiote would give (V40); none when there are none. */

@@ -152,6 +152,22 @@ export interface QueuedIssue {
   paused?: QueuePausedEvent;
 }
 
+/**
+ * Whether issue `number` is in the queue of `label` on `forge` (decision 1106): its last verdict on
+ * the label a let-in with no `started` or `out` after it. Read from its events, as every process
+ * reads them (decision 1146).
+ */
+export async function inQueue(
+  folder: string,
+  forge: IssueForge,
+  label: string,
+  number: number,
+): Promise<boolean> {
+  const events = await readIssueEvents(folder, number);
+  const at = lastVerdictAt(events, forge, label);
+  return events[at]?.event === 'let-in' && !leftQueue(events, at);
+}
+
 /** The issues of `folder` in the queue of `label` on `forge`, in the order of their labels. */
 export async function readQueue(
   folder: string,

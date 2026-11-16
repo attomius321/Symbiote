@@ -12,7 +12,9 @@ import { NUCLEUS_ACTIVITY } from './nucleus-activity.js';
 import { NAME_ARG, openWorktrees } from './nucleus-gate.js';
 import { HIVE_ROUNDS } from './hive-record.js';
 import { readPrompts } from './prompts.js';
-import { fillPrompt, nucleusInstructions } from './prompt-text.js';
+import { hiveNucleusText, nucleusInstructions } from './prompt-text.js';
+import { readQueueConfig } from './issue-queue.js';
+import { readWatchConfig } from './issue-watch.js';
 import { workspacesDir } from './workspace-record.js';
 import { readWorkspaceConfig } from './workspaces.js';
 
@@ -60,13 +62,16 @@ const NUCLEUS: PageAgentSpec = {
   ],
   prompt: (_root, text) => text,
   // Its name filled in, or told at the end (decision 685); a project's text from before V50 may
-  // still hold {question}: filled with nothing. Alpha Ceph is told what Hive does (V86, 751).
+  // still hold {question}: filled with nothing. Alpha Ceph is told what Hive does (V86, 751), and
+  // of the issue queue while the label watch is on (decision 1147).
   instructions: (root, name) => {
     const { text } = readPrompts(root);
-    const hive =
-      name === NUCLEUS_NAMES.hive
-        ? fillPrompt(text['hive.nucleus'], { rounds: String(HIVE_ROUNDS) })
-        : undefined;
+    if (name !== NUCLEUS_NAMES.hive) return nucleusInstructions(text.nucleus, name);
+    const watch = readWatchConfig(root);
+    const hive = hiveNucleusText(text, {
+      rounds: HIVE_ROUNDS,
+      ...(watch.on ? { queue: { label: watch.label, atOnce: readQueueConfig(root).atOnce } } : {}),
+    });
     return nucleusInstructions(text.nucleus, name, hive);
   },
   codex: (root) => ({ cwd: root, writes: false }),

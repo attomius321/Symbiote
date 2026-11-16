@@ -65,6 +65,8 @@ export interface WorkspaceIssue {
   title: string;
   /** The snapshot's hash the take was on (decision 1001). */
   hash: string;
+  /** Started by Hive's issue queue (HV13b), not the person's Start in Hive (decision 1148). */
+  queue?: true;
 }
 
 /** A workspace and its agent, for the commits page. */

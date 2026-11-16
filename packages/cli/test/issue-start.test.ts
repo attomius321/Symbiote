@@ -1,15 +1,17 @@
 // HV10b: the start from an issue (decisions 1011–1014, 1061, 1062). Only a take on the issue's
 // current text, with Hive on, one open workspace an issue; the request built from the decision,
 // with the branch and the record's issue; the `started` event.
-import { readFileSync } from 'node:fs';
-import type {
-  ClassifierAnswer,
-  IssueRecord,
-  WorkspaceRequest,
-  WorkspaceSummary,
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  openRepo,
+  type ClassifierAnswer,
+  type IssueRecord,
+  type WorkspaceRequest,
+  type WorkspaceSummary,
 } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
-import { tempDir } from '../../core/test/helpers/git-repo.js';
+import { createRepo, tempDir } from '../../core/test/helpers/git-repo.js';
 import { IssueRefused } from '../src/issue-classifier.js';
 import { appendIssueEvent, judgeTake, readIssueEvents } from '../src/issue-record.js';
 import {
@@ -21,6 +23,7 @@ import {
   type IssueStartContext,
 } from '../src/issue-start.js';
 import { parseWorkspaceRequest } from '../src/server-requests.js';
+import { issueRead } from '../src/workspace-record.js';
 import { MAX_BRIEF, partsOf } from '../src/workspace-brief.js';
 import { workOf } from '../src/workspace-start.js';
 
@@ -102,6 +105,8 @@ function starter(
     /** The issue's state as the forge says it now (fix closed-issue-not-startable). */
     state?: 'open' | 'closed';
     why?: string;
+    /** In the label watch's queue (decision 1146). */
+    queued?: boolean;
   } = {},
 ) {
   const folder = tempDir();
@@ -125,6 +130,7 @@ function starter(
           : { hash: over.hash ?? HASH, forge: FORGE, ...(over.state ? { state: over.state } : {}) },
       ),
     folder: () => Promise.resolve(folder),
+    queued: () => Promise.resolve(over.queued ? { label: 'symbiote' } : null),
     workspaces: () => Promise.resolve(over.workspaces ?? []),
     taken: (branch) => Promise.resolve((over.taken ?? []).includes(branch)),
     due: (number, step, forge, at) => {
@@ -383,6 +389,124 @@ describe('startFromIssue: a closed issue (fix closed-issue-not-startable)', () =
     });
     expect(reads).toEqual([3]);
     expect(started).toEqual([]);
+  });
+});
+
+describe('startFromIssue: an issue in the queue (fix/alpha-ceph-follows-hive, decision 1146)', () => {
+  const QUEUED =
+    "Issue #3 is in Hive's issue queue (labelled symbiote): the queue classifies and starts it, " +
+    "one at a time, within hive.issues.atOnce and Hive's usage gate. Do not start it yourself; " +
+    'the person can, with Start in Hive on the Issues page';
+
+  it.each(['nucleus', 'mcp'] as const)(
+    "refuses %s's start of a queued issue with words, before reading or classifying it",
+    async (by) => {
+      const { service, started, classified } = starter({ queued: true, hash: 'b'.repeat(64) });
+      expect(await refusal(service.start(3, { by }))).toEqual({ status: 409, message: QUEUED });
+      expect(started).toEqual([]);
+      expect(classified).toEqual([]);
+    },
+  );
+
+  it("starts it from the page (the person's click, decision 1107) and from the queue itself", async () => {
+    for (const by of ['page', 'hive'] as const) {
+      const { service, started } = starter({ queued: true });
+      await service.start(3, { by });
+      expect(started).toHaveLength(1);
+    }
+  });
+
+  it('records a start by the queue on its issue: queue: true; never one by the page or Nucleus', async () => {
+    const byQueue = starter();
+    await byQueue.service.start(3, { by: 'hive' });
+    expect(byQueue.started[0]?.issue).toEqual({ ...ISSUE, queue: true });
+    expect(byQueue.started[0]?.via).toBeUndefined();
+    for (const by of ['page', 'nucleus'] as const) {
+      const other = starter();
+      await other.service.start(3, { by });
+      expect(other.started[0]?.issue).toEqual(ISSUE);
+    }
+  });
+
+  it("keeps queue: true in the workspace's record, and nothing else for it", () => {
+    expect(issueRead({ ...ISSUE, queue: true })).toEqual({ issue: { ...ISSUE, queue: true } });
+    expect(issueRead({ ...ISSUE, queue: 'yes' })).toEqual({ issue: ISSUE });
+    expect(issueRead(ISSUE)).toEqual({ issue: ISSUE });
+  });
+
+  it("reads the queue from the issue's events, while the label watch is on: symbiote view's starter", async () => {
+    const made = createRepo();
+    dirs.push(made.root);
+    const root = made.root;
+    const folder = join(root, 'symbiote');
+    const write = (watch: boolean) => {
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(
+        join(folder, 'config.json'),
+        JSON.stringify({ hive: { issues: { watch: { on: watch, label: 'ready' } } } }),
+      );
+    };
+    const started: WorkspaceRequest[] = [];
+    const service = viewIssueStarter(await openRepo(root), {
+      hive: () => Promise.resolve(true),
+      classifier: {
+        record: () => Promise.resolve(recordOf()),
+        classify: () => Promise.reject(new Error('not classified again')),
+      },
+      issues: {
+        one: () =>
+          Promise.resolve({
+            token: true,
+            forge: FORGE,
+            issue: { state: 'open' } as never,
+            snapshot: HASH,
+          }),
+      },
+      workspaces: {
+        list: () => Promise.resolve({ workspaces: [] } as never),
+        start: (request) => {
+          started.push(request);
+          return Promise.resolve({
+            workspace: summary({ branch: request.branch, issue: request.issue }),
+            prompt: '',
+          });
+        },
+      },
+      folder: () => Promise.resolve(folder),
+      forge: () => Promise.resolve(FORGE),
+    });
+    const letIn = {
+      event: 'let-in' as const,
+      at: '2026-11-16T09:00:00.000Z',
+      forge: FORGE,
+      label: 'ready',
+      labelEvent: 'e1',
+      labelledAt: '2026-11-16T08:59:00.000Z',
+      by: 'ada',
+      access: 'write',
+      updated: '2026-11-16T08:59:00.000Z',
+    };
+    write(true);
+    await appendIssueEvent(folder, 3, letIn);
+    expect(await refusal(service.start(3, { by: 'nucleus' }))).toEqual({
+      status: 409,
+      message: QUEUED.replace('labelled symbiote', 'labelled ready'),
+    });
+    // The watch off: the queue starts nothing, and the issue is anyone's to start.
+    write(false);
+    await service.start(3, { by: 'nucleus' });
+    expect(started).toHaveLength(1);
+    // Out of the queue (its label removed): started.
+    write(true);
+    await appendIssueEvent(folder, 4, letIn);
+    await appendIssueEvent(folder, 4, {
+      event: 'out',
+      at: '2026-11-16T09:10:00.000Z',
+      why: 'unlabelled',
+      label: 'ready',
+    });
+    await service.start(4, { by: 'nucleus' });
+    expect(started).toHaveLength(2);
   });
 });
 

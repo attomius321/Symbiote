@@ -58,6 +58,7 @@ import {
   SettingsIcon,
   SparklesIcon,
   SpikeIcon,
+  WaitingIcon,
   WhereIcon,
 } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
@@ -129,6 +130,8 @@ const ICONS: Partial<Record<EntryKey, () => ReactNode>> = {
   'hive.reviewer': FlaskIcon,
   // What Alpha Ceph is told of Hive (V86): its own icon, the Hive Mind.
   'hive.nucleus': NucleusIcon,
+  // Decision 1147: what Alpha Ceph is told of the issue queue, the queue's waiting look.
+  'hive.queue': WaitingIcon,
   [CHECKS]: ChecksIcon,
   [LIBRARY]: FolderIcon,
   [HIVE]: HexagonIcon,

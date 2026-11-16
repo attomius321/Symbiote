@@ -10,6 +10,7 @@ import {
   DEFAULT_PROMPTS,
   fillPrompt,
   HIVE_REVIEW_ANSWER,
+  hiveNucleusText,
   MERGER_ANSWER,
   nucleusInstructions,
 } from '../src/prompt-text.js';
@@ -476,7 +477,7 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
   });
 
   it("tells Alpha Ceph what Hive does: Hive's text at the end (V86, decision 751)", () => {
-    const hive = fillPrompt(DEFAULT_PROMPTS['hive.nucleus'], { rounds: '3' });
+    const hive = hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3 });
     expect(hive).toMatch(/^Hive mode is on\. Every workspace you start now is Hive's/);
     expect(hive).toContain('for up to 3 rounds');
     expect(hive).not.toMatch(/\{\w+\}/);
@@ -498,7 +499,7 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
   });
 
   it("tells Alpha Ceph how to orchestrate, over the base text's Confirm rule, and when to stop (NU10, decision 1127)", () => {
-    const hive = fillPrompt(DEFAULT_PROMPTS['hive.nucleus'], { rounds: '3' });
+    const hive = hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3 });
     expect(hive).not.toContain('do not approve, merge or clean up a Hive workspace');
     expect(hive).toContain(
       'For those tools this replaces what your instructions above say of Confirms and of acting only when the person said so',
@@ -549,6 +550,61 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
     const named = (await hive.prompts()).prompts.find((p) => p.key === 'nucleus');
     expect(named?.about).toMatch(/^Alpha Ceph's system prompt/);
     expect(named?.about).not.toContain('Nucleus');
+  });
+});
+
+describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 1147)', () => {
+  const text = DEFAULT_PROMPTS;
+  const QUEUE = /issue queue/;
+
+  it('says nothing of the queue with the label watch off, and leaves no placeholder', () => {
+    const off = hiveNucleusText(text, { rounds: 3 });
+    expect(off).not.toMatch(QUEUE);
+    expect(off).not.toMatch(/\{\w+\}/);
+    expect(off).toMatch(/If start_from_issue refuses, say why to the person\.$/);
+    expect(off).toContain('for up to 3 rounds');
+  });
+
+  it('tells Alpha Ceph the queue starts work itself, with the watch on: the label and how many at once', () => {
+    const on = hiveNucleusText(text, { rounds: 3, queue: { label: 'symbiote', atOnce: 1 } });
+    const off = hiveNucleusText(text, { rounds: 3 });
+    expect(on.startsWith(`${off}\n\n`)).toBe(true);
+    const paragraph = on.slice(off.length + 2);
+    expect(paragraph).toMatch(QUEUE);
+    expect(paragraph).not.toMatch(/\{\w+\}/);
+    expect(paragraph).toContain('labelled symbiote');
+    expect(paragraph).toContain('at most 1 workspace from issues');
+    // Its workspaces are Hive's; how a queue start is told; never start_from_issue a queued one.
+    expect(paragraph).toContain("Hive's like any other");
+    expect(paragraph).toContain('queue: true');
+    expect(paragraph).toMatch(/never call start_from_issue for it/);
+    expect(paragraph).toContain('overview');
+    expect(hiveNucleusText(text, { rounds: 3, queue: { label: 'ready', atOnce: 3 } })).toContain(
+      'at most 3 workspaces from issues',
+    );
+  });
+
+  it("reaches a project's own text: {queue} filled, or the paragraph at its end without it", () => {
+    const own = { ...text, 'hive.nucleus': 'Hive is on.' };
+    const queue = { label: 'symbiote', atOnce: 1 };
+    const paragraph = fillPrompt(text['hive.queue'], { label: 'symbiote', atOnce: '1 workspace' });
+    expect(hiveNucleusText(own, { rounds: 3 })).toBe('Hive is on.');
+    expect(hiveNucleusText(own, { rounds: 3, queue })).toBe(`Hive is on.\n\n${paragraph}`);
+    const placed = { ...text, 'hive.nucleus': 'Hive is on.\n\n{queue}\n\nBe brief.' };
+    expect(hiveNucleusText(placed, { rounds: 3 })).toBe('Hive is on.\n\nBe brief.');
+    expect(hiveNucleusText(placed, { rounds: 3, queue })).toBe(
+      `Hive is on.\n\n${paragraph}\n\nBe brief.`,
+    );
+  });
+
+  it('lists {queue} and the queue prompt in Settings', async () => {
+    const repo = createRepo();
+    dirs.push(repo.root);
+    const prompts = (await promptSettingsService(await openRepo(repo.root)).prompts()).prompts;
+    const of = (key: string) => prompts.find((p) => p.key === key);
+    expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual(['rounds', 'queue']);
+    expect(of('hive.queue')).toMatchObject({ group: 'Hive', title: 'Issue queue' });
+    expect(of('hive.queue')?.placeholders.map((p) => p.name)).toEqual(['label', 'atOnce']);
   });
 });
 
@@ -663,6 +719,7 @@ describe("Nucleus's prompt (V35, NU1)", () => {
       'hive.decide',
       'hive.reviewer',
       'hive.nucleus',
+      'hive.queue',
     ]);
   });
 });
@@ -824,6 +881,8 @@ describe("Hive's prompts (HV2, decision 657)", () => {
       ['hive.decide', 'No one to ask'],
       ['hive.reviewer', 'Reviewer'],
       ['hive.nucleus', 'Alpha Ceph'],
+      // Decision 1147: what {queue} becomes while the label watch is on.
+      ['hive.queue', 'Issue queue'],
     ]);
     // HV3: the message with the proven tests needs them; the reviewer's answer is Symbiote's.
     expect(of('hive.review')?.placeholders.find((p) => p.required)?.name).toBe('findings');
@@ -835,7 +894,7 @@ describe("Hive's prompts (HV2, decision 657)", () => {
     expect(of('hive.start')?.placeholders.map((p) => p.name)).toEqual(['check', 'rounds']);
     expect(of('hive.issue')?.placeholders.map((p) => p.name)).toEqual(['number', 'url']);
     // V86: what Alpha Ceph is told of Hive, in a project's config as `prompts.hive.nucleus`.
-    expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual(['rounds']);
+    expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual(['rounds', 'queue']);
     expect(
       readPrompts(withConfig({ prompts: { hive: { nucleus: 'Hive is on.' } } })).text,
     ).toMatchObject({ 'hive.nucleus': 'Hive is on.' });

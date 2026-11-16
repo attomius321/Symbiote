@@ -198,7 +198,7 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     name: 'overview',
     annotations: READS,
     description:
-      'What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.',
+      "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
     inputSchema: object(),
     needs: [],
   },
@@ -317,7 +317,7 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     name: 'start_from_issue',
     annotations: ACTS,
     description:
-      "Starts a Hive workspace from an issue the classifier took on its current text, as Start in Hive on the Issues page: Symbiote builds the brief, the branch (<kind>/<number>-<slug>), the model and the effort from the classifier's decision, classifying the issue again first if it changed. Refused with Hive off, for an issue not taken, held for the person, or with a workspace open. Use it for any work from an issue: never copy an issue's text into start_workspace." +
+      "Starts a Hive workspace from an issue the classifier took on its current text, as Start in Hive on the Issues page: Symbiote builds the brief, the branch (<kind>/<number>-<slug>), the model and the effort from the classifier's decision, classifying the issue again first if it changed. Refused with Hive off, for an issue not taken, held for the person, in Hive's issue queue (the queue starts it), or with a workspace open. Use it for any work from an issue: never copy an issue's text into start_workspace." +
       ASKS,
     inputSchema: object(
       {

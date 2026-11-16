@@ -25,7 +25,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -850,7 +850,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -1675,7 +1675,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -2500,7 +2500,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -2558,7 +2558,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -3383,7 +3383,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -4208,7 +4208,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},
@@ -5033,7 +5033,7 @@
         "tools": [
           {
             "name": "overview",
-            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; Confirms that lapsed unanswered and what became of them.",
+            "description": "What needs the person now: workspaces whose plan or work is ready or that wait (merged ones are done: counted, not listed), merges that wait; the checkout and the queue; while the label watch is on, Hive's issue queue (each issue's state and what it waits for); Confirms that lapsed unanswered and what became of them.",
             "inputSchema": {
               "type": "object",
               "properties": {},

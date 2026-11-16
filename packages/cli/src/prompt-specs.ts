@@ -360,6 +360,25 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       'each conversation that starts as Alpha Ceph.',
     placeholders: [
       { name: 'rounds', about: 'how many rounds before Hive stops for the person: 3' },
+      {
+        name: 'queue',
+        about: 'the prompt Issue queue while the label watch is on; else its line goes',
+      },
+    ],
+    max: MAX_START,
+  },
+  'hive.queue': {
+    group: 'Hive',
+    title: 'Issue queue',
+    about:
+      "What {queue} becomes in Alpha Ceph's Hive text while the label watch is on: that the " +
+      "queue starts workspaces from labelled issues itself, and that a queued issue is the queue's.",
+    placeholders: [
+      { name: 'label', about: "the watch's label: symbiote unless set" },
+      {
+        name: 'atOnce',
+        about: 'how many workspaces from issues may be open at once: "1 workspace"',
+      },
     ],
     max: MAX_START,
   },
