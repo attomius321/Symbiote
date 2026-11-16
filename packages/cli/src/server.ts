@@ -154,7 +154,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   /** Symbiote's MCP (MC1): its tools over the repository's services; the asks it holds. */
   const mcp: SymbioteMcp | undefined = repository
     ? symbioteMcp(
-        // Hive's issue queue for `overview` (decision 1148): the server's, as the Issues page's.
+        // Hive's issue queue for `overview` (decision 1155): the server's, as the Issues page's.
         { ...repository, ...(options.issueQueue ? { issueQueue: options.issueQueue } : {}) },
         {
           onAsks: () => {

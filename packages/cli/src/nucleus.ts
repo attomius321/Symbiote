@@ -63,7 +63,7 @@ const NUCLEUS: PageAgentSpec = {
   prompt: (_root, text) => text,
   // Its name filled in, or told at the end (decision 685); a project's text from before V50 may
   // still hold {question}: filled with nothing. Alpha Ceph is told what Hive does (V86, 751), and
-  // of the issue queue while the label watch is on (decision 1147).
+  // of the issue queue while the label watch is on (decision 1154).
   instructions: (root, name) => {
     const { text } = readPrompts(root);
     if (name !== NUCLEUS_NAMES.hive) return nucleusInstructions(text.nucleus, name);

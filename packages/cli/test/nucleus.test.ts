@@ -775,7 +775,7 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
         hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3 }),
       ),
     );
-    // The label watch off (the default): not a word of the issue queue (decision 1147).
+    // The label watch off (the default): not a word of the issue queue (decision 1154).
     expect(request?.instructions).not.toMatch(/issue queue/);
     expect(request?.instructions).toMatch(/^You are Alpha Ceph, /);
     expect(request?.instructions).toMatch(/Hive mode is on\. Every workspace you start now/);
@@ -787,7 +787,7 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
     expect(state.conversation).toMatchObject({ id: 's9', name: 'Alpha Ceph' });
   });
 
-  it('is told of the issue queue only while the label watch is on (decision 1147)', async () => {
+  it('is told of the issue queue only while the label watch is on (decision 1154)', async () => {
     const repo = fresh();
     repo.write({
       'symbiote/config.json': JSON.stringify({

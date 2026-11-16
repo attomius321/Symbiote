@@ -40,6 +40,19 @@ const keep = (page: Page, on: boolean) =>
     data: { on },
     headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
   });
+/**
+ * Hive mode switched as another `symbiote view` of the repository writes it (its record), with no
+ * request to this one: the only way a conversation's name can differ since decision 1152.
+ */
+const switchElsewhere = async (page: Page, on: boolean) => {
+  writeFileSync(
+    join(symbiote.repo, 'symbiote', 'hive.json'),
+    `${JSON.stringify(on ? { on, since: new Date().toISOString() } : { on }, null, 2)}\n`,
+  );
+  await page.reload();
+  if (on) await expect(page.locator('html')).toHaveAttribute('data-hive', 'on');
+  else await expect(page.locator('html')).not.toHaveAttribute('data-hive');
+};
 /** Turns Hive mode on or off; the page read again. */
 const hive = async (page: Page, on: boolean) => {
   expect((await keep(page, on)).ok()).toBe(true);
@@ -116,7 +129,7 @@ test('Hive on: Alpha Ceph in the sidenav (open and folded), its page, the title 
   await expect(page.getByText("Nucleus's system prompt")).toHaveCount(0);
 });
 
-test('a conversation at work keeps the name it started with as Hive goes off and on; its activity still opens', async ({
+test('Alpha Ceph answering keeps Hive on, the dialog says why; a switch made elsewhere leaves the note; its activity still opens', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -129,12 +142,32 @@ test('a conversation at work keeps the name it started with as Hive goes off and
     'Ready: ask in its terminal',
     POLL,
   );
-  // Answering: Hive going off or on leaves it be (V86, decision 750).
+  // Answering: Hive does not turn off (decision 1152, amends 750), and says why.
   symbiote.setSession('fake0', { state: 'working', status: 'busy' });
   await expect(link(page, 'Alpha Ceph')).toHaveAttribute('data-state', 'working', POLL);
+  const refused = await keep(page, false);
+  expect(refused.status()).toBe(409);
+  expect(((await refused.json()) as { error: string }).error).toBe(
+    'Hive cannot turn off while Alpha Ceph is answering: wait for its turn to end, or stop it in its terminal',
+  );
+  await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
+  await page
+    .getByRole('region', { name: 'Hive mode' })
+    .getByRole('button', { name: 'Turn off Hive', exact: true })
+    .click();
+  const off = page.getByRole('alertdialog', { name: 'Turn off Hive mode?' });
+  await expect(off).toContainText(
+    'Alpha Ceph is answering: wait for its turn to end, or stop it in its terminal. Hive cannot turn off until then.',
+  );
+  await expect(off.getByRole('button', { name: 'Turn off Hive mode' })).toBeDisabled();
+  await off.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-hive', 'on');
+  expect(starts()).toHaveLength(1);
+  expect(symbiote.removed()).toEqual([]);
 
-  // Hive off: the page says Nucleus, and that this conversation is Alpha Ceph's.
-  await hive(page, false);
+  // Turned off in another view: the page says Nucleus, and that this conversation is Alpha Ceph's.
+  await page.goto(`${symbiote.url}nucleus`);
+  await switchElsewhere(page, false);
   const nucleus = region(page, 'Nucleus');
   await expect(nucleus.getByRole('heading', { name: 'Nucleus' })).toBeVisible();
   await expect(nucleus.locator('.hive-mind-icon')).toHaveCount(0);
@@ -152,9 +185,9 @@ test('a conversation at work keeps the name it started with as Hive goes off and
   await nucleus.getByRole('tab', { name: 'Terminal' }).click();
 
   // Hive on again: the names agree, no note.
-  await hive(page, true);
+  await switchElsewhere(page, true);
   await expect(region(page, 'Alpha Ceph').getByRole('note')).toHaveCount(0);
-  await hive(page, false);
+  await switchElsewhere(page, false);
 
   // New conversation, Hive off: Nucleus, as before Alpha Ceph.
   await region(page, 'Nucleus').getByRole('button', { name: 'New conversation' }).click();
@@ -198,7 +231,7 @@ test('turning Hive on, a conversation at rest ends and Alpha Ceph starts, told w
     .click();
   const question = page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
   await expect(question).toContainText(
-    'Nucleus becomes Alpha Ceph and is told what Hive does: its conversation starts again, unless it is answering or waiting on you.',
+    'Nucleus becomes Alpha Ceph and is told what Hive does: its conversation starts again. Hive waits to turn on while Nucleus is answering or waiting on you.',
   );
   await question.getByRole('button', { name: 'Turn on Hive', exact: true }).click();
   await expect.poll(() => starts().length, POLL).toBe(2);
@@ -225,7 +258,7 @@ test('turning Hive on, a conversation at rest ends and Alpha Ceph starts, told w
   await expect.poll(recorded, POLL).not.toHaveProperty('name');
 });
 
-test("turning Hive on, a conversation that is answering is kept: its page says how to start Alpha Ceph's", async ({
+test('turning Hive on while Nucleus answers: the question says so and Turn on is off; at rest, Alpha Ceph starts', async ({
   page,
 }) => {
   symbiote = await serveWithCheck();
@@ -238,21 +271,35 @@ test("turning Hive on, a conversation that is answering is kept: its page says h
   symbiote.setSession('fake0', { state: 'working', status: 'busy' });
   await expect(link(page, 'Nucleus')).toHaveAttribute('data-state', 'working', POLL);
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
-  await page
-    .getByRole('region', { name: 'Hive mode' })
-    .getByRole('button', { name: 'Turn on Hive mode' })
-    .click();
-  await page
-    .getByRole('alertdialog', { name: 'Turn on Hive mode' })
-    .getByRole('button', { name: 'Turn on Hive', exact: true })
-    .click();
-  await expect(page.locator('html')).toHaveAttribute('data-hive', 'on');
-  await link(page, 'Alpha Ceph').click();
-  await expect(region(page, 'Alpha Ceph').getByRole('note')).toHaveText(
-    'Started as Nucleus: New conversation starts Alpha Ceph.',
-  );
+  const ask = () =>
+    page
+      .getByRole('region', { name: 'Hive mode' })
+      .getByRole('button', { name: 'Turn on Hive mode' })
+      .click();
+  await ask();
+  const question = page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
+  // Decision 1152 (amends 750): no conversation at work is cut off; the switch waits for it.
+  const item = question.locator('.hq-r', { hasText: 'Nucleus is answering' });
+  await expect(item).toHaveClass(/is-fail/);
+  await expect(item).toContainText('wait for its turn to end, or stop it in its terminal');
+  await expect(question.getByRole('button', { name: 'Turn on Hive', exact: true })).toBeDisabled();
+  await question.getByRole('button', { name: 'Cancel' }).click();
   expect(starts()).toHaveLength(1);
   expect(symbiote.removed()).toEqual([]);
+
+  // Its turn ended: Turn on ends it and starts Alpha Ceph.
+  symbiote.setSession('fake0', { state: 'done', status: 'idle' });
+  await expect(link(page, 'Nucleus')).not.toHaveAttribute('data-state', 'working', POLL);
+  await ask();
+  await expect(question.getByRole('button', { name: 'Turn on Hive', exact: true })).toBeEnabled(
+    POLL,
+  );
+  await expect(question.locator('.hq-r', { hasText: 'Nucleus is' })).toHaveCount(0);
+  await question.getByRole('button', { name: 'Turn on Hive', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-hive', 'on');
+  await expect.poll(() => starts().length, POLL).toBe(2);
+  expect(symbiote.removed()).toEqual(['fake0']);
+  expect(instructions(1)).toMatch(/^You are Alpha Ceph, /);
 });
 
 // V86 (decisions 730–734): Nucleus becomes Alpha Ceph in the sidenav once Hive's arrival is still;

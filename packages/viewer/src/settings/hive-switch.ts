@@ -130,9 +130,31 @@ export function budgetWords(budget: number | null): string {
   return `A workspace that has spent $${budget.toFixed(2)} (its writer's sessions and its running reviews, by Claude Code's own count) stops, with why. A turn or review already running finishes first.`;
 }
 
+/**
+ * Why Nucleus keeps Hive from switching (decision 1152), by its name: what it is doing, and what
+ * the person does. Both questions say it; the server refuses with the same words.
+ */
+export function nucleusBusyWords(nucleus: NonNullable<HiveState['nucleus']>): {
+  text: string;
+  detail: string;
+} {
+  const { name, busy } = nucleus;
+  switch (busy) {
+    case 'answering':
+      return {
+        text: `${name} is answering`,
+        detail: 'wait for its turn to end, or stop it in its terminal',
+      };
+    case 'dialog':
+      return { text: `${name} waits on a dialog in its terminal`, detail: 'answer it first' };
+    case 'confirm':
+      return { text: `${name} waits for your Confirm`, detail: 'answer it first' };
+  }
+}
+
 /** One thing Hive checks before it turns on (V92, decision 872). */
 export interface ReadyItem {
-  key: 'check' | 'normal' | 'trust' | 'limits' | 'access';
+  key: 'check' | 'normal' | 'nucleus' | 'trust' | 'limits' | 'access';
   /** `fail` keeps Turn on Hive off; `warn` is said, never blocks. */
   mark: 'ok' | 'fail' | 'warn';
   text: string;
@@ -149,15 +171,17 @@ export const checkSource = (source: string) =>
 
 /**
  * What Hive checks before it starts (V92, decision 872), only what Symbiote can know: a check is
- * set, no workspace in normal mode is open (772), its limits as they are, and the full access it
- * gives, a warning. `ready` while none fails; nothing read yet is not ready.
+ * set, no workspace in normal mode is open (772), Nucleus not busy (1152), its limits as they are,
+ * and the full access it gives, a warning. `ready` while none fails; nothing read yet is not ready.
  */
 export function hiveReadiness({
   state,
   pacing,
   rounds,
 }: {
-  state: (Pick<HiveState, 'normal' | 'check'> & Partial<Pick<HiveState, 'untrusted'>>) | null;
+  state:
+    | (Pick<HiveState, 'normal' | 'check'> & Partial<Pick<HiveState, 'untrusted' | 'nucleus'>>)
+    | null;
   pacing: (Pick<HivePacingSetting, 'pauseAt' | 'budget'> & Partial<HivePacingSetting>) | null;
   rounds: number;
 }): { items: ReadyItem[]; ready: boolean } {
@@ -220,6 +244,10 @@ export function hiveReadiness({
         },
       ]
     : [];
-  const items = [check, normal, ...trust, limits, access];
+  // Decision 1152: Nucleus busy, said only then; turning on would end its conversation.
+  const nucleus: ReadyItem[] = state?.nucleus
+    ? [{ key: 'nucleus', mark: 'fail', ...nucleusBusyWords(state.nucleus) }]
+    : [];
+  const items = [check, normal, ...nucleus, ...trust, limits, access];
   return { items, ready: state !== null && items.every((item) => item.mark !== 'fail') };
 }

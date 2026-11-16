@@ -553,7 +553,7 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
   });
 });
 
-describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 1147)', () => {
+describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 1154)', () => {
   const text = DEFAULT_PROMPTS;
   const QUEUE = /issue queue/;
 
@@ -881,7 +881,7 @@ describe("Hive's prompts (HV2, decision 657)", () => {
       ['hive.decide', 'No one to ask'],
       ['hive.reviewer', 'Reviewer'],
       ['hive.nucleus', 'Alpha Ceph'],
-      // Decision 1147: what {queue} becomes while the label watch is on.
+      // Decision 1154: what {queue} becomes while the label watch is on.
       ['hive.queue', 'Issue queue'],
     ]);
     // HV3: the message with the proven tests needs them; the reviewer's answer is Symbiote's.

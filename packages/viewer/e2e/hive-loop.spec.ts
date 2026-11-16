@@ -379,7 +379,7 @@ test("Settings lists Hive's prompts only while Hive is on", async ({ page }) => 
   // Hive mode under This repository.
   await group.locator('.settings-fold-head').click();
   await expect(group.getByRole('button')).toHaveText([
-    'Hive11',
+    'Hive12',
     // The classifier's (HV9b): the first step of Hive's loop from an issue.
     'Classifier',
     'Start',
@@ -391,8 +391,9 @@ test("Settings lists Hive's prompts only while Hive is on", async ({ page }) => 
     'Landing failed',
     'Plan OK',
     'No one to ask',
-    // What Alpha Ceph is told of Hive (V86, decision 751).
+    // What Alpha Ceph is told of Hive (V86, decision 751), and of the issue queue (1154).
     'Alpha Ceph',
+    'Issue queue',
   ]);
   await expect(
     list.getByRole('region', { name: 'Agents' }).getByRole('button', { name: 'Reviewer' }),

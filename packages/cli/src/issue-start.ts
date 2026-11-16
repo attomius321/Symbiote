@@ -43,7 +43,7 @@ export interface IssueStartContext {
   folder(): Promise<string>;
   /**
    * The label of the watch whose queue holds issue `number` (HV13b), null when it is in none: the
-   * watch off, or the issue not let in or out since (decision 1146).
+   * watch off, or the issue not let in or out since (decision 1153).
    */
   queued?(number: number): Promise<{ label: string } | null>;
   /** The open workspaces (not cleaned up), as the page lists them. */
@@ -144,7 +144,7 @@ export function issueStarter(ctx: IssueStartContext) {
         409,
       );
     }
-    // The queue's issue is the queue's to start (decision 1146): an agent's start would pass its
+    // The queue's issue is the queue's to start (decision 1153): an agent's start would pass its
     // order, `hive.issues.atOnce` and the usage gate, and race its start from another process.
     if (by === 'nucleus' || by === 'mcp') {
       const queued = await ctx.queued?.(number);
@@ -197,7 +197,7 @@ export function issueStarter(ctx: IssueStartContext) {
       url: record.url,
       title: record.title,
       hash: record.snapshot.hash,
-      // A start by the queue, told from the person's click (decision 1148).
+      // A start by the queue, told from the person's click (decision 1155).
       ...(by === 'hive' ? { queue: true as const } : {}),
     };
     // A part its kind has no place for goes to Notes, under its heading (fix HV12, decision 1080).
@@ -276,7 +276,7 @@ export function viewIssueStarter(
   return issueStarter({
     hive,
     classifier,
-    // The label watch's queue (decision 1146): only while the watch is on, as the queue runs.
+    // The label watch's queue (decision 1153): only while the watch is on, as the queue runs.
     async queued(number) {
       const watch = readWatchConfig(repo.root);
       if (!watch.on || !forge) return null;

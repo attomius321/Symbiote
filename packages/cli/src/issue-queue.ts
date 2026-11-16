@@ -155,7 +155,7 @@ export interface QueuedIssue {
 /**
  * Whether issue `number` is in the queue of `label` on `forge` (decision 1106): its last verdict on
  * the label a let-in with no `started` or `out` after it. Read from its events, as every process
- * reads them (decision 1146).
+ * reads them (decision 1153).
  */
 export async function inQueue(
   folder: string,

@@ -236,7 +236,7 @@ describe("Symbiote's MCP: what it reads", () => {
     });
   });
 
-  it("lists Hive's issue queue while the label watch is on (decision 1148)", async () => {
+  it("lists Hive's issue queue while the label watch is on (decision 1155)", async () => {
     const answer = (watch: boolean): IssueQueueAnswer => ({
       watch,
       hive: true,
@@ -298,7 +298,7 @@ describe("Symbiote's MCP: what it reads", () => {
     expect(failed.value).not.toHaveProperty('issueQueue');
   });
 
-  it("says a workspace from an issue was the queue's start (decision 1148)", async () => {
+  it("says a workspace from an issue was the queue's start (decision 1155)", async () => {
     const issue = {
       forge: 'github' as const,
       host: 'github.com',
@@ -315,7 +315,7 @@ describe("Symbiote's MCP: what it reads", () => {
       ],
     });
     const { value } = await call(server(services), 'workspaces');
-    expect(value.workspaces.map((w: { issue?: unknown }) => w.issue)).toEqual([
+    expect((value.workspaces as { issue?: unknown }[]).map((w) => w.issue)).toEqual([
       { number: 15, url: issue.url, queue: true },
       { number: 16, url: issue.url },
     ]);

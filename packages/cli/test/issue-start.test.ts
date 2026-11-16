@@ -105,7 +105,7 @@ function starter(
     /** The issue's state as the forge says it now (fix closed-issue-not-startable). */
     state?: 'open' | 'closed';
     why?: string;
-    /** In the label watch's queue (decision 1146). */
+    /** In the label watch's queue (decision 1153). */
     queued?: boolean;
   } = {},
 ) {
@@ -392,7 +392,7 @@ describe('startFromIssue: a closed issue (fix closed-issue-not-startable)', () =
   });
 });
 
-describe('startFromIssue: an issue in the queue (fix/alpha-ceph-follows-hive, decision 1146)', () => {
+describe('startFromIssue: an issue in the queue (fix/alpha-ceph-follows-hive, decision 1153)', () => {
   const QUEUED =
     "Issue #3 is in Hive's issue queue (labelled symbiote): the queue classifies and starts it, " +
     "one at a time, within hive.issues.atOnce and Hive's usage gate. Do not start it yourself; " +

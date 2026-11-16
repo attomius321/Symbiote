@@ -267,7 +267,16 @@ export interface HiveState {
   waiting?: { number: number; title?: string }[];
   /** The issue the queue is classifying: it finishes and is recorded (1112). */
   classifying?: { number: number; title?: string };
+  /**
+   * Nucleus's conversation under the other mode's name while it is busy: answering, on a dialog in
+   * its terminal, or waiting for the person's Confirm. Hive does not turn on or off meanwhile
+   * (decision 1152): the switch ends that conversation and starts the other mode's.
+   */
+  nucleus?: { name: string; busy: NucleusBusy };
 }
+
+/** Why Nucleus's conversation keeps Hive from switching (decision 1152). */
+export type NucleusBusy = 'answering' | 'dialog' | 'confirm';
 
 /** Hive's push of a workspace's branch to `origin` (HV4, decision 768). */
 export interface HivePush {

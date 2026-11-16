@@ -61,7 +61,7 @@ export interface McpServices {
   issueClassifier?: Pick<IssueClassifier, 'classify'>;
   /** A Hive workspace from an issue (HV10b): `start_from_issue`. */
   issueStart?: Pick<IssueStarter, 'start'>;
-  /** Hive's issue queue (HV13b), as the Issues page reads it: `overview` (decision 1148). */
+  /** Hive's issue queue (HV13b), as the Issues page reads it: `overview` (decision 1155). */
   issueQueue?: Pick<IssueQueueService, 'answer'>;
   /** Merged work marked in the docs (MC3, decision 990), where the repository sets `merged`. */
   marks?: Pick<MarkMerged, 'configured' | 'preview' | 'mark'>;

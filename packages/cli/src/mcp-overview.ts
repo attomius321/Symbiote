@@ -26,7 +26,7 @@ export function mcpOverview(
         services.status(),
         services.workspaces?.list(),
         services.merges?.list(),
-        // Hive's issue queue while the label watch is on (decision 1148); a read that fails, none.
+        // Hive's issue queue while the label watch is on (decision 1155); a read that fails, none.
         services.issueQueue?.answer().catch(() => null),
       ]);
       const workspaces = list?.workspaces ?? [];

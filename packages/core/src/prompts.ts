@@ -48,7 +48,7 @@ export type PromptKey =
   | 'hive.reviewer'
   /** What Alpha Ceph is told of Hive, at its instructions' end while Hive mode is on (V86). */
   | 'hive.nucleus'
-  /** What `{queue}` in `hive.nucleus` becomes while the label watch is on (decision 1147). */
+  /** What `{queue}` in `hive.nucleus` becomes while the label watch is on (decision 1154). */
   | 'hive.queue'
   /** What Hive sends the writer when a landing failed: a conflict, the merge's check (HV4). */
   | 'hive.land'

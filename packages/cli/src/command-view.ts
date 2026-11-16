@@ -272,7 +272,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     issues: repoIssues,
     workspaces: repoWorkspaces,
     folder: async () => symbioteFolder(await reviewPlace(repo, cacheDir)),
-    // Decision 1146: where the queue's issues are, as the queue finds origin's forge.
+    // Decision 1153: where the queue's issues are, as the queue finds origin's forge.
     forge: async () => {
       const found = await queueForge();
       return found.forge

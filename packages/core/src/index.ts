@@ -381,6 +381,7 @@ export {
   type HiveRequest,
   type HivePush,
   type HiveState,
+  type NucleusBusy,
   type HiveLive,
   type HiveLogLine,
   type HiveLogRead,
