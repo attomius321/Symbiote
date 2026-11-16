@@ -2,8 +2,7 @@
 
 [Index](../PLAN.md) · [The audit](../journal/chore-improvement-audit.md) (finding S8)
 
-**Status:** built in MC3 (decision 997) on branch `feature/mcp-batch-confirm`, ready for review
-(2026-11-11); planned 2026-11-06 for a branch `fix/mcp-annotations` of its own, written by the
+**Status:** built in MC3 (decision 997) on branch `feature/mcp-batch-confirm`, merged into `main` on 2026-11-11 (built 2026-11-11); planned 2026-11-06 for a branch `fix/mcp-annotations` of its own, written by the
 improvement audit (`chore/improvement-audit`).
 
 **Kind** fix · **Branch** `fix/mcp-annotations` · **Size** S · **Depends on** none · **Plan** P31

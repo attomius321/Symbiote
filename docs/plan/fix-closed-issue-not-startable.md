@@ -3,7 +3,7 @@
 [Index](../PLAN.md) · Found by [HV12's real run](../journal/hv12-issue-loop-real-run.md) and
 [HV13b's](../journal/hv13-issue-intake.md)
 
-**Status:** built, ready for review (2026-11-15).
+**Status:** merged into `main` on 2026-11-15 (built 2026-11-15).
 
 **Kind** fix · **Branch** `fix/closed-issue-not-startable` · **Size** S · **Depends on** HV10b, HV13b
 

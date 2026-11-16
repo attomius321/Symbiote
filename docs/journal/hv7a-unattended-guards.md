@@ -61,3 +61,5 @@ Not verified: macOS (no `/proc`: nothing is stopped there, as the docs say); a w
 command clears its environment (`env -i`: not stopped); a subagent's spend in a real run (the
 spike measured it on recorded sessions only); a stop for 3 rounds or `unseen` in a real run (unit
 tested).
+
+Merged into main (2026-11-15).

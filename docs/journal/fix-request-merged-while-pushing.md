@@ -34,3 +34,5 @@ closed on the forge at the same moment, failed on `main`'s code (stopped as a pu
 a third, open with the forge's branch ahead, stops with the push's words on both. HV8's request
 tests: 22 of 22 on both forges; Hive's runner tests 97 of 97. `pnpm check` (3896 tests) and
 `pnpm build` pass. Not run: a real forge, nor the e2e specs (no viewer change).
+
+Merged into main (2026-11-15).

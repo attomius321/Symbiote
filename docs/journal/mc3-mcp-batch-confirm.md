@@ -89,3 +89,5 @@ the clone's checkout, pushed.
 Not verified: a real Nucleus session (it would write into the main checkout's `symbiote/`; the
 e2e fake drove the bridge instead); a batch being done in a screenshot (a second or two); Codex as
 the client of a lapse (the call still ends at 10 minutes, as before).
+
+Merged into main (2026-11-11).

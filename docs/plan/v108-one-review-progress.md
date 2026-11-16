@@ -2,7 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v108-one-review-progress.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v108-one-review-progress`;
+> What holds now: [Reviews](../area/reviews.md). This plan is kept as it was written.
+
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v108-one-review-progress`;
 planned (2026-11-10) by the graph usability spike (`spike/graph-usability`). Ranked low: the
 person's records show 2 marks in 169 reviews.
 

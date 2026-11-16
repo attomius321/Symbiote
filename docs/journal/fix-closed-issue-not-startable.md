@@ -38,3 +38,5 @@ e2e was run against the reverted sources and failed at the refused line. HV10b's
 HV13b's 26 queue tests are unchanged and pass. `pnpm check` (287 files, 4,035 tests),
 `pnpm build`, `pnpm test:e2e`. Not run on a real forge: the state comes from the same
 `getIssue` read HV10b's real runs already made.
+
+Merged into main (2026-11-15).

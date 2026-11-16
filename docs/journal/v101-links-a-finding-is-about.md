@@ -71,3 +71,5 @@ Focus views and the panel, both themes, before and after: `docs/images/v101-link
 Not verified: the app's window (Electron, software compositing on WSL); every timing and shot is
 headless Chromium. A layer per raised edge costs memory: a pick shows at most its degree in view
 (97 on the refactor), not measured beyond the drag's time.
+
+Merged into main (2026-11-11).

@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v99-picks-land-readable.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v99-picks-land-readable` (the
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v99-picks-land-readable` (the
 workspace's, from `main` at 15fce4b); planned by the graph usability spike (`spike/graph-usability`).
 
 **Kind** feature (milestone) · **Branch** `feature/v99-picks-land-readable` · **Size** S ·

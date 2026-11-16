@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v107-back-in-the-panel.md)
 
-**Status:** built, ready for review (2026-11-12), on branch `feature/v107-back-in-the-panel` (the
+**Status:** merged into `main` on 2026-11-12 (built 2026-11-12), on branch `feature/v107-back-in-the-panel` (the
 workspace's, from `main` at `fd27f94`); planned 2026-11-10 by the graph usability spike
 (`spike/graph-usability`). The person's brief added the panel's rows on one line (decision 999).
 

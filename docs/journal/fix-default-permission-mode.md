@@ -63,3 +63,5 @@ help lists, as 2.1.325's does. `workspaces.spec` checks that Ask is picked, its 
 
 Not verified: a Claude Code version from before `manual`. None is installed, so that path is
 tested only with a help written in that form.
+
+Merged into main (2026-11-14).

@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v100-findings-where-you-look.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v100-findings-where-you-look`
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v100-findings-where-you-look`
 (the workspace's, from `main` at 7e4a36e); planned by the graph usability spike
 (`spike/graph-usability`). Includes [fix-finding-counts](fix-finding-counts.md): its brief is part
 1 below.

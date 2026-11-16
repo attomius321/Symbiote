@@ -56,3 +56,5 @@ Not verified: the time of a pick on Bitwarden. A pick now looks its node up amon
 nodes and its file among the files, which was not measured. Not checked under `symbiote pr`,
 which draws the same page, nor on a graph opened from a file: there `g` opens the symbol's file,
 which has no diff to show.
+
+Merged into main (2026-11-11).

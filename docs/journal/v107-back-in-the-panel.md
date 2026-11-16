@@ -44,3 +44,5 @@ as V109 gave the other specs, they pass (3 of 3), in a commit of its own. The ne
 app's window (Electron); Alt+← there is not the browser's Back. A finding's
 message in the panel is still cut past the panel's edge when it holds a long name (on `main`
 too): out of the brief's scope.
+
+Merged into main (2026-11-12).

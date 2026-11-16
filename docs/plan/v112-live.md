@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v112-live.md)
 
-**Status:** V112a built, ready for review (2026-11-16), on branch `feature/v112a-live-wires` (the
+**Status:** V112a merged into `main` on 2026-11-16 (built 2026-11-16), on branch `feature/v112a-live-wires` (the
 workspace's, from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b
 built, ready for review (2026-11-16), on branch `feature/v112b-live-layout` (the workspace's, from
 `main` at `48a95fc`); the person's OK on 2026-11-16 ("Continue"). V112c–e planned.

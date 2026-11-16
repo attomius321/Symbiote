@@ -153,3 +153,5 @@ from nothing 2.5 ms (p95) for nine groups at the measured peak at 2560, 8.2 at 1
 
 Not verified: nothing is drawn before V112c (no screenshot against the proofs); the layout drawn as
 plain SVG at four moments and looked at; chips' packing along a group's edge (V112c).
+
+Merged into main (2026-11-17).

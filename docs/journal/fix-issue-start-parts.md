@@ -41,3 +41,5 @@ kind. Decision 1080.
   (`issues-start`, `issues-classify`, `issues-answered`): 8 of 8.
 - Not verified: a real take from Opus started through this build (HV12's records were edited by
   hand, and a new real run is HV12b's).
+
+Merged into main (2026-11-14).

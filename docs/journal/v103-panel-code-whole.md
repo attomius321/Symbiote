@@ -58,3 +58,5 @@ of 7).
 
 Not verified: the app's window (Electron); every shot is headless Chromium. The Files page's
 line numbers in wrapped rows were not changed.
+
+Merged into main (2026-11-11).

@@ -59,3 +59,5 @@ to 90th). Order and counts: 0.4 ms on 137 files. Shots: `docs/images/v102-files-
 Not verified: the app's window (Electron); every shot is headless Chromium. A change re-analyzed
 while its Files page is open (new commits on a workspace's branch) was not run; it takes the same
 path as the first analysis.
+
+Merged into main (2026-11-11).

@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v105-stylesheet-cards.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v105-stylesheet-cards`;
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v105-stylesheet-cards`;
 planned (2026-11-10) by the graph usability spike (`spike/graph-usability`).
 
 **Kind** feature (milestone) · **Branch** `feature/v105-stylesheet-cards` · **Size** M ·

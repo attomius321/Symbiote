@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v96-map-labels.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v96-map-labels`; planned
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v96-map-labels`; planned
 2026-11-06 by the improvement audit (`chore/improvement-audit`).
 
 **Kind** feature (milestone) · **Branch** `feature/v96-map-labels` · **Size** M · **Depends on**

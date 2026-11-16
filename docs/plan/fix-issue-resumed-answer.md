@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · Found by [HV12's real run](../journal/hv12-issue-loop-real-run.md)
 
-**Status:** built, ready for review (2026-11-14). Planned by the spike `spike/hv12-issue-loop-real-run`.
+**Status:** merged into `main` on 2026-11-14 (built 2026-11-14). Planned by the spike `spike/hv12-issue-loop-real-run`.
 
 **Kind** fix · **Branch** `fix/issue-resumed-answer` · **Size** S · **Depends on** none
 

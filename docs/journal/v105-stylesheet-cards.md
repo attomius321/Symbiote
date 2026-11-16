@@ -67,3 +67,4 @@ and the r1 set change no stylesheet: the cards were measured on this repository'
 and SCSS only through core's fixtures. Stylesheets in a monorepo's frames were seen on V88 (3
 projects), not tested apart. A person reviewing with the cards: not yet.
 
+Merged into main (2026-11-11).

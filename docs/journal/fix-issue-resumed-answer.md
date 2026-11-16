@@ -32,3 +32,5 @@ message, one `resumed` due; stopped and messaged again, a second with its own ke
 fix (`expected [ 'stopped' ] to deeply equal [ 'stopped', 'resumed' ]`). A message at `landing`
 gives `rounds-again` and nothing due. HV11's answer tests unchanged. `pnpm check` (3,873 tests)
 and `pnpm build` pass; `issues-answered.spec.ts` 3 of 3. Not verified: a real run on a forge.
+
+Merged into main (2026-11-14).

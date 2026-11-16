@@ -523,3 +523,5 @@ the person merged it:
 - Claude Code's trust left unsaid: the person trusted the clone first.
 - Issue 7 started: the classifier refused it again.
 - GitLab: HV12b.
+
+Merged into main (2026-11-14).

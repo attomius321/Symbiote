@@ -53,3 +53,5 @@ Bitwarden select 64 and 63 ms on `main`, 64 and 65 ms on V99; mark 8 ms both. Th
 
 Not verified: the app's window (Electron), because every shot is headless Chromium. A Text size
 changed in another tab while a canvas is open was read from the code, not tested.
+
+Merged into main (2026-11-11).

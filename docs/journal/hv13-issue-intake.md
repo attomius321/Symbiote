@@ -169,3 +169,5 @@ Not verified: the bar met on a real repository (the e2e meets it with seeded mar
 classifier; the real run used the override); a real run of the hostile test issues (about $2); a
 usage pause on a real window, and Hive off during a real classification (the unit and runner tests
 only); GitLab; a label set by a second account without write access (HV13c).
+
+Merged into main (2026-11-15).

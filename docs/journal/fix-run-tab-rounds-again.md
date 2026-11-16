@@ -60,3 +60,5 @@ runner with a fake Claude Code).
 
 ![Run tab, restarted, dark](../images/fix-run-tab-rounds-again/run-restarted-dark.webp)
 ![Run tab, restarted, Run 1 open, light](../images/fix-run-tab-rounds-again/run-restarted-open-light.webp)
+
+Merged into main (2026-11-16).

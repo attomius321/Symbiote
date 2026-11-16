@@ -74,3 +74,4 @@ whole fit is under 11 px (0.856 and 0.736), so the pick comes to 1.25 with half 
 neighbours in view; a floor at 11 px instead of the reading zoom would keep more of them, and is
 the person's call.
 
+Merged into main (2026-11-11).

@@ -39,3 +39,5 @@ time. `npm test` passed in all three. Only `main`'s settings gave `deny network-
 registry.npmjs.org:443`, and Hive's `refusedHosts` named that host in the command's output. With
 the branch's settings, or with only the variable and no host allowed, there was no deny line and
 `refusedHosts` found nothing. A full Hive run from an issue was not repeated.
+
+Merged into main (2026-11-14).

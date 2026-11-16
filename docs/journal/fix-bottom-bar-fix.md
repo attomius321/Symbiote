@@ -34,3 +34,5 @@ source, it failed with 62 lines in the bar. `pnpm check` (287 files, 4,036 tests
 timed out under the full run's load, in a spec this fix does not touch), passed 3 of 3 alone.
 Screenshots of the bar at 1440 × 900, 1x, dark and light: one line, the notice cut after
 "<<'EOF'…", Open beside it.
+
+Merged into main (2026-11-15).

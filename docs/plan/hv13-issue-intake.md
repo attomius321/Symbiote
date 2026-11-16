@@ -3,7 +3,7 @@
 [Index](../PLAN.md) · [Journal](../journal/hv13-issue-intake.md); first measured in
 [the chore's journal](../journal/chore-hive-issue-loop-gaps.md)
 
-**Status:** planned (2026-11-12) by the chore `chore/hive-issue-loop-gaps` (from `main` at
+**Status:** merged into `main` on 2026-11-15; planned (2026-11-12) by the chore `chore/hive-issue-loop-gaps` (from `main` at
 `a47dda3`); not started. It needs [HV12](hv12-issue-loop-real-run.md)'s real run, and the parts of
 [HV7](hv7-steadier-loop.md) listed under "What it needs from HV7".
 
@@ -143,7 +143,7 @@ the watch does not wait for them: `hive.issues.atOnce` at 1 keeps the load of on
 |---|---|---|---|
 | 1027 | What brings an issue in with no click? | **A label (`symbiote` by default) set by someone with write access to the repository; the label's last setter and their access are read from the forge** | 52 of 138 vite labels were set by outside authors through issue forms |
 | 1028 | How is it watched? | **`hive.issues.watch`, off by default; the labelled open issues read every 60 s through IS1's conditional cache; GitLab needs a token, or the watch stays off** | GitHub's 304 costs nothing; GitLab answered 401 for label events without a token |
-| 1029 | In what order, and how many? | **The order of the labels; one classification at a time; `hive.issues.atOnce` workspaces from issues, 1 by default; 5 starts and 20 classifications a day by default** | Four workspaces at once made checks 13 to 21 % slower and failed 3 of 5 on timing tests (HV7) |
+| 1029 | In what order, and how many? *(partly superseded by 1107 of HV13)* | **The order of the labels; one classification at a time; `hive.issues.atOnce` workspaces from issues, 1 by default; 5 starts and 20 classifications a day by default** | Four workspaces at once made checks 13 to 21 % slower and failed 3 of 5 on timing tests (HV7) |
 | 1030 | Which limits hold? | **HV5's one gate for classifications and starts; `hive.budget` per workspace; the classifier's cost per issue and per day, shown; work starts with no click only past HV9's bar** | Within limits beats faster |
 | 1031 | What changes a waiting issue? | **An edit: classified again; an ask answered by the author or a member: classified again; the label removed or the issue closed: out of the queue; a started workspace goes on** | Only the author and the project's people can move an issue on |
 | 1032 | Hive off and on? | **Off pauses the watch and the queue, a running classification finishes; on resumes them from the records; Hive off's dialog lists the waiting issues** | Decisions 690 and 771: Hive off stops everything and says what |

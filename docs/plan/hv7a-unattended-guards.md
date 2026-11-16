@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/hv7a-unattended-guards.md)
 
-**Status:** built, ready for review (2026-11-15), on branch `feature/hv7a-unattended-guards`
+**Status:** merged into `main` on 2026-11-15 (built 2026-11-15), on branch `feature/hv7a-unattended-guards`
 (the workspace's, from `main` at `d661b62`); the person's OK given with the brief ("after the
 plan go with recommendation").
 

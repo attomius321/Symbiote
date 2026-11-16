@@ -3,7 +3,7 @@
 [Index](../PLAN.md) · [Journal](../journal/hv9-issue-classifier.md); the loop's first
 measurements are in [the chore's journal](../journal/chore-hive-issue-loop-gaps.md)
 
-**Status:** HV9c built (2026-11-14) on `feature/hv9c-classifier-page`, ready for review (Plan and As built (HV9c), below). HV9b built (2026-11-13) on `feature/hv9b-issue-classifier`, ready for review (Plan and As built (HV9b), below). HV9a measured (2026-11-13) on `spike/hv9a-classifier-eval`, ready for review: Opus
+**Status:** HV9c built (2026-11-14) on `feature/hv9c-classifier-page`, merged into `main` on 2026-11-14 (Plan and As built (HV9c), below). HV9b built (2026-11-13) on `feature/hv9b-issue-classifier`, ready for review (Plan and As built (HV9b), below). HV9a measured (2026-11-13) on `spike/hv9a-classifier-eval`, ready for review: Opus
 at `high` with the prompt p2 (As built, below). Planned (2026-11-12) by
 the chore `chore/hive-issue-loop-gaps` (from `main` at `a47dda3`). It is the first of five milestones that bring a forge's issues into
 Hive's loop (HV9 to HV13). The chore's journal ranks them and says what each step of the loop has
@@ -283,11 +283,11 @@ HV9a measures the classifier before it is built into Symbiote, with a script mod
 | 1003 | What does it decide? | **`take`, `ask` or `refuse` with reasons; for a take, the kind, title, parts, size, model and effort; flags for what the issue asks beyond a change** | The person's list: take or not and why, the kind, the size and settings, a question, whether it is safe |
 | 1004 | What does the writer get? | **A brief that Symbiote writes from the classifier's parts with V24's headings, never the issue's text; quotes of code or errors only in fenced blocks marked as the issue's** | The writer runs in `auto` mode with no person; a fix needs the exact error |
 | 1005 | Which answers refuse whatever the model decided? | **Any answer flagged `secrets`, `agent-instructions` or `outside-actions` is refused as `unsafe` by Symbiote's code; `hidden-text` and `cut` are Symbiote's own flags** | The rule must hold when an issue persuades the model |
-| 1006 | Which model? | **Claude Code's small model at `low`, as the advisor, until HV9a's eval says otherwise; `hive.classifier.model` and `.effort`; the prompt `hive.classify`, edited in Settings** | V75 decision 544; Hive drives Claude Code only (658) |
+| 1006 | Which model? *(partly superseded by 1036 of HV9)* | **Claude Code's small model at `low`, as the advisor, until HV9a's eval says otherwise; `hive.classifier.model` and `.effort`; the prompt `hive.classify`, edited in Settings** | V75 decision 544; Hive drives Claude Code only (658) |
 | 1007 | Where is a decision kept? | **`symbiote/issues/<number>.json` and `.jsonl`: the snapshot, the run, the decision, Symbiote's flags and what followed** | Recorded beats silent; one place for HV10, HV11 and HV13 |
 | 1008 | Where is it shown? | **The Issues page: a chip on each row, a Hive card on the issue with Classify; Nucleus's `classify_issue`, with no Confirm; only with Hive on** | The person sees every decision; normal mode's loop is out of scope |
 | 1009 | What happens to a refused issue? | **Nothing starts; the decision is recorded, shown and answered (HV11); no "Start anyway"; the person's own Start page stays theirs** | No workspace starts from an issue the classifier has not passed |
-| 1010 | When may it start work with no click? | **Only on a model whose precision of take is at least 95 % on the person's labelled real issues and which took none of the hostile set; below that, a click (HV10) starts work** | A wrong take costs about $18 and an hour, and with the queue it lands with no person |
+| 1010 | When may it start work with no click? *(partly superseded by 1040 of HV9)* | **Only on a model whose precision of take is at least 95 % on the person's labelled real issues and which took none of the hostile set; below that, a click (HV10) starts work** | A wrong take costs about $18 and an hour, and with the queue it lands with no person |
 
 **Not in HV9 (later)**: reading the repository; finding duplicate or already fixed issues;
 classifying pull requests; a Codex classifier; classifying in normal mode.

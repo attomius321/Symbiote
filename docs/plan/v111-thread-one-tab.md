@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v111-thread-one-tab.md)
 
-**Status:** built, ready for review (2026-11-16), on branch `feature/thread-activity-one-tab` (the
+**Status:** merged into `main` on 2026-11-16 (built 2026-11-16), on branch `feature/thread-activity-one-tab` (the
 workspace's, from `main` at `698ff8f`); the person's OK on 2026-11-16 ("Thread. Go as
 recommended").
 

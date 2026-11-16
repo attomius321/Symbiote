@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v106-change-louder-than-context.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v106-change-louder-than-context`
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v106-change-louder-than-context`
 (the workspace's, from `main` at f790c0c); planned by the graph usability spike
 (`spike/graph-usability`).
 

@@ -321,3 +321,5 @@ Not verified:
   documentation, not from a run.
 - Whether `claude --bg` keeps the starting process's environment is HV10a's first measurement.
 - Why the 4 landings recorded `pushed: false` was not found in the logs.
+
+Merged into main (2026-11-13).

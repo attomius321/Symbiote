@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v101-links-a-finding-is-about.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v101-links-a-finding-is-about`
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v101-links-a-finding-is-about`
 (the workspace's, from `main` at e0e8564); planned by the graph usability spike
 (`spike/graph-usability`). Decisions 971–972; 972 differs from the plan in two parts (As built).
 

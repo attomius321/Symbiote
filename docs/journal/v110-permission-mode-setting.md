@@ -79,3 +79,5 @@ after the two layout fixes above.
 Not verified: a real Claude Code start. The fake agent records the flag, and
 fix/default-permission-mode showed Claude Code taking `--permission-mode` by name. Hive mode's
 note on the page was checked by unit test only, not in a browser with Hive on.
+
+Merged into main (2026-11-15).

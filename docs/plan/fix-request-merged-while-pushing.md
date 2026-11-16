@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · Found by [HV12's run again](../journal/hv12-issue-loop-real-run.md) (its second entry)
 
-**Status:** built, ready for review (2026-11-14); planned by the spike `spike/hv12-real-run-again`.
+**Status:** merged into `main` on 2026-11-15 (built 2026-11-14); planned by the spike `spike/hv12-real-run-again`.
 
 **Kind** fix · **Branch** `fix/request-merged-while-pushing` · **Size** S · **Depends on** none
 

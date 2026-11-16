@@ -62,3 +62,4 @@ feature's map at 0.16 around `Route`.
 Not verified: the app's window (Electron); every shot is headless Chromium. A pill's keyboard
 path (Tab to a pill, Enter) was not tested on its own: the e2e clicks.
 
+Merged into main (2026-11-11).

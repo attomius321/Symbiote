@@ -39,3 +39,5 @@ the built merger: its first `landed` read had `pushed: { ok: true, remote: 'orig
 one "Land in main" step and one `Pushed to origin`, and GitHub's `main` was the merge. The entry
 sat at `ready` for 3.8 s while it pushed. Not run: a whole Hive loop on GitHub, so Hive's side
 (`follow`) is proven by the unit test only.
+
+Merged into main (2026-11-14).

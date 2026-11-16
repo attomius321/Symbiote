@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/nu10-alpha-ceph-orchestrator.md)
 
-**Status:** built (2026-11-15), on branch `feature/nu10-alpha-ceph-orchestrator` (the
+**Status:** merged into `main` on 2026-11-15; built (2026-11-15), on branch `feature/nu10-alpha-ceph-orchestrator` (the
 workspace's, from `main` at `b3f2e8e`); the person's OK given the same day ("Go with
 recommended… as long it is running autonomously"). See "As built" and "Results".
 

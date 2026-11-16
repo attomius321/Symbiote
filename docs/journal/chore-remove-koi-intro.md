@@ -44,3 +44,5 @@ both modes. `pnpm check`: 4,152 tests in 296 files. `pnpm build`. `pnpm test:e2e
 
 Not verified: WSLg's own display and a real GPU for the switches (Xvfb only, as the fix's journal
 found them alike); macOS and Windows.
+
+Merged into main (2026-11-16).

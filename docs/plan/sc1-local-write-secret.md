@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/sc1-local-write-secret.md)
 
-**Status:** built, ready for review (2026-11-12), on branch `feature/sc1-local-write-secret` (the
+**Status:** merged into `main` on 2026-11-12 (built 2026-11-12), on branch `feature/sc1-local-write-secret` (the
 workspace's, from `main` at d2abb65); planned 2026-11-06 by the improvement audit
 (`chore/improvement-audit`). Decision 930 as built differs from its first text: a header and the
 page's storage, not a cookie (the person's choice, 2026-11-12); see "As built".

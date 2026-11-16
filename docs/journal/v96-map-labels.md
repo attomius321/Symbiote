@@ -83,3 +83,4 @@ glyphs at fractional advances; the width table keeps the exact advance too, so a
 measured narrower than drawn there, but it was not run. Settings' text sizes were not shot: the
 graph keeps its own sizes at every text size (decision 438).
 
+Merged into main (2026-11-11).

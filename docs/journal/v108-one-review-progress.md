@@ -75,3 +75,5 @@ functions. `measure.mjs`, alternated: Bitwarden's first paint, select and mark 3
 Not verified: the app's window (Electron); every shot and timing is headless Chromium. `symbiote
 pr`'s pages run the same component and store, but no e2e test marks a file there. A graph opened
 from a file (no blobs) is covered by unit tests only. A person reviewing with the line: not yet.
+
+Merged into main (2026-11-11).

@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/mc3-mcp-batch-confirm.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/mcp-batch-confirm` (the workspace's, from
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/mcp-batch-confirm` (the workspace's, from
 `main` at `bc24845`); the person's OK the same day ("Yes. everything recommended": the batch bar as
 in the mockup, B for a lapsed Confirm, fix-mcp-annotations built here).
 

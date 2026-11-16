@@ -211,3 +211,5 @@ Not verified: a real landing (the scratch check was `false`), `Closes #n` on a r
 `judged` lines outside the tests, a judged "stopped by the person" (not built: Hive does not
 record who stopped an agent), and Maven, Gradle, Bundler, NuGet, Composer, uv and Deno's hosts
 (HV10a's documentation, not measured).
+
+Merged into main (2026-11-14).

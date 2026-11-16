@@ -39,3 +39,4 @@ Nucleus's. Decisions 930–932 were free on main and every branch.
 After the merge the person restarts `symbiote view` (its window and Nucleus with it), the running
 agents' MCP servers (a bridge from before SC1 sends no key: 403), and `symbiote-nexus`.
 
+Merged into main (2026-11-12).

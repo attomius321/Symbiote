@@ -53,3 +53,5 @@ Issue 3 matches once Hive's removed `symbiote: question` is added back. `pnpm ch
 in 278 files (one run at load average 29 timed out six slow tests in unrelated files; they passed
 alone, and the next full run passed). `pnpm build` passed. `issues-classify.spec.ts` and
 `issues-start.spec.ts`: 5 of 5. The whole e2e suite was not run: no viewer code changed.
+
+Merged into main (2026-11-14).

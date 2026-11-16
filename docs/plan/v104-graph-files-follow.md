@@ -2,7 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v104-graph-files-follow.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v104-graph-files-follow`
+> What holds now: [Reviews](../area/reviews.md). This plan is kept as it was written.
+
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v104-graph-files-follow`
 (the plan written by the graph usability spike, `spike/graph-usability`).
 
 **Kind** feature (milestone) · **Branch** `feature/v104-graph-files-follow` · **Size** S–M ·

@@ -6,7 +6,7 @@
 **Status:** planned (2026-11-12) by the chore `chore/hive-issue-loop-gaps` (from `main` at
 `a47dda3`). It needs [HV11](hv11-issue-answered.md), and with it [HV9](hv9-issue-classifier.md)
 and [HV10](hv10-workspace-from-issue.md). The GitHub half ran on 2026-11-14 on
-`spike/hv12-issue-loop-real-run` (from `main` at `53c6349`), ready for review: five steps failed,
+`spike/hv12-issue-loop-real-run` (from `main` at `53c6349`), merged into `main` on 2026-11-14: five steps failed,
 each now a fix plan with its failing test (As built, below). The five fixes merged, and the
 GitHub half ran again on 2026-11-14 on `spike/hv12-real-run-again` (from `main` at `d531987`),
 ready for review: all five held, Hive's own path for a request that cannot merge ran, and one

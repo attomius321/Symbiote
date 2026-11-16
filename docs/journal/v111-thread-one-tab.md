@@ -79,3 +79,5 @@ image from the e2e harness.
 
 Not verified: a Codex workspace's thread on real records (the e2e suite's Codex specs pass); a
 Hive workspace's Run tab beside it on real records (`hive-pages.spec.ts` passes).
+
+Merged into main (2026-11-16).

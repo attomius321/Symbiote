@@ -3,7 +3,7 @@
 [Index](../PLAN.md) · [Journal](../journal/v110-permission-mode-setting.md)
 
 **Status:** built (2026-11-14), on branch `feature/permission-mode-setting` (the workspace's,
-from `main` at `d531987`); the plan agreed by the person on 2026-11-14; ready for review.
+from `main` at `d531987`); the plan agreed by the person on 2026-11-14; merged into `main` on 2026-11-15.
 
 **Problem** (the brief: "the one from Settings would be the default"). Since fa606a2b (merged in
 834128ae), Symbiote passes Ask to Claude Code as `--permission-mode manual`

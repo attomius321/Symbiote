@@ -51,3 +51,5 @@ scratch repository, Haiku at low effort:
 The probe sessions were stopped and removed, and the scratch folder deleted. `pnpm check`: 3,806
 tests in 275 files. `pnpm build` passed. `pnpm test:e2e`: the viewer 493 of 493, the nexus 32 of
 32.
+
+Merged into main (2026-11-14).

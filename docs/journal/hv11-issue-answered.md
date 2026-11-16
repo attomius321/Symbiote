@@ -38,3 +38,5 @@ Built in one branch from `main` at `d8193b4`, after the person agreed the detail
   `getByRole('group', { name: 'Issues' })` matches any name holding "issues", and the new On/Off
   group was named "Answer issues". Renamed "Answers on or off"; then the whole suite passed.
 - Not verified: a real forge (HV12).
+
+Merged into main (2026-11-14).

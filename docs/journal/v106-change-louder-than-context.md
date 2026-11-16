@@ -51,3 +51,5 @@ the first 3 rounds showed was their order: run first, this build was the faster.
 
 Not verified: the app's window (Electron); every shot is headless Chromium. Settings' Compact and
 Large text sizes were not shot: the graph keeps its own sizes at every text size (decision 438).
+
+Merged into main (2026-11-11).

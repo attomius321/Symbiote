@@ -64,3 +64,5 @@ switch made while Nucleus was busy was skipped and never tried again.
 
 **Not verified**: a real Alpha Ceph run with the label watch on. The text is checked by tests, not
 by watching Claude Code act on it.
+
+Merged into main (2026-11-16).

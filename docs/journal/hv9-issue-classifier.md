@@ -325,3 +325,5 @@ Not verified:
   the page does).
 - The standing with judged takes from real work: nothing writes `judged` before HV10; the hostile
   test issues run with a repository's text in HV13.
+
+Merged into main (2026-11-14).

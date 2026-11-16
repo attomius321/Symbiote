@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/chore-remove-koi-intro.md)
 
-**Status:** built, ready for review (2026-11-16), on branch `chore/remove-koi-intro` (its
+**Status:** merged into `main` on 2026-11-16 (built 2026-11-16), on branch `chore/remove-koi-intro` (its
 workspace, from `main` at `48a95fc`).
 
 **Kind** chore · **Branch** `chore/remove-koi-intro` · **Size** M · **Decisions** 1157–1158

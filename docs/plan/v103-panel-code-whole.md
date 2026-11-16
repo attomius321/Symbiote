@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v103-panel-code-whole.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v103-panel-code-whole` (the
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v103-panel-code-whole` (the
 workspace's, from `main` at 7e4a36e); planned by the graph usability spike
 (`spike/graph-usability`). The code wraps, as proposed: decision 887 kept.
 

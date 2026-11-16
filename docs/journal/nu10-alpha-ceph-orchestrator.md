@@ -110,3 +110,5 @@ half waited for the reset.
 
 Not verified: Codex as Nucleus, macOS, a forger that writes Claude Code's session files or plants
 code in Alpha Ceph's process (decision 1119's residual).
+
+Merged into main (2026-11-15).

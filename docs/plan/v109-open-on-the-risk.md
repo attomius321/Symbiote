@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v109-open-on-the-risk.md)
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v109-open-on-the-risk` (the
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v109-open-on-the-risk` (the
 workspace's, from `main` at `bc24845`); planned 2026-11-10 by the graph usability spike
 (`spike/graph-usability`). The plan asked to check first that the person still zooms before their
 first pick once V99–V101 are in; the person started this workspace to build it, after V99–V101

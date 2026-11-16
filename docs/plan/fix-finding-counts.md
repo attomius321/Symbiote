@@ -4,7 +4,7 @@
 
 > What holds now: [Reviews](../area/reviews.md). This plan is kept as it was written.
 
-**Status:** built, ready for review (2026-11-11), on branch `feature/v100-findings-where-you-look`:
+**Status:** merged into `main` on 2026-11-11 (built 2026-11-11), on branch `feature/v100-findings-where-you-look`:
 [V100](v100-findings-where-you-look.md) built this brief as its part 1 (decision 968). Planned
 (2026-11-06) for its own branch by the improvement audit (`chore/improvement-audit`); that branch
 was never made.

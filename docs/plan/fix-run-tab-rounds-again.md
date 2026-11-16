@@ -3,7 +3,7 @@
 [Index](../PLAN.md) · Found by the person in Hive mode, and by [HV12's real runs](../journal/hv12-issue-loop-real-run.md)
 ("Also seen, no fix planned", both entries)
 
-**Status:** built, ready for review (2026-11-16).
+**Status:** merged into `main` on 2026-11-16 (built 2026-11-16).
 
 **Kind** fix · **Branch** `fix/run-tab-rounds-again` · **Size** M · **Depends on** V92, HV4, HV5, HV8
 

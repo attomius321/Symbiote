@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · Found by the person, reading Alpha Ceph's text after HV13
 
-**Status:** built, ready for review (2026-11-16).
+**Status:** merged into `main` on 2026-11-16 (built 2026-11-16).
 
 **Kind** fix · **Branch** `fix/alpha-ceph-follows-hive` · **Size** M · **Depends on** V86, HV10,
 HV13b, NU10

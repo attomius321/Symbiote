@@ -5,8 +5,7 @@
 
 **Status:** planned (2026-11-12) by the chore `chore/hive-issue-loop-gaps` (from `main` at
 `a47dda3`). HV11a and HV11b in progress on `feature/hv11-issue-answered` (from `main` at
-`d8193b4`, 2026-11-14), with the details the person agreed (decisions 1071–1077); ready for
-review (2026-11-14). It needs
+`d8193b4`, 2026-11-14), with the details the person agreed (decisions 1071–1077); merged into `main` on 2026-11-14 (built 2026-11-14). It needs
 [HV10](hv10-workspace-from-issue.md), whose record links a workspace to its issue, and
 [HV9](hv9-issue-classifier.md), whose decisions it answers.
 

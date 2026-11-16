@@ -104,7 +104,7 @@ A tile is a wash of its colour: 16 % over the ground (12 % light), as a selectio
 | 528 | Colour for a kind of work | **Each phase's kind its own colour, as History's lanes and the Monitor's kinds; states keep theirs; the accent stays out** (V73's "colour is for state" for the Activity tab) | the brief: "Add some colors"; the person's V73 mockup gave each phase a coloured tile |
 | 529 | Where kind and status show | **The kind on a tile on the rail; the status on the badge and the tile's ring** | one mark a row; a kind is never read as a status |
 | 530 | Which colours | **Seven `--phase-*` tokens, one hue in both themes, ≥ 3:1 (tested)** | History's lanes 5 and 6 change hue between themes |
-| 531 | The conversation | **The person's messages in a bubble; a report and a message two lines before the cut** | they were drawn as the work's phases, a report in one line |
+| 531 | The conversation *(partly superseded by 1131 of V111)* | **The person's messages in a bubble; a report and a message two lines before the cut** | they were drawn as the work's phases, a report in one line |
 
 **Not in V74 (later)**: a legend of the colours (each tile's title names its kind); colour in the
 Thread tab.
