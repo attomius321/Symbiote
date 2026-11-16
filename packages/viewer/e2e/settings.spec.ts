@@ -472,9 +472,9 @@ test('every entry its icon, plain and muted; the open one in the accent (V81, V9
   await expect(row).toHaveAccessibleName(/^Changes or comments/);
 });
 
-// V51 (decision 388): the theme and the intro, a setting each, under an entry of their own; the
-// head keeps only its title.
-test('Appearance is an entry of its own: the theme and the intro; listed when the prompts cannot be read', async ({
+// V51 (decision 388): the theme under an entry of its own; the head keeps only its title. No intro
+// since decision 1157.
+test('Appearance is an entry of its own: the theme, no intro; listed when the prompts cannot be read', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -492,7 +492,8 @@ test('Appearance is an entry of its own: the theme and the intro; listed when th
   await expect(theme.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
   await theme.getByRole('button', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(editor(page).getByRole('button', { name: 'Play the intro' })).toBeVisible();
+  await expect(editor(page).getByRole('region', { name: 'Intro' })).toHaveCount(0);
+  await expect(editor(page).getByRole('button', { name: 'Play the intro' })).toHaveCount(0);
 
   // Without the prompts, the settings that are not prompts are still listed (the check first,
   // open), and Appearance opens.

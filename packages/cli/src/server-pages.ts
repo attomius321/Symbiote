@@ -1,9 +1,7 @@
-// The view server's other pages' reads and writes: the intro (V39), the Monitor (RM1), the
-// Issues page (IS1).
+// The view server's other pages' reads and writes: the Monitor (RM1), the Issues page (IS1).
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SymbioteError } from '@symbiote/core';
 import { isIssueCursor } from '@symbiote/forge';
-import type { IntroRecord } from './intro.js';
 import type { IssueStarter } from './issue-start.js';
 import type { IssueClassifier } from './issue-classifier.js';
 import type { IssuesService } from './issues.js';
@@ -162,25 +160,11 @@ export async function issueClassification(
 /** The most of an issue search's words (IS1): GitHub's search takes 256 characters, the rest. */
 const MAX_ISSUE_SEARCH = 200;
 
-/** The intro seen, and a file of the Monitor's map opened. */
+/** A file of the Monitor's map opened. */
 export function serverPages(
   { options }: { options: Pick<ViewServerOptions, 'open'> },
-  { writable, refused, written }: Pick<ServerHttp, 'writable' | 'refused' | 'written'>,
+  { written }: Pick<ServerHttp, 'written'>,
 ) {
-  /** `GET /api/intro`: `{ show }`; `POST`: the intro seen (V39). */
-  async function introApi(
-    req: IncomingMessage,
-    res: ServerResponse,
-    intro: IntroRecord,
-  ): Promise<void> {
-    if (req.method === 'GET') return json(res, 200, { show: !(await intro.seen()) });
-    if (req.method !== 'POST') return send(res, 405, 'method not allowed');
-    if (!writable(req)) return refused(req, res);
-    await intro.markSeen();
-    res.writeHead(204, { 'cache-control': 'no-store' });
-    res.end();
-  }
-
   /**
    * Opens a file of the Monitor's map in VS Code (RM1): `POST { path }`, a path of the map read,
    * at its commit's first line where that is in the working copy now. Nothing outside the map.
@@ -214,5 +198,5 @@ export function serverPages(
     );
   }
 
-  return { introApi, monitorOpen };
+  return { monitorOpen };
 }

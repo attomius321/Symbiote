@@ -65,8 +65,8 @@ let display: { name: string; stop(): void };
 
 /**
  * The environment for the app: its settings in `config`, on the specs' own display (X11); the
- * servers it starts show no first-time intro (V39: its own test serves one that does), and
- * neither writes lines into your log folder (LG2: 55 a run did, 21 `app started` among them).
+ * servers it starts write no lines into your log folder (LG2: 55 a run did, 21 `app started`
+ * among them).
  */
 function appEnv(config: string): Record<string, string> {
   const env: Record<string, string> = {};
@@ -77,7 +77,6 @@ function appEnv(config: string): Record<string, string> {
     ...env,
     DISPLAY: display.name,
     XDG_CONFIG_HOME: config,
-    SYMBIOTE_INTRO: 'off',
     SYMBIOTE_LOG: 'off',
   };
 }
@@ -169,27 +168,6 @@ const recordWindow = (app: ElectronApplication) =>
 
 const calls = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as { asked?: string[] }).asked ?? []);
-
-/** How many colours the first window shows in `box` (the page's pixels, as composited). */
-const colours = (
-  app: ElectronApplication,
-  box: { x: number; y: number; width: number; height: number },
-) =>
-  app.evaluate(
-    async ({ BrowserWindow }, rect) => {
-      const image = await BrowserWindow.getAllWindows()[0]?.webContents.capturePage(rect);
-      const pixels = image?.toBitmap() ?? Buffer.alloc(0);
-      const seen = new Set<number>();
-      for (let i = 0; i + 3 < pixels.length; i += 4) seen.add(pixels.readUInt32LE(i) & 0xffffff);
-      return seen.size;
-    },
-    {
-      x: Math.round(box.x),
-      y: Math.round(box.y),
-      width: Math.round(box.width),
-      height: Math.round(box.height),
-    },
-  );
 
 const style = (page: Page, selector: string, property: string) =>
   page
@@ -307,35 +285,28 @@ test('remembers the window, the zoom and the page’s choices for the next run',
   }
 });
 
-test('the first-time intro: with sound at once, under the title bar, in the window’s corners (V39)', async () => {
+// No first-time intro (decision 1157; V39's koi before): a fresh config folder opens the window on
+// its first page with nothing over it, silent, and the page never asks for one.
+test('a fresh config opens the window on its first page, nothing over it', async () => {
   const home = mkdtempSync(join(tmpdir(), 'symbiote-app-home-'));
-  const first = await serveCommits({
-    SYMBIOTE_INTRO: 'on',
-    HOME: home,
-    XDG_CONFIG_HOME: join(home, '.config'),
-  });
+  const first = await serveCommits({ HOME: home, XDG_CONFIG_HOME: join(home, '.config') });
   try {
     const { app, page } = await launch(await addressOf(first));
-    const intro = page.locator('.intro');
-    await expect(intro.locator('canvas')).toBeVisible();
-    // Sound with no click or key: the app lets its own window play audio.
-    await expect
-      .poll(() =>
-        app.evaluate(({ BrowserWindow }) =>
-          BrowserWindow.getAllWindows()[0]?.webContents.isCurrentlyAudible(),
-        ),
-      )
-      .toBe(true);
-    const bar = await page.locator('.titlebar').boundingBox();
-    const box = await intro.boundingBox();
-    expect(bar && box && Math.round(box.y)).toBe(bar && Math.round(bar.y + bar.height));
-    await expect(page.locator('html')).toHaveAttribute('data-frame', 'own');
-    expect(await style(page, '.intro', 'border-bottom-left-radius')).toBe('10px');
-    // The koi on screen, not a canvas whose context was lost (a blank tile): the window's pixels.
-    await expect(intro).toHaveAttribute('data-state', 'formed', { timeout: 8_000 });
-    const tile = await intro.locator('canvas').boundingBox();
-    expect(tile && (await colours(app, tile))).toBeGreaterThan(1_000);
-    await expect(intro).toHaveCount(0, { timeout: 10_000 });
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/intro') asked.push(request.method());
+    });
+    await expect(page.locator('.overview')).toBeVisible();
+    await expect(page.locator('.intro')).toHaveCount(0);
+    expect(
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]?.webContents.isCurrentlyAudible(),
+      ),
+    ).toBe(false);
+    await page.reload();
+    await expect(page.locator('.overview')).toBeVisible();
+    expect(asked).toEqual([]);
+    expect(existsSync(join(home, '.config', 'symbiote', 'intro.json'))).toBe(false);
   } finally {
     first.stop();
     rmSync(home, { recursive: true, force: true });

@@ -97,7 +97,6 @@ function everything(): ViewServerOptions {
     viewerDir: viewer,
     repository,
     open: () => Promise.resolve({ opened: true, line: 1, how: 'diff', moved: false }) as never,
-    intro: fake({ seen: () => Promise.resolve(false), markSeen: () => Promise.resolve() }),
     hive: hive(),
     hiveCheck: () => Promise.resolve(null),
     nucleusStart: hive(),

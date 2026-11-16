@@ -1,6 +1,6 @@
 // The nexus's e2e harness (NX1b): real `symbiote view` servers in throwaway repositories, and the
 // nexus on the same cache folder, both from the built packages (`pnpm build` first). Like the
-// viewer's harness (`packages/viewer/e2e/symbiote.ts`): never a real agent, usage, intro, log or
+// viewer's harness (`packages/viewer/e2e/symbiote.ts`): never a real agent, usage, log or
 // config folder of the person's.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,6 @@ const env = {
   SYMBIOTE_CLAUDE: '/nonexistent/claude',
   SYMBIOTE_CODEX: '/nonexistent/codex',
   SYMBIOTE_USAGE: 'off',
-  SYMBIOTE_INTRO: 'off',
   SYMBIOTE_APP: 'off',
 };
 

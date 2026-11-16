@@ -143,9 +143,7 @@ const WORKSPACE_AGENTS_ENTRY = setting(WORKSPACE_AGENTS, 'Workspace agents', [
   'auto',
 ]);
 const MACHINE = [setting(LIBRARY, 'Skill library', ['skills', 'folder'])];
-const BROWSER = [
-  setting(APPEARANCE, 'Appearance', ['theme', 'dark', 'light', 'text size', 'intro']),
-];
+const BROWSER = [setting(APPEARANCE, 'Appearance', ['theme', 'dark', 'light', 'text size'])];
 
 /** The agents in the list's order: the person's own first, Hive's reviewer after Symbiote's. */
 const AGENT_ORDER: readonly PrebuiltAgent[] = ['Nucleus', 'Merger', 'Scribe', 'Reviewer'];

@@ -31,7 +31,7 @@ import { hivePacing, hivePacingService } from './hive-pacing.js';
 import { claudeConfigFile, claudeTrust } from './claude-trust.js';
 import { childRunner } from './runner.js';
 import { startViewServer } from './server.js';
-import { symbioteConfigDir } from './intro.js';
+import { symbioteConfigDir } from './config-dir.js';
 import { repositoryHive } from './hive.js';
 import { repositoryNucleusStart } from './nucleus-start.js';
 import { repositoryOrchestrator } from './orchestrator.js';
@@ -83,7 +83,6 @@ import {
   showUntilExit,
   pageOpener,
   changeFiles,
-  introOf,
   statsLine,
   viewerDir,
 } from './command-diff.js';
@@ -472,7 +471,6 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       ],
     },
     open: vsCodeOpener(repo, ctx.env),
-    intro: introOf(ctx),
     hiveReviewer: reviewerSettingsService(repo.root, claudeOf),
     hiveLanding: hiveLandingService(repo, repo.root, ctx.env),
     hiveAnswering: hiveAnsweringService(repo, repo.root, ctx.env),

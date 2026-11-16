@@ -132,8 +132,6 @@ async function startSymbiote(
       SYMBIOTE_CODEX: '/nonexistent/codex',
       // Never your subscriptions' usage either: a spec that wants it fakes it (V29c).
       SYMBIOTE_USAGE: 'off',
-      // No first-time intro over the page, and never your record of it (V39): intro.spec's own.
-      SYMBIOTE_INTRO: 'off',
       // Lines in the server's own cache folder (LG1), never yours: none without one.
       ...(extraEnv.SYMBIOTE_CACHE_DIR || extraEnv.SYMBIOTE_LOG_DIR ? {} : { SYMBIOTE_LOG: 'off' }),
       // A config folder of its own: never your skill library (SK1); a spec may pass its own.
@@ -367,7 +365,7 @@ say({ type: 'result', subtype: 'success', result, is_error: false, usage: { inpu
  * newer: `wip` ("Try a wobble") from "Add square", the remote-only `origin/topic` ("Sketch a
  * topic") from head. `feature` points at head; tag `v1` at "Add cube", `r1` to `r4` at base; tag
  * `v0` at a commit no branch reaches ("Old release"). Served by `symbiote view` without revisions:
- * the commits page, with `extraEnv` (e.g. `SYMBIOTE_INTRO`).
+ * the commits page, with `extraEnv` (e.g. `HOME`).
  */
 export async function serveCommits(extraEnv: Record<string, string> = {}): Promise<RunningCommits> {
   const { repo } = fixtureRepo('callers');

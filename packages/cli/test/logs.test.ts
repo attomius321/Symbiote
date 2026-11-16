@@ -72,7 +72,7 @@ describe("the view server's lines", () => {
   const dir = folder();
   const state = folder();
   let server: ViewServer;
-  let introBroken = false;
+  let hiveBroken = false;
 
   beforeAll(async () => {
     mkdirSync(join(viewer, 'assets'));
@@ -83,10 +83,10 @@ describe("the view server's lines", () => {
       viewerDir: viewer,
       readSource: () => Promise.resolve('// source'),
       state: fileStateStore(state),
-      intro: {
-        seen: () =>
-          introBroken ? Promise.reject(new Error('the intro record broke')) : Promise.resolve(true),
-        markSeen: () => Promise.resolve(),
+      hive: {
+        on: () =>
+          hiveBroken ? Promise.reject(new Error('the Hive record broke')) : Promise.resolve(false),
+        set: () => Promise.resolve(),
       },
       log: openLog({
         process: 'view',
@@ -112,30 +112,30 @@ describe("the view server's lines", () => {
   }
 
   it('writes a request that throws as an error, with its method, path and stack', async () => {
-    introBroken = true;
-    const response = await fetch(url('/api/intro'));
-    introBroken = false;
+    hiveBroken = true;
+    const response = await fetch(url('/api/hive'));
+    hiveBroken = false;
     expect(response.status).toBe(500);
-    const line = await lineFor((l) => l.path === '/api/intro' && l.status === 500);
+    const line = await lineFor((l) => l.path === '/api/hive' && l.status === 500);
     expect(line).toMatchObject({
       level: 'error',
       process: 'view',
       method: 'GET',
       msg: 'request failed',
     });
-    expect((line.err as { stack: string }).stack).toContain('the intro record broke');
+    expect((line.err as { stack: string }).stack).toContain('the Hive record broke');
   });
 
   it('writes reads at debug, writes at info, saved state at debug', async () => {
     await fetch(url('/api/graph'));
-    await fetch(url('/api/intro'), { method: 'POST', headers: WRITE, body: '{}' });
+    await fetch(url('/api/hive'), { method: 'POST', headers: WRITE, body: '{"on":false}' });
     await fetch(url('/api/state/drafts'), { method: 'PUT', headers: WRITE, body: '{}' });
     const read = await lineFor((l) => l.path === '/api/graph');
     expect(read).toMatchObject({ level: 'debug', method: 'GET', status: 200 });
     expect(read.ms).toEqual(expect.any(Number));
-    expect(await lineFor((l) => l.path === '/api/intro' && l.method === 'POST')).toMatchObject({
+    expect(await lineFor((l) => l.path === '/api/hive' && l.method === 'POST')).toMatchObject({
       level: 'info',
-      status: 204,
+      status: 200,
     });
     expect(await lineFor((l) => l.path === '/api/state/drafts')).toMatchObject({
       level: 'debug',

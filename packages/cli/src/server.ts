@@ -227,7 +227,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   const sitesOf = serverSites(ctx, { ...http, ...hive });
   const { serveSite, serveDiff, serveReview, reviewsApi, startDiff, stopDiff } = sitesOf;
   const { gitApi, checkoutTarget } = serverGit(http);
-  const { introApi, monitorOpen } = serverPages(ctx, http);
+  const { monitorOpen } = serverPages(ctx, http);
   const { workspacesRoute, hiveRoute } = serverWorkspaces(ctx, { ...http, ...sitesOf });
   const { pageAgentRoute, mcpRoute } = serverNucleus(ctx, { ...http, ...sitesOf, ...hive });
   const { mergesRoute } = serverMerges(ctx, { ...http, ...sitesOf });
@@ -299,7 +299,6 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
         return Promise.resolve();
       });
     }
-    if (url.pathname === '/api/intro' && options.intro) return introApi(req, res, options.intro);
     if (url.pathname === '/api/hive' && options.hive) return hiveApi(req, res, options.hive);
     if (url.pathname === '/api/hive/state' && options.hive) {
       if (req.method !== 'GET') return send(res, 405, 'method not allowed');

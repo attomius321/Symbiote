@@ -33,7 +33,6 @@ import type { CheckSettingService } from './check-setting.js';
 import type { AgentSettingService } from './agent-setting.js';
 import type { UsageService } from './usage.js';
 import type { LiveService } from './live-read.js';
-import type { IntroRecord } from './intro.js';
 import type { HiveRecord } from './hive.js';
 import type { ReviewerSettings } from './hive-review.js';
 import type { HiveSandboxService } from './writer-reach.js';
@@ -189,8 +188,6 @@ export interface ViewServerOptions {
    * the branch reviewed is checked out in another worktree (V18b).
    */
   open?: (request: OpenRequest, worktree?: string) => Promise<OpenResult>;
-  /** Enables `/api/intro` (V39): whether a person saw the first-time intro, for every page. */
-  intro?: IntroRecord;
   /** Enables `/api/hive` (V82): Hive mode, on every page from its first paint. */
   hive?: HiveRecord;
   /**
