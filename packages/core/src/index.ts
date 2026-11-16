@@ -515,3 +515,21 @@ export type {
   IssueSource,
   IssueSummary,
 } from './issues.js';
+export {
+  dollars,
+  hiveMessageWords,
+  hiveWords,
+  issueWords,
+  ordinal,
+  pauseWords,
+  queuedWords,
+  queueStateWords,
+  requestWords,
+  spendWords,
+  stopDetail,
+  waitWords,
+  wireWords,
+  type HiveIcon,
+  type HiveTone,
+  type HiveWords,
+} from './hive-words.js';

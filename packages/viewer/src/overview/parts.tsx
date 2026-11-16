@@ -5,16 +5,25 @@ import {
   AnsweredIcon,
   BellIcon,
   BugIcon,
+  ClockIcon,
+  CoinsIcon,
   FlaskIcon,
+  FolderIcon,
+  GlobeIcon,
   IdleIcon,
+  IssuesIcon,
   MergeIcon,
+  ModelIcon,
   PermissionIcon,
   PlanIcon,
   PlusIcon,
+  PushIcon,
   QuestionIcon,
   ReviewIcon,
   RunningIcon,
+  SendIcon,
   StoppedIcon,
+  WaitingIcon,
 } from '../ui/icons.js';
 import { clockOf } from './day.js';
 import type { FeedIcon, FeedItem } from './feed.js';
@@ -68,6 +77,16 @@ const ICONS: Record<FeedIcon, () => ReactNode> = {
   pause: IdleIcon,
   request: PlanIcon,
   run: RunningIcon,
+  // Hive's words for what Live draws (decision 1147); of these the feed shows a trust pause.
+  tag: IssuesIcon,
+  classify: ModelIcon,
+  queued: ClockIcon,
+  spend: CoinsIcon,
+  push: PushIcon,
+  send: SendIcon,
+  trust: FolderIcon,
+  sandbox: GlobeIcon,
+  held: WaitingIcon,
 };
 
 /** Today's events, the newest first: the time, an icon in its state's colour, what and about. */

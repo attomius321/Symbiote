@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./hive-words": {
+      "types": "./dist/hive-words.d.ts",
+      "default": "./dist/hive-words.js"
+    },
     "./schema/graph.schema.json": "./schema/graph.schema.json"
   },
   "files": [
