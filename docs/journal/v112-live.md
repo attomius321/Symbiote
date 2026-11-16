@@ -176,3 +176,49 @@ measured advances (`map-labels.ts`).
   says what the stream's parts carry (decision 1171).
 - **A pulse can be CSS on the route's own path**: a dash of zero length with a round cap, moved by
   `stroke-dashoffset`, so reduced motion stops it without a script (decision 1166).
+
+## V112c — the canvas: React Flow at the layout's positions (2026-11-17, branch `feature/v112c-live-canvas`)
+
+Built Live's canvas at `/live` (decisions 1165–1172): the pure parts first (a wire's age, the
+chips' rows, the nodes' words, the layout as React Flow's nodes and edges, the first view and
+`kept` in the tab), then the page, the nodes and one `live-wire` edge, then an e2e spec over
+V112a's six real moments served through a stand-in for the page's stream. Each moment shot at 2560
+and 1440 beside the proof it matches (review page in the plan's results), and the cost measured on
+the busiest real moment and on nine groups at V112b's peak.
+
+**Learned**:
+- **Class names are global, and Live's collided**: `.check`, `.review`, `.hive` and `.main` are
+  other pages' classes. The Check station's hexagon drew 13 px wide and Review's name 0 px high,
+  with no error anywhere; the first screenshot showed it. Live's modifiers are data attributes.
+- **Every React Flow gets the review graph's type scale** (`.react-flow` in `base.css`, 438): a
+  canvas drawn at the page's sizes has to inherit them back.
+- **Scaled text sets its letters unevenly**: fitted at 0.96, the 1440 shot read "con flict" and
+  "Son net". The first view stays at 100 % and starts at the top when both rows do not fit; the
+  fit was the plan's choice, the shot reversed it (1168).
+- **A layout before the parts gives the kept slots away**: on a reload the first layout had no
+  group, and its `kept` (no slots) replaced the tab's. Only the reload spec showed it; the canvas
+  now waits for its parts.
+- **A routed stream ends**: a `page.route` answer to `/api/events` closes, and the sidenav says the
+  stream was lost. A stand-in `EventSource` in the page stays open, takes changes from the spec
+  and replays its latest state on a reload, as the server does.
+- **Chromium lays Geist out in whole pixels at caption sizes**: a span of 20 of each character
+  gives the advances, and a string's sum is within a pixel or two of its drawn width; the chips'
+  packing stays pure on them.
+- **Real moments carry many more wires than the proofs**: 2–19 against 1–4. A busy group's chips
+  fold to their icons (46 of 78 over the six moments at both scales), and a chip moved along its
+  row can be 238 px from its wire (41 of 78 sit on their own): what V112d's hover should answer.
+- **A landed group's wires are a landing's last minute**: without drawing the group for 30 s,
+  HV13b's 15:17:37 drew #14 alone (1172).
+- **The first paint's long frame is the canvas itself**: 40–47 ms of script when the stream's
+  first state arrives for nine groups; afterwards no long frame while pulses and rings run.
+
+**Verification**: unit tests first, each red for its reason: `live-age` 10, `live-chips` 10,
+`live-words` 14, `live-flow` 18, `live-view` 4, `live-groups` 1 more, `pages` 1 more, `server` 1
+more and the routes' snapshots. e2e `live.spec.ts` 10 (the six moments at both windows; age with a
+pinned clock; a hold; one pulse a wire; reduced motion in the browser: the ring drawn and still,
+no pulse animated; a reload's slots). Cost, 10 rounds: first paint 137–175 ms (median), a part's
+change 5.5–9.6 ms of script, 1.3–2.8 ms of main thread a frame while pulses and rings run, no long
+frame. `pnpm check` 4,245 of 4,245; `pnpm build`; `pnpm test:e2e` 516 of 516, the nexus's 32 of 32.
+
+Not verified: a real Hive run on a live stream; the light theme and the narrow window (V112e); chip
+widths at the compact and large text sizes in a browser; the chips' folds over the replayed runs.

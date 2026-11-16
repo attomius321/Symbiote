@@ -505,49 +505,46 @@ export const partsOf = (m: LiveMoment) => ({
  */
 export async function serveMoment(page: Page, m: LiveMoment): Promise<void> {
   await page.clock.install({ time: Date.parse(m.at) });
-  await page.addInitScript(
-    (parts) => {
-      const w = window as unknown as {
-        EventSource: unknown;
-        __liveChange?: (parts: unknown) => void;
-      };
-      class StandIn extends EventTarget {
-        static readonly CONNECTING = 0;
-        static readonly OPEN = 1;
-        static readonly CLOSED = 2;
-        readyState = 0;
-        onerror: ((event: Event) => void) | null = null;
-        constructor(readonly url: string) {
-          super();
-          if (!url.endsWith('/api/events')) throw new Error(`no stand-in for ${url}`);
-          const send = (kind: string, data: unknown) =>
-            this.dispatchEvent(new MessageEvent(kind, { data: JSON.stringify(data) }));
-          // The latest parts, kept in the tab: a reload is told the state as it is now, as the
-          // server's stream tells a page that connects.
-          const KEY = 'live-e2e-parts';
-          const kept = sessionStorage.getItem(KEY);
-          let now = kept ? (JSON.parse(kept) as Record<string, unknown>) : parts;
-          w.__liveChange = (changed) => {
-            now = { ...now, ...(changed as Record<string, unknown>) };
-            sessionStorage.setItem(KEY, JSON.stringify(now));
-            send('change', { parts: changed });
-          };
-          // A microtask: the page's timers are the test's clock.
-          void Promise.resolve().then(() => {
-            this.readyState = 1;
-            this.dispatchEvent(new Event('open'));
-            send('id', { id: 'live-e2e' });
-            send('state', { parts: now });
-          });
-        }
-        close() {
-          this.readyState = 2;
-        }
+  await page.addInitScript((parts) => {
+    const w = window as unknown as {
+      EventSource: unknown;
+      __liveChange?: (parts: unknown) => void;
+    };
+    class StandIn extends EventTarget {
+      static readonly CONNECTING = 0;
+      static readonly OPEN = 1;
+      static readonly CLOSED = 2;
+      readyState = 0;
+      onerror: ((event: Event) => void) | null = null;
+      constructor(readonly url: string) {
+        super();
+        if (!url.endsWith('/api/events')) throw new Error(`no stand-in for ${url}`);
+        const send = (kind: string, data: unknown) =>
+          this.dispatchEvent(new MessageEvent(kind, { data: JSON.stringify(data) }));
+        // The latest parts, kept in the tab: a reload is told the state as it is now, as the
+        // server's stream tells a page that connects.
+        const KEY = 'live-e2e-parts';
+        const kept = sessionStorage.getItem(KEY);
+        let now = kept ? (JSON.parse(kept) as Record<string, unknown>) : parts;
+        w.__liveChange = (changed) => {
+          now = { ...now, ...(changed as Record<string, unknown>) };
+          sessionStorage.setItem(KEY, JSON.stringify(now));
+          send('change', { parts: changed });
+        };
+        // A microtask: the page's timers are the test's clock.
+        void Promise.resolve().then(() => {
+          this.readyState = 1;
+          this.dispatchEvent(new Event('open'));
+          send('id', { id: 'live-e2e' });
+          send('state', { parts: now });
+        });
       }
-      w.EventSource = StandIn;
-    },
-    partsOf(m),
-  );
+      close() {
+        this.readyState = 2;
+      }
+    }
+    w.EventSource = StandIn;
+  }, partsOf(m));
 }
 
 /** Sends the page a change of its parts, as the stream does when a part's JSON changes. */

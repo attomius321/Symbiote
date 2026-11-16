@@ -5,9 +5,9 @@
 **Status:** V112a merged into `main` on 2026-11-16 (built 2026-11-16), on branch `feature/v112a-live-wires` (the
 workspace's, from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b
 built, ready for review (2026-11-16), on branch `feature/v112b-live-layout` (the workspace's, from
-`main` at `48a95fc`); the person's OK on 2026-11-16 ("Continue"). V112c in progress (2026-11-17), on
-branch `feature/v112c-live-canvas` (the workspace's, from `main` at `3cd393e`); the person's OK on
-2026-11-17 ("Continue"). V112d–e planned.
+`main` at `48a95fc`); the person's OK on 2026-11-16 ("Continue"). V112c built, ready for review
+(2026-11-17), on branch `feature/v112c-live-canvas` (the workspace's, from `main` at `3cd393e`); the
+person's OK on 2026-11-17 ("Continue"). V112d–e planned.
 
 **Problem** (the person, after the terminal design: "I would like a graph that represents the
 current working groups, like a constellation with all the agents working, and a clear separation
@@ -643,7 +643,7 @@ and the breathing ring.
 | 1165 | How a wire ages | **Bright for 30 s after its `at`, faded until 60 s, then gone; a hold always bright; by the page's clock. A route shows its newest wire. A wire gone by the clock lays the canvas out again** (extends 1159) | The part is read on a trigger: a message may stay in it past its minute (1145) |
 | 1166 | When a wire pulses | **Once per `id`, when the page first draws it while open; the wires already there at the first paint do not pulse; never under reduced motion** | The page shows a state, not a replay: opening Live after a burst would start a dozen pulses at once |
 | 1167 | A group's chips | **One row along the edge facing the spine, in its ports' order, packed; the newest and the holds keep their words, then the others by age while there is room; the rest their icon, their words in a tooltip** | 8 chips at #13's edge need 1,662 px of a 540 px group; icons alone 220 |
-| 1168 | The first view | **Fits both rows and the spine, at most 100 %, never under 0.92 (13 px captions at 12 px): under it, panned from the top. Fitted again on a resize, a change of scale or the fit button only** | 784 px in 754 at 1440: 0.96 shows every group one channel from the core |
+| 1168 | The first view | **At 100 %: both rows and the spine centred when they fit, from the top when they do not (at 1440 × 900 a group below the spine shows all but its last 30 px until panned); set again on a resize, a change of scale or the fit button only** (as built: the plan fitted them, at most 100 % and never under 0.92) | Fitted at 0.96, Chromium set the scaled letters unevenly ("con flict", V37's trap), and the text was smaller than the person set it |
 | 1169 | `kept` across a reload | **In the tab's session, with its scale; a change of scale keeps the slots only** | A reload must move no group; another scale moves everything anyway |
 | 1170 | How the canvas is opened before V112e | **`/live`, no sidenav entry, no key; e2e and the shots serve each moment through `page.route` on `/api/events`, the page's clock pinned** | The sidenav entry is V112e's; the real records give the moments, not a running Hive |
 | 1171 | What a node says | **Only what the stream's parts carry, through `live-words.ts`; nothing read for Live alone** | The details card (V112d) reads the rest |
@@ -655,3 +655,95 @@ looks; the narrow window, the light theme; `page-frame` and `targets` (V112e).
 **Order**: the pure modules and their tests; the page, the nodes and the edge (`symbiote-style`);
 the e2e harness and spec; the shots against the proofs, fixing what differs; the measurements; the
 docs.
+
+## As built (V112c)
+
+- **The first view stays at 100 %** (decision 1168, changed from the plan): fitted at 0.96 at
+  1440 × 900, Chromium set the scaled letters unevenly ("con flict", "Son net": V37's trap), and the
+  canvas's text was smaller than the person set it. The view centres both rows and the spine when
+  they fit (2560) and starts at the top when they do not; at 1440 a group below the spine shows all
+  but its last 30 px until the canvas is panned. The fit button sets the same view.
+- **A landed group is drawn for 30 s** (decision 1172, new; extends 1164): `liveGroups` adds the
+  sidenav's Landed today rows whose landing ended in the last 30 s, with no tether. Without them
+  HV13b's 15:17:37 and HV12's 13:11:45, whose wires are mostly the landed group's, drew next to
+  nothing. Their look (a green edge, folding into `main`) stays V112e's.
+- **The canvas waits for its parts**: the workspace list, and the `hive` part when the page has a
+  stream. A layout of no group, before they came, gave away the slots the tab keeps (1169): the
+  reload spec found it.
+- **Modifiers are data attributes** (`data-state`, `data-tone`, `data-phase`…): class names are
+  global, and `.check`, `.review`, `.hive` and `.main` are other pages' classes. The Check
+  station's hexagon drew 13 px wide and Review's name 0 px high before.
+- **The page's type scale on the canvas**: every React Flow gets the review graph's smaller one
+  (`.react-flow` in `base.css`, decision 438); `.live-flow` inherits the page's back, which the
+  proofs draw and the chips' widths are measured at.
+- **The region labels are a node over the wires**: at 1440 the wires arriving at the merge queue
+  from the left crossed "Landing", and the spine's node is under the wires (its bus must be: the
+  neighbours' wires run along it).
+- **The marks' sizes are the layout's**: the discs, hexagons and ring as `--live-*` sizes on
+  `.live-flow` (the density guard of `tokens.test.ts` takes 28–56 px heights for controls); the
+  foot is a bar (`--height-top`), the line of who acts now `--height-tall`.
+- **What ticks, ticks alone**: a running check's and review's clocks, a chip's age and the watch's
+  next read count on in their own components from a `since` or `next` the words give, so the
+  words, the nodes and the layout do not change each second. The wires' phases change on a timer
+  set for the next boundary (`nextPhaseIn`).
+- **Chips' widths** come from Geist's advances measured in Chromium at 12, 13 and 14 px, weight 500
+  (a span of 20 of each character; a 31-character string drawn 200 px, summed 201), and the age's
+  tabular figures at weight 400. The e2e test checks that no chip's words are cut by a width the
+  row did not give them.
+- **e2e serves a moment through a stand-in for the page's `EventSource`**, not a routed
+  `/api/events`: a routed answer ends, and the sidenav then says the stream was lost. The stand-in
+  keeps the latest parts in the tab, so a reload is told the state as it is, as the server does.
+- **Words**: a check under a second says "0.16 s" as the design does; the issue queue says an
+  issue "starts" while it starts; Hive counts the groups with a workspace and those forming apart.
+- **No change to the `hive` part or the routing**: drawing showed nothing wrong in either.
+
+**Results.**
+
+The six real moments at 2560 × 1360 and 1440 × 900, beside the proofs they match: the review page
+<https://claude.ai/artifact/BFShyXkp91CZJi8nUzVdx9> (private to its owner until shared). What
+matches: the groups' slots and stations, the round and its pips, who acts and the ring, the
+person's turn violet (HV12 13:02:40's two requests), the pause cyan, the conflict told by the queue
+to Hive and Hive's `hive.land` to the writer, the stop after three rounds. What differs: the proofs
+drew 1–4 wires a moment by hand, the records hold 2–19; forming, landed and stopped groups are
+drawn as any group (V112e); no details card (V112d); Limits has no usage line where the records
+hold no copy.
+
+The chips (decision 1167), over the six moments at both scales: 78 chips, 46 folded to their icon,
+2 cut; 41 sit on their own wire, and a chip moved along its row is at most 238 px from its port
+(HV12 13:11:45 at 2560, `fix/8`'s pause beside its start at 13:02:40: 225). The wires keep their
+order and tone along the row; a chip far from its wire is the first thing to look at in V112d (a
+hover lighting its wire).
+
+The cost, the built viewer on this machine, 10 rounds (median / p95), each moment shifted to the
+real clock (a fake one would fake the timers measured):
+
+| Moment | Window | First paint, ms | A part's change, ms of script | 5 s of pulses (one each 400 ms) and rings |
+|---|---|---|---|---|
+| HV12 13:11:45 (19 wires, 14 routes, 21 nodes) | 2560 | 137 / 147 | 5.7 / 12.1 | 301 frames, 1.34 ms of main thread a frame, no long frame |
+| HV12 13:11:45 | 1440 | 141 / 153 | 5.5 / 6.2 | 300 frames, 1.48 ms, none |
+| Nine groups at V112b's peak (66 wires, 43 routes, 56 nodes) | 2560 | 162 / 178 | 9.3 / 11.4 | 300 frames, 2.81 ms, none |
+| Nine groups at V112b's peak (40 routes) | 1440 | 175 / 181 | 9.6 / 13.0 | 300 frames, 2.80 ms, none |
+
+First paint is from navigation to the frame that draws every group and a chip; that frame's own
+script is 40–47 ms for nine groups (the stream's first state rendering the canvas), its style and
+layout 12–15 ms. A frame's interval stayed 16.7 ms (p95 16.8, max 16.8) throughout.
+
+Tests: `live-age.test.ts` 10, `live-chips.test.ts` 10, `live-words.test.ts` 14, `live-flow.test.ts`
+18, `live-view.test.ts` 4, `live-groups.test.ts` 1 more (a landed group's 30 s), `pages.test.ts` 1
+more, `server.test.ts` 1 more and the routes' snapshots (`/live`), each red first; e2e
+`live.spec.ts` 10: the six moments at both windows (their groups in slot order, a chip a station's
+route, no two chips overlapping, no words cut short, 100 %), a wire's age with the page's clock, a
+hold, one pulse a wire, reduced motion (the ring drawn and still, no pulse animated), a reload's
+slots. `pnpm check`: 4,245 of 4,245; `pnpm build`; `pnpm test:e2e`: 516 of 516 and the nexus's 32
+of 32.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1172 | Whether a landed group is drawn | **For 30 s after its landing ended, as any group, with no tether; its look is V112e's** (extends 1164) | A landing's last minute is the landed group's wires: without it, HV13b's 15:17:37 drew #14 alone |
+
+Not verified: a real Hive run on a live stream (the moments are real records through a stand-in
+stream); the light theme, the narrow window and every state's look (V112e); chips' widths at the
+compact and large text sizes in a browser (their advances are measured; the e2e runs the default);
+the chips' folds over V112a's replayed runs (counted on the six moments only); the cost on another
+machine.
+
