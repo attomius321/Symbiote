@@ -80,3 +80,35 @@ here); `pnpm build`; e2e `overview`, `hive-pages`, `events`: 20 of 20.
 
 Not verified: a real Hive run with a writer; the in-process path's delay; a disk without file
 events (`/mnt/c`); one wire of 2.6 s on the first replay, not seen again, its cause not found.
+
+## V112b spike — how many wires the canvas carries at once (2026-11-16, branch `feature/v112b-live-layout`)
+
+Read the design's renderer (`spikes/hive-constellation/src/cons.js`, `spine()` and `draw()`), its
+proofs 03, 03b, 07, 11, 16 and 16b, and V112a's part. Then replayed V112a's real records through
+its own read (`liveService`, as `live-wires-real.test.ts` reads them): every second of HV13b's run
+(131 s) and HV12's (1,311 s), every 5 s of HV4's (3,463 moments), counting the wires each moment
+would draw.
+
+**Learned**:
+- **Fast runs say a lot in a minute**: one group of HV12 had 14 wires within its minute, 6 of them
+  at one station; HV13b's #13 had 10. HV4, a milestone's slow rounds, never more than 3. Over the
+  whole canvas, 22 wires at once (HV12, three groups).
+- **Most of them join the same two ends**: the 14 are 7 pairs of a station and a participant, the
+  22 are 13 (`hive → check` and `check → hive`, two messages from Hive to the writer). One route a
+  pair halves the lanes a channel needs (decision 1161).
+- **The proofs' channel at 1440 holds no burst**: `cons.js` takes it from the canvas's height, 67
+  px at 1440 × 900. A lane starts 34 px from the group's edge (its chip) and ends 16 px above the
+  region labels: one lane at the proofs' 18 px apart, three at 8. HV13b's #13 needed eight at
+  15:17:37. At 2560 × 1360 the channel is 170 px: 11 lanes at 12 px.
+- **A slot needs memory**: with A in slot 1 and B in slot 2, B must stay in slot 2 when A leaves.
+  Nothing in the parts says where B was: a replay of every workspace's start and end fails once a
+  workspace is cleaned up (it leaves the list, and a later group would take its slot in the
+  replay). The last layout's slots are an input (decision 1160).
+- **The cons.js layout moved things the design said would not move**: with no group below the
+  spine it centred the top row and the spine together, so a fourth group arriving moved all three
+  above; lanes were given in drawing order, and arrival points sorted by the groups' x, so a new
+  wire moved older ones. Both are kept per route and slot here.
+- **A forming group is a taken issue**: the film (proofs 18) draws none while an issue is let in or
+  classified, one once it is taken; proof 08 draws a take held for the person's Start as one. An
+  issue not yet classified that waits its turn has an `issues → write` wire in V112a's part
+  (`live-wires.ts`), whose group the layout cannot draw.

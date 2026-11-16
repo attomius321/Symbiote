@@ -3,8 +3,9 @@
 [Index](../PLAN.md) · [Journal](../journal/v112-live.md)
 
 **Status:** V112a built, ready for review (2026-11-16), on branch `feature/v112a-live-wires` (the
-workspace's, from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b–e
-planned.
+workspace's, from `main` at `2c27c19`); the person's OK on 2026-11-16 ("As you suggest"). V112b
+planned (2026-11-16), on branch `feature/v112b-live-layout` (the workspace's, from `main` at
+`48a95fc`); the person's OK on 2026-11-16 ("Continue"). V112c–e planned.
 
 **Problem** (the person, after the terminal design: "I would like a graph that represents the
 current working groups, like a constellation with all the agents working, and a clear separation
@@ -309,3 +310,119 @@ and its cause was not found.
 |---|---|---|---|
 | 1156 | When Live's part is sent | **On its own: read in a batch of its own and sent once read, never in one change with the parts read with it** (extends 899) | On the replay its wires waited 200–300 ms for the `workspaces` read the same change started, against 50 ms alone |
 
+
+## V112b — the layout, pure
+
+**Problem.** The canvas (V112c) needs every position before it draws: the spine, each group's slot
+and stations, and a route for each wire that shares no lane with another. The design's renderer
+(`spikes/hive-constellation/src/cons.js`, `spine()`) measured the DOM, gave lanes in drawing order
+and took the channel's height from the canvas's: 170 px at 2560 × 1360, 67 px at 1440 × 900.
+
+Measured on V112a's real records, read by its own read (`liveService`) at every second of HV13b's
+and HV12's runs and every 5 s of HV4's, the wires the canvas would draw at once:
+
+| Run | Wires of one group in a minute, at most | Its distinct station–participant pairs | At one station | The whole canvas: wires, pairs |
+|---|---|---|---|---|
+| HV13b, 15 Nov (two issues, Haiku and Sonnet writers) | 10 | 8 | 4 | 16, 13 |
+| HV12, 14 Nov (three groups, requests, a conflict) | 14 | 7 | 6 | 22, 13 |
+| HV4, 2 Nov (one milestone, three review rounds) | 3 | 3 | 2 | 3, 3 |
+
+A lane starts 34 px from a group's edge (its chip is in the first 34 px) and ends 16 px above the
+region labels. `cons.js`'s 67 px at 1440 holds one lane at the proofs' 18 px apart, three at 8 px;
+one group's burst needs eight.
+
+**Goal**: `packages/viewer/src/live/live-layout.ts`, a pure function from the groups and the wires
+to plain data (positions, sizes, paths) that V112c hands to React Flow as fixed positions, with no
+dagre and no DOM. The same input gives the same picture; a group or a wire arriving moves nothing
+already drawn; no two routes share a lane.
+
+### Which groups (`live/live-groups.ts`)
+
+- `liveGroups(workspaces, reviews, hive, now)`: the Hive workspaces of the sidenav's In flight and
+  Stopped (`hiveGroups`), so Live and the sidenav agree; and each issue of the queue taken,
+  starting or held with no workspace yet, a forming group keyed `#<n>`. In start order (a
+  workspace's `created`, an issue's `labelledAt`).
+- Each says whether it has a request (a fifth station, as proof 07) and whether it gets a tether
+  to Hive: in-flight groups only (the proofs draw none for forming and stopped groups).
+- V112e passes landed groups for their 30 s; nothing here depends on it.
+
+### The layout (`live/live-layout.ts`)
+
+`liveLayout(input, kept?)` returns the picture and `kept`, which the next call takes back: a slot
+that stays put when another group leaves needs memory, so the last layout's `kept` is an input.
+The same input and `kept` give the same picture; with no `kept`, slots are given in start order.
+
+- **Two scales, as `cons.js`**: large above 1500 px of canvas, small at or under it. A group is
+  `min(540, (width − 80 − 88) / 3)` wide and 240 high, 44 px apart (small: 380, 218, 22); the three
+  columns are centred. Stations, the arc, the track and the live line at `cons.js`'s offsets.
+- **The spine**: 128 px high; the nine participants of `LIVE_SHARED` in three regions under the
+  three columns, each a sixth, a half and five sixths of its column; the bus through their discs.
+  The viewer lists the regions typed against `LiveShared` (no runtime import from core); a test
+  checks the order against core's.
+- **Channels**: 170 px at large, 98 at small, whatever the canvas's height: the height places
+  nothing, V112c fits the view. Lanes 12 px apart at large (11 a channel), 8 at small (7).
+- **Slots**: 1–3 above the spine, 4–6 below, 7–9 a third row below those (the canvas pans), and so
+  on. A slot is kept by the group's key while it lives; a new group takes the first free slot, top
+  row first. A forming group's slot and lanes go to its workspace when its branch is made (the
+  workspace's `issue`).
+- **Routes**: one per pair of ends, a group's station and a participant or two participants; every
+  wire between them travels it (its own pulse, the newest's chip). Down from a port on the group's
+  edge facing the spine, under its station, to a lane, along, into the participant. Neighbours on
+  the spine talk along the bus; other participants over a lane just above the region labels. A
+  third row's routes climb the gap beside their group on lanes of their own. Corners cut at 45°
+  (`cons.js`'s `chamfer`). A group with no route gets a dotted tether to Hive.
+- **Room is kept**: each route keeps its port, its lanes and where it arrives at a participant.
+  A new route takes the first free, ports and arrivals on the side it heads to, lanes from the
+  group's edge (from the spine's for lifts and tethers). When a channel is full, it takes the place
+  of the oldest route there that holds nothing; that one is not drawn while its wires live.
+- **Out**: the spine (participants, discs and ends, the bus, region labels), each group (slot, box,
+  tab, stations relative to it, the track, the round's arc and its chip), each route (points, the
+  SVG path, its length, port, chip anchor, both ends with their angles, its wires' ids), tethers,
+  the bounds, and the wires left out with why (no group drawn, no room).
+- **Where it runs**: on the main thread, as the Monitor's treemap, if 9 groups at the measured
+  peak cost under 2 ms (p95); never on a pick or a hover, which change classes only.
+
+**Found in V112a's part, left alone**: an issue not yet classified that waits its turn gets an
+`issues → write` wire, to a group that does not exist (`live-wires.ts` gives every wait but a
+pause's or `cannot` those ends). The layout leaves it out; `issues → classifier` would draw it.
+
+### Verification (V112b)
+
+1. **Tests first** (`test/live-groups.test.ts`, `test/live-layout.test.ts`), red before: the same
+   input gives the same picture, and the same in another order; one to nine groups in slots 1–9,
+   no boxes overlapping, each station inside its group; a group arriving or leaving moves no other
+   group, station or route; a forming `#14` takes the first free slot and its workspace keeps it
+   and its lanes; a new wire moves no route; a full channel drops the oldest route holding nothing;
+   at the canvases of the 2560 and 1440 windows the slots' and participants' x, the groups' widths
+   and the stations' x equal `cons.js`'s for proofs 03, 03b, 16 and 16b, read by rendering the
+   spike in Chromium, in the same slot order.
+2. **Real records**: V112a's real-records test writes its six moments' parts to
+   `packages/viewer/test/fixtures/live/` (file snapshots); laid out at both canvases, no two routes
+   have parallel segments closer than a lane over the same span, none crosses a group or a
+   participant's disc, every corner is 45°, every wire drawn or listed with why.
+3. **The runs replayed** (measured, not committed): every second of HV13b and HV12, every 5 s of
+   HV4, each moment laid out with the last one's `kept`, at both canvases: overlaps (0), routes
+   left out for room, lanes used at most, a route's lane never changed while it lives.
+4. **Cost**: 1, 6 and 9 groups at the measured peak (8 routes a group, 3 on the spine) and
+   typical (2 a group), with and without `kept`; median and p95 of 1,000 runs.
+5. `pnpm check`, `pnpm build`. Nothing is drawn before V112c: no e2e, no screenshot.
+
+**Risks**
+
+| Risk | Mitigation |
+|---|---|
+| Nine busy groups at 1440 fill the channels | The oldest route holding nothing gives way; the replay and a nine-group test count how often |
+| Several routes at one station put their chips on one another | V112c packs a group's chips along its edge: it knows their words' width |
+| A group's stations spread again when its request opens (four to five, proof 07) | Only that group's stations and ports move, once; no lane moves |
+| A reload gives slots again in start order | V112c may keep `kept` in the tab's session |
+
+**Proposed decisions**:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1159 | Where Live's layout runs | **On the main thread, on each `hive` or `workspaces` change and on a resize; never on a pick or a hover** | As the Monitor's treemap: a few ms at most (measured in V112b's results) |
+| 1160 | How a group keeps its slot | **By its key (its branch, `#<issue>` while it forms), in the last layout's `kept`, an input of the layout; first free slot, top row first; a forming group's slot and lanes go to its workspace; past six, rows below** | A group leaving must move no other: the layout needs what it gave before |
+| 1161 | What a lane carries | **One route per pair of ends, a station and a participant or two participants; every wire between them travels it** (narrows the brief's "each wire's lane") | 14 wires of one group in a minute are 7 pairs (HV12); two traces joining the same two points say nothing more |
+| 1162 | How high a channel is | **170 px at large, 98 at small, lanes 12 and 8 px apart; the canvas's height places nothing** (replaces `cons.js`'s channel from the height) | 67 px at 1440 × 900 holds 1–3 lanes, a group's burst 8; at 1440 × 900 the picture is 10 px taller than the canvas |
+| 1163 | When a channel is full | **A new route takes the place of the oldest there that holds nothing; that one is not drawn while its wires live** | The newest message shows; what holds is never hidden |
+| 1164 | Which groups Live draws | **The sidenav's In flight and Stopped Hive workspaces, and the queue's issues taken, starting or held with no workspace; a tether only for those in flight** | Live and the sidenav agree; the proofs |
