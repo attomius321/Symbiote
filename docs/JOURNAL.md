@@ -511,3 +511,4 @@ merge commit.
 - 2026-11-16 [V111 — one Thread tab: every message as Markdown, the work folded between](journal/v111-thread-one-tab.md)
 - 2026-11-16 [V112a spike — what the stream hears of Hive today](journal/v112-live.md)
 - 2026-11-16 [V112a — the wires' words: a `hive` part of `/api/events`](journal/v112-live.md)
+- 2026-11-16 [Fix — Alpha Ceph knows the issue queue; Hive switches only while Nucleus is at rest](journal/fix-alpha-ceph-follows-hive.md)

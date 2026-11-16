@@ -60,8 +60,17 @@ export function row(w: WorkspaceSummary) {
     ...(w.worktree.exists ? {} : { worktree: 'gone' }),
     ...(w.worktree.changed ? { uncommitted: w.worktree.changed } : {}),
     ...(w.via ? { via: w.via } : {}),
-    // HV10: the issue it was started from, by its number and address.
-    ...(w.issue ? { issue: { number: w.issue.number, url: w.issue.url } } : {}),
+    // HV10: the issue it was started from, by its number and address; the queue's start said
+    // (decision 1155).
+    ...(w.issue
+      ? {
+          issue: {
+            number: w.issue.number,
+            url: w.issue.url,
+            ...(w.issue.queue ? { queue: true } : {}),
+          },
+        }
+      : {}),
   };
 }
 

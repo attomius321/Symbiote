@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   hiveReadiness,
   nameOf,
+  nucleusBusyWords,
   offHead,
   offWords,
   queueOffItems,
@@ -175,5 +176,52 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
     expect(reading.ready).toBe(false);
     // The check is still read: its detail is drawn as a loading (fix/static-loadings).
     expect(reading.items[0]).toMatchObject({ detail: 'reading…', reading: true });
+  });
+});
+
+describe('Nucleus busy keeps Hive from switching (decision 1152)', () => {
+  it('says why, by its name, and what to do', () => {
+    expect(nucleusBusyWords({ name: 'Nucleus', busy: 'answering' })).toEqual({
+      text: 'Nucleus is answering',
+      detail: 'wait for its turn to end, or stop it in its terminal',
+    });
+    expect(nucleusBusyWords({ name: 'Alpha Ceph', busy: 'dialog' })).toEqual({
+      text: 'Alpha Ceph waits on a dialog in its terminal',
+      detail: 'answer it first',
+    });
+    expect(nucleusBusyWords({ name: 'Nucleus', busy: 'confirm' })).toEqual({
+      text: 'Nucleus waits for your Confirm',
+      detail: 'answer it first',
+    });
+  });
+
+  it('blocks Turn on while Nucleus is busy, after the workspaces; nothing said at rest', () => {
+    const state = {
+      normal: [],
+      check: { commands: ['npm test'], source: 'symbiote/config.json (merge.checks)' },
+    };
+    const pacing = { pauseAt: 90 as const, budget: null };
+    const busy = hiveReadiness({
+      state: { ...state, nucleus: { name: 'Nucleus', busy: 'answering' } },
+      pacing,
+      rounds: 3,
+    });
+    expect(busy.ready).toBe(false);
+    expect(busy.items.map((item) => item.key)).toEqual([
+      'check',
+      'normal',
+      'nucleus',
+      'limits',
+      'access',
+    ]);
+    expect(busy.items[2]).toEqual({
+      key: 'nucleus',
+      mark: 'fail',
+      text: 'Nucleus is answering',
+      detail: 'wait for its turn to end, or stop it in its terminal',
+    });
+    const rest = hiveReadiness({ state, pacing, rounds: 3 });
+    expect(rest.ready).toBe(true);
+    expect(rest.items.map((item) => item.key)).not.toContain('nucleus');
   });
 });

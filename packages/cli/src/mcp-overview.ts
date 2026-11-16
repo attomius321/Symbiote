@@ -22,10 +22,12 @@ export function mcpOverview(
 ) {
   const reads: Record<string, McpRead> = {
     async overview() {
-      const [status, list, queue] = await Promise.all([
+      const [status, list, queue, issues] = await Promise.all([
         services.status(),
         services.workspaces?.list(),
         services.merges?.list(),
+        // Hive's issue queue while the label watch is on (decision 1155); a read that fails, none.
+        services.issueQueue?.answer().catch(() => null),
       ]);
       const workspaces = list?.workspaces ?? [];
       const merges = (queue?.merges ?? []).filter((e) => e.state !== 'landed');
@@ -75,6 +77,20 @@ export function mcpOverview(
         ],
         workspaces: counts,
         merges: merges.map((e) => ({ id: e.id, branch: e.branch, into: e.into, state: e.state })),
+        ...(issues?.watch
+          ? {
+              issueQueue: {
+                label: issues.label,
+                atOnce: issues.atOnce,
+                issues: issues.entries.map((e) => ({
+                  number: e.number,
+                  ...(e.title ? { title: e.title } : {}),
+                  state: e.state,
+                  ...(e.wait ? { wait: e.wait } : {}),
+                })),
+              },
+            }
+          : {}),
         ...(open.length > 0 ? { asks: open } : {}),
         ...(late.length > 0 ? { lapsed: late } : {}),
       };

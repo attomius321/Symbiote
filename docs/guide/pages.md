@@ -87,8 +87,8 @@ choose what it starts with. Nucleus never edits files.
   stands on its own line, with your answer. **Export** takes it out as a workspace's does (`symbiote activity --nucleus`).
 
 While Hive mode is on, Nucleus is called *Alpha Ceph*, its icon is the Hive Mind, and it is told
-what Hive does. Turning Hive on or off starts its next conversation, unless it is answering or
-waiting on you.
+what Hive does. Turning Hive on or off starts its next conversation. While it is answering or
+waiting on you, Hive does not switch: the question says why.
 
 Nucleus was called Scout before. A conversation that Scout started stays open on this page, without
 the web, until you press **New conversation**.

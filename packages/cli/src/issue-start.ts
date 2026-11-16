@@ -16,6 +16,8 @@ import {
 import type { AnswerStep } from './issue-answer.js';
 import { IssueRefused, type IssueClassifier } from './issue-classifier.js';
 import { appendIssueEvent } from './issue-record.js';
+import { inQueue } from './issue-queue.js';
+import { readWatchConfig } from './issue-watch.js';
 import type { IssuesService } from './issues.js';
 import { briefOf, MAX_BRIEF, partsFor } from './workspace-brief.js';
 import type { Workspaces } from './workspace-context.js';
@@ -39,6 +41,11 @@ export interface IssueStartContext {
   ): Promise<{ hash: string; forge: IssueForge; state?: 'open' | 'closed' } | { why: string }>;
   /** The `symbiote/` folder that holds the issues' records (HV9b). */
   folder(): Promise<string>;
+  /**
+   * The label of the watch whose queue holds issue `number` (HV13b), null when it is in none: the
+   * watch off, or the issue not let in or out since (decision 1153).
+   */
+  queued?(number: number): Promise<{ label: string } | null>;
   /** The open workspaces (not cleaned up), as the page lists them. */
   workspaces(): Promise<WorkspaceSummary[]>;
   /** Whether a branch of this name exists, here or on a remote. */
@@ -137,6 +144,17 @@ export function issueStarter(ctx: IssueStartContext) {
         409,
       );
     }
+    // The queue's issue is the queue's to start (decision 1153): an agent's start would pass its
+    // order, `hive.issues.atOnce` and the usage gate, and race its start from another process.
+    if (by === 'nucleus' || by === 'mcp') {
+      const queued = await ctx.queued?.(number);
+      if (queued) {
+        throw new IssueRefused(
+          `Issue #${number} is in Hive's issue queue (labelled ${queued.label}): the queue classifies and starts it, one at a time, within hive.issues.atOnce and Hive's usage gate. Do not start it yourself; the person can, with Start in Hive on the Issues page`,
+          409,
+        );
+      }
+    }
     let record = await ctx.classifier.record(number);
     if (!record) {
       throw new IssueRefused(`Issue #${number} is not classified: classify it first`, 409);
@@ -179,6 +197,8 @@ export function issueStarter(ctx: IssueStartContext) {
       url: record.url,
       title: record.title,
       hash: record.snapshot.hash,
+      // A start by the queue, told from the person's click (decision 1155).
+      ...(by === 'hive' ? { queue: true as const } : {}),
     };
     // A part its kind has no place for goes to Notes, under its heading (fix HV12, decision 1080).
     const parts = partsFor(answer.kind, answer.parts);
@@ -240,6 +260,7 @@ export function viewIssueStarter(
     issues,
     workspaces,
     folder,
+    forge,
     due,
   }: {
     hive: () => Promise<boolean>;
@@ -247,12 +268,24 @@ export function viewIssueStarter(
     issues: Pick<IssuesService, 'one'>;
     workspaces: Pick<Workspaces, 'list' | 'start'>;
     folder: () => Promise<string>;
+    /** Origin's forge as the queue finds it, null when none: where the queue's issues are. */
+    forge?: () => Promise<IssueForge | null>;
     due?: IssueStartContext['due'];
   },
 ): IssueStarter {
   return issueStarter({
     hive,
     classifier,
+    // The label watch's queue (decision 1153): only while the watch is on, as the queue runs.
+    async queued(number) {
+      const watch = readWatchConfig(repo.root);
+      if (!watch.on || !forge) return null;
+      const found = await forge();
+      if (!found) return null;
+      return (await inQueue(await folder(), found, watch.label, number))
+        ? { label: watch.label }
+        : null;
+    },
     async now(number) {
       const read = await issues.one(number);
       if (read.problem) return { why: read.problem.message };

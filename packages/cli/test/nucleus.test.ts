@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { codexServer, readProfile } from '../src/app-server.js';
 import { codexFolders, type Codex } from '../src/codex.js';
-import { DEFAULT_PROMPTS, fillPrompt, nucleusInstructions } from '../src/prompt-text.js';
+import { DEFAULT_PROMPTS, hiveNucleusText, nucleusInstructions } from '../src/prompt-text.js';
 import { NUCLEUS_NAME, nucleus as nucleusAgent } from '../src/nucleus.js';
 import { type PageAgent } from '../src/page-agent.js';
 import {
@@ -772,9 +772,11 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
       nucleusInstructions(
         DEFAULT_PROMPTS.nucleus,
         'Alpha Ceph',
-        fillPrompt(DEFAULT_PROMPTS['hive.nucleus'], { rounds: '3' }),
+        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3 }),
       ),
     );
+    // The label watch off (the default): not a word of the issue queue (decision 1154).
+    expect(request?.instructions).not.toMatch(/issue queue/);
     expect(request?.instructions).toMatch(/^You are Alpha Ceph, /);
     expect(request?.instructions).toMatch(/Hive mode is on\. Every workspace you start now/);
     expect(settingsOf(repo)).toBe(settingsArgs(repo, 'Alpha Ceph'));
@@ -783,6 +785,33 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
       name: 'Alpha Ceph',
     });
     expect(state.conversation).toMatchObject({ id: 's9', name: 'Alpha Ceph' });
+  });
+
+  it('is told of the issue queue only while the label watch is on (decision 1154)', async () => {
+    const repo = fresh();
+    repo.write({
+      'symbiote/config.json': JSON.stringify({
+        hive: { issues: { watch: { on: true, label: 'fix-me' }, atOnce: 2 } },
+      }),
+    });
+    const { claude, startPageAgent } = fakeClaude(repo.root);
+    const s = await service(repo, { claude, hive: () => Promise.resolve(true) });
+    await s.open({});
+    const instructions = startPageAgent.mock.calls[0]?.[0]?.instructions ?? '';
+    expect(instructions).toBe(
+      nucleusInstructions(
+        DEFAULT_PROMPTS.nucleus,
+        'Alpha Ceph',
+        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3, queue: { label: 'fix-me', atOnce: 2 } }),
+      ),
+    );
+    expect(instructions).toContain('labelled fix-me');
+    expect(instructions).toContain('at most 2 workspaces from issues');
+    // Hive off: Nucleus's, main's text, whatever the watch.
+    await s.renew();
+    const off = await service(repo, { claude, hive: () => Promise.resolve(false) });
+    await off.open({});
+    expect(startPageAgent.mock.calls[1]?.[0]?.instructions).toBe(INSTRUCTIONS);
   });
 
   it('keeps the name it started with when Hive goes off, until New conversation', async () => {

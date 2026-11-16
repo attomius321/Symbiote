@@ -147,8 +147,8 @@ export function HiveQuestion({
             })}
           </ul>
           <p className="hq-note">
-            Nucleus becomes Alpha Ceph and is told what Hive does: its conversation starts again,
-            unless it is answering or waiting on you.
+            Nucleus becomes Alpha Ceph and is told what Hive does: its conversation starts again.
+            Hive waits to turn on while Nucleus is answering or waiting on you.
           </p>
         </div>
         <div className="hq-foot">

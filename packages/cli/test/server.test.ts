@@ -7,6 +7,7 @@ import {
   type BranchReviewInfo,
   type CheckoutTarget,
   type FinishedWorkspace,
+  type HiveState,
   type WorkspaceOptions,
   type WorkspaceAgainst,
   type WorkspaceChanges,
@@ -4163,7 +4164,7 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
   });
 });
 
-describe("Nucleus's conversation follows Hive (V86, decision 750)", () => {
+describe("Nucleus's conversation follows Hive (V86, decisions 750, 1152)", () => {
   const viewer = tempDir();
   const C = 'c'.repeat(40);
   const servers: ViewServer[] = [];
@@ -4248,6 +4249,21 @@ describe("Nucleus's conversation follows Hive (V86, decision 750)", () => {
     await expect.poll(() => done).toEqual(['renew', 'open {}', 'renew', 'open {}']);
   });
 
+  it('turned on and at once off: the second waits for the first reset, then resets again (decision 1152)', async () => {
+    on = false;
+    const { agent, done } = nucleusWith({ state: 'answered' });
+    const open = agent.open.bind(agent);
+    // The reset takes a while, as Claude Code's start does.
+    agent.open = async (request) => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return open(request);
+    };
+    const server = await start(agent);
+    expect((await post(server, '/api/hive', { on: true })).status).toBe(200);
+    expect((await post(server, '/api/hive', { on: false })).status).toBe(200);
+    await expect.poll(() => done).toEqual(['renew', 'open {}', 'renew', 'open {}']);
+  });
+
   it('leaves none, and one already named for the mode', async () => {
     on = false;
     const none = nucleusWith(null);
@@ -4260,21 +4276,62 @@ describe("Nucleus's conversation follows Hive (V86, decision 750)", () => {
     expect(named.done).toEqual([]);
   });
 
-  it.each(['working', 'needs-you'] as const)(
-    'keeps one that is %s: its page says how to start the next (decision 686)',
-    async (state) => {
+  // Decision 1152 (amends 750): busy, the switch is refused and says why; nothing is cut off.
+  const refusedWith = async (res: Response) => ({
+    status: res.status,
+    error: ((await res.json()) as { error?: string }).error,
+  });
+  const stateOf = async (server: ViewServer) =>
+    (await (
+      await fetch(new URL('/api/hive/state', server.url), { headers: PAGE })
+    ).json()) as HiveState;
+
+  it.each([
+    ['working', 'answering', 'is answering: wait for its turn to end, or stop it in its terminal'],
+    ['needs-you', 'dialog', 'waits on a dialog in its terminal: answer it first'],
+  ] as const)(
+    'refuses Hive on while the conversation is %s, and says why; nothing renewed',
+    async (state, busy, words) => {
       on = false;
       const { agent, done } = nucleusWith({ state });
-      await post(await start(agent), '/api/hive', { on: true });
+      const server = await start(agent);
+      expect((await stateOf(server)).nucleus).toEqual({ name: 'Nucleus', busy });
+      expect(await refusedWith(await post(server, '/api/hive', { on: true }))).toEqual({
+        status: 409,
+        error: `Hive cannot turn on while Nucleus ${words}`,
+      });
+      expect(on).toBe(false);
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(done).toEqual([]);
     },
   );
 
-  it("keeps one whose Confirm waits for the person's answer", async () => {
-    on = false;
-    const { agent, done } = nucleusWith({ state: 'ready' });
+  it('refuses Hive off while Alpha Ceph answers, by its name', async () => {
+    on = true;
+    const { agent, done } = nucleusWith({ state: 'working', name: 'Alpha Ceph' });
     const server = await start(agent);
+    expect((await stateOf(server)).nucleus).toEqual({ name: 'Alpha Ceph', busy: 'answering' });
+    expect(await refusedWith(await post(server, '/api/hive', { on: false }))).toEqual({
+      status: 409,
+      error:
+        'Hive cannot turn off while Alpha Ceph is answering: wait for its turn to end, or stop it in its terminal',
+    });
+    expect(on).toBe(true);
+    expect(done).toEqual([]);
+  });
+
+  it('lets a busy conversation already named for the mode be: nothing to reset', async () => {
+    on = false;
+    const { agent, done } = nucleusWith({ state: 'working', name: 'Alpha Ceph' });
+    const server = await start(agent);
+    expect((await stateOf(server)).nucleus).toBeUndefined();
+    expect((await post(server, '/api/hive', { on: true })).status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(done).toEqual([]);
+  });
+
+  /** A Confirm Nucleus asks for (`queue_merge`), held until answered or lapsed. */
+  const askConfirm = async (server: ViewServer) => {
     const call = post(
       server,
       '/api/mcp',
@@ -4286,19 +4343,67 @@ describe("Nucleus's conversation follows Hive (V86, decision 750)", () => {
       },
       { ...BRIDGE, ...NUCLEUS },
     );
-    const asks = async () =>
-      (
-        (await (await fetch(new URL('/api/mcp/asks', server.url), { headers: PAGE })).json()) as {
-          asks: { id: string }[];
-        }
-      ).asks;
-    await expect.poll(async () => (await asks()).length).toBe(1);
-    await post(server, '/api/hive', { on: true });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect.poll(async () => (await asks(server)).length).toBe(1);
+    // Wrapped: an async function returning the call would wait for its end.
+    return { call };
+  };
+  const asks = async (server: ViewServer) =>
+    (
+      (await (await fetch(new URL('/api/mcp/asks', server.url), { headers: PAGE })).json()) as {
+        asks: { id: string; stage?: string }[];
+      }
+    ).asks;
+
+  it("refuses Hive on while Nucleus's Confirm waits for the person's answer; once answered, on", async () => {
+    on = false;
+    const { agent, done } = nucleusWith({ state: 'ready' });
+    const server = await start(agent);
+    const { call } = await askConfirm(server);
+    expect((await stateOf(server)).nucleus).toEqual({ name: 'Nucleus', busy: 'confirm' });
+    expect(await refusedWith(await post(server, '/api/hive', { on: true }))).toEqual({
+      status: 409,
+      error: 'Hive cannot turn on while Nucleus waits for your Confirm: answer it first',
+    });
     expect(done).toEqual([]);
-    const [ask] = await asks();
+    const [ask] = await asks(server);
     await post(server, '/api/mcp/answer', { id: ask?.id, yes: false });
     await call;
+    expect((await post(server, '/api/hive', { on: true })).status).toBe(200);
+    await expect.poll(() => done).toEqual(['renew', 'open {}']);
+  });
+
+  it('lets a lapsed Confirm be: Symbiote does a late yes, not the conversation', async () => {
+    on = false;
+    const { agent, done } = nucleusWith({ state: 'ready' });
+    const server = await startTestServer({
+      viewerDir: viewer,
+      hive,
+      askMs: 50,
+      repository: {
+        history: new Histories({
+          state: () => Promise.resolve({ branch: 'main', head: C, version: 'v1' }),
+          stream: () => Promise.resolve(),
+          details: () => Promise.resolve([]),
+        }),
+        status: () =>
+          Promise.resolve({ version: 'v1', branch: 'main', head: C, changed: 0, operation: null }),
+        refs: () => Promise.resolve({ branches: [], remotes: [], tags: [] }),
+        checkout: () => Promise.reject(new Error('no')),
+        isCommit: () => Promise.resolve(true),
+        diffs: new Diffs(() => Promise.reject(new Error('no'))),
+        readFile: () => Promise.resolve(''),
+        merges,
+        nucleus: agent,
+      },
+    });
+    servers.push(server);
+    await (
+      await askConfirm(server)
+    ).call;
+    expect((await asks(server))[0]?.stage).toBe('lapsed');
+    expect((await stateOf(server)).nucleus).toBeUndefined();
+    expect((await post(server, '/api/hive', { on: true })).status).toBe(200);
+    await expect.poll(() => done).toEqual(['renew', 'open {}']);
   });
 });
 

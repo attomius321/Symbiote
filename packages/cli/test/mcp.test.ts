@@ -1,4 +1,10 @@
-import type { AgentOption, IssueRecord, McpCaller, NucleusActivityLine } from '@symbiote/core';
+import type {
+  AgentOption,
+  IssueQueueAnswer,
+  IssueRecord,
+  McpCaller,
+  NucleusActivityLine,
+} from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import { IssueRefused } from '../src/issue-classifier.js';
 import { issueStarter } from '../src/issue-start.js';
@@ -228,6 +234,91 @@ describe("Symbiote's MCP: what it reads", () => {
       workspaces: { 'plan-ready': 1, working: 1, 'needs-you': 1 },
       merges: [{ id: 'm1', branch: 'feature/d', into: 'main', state: 'needs-you' }],
     });
+  });
+
+  it("lists Hive's issue queue while the label watch is on (decision 1155)", async () => {
+    const answer = (watch: boolean): IssueQueueAnswer => ({
+      watch,
+      hive: true,
+      label: 'symbiote',
+      atOnce: 1,
+      startBelowBar: false,
+      meets: true,
+      entries: [
+        {
+          number: 14,
+          title: 'Dates in UTC',
+          place: 1,
+          labelledAt: '2026-11-16T08:00:00.000Z',
+          by: 'ada',
+          state: 'classifying',
+          classifications: 0,
+          cost: 0,
+        },
+        {
+          number: 15,
+          place: 2,
+          labelledAt: '2026-11-16T08:05:00.000Z',
+          by: 'ada',
+          state: 'take',
+          wait: { kind: 'at-once', atOnce: 1, open: [{ branch: 'fix/9-x', number: 9 }] },
+          classifications: 1,
+          cost: 0.04,
+        },
+      ],
+      today: { classifications: 0, cost: 0 },
+    });
+    const { services } = fakes();
+    const on = await call(
+      server({ ...services, issueQueue: { answer: () => Promise.resolve(answer(true)) } }),
+      'overview',
+    );
+    expect(on.value.issueQueue).toEqual({
+      label: 'symbiote',
+      atOnce: 1,
+      issues: [
+        { number: 14, title: 'Dates in UTC', state: 'classifying' },
+        {
+          number: 15,
+          state: 'take',
+          wait: { kind: 'at-once', atOnce: 1, open: [{ branch: 'fix/9-x', number: 9 }] },
+        },
+      ],
+    });
+    const off = await call(
+      server({ ...services, issueQueue: { answer: () => Promise.resolve(answer(false)) } }),
+      'overview',
+    );
+    expect(off.value).not.toHaveProperty('issueQueue');
+    const failed = await call(
+      server({ ...services, issueQueue: { answer: () => Promise.reject(new Error('no forge')) } }),
+      'overview',
+    );
+    expect(failed.isError).toBe(false);
+    expect(failed.value).not.toHaveProperty('issueQueue');
+  });
+
+  it("says a workspace from an issue was the queue's start (decision 1155)", async () => {
+    const issue = {
+      forge: 'github' as const,
+      host: 'github.com',
+      project: 'acme/app',
+      number: 15,
+      url: 'https://github.com/acme/app/issues/15',
+      title: 'T',
+      hash: 'h',
+    };
+    const { services } = fakes({
+      workspaces: [
+        workspace('fix/15-t', 'working', { issue: { ...issue, queue: true } }),
+        workspace('fix/16-t', 'working', { issue: { ...issue, number: 16 } }),
+      ],
+    });
+    const { value } = await call(server(services), 'workspaces');
+    expect((value.workspaces as { issue?: unknown }[]).map((w) => w.issue)).toEqual([
+      { number: 15, url: issue.url, queue: true },
+      { number: 16, url: issue.url },
+    ]);
   });
 
   it('leaves merged workspaces out of what needs the person, counted as merged (MC3, decision 993)', async () => {

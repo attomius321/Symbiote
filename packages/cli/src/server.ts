@@ -153,28 +153,32 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   let asksChanged = 0;
   /** Symbiote's MCP (MC1): its tools over the repository's services; the asks it holds. */
   const mcp: SymbioteMcp | undefined = repository
-    ? symbioteMcp(repository, {
-        onAsks: () => {
-          asksChanged += 1;
-          events?.changed(['asks'], 'asks');
+    ? symbioteMcp(
+        // Hive's issue queue for `overview` (decision 1155): the server's, as the Issues page's.
+        { ...repository, ...(options.issueQueue ? { issueQueue: options.issueQueue } : {}) },
+        {
+          onAsks: () => {
+            asksChanged += 1;
+            events?.changed(['asks'], 'asks');
+          },
+          ...(options.version ? { version: options.version } : {}),
+          ...(options.askMs ? { askMs: options.askMs } : {}),
+          url: () => address,
+          exclusive,
+          // Nucleus's calls and their Confirms, in its activity (NU2, decision 607).
+          ...(repository.nucleus?.record ? { record: repository.nucleus.record } : {}),
+          // Its start without a Confirm: the person's setting, or Hive mode (NU8, decision 784).
+          ...(startSetting ? { withoutConfirm: () => startSetting.why() } : {}),
+          // Alpha Ceph as orchestrator (NU10): Hive on, and its calls proven its own process's.
+          ...(options.hive ? { hive: () => options.hive?.on() ?? Promise.resolve(false) } : {}),
+          ...(options.nucleusProof
+            ? {
+                prove: (peer: Peer) =>
+                  options.nucleusProof?.prove(peer) ?? Promise.reject(new Error('no proof')),
+              }
+            : {}),
         },
-        ...(options.version ? { version: options.version } : {}),
-        ...(options.askMs ? { askMs: options.askMs } : {}),
-        url: () => address,
-        exclusive,
-        // Nucleus's calls and their Confirms, in its activity (NU2, decision 607).
-        ...(repository.nucleus?.record ? { record: repository.nucleus.record } : {}),
-        // Its start without a Confirm: the person's setting, or Hive mode (NU8, decision 784).
-        ...(startSetting ? { withoutConfirm: () => startSetting.why() } : {}),
-        // Alpha Ceph as orchestrator (NU10): Hive on, and its calls proven its own process's.
-        ...(options.hive ? { hive: () => options.hive?.on() ?? Promise.resolve(false) } : {}),
-        ...(options.nucleusProof
-          ? {
-              prove: (peer: Peer) =>
-                options.nucleusProof?.prove(peer) ?? Promise.reject(new Error('no proof')),
-            }
-          : {}),
-      })
+      )
     : undefined;
   const log = options.log ?? silentLog();
   if (repository && options.events !== false) {
