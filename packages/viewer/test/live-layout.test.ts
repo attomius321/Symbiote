@@ -143,7 +143,8 @@ describe('the spine and the stations', () => {
 
   it('places the spine and the slots as the design does at 2560 (proofs 03, 03b)', () => {
     // cons.js at 2560 × 1360: columns at 60, 644, 1228, groups 540 × 240, the participants a
-    // sixth, a half and five sixths of their column, 172 wide; 170 px between a row and the spine.
+    // sixth, a half and five sixths of their column, 172 wide; 170 px between a row and the spine,
+    // and below it the tab's 12 more: a route leaves a group there over its tab (decision 1162).
     const six = ['redesign', 'hv4', 'hv5', 'fix', 'hv6', 'docs'].map((k) => group(k));
     const layout = liveLayout({ width: LARGE, groups: six, wires: [] });
     expect(layout.scale).toBe('large');
@@ -158,7 +159,7 @@ describe('the spine and the stations', () => {
     const [first, , , fourth] = layout.groups;
     expect(first!.height).toBe(240);
     expect(layout.spine.top - (first!.y + first!.height)).toBe(170);
-    expect(fourth!.y - (layout.spine.top + layout.spine.height)).toBe(170);
+    expect(fourth!.y - (layout.spine.top + layout.spine.height)).toBe(182);
     expect(layout.spine.height).toBe(128);
     expect(first!.stations.map((s) => [s.name, s.x, s.y])).toEqual([
       ['write', 60, 130],
@@ -185,7 +186,7 @@ describe('the spine and the stations', () => {
     );
   });
 
-  it('places them as the design does at 1440 (proofs 16, 16b), the channel 106 px', () => {
+  it('places them as the design does at 1440 (proofs 16, 16b), the channel 98 px', () => {
     const layout = liveLayout({
       width: SMALL,
       groups: ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => group(k)),
@@ -201,8 +202,10 @@ describe('the spine and the stations', () => {
     }
     const [first] = layout.groups;
     // cons.js's 69 px from the canvas's height held one to three lanes; HV12's 13:11:45 needs
-    // eight (decision 1162).
-    expect(layout.spine.top - (first!.y + first!.height)).toBe(106);
+    // eight, and 98 px holds nine 6 px apart (decision 1162).
+    const [, , , fourth] = layout.groups;
+    expect(layout.spine.top - (first!.y + first!.height)).toBe(98);
+    expect(fourth!.y - (layout.spine.top + layout.spine.height)).toBe(110);
     expect(first!.stations.map((s) => s.x)).toEqual([54, 137.11, 220.22, 303.33]);
     expect(first!.stations.every((s) => s.y === 112)).toBe(true);
     const parts = layout.spine.participants;
@@ -473,6 +476,36 @@ describe('routes', () => {
     // A route left out stays out while its wires live; a new message on it brings it back.
     const again = liveLayout({ width: SMALL, groups: [group('a')], wires: many }, layout.kept);
     expect(again.left).toEqual(layout.left);
+  });
+
+  it('takes a station’s other side when the side it heads to is full', () => {
+    // Three ports a side: a fourth route heading right leaves from the left.
+    const four = liveLayout({
+      width: LARGE,
+      groups: [group('a')],
+      wires: (['hive', 'limits', 'main', 'forge'] as const).map((p, i) =>
+        wire('a', 'write', p, T(i + 1)),
+      ),
+    });
+    expect(four.left).toEqual([]);
+    const write = four.groups[0]!.x + 60;
+    expect(
+      Object.fromEntries(four.routes.map((r) => [r.key, Math.sign(r.port!.x - write)])),
+    ).toEqual({
+      'a write hive': 1,
+      'a write limits': 1,
+      'a write main': 1,
+      'a write forge': -1,
+    });
+    expect(problems(four)).toEqual([]);
+    // HV12's #8 at 13:03:35 at 1440: its request opened right over GitHub, by its push's arrival.
+    const request = liveLayout({
+      width: SMALL,
+      groups: [group('a'), group('b'), group('c', { request: true })],
+      wires: [wire('c', 'write', 'forge', T(1)), wire('c', 'request', 'forge', T(2))],
+    });
+    expect(request.left).toEqual([]);
+    expect(problems(request)).toEqual([]);
   });
 
   it('leaves out a wire whose group is not drawn, and says why', () => {

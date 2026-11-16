@@ -58,12 +58,16 @@ export interface LiveKept {
 }
 
 export interface LiveKeptRoute {
-  /** Its port's place at its station; its arrival's at its participant (a lift: at each end). */
+  /**
+   * Its port's place at its station (below zero: on the side away from its participant, -1 the
+   * first); its arrival's at its participant (a lift: at each end).
+   */
   port?: number;
   arrive?: number;
   arriveB?: number;
-  /** Its lane in each channel it runs along, in path order; its lane in a gap between groups. */
+  /** Its lane in each channel it runs along, in path order; the gap between groups it climbs, and its lane there. */
   lanes?: number[];
+  gap?: number;
   gutter?: number;
   /** Left out for room while its newest wire was this one's `at` (decision 1163). */
   dropped?: string;
@@ -187,8 +191,9 @@ interface Scale {
   liveTop: number;
   /** From a row's edge to the spine (and between rows below it). */
   channel: number;
-  /** Between two lanes. */
+  /** Between two lanes; between two routes arriving at a participant. */
   pitch: number;
+  arrivePitch: number;
 }
 
 const LARGE: Scale = {
@@ -205,6 +210,7 @@ const LARGE: Scale = {
   liveTop: 198,
   channel: 170,
   pitch: 12,
+  arrivePitch: 8,
 };
 const SMALL: Scale = {
   name: 'small',
@@ -218,8 +224,9 @@ const SMALL: Scale = {
   arcY: 74,
   trackY: 112,
   liveTop: 176,
-  channel: 106,
-  pitch: 8,
+  channel: 98,
+  pitch: 6,
+  arrivePitch: 6,
 };
 /** A canvas wider than this is drawn at the large scale (`cons.js`'s `big`). */
 export const LARGE_ABOVE = 1500;
@@ -239,11 +246,11 @@ const CHIP = 19;
 const CHIP_BAND = 34;
 /** The last lane from the spine: over its region labels. */
 const SPINE_CLEAR = 16;
-/** A station's ports and a participant's arrivals, on each side: their spacing and how many. */
-const PORT_PITCH = 8;
-const PORTS = 4;
-const ARRIVE_PITCH = 8;
-const ARRIVALS = 6;
+/** A station's ports on each side: their spacing and how many. */
+const PORT_PITCH = 6;
+const PORTS = 3;
+/** A route that finds no room tries this many of the oldest routes in its way (decision 1163). */
+const TRIES = 8;
 /** Lanes in a gap between two groups (a third row's way up): their spacing. */
 const GUTTER_PITCH = 6;
 /** Two parallel pieces closer than this read as one. */
@@ -354,8 +361,10 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   const gh = S.groupHeight;
   const spineTop = TOP + gh + S.channel;
   const spineBottom = spineTop + SPINE_HEIGHT;
+  // Below the spine a channel is the tab's height more: a route leaves a group there over its tab.
+  const below = S.channel + TAB;
   const rowTop = (row: number) =>
-    row === 0 ? TOP : spineBottom + S.channel + (row - 1) * (gh + S.channel);
+    row === 0 ? TOP : spineBottom + below + (row - 1) * (gh + below);
 
   // ---------- The spine ----------
   const participants = {} as Record<LiveShared, LiveParticipantBox>;
@@ -586,8 +595,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   }
 
   // ---------- Room: channels, gaps, ports, arrivals ----------
-  const lanesIn = (channel: number) =>
-    Math.floor((S.channel - CHIP_BAND - SPINE_CLEAR - (channel === 0 ? 0 : TAB)) / S.pitch) + 1;
+  const lanesIn = () => Math.floor((S.channel - CHIP_BAND - SPINE_CLEAR) / S.pitch) + 1;
   /** A lane's y: channel 0 is above the spine, channel r above row r; lane 0 nearest the group. */
   const laneY = (channel: number, k: number) =>
     channel === 0
@@ -598,7 +606,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
    * or from the spine's.
    */
   const laneOrder = (channel: number, from: 'group' | 'spine', keep?: number) => {
-    const n = lanesIn(channel);
+    const n = lanesIn();
     const ks = Array.from({ length: n }, (_, k) => k);
     return keptFirst(from === 'group' ? ks : ks.reverse(), keep);
   };
@@ -608,29 +616,37 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     gutterOffsets.push(-k * GUTTER_PITCH, k * GUTTER_PITCH);
   const gutterX = (g: number, k: number) =>
     (g < 3 ? col(g) - S.gap / 2 : col(2) + gw + S.gap / 2) + gutterOffsets[k]!;
-  /** The gap between groups nearest `x`; of two as near, the one nearer the group. */
-  const nearestGap = (x: number, centre: number) =>
-    [0, 1, 2, 3].sort(
-      (p, q) =>
-        Math.abs(gutterX(p, 0) - x) - Math.abs(gutterX(q, 0) - x) ||
-        Math.abs(gutterX(p, 0) - centre) - Math.abs(gutterX(q, 0) - centre) ||
-        p - q,
-    )[0]!;
+  /**
+   * The two gaps between groups nearest `x`, the nearer first; of two as near (to half a pixel:
+   * Hive is midway between the two beside its column), the one nearer the group first.
+   */
+  const gapsToward = (x: number, centre: number) => {
+    const far = (g: number, from: number) => Math.round(Math.abs(gutterX(g, 0) - from) * 2);
+    return [0, 1, 2, 3]
+      .sort((p, q) => far(p, x) - far(q, x) || far(p, centre) - far(q, centre) || p - q)
+      .slice(0, 2);
+  };
 
-  const pieces: Piece[] = [];
+  // The pieces placed, by direction and by `NEAR`-wide bands of their coordinate: a piece can only
+  // touch those in its band and the two beside it.
+  const bands = new Map<string, Piece[]>();
+  const bandOf = (p: Piece, at = p.c) => `${p.h ? 'h' : 'v'}${Math.floor(at / NEAR)}`;
   const taken = new Map<string, string>();
   const placedBy = new Map<string, Placed>();
   const clear = (cand: readonly Piece[]) =>
     cand.every((p) =>
-      pieces.every(
-        (q) =>
-          q.h !== p.h ||
-          Math.abs(q.c - p.c) >= NEAR ||
-          Math.min(p.b, q.b) - Math.max(p.a, q.a) <= -S.pitch,
+      [-NEAR, 0, NEAR].every((d) =>
+        (bands.get(bandOf(p, p.c + d)) ?? []).every(
+          (q) => Math.abs(q.c - p.c) >= NEAR || Math.min(p.b, q.b) - Math.max(p.a, q.a) <= -S.pitch,
+        ),
       ),
     );
   const take = (p: Placed) => {
-    pieces.push(...p.pieces);
+    for (const q of p.pieces) {
+      const band = bands.get(bandOf(q));
+      if (band) band.push(q);
+      else bands.set(bandOf(q), [q]);
+    }
     for (const h of p.holds) taken.set(h, p.want.key);
     placedBy.set(p.want.key, p);
   };
@@ -638,7 +654,10 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     const p = placedBy.get(key);
     if (!p) return;
     placedBy.delete(key);
-    for (let i = pieces.length - 1; i >= 0; i--) if (pieces[i]!.owner === key) pieces.splice(i, 1);
+    for (const q of p.pieces) {
+      const band = bands.get(bandOf(q))!;
+      band.splice(band.indexOf(q), 1);
+    }
     for (const h of p.holds) taken.delete(h);
   };
   /** The places free on one side, the kept one first when it is free. */
@@ -649,16 +668,24 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     return out;
   };
 
-  /** Where a route ends at a participant: over its disc (`top`) or under its words. */
+  // As many arrivals on each side of a participant as its box holds: Hive talks with every group.
+  const arrivals = Math.floor((gw / 3 - 8) / 2 / S.arrivePitch - 0.5) + 1;
+  /**
+   * Where a route may end at a participant, over its disc (`top`) or under its words, on the side
+   * it comes from: the kept place and the first free. Each has an x of its own, so a third rarely
+   * helps where two did not, and trying every one costs the most when a channel is full.
+   */
   const arrival = (to: LiveShared, side: 'top' | 'bottom', from: number, keep?: number) => {
     const p = participants[to];
     const sign = from < p.x ? -1 : 1;
     const prefix = `arrive ${to} ${side} ${sign} `;
-    return freeOf(prefix, ARRIVALS, keep).map((k) => ({
-      k,
-      hold: `${prefix}${k}`,
-      at: pt(p.x + sign * (k + 0.5) * ARRIVE_PITCH, side === 'top' ? p.top : p.bottom),
-    }));
+    return freeOf(prefix, arrivals, keep)
+      .slice(0, 2)
+      .map((k) => ({
+        k,
+        hold: `${prefix}${k}`,
+        at: pt(p.x + sign * (k + 0.5) * S.arrivePitch, side === 'top' ? p.top : p.bottom),
+      }));
   };
 
   /** A station's route, or a tether, from its group to its participant. */
@@ -669,73 +696,101 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     const out = g.row === 0 ? 1 : -1;
     const centre = g.x + gw / 2;
     const sx = want.station ? g.x + g.stations.get(want.station)! : centre;
-    // A third row and on: along its own row's channel to the gap nearest the participant, then up
-    // it, so that the channel under the spine, which the row below the spine uses too, carries
-    // only the last stretch.
-    const gutter = g.row >= 2 ? nearestGap(to.x, centre) : undefined;
-    const heading = gutter !== undefined ? gutterX(gutter, 0) : to.x;
-    const portSign = heading < sx ? -1 : 1;
-    const ports: { k?: number; hold?: string; x: number }[] = want.station
-      ? freeOf(`port ${g.key} ${want.station} ${portSign} `, PORTS, keep?.port).map((k) => ({
-          k,
-          hold: `port ${g.key} ${want.station} ${portSign} ${k}`,
-          x: sx + portSign * (k + 0.5) * PORT_PITCH,
-        }))
-      : [{ x: sx }];
-    const port = ports[0];
-    if (!port) return null;
-    const p0 = pt(port.x, edge);
-    const chip = pt(port.x, edge + out * (g.row === 0 ? CHIP : TAB + CHIP));
     const lanesFrom = want.kind === 'tether' ? 'spine' : 'group';
-    const side = g.row === 0 ? 'top' : 'bottom';
-    const base = (hold: string[], points: Point[], k: LiveKeptRoute): Placed => ({
+    /**
+     * Its port: on the side it heads to, the kept place, else the first free; then the first free
+     * on the other side (a participant just under the station may be easier reached from there).
+     */
+    const portsTo = (heading: number): { k?: number; hold?: string; x: number }[] => {
+      if (!want.station) return [{ x: sx }];
+      const near = heading < sx ? -1 : 1;
+      const kept = keep?.port;
+      const far = kept !== undefined && kept < 0;
+      return (far ? [-near, near] : [near, -near]).flatMap((sign) => {
+        const prefix = `port ${g.key} ${want.station} ${sign} `;
+        const keepHere = sign === near ? (far ? undefined : kept) : far ? -1 - kept : undefined;
+        const k = freeOf(prefix, PORTS, keepHere)[0];
+        return k === undefined
+          ? []
+          : [
+              {
+                k: sign === near ? k : -1 - k,
+                hold: `${prefix}${k}`,
+                x: sx + sign * (PORTS - k - 0.5) * PORT_PITCH,
+              },
+            ];
+      });
+    };
+    const base = (
+      port: { k?: number; hold?: string; x: number },
+      hold: string,
+      points: Point[],
+      k: LiveKeptRoute,
+    ): Placed => ({
       want,
       points,
       pieces: piecesOf(want.key, points),
-      holds: [...(port.hold ? [port.hold] : []), ...hold],
+      holds: [...(port.hold ? [port.hold] : []), hold],
       kept: { ...(port.k !== undefined ? { port: port.k } : {}), ...k },
-      port: p0,
-      ...(want.kind === 'station' ? { chip } : {}),
+      port: points[0]!,
+      ...(want.kind === 'station'
+        ? { chip: pt(port.x, edge + out * (g.row === 0 ? CHIP : TAB + CHIP)) }
+        : {}),
     });
-    if (gutter === undefined) {
-      const channel = g.row === 0 ? 0 : 1;
-      for (const end of arrival(want.to!, side, p0.x, keep?.arrive)) {
-        if (Math.abs(end.at.x - p0.x) < 0.5) {
-          const straight = base([end.hold], [p0, end.at], { arrive: end.k });
-          if (clear(straight.pieces)) return straight;
-          continue;
-        }
-        const order = laneOrder(channel, lanesFrom, keep?.lanes?.[0]);
-        for (const k of order) {
-          const y = laneY(channel, k);
-          const points = [p0, pt(p0.x, y), pt(end.at.x, y), end.at];
-          const cand = base([end.hold], points, { arrive: end.k, lanes: [k] });
-          if (clear(cand.pieces)) return cand;
+    if (g.row < 2) {
+      const channel = g.row;
+      for (const port of portsTo(to.x)) {
+        const p0 = pt(port.x, edge);
+        for (const end of arrival(want.to!, g.row === 0 ? 'top' : 'bottom', p0.x, keep?.arrive)) {
+          // Its participant just under it: straight down, no lane (a jog of a pixel or two reads
+          // as a slip).
+          if (Math.abs(end.at.x - p0.x) < 2) {
+            const straight = base(port, end.hold, [p0, pt(p0.x, end.at.y)], { arrive: end.k });
+            if (clear(straight.pieces)) return straight;
+            continue;
+          }
+          for (const k of laneOrder(channel, lanesFrom, keep?.lanes?.[0])) {
+            const y = laneY(channel, k);
+            const points = [p0, pt(p0.x, y), pt(end.at.x, y), end.at];
+            const cand = base(port, end.hold, points, { arrive: end.k, lanes: [k] });
+            if (clear(cand.pieces)) return cand;
+          }
         }
       }
       return null;
     }
-    // Up the gap: a lane above the group's row, the gap, a lane under the spine, the participant.
-    const gaps = keptFirst(
-      gutterOffsets.map((_, k) => k),
-      keep?.gutter,
-    );
-    for (const gk of gaps) {
-      const gx = r2(gutterX(gutter, gk));
-      const order1 = laneOrder(g.row, 'group', keep?.lanes?.[0]);
-      const k1 = order1.find((k) => {
-        const y = laneY(g.row, k);
-        return clear(piecesOf(want.key, [p0, pt(p0.x, y), pt(gx, y)]));
-      });
-      if (k1 === undefined) continue;
-      const y1 = r2(laneY(g.row, k1));
-      for (const end of arrival(want.to!, 'bottom', gx, keep?.arrive)) {
-        const order2 = laneOrder(1, 'spine', keep?.lanes?.[1]);
-        for (const k2 of order2) {
-          const y2 = laneY(1, k2);
-          const points = [p0, pt(p0.x, y1), pt(gx, y1), pt(gx, y2), pt(end.at.x, y2), end.at];
-          const cand = base([end.hold], points, { arrive: end.k, lanes: [k1, k2], gutter: gk });
-          if (clear(cand.pieces)) return cand;
+    // A third row and on: along its own row's channel to a gap between the groups above, up it,
+    // along the channel under the spine, into the participant from below. The gap nearest the
+    // participant first, then the next: the channel under the spine, which the row below the
+    // spine uses too, carries only the last stretch.
+    for (const gap of keptFirst(gapsToward(to.x, centre), keep?.gap)) {
+      const port = portsTo(gutterX(gap, 0))[0];
+      if (!port) continue;
+      const p0 = pt(port.x, edge);
+      const tracks = keptFirst(
+        gutterOffsets.map((_, k) => k),
+        keep?.gap === gap ? keep.gutter : undefined,
+      );
+      for (const gk of tracks) {
+        const gx = r2(gutterX(gap, gk));
+        const k1 = laneOrder(g.row, 'group', keep?.lanes?.[0]).find((k) => {
+          const y = laneY(g.row, k);
+          return clear(piecesOf(want.key, [p0, pt(p0.x, y), pt(gx, y)]));
+        });
+        if (k1 === undefined) continue;
+        const y1 = r2(laneY(g.row, k1));
+        for (const end of arrival(want.to!, 'bottom', gx, keep?.arrive)) {
+          for (const k2 of laneOrder(1, 'spine', keep?.lanes?.[1])) {
+            const y2 = laneY(1, k2);
+            const points = [p0, pt(p0.x, y1), pt(gx, y1), pt(gx, y2), pt(end.at.x, y2), end.at];
+            const cand = base(port, end.hold, points, {
+              arrive: end.k,
+              lanes: [k1, k2],
+              gap,
+              gutter: gk,
+            });
+            if (clear(cand.pieces)) return cand;
+          }
         }
       }
     }
@@ -783,6 +838,25 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   const plan = (want: Want, keep?: LiveKeptRoute) =>
     want.kind === 'spine' ? onSpine(want, keep) : fromGroup(want, keep);
 
+  /** What a route competes for: its channels, its station's ports, its participants' arrivals. */
+  const families = new Map<string, Set<string>>();
+  const familyOf = (want: Want) => {
+    let f = families.get(want.key);
+    if (f) return f;
+    f = new Set<string>();
+    if (want.kind === 'spine') {
+      f.add('channel 0').add(`arrive ${want.a!} top`).add(`arrive ${want.b!} top`);
+    } else {
+      const row = want.group!.row;
+      f.add(`channel ${Math.min(row, 1)}`).add(`channel ${row}`);
+      f.add(`arrive ${want.to!} ${row === 0 ? 'top' : 'bottom'}`);
+      if (want.station) f.add(`port ${want.group!.key} ${want.station}`);
+    }
+    families.set(want.key, f);
+    return f;
+  };
+  const competes = (p: Want, q: Want) => [...familyOf(p)].some((x) => familyOf(q).has(x));
+
   // ---------- Placing: what was kept, then what is new, then the tethers ----------
   const previous = new Map<string, LiveKeptRoute>();
   for (const [key, route] of Object.entries(kept?.routes ?? {})) {
@@ -812,11 +886,13 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
       take(p);
       continue;
     }
-    // No room: the oldest route that holds nothing, older than this one, gives way (1163).
+    // No room: the oldest route in its way that holds nothing, older than this one, gives way
+    // (1163); of the oldest few, the first whose place lets it in.
     const victims = [...placedBy.values()]
       .map((v) => v.want)
-      .filter((v) => v.kind !== 'tether' && !v.holds && byAge(v, want) < 0)
-      .sort(byAge);
+      .filter((v) => v.kind !== 'tether' && !v.holds && byAge(v, want) < 0 && competes(v, want))
+      .sort(byAge)
+      .slice(0, TRIES);
     let placed = false;
     for (const victim of victims) {
       const keepVictim = placedBy.get(victim.key)!;
@@ -900,6 +976,7 @@ function sameAs(now: LiveKeptRoute, keep: LiveKeptRoute): boolean {
     now.port === keep.port &&
     now.arrive === keep.arrive &&
     now.arriveB === keep.arriveB &&
+    now.gap === keep.gap &&
     now.gutter === keep.gutter &&
     (now.lanes ?? []).join() === (keep.lanes ?? []).join()
   );
