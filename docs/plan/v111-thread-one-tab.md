@@ -63,7 +63,7 @@ The screens (a prototype in a copy of the viewer, on copies of real records, bot
   `&activity`, `&thread` and no tab open Thread (amends 562's "Activity (first), Thread").
   Nucleus's page keeps `?activity` and its tab's name.
 
-## The spine (`activity/spine.ts`, `activity/Spine.tsx`)
+## The spine (`activity/spine.ts`, `activity/SpineRows.tsx`)
 
 Rows on Activity's rail (time · tile · body), from Activity's groups (`activityGroups`):
 
@@ -123,7 +123,7 @@ unchanged; its conversation page is out of scope.
 
 - `activity/task-end.ts` (new, pure): `decodeEntities`, `taskEnd`, `taskOutcome`, `taskWords`.
 - `activity/spine.ts` (new, pure): `spineRows`, `foldParts`, `foldKinds`.
-- `activity/Spine.tsx` (new): `MessageRow`, `FoldRow`, a lone task's row.
+- `activity/SpineRows.tsx` (new): `MessageRow`, `FoldRow`, a lone task's row.
 - `activity/milestones.ts`: a message's group carries its sender, its side and its whole text;
   one vocabulary for senders (replaces `thread-items.ts`'s `SENT_LABELS` and `senderOf`'s split).
 - `activity/groups.ts`: task ends and subagents' hand-backs join their phase.
@@ -211,6 +211,10 @@ page; a reading width for messages on wide screens (offered, the person kept the
   `activity/EventFacts.tsx`, for `activity/TaskRow.tsx`; `markdownLine` in `ui/markdown.ts` draws
   the folded brief's heading; `useHive` gives a server snapshot (off), so a row with Nucleus's
   icon renders in a test.
+- **The rows' component is `SpineRows.tsx`**, not `Spine.tsx`: beside `spine.ts` that name differs
+  only by case, which macOS's file system cannot hold (`test/files.test.ts`). The merger's check
+  on `main` caught it; the branch's own check passed because the file was not yet tracked by git,
+  whose list the guard reads.
 - **`threadItems` is gone** with the old list (its tests with it); `promptFrom`, `askedFor`,
   `replyMode` and `verdictToSend` stay in `thread-items.ts`.
 - **e2e**: `activity.spec.ts` is `thread.spec.ts`, reached by `&activity`; the other specs' Thread

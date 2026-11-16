@@ -17,7 +17,7 @@ import { activityEvents } from '../src/workspaces/activity/events.js';
 import { activityGroups } from '../src/workspaces/activity/groups.js';
 import type { ActivityGroup } from '../src/workspaces/activity/group-parts.js';
 import { foldParts, spineRows, type SpineRow } from '../src/workspaces/activity/spine.js';
-import { MessageRow } from '../src/workspaces/activity/Spine.js';
+import { MessageRow } from '../src/workspaces/activity/SpineRows.js';
 import { MARKDOWN_OPTIONS } from '../src/ui/markdown.js';
 import { viewOfSearch } from '../src/workspaces/tab-address.js';
 import { historyView, withHistoryView } from '../src/workspaces/history.js';

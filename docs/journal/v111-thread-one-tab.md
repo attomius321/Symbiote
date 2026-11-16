@@ -59,6 +59,10 @@ Changes); Nucleus's Activity draws the same spine.
   has the reads form their own phase; the rule holds.
 - **`useSyncExternalStore` needs a server snapshot to render in a test**: `NucleusIcon` reads Hive
   mode through `useHive`, which threw under `renderToStaticMarkup`. It is off there now.
+- **A file name that differs from another only by case passed the branch's check**: `Spine.tsx`
+  beside `spine.ts`. `test/files.test.ts` reads `git ls-files`, and the new file was not tracked
+  when `pnpm check` ran; the merger's check on `main` failed on it. Renamed `SpineRows.tsx`. Run
+  the check after `git add`.
 - **Drawing every message costs on Nucleus**: its 131 messages took long tasks from 59 to 162 ms
   (rows are memoised by their words, each text lexed once); first rows stayed within noise.
 

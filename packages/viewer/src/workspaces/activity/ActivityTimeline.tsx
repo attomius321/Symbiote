@@ -22,7 +22,7 @@ import { LiveStrip } from './LiveStrip.js';
 import { RawStream } from './RawStream.js';
 import { ExportMenu } from './ExportMenu.js';
 import { spineRows, type SpineRow } from './spine.js';
-import { FoldRow, isLoneNotice, LoneNoticeRow, MessageRow } from './Spine.js';
+import { FoldRow, isLoneNotice, LoneNoticeRow, MessageRow } from './SpineRows.js';
 import { CallsContext } from './TaskRow.js';
 
 /** How near the end counts as at it: the view follows new rows only from there. */
