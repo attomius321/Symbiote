@@ -1,12 +1,12 @@
 // Live's first view (V112c, decision 1168) and the layout's `kept` across a reload (1169). The view
-// fits both rows of groups and the spine — the layout's frame with nothing in it, so a group
-// arriving below moves nothing — at most 100 %, and never under the zoom at which 13 px captions
-// would be drawn under 12 px: under it, the view keeps that zoom and starts at the top.
+// is at 100 %: the canvas's text is the page's, and scaled (0.96 fitted both rows at 1440 × 900)
+// Chromium set its letters unevenly ("con flict", V37's trap). It centres both rows of groups and
+// the spine — the layout's frame with nothing in it, so a group arriving below moves nothing —
+// when they fit, and starts at the top when they do not: at 1440 × 900 a group below the spine
+// shows all but its last 30 px until the canvas is panned.
 import type { LiveKept, LiveLayout } from './live-layout.js';
 import { liveLayout } from './live-layout.js';
 
-/** The least zoom a fit takes: a 13 px caption at 12 px. */
-export const LEAST_FIT = 12 / 13;
 /** Above the first row: its tabs stand 12 px over its top, which is 24 px from the frame's. */
 const ABOVE = 12;
 /** Under the second row: the frame's own margin. */
@@ -29,21 +29,16 @@ export function liveFrame(width: number): { x: number; y: number; width: number;
   };
 }
 
-/** The view that fits `frame` in a canvas of `width` × `height`: see the file's head. */
+/** The first view of `frame` in a canvas of `width` × `height`: see the file's head. */
 export function liveView(
   frame: { x: number; y: number; width: number; height: number },
   width: number,
   height: number,
 ): LiveViewport {
-  const fit = Math.min(1, width / frame.width, height / frame.height);
-  const zoom = Math.max(LEAST_FIT, fit);
-  const x = (width - frame.width * zoom) / 2 - frame.x * zoom;
-  const tall = frame.height * zoom <= height;
-  const y = tall ? (height - frame.height * zoom) / 2 - frame.y * zoom : -frame.y * zoom;
-  return { x: round(x), y: round(y), zoom: round(zoom, 1e4) };
+  const x = (width - frame.width) / 2 - frame.x;
+  const y = frame.height <= height ? (height - frame.height) / 2 - frame.y : -frame.y;
+  return { x: Math.round(x), y: Math.round(y), zoom: 1 };
 }
-
-const round = (v: number, by = 100) => Math.round(v * by) / by;
 
 /** Where the tab keeps the last layout's `kept` (decision 1169). */
 const KEY = 'symbiote-live-kept';

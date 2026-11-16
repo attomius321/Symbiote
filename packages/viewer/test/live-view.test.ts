@@ -2,7 +2,7 @@
 // under a 13 px caption drawn at 12 px; and the layout's `kept` across a reload (1169), in the
 // tab's session, the routes only at the scale they were laid out at.
 import { afterEach, describe, expect, it } from 'vitest';
-import { LEAST_FIT, liveFrame, liveView, readKept, writeKept } from '../src/live/live-view.js';
+import { liveFrame, liveView, readKept, writeKept } from '../src/live/live-view.js';
 
 describe('the first view', () => {
   it('2560 × 1360: both rows and the spine at 100 %, centred', () => {
@@ -12,23 +12,18 @@ describe('the first view', () => {
     expect(view.zoom).toBe(1);
     expect(view.y).toBe((1214 - 972) / 2 - frame.y);
     // The frame's middle at the canvas's.
-    expect(view.x + (frame.x + frame.width / 2) * view.zoom).toBe(1828 / 2);
+    expect(view.x + frame.x + frame.width / 2).toBe(1828 / 2);
   });
 
-  it('1440 × 900: the rows and the spine are 784 px high in 754: fitted at 0.96', () => {
+  it('1440 × 900: the rows and the spine are 784 px high in 754: 100 %, from the top', () => {
+    // Fitted (0.96), Chromium set the scaled letters unevenly: the text stays the page's size.
     const frame = liveFrame(1156);
     expect(frame.height).toBe(784);
     const view = liveView(frame, 1156, 754);
-    expect(view.zoom).toBeCloseTo(754 / 784, 3);
-    // Top and bottom touch the canvas's edges.
-    expect(view.y + frame.y * view.zoom).toBeCloseTo(0, 1);
-  });
-
-  it('never shrinks a caption under 12 px: a shorter canvas starts at the top', () => {
-    const frame = liveFrame(1156);
-    const view = liveView(frame, 1156, 600);
-    expect(view.zoom).toBeCloseTo(LEAST_FIT, 3);
-    expect(view.y).toBeCloseTo(-frame.y * view.zoom, 1);
+    expect(view.zoom).toBe(1);
+    // The first row's tabs at the canvas's top; the second row's last 30 px by panning.
+    expect(view.y + frame.y).toBe(0);
+    expect(frame.height - 754).toBe(30);
   });
 });
 

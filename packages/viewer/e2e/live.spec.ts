@@ -30,7 +30,7 @@ test.afterEach(() => {
 const SHOTS = process.env.LIVE_SHOTS;
 const WINDOWS = [
   { name: '2560', width: 2560, height: 1360, zoom: '100 %' },
-  { name: '1440', width: 1440, height: 900, zoom: '96 %' },
+  { name: '1440', width: 1440, height: 900, zoom: '100 %' },
 ] as const;
 
 const canvas = (page: Page) => page.locator('.live-flow');
@@ -110,7 +110,7 @@ for (const m of MOMENTS) {
           expect(apart, `${a.route} and ${b.route}`).toBe(true);
         }
       expect(chips.filter((c) => c.cut && !c.capped).map((c) => c.route)).toEqual([]);
-      // The first view: both rows and the spine, at 100 % at 2560 and fitted at 1440 (1168).
+      // The first view: at 100 % at both windows, the text the page's size (1168).
       await expect(page.locator('.live-zoom-value')).toHaveText(w.zoom);
       if (SHOTS) {
         mkdirSync(SHOTS, { recursive: true });
