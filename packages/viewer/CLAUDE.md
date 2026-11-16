@@ -34,6 +34,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
+| `live/` | Live (V112), Hive's working groups as a graph: which groups (`live-groups.ts`) and where everything goes (`live-layout.ts`), both pure; the canvas and the page come with V112c–e |
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
@@ -183,6 +184,16 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   repositories, so it runs on the main thread (unlike the graph's), again on resize, never on
   hover, selection or colour (those are classes). The component is `TreemapView.tsx`: never
   `Treemap.tsx` beside `treemap.ts` (one name on macOS; `test/files.test.ts`).
+- `src/live/` — Live's layout (V112b, decisions 1159–1164): `liveLayout(input, kept)` places the
+  spine, each group's slot, stations and arc, and one route for each pair of ends that talk (a
+  station and a participant, or two participants), each in a lane of its own, corners cut at 45°.
+  Nothing it drew moves when a group or a wire comes or goes: slots, ports, lanes and arrivals are
+  kept by key in `kept`, which the next call takes back (a forming group's `#<issue>` hands its
+  slot and lanes to its workspace). A full channel drops the oldest route that holds nothing
+  (`left`, `no-room`). Its input never holds a pick or a hover. It runs on the main thread: under
+  1 ms with `kept`, 2.5–8 ms from nothing for nine busy groups. Tested in `test/live-layout.test.ts`
+  against `cons.js`'s numbers and V112a's real records (`test/fixtures/live/`, written by
+  `packages/cli/test/live-wires-real.test.ts`); `test/live-groups.test.ts`.
 - `src/issues/` — Issues (IS1, decisions 944–952), at `/issues` (absolute `/api/issues`,
   `/api/issues/<n>`; the issue read in `?number=`), key `u`. The types are core's (`IssueSummary`,
   `IssueListAnswer`…); the forge package reads them. An issue's text is anyone's: `issue-text.ts`

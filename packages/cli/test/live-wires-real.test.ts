@@ -122,6 +122,25 @@ describe('real records', () => {
   });
 });
 
+describe('the viewer’s fixtures', () => {
+  // Live's layout (V112b) lays these moments' wires out: the viewer's tests read the parts written
+  // here, so a change to the wires shows up in their diff.
+  const moments: [string, string, boolean][] = [
+    ['hv13b', '2026-11-15T15:17:24.000Z', true],
+    ['hv13b', '2026-11-15T15:17:37.000Z', true],
+    ['hv12', '2026-11-14T13:02:40.000Z', false],
+    ['hv12', '2026-11-14T13:11:45.000Z', false],
+    ['hv4', '2026-11-02T08:22:51.000Z', false],
+    ['hv4', '2026-11-02T08:48:30.000Z', false],
+  ];
+  it.each(moments)('%s at %s', async (name, at, watch) => {
+    const file = `${name}-${at.slice(11, 19).replaceAll(':', '')}.json`;
+    await expect(`${JSON.stringify(await partAt(name, at, watch), null, 2)}\n`).toMatchFileSnapshot(
+      `../../viewer/test/fixtures/live/${file}`,
+    );
+  });
+});
+
 describe('the read', () => {
   it('finds a record whose name is inside an older one’s, and walks no record’s logs', async () => {
     const root = mkdtempSync(join(tmpdir(), 'live-read-'));
