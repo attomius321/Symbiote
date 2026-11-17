@@ -7,7 +7,6 @@
   "from": "main",
   "hive": true,
   "planFirst": false,
-  "worktree": "/home/anton/projects/Symbiote.worktrees/feature-redesign-of-the-app",
   "brief": "(trimmed)",
   "agent": {
     "kind": "claude",

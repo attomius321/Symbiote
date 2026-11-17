@@ -8,7 +8,6 @@
   "hive": true,
   "via": "nucleus",
   "planFirst": false,
-  "worktree": "/home/anton/projects/Symbiote.worktrees/spike-hv6-graph-measurement",
   "brief": "(trimmed)",
   "agent": {
     "kind": "claude",
