@@ -147,7 +147,10 @@ test('forming dashed, landed green until its 30 s, a star of main’s (1181)', a
   // 15:17:37: #13 landed at 15:17:36; its line counts down to its leaving, main counts its star.
   await open(page, 'hv13b-151737');
   await expect(group(page, I13)).toHaveAttribute('data-look', 'landed');
-  await expect(group(page, I13).locator('.live-now-age')).toHaveText(/^leaves in (29|30) s$/);
+  // Counting down from 30 s; the moment's clock runs while the page opens (to 14 s under load).
+  await expect(group(page, I13).locator('.live-now-age')).toHaveText(
+    /^leaves in ([1-9]|[12]\d|30) s$/,
+  );
   await expect(
     canvas(page).locator('.live-participant[data-participant="main"] .live-stars i'),
   ).toHaveCount(1);
