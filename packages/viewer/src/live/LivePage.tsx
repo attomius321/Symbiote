@@ -3,20 +3,40 @@
 // stream: the `workspaces` part's Hive workspaces and the `hive` part's queue and wires
 // (`live-groups.ts`), in the words of `live-words.ts`. The page ages the wires by its own clock
 // (decision 1165): the clock moves on when the part changes and when a wire's phase does, never on
-// a timer of its own between those.
-import { useEffect, useMemo, useState } from 'react';
-import type { LiveWire } from '@symbiote/core';
+// a timer of its own between those. V112d: a click picks a group, a station, a participant or Hive
+// (decision 1173), and the details card says what it said last (1174): beside the canvas in a
+// window 2000 px or wider, always there; narrower, over the canvas while something else is picked.
+// Its place never changes the canvas's size, so a pick lays nothing out (1175).
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { LiveWire, WorkspaceSummary } from '@symbiote/core';
 import { PageHead } from '../ui/PageHead.js';
 import { OrbitIcon } from '../ui/icons.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { liveWiresAt, nextPhaseIn } from './live-age.js';
 import { liveGroups, type LiveGroupIn } from './live-groups.js';
 import { groupWords, liveParticipants, type LiveGroupWords } from './live-words.js';
+import { HIVE_PICK, pickDrawn, readLiveView, writeLiveView, type LivePick } from './live-pick.js';
 import { LiveCanvas } from './LiveCanvas.js';
+import { LiveDetails } from './LiveDetails.js';
 import { useLiveHive, useStreamless } from './useLive.js';
 import { Loading } from '../ui/Loading.js';
 
 const NONE: readonly LiveWire[] = [];
+const NO_WORKSPACES: readonly WorkspaceSummary[] = [];
+const STATIONS = ['write', 'check', 'review', 'land'] as const;
+
+/** A window this wide or wider has the details card beside the canvas (the design's 2000 px). */
+const WIDE = '(min-width: 2000px)';
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const media = window.matchMedia(WIDE);
+      media.addEventListener('change', changed);
+      return () => media.removeEventListener('change', changed);
+    },
+    () => window.matchMedia(WIDE).matches,
+  );
+}
 
 /** The page's clock for the wires: now when the part changes, then at each wire's next phase. */
 function usePhaseNow(wires: readonly LiveWire[]): number {
@@ -76,6 +96,46 @@ export function LivePage() {
     [list, hive, merges, nucleus, groups, now],
   );
 
+  // The pick, kept in the tab with the view (1173); while it is not drawn, Hive's.
+  const wide = useWide();
+  const [pick, setPick] = useState<LivePick>(() => readLiveView()?.pick ?? HIVE_PICK);
+  const onPick = useCallback((next: LivePick) => {
+    setPick(next);
+    const view = readLiveView()?.view;
+    writeLiveView({ pick: next, ...(view ? { view } : {}) });
+  }, []);
+  const shown = useMemo(
+    () =>
+      pickDrawn(
+        pick,
+        groups.map((g) => ({
+          key: g.key,
+          stations: [...STATIONS, ...(g.request ? ['request' as const] : [])].map((name) => ({
+            name,
+          })),
+        })),
+      ),
+    [pick, groups],
+  );
+  const carded = ready && (wide || shown.kind !== 'hive');
+  const workspaces = list?.workspaces ?? NO_WORKSPACES;
+  const input = useMemo(
+    () => ({
+      pick: shown,
+      groups,
+      groupWords: groupWordsByKey,
+      participants,
+      workspaces,
+      hive,
+      merges,
+      wires,
+      now,
+    }),
+    [shown, groups, groupWordsByKey, participants, workspaces, hive, merges, wires, now],
+  );
+  const closable = !wide || shown.kind !== 'hive';
+  const close = useCallback(() => onPick(HIVE_PICK), [onPick]);
+
   return (
     <div className="live">
       <PageHead icon={<OrbitIcon />} title="Live" />
@@ -89,6 +149,9 @@ export function LivePage() {
               groupWords={groupWordsByKey}
               participants={participants}
               heard={hive !== null}
+              workspaces={workspaces}
+              picked={carded ? shown : null}
+              onPick={onPick}
             />
           ) : (
             <div className="live-reading">
@@ -96,6 +159,23 @@ export function LivePage() {
             </div>
           )}
         </section>
+        {carded && (
+          <LiveDetails
+            // A group's records are read again for another group: its reads start afresh.
+            key={
+              shown.kind === 'group'
+                ? `g:${shown.key}`
+                : shown.kind === 'participant'
+                  ? `p:${shown.name}`
+                  : 'hive'
+            }
+            input={input}
+            version={list}
+            floating={!wide}
+            onPick={onPick}
+            {...(closable ? { onClose: close } : {})}
+          />
+        )}
       </div>
     </div>
   );

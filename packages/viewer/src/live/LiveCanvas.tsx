@@ -2,7 +2,9 @@
 // runs here, on the main thread (decision 1159): when the groups, the wires drawn or the canvas's
 // width change, never on the clock's tick, a pick or a hover; it takes back the last layout's
 // `kept`, which the tab keeps for a reload (1169). The first view fits both rows and the spine
-// (1168). A wire the page is told of after its first paint pulses once (1166).
+// (1168), or is the view the tab kept at this size (V112d, 1173). A wire the page is told of after
+// its first paint pulses once (1166). A click picks (V112d): a pick and a hover change the picked
+// nodes' and the lit edge's classes only (1175); a hover shows its card in the canvas's box (1176).
 import {
   Background,
   ReactFlow,
@@ -12,8 +14,22 @@ import {
   type Edge,
   type Node,
 } from '@xyflow/react';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { LiveShared, LiveWire } from '@symbiote/core';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import type {
+  LiveShared,
+  LiveStation as LiveStationName,
+  LiveWire,
+  WorkspaceSummary,
+} from '@symbiote/core';
 import { useTheme } from '../shell/theme.js';
 import { useTextSize } from '../shell/text-size.js';
 import { FitIcon, MinusIcon, PlusIcon } from '../ui/icons.js';
@@ -26,7 +42,25 @@ import { LARGE_ABOVE, liveLayout, type LiveKept, type LiveLayout } from './live-
 import { liveFrame, liveView, readKept, writeKept } from './live-view.js';
 import type { LiveGroupWords, LiveParticipantWords } from './live-words.js';
 import { LIVE_NODE_TYPES } from './LiveNodes.js';
-import { LIVE_EDGE_TYPES, LivePulses, pulseMs } from './LiveWire.js';
+import {
+  LIVE_EDGE_TYPES,
+  LiveChipActions,
+  LivePulses,
+  pulseMs,
+  type LiveChipEvents,
+} from './LiveWire.js';
+import { routeHover, stationHover, type LiveHover } from './live-hover.js';
+import {
+  HIVE_PICK,
+  decorateLive,
+  keptViewport,
+  pickOfNode,
+  pickOfRoute,
+  readLiveView,
+  writeLiveView,
+  type LivePick,
+} from './live-pick.js';
+import { LiveHoverCardView, type LiveAnchor } from './LiveHover.js';
 
 export interface LiveCanvasProps {
   groups: readonly LiveGroupIn[];
@@ -37,6 +71,11 @@ export interface LiveCanvasProps {
   participants: Readonly<Record<LiveShared, LiveParticipantWords>>;
   /** The stream sent the `hive` part: its wires from now on are news, and pulse. */
   heard: boolean;
+  /** The groups' workspaces: a station's hover card. */
+  workspaces: readonly WorkspaceSummary[];
+  /** What the pick marks; null: nothing marked. */
+  picked: LivePick | null;
+  onPick: (pick: LivePick) => void;
 }
 
 const PRO_OPTIONS = { hideAttribution: true };
@@ -83,12 +122,26 @@ export function LiveCanvas(props: LiveCanvasProps) {
   return (
     <ReactFlowProvider>
       <div className="live-stage" ref={box}>
-        {size && <Canvas {...props} width={size.width} height={size.height} />}
+        {size && box.current && (
+          <Canvas {...props} width={size.width} height={size.height} stage={box.current} />
+        )}
       </div>
       <LiveFoot width={size?.width} height={size?.height} />
     </ReactFlowProvider>
   );
 }
+
+/** What the pointer is over, and the box its card is placed by. */
+interface Hovered {
+  what: LiveHover;
+  anchor: LiveAnchor;
+}
+const boxOf = (r: DOMRect): LiveAnchor => ({
+  left: r.left,
+  top: r.top,
+  right: r.right,
+  bottom: r.bottom,
+});
 
 function Canvas({
   groups,
@@ -97,9 +150,13 @@ function Canvas({
   groupWords,
   participants,
   heard,
+  workspaces,
+  picked,
+  onPick,
   width,
   height,
-}: LiveCanvasProps & { width: number; height: number }) {
+  stage,
+}: LiveCanvasProps & { width: number; height: number; stage: HTMLDivElement }) {
   const theme = useTheme();
   const caption = CAPTION[useTextSize()];
   const { setViewport } = useReactFlow();
@@ -112,7 +169,11 @@ function Canvas({
   const layout = useMemo(
     () => {
       const scale = width > LARGE_ABOVE ? 'large' : 'small';
-      return liveLayout({ width, groups, wires }, keptFor(last.current, scale));
+      const started = performance.now();
+      const laid = liveLayout({ width, groups, wires }, keptFor(last.current, scale));
+      // In the browser's performance timeline: a pick or a hover lays nothing out (1159, 1175).
+      performance.measure('live layout', { start: started });
+      return laid;
     },
     // `placing` and `groupsKey` stand for `wires` and `groups`: what moves a route or a slot.
     [width, groupsKey, placing],
@@ -120,48 +181,174 @@ function Canvas({
   useEffect(() => {
     last.current = { scale: layout.scale, kept: layout.kept };
     writeKept(layout.scale, layout.kept);
-  }, [layout]);
+    // How many layouts the canvas ran, on its box: the e2e test's count, whose clock is a fake
+    // one and keeps no performance entry. Written outside React: nothing is drawn again for it.
+    stage.dataset.layouts = String(Number(stage.dataset.layouts ?? 0) + 1);
+  }, [layout, stage]);
 
   const tones = useMemo(() => participantTones(wires, now), [wires, now]);
-  const nodes = useMemo(
+  const drawnNodes = useMemo(
     () => liveNodes(layout, groupWords, participants, tones) as Node[],
     [layout, groupWords, participants, tones],
   );
-  const edges = useMemo(
+  const drawnEdges = useMemo(
     () => liveEdges(layout, wires, now, caption).map((e) => ({ ...e, zIndex: 1 })) as Edge[],
     [layout, wires, now, caption],
   );
+  const [hovered, setHovered] = useState<Hovered | null>(null);
+  const lit = hovered?.what.kind === 'route' ? hovered.what.key : null;
+  // The marks (1175): only the picked nodes and the lit edge are new objects.
+  const nodes = useMemo(
+    () => decorateLive(drawnNodes, [], picked, null).nodes,
+    [drawnNodes, picked],
+  );
+  // The lit route drawn over the others (a layer of its own), as its trace is.
+  const edges = useMemo(
+    () =>
+      decorateLive([], drawnEdges, null, lit).edges.map((e) =>
+        e.className === 'live-lit' ? { ...e, zIndex: 2 } : e,
+      ),
+    [drawnEdges, lit],
+  );
 
-  // The first view, and again when the canvas is resized (1168): never on a part's change.
-  const view = liveView(liveFrame(width), width, height);
-  const first = useRef(view);
+  // The first view, and again when the canvas is resized (1168): never on a part's change. The
+  // view the tab kept at this size comes back first (1173).
+  const [kept] = useState(() => keptViewport(readLiveView(), width, height));
+  const first = useRef(kept ?? liveView(liveFrame(width), width, height));
+  const restored = useRef(kept !== null);
   useEffect(() => {
+    if (restored.current) {
+      restored.current = false;
+      return;
+    }
     void setViewport(liveView(liveFrame(width), width, height));
   }, [width, height, setViewport]);
+  const onMoveEnd = useCallback(
+    (_event: unknown, view: { x: number; y: number; zoom: number }) => {
+      const stored = readLiveView();
+      writeLiveView({ pick: stored?.pick ?? HIVE_PICK, view: { ...view, width, height } });
+    },
+    [width, height],
+  );
+
+  // Picks and hovers: the routes by key, read by handlers that keep their identity.
+  const routes = useRef(new Map<string, (typeof layout.routes)[number]>());
+  routes.current = new Map(layout.routes.map((r) => [r.key, r]));
+  const pick = useRef(onPick);
+  pick.current = onPick;
+  const onNodeClick = useCallback((_e: ReactMouseEvent, node: Node) => {
+    pick.current(pickOfNode(node.id));
+  }, []);
+  const onPaneClick = useCallback(() => pick.current(HIVE_PICK), []);
+  const pickRoute = useCallback((key: string) => {
+    const route = routes.current.get(key);
+    if (route) pick.current(pickOfRoute(route));
+  }, []);
+  const onEdgeClick = useCallback(
+    (_e: ReactMouseEvent, edge: Edge) => pickRoute(edge.id.slice(2)),
+    [pickRoute],
+  );
+  const onNodeMouseEnter = useCallback((event: ReactMouseEvent, node: Node) => {
+    if (node.type !== 'live-station') return;
+    const at = node.id.lastIndexOf(':');
+    setHovered({
+      what: {
+        kind: 'station',
+        key: node.id.slice(2, at),
+        station: node.id.slice(at + 1) as LiveStationName,
+      },
+      anchor: boxOf(event.currentTarget.getBoundingClientRect()),
+    });
+  }, []);
+  const onNodeMouseLeave = useCallback((_e: ReactMouseEvent, node: Node) => {
+    setHovered((was) =>
+      was?.what.kind === 'station' && node.id === `s:${was.what.key}:${was.what.station}`
+        ? null
+        : was,
+    );
+  }, []);
+  const onEdgeMouseEnter = useCallback((event: ReactMouseEvent, edge: Edge) => {
+    if (
+      !edge.id.startsWith('r:') ||
+      (edge.data as { kind?: string } | undefined)?.kind === 'tether'
+    )
+      return;
+    const { clientX: x, clientY: y } = event;
+    setHovered({
+      what: { kind: 'route', key: edge.id.slice(2) },
+      anchor: { left: x, top: y - 8, right: x, bottom: y + 8 },
+    });
+  }, []);
+  const leaveRoute = useCallback((key: string) => {
+    setHovered((was) => (was?.what.kind === 'route' && was.what.key === key ? null : was));
+  }, []);
+  const onEdgeMouseLeave = useCallback(
+    (_e: ReactMouseEvent, edge: Edge) => leaveRoute(edge.id.slice(2)),
+    [leaveRoute],
+  );
+  const onMoveStart = useCallback(() => setHovered(null), []);
+  const chipActions = useMemo<LiveChipEvents>(
+    () => ({
+      enter: (key, box) => setHovered({ what: { kind: 'route', key }, anchor: boxOf(box) }),
+      leave: leaveRoute,
+      pick: pickRoute,
+    }),
+    [leaveRoute, pickRoute],
+  );
+
+  // The hover card's words, from what is drawn: a station's group, a route's wires.
+  const card = useMemo(() => {
+    if (!hovered) return null;
+    const what = hovered.what;
+    if (what.kind === 'station') {
+      const workspace = workspaces.find((w) => w.branch === what.key && w.hive);
+      const words = groupWords[what.key];
+      return stationHover({
+        ...(workspace ? { workspace } : {}),
+        ...(words ? { words } : {}),
+        station: what.station,
+        now: Date.now(),
+      });
+    }
+    const route = layout.routes.find((r) => r.key === what.key);
+    return route ? routeHover(route, wires) : null;
+  }, [hovered, workspaces, groupWords, layout, wires]);
 
   const pulsing = usePulses(wires, now, layout, heard);
 
   return (
     <LivePulses.Provider value={pulsing}>
-      <ReactFlow
-        className="live-flow"
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={LIVE_NODE_TYPES}
-        edgeTypes={LIVE_EDGE_TYPES}
-        defaultViewport={first.current}
-        minZoom={0.25}
-        maxZoom={2}
-        colorMode={theme}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        elementsSelectable={false}
-        nodesFocusable={false}
-        edgesFocusable={false}
-        proOptions={PRO_OPTIONS}
-      >
-        <Background gap={24} />
-      </ReactFlow>
+      <LiveChipActions.Provider value={chipActions}>
+        <ReactFlow
+          className="live-flow"
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={LIVE_NODE_TYPES}
+          edgeTypes={LIVE_EDGE_TYPES}
+          defaultViewport={first.current}
+          minZoom={0.25}
+          maxZoom={2}
+          colorMode={theme}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          proOptions={PRO_OPTIONS}
+          onNodeClick={onNodeClick}
+          onPaneClick={onPaneClick}
+          onEdgeClick={onEdgeClick}
+          onNodeMouseEnter={onNodeMouseEnter}
+          onNodeMouseLeave={onNodeMouseLeave}
+          onEdgeMouseEnter={onEdgeMouseEnter}
+          onEdgeMouseLeave={onEdgeMouseLeave}
+          onMoveStart={onMoveStart}
+          onMoveEnd={onMoveEnd}
+        >
+          <Background gap={24} />
+        </ReactFlow>
+        {hovered && card && <LiveHoverCardView card={card} anchor={hovered.anchor} stage={stage} />}
+      </LiveChipActions.Provider>
     </LivePulses.Provider>
   );
 }

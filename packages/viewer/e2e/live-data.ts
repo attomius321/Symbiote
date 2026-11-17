@@ -7,8 +7,10 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { detailAt, logAt, toolsAt, type LiveRun } from '../test/live-records.js';
 import type {
   BranchReviewList,
+  HiveLogLine,
   HiveRequest,
   IssueQueueAnswer,
   LiveHive,
@@ -505,54 +507,111 @@ export const partsOf = (m: LiveMoment) => ({
   hive: m.hive,
 });
 
+/** The run whose records a moment is: `hv13b`, `hv12`, `hv4`. */
+export const runOf = (m: LiveMoment) => m.name.split('-')[0] as LiveRun;
+
+/**
+ * Every review's log of the moment's Hive workspaces, cut at the moment, by `<branch>\n<log>`: what
+ * `/api/workspaces/hive/log` streams to the details card (V112d).
+ */
+function logsOf(m: LiveMoment): Record<string, HiveLogLine[]> {
+  const out: Record<string, HiveLogLine[]> = {};
+  for (const w of m.workspaces.workspaces) {
+    if (!w.hive) continue;
+    const ids = new Set(
+      detailAt(runOf(m), w.hive, w.branch, m.at).reviews.flatMap((r) => r.log ?? []),
+    );
+    if (w.hive.live?.kind === 'review' && w.hive.live.log) ids.add(w.hive.live.log);
+    for (const id of ids) {
+      const lines = logAt(runOf(m), w.branch, id, m.at);
+      if (lines) out[`${w.branch}\n${id}`] = lines;
+    }
+  }
+  return out;
+}
+
+/**
+ * Answers the details card's reads at `m` from the real records (`test/live-records.ts`), cut at
+ * the moment: a group's activity and Hive's detail of it; its review's logs come through the
+ * stand-in stream (`serveMoment`). Read only.
+ */
+export async function serveRecords(page: Page, m: LiveMoment): Promise<void> {
+  const of = (url: string) => new URL(url).searchParams.get('branch') ?? '';
+  await page.route('**/api/workspaces/activity?*', (route) => {
+    const tools = toolsAt(runOf(m), of(route.request().url()), m.at);
+    return route.fulfill({ json: tools ? { tools } : {} });
+  });
+  await page.route(/\/api\/workspaces\/hive\?/, (route) => {
+    const branch = of(route.request().url());
+    const workspace = m.workspaces.workspaces.find((w) => w.branch === branch && w.hive);
+    if (!workspace?.hive) return route.fulfill({ status: 404, body: 'Not a Hive workspace' });
+    return route.fulfill({ json: detailAt(runOf(m), workspace.hive, branch, m.at) });
+  });
+}
+
 /**
  * Serves `m` to the page, as `symbiote view`'s stream would: an `EventSource` of the page's own
  * stands in for `/api/events` (a routed answer would end, and the page would say the stream was
  * lost), opens with a `state` holding the moment's parts, stays open, and sends what `sendChange`
- * gives it. The page's clock starts at the moment. Read only: nothing reaches `symbiote view`.
+ * gives it. It stands in for a review's log too (`/api/workspaces/hive/log`), its lines at the
+ * moment. The page's clock starts at the moment. Read only: nothing reaches `symbiote view`.
  */
 export async function serveMoment(page: Page, m: LiveMoment): Promise<void> {
   await page.clock.install({ time: Date.parse(m.at) });
-  await page.addInitScript((parts) => {
-    const w = window as unknown as {
-      EventSource: unknown;
-      __liveChange?: (parts: unknown) => void;
-    };
-    class StandIn extends EventTarget {
-      static readonly CONNECTING = 0;
-      static readonly OPEN = 1;
-      static readonly CLOSED = 2;
-      readyState = 0;
-      onerror: ((event: Event) => void) | null = null;
-      constructor(readonly url: string) {
-        super();
-        if (!url.endsWith('/api/events')) throw new Error(`no stand-in for ${url}`);
-        const send = (kind: string, data: unknown) =>
-          this.dispatchEvent(new MessageEvent(kind, { data: JSON.stringify(data) }));
-        // The latest parts, kept in the tab: a reload is told the state as it is now, as the
-        // server's stream tells a page that connects.
-        const KEY = 'live-e2e-parts';
-        const kept = sessionStorage.getItem(KEY);
-        let now = kept ? (JSON.parse(kept) as Record<string, unknown>) : parts;
-        w.__liveChange = (changed) => {
-          now = { ...now, ...(changed as Record<string, unknown>) };
-          sessionStorage.setItem(KEY, JSON.stringify(now));
-          send('change', { parts: changed });
-        };
-        // A microtask: the page's timers are the test's clock.
-        void Promise.resolve().then(() => {
-          this.readyState = 1;
-          this.dispatchEvent(new Event('open'));
-          send('id', { id: 'live-e2e' });
-          send('state', { parts: now });
-        });
+  await page.addInitScript(
+    ({ parts, logs }) => {
+      const w = window as unknown as {
+        EventSource: unknown;
+        __liveChange?: (parts: unknown) => void;
+      };
+      class StandIn extends EventTarget {
+        static readonly CONNECTING = 0;
+        static readonly OPEN = 1;
+        static readonly CLOSED = 2;
+        readyState = 0;
+        onerror: ((event: Event) => void) | null = null;
+        constructor(readonly url: string) {
+          super();
+          const send = (kind: string, data: unknown) =>
+            this.dispatchEvent(new MessageEvent(kind, { data: JSON.stringify(data) }));
+          if (url.includes('/api/workspaces/hive/log?')) {
+            // A review's log: its lines at the moment, the stream left open as a running one's.
+            const asked = new URL(url, 'http://page').searchParams;
+            const lines = logs[`${asked.get('branch')}\n${asked.get('log')}`];
+            void Promise.resolve().then(() => {
+              this.readyState = 1;
+              if (lines) send('lines', { lines, next: 1 });
+              else send('gone', {});
+            });
+            return;
+          }
+          if (!url.endsWith('/api/events')) throw new Error(`no stand-in for ${url}`);
+          // The latest parts, kept in the tab: a reload is told the state as it is now, as the
+          // server's stream tells a page that connects.
+          const KEY = 'live-e2e-parts';
+          const kept = sessionStorage.getItem(KEY);
+          let now = kept ? (JSON.parse(kept) as Record<string, unknown>) : parts;
+          w.__liveChange = (changed) => {
+            now = { ...now, ...(changed as Record<string, unknown>) };
+            sessionStorage.setItem(KEY, JSON.stringify(now));
+            send('change', { parts: changed });
+          };
+          // A microtask: the page's timers are the test's clock.
+          void Promise.resolve().then(() => {
+            this.readyState = 1;
+            this.dispatchEvent(new Event('open'));
+            send('id', { id: 'live-e2e' });
+            send('state', { parts: now });
+          });
+        }
+        close() {
+          this.readyState = 2;
+        }
       }
-      close() {
-        this.readyState = 2;
-      }
-    }
-    w.EventSource = StandIn;
-  }, partsOf(m));
+      w.EventSource = StandIn;
+    },
+    { parts: partsOf(m), logs: logsOf(m) },
+  );
 }
 
 /** Sends the page a change of its parts, as the stream does when a part's JSON changes. */

@@ -1,7 +1,7 @@
 // A Hive run's log on the Run tab (decisions 700, 863): its running step's last lines as they
 // stream, and the full log under a step, read when opened.
 import { useEffect, useState } from 'react';
-import type { LogRead } from '@symbiote/core';
+import type { HiveLogLine, HiveLogRead, LogRead } from '@symbiote/core';
 import { DocumentsIcon } from '../ui/icons.js';
 import { StepLog } from './StepLog.js';
 import { Loading } from '../ui/Loading.js';
@@ -42,6 +42,33 @@ export function useLogTail(branch: string, log: string | undefined, count = 4): 
     return () => events.close();
   }, [branch, log, count]);
   return tail;
+}
+
+/** A review's log lines past this many are dropped from the front: Live's card shows its last few. */
+const REVIEW_LINES = 400;
+
+/**
+ * A review's log as it streams (Live's card, V112d): its steps, ends and its agent's lines, the
+ * commands' output left out; null until its first lines come, or with no log.
+ */
+export function useReviewLines(branch: string, log: string | undefined): HiveLogLine[] | null {
+  const [lines, setLines] = useState<HiveLogLine[] | null>(null);
+  useEffect(() => {
+    setLines(null);
+    if (!log) return;
+    let kept: HiveLogLine[] = [];
+    const events = new EventSource(logSource(branch, log)(0));
+    events.addEventListener('lines', (event) => {
+      const read = JSON.parse((event as MessageEvent<string>).data) as HiveLogRead;
+      const said = read.lines.filter((line) => !('out' in line));
+      kept = [...kept, ...said].slice(-REVIEW_LINES);
+      setLines(kept);
+    });
+    events.addEventListener('gone', () => events.close());
+    events.onerror = () => events.close();
+    return () => events.close();
+  }, [branch, log]);
+  return lines;
 }
 
 /** Full log: a run's log under its step, read when opened; live while it runs. */

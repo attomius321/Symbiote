@@ -7,13 +7,23 @@
 import { EdgeLabelRenderer, type Edge, type EdgeProps } from '@xyflow/react';
 import { createContext, useContext } from 'react';
 import { FEED_ICONS } from '../overview/parts.js';
-import { tip } from '../ui/tip.js';
 import { ageWords } from './live-age.js';
 import type { LiveChip, LiveWireData } from './live-flow.js';
 import { useSecond } from './useLive.js';
 
 /** The wires pulsing now, by id: the canvas adds a new wire's and takes it out once it ran. */
 export const LivePulses = createContext<ReadonlySet<string>>(new Set());
+
+/**
+ * What a chip tells the canvas (V112d): the pointer over it (its route lit, its hover card) or off
+ * it, a click (its route's station picked). One object for the page's life.
+ */
+export interface LiveChipEvents {
+  enter: (route: string, box: DOMRect) => void;
+  leave: (route: string) => void;
+  pick: (route: string) => void;
+}
+export const LiveChipActions = createContext<LiveChipEvents | null>(null);
 
 /** A pulse's speed along its route, and its least time (`cons.js`). */
 const PULSE_PX_S = 260;
@@ -30,10 +40,12 @@ function arrowPath(at: { x: number; y: number; angle: number }): string {
 }
 
 /** A route's chip: its icon in its tone, its words, how long ago; its icon alone when folded. */
-function Chip({ chip }: { chip: LiveChip }) {
+function Chip({ chip, lit }: { chip: LiveChip; lit: boolean }) {
   const now = useSecond();
+  const actions = useContext(LiveChipActions);
   const Icon = FEED_ICONS[chip.icon];
   const age = ageWords(chip.at, now);
+  // Its words, folded or cut, are the hover card's (decision 1176), which lists its route's wires.
   return (
     <div
       className="live-chip nodrag nopan"
@@ -41,11 +53,16 @@ function Chip({ chip }: { chip: LiveChip }) {
       data-tone={chip.tone}
       {...(chip.faded ? { 'data-faded': '' } : {})}
       {...(chip.folded ? { 'data-folded': '' } : {})}
+      {...(lit ? { 'data-lit': '' } : {})}
       style={{
         transform: `translate(-50%, -50%) translate(${chip.x}px, ${chip.y}px)`,
         width: chip.width,
       }}
-      {...(chip.folded || chip.cut !== undefined ? tip(`${chip.words} · ${age}`) : {})}
+      onPointerEnter={(event) =>
+        actions?.enter(chip.key, event.currentTarget.getBoundingClientRect())
+      }
+      onPointerLeave={() => actions?.leave(chip.key)}
+      onClick={() => actions?.pick(chip.key)}
     >
       <Icon />
       {!chip.folded && (
@@ -66,6 +83,8 @@ function Chip({ chip }: { chip: LiveChip }) {
 export function WireEdge({ id, data }: EdgeProps<Edge<LiveWireData>>) {
   const pulsing = useContext(LivePulses);
   if (!data) return null;
+  // Lit by a hover on its chip or its trace (`decorateLive`).
+  const lit = data.lit === true;
   const { kind, path, tone, phase, holds, port, arrow, chip } = data;
   const duration = `${pulseMs(data.length)}ms`;
   return (
@@ -78,6 +97,7 @@ export function WireEdge({ id, data }: EdgeProps<Edge<LiveWireData>>) {
         data-phase={phase}
         {...(holds ? { 'data-holds': '' } : {})}
       >
+        {kind !== 'tether' && <path className="live-wire-hit" d={path} />}
         {kind !== 'tether' && <path className="live-wire-under" d={path} />}
         <path className="live-wire-trace" d={path} />
         {port && <circle className="live-wire-pad" cx={port.x} cy={port.y} r={3.5} />}
@@ -103,7 +123,7 @@ export function WireEdge({ id, data }: EdgeProps<Edge<LiveWireData>>) {
       </g>
       {chip && (
         <EdgeLabelRenderer>
-          <Chip chip={chip} />
+          <Chip chip={chip} lit={lit} />
         </EdgeLabelRenderer>
       )}
     </>

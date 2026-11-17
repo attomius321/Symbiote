@@ -6,13 +6,15 @@ import { useTouched } from '../../shell/events.js';
 
 /**
  * A workspace's recorded tools (`/api/workspaces/activity`), read again with `version`; null until
- * the first read answers. A failed read keeps what was read before.
+ * the first read answers. A failed read keeps what was read before. `on` false reads nothing (Live's
+ * card, V112d, when the writer's lines are not shown).
  */
-export function useTools(branch: string, version: unknown): WorkspaceTools | null {
+export function useTools(branch: string, version: unknown, on = true): WorkspaceTools | null {
   const [tools, setTools] = useState<WorkspaceTools | null>(null);
   // Its file written (V94c): a tool's end the list's JSON may not show.
   const touched = useTouched(`activity/${branch}.jsonl`);
   useEffect(() => {
+    if (!on) return;
     let live = true;
     fetch(`/api/workspaces/activity?branch=${encodeURIComponent(branch)}`)
       .then((response) => (response.ok ? (response.json() as Promise<WorkspaceTools>) : null))
@@ -23,6 +25,6 @@ export function useTools(branch: string, version: unknown): WorkspaceTools | nul
     return () => {
       live = false;
     };
-  }, [branch, version, touched]);
+  }, [branch, version, touched, on]);
   return tools;
 }

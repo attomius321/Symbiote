@@ -127,7 +127,8 @@ export interface LiveJump {
 }
 
 export interface LiveCard {
-  head: { word: string; tone: LiveTone; more?: string };
+  /** Its state; Hive's card, Hive's own mark (`hive`, its identity, never a state). */
+  head: { word: string; tone: LiveTone | 'hive'; more?: string };
   title: string;
   /** Under the title, first and in mono: the group's branch. */
   branch?: string;
@@ -203,10 +204,16 @@ const ordinal = (n: number) =>
   n % 100 >= 11 && n % 100 <= 13 ? `${n}th` : `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 /** A command's time as the check's facts say it: "0.16 s" under a second, else a clock. */
 const checkTime = (ms: number) => (ms < 1000 ? `${(ms / 1000).toFixed(2)} s` : clockWords(ms));
-/** A text's first line, "…" after it when more follow. */
+/** A command's or a quote's longest shown: the card is 440 px wide, a line at most three. */
+const WORDS = 140;
+const QUOTE = 280;
+/** `text` cut to `most` characters, "…" after it. */
+const cut = (text: string, most: number) =>
+  text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text;
+/** A text's first line, "…" after it when more follow; cut to a line's room. */
 function firstLine(text: string): string {
   const lines = text.trim().split('\n');
-  return lines.length > 1 ? `${lines[0]!.trimEnd()} …` : (lines[0] ?? '');
+  return cut(lines.length > 1 ? `${lines[0]!.trimEnd()} …` : (lines[0] ?? ''), WORDS);
 }
 
 /** The workspace of a group, when it has one. */
@@ -413,7 +420,7 @@ function reviewerLines(log: readonly HiveLogLine[]): LiveSaid[] {
       lines.push(open);
     }
   }
-  for (const line of lines) if (line.quote) line.words = line.words.trim();
+  for (const line of lines) if (line.quote) line.words = cut(line.words.trim(), QUOTE);
   return lines.slice(-LINES);
 }
 
@@ -695,11 +702,11 @@ export const endName = (end: LiveWire['from']) =>
   end in STATION_NAMES ? STATION_NAMES[end as LiveStation] : PARTICIPANT_NAMES[end as LiveShared];
 
 /** The newest wires among `wires`, oldest first. */
-const lastWires = (wires: readonly LiveWire[]) =>
+const lastWires = (wires: readonly LiveWire[], group = true) =>
   [...wires]
     .sort((a, b) => a.at.localeCompare(b.at))
     .slice(-LINES)
-    .map((w) => wireLine(w));
+    .map((w) => wireLine(w, group));
 
 function formingCard(input: LiveCardInput, key: string): LiveCard {
   const words = input.groupWords[key];
@@ -729,7 +736,7 @@ function formingCard(input: LiveCardInput, key: string): LiveCard {
   sections.push({
     kind: 'said',
     label: 'What was said',
-    lines: lastWires(said),
+    lines: lastWires(said, false),
     none: 'Nothing in the last minute',
   });
   return {
@@ -929,7 +936,7 @@ function hiveCard(input: LiveCardInput): LiveCard {
     none: 'Nothing in the last minute',
   });
   return {
-    head: { word: 'Hive', tone: on ? 'run' : 'idle', more: on ? 'on' : 'off' },
+    head: { word: 'Hive', tone: on ? 'hive' : 'idle', more: on ? 'on' : 'off' },
     title: yours.length
       ? `${yours.length} wait${yours.length === 1 ? 's' : ''} for you`
       : flight.length

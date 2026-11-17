@@ -79,7 +79,7 @@ const LIT = 'live-lit';
  */
 export function decorateLive<
   N extends { id: string; className?: string },
-  E extends { id: string; className?: string },
+  E extends { id: string; className?: string; data?: object },
 >(
   nodes: readonly N[],
   edges: readonly E[],
@@ -90,7 +90,12 @@ export function decorateLive<
   const litId = lit === null ? null : `r:${lit}`;
   return {
     nodes: nodes.map((n) => (ids.has(n.id) ? { ...n, className: PICKED } : n)),
-    edges: edges.map((e) => (e.id === litId ? { ...e, className: LIT } : e)),
+    // The lit edge's data says so too: its chip is drawn outside the edge's element.
+    edges: edges.map((e) =>
+      e.id === litId
+        ? { ...e, className: LIT, ...(e.data ? { data: { ...e.data, lit: true } } : {}) }
+        : e,
+    ),
   };
 }
 

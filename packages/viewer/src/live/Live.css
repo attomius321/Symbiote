@@ -884,3 +884,569 @@
     animation: none;
   }
 }
+
+/* ---------- Picks and hovers (V112d, decisions 1173–1176) ----------
+   A pick and a hover change colours, outlines and opacity only: never a size the layout placed. */
+
+.live-flow .react-flow__node-live-group,
+.live-flow .react-flow__node-live-station,
+.live-flow .react-flow__node-live-participant,
+.live-chip,
+.live-wire-hit {
+  cursor: pointer;
+}
+
+/* The picked group: a ring round its box, a step off it (proof 03). */
+.react-flow__node-live-group.live-picked .live-group {
+  outline: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
+  outline-offset: 4px;
+}
+
+/* A station picked: its name in the text's colour and weight, its hexagon's edge drawn bolder. */
+.react-flow__node-live-station.live-picked .live-station-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.react-flow__node-live-station.live-picked .live-hex-shape polygon {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+/* A participant picked: a ring round its disc, on the canvas's ground. */
+.react-flow__node-live-participant.live-picked .live-disc {
+  outline: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
+  outline-offset: 3px;
+}
+
+.react-flow__node-live-participant.live-picked .live-participant-name {
+  color: var(--text);
+}
+
+/* What takes the pointer for a wire: a wide stroke under its trace, unseen. */
+.live-wire .live-wire-hit {
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+}
+
+/* A route lit by a hover on its chip or its trace: drawn whole, the others dimmed. */
+.react-flow__edge.live-lit .live-wire-trace {
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.react-flow__edge.live-lit .live-wire-arrow,
+.react-flow__edge.live-lit .live-wire-pad {
+  opacity: 1;
+}
+
+.live-flow:has(.react-flow__edge.live-lit) .react-flow__edge:not(.live-lit) .live-wire {
+  opacity: 0.3;
+}
+
+.live-flow:has(.live-chip[data-lit]) .live-chip:not([data-lit]) {
+  opacity: 0.4;
+}
+
+.live-chip[data-lit] {
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--text) 55%, transparent),
+    var(--shadow-lift);
+}
+
+/* ---------- The details card ---------- */
+
+.live-body {
+  position: relative;
+  gap: var(--page-gap);
+}
+
+.live-details {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 440px;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--panel);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
+/* Under 2000 px of window: over the canvas's right, above its foot, while something is picked. */
+.live-details[data-floating] {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  right: calc(var(--page-pad) + 12px);
+  bottom: calc(var(--page-pad) + var(--height-top) + 12px);
+  width: min(400px, 45%);
+  box-shadow: var(--shadow-floating);
+}
+
+.live-details-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: var(--card-head);
+  padding: 0 8px 0 var(--card-pad);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.live-details-more {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+.live-details-close {
+  margin-left: auto;
+}
+
+.live-details-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.live-details-top,
+.live-details-section {
+  padding: 14px var(--card-pad);
+  border-bottom: 1px solid var(--line);
+}
+
+.live-details-title {
+  margin: 0;
+  font-size: var(--size-title);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.live-details-sub {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: 1.5;
+}
+
+.live-details-sub > span + span::before {
+  content: '·';
+  margin-right: 6px;
+}
+
+.live-details-sub .mono {
+  font-family: var(--mono);
+}
+
+.live-details-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.live-details-jumps .live-jump {
+  min-height: var(--height-row);
+  padding: 0 10px;
+  font-size: var(--size-caption);
+  text-decoration: none;
+}
+
+.live-jump .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.live-details-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: var(--size-caps);
+  font-weight: 500;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.live-details-label-end {
+  margin-left: auto;
+  overflow: hidden;
+  font-size: var(--size-caption);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-details-lead {
+  margin: 0 0 10px;
+  font-size: var(--size-caption);
+  line-height: 1.5;
+}
+
+.live-details-none,
+.live-details-words {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: 1.5;
+}
+
+/* What was said: its time, its tool, its words, how it ended. */
+.live-said {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-said-line {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  font-size: var(--size-caption);
+  line-height: 1.45;
+}
+
+.live-said-at {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-said-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.live-said-tool {
+  margin-right: 6px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.live-said-icon,
+.live-said-mark {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 6px;
+  color: var(--muted);
+}
+
+.live-said-mark {
+  margin-right: 0;
+}
+
+.live-said-icon .icon,
+.live-said-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.live-said-ends {
+  margin-left: 6px;
+  color: var(--muted);
+}
+
+.live-said-end {
+  margin-left: 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-said-icon[data-tone='run'] > .icon,
+.live-said-mark[data-tone='run'] > .icon,
+.live-row-mark[data-tone='run'] > .icon,
+.live-hover-icon[data-tone='run'] > .icon,
+.live-said-end[data-tone='run'] {
+  color: var(--run);
+}
+
+.live-said-icon[data-tone='ok'] > .icon,
+.live-said-mark[data-tone='ok'] > .icon,
+.live-row-mark[data-tone='ok'] > .icon,
+.live-hover-icon[data-tone='ok'] > .icon,
+.live-said-end[data-tone='ok'] {
+  color: var(--ok);
+}
+
+.live-said-icon[data-tone='fail'] > .icon,
+.live-said-mark[data-tone='fail'] > .icon,
+.live-row-mark[data-tone='fail'] > .icon,
+.live-hover-icon[data-tone='fail'] > .icon,
+.live-said-end[data-tone='fail'] {
+  color: var(--error);
+}
+
+.live-said-icon[data-tone='info'] > .icon,
+.live-said-mark[data-tone='info'] > .icon,
+.live-row-mark[data-tone='info'] > .icon,
+.live-hover-icon[data-tone='info'] > .icon,
+.live-said-end[data-tone='info'] {
+  color: var(--info);
+}
+
+.live-said-icon[data-tone='you'] > .icon,
+.live-said-mark[data-tone='you'] > .icon,
+.live-row-mark[data-tone='you'] > .icon,
+.live-hover-icon[data-tone='you'] > .icon,
+.live-said-end[data-tone='you'] {
+  color: var(--you);
+}
+
+/* The loop: a row a station, its hexagon in its state's colour; a click shows its lines. */
+.live-loop,
+.live-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.live-loop-row,
+.live-row {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: var(--height-row);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-caption);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.live-loop-row {
+  grid-template-columns: 16px 64px minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+button.live-loop-row:hover,
+button.live-row:hover {
+  background: var(--hover);
+}
+
+.live-loop-row[aria-pressed='true'] {
+  background: var(--selected);
+}
+
+.live-loop-hex {
+  width: 14px;
+  height: 15px;
+}
+
+.live-loop-hex polygon {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+
+.live-loop-row[data-state='done'] polygon {
+  fill: var(--ok);
+  stroke: var(--ok);
+}
+
+.live-loop-row[data-state='now'] polygon {
+  fill: color-mix(in srgb, var(--run) 30%, transparent);
+  stroke: var(--run);
+}
+
+.live-loop-row[data-state='you'] polygon {
+  fill: color-mix(in srgb, var(--you) 30%, transparent);
+  stroke: var(--you);
+}
+
+.live-loop-row[data-state='bad'] polygon {
+  fill: color-mix(in srgb, var(--error) 30%, transparent);
+  stroke: var(--error);
+}
+
+.live-loop-row[data-state='info'] polygon {
+  fill: color-mix(in srgb, var(--info) 30%, transparent);
+  stroke: var(--info);
+}
+
+.live-loop-name {
+  font-weight: 500;
+}
+
+.live-loop-fact,
+.live-row-words {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.live-loop-fact,
+.live-loop-time,
+.live-row-end {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-row {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.live-row-mark {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.live-row-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.live-facts {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.live-fact {
+  display: flex;
+  gap: 12px;
+  font-size: var(--size-caption);
+  line-height: 1.45;
+}
+
+.live-fact dt {
+  color: var(--muted);
+}
+
+.live-fact dd {
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+
+/* Usage: a bar a window, the threshold a mark on it. */
+.live-meters {
+  display: grid;
+  gap: 10px;
+}
+
+.live-meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--size-caption);
+  line-height: 1.45;
+}
+
+.live-meter-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.live-meter-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 9999px;
+  background: var(--raised);
+}
+
+.live-meter-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 9999px;
+  background: var(--run);
+}
+
+.live-meter-bar[data-tone='info'] i {
+  background: var(--info);
+}
+
+.live-meter-bar b {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+
+/* ---------- The hover card ---------- */
+
+.live-hover {
+  position: absolute;
+  z-index: 6;
+  width: max-content;
+  max-width: 420px;
+  padding: 10px 12px;
+  border: 1px solid var(--menu-line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-floating);
+  pointer-events: none;
+}
+
+.live-hover-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--size-small);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.live-hover-icon {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.live-hover-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.live-hover-since {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-hover-since[data-tone='run'] {
+  color: var(--run);
+}
+
+.live-hover-sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: 1.4;
+}
+
+.live-hover-lines {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.live-hover-lines .live-said-line {
+  grid-template-columns: auto minmax(0, 1fr);
+}

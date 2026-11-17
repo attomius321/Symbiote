@@ -179,6 +179,15 @@ describe('a group', () => {
     ]);
   });
 
+  it('a long command is cut to a line’s room, 140 characters (HV4, 08:22:51)', () => {
+    const card = cardAt('hv4-082251', { kind: 'group', key: HV4, station: 'write' });
+    const lines = said(card, /· the writer$/);
+    const long = lines.find((l) => l.words.startsWith('until grep -q'));
+    expect(long?.words).toHaveLength(140);
+    expect(long?.words.endsWith('…')).toBe(true);
+    expect(lines.every((l) => l.words.length <= 140)).toBe(true);
+  });
+
   it('a call not ended while its writer works is running', () => {
     const m = moment('hv13b-151724');
     // 0.1 s after its Bash started (15:16:56.911), before its end (397 ms later).
@@ -442,7 +451,7 @@ describe('a participant', () => {
 describe('Hive', () => {
   it('what waits for you, what is in flight, what Hive said (HV12, 13:02:40)', () => {
     const card = cardAt('hv12-130240', HIVE_PICK);
-    expect(card.head).toEqual({ word: 'Hive', tone: 'run', more: 'on' });
+    expect(card.head).toEqual({ word: 'Hive', tone: 'hive', more: 'on' });
     expect(card.title).toBe('2 wait for you');
     const yours = section(card, 'Your turn');
     expect(yours.kind === 'rows' && yours.rows.map((r) => [r.words, r.pick])).toEqual([
