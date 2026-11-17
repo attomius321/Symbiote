@@ -66,7 +66,8 @@ const chipBoxes = (page: Page) =>
       }),
     );
 
-for (const m of MOMENTS) {
+// Every moment with a group (V112e's idle one draws none: `live-page.spec.ts`).
+for (const m of MOMENTS.filter((moment) => moment.groups.length > 0)) {
   test(`${m.name}: its groups, the spine, a chip a route, none over another, at both windows`, async ({
     page,
   }) => {

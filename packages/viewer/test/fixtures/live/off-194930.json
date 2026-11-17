@@ -1,0 +1,28 @@
+{
+  "on": false,
+  "wires": [
+    {
+      "id": "feature/redesign-of-the-app@2026-11-02T19:49:23.324Z@check-stopped",
+      "kind": "check-stopped",
+      "group": {
+        "branch": "feature/redesign-of-the-app"
+      },
+      "from": "check",
+      "to": "hive",
+      "tone": "fail",
+      "icon": "check",
+      "words": "Check stopped",
+      "at": "2026-11-02T19:49:23.324Z"
+    }
+  ],
+  "watch": {
+    "on": false,
+    "every": 30
+  },
+  "queue": null,
+  "limits": {
+    "pauseAt": 90,
+    "budget": null,
+    "read": true
+  }
+}

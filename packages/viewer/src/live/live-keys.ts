@@ -24,16 +24,22 @@ export function stepGroup(order: readonly string[], pick: LivePick, step: 1 | -1
   return key === undefined ? null : { kind: 'group', key };
 }
 
-/** Along the picked group's stations, then the spine (`→`, `←`); null: nothing to move to. */
+/**
+ * Along the picked group's stations, then the spine (`→`, `←`); back from the spine's first, to
+ * `from`, the station the walk left its group from. Null: nothing to move to.
+ */
 export function stepAlong(
   pick: LivePick,
   stations: readonly LiveStation[],
   spine: readonly LiveShared[],
   step: 1 | -1,
+  from?: LivePick,
 ): LivePick | null {
   const shared = onSpine(pick);
   if (shared !== null) {
-    const name = spine[spine.indexOf(shared) + step];
+    const at = spine.indexOf(shared);
+    if (at === 0 && step === -1) return from ?? null;
+    const name = spine[at + step];
     return name === undefined ? null : participantPick(name);
   }
   if (pick.kind !== 'group') return null;

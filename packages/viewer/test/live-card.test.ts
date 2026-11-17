@@ -533,6 +533,19 @@ describe('Hive', () => {
     expect(card.sections.some((s) => s.label === 'Stopped')).toBe(false);
   });
 
+  it('in flight and forming apart, as the head counts them (HV13b, 15:17:24; V112e)', () => {
+    const card = cardAt('hv13b-151724', HIVE_PICK);
+    expect(card.title).toBe('1 in flight');
+    const flight = section(card, 'In flight');
+    expect(flight.kind === 'rows' && flight.rows.map((r) => r.pick)).toEqual([
+      { kind: 'group', key: I13 },
+    ]);
+    const forming = section(card, 'Forming');
+    expect(forming.kind === 'rows' && forming.rows.map((r) => [r.words, r.pick])).toEqual([
+      ['#14 format() drops milliseconds', { kind: 'group', key: '#14' }],
+    ]);
+  });
+
   it('stopped groups, and nothing in flight (HV4, 08:48:30)', () => {
     const card = cardAt('hv4-084830', HIVE_PICK);
     expect(card.title).toBe('Nothing in flight');

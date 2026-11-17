@@ -1,0 +1,12 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "fix/hive-turn-end-flaky-tests-verdict",
+  "checks": [],
+  "interrupted": true,
+  "reviews": [],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-02T19:13:12.372Z",
+  "started": "2026-11-02T19:13:12.372Z",
+  "step": "writing"
+}

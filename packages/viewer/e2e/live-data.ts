@@ -17,6 +17,7 @@ import type {
   MergeEntry,
   MergeList,
   WorkspaceAgentState,
+  WorkspaceDay,
   WorkspaceHive,
   WorkspaceList,
   WorkspaceSummary,
@@ -177,7 +178,33 @@ const request = (number: number, opened: string): HiveRequest => ({
 const HV4 = 'feature/hive-pull-requests';
 const HV4_TITLE = 'HV4: Hive lands through a pull or merge request';
 
+/**
+ * This repository's Hive off of 2 November 2026, 19:49:22 (`packages/cli/test/fixtures/live/off/`):
+ * three workspaces paused at their step, their writers and redesign's check stopped.
+ */
+const OFF = {
+  hv6: 'spike/hv6-graph-measurement',
+  fix: 'fix/hive-turn-end-flaky-tests-verdict',
+  redesign: 'feature/redesign-of-the-app',
+};
+
 export const MOMENTS: LiveMoment[] = [
+  {
+    // V112e: Hive on, nothing in flight (proof 01), before HV13b's labels.
+    name: 'hv13b-151520',
+    at: '2026-11-15T15:15:20.000Z',
+    proof: '01-idle',
+    groups: [],
+    // The watch read every 30 s; its reads before the let-in of 15:16:35.471 kept that rhythm.
+    hive: {
+      ...fixture('hv13b-151520'),
+      watch: { on: true, every: 30, at: '2026-11-15T15:15:05.471Z' },
+      queue: { ...queue13b('take'), entries: [], today: { classifications: 0, cost: 0 } },
+    },
+    workspaces: list([]),
+    merges: { merges: [] },
+    reviews: REVIEWS,
+  },
   {
     name: 'hv13b-151724',
     at: '2026-11-15T15:17:24.000Z',
@@ -488,7 +515,79 @@ export const MOMENTS: LiveMoment[] = [
     merges: { merges: [] },
     reviews: REVIEWS,
   },
+  {
+    // V112e: Hive off (proof 12), 8 s after it was turned off; each record's step and round.
+    name: 'off-194930',
+    at: '2026-11-02T19:49:30.000Z',
+    proof: '12-hive-off',
+    groups: [OFF.hv6, OFF.fix, OFF.redesign],
+    hive: fixture('off-194930'),
+    workspaces: list([
+      summary(OFF.hv6, {
+        title:
+          'HV6: does a graph of workspaces beat one workspace on large real goals? Measured with real agents',
+        created: '2026-11-02T14:17:58.767Z',
+        agent: { state: 'ready', model: 'opus', effort: 'xhigh' },
+        hive: { step: 'writing', round: 1, rounds: 3, off: true, paused: true },
+      }),
+      summary(OFF.fix, {
+        title:
+          "Fix: Hive misses a finished turn that reads interrupted; HV8's timing tests; the verdict lost on g; three UI slips",
+        created: '2026-11-02T19:13:12.372Z',
+        agent: { state: 'ready', model: 'opus', effort: 'xhigh' },
+        hive: { step: 'writing', round: 1, rounds: 3, off: true, paused: true },
+      }),
+      summary(OFF.redesign, {
+        title: 'redesign of the app',
+        created: '2026-11-02T19:23:15.254Z',
+        agent: { state: 'ready', effort: 'xhigh' },
+        hive: {
+          step: 'checking',
+          round: 1,
+          rounds: 3,
+          off: true,
+          paused: true,
+          pushed: { at: '2026-11-02T19:46:55.347Z', sha: sha('de223c3'), ok: true },
+        },
+      }),
+    ]),
+    merges: { merges: [] },
+    reviews: REVIEWS,
+  },
 ];
+
+/**
+ * The day read at `m` (V112e: the head's figures): the moment's Hive workspaces as the Overview's
+ * read gives them, each landing ended by then; no event, so no spend.
+ */
+export function dayOf(m: LiveMoment): WorkspaceDay {
+  const midnight = `${m.at.slice(0, 10)}T00:00:00.000Z`;
+  return {
+    since: midnight,
+    into: 'main',
+    events: [],
+    merges: [],
+    started: Object.fromEntries(m.workspaces.workspaces.map((w) => [w.branch, w.created])),
+    hive: m.workspaces.workspaces.flatMap((w) =>
+      w.hive
+        ? [
+            {
+              branch: w.branch,
+              title: w.title,
+              started: w.created,
+              step: w.hive.step,
+              round: w.hive.round,
+              rounds: w.hive.rounds,
+              ...(w.hive.landing ? { landings: [w.hive.landing] } : {}),
+              ...(w.hive.pushed ? { pushed: w.hive.pushed } : {}),
+              reviews: [],
+              spend: { reviews: 0, reviewed: 0, total: 0 },
+            },
+          ]
+        : [],
+    ),
+  };
+}
 
 export const moment = (name: string): LiveMoment => {
   const found = MOMENTS.find((m) => m.name === name);
@@ -516,6 +615,8 @@ export const runOf = (m: LiveMoment) => m.name.split('-')[0] as LiveRun;
  */
 function logsOf(m: LiveMoment): Record<string, HiveLogLine[]> {
   const out: Record<string, HiveLogLine[]> = {};
+  // V112e's moments of their own have no records for the card.
+  if (!['hv13b', 'hv12', 'hv4'].includes(runOf(m))) return out;
   for (const w of m.workspaces.workspaces) {
     if (!w.hive) continue;
     const ids = new Set(
@@ -558,6 +659,8 @@ export async function serveRecords(page: Page, m: LiveMoment): Promise<void> {
  */
 export async function serveMoment(page: Page, m: LiveMoment): Promise<void> {
   await page.clock.install({ time: Date.parse(m.at) });
+  // The head's figures (V112e): the day read as the moment's records give it.
+  await page.route('**/api/workspaces/day?*', (route) => route.fulfill({ json: dayOf(m) }));
   await page.addInitScript(
     ({ parts, logs }) => {
       const w = window as unknown as {

@@ -1,0 +1,17 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "feature/redesign-of-the-app",
+  "checks": [],
+  "interrupted": true,
+  "pushed": {
+    "at": "2026-11-02T19:46:55.347Z",
+    "ok": true,
+    "sha": "de223c3db1e2664322b69d4671bdcebe175dc554"
+  },
+  "reviews": [],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-02T19:46:52.046Z",
+  "started": "2026-11-02T19:23:15.254Z",
+  "step": "checking"
+}

@@ -39,6 +39,8 @@ export function useLiveKeys(input: LiveKeysInput): void {
   const shell = useShell();
   const latest = useRef(input);
   latest.current = input;
+  // The station a walk along the arrows left its group from: `←` from the spine goes back to it.
+  const walked = useRef<LivePick | null>(null);
 
   useEffect(() => {
     /** The box a pick stands in, in the layout's space; none for Hive. */
@@ -96,7 +98,15 @@ export function useLiveKeys(input: LiveKeysInput): void {
           const group =
             current.kind === 'group' ? layout.groups.find((g) => g.key === current.key) : null;
           const stations: LiveStation[] = group ? group.stations.map((s) => s.name) : [];
-          pick(stepAlong(current, stations, LIVE_SHARED, event.key === 'ArrowRight' ? 1 : -1));
+          const next = stepAlong(
+            current,
+            stations,
+            LIVE_SHARED,
+            event.key === 'ArrowRight' ? 1 : -1,
+            walked.current ?? undefined,
+          );
+          if (current.kind === 'group' && next?.kind === 'participant') walked.current = current;
+          pick(next);
           break;
         }
         case 'y': {

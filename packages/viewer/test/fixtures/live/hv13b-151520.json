@@ -1,0 +1,15 @@
+{
+  "on": true,
+  "wires": [],
+  "watch": {
+    "on": true,
+    "every": 30,
+    "at": "2026-11-15T15:19:11.870Z"
+  },
+  "queue": null,
+  "limits": {
+    "pauseAt": 90,
+    "budget": null,
+    "read": true
+  }
+}

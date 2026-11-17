@@ -1,0 +1,18 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "branch": "spike/hv6-graph-measurement",
+  "title": "HV6: does a graph of workspaces beat one workspace on large real goals? Measured with real agents",
+  "created": "2026-11-02T14:17:58.767Z",
+  "base": "609dcd7c6a9796e92432ce264dd5f86b204734bc",
+  "from": "main",
+  "hive": true,
+  "via": "nucleus",
+  "planFirst": false,
+  "worktree": "/home/anton/projects/Symbiote.worktrees/spike-hv6-graph-measurement",
+  "brief": "(trimmed)",
+  "agent": {
+    "kind": "claude",
+    "model": "opus",
+    "effort": "xhigh"
+  }
+}

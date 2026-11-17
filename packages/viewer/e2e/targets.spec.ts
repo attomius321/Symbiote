@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { moment, serveMoment } from './live-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { collectTargets, crowded } from './targets.js';
 
@@ -63,6 +64,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await visit(page, 'Skills', 'skills', '.skills-list');
     await visit(page, 'the Monitor', 'monitor', '.monitor-side');
     await visit(page, 'Issues', 'issues', '.issues-problem');
+    await visit(page, 'Live, Hive off', 'live', '.live-off');
     await visit(page, 'History', 'workspace-history', '.history-none');
     await visit(page, 'Settings', 'settings', '.settings-list');
     await page
@@ -109,6 +111,26 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await page.locator('.finding-row').first().click();
     await expect(page.getByRole('button', { name: 'Show its lines' })).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, a symbol picked");
+  });
+}
+
+// V112e: Live with its groups, a group picked and its card floating over the canvas (1175).
+for (const size of ['default', 'compact', 'large'] as const) {
+  test(`Live's targets are 24 px or spaced, a group picked, the text ${size}`, async ({ page }) => {
+    symbiote = await serveWorkspaces({ terminal: false });
+    await page.addInitScript((size) => {
+      try {
+        localStorage.setItem('symbiote.viewer.text-size', size);
+      } catch {
+        // The default.
+      }
+    }, size);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await serveMoment(page, moment('hv13b-151724'));
+    await visit(page, 'Live', 'live', '.live-flow .live-group');
+    await page.keyboard.press('j');
+    await expect(page.locator('.live-details[data-floating]')).toBeVisible(POLL);
+    await expectTargets(page, 'Live, a group picked');
   });
 }
 

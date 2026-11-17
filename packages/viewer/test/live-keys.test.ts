@@ -65,6 +65,17 @@ describe('→ and ←: the picked group’s stations, then the spine', () => {
     expect(stepAlong({ kind: 'participant', name: 'watch' }, [], LIVE_SHARED, -1)).toBeNull();
   });
 
+  it('back from the spine’s first, to the station the walk left the group from', () => {
+    const from = group('fix/13', 'land');
+    expect(stepAlong({ kind: 'participant', name: 'watch' }, [], LIVE_SHARED, -1, from)).toEqual(
+      from,
+    );
+    expect(stepAlong({ kind: 'participant', name: 'issues' }, [], LIVE_SHARED, -1, from)).toEqual({
+      kind: 'participant',
+      name: 'watch',
+    });
+  });
+
   it('a group with a request walks its fifth station too', () => {
     expect(stepAlong(group('fix/9', 'land'), [...STATIONS, 'request'], LIVE_SHARED, 1)).toEqual(
       group('fix/9', 'request'),

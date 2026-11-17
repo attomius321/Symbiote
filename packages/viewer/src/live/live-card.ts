@@ -1041,10 +1041,14 @@ function hiveCard(input: LiveCardInput): LiveCard {
   const landed = (w: LiveGroupWords) => w.status.tone === 'ok';
   const yours = rows((w) => w.status.tone === 'you');
   const stopped = rows((w) => w.status.tone === 'fail');
-  const flight = rows((w) => !['you', 'fail'].includes(w.status.tone) && !landed(w) && on);
+  const going = (w: LiveGroupWords) => !['you', 'fail'].includes(w.status.tone) && !landed(w);
+  // Forming apart from in flight, as the head counts them (V112e).
+  const flight = rows((w) => going(w) && w.look !== 'forming' && on);
+  const forming = rows((w) => going(w) && w.look === 'forming');
   const sections: LiveCardSection[] = [];
   if (yours.length) sections.push({ kind: 'rows', label: 'Your turn', rows: yours });
   if (flight.length) sections.push({ kind: 'rows', label: 'In flight', rows: flight });
+  if (forming.length) sections.push({ kind: 'rows', label: 'Forming', rows: forming });
   // Hive off (V112e, decision 1182): each group it paused, at its step.
   const paused = on
     ? []
