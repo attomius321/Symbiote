@@ -491,11 +491,12 @@ export function landLines(
       lines.push({ at: timeOfDay(landing.queued), words: `Queued to land in ${landing.into}` });
     }
     if (landing.outcome && landing.ended) {
-      const ok = landing.outcome === 'landed';
+      // A landing that did not land says how it ended at its line's end, in red.
+      const failed = landing.outcome !== 'landed';
       lines.push({
         at: timeOfDay(landing.ended),
         words: landingOutcome(landing, hive.request),
-        end: { words: landing.outcome.replaceAll('-', ' '), tone: ok ? 'ok' : 'fail' },
+        ...(failed ? { end: { words: landing.outcome.replaceAll('-', ' '), tone: 'fail' } } : {}),
       });
     }
   }
@@ -580,7 +581,8 @@ function stationSection(
         kind: 'said',
         label,
         ...(verdict ? { end: verdict } : {}),
-        ...(last?.summary ? { lead: last.summary } : {}),
+        // Its summary, cut to a few lines: the Run tab has it whole.
+        ...(last?.summary ? { lead: cut(last.summary, QUOTE) } : {}),
         lines: input.review ? reviewerLines(input.review) : [],
         ...(running && hive.live ? { since: hive.live.started } : {}),
         none:
@@ -900,7 +902,8 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
     lines: lastWires(said),
     none: 'Nothing in the last minute',
   });
-  return { head, title: words.name, facts: words.lines, jumps, sections };
+  // Its first line is its head's (its state); the rest under its name.
+  return { head, title: words.name, facts: words.lines.slice(1), jumps, sections };
 }
 
 // ---------- Hive ----------
