@@ -32,6 +32,8 @@ const sentToWriter = () =>
       readFileSync(join(symbiote.repo, 'symbiote', 'hive', 'feature', 'halve.json'), 'utf8'),
     ) as { message?: { sent?: true } }
   ).message?.sent === true;
+/** Hive's messages to the writer: the fake Claude Code's resumes. */
+const resumes = () => symbiote.calls().filter((call) => call.args[1] === '--resume').length;
 const hive = (page: Page, on: boolean) =>
   page.evaluate(async (on) => {
     const response = await fetch('/api/hive', {
@@ -93,8 +95,10 @@ test('a Hive workspace on the real stream: New goal, its wires, Hive off and on,
   await hive(page, true);
   await expect(page.locator('.live-off')).toHaveCount(0, { timeout: 15_000 });
   await expect(group(page)).not.toHaveAttribute('data-look', 'off');
-  // Its "go on" taken into the writer's turn (as `hive-loop.spec.ts`): the next report is that turn's.
-  await expect.poll(sentToWriter, { timeout: 20_000 }).toBe(true);
+  // Its "go on" sent and taken into the writer's turn (as `hive-loop.spec.ts`): the fake's second
+  // resume, then the record's `sent`, which the check's failure had set already.
+  await expect.poll(resumes, { timeout: 20_000 }).toBe(2);
+  await expect.poll(sentToWriter, { timeout: 10_000 }).toBe(true);
 
   // The fix: checked, reviewed, landed; green for its 30 s, then gone, a star of main's.
   symbiote.commit(BRANCH, 'fixed.txt', 'yes\n', 'Fix');
