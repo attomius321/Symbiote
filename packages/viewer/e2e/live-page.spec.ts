@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { moment, serveMoment } from './live-data.js';
+import type { LiveWire } from '@symbiote/core';
+import { moment, partsOf, sendChange, serveMoment } from './live-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // Live, the page (V112e): its entry second in the sidenav and the key `l` (decision 1178), its keys
@@ -371,4 +372,56 @@ test('light: each state drawn in the light theme’s tokens', async ({ page }) =
   expect(
     await page.locator('.live-off').evaluate((el) => getComputedStyle(el).backgroundColor),
   ).toBe('rgb(255, 255, 255)');
+});
+
+// Found by V112e's real run: on a live stream a pulse started again up to six times, each part's
+// change mounting every edge anew (decision 1166: once).
+test('a burst of wires: each pulses once, none started again by the next (1166)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.addInitScript(() => {
+    const w = window as unknown as { __pulses: string[] };
+    w.__pulses = [];
+    new MutationObserver((records) => {
+      for (const r of records)
+        for (const n of r.addedNodes)
+          if (n instanceof Element)
+            for (const p of n.matches('path.live-pulse')
+              ? [n]
+              : [...n.querySelectorAll('path.live-pulse')])
+              w.__pulses.push(p.getAttribute('data-wire') ?? '');
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await open(page, 'hv13b-151724');
+  const m = moment('hv13b-151724');
+  const at = (s: number) => new Date(Date.parse(m.at) + s * 1000).toISOString();
+  const ends: [LiveWire['from'], LiveWire['to']][] = [
+    ['write', 'hive'],
+    ['write', 'forge'],
+    ['hive', 'check'],
+    ['check', 'hive'],
+    ['write', 'limits'],
+  ];
+  const told: LiveWire[] = [];
+  for (const [i, [from, to]] of ends.entries()) {
+    told.push({
+      id: `burst-${i}`,
+      kind: 'message',
+      group: { branch: I13 },
+      from,
+      to,
+      tone: 'run',
+      icon: 'send',
+      words: `Burst ${i}`,
+      at: at(i * 0.2),
+    });
+    await sendChange(page, { hive: { ...partsOf(m).hive, wires: [...m.hive.wires, ...told] } });
+    await page.clock.runFor(200);
+  }
+  await page.clock.runFor(500);
+  const pulses = await page.evaluate(() => (window as unknown as { __pulses: string[] }).__pulses);
+  const counts: Record<string, number> = {};
+  for (const id of pulses) counts[id] = (counts[id] ?? 0) + 1;
+  expect(counts).toEqual(Object.fromEntries(told.map((w) => [w.id, 1])));
 });

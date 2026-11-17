@@ -62,6 +62,12 @@ interface NodeBase<T extends string, D> {
   data: D;
   width: number;
   height: number;
+  /**
+   * The size React Flow would measure, known from the layout (V112e): a node object without it
+   * loses its handles until measured again, and every edge at it is drawn as nothing for a frame
+   * and mounted anew — its pulse started again, its chip blinking.
+   */
+  measured?: { width: number; height: number };
   parentId?: string;
   zIndex?: number;
 }
@@ -220,6 +226,7 @@ export function liveNodes(
       });
     }
   }
+  for (const n of nodes) n.measured = { width: n.width, height: n.height };
   return nodes;
 }
 

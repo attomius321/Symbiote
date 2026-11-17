@@ -215,6 +215,7 @@ function Canvas({
             position: { x: first.x, y: first.y },
             width: first.width,
             height: first.height,
+            measured: { width: first.width, height: first.height },
             data: idle,
             selectable: false,
           },
