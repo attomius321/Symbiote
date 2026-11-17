@@ -1074,17 +1074,19 @@ function hiveCard(input: LiveCardInput): LiveCard {
     lines: lastWires(said),
     none: 'Nothing in the last minute',
   });
+  const title = !on
+    ? 'Hive is off'
+    : yours.length
+      ? `${yours.length} wait${yours.length === 1 ? 's' : ''} for you`
+      : flight.length
+        ? `${flight.length} in flight`
+        : 'Nothing in flight';
   return {
     head: { word: 'Hive', tone: on ? 'hive' : 'idle', more: on ? 'on' : 'off' },
-    title: !on
-      ? 'Hive is off'
-      : yours.length
-        ? `${yours.length} wait${yours.length === 1 ? 's' : ''} for you`
-        : flight.length
-          ? `${flight.length} in flight`
-          : 'Nothing in flight',
+    title,
     facts: on
-      ? input.participants.hive.lines.slice(1)
+      ? // Its line under the title, unless it says the title again ("nothing in flight").
+        input.participants.hive.lines.slice(1).filter((l) => l !== title.toLowerCase())
       : [
           'Each group keeps its step: Turn on Hive goes on from it. A landing already in the merge queue goes on.',
         ],

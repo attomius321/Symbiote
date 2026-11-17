@@ -546,6 +546,12 @@ describe('Hive', () => {
     ]);
   });
 
+  it('nothing in flight, said once (HV13b, 15:15:20; V112e)', () => {
+    const card = cardAt('hv13b-151520', HIVE_PICK);
+    expect(card.title).toBe('Nothing in flight');
+    expect(card.facts).toEqual([]);
+  });
+
   it('stopped groups, and nothing in flight (HV4, 08:48:30)', () => {
     const card = cardAt('hv4-084830', HIVE_PICK);
     expect(card.title).toBe('Nothing in flight');
