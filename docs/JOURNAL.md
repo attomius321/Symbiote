@@ -515,3 +515,5 @@ merge commit.
 - 2026-11-16 [Chore — Remove the first-time intro, the koi](journal/chore-remove-koi-intro.md)
 - 2026-11-16 [V112b spike — how many wires the canvas carries at once](journal/v112-live.md)
 - 2026-11-16 [V112b — the layout, pure: the spine, kept slots, a route for each pair of ends](journal/v112-live.md)
+- 2026-11-17 [V112c spike — what drawing the layout asks for](journal/v112-live.md)
+- 2026-11-17 [V112c — the canvas: React Flow at the layout's positions](journal/v112-live.md)

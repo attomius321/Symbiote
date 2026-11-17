@@ -1,0 +1,502 @@
+// What Live's nodes say (V112c, decision 1171), from what the stream's parts carry and nothing
+// read for Live alone. A working group: its title and state in the sidenav's words
+// (`hiveRowWords`), its round and the round's pips, each station's state as the stage track draws
+// it (`hiveSteps`) and one fact, who acts now and what it does. A participant on the spine: its
+// name and a line or two from the `hive`, `merges` and `nucleus` parts. Pure.
+import type {
+  IssueQueueEntry,
+  LiveHive,
+  LiveShared,
+  LiveStation,
+  MergeEntry,
+  MergeList,
+  PageAgentState,
+  WorkspaceHive,
+  WorkspaceSummary,
+} from '@symbiote/core';
+import type { LiveGroupIn } from './live-groups.js';
+import { clockOf } from '../overview/day.js';
+import { plural } from '../ui/plural.js';
+import { liveWords } from '../workspaces/hive-live.js';
+import { costWords, durationWords, pauseWords, requestName } from '../workspaces/hive-rounds.js';
+import { modelName } from '../workspaces/run-choices.js';
+import { hiveRowWords } from '../workspaces/workspace-groups.js';
+import { activityText } from '../workspaces/workspace-next.js';
+import { hiveSteps } from '../workspaces/workspace-steps.js';
+import { workspaceName } from '../workspaces/workspaces.js';
+
+/** A tone as the sidenav's words give it. */
+export type LiveTone = 'run' | 'ok' | 'fail' | 'info' | 'idle' | 'you';
+
+/** A station's hexagon: to come, done, acting (amber), the person's (violet), failed, paused. */
+export type LiveStationState = 'todo' | 'done' | 'now' | 'you' | 'bad' | 'info';
+
+/** A round's pip. */
+export type LivePip = 'todo' | 'bad' | 'now' | 'ok' | 'you' | 'info';
+
+export interface LiveStationWords {
+  state: LiveStationState;
+  fact?: string;
+  /** While it runs: since when, a clock after its fact the station counts on (`1:15`). */
+  since?: string;
+}
+
+export interface LiveGroupWords {
+  title: string;
+  status: { word: string; tone: LiveTone };
+  /** Under the title: when it started, or its issue's label. */
+  sub: string;
+  round?: { words: string; pips: LivePip[] };
+  stations: Partial<Record<LiveStation, LiveStationWords>>;
+  /** The station whose ring breathes: the agent's turn or the person's. */
+  acting?: LiveStation;
+  /** Who acts now and what it does, since when. */
+  live?: { who: string; words: string; tone: LiveTone; since?: string };
+}
+
+export interface LiveGroupWordsInput {
+  group: LiveGroupIn;
+  /** Its workspace; absent for a forming group. */
+  workspace?: WorkspaceSummary;
+  /** Its issue's entry in the queue, while it forms. */
+  entry?: IssueQueueEntry;
+  merges: MergeList | null;
+  now: number;
+}
+
+const STATIONS = ['write', 'check', 'review', 'land'] as const;
+/** "1st", "2nd", "11th", "23rd". */
+const ordinal = (n: number) =>
+  n % 100 >= 11 && n % 100 <= 13 ? `${n}th` : `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+const short = (sha: string) => sha.slice(0, 7);
+/** A check's time: "0.16 s" under a second, as the design's facts say it; else "7 s", "7 min 23 s". */
+const timeOf = (ms: number) => (ms < 1000 ? `${(ms / 1000).toFixed(2)} s` : durationWords(ms));
+/** A landing that ended without landing. */
+const failedLanding = (hive: WorkspaceHive) =>
+  hive.landing?.outcome !== undefined && hive.landing.outcome !== 'landed';
+/** The merge queue's states in which an entry is ahead of every queued one (V112a's place). */
+const AHEAD = new Set<MergeEntry['state']>([
+  'merging',
+  'resolving',
+  'checking',
+  'needs-you',
+  'ready',
+]);
+
+/** A group's entry in the merge queue, and its place: the entry merging first, then the queued. */
+function queuePlace(
+  workspace: WorkspaceSummary,
+  merges: MergeList | null,
+): { entry: MergeEntry; place?: number } | null {
+  const list = merges?.merges ?? [];
+  const id = workspace.hive?.landing?.entry;
+  const entry =
+    list.find((m) => m.id === id) ??
+    list.find((m) => m.branch === workspace.branch && m.state !== 'landed' && m.state !== 'failed');
+  if (!entry) return null;
+  if (entry.state !== 'queued') return { entry };
+  const ahead = list.filter(
+    (m) => AHEAD.has(m.state) || (m.state === 'queued' && m.queued < entry.queued),
+  ).length;
+  return { entry, place: ahead + 1 };
+}
+
+/** What a landing in flight or ended says at Land. */
+function landFact(workspace: WorkspaceSummary, merges: MergeList | null): string | undefined {
+  const hive = workspace.hive!;
+  const landing = hive.landing;
+  if (landing?.outcome === 'landed') return `landed ${clockOf(landing.ended ?? landing.queued)}`;
+  if (landing?.outcome) return landing.outcome.replaceAll('-', ' ');
+  if (landing?.via === 'request' && hive.request) return requestName(hive.request).split(' ')[0];
+  const queued = landing ? queuePlace(workspace, merges) : null;
+  if (queued?.place !== undefined) return `queued ${ordinal(queued.place)}`;
+  if (queued) return queued.entry.state === 'needs-you' ? 'waits for you' : 'merging';
+  return undefined;
+}
+
+/** The writer's model and effort, as it was started. */
+function modelWords(workspace: WorkspaceSummary): string | undefined {
+  const model = workspace.agent.model;
+  if (!model) return undefined;
+  return [modelName(model), workspace.agent.effort].filter(Boolean).join(' · ');
+}
+
+/** Each station's fact: the writer's model or its push, the check's, the review's, the landing's. */
+function facts(
+  workspace: WorkspaceSummary,
+  merges: MergeList | null,
+  acting: LiveStation | undefined,
+): Partial<Record<LiveStation, string>> {
+  const hive = workspace.hive!;
+  const out: Partial<Record<LiveStation, string>> = {};
+  const model = modelWords(workspace);
+  const write =
+    acting === 'write' ? model : hive.pushed ? `pushed ${short(hive.pushed.sha)}` : model;
+  if (write) out.write = write;
+  const live = hive.live;
+  if (live?.kind === 'check') {
+    out.check = live.commands[live.step] ?? 'check';
+  } else if (hive.check) {
+    out.check = hive.check.ok
+      ? `passed · ${timeOf(hive.check.ms)}`
+      : `failed${hive.check.failed ? `: ${hive.check.failed}` : ''}`;
+  }
+  if (live?.kind === 'review') {
+    out.review = `round ${hive.round}`;
+  } else if (hive.review) {
+    const { verdict, kept } = hive.review;
+    out.review =
+      verdict === 'approved'
+        ? 'passed'
+        : verdict === 'changes'
+          ? plural(kept, 'defect')
+          : verdict === 'failed'
+            ? 'failed'
+            : 'not run';
+  }
+  const land = landFact(workspace, merges);
+  if (land) out.land = land;
+  const request = hive.request;
+  if (request) {
+    const name = requestName(request).split(' ')[0]!;
+    out.request =
+      acting === 'request'
+        ? `${name} waits for you`
+        : request.conflict && request.state === 'open'
+          ? `${name} conflicts`
+          : `${name} ${request.state}`;
+  }
+  return out;
+}
+
+/** Who acts now and what it does. */
+function liveLine(
+  workspace: WorkspaceSummary,
+  status: LiveGroupWords['status'],
+  facts: Partial<Record<LiveStation, string>>,
+  merges: MergeList | null,
+  now: number,
+): LiveGroupWords['live'] {
+  const hive = workspace.hive!;
+  const running = liveWords(hive, now);
+  if (hive.live?.kind === 'check' && running) {
+    return {
+      who: 'Check',
+      words: running.detail ?? running.head,
+      tone: 'run',
+      since: hive.live.started,
+    };
+  }
+  if (hive.live?.kind === 'review' && running) {
+    return {
+      who: 'Reviewer',
+      words: running.detail ?? 'The reviewer reads the change',
+      tone: 'run',
+      since: hive.live.started,
+    };
+  }
+  if (status.tone === 'you' && hive.request) {
+    return {
+      who: 'You',
+      words: `merge ${requestName(hive.request)}`,
+      tone: 'you',
+      ...(hive.landing ? { since: hive.landing.queued } : {}),
+    };
+  }
+  if (status.tone === 'info' && hive.pause) {
+    return {
+      who: 'Limits',
+      words: pauseWords(hive.pause, now).replace(/^Paused: /, ''),
+      tone: 'info',
+    };
+  }
+  if (hive.step === 'stuck')
+    return {
+      who: 'Hive',
+      words: status.word === 'Stopped' ? hiveRowWords(workspace, now).detail : status.word,
+      tone: 'fail',
+    };
+  if (hive.step === 'landed') {
+    return { who: 'Merge queue', words: `landed in ${hive.landing?.into ?? 'main'}`, tone: 'ok' };
+  }
+  if (hive.step === 'landing' && hive.landing && !hive.landing.outcome) {
+    const queued = queuePlace(workspace, merges);
+    return {
+      who: 'Merge queue',
+      words: facts.land ?? (queued ? 'merging' : 'queued'),
+      tone: 'run',
+      since: hive.landing.queued,
+    };
+  }
+  const activity = workspace.activity;
+  const doing = activity?.doing;
+  const words = doing
+    ? 'thinking' in doing
+      ? 'Thinking'
+      : activityText(doing)
+    : (activity?.report?.text ?? status.word);
+  return {
+    who: 'Writer',
+    words,
+    tone: status.tone === 'info' ? 'info' : 'run',
+    ...(activity?.since ? { since: activity.since } : {}),
+  };
+}
+
+/** A forming group's words: its issue, the queue's state and why it waits. */
+function formingWords(group: LiveGroupIn, entry: IssueQueueEntry | undefined): LiveGroupWords {
+  const issue = group.issue ?? entry?.number;
+  const title = `#${issue ?? '?'}${entry?.title ? ` ${entry.title}` : ''}`;
+  const wait = entry?.wait;
+  const status: LiveGroupWords['status'] =
+    entry?.state === 'held'
+      ? { word: 'Held for your Start', tone: 'you' }
+      : entry?.state === 'starting'
+        ? { word: 'Starting', tone: 'run' }
+        : wait?.kind === 'pause'
+          ? { word: 'Held for usage', tone: 'info' }
+          : wait
+            ? { word: 'Waits for a place', tone: 'idle' }
+            : { word: 'Taken', tone: 'idle' };
+  const words =
+    wait?.kind === 'at-once'
+      ? `waits: ${wait.atOnce} at once${wait.open.length ? `, ${wait.open.map((o) => `#${o.number}`).join(', ')} ${wait.open.length === 1 ? 'is' : 'are'} open` : ''}`
+      : wait?.kind === 'turn'
+        ? `waits its turn: #${wait.number} first`
+        : wait?.kind === 'pause'
+          ? pauseWords(wait.pause, 0).replace(/^Paused: /, '')
+          : wait?.kind === 'bar'
+            ? `waits: ${wait.judged} of ${wait.needed} judged`
+            : wait?.kind === 'hive-off'
+              ? 'waits: Hive is off'
+              : wait?.kind === 'cannot'
+                ? wait.why
+                : status.word;
+  return {
+    title,
+    status,
+    sub: entry
+      ? `labelled ${clockOf(entry.labelledAt)} by ${entry.by}`
+      : 'no branch until it starts',
+    stations: Object.fromEntries(STATIONS.map((s) => [s, { state: 'todo' }])),
+    live: {
+      who: 'Issue queue',
+      words,
+      tone: status.tone === 'you' ? 'you' : status.tone === 'info' ? 'info' : 'idle',
+    },
+  };
+}
+
+/** What a group's node says: see the file's head. */
+export function groupWords(input: LiveGroupWordsInput): LiveGroupWords {
+  const { group, workspace, merges, now } = input;
+  const hive = workspace?.hive;
+  if (!workspace || !hive) return formingWords(group, input.entry);
+  const row = hiveRowWords(workspace, now);
+  const status = { word: row.word, tone: row.tone };
+  const model = hiveSteps(hive);
+  const stations: Partial<Record<LiveStation, LiveStationWords>> = {};
+  STATIONS.forEach((name, i) => {
+    stations[name] = {
+      state:
+        i < model.at
+          ? 'done'
+          : i > model.at
+            ? 'todo'
+            : model.mark === 'bad'
+              ? 'bad'
+              : model.tone === 'info'
+                ? 'info'
+                : 'now',
+    };
+  });
+  // A landing that conflicted or failed, sent back to the writer: Land says so until it lands.
+  if (failedLanding(hive) && model.at < 3) stations.land = { state: 'bad' };
+  let acting: LiveStation | undefined =
+    model.at < 4 && model.mark !== 'bad' && model.tone === 'run' && !hive.off
+      ? STATIONS[model.at]
+      : undefined;
+  if (hive.request) {
+    const request = hive.request;
+    stations.request = {
+      state: request.state === 'merged' ? 'done' : request.state === 'closed' ? 'bad' : 'todo',
+    };
+    // Its merge on the forge is the person's turn: Land is done, the request waits for them.
+    if (status.tone === 'you' && request.state === 'open') {
+      stations.land = { state: 'done' };
+      stations.request = { state: 'you' };
+      acting = 'request';
+    }
+  }
+  const said = facts(workspace, merges, acting);
+  for (const [name, fact] of Object.entries(said)) {
+    const station = stations[name as LiveStation];
+    if (station && fact) station.fact = fact;
+  }
+  // What runs counts its time on.
+  const running =
+    hive.live?.kind === 'check' ? 'check' : hive.live?.kind === 'review' ? 'review' : undefined;
+  if (running && hive.live && stations[running]) stations[running].since = hive.live.started;
+  const current: LivePip =
+    hive.step === 'landed' || hive.step === 'answered'
+      ? 'ok'
+      : hive.step === 'stuck'
+        ? 'bad'
+        : status.tone === 'you'
+          ? 'you'
+          : status.tone === 'info'
+            ? 'info'
+            : 'now';
+  const pips = Array.from({ length: Math.max(hive.rounds, hive.round) }, (_, i): LivePip =>
+    i + 1 < hive.round ? 'bad' : i + 1 === hive.round ? current : 'todo',
+  );
+  const live = liveLine(workspace, status, said, merges, now);
+  return {
+    title: workspaceName(workspace),
+    status,
+    sub: `started ${clockOf(workspace.created)}${workspace.via === 'nucleus' ? ' by Alpha Ceph' : ''}`,
+    round: { words: `round ${hive.round} of ${hive.rounds}`, pips },
+    stations,
+    ...(acting ? { acting } : {}),
+    ...(live ? { live } : {}),
+  };
+}
+
+/** A participant's words: its name, a line or two; `quiet` when it is off. */
+export interface LiveParticipantWords {
+  name: string;
+  lines: string[];
+  quiet?: true;
+  /** The label watch's next read: its first line says in how long, counting down. */
+  next?: string;
+}
+
+export interface LiveParticipantInput {
+  hive: LiveHive | null;
+  merges: MergeList | null;
+  nucleus: PageAgentState | null;
+  /** The groups drawn that have a workspace, and those that form. */
+  groups: number;
+  forming: number;
+  now: number;
+  /** The forge the requests and issues are on, when one says; the branch groups land in. */
+  forge?: 'github' | 'gitlab';
+  main?: string;
+}
+
+const NAMES: Record<LiveShared, string> = {
+  watch: 'Label watch',
+  issues: 'Issue queue',
+  classifier: 'Classifier',
+  alpha: 'Alpha Ceph',
+  hive: 'Hive',
+  limits: 'Limits',
+  'merge-queue': 'Merge queue',
+  main: 'main',
+  forge: 'Forge',
+};
+const quiet = (name: string, lines: string[]): LiveParticipantWords => ({
+  name,
+  lines,
+  quiet: true,
+});
+const money = (dollars: number) => (Number.isInteger(dollars) ? `$${dollars}` : costWords(dollars));
+
+/** What a participant on the spine says: see the file's head. */
+export function participantWords(
+  name: LiveShared,
+  input: LiveParticipantInput,
+): LiveParticipantWords {
+  const { hive, merges, now } = input;
+  const called = NAMES[name];
+  switch (name) {
+    case 'watch': {
+      const watch = hive?.watch;
+      if (!watch?.on) return quiet(called, ['off']);
+      const next = watch.at ? Date.parse(watch.at) + watch.every * 1000 : NaN;
+      return {
+        name: called,
+        lines: [`every ${watch.every} s`],
+        ...(Number.isFinite(next) ? { next: new Date(next).toISOString() } : {}),
+      };
+    }
+    case 'issues': {
+      const queue = hive?.queue;
+      if (!queue) return quiet(called, ['off']);
+      const waiting = queue.entries;
+      if (waiting.length === 0) return { name: called, lines: ['empty'] };
+      const shown = waiting
+        .slice(0, 3)
+        .map((e) => `#${e.number}`)
+        .join(', ');
+      const more = waiting.length > 3 ? ` +${waiting.length - 3}` : '';
+      const one = waiting.length === 1;
+      const starting = waiting.every((e) => e.state === 'starting');
+      const verb = starting ? (one ? 'starts' : 'start') : one ? 'waits' : 'wait';
+      return { name: called, lines: [`${shown}${more} ${verb} · ${queue.atOnce} at once`] };
+    }
+    case 'classifier': {
+      const queue = hive?.queue;
+      if (!queue) return quiet(called, ['off']);
+      const now = queue.entries.find((e) => e.state === 'classifying');
+      if (now) return { name: called, lines: [`classifying #${now.number}`] };
+      return {
+        name: called,
+        lines: [`today ${queue.today.classifications} · ${costWords(queue.today.cost)}`],
+      };
+    }
+    case 'alpha': {
+      const state = input.nucleus?.conversation?.state;
+      return {
+        name: called,
+        lines: [state === 'working' ? 'at work' : state === 'needs-you' ? 'waits for you' : 'idle'],
+      };
+    }
+    case 'hive': {
+      const groups = plural(input.groups, 'group');
+      const lines = [
+        hive?.on === false ? 'off' : 'on',
+        input.forming ? `${groups} · ${input.forming} forming` : groups,
+      ];
+      return hive?.on === false ? quiet(called, lines) : { name: called, lines };
+    }
+    case 'limits': {
+      const limits = hive?.limits;
+      if (!limits) return { name: called, lines: [] };
+      const lines: string[] = [];
+      if (limits.pause) lines.push(pauseWords(limits.pause, now).replace(/^Paused: /, 'paused: '));
+      const windows = limits.usage?.windows ?? [];
+      const five = windows.find((w) => w.minutes === 300);
+      const week = windows.find((w) => w.minutes === 10_080 && !w.scope);
+      const usage = [
+        five ? `usage ${Math.round(five.usedPercent)} %` : undefined,
+        week ? `week ${Math.round(week.usedPercent)} %` : undefined,
+      ].filter(Boolean);
+      if (usage.length && !limits.pause) lines.push(usage.join(' · '));
+      if (limits.budget !== null) lines.push(`${money(limits.budget)} a workspace`);
+      return { name: called, lines };
+    }
+    case 'merge-queue': {
+      const list = (merges?.merges ?? []).filter(
+        (m) => m.state !== 'landed' && m.state !== 'failed',
+      );
+      if (list.length === 0) return { name: called, lines: ['empty'] };
+      const merging = list.find((m) => AHEAD.has(m.state));
+      const queued = list.filter((m) => m.state === 'queued').length;
+      return {
+        name: called,
+        lines: [
+          ...(merging ? [`merging ${merging.branch}`] : []),
+          ...(queued ? [`${queued} queued`] : []),
+        ],
+      };
+    }
+    case 'main':
+      return { name: input.main ?? called, lines: [] };
+    case 'forge':
+      return {
+        name: input.forge === 'github' ? 'GitHub' : input.forge === 'gitlab' ? 'GitLab' : called,
+        lines: [],
+      };
+  }
+}

@@ -34,7 +34,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
-| `live/` | Live (V112), Hive's working groups as a graph: which groups (`live-groups.ts`) and where everything goes (`live-layout.ts`), both pure; the canvas and the page come with V112c–e |
+| `live/` | Live (V112), Hive's working groups as a graph: which groups (`live-groups.ts`), where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the nodes' words (`live-words.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`) and the page (`LivePage.tsx`, `/live` until V112e gives it the sidenav) |
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
@@ -194,6 +194,20 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   1 ms with `kept`, 2.5–8 ms from nothing for nine busy groups. Tested in `test/live-layout.test.ts`
   against `cons.js`'s numbers and V112a's real records (`test/fixtures/live/`, written by
   `packages/cli/test/live-wires-real.test.ts`); `test/live-groups.test.ts`.
+  The canvas (V112c, decisions 1165–1172) is React Flow at those positions: groups as parent nodes
+  and their stations children, the participants, a node for the bus under the wires and one for
+  the region labels over them, and one `live-wire` edge drawing each route's own path. Its
+  modifiers are **data attributes** (`data-state`, `data-tone`, `data-phase`): class names are
+  global, and `.check`, `.review`, `.hive`, `.main` are other pages'. `.live-flow` inherits the
+  page's type scale back from `.react-flow`'s (438): the chips' widths (`live-chips.ts`) are
+  Geist's advances measured at the page's caption sizes. A wire is bright 30 s, faded to 60 s, gone
+  after unless it holds, by the page's clock (a timer at the next phase; only the ages and running
+  clocks tick each second, in their own components); a wire told after the first paint pulses
+  once (`stroke-dashoffset`, none under reduced motion). The first view is 100 % (scaled, the
+  letters set unevenly). The page lays out only once its parts are read: a layout of no group gives
+  the tab's kept slots away. e2e: `e2e/live.spec.ts` over `e2e/live-data.ts`'s six real moments,
+  served by a stand-in `EventSource` (a routed `/api/events` ends, and the sidenav says the stream
+  was lost).
 - `src/issues/` — Issues (IS1, decisions 944–952), at `/issues` (absolute `/api/issues`,
   `/api/issues/<n>`; the issue read in `?number=`), key `u`. The types are core's (`IssueSummary`,
   `IssueListAnswer`…); the forge package reads them. An issue's text is anyone's: `issue-text.ts`

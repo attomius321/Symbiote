@@ -5203,6 +5203,12 @@ describe('/api/workspaces/day (V91, decision 852) and /overview', () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('viewer');
   });
+
+  it('serves Live as a page of the shell (V112c)', async () => {
+    const response = await get('/live');
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('viewer');
+  });
 });
 
 describe("symbiote view: the page's stream, /api/events (V94a)", () => {
