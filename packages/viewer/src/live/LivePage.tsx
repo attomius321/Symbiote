@@ -5,25 +5,18 @@
 // (decision 1165): the clock moves on when the part changes and when a wire's phase does, never on
 // a timer of its own between those.
 import { useEffect, useMemo, useState } from 'react';
-import type { LiveShared, LiveWire } from '@symbiote/core';
+import type { LiveWire } from '@symbiote/core';
 import { PageHead } from '../ui/PageHead.js';
 import { OrbitIcon } from '../ui/icons.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { liveWiresAt, nextPhaseIn } from './live-age.js';
 import { liveGroups, type LiveGroupIn } from './live-groups.js';
-import { LIVE_REGIONS } from './live-layout.js';
-import {
-  groupWords,
-  participantWords,
-  type LiveGroupWords,
-  type LiveParticipantWords,
-} from './live-words.js';
+import { groupWords, liveParticipants, type LiveGroupWords } from './live-words.js';
 import { LiveCanvas } from './LiveCanvas.js';
 import { useLiveHive, useStreamless } from './useLive.js';
 import { Loading } from '../ui/Loading.js';
 
 const NONE: readonly LiveWire[] = [];
-const SHARED = LIVE_REGIONS.flatMap((r) => r.participants);
 
 /** The page's clock for the wires: now when the part changes, then at each wire's next phase. */
 function usePhaseNow(wires: readonly LiveWire[]): number {
@@ -77,26 +70,11 @@ export function LivePage() {
     return out;
   }, [groups, list, hive, merges, now]);
 
-  const participants = useMemo(() => {
-    const ours = (list?.workspaces ?? []).filter((w) => w.hive);
-    const forge =
-      ours.find((w) => w.hive?.request)?.hive?.request?.forge ??
-      ours.find((w) => w.issue)?.issue?.forge;
-    const main = ours.find((w) => w.hive?.landing)?.hive?.landing?.into ?? ours[0]?.from;
-    const input = {
-      hive,
-      merges,
-      nucleus,
-      groups: groups.filter((g) => !g.forming).length,
-      forming: groups.filter((g) => g.forming).length,
-      now,
-      ...(forge ? { forge } : {}),
-      ...(main ? { main } : {}),
-    };
-    return Object.fromEntries(
-      SHARED.map((name) => [name, participantWords(name, input)]),
-    ) as Record<LiveShared, LiveParticipantWords>;
-  }, [list, hive, merges, nucleus, groups, now]);
+  const participants = useMemo(
+    () =>
+      liveParticipants({ workspaces: list?.workspaces ?? [], hive, merges, nucleus, groups, now }),
+    [list, hive, merges, nucleus, groups, now],
+  );
 
   return (
     <div className="live">

@@ -200,7 +200,13 @@ export const MOMENTS: LiveMoment[] = [
           rounds: 3,
           check: I13_CHECK,
           pushed: I13_PUSHED,
-          live: { kind: 'review', started: '2026-11-15T15:17:14.002Z', phase: 'review' },
+          // Its review's log: the record's round 1 review (`log`, started 15:17:14.001).
+          live: {
+            kind: 'review',
+            started: '2026-11-15T15:17:14.002Z',
+            phase: 'review',
+            log: '2026-11-15T15-17-14-001Z-6b405f',
+          },
         },
       }),
     ]),
@@ -382,6 +388,8 @@ export const MOMENTS: LiveMoment[] = [
             queued: '2026-11-14T13:11:41.443Z',
             ended: '2026-11-14T13:11:43.526Z',
             outcome: 'conflict',
+            // The record's `landings[0].files`.
+            files: ['src/index.js', 'test/durations.test.js'],
           },
         },
       }),

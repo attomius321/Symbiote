@@ -1,0 +1,63 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "feature/2-support-days-d-in-parse-2",
+  "checked": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+  "checks": [
+    {
+      "at": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-11-15-304Z-3b8f22",
+      "ms": 219,
+      "ok": true,
+      "output": "s the minutes (0.113666ms)\n✔ parse gives the same results on repeated calls, including after a failure (0.143138ms)\n✔ parse reads days (0.110468ms)\n✔ format shows 24 hours or more as days (0.081926ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 94.750564",
+      "round": 1,
+      "started": "2026-11-14T13:11:15.304Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 218,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+      "ended": "2026-11-14T13:11:34.395Z",
+      "entry": "811dd4cc-37de-47ab-b24e-fa8f7ca1dc0f",
+      "into": "main",
+      "merge": "d170b823ab118acf733ca395e8cc842987d27078",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:11:32.298Z",
+      "round": 1
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:11:15.302Z",
+    "ok": true,
+    "sha": "db74fcee21dd747ab7353020414a5f3eccf6963f"
+  },
+  "reviews": [
+    {
+      "at": "db74fcee21dd747ab7353020414a5f3eccf6963f",
+      "cost": 0.120891,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-11-15-647Z-319596",
+      "model": "opus",
+      "ms": 15087,
+      "ran": "`npm test`: all 10 tests passed, including the unchanged tests for spans under 24 hours. I also spot-checked by hand with node -e: parse('2d')=172800000, parse('1d12h')=129600000, format(183_600_000)…",
+      "round": 1,
+      "summary": "I found no defects. `parse` now accepts `d` on its own and combined with other units, and `format` shows spans of 24 hours or more as days plus the remaining units. All three example values from the brief hold, and the `dur` CLI handles days because it uses `parse`, which now knows `d`.",
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:11:34.464Z",
+  "started": "2026-11-14T13:10:54.187Z",
+  "step": "landed"
+}

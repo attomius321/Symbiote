@@ -1,0 +1,127 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "fix/1-parse-1h-30m-throws-a-2",
+  "checked": "678bcee39c123542a84af394ca13fed329f24eaf",
+  "checks": [
+    {
+      "at": "1a34b71ec72f76451985db7960aa9ffdce1ec8eb",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-11-17-377Z-2a79b7",
+      "ms": 213,
+      "ok": true,
+      "output": "s (0.131439ms)\n✔ parse gives the same results on repeated calls, including after a failure (0.13377ms)\n✔ parse accepts spaces between units (0.062591ms)\n✔ parse still rejects invalid spans (0.09782ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 98.087798",
+      "round": 1,
+      "started": "2026-11-14T13:11:17.377Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 213,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "678bcee39c123542a84af394ca13fed329f24eaf",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-12-06-013Z-436888",
+      "ms": 178,
+      "ok": true,
+      "output": "ure (0.109204ms)\n✔ parse accepts spaces between units (0.105435ms)\n✔ parse still rejects invalid spans (0.106045ms)\n✔ parse reads days (0.255738ms)\n✔ format shows 24 hours or more as days (0.179307ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 84.148905",
+      "round": 1,
+      "started": "2026-11-14T13:12:06.013Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 177,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "1a34b71ec72f76451985db7960aa9ffdce1ec8eb",
+      "ended": "2026-11-14T13:11:43.519Z",
+      "entry": "73275d42-2d03-422c-aef0-1c1c1128ff17",
+      "files": [
+        "src/index.js",
+        "test/durations.test.js"
+      ],
+      "into": "main",
+      "log": "2026-11-14T13-11-43-518Z-0f0056",
+      "message": "src/index.js, test/durations.test.js conflict with main: Hive asks fix/1-parse-1h-30m-throws-a-2's agent to merge main in",
+      "outcome": "conflict",
+      "queued": "2026-11-14T13:11:41.441Z",
+      "round": 1
+    },
+    {
+      "at": "678bcee39c123542a84af394ca13fed329f24eaf",
+      "ended": "2026-11-14T13:12:28.846Z",
+      "entry": "e00b4ac9-bab5-4741-9d09-ba78b487cf07",
+      "into": "main",
+      "merge": "713ac19bcfa39b024c229fd5d3be23dbe5930803",
+      "outcome": "landed",
+      "pushed": {
+        "error": "To github.com:attomius321/symbiote-hv12-scratch.git\n ! [remote rejected] 713ac19bcfa39b024c229fd5d3be23dbe5930803 -> main (cannot lock ref 'refs/heads/main': is at 713ac19bcfa39b024c229fd5d3be23dbe5930803 but expected d170b823ab118acf733ca395e8cc842987d27078)\nfailed to push some refs to 'github.com:attomius321/symbiote-hv12-scratch.git'",
+        "ok": false,
+        "remote": "origin"
+      },
+      "queued": "2026-11-14T13:12:26.774Z",
+      "round": 1,
+      "tried": "2026-11-14T13:12:28.816Z"
+    }
+  ],
+  "merges": 1,
+  "message": {
+    "at": "2026-11-14T13:11:43.528Z",
+    "key": "hive.land",
+    "sent": true,
+    "text": "Hive could not land fix/1-parse-1h-30m-throws-a-2 at 1a34b71 in main: src/index.js, test/durations.test.js conflict with main.\n\nSay whether your branch causes it.\n\n- If it does: merge main into fix/1…"
+  },
+  "pushed": {
+    "at": "2026-11-14T13:12:06.012Z",
+    "ok": true,
+    "sha": "678bcee39c123542a84af394ca13fed329f24eaf"
+  },
+  "reviews": [
+    {
+      "at": "1a34b71ec72f76451985db7960aa9ffdce1ec8eb",
+      "cost": 0.1529904,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-11-17-701Z-275fab",
+      "model": "opus",
+      "ms": 22854,
+      "ran": "`npm test`: all 10 tests passed, including the 2 the change adds. I also wrote and ran a temporary test, test/review-spaces.test.js, with three checks, and all three passed. 1) Spaced and unspaced sp…",
+      "round": 1,
+      "summary": "No defects found. parse('1h 30m') now returns 5400000, the same as parse('1h30m'). Multiple spaces, tabs and newlines between units, and whitespace before or after the span, are all accepted. Malformed inputs still throw TypeError, and the CLI reads spaced spans correctly.",
+      "verdict": "approved"
+    },
+    {
+      "at": "678bcee39c123542a84af394ca13fed329f24eaf",
+      "cost": 0.1374554,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-12-06-289Z-210b8d",
+      "model": "opus",
+      "ms": 19140,
+      "ran": "I ran `npm test`, and all 12 tests passed, including the change's new ones. I also called parse directly through `node -e` on these inputs: '1d 12h', '1h 30m' (a non-breaking space), a leading byte-o…",
+      "round": 1,
+      "summary": "I found no defects. On 678bcee, parse('1h 30m') returns 5400000, the same as parse('1h30m'). Multiple spaces, tabs or newlines between units, leading or trailing whitespace, and days combined with spaces all work. Inputs that were invalid before still throw a TypeError.",
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:12:33.471Z",
+  "spent": {
+    "at": "2026-11-14T13:12:03.687Z",
+    "writer": 0.11140480000000001
+  },
+  "started": "2026-11-14T13:10:52.114Z",
+  "step": "landed"
+}

@@ -84,7 +84,7 @@ const AHEAD = new Set<MergeEntry['state']>([
 ]);
 
 /** A group's entry in the merge queue, and its place: the entry merging first, then the queued. */
-function queuePlace(
+export function queuePlace(
   workspace: WorkspaceSummary,
   merges: MergeList | null,
 ): { entry: MergeEntry; place?: number } | null {
@@ -115,7 +115,7 @@ function landFact(workspace: WorkspaceSummary, merges: MergeList | null): string
 }
 
 /** The writer's model and effort, as it was started. */
-function modelWords(workspace: WorkspaceSummary): string | undefined {
+export function modelWords(workspace: WorkspaceSummary): string | undefined {
   const model = workspace.agent.model;
   if (!model) return undefined;
   return [modelName(model), workspace.agent.effort].filter(Boolean).join(' · ');
@@ -499,4 +499,39 @@ export function participantWords(
         lines: [],
       };
   }
+}
+
+/** Every participant on the spine, in its order: Issues, Hive, Landing. */
+export const LIVE_SHARED = Object.keys(NAMES) as LiveShared[];
+
+/**
+ * Every participant's words at `now`, from the parts: the forge the requests and issues are on and
+ * the branch groups land in, from the groups' workspaces.
+ */
+export function liveParticipants(input: {
+  workspaces: readonly WorkspaceSummary[];
+  hive: LiveHive | null;
+  merges: MergeList | null;
+  nucleus: PageAgentState | null;
+  groups: readonly LiveGroupIn[];
+  now: number;
+}): Record<LiveShared, LiveParticipantWords> {
+  const ours = input.workspaces.filter((w) => w.hive);
+  const forge =
+    ours.find((w) => w.hive?.request)?.hive?.request?.forge ??
+    ours.find((w) => w.issue)?.issue?.forge;
+  const main = ours.find((w) => w.hive?.landing)?.hive?.landing?.into ?? ours[0]?.from;
+  const words: LiveParticipantInput = {
+    hive: input.hive,
+    merges: input.merges,
+    nucleus: input.nucleus,
+    groups: input.groups.filter((g) => !g.forming).length,
+    forming: input.groups.filter((g) => g.forming).length,
+    now: input.now,
+    ...(forge ? { forge } : {}),
+    ...(main ? { main } : {}),
+  };
+  return Object.fromEntries(
+    LIVE_SHARED.map((name) => [name, participantWords(name, words)]),
+  ) as Record<LiveShared, LiveParticipantWords>;
 }
