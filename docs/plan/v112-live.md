@@ -8,8 +8,9 @@ merged into `main` on 2026-11-16 as `ccb8b94d` (built 2026-11-16), on branch
 `feature/v112b-live-layout` (the workspace's, from `main` at `48a95fc`); the person's OK on
 2026-11-16 ("Continue"). V112c merged into `main` on 2026-11-17 as `4aa01118` (built 2026-11-17), on
 branch `feature/v112c-live-canvas` (the workspace's, from `main` at `3cd393e`); the person's OK on
-2026-11-17 ("Continue"). V112d planned (2026-11-17), on branch `feature/v112d-live-details` (the
-workspace's, from `main` at `4aa0111`); the person's OK on 2026-11-17 ("gO"). V112e planned.
+2026-11-17 ("Continue"). V112d built, ready for review (2026-11-17), on branch
+`feature/v112d-live-details` (the workspace's, from `main` at `4aa0111`); the person's OK on
+2026-11-17 ("gO"). V112e planned.
 
 **Problem** (the person, after the terminal design: "I would like a graph that represents the
 current working groups, like a constellation with all the agents working, and a clear separation
@@ -889,3 +890,94 @@ activity holds its calls); the day's history past the part's minute.
 **Order**: the fixtures; the pure modules and their tests; the canvas's picks and hovers, the card,
 the hover card; the jumps and "← Live"; the e2e test; the shots against the proofs; the
 measurements; the docs.
+
+## As built (V112d)
+
+- **The card is `LiveDetails.tsx`**, not `LiveCard.tsx`: `.live-card` is the canvas's card since
+  V112c. Its words are `live-card.ts` as planned; the participants' words moved from the page into
+  `liveParticipants` (`live-words.ts`), which the card reads too.
+- **What a pick shows** (decision 1174): a group's card speaks for the station picked, else the
+  one acting, else its step's ("Now · the reviewer", "Last · the writer"). The writer's lines are
+  its last five calls: its words for a command where it gave them (Bash's `about`), else the
+  command's first line cut at 140 characters; an edit's added and removed lines; a test run's
+  counts (`testCounts`); an exit code in red; "running" for its newest call while it works. The
+  reviewer's are its log's: its calls and their results, its words (`say` pieces of one stream
+  joined, its JSON answer left out), its installs and reruns ("fails": a defect proven); once
+  its review ended, its verdict at the label's end and its summary, cut at 280 characters, above
+  them. A landing that did not land ends its line in red; one that landed says so once.
+- **What each read costs**: the activity is read only while the writer's lines show, the review's
+  log only while the reviewer's do, Hive's detail for every group card; each group's card is
+  mounted afresh (keyed by its group), so no read of another group shows. HV4's 576 KB activity,
+  the largest real record, answers in 8.1 ms through a `symbiote view` (median of 21, p95 9.2) and
+  parses in 0.6 ms: no route answering only the last calls was needed.
+- **A participant's card**: its first line is its head (its state), the rest under its name; its
+  usage as bars with the pause's threshold marked (Limits); its queue's entries, each picking its
+  group (the issue queue, the merge queue); what it said in the last minute; one jump to the page
+  that holds it (Issues, Nucleus, Settings' Hive mode, Git, the merge). Hive's card head is Hive's
+  own mark (`StatusLabel`'s `hive`), its identity, not a state.
+- **The hover card** (1176) is placed under what is hovered (a station's node, a chip's box, the
+  pointer on a trace), above it where the canvas's box has no room below, always inside the box.
+  The lit route is drawn over the others (a layer of its own, `zIndex` 2) and every other route
+  and chip at 30 % and 40 %, by `:has()` on the canvas: only the lit edge's object changes. A
+  folded chip's tooltip is gone: its hover card says more.
+- **The layout count** (1175): each layout run is a `performance.measure('live layout')`, and the
+  canvas's box counts them (`data-layouts`), written outside React. The e2e tests count the box:
+  Playwright's clock, which they pin, fakes `performance` and keeps no entry.
+- **"← Live"** (1177) is among the workspace head's actions, a ghost button that opens `/live` in
+  place; the workspace's address keeps `from=live` across its tabs (`tabHref`). Live takes back the
+  pick and the view the tab kept (`symbiote-live-view` in the session, beside V112c's `kept`).
+- **No change to the `hive` part, the layout or the routing**: the card showed nothing wrong in
+  any of them.
+
+**Results.**
+
+Beside the proofs (03, 04, 05, 06, 08, 10, 11, 13, 14, 15, 17), each pick, hover and jump on the real
+records at V112c's moments: the review page
+<https://claude.ai/artifact/S78EdHzm5sFZGTKX3s4kNj> (private to its owner until shared). What
+matches: the card beside the canvas at 2560 and over it at 1440, its head, title, facts and jumps,
+"Now" and its lines with their times, the loop, the rounds with their verdicts, times and costs,
+the spend; a forming group's place; Limits' usage against its threshold; Hive's "wait for you";
+a station's hover card; the workspace's way back to Live. What differs: the records' moments are
+not the proofs' composed ones (HV4 is writing at 08:22:51, not reviewing), no key hints (V112e),
+no brief or classifier reasons for a forming group, no Held / Goes on lists for Limits, no action
+buttons in Hive's rows, and the writer's hover card at 08:22:51 is empty (its turn had ended 0.2 s
+before; a hover reads nothing).
+
+The cost, the built viewer on this machine, 10 rounds (median / p95), the moments shifted to the
+real clock (Playwright's clock fakes `performance`):
+
+| Moment | Window | A pick to its card drawn, ms | Its main thread, ms | A chip's hover to its route lit and its card, ms | Its main thread, ms | Layouts run |
+|---|---|---|---|---|---|---|
+| HV12 13:11:45 (2 groups, 14 chips) | 2560 | 20.9 / 22.3 | 6.4 / 11.3 | 25.3 / 40.7 | 3.1 / 9.7 | 0 |
+| HV12 13:11:45 | 1440 | 23.2 / 25.0 | 4.1 / 10.5 | 25.7 / 42.8 | 2.9 / 8.0 | 0 |
+| Nine groups at V112b's peak (43 chips) | 2560 | 35.3 / 41.2 | 9.3 / 15.9 | 27.1 / 39.3 | 4.9 / 12.3 | 0 |
+| Nine groups (40 chips) | 1440 | 22.2 / 24.4 | 4.5 / 5.8 | 25.7 / 31.3 | 3.9 / 5.9 | 0 |
+
+"To its card drawn" is from the event to the frame after the card's first section is in the page
+(a frame or two at 60 Hz); the main thread is CDP's script, style and layout time over it. A
+hover's card measures its own box before it is placed: one more render.
+
+Tests: `live-card.test.ts` 18, `live-hover.test.ts` 6, `live-pick.test.ts` 7, `tab-address.test.ts`
+2 more, each red first but the cut of a long command (written with it); e2e `live-card.spec.ts` 8:
+picks on a group, a station, a loop's row, a forming group, a participant and the ground with
+their lines from the records; a folded chip's and a trace's hover; a station's; the jumps, the
+address kept across the workspace's tabs, "← Live" after a pan and a pick (the same pick and
+view); a request's jump; three rounds; the floating card at 1440 (the canvas's box unchanged);
+and every pick and hover of the six moments, 150, with no layout. `live.spec.ts`'s 10 unchanged.
+`pnpm check`: 4,278 of 4,278; `pnpm build`. `pnpm test:e2e`: the viewer's 522 of 524 at first —
+this spec's folded-chip test read the chips before the edges drew them (it waits for them now: 24
+of 24 over three repeats), and `settings.spec.ts`'s advisor saves, a known flake not touched here
+(5 of 5 alone) —, then 524 of 524; the nexus's 32 of 32.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1173 | What a pick is, and where it is kept | **A group, a station, a participant, or Hive when nothing else is; kept with the view in the tab's session; Live opened again takes the pick if still drawn (a station gone gives its group), the view if the canvas has the same size** (extends 1168, 1169) | "← Live" returns the canvas as it was; the shell's pages unmount, and the address holds nothing of Live's |
+| 1174 | Where the card's words come from | **What the parts carry (1171), and three reads for the group picked while its card shows: its activity while the writer's lines show, its review's log while the reviewer's do, Hive's detail; a participant's and Hive's cards read nothing; a hover reads nothing** | What it said last is in no part; HV4's 576 KB activity reads in 8 ms; a hover passes over many things |
+| 1175 | What a pick or a hover changes | **The picked nodes' and the lit edge's objects, nothing else; never the layout; the card beside the canvas in a window 2000 px and wider (always there), floating over it narrower: the canvas's size never changes** (extends 1159) | Measured: 0 layouts over every pick and hover of the six moments; a pick 4–9 ms of main thread |
+| 1176 | The hover card | **A station's last output from the parts; a chip's or a trace's route lit and drawn over the others, which dim, its wires listed newest first with their ends; it replaces the folded chip's tooltip** | 46 of 78 chips folded, 37 off their wire, up to 238 px from its port |
+| 1177 | The jumps and the way back | **Terminal and Run tab open the workspace with `from=live`, kept across its tabs, which shows "← Live" among its head's actions; the issue on the Issues page; its page and the request on the forge in a new tab** | The design's jumps; the page frame keeps every title at one x, as a diff's way back |
+
+Not verified: a real Hive run on a live stream (the moments are real records through a stand-in
+stream, the card's reads routed from the same records); a running agent's terminal behind the
+Terminal jump (the e2e harness has no agent for these records: the workspace opens on its
+thread); the light theme and the narrow window (V112e); the cost on another machine.
