@@ -222,3 +222,30 @@ frame. `pnpm check` 4,245 of 4,245; `pnpm build`; `pnpm test:e2e` 516 of 516, th
 
 Not verified: a real Hive run on a live stream; the light theme and the narrow window (V112e); chip
 widths at the compact and large text sizes in a browser; the chips' folds over the replayed runs.
+
+Merged into main (2026-11-17).
+
+## V112d spike — what the card has to say, and where it is recorded (2026-11-17, branch `feature/v112d-live-details`)
+
+Read the design's card and hover proofs (03, 04, 05, 08, 13, 14, 15, 17) and its card's data
+(`states.js`, `panels.js`), what the viewer already reads for a workspace (the Thread tab's
+`/api/workspaces/activity`, the Run tab's `/api/workspaces/hive` and `/api/workspaces/hive/log`),
+and the real records behind V112c's six moments: HV13b's and HV12's activity and review logs, and
+this repository's HV4 workspace. Counted, for each group at each moment, the writer's calls and the
+reviewer's log lines recorded by then.
+
+**Learned**:
+- **The parts say what a group does now, the records what it did**: the `workspaces` part has the
+  writer's last call and, while a review runs, the reviewer's; the records hold 0–182 writer's
+  calls before the moments (HV4's activity file 576 KB, 484 lines) and 9–74 lines of a review's
+  log. The card reads them for the group picked; a hover does not.
+- **The writer's words are rare**: Bash's `about` is on 2 of the last 5 calls at HV13b and on none
+  in HV12's and HV4's records. The card writes a call without words as its command, short.
+- **The reviewer's log has its words**: `say` lines ("Reading the runner's landing code next…")
+  between its calls and their results; the proofs' quotes are those.
+- **A chip far from its wire needs its route lit**: 37 of 78 chips are off their own wire, up to
+  238 px from its port (V112c's count); a hover that lights the route and lists its wires answers
+  both that and the 46 folded chips.
+- **The largest read is cheap**: HV4's activity answer, 576 KB, parses in 0.6 ms (median of 50,
+  Node).
+
