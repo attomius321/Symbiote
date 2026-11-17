@@ -222,3 +222,81 @@ frame. `pnpm check` 4,245 of 4,245; `pnpm build`; `pnpm test:e2e` 516 of 516, th
 
 Not verified: a real Hive run on a live stream; the light theme and the narrow window (V112e); chip
 widths at the compact and large text sizes in a browser; the chips' folds over the replayed runs.
+
+Merged into main (2026-11-17).
+
+## V112d spike — what the card has to say, and where it is recorded (2026-11-17, branch `feature/v112d-live-details`)
+
+Read the design's card and hover proofs (03, 04, 05, 08, 13, 14, 15, 17) and its card's data
+(`states.js`, `panels.js`), what the viewer already reads for a workspace (the Thread tab's
+`/api/workspaces/activity`, the Run tab's `/api/workspaces/hive` and `/api/workspaces/hive/log`),
+and the real records behind V112c's six moments: HV13b's and HV12's activity and review logs, and
+this repository's HV4 workspace. Counted, for each group at each moment, the writer's calls and the
+reviewer's log lines recorded by then.
+
+**Learned**:
+- **The parts say what a group does now, the records what it did**: the `workspaces` part has the
+  writer's last call and, while a review runs, the reviewer's; the records hold 0–182 writer's
+  calls before the moments (HV4's activity file 576 KB, 484 lines) and 9–74 lines of a review's
+  log. The card reads them for the group picked; a hover does not.
+- **The writer's words are rare**: Bash's `about` is on 2 of the last 5 calls at HV13b and on none
+  in HV12's and HV4's records. The card writes a call without words as its command, short.
+- **The reviewer's log has its words**: `say` lines ("Reading the runner's landing code next…")
+  between its calls and their results; the proofs' quotes are those.
+- **A chip far from its wire needs its route lit**: 37 of 78 chips are off their own wire, up to
+  238 px from its port (V112c's count); a hover that lights the route and lists its wires answers
+  both that and the 46 folded chips.
+- **The largest read is cheap**: HV4's activity answer, 576 KB, parses in 0.6 ms (median of 50,
+  Node).
+
+
+## V112d — the details card, the hover card and the jumps (2026-11-17, branch `feature/v112d-live-details`)
+
+Built picks on Live's canvas and the details card (decisions 1173–1177): what a group, a station,
+a participant or Hive said last, the writer's calls from its activity and the reviewer's lines from
+its review's log; a hover card for a station and for a chip or a trace, which lights its route;
+the jumps (Terminal, Run tab, the issue, the request) and "← Live" in the workspace's head. Tests
+first on trimmed copies of the real records behind V112c's six moments
+(`packages/viewer/test/fixtures/live/records/`), then the canvas's picks and hovers, the card,
+the hover card, the e2e spec with the card's reads answered from the records cut at each moment,
+the shots beside the proofs and the cost.
+
+**Learned**:
+- **Playwright's clock fakes `performance`**: under `page.clock`, `performance.measure` and
+  `getEntriesByName` keep nothing, so the first "no layout" check compared 0 with 0 and would have
+  passed whatever ran. A probe showed it (`performance.measure` was the fake's). The canvas's box
+  now counts its layouts (`data-layouts`), and the measurements run on the real clock with each
+  moment shifted to now, as V112c's did.
+- **A pinned clock swallows the click after a pan**: d3 drops the click that ends a drag and lets
+  clicks through again after a 0 ms timer, which a paused clock never runs. The spec runs the
+  clock 10 ms after its pan.
+- **A test that takes its time ages the wires**: on the real clock a moment's oldest wires leave at
+  60 s, the canvas lays out again (1165) and their chips go: "element is not stable" was a chip
+  being removed under the pointer. The spec pins the clock once the canvas is drawn.
+- **A custom edge never sees its class**: React Flow puts an edge's `className` on its wrapper, and
+  the chip is drawn outside it (`EdgeLabelRenderer`), so the lit mark rides in the edge's data too.
+  Only that edge's object changes; the other routes dim by `:has()` on the canvas.
+- **Class names are global, again**: a first rule colouring `[data-tone='run'] > .icon` would have
+  recoloured every `StatusLabel`'s icon on every page; the tones are scoped to Live's own marks.
+  `.live-card` was taken too (the canvas's card): the component is `LiveDetails`.
+- **The shots found repeats no test did**: a landing that landed said "landed" twice, a stopped
+  review's summary ran to six lines, a participant's state stood in its head and under its name.
+- **The largest read is cheap**: HV4's 576 KB activity answers in 8.1 ms through a real
+  `symbiote view` (median of 21) and parses in 0.6 ms; reading it only while the writer's lines
+  show keeps a busy writer's card from reading it at every call for nothing.
+
+**Verification**: unit tests first, each red for its reason but the cut of a long command:
+`live-card` 18, `live-hover` 6, `live-pick` 7, `tab-address` 2 more. e2e `live-card.spec.ts` 8
+(picks and their lines from the records, a folded chip's, a trace's and a station's hover, the
+jumps and "← Live" after a pan and a pick, a request, three rounds, the floating card at 1440,
+every pick and hover of the six moments, 150, with no layout), `live.spec.ts` 10 unchanged.
+`pnpm check` 4,278 of 4,278; `pnpm test:e2e` 524 of 524 (a first run's two failures: this spec
+read the chips before the edges drew them, now waited for; `settings.spec.ts`'s known advisor
+flake, 5 of 5 alone), the nexus's 32 of 32. Cost, 10
+rounds: a pick 21–35 ms to its card drawn (median), 4–9 ms of main thread; a chip's hover 25–27 ms
+to its route lit and its card, 3–5 ms; 0 layouts. Shots beside proofs 03–17 on the review page
+(the plan's results).
+
+Not verified: a real Hive run on a live stream; a running agent's terminal behind the Terminal
+jump (the harness opens these records' workspaces on their thread); the light theme and the
+narrow window (V112e); the cost on another machine.

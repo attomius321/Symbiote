@@ -12,7 +12,7 @@ import { useWorkspaceActions } from './useWorkspaceActions.js';
 import { WorkspaceHead } from './WorkspaceHead.js';
 import { WorkspacePipeline } from './WorkspacePipeline.js';
 import { TermPanes } from './TermPanes.js';
-import { viewOfSearch } from './tab-address.js';
+import { fromLive, tabHref, viewOfSearch } from './tab-address.js';
 import { useChanges } from './ChangesPanel.js';
 import { useChangesPanel, useFocus } from './useChangesPanel.js';
 import { TerminalBar } from './TerminalBar.js';
@@ -25,7 +25,7 @@ import { useRemoving, workspaceKey } from './removing.js';
 import { ThreadTab, useThread } from './ThreadTab.js';
 import { respondTo } from './respond.js';
 import { Resizer } from '../ui/Resizer.js';
-import { workspaceHref, asksBeforeOpening, opensTerminal, talkCommand } from './workspaces.js';
+import { asksBeforeOpening, opensTerminal, talkCommand } from './workspaces.js';
 import { allRows, workspaceGroups, type WorkspaceRow } from './workspace-groups.js';
 import { startedWith } from './run-choices.js';
 import { replyMode, verdictToSend } from './thread-items.js';
@@ -219,11 +219,15 @@ function WorkspacePanel({
     setFocused?.(focus);
     return () => setFocused?.(false);
   }, [focus, setFocused]);
-  /** The address for the tabs shown: `&split=<n>`, `&shell=<n>`, `&<view>`, or the terminal. */
+  /**
+   * The address for the tabs shown: `&split=<n>`, `&shell=<n>`, `&<view>`, or the terminal; opened
+   * from Live, `&from=live` kept (V112d).
+   */
   const address = (next: string | null) => {
-    const href = workspaceHref(branch);
-    window.history.replaceState(null, '', next === null ? href : `${href}&${next}`);
+    window.history.replaceState(null, '', tabHref(branch, next, window.location.search));
   };
+  // Opened from Live's card (V112d, decision 1177): its head has the way back.
+  const [fromLiveHere] = useState(() => fromLive(window.location.search));
   const show = (next: AgentView) => {
     setChosen(next);
     setEnded(null);
@@ -376,6 +380,7 @@ function WorkspacePanel({
         cleaning={cleaning}
         openInCode={openInCode}
         live={live}
+        fromLive={fromLiveHere}
         talk={talk}
         terminals={terminals}
         terminal={terminal}

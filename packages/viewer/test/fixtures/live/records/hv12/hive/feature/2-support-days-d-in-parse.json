@@ -1,0 +1,83 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "feature/2-support-days-d-in-parse",
+  "checked": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+  "checks": [
+    {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-01-23-188Z-403e6d",
+      "ms": 140,
+      "ok": true,
+      "output": "ole units, largest first (3.984236ms)\n✔ format refuses a negative span (0.354129ms)\n✔ clock pads the minutes (0.128369ms)\n✔ parse reads days (0.083036ms)\n✔ format uses days from 24 hours up (0.247526ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 50.977602",
+      "round": 1,
+      "started": "2026-11-14T13:01:23.188Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 140,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "ended": "2026-11-14T13:06:55.254Z",
+      "entry": "#10",
+      "into": "main",
+      "merge": "cf59c2af67d6223c71cf07aea82dbc111a4dcc29",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:01:41.879Z",
+      "round": 1,
+      "via": "request"
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:01:23.186Z",
+    "ok": true,
+    "sha": "600bd0f64a1104b7d9c14d7581ad371c4029d84f"
+  },
+  "request": {
+    "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+    "forge": "github",
+    "into": "main",
+    "merge": "cf59c2af67d6223c71cf07aea82dbc111a4dcc29",
+    "number": 10,
+    "opened": "2026-11-14T13:01:41.879Z",
+    "pulled": {
+      "at": "2026-11-14T13:06:55.254Z",
+      "ok": true
+    },
+    "read": "2026-11-14T13:06:52.928Z",
+    "review": {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "posted": 0
+    },
+    "state": "merged",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/pull/10"
+  },
+  "reviews": [
+    {
+      "at": "600bd0f64a1104b7d9c14d7581ad371c4029d84f",
+      "cost": 0.1138594,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-01-23-384Z-19491d",
+      "model": "opus",
+      "ms": 14370,
+      "ran": "`npm test` with an extra test file of mine added: all 9 tests passed, the 7 in the project plus my 2. My tests checked `parse` with `1d`, `1d0h` and all units together (`2d3h4m5s6ms`). They also chec…",
+      "round": 1,
+      "summary": "I found no defect. The change adds `d` (86,400,000 ms) to the units that `parse` accepts and to the steps `format` uses. All three values the owner expects now come out right, and spans under 24 hours format the same as before. The `dur` CLI has no unit list or help text of its own, so it needed no change.",
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:06:55.254Z",
+  "started": "2026-11-14T12:54:17.733Z",
+  "step": "landed"
+}

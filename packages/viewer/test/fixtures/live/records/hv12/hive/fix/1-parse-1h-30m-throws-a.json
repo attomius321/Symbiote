@@ -1,0 +1,83 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "fix/1-parse-1h-30m-throws-a",
+  "checked": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+  "checks": [
+    {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "commands": [
+        "npm test"
+      ],
+      "log": "2026-11-14T13-01-19-065Z-402e13",
+      "ms": 142,
+      "ok": true,
+      "output": "0.151854ms)\n✔ parse allows whitespace between units (0.753125ms)\n✔ format gives whole units, largest first (0.211982ms)\n✔ format refuses a negative span (0.25791ms)\n✔ clock pads the minutes (0.118501ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 46.319306",
+      "round": 1,
+      "started": "2026-11-14T13:01:19.065Z",
+      "steps": [
+        {
+          "command": "npm test",
+          "ms": 141,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "ended": "2026-11-14T13:07:50.536Z",
+      "entry": "#9",
+      "into": "main",
+      "merge": "0f2105650f8ad38e096fc0642908352cebfb31f8",
+      "outcome": "landed",
+      "queued": "2026-11-14T13:01:36.994Z",
+      "round": 1,
+      "via": "request"
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-14T13:01:19.064Z",
+    "ok": true,
+    "sha": "63a19bcbfe615338514c9bf6ff5bd7b85da61361"
+  },
+  "request": {
+    "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+    "forge": "github",
+    "into": "main",
+    "merge": "0f2105650f8ad38e096fc0642908352cebfb31f8",
+    "number": 9,
+    "opened": "2026-11-14T13:01:36.994Z",
+    "pulled": {
+      "at": "2026-11-14T13:07:50.536Z",
+      "ok": true
+    },
+    "read": "2026-11-14T13:07:48.086Z",
+    "review": {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "posted": 0
+    },
+    "state": "merged",
+    "url": "https://github.com/attomius321/symbiote-hv12-scratch/pull/9"
+  },
+  "reviews": [
+    {
+      "at": "63a19bcbfe615338514c9bf6ff5bd7b85da61361",
+      "cost": 0.1550616,
+      "effort": "high",
+      "findings": [],
+      "log": "2026-11-14T13-01-19-274Z-e7b690",
+      "model": "opus",
+      "ms": 14277,
+      "ran": "`npm test`: all 6 tests pass, including the new 'parse allows whitespace between units'. Calling parse directly: '1h 30m', '1h\\n30m' and '2h  0m' (two spaces) give the expected values, and '1h30m' st…",
+      "round": 1,
+      "summary": "I found no defect. With the change, parse('1h 30m') returns 5400000, the same as parse('1h30m'). Inputs without spaces give the same results as before, and `npm test` passes with the new regression test.",
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-14T13:07:50.536Z",
+  "started": "2026-11-14T12:54:16.109Z",
+  "step": "landed"
+}

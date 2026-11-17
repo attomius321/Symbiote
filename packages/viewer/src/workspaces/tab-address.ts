@@ -16,3 +16,26 @@ export function viewOfSearch(search: string): View | null {
 
 /** A workspace's Run tab (Read why on the Overview, decision 857). */
 export const runHref = (branch: string) => `/?branch=${encodeURIComponent(branch)}&run`;
+
+/** A workspace opened from Live (V112d, decision 1177): its head shows "← Live" while it says so. */
+const FROM_LIVE = 'from=live';
+
+/** The address says the workspace was opened from Live. */
+export const fromLive = (search: string) => new URLSearchParams(search).get('from') === 'live';
+
+/** A workspace's terminal or Run tab, opened from Live's card. */
+export const liveJumpHref = (branch: string, view: 'terminal' | 'run') =>
+  `/?branch=${encodeURIComponent(branch)}&${view}&${FROM_LIVE}`;
+
+/**
+ * A workspace's address for the tab `next` (`run`, `split=2`; null: its agent's), keeping
+ * `from=live` when `search`, the address it has now, has it.
+ */
+export function tabHref(branch: string, next: string | null, search: string): string {
+  const parts = [
+    `/?branch=${encodeURIComponent(branch)}`,
+    next,
+    fromLive(search) ? FROM_LIVE : null,
+  ];
+  return parts.filter((part): part is string => part !== null).join('&');
+}

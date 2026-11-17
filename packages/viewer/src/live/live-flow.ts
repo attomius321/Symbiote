@@ -98,6 +98,8 @@ export interface LiveWireData extends Record<string, unknown> {
   /** Its wires drawn, each with its way along the path: a pulse runs from `from` to `to`. */
   wires: { id: string; reverse: boolean }[];
   chip?: LiveChip;
+  /** A hover on its chip or its trace lights it (V112d, `decorateLive`). */
+  lit?: true;
 }
 export interface LiveEdge {
   id: string;

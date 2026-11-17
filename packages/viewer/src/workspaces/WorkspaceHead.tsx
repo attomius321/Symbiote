@@ -5,7 +5,7 @@ import type { WorkspaceStart, TerminalAvailability, WorkspaceHiveDetail } from '
 import type { ReviewMark } from '../history/branchReviews.js';
 import { changedFiles, useChanges } from './ChangesPanel.js';
 import { HeadSteps } from './HeadSteps.js';
-import { BranchIcon, ChangesIcon, EditorIcon } from '../ui/icons.js';
+import { BackIcon, BranchIcon, ChangesIcon, EditorIcon } from '../ui/icons.js';
 import { hivePipeline } from './hive-pipeline.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { PageHead } from '../ui/PageHead.js';
@@ -77,6 +77,7 @@ export function WorkspaceHead({
   cleaning,
   openInCode,
   live,
+  fromLive,
   talk,
   terminals,
   terminal,
@@ -111,6 +112,8 @@ export function WorkspaceHead({
   cleaning: boolean;
   openInCode: () => void;
   live: boolean;
+  /** Opened from Live's card (V112d, decision 1177): "← Live" first among its actions. */
+  fromLive: boolean;
   /** The command that continues its session in a terminal, if any. */
   talk: string | null;
   terminals: boolean;
@@ -214,6 +217,17 @@ export function WorkspaceHead({
         }
         actions={
           <>
+            {/* The way back, as a diff's (V72's page frame keeps every title at one x). */}
+            {fromLive && (
+              <a
+                className="button ghost workspace-live-back"
+                href="/live"
+                aria-label="Back to Live"
+              >
+                <BackIcon />
+                Live
+              </a>
+            )}
             {stopping ? (
               <span className="workspace-said" role="status">
                 <Loading inline>Stopping the agent…</Loading>

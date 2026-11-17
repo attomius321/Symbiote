@@ -37,7 +37,7 @@ import { useSecond } from './useLive.js';
 const HEX = '15,1 28.5,8.75 28.5,24.25 15,32 1.5,24.25 1.5,8.75';
 const RING = '23,1 44,13 44,38 23,50 2,38 2,13';
 
-const STATION_ICONS: Record<LiveStation, () => ReactNode> = {
+export const STATION_ICONS: Record<LiveStation, () => ReactNode> = {
   write: PencilIcon,
   check: ListChecksIcon,
   review: ReviewIcon,
@@ -97,7 +97,7 @@ function Handles() {
 }
 
 /** How long since `at`, counting on each second. */
-function Since({ at, clock }: { at: string; clock?: boolean }) {
+export function Since({ at, clock }: { at: string; clock?: boolean }) {
   const now = useSecond();
   return <>{clock ? clockWords(now - Date.parse(at)) : ageWords(at, now)}</>;
 }

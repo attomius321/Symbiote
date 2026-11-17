@@ -1,0 +1,539 @@
+{
+  "about": "Hive's record of a workspace it drives (HV2, HV3): Symbiote writes it after each step. Agents: do not edit it.",
+  "branch": "feature/hive-pull-requests",
+  "checked": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+  "checks": [
+    {
+      "at": "d86f48b37343bf0e0e49e2e4afa66469ece26a65",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T08-07-02-252Z-1f78e9",
+      "ms": 442575,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (17.6s)",
+      "round": 1,
+      "started": "2026-11-02T08:07:02.252Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 74,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 87724,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 1489,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 353288,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "8d3f5e8da1744335ba8c659974ca98bfe2d63f5b",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T08-24-36-675Z-9374c5",
+      "ms": 441436,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (21.7s)",
+      "round": 2,
+      "started": "2026-11-02T08:24:36.675Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 68,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 87656,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 1522,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 352189,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "a86c6e019d883c9638f9fe2e0b6f71cc3c9a4d59",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T08-37-09-953Z-e461f3",
+      "ms": 442622,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (21.6s)",
+      "round": 3,
+      "started": "2026-11-02T08:37:09.953Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 74,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 87516,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 1480,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 353552,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "41aff6fcf59aae7d1d365e6910024df20c8c71be",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T09-09-01-189Z-505dba",
+      "ms": 437776,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (17.5s)",
+      "round": 1,
+      "started": "2026-11-02T09:09:01.189Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 68,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 88372,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 655,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 348680,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "2c7dedfba0c36992a92da6858ccd2254c75d3638",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "failed": "pnpm test:e2e",
+      "log": "2026-11-02T09-25-15-065Z-463381",
+      "ms": 420662,
+      "ok": false,
+      "output": " runs (V46a) ─────────\n  390 passed (5.5m)\n[ELIFECYCLE] Command failed with exit code 1.\nError: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL\n\n  × \"pnpm recursive run\" failed in /home/anton/projects/Symbiote.worktrees/\n  │ feature-hive-pull-requests/packages/viewer\n\n[ELIFECYCLE] Command failed with exit code 1.",
+      "round": 2,
+      "started": "2026-11-02T09:25:15.065Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 69,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 89578,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 660,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 330355,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "at": "e2ca0a5547288cf8c997433241073adc69d97eb3",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T09-34-11-744Z-099579",
+      "ms": 441085,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (21.7s)",
+      "round": 3,
+      "started": "2026-11-02T09:34:11.744Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 103,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 88274,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 671,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 352036,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "7bd889b64233f629ba65a3eedd71c9649965902e",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T10-00-51-339Z-6d338d",
+      "ms": 440069,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (17.6s)",
+      "round": 1,
+      "started": "2026-11-02T10:00:51.339Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 69,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 89659,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 672,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 349669,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "e5a79d1cf84ba86301cf07a195031480b5db4e67",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T10-14-50-805Z-d8ad88",
+      "ms": 443410,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (21.7s)",
+      "round": 2,
+      "started": "2026-11-02T10:14:50.805Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 69,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 88577,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 1483,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 353281,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+      "commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm check",
+        "pnpm build",
+        "pnpm test:e2e"
+      ],
+      "log": "2026-11-02T12-00-50-211Z-be5802",
+      "ms": 445721,
+      "ok": true,
+      "output": "iote is in under the Symbiotes, and opens one there (decision 626)\n[19/20] e2e/nexus.spec.ts:233:3 › Symbiote nexus › a framed Symbiote writes, and uses the clipboard, as in a tab of its own\n[20/20] e2e/nexus.spec.ts:258:3 › Symbiote nexus › moves between tabs with the arrow keys\n  20 passed (21.6s)",
+      "round": 1,
+      "started": "2026-11-02T12:00:50.211Z",
+      "steps": [
+        {
+          "command": "pnpm install --frozen-lockfile",
+          "ms": 102,
+          "ok": true
+        },
+        {
+          "command": "pnpm check",
+          "ms": 91139,
+          "ok": true
+        },
+        {
+          "command": "pnpm build",
+          "ms": 682,
+          "ok": true
+        },
+        {
+          "command": "pnpm test:e2e",
+          "ms": 353797,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "at": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+      "ended": "2026-11-02T12:24:09.759Z",
+      "entry": "d7cd243a-bcb9-461b-bd72-ade6eba95fc1",
+      "into": "main",
+      "merge": "b045a99caa14bae6e61d5db8e9c60f63dc944d99",
+      "outcome": "landed",
+      "queued": "2026-11-02T12:16:45.079Z",
+      "round": 1
+    }
+  ],
+  "pushed": {
+    "at": "2026-11-02T12:00:50.209Z",
+    "ok": true,
+    "sha": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71"
+  },
+  "reviews": [
+    {
+      "at": "d86f48b37343bf0e0e49e2e4afa66469ece26a65",
+      "cost": 3.0679874,
+      "effort": "xhigh",
+      "findings": [
+        {
+          "defect": "A workspace waiting on its pull or merge request never lands once its branch is merged into the start branch outside the forge. With Hive off, the Review tab says \"review and land it as any workspace…",
+          "files": [
+            "packages/cli/test/hive-request-runner.test.ts"
+          ],
+          "kept": true
+        },
+        {
+          "defect": "The question shown before Hive turns off gives wrong words for a workspace whose request is open but which is not at `landing`. The request stays open while the writer works after a cannot-merge or a…",
+          "files": [
+            "packages/viewer/test/hive-off-request.test.ts"
+          ],
+          "kept": true
+        }
+      ],
+      "log": "2026-11-02T08-14-25-087Z-f89be1",
+      "model": "opus",
+      "ms": 505059,
+      "ran": "I ran the branch's 17 HV8 runner tests (`npx vitest run packages/cli/test/hive-runner.test.ts -t HV8`) and all passed. I then wrote new runner tests against the fake GitHub and GitLab with a bare ori…",
+      "round": 1,
+      "summary": "I found two defects in HV8's handling of a request that is open while Hive is off. First, a workspace waiting on its request never lands if the person merges its branch into the start branch themselves. Second, the Hive-off question's text for a workspace with an open request doesn't say what Hive off stops. The paths the brief lists all held under my tests: merged, closed, cannot-merge with the …",
+      "verdict": "changes"
+    },
+    {
+      "at": "8d3f5e8da1744335ba8c659974ca98bfe2d63f5b",
+      "cost": 1.3472962,
+      "effort": "xhigh",
+      "findings": [
+        {
+          "defect": "A request merged on the forge is recorded as merged outside it, and as still open, whenever main gets the merge before Hive reads the forge. In `waitingForMerge` (and `leaveTo`), `summary.merged` is …",
+          "files": [
+            "packages/cli/test/hive-request-merged-forge.test.ts"
+          ],
+          "kept": true
+        }
+      ],
+      "log": "2026-11-02T08-31-58-294Z-9df261",
+      "model": "opus",
+      "ms": 219186,
+      "ran": "- **The reviewer's round-1 tests:** `npx vitest run packages/cli/test/hive-request-runner.test.ts packages/viewer/test/hive-off-request.test.ts` passed, 4 of 4.\n- **Related suites:** `hive-runner.tes…",
+      "round": 2,
+      "summary": "Both round-1 defects are fixed, and the reviewer's two tests pass. The fix for the first one introduced a new defect. The runner now treats any workspace whose branch is in main, local or `origin/main`, as merged outside its request, without asking the forge first. So a request the person merged on GitHub or GitLab gets recorded as \"merged into main outside its pull request #12, which stays open …",
+      "verdict": "changes"
+    },
+    {
+      "at": "a86c6e019d883c9638f9fe2e0b6f71cc3c9a4d59",
+      "cost": 1.5288034000000001,
+      "effort": "xhigh",
+      "findings": [
+        {
+          "defect": "After a merge on the forge, Hive reads the forge and fetches origin on every look of the runner (every 2 s) while your checkout refuses main's fast-forward, not once a minute. This comes from this ro…",
+          "files": [
+            "packages/cli/test/hive-request-checkout.test.ts"
+          ],
+          "kept": true
+        }
+      ],
+      "log": "2026-11-02T08-44-32-666Z-48c782",
+      "model": "opus",
+      "ms": 226236,
+      "ran": "- `npx vitest run packages/cli/test/hive-request-merged-forge.test.ts packages/cli/test/hive-request-runner.test.ts`: the round-2 and round-1 reviewer tests, 6 of 6 pass, GitHub and GitLab.\n- New tes…",
+      "round": 3,
+      "summary": "The round-2 defect is fixed. A request merged on the forge now lands by that request even when main already has the merge first, whether from your `git pull` or from Hive's fetch for another request. The reviewer's test passes for GitHub and GitLab. The fix brings a new defect: if your uncommitted files block main's fast-forward after a merge on the forge, Hive reads the forge and fetches origin …",
+      "verdict": "changes"
+    },
+    {
+      "at": "41aff6fcf59aae7d1d365e6910024df20c8c71be",
+      "cost": 3.439240599999999,
+      "effort": "xhigh",
+      "findings": [
+        {
+          "defect": "A request merged on the forge while your checkout of the start branch refuses the fast-forward (your uncommitted file in the way). The runner keeps the workspace at `landing` and retries each minute,…",
+          "files": [
+            "packages/cli/test/hive-request-card.test.ts"
+          ],
+          "kept": true
+        },
+        {
+          "defect": "Settings' Hive page, with Hive lands by at its default (the merge queue): the warning paragraph now prints \"…A conflict goes back to the agent.Turning Hive off stops…\" with no space between the sente…",
+          "files": [
+            "packages/viewer/test/hive-page-words.test.ts"
+          ],
+          "kept": true
+        }
+      ],
+      "log": "2026-11-02T09-16-19-225Z-8af479",
+      "model": "opus",
+      "ms": 470932,
+      "ran": "I read the brief and the diff (forge, hive-request.ts, the runner's landing and watch paths, record, server, viewer words and components), then wrote tests and ran them with vitest.\n- `packages/viewe…",
+      "round": 1,
+      "summary": "I found two defects, and a failing test proves each. (1) After a request is merged on the forge while your uncommitted files block the fast-forward of `main`, the card moves to Done and says just \"Merged\". It should stay in the Hive group and say \"Merged on GitHub/GitLab: main waits for your checkout\", as configuration.md and the plan promise, while `main` has not moved yet. (2) Settings' Hive pa…",
+      "verdict": "changes"
+    },
+    {
+      "at": "e2ca0a5547288cf8c997433241073adc69d97eb3",
+      "cost": 1.6014499999999998,
+      "effort": "xhigh",
+      "findings": [
+        {
+          "defect": "Round 1's card defect is fixed only at the `landing` step. The person's message while the request is open restarts the rounds, and the request stays open and watched, as the plan says. If the person …",
+          "files": [
+            "packages/cli/test/hive-request-card-rounds.test.ts"
+          ],
+          "kept": true
+        }
+      ],
+      "log": "2026-11-02T09-41-32-926Z-1cab08",
+      "model": "opus",
+      "ms": 207564,
+      "ran": "`npx vitest run packages/cli/test/hive-request-card.test.ts packages/viewer/test/hive-page-words.test.ts`: 3 of 3 pass. That covers round 1's card test for GitHub and GitLab, and the Hive page's warn…",
+      "round": 3,
+      "summary": "Both round 1 defects are fixed at e2ca0a5, and the reviewer's two tests pass as written. But the card fix covers only the `landing` step. If the person's message has restarted the rounds while the request is open, and the person then merges on the forge with their checkout of main refusing the fast-forward, the card still shows \"Merged\" in Done. Meanwhile Hive keeps the workspace at `writing` and…",
+      "verdict": "changes"
+    },
+    {
+      "at": "7bd889b64233f629ba65a3eedd71c9649965902e",
+      "cost": 2.0368984,
+      "effort": "xhigh",
+      "findings": [
+        {
+          "defect": "With `hive.lands: \"request\"` and a request already open, Hive still pushes the branch before each check (`checking` → `pushOut`, kept from HV4), not after the rounds pass. In the can't-merge case (de…",
+          "files": [
+            "packages/cli/test/hive-request-unchecked-push.test.ts"
+          ],
+          "kept": true
+        }
+      ],
+      "log": "2026-11-02T10-08-11-505Z-34da15",
+      "model": "opus",
+      "ms": 321374,
+      "ran": "I read the brief and the diff (the runner's request path, the forge's new calls, the fake forge, the viewer's words) and the existing request tests. I added packages/cli/test/hive-request-unchecked-p…",
+      "round": 1,
+      "summary": "I found one defect, and a new test fails on it for both GitHub and GitLab. When Hive lands through a request and the request can't be merged, Hive pushes the writer's merge commit to origin before the check runs on it. The open request then carries a commit that later fails the check, and the person can merge it from the link. The brief's order is \"the rounds again, push; the request updates itse…",
+      "verdict": "changes"
+    },
+    {
+      "at": "e5a79d1cf84ba86301cf07a195031480b5db4e67",
+      "cost": 1.7481698000000003,
+      "effort": "xhigh",
+      "findings": [
+        {
+          "defect": "Hive lands by request, request #12 is open, and the person's message starts the rounds again. While the check or the review of the writer's new commit runs, the tick skips the forge watch for that br…",
+          "files": [
+            "packages/cli/test/hive-request-merged-mid-rounds.test.ts"
+          ],
+          "kept": true
+        }
+      ],
+      "log": "2026-11-02T10-22-14-367Z-309aa7",
+      "model": "opus",
+      "ms": 313129,
+      "ran": "- `npx vitest run packages/cli/test/hive-request-unchecked-push.test.ts` (round 1's test): 2 of 2 pass.\n- The HV8 and HV4 suites together (`hive-runner`, `hive-request-runner`, `-merged-forge`, `-che…",
+      "round": 2,
+      "summary": "Round 1's defect is fixed. While a request is open, `checking` no longer pushes, so the writer's merge of the start branch stays off the forge until the rounds pass it, and the reviewer's test passes for GitHub and GitLab. A new test shows one more defect. If the person merges the request on the forge while Hive's check or review runs, Hive does not land the workspace. At the next landing it open…",
+      "verdict": "changes"
+    },
+    {
+      "at": "32f03158be8a0e38a8bb9c6e174e24f99f68fb71",
+      "cost": 3.2476432000000006,
+      "effort": "xhigh",
+      "findings": [],
+      "log": "2026-11-02T12-08-16-225Z-08d038",
+      "model": "opus",
+      "ms": 508266,
+      "ran": "I read the brief, the diff and the harness of the branch's HV8 tests. I copied that harness into a new file, packages/cli/test/hive-request-paths.test.ts, and ran it with `npx vitest run packages/cli…",
+      "round": 1,
+      "summary": "I found no defect. I ran 12 new end-to-end runner tests, 6 scenarios each on the fake GitHub and the fake GitLab with a bare local origin, covering paths the branch's own tests don't. All 12 passed. Hive landed, stopped or retried as the brief says, and never opened a second request.",
+      "verdict": "approved"
+    }
+  ],
+  "round": 1,
+  "rounds": 3,
+  "since": "2026-11-02T12:24:11.877Z",
+  "started": "2026-11-02T07:35:57.386Z",
+  "step": "landed"
+}
