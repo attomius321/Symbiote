@@ -15,6 +15,7 @@ import type {
 import { describe, expect, it } from 'vitest';
 import { groupWords, participantWords, type LiveGroupWords } from '../src/live/live-words.js';
 import { clockOf } from '../src/overview/day.js';
+import { offWords } from '../src/settings/hive-switch.js';
 
 const NOW = Date.parse('2026-11-15T15:17:24.000Z');
 const ago = (s: number) => new Date(NOW - s * 1000).toISOString();
@@ -253,6 +254,107 @@ describe('a group in flight', () => {
   });
 });
 
+describe('how a group looks (V112e, decision 1181)', () => {
+  it('in flight: as any group', () => {
+    expect(words(summary('fix/13', {})).look).toBeUndefined();
+  });
+
+  it('landed: green, its line counts down to when it leaves', () => {
+    const w = summary(
+      'fix/13',
+      {
+        step: 'landed',
+        landing: {
+          round: 1,
+          at: TIP,
+          into: 'main',
+          entry: 'e',
+          queued: ago(20),
+          ended: ago(12),
+          outcome: 'landed',
+        },
+      },
+      { merged: true, agent: { state: 'done', kind: 'claude', id: 's1' } },
+    );
+    const g = groupWords({
+      group: { key: 'fix/13', branch: 'fix/13', landed: true, leaves: ago(-18) },
+      workspace: w,
+      merges: null,
+      now: NOW,
+    });
+    expect(g.look).toBe('landed');
+    expect(g.live).toEqual({
+      who: 'Merge queue',
+      words: 'landed in main',
+      tone: 'ok',
+      leaves: ago(-18),
+    });
+  });
+
+  it('stopped: red, who stopped it and why in its line', () => {
+    const stuck = (note: string, over: Partial<WorkspaceHive> = {}) =>
+      words(
+        summary(
+          'feature/x',
+          { step: 'stuck', note, ...over },
+          { agent: { state: 'done', kind: 'claude', id: 's1' } },
+        ),
+      );
+    const rounds = stuck('the reviewer proved defects in 3 rounds', {
+      round: 3,
+      review: { round: 3, at: TIP, verdict: 'changes', kept: 1 },
+    });
+    expect(rounds.look).toBe('stopped');
+    expect(rounds.live).toEqual({
+      who: 'Reviewer',
+      words: 'the reviewer proved defects in 3 rounds',
+      tone: 'fail',
+    });
+    expect(stuck('its spend reached its budget: $25.02 of $25.00').live?.who).toBe('Budget');
+    expect(stuck("Claude Code's sandbox refused registry.npmjs.org: add it to …").live?.who).toBe(
+      'Sandbox',
+    );
+    expect(stuck('Hive cannot see the writer’s turn').live).toEqual({
+      who: 'Hive',
+      words: 'Hive cannot see the writer’s turn',
+      tone: 'fail',
+    });
+  });
+
+  it('your turn: violet', () => {
+    const w = summary('fix/1', {
+      step: 'landing',
+      landing: { round: 1, at: TIP, into: 'main', entry: 'e', queued: ago(60), via: 'request' },
+      request: request(),
+    });
+    expect(words(w).look).toBe('you');
+  });
+
+  it('forming: dashed, whatever it waits for', () => {
+    const g = groupWords({
+      group: { key: '#14', issue: 14, forming: true },
+      merges: null,
+      now: NOW,
+    });
+    expect(g.look).toBe('forming');
+  });
+
+  it('Hive off: paused at its step, its station grey, what Hive off did to it', () => {
+    const writing = words(summary('feature/redesign', { off: true, round: 1 }));
+    expect(writing.look).toBe('off');
+    expect(writing.status).toEqual({ word: 'Hive off', tone: 'idle' });
+    expect(writing.stations.write?.state).toBe('off');
+    expect(writing.acting).toBeUndefined();
+    expect(writing.round?.pips).toEqual(['off', 'todo', 'todo']);
+    expect(writing.live).toEqual({ who: 'Hive off', words: offWords('writing'), tone: 'idle' });
+    const checking = words(summary('feature/b', { off: true, step: 'checking', round: 2 }));
+    expect(checking.stations.write?.state).toBe('done');
+    expect(checking.stations.check?.state).toBe('off');
+    expect(checking.round?.pips).toEqual(['bad', 'off', 'todo']);
+    expect(checking.live?.words).toBe(offWords('checking'));
+  });
+});
+
 describe('a forming group', () => {
   const queued = (over: Partial<IssueQueueEntry>): IssueQueueEntry => ({
     number: 14,
@@ -428,6 +530,35 @@ describe('the spine’s participants', () => {
       'merging docs-merged-hive',
       '1 queued',
     ]);
+  });
+
+  it('Hive off (V112e, decision 1182): Nucleus by its name, Limits and the forge quiet', () => {
+    const off = part({ on: false, watch: { on: false, every: 30 }, queue: null });
+    expect(say('alpha', { hive: off })).toEqual({
+      name: 'Nucleus',
+      lines: ['Alpha Ceph while Hive is on'],
+      quiet: true,
+    });
+    expect(say('limits', { hive: off })).toEqual({
+      name: 'Limits',
+      lines: ['$10 a workspace', 'holds again once Hive is on'],
+      quiet: true,
+    });
+    expect(say('forge', { hive: off, forge: 'github' })).toEqual({
+      name: 'GitHub',
+      lines: ['not read'],
+      quiet: true,
+    });
+    expect(say('merge-queue', { hive: off }).quiet).toBeUndefined();
+  });
+
+  it('main: its landings today, a star each (V112e, decision 1181)', () => {
+    expect(say('main', { landedToday: 3 })).toEqual({
+      name: 'main',
+      lines: ['3 landed today'],
+      stars: 3,
+    });
+    expect(say('main', { landedToday: 0 })).toEqual({ name: 'main', lines: ['0 landed today'] });
   });
 
   it('Alpha Ceph idle or at work; main and the forge by name', () => {

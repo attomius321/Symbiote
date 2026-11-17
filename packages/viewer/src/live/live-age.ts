@@ -43,6 +43,24 @@ export function nextPhaseIn(wires: readonly LiveWire[], now: number): number | n
   return soonest;
 }
 
+/**
+ * In how many ms the canvas next changes by the clock alone: a wire's phase, or a landed group
+ * leaving at its 30 s (`leaves`, decision 1181), whichever comes first; null when neither will.
+ * A landed group's own time sets a timer: its wires' phases need not come when it leaves.
+ */
+export function nextChangeIn(
+  wires: readonly LiveWire[],
+  leaves: readonly string[],
+  now: number,
+): number | null {
+  let soonest = nextPhaseIn(wires, now);
+  for (const at of leaves) {
+    const left = Date.parse(at) - now;
+    if (left > 0 && (soonest === null || left < soonest)) soonest = left;
+  }
+  return soonest;
+}
+
 /** How long ago `at` was, as a chip says it: "9 s" under a minute, then "1:15", "1:02:03". */
 export function ageWords(at: string, now: number): string {
   const ms = Math.max(0, now - Date.parse(at));

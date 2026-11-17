@@ -21,6 +21,8 @@ export interface LiveGroupIn {
   tether?: true;
   /** It landed in the last 30 s (decision 1172): drawn until then, with no tether. */
   landed?: true;
+  /** When a landed group leaves: 30 s after its landing ended (V112e, decision 1181). */
+  leaves?: string;
 }
 
 /** How long a landed group stays drawn after its landing ended (the design's 30 s). */
@@ -40,7 +42,12 @@ export function liveGroups(
   const groups = hiveGroups(ours, reviews, now);
   const flight = new Set(groups.flight.map((row) => row.workspace.branch));
   const landed = groups.today.filter((row) => now - Date.parse(row.at) < LANDED_MS);
-  const justLanded = new Set(landed.map((row) => row.workspace.branch));
+  const leaves = new Map(
+    landed.map((row) => [
+      row.workspace.branch,
+      new Date(Date.parse(row.at) + LANDED_MS).toISOString(),
+    ]),
+  );
   const out: LiveGroupIn[] = [...groups.flight, ...groups.stopped, ...landed]
     .map((row) => row.workspace)
     .sort((a, b) => a.created.localeCompare(b.created) || a.branch.localeCompare(b.branch))
@@ -50,7 +57,7 @@ export function liveGroups(
       ...(w.issue ? { issue: w.issue.number } : {}),
       ...(w.hive?.request ? { request: true as const } : {}),
       ...(flight.has(w.branch) ? { tether: true as const } : {}),
-      ...(justLanded.has(w.branch) ? { landed: true as const } : {}),
+      ...(leaves.has(w.branch) ? { landed: true as const, leaves: leaves.get(w.branch)! } : {}),
     }));
   // An issue whose workspace is made is that workspace's group, whatever the queue still says.
   const made = new Set((workspaces ?? []).flatMap((w) => (w.issue ? [w.issue.number] : [])));
@@ -60,4 +67,15 @@ export function liveGroups(
   for (const entry of forming)
     out.push({ key: `#${entry.number}`, issue: entry.number, forming: true });
   return out;
+}
+
+/** The steps after which a Hive workspace is no longer a working group. */
+const OVER = new Set(['landed', 'answered']);
+
+/**
+ * Whether the sidenav lists Live (V112e, decision 1178): in Hive mode, and in normal mode while a
+ * Hive workspace is open (paused by Hive off, proof 12). `/live` and `l` work either way.
+ */
+export function liveListed(hiveMode: boolean, workspaces: readonly WorkspaceSummary[]): boolean {
+  return hiveMode || workspaces.some((w) => w.hive && !w.finished && !OVER.has(w.hive.step));
 }

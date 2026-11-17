@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { LiveShared, WorkspaceSummary } from '@symbiote/core';
+import type { IssueRecord, LiveShared, WorkspaceSummary } from '@symbiote/core';
 import { moment, type LiveMoment } from '../e2e/live-data.js';
 import { liveWiresAt } from '../src/live/live-age.js';
 import { liveCard, liveCardReads, type LiveCard, type LiveSaid } from '../src/live/live-card.js';
@@ -396,6 +397,49 @@ describe('a forming group', () => {
   });
 });
 
+describe('a forming group, its classification read (V112e, decision 1184)', () => {
+  // HV13b's real record of #14's classification, as `/api/issues/14/classification` answers it.
+  const record = JSON.parse(
+    readFileSync(new URL('./fixtures/live/records/hv13b/issues/14.json', import.meta.url), 'utf8'),
+  ) as IssueRecord;
+  const card = (classification: IssueRecord | null) => {
+    const m = moment('hv13b-151724');
+    return liveCard({
+      ...baseInput(m, Date.parse(m.at)),
+      pick: { kind: 'group', key: '#14' },
+      classification,
+    });
+  };
+
+  it('the classifier’s decision, the writer it chose and its reasons; the brief it starts with', () => {
+    const read = card(record);
+    const classifier = section(read, 'The classifier');
+    expect(classifier.end).toBe('8.1 s · $0.03');
+    expect(classifier.kind === 'facts' && classifier.facts).toEqual([
+      { name: 'Decision', value: 'Take: a fix' },
+      { name: 'Writer', value: 'Sonnet · medium' },
+    ]);
+    expect(classifier.kind === 'facts' && classifier.words).toBe(record.answer!.reasons.join(' '));
+    const brief = section(read, 'The brief it starts with');
+    expect(brief.end).toBe('in place of the issue’s text');
+    expect(brief.kind === 'text' && brief.text).toBe(record.brief);
+    expect(read.jumps).toEqual([
+      { kind: 'issue', label: 'Issue #14', href: '/issues?number=14' },
+      { kind: 'forge', label: 'Issue on GitHub', href: record.url, external: true },
+    ]);
+  });
+
+  it('until it is read, the classifier’s runs and cost from the queue', () => {
+    const unread = card(null);
+    const classifier = section(unread, 'The classifier');
+    expect(classifier.kind === 'facts' && classifier.facts).toEqual([
+      { name: 'Runs', value: '1' },
+      { name: 'Cost', value: '$0.03' },
+    ]);
+    expect(unread.sections.some((s) => s.label === 'The brief it starts with')).toBe(false);
+  });
+});
+
 describe('a participant', () => {
   it('Limits paused: the week’s usage against the threshold, what it said, its settings (HV12, 13:02:40)', () => {
     const card = cardAt('hv12-130240', { kind: 'participant', name: 'limits' });
@@ -411,6 +455,24 @@ describe('a participant', () => {
     const lines = said(card, 'What it said last');
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.every((l) => l.ends?.includes('Limits'))).toBe(true);
+  });
+
+  it('Limits paused: what it holds, each picking its group (V112e, decision 1184)', () => {
+    const card = cardAt('hv12-130240', { kind: 'participant', name: 'limits' });
+    const held = section(card, 'Held');
+    expect(held.end).toBe('until usage allows');
+    expect(held.kind === 'rows' && held.rows.map((r) => [r.tone, r.words, r.pick])).toEqual([
+      [
+        'info',
+        'dur CLI: exit with code 1 when any input cannot be parsed · its writer’s start',
+        { kind: 'group', key: 'fix/8-dur-exits-0-when-an' },
+      ],
+    ]);
+    expect(
+      cardAt('hv13b-151724', { kind: 'participant', name: 'limits' }).sections.some(
+        (s) => s.label === 'Held',
+      ),
+    ).toBe(false);
   });
 
   it('the merge queue after a conflict: what it told Hive (HV12, 13:11:45)', () => {
@@ -478,6 +540,39 @@ describe('Hive', () => {
     expect(stopped.kind === 'rows' && stopped.rows.map((r) => [r.tone, r.words])).toEqual([
       ['fail', 'HV4: Hive lands through a pull or merge request'],
     ]);
+  });
+});
+
+describe('Hive off (V112e, decision 1182)', () => {
+  it('Hive is off: each group paused at its step, what turning it on does', () => {
+    // HV4 at 08:22:51, writing, as Hive off leaves it.
+    const m = moment('hv4-082251');
+    const workspaces = m.workspaces.workspaces.map((w) =>
+      w.hive ? { ...w, hive: { ...w.hive, off: true as const } } : w,
+    );
+    const off = {
+      ...m,
+      hive: { ...m.hive, on: false, wires: [] },
+      workspaces: { ...m.workspaces, workspaces },
+    };
+    const card = liveCard(baseInput(off, Date.parse(m.at)));
+    expect(card.head).toEqual({ word: 'Hive', tone: 'idle', more: 'off' });
+    expect(card.title).toBe('Hive is off');
+    expect(card.facts).toEqual([
+      'Each group keeps its step: Turn on Hive goes on from it. A landing already in the merge queue goes on.',
+    ]);
+    const paused = section(card, 'Paused by Hive off');
+    expect(
+      paused.kind === 'rows' && paused.rows.map((r) => [r.tone, r.words, r.end, r.pick]),
+    ).toEqual([
+      [
+        'idle',
+        'HV4: Hive lands through a pull or merge request',
+        'writing',
+        { kind: 'group', key: HV4 },
+      ],
+    ]);
+    expect(card.sections.some((s) => s.label === 'In flight')).toBe(false);
   });
 });
 

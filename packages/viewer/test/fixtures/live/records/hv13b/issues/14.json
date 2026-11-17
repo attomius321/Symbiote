@@ -1,0 +1,75 @@
+{
+  "about": "Symbiote's record of a forge issue: its classifier's last decision (HV9). Agents: do not start work from it yourself.",
+  "forge": {
+    "kind": "github",
+    "host": "github.com",
+    "project": "attomius321/symbiote-hv12-scratch"
+  },
+  "number": 14,
+  "url": "https://github.com/attomius321/symbiote-hv12-scratch/issues/14",
+  "title": "format() drops milliseconds",
+  "state": "open",
+  "snapshot": {
+    "hash": "f5e39916c9e4924d9b0e2ff7d619e1211b27193bf12ad271d0b440e0dced2a62",
+    "at": "2026-11-15T15:16:52.069Z",
+    "text": "Title: format() drops milliseconds\nAuthor's role: owner\nLabels: symbiote\nOpened: 2026-11-15T15:13:19Z; last updated: 2026-11-15T15:16:23Z\nComments by people outside the project, left out: 0\n\nBody:\nparse() reads milliseconds, but format() drops them:\n\n```js\nimport { format, parse } from \"./src/index.js\";\nformat(1500); // \"1s\", expected \"1s 500ms\"\nformat(250);  // \"0s\", expected \"250ms\"\nformat(parse(\"1s 500ms\")) === \"1s 500ms\"; // false\n```\n\nExpected: format() writes the milliseconds left as a last `ms` unit when there are any, so that parse and format round-trip. format(0) stays \"0s\". Tests in test/durations.test.js.",
+    "read": {
+      "members": 0,
+      "author": 0
+    },
+    "outside": 0,
+    "flags": []
+  },
+  "decision": "take",
+  "answer": {
+    "decision": "take",
+    "reasons": [
+      "A clear bug in src/ with an exact reproduction and stated expected output, including the format(0) edge case.",
+      "This kind of fix is in scope for Hive, the tests go in test/durations.test.js, and it raises no flags."
+    ],
+    "refusal": "none",
+    "question": "",
+    "kind": "fix",
+    "title": "format() keeps leftover milliseconds as a trailing ms unit so parse and format round-trip",
+    "parts": {
+      "goal": "",
+      "happens": "format() drops any milliseconds left after the larger units. parse() does read milliseconds, so a value that has milliseconds does not survive a round trip through parse and then format.",
+      "restructure": "",
+      "change": "",
+      "question": "",
+      "reproduce": "Quoted from the issue:\n```js\nimport { format, parse } from \"./src/index.js\";\nformat(1500); // \"1s\", expected \"1s 500ms\"\nformat(250);  // \"0s\", expected \"250ms\"\nformat(parse(\"1s 500ms\")) === \"1s 500ms\"; // false\n```",
+      "known": "Expected: when milliseconds are left over, format() writes them as the last unit, `ms`. format(0) still returns \"0s\".",
+      "where": "format() in src/ (exported from src/index.js). Tests go in test/durations.test.js.",
+      "outOfScope": "Do not change parse() behaviour, CI, or dependencies.",
+      "notes": "Add tests for format(1500) === \"1s 500ms\", format(250) === \"250ms\", format(0) === \"0s\", and the round trip format(parse(\"1s 500ms\")) === \"1s 500ms\". Make sure existing format outputs for whole seconds do not change.",
+      "doneWhen": "format(1500) returns \"1s 500ms\", format(250) returns \"250ms\", format(0) returns \"0s\", format(parse(\"1s 500ms\")) returns \"1s 500ms\", and npm test passes with the new tests in test/durations.test.js."
+    },
+    "size": "medium",
+    "model": "sonnet",
+    "effort": "medium",
+    "flags": []
+  },
+  "brief": "From issue #14 (https://github.com/attomius321/symbiote-hv12-scratch/issues/14), classified at 2026-11-15T15:16:52.069Z.\n\n# Fix: format() keeps leftover milliseconds as a trailing ms unit so parse and format round-trip\n\n## What happens\nformat() drops any milliseconds left after the larger units. parse() does read milliseconds, so a value that has milliseconds does not survive a round trip through parse and then format.\n\n## How to reproduce\nQuoted from the issue:\n```js\nimport { format, parse } from \"./src/index.js\";\nformat(1500); // \"1s\", expected \"1s 500ms\"\nformat(250);  // \"0s\", expected \"250ms\"\nformat(parse(\"1s 500ms\")) === \"1s 500ms\"; // false\n```\n\n## Where to look\nformat() in src/ (exported from src/index.js). Tests go in test/durations.test.js.\n\n## Notes\nAdd tests for format(1500) === \"1s 500ms\", format(250) === \"250ms\", format(0) === \"0s\", and the round trip format(parse(\"1s 500ms\")) === \"1s 500ms\". Make sure existing format outputs for whole seconds do not change.\n\nWhat is known: Expected: when milliseconds are left over, format() writes them as the last unit, `ms`. format(0) still returns \"0s\".\n\nOut of scope: Do not change parse() behaviour, CI, or dependencies.\n\n## Done when\nformat(1500) returns \"1s 500ms\", format(250) returns \"250ms\", format(0) returns \"0s\", format(parse(\"1s 500ms\")) returns \"1s 500ms\", and npm test passes with the new tests in test/durations.test.js.\n",
+  "classifier": {
+    "agent": "claude",
+    "version": "2.1.325",
+    "model": "opus",
+    "effort": "high",
+    "prompt": "92c6906d0989d17ba25a7eb5836f39378633ee4e35b86b4c6442a9e2475e8fe6",
+    "card": "8ac259e2c1c74306139f8b68a9de5e6792276c834e708055df9c75e682f13ee0",
+    "rules": 1,
+    "identity": "0d5f60e4d5a7578a72a9e8595fdee5e39176ffed0f137701315ea9547efa5378"
+  },
+  "run": {
+    "at": "2026-11-15T15:16:52.069Z",
+    "ms": 8087,
+    "cost": 0.027102,
+    "tries": 1,
+    "usage": {
+      "input": 2,
+      "output": 896,
+      "cacheRead": 2829,
+      "cacheWrite": 1076
+    }
+  }
+}

@@ -3,7 +3,8 @@
 // Chromium set its letters unevenly ("con flict", V37's trap). It centres both rows of groups and
 // the spine — the layout's frame with nothing in it, so a group arriving below moves nothing —
 // when they fit, and starts at the top when they do not: at 1440 × 900 a group below the spine
-// shows all but its last 30 px until the canvas is panned.
+// shows all but its last 30 px until the canvas is panned. A canvas narrower than the frame starts
+// at its left (V112e, decision 1183): centred, it cut slot 1 by 84 px at 800 × 900.
 import type { LiveKept, LiveLayout } from './live-layout.js';
 import { liveLayout } from './live-layout.js';
 
@@ -35,7 +36,8 @@ export function liveView(
   width: number,
   height: number,
 ): LiveViewport {
-  const x = (width - frame.width) / 2 - frame.x;
+  // Narrower than the frame (a narrow window, V112e's decision 1183): from its left, slot 1 whole.
+  const x = frame.width <= width ? (width - frame.width) / 2 - frame.x : -frame.x;
   const y = frame.height <= height ? (height - frame.height) / 2 - frame.y : -frame.y;
   return { x: Math.round(x), y: Math.round(y), zoom: 1 };
 }

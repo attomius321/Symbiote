@@ -17,6 +17,7 @@ import type {
 import type { LiveGroupIn } from './live-groups.js';
 import { clockOf } from '../overview/day.js';
 import { plural } from '../ui/plural.js';
+import { offWords } from '../settings/hive-switch.js';
 import { liveWords } from '../workspaces/hive-live.js';
 import { costWords, durationWords, pauseWords, requestName } from '../workspaces/hive-rounds.js';
 import { modelName } from '../workspaces/run-choices.js';
@@ -28,11 +29,20 @@ import { workspaceName } from '../workspaces/workspaces.js';
 /** A tone as the sidenav's words give it. */
 export type LiveTone = 'run' | 'ok' | 'fail' | 'info' | 'idle' | 'you';
 
-/** A station's hexagon: to come, done, acting (amber), the person's (violet), failed, paused. */
-export type LiveStationState = 'todo' | 'done' | 'now' | 'you' | 'bad' | 'info';
+/**
+ * A station's hexagon: to come, done, acting (amber), the person's (violet), failed, paused, and
+ * the step Hive off left (grey, V112e).
+ */
+export type LiveStationState = 'todo' | 'done' | 'now' | 'you' | 'bad' | 'info' | 'off';
 
 /** A round's pip. */
-export type LivePip = 'todo' | 'bad' | 'now' | 'ok' | 'you' | 'info';
+export type LivePip = 'todo' | 'bad' | 'now' | 'ok' | 'you' | 'info' | 'off';
+
+/**
+ * How a group looks (V112e, decision 1181): forming dashed, landed green for its 30 s, stopped
+ * red, the person's turn violet, Hive off translucent; a group in flight has none.
+ */
+export type LiveLook = 'forming' | 'landed' | 'stopped' | 'you' | 'off';
 
 export interface LiveStationWords {
   state: LiveStationState;
@@ -50,8 +60,9 @@ export interface LiveGroupWords {
   stations: Partial<Record<LiveStation, LiveStationWords>>;
   /** The station whose ring breathes: the agent's turn or the person's. */
   acting?: LiveStation;
-  /** Who acts now and what it does, since when. */
-  live?: { who: string; words: string; tone: LiveTone; since?: string };
+  /** Who acts now and what it does, since when; a landed group, when it leaves. */
+  live?: { who: string; words: string; tone: LiveTone; since?: string; leaves?: string };
+  look?: LiveLook;
 }
 
 export interface LiveGroupWordsInput {
@@ -210,12 +221,7 @@ function liveLine(
       tone: 'info',
     };
   }
-  if (hive.step === 'stuck')
-    return {
-      who: 'Hive',
-      words: status.word === 'Stopped' ? hiveRowWords(workspace, now).detail : status.word,
-      tone: 'fail',
-    };
+  if (hive.step === 'stuck') return stoppedLine(workspace, now);
   if (hive.step === 'landed') {
     return { who: 'Merge queue', words: `landed in ${hive.landing?.into ?? 'main'}`, tone: 'ok' };
   }
@@ -241,6 +247,32 @@ function liveLine(
     tone: status.tone === 'info' ? 'info' : 'run',
     ...(activity?.since ? { since: activity.since } : {}),
   };
+}
+
+/** Which station Hive stopped at: its landing, its review, its check, else the writer. */
+const STOPPED_BY = ['Writer', 'Check', 'Reviewer', 'Merge queue'] as const;
+
+/** A stopped group's line (V112e): who stopped it — its budget, the sandbox, a station — and why. */
+function stoppedLine(workspace: WorkspaceSummary, now: number): LiveGroupWords['live'] {
+  const hive = workspace.hive!;
+  const note = hive.note;
+  const words = note ?? hiveRowWords(workspace, now).detail;
+  const who = note?.startsWith('its spend reached its budget')
+    ? 'Budget'
+    : note?.startsWith("Claude Code's sandbox")
+      ? 'Sandbox'
+      : hive.round >= hive.rounds
+        ? (STOPPED_BY[hiveSteps(hive).at] ?? 'Hive')
+        : 'Hive';
+  return { who, words, tone: 'fail' };
+}
+
+/** What Hive off did to a group at its step, the words its question says (V112e, decision 1182). */
+function offLine(hive: WorkspaceHive): LiveGroupWords['live'] {
+  const request = hive.request
+    ? { forge: hive.request.forge, number: hive.request.number }
+    : undefined;
+  return { who: 'Hive off', words: offWords(hive.step, request), tone: 'idle' };
 }
 
 /** A forming group's words: its issue, the queue's state and why it waits. */
@@ -275,6 +307,7 @@ function formingWords(group: LiveGroupIn, entry: IssueQueueEntry | undefined): L
   return {
     title,
     status,
+    look: 'forming',
     sub: entry
       ? `labelled ${clockOf(entry.labelledAt)} by ${entry.by}`
       : 'no branch until it starts',
@@ -312,6 +345,11 @@ export function groupWords(input: LiveGroupWordsInput): LiveGroupWords {
   });
   // A landing that conflicted or failed, sent back to the writer: Land says so until it lands.
   if (failedLanding(hive) && model.at < 3) stations.land = { state: 'bad' };
+  // Hive off: the step it left grey, not acting nor paused (V112e).
+  if (hive.off && hive.step !== 'stuck') {
+    for (const station of Object.values(stations))
+      if (station.state === 'now' || station.state === 'info') station.state = 'off';
+  }
   let acting: LiveStation | undefined =
     model.at < 4 && model.mark !== 'bad' && model.tone === 'run' && !hive.off
       ? STATIONS[model.at]
@@ -342,18 +380,35 @@ export function groupWords(input: LiveGroupWordsInput): LiveGroupWords {
       ? 'ok'
       : hive.step === 'stuck'
         ? 'bad'
-        : status.tone === 'you'
-          ? 'you'
-          : status.tone === 'info'
-            ? 'info'
-            : 'now';
+        : hive.off
+          ? 'off'
+          : status.tone === 'you'
+            ? 'you'
+            : status.tone === 'info'
+              ? 'info'
+              : 'now';
   const pips = Array.from({ length: Math.max(hive.rounds, hive.round) }, (_, i): LivePip =>
     i + 1 < hive.round ? 'bad' : i + 1 === hive.round ? current : 'todo',
   );
-  const live = liveLine(workspace, status, said, merges, now);
+  const landed = hive.step === 'landed' || hive.step === 'answered';
+  const live =
+    hive.off && hive.step !== 'stuck' && !landed
+      ? offLine(hive)
+      : liveLine(workspace, status, said, merges, now);
+  if (live && landed && group.leaves) live.leaves = group.leaves;
+  const look: LiveLook | undefined = landed
+    ? 'landed'
+    : hive.step === 'stuck'
+      ? 'stopped'
+      : hive.off
+        ? 'off'
+        : status.tone === 'you'
+          ? 'you'
+          : undefined;
   return {
     title: workspaceName(workspace),
     status,
+    ...(look ? { look } : {}),
     sub: `started ${clockOf(workspace.created)}${workspace.via === 'nucleus' ? ' by Alpha Ceph' : ''}`,
     round: { words: `round ${hive.round} of ${hive.rounds}`, pips },
     stations,
@@ -367,6 +422,8 @@ export interface LiveParticipantWords {
   name: string;
   lines: string[];
   quiet?: true;
+  /** `main`'s landings today, a star each (V112e, decision 1181). */
+  stars?: number;
   /** The label watch's next read: its first line says in how long, counting down. */
   next?: string;
 }
@@ -382,6 +439,8 @@ export interface LiveParticipantInput {
   /** The forge the requests and issues are on, when one says; the branch groups land in. */
   forge?: 'github' | 'gitlab';
   main?: string;
+  /** The landings today, as the head counts them. */
+  landedToday?: number;
 }
 
 const NAMES: Record<LiveShared, string> = {
@@ -446,6 +505,8 @@ export function participantWords(
       };
     }
     case 'alpha': {
+      // Hive off: Nucleus by its own name (V112e, decision 1182).
+      if (hive?.on === false) return quiet('Nucleus', ['Alpha Ceph while Hive is on']);
       const state = input.nucleus?.conversation?.state;
       return {
         name: called,
@@ -474,6 +535,11 @@ export function participantWords(
       ].filter(Boolean);
       if (usage.length && !limits.pause) lines.push(usage.join(' · '));
       if (limits.budget !== null) lines.push(`${money(limits.budget)} a workspace`);
+      if (hive?.on === false) {
+        // Hive off holds nothing: its pause is said again once on.
+        const kept = lines.filter((line) => !line.startsWith('paused'));
+        return quiet(called, [...kept, 'holds again once Hive is on']);
+      }
       return { name: called, lines };
     }
     case 'merge-queue': {
@@ -491,13 +557,20 @@ export function participantWords(
         ],
       };
     }
-    case 'main':
-      return { name: input.main ?? called, lines: [] };
-    case 'forge':
+    case 'main': {
+      const landed = input.landedToday;
+      if (landed === undefined) return { name: input.main ?? called, lines: [] };
       return {
-        name: input.forge === 'github' ? 'GitHub' : input.forge === 'gitlab' ? 'GitLab' : called,
-        lines: [],
+        name: input.main ?? called,
+        lines: [`${landed} landed today`],
+        ...(landed > 0 ? { stars: landed } : {}),
       };
+    }
+    case 'forge': {
+      const forge =
+        input.forge === 'github' ? 'GitHub' : input.forge === 'gitlab' ? 'GitLab' : called;
+      return hive?.on === false ? quiet(forge, ['not read']) : { name: forge, lines: [] };
+    }
   }
 }
 
@@ -515,6 +588,7 @@ export function liveParticipants(input: {
   nucleus: PageAgentState | null;
   groups: readonly LiveGroupIn[];
   now: number;
+  landedToday?: number;
 }): Record<LiveShared, LiveParticipantWords> {
   const ours = input.workspaces.filter((w) => w.hive);
   const forge =
@@ -530,6 +604,7 @@ export function liveParticipants(input: {
     now: input.now,
     ...(forge ? { forge } : {}),
     ...(main ? { main } : {}),
+    ...(input.landedToday !== undefined ? { landedToday: input.landedToday } : {}),
   };
   return Object.fromEntries(
     LIVE_SHARED.map((name) => [name, participantWords(name, words)]),

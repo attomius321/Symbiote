@@ -8,6 +8,7 @@ import type {
   ActivityEntry,
   HiveIcon,
   HiveLogLine,
+  IssueRecord,
   LiveHive,
   LiveShared,
   LiveStation,
@@ -40,6 +41,7 @@ import {
   verdictWords,
   windowWords,
 } from '../workspaces/hive-rounds.js';
+import { modelName } from '../workspaces/run-choices.js';
 import { hiveSteps } from '../workspaces/workspace-steps.js';
 import { AGENT_NAMES, workspaceName } from '../workspaces/workspaces.js';
 import { liveJumpHref } from '../workspaces/tab-address.js';
@@ -111,6 +113,8 @@ export type LiveCardSection = SectionBase &
         }[];
       }
     | { kind: 'rows'; rows: LiveCardRow[] }
+    /** A text as it is written, in mono: a brief. */
+    | { kind: 'text'; text: string }
     | { kind: 'facts'; facts: { name: string; value: string }[]; words?: string }
     | {
         kind: 'meters';
@@ -152,6 +156,8 @@ export interface LiveCardInput {
   tools?: readonly ActivityEntry[] | null;
   detail?: WorkspaceHiveDetail | null;
   review?: readonly HiveLogLine[] | null;
+  /** A forming group's classification, as the Issues page reads it (V112e, decision 1184). */
+  classification?: IssueRecord | null;
 }
 
 /** The lines a card shows of what was said. */
@@ -254,6 +260,18 @@ export function liveCardReads(
   const station = shownStation(pick, input.groupWords[pick.key], workspace.hive);
   const log = station === 'review' ? reviewLog(workspace.hive, detail) : undefined;
   return { branch: workspace.branch, tools: station === 'write', ...(log ? { log } : {}) };
+}
+
+/**
+ * The issue whose classification the card reads: a forming group's, while it is picked (V112e,
+ * decision 1184); null for anything else.
+ */
+export function liveFormingRead(
+  input: Pick<LiveCardInput, 'pick' | 'groups' | 'workspaces'>,
+): number | null {
+  const { pick } = input;
+  if (pick.kind !== 'group' || workspaceOf(input, pick.key)?.hive) return null;
+  return input.groups.find((g) => g.key === pick.key && g.forming)?.issue ?? null;
 }
 
 /** The card: see the file's head. */
@@ -724,7 +742,10 @@ function formingCard(input: LiveCardInput, key: string): LiveCard {
         : [{ tone: 'idle', words: 'Not in the queue' }],
     },
   ];
-  if (entry) {
+  const record = input.classification;
+  if (record) {
+    sections.push(...classifierSections(record));
+  } else if (entry) {
     sections.push({
       kind: 'facts',
       label: 'The classifier',
@@ -751,10 +772,60 @@ function formingCard(input: LiveCardInput, key: string): LiveCard {
     facts: words ? [words.sub] : [],
     jumps:
       number !== undefined
-        ? [{ kind: 'issue', label: `Issue #${number}`, href: `/issues?number=${number}` }]
+        ? [
+            { kind: 'issue', label: `Issue #${number}`, href: `/issues?number=${number}` },
+            ...(record
+              ? [
+                  {
+                    kind: 'forge' as const,
+                    label: `Issue on ${record.forge.kind === 'gitlab' ? 'GitLab' : 'GitHub'}`,
+                    href: record.url,
+                    external: true as const,
+                  },
+                ]
+              : []),
+          ]
         : [],
     sections,
   };
+}
+
+/** A classifier's decision in a few words: "Take: a fix". */
+function decisionWords(record: IssueRecord): string {
+  if (record.decision === 'take') return `Take: a ${record.answer?.kind ?? 'change'}`;
+  if (record.decision === 'ask') return 'Ask its author';
+  if (record.decision === 'refuse') return 'Refuse';
+  return 'Classification failed';
+}
+
+/** A run's time: "8.1 s" under a minute. */
+const runTime = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : durationWords(ms));
+
+/** What the classifier decided and why, and the brief its take starts with (decision 1184). */
+function classifierSections(record: IssueRecord): LiveCardSection[] {
+  const answer = record.answer;
+  const writer =
+    record.decision === 'take' && answer
+      ? [{ name: 'Writer', value: [modelName(answer.model), answer.effort].join(' · ') }]
+      : [];
+  const sections: LiveCardSection[] = [
+    {
+      kind: 'facts',
+      label: 'The classifier',
+      end: `${runTime(record.run.ms)} · ${costWords(record.run.cost)}`,
+      facts: [{ name: 'Decision', value: decisionWords(record) }, ...writer],
+      ...(answer?.reasons.length ? { words: answer.reasons.join(' ') } : {}),
+    },
+  ];
+  if (record.brief) {
+    sections.push({
+      kind: 'text',
+      label: 'The brief it starts with',
+      end: 'in place of the issue’s text',
+      text: record.brief,
+    });
+  }
+  return sections;
 }
 
 // ---------- A participant ----------
@@ -816,6 +887,10 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
             };
           }),
         });
+      }
+      const held = heldRows(input);
+      if (held.length) {
+        sections.push({ kind: 'rows', label: 'Held', end: 'until usage allows', rows: held });
       }
       sections.push({
         kind: 'facts',
@@ -906,7 +981,47 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
   return { head, title: words.name, facts: words.lines.slice(1), jumps, sections };
 }
 
+/**
+ * What a usage pause holds (V112e, decision 1184): each group whose writer's start waits for it,
+ * each issue whose start waits in the queue; from the parts, nothing read.
+ */
+function heldRows(input: LiveCardInput): LiveCardRow[] {
+  const rows: LiveCardRow[] = [];
+  for (const g of input.groups) {
+    const workspace = g.branch !== undefined ? workspaceOf(input, g.branch) : undefined;
+    const pause = workspace?.hive?.pause;
+    if (!workspace || !pause || pause.reason === 'trust' || workspace.agent.state === 'working')
+      continue;
+    const title = input.groupWords[g.key]?.title ?? workspaceName(workspace);
+    rows.push({
+      tone: 'info',
+      words: `${title} · its writer’s start`,
+      end: timeOfDay(pause.since),
+      pick: { kind: 'group', key: g.key },
+    });
+  }
+  for (const entry of input.hive?.queue?.entries ?? []) {
+    if (entry.wait?.kind !== 'pause') continue;
+    const drawn = input.groups.find((g) => g.issue === entry.number);
+    rows.push({
+      tone: 'info',
+      words: `#${entry.number}${entry.title ? ` ${entry.title}` : ''} · its start, in the issue queue`,
+      end: timeOfDay(entry.wait.pause.since),
+      ...(drawn ? { pick: { kind: 'group' as const, key: drawn.key } } : {}),
+    });
+  }
+  return rows;
+}
+
 // ---------- Hive ----------
+
+/** Where Hive off left a group, at its row's end. */
+const OFF_STEP: Partial<Record<WorkspaceHive['step'], string>> = {
+  writing: 'writing',
+  checking: 'its check',
+  reviewing: 'its review',
+  landing: 'landing',
+};
 
 function hiveCard(input: LiveCardInput): LiveCard {
   const on = input.hive?.on !== false;
@@ -926,10 +1041,27 @@ function hiveCard(input: LiveCardInput): LiveCard {
   const landed = (w: LiveGroupWords) => w.status.tone === 'ok';
   const yours = rows((w) => w.status.tone === 'you');
   const stopped = rows((w) => w.status.tone === 'fail');
-  const flight = rows((w) => !['you', 'fail'].includes(w.status.tone) && !landed(w));
+  const flight = rows((w) => !['you', 'fail'].includes(w.status.tone) && !landed(w) && on);
   const sections: LiveCardSection[] = [];
   if (yours.length) sections.push({ kind: 'rows', label: 'Your turn', rows: yours });
   if (flight.length) sections.push({ kind: 'rows', label: 'In flight', rows: flight });
+  // Hive off (V112e, decision 1182): each group it paused, at its step.
+  const paused = on
+    ? []
+    : input.groups.flatMap((g): LiveCardRow[] => {
+        const words = input.groupWords[g.key];
+        const hive = g.branch !== undefined ? workspaceOf(input, g.branch)?.hive : undefined;
+        if (!words || words.look !== 'off' || !hive) return [];
+        return [
+          {
+            tone: 'idle',
+            words: words.title,
+            end: OFF_STEP[hive.step] ?? hive.step,
+            pick: { kind: 'group', key: g.key },
+          },
+        ];
+      });
+  if (paused.length) sections.push({ kind: 'rows', label: 'Paused by Hive off', rows: paused });
   if (stopped.length) sections.push({ kind: 'rows', label: 'Stopped', rows: stopped });
   const said = input.wires.filter((w) => w.from === 'hive' || w.to === 'hive');
   sections.push({
@@ -940,12 +1072,18 @@ function hiveCard(input: LiveCardInput): LiveCard {
   });
   return {
     head: { word: 'Hive', tone: on ? 'hive' : 'idle', more: on ? 'on' : 'off' },
-    title: yours.length
-      ? `${yours.length} wait${yours.length === 1 ? 's' : ''} for you`
-      : flight.length
-        ? `${flight.length} in flight`
-        : 'Nothing in flight',
-    facts: input.participants.hive.lines.slice(1),
+    title: !on
+      ? 'Hive is off'
+      : yours.length
+        ? `${yours.length} wait${yours.length === 1 ? 's' : ''} for you`
+        : flight.length
+          ? `${flight.length} in flight`
+          : 'Nothing in flight',
+    facts: on
+      ? input.participants.hive.lines.slice(1)
+      : [
+          'Each group keeps its step: Turn on Hive goes on from it. A landing already in the merge queue goes on.',
+        ],
     jumps: [{ kind: 'page', label: 'Hive mode settings', href: '/settings?prompt=hive-mode' }],
     sections,
   };

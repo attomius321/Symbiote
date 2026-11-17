@@ -49,6 +49,7 @@ const STATE_TONES: Record<LiveStationState, LiveTone> = {
   you: 'you',
   bad: 'fail',
   info: 'info',
+  off: 'idle',
 };
 const RUNNING = { words: 'running', tone: 'run' } as const;
 const short = (sha: string) => sha.slice(0, 7);
