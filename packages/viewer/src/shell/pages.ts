@@ -21,8 +21,8 @@ export type Route =
   /** Origin's GitHub or GitLab issues, read only (IS1), at `/issues`; the one read in `?number=`. */
   | { page: 'issues'; number?: number }
   /**
-   * Live (V112), Hive's working groups as a graph, at `/live`: reached by its address alone until
-   * V112e gives it the sidenav's entry and its key (decision 1170).
+   * Live (V112), Hive's working groups as a graph, at `/live`, key `l`: second in the sidenav in
+   * Hive mode and while a Hive workspace is open (V112e, decision 1178).
    */
   | { page: 'live' }
   /**

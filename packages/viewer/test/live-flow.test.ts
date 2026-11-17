@@ -113,6 +113,17 @@ describe('the nodes', () => {
     }
   });
 
+  it('carry their measured size, so React Flow keeps their handles when a part changes (V112e)', () => {
+    // Without it, a new node object drops its handles until measured again: every edge at it is
+    // drawn as nothing for a frame and mounted anew, its pulse started again (the real run of V112e:
+    // up to six times a pulse) and its chip blinking.
+    const [name, at, groups] = MOMENTS[0]!;
+    const { layout, says } = moment(name, at, groups, LARGE);
+    for (const node of liveNodes(layout, says, SAYS, {})) {
+      expect(node.measured, node.id).toEqual({ width: node.width, height: node.height });
+    }
+  });
+
   it('give the same nodes for the same layout and words', () => {
     const [name, at, groups] = MOMENTS[3]!;
     const a = moment(name, at, groups, SMALL);

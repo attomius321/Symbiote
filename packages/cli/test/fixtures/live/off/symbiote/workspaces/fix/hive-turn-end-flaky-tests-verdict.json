@@ -1,0 +1,17 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "branch": "fix/hive-turn-end-flaky-tests-verdict",
+  "title": "Fix: Hive misses a finished turn that reads interrupted; HV8's timing tests; the verdict lost on g; three UI slips",
+  "created": "2026-11-02T19:13:12.372Z",
+  "base": "609dcd7c6a9796e92432ce264dd5f86b204734bc",
+  "from": "main",
+  "hive": true,
+  "via": "nucleus",
+  "planFirst": false,
+  "brief": "(trimmed)",
+  "agent": {
+    "kind": "claude",
+    "model": "opus",
+    "effort": "xhigh"
+  }
+}

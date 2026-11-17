@@ -27,6 +27,25 @@ describe('the first view', () => {
   });
 });
 
+describe('the first view on a narrow canvas (V112e, decision 1183)', () => {
+  it('a canvas narrower than the frame starts at its left: slot 1 whole', () => {
+    // 800 × 900, the sidenav a drawer: groups are 300 px at least, the frame 984 px wide.
+    const frame = liveFrame(776);
+    expect(frame.width).toBeGreaterThan(776);
+    const view = liveView(frame, 776, 717);
+    expect(view.zoom).toBe(1);
+    expect(view.x + frame.x).toBe(0);
+  });
+
+  it('a canvas as wide as the frame is still centred', () => {
+    const frame = liveFrame(984);
+    const view = liveView(frame, frame.width, 717);
+    expect(view.x + frame.x).toBe(0);
+    const wider = liveView(frame, frame.width + 100, 717);
+    expect(wider.x + frame.x).toBe(50);
+  });
+});
+
 describe('kept across a reload', () => {
   const stored = new Map<string, string>();
   const g = globalThis as { window?: unknown };

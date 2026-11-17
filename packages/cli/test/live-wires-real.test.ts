@@ -15,12 +15,12 @@ import { liveService } from '../src/live-read.js';
 const fixture = (name: string) =>
   fileURLToPath(new URL(`./fixtures/live/${name}/`, import.meta.url));
 
-/** The part at `at`, from a run's records. */
-async function partAt(name: string, at: string, watch = false): Promise<LiveHive> {
+/** The part at `at`, from a run's records; `on`, Hive mode then. */
+async function partAt(name: string, at: string, watch = false, on = true): Promise<LiveHive> {
   const root = fixture(name);
   return liveService({
     folder: () => Promise.resolve(`${root}symbiote`),
-    on: () => Promise.resolve(true),
+    on: () => Promise.resolve(on),
     merges: async () =>
       (JSON.parse(await readFile(`${root}state/merges.json`, 'utf8')) as { merges: MergeEntry[] })
         .merges,
@@ -122,22 +122,44 @@ describe('real records', () => {
   });
 });
 
+describe('real records, V112e', () => {
+  it('HV13b at 15:15:20: Hive on, nothing in flight, the watch reading every 30 s', async () => {
+    // The proof 01-idle: before the labels, no group and no wire.
+    const hive = await partAt('hv13b', '2026-11-15T15:15:20.000Z', true);
+    expect(hive.on).toBe(true);
+    expect(rows(hive)).toEqual([]);
+  });
+
+  it('this repository at 2 November 19:49:30: Hive off, three workspaces paused at their step', async () => {
+    // The proof 12-hive-off: Hive off at 19:49:22 stopped redesign's check and two writers. Its
+    // own bookkeeping draws nothing (`off`, `stopped`); the stopped check told Hive.
+    const hive = await partAt('off', '2026-11-02T19:49:30.000Z', false, false);
+    expect(hive.on).toBe(false);
+    expect(rows(hive)).toEqual([
+      ['19:49:23', 'feature/redesign-of-the-app', 'check → hive', 'Check stopped'],
+    ]);
+  });
+});
+
 describe('the viewer’s fixtures', () => {
   // Live's layout (V112b) lays these moments' wires out: the viewer's tests read the parts written
   // here, so a change to the wires shows up in their diff.
-  const moments: [string, string, boolean][] = [
+  const moments: [string, string, boolean, boolean?][] = [
+    ['hv13b', '2026-11-15T15:15:20.000Z', true],
     ['hv13b', '2026-11-15T15:17:24.000Z', true],
     ['hv13b', '2026-11-15T15:17:37.000Z', true],
     ['hv12', '2026-11-14T13:02:40.000Z', false],
     ['hv12', '2026-11-14T13:11:45.000Z', false],
     ['hv4', '2026-11-02T08:22:51.000Z', false],
     ['hv4', '2026-11-02T08:48:30.000Z', false],
+    // V112e: Hive off, as proof 12.
+    ['off', '2026-11-02T19:49:30.000Z', false, false],
   ];
-  it.each(moments)('%s at %s', async (name, at, watch) => {
+  it.each(moments)('%s at %s', async (name, at, watch, on = true) => {
     const file = `${name}-${at.slice(11, 19).replaceAll(':', '')}.json`;
-    await expect(`${JSON.stringify(await partAt(name, at, watch), null, 2)}\n`).toMatchFileSnapshot(
-      `../../viewer/test/fixtures/live/${file}`,
-    );
+    await expect(
+      `${JSON.stringify(await partAt(name, at, watch, on), null, 2)}\n`,
+    ).toMatchFileSnapshot(`../../viewer/test/fixtures/live/${file}`);
   });
 });
 

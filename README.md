@@ -359,6 +359,16 @@ the defects its reviews proved, the median time from brief to landed, and what w
 midnight. A workspace Hive stopped is called out with why. Each workspace in flight shows its step,
 round, time and spend; beside them, the usage at which Hive pauses, the budget and the reviewer.
 
+**Live** (`l`), second in the sidenav in Hive mode, shows who does what now, as a graph. Each
+workspace Hive drives is a group of four stations: Write, Check, Review and Land. What the groups
+share runs on one line through the middle: the label watch, the issue queue and the classifier, then
+Hive and its limits, then the merge queue, `main` and the forge. When a station talks to the line,
+a wire joins them for a minute, with a chip that says what was said and how long ago: Hive's
+message to the writer, a check's result, a landing queued. A group forming from an issue is
+dashed, a landed one stays green for 30 s, and a stopped one is red and says why. Click a group,
+a station or a part of the line to see what it said last, and jump to its terminal or its Run tab.
+With Hive off, each group waits at its step.
+
 The [Hive section of the configuration reference](docs/reference/configuration.md#hive-mode)
 explains each step, its settings and where Hive keeps its record.
 

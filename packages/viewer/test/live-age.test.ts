@@ -3,7 +3,13 @@
 // trigger, so a message may stay in it past its minute: the page ages it, not the server.
 import type { LiveWire } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { ageWords, livePhase, liveWiresAt, nextPhaseIn } from '../src/live/live-age.js';
+import {
+  ageWords,
+  livePhase,
+  liveWiresAt,
+  nextChangeIn,
+  nextPhaseIn,
+} from '../src/live/live-age.js';
 
 const AT = '2026-11-15T15:17:00.000Z';
 const T = Date.parse(AT);
@@ -76,6 +82,24 @@ describe('the next change of phase', () => {
 
   it('is never zero: a wire on its boundary changes at the next', () => {
     expect(nextPhaseIn([wire('a')], T + 30_000)).toBe(30_000);
+  });
+});
+
+describe('the next change of the canvas (V112e, decision 1181)', () => {
+  it('is a landed group’s leaving when no wire changes before it', () => {
+    // Its wires said at 15:17:00 change at 15:17:30; it leaves at 15:17:20.
+    expect(nextChangeIn([wire('a')], ['2026-11-15T15:17:20.000Z'], T + 5_000)).toBe(15_000);
+    // A landed group with no wire of its own leaves at its time all the same.
+    expect(nextChangeIn([], ['2026-11-15T15:17:20.000Z'], T)).toBe(20_000);
+  });
+
+  it('is a wire’s phase when it comes first; none with neither', () => {
+    expect(nextChangeIn([wire('a')], ['2026-11-15T15:17:45.000Z'], T + 5_000)).toBe(25_000);
+    expect(nextChangeIn([], [], T)).toBeNull();
+  });
+
+  it('leaves a leaving already past out', () => {
+    expect(nextChangeIn([], ['2026-11-15T15:16:50.000Z'], T)).toBeNull();
   });
 });
 

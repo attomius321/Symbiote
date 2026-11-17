@@ -160,6 +160,8 @@ test("the shell's pages: the whole main area, one head, cards 12 px from its edg
   await expectPage(page, 'the Monitor', 'monitor', ['.monitor-map-card', '.monitor-side']);
   // Issues (IS1): origin here is a bare repository, on neither forge: the one card that says so.
   await expectPage(page, 'Issues', 'issues', ['.issues-problem']);
+  // Live (V112e): its canvas's card, Hive off's strip inside it.
+  await expectPage(page, 'Live', 'live', ['.live-card']);
   await expectPage(page, 'Settings', 'settings', ['.settings-list', '.settings-editor']);
   // History (V77): empty, one card; with a finished workspace, the list and the picked one.
   await expectPage(page, 'History, empty', 'workspace-history', ['.history-none']);
@@ -179,6 +181,16 @@ test("the shell's pages: the whole main area, one head, cards 12 px from its edg
     }),
   );
   await expectPage(page, 'History', 'workspace-history', ['.history-list', '.history-workspace']);
+});
+
+// V112e: Live at the person's 2560 window, its details card beside the canvas (decision 1175).
+test('Live at 2560: the canvas and its card beside it, the same frame', async ({ page }) => {
+  symbiote = await serveWorkspaces();
+  await page.setViewportSize({ width: 2560, height: 1360 });
+  await page.goto(`${symbiote.url}live`);
+  await expect(page.locator('.live-details')).toBeVisible(POLL);
+  await page.evaluate(() => document.fonts.ready);
+  expectFrame(await frame(page, ['.live-card', '.live-details']), 'Live at 2560');
 });
 
 // V91: the Overview in both modes, its records the proofs' (overview-data.ts): the same frame.

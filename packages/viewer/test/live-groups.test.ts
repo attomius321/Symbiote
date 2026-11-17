@@ -10,7 +10,7 @@ import type {
   WorkspaceSummary,
 } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { liveGroups } from '../src/live/live-groups.js';
+import { liveGroups, liveListed } from '../src/live/live-groups.js';
 
 const TIP = 'c'.repeat(40);
 const summary = (branch: string, over: Partial<WorkspaceSummary> = {}): WorkspaceSummary => ({
@@ -145,9 +145,10 @@ describe('the groups Live draws', () => {
       null,
       NOW,
     );
-    // fix/12 landed 31 s ago: gone; fix/13 12 s ago: drawn, in the order it started.
+    // fix/12 landed 31 s ago: gone; fix/13 12 s ago: drawn, in the order it started, until 30 s
+    // after its landing ended (V112e: the page's clock moves then, decision 1181).
     expect(groups).toEqual([
-      { key: 'fix/13', branch: 'fix/13', landed: true },
+      { key: 'fix/13', branch: 'fix/13', landed: true, leaves: '2026-11-15T16:00:18.000Z' },
       { key: 'fix/14', branch: 'fix/14', tether: true },
     ]);
   });
@@ -213,5 +214,39 @@ describe('the groups Live draws', () => {
   it('draws nothing with no workspaces and no queue', () => {
     expect(liveGroups(null, null, null, NOW)).toEqual([]);
     expect(liveGroups([], null, part([]), NOW)).toEqual([]);
+  });
+});
+
+describe('Hive off (V112e, decision 1182)', () => {
+  it('draws its groups paused at their step, with no tether: nothing is said to them', () => {
+    const groups = liveGroups(
+      [summary('fix/13', { hive: hive({ off: true, paused: true }) })],
+      null,
+      null,
+      NOW,
+    );
+    expect(groups).toEqual([{ key: 'fix/13', branch: 'fix/13' }]);
+  });
+});
+
+describe('where Live is listed (V112e, decision 1178)', () => {
+  it('in Hive mode, always', () => {
+    expect(liveListed(true, [])).toBe(true);
+  });
+
+  it('in normal mode, while a Hive workspace is open: paused by Hive off', () => {
+    const off = summary('fix/13', { hive: hive({ off: true }) });
+    expect(liveListed(false, [off])).toBe(true);
+  });
+
+  it('in normal mode, not for normal mode’s workspaces, nor Hive’s landed or finished ones', () => {
+    const normal = summary('feature/a');
+    const landed = summary('fix/11', { hive: hive({ step: 'landed' }) });
+    const finished = summary('fix/12', {
+      hive: hive({ step: 'writing' }),
+      finished: '2026-11-15T15:00:00.000Z',
+    });
+    expect(liveListed(false, [normal, landed, finished])).toBe(false);
+    expect(liveListed(false, [])).toBe(false);
   });
 });

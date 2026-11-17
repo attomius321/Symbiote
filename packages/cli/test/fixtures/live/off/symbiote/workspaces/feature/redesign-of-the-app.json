@@ -1,0 +1,15 @@
+{
+  "about": "A workspace started in Symbiote. Agents: read symbiote/AGENTS.md before acting on it.",
+  "branch": "feature/redesign-of-the-app",
+  "title": "redesign of the app",
+  "created": "2026-11-02T19:23:15.254Z",
+  "base": "2911d6a26564617b1636c7f16f4f178e0bfc592f",
+  "from": "main",
+  "hive": true,
+  "planFirst": false,
+  "brief": "(trimmed)",
+  "agent": {
+    "kind": "claude",
+    "effort": "xhigh"
+  }
+}

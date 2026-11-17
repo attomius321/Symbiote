@@ -5,6 +5,7 @@ import { keyIsTaken } from '../ui/keys.js';
 import { MergeView } from '../workspaces/Merge.js';
 import {
   GIT_PAGE,
+  LIVE_PAGE,
   MONITOR_PAGE,
   ISSUES_PAGE,
   NUCLEUS_PAGE,
@@ -201,7 +202,8 @@ export function Shell({ repo }: { repo?: string | undefined }) {
 
   // t to the Overview (V91: "today"; the one letter no page binds), g (Git; h until V66) and s go
   // to the pages, a to Nucleus (V35; on its page, to its question or its terminal), i to
-  // Skills (V41), m to the Monitor (RM1), u to Issues (IS1), h to History (V77), w to
+  // Skills (V41), m to the Monitor (RM1), u to Issues (IS1), h to History (V77), l to Live
+  // (V112e, in either mode, listed in the sidenav or not), w to
   // the workspaces (the arrows between them), n starts one (on its page, back to its title), [
   // folds the sidenav. Attached before the first paint, as History's keys are: a key pressed as
   // soon as the page shows is not lost.
@@ -215,6 +217,7 @@ export function Shell({ repo }: { repo?: string | undefined }) {
       else if (event.key === 'm') go(MONITOR_PAGE);
       else if (event.key === 'u') go(ISSUES_PAGE);
       else if (event.key === 'h') go(WORKSPACE_HISTORY_PAGE);
+      else if (event.key === 'l') go(LIVE_PAGE);
       else if (event.key === 'a') {
         const box = document.querySelector<HTMLElement>('.nucleus-page textarea');
         if (box) box.focus();
@@ -240,13 +243,14 @@ export function Shell({ repo }: { repo?: string | undefined }) {
     () => ({
       route,
       navigate,
+      open: go,
       notify,
       startWorkspace,
       setLeaveGuard,
       setFocused,
       ...(repo ? { repo } : {}),
     }),
-    [route, navigate, notify, startWorkspace, setLeaveGuard, repo],
+    [route, navigate, go, notify, startWorkspace, setLeaveGuard, repo],
   );
 
   return (

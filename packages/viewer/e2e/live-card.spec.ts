@@ -71,8 +71,8 @@ test('a pick opens its card: a group, its station, a participant, Hive on the gr
 }) => {
   symbiote = await serveWorkspaces();
   await open(page, 'hv13b-151724');
-  // Nothing picked: Hive's card, beside the canvas at 2560.
-  await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('2 in flight');
+  // Nothing picked: Hive's card, beside the canvas at 2560; #14 forming apart (V112e).
+  await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('1 in flight');
   await expect(participant(page, 'hive')).toHaveClass(/live-picked/);
   const laid = await layouts(page);
 
@@ -119,7 +119,7 @@ test('a pick opens its card: a group, its station, a participant, Hive on the gr
   await canvas(page)
     .locator('.react-flow__pane')
     .click({ position: { x: 40, y: 40 } });
-  await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('2 in flight');
+  await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('1 in flight');
 
   // None of it laid the canvas out (1159, 1175).
   expect(await layouts(page)).toBe(laid);

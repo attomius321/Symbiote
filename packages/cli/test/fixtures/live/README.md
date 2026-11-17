@@ -13,3 +13,7 @@ Real records for Live's wires (V112a), copied as Symbiote wrote them, read by
 Trimmed: the checks' and the reviews' outputs and findings, and a message's text past 200
 characters, which the wires do not read. Each record is otherwise as written: its final state, so
 the relations that held during the run are tested in `live-wires.test.ts`.
+- `off/` (V112e): this repository's Hive off of 2 November 2026, 19:49:22: three workspaces paused
+  at their step (`spike/hv6-graph-measurement` and `fix/hive-turn-end-flaky-tests-verdict` writing,
+  `feature/redesign-of-the-app` checking), the check and the writers stopped. Its workspace records
+  keep their title, start, `hive` and `via`, their brief and worktree left out.

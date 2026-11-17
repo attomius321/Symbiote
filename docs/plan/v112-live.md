@@ -8,9 +8,11 @@ merged into `main` on 2026-11-16 as `ccb8b94d` (built 2026-11-16), on branch
 `feature/v112b-live-layout` (the workspace's, from `main` at `48a95fc`); the person's OK on
 2026-11-16 ("Continue"). V112c merged into `main` on 2026-11-17 as `4aa01118` (built 2026-11-17), on
 branch `feature/v112c-live-canvas` (the workspace's, from `main` at `3cd393e`); the person's OK on
-2026-11-17 ("Continue"). V112d built, ready for review (2026-11-17), on branch
-`feature/v112d-live-details` (the workspace's, from `main` at `4aa0111`); the person's OK on
-2026-11-17 ("gO"). V112e planned.
+2026-11-17 ("Continue"). V112d merged into `main` on 2026-11-17 as `e3b479bc` (built 2026-11-17),
+on branch `feature/v112d-live-details` (the workspace's, from `main` at `4aa0111`); the person's OK
+on 2026-11-17 ("gO"). V112e built, ready for review (2026-11-17), on branch
+`feature/v112e-live-page` (the workspace's, from `main` at `e3b479b`); the person's OK on 2026-11-17
+("Ok for both. Go"), the real Hive run included.
 
 **Problem** (the person, after the terminal design: "I would like a graph that represents the
 current working groups, like a constellation with all the agents working, and a clear separation
@@ -981,3 +983,270 @@ Not verified: a real Hive run on a live stream (the moments are real records thr
 stream, the card's reads routed from the same records); a running agent's terminal behind the
 Terminal jump (the e2e harness has no agent for these records: the workspace opens on its
 thread); the light theme and the narrow window (V112e); the cost on another machine.
+
+## V112e — the page and the rest
+
+**Problem.** Measured on `main` at `e3b479b`: V112c's six real moments served through the
+stand-in stream, in Hive mode, at 2560 × 1360, 1440 × 900, 1024 × 768 and 800 × 900, dark and
+light, and HV4's 08:22:51 with Hive off (a measuring spec, not committed):
+
+| What | Today |
+|---|---|
+| Finding Live | No sidenav entry, no key: `/live` typed (decision 1170) |
+| Its head | "Live" alone: no line, no figure, no action |
+| A forming group (#14 at HV13b 15:17:24) | Drawn as any group: a solid card and its shadow; no rule in `Live.css` reads `data-forming` |
+| A landed group (#13 at 15:17:37, #2 at HV12 13:11:45) | Drawn as any group. It leaves when the page's clock next moves, a part's change or a wire's phase: its 30 s set no timer |
+| A stopped group (HV4 08:48:30) | Only its status label red; its edge, ground and line as any group's ("Hive · 3 of 3 rounds") |
+| Hive off | Write still amber and its line "Writer · Hive off" with the agent's spinner; Hive's hexagon crimson; a tether drawn; "Alpha Ceph" on the spine; the card "1 in flight"; no Turn on Hive |
+| A canvas under 984 px | The first view centres a layout wider than it: at 1024 × 768 (the sidenav open) slot 1's first 102 px are cut, at 800 × 900 84 px; at 800 the foot's fit button is cut |
+| Keys | None on the page; the zoom's buttons have no key in their tips |
+| The light theme | Drawn, never compared with the light proofs |
+| `page-frame`, `targets` | Live is in neither spec |
+
+**Goal**: Live is a page a person finds and uses: second in the sidenav and on `l`; its own keys,
+with their hints; Hive's figures in its head; forming, landed, stopped, your turn and Hive off
+each with its look, in both themes, at 2560, 1440 and a narrow window; nothing in flight said; e2e
+for every state, on real records and on a real stream with the fake agent; one real Hive run on a
+live stream.
+
+### Design
+
+- **The entry** (1178): Live is second in the sidenav, under the Overview, its hint `l` (the drawer
+  and the rail too). It is listed in Hive mode, and in normal mode while a Hive workspace is open
+  (paused by Hive off, proof 12). `/live` and `l` work from any page in either mode.
+- **Live's keys** (1179), page keys that never take a key typed into a field:
+
+  | Key | What it does |
+  |---|---|
+  | `j` `k` | The next or previous group, in slot order; the view pans to it (nothing laid out) |
+  | `←` `→` | The picked group's stations, then the spine's participants |
+  | `↵` | The picked group's Terminal jump |
+  | `r` | Its Run tab |
+  | `o` | Its issue on the Issues page |
+  | `⇧O` | Its request, else its issue, on the forge |
+  | `y` | The next thing that waits for you: a group, then a participant, in slot and spine order |
+  | `f` | The first view (1168); `+` `−` zoom |
+  | `Esc` | Pick Hive |
+  | `?` | The foot's Help: every key |
+
+  Not Tab, as the design had it: Tab is the browser's key to move the focus, and taking it would
+  keep keyboard users on the canvas (WCAG 2.1.2). `↵` and `Esc` are left alone while the focus is
+  on a button or a link. Hints: the card's jumps show their key, the zoom's buttons have theirs in
+  their tips (`−`, `+`, `f`), and the foot lists the keys as the proofs do, shedding them as the
+  canvas narrows: `j k`, `↵` and `?` at 1440 (proof 16b), `?` alone at 800, where the legend keeps
+  its icons and says its words in their tips.
+- **The head** (1180): its line, from what is read already or once: "Hive on since 15:13"
+  (`/api/hive/state`, read on mount and on a change of mode), "lands in main through the merge
+  queue" (the Overview's words), the budget, "watches the label symbiote every 30 s" (the `hive`
+  part). Four figures from `hiveFigures` over the Overview's day read and the canvas's groups:
+  In flight first (Paused with Hive off), Spent today last; between them the first two of Your
+  turn, Stopped, Issues waiting and Landed today that are not 0, else Your turn and Landed today,
+  in that order; while Hive is paused or off, Hive's state first, in place of the second. Every
+  proof's head follows (01, 04, 05, 06, 10, 12; 08 draws its two in the other order). As many as
+  the head has room for: four at 2560, two at 1440 (as 16b), none at 800. The action: New goal
+  in Hive mode; Turn on Hive with Hive off, which asks Settings' own question (`TurnOnHive`,
+  shared with Settings as `TurnOffHive` is with the Overview).
+- **How each state looks** (1181), a data attribute on the group's node, nothing laid out:
+  forming, a dashed outline on a translucent card (violet while the take waits for your Start);
+  landed, a green edge and line, "leaves in 30 s" counting down, and it leaves at its 30 s by the
+  page's clock even when no wire changes then, `main` counting it among its stars (a dot a
+  landing today); stopped, a red edge and its reason on a red line; your turn, a violet edge;
+  Hive off, a translucent card, the station of its step grey (not amber) and its line what Hive
+  off did to it (`offWords`, Hive off's question's words). Hive on with nothing drawn: a free
+  slot in slot 1 says what starts a group (proof 01).
+- **Hive off** (1182) keeps the page: the spine grey (Hive's hexagon in the edge's colour, the
+  intake "off", Nucleus by its name, no tether), a strip on the canvas's card ("Hive is off. Each
+  group keeps its step; Turn on Hive goes on from it."; the canvas a strip shorter while Hive is
+  off: its first view is set again at the change of mode, never on a pick), Hive's card "Hive is
+  off" with each group paused and what Hive off did to it. No part carries when Hive was turned
+  off nor what it stopped (proof 12's "What it stopped"): left out.
+- **The narrow window** (1183): a canvas narrower than the layout's frame starts the first view
+  at the frame's left, slot 1 whole (the view, `live-view.ts`; not the layout); the head and the
+  foot shed by their width as above; the floating card is never wider than the canvas less
+  24 px.
+- **The `hive` part, the layout and the routing stay as they are.** Two moments show something
+  wrong elsewhere: the first view on a narrow canvas (`live-view.ts`) and a landed group's 30 s
+  (the page's clock, `live-age.ts`).
+
+**What V112d left unsaid** (1184), with what is built:
+
+| What | Built? | Why |
+|---|---|---|
+| A pin on the card | No | Nothing says what it keeps; the kept pick (1173) and the × keep and close |
+| A forming group's brief and the classifier's reasons | Yes | Proof 04 is about it; one read, the Issues page's `/api/issues/<n>/classification`, for the picked forming group while its card shows (extends 1174) |
+| Limits' Held | Yes | The part's holds from Limits, each with what it holds and since when: no read |
+| Limits' Goes on | No | A restatement of the pause's rule; the canvas shows what goes on |
+| Action buttons in Hive's rows; Message the writer | No | A row picks its group, whose card jumps to where the action is (its terminal, its request, the issue) |
+
+### Files (V112e)
+
+| File | What |
+|---|---|
+| `packages/viewer/src/live/live-figures.ts`, `live-keys.ts` | Pure: the head's figures and line; what each key picks or opens |
+| `packages/viewer/src/live/live-age.ts`, `live-view.ts`, `live-words.ts`, `live-card.ts`, `live-flow.ts` | A landed group's leaving in the page's clock; the narrow first view; the looks' words (Hive off, a landed group's line, `main`'s stars); Hive off's and Limits' cards, a forming group's classification |
+| `packages/viewer/src/live/LivePage.tsx`, `LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveDetails.tsx`, `useLiveKeys.ts`, `Live.css` | The head, the keys, the looks, the strip, the hints |
+| `packages/viewer/src/shell/Sidenav.tsx`, `Shell.tsx`, `pages.ts` | The entry and `l` |
+| `packages/viewer/src/settings/TurnOnHive.tsx`, `HivePage.tsx` | The question, shared |
+| `packages/cli/test/live-wires-real.test.ts`, `packages/cli/test/fixtures/live/` | Two more real moments: HV13b at 15:15:20 (proof 01) and this repository's Hive off of 2 November, 19:49:30 (proof 12) |
+| `packages/viewer/e2e/live-page.spec.ts`, `live-run.spec.ts`, `page-frame.spec.ts`, `targets.spec.ts` | e2e |
+
+### Verification (V112e)
+
+1. **Tests first**, red before: the figures against each proof's head; `j`/`k`, `←`/`→` and `y`'s
+   orders; a landed group's leaving with no wire; the first view on a narrow canvas; the words
+   with Hive off and its spine; `main`'s stars; the entry's rule; Hive off's card, Limits' Held, a
+   forming group's classification.
+2. **Real records**: the two moments above, written by V112a's real-records test from trimmed
+   copies (test fixtures only).
+3. **e2e**: `live-page.spec.ts` on the stand-in stream (the entry in both modes, `l`, the drawer at
+   800, every key, the head at each moment, each state's look: forming, landed with its 30 s and
+   `main`'s star, stopped, your turn, Hive off and its question, nothing in flight; the narrow
+   window); `live-run.spec.ts` with the fake agent on the real stream (New goal from Live's head,
+   writing, the check's wires, Hive off and on, landed, gone at 30 s); Live in `page-frame.spec.ts`
+   (1440, 1920, and 2560 with its card) and `targets.spec.ts` (three text sizes, the card
+   floating); `live.spec.ts` and `live-card.spec.ts` unchanged.
+4. **Shots**: forming, landed, stopped, Hive off and nothing in flight, dark and light, at 2560,
+   1440 and 800 × 900, beside proofs 01, 04, 06, 10, 11, 12, 16, 16b and 17, on one review page,
+   each difference named.
+5. **Every page** at 1x in both themes, for uneven spacing and ugly styling: what V112e causes is
+   fixed; the rest reported, each with a fix workspace suggested.
+6. **A real Hive run** (the person's OK of 2026-11-17): `/tmp/hive-hv3/loc`, a path Claude Code
+   still trusts, made again as a copy of HV13b's `durations` project with a local bare repository
+   as `origin` (no GitHub; nothing in this checkout's `symbiote/`); this branch's `symbiote view`
+   with a cache of its own; two goals, one landed, one turned off while it writes and on again;
+   the writer Haiku at low, the reviewer the default (about $0.50–0.80). Measured: from each event's
+   line on disk to its wire drawn, and each state's shots, on a live stream.
+7. **Cost**: first paint and a part's change, against V112c's; the day read's time.
+8. `pnpm check`, `pnpm build`, `pnpm test:e2e`.
+
+**Risks**
+
+| Risk | Mitigation |
+|---|---|
+| Keys taken from a focused control (`↵` on a button, arrows in the sidenav) | Left alone when the focus is on a control or in the sidenav; e2e presses each with the focus there |
+| `⇧O` opens a tab from a key | A key press is a user's activation; e2e waits for the new page |
+| The day read on each opening of Live | The Overview's read; timed |
+| The strip changes the canvas's height | Only at a change of mode; the first view is set again then |
+| The fake agent's run takes time | One spec, the clock moved past the 30 s |
+
+**Proposed decisions**:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1178 | Where Live is found | **Second in the sidenav, under the Overview, its key `l`; listed in Hive mode, and in normal mode while a Hive workspace is open; `/live` and `l` in either mode** (supersedes 1170) | The design's place; a normal mode that never ran Hive has nothing for it |
+| 1179 | Live's keys | **`j` `k` groups, `←` `→` stations then the spine, `↵` `r` `o` `⇧O` the picked group's jumps, `y` what waits for you, `f` `+` `−` the view, `Esc` Hive, `?` every key; Tab stays the browser's; hints on the jumps, in the zoom's tips, in the foot by its width** (narrows the design's Tab) | Taking Tab keeps keyboard users on the canvas (WCAG 2.1.2) |
+| 1180 | The head | **Its line (since, lands in, budget, the label watch) and four figures: In flight and Spent today, between them the first two of Your turn, Stopped, Issues waiting and Landed today not 0 (else Your turn and Landed today), Hive's state first while paused or off; New goal, or Turn on Hive** | Every proof's head; `hiveFigures` is the Overview's |
+| 1181 | How a group's state looks | **A data attribute on its node: forming dashed, landed green for its 30 s then a star of `main`'s, stopped red with its reason, your turn violet, Hive off translucent at its step; nothing laid out** (extends 1172) | The design's looks; a state never moves the layout |
+| 1182 | Hive off | **The page stays: the spine grey, each group paused at its step with what Hive off did to it, a strip on the canvas's card, Hive's card, Turn on Hive asking Settings' question** | Proof 12; what turning on asks is Settings' |
+| 1183 | A narrow window | **A canvas narrower than the frame starts at its left; the head's figures and the foot's hints shed by width; the floating card within the canvas** (extends 1168, 1175) | At 1024 and 800 the centred view cut slot 1 by 102 and 84 px |
+| 1184 | What V112d left | **A forming group's classification read while its card shows, Limits' Held from the part; no pin, no Goes on, no actions in rows** (extends 1174) | Proof 04's point and a read that exists; the rest restates or has no meaning yet |
+
+**Order**: the plan; the pure modules and their tests; the entry, the keys and the head; the
+looks and Hive off; the narrow window; the real moments and e2e; the shots and the review page;
+every page; the real run; the measurements; the docs.
+
+## As built (V112e)
+
+- **The keys** (decision 1179): as planned, and `←` from the spine's first participant goes back to
+  the station the walk left its group from (the e2e test asked for it: the arrows had no way back).
+  A key pans the least that shows what it picked, nothing laid out. The card's jumps show their
+  key (`↵`, `r`, `o`, `⇧O` on the request, else on the issue's page); the foot's hints are
+  `data-shown` spans shed by a container query on the canvas's card (1,300 and 900 px), and `?`
+  pins the foot's `Help`. A jump by key goes through the shell's new `open(href)`, what a click on
+  the jump's link does.
+- **The head** (1180): `useDay`'s day read and `hiveFigures` as the Overview's; since when Hive is
+  on and how it lands are read once (`/api/hive/state`, `/api/hive/landing`). **Hive's card counts
+  a forming group apart** ("Forming", after In flight), as the head does: at HV13b's 15:17:24 it
+  said "2 in flight" while the head said 1 (V112d's spec changed with it). Its line under the title
+  is left out where it repeats it ("nothing in flight").
+- **The looks** (1181): `data-look` and `data-tone` on the group's box. The forming dash is a
+  `::before` layer, so a picked forming group keeps it under the picked ring (the box's outline).
+  A stopped group's line names who stopped it: Budget or Sandbox by Hive's note, else the station
+  it stopped at (Reviewer after three rounds of defects), else Hive; its words are the note. A
+  landed group carries `leaves`, which the page's clock waits for (`nextChangeIn`). `main` says
+  "N landed today" with a dot a landing, from the head's count.
+- **Hive off** (1182): no tether (`liveGroups` gives none to a group Hive turned off); Nucleus with
+  its own mark and its state; Limits "off" and its budget; the forge "not read". Hive's card lists
+  each group paused and its step. `TurnOnHive` is Settings' turn-on, moved into its own component.
+- **Nothing in flight**: slot 1 drawn apart from the layout (a layout of one group, never kept), a
+  node with no pick, the watched label named when the watch is on.
+- **Every node carries `measured`** (decision 1185, new), the size the layout gave it: found by the
+  real run. React Flow drops a node's handles when it gets a new node object with no `measured`
+  (`parseHandles`), so on each part's change every edge at a changed node was drawn as nothing for
+  a frame and mounted anew, and a mounted pulse starts its CSS animation over (Chromium restarts an
+  animation whose element is moved or new: 583 ms in, 33 ms after). On the live stream a pulse
+  started again up to six times; the stand-in stream's tests sent one change and never saw it.
+- **Two more real moments**: HV13b at 15:15:20 (proof 01) and this repository's Hive off of 2
+  November at 19:49:30 (proof 12), written by V112a's real-records test from trimmed copies
+  (`packages/cli/test/fixtures/live/off/`); the moments' stand-in stream answers the day read too.
+- **What V112d left** (1184): as planned, with the classification read by `useClassification` in
+  `LiveDetails` and its brief a `text` section. Limits' Held is read from the groups' pauses and the
+  queue's waits, not the part's holds: the real moment of HV12's pause holds a `paused` message,
+  and a hold for usage exists only while it is drawn.
+- **No change to the `hive` part, the layout or the routing.**
+
+**Results.**
+
+Beside the proofs (01, 04, 05, 06, 10, 11, 12, 16, 17), each state in dark and light at 2560, 1440
+and 800 px, and the real run: the review page <https://claude.ai/artifact/XqhVNKs1FW8vvmBukNUEN7>
+(private to its owner until shared). What matches: the head's line and figures as each proof
+draws them; forming dashed, landed green with its countdown and `main`'s star, stopped red with who
+stopped it, your turn violet; Hive off's strip, grey spine, paused groups and Turn on Hive; slot 1
+free when nothing is in flight; two figures and three hints at 1440, the card floating with its
+keys. What differs: the moments' records keep no repository name, no "on since" and no usage copy;
+no part carries a forming group's chosen writer, when Hive was turned off nor what it stopped; the
+proofs compose groups and draw a few wires where the records hold all; Hive off's band heads the
+canvas's card rather than floating over it.
+
+A real Hive run on a live stream, 17 November: this branch's `symbiote view` on `/tmp/hive-hv3/loc`
+(a copy of HV13b's `durations` with a local bare `origin`), Live at 2560 × 1360 in Chromium, a reader
+on `/api/events` and an observer in the page. Three goals by Claude Code writers (Haiku at low),
+`npm test`, the running reviewer (Opus at high), landed through the merge queue, each in round 1;
+Hive turned off while the second wrote, then on. $0.36 in all ($0.04 writing, $0.32 reviewing).
+
+| From an event's line on disk | Messages | Median | p90 | Max |
+|---|---|---|---|---|
+| to its wire on the stream | 42 | 72 ms | 261 ms | 488 ms |
+| to its wire drawn on the page | 42 | 86 ms | 282 ms | 654 ms |
+
+Left out of the table: three "running review" relations, which join 10.4–13.7 s after the time
+they carry (the review's start); the review's message had drawn the route 72–208 ms after it.
+Pulses: the first two goals' 31 wires added 163 pulse elements (up to 7 for one wire); after the fix,
+the third goal's 14 wires added 14. No page error; 47 and 16 layouts, one a part's change with a
+new wire.
+
+Every page at 1x, 1440 × 900, normal mode and Hive's, dark and light (Overview, Live, Git, Nucleus,
+Skills, Monitor, Issues, History, Settings and its Hive mode page, Start): nothing uneven where V112e
+changed something. The sidenav's rows look dim in the e2e shots only: Playwright's clock holds their
+entry; on the real clock they are bright.
+
+The cost, the built viewer on this machine against `main`'s (`e3b479b`, built from an archive), the
+same measure on both: HV12's 13:11:45 shifted to now through the stand-in stream, a fresh page each
+round, 10 rounds (median / max):
+
+| Window | First paint, `main` | V112e | A part's change to its pulse drawn, `main` | V112e |
+|---|---|---|---|---|
+| 2560 × 1360 | 171 / 177 ms | 173–176 / 180–189 ms | 31 / 38 ms | 11–13 / 16–19 ms |
+| 1440 × 900 | 158 / 176 ms | 160–171 / 171–188 ms | 27 / 33 ms | 9–10 / 18–19 ms |
+
+First paint is from navigation to the frame that draws both groups and a chip (two runs of the
+branch, hence the ranges); the canvas does not wait for the day read, which fills the head's
+figures when it answers. A part's change is now about 18 ms quicker: no edge waits a frame for its
+node's handles (1185).
+
+Tests: `live-figures.test.ts` 10, `live-keys.test.ts` 14, and more in `live-age` (3), `live-view`
+(2), `live-groups` (4), `live-words` (8), `live-card` (6), `live-flow` (1), each red first;
+`live-wires-real.test.ts` 2 more and 2 more fixtures. e2e: `live-page.spec.ts` 10 (the entry, the
+head at six moments and three widths, every look, Hive off, every key and the jumps' keys, the
+narrow window, light, a burst of wires pulsing once), `live-run.spec.ts` 1 (the fake agent on the
+real stream, from New goal to landed and gone), Live in `page-frame.spec.ts` (1440, 1920, and a
+test at 2560) and `targets.spec.ts` (Hive off at three text sizes, and a group picked). `pnpm check`:
+4,330 of 4,330. `pnpm test:e2e`: 536 of 540 at first — `issues-start` and `issues-queue` failing
+their cleanup (`ENOTEMPTY` on a temporary folder), `title-bar` a width under load, all three passing
+alone, and `live-run` pressing `l` while the new workspace's terminal had the focus (it clicks the
+sidenav's entry now) —; then 539 of 540, `events.spec.ts`'s 500 ms timing test under load (4 of 4
+alone); the nexus's 32 of 32.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1185 | What a Live node tells React Flow of its size | **Its `measured` size, the layout's: React Flow keeps its handles across a part's change, no edge is mounted anew, and a pulse runs once** (extends 1166) | A real run: a pulse started again up to six times, every edge at a changed node remounted |

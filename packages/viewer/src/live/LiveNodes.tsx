@@ -15,6 +15,7 @@ import {
   ListChecksIcon,
   ListOrderedIcon,
   MergeIcon,
+  NucleusIcon,
   PencilIcon,
   PullRequestIcon,
   ReviewIcon,
@@ -102,6 +103,12 @@ export function Since({ at, clock }: { at: string; clock?: boolean }) {
   return <>{clock ? clockWords(now - Date.parse(at)) : ageWords(at, now)}</>;
 }
 
+/** How long until `at`, counting down: a landed group's leaving (V112e, decision 1181). */
+function Until({ at }: { at: string }) {
+  const now = useSecond();
+  return <>leaves in {Math.max(0, Math.ceil((Date.parse(at) - now) / 1000))} s</>;
+}
+
 /** The label watch's next read, counting down. */
 function Next({ at }: { at: string }) {
   const now = useSecond();
@@ -143,7 +150,8 @@ export function RegionsNode({ data }: NodeProps<Node<LiveRegionsData>>) {
 /** A participant on the spine: its disc, its name, a line or two. */
 export function ParticipantNode({ data }: NodeProps<Node<LiveParticipantData>>) {
   const { name, words, tone, disc } = data;
-  const Icon = PARTICIPANT_ICONS[name];
+  // Hive off: Alpha Ceph is Nucleus again, by its own mark (V112e, decision 1182).
+  const Icon = name === 'alpha' && words.name === 'Nucleus' ? NucleusIcon : PARTICIPANT_ICONS[name];
   // Modifiers are attributes: class names are global, and `.hive` or `.main` are taken.
   return (
     <div
@@ -162,6 +170,15 @@ export function ParticipantNode({ data }: NodeProps<Node<LiveParticipantData>>) 
           {i === 0 && words.next && <Next at={words.next} />}
         </span>
       ))}
+      {/* `main`'s stars: a landing today each, nine at most drawn (V112e, decision 1181). */}
+      {words.stars !== undefined && (
+        <span className="live-stars" aria-hidden="true">
+          {Array.from({ length: Math.min(words.stars, 9) }, (_, i) => (
+            <i key={i} />
+          ))}
+          {words.stars > 9 && <b>+{words.stars - 9}</b>}
+        </span>
+      )}
       <Handles />
     </div>
   );
@@ -171,7 +188,14 @@ export function ParticipantNode({ data }: NodeProps<Node<LiveParticipantData>>) 
 export function GroupNode({ data }: NodeProps<Node<LiveGroupData>>) {
   const { words, branch, issue, forming, track, arc } = data;
   return (
-    <div className="live-group" data-group={data.key} {...(forming ? { 'data-forming': '' } : {})}>
+    <div
+      className="live-group"
+      data-group={data.key}
+      {...(forming ? { 'data-forming': '' } : {})}
+      // How its state looks (V112e, decision 1181): an attribute, nothing laid out.
+      {...(words?.look ? { 'data-look': words.look } : {})}
+      {...(words ? { 'data-tone': words.status.tone } : {})}
+    >
       <span className="live-tab" style={{ maxWidth: data.tab.maxWidth }}>
         {branch ? (
           <>
@@ -236,10 +260,16 @@ export function GroupNode({ data }: NodeProps<Node<LiveGroupData>>) {
             {words.live.who}
           </StatusLabel>
           <span className="live-now-words">{words.live.words}</span>
-          {words.live.since && (
+          {words.live.leaves ? (
             <span className="live-now-age">
-              <Since at={words.live.since} clock />
+              <Until at={words.live.leaves} />
             </span>
+          ) : (
+            words.live.since && (
+              <span className="live-now-age">
+                <Since at={words.live.since} clock />
+              </span>
+            )
           )}
         </div>
       )}
@@ -289,6 +319,34 @@ export function StationNode({ data }: NodeProps<Node<LiveStationData>>) {
   );
 }
 
+/**
+ * Hive on and nothing drawn (proof 01): slot 1 free, saying what starts a group there. Not a
+ * group: it picks nothing and leaves when one comes.
+ */
+export function FreeSlotNode({ data }: NodeProps<Node<{ label?: string }>>) {
+  return (
+    <div className="live-free">
+      <b>Nothing in flight</b>
+      <span>
+        A goal (<kbd>n</kbd>, or Alpha Ceph)
+        {data.label ? (
+          <>
+            {' '}
+            or the label <code>{data.label}</code>
+            <br />
+            on an issue starts a group here.
+          </>
+        ) : (
+          <>
+            <br />
+            starts a group here.
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
 /** React Flow's node types: one object for the page's life, so no node draws again for it. */
 export const LIVE_NODE_TYPES = {
   'live-spine': SpineNode,
@@ -296,4 +354,5 @@ export const LIVE_NODE_TYPES = {
   'live-participant': ParticipantNode,
   'live-group': GroupNode,
   'live-station': StationNode,
+  'live-free': FreeSlotNode,
 };

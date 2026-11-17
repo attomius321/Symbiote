@@ -1,0 +1,6 @@
+{"at":"2026-11-02T19:23:15.254Z","kind":"started"}
+{"at":"2026-11-02T19:46:52.009Z","kind":"turn-ended","round":1}
+{"at":"2026-11-02T19:46:55.349Z","kind":"pushed","commit":"de223c3db1e2664322b69d4671bdcebe175dc554","ok":true}
+{"at":"2026-11-02T19:46:55.359Z","kind":"check-started","round":1,"commit":"de223c3db1e2664322b69d4671bdcebe175dc554","commands":["pnpm install --frozen-lockfile","pnpm check","pnpm build","pnpm test:e2e"],"log":"2026-11-02T19-46-55-350Z-1459bf"}
+{"at":"2026-11-02T19:49:22.958Z","kind":"off","step":"checking"}
+{"at":"2026-11-02T19:49:23.324Z","kind":"check-stopped","why":"off"}

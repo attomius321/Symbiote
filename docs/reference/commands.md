@@ -180,12 +180,13 @@ toolbar.
 | Esc | Back to the commits from a file shown; leave compare mode | Close the comment box | Close the detail panel |
 | Alt+← | | | Back to the symbol you came from by a name in the detail panel; without one, the browser's Back |
 
-These keys work on the Overview, Git, Nucleus, Skills, Monitor, Issues, History, Settings and a
-workspace's page. In a change, only n and [ work.
+These keys work on the Overview, Live, Git, Nucleus, Skills, Monitor, Issues, History, Settings
+and a workspace's page. In a change, only n and [ work.
 
 | Key | What it does |
 |---|---|
 | t | The Overview: what waits for you and the day; Hive's day in Hive mode |
+| l | Live: Hive's working groups as a graph, who talks to whom now |
 | n | Open **Start a workspace** |
 | g, s | Git, Settings |
 | a | Nucleus |
@@ -196,6 +197,23 @@ workspace's page. In a change, only n and [ work.
 | w | Move to the workspaces in the sidenav. ↑ and ↓ move between them, and Enter opens one. |
 | [ | Fold the sidenav to a row of icons, or open it again |
 | ] | In a workspace: hide or show the side card |
+
+On **Live**, these keys pick on the canvas and open what is picked. The details card names the key
+of each of its buttons, and **?** in the canvas's foot lists them all.
+
+| Key | What it does on Live |
+|---|---|
+| j, k | Pick the next or previous group, in the order of their places |
+| →, ← | Walk the picked group's stations, then the shared line; ← from the line's start goes back to the group |
+| Enter | Open the picked group's workspace, its terminal |
+| r | Open its Run tab |
+| o | Open its issue on the Issues page |
+| Shift+O | Open its pull or merge request, else its issue, on GitHub or GitLab |
+| y | Pick the next thing that waits for you |
+| f | Show both rows of groups and the line again |
+| +, − | Zoom in or out |
+| Esc | Pick Hive again: its card shows what waits for you and what is in flight |
+| ? | Show every key |
 
 In a workspace's terminal, every key is the agent's or the shell's. The bar under the terminal
 names the keys that answer what the agent waits for: Enter allows a permission Claude Code asks for,

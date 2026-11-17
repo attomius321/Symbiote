@@ -3,7 +3,9 @@
 // (Hive's card when nothing else is picked); narrower, over the canvas's right while something else
 // is picked. A group's card reads its records for the station shown — its activity, Hive's detail,
 // its review's log — while it shows; the words are `live-card.ts`'s.
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { IssueRecord } from '@symbiote/core';
+import { classificationAddress } from '../issues/classification.js';
 import { FEED_ICONS } from '../overview/parts.js';
 import {
   CloseIcon,
@@ -27,9 +29,11 @@ import { tip } from '../ui/tip.js';
 import { useTools } from '../workspaces/activity/api.js';
 import { useReviewLines } from '../workspaces/RunLog.js';
 import { useHiveDetail } from '../workspaces/useHiveDetail.js';
+import { keyOfJump } from './live-keys.js';
 import {
   liveCard,
   liveCardReads,
+  liveFormingRead,
   type LiveCardInput,
   type LiveCardSection,
   type LiveJump,
@@ -246,6 +250,8 @@ function Section({
             {section.words && <p className="live-details-words">{section.words}</p>}
           </>
         );
+      case 'text':
+        return <pre className="live-details-text">{section.text}</pre>;
       case 'meters':
         return (
           <div className="live-meters">
@@ -273,19 +279,48 @@ function Section({
   );
 }
 
+/**
+ * A forming group's classification, as the Issues page reads it (V112e, decision 1184): read once
+ * while its card shows; null until read, or with none.
+ */
+function useClassification(issue: number | null): IssueRecord | null {
+  const [read, setRead] = useState<{ issue: number; record: IssueRecord | null } | null>(null);
+  useEffect(() => {
+    if (issue === null) return;
+    let live = true;
+    void fetch(classificationAddress(issue))
+      .then(async (response) => (response.ok ? ((await response.json()) as IssueRecord) : null))
+      .catch(() => null)
+      .then((record) => live && setRead({ issue, record }));
+    return () => {
+      live = false;
+    };
+  }, [issue]);
+  return read && read.issue === issue ? read.record : null;
+}
+
 export interface LiveDetailsProps {
   /** The card's input: the pick, the parts' words, the wires and the page's clock. */
-  input: Omit<LiveCardInput, 'tools' | 'detail' | 'review'>;
+  input: Omit<LiveCardInput, 'tools' | 'detail' | 'review' | 'classification'>;
   /** What makes a group's records read again: the workspace list's read. */
   version: unknown;
   floating: boolean;
   onPick: (pick: LivePick) => void;
   /** Its ×: Hive picked again. Absent where Hive's card has nothing to close. */
   onClose?: () => void;
+  /** Hears the card's jumps as drawn, for the keys that open them (V112e, decision 1179). */
+  onJumps?: (jumps: readonly LiveJump[]) => void;
 }
 
 /** The details card: see the file's head. */
-export function LiveDetails({ input, version, floating, onPick, onClose }: LiveDetailsProps) {
+export function LiveDetails({
+  input,
+  version,
+  floating,
+  onPick,
+  onClose,
+  onJumps,
+}: LiveDetailsProps) {
   const { pick } = input;
   const workspace =
     pick.kind === 'group'
@@ -298,6 +333,7 @@ export function LiveDetails({ input, version, floating, onPick, onClose }: LiveD
   const reads = liveCardReads(input, own);
   const tools = useTools(branch, version, reads?.tools === true);
   const review = useReviewLines(branch, reads?.log);
+  const classification = useClassification(liveFormingRead(input));
   const card = useMemo(
     () =>
       liveCard({
@@ -305,9 +341,11 @@ export function LiveDetails({ input, version, floating, onPick, onClose }: LiveD
         detail: own,
         ...(reads?.tools ? { tools: tools?.tools ?? null } : {}),
         ...(reads?.log ? { review } : {}),
+        classification,
       }),
-    [input, own, reads?.tools, reads?.log, tools, review],
+    [input, own, reads?.tools, reads?.log, tools, review, classification],
   );
+  useEffect(() => onJumps?.(card.jumps), [card.jumps, onJumps]);
   return (
     <aside
       className="live-details"
@@ -344,18 +382,24 @@ export function LiveDetails({ input, version, floating, onPick, onClose }: LiveD
           )}
           {card.jumps.length > 0 && (
             <div className="live-details-jumps">
-              {card.jumps.map((jump) => (
-                <a
-                  key={jump.href}
-                  className="button secondary live-jump"
-                  data-jump={jump.kind}
-                  href={jump.href}
-                  {...(jump.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-                >
-                  <JumpIcon jump={jump} />
-                  {jump.label}
-                </a>
-              ))}
+              {card.jumps.map((jump) => {
+                // Its key's hint (V112e, decision 1179): the key that opens it from the canvas.
+                const key = keyOfJump(jump, card.jumps);
+                return (
+                  <a
+                    key={jump.href}
+                    className="button secondary live-jump"
+                    data-jump={jump.kind}
+                    href={jump.href}
+                    {...(jump.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+                    {...(key ? tip(jump.label, { keys: key }) : {})}
+                  >
+                    <JumpIcon jump={jump} />
+                    {jump.label}
+                    {key && <kbd aria-hidden="true">{key}</kbd>}
+                  </a>
+                );
+              })}
             </div>
           )}
         </div>

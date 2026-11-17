@@ -34,7 +34,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
-| `live/` | Live (V112), Hive's working groups as a graph: which groups (`live-groups.ts`), where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the nodes' words (`live-words.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), the details card's and the hover card's words (`live-card.ts`, `live-hover.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`), the details card (`LiveDetails.tsx`), the hover card (`LiveHover.tsx`) and the page (`LivePage.tsx`, `/live` until V112e gives it the sidenav) |
+| `live/` | Live (V112), Hive's working groups as a graph: which groups (`live-groups.ts`), where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the nodes' words (`live-words.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), the details card's and the hover card's words (`live-card.ts`, `live-hover.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`), the details card (`LiveDetails.tsx`), the hover card (`LiveHover.tsx`), the head's figures and line (`live-figures.ts`), what each key picks (`live-keys.ts`, bound by `useLiveKeys.ts`) and the page (`LivePage.tsx`, `/live`, key `l`, second in the sidenav) |
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
@@ -221,6 +221,18 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `test/fixtures/live/records/` cut at the moment (`test/live-records.ts`); the stand-in stream
   serves the review logs too. Its clock is pinned once the canvas is drawn: a wire aging out lays
   the canvas out (1165), and d3 swallows the click after a pan until a 0 ms timer runs.
+  V112e (decisions 1178–1184): Live is second in the sidenav (`liveListed`: Hive mode, or a Hive
+  workspace open) and on `l`; its own keys (`useLiveKeys.ts`, never Tab: the browser's) pick, pan
+  to what they pick and open the card's jumps, each of which shows its key. The head's figures are
+  `hiveFigures` over the Overview's day read, by `liveFigures`'s rule. A group's look is
+  `data-look` (forming, landed, stopped, you, off), nothing laid out; a landed group leaves at its
+  30 s by the page's clock (`nextChangeIn`). Hive off keeps the page: a strip on the canvas's card,
+  the spine quiet, Turn on Hive (`settings/TurnOnHive.tsx`, Settings' too). A canvas narrower than
+  the frame starts at its left; the head and the foot shed by container queries. **Every node
+  carries `measured`**: a node object without it loses its handles in React Flow until measured
+  again, its edges are mounted anew and a running pulse starts over (found by a real Hive run, up
+  to six times a pulse). e2e: `e2e/live-page.spec.ts` (stand-in moments, including the idle and
+  Hive-off ones), `e2e/live-run.spec.ts` (the fake agent on the real stream).
 - `src/issues/` — Issues (IS1, decisions 944–952), at `/issues` (absolute `/api/issues`,
   `/api/issues/<n>`; the issue read in `?number=`), key `u`. The types are core's (`IssueSummary`,
   `IssueListAnswer`…); the forge package reads them. An issue's text is anyone's: `issue-text.ts`

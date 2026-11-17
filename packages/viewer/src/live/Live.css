@@ -10,6 +10,8 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  /* The head sheds its figures by the page's width (V112e, decision 1183). */
+  container: live / inline-size;
 }
 
 .live-body {
@@ -31,6 +33,8 @@
   background: var(--bg);
   outline: 1px solid var(--line);
   outline-offset: -1px;
+  /* The foot sheds its key hints by the canvas's width (V112e, decision 1183). */
+  container: live-card / inline-size;
 }
 
 .live-reading {
@@ -1449,4 +1453,318 @@ button.live-row:hover {
 
 .live-hover-lines .live-said-line {
   grid-template-columns: auto minmax(0, 1fr);
+}
+
+/* ---------- V112e: the head, the looks, Hive off, the keys ---------- */
+
+/* The head's line: what Hive does here, its parts a dot apart (decision 1180). */
+.live-head-line > span + span::before {
+  content: '·';
+  margin: 0 8px;
+}
+
+/* Hive's figures in the head: one strip, a hairline between them (the design's `.figs`). */
+.live-figures {
+  display: flex;
+  align-items: center;
+  height: var(--height-control);
+  margin: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.live-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+
+.live-figure + .live-figure {
+  border-left: 1px solid var(--line);
+}
+
+.live-figure dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-figure[data-tone='you'] dd {
+  color: var(--you);
+}
+
+.live-figure[data-tone='error'] dd {
+  color: var(--error);
+}
+
+.live-figure[data-tone='info'] dd {
+  color: var(--info);
+}
+
+/* Two figures where the page is a 1440 window's (proof 16b), none in a narrow one. */
+@container live (width < 1500px) {
+  .live-figure:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@container live (width < 1000px) {
+  .live-figures {
+    display: none;
+  }
+}
+
+.live-error {
+  margin: 0 var(--page-pad) var(--page-gap);
+}
+
+/* How a group's state looks (decision 1181): an edge, a ground, never its size or place. */
+.live-group[data-look='forming'] {
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  box-shadow: none;
+}
+
+/* Dashed on a layer of its own: the picked ring is the box's outline. */
+.live-group[data-look='forming']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px dashed var(--edge);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.live-group[data-look='forming'][data-tone='you']::before {
+  border-color: color-mix(in srgb, var(--you) 70%, transparent);
+}
+
+.live-group[data-look='landed'] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ok) 45%, var(--line)),
+    var(--shadow-lift);
+}
+
+.live-group[data-look='stopped'] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--error) 55%, var(--line)),
+    var(--shadow-lift);
+}
+
+.live-group[data-look='you'] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--you) 50%, var(--line)),
+    var(--shadow-lift);
+}
+
+.live-group[data-look='off'] {
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+
+/* Who acts now, on its state's ground where it says why: stopped, landed, yours, paused. */
+.live-group[data-look='stopped'] .live-now {
+  background: color-mix(in srgb, var(--error) 8%, var(--panel));
+}
+
+.live-group[data-look='landed'] .live-now {
+  background: color-mix(in srgb, var(--ok) 8%, var(--panel));
+}
+
+.live-now[data-tone='you'] {
+  background: color-mix(in srgb, var(--you) 9%, var(--panel));
+}
+
+.live-now[data-tone='info'] {
+  background: color-mix(in srgb, var(--info) 8%, var(--panel));
+}
+
+/* The step Hive off left: grey, neither acting nor paused (decision 1182). */
+.live-station[data-state='off'] .live-hex-shape polygon {
+  fill: var(--raised);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.live-station[data-state='off'] .live-hex > .icon {
+  color: var(--muted);
+}
+
+.live-station[data-state='off'] .live-station-name {
+  color: var(--text);
+}
+
+.live-pips i[data-pip='off'] {
+  background: var(--edge);
+  box-shadow: none;
+}
+
+/* Hive off: Hive's hexagon in the edge's colour, its identity kept by its shape. */
+.live-participant[data-participant='hive'][data-quiet] .live-hive-mark .outer {
+  fill: var(--panel);
+  stroke: var(--edge);
+}
+
+.live-participant[data-participant='hive'][data-quiet] .live-hive-mark .core {
+  fill: var(--edge);
+}
+
+/* `main`'s stars: a landing today each (decision 1181). */
+.live-stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.live-stars i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.live-stars b {
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* Hive on and nothing drawn: slot 1 free (proof 01). */
+.live-free {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+}
+
+.live-free b {
+  color: var(--text);
+  font-size: var(--size-body);
+  font-weight: 600;
+}
+
+.live-free code {
+  font-family: var(--mono);
+}
+
+/* Hive off (decision 1182): a strip over the canvas saying so. */
+.live-off {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--height-top);
+  padding: 0 var(--card-pad);
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.live-off .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.live-off b {
+  font-weight: 600;
+}
+
+.live-off span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+/* The foot's keys (decision 1179), shed as the canvas narrows (1183). */
+.live-hints {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.live-hints + .live-zoom {
+  margin-left: 0;
+}
+
+.live-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.live-keys-help {
+  display: grid;
+  gap: 2px;
+}
+
+.live-keys-help b {
+  margin-right: 6px;
+  font-weight: 600;
+}
+
+@container live-card (width < 1300px) {
+  .live-hint[data-shown='all'] {
+    display: none;
+  }
+}
+
+@container live-card (width < 900px) {
+  .live-hint[data-shown='some'] {
+    display: none;
+  }
+
+  .live-foot {
+    gap: 12px;
+  }
+
+  .live-foot .live-legend .status-word {
+    display: none;
+  }
+}
+
+/* A jump's key, as Git's Compare mode shows its own. */
+.live-jump kbd {
+  margin-left: 2px;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+}
+
+/* A forming group's brief, as written. */
+.live-details-text {
+  max-height: 320px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--size-caption) / 1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
