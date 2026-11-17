@@ -57,6 +57,8 @@ async function open(page: Page, name: string, width = 2560, height = 1360) {
   await serveRecords(page, m);
   await page.goto(`${symbiote.url}live`);
   await expect(canvas(page).locator('.live-participant')).toHaveCount(9);
+  // The chips are drawn with the edges, a frame or more after the nodes.
+  await expect(canvas(page).locator('.live-chip').first()).toBeVisible();
   // The clock stops here: no wire ages out while the test picks and hovers (a wire gone by the
   // clock lays the canvas out, 1165).
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
@@ -148,7 +150,8 @@ test('a hover on a folded chip lights its route and lists its wires; on a trace 
   await open(page, 'hv12-131145');
   const laid = await layouts(page);
   const folded = canvas(page).locator('.live-chip[data-folded]');
-  expect(await folded.count()).toBeGreaterThan(0);
+  // The chips are drawn with the edges, a frame or more after the nodes.
+  await expect(folded.first()).toBeVisible();
   const chip = folded.first();
   const route = (await chip.getAttribute('data-route'))!;
   await chip.hover();
