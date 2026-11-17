@@ -17,17 +17,10 @@ import { plural } from '../ui/plural.js';
 import { useShell } from '../shell/shell-context.js';
 import { HIVE_STAGES } from '../ui/StageTrack.js';
 import { effortChoices, keptEffort, keptModel, modelChoices } from '../workspaces/run-choices.js';
-import { setHive, useHive } from '../shell/hive.js';
+import { useHive } from '../shell/hive.js';
 import { getJson, postJson } from '../ui/http.js';
-import { HiveQuestion } from './HiveQuestion.js';
-import {
-  AlertIcon,
-  CheckIcon,
-  DocumentsIcon,
-  HexagonIcon,
-  MergeIcon,
-  ShieldIcon,
-} from '../ui/icons.js';
+import { TurnOnHive } from './TurnOnHive.js';
+import { AlertIcon, CheckIcon, DocumentsIcon, MergeIcon, ShieldIcon } from '../ui/icons.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { TurnOffHive } from './HiveOff.js';
 import { SettingsCard } from './SettingsCard.js';
@@ -113,10 +106,8 @@ export function HivePage({
 }) {
   const on = useHive();
   const repo = useShell()?.repo;
-  const [asking, setAsking] = useState<'on' | null>(null);
   const [state, setState] = useState<HiveState | null>(null);
   const [since, setSince] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState<Said>(null);
 
@@ -134,38 +125,6 @@ export function HivePage({
       live = false;
     };
   }, [on]);
-
-  /**
-   * Turning on asks first (HV4), always, with what Hive checks before it starts (V92, 872); read
-   * while the question is open. Turning off is `TurnOffHive`'s, the Overview's too (V91).
-   */
-  const ask = async () => {
-    setError(null);
-    setState(null);
-    setAsking('on');
-    const read = await getJson<HiveState>('/api/hive/state').catch((): HiveState => ({
-      on: false,
-      normal: [],
-      flight: [],
-    }));
-    setState(read);
-  };
-
-  const turn = async (next: boolean) => {
-    setBusy(true);
-    setError(null);
-    try {
-      // The question folds into its Mind and Hive's look opens from it (V92, decision 874); it
-      // closes once the arrival no longer draws it.
-      await setHive(next, { then: () => setAsking(null) });
-    } catch (failed) {
-      setError(
-        `Hive mode could not be turned ${next ? 'on' : 'off'}: ${(failed as Error).message}`,
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <SettingsCard
@@ -187,10 +146,14 @@ export function HivePage({
         on ? (
           <TurnOffHive label="Turn off Hive" icon onError={setError} />
         ) : (
-          <button type="button" className="button hive" disabled={busy} onClick={() => void ask()}>
-            <HexagonIcon />
-            Turn on Hive mode
-          </button>
+          // Asked first, always (HV4); the question's read shows its check here too (V92, 872).
+          <TurnOnHive
+            label="Turn on Hive mode"
+            onError={setError}
+            onAsking={(read) => {
+              if (read) setState(read);
+            }}
+          />
         )
       }
       onBack={onBack}
@@ -284,14 +247,6 @@ export function HivePage({
           committed either.
         </span>
       </p>
-      {asking === 'on' && (
-        <HiveQuestion
-          busy={busy}
-          state={state}
-          onTurnOn={() => void turn(true)}
-          onCancel={() => setAsking(null)}
-        />
-      )}
     </SettingsCard>
   );
 }

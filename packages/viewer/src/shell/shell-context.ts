@@ -25,6 +25,11 @@ export interface Shell {
   route: Route | null;
   /** Shows a route in the main area, in place, with a new history entry (or `replace`). */
   navigate(route: Route, options?: { replace?: boolean }): void;
+  /**
+   * Shows a same-origin address of the shell's in place, its query kept (`/?branch=…&terminal`):
+   * what a link to it does, for a key (V112e, Live's jumps). Absent on a diff's page.
+   */
+  open?(href: string): void;
   /** Says something in the status bar; null clears it. */
   notify(notice: Notice | null): void;
   /** Opens "Start a workspace" (`/start`, V30a): at a commit, or at the default branch's tip. */

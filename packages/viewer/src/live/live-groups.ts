@@ -56,7 +56,8 @@ export function liveGroups(
       branch: w.branch,
       ...(w.issue ? { issue: w.issue.number } : {}),
       ...(w.hive?.request ? { request: true as const } : {}),
-      ...(flight.has(w.branch) ? { tether: true as const } : {}),
+      // Hive off says nothing to a group: no tether (V112e, decision 1182).
+      ...(flight.has(w.branch) && !w.hive?.off ? { tether: true as const } : {}),
       ...(leaves.has(w.branch) ? { landed: true as const, leaves: leaves.get(w.branch)! } : {}),
     }));
   // An issue whose workspace is made is that workspace's group, whatever the queue still says.

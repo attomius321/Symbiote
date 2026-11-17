@@ -5,6 +5,8 @@
 // (1168), or is the view the tab kept at this size (V112d, 1173). A wire the page is told of after
 // its first paint pulses once (1166). A click picks (V112d): a pick and a hover change the picked
 // nodes' and the lit edge's classes only (1175); a hover shows its card in the canvas's box (1176).
+// V112e: Live's keys (1179, `useLiveKeys.ts`) and their hints in the foot, which sheds them as the
+// canvas narrows (1183); Hive on with no group, a free slot says what starts one (proof 01).
 import {
   Background,
   ReactFlow,
@@ -32,6 +34,7 @@ import type {
 } from '@symbiote/core';
 import { useTheme } from '../shell/theme.js';
 import { useTextSize } from '../shell/text-size.js';
+import { Help } from '../ui/Help.js';
 import { FitIcon, MinusIcon, PlusIcon } from '../ui/icons.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
@@ -42,6 +45,8 @@ import { LARGE_ABOVE, liveLayout, type LiveKept, type LiveLayout } from './live-
 import { liveFrame, liveView, readKept, writeKept } from './live-view.js';
 import type { LiveGroupWords, LiveParticipantWords } from './live-words.js';
 import { LIVE_NODE_TYPES } from './LiveNodes.js';
+import type { LiveJump } from './live-card.js';
+import { useLiveKeys } from './useLiveKeys.js';
 import {
   LIVE_EDGE_TYPES,
   LiveChipActions,
@@ -75,7 +80,13 @@ export interface LiveCanvasProps {
   workspaces: readonly WorkspaceSummary[];
   /** What the pick marks; null: nothing marked. */
   picked: LivePick | null;
+  /** What is picked, marked or not: the keys move from it. */
+  current: LivePick;
   onPick: (pick: LivePick) => void;
+  /** The card's jumps as drawn, for the keys that open them. */
+  jumps: RefObject<readonly LiveJump[]>;
+  /** Hive on with no group drawn: a free slot says what starts one, and the label watched. */
+  idle: { label?: string } | null;
 }
 
 const PRO_OPTIONS = { hideAttribution: true };
@@ -152,7 +163,10 @@ function Canvas({
   heard,
   workspaces,
   picked,
+  current,
   onPick,
+  jumps,
+  idle,
   width,
   height,
   stage,
@@ -187,10 +201,26 @@ function Canvas({
   }, [layout, stage]);
 
   const tones = useMemo(() => participantTones(wires, now), [wires, now]);
-  const drawnNodes = useMemo(
-    () => liveNodes(layout, groupWords, participants, tones) as Node[],
-    [layout, groupWords, participants, tones],
-  );
+  const drawnNodes = useMemo(() => {
+    const nodes = liveNodes(layout, groupWords, participants, tones) as Node[];
+    if (!idle) return nodes;
+    // Slot 1, as the first group would take it: laid out apart, so nothing it places is kept.
+    const first = liveLayout({ width, groups: [{ key: '#free' }], wires: [] }).groups[0];
+    return first
+      ? [
+          ...nodes,
+          {
+            id: 'free',
+            type: 'live-free',
+            position: { x: first.x, y: first.y },
+            width: first.width,
+            height: first.height,
+            data: idle,
+            selectable: false,
+          },
+        ]
+      : nodes;
+  }, [layout, groupWords, participants, tones, idle, width]);
   const drawnEdges = useMemo(
     () => liveEdges(layout, wires, now, caption).map((e) => ({ ...e, zIndex: 1 })) as Edge[],
     [layout, wires, now, caption],
@@ -315,6 +345,7 @@ function Canvas({
   }, [hovered, workspaces, groupWords, layout, wires]);
 
   const pulsing = usePulses(wires, now, layout, heard);
+  useLiveKeys({ layout, groupWords, tones, current, onPick, jumps, width, height });
 
   return (
     <LivePulses.Provider value={pulsing}>
@@ -403,7 +434,36 @@ const LEGEND: { tone: 'run' | 'you' | 'ok' | 'error' | 'info'; words: string }[]
   { tone: 'info', words: 'paused' },
 ];
 
-/** The canvas's foot: what the colours say, and the zoom. */
+/**
+ * The keys the foot names (decision 1179), each with how narrow a canvas still shows it: `all`
+ * from 1,300 px, `some` from 900 (proof 16b's three), `?` always.
+ */
+const HINTS: { keys: string[]; words: string; shown: 'all' | 'some' | 'always' }[] = [
+  { keys: ['j', 'k'], words: 'a group', shown: 'some' },
+  { keys: ['←', '→'], words: 'its stations', shown: 'all' },
+  { keys: ['↵'], words: 'its terminal', shown: 'some' },
+  { keys: ['r'], words: 'Run tab', shown: 'all' },
+  { keys: ['o'], words: 'issue', shown: 'all' },
+  { keys: ['y'], words: 'your turn', shown: 'all' },
+];
+
+/** Every key, behind the foot's "?" (and `?`). */
+const EVERY_KEY: [string, string][] = [
+  ['j k', 'the next or previous group'],
+  ['← →', "the picked group's stations, then the spine"],
+  ['↵', "the picked group's terminal"],
+  ['r', 'its Run tab'],
+  ['o', 'its issue on the Issues page'],
+  ['⇧O', 'its request, or its issue, on the forge'],
+  ['y', 'the next thing that waits for you'],
+  ['f', 'both rows and the spine in view'],
+  ['+ −', 'zoom'],
+  ['Esc', 'Hive picked again'],
+  ['l', 'Live, from any page'],
+  ['?', 'this list'],
+];
+
+/** The canvas's foot: what the colours say, Live's keys, and the zoom. */
 function LiveFoot({ width, height }: { width: number | undefined; height: number | undefined }) {
   const { zoomIn, zoomOut, setViewport } = useReactFlow();
   const zoom = useStore((s) => s.transform[2]);
@@ -413,12 +473,13 @@ function LiveFoot({ width, height }: { width: number | undefined; height: number
     if (width && height)
       void setViewport(liveView(liveFrame(width), width, height), { duration: 200 });
   };
-  const button = (label: string, icon: ReactNode, run: () => void, off = false) => (
+  const button = (label: string, keys: string, icon: ReactNode, run: () => void, off = false) => (
     <button
       type="button"
       className="icon-button live-zoom-button"
       aria-label={label}
-      {...tip(label)}
+      aria-keyshortcuts={keys === '−' ? '-' : keys}
+      {...tip(label, { keys })}
       disabled={off}
       onClick={run}
     >
@@ -428,15 +489,40 @@ function LiveFoot({ width, height }: { width: number | undefined; height: number
   return (
     <div className="live-foot">
       {LEGEND.map((l) => (
-        <StatusLabel key={l.tone} tone={l.tone} className="live-legend">
-          {l.words}
-        </StatusLabel>
+        // Its words in its tip where the canvas is too narrow for them (decision 1183).
+        <span key={l.tone} className="live-legend-item" {...tip(l.words)}>
+          <StatusLabel tone={l.tone} className="live-legend">
+            {l.words}
+          </StatusLabel>
+        </span>
       ))}
+      <span className="live-hints" aria-label="Live's keys">
+        {HINTS.map((hint) => (
+          <span key={hint.words} className="live-hint" data-shown={hint.shown}>
+            {hint.keys.map((key) => (
+              <kbd key={key}>{key}</kbd>
+            ))}
+            {hint.words}
+          </span>
+        ))}
+        <span className="live-hint" data-shown="always">
+          <Help label="Live's keys">
+            <span className="live-keys-help">
+              {EVERY_KEY.map(([keys, words]) => (
+                <span key={keys}>
+                  <b>{keys}</b> {words}
+                </span>
+              ))}
+            </span>
+          </Help>
+          keys
+        </span>
+      </span>
       <span className="live-zoom">
-        {button('Zoom out', <MinusIcon />, () => void zoomOut({ duration: 150 }), least)}
+        {button('Zoom out', '−', <MinusIcon />, () => void zoomOut({ duration: 150 }), least)}
         <span className="live-zoom-value">{Math.round(zoom * 100)} %</span>
-        {button('Zoom in', <PlusIcon />, () => void zoomIn({ duration: 150 }), most)}
-        {button('Fit both rows and the spine', <FitIcon />, fit)}
+        {button('Zoom in', '+', <PlusIcon />, () => void zoomIn({ duration: 150 }), most)}
+        {button('Fit both rows and the spine', 'f', <FitIcon />, fit)}
       </span>
     </div>
   );

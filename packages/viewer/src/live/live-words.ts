@@ -505,16 +505,16 @@ export function participantWords(
       };
     }
     case 'alpha': {
-      // Hive off: Nucleus by its own name (V112e, decision 1182).
-      if (hive?.on === false) return quiet('Nucleus', ['Alpha Ceph while Hive is on']);
       const state = input.nucleus?.conversation?.state;
-      return {
-        name: called,
-        lines: [state === 'working' ? 'at work' : state === 'needs-you' ? 'waits for you' : 'idle'],
-      };
+      const lines = [
+        state === 'working' ? 'at work' : state === 'needs-you' ? 'waits for you' : 'idle',
+      ];
+      // Hive off: Nucleus by its own name (V112e, decision 1182).
+      return hive?.on === false ? quiet('Nucleus', lines) : { name: called, lines };
     }
     case 'hive': {
-      const groups = plural(input.groups, 'group');
+      const groups =
+        input.groups === 0 && !input.forming ? 'nothing in flight' : plural(input.groups, 'group');
       const lines = [
         hive?.on === false ? 'off' : 'on',
         input.forming ? `${groups} · ${input.forming} forming` : groups,
@@ -536,9 +536,9 @@ export function participantWords(
       if (usage.length && !limits.pause) lines.push(usage.join(' · '));
       if (limits.budget !== null) lines.push(`${money(limits.budget)} a workspace`);
       if (hive?.on === false) {
-        // Hive off holds nothing: its pause is said again once on.
-        const kept = lines.filter((line) => !line.startsWith('paused'));
-        return quiet(called, [...kept, 'holds again once Hive is on']);
+        // Hive off holds nothing: off, its budget kept for when it is on.
+        const budget = limits.budget !== null ? [`${money(limits.budget)} a workspace`] : [];
+        return quiet(called, ['off', ...budget]);
       }
       return { name: called, lines };
     }

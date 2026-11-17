@@ -25,10 +25,12 @@ import {
   SpinIcon,
   OverviewIcon,
   ChevronIcon,
+  OrbitIcon,
 } from '../ui/icons.js';
 import { Help } from '../ui/Help.js';
 import {
   GIT_PAGE,
+  LIVE_PAGE,
   MONITOR_PAGE,
   ISSUES_PAGE,
   NUCLEUS_PAGE,
@@ -50,6 +52,7 @@ import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { respondTo } from '../workspaces/respond.js';
 import { useHive } from './hive.js';
 import { HiveSidenavGroups } from './HiveSidenav.js';
+import { liveListed } from '../live/live-groups.js';
 import { useStarts, type StartUnderWay } from '../workspaces/starting.js';
 import { useCardMoves } from '../workspaces/useCardMoves.js';
 import { doneGroups } from '../workspaces/row-words.js';
@@ -266,6 +269,22 @@ export function Sidenav({
           <span className="sidenav-label">Overview</span>
           <kbd aria-hidden="true">t</kbd>
         </a>
+        {/* Live (V112e, decision 1178): second, in Hive mode and while a Hive workspace is open. */}
+        {liveListed(hiveMode, list?.workspaces ?? []) && (
+          <a
+            href={LIVE_PAGE}
+            aria-label="Live"
+            {...tip("Live\nHive's working groups: who talks to whom now", {
+              keys: 'l',
+              side: 'right',
+            })}
+            aria-current={route?.page === 'live' ? 'page' : undefined}
+          >
+            <OrbitIcon />
+            <span className="sidenav-label">Live</span>
+            <kbd aria-hidden="true">l</kbd>
+          </a>
+        )}
         <a
           href={NUCLEUS_PAGE}
           aria-label={nucleusWaits ? `${nucleusName}, waits for you` : nucleusName}

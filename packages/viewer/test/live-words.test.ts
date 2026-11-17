@@ -494,6 +494,10 @@ describe('the spine’s participants', () => {
       name: 'Hive',
       lines: ['on', '1 group · 1 forming'],
     });
+    expect(say('hive', { groups: 0 })).toEqual({
+      name: 'Hive',
+      lines: ['on', 'nothing in flight'],
+    });
     expect(say('hive', { hive: part({ on: false }), groups: 2 })).toEqual({
       name: 'Hive',
       lines: ['off', '2 groups'],
@@ -534,14 +538,10 @@ describe('the spine’s participants', () => {
 
   it('Hive off (V112e, decision 1182): Nucleus by its name, Limits and the forge quiet', () => {
     const off = part({ on: false, watch: { on: false, every: 30 }, queue: null });
-    expect(say('alpha', { hive: off })).toEqual({
-      name: 'Nucleus',
-      lines: ['Alpha Ceph while Hive is on'],
-      quiet: true,
-    });
+    expect(say('alpha', { hive: off })).toEqual({ name: 'Nucleus', lines: ['idle'], quiet: true });
     expect(say('limits', { hive: off })).toEqual({
       name: 'Limits',
-      lines: ['$10 a workspace', 'holds again once Hive is on'],
+      lines: ['off', '$10 a workspace'],
       quiet: true,
     });
     expect(say('forge', { hive: off, forge: 'github' })).toEqual({

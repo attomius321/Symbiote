@@ -217,6 +217,18 @@ describe('the groups Live draws', () => {
   });
 });
 
+describe('Hive off (V112e, decision 1182)', () => {
+  it('draws its groups paused at their step, with no tether: nothing is said to them', () => {
+    const groups = liveGroups(
+      [summary('fix/13', { hive: hive({ off: true, paused: true }) })],
+      null,
+      null,
+      NOW,
+    );
+    expect(groups).toEqual([{ key: 'fix/13', branch: 'fix/13' }]);
+  });
+});
+
 describe('where Live is listed (V112e, decision 1178)', () => {
   it('in Hive mode, always', () => {
     expect(liveListed(true, [])).toBe(true);
