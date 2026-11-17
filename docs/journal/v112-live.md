@@ -300,3 +300,31 @@ to its route lit and its card, 3–5 ms; 0 layouts. Shots beside proofs 03–17 
 Not verified: a real Hive run on a live stream; a running agent's terminal behind the Terminal
 jump (the harness opens these records' workspaces on their thread); the light theme and the
 narrow window (V112e); the cost on another machine.
+
+Merged into main (2026-11-17).
+
+## V112e spike — what Live lacks to be a page (2026-11-17, branch `feature/v112e-live-page`)
+
+Shot `main`'s Live (`e3b479b`) through a measuring spec (not committed) on V112c's six real moments
+and HV4's 08:22:51 with Hive off, in Hive mode, at 2560 × 1360, 1440 × 900, 1024 × 768 and 800 ×
+900, dark and light; read the design's states (`spikes/hive-constellation/src/states.js`,
+`cons.css`) and proofs 01, 04, 05, 06, 10, 12, 16b, 18 against what the page draws.
+
+**Learned**:
+- **Only the status label says a group's state**: a forming, landed or stopped group is a solid
+  card with its shadow, as any; no rule reads `data-forming`. With Hive off the acting station
+  stays amber and its line keeps the agent's spinner.
+- **A narrow canvas cuts slot 1**: the first view centres the layout's frame whatever its width; a
+  group is 300 px at least, so under a 984 px canvas slot 1 starts off the canvas's left: 102 px at
+  1024 × 768 with the sidenav open, 84 px at 800 × 900 in the drawer's window. The foot's fit
+  button is cut at 800.
+- **A landed group has no time of its own on the page**: the page's clock moves at a part's change
+  or a wire's phase, so its 30 s end when one of those comes.
+- **What the head needs is read already**: `hiveFigures` over the Overview's day read, the queue's
+  label in the `hive` part, since when Hive is on in `/api/hive/state`. Nothing carries when Hive
+  was turned off, nor what it stopped (proof 12's card): left out.
+- **Tab cannot be Live's key**: the design's Tab would keep keyboard users on the canvas; the
+  arrows walk the picked group's stations instead (decision 1179).
+- **Trusted paths outlive their folders**: `/tmp/hive-hv3/loc` is still trusted by Claude Code and
+  gone, so the real run can make it again with a local `origin`, away from GitHub and this
+  checkout's `symbiote/`.
