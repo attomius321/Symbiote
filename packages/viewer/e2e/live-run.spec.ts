@@ -69,7 +69,8 @@ test('a Hive workspace on the real stream: New goal, its wires, Hive off and on,
   await start.getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
   await start.getByRole('button', { name: 'Start goal' }).click();
   await expect(start).toBeHidden();
-  await page.keyboard.press('l');
+  // Back to Live by its entry: the workspace opened may have its terminal focused, where `l` types.
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Live' }).click();
 
   // Its group, the writer acting, Hive's word to it on a wire.
   await expect(group(page)).toBeVisible();

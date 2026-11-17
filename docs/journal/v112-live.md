@@ -328,3 +328,56 @@ and HV4's 08:22:51 with Hive off, in Hive mode, at 2560 × 1360, 1440 × 900, 10
 - **Trusted paths outlive their folders**: `/tmp/hive-hv3/loc` is still trusted by Claude Code and
   gone, so the real run can make it again with a local `origin`, away from GitHub and this
   checkout's `symbiote/`.
+
+## V112e — the page: the entry, the keys, the head, the looks, Hive off, a real run (2026-11-17, branch `feature/v112e-live-page`)
+
+Made Live a page a person finds and uses (decisions 1178–1185): second in the sidenav and on `l`,
+its keys with their hints, the head's line and Hive's four figures, the looks of forming, landed,
+stopped, your turn and Hive off, nothing in flight said in slot 1, the narrow window, and of what
+V112d left a forming group's classification and Limits' Held. Tests first on the pure parts, then
+the page; two more real moments (HV13b at 15:15:20, this repository's Hive off of 2 November);
+e2e on the stand-in stream and on the real stream with the fake agent; the shots beside the proofs;
+then a real Hive run on a live stream.
+
+**Learned**:
+- **Only a live stream showed the pulse starting over**: React Flow drops a node's handles when it
+  gets a new node object with no `measured` size, so each part's change drew every edge at a
+  changed node as nothing for a frame and mounted it anew, and Chromium starts a mounted (or
+  moved) element's CSS animation from its start. 31 real wires added 163 pulse elements, one wire
+  7; the stand-in stream's tests sent one change at a time. Every node now carries its measured
+  size (decision 1185): 14 real wires, 14 pulses.
+- **On a live stream a wire is drawn 86 ms after its line on disk** (median of 42; p90 282, max
+  654), 72 ms of it on the stream. A running review's relation that holds joins 10–14 s after the
+  time it carries; its message has drawn the route by then.
+- **Hive off left a tether and an amber station**: `liveGroups` gave a tether to any group in flight
+  and the words kept the step's station acting; Hive off now says what it did to each step, in its
+  question's words (`offWords`).
+- **A centred first view cut slot 1 under 984 px of canvas** (102 px at 1024, 84 at 800): the view
+  starts at the frame's left when the frame is wider.
+- **The proofs' heads follow one rule**: In flight and Spent today, between them the first two of
+  Your turn, Stopped, Issues waiting and Landed today not 0 (else Your turn and Landed today), Hive's
+  state first when paused or off; only proof 08 orders its two otherwise.
+- **Hive's card and the head disagreed**: the card counted a forming group in flight, the head did
+  not; it is apart now ("Forming").
+- **Playwright's clock dims the sidenav's rows in shots**: their entry waits on a timer the pinned
+  clock holds; on the real clock they are bright. Not a fault of the page.
+- **One-time page keys**: a key traded by `curl` leaves the browser's tab read-only (its notice over
+  the canvas's corner); a run that drives the API and the page takes the key from the page.
+
+**Verification**: unit tests first, each red for its reason: `live-figures` 10, `live-keys` 14,
+`live-age` 3, `live-view` 2, `live-groups` 4, `live-words` 8, `live-card` 6, `live-flow` 1; CLI
+`live-wires-real` 2 and 2 fixtures (written with them). e2e: `live-page.spec.ts` 10,
+`live-run.spec.ts` 1, Live in `page-frame.spec.ts` and `targets.spec.ts`; `live.spec.ts` and
+`live-card.spec.ts` passing (V112d's "2 in flight" now 1). `pnpm check` 4,330 of 4,330.
+`pnpm test:e2e` 539 of 540 (`events.spec.ts`'s timing test under load, 4 of 4 alone; a first run's
+three load flakes passing alone), the nexus's 32 of 32. Cost against `main`, the same measure:
+first paint within 2–13 ms (171 against 173–176 ms at 2560, median of 10), a part's change to its
+pulse about 18 ms quicker (31 against 11–13 ms). Shots of
+every state in both themes at 2560, 1440 and 800 beside proofs 01, 04, 05, 06, 10, 11, 12, 16 and 17
+(the plan's results). A real Hive run: three goals landed, $0.36.
+
+Not verified: the label watch and the issue queue on a real forge with Live open (the run had no
+forge: forming groups are verified on HV13b's records); the chips' widths at the compact and large
+text sizes (the targets run at all three, the chips' cut check at the default only); a running
+agent's terminal behind the Terminal jump; the cost on another machine.
+
