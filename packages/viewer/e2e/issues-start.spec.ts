@@ -228,11 +228,20 @@ test('A closed issue: no Start in Hive, its words on the card and from the serve
   await expect(start).toBeVisible();
 
   // Closed on the forge after the page read it: the server reads its state and refuses the click.
+  // The page's reads of #1 meanwhile still say open: under load one came after the close and took
+  // Start away before the click (1 of 140 at load 46), which is not the case tested here.
+  const issueRead = (url: URL) => url.pathname === '/api/issues/1';
+  await page.route(issueRead, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll('"state":"closed"', '"state":"open"');
+    await route.fulfill({ response, body });
+  });
   forge!.issues[0]!.state = 'closed';
   await start.click();
   const words = 'Issue #1 is closed: reopen it to start work on it';
   await expect(hive.locator('.issues-hive-refused')).toHaveText(words);
   expect(starts()).toEqual([]);
+  await page.unroute(issueRead);
 
   // Read again: the card offers no start, and says why.
   await page.reload();
