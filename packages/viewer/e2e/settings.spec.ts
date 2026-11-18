@@ -906,6 +906,56 @@ test("an agent's Effort keeps the focus when its model's save is answered: a key
   await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
 });
 
+// fix/flaky-e2e-specs: a model's save, answered after the person had moved the Effort, put the
+// level that answer had read back on the stepper, though the move's own save had cleared it (the
+// advisor test above under load: "asks at medium" saved again, advisor.claude.effort kept).
+test("an agent's Effort keeps the level just picked when an older model's answer comes after", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces({ codex: true, appServer: true });
+  mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
+  writeFileSync(
+    config(),
+    JSON.stringify({ advisor: { claude: { model: 'sonnet', effort: 'medium' } } }),
+  );
+  const advisor = section<Record<string, unknown>>('advisor');
+  await page.goto(`${symbiote.url}settings?prompt=advisor`);
+  const claude = editor(page).getByRole('region', { name: 'Claude Code' });
+  const effort = claude.getByRole('slider', { name: 'Effort' });
+  await expect(effort).toHaveAttribute('aria-valuetext', 'medium');
+  // Both saves reach the server at once; their answers are held, then given model first.
+  const answers: Record<string, () => void> = {};
+  const answered = (name: string) =>
+    new Promise<void>((resolve) => {
+      answers[name] = resolve;
+    });
+  const gates = { model: answered('model'), effort: answered('effort') };
+  const reached: string[] = [];
+  await page.route('**/api/workspaces/advisor/claude/*', async (route) => {
+    const name = route.request().url().split('/').pop() as 'model' | 'effort';
+    if (route.request().method() !== 'POST' || !(name in gates)) return route.continue();
+    const response = await route.fetch();
+    reached.push(name);
+    await gates[name];
+    await route.fulfill({ response });
+  });
+  await claude.getByRole('combobox', { name: 'Model' }).selectOption({
+    label: "Claude Code's default",
+  });
+  await expect.poll(() => reached).toEqual(['model']);
+  await effort.press('Home');
+  await expect.poll(() => reached).toEqual(['model', 'effort']);
+  answers.model?.();
+  await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
+    "Saved. With Claude Code picked, Suggest settings asks Claude Code's default.",
+  );
+  answers.effort?.();
+  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  // Left, the stepper saves nothing more.
+  await page.locator('body').click({ position: { x: 600, y: 1 } });
+  await expect.poll(advisor).toBeUndefined();
+});
+
 // fix/settings-page: the check, one for the merger and Hive, set from Settings in both modes.
 const command = (page: Page, n: number) =>
   editor(page).getByRole('textbox', { name: `Command ${n}` });

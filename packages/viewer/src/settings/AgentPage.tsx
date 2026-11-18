@@ -164,13 +164,18 @@ function AgentEffort({
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   // On another model (or once read) its levels, and the level kept on them, are that model's. Set
   // here, not by drawing the stepper anew: a new one lost the focus, and a key pressed then reached
-  // nothing (fix/flaky-e2e-specs).
+  // nothing. On another model the level shown is the person's, if that model lists it: an answer
+  // read before their last move would put back what they had just moved from (fix/flaky-e2e-specs).
   const on = read ? `on ${read.model ?? ''}` : 'reading';
   const [shownOn, setShownOn] = useState(on);
   if (on !== shownOn) {
+    const next =
+      shownOn === 'reading' ? kept : agent ? (keptEffort(level || undefined, agent) ?? '') : '';
     setShownOn(on);
-    setLevel(kept);
-    setNotice(null);
+    if (next !== level) {
+      setLevel(next);
+      setNotice(null);
+    }
   }
   // One save after another, in the order they were made.
   const saving = useRef<Promise<void>>(Promise.resolve());
