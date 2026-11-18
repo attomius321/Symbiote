@@ -202,7 +202,15 @@ export function serverHive(
     }
   }
 
-  return { hiveApi, hiveState, hiveOn };
+  /**
+   * Settled once Nucleus's conversation has followed the last switch (fix/flaky-e2e-specs): until
+   * then there is none to prove a call of Alpha Ceph's own process by.
+   */
+  function followed(): Promise<void> {
+    return following ?? Promise.resolve();
+  }
+
+  return { hiveApi, hiveState, hiveOn, followed };
 }
 
 export type ServerHive = ReturnType<typeof serverHive>;

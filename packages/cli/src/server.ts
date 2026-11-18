@@ -173,8 +173,12 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
           ...(options.hive ? { hive: () => options.hive?.on() ?? Promise.resolve(false) } : {}),
           ...(options.nucleusProof
             ? {
-                prove: (peer: Peer) =>
-                  options.nucleusProof?.prove(peer) ?? Promise.reject(new Error('no proof')),
+                // A call while Nucleus's conversation follows a switch of Hive is judged once it
+                // has: mid-way it has none, and the call was asked (fix/flaky-e2e-specs).
+                prove: async (peer: Peer) => {
+                  await hive.followed();
+                  return options.nucleusProof?.prove(peer) ?? Promise.reject(new Error('no proof'));
+                },
               }
             : {}),
         },

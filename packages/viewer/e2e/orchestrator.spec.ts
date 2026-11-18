@@ -305,3 +305,44 @@ test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it ag
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
   ).toContainText('Alpha Ceph as orchestrator · Agents', POLL);
 });
+
+// fix/flaky-e2e-specs: a switch of Hive renews Nucleus's conversation after it is answered; a call
+// of Alpha Ceph's own process in between found "Nucleus has no conversation" and waited for a
+// Confirm (the test above, timed out at 120 s in AR3's merge check). It waits for the renewal.
+test("a call of Alpha Ceph's own process while its conversation follows Hive goes at once once it has", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  symbiote = await serveWorkspaces();
+  setChecks(['true']);
+  await page.goto(`${symbiote.url}git`);
+  await hive(page, true);
+  const own = await alphaCeph(page);
+  await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  // Nucleus's new conversation starts slowly, as under load.
+  symbiote.slowStarts(2_000);
+  await hive(page, false);
+  await hive(page, true);
+  // The call comes while the renewal has ended the old conversation and starts the new one.
+  const conversation = join(symbiote.repo, 'symbiote', 'nucleus.json');
+  await expect.poll(() => existsSync(conversation), POLL).toBe(false);
+  const call = own.call('start_workspace', {
+    kind: 'feature',
+    title: 'Halve it',
+    branch: BRANCH,
+    parts: { goal: 'Return a / 2.' },
+    planFirst: false,
+  });
+  const first = await Promise.race([
+    call.then(() => 'went at once'),
+    ask(page)
+      .waitFor({ state: 'visible', timeout: 30_000 })
+      .then(async () => {
+        const because = await ask(page).locator('.ask-because').textContent();
+        await ask(page).getByRole('button', { name: 'Decline' }).click();
+        return `asked: ${because}`;
+      }),
+  ]);
+  expect(first).toBe('went at once');
+  expect((await call).value).toMatchObject({ withoutConfirm: 'hive' });
+});
