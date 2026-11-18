@@ -486,8 +486,16 @@ test('the question is never drawn again once it folded: every 50 ms from 550 to 
       ...(t >= 860 ? ['.hive-arrival-mind', '.hive-arrival-glow'] : []),
       ...(t >= 1180 ? ['.hive-arrival-ring'] : []),
     ];
-    // Alpha Ceph's own play (V86) in the sidenav from 1.54 s, not the arrival's: masked.
-    const picture = () => page.screenshot({ mask: [page.locator('.sidenav .hive-mind-icon')] });
+    // Alpha Ceph's own play (V86) in the sidenav from 1.54 s, not the arrival's: masked. So are the
+    // page's own fields under the question: beside the sidenav's 400 px (fix/small-fixes) two
+    // pictures of the still page differed on their borders, 6 to 12 pixels by 5 or 6 of 255.
+    const picture = () =>
+      page.screenshot({
+        mask: [
+          page.locator('.sidenav .hive-mind-icon'),
+          page.locator('.shell-main :is(input, select)'),
+        ],
+      });
     const shown = await picture();
     const style = await page.addStyleTag({
       content: `${gone.join(', ')} { visibility: hidden !important; }`,

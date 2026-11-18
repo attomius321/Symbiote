@@ -1,7 +1,7 @@
 /* ---- a workspace's changes (V29d) ---------------------------------------------------------- */
 
 /* 340 px at the right of the terminal since fix/small-fixes (300 from V93, decision 885; V89 kept
-   256, the terminal first), where the workspace's area is at least 1,100 px wide. */
+   256, the terminal first), where the workspace's area is at least 1,000 px wide. */
 .changes {
   flex: none;
   /* As wide as the person dragged it (V34), the terminal keeping 480 px; past the cards' margins
@@ -18,9 +18,10 @@
   font-size: var(--size-small);
 }
 
-/* From 1,100 px since V61 (1,200 before): the sidenav's 264 px left 1,176 at 1440, its 300 (V79)
-   1,140. */
-@container workspace (max-width: 1099px) {
+/* From 1,000 px since fix/small-fixes: the sidenav's 400 px leaves 1,040 at 1440, the terminal
+   668 px beside the changes' 340 (1,100 from V61, 1,200 before: the sidenav's 264 px left 1,176 at
+   1440, its 300 (V79) 1,140). */
+@container workspace (max-width: 999px) {
   .changes,
   .changes-toggle,
   .workspace-split > .resizer {

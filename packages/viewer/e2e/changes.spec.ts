@@ -90,16 +90,16 @@ test("lists the branch's commits and files and what is not committed; a file ope
   const folder = symbiote.folder(BRANCH);
   expect(symbiote.opened()).toEqual([[folder, join(folder, 'half.ts')]]);
 
-  // Beside it the terminal keeps about half the window (decision 186): 37.7 % and 87 columns since
-  // fix/small-fixes (the sidenav 340 px at 1,440, the changes 340); 42.3 % and 89 columns of
-  // 9 px since V89's bar under the terminal (37 px: what waits and its keys); 44.6 % since V79's
-  // 300 px sidenav; 47 % and 94 since V72 (the page frame's 16 px margins and
+  // Beside it the terminal keeps about a third of the window (decision 186 said half): 34.7 % and
+  // 80 columns since fix/small-fixes (the sidenav 400 px, the changes 340); 42.3 % and 89
+  // columns of 9 px since V89's bar under the terminal (37 px: what waits and its keys); 44.6 %
+  // since V79's 300 px sidenav; 47 % and 94 since V72 (the page frame's 16 px margins and
   // gutter, its two-line head); 49 % and 97 since V61 (the cards' gutters, a 264 px sidenav, its
   // 15 px type); 56 % and 110 before.
   await expect.poll(async () => (await lastSize(page)).columns, POLL).toBeGreaterThan(0);
   const box = await workspace(page).locator('.xterm-screen').boundingBox();
-  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.37);
-  expect((await lastSize(page)).columns).toBeGreaterThanOrEqual(87);
+  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.34);
+  expect((await lastSize(page)).columns).toBeGreaterThanOrEqual(80);
 });
 
 test("] and the head's button hide it, kept across a reload; shown only where there is room", async ({

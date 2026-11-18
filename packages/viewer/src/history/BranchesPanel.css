@@ -152,7 +152,29 @@
   background: var(--selected);
 }
 
+/* Over the rows, from a button in their head: in a window under 900 px, and where Git's body would
+   leave the rows under 400 px beside the panel (fix/small-fixes: the sidenav's 400 px left them
+   268 px in a 1,000 px window, their dates cut). The two blocks say the same. */
 @media (max-width: 899px) {
+  .branches {
+    display: none;
+  }
+
+  .branches.open {
+    display: flex;
+    position: absolute;
+    inset: 0 auto var(--page-pad) var(--page-pad);
+    z-index: 5;
+    max-width: calc(100% - 32px);
+    box-shadow: 4px 0 16px var(--shadow);
+  }
+
+  .branches-toggle {
+    display: inline-block;
+  }
+}
+
+@container git-body (max-width: 707px) {
   .branches {
     display: none;
   }

@@ -52,3 +52,48 @@ chips' layer moved, and passed after. `pnpm check` passed (308 files, 4,331 test
 passed (544 viewer, 32 nexus). Screenshots of Overview, Git, Settings, Skills, Monitor, Start, a
 workspace and a diff at 2,560 × 1,440 and 1,440 × 900, both themes: nothing cut or crowded. Not
 checked: a person's own window between 900 and 1,500 px beyond the e2e's 1,440 and 920.
+
+## Fix — 400 px at every size: each page laid out for its new width (2026-11-19, branch `fix/small-fixes`)
+
+Asked: shown the built default (400 px from a 1,500 px window, 340 at 1,440) against 400 px at
+every size and what each does at 1,440, the person chose 400 px at every size.
+
+**Learned**:
+- **The 1,440 lines were set for the old panels, not only the old sidenav.** Git puts its details
+  beside the rows "only while the rows keep 400 px"; that line was 1,040 px of body for branches
+  of 260 and details of 360. With 300 and 400 it is 1,120: at 1,040 the rows had 320 px beside
+  them, the case the line was made against. The flat 400 failed 31 of 544 e2e tests at 1,440.
+- **A workspace's changes follow the sidenav, as before.** V61 and V79 lowered the line each time
+  the sidenav grew so the changes stayed beside the terminal at 1,440; it is 1,000 px of
+  workspace now, the terminal 668 px and 80 columns beside the changes' 340.
+- **Git's branches went over the rows only by the window's width.** Under 900 px the sidenav is a
+  drawer and the main area the window's; between 900 and 1,100 px the 400 px sidenav left Git's
+  rows 268 px beside the branches (a 1,000 px window), their dates cut. The panel now goes over
+  the rows where Git's body would leave them under 400 px, the window's rule kept beside it.
+- **The Monitor's head lost its one line by 34 px.** A head keeps its title 200 px and puts the
+  actions under it past that; at 1,440 the kinds, the colour and the title did not fit. Under
+  1,080 px of page the word "Colour" goes; Lines and Kind keep it as their name.
+- **Narrow windows are the cost.** At 920 px the sidenav takes 400 and the page 520; Git's rows
+  have its whole body with the branches over them, a workspace's changes hide under 1,000 px.
+
+- **Two screenshots of a still page can differ.** `hive-pages.spec.ts` checks the Hive question
+  is not drawn again by comparing two pictures of each frame. Beside the 400 px sidenav the
+  Settings page's fields sit elsewhere, and their borders differed between the two pictures by 6
+  to 12 pixels, 5 or 6 of 255, with no animation running (in 1 of 2 to 1 of 6 runs). The fields
+  are masked as the sidenav's icon already was: 8 of 8 then.
+
+**Fixed**: the sidenav 400 px at first at every size, room allowing as a dragged width (1194,
+amended on its branch); a workspace's changes from 1,000 px, Git's details beside the rows from
+1,121 px of body and its branches over the rows under 708, the Monitor's "Colour" under 1,080 px
+(1196).
+
+**Verification**: `pnpm check` passed (308 files, 4,331 tests). `pnpm test:e2e`: 543 of 544 viewer
+tests, then `settings.spec.ts:772` 4 of 4 alone, and the nexus's 32. Three failures came only under
+the full run and passed alone: `settings.spec.ts:772` and `:1007`, races `main` still has (fixed on
+`fix/flaky-e2e-specs`, not merged), and `pick.spec.ts:186` (2 of 16 runs, 10 of 10 alone after; the
+symbol it checks 168 px from the view's nearest edge when measured). Screenshots of Overview, Git,
+Settings, Skills, Monitor, Start, Issues, a workspace and a diff at 2,560 × 1,440 and 1,440 × 900,
+both themes: at 1,440 Git's details under the rows, a workspace's changes beside an 80-column
+terminal, the Monitor's head on one line. Not checked: windows between 920 and 1,440 px but for the
+branches' 1,000 and 1,140.
+

@@ -462,7 +462,8 @@ test('a row in the sidenav: two lines, the title cut with its tip whole, the row
   await page.goto(`${symbiote.url}git`);
   const long = 'feature/add-a-half-function-with';
   for (const [title, branch] of [
-    ['Add a half function, with a test and its docs', long],
+    // Longer than a row of the sidenav's 400 px (fix/small-fixes; this one was cut at 260).
+    ['Add a half function, with a test and its docs, and a note in the README on rounding', long],
     ['Add a double function', 'feature/add-a-double-function'],
   ] as const) {
     await page.getByRole('link', { name: 'Start a workspace' }).click();

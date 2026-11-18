@@ -16,6 +16,10 @@ width... and also Alpha ceph says Nucleus under it... it is Alpha Ceph."
 **The person's correction to the first plan**: not only the sidenav and Live's card: "every side
 panels... should be a little bigger, the sidenav is way too small - make the default 400px."
 
+**The person's choice after the first build**: asked between the built 400 px from a 1,500 px
+window (340 at 1,440) and 400 px at every size, with what each does at 1,440 (below), the person
+chose 400 px at every size.
+
 ## Reproduced
 
 - **The name.** The screenshot is Live's details card of the Alpha Ceph participant in Hive mode:
@@ -34,15 +38,14 @@ panels... should be a little bigger, the sidenav is way too small - make the def
 
 - **The name**: the participant's jump to its page takes the card's name, `words.name`: "Alpha
   Ceph" while Hive is on, "Nucleus" once it is off (V112e's 1182), as the sidenav names the page.
-- **The sidenav**: 400 px at first, the person's number, where the main area keeps 1,100 px:
-  `clamp(260px, 100vw − 1100px, 400px)`. A window of 1,500 px or more (the person's 2,560) gets
-  400; 1,440 gets 340; 1,360 or less 260, as before. The drawer under 900 px is 400 px or 85 % of
-  the window. Dragging stays as it was (180–480 px, the main area keeping 480).
+- **The sidenav**: 400 px at first at every window size, the person's number and choice, room
+  allowing as a dragged width is (the main area keeps 480 px). The drawer under 900 px is 400 px
+  or 85 % of the window. Dragging stays as it was (180–480 px).
 - **Every other side panel and side card**: 40 px wider at first. Each keeps the limits it had.
 
 | Panel | Before | Now |
 |---|---|---|
-| Sidenav | 260 | 400 (340 at 1,440, at least 260) |
+| Sidenav | 260 | 400 |
 | Sidenav's drawer, under 900 px | min(260, 85 %) | min(400, 85 %) |
 | Diff's review sidebar | 320 | 360 |
 | Diff's detail panel | min(336, 36vw) | min(376, 36vw) |
@@ -57,24 +60,33 @@ panels... should be a little bigger, the sidenav is way too small - make the def
 | The Overview's second column | 340 | 380 |
 | Live's details card, beside / over the canvas | 440 / min(400, 45 %) | 480 / min(440, 45 %) |
 
-## Measured on the first build
+## The pages beside a 400 px sidenav
 
-A flat 400 px sidenav leaves 1,040 px of main area in a 1,440 × 900 window. The whole e2e suite
-at 1,440 then failed 28 of 544 tests, most of them pages switching to their narrow layouts:
+A 400 px sidenav leaves 1,040 px of main area in a 1,440 × 900 window (1,180 before). On the
+first build the whole e2e suite at 1,440 failed 28 of 544 tests, most of them pages switching to
+their narrow layouts. The first answer was a default that kept the main area 1,100 px
+(`clamp(260px, 100vw − 1100px, 400px)`: 340 at 1,440); the person chose 400 at every size. With
+it, each page is laid out for its own width again:
 
-- a workspace's changes and its head's figures hide under 1,100 px of workspace (they hid in
-  every workspace at 1,440);
-- Git's details go under the rows under 1,040 px of body;
-- Start's brief narrowed to a 554 px goal (its test wants more than 640);
-- the Overview's two columns are a media query at 1,340 px of window, written for a 240 px
-  sidenav: two columns in 1,040 px of main area.
-
-Lowering each of those breakpoints would have cramped every page at 1,440 for a width the person
-asked for on a 2,560 px window. The default keeps the main area 1,100 px instead (above), the
-width those breakpoints were set for, and the person's window gets the full 400.
+- **A workspace's changes** show from 1,000 px of workspace (1,100 before): at 1,440 the terminal
+  keeps 668 px, 80 columns, beside the changes' 340. V61 and V79 lowered the same line each time
+  the sidenav grew, so the changes stayed at 1,440. The head's figures still give way under
+  1,100.
+- **Git's details** go beside the rows from 1,121 px of Git's body (1,040 before): the line keeps
+  the rows 400 px between the branches' 300 and the details' 400, as it was set to. At 1,440 the
+  body is 1,016 px: the details go under the rows, the rows 708 px wide (beside, they would have
+  had 300).
+- **Git's branches** go over the rows, from a button in their head, where Git's body is under
+  708 px (the rows under 400 beside them), as they did under a 900 px window: in a 1,000 px
+  window the rows had 268 px beside the panel, their dates cut.
+- **The Monitor's head** sheds the word "Colour" under 1,080 px of page: at 1,440 the title's
+  200 px and the tools were 34 px wider than the head, which took a second line.
+- **Start's brief** stays beside the run, its goal 594 px wide at 1,440 (734 before).
+- **The Overview** keeps its two columns at 1,440 (a media query at 1,340 px of window): the
+  inbox's column 628 px beside the day's 380.
 
 Start's run column (380 px) was widened at first and put back: it is the form's second column, not
-a side panel, and 40 px more took the brief's goal under 640 px at 1,440.
+a side panel, and 40 px more took the brief's goal to 554 px at 1,440.
 
 ## Found on the way: a lit route over its own chip
 
@@ -92,27 +104,32 @@ as before.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 1194 | The sidenav's width at first (supersedes 875) | **400 px where the main area keeps 1,100 px, never under 260 (340 at 1,440); the drawer 400 px or 85 % of the window; dragging stays** | The person's number ("way too small"); a flat 400 hid a workspace's changes and moved Git's details under the rows at 1,440 (28 of 544 e2e tests) |
-| 1195 | Every other side panel's width at first (supersedes 885's 300 and 887's 336) | **40 px wider: the table above; Start's run column stays 380** | The person: "every side panels... a little bigger"; Start's run is a form's column, and 420 narrowed the brief under its 640 px goal |
+| 1194 | The sidenav's width at first (supersedes 875) | **400 px at every window size, the main area keeping 480 as for a dragged width; the drawer 400 px or 85 % of the window; dragging stays** | The person's number ("way too small"), and the person's choice over 400 only where the main area keeps 1,100 px (340 at 1,440) |
+| 1195 | Every other side panel's width at first (supersedes 885's 300 and 887's 336) | **40 px wider: the table above; Start's run column stays 380** | The person: "every side panels... a little bigger"; Start's run is a form's column, and 420 narrowed the brief's goal to 554 px |
+| 1196 | The pages at 1,440 beside a 400 px sidenav | **A workspace's changes from 1,000 px of workspace; Git's details beside the rows from 1,121 px of body, its branches over the rows under 708; the Monitor's "Colour" shed under 1,080 px** | Each line keeps what it was set for with the wider panels: the terminal and the changes side by side at 1,440 (as V61 and V79 did), Git's rows 400 px, the Monitor's head one line |
 
 ## Verification
 
 - Unit: `test/live-card.test.ts` — Alpha Ceph's jump at HV13b's 15:17:24 is "Alpha Ceph"
   (failed on `main`'s code with "Nucleus"), and "Nucleus" with Hive off. In the browser,
   `live-card.spec.ts` picks Alpha Ceph on the canvas: its card links "Alpha Ceph", no "Nucleus".
-- e2e: `e2e/side-panels.spec.ts` (new) measures the sidenav at 2,560, 1,500, 1,440 and 1,280,
+- e2e: `e2e/side-panels.spec.ts` (new) measures the sidenav at 2,560, 1,440, 1,280 and 920,
   its drawer, Git's branches and details, Settings', Skills' and the Monitor's lists and the
   Overview's second column at 2,560 × 1,440; it failed on `main`'s widths (260 for 400, 260 for
   300, 270 for 310, 360 for 400). The specs that held the old widths hold the new ones:
   `panels.spec.ts`, `resize.spec.ts`, `settings.spec.ts`, `skills.spec.ts` (the checks too),
   `issues.spec.ts` and `live-card.spec.ts` (the card beside and over the canvas, new).
 - Specs that measured the old geometry, updated to the new one with their history: the terminal's
-  share of a 1,440 window (`changes.spec.ts` 37.7 % and 87 columns beside the changes,
-  `shell.spec.ts` 56.8 % without them), a diff's canvas beside the rail (`shell.spec.ts`, 994 px),
+  share of a 1,440 window (`changes.spec.ts` 34.7 % and 80 columns beside the changes,
+  `shell.spec.ts` 53.3 % without them), a diff's canvas beside the rail (`shell.spec.ts`, 994 px),
   the Review tab's narrow Merge into (`reviews.spec.ts`, now with the sidebar at its old 320 px:
-  360 gives a 308 px section, the wide layout, which the test checks after), a resize that
-  reaches the terminal (`workspaces.spec.ts`, 1,500 → 1,600 px: from 1,440 to 1,500 the sidenav
-  takes the growth), and Live's pan before a jump (`live-card.spec.ts`: it ended at a point of
-  the window, a 312 px pan left once the canvas started 140 px further right).
+  360 gives a 308 px section, the wide layout, which the test checks after), Git's details beside
+  the rows (`git.spec.ts` and `branches.spec.ts` at 1,600 px), the rows' dates beside the branches
+  (`branches.spec.ts` at 1,140, 1,000 and 820), Start's goal (`start.spec.ts`, 594 px), a sidenav
+  row's cut title (`look.spec.ts`, a longer title), Live's pan before a jump
+  (`live-card.spec.ts`: it ended at a point of the window, a 312 px pan left once the canvas
+  started 140 px further right), and the Hive question's frames (`hive-pages.spec.ts`: the page's
+  fields masked; two pictures of the still page differed on their borders, 6 to 12 pixels by 5 or
+  6 of 255, in 1 of 2 to 1 of 6 runs beside the 400 px sidenav, none of 8 with the mask).
 - `pnpm check`, `pnpm build`, `pnpm test:e2e`; screenshots of each page with a side panel at
   2,560 × 1,440 and 1,440 × 900, both themes.

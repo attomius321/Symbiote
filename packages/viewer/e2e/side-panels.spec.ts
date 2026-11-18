@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { serveCommits, type RunningCommits } from './symbiote.js';
 
-// Every side panel's width before the person drags it (fix/small-fixes): the sidenav 400 px where
-// the main area keeps 1,100 px, each other side panel and side card 40 px wider than before.
+// Every side panel's width before the person drags it (fix/small-fixes): the sidenav 400 px at
+// every window size, each other side panel and side card 40 px wider than before.
 // Measured in the person's window, 2560 × 1440 at 100 %, where nothing narrows them. The diff's
 // sidebar and detail panel: resize.spec.ts; a workspace's changes: panels.spec.ts; Issues' list:
 // issues.spec.ts; the skill's checks: skills.spec.ts; Live's details card: live-card.spec.ts.
@@ -25,7 +25,7 @@ const width = (locator: Locator) =>
   locator.evaluate((el) => Math.round(el.getBoundingClientRect().width));
 const sidenav = (page: Page) => page.getByRole('complementary', { name: 'Pages and workspaces' });
 
-test('the sidenav is 400 px at first where the main area keeps 1,100 px; the drawer 400 too', async ({
+test('the sidenav is 400 px at first, at every window size; the drawer 400 too', async ({
   page,
 }) => {
   await page.goto(`${symbiote.url}git`);
@@ -35,15 +35,11 @@ test('the sidenav is 400 px at first where the main area keeps 1,100 px; the dra
   await handle.focus();
   await expect(handle).toHaveAttribute('aria-valuenow', '400');
 
-  // A smaller window keeps the main area 1,100 px wide, the width its pages are laid out for:
-  // 400 px from 1,500, 340 at 1,440, never under 260.
-  for (const [window, first] of [
-    [1500, 400],
-    [1440, 340],
-    [1280, 260],
-  ] as const) {
+  // A smaller window too (the person's choice over keeping the main area 1,100 px): 400 px while
+  // the main area keeps 480, as a dragged width.
+  for (const window of [1440, 1280, 920]) {
     await page.setViewportSize({ width: window, height: 900 });
-    await expect.poll(() => width(sidenav(page)), `at ${window} px`).toBe(first);
+    await expect.poll(() => width(sidenav(page)), `at ${window} px`).toBe(400);
   }
 
   // Under 900 px the sidenav is a drawer over the page: 400 px, or 85 % of a phone's width.

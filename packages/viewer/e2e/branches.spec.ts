@@ -146,7 +146,9 @@ test('/ finds a branch', async ({ page }) => {
 test('rows keep their date in view beside the panel: long badges shrink first', async ({
   page,
 }) => {
-  for (const width of [1000, 820]) {
+  // 1,140: the panel beside the rows at their narrowest, 408 px (the sidenav 400 since
+  // fix/small-fixes); 1,000 and 820: the panel over them, from a button.
+  for (const width of [1140, 1000, 820]) {
     await page.setViewportSize({ width, height: 720 });
     await page.goto(`${symbiote.url}git`);
     await expect(page.locator('.commit:not(.loading)').first()).toBeVisible();
@@ -169,8 +171,10 @@ test('rows keep their date in view beside the panel: long badges shrink first', 
 test("long badges leave a row's subject readable at 1,440 px with the details pane open (fix/hive-turn-end-flaky-tests-verdict)", async ({
   page,
 }) => {
-  // The main area it was measured in: 1,440 px beside V79's 300 px sidenav (260 since V93).
-  await page.setViewportSize({ width: 1400, height: 900 });
+  // The main area it was measured in: 1,440 px beside V79's 300 px sidenav (260 since V93). Since
+  // fix/small-fixes the details are beside the rows from 1,121 px of body: 1,600 beside the
+  // sidenav's 400, the rows 460 px between the branches' 300 and the details' 400.
+  await page.setViewportSize({ width: 1600, height: 900 });
   await open(page);
   await entry(page, 'a-branch-whose-name-runs-on-long-enough-to-crowd-its-row').first().click();
   await expect(cursorSubject(page)).toHaveText('commit 298');
