@@ -859,7 +859,8 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
   };
   const jumps: LiveJump[] = [];
   const page = PAGES[name];
-  if (page) jumps.push(page);
+  // Alpha Ceph's page by the name over its card, Nucleus only once Hive is off (decision 682).
+  if (page) jumps.push(name === 'alpha' ? { ...page, label: words.name } : page);
   switch (name) {
     case 'limits': {
       const limits = hive?.limits;
