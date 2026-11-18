@@ -300,8 +300,9 @@ test("the mockup: two cards to the main area's bottom, the page a head over its 
     await expect(text(page, 'Feature')).toBeVisible();
     const { area, l, e } = await boxes();
     // The page frame since V72 (decision 508): 12 px from the area's edges, 8 apart since V85
-    // (16 and 16 before); the list 270 px since V93 (proof 11; 300 from V81).
-    near(l.width, 270);
+    // (16 and 16 before); the list 310 px since fix/small-fixes (270 from V93, proof 11; 300 from
+    // V81).
+    near(l.width, 310);
     near(l.x - area.x, 12);
     near(e.x - (l.x + l.width), 8);
     near(area.x + area.width - (e.x + e.width), 12);

@@ -1,13 +1,13 @@
 /* ---- a workspace's changes (V29d) ---------------------------------------------------------- */
 
-/* 300 px at the right of the terminal, as the redesign draws it (V93, decision 885; V89 kept 256,
-   the terminal first), where the workspace's area is at least 1,200 px wide. */
+/* 340 px at the right of the terminal since fix/small-fixes (300 from V93, decision 885; V89 kept
+   256, the terminal first), where the workspace's area is at least 1,100 px wide. */
 .changes {
   flex: none;
   /* As wide as the person dragged it (V34), the terminal keeping 480 px; past the cards' margins
      and the gutter between them (V61; 16 px each since V72). */
   width: min(
-    var(--changes-width, 300px),
+    var(--changes-width, 340px),
     calc(100cqi - 480px - 2 * var(--page-pad) - var(--page-gap))
   );
   min-height: 0;

@@ -154,14 +154,15 @@ export function liveNodes(
       },
     },
     {
-      // Over the wires (an edge is at z-index 1): at 1440 the Landing region's label starts
-      // where a wire arrives at the merge queue from the left.
+      // Over the wires (an edge is at z-index 1, a lit one up to 3) and their chips (3, Live.css):
+      // at 1440 the Landing region's label starts where a wire arrives at the merge queue from
+      // the left.
       id: 'regions',
       type: 'live-regions',
       position: { x: left, y: top },
       width: layout.bounds.width,
       height: REGIONS_HEIGHT,
-      zIndex: 2,
+      zIndex: 3,
       data: {
         regions: spine.regions.map((r) => ({ name: r.name, x: r.x - left, y: r.y - top })),
       },

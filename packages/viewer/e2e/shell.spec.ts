@@ -418,13 +418,14 @@ test('the terminal fills the main area, down to the status bar', async ({ page }
   await workspace(page, branch).getByRole('button', { name: 'Changes' }).click();
   await expect.poll(async () => (await size())[0], POLL).toBeGreaterThanOrEqual(118);
   const [, rows = 0] = await size();
-  // Most of the window. In Geist Mono at 15 px (V61) a cell is 9 x 19 px: 58.9 % of the window
-  // since V89's bar under the terminal (37 px); 119 x 38 since V79's 300 px sidenav, 59.7 %; 124 x 38 and 62 % since V72 (the page frame's
+  // Most of the window. 56.8 % since fix/small-fixes (the sidenav 340 px at 1,440). In Geist Mono
+  // at 15 px (V61) a cell is 9 x 19 px: 58.9 % of the window since V89's bar under the terminal
+  // (37 px); 119 x 38 since V79's 300 px sidenav, 59.7 %; 124 x 38 and 62 % since V72 (the page frame's
   // 16 px margins, its two-line head, the tabs' 48 px head); 127 x 40 and 67 % before; at 14 px (V32) 8 x 18, 148 x 44; 46 rows at 13 px
   // (V29b), 58 in the fallback font's 13 px lines (V29a), 41 on `main` then.
   expect(rows).toBeGreaterThanOrEqual(38);
   const box = await workspace(page, branch).locator('.xterm-screen').boundingBox();
-  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.585);
+  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.565);
   // Down to the bar under it (V89), and that bar down to the status bar.
   const under = await workspace(page, branch)
     .getByRole('region', { name: 'Agent status' })
@@ -500,8 +501,9 @@ test('a diff of symbiote view: the sidenav as a rail beside its canvas, [ opens 
   await expect(sidenav(page)).toHaveClass(/rail/);
   expect((await sidenav(page).boundingBox())?.width ?? 0).toBeLessThanOrEqual(56);
   // The canvas keeps nearly all of its width: 1,140 px at 1440 without the rail (V29 spike); the
-  // cards' gutters take 24 (V61), 48 and the card's edge 2 since V72's 16 px margins (1,042).
-  expect((await page.locator('.react-flow').boundingBox())?.width ?? 0).toBeGreaterThan(1030);
+  // cards' gutters take 24 (V61), 48 and the card's edge 2 since V72's 16 px margins (1,042); the
+  // review sidebar 40 more since fix/small-fixes (994).
+  expect((await page.locator('.react-flow').boundingBox())?.width ?? 0).toBeGreaterThan(990);
   await expect(statusBar(page)).toBeVisible();
 
   await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } });

@@ -72,9 +72,12 @@
   visibility: hidden;
 }
 
-/* The chips over the wires (an edge is drawn at z-index 1, over the groups it leaves). */
+/* The chips over the wires (an edge is drawn at z-index 1, over the groups it leaves), the lit one
+   too: React Flow draws a lit route that ends at a station (a child at 1) at 3, and at 2 its own
+   trace took the pointer from its chip, whose card then came and went (fix/small-fixes). After the
+   edges in the page, the chips are over them at the same z-index. */
 .react-flow.live-flow .react-flow__edgelabel-renderer {
-  z-index: 2;
+  z-index: 3;
 }
 
 /* ---------- The foot: what the colours say, the zoom ---------- */
@@ -971,7 +974,8 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 440px;
+  /* 480 px beside the canvas, 440 over it (440 and 400 before fix/small-fixes). */
+  width: 480px;
   min-height: 0;
   overflow: hidden;
   border-radius: 10px;
@@ -987,7 +991,7 @@
   top: 12px;
   right: calc(var(--page-pad) + 12px);
   bottom: calc(var(--page-pad) + var(--height-top) + 12px);
-  width: min(400px, 45%);
+  width: min(440px, 45%);
   box-shadow: var(--shadow-floating);
 }
 

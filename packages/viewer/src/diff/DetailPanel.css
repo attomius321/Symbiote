@@ -2,8 +2,8 @@
 
 .panel {
   flex: 0 1 auto;
-  /* 336 px at first, as proof 03 draws it (V93, decision 887; 400 from V90, 520 before). */
-  width: var(--panel-width, min(336px, 36vw));
+  /* 376 px at first since fix/small-fixes (336 from V93, decision 887; 400 from V90, 520 before). */
+  width: var(--panel-width, min(376px, 36vw));
   min-width: min(320px, 45vw);
   overflow: auto;
   border: 1px solid var(--line);

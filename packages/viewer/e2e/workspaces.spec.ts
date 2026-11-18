@@ -1399,7 +1399,9 @@ test("the agent's session in a terminal in its panel: keys, the thread, hang-up,
   const sizes = async () =>
     ((await screen(page, branch).textContent()) ?? '').match(/\[\d+x\d+\]/g) ?? [];
   const before = await sizes();
-  await page.setViewportSize({ width: 1500, height: 900 });
+  // 1,600 px: from 1,440 to 1,500 the sidenav takes the window's growth, the main area kept 1,100
+  // px (fix/small-fixes).
+  await page.setViewportSize({ width: 1600, height: 900 });
   await expect.poll(async () => (await sizes()).length).toBeGreaterThan(before.length);
   expect((await sizes()).at(-1)).not.toBe(before.at(-1));
 

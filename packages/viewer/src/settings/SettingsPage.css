@@ -35,9 +35,9 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  /* 270 px since V93 (proof 11; 300 from V81, 280 before): an icon before each name, the
-     longest name ("Changes or comments") still whole. */
-  grid-template-columns: 270px minmax(0, 1fr);
+  /* 310 px since fix/small-fixes (270 from V93, proof 11; 300 from V81, 280 before): an icon
+     before each name, the longest name ("Changes or comments") still whole. */
+  grid-template-columns: 310px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: var(--page-gap);
   padding: 0 var(--page-pad) var(--page-pad);

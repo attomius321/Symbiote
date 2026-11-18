@@ -1,10 +1,13 @@
 /* ---- the shell (V29a): the sidenav, the main area, the status bar --------------------- */
 
 .shell {
-  /* As wide as the person dragged it (V34, `--sidenav-open`), the main area keeping 480 px; 260 px
-     at first since V93 (decision 875: the proofs' sidenav, its rows of two lines; 300 from V79,
-     264 since V61, 240 before). */
-  --sidenav-width: min(var(--sidenav-open, 260px), max(180px, calc(100vw - 480px)));
+  /* As wide as the person dragged it (V34, `--sidenav-open`), the main area keeping 480 px. At
+     first 400 px where the main area keeps 1,100, the width its pages are laid out for (the
+     workspace's changes, Git's details beside the rows, the Overview's two columns), and never
+     under 260: 400 from a 1,500 px window, 340 at 1,440 (fix/small-fixes: 260 was too narrow;
+     260 from V93, decision 875, 300 from V79, 264 since V61, 240 before). */
+  --sidenav-first: clamp(260px, calc(100vw - 1100px), 400px);
+  --sidenav-width: min(var(--sidenav-open, var(--sidenav-first)), max(180px, calc(100vw - 480px)));
   display: grid;
   grid-template-columns: var(--sidenav-width) minmax(0, 1fr);
   /* `asks` (MC1): an agent's ask over the page, empty and 0 high without one. */
@@ -97,7 +100,7 @@
     left: 0;
     z-index: 26;
     display: flex;
-    width: min(260px, 85vw);
+    width: min(400px, 85vw);
     box-shadow: 0 0 32px var(--shadow);
   }
 

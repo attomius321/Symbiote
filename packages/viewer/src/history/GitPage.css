@@ -22,7 +22,8 @@
 }
 
 .commits-main {
-  --details-width: 360px;
+  /* 400 px at first (360 before fix/small-fixes). */
+  --details-width: 400px;
   flex: 1;
   min-width: 0;
   min-height: 0;

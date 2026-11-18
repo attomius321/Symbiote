@@ -244,7 +244,8 @@ test('uses the whole main area: the list at its left, the skill to its right and
     }
     // The page frame's tokens (V85): 12 px from the main area's edges, cards 8 apart.
     expect(Math.abs(l.x - main.x - 12)).toBeLessThanOrEqual(1);
-    expect(Math.round(l.width)).toBe(280);
+    // The list 320 px since fix/small-fixes (280 before).
+    expect(Math.round(l.width)).toBe(320);
     expect(Math.abs(card.x - (l.x + l.width) - 8)).toBeLessThanOrEqual(1);
     expect(Math.abs(e.x + e.width - (main.x + main.width - 12))).toBeLessThanOrEqual(1);
     expect(Math.abs(e.y + e.height - (main.y + main.height - 12))).toBeLessThanOrEqual(1);
@@ -254,6 +255,8 @@ test('uses the whole main area: the list at its left, the skill to its right and
     expect(heading.x).toBeGreaterThan(icon.x + icon.width);
     expect(Math.abs(add.x + add.width - (e.x + e.width - 2))).toBeLessThanOrEqual(1);
     if (width >= 1920) {
+      // Beside the skill, 340 px since fix/small-fixes (300 before).
+      expect(Math.round(checks.width)).toBe(340);
       expect(checks.x).toBeGreaterThanOrEqual(card.x + card.width + 7);
       expect(Math.abs(checks.y - card.y)).toBeLessThanOrEqual(1);
     } else {

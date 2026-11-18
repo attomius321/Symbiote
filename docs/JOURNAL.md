@@ -523,3 +523,4 @@ merge commit.
 - 2026-11-17 [V112e — the page: the entry, the keys, the head, the looks, Hive off, a real run](journal/v112-live.md)
 - 2026-11-17 [AR3 plan — research, the records since AR1, trials](journal/ar3-optimize-symbiote.md)
 - 2026-11-18 [AR3 spike — where the agents' money and time go, and what to change](journal/ar3-optimize-symbiote.md)
+- 2026-11-18 [Fix — wider side panels: the sidenav 400 px, every side panel 40 px wider; Alpha Ceph's card names its page Alpha Ceph](journal/fix-small-fixes.md)

@@ -4,8 +4,8 @@
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
-  /* 320 px at first, as proof 03 draws it (V93; 300 before). */
-  width: var(--sidebar-width, 320px);
+  /* 360 px at first since fix/small-fixes (320 from V93, proof 03; 300 before). */
+  width: var(--sidebar-width, 360px);
   min-width: 240px;
   overflow: hidden;
   border: 1px solid var(--line);

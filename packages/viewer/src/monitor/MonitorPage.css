@@ -358,11 +358,12 @@
   font-weight: 400;
 }
 
-/* The ranked list and the details, beside the treemap. */
+/* The ranked list and the details, beside the treemap: 400 px at first (360 before
+   fix/small-fixes). */
 .monitor-side {
   display: flex;
   flex-direction: column;
-  width: min(var(--monitor-width, 360px), calc(100% - 320px));
+  width: min(var(--monitor-width, 400px), calc(100% - 320px));
   min-width: 260px;
   min-height: 0;
   overflow: hidden;
