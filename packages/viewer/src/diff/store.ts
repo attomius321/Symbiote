@@ -1,7 +1,7 @@
 import type { Graph } from '@symbiote/core';
 import type { ReviewDraft } from './comments.js';
 import { reviewKey, type Marks } from './review.js';
-import { write } from '../ui/http.js';
+import { saves, type Saves } from '../ui/saves.js';
 
 /** What the viewer keeps between sessions. */
 export type StateName = 'review' | 'drafts';
@@ -26,23 +26,28 @@ export interface Store {
 export function serverStore(): Store {
   const pending = new Map<StateName, unknown>();
   const timers = new Map<StateName, number>();
-  // One write at a time per name, so an older value never lands after a newer one.
-  const queues = new Map<StateName, Promise<unknown>>();
+  // One write at a time per name, so an older value never lands after a newer one; what is not
+  // written when the page goes goes with it (`ui/saves.ts`).
+  const writes = new Map<StateName, Saves>();
+  const writesOf = (name: StateName) => {
+    let found = writes.get(name);
+    if (!found) {
+      found = saves(`./api/state/${name}`, 'PUT');
+      writes.set(name, found);
+    }
+    return found;
+  };
 
-  const flush = (name: StateName, keepalive = false) => {
+  const flush = (name: StateName) => {
     if (!pending.has(name)) return;
-    const body = JSON.stringify(pending.get(name));
+    writesOf(name).save(JSON.stringify(pending.get(name)));
     pending.delete(name);
-    const put = () =>
-      write(`./api/state/${name}`, {
-        method: 'PUT',
-        body,
-        keepalive,
-      }).catch(() => undefined);
-    queues.set(name, keepalive ? put() : (queues.get(name) ?? Promise.resolve()).then(put));
   };
   window.addEventListener('pagehide', () => {
-    for (const name of [...pending.keys()]) flush(name, true);
+    for (const name of [...pending.keys()]) flush(name);
+    for (const timer of timers.values()) window.clearTimeout(timer);
+    timers.clear();
+    for (const name of writes.keys()) writesOf(name).leave();
   });
 
   return {

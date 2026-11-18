@@ -207,6 +207,23 @@ export function readBody(req: IncomingMessage, limit: number): Promise<string> {
   });
 }
 
+/**
+ * Requests taken one at a time per key, in the order they came (fix/flaky-e2e-specs): a write
+ * reads its body after it came, and a read that came meanwhile answered before it was written.
+ */
+export function turns(): (key: string, task: () => Promise<void>) => Promise<void> {
+  const tails = new Map<string, Promise<void>>();
+  return (key, task) => {
+    const turn = (tails.get(key) ?? Promise.resolve()).then(task);
+    const settled = turn.catch(() => undefined);
+    tails.set(key, settled);
+    void settled.then(() => {
+      if (tails.get(key) === settled) tails.delete(key);
+    });
+    return turn;
+  };
+}
+
 /** The request helpers that read the server's state. */
 export function serverHttp({
   hosts,

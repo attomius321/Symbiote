@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { keepPageKey } from './page-key.js';
 import { graphPage, servePullRequest, type RunningPullRequest } from './symbiote.js';
 
 // `symbiote pr 7` on the detectors fixture, against a mock GitHub API: comments written in the
@@ -15,6 +16,8 @@ test.afterAll(() => symbiote.stop());
 test.beforeEach(async ({ page }) => {
   errors.length = 0;
   page.on('pageerror', (error) => errors.push(error.message));
+  // The key in the page's storage, as Symbiote's pages hold it: a save sent as the page goes has it.
+  await keepPageKey(page);
   await page.goto(graphPage(symbiote.url));
   await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
 });
@@ -69,4 +72,25 @@ test('comments on symbols and submits the review to GitHub', async ({ page }) =>
       { path: 'src/shapes.ts', line: 15, side: 'LEFT', body: 'render() still calls this.' },
     ],
   });
+});
+
+// fix/flaky-e2e-specs: what the page saves as it goes. A save not yet sent at a reload goes on
+// `pagehide`, in a request that outlives the page; `symbiote pr` refused it when the page held no
+// key of its own (pr.spec:24 under load, 19 of 30: "Review 1" of 2). The summary saves once
+// typing pauses for 300 ms, so a reload at once always takes that path.
+test('a summary typed just before a reload is kept: its save goes as the page goes', async ({
+  page,
+}) => {
+  const tab = page.getByRole('tab', { name: /Review/ });
+  await tab.click();
+  const summary = page.getByLabel('Review summary');
+  await summary.fill('Kept through a reload.');
+  await page.reload();
+  await tab.click();
+  await expect(summary).toHaveValue('Kept through a reload.');
+  // Gone again, for the next test on this server.
+  await summary.fill('');
+  await expect
+    .poll(() => page.evaluate(() => fetch('./api/state/drafts').then((r) => r.text())))
+    .toContain('"body":""');
 });

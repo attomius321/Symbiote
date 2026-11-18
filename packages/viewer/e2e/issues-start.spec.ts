@@ -143,6 +143,8 @@ test('Start in Hive: the workspace on the card, the row and the sidenav, its wri
   await expect(side.locator('.ws-row-issue')).toHaveText('#1');
 
   // The writer started with its own settings, in Symbiote's cache, and no MCP server of the person's.
+  // The workspace's record is written before its writer's `claude --bg` runs: wait for the start.
+  await expect.poll(() => starts().length).toBe(1);
   const [args] = starts();
   expect(args).toContain('--strict-mcp-config');
   // The classifier's model and effort for the work (decision 1011's request from the decision).
@@ -246,5 +248,6 @@ test('A closed issue: no Start in Hive, its words on the card and from the serve
     'Its workspacefix/1-the-search-ignores-case',
     { timeout: 20_000 },
   );
-  expect(starts()).toHaveLength(1);
+  // The record shows before its writer's `claude --bg` has run (1 of 30 under load): wait for it.
+  await expect.poll(() => starts().length).toBe(1);
 });

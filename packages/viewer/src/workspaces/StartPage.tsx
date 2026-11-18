@@ -32,6 +32,7 @@ import {
   type RunChoices,
 } from './run-choices.js';
 import { fileBase64, getJson, postJson } from '../ui/http.js';
+import { saves } from '../ui/saves.js';
 import { ArrowRightIcon, PlusIcon, HexagonIcon } from '../ui/icons.js';
 import { PageHead } from '../ui/PageHead.js';
 import { reloadWorkspaces } from './useWorkspaces.js';
@@ -60,11 +61,18 @@ import { NextSteps } from './NextSteps.js';
 /** How long typing pauses before the draft is saved. */
 const SAVE_AFTER_MS = 400;
 
-/** The draft's last save: the page shown again reads the draft after it, never before it. */
-let saving: Promise<unknown> = Promise.resolve();
+/**
+ * The draft's saves, one after another in the order the page made them, and what is not saved
+ * when the page goes goes with it (`ui/saves.ts`). A start saves the whole form, then only its kind
+ * once started: sent at once, the two could be written the other way round, and a reload just
+ * after a start cut the second; the started form came back (fix/flaky-e2e-specs). The page shown
+ * again reads the draft after the last save, never before it.
+ */
+const draftSaves = saves('/api/workspaces/draft', 'POST');
 function saveDraft(value: object): void {
-  saving = postJson('/api/workspaces/draft', value).catch(() => undefined);
+  draftSaves.save(JSON.stringify(value));
 }
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => draftSaves.leave());
 
 interface Loaded {
   options: WorkspaceOptions;
@@ -102,7 +110,10 @@ export function StartPage({
       getJson<WorkspaceOptions>('/api/workspaces/options'),
       getJson<RefList>('/api/refs'),
       // No draft is no reason not to start.
-      saving.then(() => getJson<unknown>('/api/workspaces/draft')).catch(() => null),
+      draftSaves
+        .settled()
+        .then(() => getJson<unknown>('/api/workspaces/draft'))
+        .catch(() => null),
     ])
       .then(([options, refs, draft]) => {
         if (!current) return;
@@ -271,7 +282,7 @@ function StartForm({
   }, [base.sha]);
 
   // The draft, the run's choices with it: saved once typing pauses, and when the page is left;
-  // after a start only the kind (a level is for that session, V30b).
+  // after a start only the kind (a level is for that session, V30b), saved as soon as it started.
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ form, run, documents });
   latest.current = { form, run, documents };
@@ -334,14 +345,22 @@ function StartForm({
   // Files dragged over the page, counted: entering its own elements leaves the one before.
   const over = useRef(0);
   const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
-  useEffect(
-    () => () => {
-      if (started.current) saveDraft({ kind: latest.current.form.kind });
-      else if (pending.current) saveDraft(draftNow());
+  useEffect(() => {
+    // Typing not yet saved when the page goes goes with it.
+    const leaving = () => {
+      if (!pending.current || started.current) return;
+      clearTimeout(pending.current);
+      pending.current = null;
+      saveDraft(draftNow());
+      draftSaves.leave();
+    };
+    window.addEventListener('pagehide', leaving);
+    return () => {
+      window.removeEventListener('pagehide', leaving);
+      if (!started.current && pending.current) saveDraft(draftNow());
       if (pending.current) clearTimeout(pending.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const branch = form.branch ?? proposeBranch(form.title, options.branchPrefixes[form.kind], taken);
   const problem = branchProblem(branch, taken);
@@ -383,6 +402,9 @@ function StartForm({
     try {
       const result = await postJson<WorkspaceStart>('/api/workspaces', request);
       started.current = true;
+      // Now, not when the page is taken down: a page left at once (an address typed, a reload)
+      // was never taken down, and its form came back on the next Start (fix/flaky-e2e-specs).
+      saveDraft({ kind: form.kind });
       void reloadWorkspaces().finally(() => endStart(branch));
       onStarted(result);
     } catch (e) {

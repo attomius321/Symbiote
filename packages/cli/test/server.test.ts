@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { Agent, request } from 'node:http';
+import { Agent, request, request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 import {
   CheckoutRefused,
@@ -590,6 +590,55 @@ describe('/api/state', () => {
     expect((await put('drafts', {}, { origin: 'https://attacker.example' })).status).toBe(403);
     expect((await put('drafts', {}, { 'x-symbiote': '' })).status).toBe(403);
     expect(await read('drafts')).toBeNull();
+  });
+
+  /** A PUT whose headers go now and whose body goes when `finish` is called, or never. */
+  const slowPut = (name: string, value: unknown) => {
+    const body = JSON.stringify(value);
+    const req = request(new URL(`/api/state/${name}`, server.url), {
+      method: 'PUT',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': Buffer.byteLength(body),
+        ...PAGE,
+      },
+    });
+    const answered = new Promise<number>((resolve, reject) => {
+      req.on('response', (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      });
+      req.on('error', reject);
+    });
+    req.flushHeaders();
+    return {
+      answered,
+      finish: () => req.end(body),
+      drop: () => req.destroy(),
+    };
+  };
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // fix/flaky-e2e-specs: a reloaded page read its drafts while the write its old page had sent was
+  // still reading its body, and showed the drafts without it.
+  it('answers a read that came after a write once that write is done', async () => {
+    expect((await put('drafts', { drafts: ['a'] })).status).toBe(204);
+    const write = slowPut('drafts', { drafts: ['a', 'b'] });
+    await pause(50);
+    const reading = read('drafts');
+    await pause(50);
+    write.finish();
+    expect(await write.answered).toBe(204);
+    expect(await reading).toEqual({ drafts: ['a', 'b'] });
+  });
+
+  it('a write its page dropped before its body was in holds up nothing after it', async () => {
+    const write = slowPut('drafts', { drafts: ['lost'] });
+    await pause(50);
+    write.drop();
+    await write.answered.catch(() => undefined);
+    expect((await put('drafts', { drafts: ['c'] })).status).toBe(204);
+    expect(await read('drafts')).toEqual({ drafts: ['c'] });
   });
 
   async function get(path: string) {
@@ -2156,6 +2205,34 @@ describe('symbiote view: workspaces (V18)', () => {
     }
     expect(drafts.length).toBe(before);
     expect((await get('/api/workspaces/draft', bare)).status).toBe(404);
+  });
+
+  // fix/flaky-e2e-specs: a page reloaded just after a start read the draft while the save its old
+  // page had sent was still reading its body, and the started form came back.
+  it('answers a read of the draft that came after a save once that save is written', async () => {
+    const body = JSON.stringify({ kind: 'feature' });
+    const saving = httpRequest(new URL('/api/workspaces/draft', server.url), {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': Buffer.byteLength(body),
+        ...PAGE,
+      },
+    });
+    const answered = new Promise<number>((resolve, reject) => {
+      saving.on('response', (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      });
+      saving.on('error', reject);
+    });
+    saving.flushHeaders();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const reading = get('/api/workspaces/draft').then((r) => r.json());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    saving.end(body);
+    expect(await answered).toBe(200);
+    expect(await reading).toEqual({ kind: 'feature' });
   });
 
   it("guesses a commit's check command for the start dialog, or says none (V24b)", async () => {
