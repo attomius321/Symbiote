@@ -22,7 +22,8 @@ test.beforeEach(({ page }) => {
 });
 
 test.afterEach(async () => {
-  symbiote?.stop();
+  // Hive writes in the repository while the view stops: removed once it has.
+  await symbiote?.stopped();
   symbiote = undefined;
   await forge?.close_();
   forge = undefined;

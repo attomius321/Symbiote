@@ -212,6 +212,23 @@ export interface RunningCommits extends Running, Opens {
   shas: string[];
   /** The repository's folder (V11's tests change its working tree). */
   repo: string;
+  /**
+   * `stop`, its folders removed once `symbiote view` has exited (fix/flaky-e2e-specs): with Hive
+   * on it writes in the repository while it stops, and removing it meanwhile failed (ENOTEMPTY).
+   */
+  stopped(): Promise<void>;
+}
+
+/** Resolves once `child` has exited; past `ms` it is killed outright. */
+function exited(child: ChildProcess, ms = 10_000): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+  return new Promise((resolve) => {
+    const late = setTimeout(() => child.kill('SIGKILL'), ms);
+    child.once('exit', () => {
+      clearTimeout(late);
+      resolve();
+    });
+  });
 }
 
 /** Commits with `git commit`, dated `minutes` after the fixture's own commits. */
@@ -410,6 +427,13 @@ export async function serveCommits(extraEnv: Record<string, string> = {}): Promi
     repo,
     stop() {
       child.kill('SIGINT');
+      rmSync(repo, { recursive: true, force: true });
+      rmSync(cache, { recursive: true, force: true });
+    },
+    async stopped() {
+      const gone = exited(child);
+      child.kill('SIGINT');
+      await gone;
       rmSync(repo, { recursive: true, force: true });
       rmSync(cache, { recursive: true, force: true });
     },
