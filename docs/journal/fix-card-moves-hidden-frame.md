@@ -50,3 +50,6 @@ A card changes group while the frame is hidden. Once shown, no card's animation 
 read slides nothing. A group change while shown still slides its card. It fails on main (nine
 slides running) and passes on the branch. `test/transitions.test.ts`: three new cases. "Same
 order, other tops" fails against main's `moves()`.
+`pnpm check` passed (309 files, 4,342 tests), and so did `pnpm build`. `pnpm test:e2e`: 551 of 551
+viewer tests and the nexus's 32. Not checked by hand in the nexus app with real agents. The spec
+and the Electron probe show the mechanism, and the spec shows it gone.
