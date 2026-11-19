@@ -19,7 +19,7 @@ import {
   type RefList,
 } from '@symbiote/core';
 import { readPrompts } from './prompts.js';
-import { hiveSummary, readHive, readHives } from './hive-record.js';
+import { hiveSummary, readHive, readHives, type HiveFile } from './hive-record.js';
 import { hiveLive } from './hive-live.js';
 import { codexState, serverEntries, serverLastAction, serverState, serverTools } from './codex.js';
 import { agentState, isBlocked, newestSession, type AgentSession } from './claude-code.js';
@@ -32,6 +32,7 @@ import {
   readRecord,
   readRecords,
   symbioteFolder,
+  writeRecord,
   WorkspaceRefused,
   type WorkspaceFile,
 } from './workspace-record.js';
@@ -47,11 +48,14 @@ import {
   turnEnded,
 } from './thread.js';
 import { exportActivity } from './activity-export.js';
+import { transcriptSpend } from './hive-pacing.js';
 import { secretsOf } from './nucleus-record.js';
 import {
   byFinished,
   eachLimited,
   finishedEntry,
+  hiveCostOf,
+  writerSpent,
   type FinishedRecord,
   type WorkspaceEnd,
 } from './workspace-history.js';
@@ -118,6 +122,8 @@ export function workspaceSummary(
 ) {
   /** What Claude Code's transcripts say their agents run on (V83), read again when they grow. */
   const transcripts = transcriptReader();
+  /** Writers' transcripts' spend (V113): kept, so a fill-in that failed to write reads on. */
+  const spends = transcriptSpend();
 
   /** Its review's last verdict, with its text for the agent (V16's "Copy for the agent"). */
   async function verdictOf(
@@ -350,7 +356,20 @@ export function workspaceSummary(
       const oldest = Math.min(...list.map((w) => Date.parse(w.created) || Date.now()));
       const recent = await trunkSince(refs, new Date(oldest - 86_400_000).toISOString());
       const ended = await eachLimited(list, 8, (w) => endedAt(where, w, refs, into, recent));
-      const rows = list.map((w, i) => finishedEntry(w, ended[i] as WorkspaceEnd));
+      // Hive's records once (V113); a writer's spend kept from Clean up on, filled in once before.
+      const hives = new Map((await readHives(where)).map((h) => [h.branch, h]));
+      const unkept = list.filter(
+        (w) => hives.has(w.branch) && !w.spent && w.agent?.kind !== 'codex',
+      );
+      await eachLimited(unkept, 4, async (w) => {
+        const thread = await readThread(symbioteFolder(where), w.branch, Infinity);
+        const hive = hives.get(w.branch) as HiveFile;
+        w.spent = await writerSpent(thread, hive, spends, now().toISOString());
+        await writeRecord(where, w);
+      });
+      const rows = list.map((w, i) =>
+        finishedEntry(w, ended[i] as WorkspaceEnd, hiveCostOf(w, hives.get(w.branch))),
+      );
       return { workspaces: rows.sort(byFinished), ...head };
     },
 

@@ -207,6 +207,137 @@ test('History, under Monitor: the cleaned-up workspaces, the picked one read onl
   await expect(picked(page, HALF)).toBeVisible();
 });
 
+/**
+ * A workspace Hive drove, finished an hour ago, and Hive's record of it with `reviews`; `spent`,
+ * its writer's spend as Clean up kept it, when given.
+ */
+function hiveWorkspace(
+  branch: string,
+  title: string,
+  reviews: { verdict: string; cost?: number }[],
+  spent?: { writer?: number; at: string },
+) {
+  const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  put(
+    `workspaces/${branch}.json`,
+    JSON.stringify({
+      about: 'A workspace started in Symbiote.',
+      agent: { kind: 'claude', hooks: true, activity: true, started: at(3) },
+      base: symbiote.shas[0],
+      branch,
+      brief: `# Feature: ${title}\n\n## Goal\nDo it.\n`,
+      created: at(3),
+      finished: at(1),
+      hive: true,
+      kind: 'feature',
+      planFirst: false,
+      title,
+      worktree: `${symbiote.repo}.worktrees/${branch.replace('/', '-')}`,
+      ...(spent ? { spent } : {}),
+    }),
+  );
+  put(
+    `hive/${branch}.json`,
+    JSON.stringify({
+      branch,
+      step: 'landed',
+      round: reviews.length || 1,
+      rounds: 3,
+      since: at(1),
+      started: at(3),
+      checks: [],
+      reviews: reviews.map((r, i) => ({
+        round: i + 1,
+        at: symbiote.shas[0],
+        ms: 60_000,
+        findings: [],
+        ...r,
+      })),
+    }),
+  );
+}
+
+test('History says what a Hive workspace cost, its split in the tooltip (V113)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  oldFix();
+  // Its writer's spend kept at Clean up; two reviews with a cost, one that could not run.
+  hiveWorkspace(
+    'feature/hive-kept',
+    'Kept cost',
+    [
+      { verdict: 'changes', cost: 1.2 },
+      { verdict: 'unavailable' },
+      { verdict: 'approved', cost: 2.1 },
+    ],
+    { writer: 9.04, at: new Date().toISOString() },
+  );
+  // Cleaned up before V113: its writer's transcript, read once and kept.
+  const transcript = join(symbiote.repo, '..', 'v113-writer.jsonl');
+  writeFileSync(transcript, `${JSON.stringify({ type: 'cost-state', totalCostUSD: 4.5 })}\n`);
+  put(
+    'threads/feature/hive-filled.jsonl',
+    lines([
+      {
+        at: new Date().toISOString(),
+        session: 's',
+        kind: 'start',
+        source: 'startup',
+        transcript,
+      },
+    ]),
+  );
+  hiveWorkspace('feature/hive-filled', 'Filled in', [{ verdict: 'approved', cost: 0.5 }]);
+  // Nothing of its writer left to read; a review that failed without a cost.
+  hiveWorkspace('feature/hive-unknown', 'Unknown writer', [
+    { verdict: 'changes', cost: 0.75 },
+    { verdict: 'failed' },
+  ]);
+  await page.goto(`${symbiote.url}workspace-history`);
+  await expect(list(page).locator('.history-row')).toHaveCount(4);
+
+  const kept = rowOf(page, 'feature/hive-kept').locator('.history-cost');
+  await expect(kept).toHaveText('$12.34');
+  await expect(kept).toHaveAttribute(
+    'data-tip',
+    'Cost $12.34\nWriter (Claude Code) $9.04\n2 reviews $3.30\nAt list prices',
+  );
+  // In its agent's place: the agent is named in the tooltip.
+  await expect(rowOf(page, 'feature/hive-kept')).not.toContainText('Claude Code');
+  await kept.hover();
+  await expect(page.getByRole('tooltip')).toContainText('Writer (Claude Code) $9.04');
+  await expect(rowOf(page, 'feature/hive-filled').locator('.history-cost')).toHaveText('$5.00');
+  const unknown = rowOf(page, 'feature/hive-unknown').locator('.history-cost');
+  await expect(unknown).toHaveText('≥ $0.75');
+  await expect(unknown).toHaveAttribute(
+    'data-tip',
+    'Cost ≥ $0.75\nWriter (Claude Code) not known: its transcripts could not be read\n1 review $0.75, 1 more not known\nAt list prices',
+  );
+  // Normal mode: nothing new.
+  await expect(rowOf(page, OLD).locator('.history-cost')).toHaveCount(0);
+  await expect(rowOf(page, OLD)).toContainText('Claude Code');
+
+  // The card's facts.
+  await rowOf(page, 'feature/hive-kept').click();
+  const card = picked(page, 'feature/hive-kept').locator('.history-facts .history-cost');
+  await expect(card).toHaveText('$12.34');
+  await expect(card).toHaveAttribute('data-tip', /^Cost \$12\.34\n/);
+  await rowOf(page, 'feature/hive-unknown').click();
+  await expect(
+    picked(page, 'feature/hive-unknown').locator('.history-facts .history-cost'),
+  ).toHaveText('≥ $0.75');
+  await rowOf(page, OLD).click();
+  await expect(picked(page, OLD).locator('.history-facts')).toBeVisible();
+  await expect(picked(page, OLD).locator('.history-cost')).toHaveCount(0);
+
+  // The filled-in spend is kept in its record: its transcript can go.
+  const record = JSON.parse(
+    readFileSync(join(symbiote.repo, 'symbiote/workspaces/feature/hive-filled.json'), 'utf8'),
+  ) as { spent?: { writer?: number } };
+  expect(record.spent?.writer).toBe(4.5);
+});
+
 test('History with nothing finished says where workspaces come from', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}workspace-history`);

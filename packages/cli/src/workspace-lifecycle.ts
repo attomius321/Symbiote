@@ -19,11 +19,11 @@ import {
   type RefList,
 } from '@symbiote/core';
 import { readPrompts } from './prompts.js';
-import { firstRecord, hiveEvent, writeHive } from './hive-record.js';
+import { firstRecord, hiveEvent, readHive, writeHive } from './hive-record.js';
 import { codexState, serverState } from './codex.js';
 import { AGENT_NAMES } from './agent-levels.js';
 import { agentState, newestSession } from './claude-code.js';
-import { pauseEvent } from './hive-pacing.js';
+import { pauseEvent, transcriptSpend } from './hive-pacing.js';
 import { issueOrigin, MAX_BRIEF } from './workspace-brief.js';
 import { onServer } from './workspace-codex.js';
 import { documentsDir, placeDocuments, removeDocuments, uploadsOf } from './workspace-documents.js';
@@ -38,7 +38,8 @@ import {
 import { startPoint, workOf, worktreeFolder } from './workspace-start.js';
 import { removeWriter } from './writer-reach.js';
 import { prepareSymbioteFolder, type ReviewPlace } from './reviews.js';
-import { appendSent, readThreadEnd, real } from './thread.js';
+import { appendSent, readThread, readThreadEnd, real } from './thread.js';
+import { writerSpent } from './workspace-history.js';
 import type { WorkspacesContext, Workspaces } from './workspace-context.js';
 import type { WorkspaceTrunk } from './workspace-trunk.js';
 import type { WorkspaceAgent } from './workspace-agent.js';
@@ -425,6 +426,13 @@ export function workspaceLifecycle(
           `${plural(changed, 'file')} not committed in ${workspace.worktree}: commit or remove ${changed === 1 ? 'it' : 'them'} first`,
           409,
         );
+      }
+      // A Hive workspace's writer's spend, kept before its sessions go and Claude Code later
+      // deletes their transcripts (V113, decision 1197). Codex counts no dollars.
+      const hive = workspace.agent?.kind === 'codex' ? null : await readHive(where, branch);
+      if (hive) {
+        const thread = await readThread(symbioteFolder(where), branch, Infinity);
+        workspace.spent = await writerSpent(thread, hive, transcriptSpend(), now().toISOString());
       }
       const agent = workspace.agent?.kind === 'claude' ? await claude() : null;
       const codexAgent = workspace.agent?.kind === 'codex' ? await codex() : null;

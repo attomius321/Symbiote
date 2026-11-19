@@ -1,7 +1,8 @@
 // History (V77): the finished workspaces as the page lists them — by the day they finished,
 // searched, what became of each branch and how long each ran, in words — and the picked one's tab
 // in the address. Pure: `WorkspaceHistory.tsx` draws what these say.
-import type { FinishedWorkspace, WorkKind } from '@symbiote/core';
+import type { FinishedHiveCost, FinishedWorkspace, WorkKind } from '@symbiote/core';
+import { dollars } from '@symbiote/core/hive-words';
 import { plural } from '../ui/plural.js';
 
 /** The kinds in the start page's order (core's `WORK_KINDS`, which the viewer cannot import). */
@@ -60,6 +61,51 @@ export function matching(
 export function kindsOf(rows: readonly FinishedWorkspace[]): WorkKind[] {
   const had = new Set(rows.map((row) => row.kind));
   return KINDS.filter((kind) => had.has(kind));
+}
+
+/**
+ * A Hive workspace's cost in words (V113): `total`, the figure its row and its card's facts show,
+ * and their tooltip, a head and a line per part.
+ */
+export interface CostWords {
+  total: string;
+  tip: string;
+}
+
+/** Why a writer's spend is not known, as the tooltip says it. */
+const WRITER_UNKNOWN: Record<NonNullable<FinishedHiveCost['writerUnknown']>, string> = {
+  codex: 'Codex counts no dollars',
+  unread: 'its transcripts could not be read',
+};
+
+/**
+ * A Hive workspace's cost (V113, decision 1200): the total when every part is known, else `≥` the
+ * known parts, else not known; never $0 for a part not known. The tooltip says which part is not
+ * known and why. `agent`, the writer's agent by name: the row shows the cost in its place.
+ */
+export function costWords(cost: FinishedHiveCost, agent?: string): CostWords {
+  const { writer, reviews, reviewed, unpriced } = cost;
+  const who = agent ? `Writer (${agent})` : 'Writer';
+  const writerLine =
+    writer !== undefined
+      ? `${who} ${dollars(writer)}`
+      : `${who} not known: ${WRITER_UNKNOWN[cost.writerUnknown ?? 'unread']}`;
+  let reviewsLine: string;
+  if (reviewed > 0) {
+    reviewsLine = `${plural(reviewed, 'review')} ${dollars(reviews)}`;
+    if (unpriced > 0) reviewsLine += `, ${unpriced} more not known`;
+  } else {
+    reviewsLine = unpriced > 0 ? `${plural(unpriced, 'review')} not known` : 'No review';
+  }
+  const parts = `${writerLine}\n${reviewsLine}\nAt list prices`;
+  if (writer === undefined && reviewed === 0) {
+    return { total: 'cost ?', tip: `Cost not known\n${parts}` };
+  }
+  const known = dollars((writer ?? 0) + reviews);
+  if (writer !== undefined && unpriced === 0) {
+    return { total: known, tip: `Cost ${known}\n${parts}` };
+  }
+  return { total: `≥ ${known}`, tip: `Cost ≥ ${known}\n${parts}` };
 }
 
 /** A day of History's list: its rows in their order, under its label. */
