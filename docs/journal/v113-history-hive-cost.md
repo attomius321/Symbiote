@@ -35,7 +35,10 @@ fills it in once for workspaces cleaned up before. Decisions 1197–1200.
 
 **Verification**: tests first, red for the right reason (the functions missing, then `spent`
 undefined at Clean up); `pnpm check` (4,352 tests); `pnpm build`;
-`pnpm test:e2e`; History's e2e with three Hive records (kept, filled in from a transcript, a
+`pnpm test:e2e` (551 viewer and 32 nexus tests; a first full run failed
+`workspaces.spec.ts:1197` once: the status bar showed "Its branch is gone" where it waits for
+"Cleaned up …", a list read landing between Clean up's branch deletion and its record's write,
+which V113 does not touch; 8 of 8 alone, then the whole suite again, passed); History's e2e with three Hive records (kept, filled in from a transcript, a
 writer not known) and a normal one. On a copy of this checkout's records (223, 219 finished): the
 first read filled in 14 records in 425 ms, once; later reads took 53–63 ms against `main`'s
 46–56 ms. The 13 writers read equal their transcripts' newest `cost-state`. Screenshots of
