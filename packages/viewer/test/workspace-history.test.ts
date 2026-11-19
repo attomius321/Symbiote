@@ -2,6 +2,7 @@ import type { FinishedWorkspace } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
   byDay,
+  costWords,
   historyView,
   kindsOf,
   matching,
@@ -146,6 +147,55 @@ describe("History's tab in the address (V77; Thread first since V111)", () => {
     );
     expect(withHistoryView('/workspace-history?branch=x&thread', 'changes')).toBe(
       '/workspace-history?branch=x&changes',
+    );
+  });
+});
+
+describe("costWords: a Hive workspace's cost (V113, decision 1200)", () => {
+  it('says the total when every part is known, the split in the tooltip', () => {
+    expect(costWords({ writer: 9.041, reviews: 3.3, reviewed: 3, unpriced: 0 })).toEqual({
+      total: '$12.34',
+      fact: 'cost $12.34',
+      split: 'Writer $9.04 · 3 reviews $3.30 · at list prices',
+    });
+    expect(costWords({ writer: 2, reviews: 0, reviewed: 0, unpriced: 0 })).toEqual({
+      total: '$2.00',
+      fact: 'cost $2.00',
+      split: 'Writer $2.00 · no review · at list prices',
+    });
+  });
+
+  it('says a lower bound and names what is not known, never $0', () => {
+    expect(costWords({ writerUnknown: 'unread', reviews: 3.3, reviewed: 1, unpriced: 0 })).toEqual({
+      total: '≥ $3.30',
+      fact: "cost ≥ $3.30, the writer's not known",
+      split:
+        'Writer not known: its transcripts could not be read · 1 review $3.30 · at list prices',
+    });
+    expect(costWords({ writerUnknown: 'codex', reviews: 0.4, reviewed: 1, unpriced: 0 })).toEqual({
+      total: '≥ $0.40',
+      fact: "cost ≥ $0.40, the writer's not known",
+      split: 'Writer not known: Codex counts no dollars · 1 review $0.40 · at list prices',
+    });
+    expect(costWords({ writer: 5, reviews: 1.2, reviewed: 1, unpriced: 2 })).toEqual({
+      total: '≥ $6.20',
+      fact: "cost ≥ $6.20, 2 reviews' not known",
+      split: 'Writer $5.00 · 1 review $1.20, 2 more not known · at list prices',
+    });
+    expect(costWords({ writerUnknown: 'unread', reviews: 1, reviewed: 1, unpriced: 1 }).fact).toBe(
+      "cost ≥ $1.00, the writer's and 1 review's not known",
+    );
+  });
+
+  it('says the cost is not known when no part is', () => {
+    expect(costWords({ writerUnknown: 'unread', reviews: 0, reviewed: 0, unpriced: 1 })).toEqual({
+      total: 'cost not known',
+      fact: 'cost not known',
+      split:
+        'Writer not known: its transcripts could not be read · 1 review not known · at list prices',
+    });
+    expect(costWords({ writerUnknown: 'codex', reviews: 0, reviewed: 0, unpriced: 0 }).total).toBe(
+      'cost not known',
     );
   });
 });

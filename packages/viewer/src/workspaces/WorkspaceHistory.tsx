@@ -23,6 +23,7 @@ import { ThreadTab, useThread } from './ThreadTab.js';
 import { useNow } from './clock.js';
 import {
   byDay,
+  costWords,
   HISTORY_VIEWS,
   historyView,
   kindsOf,
@@ -270,6 +271,7 @@ function HistoryRow({
   onPick: () => void;
 }) {
   const ran = ranFor(row.created, row.finished);
+  const cost = row.hive ? costWords(row.hive) : null;
   return (
     <button
       type="button"
@@ -296,6 +298,11 @@ function HistoryRow({
           <span className="history-row-branch">{row.branch}</span>
           {row.agent && <span>{AGENT_NAMES[row.agent.kind]}</span>}
           {ran && <span>{ran}</span>}
+          {cost && (
+            <span className="history-cost" {...tip(cost.split, { side: 'right' })}>
+              {cost.total}
+            </span>
+          )}
         </span>
       </span>
     </button>
@@ -332,6 +339,7 @@ function FinishedCard({
   const [said, setSaid] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const ran = ranFor(entry.created, entry.finished);
+  const cost = entry.hive ? costWords(entry.hive) : null;
   const range =
     changes && typeof changes !== 'string' && changes.tip && changes.commits.count > 0
       ? { base: changes.base, head: changes.tip }
@@ -368,6 +376,11 @@ function FinishedCard({
             <span className="history-facts-branch">{entry.branch}</span>
             <span>Finished {when(entry.finished)}</span>
             {ran && <span>ran {ran}</span>}
+            {cost && (
+              <span className="history-cost" {...tip(cost.split)}>
+                {cost.fact}
+              </span>
+            )}
           </p>
         </div>
         {said && (
