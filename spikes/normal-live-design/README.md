@@ -10,7 +10,8 @@ rendered by Chromium at 1×, 2560 × 1360 and 1440 × 900, dark and light. Nothi
 changed. Every screen is drawn from a real moment of this repository's records, replayed by
 [measure.mjs](measure.mjs).
 
-Review page: [index.html](index.html).
+Review page: [index.html](index.html), published as <https://claude.ai/artifact/Prze1d6T74JwyUbRiK8Q4k>
+(private to its owner until shared).
 
 ![Take B, Turns, on 3 November at 18:30](proofs/b-2-day.webp)
 
