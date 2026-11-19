@@ -47,9 +47,10 @@ test("the Thread: the reviewer's messages, its work folded apart, its end, in or
   const reads = await hiveOver(page);
   await open(page, LANDED, 'thread');
   const list = timeline(page);
-  await expect(list.locator('.spine-sender').first()).toBeVisible();
-  const senders = await list.locator('.spine-sender').allTextContents();
-  expect(senders).toEqual([
+  // Retried until the whole list is drawn: the writer's rows come first, the reviewer's after
+  // three more reads (the Hive detail, then each review's log). Read once as the first row showed,
+  // they were missing in 2 of 24 runs under load.
+  await expect(list.locator('.spine-sender')).toHaveText([
     "Symbiote's prompt",
     'Claude Code',
     'Running review · round 1',
@@ -81,7 +82,7 @@ test("the Thread: the reviewer's messages, its work folded apart, its end, in or
   await expect(list.locator('.activity-thought').first()).toContainText(
     "I've spotted a possible regression",
   );
-  expect(await folds.count()).toBeGreaterThan(4);
+  await expect.poll(() => folds.count()).toBeGreaterThan(4);
   // Each ended log read once.
   expect(reads.said.sort()).toEqual([LOGS[0], LOGS[1]].sort());
 });

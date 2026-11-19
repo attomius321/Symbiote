@@ -166,6 +166,8 @@ export function WorkspaceRowItem({
         {workspace.issue && <span className="ws-row-issue">#{workspace.issue.number}</span>}
         {name}
       </button>
+      {/* V116: its branch, between its title and its state. */}
+      {!folded && <span className="ws-row-branch">{workspace.branch}</span>}
       {!folded && <RowLine words={words} />}
       <Said text={words.tip} />
     </li>

@@ -19,6 +19,7 @@ GET /api/logs → 405 method not allowed
 GET /api/events → 404 not found
 GET /api/events/ping → 404 not found
 GET /api/events/listen → 404 not found
+GET /api/events/refresh → 404 not found
 GET /api/intro → 404 not found
 GET /api/hive → 404 not found
 GET /api/hive/state → 404 not found
@@ -204,6 +205,7 @@ POST /api/logs → 400 level: error or warn
 POST /api/events → 405 method not allowed
 POST /api/events/ping → 405 method not allowed
 POST /api/events/listen → 405 method not allowed
+POST /api/events/refresh → 405 method not allowed
 POST /api/intro → 405 method not allowed
 POST /api/hive → 405 method not allowed
 POST /api/hive/state → 405 method not allowed

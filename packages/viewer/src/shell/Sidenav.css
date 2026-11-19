@@ -155,6 +155,18 @@ button.workspace-about {
   color: var(--text);
 }
 
+/* Refresh (V115): the arc while it reads; then passed or failed in their colours, never colour
+   alone (a check, an alert, and the words in its tip and under the heading). */
+.sidenav-refresh[data-state='done'],
+.sidenav-refresh[data-state='done']:hover {
+  color: var(--ok);
+}
+
+.sidenav-refresh[data-state='failed'],
+.sidenav-refresh[data-state='failed']:hover {
+  color: var(--error);
+}
+
 .sidenav-brand .sidenav-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -405,6 +417,7 @@ button.workspace-about {
 /* What was read stays, said to be old (V48). */
 .sidenav .workspaces-stale {
   margin: 4px 16px;
+  padding: 0;
   color: var(--warning);
   font-size: var(--size-small);
 }
@@ -472,8 +485,8 @@ button.workspace-about {
   flex-direction: column;
 }
 
-/* A row of two lines (V93, decision 876; the kits' `.ws`): its state's icon, its title; under it
-   its state's word, then its facts and time. Both modes. */
+/* A row (V93, decision 876; the kits' `.ws`): its state's icon, its title; under it its branch
+   (V116), then its state's word, its facts and time. Both modes. */
 .sidenav .workspace-row.ws-row {
   position: relative;
   display: grid;
@@ -558,7 +571,21 @@ button.workspace-about {
   font-variant-numeric: tabular-nums;
 }
 
-/* The second line (the kits' `.m`): the word in 500, the rest after it; one line, cut at its end. */
+/* Its branch (V116, the person's ask), between the title and the state: the name Git and the
+   merges use, in mono, muted, one line cut at its end. */
+.sidenav .ws-row-branch {
+  grid-column: 2 / -1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The state's line (the kits' `.m`): the word in 500, the rest after it; one line, cut at its end. */
 .sidenav .ws-row-state {
   grid-column: 2 / -1;
   display: flex;
@@ -613,8 +640,10 @@ button.workspace-about {
   font-variant-numeric: tabular-nums;
 }
 
-/* The row's words whole, for screen readers: its tip says them to the pointer. */
-.sidenav .ws-row-said {
+/* The row's words whole, for screen readers: its tip says them to the pointer; a refresh's end
+   (V115), its icon says it to the eye. */
+.sidenav .ws-row-said,
+.sidenav .refresh-said {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -840,6 +869,7 @@ button.workspace-about {
   .sidenav.rail .sidenav-waits,
   .sidenav.rail .branches-count,
   .sidenav.rail .ws-row-state,
+  .sidenav.rail .ws-row-branch,
   .sidenav.rail .ws-row-when,
   .sidenav.rail .workspaces-empty,
   .sidenav.rail .workspaces-note,

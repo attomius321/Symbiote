@@ -232,7 +232,8 @@ test('the Queue tab: classified in the order of the labels, why each waits; the 
     'false',
   );
   await mark.getByRole('button', { name: 'Wrong' }).click();
-  await page.getByRole('button', { name: 'Refresh' }).click();
+  // The Issues page's own; the sidenav's Refresh (V115) reads the workspaces.
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(
     page.getByRole('group', { name: 'Your mark' }).getByRole('button', { name: 'Wrong' }),
   ).toHaveAttribute('aria-pressed', 'true');

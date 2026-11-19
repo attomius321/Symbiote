@@ -52,6 +52,7 @@ import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { respondTo } from '../workspaces/respond.js';
 import { useHive } from './hive.js';
 import { HiveSidenavGroups } from './HiveSidenav.js';
+import { RefreshButton, useRefresh } from './RefreshButton.js';
 import { liveListed } from '../live/live-groups.js';
 import { useStarts, type StartUnderWay } from '../workspaces/starting.js';
 import { useCardMoves } from '../workspaces/useCardMoves.js';
@@ -127,6 +128,7 @@ export function Sidenav({
 }) {
   const shell = useShell();
   const { list, reviews, merges, nucleus, scribe, failing, readAt } = useWorkspaces();
+  const refresh = useRefresh();
   // Workspaces being made (V48), until the list has them.
   const starts = useStarts().filter(
     (start) => !list?.workspaces.some((workspace) => workspace.branch === start.branch),
@@ -399,6 +401,7 @@ export function Sidenav({
       <section className="sidenav-workspaces" aria-label="Workspaces">
         <h2 className="sidenav-heading">
           <span className="sidenav-label">Workspaces</span>
+          <RefreshButton state={refresh.state} onClick={refresh.run} />
           {/* A page since V30a: on a diff, its own document, the link loads it. */}
           <a
             className="icon-button"
@@ -433,6 +436,17 @@ export function Sidenav({
               : 'Not read'}
             : Symbiote does not answer. Trying again.
           </p>
+        )}
+        {/* The sidenav's Refresh unanswered (V115): until the next one is. */}
+        {refresh.state === 'failed' && !failing && (
+          <p className="hint workspaces-stale" role="status">
+            Symbiote did not answer the refresh.
+          </p>
+        )}
+        {refresh.state === 'done' && (
+          <span className="refresh-said" role="status">
+            Workspaces read just now
+          </span>
         )}
         {/* In Hive mode, In flight says it (V92): "Nothing yet: start a goal". */}
         {empty && !hiveMode && (
@@ -735,6 +749,8 @@ function StartingCard({ start }: { start: StartUnderWay }) {
       </span>
       {/* Not a row's button (`.workspace-about`): the arrows and the focus skip it. */}
       <span className="starting-name ws-row-title">{start.name}</span>
+      {/* Its branch (V116), as the row it becomes: the rows under it do not move. */}
+      <span className="ws-row-branch">{start.branch}</span>
       <span className="ws-row-state">
         <b>Starting</b> · its worktree, then {start.agent ?? 'the branch'}
       </span>

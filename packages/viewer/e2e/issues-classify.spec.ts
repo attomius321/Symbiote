@@ -252,7 +252,8 @@ test('Classify: each decision on the card and its row, then Classify again after
   edited.body = 'Foo misses foo, and Bar misses bar.';
   await row(page, 1).click();
   await expect(card(page, 1).getByRole('button', { name: /Classify/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Refresh' }).click();
+  // The Issues page's own; the sidenav's Refresh (V115) reads the workspaces.
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(card(page, 1)).toContainText('The issue changed since it was classified.');
   await card(page, 1).getByRole('button', { name: 'Classify again' }).click();
   await expect(card(page, 1).getByRole('list', { name: 'Its reasons' })).toHaveText(
