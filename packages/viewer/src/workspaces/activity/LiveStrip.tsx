@@ -29,6 +29,7 @@ export function LiveStrip({ live }: { live: LiveActivity }) {
       />
       {live.kind && <PhaseTile kind={live.kind} />}
       <span className="activity-live-words">
+        {live.who && <span className="activity-live-who">{live.who}</span>}
         {head && <span className="activity-live-phase">{head}</span>}
         <span className="activity-live-text" {...tip(live.text)}>
           {live.text}

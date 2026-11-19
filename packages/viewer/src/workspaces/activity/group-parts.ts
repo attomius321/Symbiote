@@ -25,7 +25,9 @@ export type GroupKind =
   | 'confirm'
   | 'compact'
   | 'error'
-  | 'interrupted';
+  | 'interrupted'
+  /** Hive's running reviewer's start and end (V114). */
+  | 'reviewer';
 
 /**
  * `running`: a call runs now; `recovered`: failed, then passed; `cancelled`: stopped by the person;
@@ -68,7 +70,7 @@ export interface ActivityGroup {
   /** Who of Symbiote's senders, or the person, sent a prompt: its mark on the rail. */
   from?: PromptFrom;
   /** Whose side it is on: the agent's, the person's, Symbiote's senders', the brief's. */
-  side?: 'agent' | 'person' | 'symbiote' | 'brief';
+  side?: 'agent' | 'person' | 'symbiote' | 'brief' | 'reviewer';
   /** Its whole words, drawn as Markdown. */
   text?: string;
 }
@@ -101,6 +103,8 @@ export interface Context {
   nucleusName?: string;
   /** The calls by their IDs: a task's end is said by its call's description (V111). */
   calls?: ReadonlyMap<string, ToolCall>;
+  /** The log of Hive's running review now (V114): its calls without a result run. */
+  reviewing?: string;
 }
 
 export const plural = (n: number, one: string, many: string) =>
@@ -116,9 +120,15 @@ export const isCall = (event: ActivityEvent): event is CallEvent => event.kind =
 export const callsIn = (events: readonly ActivityEvent[]) =>
   events.filter(isCall).map((e) => e.call);
 
-/** Whether a call runs now: no end, in the agent's current turn, while it works. */
+/**
+ * Whether a call runs now: no end, in the agent's current turn, while it works; a reviewer's (V114)
+ * while its review is the one running.
+ */
 export const running = (call: ToolCall, context: Context) =>
-  !call.end && context.agent.state === 'working' && lineTime(call) >= context.turn;
+  !call.end &&
+  (call.reviewer !== undefined
+    ? call.reviewer === context.reviewing
+    : context.agent.state === 'working' && lineTime(call) >= context.turn);
 
 /** A call's kind (Nucleus's own when it has one, NU2), `reasoning` and questions none. */
 export const kindOf = (call: ToolCall): WorkKind | null =>

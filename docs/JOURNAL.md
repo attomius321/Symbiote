@@ -528,3 +528,5 @@ merge commit.
 - 2026-11-19 [Fix — 400 px at every size: each page laid out for its new width](journal/fix-small-fixes.md)
 - 2026-11-19 [V113 — the cost kept at Clean up, shown on History's rows and cards](journal/v113-history-hive-cost.md)
 - 2026-11-19 [Fix — the sidenav's cards no longer slide after a Symbiote is shown again in the nexus](journal/fix-card-moves-hidden-frame.md)
+- 2026-11-19 [V114 spike — what the review logs hold](journal/v114-hive-reviewer-words.md)
+- 2026-11-19 [V114 — the reviewer's words, thinking and calls in the Thread and the Run tab](journal/v114-hive-reviewer-words.md)

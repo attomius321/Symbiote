@@ -386,6 +386,7 @@ export {
   type HiveLive,
   type HiveLogLine,
   type HiveLogRead,
+  type HiveSaid,
   type HiveLogStep,
   type HiveReview,
   type HiveRunEnd,

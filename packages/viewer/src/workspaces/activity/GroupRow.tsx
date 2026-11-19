@@ -2,7 +2,7 @@
 // in its kind of work's colour (V74), its line (title, status, count) and its summary; open, every
 // event in it, each opening to what was recorded of it — the whole command, its output or error,
 // exit code, times.
-import { memo, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, memo, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   AgentIcon,
   AlertIcon,
@@ -88,6 +88,7 @@ const ICONS: Record<GroupKind, () => ReactNode> = {
   compact: CollapseIcon,
   error: AlertIcon,
   interrupted: StoppedIcon,
+  reviewer: ReviewIcon,
 };
 
 /** A status's mark in its badge (V74): passed a check, failed a cross, running, waiting, stopped. */
@@ -296,6 +297,16 @@ function OtherFacts({ event }: { event: ActivityEvent }) {
     );
   }
   return <pre className="activity-output">{JSON.stringify(event, null, 2)}</pre>;
+}
+
+/** Hive's running reviewer's thinking before a call (V114, decision 1206): dimmed, whole. */
+function ThoughtRow({ text }: { text: string }) {
+  return (
+    <li className="activity-thought">
+      <span className="activity-thought-label">Thinking</span>
+      <span className="activity-thought-text">{text}</span>
+    </li>
+  );
 }
 
 /** One event of an open group: its line, opening to what was recorded of it. */
@@ -574,14 +585,18 @@ function GroupRowView({
                     event.kind === 'prompt' ? (
                       <NoticeRow key={event.key} event={event} />
                     ) : (
-                      <EventRow
-                        key={event.key}
-                        event={event}
-                        worktree={worktree}
-                        running={
-                          group.status === 'running' && event.kind === 'call' && !event.call.end
-                        }
-                      />
+                      <Fragment key={event.key}>
+                        {event.kind === 'call' && event.call.thought && (
+                          <ThoughtRow text={event.call.thought} />
+                        )}
+                        <EventRow
+                          event={event}
+                          worktree={worktree}
+                          running={
+                            group.status === 'running' && event.kind === 'call' && !event.call.end
+                          }
+                        />
+                      </Fragment>
                     ),
                   )}
                 </ol>

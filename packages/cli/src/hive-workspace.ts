@@ -3,7 +3,7 @@
 // Hive tried and the branch's last push. Hive lands on its own (decision 767): no Land.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { GitRepo, HiveLogRead, WorkspaceHiveDetail } from '@symbiote/core';
+import type { GitRepo, HiveLogRead, HiveSaid, WorkspaceHiveDetail } from '@symbiote/core';
 import type { HiveRecord } from './hive.js';
 import { hiveLive, hiveLogs, isHiveLogId } from './hive-live.js';
 import { readPacingConfig, spendOf } from './hive-pacing.js';
@@ -22,7 +22,15 @@ export interface HiveWorkspace {
    * such log.
    */
   log(branch: string, id: string, from: number): Promise<HiveLogRead | null>;
+  /**
+   * An ended review's log read once (V114, decision 1203): its lines without the commands' output,
+   * the last `SAID_LINES`; null when its record names no such log.
+   */
+  said(branch: string, id: string): Promise<HiveSaid | null>;
 }
+
+/** The lines of a log `said` gives at most: the newest; Live's card keeps as many. */
+export const SAID_LINES = 400;
 
 /** The logs a record names: its checks' and reviews', and the run in progress. */
 const logsOf = (record: HiveFile) =>
@@ -58,6 +66,12 @@ export function hiveWorkspace(
         .filter((r) => r.round === round)
         .flatMap((r) => r.findings.filter((f) => f.kept).flatMap((f) => f.files)),
     );
+
+  const log = async (branch: string, id: string, from: number) => {
+    const record = await recordOf(branch);
+    if (!record || !isHiveLogId(id) || !logsOf(record).has(id)) return null;
+    return hiveLogs(await reviewPlace(repo, cacheDir), branch).read(id, from);
+  };
 
   return {
     async detail(branch) {
@@ -99,10 +113,14 @@ export function hiveWorkspace(
       return readFile(join(hiveTestsDir(where, branch, round), path), 'utf8').catch(() => null);
     },
 
-    async log(branch, id, from) {
-      const record = await recordOf(branch);
-      if (!record || !isHiveLogId(id) || !logsOf(record).has(id)) return null;
-      return hiveLogs(await reviewPlace(repo, cacheDir), branch).read(id, from);
+    log,
+
+    async said(branch, id) {
+      const read = await log(branch, id, 0);
+      if (!read) return null;
+      const said = read.lines.filter((line) => !('out' in line));
+      const cut = said.length > SAID_LINES;
+      return { lines: cut ? said.slice(-SAID_LINES) : said, ...(cut ? { cut } : {}) };
     },
   };
 }

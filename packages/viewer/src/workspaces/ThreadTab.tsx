@@ -5,7 +5,7 @@
 // shared with Nucleus's Activity since NU2). Read with the list (every 5 s while its agent works
 // or waits) and when its files are written.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { WorkspaceSummary, WorkspaceThread } from '@symbiote/core';
+import type { WorkspaceHiveDetail, WorkspaceSummary, WorkspaceThread } from '@symbiote/core';
 import { useTouched } from '../shell/events.js';
 import { useNucleusName } from '../shell/names.js';
 import { useChanges } from './ChangesPanel.js';
@@ -14,6 +14,8 @@ import { ActivityTimeline } from './activity/ActivityTimeline.js';
 import { activityEvents, rawLines } from './activity/events.js';
 import { activityGroups } from './activity/groups.js';
 import { liveActivity } from './activity/live.js';
+import { reviewerLive, withReviewerLines, withReviewers } from './activity/reviewer.js';
+import { useReviewerLogs } from './useReviewerLogs.js';
 import { Loading } from '../ui/Loading.js';
 
 /**
@@ -44,6 +46,7 @@ export function ThreadTab({
   version,
   plan = false,
   unrecorded = "Symbiote keeps an agent's messages from V18c on: Talk shows this one's.",
+  hive,
 }: {
   workspace: WorkspaceSummary;
   thread: WorkspaceThread | null;
@@ -53,24 +56,36 @@ export function ThreadTab({
   plan?: boolean;
   /** What is said when Symbiote kept none of its messages (History's own words, V77). */
   unrecorded?: string;
+  /** Hive's record of it (V114): its running reviewer's words, thinking and calls beside. */
+  hive?: WorkspaceHiveDetail | null;
 }) {
   const changes = useChanges(workspace.branch, version);
   const commits = changes && typeof changes === 'object' ? changes.commits.listed : null;
   const read = useTools(workspace.branch, version);
   const tools = read?.tools;
   const worktree = workspace.worktree.path;
+  const { logs, reviewing } = useReviewerLogs(workspace.branch, hive);
   const events = useMemo(
-    () => activityEvents(workspace, thread, tools, commits),
-    [workspace, thread, tools, commits],
+    () => withReviewers(activityEvents(workspace, thread, tools, commits), logs),
+    [workspace, thread, tools, commits, logs],
   );
   const nucleusName = useNucleusName();
   const groups = useMemo(
-    () => activityGroups(events, { agent: workspace.agent, worktree, nucleusName }),
-    [events, workspace.agent, worktree, nucleusName],
+    () =>
+      activityGroups(events, {
+        agent: workspace.agent,
+        worktree,
+        nucleusName,
+        ...(reviewing ? { reviewing } : {}),
+      }),
+    [events, workspace.agent, worktree, nucleusName, reviewing],
   );
+  // The writer's strip first; while Hive's running review runs, its own (V114).
   const live = useMemo(
-    () => liveActivity(workspace.agent, worktree, events, groups),
-    [workspace.agent, worktree, events, groups],
+    () =>
+      liveActivity(workspace.agent, worktree, events, groups) ??
+      (reviewing ? reviewerLive(events, groups, worktree, reviewing) : null),
+    [workspace.agent, worktree, events, groups, reviewing],
   );
   if (!thread) return <Loading className="hint">Reading its messages…</Loading>;
   const said = !thread.recorded
@@ -83,7 +98,7 @@ export function ThreadTab({
       events={events}
       groups={groups}
       live={live}
-      raw={() => rawLines(workspace, thread, tools, commits)}
+      raw={() => withReviewerLines(rawLines(workspace, thread, tools, commits), logs)}
       worktree={worktree}
       ready={read !== null}
       cut={read?.cut === true}

@@ -55,6 +55,7 @@ const isMessage = (group: ActivityGroup) => MESSAGES.has(group.kind) && group.se
 const stands = (group: ActivityGroup) =>
   group.kind === 'confirm' ||
   group.kind === 'verdict' ||
+  group.kind === 'reviewer' ||
   group.kind === 'error' ||
   (group.kind === 'end' && group.status !== 'done');
 

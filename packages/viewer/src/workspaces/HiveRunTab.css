@@ -456,6 +456,23 @@
   height: 360px;
 }
 
+/* A running review's activity (V114): the Thread's rows in a box of its own, its end followed. */
+.run-review {
+  container: activity / inline-size;
+  margin-top: 4px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.run-review > .run-review-list {
+  max-height: 420px;
+  padding: 8px 12px 12px;
+}
+
+.run-review-more > .run-review {
+  margin-top: 6px;
+}
+
 .run-quote {
   margin: 0;
   color: var(--muted);

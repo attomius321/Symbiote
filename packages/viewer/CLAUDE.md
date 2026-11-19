@@ -159,6 +159,16 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   column takes the rest, and only a column whose minimums do not fit scrolls. A column's minimum
   cannot be said in CSS (a flex column's is its content's): a grid row cut under it drew its cards
   over the next.
+- Hive's running reviewer in a workspace's Thread and Run tab (V114, decisions 1203–1210):
+  `workspaces/activity/reviewer.ts` (pure) turns a review's log into Activity's events (its words a
+  message from "Running review · round N", each call paired with its result first in, first out,
+  its thinking on the call after it as `ToolCall.thought`, the install and reruns as Symbiote's
+  calls, the review's start and end standing on the spine) and `withReviewers` merges them in time
+  order with the writer's. `useReviewerLogs.ts` reads each ended log once (`/api/workspaces/hive/said`,
+  kept by the page: the log stream never ends a finished log) and streams the running one
+  (`useReviewLines`). The Thread's rows are `activity/SpineList.tsx`, drawn by the Thread and by the
+  Run tab's review item (`ReviewActivity.tsx`: live under the running review, "What it did" under an
+  ended one, read when first opened). e2e: `e2e/hive-reviewer.spec.ts` on HV4's real logs.
 - Hive mode's own pages (V92, decisions 860–874), each from what Hive records, the derivations
   pure and tested: a Hive workspace's **Run** tab (`workspaces/HiveRunTab.tsx`, `View` `'run'`,
   `&run`; `&review` still opens it, `tab-address.ts`) draws `run-timeline.ts`'s rounds (the

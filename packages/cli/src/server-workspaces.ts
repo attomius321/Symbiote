@@ -102,6 +102,18 @@ export function serverWorkspaces(
         return { text };
       });
     }
+    if (url.pathname === '/api/workspaces/hive/said') {
+      // An ended review's log read once (V114, decision 1203): refused from another site, as its
+      // stream is.
+      if (req.method !== 'GET') return send(res, 405, 'method not allowed');
+      if (!sameSite(req)) return send(res, 403, 'forbidden');
+      const log = url.searchParams.get('log') ?? '';
+      return ofBranch(req, res, url, async (branch) => {
+        const said = await hiveTab.said(branch, log);
+        if (!said) throw new WorkspaceRefused(`no log ${log} of ${branch}`, 404);
+        return said;
+      });
+    }
     if (url.pathname === '/api/workspaces/hive/log') {
       // A check's or a review's log (decision 695), streamed as a merge's is; refused from
       // another site, as a terminal's stream: a check prints the code.

@@ -55,7 +55,7 @@ function Words({ text, lexer }: { text: string; lexer: Lexer | null }) {
 /** Its sender's mark on the rail. */
 function senderIcon(group: ActivityGroup): () => ReactNode {
   if (group.kind === 'asks') return QuestionIcon;
-  if (group.from === 'verdict') return ReviewIcon;
+  if (group.from === 'verdict' || group.side === 'reviewer') return ReviewIcon;
   if (group.side === 'agent') return AgentIcon;
   if (group.side === 'brief') return FileIcon;
   if (group.from === 'hive') return HexagonIcon;

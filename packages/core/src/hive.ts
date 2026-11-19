@@ -386,6 +386,15 @@ export type HiveLogLine = LogLine<HiveLogStep>;
 export type HiveLogRead = LogRead<HiveLogStep>;
 
 /**
+ * `GET /api/workspaces/hive/said` (V114, decision 1203): an ended review's log read once, its
+ * lines without the commands' output, the newest 400; `cut` when older ones were left out.
+ */
+export interface HiveSaid {
+  lines: HiveLogLine[];
+  cut?: true;
+}
+
+/**
  * What Hive runs now on a workspace (decisions 693, 697), while Hive is on: the check — its
  * commands, the one running and since when, those ended, and the time of the last passing check
  * of the same commands in the repository, when there is one — or the running review — what it

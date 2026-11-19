@@ -5145,6 +5145,12 @@ describe('/api/workspaces/hive/log (decision 695)', () => {
       if (branch !== 'feature/a' || id !== 'L1') return Promise.resolve(null);
       return Promise.resolve({ lines: lines.slice(from), next: lines.length });
     },
+    said: (branch, id) =>
+      Promise.resolve(
+        branch === 'feature/a' && id === 'L1'
+          ? { lines: lines.filter((line) => !('out' in line)) }
+          : null,
+      ),
   };
   beforeAll(async () => {
     writeFileSync(join(viewer, 'index.html'), '<html>viewer</html>');
@@ -5212,6 +5218,20 @@ describe('/api/workspaces/hive/log (decision 695)', () => {
     expect(
       (
         await get('/api/workspaces/hive/log?branch=feature%2Fa&log=L1', {
+          origin: 'http://evil.example',
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  it("reads an ended review's log once, as JSON (V114, decision 1203)", async () => {
+    const response = await get('/api/workspaces/hive/said?branch=feature%2Fa&log=L1');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ lines: lines.filter((line) => !('out' in line)) });
+    expect((await get('/api/workspaces/hive/said?branch=feature%2Fa&log=L2')).status).toBe(404);
+    expect(
+      (
+        await get('/api/workspaces/hive/said?branch=feature%2Fa&log=L1', {
           origin: 'http://evil.example',
         })
       ).status,
