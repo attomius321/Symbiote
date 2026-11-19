@@ -1408,6 +1408,52 @@ describe("Hive's running reviewer (HV3)", () => {
     expect((await readHive(s.where, 'feature/old'))?.run).toBeUndefined();
   });
 
+  it("an ended review's log read once: its lines without the commands' output, the last 400 (decision 1203)", async () => {
+    const s = await setup(repository(['true']));
+    const tab = hiveWorkspace(s.git, cache, { hive: s.hive });
+    const log = '2026-11-19T10-00-00-000Z-abcdef';
+    await writeHive(s.where, {
+      branch: 'feature/said',
+      step: 'writing',
+      round: 1,
+      rounds: 2,
+      since: '2026-11-19T10:00:00.000Z',
+      started: '2026-11-19T10:00:00.000Z',
+      checks: [],
+      reviews: [{ round: 1, at: 'a'.repeat(40), verdict: 'approved', ms: 1000, findings: [], log }],
+    });
+    const file = hiveLogPath(s.where, 'feature/said', log);
+    mkdirSync(dirname(file), { recursive: true });
+    const lines = [
+      { at: 1, step: 'install', title: 'pnpm install' },
+      { at: 2, out: 'Lockfile is up to date\n' },
+      { at: 3, end: { ok: true, ms: 2 } },
+      { at: 4, step: 'review', title: 'The reviewer' },
+      ...Array.from({ length: 400 }, (_, i) => ({ at: 5 + i, agent: { say: `line ${i}\n` } })),
+      { at: 500, end: { ok: true, ms: 496 } },
+    ];
+    writeFileSync(file, lines.map((l) => `${JSON.stringify(l)}\n`).join(''));
+    const said = await tab.said('feature/said', log);
+    expect(said?.cut).toBe(true);
+    expect(said?.lines).toHaveLength(400);
+    expect(said?.lines.some((l) => 'out' in l)).toBe(false);
+    expect(said?.lines.at(-1)).toEqual({ at: 500, end: { ok: true, ms: 496 } });
+    // A short log whole, uncut.
+    writeFileSync(
+      file,
+      lines
+        .slice(0, 5)
+        .map((l) => `${JSON.stringify(l)}\n`)
+        .join(''),
+    );
+    expect(await tab.said('feature/said', log)).toEqual({
+      lines: [lines[0], lines[2], lines[3], lines[4]],
+    });
+    // Only a log its record names.
+    expect(await tab.said('feature/said', 'other-log')).toBeNull();
+    expect(await tab.said('feature/none', log)).toBeNull();
+  });
+
   it("asks the reviewer on the project's model and level", async () => {
     const repo = repository(['true']);
     writeFileSync(
