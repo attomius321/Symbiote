@@ -70,7 +70,8 @@
 .overview-grid {
   flex: 1 1 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  /* The day's column 380 px (340 before fix/small-fixes). */
+  grid-template-columns: minmax(0, 1fr) 380px;
   grid-template-rows: minmax(0, 1fr);
   gap: var(--page-gap);
   min-height: 0;
@@ -134,7 +135,7 @@
   }
 
   .overview-col + .overview-col > .overview-card:is(.usage-card, .limits) {
-    width: 340px;
+    width: 380px;
   }
 
   /* As tall as the usage beside it, its own rows not counted (`contain: size`). */

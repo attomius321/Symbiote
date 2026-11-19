@@ -483,8 +483,8 @@ Floating surfaces are the only ones with blur and large shadows: a handful of el
 
 ## Shell
 
-- Sidenav: `--side`, 300 px at first (V79; 264 since V61), `--line` on its right. From the top: the brand row (52 px: the
-  round mark at 32 px, the project's name alone at the title size, 600 (V88: "Symbiote ·" no
+- Sidenav: `--side`, 400 px at first (fix/small-fixes; 260 from V93, 300 from V79, 264 from
+  V61), `--line` on its right. From the top: the brand row (52 px: the round mark at 32 px, the project's name alone at the title size, 600 (V88: "Symbiote ·" no
   longer before it; the tip and the link's name keep it), the fold a 32 px
   raised square), the pages as 36 px rows with 18 px icons, the section header, the groups and
   their cards; at the bottom, Settings alone, a page's row over a `--line` hairline (6 × 8 px
@@ -542,8 +542,8 @@ Floating surfaces are the only ones with blur and large shadows: a handful of el
   `--muted` at the left. Files are added in a dashed drop area (`--field-line`) with the button
   in it. The mockup's arc (`--ground-arc`) rings the head's S. A tall window makes the goal
   taller; the cards stay under the head.
-- A page of settings (Settings and Skills): the frame's head, then the list (a card: 300 px in
-  Settings since V81, 280 in Skills) and the open page (a card) to the area's bottom, each
+- A page of settings (Settings and Skills): the frame's head, then the list (a card: 310 px in
+  Settings, 320 in Skills, since fix/small-fixes) and the open page (a card) to the area's bottom, each
   scrolling on its own, over the whole width (V72: Settings was centred at 1,400 px). Settings'
   entries each have a lucide icon on a 22 px tile (8 px radius, the icon 14 px) tinted by their
   group with a `--phase-*` colour (V81, decisions 600–602): the tile a `--phase-wash` share over

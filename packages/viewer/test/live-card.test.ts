@@ -483,7 +483,7 @@ describe('a participant', () => {
     );
   });
 
-  it('every participant has a card; Alpha Ceph’s jump is Nucleus, the issues’ the Issues page', () => {
+  it('every participant has a card; Alpha Ceph’s jump is its page, the issues’ the Issues page', () => {
     const names: LiveShared[] = [
       'watch',
       'issues',
@@ -501,9 +501,10 @@ describe('a participant', () => {
       });
       expect(card.title).not.toBe('');
     }
-    expect(cardAt('hv13b-151724', { kind: 'participant', name: 'alpha' }).jumps).toEqual([
-      { kind: 'page', label: 'Nucleus', href: '/nucleus' },
-    ]);
+    // Its page by the name over it (fix/small-fixes): Alpha Ceph while Hive is on (decision 682).
+    const alpha = cardAt('hv13b-151724', { kind: 'participant', name: 'alpha' });
+    expect(alpha.title).toBe('Alpha Ceph');
+    expect(alpha.jumps).toEqual([{ kind: 'page', label: 'Alpha Ceph', href: '/nucleus' }]);
     expect(cardAt('hv13b-151724', { kind: 'participant', name: 'watch' }).jumps).toEqual([
       { kind: 'page', label: 'Issues', href: '/issues' },
     ]);
@@ -592,6 +593,17 @@ describe('Hive off (V112e, decision 1182)', () => {
       ],
     ]);
     expect(card.sections.some((s) => s.label === 'In flight')).toBe(false);
+  });
+
+  it('Alpha Ceph is Nucleus again: its card and its page by that name', () => {
+    const m = moment('hv13b-151724');
+    const off = { ...m, hive: { ...m.hive, on: false, wires: [] } };
+    const card = liveCard({
+      ...baseInput(off, Date.parse(m.at)),
+      pick: { kind: 'participant', name: 'alpha' },
+    });
+    expect(card.title).toBe('Nucleus');
+    expect(card.jumps).toEqual([{ kind: 'page', label: 'Nucleus', href: '/nucleus' }]);
   });
 });
 

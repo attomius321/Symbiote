@@ -31,7 +31,8 @@
 
 .issues-list {
   flex: none;
-  width: min(var(--issues-width, 440px), calc(100% - 320px));
+  /* 480 px at first (440 before fix/small-fixes). */
+  width: min(var(--issues-width, 480px), calc(100% - 320px));
   min-width: 280px;
 }
 

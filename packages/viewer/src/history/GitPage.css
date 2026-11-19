@@ -16,13 +16,15 @@
 /* The rows' card and the details pane: side by side, or the pane under the rows (Settings →
    Appearance). Beside them only while the rows keep 400 px: the body is a container, so the
    sidenav's and the branches panel's widths count (at 1,280 px the rows had 320 px, their
-   subjects none; at 1,440 px they keep about 510). */
+   subjects none). 1,120 px of body since fix/small-fixes: the branches 300, the rows 400, the
+   details 400 and two gaps (1,040 before, the branches 260 and the details 360). */
 .commits-body {
   container: git-body / inline-size;
 }
 
 .commits-main {
-  --details-width: 360px;
+  /* 400 px at first (360 before fix/small-fixes). */
+  --details-width: 400px;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -77,7 +79,7 @@
   display: none;
 }
 
-@container git-body (max-width: 1040px) {
+@container git-body (max-width: 1120px) {
   .commits-main {
     flex-direction: column;
     gap: var(--page-gap);

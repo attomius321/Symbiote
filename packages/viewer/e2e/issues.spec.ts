@@ -138,6 +138,8 @@ test('GitHub: the list, its states, the search, Load more, one issue with its co
     'true',
   );
   await expect(rows(page)).toHaveCount(30);
+  // The list 480 px at first since fix/small-fixes (440 before).
+  expect(await list(page).evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(480);
   await expect(rows(page).first()).toContainText('#35');
   await expect(rows(page).first()).toContainText('Build fails on Windows');
   await expect(rows(page).first()).toContainText('ada · updated');

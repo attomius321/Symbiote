@@ -7,6 +7,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  container: monitor / inline-size;
 }
 
 /* The head is the page frame's (V72): the commit checked out its line. */
@@ -123,6 +124,15 @@
 .monitor-tools-label {
   color: var(--muted);
   font-size: var(--size-small);
+}
+
+/* A narrower page sheds the word "Colour" before the head takes a second line (fix/small-fixes:
+   the sidenav's 400 px leaves the Monitor 1,040 px at 1,440, 34 short of the title's 200 and the
+   tools; Lines and Kind keep it as their name). */
+@container monitor (width < 1080px) {
+  .monitor-tools-label {
+    display: none;
+  }
 }
 
 /* Under Lines, at the heading's end: what each step of a file's colour means. */
@@ -358,11 +368,12 @@
   font-weight: 400;
 }
 
-/* The ranked list and the details, beside the treemap. */
+/* The ranked list and the details, beside the treemap: 400 px at first (360 before
+   fix/small-fixes). */
 .monitor-side {
   display: flex;
   flex-direction: column;
-  width: min(var(--monitor-width, 360px), calc(100% - 320px));
+  width: min(var(--monitor-width, 400px), calc(100% - 320px));
   min-width: 260px;
   min-height: 0;
   overflow: hidden;

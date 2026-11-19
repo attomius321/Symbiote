@@ -278,7 +278,7 @@ size (2.5.8, checked on every page by `e2e/targets.spec.ts`), and the rest a ste
 | Rows | 24 px (WCAG 2.2's targets), 30 px nav |
 | Buttons | 28 px in toolbars and forms, 24 px in rows and sidenav cards |
 | Icons | 16 px; 18 px in the sidenav's pages; 14 px in menus and dense rows; 12 px in chips |
-| Sidenav | 300 px at first (V79; 264 from V61, 240 before); the mark 32 px in a 52 px brand row |
+| Sidenav | 400 px at first (fix/small-fixes; 260 from V93, 300 from V79, 264 from V61, 240 before); the mark 32 px in a 52 px brand row |
 | Cards' margins and gutter | 12 px from the main area's edges, 8 px between cards (V85; 16 in V72) |
 | Motion | colours 150 ms; menus fade in 150 ms, dialogs 200 ms, by opacity only |
 

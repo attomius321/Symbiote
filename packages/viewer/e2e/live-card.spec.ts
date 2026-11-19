@@ -47,6 +47,8 @@ const participant = (page: Page, name: string) =>
 const pickGroup = (page: Page, key: string) =>
   group(page, key).locator('.live-group-title').click();
 /** How many times the canvas was laid out since the page opened (its box's count). */
+const width = (locator: Locator) =>
+  locator.evaluate((el) => Math.round(el.getBoundingClientRect().width));
 const layouts = async (page: Page) =>
   Number(await page.locator('.live-stage').getAttribute('data-layouts'));
 
@@ -73,6 +75,8 @@ test('a pick opens its card: a group, its station, a participant, Hive on the gr
   await open(page, 'hv13b-151724');
   // Nothing picked: Hive's card, beside the canvas at 2560; #14 forming apart (V112e).
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('1 in flight');
+  // 480 px wide there since fix/small-fixes (440 before).
+  expect(await width(details(page))).toBe(480);
   await expect(participant(page, 'hive')).toHaveClass(/live-picked/);
   const laid = await layouts(page);
 
@@ -114,6 +118,15 @@ test('a pick opens its card: a group, its station, a participant, Hive on the gr
   await participant(page, 'watch').locator('.live-disc').click();
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Label watch');
   await expect(section(page, 'What it said last')).toContainText('Let in');
+  // Alpha Ceph: its page by its own name, never Nucleus's while Hive is on (fix/small-fixes).
+  await participant(page, 'alpha').locator('.live-disc').click();
+  await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Alpha Ceph');
+  await expect(details(page).getByRole('link', { name: 'Alpha Ceph' })).toHaveAttribute(
+    'href',
+    '/nucleus',
+  );
+  await expect(details(page).getByRole('link', { name: 'Nucleus' })).toHaveCount(0);
+  await shoot(page, 'hv13b-151724-alpha-picked');
 
   // The ground picks Hive again.
   await canvas(page)
@@ -204,11 +217,14 @@ test("the card's jumps: Terminal and Run tab with the way back, the issue; '← 
 }) => {
   symbiote = await serveWorkspaces();
   await open(page, 'hv13b-151724');
-  // A pan and a pick, then the jump.
+  // A pan and a pick, then the jump. The pan is 100 px right and 40 down from where it starts (it
+  // ended at a point of the window: 312 px left once the sidenav was 400 px, fix/small-fixes).
   const pane = canvas(page).locator('.react-flow__pane');
-  await pane.hover({ position: { x: 900, y: 1000 } });
+  const from = await pane.boundingBox();
+  const [x, y] = [(from?.x ?? 0) + 900, (from?.y ?? 0) + 1000];
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(1000, 1040, { steps: 4 });
+  await page.mouse.move(x + 100, y + 40, { steps: 4 });
   await page.mouse.up();
   // d3 swallows the click after a drag until a timer of 0 ms: the paused clock runs it.
   await page.clock.runFor(10);
@@ -315,6 +331,8 @@ test('at 1440 the card floats over the canvas while something is picked; the can
   const laid = await layouts(page);
   await pickGroup(page, HV4);
   await expect(details(page)).toHaveAttribute('data-floating', '');
+  // 440 px over the canvas since fix/small-fixes (400 before).
+  expect(await width(details(page))).toBe(440);
   await expect(section(page, 'Now · the writer').locator('.live-said-line')).toHaveCount(5);
   expect(await stage.boundingBox()).toEqual(before);
   await shoot(page, 'hv4-082251-1440-picked');

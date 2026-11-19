@@ -212,12 +212,14 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   ground; the pick and the view are kept in the tab's session (`live-pick.ts`). A pick and a hover
   change only the picked nodes' and the lit edge's objects (`decorateLive`; the lit mark rides in
   the edge's data too, its chip being outside the edge's element) and lay nothing out: the canvas's
-  box counts its layouts (`data-layouts`), since Playwright's clock fakes `performance`. The
-  details card (`LiveDetails.tsx`) is beside the canvas in a window 2000 px or wider, over it
-  narrower; a group's card reads its activity (`useTools`' `on`), Hive's detail and its review's
-  log (`useReviewLines` in `RunLog.tsx`) while it shows, mounted afresh per group. A hover reads
-  nothing. The jumps open a workspace with `from=live` (`tab-address.ts`), kept across its tabs,
-  and its head then shows "← Live". e2e: `e2e/live-card.spec.ts`, the card's reads answered from
+  box counts its layouts (`data-layouts`), since Playwright's clock fakes `performance`. The chips'
+  layer is at z-index 3, over every edge: React Flow draws a lit route that ends at a station at 3,
+  and a chip under its own lit trace lost the pointer, its card coming and going (fix/small-fixes).
+  The details card (`LiveDetails.tsx`) is beside the canvas in a window 2000 px or wider, over it
+  narrower; a group's card reads its activity (`useTools`' `on`), Hive's detail and its review's log
+  (`useReviewLines` in `RunLog.tsx`) while it shows, mounted afresh per group. A hover reads
+  nothing. The jumps open a workspace with `from=live` (`tab-address.ts`), kept across its tabs, and
+  its head then shows "← Live". e2e: `e2e/live-card.spec.ts`, the card's reads answered from
   `test/fixtures/live/records/` cut at the moment (`test/live-records.ts`); the stand-in stream
   serves the review logs too. Its clock is pinned once the canvas is drawn: a wire aging out lays
   the canvas out (1165), and d3 swallows the click after a pan until a 0 ms timer runs.

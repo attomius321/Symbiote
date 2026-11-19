@@ -192,8 +192,9 @@ test('the brief and the run side by side; More closed fits 1440 × 1000, More op
   let r = await run.boundingBox();
   expect(r?.x ?? 0).toBeGreaterThanOrEqual((b?.x ?? 0) + (b?.width ?? 0));
   expect(Math.abs((r?.y ?? 0) - (b?.y ?? 0))).toBeLessThanOrEqual(1);
-  // The text areas use the room: wider than the dialog's 598 px.
-  expect((await goal(page).boundingBox())?.width ?? 0).toBeGreaterThan(640);
+  // The text areas use the room: wider than the dialog's 598 px until fix/small-fixes, 594 beside
+  // the sidenav's 400 px since.
+  expect((await goal(page).boundingBox())?.width ?? 0).toBeGreaterThan(590);
   // V63: the run as seven cards is the taller column; with More closed nothing scrolls.
   expect(await body.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(false);
   // More open: the body scrolls, the head and its Start stay in view.

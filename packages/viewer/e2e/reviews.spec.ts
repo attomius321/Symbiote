@@ -486,6 +486,12 @@ test("the Review tab in sections at the sidebar's width; Merge into's dropdowns 
   // A branch longer than the sidebar is wide: a select takes its longest option's width (423 px
   // in a 298 px panel before V76).
   git('branch', 'release/2026-10-long-lived-maintenance-for-customer');
+  // The sidebar dragged to 320 px, its default before fix/small-fixes (360 since): a 268 px
+  // section, under the 300 px from which the dropdowns stack (below).
+  await page.addInitScript(() => {
+    const key = 'symbiote.viewer.widths';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ sidebar: 320 }));
+  });
   await page.goto(`${symbiote.url}review/agent/`);
   await showGraph(page);
   await changesTab(page).click();

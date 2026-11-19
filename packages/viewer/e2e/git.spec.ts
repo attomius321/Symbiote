@@ -83,7 +83,9 @@ test("a commit's details: its message, people, parent and files, a file's diff (
 test('the details on the right, or below the commits from Settings → Appearance (V66b)', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Beside the rows from 1,121 px of Git's body: a 1,600 px window beside the sidenav's 400 px
+  // (fix/small-fixes; at 1,440 they go under the rows, as below).
+  await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto(`${symbiote.url}git`);
   await row(page, 'Add cube').click();
   const card = page.locator('.commits-card');

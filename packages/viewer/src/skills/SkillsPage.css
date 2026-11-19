@@ -36,7 +36,8 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  /* The list 320 px (280 before fix/small-fixes). */
+  grid-template-columns: 320px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: var(--page-gap);
   padding: 0 var(--page-pad) var(--page-pad);
@@ -313,9 +314,10 @@
   gap: var(--page-gap);
 }
 
+/* The checks 340 px beside the skill (300 before fix/small-fixes). */
 @container skills-skill (min-width: 960px) {
   .skills-skill {
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr) 340px;
     grid-template-rows: minmax(0, 1fr);
   }
 
