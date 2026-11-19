@@ -110,7 +110,8 @@ export function LiveReviewActivity({
 }) {
   const lines = useReviewLines(branch, log);
   const source = useMemo(
-    (): ReviewerLog | null => (lines ? { log, round, live: true, lines } : null),
+    (): ReviewerLog | null =>
+      lines ? { log, round, live: true, lines, sender: 'Reviewer' } : null,
     [lines, log, round],
   );
   if (!source) return <Loading inline>Reading its log…</Loading>;
@@ -129,6 +130,7 @@ function EndedRows({ branch, review }: { branch: string; review: HiveReview & { 
             review,
             live: false,
             lines: said.lines,
+            sender: 'Reviewer',
             ...(said.cut ? { cut: true } : {}),
           }
         : null,

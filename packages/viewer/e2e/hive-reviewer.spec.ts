@@ -107,6 +107,8 @@ test('the Run tab: an ended review’s activity folded under it, read once; Full
   await expect(rows.locator('.spine-message').first()).toContainText(
     "Reading the runner's landing code next",
   );
+  // In its own item its round goes without saying.
+  await expect(rows.locator('.spine-sender').first()).toHaveText('Reviewer');
   // Its start and end are its item's words, not rows again.
   await expect(rows.getByText(/Running review of round 1/)).toHaveCount(0);
   expect(reads.said).toEqual([LOGS[0]]);
@@ -140,7 +142,9 @@ test('a running review: its activity as it streams, Full log; the Thread’s liv
 test('a review with no answer: its words, and what it did before', async ({ page }) => {
   await hiveOver(page);
   await open(page, STOPPED, 'run');
-  await run(page).getByRole('button', { name: /^Round 2\b/ }).click();
+  await run(page)
+    .getByRole('button', { name: /^Round 2\b/ })
+    .click();
   const review = run(page)
     .getByRole('region', { name: 'Round 2' })
     .getByRole('listitem', { name: 'Running review' });

@@ -30,6 +30,8 @@ export interface ReviewerLog {
   lines: readonly HiveLogLine[];
   /** Older lines were left out (decision 1203). */
   cut?: boolean;
+  /** Its messages' sender, where its round goes without saying (the Run tab's item). */
+  sender?: string;
 }
 
 /** A log's lines as read: `/said`'s answer, or the stream's so far. */
@@ -100,7 +102,7 @@ export function reviewerEvents(source: ReviewerLog): ActivityEvent[] {
   const reviewer: ReviewerOf = {
     log: source.log,
     round: source.round,
-    sender: reviewerSender(source),
+    sender: source.sender ?? reviewerSender(source),
   };
   const events: ActivityEvent[] = [];
   const seen = new Map<number, number>();
