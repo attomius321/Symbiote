@@ -3158,6 +3158,52 @@ describe('workspaces', () => {
     expect((await s.list()).workspaces).toEqual([]);
   });
 
+  it("keeps a Hive workspace's writer's spend at Clean up, read before its sessions go (V113)", async () => {
+    const { repo } = fresh();
+    const { claude, remove } = fakeClaude();
+    const s = await service(repo, claude);
+    await s.start({ brief: 'One', branch: 'feature/one', planFirst: false });
+    await s.start({ brief: 'Two', branch: 'feature/two', planFirst: false });
+    const dir = tempDir();
+    folders.push(dir);
+    const transcript = join(dir, 'session-1.jsonl');
+    writeFileSync(transcript, `${JSON.stringify({ type: 'cost-state', totalCostUSD: 6.25 })}\n`);
+    const symbiote = join(repo.root, 'symbiote');
+    for (const branch of ['feature/one', 'feature/two']) {
+      mkdirSync(join(symbiote, 'threads', 'feature'), { recursive: true });
+      appendFileSync(
+        join(symbiote, 'threads', `${branch}.jsonl`),
+        `${JSON.stringify({ at: NOW.toISOString(), session: 's', kind: 'start', source: 'startup', transcript })}\n`,
+      );
+    }
+    // Hive drove feature/one only; Claude Code's removal takes the transcript with it.
+    mkdirSync(join(symbiote, 'hive', 'feature'), { recursive: true });
+    writeFileSync(
+      join(symbiote, 'hive', 'feature', 'one.json'),
+      JSON.stringify({
+        branch: 'feature/one',
+        step: 'landed',
+        round: 1,
+        since: 'x',
+        checks: [],
+        reviews: [],
+      }),
+    );
+    remove.mockImplementation(() => {
+      rmSync(transcript, { force: true });
+      return Promise.resolve({ ok: true });
+    });
+    const saved = (branch: string) =>
+      JSON.parse(
+        readFileSync(join(symbiote, 'workspaces', `${branch}.json`), 'utf8'),
+      ) as WorkspaceFile;
+    await s.clean({ branch: 'feature/one', unmerged: true });
+    expect(saved('feature/one').spent).toEqual({ writer: 6.25, at: NOW.toISOString() });
+    // Normal mode: nothing new kept.
+    await s.clean({ branch: 'feature/two', unmerged: true });
+    expect(saved('feature/two')).not.toHaveProperty('spent');
+  });
+
   it('cleans up an unmerged workspace only when asked: the worktree goes, the branch stays; never one with work', async () => {
     const { repo } = fresh();
     const { claude, remove, stop } = fakeClaude();

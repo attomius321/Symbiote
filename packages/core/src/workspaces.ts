@@ -143,6 +143,25 @@ export interface FinishedWorkspace {
    * the last Approve's; absent when none is known or git no longer has it.
    */
   end?: string;
+  /** What it cost, when Hive drove it (V113, decisions 1197–1200); absent in normal mode. */
+  hive?: FinishedHiveCost;
+}
+
+/**
+ * What a finished Hive workspace cost (V113, decision 1199), in US dollars at list prices: its
+ * writer and its reviews. A part not known is said so, never 0.
+ */
+export interface FinishedHiveCost {
+  /** Its writer's spend, as Clean up read it; absent when not known (`writerUnknown` says why). */
+  writer?: number;
+  /** Why the writer's is not known: `codex`, Codex counts no dollars; `unread`, nothing to read. */
+  writerUnknown?: 'codex' | 'unread';
+  /** The costs of its reviews with one, summed. */
+  reviews: number;
+  /** Its reviews with a cost. */
+  reviewed: number;
+  /** Its reviews that ran with no cost told: the reviews' part is not wholly known. */
+  unpriced: number;
 }
 
 /** `GET /api/workspaces/history` (V77): the finished workspaces, the newest finished first. */

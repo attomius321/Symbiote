@@ -74,8 +74,19 @@ export interface WorkspaceFile {
   hive?: true;
   /** The issue it was started from (HV10, decision 1013); set only by the start from an issue. */
   issue?: WorkspaceIssue;
+  /**
+   * A Hive workspace's writer's spend in US dollars, as Clean up read it (V113, decision 1197), or
+   * History's first read after for one cleaned up before: `writer` absent when it was not known.
+   */
+  spent?: WorkspaceSpent;
   /** The workspace's worktree folder. */
   worktree: string;
+}
+
+/** A writer's spend as kept in its record (V113): when it was read, and what, if anything. */
+export interface WorkspaceSpent {
+  writer?: number;
+  at: string;
 }
 
 export interface WorkspaceAgentRecord {
@@ -193,6 +204,7 @@ export async function readWorkspace(path: string): Promise<WorkspaceFile | null>
     ...viaOf(v.via),
     ...(v.hive === true ? { hive: true as const } : {}),
     ...issueRead(v.issue),
+    ...spentRead(v.spent),
     worktree: text(v.worktree),
   };
 }
@@ -220,6 +232,16 @@ export function issueRead(value: unknown): { issue?: WorkspaceIssue } {
       ...(v.queue === true ? { queue: true as const } : {}),
     },
   };
+}
+
+/** A record's writer spend (V113): kept with its time; a writer's only when a dollar count. */
+function spentRead(value: unknown): { spent?: WorkspaceSpent } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const v = value as Partial<Record<keyof WorkspaceSpent, unknown>>;
+  if (typeof v.at !== 'string' || v.at === '') return {};
+  const writer = v.writer;
+  const read = typeof writer === 'number' && Number.isFinite(writer) && writer >= 0;
+  return { spent: { ...(read ? { writer } : {}), at: v.at } };
 }
 
 /** The documents' names that are names Symbiote would give (V40); none when there are none. */

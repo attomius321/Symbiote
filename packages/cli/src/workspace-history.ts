@@ -1,7 +1,16 @@
 // History (V77): the finished workspaces — cleaned up, their records kept — and what became of
 // their branches, read from Symbiote's own files and git, never from an agent (decision 564).
-import type { FinishedWorkspace, WorkspaceOutcome } from '@symbiote/core';
-import type { WorkspaceFile } from './workspace-record.js';
+import { stat } from 'node:fs/promises';
+import type {
+  FinishedHiveCost,
+  FinishedWorkspace,
+  HiveReview,
+  ThreadEntry,
+  WorkspaceOutcome,
+} from '@symbiote/core';
+import { writerTranscripts } from './hive-pacing.js';
+import type { HiveFile } from './hive-record.js';
+import type { WorkspaceFile, WorkspaceSpent } from './workspace-record.js';
 
 /** A record Clean up finished. */
 export type FinishedRecord = WorkspaceFile & { finished: string };
@@ -31,8 +40,83 @@ export function approvedHead(verdicts: readonly { event: string; head: string }[
   return verdicts.findLast((v) => v.event === 'approve')?.head || null;
 }
 
-/** A finished record as History lists it. */
-export function finishedEntry(workspace: FinishedRecord, ended: WorkspaceEnd): FinishedWorkspace {
+/** Dollars to a millionth: a sum of floating counts is not exact (`transcriptSpend`'s rule). */
+const millionths = (dollars: number) => Math.round(dollars * 1e6) / 1e6;
+
+/**
+ * What a finished workspace cost, when Hive drove it (V113, decision 1199): its writer's spend as
+ * its record keeps it (a Codex writer counts no dollars) and its reviews' costs. A review that ran
+ * with no cost told leaves that part not wholly known; one `unavailable` made no model call. None
+ * without a Hive record.
+ */
+export function hiveCostOf(
+  workspace: Pick<WorkspaceFile, 'agent' | 'spent'>,
+  hive: { reviews: readonly Pick<HiveReview, 'verdict' | 'cost'>[] } | undefined,
+): FinishedHiveCost | undefined {
+  if (!hive) return undefined;
+  const codex = workspace.agent?.kind === 'codex';
+  const writer = codex ? undefined : workspace.spent?.writer;
+  let reviews = 0;
+  let reviewed = 0;
+  let unpriced = 0;
+  for (const review of hive.reviews) {
+    if (review.cost !== undefined) {
+      reviews += review.cost;
+      reviewed++;
+    } else if (review.verdict !== 'unavailable') {
+      unpriced++;
+    }
+  }
+  return {
+    ...(writer !== undefined
+      ? { writer: millionths(writer) }
+      : { writerUnknown: codex ? ('codex' as const) : ('unread' as const) }),
+    reviews: millionths(reviews),
+    reviewed,
+    unpriced,
+  };
+}
+
+/** A transcript's spend, undefined when it holds none (`transcriptSpend`). */
+export interface SpendReader {
+  of(path: string): Promise<number | undefined>;
+}
+
+/**
+ * A Hive workspace's writer's spend to keep in its record (V113, decision 1197): every transcript
+ * its thread names, summed (one with no usage costs nothing), when every one is still there; else
+ * Hive's last count; else no `writer`, not known. Read at Clean up, before Claude Code deletes the
+ * transcripts (30 days on).
+ */
+export async function writerSpent(
+  thread: readonly ThreadEntry[],
+  hive: Pick<HiveFile, 'spent'>,
+  spend: SpendReader,
+  at: string,
+): Promise<WorkspaceSpent> {
+  const paths = writerTranscripts(thread);
+  let read: number | undefined = paths.length > 0 ? 0 : undefined;
+  for (const path of paths) {
+    const there = await stat(path).then(
+      (file) => file.isFile(),
+      () => false,
+    );
+    if (!there) {
+      read = undefined;
+      break;
+    }
+    read = (read ?? 0) + ((await spend.of(path)) ?? 0);
+  }
+  const writer = read ?? hive.spent?.writer;
+  return { ...(writer !== undefined ? { writer: millionths(writer) } : {}), at };
+}
+
+/** A finished record as History lists it, with its cost when Hive drove it (V113). */
+export function finishedEntry(
+  workspace: FinishedRecord,
+  ended: WorkspaceEnd,
+  hive?: FinishedHiveCost,
+): FinishedWorkspace {
   const agent = workspace.agent;
   return {
     branch: workspace.branch,
@@ -54,6 +138,7 @@ export function finishedEntry(workspace: FinishedRecord, ended: WorkspaceEnd): F
         }
       : {}),
     ...ended,
+    ...(hive ? { hive } : {}),
   };
 }
 

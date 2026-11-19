@@ -332,6 +332,7 @@ export {
   type BriefPart,
   type BriefParts,
   type CheckGuess,
+  type FinishedHiveCost,
   type FinishedWorkspace,
   type WorkspaceAgainst,
   type WorkspaceChanges,

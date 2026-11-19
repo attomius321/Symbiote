@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { openRepo, type ActivityEntry, type ThreadEntry } from '@symbiote/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,8 @@ import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-
 import type { FolderAt } from '../src/editor.js';
 import { workspaces } from '../src/workspaces.js';
 import { serializeWorkspace, type WorkspaceFile } from '../src/workspace-record.js';
-import { endOf } from '../src/workspace-history.js';
+import { endOf, hiveCostOf, writerSpent } from '../src/workspace-history.js';
+import type { HiveReview } from '@symbiote/core';
 
 const repos: TestRepo[] = [];
 const folders: string[] = [];
@@ -342,5 +343,214 @@ describe('workspaces history (V77)', () => {
     await expect(s.openDiff('fix/nothing', { path: 'src/c.ts' })).rejects.toMatchObject({
       status: 409,
     });
+  });
+});
+
+/** A Hive record of `branch` with `reviews` (verdict and cost), and the writer's count if any. */
+function hiveRecord(
+  repo: TestRepo,
+  branch: string,
+  reviews: { verdict: HiveReview['verdict']; cost?: number }[],
+  spent?: number,
+) {
+  put(
+    repo,
+    `hive/${branch}.json`,
+    JSON.stringify({
+      branch,
+      step: 'landed',
+      round: 1,
+      rounds: 3,
+      since: '2026-10-20T10:00:00.000Z',
+      started: '2026-10-20T09:00:00.000Z',
+      checks: [],
+      reviews: reviews.map((r, i) => ({
+        round: i + 1,
+        at: 'c'.repeat(40),
+        ms: 1000,
+        findings: [],
+        ...r,
+      })),
+      ...(spent !== undefined ? { spent: { writer: spent, at: '2026-10-20T10:00:00.000Z' } } : {}),
+    }),
+  );
+}
+
+/** A transcript whose last line is Claude Code's count of `dollars`. */
+function transcript(folder: string, name: string, dollars: number) {
+  const path = join(folder, `${name}.jsonl`);
+  writeFileSync(
+    path,
+    `${JSON.stringify({ type: 'user', timestamp: '2026-10-20T09:00:00.000Z' })}\n${JSON.stringify({ type: 'cost-state', totalCostUSD: dollars })}\n`,
+  );
+  return path;
+}
+
+const started = (path: string): ThreadEntry => ({
+  at: '2026-10-20T09:00:00.000Z',
+  session: 's',
+  kind: 'start',
+  source: 'startup',
+  transcript: path,
+});
+
+describe("a Hive workspace's cost (V113, decision 1199)", () => {
+  const review = (verdict: HiveReview['verdict'], cost?: number) => ({
+    verdict,
+    ...(cost !== undefined ? { cost } : {}),
+  });
+
+  it('is none for a workspace Hive did not drive', () => {
+    expect(hiveCostOf(record({ branch: 'feature/x' }), undefined)).toBeUndefined();
+  });
+
+  it("adds the reviews' costs; an unavailable review without one adds nothing", () => {
+    const workspace = record({ branch: 'feature/x', spent: { writer: 9.04, at: 'now' } });
+    const reviews = [review('changes', 1.25), review('unavailable'), review('approved', 2.05)];
+    expect(hiveCostOf(workspace, { reviews })).toEqual({
+      writer: 9.04,
+      reviews: 3.3,
+      reviewed: 2,
+      unpriced: 0,
+    });
+  });
+
+  it('says a review that ran with no cost is not known, never 0', () => {
+    const workspace = record({ branch: 'feature/x', spent: { writer: 1, at: 'now' } });
+    const cost = hiveCostOf(workspace, { reviews: [review('failed'), review('changes', 0.5)] });
+    expect(cost).toEqual({ writer: 1, reviews: 0.5, reviewed: 1, unpriced: 1 });
+  });
+
+  it("says a writer whose spend was not read is not known, and a Codex writer's why", () => {
+    expect(hiveCostOf(record({ branch: 'feature/x' }), { reviews: [] })).toEqual({
+      writerUnknown: 'unread',
+      reviews: 0,
+      reviewed: 0,
+      unpriced: 0,
+    });
+    const read = record({ branch: 'feature/x', spent: { at: 'now' } });
+    expect(hiveCostOf(read, { reviews: [] })).toMatchObject({ writerUnknown: 'unread' });
+    const codex = record({ branch: 'feature/x', agent: { kind: 'codex' } });
+    expect(hiveCostOf(codex, { reviews: [review('approved', 0.4)] })).toEqual({
+      writerUnknown: 'codex',
+      reviews: 0.4,
+      reviewed: 1,
+      unpriced: 0,
+    });
+  });
+
+  it('sums to a millionth of a dollar: no floating noise', () => {
+    const reviews = [
+      review('changes', 3.4392405999),
+      review('changes', 0.1),
+      review('changes', 0.2),
+    ];
+    expect(hiveCostOf(record({ branch: 'feature/x' }), { reviews })?.reviews).toBe(3.739241);
+  });
+});
+
+describe("the writer's spend kept (V113, decision 1197)", () => {
+  const spend = (paid: Record<string, number | undefined>) => ({
+    of: (path: string) => Promise.resolve(paid[path]),
+  });
+
+  it('is every transcript its thread names, summed; one with no usage costs nothing', async () => {
+    const folder = tempDir();
+    folders.push(folder);
+    const [one, two] = [join(folder, 'one.jsonl'), join(folder, 'two.jsonl')];
+    writeFileSync(one, '');
+    writeFileSync(two, '');
+    const kept = await writerSpent(
+      [started(one), started(two), started(one)],
+      {},
+      spend({ [one]: 2.5 }),
+      'now',
+    );
+    expect(kept).toEqual({ writer: 2.5, at: 'now' });
+  });
+
+  it("is Hive's last count when a transcript is gone, else not known", async () => {
+    const folder = tempDir();
+    folders.push(folder);
+    const there = join(folder, 'there.jsonl');
+    writeFileSync(there, '');
+    const thread = [started(there), started(join(folder, 'gone.jsonl'))];
+    const paid = spend({ [there]: 2 });
+    expect(await writerSpent(thread, { spent: { writer: 7, at: 'x' } }, paid, 'now')).toEqual({
+      writer: 7,
+      at: 'now',
+    });
+    expect(await writerSpent(thread, {}, paid, 'now')).toEqual({ at: 'now' });
+    // A thread that names none (its hooks not on).
+    expect(await writerSpent([], {}, paid, 'now')).toEqual({ at: 'now' });
+  });
+});
+
+describe("History's Hive costs (V113)", () => {
+  it("shows a Hive workspace's cost, fills in one finished before V113 once, and none in normal mode", async () => {
+    const { repo, shas } = history();
+    finished(repo, shas);
+    const folder = tempDir();
+    folders.push(folder);
+    const path = transcript(folder, 'writer', 4.5);
+    put(repo, 'threads/feature/kept.jsonl', lines([started(path)]));
+    hiveRecord(repo, 'feature/kept', [
+      { verdict: 'changes', cost: 1.2 },
+      { verdict: 'unavailable' },
+    ]);
+    // Codex: its writer's spend is not known; Symbiote does not read its sessions.
+    hiveRecord(repo, 'feature/recorded', [{ verdict: 'approved', cost: 0.75 }]);
+    // Hive's record of a live workspace: not History's.
+    hiveRecord(repo, 'feature/live', [{ verdict: 'approved', cost: 9 }]);
+    const s = await service(repo);
+    const first = await s.history();
+    const of = (branch: string) => first.workspaces.find((w) => w.branch === branch);
+    expect(of('feature/kept')?.hive).toEqual({
+      writer: 4.5,
+      reviews: 1.2,
+      reviewed: 1,
+      unpriced: 0,
+    });
+    expect(of('feature/recorded')?.hive).toEqual({
+      writerUnknown: 'codex',
+      reviews: 0.75,
+      reviewed: 1,
+      unpriced: 0,
+    });
+    expect(of('feature/merged')).not.toHaveProperty('hive');
+    // Kept in its record, read when it was filled in.
+    const saved = JSON.parse(
+      readFileSync(join(repo.root, 'symbiote', 'workspaces', 'feature', 'kept.json'), 'utf8'),
+    ) as WorkspaceFile;
+    expect(saved.spent).toEqual({ writer: 4.5, at: '2026-10-29T09:00:00.000Z' });
+    const codex = JSON.parse(
+      readFileSync(join(repo.root, 'symbiote', 'workspaces', 'feature', 'recorded.json'), 'utf8'),
+    ) as WorkspaceFile;
+    expect(codex).not.toHaveProperty('spent');
+    // Its transcript gone (Claude Code's cleanup) or grown: the kept spend holds.
+    appendFileSync(path, `${JSON.stringify({ type: 'cost-state', totalCostUSD: 99 })}\n`);
+    const later = await (await service(repo)).history();
+    expect(later.workspaces.find((w) => w.branch === 'feature/kept')?.hive?.writer).toBe(4.5);
+    rmSync(path);
+    const gone = await (await service(repo)).history();
+    expect(gone.workspaces.find((w) => w.branch === 'feature/kept')?.hive?.writer).toBe(4.5);
+  });
+
+  it('says a writer is not known when nothing could be read, and keeps that it looked', async () => {
+    const { repo, shas } = history();
+    finished(repo, shas);
+    hiveRecord(repo, 'feature/gone', [{ verdict: 'failed' }]);
+    const s = await service(repo);
+    const read = await s.history();
+    expect(read.workspaces.find((w) => w.branch === 'feature/gone')?.hive).toEqual({
+      writerUnknown: 'unread',
+      reviews: 0,
+      reviewed: 0,
+      unpriced: 1,
+    });
+    const saved = JSON.parse(
+      readFileSync(join(repo.root, 'symbiote', 'workspaces', 'feature', 'gone.json'), 'utf8'),
+    ) as WorkspaceFile;
+    expect(saved.spent).toEqual({ at: '2026-10-29T09:00:00.000Z' });
   });
 });
