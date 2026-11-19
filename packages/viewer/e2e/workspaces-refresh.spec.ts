@@ -19,7 +19,9 @@ const BRANCH = 'feature/add-a-half-function';
 const POLL = { timeout: 15_000 };
 const row = (page: Page) => page.locator(`.sidenav .workspace-row[data-branch="${BRANCH}"]`);
 const refresh = (page: Page) =>
-  page.getByRole('region', { name: 'Workspaces' }).getByRole('button', { name: 'Refresh' });
+  page
+    .getByRole('region', { name: 'Workspaces' })
+    .getByRole('button', { name: 'Refresh the workspaces' });
 
 /** Starts the workspace through the page's API, as Start does; its worktree's folder. */
 async function startOne(page: Page): Promise<string> {

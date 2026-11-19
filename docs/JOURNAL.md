@@ -530,3 +530,4 @@ merge commit.
 - 2026-11-19 [Fix — the sidenav's cards no longer slide after a Symbiote is shown again in the nexus](journal/fix-card-moves-hidden-frame.md)
 - 2026-11-19 [V114 spike — what the review logs hold](journal/v114-hive-reviewer-words.md)
 - 2026-11-19 [V114 — the reviewer's words, thinking and calls in the Thread and the Run tab](journal/v114-hive-reviewer-words.md)
+- 2026-11-19 [V115 — a Refresh button for the workspaces](journal/v115-workspaces-refresh.md)

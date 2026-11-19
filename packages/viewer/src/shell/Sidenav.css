@@ -143,18 +143,6 @@ button.workspace-about {
   color: var(--muted);
 }
 
-/* Refresh (V115): the arc while it reads; then passed or failed in their colours, never colour
-   alone (a check, an alert, and the words in its tip and under the heading). */
-.sidenav-refresh[data-state='done'],
-.sidenav-refresh[data-state='done']:hover {
-  color: var(--ok);
-}
-
-.sidenav-refresh[data-state='failed'],
-.sidenav-refresh[data-state='failed']:hover {
-  color: var(--error);
-}
-
 /* Open is the fold's rest: no wash (the icon buttons' open state is a menu's). */
 .sidenav-fold[aria-expanded='true']:not(:hover) {
   background: none;
@@ -165,6 +153,18 @@ button.workspace-about {
 .sidenav-heading .icon-button:hover {
   background: var(--hover);
   color: var(--text);
+}
+
+/* Refresh (V115): the arc while it reads; then passed or failed in their colours, never colour
+   alone (a check, an alert, and the words in its tip and under the heading). */
+.sidenav-refresh[data-state='done'],
+.sidenav-refresh[data-state='done']:hover {
+  color: var(--ok);
+}
+
+.sidenav-refresh[data-state='failed'],
+.sidenav-refresh[data-state='failed']:hover {
+  color: var(--error);
 }
 
 .sidenav-brand .sidenav-label {
@@ -417,6 +417,7 @@ button.workspace-about {
 /* What was read stays, said to be old (V48). */
 .sidenav .workspaces-stale {
   margin: 4px 16px;
+  padding: 0;
   color: var(--warning);
   font-size: var(--size-small);
 }

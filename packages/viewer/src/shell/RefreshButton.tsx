@@ -41,7 +41,7 @@ export function useRefresh(): { state: RefreshState; run: () => void } {
 }
 
 const WORDS: Record<RefreshState, string> = {
-  idle: 'Refresh\nRead the workspaces again from disk: their records, worktrees, commits and agents',
+  idle: 'Refresh the workspaces\nRead them again from disk: their records, worktrees, commits and agents',
   reading: 'Reading the workspaces',
   done: 'Read just now',
   failed: 'Symbiote did not answer: click to try again',
@@ -53,7 +53,7 @@ export function RefreshButton({ state, onClick }: { state: RefreshState; onClick
     <button
       type="button"
       className="icon-button sidenav-refresh"
-      aria-label="Refresh"
+      aria-label="Refresh the workspaces"
       aria-busy={state === 'reading'}
       data-state={state}
       onClick={onClick}

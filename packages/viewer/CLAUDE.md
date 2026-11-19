@@ -138,6 +138,14 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   kept in the browser. Approve plan and Send reply with a terminal go through
   `OpenedTerminal.submit` (typed once its input is drawn, Enter its own write): typed before, the
   Enter is lost.
+- The shell's state (`src/workspaces/useWorkspaces.ts`): the workspaces, reviews, merges, Nucleus
+  and Scribe, one reader for the page, pushed by the stream (V94a) or polled without it. A page's
+  own read is kept only if no push came after it began (`newer`); a 404 reads as null (no
+  Nucleus), any other refusal is a failed read, never an emptied part (V115). The sidenav's
+  Refresh (`shell/RefreshButton.tsx`, V115) calls `refreshWorkspaces`: streamed, `POST
+  /api/events/refresh` (the server reads Claude Code's list anew, then the five, and answers each
+  in full, put in as a push); polled, the page's own read. Its states are `data-state` (`idle`,
+  `reading` with `SpinIcon`, `done` for 1.5 s, `failed` with a line under the heading).
 - `src/overview/` — the Overview (V91, decisions 848–859), at `/overview`, the page `/` opens,
   key `t`: `OverviewPage.tsx` draws `NormalOverview.tsx` or `HiveOverview.tsx` by `useHive()`.
   Everything shown is derived by **pure** modules from what is recorded, tested per state:

@@ -69,6 +69,13 @@ A change shows in under half a second. On a disk that reports no file changes (a
 `/mnt/c` in WSL), the hooks and the reads above still bring each change. So does the read every
 minute.
 
+Some changes reach Symbiote only by the read every minute: a worktree removed or edited in a
+terminal, or an idle agent's state that changed with no hook. The sidenav's **Refresh the
+workspaces** (beside **+** under **Workspaces**) reads them now. It sends `POST /api/events/refresh`:
+`symbiote view` reads Claude Code's list of sessions anew, then the workspaces, reviews, merges,
+Nucleus and Scribe. It sends what changed to every page and answers with all five. Without a
+stream, the page reads the five itself.
+
 The page polls as before when there is no stream: with a `symbiote view` older than this one, with
 `?poll` in the page's address, or with `SYMBIOTE_EVENTS=off`.
 

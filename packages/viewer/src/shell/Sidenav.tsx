@@ -440,7 +440,7 @@ export function Sidenav({
         {/* The sidenav's Refresh unanswered (V115): until the next one is. */}
         {refresh.state === 'failed' && !failing && (
           <p className="hint workspaces-stale" role="status">
-            Symbiote did not answer the refresh: what is shown may be old.
+            Symbiote did not answer the refresh.
           </p>
         )}
         {refresh.state === 'done' && (

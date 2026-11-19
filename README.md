@@ -221,6 +221,12 @@ The sidenav lists your workspaces in groups, by what each one needs from you:
 | **Working** | Agents at work, with what each one is doing right now |
 | **Done today**, **Earlier** | Merged workspaces, ready to clean up. Folded under their names; click one to open it |
 
+The sidenav changes as its workspaces do. A change Symbiote is not told of, such as a worktree
+removed in a terminal, shows within a minute. **Refresh the workspaces**, the circling arrows beside
+**+**, reads them again now: the records, the worktrees, each branch's commits and each agent's
+state. The arrows turn while it reads, and a check shows when it is done. If Symbiote does not
+answer, an alert shows, with a line under **Workspaces**.
+
 The **Overview** (`t`), first in the sidenav, puts it on one page. Its inbox lists each workspace
 that waits for you, the oldest first, with the one thing to do: **Respond** or **Answer** opens the
 agent's terminal, **Review** opens the change, **Merge into** queues an approved one. Under it are
