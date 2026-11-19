@@ -51,7 +51,10 @@ const hm = (iso: string) => {
   return `${two(date.getHours())}:${two(date.getMinutes())}`;
 };
 
-/** A row: its state's icon, its title; under it its state's word and the rest, or when it landed. */
+/**
+ * A row: its state's icon, its title; under it its branch (V116), then its state's word and the
+ * rest; or, landed, when on its one line.
+ */
 function HiveRow({
   workspace,
   at,
@@ -104,6 +107,8 @@ function HiveRow({
         {workspace.issue && <span className="ws-row-issue">#{workspace.issue.number}</span>}
         {name}
       </button>
+      {/* V116: its branch, between its title and its state; a landed row stays one line. */}
+      {!at && !folded && <span className="ws-row-branch">{workspace.branch}</span>}
       {at ? (
         <span className="ws-row-when hive-row-time">{hm(at)}</span>
       ) : (

@@ -454,8 +454,9 @@ test('help texts wait behind a "?": a tooltip on hover, inside the window', asyn
 
 // V93 (decision 876; the proofs' `.ws`): a row of two lines — its icon and its title, cut with
 // "…", whole in its tip; its state's word and the rest — 6 × 10 px in, the rows touching. V79's
-// card of four rows (V83: five) on 20 px lines, 6 px apart, it replaces.
-test('a row in the sidenav: two lines, the title cut with its tip whole, the rows touching (V93)', async ({
+// card of four rows (V83: five) on 20 px lines, 6 px apart, it replaces. V116: its branch between
+// them, a third line.
+test('a row in the sidenav: the title cut with its tip whole, its branch, its state, the rows touching (V93, V116)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -496,7 +497,19 @@ test('a row in the sidenav: two lines, the title cut with its tip whole, the row
     await row.evaluate((e) => [getComputedStyle(e).paddingTop, getComputedStyle(e).paddingLeft]),
   ).toEqual(['6px', '10px']);
   await expect(row.locator('.ws-row-state')).toHaveCSS('line-height', '18px');
-  expect(Math.round((await row.boundingBox())?.height ?? 0)).toBe(52);
+  // V116: the branch between the title and the state, in Geist Mono, muted, cut with "…".
+  const branch = row.locator('.ws-row-branch');
+  await expect(branch).toHaveText(long);
+  await expect(branch).toHaveCSS('line-height', '18px');
+  await expect(branch).toHaveCSS('font-family', /^"Geist Mono Variable"/);
+  await expect(branch).toHaveCSS('text-overflow', 'ellipsis');
+  const titleBox = (await title.boundingBox())!;
+  const branchBox = (await branch.boundingBox())!;
+  const stateBox = (await row.locator('.ws-row-state').boundingBox())!;
+  expect(Math.round(branchBox.y - (titleBox.y + titleBox.height))).toBe(0);
+  expect(Math.round(stateBox.y - (branchBox.y + branchBox.height))).toBe(0);
+  // 6 + 21 + 18 + 18 + 7.
+  expect(Math.round((await row.boundingBox())?.height ?? 0)).toBe(70);
   // The next row of its group, right under it, once the rows stop moving: measured mid-move on
   // CI, 21 px over it (fix-ci-green).
   await expect

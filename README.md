@@ -210,7 +210,8 @@ first, in a few seconds.
 
 ### See what needs you
 
-The sidenav lists your workspaces in groups, by what each one needs from you:
+The sidenav lists your workspaces in groups, by what each one needs from you. Each row shows the
+workspace's title, its branch under it, then its state:
 
 | Group | What is in it |
 |---|---|

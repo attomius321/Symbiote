@@ -192,7 +192,7 @@ test("the Run tab after the person's message: the new run's round clean, the sto
   await expect(first.getByRole('region', { name: 'Round 3' })).toContainText('pnpm test:e2e');
 });
 
-test("the sidenav in Hive mode: In flight, Stopped, Landed today; each row two lines; Hive's pill", async ({
+test("the sidenav in Hive mode: In flight, Stopped, Landed today; each row its title, branch and state; Hive's pill", async ({
   page,
 }) => {
   await hiveOver(page);
@@ -213,9 +213,12 @@ test("the sidenav in Hive mode: In flight, Stopped, Landed today; each row two l
   await expect(group('Stopped').locator('.hive-row-state')).toContainText('3 of 3 rounds');
   const discount = group('Landed today').locator(`.hive-row[data-branch="${LANDED}"]`);
   await expect(discount.locator('.hive-row-time')).toHaveText(/^\d\d:\d\d$/);
-  // Two lines a row.
+  // Three lines a row (V116: its branch between its title and its state); a landed row one.
+  await expect(checking.locator('.ws-row-branch')).toHaveText(LIVE);
+  await expect(discount.locator('.ws-row-branch')).toHaveCount(0);
   const box = await checking.boundingBox();
-  expect(box?.height).toBeLessThan(56);
+  expect(box?.height).toBeGreaterThan(56);
+  expect(box?.height).toBeLessThan(74);
 
   // A row opens its workspace.
   await checking.click();

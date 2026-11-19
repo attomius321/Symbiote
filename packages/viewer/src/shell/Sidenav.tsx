@@ -749,6 +749,8 @@ function StartingCard({ start }: { start: StartUnderWay }) {
       </span>
       {/* Not a row's button (`.workspace-about`): the arrows and the focus skip it. */}
       <span className="starting-name ws-row-title">{start.name}</span>
+      {/* Its branch (V116), as the row it becomes: the rows under it do not move. */}
+      <span className="ws-row-branch">{start.branch}</span>
       <span className="ws-row-state">
         <b>Starting</b> · its worktree, then {start.agent ?? 'the branch'}
       </span>

@@ -73,6 +73,8 @@ test("over the threshold, a workspace's writer waits for the window's reset, sai
   // Its row in the sidenav (V92): Paused, why and until when.
   const said = /^Paused · usage 95 % of the 5-hour window, goes on (?:tomorrow )?at \d\d:\d\d$/;
   await expect(card(page).locator('.hive-row-state')).toHaveText(said);
+  // V116: its branch between its title and its state, as in normal mode.
+  await expect(card(page).locator('.ws-row-branch')).toHaveText(BRANCH);
   expect(starts()).toHaveLength(0);
   const record = JSON.parse(
     readFileSync(join(symbiote.repo, 'symbiote', 'hive', 'feature', 'halve.json'), 'utf8'),
