@@ -143,6 +143,18 @@ button.workspace-about {
   color: var(--muted);
 }
 
+/* Refresh (V115): the arc while it reads; then passed or failed in their colours, never colour
+   alone (a check, an alert, and the words in its tip and under the heading). */
+.sidenav-refresh[data-state='done'],
+.sidenav-refresh[data-state='done']:hover {
+  color: var(--ok);
+}
+
+.sidenav-refresh[data-state='failed'],
+.sidenav-refresh[data-state='failed']:hover {
+  color: var(--error);
+}
+
 /* Open is the fold's rest: no wash (the icon buttons' open state is a menu's). */
 .sidenav-fold[aria-expanded='true']:not(:hover) {
   background: none;
@@ -613,8 +625,10 @@ button.workspace-about {
   font-variant-numeric: tabular-nums;
 }
 
-/* The row's words whole, for screen readers: its tip says them to the pointer. */
-.sidenav .ws-row-said {
+/* The row's words whole, for screen readers: its tip says them to the pointer; a refresh's end
+   (V115), its icon says it to the eye. */
+.sidenav .ws-row-said,
+.sidenav .refresh-said {
   position: absolute;
   width: 1px;
   height: 1px;

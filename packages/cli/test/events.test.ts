@@ -776,3 +776,83 @@ describe('a terminal shown (V94c, decision 161 on the server)', () => {
     page.close();
   });
 });
+
+describe("the sidenav's Refresh (V115)", () => {
+  /** The answer's parts, parsed. */
+  const answered = async (s: EventStream) =>
+    (JSON.parse(await s.refresh()) as { parts: Record<string, unknown> }).parts;
+
+  it('reads the five parts now, answers each in full, and sends what changed to every page', async () => {
+    const { values, reads, url, stream: s } = await serve({ first: 5_000, between: 5_000 });
+    const page = await listen(url);
+    await page.next('state');
+    const before = { ...reads };
+    values.workspaces = { workspaces: [{ branch: 'feature/a' }] };
+    const at = Date.now();
+    const parts = await answered(s);
+    // Neither the trigger's wait nor the gap between reads holds it back.
+    expect(Date.now() - at).toBeLessThan(1_000);
+    expect(parts).toEqual({
+      workspaces: { workspaces: [{ branch: 'feature/a' }] },
+      reviews: { reviews: [] },
+      merges: { merges: [] },
+      nucleus: null,
+      scribe: null,
+    });
+    for (const part of ['workspaces', 'reviews', 'merges', 'nucleus', 'scribe']) {
+      expect(reads[part], part).toBe((before[part] ?? 0) + 1);
+    }
+    // Live's wires and the asks are not the sidenav's.
+    expect(reads.hive).toBe(before.hive);
+    expect(reads.asks).toBe(before.asks);
+    const change = await page.next('change');
+    expect(change.data).toEqual({
+      parts: { workspaces: { workspaces: [{ branch: 'feature/a' }] } },
+    });
+    page.close();
+  });
+
+  it('answers with no page connected, and a page opened after has what it read', async () => {
+    const { values, url, stream: s } = await serve();
+    values.reviews = { reviews: [{ branch: 'feature/b' }] };
+    expect((await answered(s)).reviews).toEqual({ reviews: [{ branch: 'feature/b' }] });
+    const page = await listen(url);
+    const state = (await page.next('state')).data as { parts: Record<string, unknown> };
+    expect(state.parts.reviews).toEqual({ reviews: [{ branch: 'feature/b' }] });
+    page.close();
+  });
+
+  it("reads Claude Code's list anew first, so the parts read take the new one", async () => {
+    const order: string[] = [];
+    stream = eventStream({
+      read: {
+        workspaces: () => {
+          order.push('workspaces');
+          return Promise.resolve({ workspaces: [] });
+        },
+      },
+      sessions: () => {
+        order.push('sessions');
+        return Promise.resolve([]);
+      },
+      timing: { first: 5, between: 100, safety: 60_000, alive: 25_000 },
+    });
+    // No page listens: the stream itself reads the list only for one.
+    await stream.refresh();
+    expect(order).toEqual(['sessions', 'workspaces']);
+  });
+
+  it('leaves out a part whose read failed: the page keeps what it has', async () => {
+    stream = eventStream({
+      read: {
+        workspaces: () => Promise.resolve({ workspaces: [] }),
+        merges: () => Promise.reject(new Error('locked')),
+      },
+      timing: { first: 5, between: 100, safety: 60_000, alive: 25_000 },
+    });
+    expect(JSON.parse(await stream.refresh())).toEqual({
+      parts: { workspaces: { workspaces: [] } },
+      failed: ['merges'],
+    });
+  });
+});

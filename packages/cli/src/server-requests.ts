@@ -561,6 +561,15 @@ export function parseEventsListen(text: string): {
   return { stream: value.stream, terminal: value.terminal, stop: value.stop === true };
 }
 
+/** The sidenav's Refresh (V115): an empty JSON object, or none. */
+export function parseEventsRefresh(text: string): Record<string, never> {
+  const value = (text.trim() === '' ? {} : JSON.parse(text)) as unknown;
+  if (typeof value !== 'object' || value === null || Object.keys(value).length > 0) {
+    throw new Error('nothing: a refresh reads everything');
+  }
+  return {};
+}
+
 export function parseWorkspaceOpen(text: string): { branch: string } {
   const value = JSON.parse(text) as Record<string, unknown> | null;
   if (typeof value?.branch !== 'string') throw new Error("branch: a workspace's branch");

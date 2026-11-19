@@ -1,7 +1,10 @@
 import type { PageAgentStateName, WorkspaceSummary } from '@symbiote/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { pushed } from '../src/shell/events.js';
 import {
   readEvery,
+  readWorkspacesAgain,
+  refreshWorkspaces,
   reloadWorkspaces,
   type WorkspacesState,
 } from '../src/workspaces/useWorkspaces.js';
@@ -141,5 +144,56 @@ describe('reloadWorkspaces (V29b)', () => {
     server.answer();
     await Promise.all([second, third]);
     expect(server.asked).toHaveLength(10);
+  });
+});
+
+describe('refreshWorkspaces, polled (V115)', () => {
+  // A reader opens the store; in Node it has no stream: the page polls.
+  beforeAll(() => void pushed().subscribe(() => {}));
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A `fetch` answering each part at once: `status` by path, 200 with a list otherwise. */
+  function answering(status: Record<string, number> = {}) {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', (path: string) => {
+      asked.push(path);
+      const code = status[path] ?? 200;
+      return Promise.resolve({
+        ok: code < 400,
+        status: code,
+        json: () => Promise.resolve({ workspaces: [], place: 'repository', asked: asked.length }),
+      });
+    });
+    return asked;
+  }
+
+  it('reads the five parts again and says Symbiote answered', async () => {
+    const asked = answering();
+    expect(await refreshWorkspaces()).toBe(true);
+    expect(asked).toEqual([
+      '/api/workspaces',
+      '/api/reviews',
+      '/api/merges',
+      '/api/nucleus',
+      '/api/scribe',
+    ]);
+  });
+
+  it('a server error is a failed read: what was read stays, not emptied', async () => {
+    answering();
+    await refreshWorkspaces();
+    const before = (await readWorkspacesAgain()).list;
+    expect(before).not.toBeNull();
+    answering({ '/api/workspaces': 500 });
+    expect(await refreshWorkspaces()).toBe(false);
+    expect((await readWorkspacesAgain()).list).toEqual(before);
+  });
+
+  it('a 404 is a part with none (no Nucleus): read as null, still an answer', async () => {
+    answering({ '/api/nucleus': 404, '/api/scribe': 404 });
+    expect(await refreshWorkspaces()).toBe(true);
+    const state = await readWorkspacesAgain();
+    expect(state.nucleus).toBeNull();
+    expect(state.list).not.toBeNull();
   });
 });

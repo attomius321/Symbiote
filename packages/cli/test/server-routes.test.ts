@@ -200,6 +200,7 @@ const PATHS = [
   '/api/events',
   '/api/events/ping',
   '/api/events/listen',
+  '/api/events/refresh',
   '/api/intro',
   '/api/hive',
   '/api/hive/state',

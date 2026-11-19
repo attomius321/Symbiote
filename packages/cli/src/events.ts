@@ -60,6 +60,9 @@ const TIMING: EventTiming = {
  */
 const RECORD_FOLDERS = new Set(['reviews', 'workspaces', 'threads', 'activity', 'hive', 'issues']);
 
+/** What the sidenav's Refresh reads (V115): the five the sidenav polled (decision 898). */
+const REFRESHED: readonly EventPart[] = ['workspaces', 'reviews', 'merges', 'nucleus', 'scribe'];
+
 /** Parts read and sent on their own, never in one change with the others (V112a). */
 const ALONE: ReadonlySet<EventPart> = new Set<EventPart>(['hive']);
 
@@ -114,6 +117,12 @@ export interface EventStream {
    * once no tab of that browser shows it: `listening`, what it kept, then `out` and `exit`.
    */
   listen(stream: string, terminal: string, stop?: boolean): 'ok' | 'no-stream' | 'no-terminal';
+  /**
+   * The sidenav's Refresh (`POST /api/events/refresh`, V115): Claude Code's list and the
+   * sidenav's five parts read now, whatever waits; what changed sent to every page. Its answer
+   * is `{ parts, failed? }` as JSON: each part as read, in full, and those whose read failed.
+   */
+  refresh(): Promise<string>;
   /** A write request this server answered (below 400): the parts it may have changed. */
   wrote(pathname: string): void;
   /**
@@ -293,6 +302,7 @@ export function eventStream(options: EventStreamOptions): EventStream {
   async function readParts(
     parts: readonly EventPart[],
     counted = true,
+    failed?: Set<EventPart>,
   ): Promise<Map<EventPart, string>> {
     const changed = new Map<EventPart, string>();
     await Promise.all(
@@ -312,6 +322,7 @@ export function eventStream(options: EventStreamOptions): EventStream {
           changed.set(part, text);
         } catch {
           // A failed read sends nothing: what the page has stays, and the next read tries again.
+          failed?.add(part);
         } finally {
           if (started.get(part) === seq) reading.delete(part);
         }
@@ -420,9 +431,9 @@ export function eventStream(options: EventStreamOptions): EventStream {
   let sessionsReading: Promise<void> | null = null;
   let sessionsAgain: ReturnType<typeof setTimeout> | undefined;
   /** Reads the list anew; a change reads the parts that show agents' states. */
-  function readSessions(tell = true): Promise<void> {
+  function readSessions(tell = true, always = false): Promise<void> {
     const read = options.sessions;
-    if (!read || closed || !listening()) return Promise.resolve();
+    if (!read || closed || (!always && !listening())) return Promise.resolve();
     sessionsReading ??= read()
       .then((value) => {
         const text = JSON.stringify(value ?? null);
@@ -586,6 +597,21 @@ export function eventStream(options: EventStreamOptions): EventStream {
       schedule();
     },
     changed,
+    async refresh() {
+      // The list first, anew (not the 2–6 s copy): the workspaces' read takes it from its cache.
+      // A read already under way is shared: it began a moment ago at most.
+      await readSessions(false, true);
+      const parts = REFRESHED.filter((part) => reads[part]);
+      const failed = new Set<EventPart>();
+      const changed = await readParts(parts, true, failed);
+      if (changed.size > 0 && !closed) broadcast(event('change', partsJson(changed)));
+      // Each part as now kept: this read's, or a newer read's that answered first.
+      const read = parts.filter((part) => !failed.has(part) && last.has(part));
+      const answer = partsJson(read.map((part) => [part, last.get(part) ?? 'null']));
+      return failed.size > 0
+        ? `${answer.slice(0, -1)},"failed":${JSON.stringify([...failed])}}`
+        : answer;
+    },
     listen(stream, terminal, stop = false) {
       const connection = connections.get(stream);
       if (!connection) return 'no-stream';

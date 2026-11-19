@@ -24,6 +24,7 @@ import {
   parseEffortChange,
   parseAboutChange,
   parseEventsListen,
+  parseEventsRefresh,
   parseEventsPing,
   SHA,
   sourceFiles,
@@ -288,6 +289,15 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
         res.writeHead(204);
         res.end();
         return Promise.resolve();
+      });
+    }
+    // The sidenav's Refresh (V115): the parts read now, the page's own answer every part in full.
+    if (events && url.pathname === '/api/events/refresh') {
+      const stream = events;
+      return written(req, res, parseEventsRefresh, async () => {
+        const text = await stream.refresh();
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(text);
       });
     }
     if (events && url.pathname === '/api/events/listen') {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { BranchReviewList, MergeList, PageAgentState, WorkspaceList } from '@symbiote/core';
 import { mergeLive } from './merges.js';
 import { pushed, type Parts, type Status } from '../shell/events.js';
+import { write } from '../ui/http.js';
 
 /**
  * The workspaces, the reviews and the merge queue (V26), read together: a review changes what a
@@ -37,7 +38,7 @@ let current: WorkspacesState = {
   scribe: null,
 };
 const listeners = new Set<(state: WorkspacesState) => void>();
-let loading: Promise<void> | null = null;
+let loading: Promise<boolean> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** Nucleus or Scribe answering, or waiting on the person (V59: its link a band until a read). */
@@ -93,9 +94,15 @@ export function holdReads(): () => void {
   };
 }
 
+/**
+ * A part's answer; null where there is none (404: no repository, no Nucleus). Any other refusal
+ * is a failed read (V115): a server error had read as null and emptied the sidenav.
+ */
 async function read<T>(path: string): Promise<T | null> {
   const response = await fetch(path);
-  return response.ok ? ((await response.json()) as T) : null;
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return (await response.json()) as T;
 }
 
 /** Whether `symbiote view` pushes them (V94a): then nothing is read on a timer or on focus. */
@@ -119,8 +126,11 @@ const pushedAt = new Map<keyof WorkspacesState, number>();
 const newer = <T>(field: keyof WorkspacesState, from: number, was: T, read: T): T =>
   (pushedAt.get(field) ?? 0) > from ? was : kept(was, read);
 
-/** Reads the workspaces (V18b), the reviews, the merges, Nucleus and Scribe, unless one is under way. */
-function refresh(): Promise<void> {
+/**
+ * Reads the workspaces (V18b), the reviews, the merges, Nucleus and Scribe, unless one is under
+ * way; whether Symbiote answered.
+ */
+function refresh(): Promise<boolean> {
   const from = pushes;
   loading ??= Promise.all([
     read<WorkspaceList>('/api/workspaces'),
@@ -143,14 +153,16 @@ function refresh(): Promise<void> {
           }
         : { list, reviews, merges, nucleus, scribe, readAt: Date.now() };
       for (const listener of listeners) listener(current);
+      return true;
     })
     .catch(() => {
       // The stream says whether Symbiote answers; a page's own read that failed says nothing.
-      if (streaming()) return;
+      if (streaming()) return false;
       // Symbiote did not answer (V48): what was read stays, said to be from then.
-      if (current.failing) return;
+      if (current.failing) return false;
       current = { ...current, failing: true };
       for (const listener of listeners) listener(current);
+      return false;
     })
     .finally(() => {
       loading = null;
@@ -160,19 +172,55 @@ function refresh(): Promise<void> {
 }
 
 /** The read after the one under way, which every caller meanwhile shares. */
-let next: Promise<void> | null = null;
+let next: Promise<boolean> | null = null;
 
-/**
- * Reads them again after a change, and tells every reader. A read under way may have started
- * before the change (a Land clicked as its merge opened, V29b): one more read follows it.
- */
-export function reloadWorkspaces(): Promise<void> {
+/** `reloadWorkspaces`, saying whether Symbiote answered. */
+function readAgain(): Promise<boolean> {
   if (!loading) return refresh();
   next ??= loading.then(() => {
     next = null;
     return refresh();
   });
   return next;
+}
+
+/**
+ * Reads them again after a change, and tells every reader. A read under way may have started
+ * before the change (a Land clicked as its merge opened, V29b): one more read follows it.
+ */
+export async function reloadWorkspaces(): Promise<void> {
+  await readAgain();
+}
+
+/**
+ * The sidenav's Refresh (V115): everything read now, from what is on disk; whether Symbiote
+ * answered. Streamed, `symbiote view` reads its parts at once (Claude Code's list anew first),
+ * sends what changed to every page, and answers this page with each in full: put in as a push, so
+ * no read of the page's own that began before replaces it. Polled, the page's own read, after any
+ * under way.
+ */
+export async function refreshWorkspaces(): Promise<boolean> {
+  if (!streaming()) return readAgain();
+  let answer: { parts: Parts; failed?: string[] };
+  try {
+    const response = await write('/api/events/refresh', { body: '{}' });
+    if (!response.ok) return false;
+    answer = (await response.json()) as typeof answer;
+  } catch {
+    return false;
+  }
+  let fresh: WorkspacesState = { ...current, readAt: Date.now() };
+  for (const [part, field] of Object.entries(FIELDS) as [
+    keyof typeof FIELDS,
+    keyof WorkspacesState,
+  ][]) {
+    if (!(part in answer.parts)) continue;
+    pushedAt.set(field, ++pushes);
+    fresh = { ...fresh, [field]: kept(current[field], answer.parts[part] ?? null) };
+  }
+  current = fresh;
+  for (const listener of listeners) listener(current);
+  return !answer.failed?.length;
 }
 
 /** Reads them anew, after any read under way, and gives what was read. */
