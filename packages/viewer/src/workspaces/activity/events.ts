@@ -7,6 +7,7 @@
 import type {
   ActivityEntry,
   GateRecord,
+  HiveReview,
   NucleusActivityLine,
   NucleusCall,
   NucleusEntry,
@@ -60,6 +61,18 @@ export interface ToolCall {
   symbiote?: ToolCall;
   /** Nucleus: it asked the person, who declined or did not answer: its Confirm says so. */
   declined?: true;
+  /** Hive's running reviewer's (V114): its review's log. */
+  reviewer?: string;
+  /** The reviewer's thinking before it (V114, decision 1206), drawn dimmed above it. */
+  thought?: string;
+}
+
+/** Hive's running reviewer (V114): which review, and who it is in the thread. */
+export interface ReviewerOf {
+  log: string;
+  round: number;
+  /** "Running review · round 2". */
+  sender: string;
 }
 
 type Asks = Extract<ThreadEntry, { kind: 'asks' }>;
@@ -102,6 +115,16 @@ export type ActivityEvent = { key: string; at?: string } & (
   | { kind: 'compact'; before?: Compact; after?: Compact }
   /** Nucleus: an error, a turn interrupted, a conversation opened or ended by New conversation. */
   | { kind: 'nucleus'; entry: NucleusOwn }
+  /** Hive's running reviewer (V114): what it said. */
+  | { kind: 'said'; text: string; reviewer: ReviewerOf }
+  /** Its review's start (its Claude Code and model, when it said) and, once recorded, its end. */
+  | {
+      kind: 'reviewer';
+      stage: 'start' | 'end';
+      reviewer: ReviewerOf;
+      model?: string;
+      review?: HiveReview;
+    }
 );
 
 type Confirm = Extract<NucleusEntry, { kind: 'confirm' }>;
@@ -272,7 +295,16 @@ export function activityEvents(
 export interface RawLine {
   key: string;
   at?: string;
-  source: 'workspace' | 'thread' | 'tool' | 'commit' | 'review' | 'nucleus' | 'symbiote';
+  source:
+    | 'workspace'
+    | 'thread'
+    | 'tool'
+    | 'commit'
+    | 'review'
+    | 'nucleus'
+    | 'symbiote'
+    /** Hive's running reviewer's log (V114). */
+    | 'reviewer';
   /** Its kind in a word: "prompt", "Bash start", a commit's short SHA. */
   what: string;
   value: unknown;

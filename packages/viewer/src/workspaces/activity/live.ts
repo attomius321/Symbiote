@@ -23,6 +23,8 @@ export interface LiveActivity {
   command?: string;
   /** Since when, when it was recorded. */
   since?: string;
+  /** Who works, when not the workspace's agent: Hive's running review (V114). */
+  who?: string;
 }
 
 const lineAt = (call: ToolCall) => Date.parse((call.start ?? call.end)?.at ?? '') || 0;
@@ -69,7 +71,8 @@ export function liveActivity(
   const calls = events
     .filter((e): e is Extract<ActivityEvent, { kind: 'call' }> => e.kind === 'call')
     .map((e) => e.call)
-    .filter((call) => lineAt(call) >= turn);
+    // Hive's running reviewer's calls are its own strip's (V114).
+    .filter((call) => !call.reviewer && lineAt(call) >= turn);
   const open = calls.filter((call) => !call.end).at(-1);
   if (open && open.tool !== 'reasoning') {
     const phase = groups.find((g) => g.events.some((e) => e.kind === 'call' && e.call === open));

@@ -5,6 +5,7 @@ import { AGENT_NAMES } from '../workspaces.js';
 import { GROUP_NAMES } from '../../settings/orchestrator-words.js';
 import { askedFor, promptFrom } from '../thread-items.js';
 import { taskEnd, taskWords } from './task-end.js';
+import { verdictWords } from '../hive-rounds.js';
 import type { ActivityEvent, NucleusOwn } from './events.js';
 import {
   type ActivityGroup,
@@ -154,6 +155,42 @@ function confirmGroup(
         ? 'cancelled'
         : 'done',
     ...(answer ? { said: CONFIRM_ENDS[answer] } : {}),
+  };
+}
+
+/** A verdict's tone as a group's. */
+const VERDICT_TONES = { ok: 'ok', bad: 'error', warn: 'warning' } as const;
+
+/**
+ * Hive's running review's start and end (V114, decision 1209): its start with its Claude Code and
+ * model; its end standing on the spine in its verdict's words and tone.
+ */
+function reviewerGroup(
+  event: Extract<ActivityEvent, { kind: 'reviewer' }>,
+  base: Base,
+): ActivityGroup {
+  const { round } = event.reviewer;
+  if (event.stage === 'start') {
+    return {
+      ...base,
+      kind: 'reviewer',
+      milestone: true,
+      title: `Running review of round ${round} started`,
+      ...(event.model ? { summary: event.model } : {}),
+      status: 'done',
+    };
+  }
+  const review = event.review;
+  const verdict = review ? verdictWords(review) : { text: 'Stopped', tone: 'warn' as const };
+  return {
+    ...base,
+    kind: 'reviewer',
+    milestone: true,
+    title: `Running review of round ${round}: ${verdict.text}`,
+    ...(review?.summary ? { detail: review.summary } : {}),
+    ...(review?.error ? { detail: review.error } : {}),
+    status: 'done',
+    said: { text: verdict.text, tone: VERDICT_TONES[verdict.tone] },
   };
 }
 
@@ -386,6 +423,20 @@ export function milestone(
         detail: event.verdict.text,
         status: 'done',
       };
+    case 'said':
+      // Hive's running reviewer's words (V114, decision 1205): a message, as the writer's report.
+      return {
+        ...base,
+        kind: 'message',
+        milestone: true,
+        title: `${event.reviewer.sender}: ${firstLine(event.text)}`,
+        status: 'done',
+        sender: event.reviewer.sender,
+        side: 'reviewer',
+        text: event.text,
+      };
+    case 'reviewer':
+      return reviewerGroup(event, base);
     case 'unknown':
       return {
         ...base,

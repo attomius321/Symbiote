@@ -88,6 +88,7 @@ const ICONS: Record<GroupKind, () => ReactNode> = {
   compact: CollapseIcon,
   error: AlertIcon,
   interrupted: StoppedIcon,
+  reviewer: ReviewIcon,
 };
 
 /** A status's mark in its badge (V74): passed a check, failed a cross, running, waiting, stopped. */

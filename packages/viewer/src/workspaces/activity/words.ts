@@ -106,6 +106,13 @@ export function eventWords(event: ActivityEvent, worktree: string): EventWords {
       return { text: 'Used a skill' };
     case 'reasoning':
       return { text: 'Thought' };
+    // Hive's running reviewer's (V114): Symbiote's rerun of a kept test, its answer written.
+    case 'Rerun':
+      return subject
+        ? { text: 'Symbiote reran', code: subject }
+        : { text: 'Symbiote reran a test' };
+    case 'StructuredOutput':
+      return { text: 'Wrote its answer' };
     case 'mcp':
       return { text: subject ? `Used ${subject}` : 'Used a tool' };
     default: {

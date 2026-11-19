@@ -75,7 +75,15 @@ export function activityGroups(
     worktree,
     nucleus,
     nucleusName,
-  }: { agent: WorkspaceAgentState; worktree: string; nucleus?: true; nucleusName?: string },
+    reviewing,
+  }: {
+    agent: WorkspaceAgentState;
+    worktree: string;
+    nucleus?: true;
+    nucleusName?: string;
+    /** The log of Hive's running review now (V114). */
+    reviewing?: string;
+  },
 ): ActivityGroup[] {
   const lastPrompt = events.findLast((e) => e.kind === 'prompt');
   const asking = waitingAsk(events);
@@ -88,6 +96,7 @@ export function activityGroups(
     calls,
     ...(nucleus ? { nucleus } : {}),
     ...(nucleusName ? { nucleusName } : {}),
+    ...(reviewing ? { reviewing } : {}),
     turn: lastPrompt?.at ? Date.parse(lastPrompt.at) : -Infinity,
     ...(asking ? { lastAsks: asking.key } : {}),
   };
