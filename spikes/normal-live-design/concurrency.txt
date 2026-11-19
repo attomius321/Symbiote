@@ -1,0 +1,22 @@
+30 s samples with an agent in a turn: 12879 (107.3 h); with 2+: 3429 (27 %); 3+: 893 (7 %); with an agent in a turn and one waiting for you: 4955 (38 %)
+most at once: 5
+  2026-11-03T18:30:30.000Z  turns 3  you 2  plan 1  merging 0  starts 1
+  2026-11-03T18:31:00.000Z  turns 3  you 2  plan 1  merging 0  starts 1
+  2026-11-01T08:22:00.000Z  turns 3  you 1  plan 1  merging 0  starts 1
+  2026-11-01T08:22:30.000Z  turns 3  you 1  plan 1  merging 0  starts 1
+  2026-11-01T08:23:00.000Z  turns 3  you 1  plan 1  merging 0  starts 1
+  2026-11-01T08:23:30.000Z  turns 3  you 1  plan 1  merging 0  starts 1
+  2026-11-01T08:24:00.000Z  turns 3  you 1  plan 1  merging 0  starts 1
+  2026-10-25T13:54:00.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:54:30.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:55:00.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:55:30.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:56:00.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:56:30.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:57:00.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:57:30.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:58:00.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:58:30.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:59:00.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T13:59:30.000Z  turns 3  you 3  plan 1  merging 0  starts 0
+  2026-10-25T14:00:00.000Z  turns 3  you 3  plan 1  merging 0  starts 0

@@ -21,6 +21,7 @@ import {
   stepChange,
   toggleFileMark,
   toggleMark,
+  withEarlyMarks,
   withoutCollapsed,
 } from '../src/diff/review.js';
 import {
@@ -534,5 +535,18 @@ describe('a stylesheet as one item (V105, decision 980)', () => {
     expect(reviewStatus(pushed, toggleMark(pushed, all, CARD)).reviewed).toEqual(new Set(RULE_IDS));
     // A stylesheet with one changed rule is that rule's mark.
     expect(Object.keys(toggleMark(graph, {}, ONLY))).toEqual([ONLY]);
+  });
+});
+
+describe('withEarlyMarks (fix/early-marks)', () => {
+  it('is the saved marks when the person marked nothing before they arrived', () => {
+    const saved = { 'src/a.ts#a': 'x1' };
+    expect(withEarlyMarks(saved, {})).toBe(saved);
+  });
+
+  it("keeps the person's marks made before the saved ones arrived, with the saved ones", () => {
+    expect(
+      withEarlyMarks({ 'src/a.ts#a': 'x1' }, { 'file:src/b.ts': 'blob2', 'src/a.ts#a': 'x2' }),
+    ).toEqual({ 'src/a.ts#a': 'x2', 'file:src/b.ts': 'blob2' });
   });
 });

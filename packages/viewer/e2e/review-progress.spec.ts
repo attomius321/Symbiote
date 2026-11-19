@@ -221,3 +221,30 @@ test('a file changed since it was viewed shows unviewed, its symbols unreviewed'
   // The old mark is kept as it was: viewing the file again marks its new blob.
   expect(stored()).toEqual(['file:src/shapes.ts']);
 });
+
+test('a file viewed before the saved review arrives stays viewed, and the saved marks stay too (fix/early-marks)', async ({
+  page,
+}) => {
+  // A mark saved by an earlier visit.
+  await page.goto(`${symbiote.url}review/agent/`);
+  await changes(page);
+  await box(page, 'square').check();
+  await expect.poll(stored).toEqual(['src/math.ts#square']);
+
+  // Opened again on a slow server: the saved review arrives after the person pressed v.
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route('**/api/state/review', async (route) => {
+    if (route.request().method() === 'GET') await held;
+    await route.continue();
+  });
+  await page.reload();
+  await showFiles(page);
+  await fileRow(page, 'src/shapes.ts').click();
+  await page.keyboard.press('v');
+  await expect(line(page)).toContainText('3 of 5 symbols reviewed');
+  arrive();
+  await expect(line(page)).toContainText('4 of 5 symbols reviewed');
+  await expect(fileState(page, 'src/shapes.ts')).toHaveClass(/viewed/);
+  await expect.poll(stored).toEqual(['file:src/shapes.ts', 'src/math.ts#square']);
+});

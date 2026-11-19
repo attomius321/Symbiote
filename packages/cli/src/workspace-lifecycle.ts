@@ -453,20 +453,31 @@ export function workspaceLifecycle(
       shellsByBranch.delete(branch);
       try {
         if (exists) await removeWorktree(repo, workspace.worktree);
-        if (merged) await deleteMergedBranch(repo, workspace.branch);
       } catch (error) {
         if (error instanceof WorktreeRefused) throw new WorkspaceRefused(error.message, 409);
         throw error;
       }
-      // Its documents go with its worktree; the record keeps their names (V40).
-      if (workspace.documents) await removeDocuments(where, workspace.branch);
-      // An issue's writer's settings and install cache go with it too (HV10, decision 1053).
-      if (workspace.issue) await removeWriter(cacheDir, workspace.worktree);
+      // Finished before its branch goes: a read between the two would find it open with its
+      // branch gone, and the page say it stopped (fix/clean-up-says-stopped).
+      const open = { ...workspace };
       workspace.finished = now().toISOString();
       // Where its branch ended (V77, decision 566): History reads it once the branch is gone.
       if (tip) workspace.tip = tip;
       if (merged) workspace.merged = true;
       await writeRecord(where, workspace);
+      if (merged) {
+        try {
+          await deleteMergedBranch(repo, workspace.branch);
+        } catch (error) {
+          // Not deleted: the record is open again, as it was before the branch was tried.
+          await writeRecord(where, open);
+          throw error;
+        }
+      }
+      // Its documents go with its worktree; the record keeps their names (V40).
+      if (workspace.documents) await removeDocuments(where, workspace.branch);
+      // An issue's writer's settings and install cache go with it too (HV10, decision 1053).
+      if (workspace.issue) await removeWriter(cacheDir, workspace.worktree);
       return { finished: workspace.finished };
     },
   };

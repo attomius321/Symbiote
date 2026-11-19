@@ -34,6 +34,9 @@ const gitCalls = vi.hoisted(() => ({
   isAncestor: 0,
   isCommit: 0,
   uncommittedFiles: 0,
+  /** Run before a branch is deleted, and before refs are listed: a test's look in between. */
+  beforeDelete: undefined as (() => void | Promise<void>) | undefined,
+  beforeRefs: undefined as (() => void | Promise<void>) | undefined,
 }));
 vi.mock('@symbiote/core', async (original) => {
   const real = await original<typeof import('@symbiote/core')>();
@@ -55,6 +58,14 @@ vi.mock('@symbiote/core', async (original) => {
       gitCalls.uncommittedFiles += 1;
       return real.uncommittedFiles(...args);
     },
+    deleteMergedBranch: async (...args: Parameters<typeof real.deleteMergedBranch>) => {
+      await gitCalls.beforeDelete?.();
+      return real.deleteMergedBranch(...args);
+    },
+    listRefs: async (...args: Parameters<typeof real.listRefs>) => {
+      await gitCalls.beforeRefs?.();
+      return real.listRefs(...args);
+    },
   };
 });
 const resetGitCalls = () => {
@@ -62,6 +73,8 @@ const resetGitCalls = () => {
   gitCalls.isAncestor = 0;
   gitCalls.isCommit = 0;
   gitCalls.uncommittedFiles = 0;
+  gitCalls.beforeDelete = undefined;
+  gitCalls.beforeRefs = undefined;
 };
 import { MAX_DOCUMENT_BYTES } from '../src/workspace-documents.js';
 import {
@@ -128,6 +141,9 @@ beforeEach(() => {
   folders.push(cache);
 });
 afterEach(() => {
+  // A test's look between two git calls never reaches the next test.
+  gitCalls.beforeDelete = undefined;
+  gitCalls.beforeRefs = undefined;
   for (const repo of repos.splice(0)) repo.cleanup();
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
   vi.unstubAllEnvs();
@@ -3156,6 +3172,55 @@ describe('workspaces', () => {
     expect(saved.merged).toBe(true);
     expect(saved.documents).toEqual(['spec.md']);
     expect((await s.list()).workspaces).toEqual([]);
+  });
+
+  it('writes the record finished before it deletes the branch: no read finds it open with its branch gone', async () => {
+    const { repo } = fresh();
+    const s = await service(repo, null);
+    const { workspace } = await s.start({ brief: 'One', branch: 'feature/one', planFirst: false });
+    await commitIn(workspace.worktree.path, 'src/c.ts', 'export const c = 1;\n');
+    repo.git('merge', '--quiet', '--ff-only', 'feature/one');
+    const file = join(repo.root, 'symbiote', 'workspaces', 'feature', 'one.json');
+    let atDelete: WorkspaceFile | undefined;
+    gitCalls.beforeDelete = () => {
+      atDelete = JSON.parse(readFileSync(file, 'utf8')) as WorkspaceFile;
+    };
+    await s.clean({ branch: 'feature/one' });
+    expect(atDelete?.finished).toBe(NOW.toISOString());
+  });
+
+  it('leaves the record open when its branch cannot be deleted, as before', async () => {
+    const { repo } = fresh();
+    const s = await service(repo, null);
+    const { workspace } = await s.start({ brief: 'One', branch: 'feature/one', planFirst: false });
+    await commitIn(workspace.worktree.path, 'src/c.ts', 'export const c = 1;\n');
+    repo.git('merge', '--quiet', '--ff-only', 'feature/one');
+    gitCalls.beforeDelete = () => {
+      throw new Error('branch locked');
+    };
+    await expect(s.clean({ branch: 'feature/one' })).rejects.toThrow('branch locked');
+    const saved = JSON.parse(
+      readFileSync(join(repo.root, 'symbiote', 'workspaces', 'feature', 'one.json'), 'utf8'),
+    ) as WorkspaceFile;
+    expect(saved).not.toHaveProperty('finished');
+  });
+
+  it('lists no workspace cleaned up between reading the records and the refs (not "its branch is gone")', async () => {
+    const { repo } = fresh();
+    const s = await service(repo, null);
+    const { workspace } = await s.start({ brief: 'One', branch: 'feature/one', planFirst: false });
+    await commitIn(workspace.worktree.path, 'src/c.ts', 'export const c = 1;\n');
+    repo.git('merge', '--quiet', '--ff-only', 'feature/one');
+    // The clean-up runs while the list is between its two reads.
+    let cleaning: Promise<unknown> | undefined;
+    gitCalls.beforeRefs = async () => {
+      gitCalls.beforeRefs = undefined;
+      cleaning = s.clean({ branch: 'feature/one' });
+      await cleaning;
+    };
+    const listed = await s.list();
+    await cleaning;
+    expect(listed.workspaces.map((w) => [w.branch, w.tip])).toEqual([]);
   });
 
   it("keeps a Hive workspace's writer's spend at Clean up, read before its sessions go (V113)", async () => {
