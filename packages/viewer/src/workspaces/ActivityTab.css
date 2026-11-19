@@ -164,6 +164,12 @@
   white-space: nowrap;
 }
 
+/* Who works, when not the workspace's agent: Hive's running review (V114). */
+.activity-live-who {
+  flex: none;
+  color: var(--muted);
+}
+
 .activity-live-phase {
   flex: none;
   color: var(--text);
@@ -624,6 +630,32 @@
 /* An event without a kind of work does not take its group's colour. */
 .activity-event:not([class*='phase-']) {
   --phase: initial;
+}
+
+/* Hive's running reviewer's thinking before a call (V114): dimmed, with the call it led to. */
+.activity-thought {
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px 2px 32px;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+
+.activity-events > li + .activity-thought {
+  border-top: 1px solid var(--line);
+}
+
+.activity-thought-label {
+  flex: none;
+  font-weight: 500;
+}
+
+.activity-thought-text {
+  min-width: 0;
+  font-style: italic;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .activity-event-icon {

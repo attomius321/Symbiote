@@ -496,6 +496,7 @@ function WorkspacePanel({
                   thread={thread}
                   version={version}
                   plan={planWaits}
+                  hive={hive.detail}
                 />
                 {terminals && !planWaits && (
                   <p className="hint thread-readonly">

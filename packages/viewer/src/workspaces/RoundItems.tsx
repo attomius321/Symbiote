@@ -34,6 +34,7 @@ import { ChecksMark, Item, type ItemState } from './RunItem.js';
 import { Loading } from '../ui/Loading.js';
 import { enc, hm, short } from './run-words.js';
 import { FullLog, useLogTail } from './RunLog.js';
+import { EndedReviewActivity, LiveReviewActivity } from './ReviewActivity.js';
 
 /** A kept test's file: its text read when it is opened. */
 function TestFile({ branch, round, path }: { branch: string; round: number; path: string }) {
@@ -353,9 +354,23 @@ export function ReviewItem({
         state="run"
         icon={<ReviewIcon />}
         words={words?.detail ?? 'the reviewer reads the change'}
-        end={<span>{words?.time}</span>}
+        end={
+          <>
+            {live.log && (
+              <FullLog
+                branch={branch}
+                log={live.log}
+                label={`The running review of round ${round.round}, now`}
+                running
+              />
+            )}
+            <span>{words?.time}</span>
+          </>
+        }
         last={last}
-      />
+      >
+        {live.log && <LiveReviewActivity branch={branch} log={live.log} round={round.round} />}
+      </Item>
     );
   }
   if (!review) {
@@ -406,6 +421,9 @@ export function ReviewItem({
     >
       {review.summary && <p className="run-quote">“{review.summary}”</p>}
       {review.error && <p className="run-why">{review.error}</p>}
+      {review.log && (
+        <EndedReviewActivity branch={branch} review={{ ...review, log: review.log }} />
+      )}
       {review.ran && (
         <details className="hive-more">
           <summary>What it ran</summary>

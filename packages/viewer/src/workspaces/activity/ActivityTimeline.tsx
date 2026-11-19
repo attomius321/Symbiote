@@ -17,13 +17,11 @@ import { useMarkdown } from '../../ui/markdown.js';
 import type { ActivityEvent, RawLine } from './events.js';
 import type { ActivityGroup } from './group-parts.js';
 import type { LiveActivity } from './live.js';
-import { GroupRow } from './GroupRow.js';
 import { LiveStrip } from './LiveStrip.js';
 import { RawStream } from './RawStream.js';
 import { ExportMenu } from './ExportMenu.js';
-import { spineRows, type SpineRow } from './spine.js';
-import { FoldRow, isLoneNotice, LoneNoticeRow, MessageRow } from './SpineRows.js';
-import { CallsContext } from './TaskRow.js';
+import { spineRows } from './spine.js';
+import { SpineList } from './SpineList.js';
 
 /** How near the end counts as at it: the view follows new rows only from there. */
 const END_PX = 24;
@@ -44,19 +42,8 @@ const PHASES = new Set<ActivityGroup['kind']>([
   'other',
 ]);
 
-const dayOf = (at: string) => new Date(at).toDateString();
-const dayText = (at: string) =>
-  new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-
-/** A line of the list: a day's row, a row of the spine, or a phase of an open fold. */
-type Line =
-  | { key: string; day: string }
-  | { key: string; row: SpineRow }
-  | { key: string; group: ActivityGroup };
-
-const startOf = (row: SpineRow) => (row.kind === 'work' ? row.start : row.group.start);
 
 export function ActivityTimeline({
   events,
@@ -154,22 +141,8 @@ export function ActivityTimeline({
   const callCount = events.filter((e) => e.kind === 'call').length;
   const phases = groups.filter((g) => PHASES.has(g.kind)).length;
   const messages = spine.filter((r) => r.kind === 'message').length;
-  const days = new Set(groups.flatMap((g) => (g.start ? [dayOf(g.start)] : [])));
   const lines = mode === 'raw' ? raw() : [];
-  const rows: Line[] = [];
-  let day: string | null = null;
-  for (const row of spine) {
-    const start = startOf(row);
-    if (days.size > 1 && start && dayOf(start) !== day) {
-      day = dayOf(start);
-      rows.push({ key: `day:${day}`, day: dayText(start) });
-    }
-    rows.push({ key: row.key, row });
-    if (row.kind === 'work' && open.has(row.key)) {
-      for (const group of row.groups) rows.push({ key: group.key, group });
-    }
-  }
-  const fresh = (key: string) => first.current !== null && !first.current.has(key);
+  const fresh = useCallback((key: string) => first.current !== null && !first.current.has(key), []);
 
   return (
     <>
@@ -205,78 +178,21 @@ export function ActivityTimeline({
           <RawStream lines={lines} worktree={worktree} />
         </div>
       ) : (
-        <CallsContext.Provider value={calls}>
-          <ol ref={setBox} className="activity" aria-label={label} onScroll={onScroll}>
-            {cut && (
-              <li className="activity-note-row hint">
-                Older calls are not shown: Symbiote reads the newest megabyte of them.
-              </li>
-            )}
-            {rows.map((line) => {
-              if ('day' in line) {
-                return (
-                  <li key={line.key} className="activity-day">
-                    <span className="activity-when" />
-                    <span className="activity-rail" aria-hidden="true" />
-                    <span className="activity-day-text">{line.day}</span>
-                  </li>
-                );
-              }
-              if ('group' in line) {
-                return (
-                  <GroupRow
-                    key={line.key}
-                    group={line.group}
-                    open={open.has(line.key)}
-                    onToggle={onToggle}
-                    worktree={worktree}
-                    lexer={lexer}
-                    fresh={fresh(line.key)}
-                    inFold
-                  />
-                );
-              }
-              const { row } = line;
-              if (row.kind === 'message') {
-                return (
-                  <MessageRow
-                    key={row.key}
-                    group={row.group}
-                    plan={row.plan}
-                    open={open.has(row.key)}
-                    onToggle={onToggle}
-                    lexer={lexer}
-                    fresh={fresh(row.key)}
-                  />
-                );
-              }
-              if (row.kind === 'work') {
-                return (
-                  <FoldRow
-                    key={row.key}
-                    row={row}
-                    open={open.has(row.key)}
-                    onToggle={onToggle}
-                    fresh={fresh(row.key)}
-                  />
-                );
-              }
-              if (isLoneNotice(row.group)) return <LoneNoticeRow key={row.key} group={row.group} />;
-              return (
-                <GroupRow
-                  key={row.key}
-                  group={row.group}
-                  open={open.has(row.key)}
-                  onToggle={onToggle}
-                  worktree={worktree}
-                  lexer={lexer}
-                  fresh={fresh(row.key)}
-                />
-              );
-            })}
-            {after}
-          </ol>
-        </CallsContext.Provider>
+        <SpineList
+          spine={spine}
+          groups={groups}
+          calls={calls}
+          open={open}
+          onToggle={onToggle}
+          lexer={lexer}
+          worktree={worktree}
+          fresh={fresh}
+          label={label}
+          cut={cut}
+          after={after}
+          boxRef={setBox}
+          onScroll={onScroll}
+        />
       )}
     </>
   );
