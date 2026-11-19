@@ -32,6 +32,13 @@ const sentToWriter = () =>
       readFileSync(join(symbiote.repo, 'symbiote', 'hive', 'feature', 'halve.json'), 'utf8'),
     ) as { message?: { sent?: true } }
   ).message?.sent === true;
+/** Whether Hive has recorded the writer it stopped when it was turned off. */
+const interrupted = () =>
+  (
+    JSON.parse(
+      readFileSync(join(symbiote.repo, 'symbiote', 'hive', 'feature', 'halve.json'), 'utf8'),
+    ) as { interrupted?: true }
+  ).interrupted === true;
 /** Hive's messages to the writer: the fake Claude Code's resumes. */
 const resumes = () => symbiote.calls().filter((call) => call.args[1] === '--resume').length;
 const hive = (page: Page, on: boolean) =>
@@ -87,11 +94,17 @@ test('a Hive workspace on the real stream: New goal, its wires, Hive off and on,
   await expect
     .poll(() => chips(page), { timeout: 30_000 })
     .toContainEqual(expect.stringMatching(/Check failed|Sent the check/));
+  // The failure taken to the writer before Hive goes off (fix/flaky-e2e-specs): the chip shows
+  // first, and a check under way when Hive goes off runs again once on, one message in all.
+  await expect.poll(resumes, { timeout: 20_000 }).toBe(1);
 
   // Hive off: the group paused at its step, the strip; on again, as before.
   await hive(page, false);
   await expect(group(page)).toHaveAttribute('data-look', 'off', { timeout: 15_000 });
   await expect(page.locator('.live-off')).toContainText('Hive is off.');
+  // The writer stopped and that recorded (written once its stop answered), as `hive-loop.spec.ts`
+  // waits: Hive on then tells it to go on.
+  await expect.poll(interrupted, { timeout: 10_000 }).toBe(true);
   await hive(page, true);
   await expect(page.locator('.live-off')).toHaveCount(0, { timeout: 15_000 });
   await expect(group(page)).not.toHaveAttribute('data-look', 'off');
