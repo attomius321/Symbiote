@@ -341,6 +341,10 @@ These no longer hold:
   only after the writes that came before it. In e2e a request sent as the page goes has no
   `extraHTTPHeaders`: a spec that reloads right after a save gives the page its key
   (`keepPageKey` in `e2e/page-key.ts`), or `symbiote view` refuses that save.
+- **The saved marks arrive after the page is drawn.** `useReview` starts from none and loads the
+  saved review; a file viewed or a symbol marked before it arrived was overwritten by it, and the
+  person's save, holding only their mark, replaced the saved ones on the server. `withEarlyMarks`
+  keeps both and saves them again, as `withEarlyEdits` does for drafts (fix/merge-check-races).
 - **`reviewStatus` reads derived marks.** Its `reviewed` set holds `file:<path>` for each file
   viewed, because the Graph page's sidebar gets only `reviewed` and `stale` from `App.tsx`. Given
   the stored marks instead, a file viewed at an old blob would count as viewed: pass it what

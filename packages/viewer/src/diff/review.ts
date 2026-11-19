@@ -486,6 +486,15 @@ export function toggleMark(
 }
 
 /**
+ * The saved marks as they arrive, with what the person marked before they did (fix/early-marks):
+ * a slow server's answer replaced a file viewed in the meantime (the merge check's e2e). Before
+ * they arrive the person starts from none, so what they did then only adds.
+ */
+export function withEarlyMarks(saved: Marks, early: Marks): Marks {
+  return Object.keys(early).length === 0 ? saved : { ...saved, ...early };
+}
+
+/**
  * A file viewed or not on the Files page (V108, decision 983), as both pages read it: one not
  * viewed is marked at its blob, its symbols reviewed through the mark; one viewed loses its mark,
  * and its symbols' own marks too when they alone would keep it viewed. A file git gave no blob for

@@ -17,6 +17,7 @@ import {
   toggleFileViewed,
   toggleMark,
   type Marks,
+  withEarlyMarks,
 } from './review.js';
 import { asMarks, asReviewDraft, type Store } from './store.js';
 
@@ -54,12 +55,21 @@ export function useReview(graph: Graph | undefined, store: Store | undefined) {
   useEffect(() => {
     if (!graph || !store) return;
     let live = true;
-    setOwn({});
+    // None until the saved ones arrive: what is marked meanwhile is kept with them.
+    const none: Marks = {};
+    setOwn(none);
     setDraft({ drafts: [], body: '' });
     setVerdict('comment');
     void Promise.all([store.load('review'), store.load('drafts')]).then(([marks, drafts]) => {
       if (!live) return;
-      setOwn(asMarks(marks));
+      const savedMarks = asMarks(marks);
+      setOwn((current) => {
+        if (current === none) return savedMarks;
+        const next = withEarlyMarks(savedMarks, current);
+        // Marked before they arrived: saved again with both (the person's save had only theirs).
+        if (next !== savedMarks) store.save('review', next);
+        return next;
+      });
       // Under `symbiote pr`, drafts may come from an earlier push of the change.
       const saved = asReviewDraft(drafts);
       const loaded = { ...saved, drafts: refreshDrafts(graph, saved.drafts) };

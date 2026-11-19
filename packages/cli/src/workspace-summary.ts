@@ -333,11 +333,21 @@ export function workspaceSummary(
       // Agents may wake from agent view or `claude attach`: their settings file must be there.
       if (list.some((f) => f.agent?.hooks)) await settingsFile(where);
       const refs = await listRefs(repo);
+      // A clean-up writes its record finished, then deletes the branch: a branch gone since the
+      // records were read is read again, and left out once finished (fix/clean-up-says-stopped).
+      const branches = new Set(refs.branches.map((b) => b.name));
+      const open: WorkspaceFile[] = [];
+      for (const workspace of list) {
+        if (branches.has(workspace.branch)) open.push(workspace);
+        else if (!(await readRecord(where, workspace.branch).catch(() => workspace)).finished) {
+          open.push(workspace);
+        }
+      }
       const trunk = await trunkOf(refs);
-      const agent = list.some((f) => f.agent?.kind === 'claude') ? await claude() : null;
+      const agent = open.some((f) => f.agent?.kind === 'claude') ? await claude() : null;
       const sessions = agent ? await agent.sessions() : null;
       const summaries: WorkspaceSummary[] = [];
-      for (const workspace of list) {
+      for (const workspace of open) {
         summaries.push(await summary(where, workspace, refs, trunk, sessions, from));
       }
       const terminal = await terminals?.available();
