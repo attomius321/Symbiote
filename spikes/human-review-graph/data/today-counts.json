@@ -1,0 +1,66 @@
+{
+ "small": {
+  "cards": 28,
+  "changed": 13,
+  "unchangedBadges": 3,
+  "groupCards": [
+   "17 uses in 3 files or packages show"
+  ],
+  "kinds": {
+   "variable": 4,
+   "function": 9,
+   "interface": 1,
+   "module": 2,
+   "unknown": 12
+  },
+  "groups": [
+   "dynamic calls"
+  ],
+  "legend": "+ added − removed ~ modified moved unchanged added call removed call many neighbours, grouped Focus Context Type references",
+  "zoom": 1.14133
+ },
+ "feature": {
+  "cards": 53,
+  "changed": 22,
+  "unchangedBadges": 25,
+  "groupCards": [
+   "50 uses in 23 files or packages across 2 projects show",
+   "56 uses in 24 files or packages across 2 projects show",
+   "70 uses in 22 files or packages across 2 projects show",
+   "24 uses in 8 files or packages show"
+  ],
+  "kinds": {
+   "function": 34,
+   "interface": 6,
+   "variable": 3,
+   "external": 4,
+   "module": 4,
+   "unknown": 2
+  },
+  "groups": [
+   "package node:fs/promises",
+   "package node:fs",
+   "package node:path",
+   "dynamic calls"
+  ],
+  "legend": "+ added − removed ~ modified moved unchanged added call removed call call between projects many neighbours, grouped project (app or library) Focus Context Type references",
+  "zoom": 0.578431
+ },
+ "large": {
+  "cards": 9,
+  "changed": 7,
+  "unchangedBadges": 2,
+  "groupCards": [
+   "10 uses in 5 files or packages across 2 projects show",
+   "26 users in 13 files show"
+  ],
+  "kinds": {
+   "interface": 3,
+   "type": 1,
+   "function": 5
+  },
+  "groups": [],
+  "legend": "+ added − removed ~ modified moved unchanged added call removed call call between projects many neighbours, grouped project (app or library) Focus Context Type references",
+  "zoom": 1.25
+ }
+}

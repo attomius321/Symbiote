@@ -1,0 +1,20 @@
+{"screens": {
+"1": {"q1": "Function moves in transitions.ts changed its signature (parameters went from number to a new Place type, 2 places) and its code; a new interface Place and a new helper function sameOrder were added, and useCardMoves was edited to match.", "q2": "Sidenav (calls useCardMoves, not changed), a test file transitions.test.ts that calls moves, and '2 more it calls or uses' in 1 unchanged file. The panel says moves has 2 callers: useCardMoves (edited) and the test.", "q3": "The moves function: its signature changed and the panel flags 'Signature changed'. Check that its one edited caller (useCardMoves) and the test still fit the new Place parameters."},
+"2": {"q1": "A new function hiveCostOf (plus helpers writerSpent, millionths, costWords, spentRead and new types FinishedHiveCost, SpendReader, WorkspaceSpent, CostWords) was added to compute Hive cost for finished workspaces. Edited: workspaceSummary, finishedEntry, readWorkspace, FinishedCard, HistoryRow, workspaceLifecycle, and the shapes of FinishedWorkspace and WorkspaceFile.", "q2": "WorkspaceFile shape change is used in 28 places and FinishedWorkspace in 11 places; the screen says nothing that uses them needs updating. Unchanged callers/users such as codexState, agentState, newestSession, WorkspaceSources, plus '48 more call or use it' in 28 files and '161 more it calls or uses' in 49 files. readWorkspace is called by liveService, mergeTargets, branchReviews and 4 more.", "q3": "The selected hiveCostOf: it is new, called by workspaceSummary and a test, and does the main calculation. Then finishedEntry, whose signature gained an optional hive parameter, and the widely used WorkspaceFile type."},
+"3": {"q1": "The ActivityEvent type in the viewer's activity events changed shape, and many functions around it were edited (activityGroups with a changed signature, liveActivity, eventWords, milestone, ActivityTimeline) with new helpers (withReviewers, reviewerEvents, reviewerLive, reviewerGroup, ReviewerOf).", "q2": "38 places use ActivityEvent; 21 of the 31 places not edited in this branch (EventIcon, EventRow, OtherFacts, PromptEvent, LoneNoticeRow and 16 more) may be affected. Also 72 more that call or use it in 18 files. activityGroups' callers include NucleusActivity (not changed), where 2 of 3 callers were not edited.", "q3": "ActivityEvent's shape change: it carries a warning, and 21 unedited places that use it should be checked to see they still fit. Also activityGroups, which has a signature change (warning) and 7 findings are listed in the Findings tab."}},
+"words": {
+"edited": "The symbol was changed in this branch (its code was modified).",
+"not changed": "The symbol or file is untouched by this branch; shown only as context.",
+"Called by": "Lists which other functions call this one.",
+"Its code changed; its signature did not": "The body was modified but its inputs/outputs are the same, so callers are probably fine.",
+"N more call or use it / N more it calls or uses": "A collapsed count of further unchanged callers or dependencies not drawn, with a Show link.",
+"Shape changed, nothing to update": "A type's structure changed, but the tool judged the places that use it need no edit.",
+"Calls it": "The list of code that calls the selected symbol (its callers).",
+"It calls or uses": "What the selected symbol depends on: functions it calls and types it uses.",
+"Not edited in this branch": "Users of the symbol that this branch did not modify, so they may need checking.",
+"Only its links": "A toggle to show just the selected symbol and its direct connections.",
+"Unchanged code": "A toggle to show or hide untouched symbols that are connected to the changed ones.",
+"Type uses": "A toggle for the dotted edges where something uses a type.",
+"uses the type": "That symbol references the named type in its signature or code."},
+"ease": 3,
+"confused": "The many crossing dotted and solid edges, the direction of arrows (who depends on whom), and whether 'added' symbols with green edges are risks or just new code were hard to read at a glance."}

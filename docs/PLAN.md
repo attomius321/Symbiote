@@ -141,6 +141,7 @@ passed ([what is left to build](journal/chore-hive-issue-loop-gaps.md)).
 | [V106](plan/v106-change-louder-than-context.md) | The change louder than its context on the canvas: a summary card's text no larger or bolder than a changed name | ✅ | 981 | [journal](journal/v106-change-louder-than-context.md) |
 | [V107](plan/v107-back-in-the-panel.md) | Back after following a link in the detail panel (Alt+←); its neighbour rows one line at every width | ✅ | 982, 999 | [journal](journal/v107-back-in-the-panel.md) |
 | [V109](plan/v109-open-on-the-risk.md) | The Graph page opens on the riskiest finding, focused and readable; `F` the whole change, the choice kept | ✅ | 986 | [journal](journal/v109-open-on-the-risk.md) |
+| [Spike](../spikes/human-review-graph/README.md) | Spike: the review graph's words and how it reads — about 30 words a reviewer must decode ("12 users" are callers), half the small fix's first view not the change; a glossary, three directions rendered on three merges (A lanes, B sentences, C paths), eight changes ranked: words, own code only and one count first, then a sentence on the pick, then A's lanes | measured | | [journal](journal/spike-human-review-graph.md) |
 
 ### History
 
