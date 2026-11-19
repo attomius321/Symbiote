@@ -2,8 +2,8 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v113-history-hive-cost.md)
 
-**Status:** building (2026-11-19), on branch `feature/history-hive-cost` (the workspace's, from
-`main` at `bade009`).
+**Status:** built (2026-11-19), on branch `feature/history-hive-cost` (the workspace's, from
+`main` at `bade009`); waits for its merge.
 
 **Problem** (asked: "a finished workspace that Hive drove shows its total cost in dollars: the
 writer plus the reviewer's rounds"). History (V77) lists 219 finished workspaces and says nothing
@@ -94,6 +94,48 @@ said to be unknown, never $0. A normal-mode workspace shows nothing new. History
 | 1197 | Where a finished Hive workspace's writer cost is kept | **The workspace record's `spent: { writer?, at }`, written at Clean up from the writer's transcripts, else Hive's last `spent.writer`; `writer` absent: not known** | Transcripts go after 30 days; Hive's runner writes its record whole and could drop a field; a finished record is written by Clean up alone |
 | 1198 | Workspaces finished before 1197 | **History's read fills their `spent` in once, by the same rule; then it reads records only** | The 13 readable transcripts go from about 2026-11-30; a read per History read would cost ~70 MB each time |
 | 1199 | What the cost counts | **The writer (Claude Code's count, else list prices; a Codex writer not known) plus each review's `cost`; an `unavailable` review without one adds nothing, any other without one is not known** | Precise beats complete: a missing part is never $0 |
-| 1200 | How History says it | **`$12.34` when every part is known, `≥ $3.30` with the unknown named otherwise, "cost not known" with nothing known; the split in the tooltip of the row and the card** | One number a row; the split where one asks for it |
+| 1200 | How History says it | **One figure on the row, in the agent's place, and in the card's facts: `$12.34` when every part is known, `≥ $3.30` otherwise, `cost ?` with nothing known; the tooltip a head (`Cost ≥ $3.30`, `Cost not known`), a line per part with what is not known and why (the writer's agent named there), then "At list prices"** | At 1,440 px a cost beside the agent cut a Hive row's branch to one or two letters, and words in the card's facts cut its branch to `chore/…` (As built) |
 
 **Not in V113**: normal-mode workspaces' costs; Hive's budget and pacing; the Overview.
+
+## As built (V113)
+
+- **The row's cost takes the agent's place** (decision 1200). Beside the agent, `$47.19` cut a
+  Hive row's branch to `feature/…` and `cost not known` cut `chore/check-timeout-comment` to `c…`
+  (screenshots on this checkout's 219 records at 1,440 × 900, 1×). In the agent's place the branch
+  keeps more than `main`'s room (`feature/hive-pull-reque…` against `feature/hive-pull-…`); the
+  writer's line in the tooltip names the agent.
+- **The card's fact is the row's figure**, not "cost ≥ $0.75, the writer's not known": the words
+  cut the card's branch to `chore/…`. What is not known, and why, is in the tooltip of both.
+- **A writer's spend is the sum of every transcript its thread names only when each is still
+  there** (`writerSpent`): a sum with one gone would look exact and be low. One there with no
+  usage costs nothing. With one gone, Hive's `spent.writer` is used, else not known.
+- **Who counts as driven by Hive**: a Hive record of the branch, not the record's `hive: true`.
+  `chore/check-timeout-comment` has a Hive record and no `hive` flag (it predates the flag).
+- **The fill-in writes from History's read**: the first read after the update writes `spent` into
+  each finished Hive workspace's record not yet holding one (14 here). Codex workspaces get none:
+  their part is never known.
+
+**Results.**
+
+- **Real records** (a copy of this checkout's `symbiote/`: 223 records, 219 finished, 14 Hive
+  records; the branch's and `main`'s builds on the same copy, each read 6 times a run, 3 runs):
+
+  | Build | First read | Later reads |
+  |---|---|---|
+  | `main` | 85–90 ms | 46–56 ms |
+  | V113, first run (fills in 14 records, ~70 MB of transcripts) | 425 ms | 74–86 ms |
+  | V113, after | 94–95 ms | 53–63 ms |
+
+  About 5 ms more a read once filled in (the 14 Hive records read). The fill-in ran once, under
+  the 1 s at which it would have moved off the answer.
+- **The 14 totals**: 13 writers read from their transcripts, each equal to the newest
+  `cost-state` (`feature/hive-pull-requests` $29.18 + 8 reviews $18.02 = $47.19;
+  `feature/hive-honeycomb-background`'s two transcripts $0.62 + $20.66 = $21.28, + 1 review
+  $2.22 = $23.50). `chore/check-timeout-comment`: its thread names no transcript, no review:
+  `cost ?`. `feature/hive-live-progress`: 2 reviews `unavailable` without a cost add nothing.
+- **Tests**: `workspace-history.test.ts` (cli, 9 new: the derivation, the writer's spend kept,
+  History's fill-in once, a writer not known), `workspaces.test.ts` (Clean up keeps the spend,
+  read before the sessions are removed; none in normal mode), the viewer's `costWords` per case,
+  and `e2e/workspace-history.spec.ts` (three Hive records and a normal one; one filled in from
+  its writer's transcript through the served view).

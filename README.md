@@ -303,7 +303,7 @@ mode, below, pushes what it lands.)
 
 When a workspace is merged, it moves to **Done**. **Clean up** stops the agent and removes its
 folder and branch. The workspace then goes to **History** (`h`), where you can still read its
-activity, thread, brief and changes.
+activity, thread, brief and changes. A workspace Hive drove also shows what it cost.
 
 ![History: three finished workspaces, the newest open with its activity from the first prompt to its commit](docs/images/history.png)
 

@@ -253,6 +253,21 @@ Symbiote finds them from the commit you approved, which the merge keeps. **Open 
 those commits' files and graph, as comparing two commits in Git does. A workspace's old link
 (`/?branch=…`) opens it in History.
 
+A workspace Hive drove shows what it cost, in US dollars at list prices: its writer plus its
+reviews. The cost is on its row, where the agent's name is on other rows, and in its card's
+facts. Hover over it to see each part. A part that is not known is never counted as $0:
+
+| Shown | Means |
+|---|---|
+| `$47.19` | Every part is known. |
+| `≥ $0.75` | A part is not known: the tooltip says which and why. |
+| `cost ?` | No part is known. |
+
+The writer's spend comes from Claude Code's transcripts. Claude Code deletes them after 30 days,
+so Clean up keeps the spend in the workspace's record. A workspace cleaned up before this feature
+gets it on History's first read. If its transcripts are gone by then and Hive kept no count of
+it, the writer's part is not known. A Codex writer's part is never known: Codex counts no dollars.
+
 ## In Hive mode
 
 With Hive mode on, Symbiote drives each workspace you start from its brief to landed, and answers
