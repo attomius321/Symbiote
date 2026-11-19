@@ -39,6 +39,11 @@ Where they lost points:
 Named the feature's purpose (a Hive workspace's cost, in History or for finished workspaces) in
 q1: today 0 of 3, A 0 of 3, B 2 of 3, C 3 of 3.
 
+Named the purpose of each change in q1, read by hand: the small fix (the sidenav's cards slide
+oddly), the feature (as above), the large change (the Hive reviewer's work shown in the Run and
+Thread tabs). Today 0 of 9, A 0 of 9, B 2 of 9, C 3 of 9; every one named a symbol's change
+("moves changed its signature", "ActivityEvent had its shape changed"), not what it was for.
+
 ## Words (right 1, partly 0.5, wrong or "unclear" 0)
 
 | Condition | Words | Score | Where they lost points |
@@ -66,3 +71,41 @@ What confused them most:
   arrows point.
 - C: whether the arrows mean "calls" or "is called by"; rows cut and repeated; what the warning
   and note counts refer to.
+
+## Direction D (added after the first round)
+
+D was rendered after the person asked how to solve the first round's problems. Its readers saw
+`shots/d-v1/` (round 1), then, after three fixes, `shots/d-*.png` (round 2). Each round had three
+fresh readers. The key is the same; D's own words were added to it.
+
+| Reader | 1: q1 q2 q3 | 2: q1 q2 q3 | 3: q1 q2 q3 | Sum |
+|---|---|---|---|---|
+| d-1 | 2 2 2 | 2 1 2 | 2 2 2 | 17 |
+| d-2 | 2 2 2 | 2 1 2 | 2 2 2 | 17 |
+| d-3 | 2 2 2 | 2 1 2 | 2 2 2 | 17 |
+| d2-1 | 2 2 2 | 2 2 2 | 2 2 2 | 18 |
+| d2-2 | 2 2 2 | 2 2 2 | 2 2 2 | 18 |
+| d2-3 | 2 2 2 | 2 2 2 | 2 2 2 | 18 |
+
+Round 1, 51 of 54 (94 %); round 2, 54 of 54 (100 %).
+
+- **Round 1, the feature, q2.** All three gave the count from the summary ("35 unchanged places
+  call or use the changed code") and the symbol's own neighbours, not the places the change is
+  entered from. Fix: past three places, the summary names the stories' entries ("it is entered
+  from workspaces, WorkspaceHistory, liveService, mergeTargets and 5 more"). In round 2, 3 of 3
+  named them.
+- **The purpose** of every change was named by every reader in both rounds: 9 of 9 and 9 of 9.
+  Today's readers named the feature's purpose 0 of 3 times.
+
+Words: round 1, 17 words, 51 of 51; round 2, 17 words, 51 of 51.
+
+Ease: round 1, 4, 4, 4; round 2, 3, 4, 3.
+
+What confused them most:
+- round 1: the headings "Calls moves" and "moves calls or uses" (2 of 3); how the Stories list
+  relates to the symbol on the right (2 of 3); "35 unchanged places" against the few cards shown.
+  Fixes: "What calls moves →" and "→ What moves calls or uses"; "shown on the right →" on the
+  story that is drawn; the entries named in the summary.
+- round 2: the headings' arrows "dense" (2 of 3), and still "which column is callers without
+  careful reading" (2 of 3), although all three explained both headings right; the counts
+  ("+N", "N changed") on the story rows.

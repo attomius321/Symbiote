@@ -5,14 +5,19 @@
 import { join } from 'node:path';
 import { build, load } from './model.mjs';
 import { CHANGES, here, newPage, openBrowser, shotBoth } from './lib.mjs';
+import { readFileSync } from 'node:fs';
 import { CSS, directionA, directionB, directionC, panel } from './render.mjs';
+import { CSS_D, D_WORDS, directionD } from './renderD.mjs';
 
 const args = process.argv.slice(2);
 const start = args.shift();
 const split = args.indexOf('--');
 const dirs = (split < 0 ? args : args.slice(0, split)).filter(Boolean);
 const only = split < 0 ? [] : args.slice(split + 1);
-const DIRS = { a: directionA, b: directionB, c: directionC };
+const BRIEFS = JSON.parse(readFileSync(join(here, '../data/briefs.json'), 'utf8'));
+const DIRS = { a: directionA, b: directionB, c: directionC, d: directionD };
+/** D's second screen: one link followed from the feature's pick (hiveCostOf → millionths). */
+const STEP = { feature: { pick: 'millionths', story: 'packages/cli/src/workspace-summary.ts#workspaceSummary' } };
 const origin = new URL(start).origin;
 
 /** The large change opens on its riskiest finding (V109); the others whole. */
@@ -45,9 +50,15 @@ for (const change of CHANGES.filter((c) => only.length === 0 || only.includes(c.
   });
   const pickId = m.prod.find((n) => m.nameOf(n) === change.pick)?.id;
   const panelHtml = panel(m, pickId, change);
-  for (const d of dirs.length ? dirs : ['a', 'b', 'c']) {
+  for (const d of dirs.length ? dirs : ['a', 'b', 'c', 'd']) {
+    if (d === 'd-step') continue;
     const area = { w: rects.canvas.w - 2, h: rects.canvas.h - 48 };
-    const { html, scale } = DIRS[d](m, { focusId: FOCUS[change.key] ?? null, pickId, area });
+    const opts =
+      d === 'd'
+        ? { focusId: pickId, pickId, area, brief: BRIEFS[change.key] }
+        : { focusId: FOCUS[change.key] ?? null, pickId, area };
+    const { html, scale } = DIRS[d](m, opts);
+    const panelFor = d === 'd' ? panel(m, pickId, change, { words: D_WORDS }) : panelHtml;
     console.log(d, change.key, 'scale', scale.toFixed(2));
     await page.evaluate(
       ({ css, html, panelHtml, rects }) => {
@@ -69,10 +80,32 @@ for (const change of CHANGES.filter((c) => only.length === 0 || only.includes(c.
         place(p, rects.panel);
         document.body.append(p);
       },
-      { css: CSS, html, panelHtml, rects },
+      { css: CSS + CSS_D, html, panelHtml: panelFor, rects },
     );
     await page.waitForTimeout(300);
     await shotBoth(page, `${d}-${change.key}`);
+  }
+  const step = STEP[change.key];
+  if (step && dirs.includes('d-step')) {
+    // Walk one link: the real page picks the next symbol, the overlay draws D around it.
+    await page.locator('.search-input').fill(step.pick);
+    await page.waitForTimeout(400);
+    await page.locator('.list-link', { hasText: step.pick }).first().click();
+    await page.waitForTimeout(1200);
+    await page.mouse.move(1300, 1430);
+    const nextId = m.prod.find((n) => m.nameOf(n) === step.pick)?.id;
+    const area = { w: rects.canvas.w - 2, h: rects.canvas.h - 48 };
+    const { html } = directionD(m, { focusId: nextId, area, brief: BRIEFS[change.key], storyOf: step.story });
+    const panelNext = panel(m, nextId, change, { words: D_WORDS });
+    await page.evaluate(
+      ({ html, panelNext }) => {
+        document.querySelector('.hg-root').innerHTML = html;
+        document.querySelector('.hg-panel').innerHTML = panelNext;
+      },
+      { html, panelNext },
+    );
+    await page.waitForTimeout(300);
+    await shotBoth(page, `d-step-${change.key}`);
   }
   await page.evaluate(() => document.querySelectorAll('.hg-root,.hg-panel,#hg-css').forEach((e) => e.remove()));
   await page.locator('.search-input').fill('');

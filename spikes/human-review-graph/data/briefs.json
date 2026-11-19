@@ -1,0 +1,23 @@
+{
+ "small": {
+  "branch": "fix/card-moves-hidden-frame",
+  "title": "Sidenav cards slide oddly a few seconds after switching Symbiotes in the nexus",
+  "kind": "fix",
+  "section": "What happens",
+  "first": "In the nexus, after switching from one Symbiote's tab to another and back, the sidenav's workspace cards do a strange animation a few seconds later: they slide into place from wrong positions, though no workspace changed group and none came or went."
+ },
+ "feature": {
+  "branch": "feature/history-hive-cost",
+  "title": "A Hive workspace's total cost in History",
+  "kind": "feature",
+  "section": "Goal",
+  "first": "In History (`/workspace-history`), a finished workspace that Hive drove shows its total cost in dollars: the writer plus the reviewer's rounds. Show it on its row and in its card's facts, with the split (writer, reviews) in the tooltip. A normal-mode workspace shows nothing new."
+ },
+ "large": {
+  "branch": "feature/hive-reviewer-words",
+  "title": "The Hive running reviewer's words, thinking and calls in a workspace's Run and Thread tabs",
+  "kind": "feature",
+  "section": "Goal",
+  "first": "In a Hive workspace, show the running reviewer's work the way the writer's is shown, not only the command it runs now: what it says, its thinking and its tool calls. 1. Thread tab: the reviewer's activity in the workspace's thread, in time order with the writer's, from a sender of its own (the running review and its round). Draw it with the same parts as the writer's (ThreadTab, activity/ActivityTimeline, the groups: messages open as Markdown, the work between folded to a line that opens to its phases and each call, the live strip while it runs). Add its thinking text inside the folded work, dimmed; the writer's thread records none, so this is the reviewer's only. 2. Run tab, review running: the same activity for that round's review as it streams (what it says, thinking and calls folded as in the Thread), plus a Full log button, as the running Check item has. 3. Run tab, review ended: the same activity readable in the review's item (folded under it), not only behind Full log's terminal."
+ }
+}

@@ -75,3 +75,67 @@ C later, if the person prefers rows.
 - The directions in the product: they are mockups from real data, with no pan, pick or Show.
 - Crossings counted per view.
 - The directions on the 26 merges.
+
+## Spike, part 2 — direction D, a walk with a summary (2026-11-19, branch `spike/human-review-graph`)
+
+The person asked whether the first round was more human-readable, then how to solve what it
+left. Three problems were left:
+- **Crossing lines.** Readers' ease barely moved: 2.7 today, 3.0 for A, B and C.
+- **A developer tool's phrasing**, in every option.
+- **No option said what a change is for.**
+
+Direction D answers them:
+- **A summary card**: what the branch does, from the workspace's brief; what it touches, counted
+  from the graph; what to check first.
+- **The change as stories**, the index on the left.
+- **A walk.** The picked symbol sits between what calls it and what it calls. Each card is in the
+  code's own words, its doc comment. Plain templates say what changed. A trail records the path,
+  and only lines that touch the middle symbol are drawn.
+
+D was rendered on the same three merges, plus one link followed. Crossings were counted on every
+screen. Three fresh readers read D, three more after three fixes.
+
+**Learned**:
+- **Crossings, counted from the drawn paths, correct round 1.** Today's pick screens have 30, 30
+  and 71 crossings. A has 7, 96 and 35: its lanes make the feature's whole view worse. B has 1,
+  47 and 30. C and D have 0 on every screen, D by construction: every line ends on the middle
+  card.
+- **Only D's readers said what each change was for.** They did on all three changes, 9 of 9 in
+  both rounds. Today's readers did 0 of 9 times, A's 0, B's 2, C's 3: they described a symbol's
+  change ("moves changed its signature"). The brief's first sentences carry it. Symbiote already
+  loads the brief on the review page.
+- **The code's own words are mostly there.** 79 % of the changed symbols and 60 % of the context
+  have a doc comment, because this repository asks for one on every exported function. Their
+  milestone numbers have to be left out on a card.
+- **Readers name what the screen names.** In round 1, all three answered "what outside the change
+  could it affect" with the summary's count. Once the summary named where the change is entered
+  ("workspaces, WorkspaceHistory, liveService…"), all three named those.
+- **Headings need a direction in words, and still cost a read.** "Calls `moves`" was ambiguous to
+  2 of 3 readers. "What calls `moves` →" was explained right by 3 of 3, but 2 still called it
+  "not clear without careful reading". Ease went 4.0, then 3.3; three readers a round is too few
+  to separate the two.
+
+**Ranked again**, as briefs in the answer:
+1. the summary card;
+2. the glossary's words;
+3. only the change's own code;
+4. one findings count;
+5. findings as plain sentences;
+6. the walk;
+7. plain templates for what changed;
+8. doc comments and stories.
+
+A's lanes and C's rows are no longer ranked. Recommended: D, in three steps (1–4, 5–7, 8). Before
+planning: the person's five-minute check on today's page and D's.
+
+**Verified**:
+- Crossings were counted by `screens/crossings.mjs` on all 15 screens.
+- D's screens are 2560 × 1440 in both themes, and were looked at.
+- Doc-comment coverage was counted from git at each side's commit.
+- `git diff main -- packages` is empty.
+
+**Not verified**:
+- A person's read of D.
+- The walk past one step.
+- Crossings on the 26 merges.
+- How many doc comments another repository has.

@@ -12,7 +12,7 @@ import { root } from './lib.mjs';
 
 const dagre = createRequire(`${root}/packages/viewer/package.json`)('@dagrejs/dagre');
 
-const esc = (s) =>
+export const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export const CSS = `
@@ -90,14 +90,14 @@ export const CSS = `
 .hg-pcode .add{background:var(--added-ground)}
 `;
 
-const SEV_ICON = {
+export const SEV_ICON = {
   warning:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
   error:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
 };
-const SEVERITIES = ['error', 'warning', 'info'];
+export const SEVERITIES = ['error', 'warning', 'info'];
 
 /** A finding's plain title (the glossary's): the rule as a person says it. */
 export function findingTitle(f, node) {
@@ -141,7 +141,7 @@ export function findingWords(f, m) {
   return f.message;
 }
 
-const sevOf = (m, id) => {
+export const sevOf = (m, id) => {
   const fs = m.findings.get(id) ?? [];
   for (const s of SEVERITIES) {
     const n = fs.filter((f) => f.severity === s).length;
@@ -157,7 +157,7 @@ const sevMark = (m, id) => {
     : '';
 };
 
-const badge = (node) => {
+export const badge = (node) => {
   const k = changeKind(node);
   return k ? `<span class="hg-badge hg-${k}">${CHANGE_WORD[k]}</span>` : '';
 };
@@ -401,7 +401,7 @@ export function directionA(m, { focusId = null, pickId = null, area }) {
 }
 
 /** Tests and stylesheets changed with the code, folded: "tests: 9 in card-moves.spec.ts". */
-function testFold(m) {
+export function testFold(m) {
   const t = [...m.tests.values()].reduce((a, l) => a + l.length, 0);
   const s = [...m.styles.values()].reduce((a, l) => a + l.length, 0);
   const parts = [];
@@ -415,7 +415,7 @@ function testFold(m) {
 const B = { cardW: 300, ctxW: 220, ctxH: 44 };
 
 /** A signature's change as code: `number` → `Place` (2 places), adds `hive?: …`, drops `…`. */
-function codeWords(c) {
+export function codeWords(c) {
   const times = c.times > 1 ? ` <span style="font-family:var(--sans,inherit)">(${c.times} places)</span>` : '';
   if (!c.was) return `adds <ins>${esc(c.now.replace(/^, /, ''))}</ins>${times}`;
   if (!c.now) return `drops <del>${esc(c.was.replace(/^, /, ''))}</del>${times}`;
@@ -553,7 +553,7 @@ export function directionB(m, { focusId = null, pickId = null, area }) {
 const C = { stepW: 236, stepH: 74, gapX: 40, gapY: 12, entryW: 196, head: 44, pad: 18, perCol: 6 };
 
 /** Rows: a path tree from each start, a changed type with a finding, then the folded rest. */
-function pathRows(m) {
+export function pathRows(m) {
   const isType = (n) => n.kind === 'interface' || n.kind === 'type';
   const prodIds = new Set(m.prod.map((n) => n.id));
   const kids = new Map();
@@ -757,9 +757,11 @@ function addedLines(base, head, file) {
   }
 }
 
-export function panel(m, id, change, { maxCode = 14 } = {}) {
+export function panel(m, id, change, { maxCode = 14, words = null } = {}) {
   const n = m.byId.get(id);
-  const s = m.sentence(n);
+  // D passes its plainer templates; A, B and C keep the glossary's first round.
+  const s = words ? { ...m.sentence(n), what: words.what(m, n), who: words.who(m, n) } : m.sentence(n);
+  const titleOf = words?.title ?? findingTitle;
   const l = m.links(id);
   const isType = n.kind === 'interface' || n.kind === 'type';
   const project = m.projectOf(id);
@@ -798,7 +800,7 @@ export function panel(m, id, change, { maxCode = 14 } = {}) {
   })();
   const finding = fs
     .map(
-      (f) => `<div class="hg-finding ${f.severity}" style="margin-top:10px"><div class="hg-ft hg-sev-${f.severity}">${SEV_ICON[f.severity].replace('<svg', '<svg width="15" height="15"')}<span style="color:var(--text)">${esc(findingTitle(f, n))}</span></div>${esc(findingWords(f, m))}</div>`,
+      (f) => `<div class="hg-finding ${f.severity}" style="margin-top:10px"><div class="hg-ft hg-sev-${f.severity}">${SEV_ICON[f.severity].replace('<svg', '<svg width="15" height="15"')}<span style="color:var(--text)">${esc(titleOf(f, n))}</span></div>${esc(findingWords(f, m))}</div>`,
     )
     .join('');
   return `<div class="hg-p-head">

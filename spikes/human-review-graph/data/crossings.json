@@ -1,0 +1,80 @@
+{
+ "small": {
+  "todayFirst": {
+   "lines": 29,
+   "crossings": 30
+  },
+  "today": {
+   "lines": 30,
+   "crossings": 30
+  },
+  "a": {
+   "lines": 9,
+   "crossings": 7
+  },
+  "b": {
+   "lines": 8,
+   "crossings": 1
+  },
+  "c": {
+   "lines": 3,
+   "crossings": 0
+  },
+  "d": {
+   "lines": 5,
+   "crossings": 0
+  }
+ },
+ "feature": {
+  "todayFirst": {
+   "lines": 54,
+   "crossings": 31
+  },
+  "today": {
+   "lines": 29,
+   "crossings": 30
+  },
+  "a": {
+   "lines": 47,
+   "crossings": 96
+  },
+  "b": {
+   "lines": 33,
+   "crossings": 47
+  },
+  "c": {
+   "lines": 18,
+   "crossings": 0
+  },
+  "d": {
+   "lines": 6,
+   "crossings": 0
+  }
+ },
+ "large": {
+  "todayFirst": {
+   "lines": 47,
+   "crossings": 71
+  },
+  "today": {
+   "lines": 47,
+   "crossings": 71
+  },
+  "a": {
+   "lines": 23,
+   "crossings": 35
+  },
+  "b": {
+   "lines": 30,
+   "crossings": 30
+  },
+  "c": {
+   "lines": 47,
+   "crossings": 0
+  },
+  "d": {
+   "lines": 20,
+   "crossings": 0
+  }
+ }
+}

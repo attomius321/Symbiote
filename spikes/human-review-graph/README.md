@@ -19,44 +19,50 @@ To compare them side by side, one change at a time, open the
 one letter away, means the opposite direction. "Context", "Focus", "many neighbours, grouped",
 "dynamic calls", "top level", `signature-changed`, and "untouched" beside "not updated" for one
 idea all have to be decoded. The [glossary](#glossary-todays-words-and-the-proposed-ones)
-replaces each one. Links get a verb in their direction: "Calls it", "It calls or uses", "uses
-the type". "Users" disappears. A finding is a sentence, with the reassurance first.
+replaces each one. Links get a verb in their direction: "What calls it", "What it calls or
+uses", "uses the type". "Users" disappears. A finding is a sentence, with the reassurance first.
 
 **Half of what the first view draws is not the change.** On the small fix, 12 of the first view's
 28 cards are "UNKNOWN… dynamic call" (Playwright calls the type checker cannot trace). 2 more are
 "MODULE top level". 9 of its 13 changed symbols are one e2e test file. The four lines that fix
-the bug sit in a corner. All three directions draw only the repository's own code, as D2c's
-proposed decision 1 says. Each test file folds into one row.
+the bug sit in a corner. Every direction draws only the repository's own code, as D2c's proposed
+decision 1 says. Each test file folds into one row.
 
-**Three ways the graph could read**, each rendered on the same three recent merges:
-- **A, Flow.** Three lanes, left to right: unchanged code that calls or uses the change, the
-  change, and what the change calls or uses. Position tells the direction, so no legend is
-  needed.
-- **B, Sentences.** Today's grammar of files as boxes and one layout. Each changed symbol says
-  what changed and who it affects ("Its signature changed: number → Place. Its one caller was
-  edited here.").
-- **C, Paths.** The change as rows, riskiest first. Each row starts where the code is entered
-  and follows what changed in the order it is called.
+**The page never says what the change is for, and its lines cross.** On today's screens no
+reader said what any of the three changes was for: 0 of 9 answers. Today's pick screens have 30 to 71 line crossings each.
 
-**A reads best as a graph.** Names land at 13–16 px on all three changes, against 7 px on today's
-feature. Fresh readers answered every question about the change on A's screens (54 of 54), and
-85 % on today's.
-**C tells the story best.** 3 of 3 readers named the feature's purpose ("cost tracking for
-finished Hive workspaces"), against 0 of 3 on today's screens and 0 of 3 on A's. But C repeats
-shared symbols on several rows, and its rows grow wide and tall on a large change.
-**B's sentences help most in one place**: the panel and the picked card. On every card they cost
-space. The feature's whole view drops to a 0.80 scale, so sentences draw at 11 px.
+**Four ways the graph could read**, each rendered on the same three recent merges:
+- **A, Flow.** Three lanes: what calls the change, the change, what it calls.
+- **B, Sentences.** Today's layout; each changed symbol says what changed and who it affects.
+- **C, Paths.** The change as rows, riskiest first, in the order the code is called.
+- **D, Walk.** A summary card says what the branch does (from its brief), what it touches and
+  what to check first. Below it, the change as stories, and one symbol at a time: what calls it
+  on the left, what it calls on the right, each card in the code's own words (its doc comment).
+  A trail records the path walked. Only lines that touch the middle symbol are drawn, so none
+  cross.
 
-**Recommendation** ([details](#recommendation)):
-1. Change the words first (S). It helps whatever the layout.
-2. Then draw only the change's own code, and fold tests (S–M).
-3. Then put a sentence on the picked symbol (M).
-4. Then the lanes of A (M–L).
-5. Keep C as a later "Paths" view, if you want the story told in rows.
+| | Today | A | B | C | D |
+|---|---|---|---|---|---|
+| Line crossings (small / feature / large) | 30 / 30 / 71 | 7 / 96 / 35 | 1 / 47 / 30 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Smallest name on screen | 7 px | 13 px | 11 px | 14 px | 14 px |
+| Readers' answers right | 46 of 54 | 54 of 54 | 53 of 54 | 52 of 54 | 51, then 54 of 54 |
+| Purpose named, all three changes | 0 of 9 | 0 of 9 | 2 of 9 | 3 of 9 | 9 of 9, twice |
+| Ease (1–5) | 2.7 | 3.0 | 3.0 | 3.0 | 4.0, then 3.3 |
 
-The person picks between A and C. The reader test cannot: its readers are language models.
-They read "users" right 3 times out of 3, so they do not reproduce the confusion that started
-this spike.
+**D is the recommendation.** It is the only option that answers what the change is for, has no
+crossing lines, and reads at full size on every change. Its readers named the purpose of every
+change, in both rounds. A, which looked best as a graph, makes crossings worse: 96 on the
+feature against today's 30. C has no crossings either, but repeats shared functions on several
+rows. D keeps C's stories as its index and drops the rows.
+
+**Recommendation** ([details](#recommendation)), in order:
+1. The summary card, the glossary's words, only the change's own code, one findings count (one
+   milestone, S–M).
+2. The one-symbol walk with its trail, and findings in plain sentences (M–L).
+3. Each symbol's doc comment on its card, and the stories list (M).
+
+**Language-model readers decode jargon a person does not.** They read "users" right 3 times out
+of 3, so they cannot rank the words. Your own read can: [the five-minute check](#your-five-minute-check).
 
 ## Words used here
 
@@ -66,8 +72,11 @@ this spike.
 | the feature | `feature/history-hive-cost`, merged as 84dbc159: 22 changed symbols, a Hive workspace's cost in History |
 | the large change | `feature/hive-reviewer-words` (V114), merged as c7b4b553: 102 changed symbols (31 in tests, 8 CSS rules), 6 warnings |
 | today's screen | The Graph page as `main` draws it, the change's main symbol picked from the change list, its panel open |
-| A, B, C | The three directions ([below](#three-directions-rendered)) |
+| A, B, C, D | The four directions ([below](#four-directions-rendered)) |
+| story | In C and D: a changed function no other changed function calls, with the code it is entered from and the changed code it calls in turn |
+| trail | In D: the symbols walked so far, from a story's entry to the symbol in the middle |
 | reader | A fresh agent (Sonnet) given only one condition's three dark screens: no repository, no glossary |
+| crossing | A point where two drawn lines cross inside the canvas, more than 12 px from their ends; counted from the drawn paths ([`data/crossings.json`](data/crossings.json)) |
 | link | An edge of the graph: a call, a `new`, a reference, a type reference, `extends`, `implements`, `overrides` |
 | context | Unchanged code drawn because it links to a changed symbol |
 | scale | How much a direction's drawing is shrunk to fit the canvas; names are 14 px at scale 1 |
@@ -114,9 +123,9 @@ code at `main` (c7b4b55); paths are under `packages/`.
 | "files or packages", "across 2 projects" (`SummaryNode.tsx:12-15`) | a hedge | where those symbols are | "in 5 files" | Packages are no longer drawn (row "EXTERNAL") |
 | "show" / "hide" on the card (`SummaryNode.tsx:25`) | — | open the card into its symbols | "Show all 12" | Says what appears |
 | "Still used by" (panel, `viewer/src/diff/detail.ts:71`) | clear | symbols still using a removed one (an error) | "Still calls it" | A verb in its direction |
-| "Used by" (`detail.ts:73`) | clear to a developer | incoming calls and references | "Calls it" (a function), "Uses it" (a type) | Calls and type uses kept apart in words (VS Code, Code Maps) |
+| "Used by" (`detail.ts:73`) | clear to a developer | incoming calls and references | "What calls it" (a function), "What uses it" (a type); in a column's heading with its name and an arrow toward it: "What calls `moves` →" | Calls and type uses kept apart in words (VS Code, Code Maps); 2 of 3 of D's first readers found "Calls `moves`" ambiguous |
 | "Used before by" (`detail.ts:77`) | awkward | used it before this change only | "No longer calls it" | |
-| "Uses" (`detail.ts:81`) | clear | outgoing links | "It calls or uses" | |
+| "Uses" (`detail.ts:81`) | clear | outgoing links | "What it calls or uses"; in a heading "→ What `moves` calls or uses" | The same |
 | "No longer uses" (`detail.ts:82`) | clear | outgoing links removed | "No longer calls" | |
 | "+ − ~" marks; "added / removed / modified / moved" (legend, `viewer/src/diff/CanvasCard.tsx:61-71`; `viewer/src/graph/flow.ts:606`) | ~ is "about" | the kind of change | a word on the card: **added, removed, edited, moved**; no legend entry | Label on the node, not in a legend (Tufte; Wickens & Carswell); no study found shows "~" read as "modified" |
 | "unchanged" (legend `CanvasCard.tsx:74`; card `viewer/src/graph/SymbolNode.tsx:31`) | why is it here? | context: not changed, linked to a change | "not changed" with the reason, in a lane head ("Calls or uses the change · Not changed in this branch") | CodeSee: say why context is drawn |
@@ -144,12 +153,13 @@ code at `main` (c7b4b55); paths are under `packages/`.
 The words kept: "Show its lines", "Open in VS Code", "Its code, added", "Signature", the change
 list, the progress line. They say what they do.
 
-## Three directions, rendered
+## Four directions, rendered
 
 Every screen has the same change's main symbol picked: `moves`, `hiveCostOf`, `ActivityEvent`.
-The large change opens on its warning, as V109 does. All three directions share the glossary's
+The large change opens on its warning, as V109 does. Every direction shares the glossary's
 words, the panel in those words, and the change's own code only. They differ in how the canvas
-reads.
+reads. A, B and C were the first round. D was drawn after you asked how to solve what they left:
+the lines, the developer's phrasing and the missing purpose.
 
 ### A — Flow: callers, the change, what it calls
 
@@ -167,6 +177,9 @@ uses it, the symbol, and what it uses.
 | large change | ![](shots/today-large-pick-dark.png) | ![](shots/a-large-dark.png) [light](shots/a-large-light.png) |
 
 - **Scale** 0.95, 0.95 and 1.14: names at 13–16 px on all three, in one screen.
+- **Crossings** 7, 96 and 35, against today's 30, 30 and 71. The lanes make the feature's
+  whole view worse: links from context to symbols deep in the middle lane cross everything in
+  between.
 - **Readers**: 54 of 54 on the questions; words 96 %. They lost points on whether a toggle was on.
   They still found crossing lines on the feature hard to trace (3 of 3).
 - **Grounded in**: Reacher (LaToza & Myers 2011), which puts callers left and callees right,
@@ -193,6 +206,7 @@ files, not changed".
 | large change | ![](shots/today-large-pick-dark.png) | ![](shots/b-large-dark.png) [light](shots/b-large-light.png) |
 
 - **Scale** 1.25, 0.80 and 0.93. On the feature, the sentences draw at 11 px.
+- **Crossings** 1, 47 and 30.
 - **Readers**: 53 of 54; words 100 %. 2 of 3 named the feature's purpose. They found the lines
   crossing and the arrow direction hard ("who depends on whom").
 - **Grounded in**: the plain-language sources (GOV.UK, NN/g's heuristic 2) and CodeScene's
@@ -217,7 +231,8 @@ A list in the canvas's place, riskiest first:
 | feature | ![](shots/today-feature-pick-dark.png) | ![](shots/c-feature-dark.png) [light](shots/c-feature-light.png) |
 | large change | ![](shots/today-large-pick-dark.png) | ![](shots/c-large-dark.png) [light](shots/c-large-light.png) |
 
-- **No crossings, no zoom.** Names are 14 px on every screen, and a row reads like a sentence.
+- **No crossings, no zoom.** 0 crossings on all three. Names are 14 px on every screen, and a
+  row reads like a sentence.
 - **Readers**: 52 of 54; words 88 %. 3 of 3 named the feature's purpose. 2 of 3 misread the
   ellipsis-cut "Nothing that uses it has to change…" on `finishedEntry`. They asked which way the
   arrows point.
@@ -228,10 +243,88 @@ A list in the canvas's place, riskiest first:
 - **Costs**: a new view and its path-finding. Repeats grow with shared helpers, and a big
   change's first row can fill the screen.
 
+### D — Walk: what it is for, then one symbol at a time
+
+D answers the first round's three problems: the crossing lines, the developer's phrasing and the
+missing purpose. It has three parts, top to bottom.
+
+**A summary card** at the top of the canvas:
+- **What this branch does**, from the workspace's brief: its title and the first sentences of its
+  first section. The review page already loads the brief (decisions 846–847). A pull request
+  would give its description, a pair of commits their subjects.
+- **What it touches**, from the graph: "It changes 11 functions, 6 types and 1 constant in
+  `@symbiote/cli`, `@symbiote/core` and `@symbiote/viewer`, plus 4 test symbols in 2 files. 35
+  unchanged places call or use them; it is entered from `workspaces`, `WorkspaceHistory`,
+  `liveService`, `mergeTargets` and 5 more. The checks found nothing they must update."
+- **Check first**: the worst finding that is not settled, as a sentence. If there is none, the
+  notes in one line ("No warnings. 3 notes: changes that need nothing updated.").
+
+**Stories**, on the left: C's rows, one line each. A story is where a part of the change is
+entered and the changed code it calls ("From `workspaces` · `workspaceSummary` → `finishedEntry`,
+`hiveCostOf` +2"), riskiest first, with the warned types first. The story drawn on the right
+says "shown on the right →". Tests and stylesheets are one line at the end.
+
+**The walk**, on the right: the symbol in the middle, "What calls `hiveCostOf` →" on its left
+and "→ What `hiveCostOf` calls or uses" on its right. Each column is grouped: not edited here,
+edited in this branch, tests. Each card has:
+- the symbol's name, the verb of its link ("calls", "uses the type"), and whether it changed;
+- the first sentence of the symbol's own doc comment, with milestone numbers left out.
+
+The middle card says, in this order:
+- what the symbol is, in its doc comment's words;
+- what changed, in plain templates ("Same inputs and outputs, new code inside", "Its fields
+  changed", "Its inputs or outputs changed; same code inside");
+- who it affects;
+- the signature's change word by word.
+
+Above the walk a trail shows the path: `workspaces › workspaceSummary › hiveCostOf`. Clicking a
+card moves it to the middle and lengthens the trail; **Back** (Alt+←) steps back. **Whole graph**
+opens today's canvas.
+
+| Change | Today | D |
+|---|---|---|
+| small fix | ![](shots/today-small-pick-dark.png) | ![](shots/d-small-dark.png) [light](shots/d-small-light.png) |
+| feature | ![](shots/today-feature-pick-dark.png) | ![](shots/d-feature-dark.png) [light](shots/d-feature-light.png) |
+| large change | ![](shots/today-large-pick-dark.png) | ![](shots/d-large-dark.png) [light](shots/d-large-light.png) |
+| feature, one link followed (`hiveCostOf` → `millionths`) | | ![](shots/d-step-feature-dark.png) [light](shots/d-step-feature-light.png) |
+
+- **No crossings, by construction.** Every line ends on the middle card. Two curves that share
+  their end and leave a column at different heights never meet before it. Counted: 0, 0 and 0.
+- **Names at 14 px or more, no zoom.** The middle card's name is 18 px.
+- **The code's own words.** 67 of the 85 changed symbols (79 %) have a doc comment, and 409 of
+  677 context symbols (60 %). The rest show their plain "what changed" or their kind and file.
+  This repository asks for a doc comment on every exported function (CLAUDE.md). Another
+  repository may have fewer.
+- **Readers, round 1** (`shots/d-v1/`): 51 of 54; words 100 %; ease 4, 4, 4. All three named
+  every change's purpose (9 of 9). All three answered "what outside the change could it affect"
+  on the feature with the summary's count, not names. 2 of 3 found the headings "Calls `moves`"
+  and "`moves` calls or uses" ambiguous. 2 of 3 did not see how the stories relate to the walk.
+- **Round 2**, after three fixes (the entries named in the summary, the headings with arrows,
+  "shown on the right →"): 54 of 54; words 100 %; purpose 9 of 9; ease 3, 4, 3. Two still found
+  which column is the callers "not clear without careful reading", though all three explained both
+  headings right.
+- **Grounded in**:
+  - VS Code's and IntelliJ's call hierarchies ("Callers of", "Calls from") and the Understand
+    butterfly graph: one symbol between its callers and callees.
+  - Datadog's and Kiali's pivot: click a neighbour to re-centre.
+  - van Ham & Perer: "search, show context, expand on demand".
+  - Ware et al. and Huang: crossings on the traced path cost most.
+  - C4: every element says what it is.
+  - Bederson & Boltman, and Ko et al.: a trail and animated moves keep a person oriented.
+- **Costs**:
+  - The summary card: the brief and commits are already on the review page; the counts come from
+    the graph.
+  - The walk: a new view of the picked symbol; the whole graph stays behind **Whole graph**.
+  - Doc comments: core reads each symbol's leading comment, a new optional field and a graph
+    format version.
+  - What D does not show at once is the change as one picture. That is the trade: the summary
+    and the stories are the overview, and the whole graph is one click away.
+
 ## The reader test
 
-Twelve fresh agents (Sonnet), three a condition. Each saw only that condition's three dark
-screens: no repository, no glossary. For each screen, each answered:
+Eighteen fresh agents (Sonnet), three a condition, D twice (before and after its fixes). Each saw
+only that condition's three dark screens: no repository, no glossary. For each screen, each
+answered:
 - what the change did;
 - what outside the change it could affect;
 - what to look at first.
@@ -240,12 +333,14 @@ Each then explained the condition's own 12–17 words and rated the ease. The ke
 before any answer was read ([`key.md`](data/reader-test/key.md)). The scores, with every lost
 point, are in [`scores.md`](data/reader-test/scores.md).
 
-| Condition | Questions (of 54) | Words right | Feature's purpose named | Ease (1–5) |
+| Condition | Questions (of 54) | Words right | Purpose named (of 9) | Ease (1–5) |
 |---|---|---|---|---|
-| today | 46 (85 %) | 91 % | 0 of 3 | 2.7 |
-| A | 54 (100 %) | 96 % | 0 of 3 | 3.0 |
-| B | 53 (98 %) | 100 % | 2 of 3 | 3.0 |
-| C | 52 (96 %) | 88 % | 3 of 3 | 3.0 |
+| today | 46 (85 %) | 91 % | 0 | 2.7 |
+| A | 54 (100 %) | 96 % | 0 | 3.0 |
+| B | 53 (98 %) | 100 % | 2 | 3.0 |
+| C | 52 (96 %) | 88 % | 3 | 3.0 |
+| D, round 1 | 51 (94 %) | 100 % | 9 | 4.0 |
+| D, round 2 | 54 (100 %) | 100 % | 9 | 3.3 |
 
 What it shows, and what it does not:
 - **Today's screens make a reader describe the pick, not the change.** On the feature, the
@@ -255,8 +350,9 @@ What it shows, and what it does not:
 - **The words were not the readers' problem.** "users" was read right 3 times out of 3. These
   readers know code tools' jargon and decode it from the lists beside it. A person on a first
   read does not, as the question that started this spike shows. The test cannot rank the
-  glossary; the person's own read can. A five-word first-read check is in the
-  [ranked changes](#ranked-changes).
+  glossary; the person's own read can: [the five-minute check](#your-five-minute-check).
+- **Only D's screens make a reader say what each change is for.** Every other condition's readers
+  described a symbol's change ("moves changed its signature") on the small fix and the large one.
 - **Three per condition is a small sample.** The differences are one or two answers. Read them as
   where each design leaks, not as a ranking.
 
@@ -316,43 +412,61 @@ university guides, marked unverified there.
 Ranked by how much each helps a person read a change, for its cost. **S** under a day, **M** a
 few days, **L** a milestone ([the improvement audit's sizes](../../docs/journal/chore-improvement-audit.md)).
 Each measure runs on the earlier spike's 26 merges with code
-([`spikes/graph-usability/walk/`](../graph-usability/walk/)) and on the person.
+([`spikes/graph-usability/walk/`](../graph-usability/walk/)) and on the person. Items 1–5 and 7
+help whatever the page draws; 6 and 8 are D.
 
 | # | Change | Cost | What it touches | How its effect is measured |
 |---|---|---|---|---|
-| 1 | **The glossary's words** for links, group cards, toggles, legend and panel rows | S | strings in `SummaryNode.tsx`, `detail.ts`, `CanvasCard.tsx`, `DetailPanel.tsx`; 9 e2e and unit test files find some of these strings | The person's first read: five words before and after ("what does it mean here?"), target 5 of 5. Legend entries 8–11 → 4. |
-| 2 | **Draw only the change's own code**: no untraced calls or package exports on the canvas, a "now calls fs.rmSync" line in the panel; a test file's changed symbols folded into one card | S–M | `flow.ts` (D2c's proposed decisions 1–2, V105's fold) | Cards in the first view that are not repository code: 14 of 28 on the small fix today; the first view's zoom and name size (`audit.mjs`) |
-| 3 | **Words for the kind of change on the card** (added, removed, edited, moved) in place of + − ~ | S | `SymbolNode.tsx`, `kindMark`; card widths are estimated from characters (a layout test) | Legend lookups: 4 entries leave the legend |
+| 1 | **The summary card**: what the branch does (its brief, a pull request's description, or its commits), what it touches, what to check first | S–M | the Graph page's head; the brief, report and commits the review page already loads (846–847); the counts from the graph, unit-tested | Readers and the person say what the change is for: today 0 of 9, D 9 of 9 |
+| 2 | **The glossary's words** for links, group cards, toggles, legend and panel rows | S | strings in `SummaryNode.tsx`, `detail.ts`, `CanvasCard.tsx`, `DetailPanel.tsx`; 9 e2e and unit test files find some of these strings | The person's first read: [five words](#your-five-minute-check) before and after, target 5 of 5. Legend entries 8–11 → 3. |
+| 3 | **Draw only the change's own code**: no untraced calls or package exports, a "now calls fs.rmSync" line in the panel; a test file's changed symbols folded into one card | S–M | `flow.ts` (D2c's proposed decisions 1–2, V105's fold) | Cards in the first view that are not repository code: 14 of 28 on the small fix today |
 | 4 | **One count for findings**: a card's count agrees with the Findings tab, one word "note" | S | `flow.ts` `findingCount`, `review.ts` | Graphs where the tab and the cards disagree, on the 26 merges (the small fix: 0 and 1) |
-| 5 | **Findings as plain titles and sentences**: rule ids become titles; "callers" or "places that use it"; one phrase "not edited here"; the reassurance first and never cut | S–M | `core/src/detectors.ts` messages (golden snapshots change, message text only), `Sidebar.tsx` | `regression-check`: only `message` differs. The person reads three findings aloud. |
-| 6 | **A sentence on the picked symbol**: what changed (the signature word by word, V103's diff) and who it affects, in the panel's head and on the picked card | M | `DetailPanel.tsx`, a pure `sentence()` beside `detail.ts`, unit-tested | Readers' and the person's "what did this change do": today 1 of 3 named more than the pick on the feature, 3 of 3 in each direction |
-| 7 | **Lanes (direction A)**: context in two headed lanes, the change in the middle, folded per lane | M–L | `flow.ts`'s layout phases, map labels | First-view names ≥ 11 px on the 26 merges (`audit.mjs`); crossings per view; the walk's "follow callers" time (`walk.mjs`, 10.7–15.3 s today) |
-| 8 | **A Paths view (direction C)** beside Graph | L | a new view and a path finder in the viewer | Readers and the person name a change's purpose (C 3 of 3, today 0 of 3); repeated symbols per change; time to "what does this change do" |
+| 5 | **Findings as plain sentences**: rule ids become words; "callers" or "places that use it"; one phrase "not edited here"; the reassurance first and never cut | S–M | `core/src/detectors.ts` messages (golden snapshots change, message text only), `Sidebar.tsx` | `regression-check`: only `message` differs. The person reads three findings aloud. |
+| 6 | **The walk**: the picked symbol between what calls it and what it calls, links only to it, a trail and Back; the whole graph behind **Whole graph** | M–L | a new view of the pick in the viewer, its layout pure and unit-tested; the e2e specs that pick a symbol | Crossings per view on the 26 merges (D: 0 by construction; today 30–71 on these three); the walk's "follow callers" time (`walk.mjs`, 10.7–15.3 s today); names ≥ 11 px |
+| 7 | **Plain templates for what changed** ("Same inputs and outputs, new code inside", "Its fields changed") on the picked symbol and in the panel | S | a pure `plainWhat` beside `detail.ts` | The person's read of three symbols; no ellipsis inside a sentence |
+| 8 | **Each symbol in its own words**: the first sentence of its doc comment on its card, and the stories list as the walk's index | M | core reads each symbol's leading comment (an optional field, a graph format version, `regression-check`); the stories from the graph in the viewer | Share of cards with a doc sentence (here 79 % changed, 60 % context); readers' "what did this change do" |
+
+A's lanes and C's view as a whole are not ranked. A draws more crossings than today on the
+feature (96 against 30). C's rows repeat shared functions. D keeps C's stories as an index
+and replaces the rows with the walk.
 
 ## Recommendation
 
-**Do 1–4 now, as one milestone.** They are words, counts and what is drawn. They help whichever
-layout follows. On the small fix alone they take 14 of the first view's 28 cards away, and the
-legend goes from 8–11 entries to 4.
+**Choose D.** It is the only option whose readers said what every change was for (9 of 9, in
+both rounds; today 0 of 9). It has no crossing lines on any screen, and it reads at full size
+without zoom. It keeps the graph: one symbol at a time, with the whole graph one click away.
 
-**Then 5 and 6.** A finding and the picked symbol say in plain words what changed and who it
-affects. Half of 460 developers ask what a change affects twice a day or more, and they rated it
-the hardest of 12 questions (LaToza & Myers 2010). It is also where today's readers fell short.
+**Build it in three steps**, each worth having on its own:
+1. **Items 1–4, as one milestone.** These are the summary card, the words, the change's own code and
+   one count. They change what today's page says, not how it is drawn. On the small fix alone they
+   take 14 of the first view's 28 cards away and say what the branch is for.
+2. **Items 5–7.** The walk replaces the canvas for the picked symbol, and findings and changes
+   are said in plain sentences.
+3. **Item 8.** Doc comments and stories. It needs the analysis to read comments, so it waits for
+   the rest.
 
-**For the drawing, A.** It keeps a graph, gives every position one meaning (callers left, what is
-called right), and stays readable on all three changes. It has the research behind it: Reacher's
-layout, the butterfly graph, dbt's "upstream to the left". Draw it after 1–6, measured on the 26
-merges.
+**What to check with you before planning**: [the five-minute check](#your-five-minute-check), on
+today's page and on D. If D does not read better to you than today's page, the ranking changes.
 
-**C as a second view, later, if you want it.** It tells a change's story best. But it repeats
-shared symbols, needs its own path finder, and its first row can fill the screen on a change the
-size of V114.
+## Your five-minute check
 
-**B on its own is not recommended.** Sentences on every card cost space, and the feature's view
-falls to 11 px. Its sentence belongs on the picked symbol (6).
+The readers in this spike are language models: they decode jargon a person does not. These
+questions need your own first read.
 
-**What to check with you before planning**: the five-word first read of today's words and the
-glossary's, two minutes. Then which of A and C you would rather review with.
+1. **Questions, about two minutes.** Open [`today-feature-pick-dark.png`](shots/today-feature-pick-dark.png)
+   and answer these three, as fast as you can. Then do the same on
+   [`d-feature-dark.png`](shots/d-feature-dark.png).
+   - What does this branch do?
+   - What code outside the change could it break?
+   - What would you look at first?
+2. **Words, about two minutes.** Say what each means where it appears:
+   - on today's page: "12 users", "92 uses", "Context", "~", `signature-changed`;
+   - on D's page: "What calls `hiveCostOf` →", "Not edited here", "Check first", "Same inputs and
+     outputs, new code inside", "it is entered from".
+3. **One line.** Which page would you rather review with, and why?
+
+Reply in the review, in a comment, or in Symbiote's thread. Slower answers or a word you could not
+explain on D's page show where it still fails.
 
 ## Method, and what was not measured
 
@@ -371,8 +485,14 @@ glossary's, two minutes. Then which of A and C you would rather review with.
   - the paths.
 
   [`screens/render.mjs`](screens/render.mjs) draws A, B and C as HTML with the app's tokens (dagre
-  for A's middle lane and B's files). [`screens/shoot.mjs`](screens/shoot.mjs) lays each over
-  the real page's canvas and panel and takes both themes.
+  for A's middle lane and B's files). [`screens/renderD.mjs`](screens/renderD.mjs) draws D. It uses
+  [`screens/docs.mjs`](screens/docs.mjs) for each symbol's doc comment, read from git at its
+  commit, and [`data/briefs.json`](data/briefs.json) for each workspace's brief, read from its
+  record. [`screens/shoot.mjs`](screens/shoot.mjs) lays each over the real page's canvas and panel
+  and takes both themes.
+- **Crossings**: [`screens/crossings.mjs`](screens/crossings.mjs) samples every drawn line in the
+  canvas into points on screen. Today's lines are React Flow's edges. It counts the points where
+  two lines meet more than 12 px from their ends ([`data/crossings.json`](data/crossings.json)).
 - **Readers**: [`data/reader-test/`](data/reader-test/), as described [above](#the-reader-test).
 - **Research**: three agents read the web sources; their notes and each page they read are in
   [`research/`](research/).
@@ -380,7 +500,8 @@ glossary's, two minutes. Then which of A and C you would rather review with.
   - A person's first read of the words. The readers are language models.
   - The directions in the product: they are mockups from real data. No pan, zoom, pick or
     "Show all" works in them, and their layouts were not run on the 26 merges.
-  - Crossings per view, counted. They were judged on the screens only.
+  - Crossings on the 26 merges: only on these three changes' screens.
+  - D's walk past one step: only one link followed (the feature's `hiveCostOf` → `millionths`).
   - Speed: no direction was built.
   - The map (below zoom 0.45) and Files: unchanged by every direction.
 
@@ -389,6 +510,7 @@ whose log prints a `#k=` address):
 
 ```sh
 node spikes/human-review-graph/screens/today.mjs '<address with #k=…>'
-node spikes/human-review-graph/screens/shoot.mjs '<address with #k=…>' a b c
+node spikes/human-review-graph/screens/shoot.mjs '<address with #k=…>' a b c d d-step
 node spikes/human-review-graph/screens/count-words.mjs '<address with #k=…>'
+node spikes/human-review-graph/screens/crossings.mjs '<address with #k=…>'
 ```
