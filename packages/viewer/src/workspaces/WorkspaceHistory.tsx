@@ -271,7 +271,7 @@ function HistoryRow({
   onPick: () => void;
 }) {
   const ran = ranFor(row.created, row.finished);
-  const cost = row.hive ? costWords(row.hive) : null;
+  const cost = row.hive ? costWords(row.hive, row.agent && AGENT_NAMES[row.agent.kind]) : null;
   return (
     <button
       type="button"
@@ -296,13 +296,15 @@ function HistoryRow({
         </span>
         <span className="history-row-facts">
           <span className="history-row-branch">{row.branch}</span>
-          {row.agent && <span>{AGENT_NAMES[row.agent.kind]}</span>}
-          {ran && <span>{ran}</span>}
-          {cost && (
-            <span className="history-cost" {...tip(cost.split, { side: 'right' })}>
+          {/* A Hive row's cost in its agent's place (V113): the agent named in its tooltip. */}
+          {cost ? (
+            <span className="history-cost" {...tip(cost.tip, { side: 'right' })}>
               {cost.total}
             </span>
+          ) : (
+            row.agent && <span>{AGENT_NAMES[row.agent.kind]}</span>
           )}
+          {ran && <span>{ran}</span>}
         </span>
       </span>
     </button>
@@ -339,7 +341,9 @@ function FinishedCard({
   const [said, setSaid] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const ran = ranFor(entry.created, entry.finished);
-  const cost = entry.hive ? costWords(entry.hive) : null;
+  const cost = entry.hive
+    ? costWords(entry.hive, entry.agent && AGENT_NAMES[entry.agent.kind])
+    : null;
   const range =
     changes && typeof changes !== 'string' && changes.tip && changes.commits.count > 0
       ? { base: changes.base, head: changes.tip }
@@ -377,8 +381,8 @@ function FinishedCard({
             <span>Finished {when(entry.finished)}</span>
             {ran && <span>ran {ran}</span>}
             {cost && (
-              <span className="history-cost" {...tip(cost.split)}>
-                {cost.fact}
+              <span className="history-cost" {...tip(cost.tip)}>
+                {cost.total}
               </span>
             )}
           </p>

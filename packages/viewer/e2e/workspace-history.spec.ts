@@ -299,27 +299,34 @@ test('History says what a Hive workspace cost, its split in the tooltip (V113)',
 
   const kept = rowOf(page, 'feature/hive-kept').locator('.history-cost');
   await expect(kept).toHaveText('$12.34');
-  await expect(kept).toHaveAttribute('data-tip', 'Writer $9.04 · 2 reviews $3.30 · at list prices');
+  await expect(kept).toHaveAttribute(
+    'data-tip',
+    'Cost $12.34\nWriter (Claude Code) $9.04\n2 reviews $3.30\nAt list prices',
+  );
+  // In its agent's place: the agent is named in the tooltip.
+  await expect(rowOf(page, 'feature/hive-kept')).not.toContainText('Claude Code');
   await kept.hover();
-  await expect(page.getByRole('tooltip')).toContainText('Writer $9.04 · 2 reviews $3.30');
+  await expect(page.getByRole('tooltip')).toContainText('Writer (Claude Code) $9.04');
   await expect(rowOf(page, 'feature/hive-filled').locator('.history-cost')).toHaveText('$5.00');
   const unknown = rowOf(page, 'feature/hive-unknown').locator('.history-cost');
   await expect(unknown).toHaveText('≥ $0.75');
   await expect(unknown).toHaveAttribute(
     'data-tip',
-    'Writer not known: its transcripts could not be read · 1 review $0.75, 1 more not known · at list prices',
+    'Cost ≥ $0.75\nWriter (Claude Code) not known: its transcripts could not be read\n1 review $0.75, 1 more not known\nAt list prices',
   );
   // Normal mode: nothing new.
   await expect(rowOf(page, OLD).locator('.history-cost')).toHaveCount(0);
+  await expect(rowOf(page, OLD)).toContainText('Claude Code');
 
   // The card's facts.
   await rowOf(page, 'feature/hive-kept').click();
   const card = picked(page, 'feature/hive-kept').locator('.history-facts .history-cost');
-  await expect(card).toHaveText('cost $12.34');
+  await expect(card).toHaveText('$12.34');
+  await expect(card).toHaveAttribute('data-tip', /^Cost \$12\.34\n/);
   await rowOf(page, 'feature/hive-unknown').click();
   await expect(
     picked(page, 'feature/hive-unknown').locator('.history-facts .history-cost'),
-  ).toHaveText("cost ≥ $0.75, the writer's and 1 review's not known");
+  ).toHaveText('≥ $0.75');
   await rowOf(page, OLD).click();
   await expect(picked(page, OLD).locator('.history-facts')).toBeVisible();
   await expect(picked(page, OLD).locator('.history-cost')).toHaveCount(0);

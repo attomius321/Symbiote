@@ -63,14 +63,16 @@ export function kindsOf(rows: readonly FinishedWorkspace[]): WorkKind[] {
   return KINDS.filter((kind) => had.has(kind));
 }
 
-/** A Hive workspace's cost in words (V113): the row's, the card's fact, and their tooltip's split. */
+/**
+ * A Hive workspace's cost in words (V113): `total`, the figure its row and its card's facts show,
+ * and their tooltip, a head and a line per part.
+ */
 export interface CostWords {
   total: string;
-  fact: string;
-  split: string;
+  tip: string;
 }
 
-/** Why a writer's spend is not known, as the split says it. */
+/** Why a writer's spend is not known, as the tooltip says it. */
 const WRITER_UNKNOWN: Record<NonNullable<FinishedHiveCost['writerUnknown']>, string> = {
   codex: 'Codex counts no dollars',
   unread: 'its transcripts could not be read',
@@ -78,36 +80,32 @@ const WRITER_UNKNOWN: Record<NonNullable<FinishedHiveCost['writerUnknown']>, str
 
 /**
  * A Hive workspace's cost (V113, decision 1200): the total when every part is known, else `≥` the
- * known parts with the unknown named, else "cost not known"; never $0 for a part not known.
+ * known parts, else not known; never $0 for a part not known. The tooltip says which part is not
+ * known and why. `agent`, the writer's agent by name: the row shows the cost in its place.
  */
-export function costWords(cost: FinishedHiveCost): CostWords {
+export function costWords(cost: FinishedHiveCost, agent?: string): CostWords {
   const { writer, reviews, reviewed, unpriced } = cost;
-  const writerSaid =
+  const who = agent ? `Writer (${agent})` : 'Writer';
+  const writerLine =
     writer !== undefined
-      ? `Writer ${dollars(writer)}`
-      : `Writer not known: ${WRITER_UNKNOWN[cost.writerUnknown ?? 'unread']}`;
-  let reviewsSaid: string;
+      ? `${who} ${dollars(writer)}`
+      : `${who} not known: ${WRITER_UNKNOWN[cost.writerUnknown ?? 'unread']}`;
+  let reviewsLine: string;
   if (reviewed > 0) {
-    reviewsSaid = `${plural(reviewed, 'review')} ${dollars(reviews)}`;
-    if (unpriced > 0) reviewsSaid += `, ${unpriced} more not known`;
+    reviewsLine = `${plural(reviewed, 'review')} ${dollars(reviews)}`;
+    if (unpriced > 0) reviewsLine += `, ${unpriced} more not known`;
   } else {
-    reviewsSaid = unpriced > 0 ? `${plural(unpriced, 'review')} not known` : 'no review';
+    reviewsLine = unpriced > 0 ? `${plural(unpriced, 'review')} not known` : 'No review';
   }
-  const split = `${writerSaid} · ${reviewsSaid} · at list prices`;
+  const parts = `${writerLine}\n${reviewsLine}\nAt list prices`;
   if (writer === undefined && reviewed === 0) {
-    return { total: 'cost not known', fact: 'cost not known', split };
+    return { total: 'cost ?', tip: `Cost not known\n${parts}` };
   }
   const known = dollars((writer ?? 0) + reviews);
-  const unknown = [
-    ...(writer === undefined ? ["the writer's"] : []),
-    ...(unpriced > 0 ? [`${plural(unpriced, 'review')}'${unpriced === 1 ? 's' : ''}`] : []),
-  ];
-  if (unknown.length === 0) return { total: known, fact: `cost ${known}`, split };
-  return {
-    total: `≥ ${known}`,
-    fact: `cost ≥ ${known}, ${unknown.join(' and ')} not known`,
-    split,
-  };
+  if (writer !== undefined && unpriced === 0) {
+    return { total: known, tip: `Cost ${known}\n${parts}` };
+  }
+  return { total: `≥ ${known}`, tip: `Cost ≥ ${known}\n${parts}` };
 }
 
 /** A day of History's list: its rows in their order, under its label. */
