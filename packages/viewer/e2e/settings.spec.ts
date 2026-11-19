@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { dragTo, stops } from './stepper.js';
+import { keepPageKey } from './page-key.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // Settings (V28b): every agent's prompts, Symbiote's until changed, saved in the project's
@@ -9,9 +10,11 @@ import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errors.length = 0;
   page.on('pageerror', (error) => errors.push(error.message));
+  // A save the page sends as it goes (the Start page's draft) has the key, as Symbiote's pages do.
+  await keepPageKey(page);
 });
 
 test.afterEach(() => {
@@ -862,6 +865,95 @@ test("Suggest settings' page: a Model and an Effort for each agent, saved as adv
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('alert')).toHaveText(
     'advisor.claude.model is gpt-6-luna, which Claude Code does not list: Suggest settings asks on the default.',
   );
+});
+
+// fix/flaky-e2e-specs: the Effort was drawn anew when its model's save was answered, and the focus
+// on it went with the old one: a key pressed then reached nothing, and the level stayed saved (the
+// test above under load: advisor.claude.effort still in the config after Home).
+test("an agent's Effort keeps the focus when its model's save is answered: a key then still saves", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces({ codex: true, appServer: true });
+  mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
+  writeFileSync(
+    config(),
+    JSON.stringify({ advisor: { claude: { model: 'sonnet', effort: 'medium' } } }),
+  );
+  const advisor = section<Record<string, unknown>>('advisor');
+  await page.goto(`${symbiote.url}settings?prompt=advisor`);
+  const claude = editor(page).getByRole('region', { name: 'Claude Code' });
+  const effort = claude.getByRole('slider', { name: 'Effort' });
+  await expect(effort).toHaveAttribute('aria-valuetext', 'medium');
+  // The model's answer held until the Effort has the focus, as under load.
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/workspaces/advisor/claude/model', async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  await claude.getByRole('combobox', { name: 'Model' }).selectOption({
+    label: "Claude Code's default",
+  });
+  await effort.focus();
+  answer();
+  await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
+    "Saved. With Claude Code picked, Suggest settings asks Claude Code's default.",
+  );
+  await expect(effort).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect.poll(advisor).toBeUndefined();
+  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+});
+
+// fix/flaky-e2e-specs: a model's save, answered after the person had moved the Effort, put the
+// level that answer had read back on the stepper, though the move's own save had cleared it (the
+// advisor test above under load: "asks at medium" saved again, advisor.claude.effort kept).
+test("an agent's Effort keeps the level just picked when an older model's answer comes after", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces({ codex: true, appServer: true });
+  mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
+  writeFileSync(
+    config(),
+    JSON.stringify({ advisor: { claude: { model: 'sonnet', effort: 'medium' } } }),
+  );
+  const advisor = section<Record<string, unknown>>('advisor');
+  await page.goto(`${symbiote.url}settings?prompt=advisor`);
+  const claude = editor(page).getByRole('region', { name: 'Claude Code' });
+  const effort = claude.getByRole('slider', { name: 'Effort' });
+  await expect(effort).toHaveAttribute('aria-valuetext', 'medium');
+  // Both saves reach the server at once; their answers are held, then given model first.
+  const answers: Record<string, () => void> = {};
+  const answered = (name: string) =>
+    new Promise<void>((resolve) => {
+      answers[name] = resolve;
+    });
+  const gates = { model: answered('model'), effort: answered('effort') };
+  const reached: string[] = [];
+  await page.route('**/api/workspaces/advisor/claude/*', async (route) => {
+    const name = route.request().url().split('/').pop() as 'model' | 'effort';
+    if (route.request().method() !== 'POST' || !(name in gates)) return route.continue();
+    const response = await route.fetch();
+    reached.push(name);
+    await gates[name];
+    await route.fulfill({ response });
+  });
+  await claude.getByRole('combobox', { name: 'Model' }).selectOption({
+    label: "Claude Code's default",
+  });
+  await expect.poll(() => reached).toEqual(['model']);
+  await effort.press('Home');
+  await expect.poll(() => reached).toEqual(['model', 'effort']);
+  answers.model?.();
+  await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
+    "Saved. With Claude Code picked, Suggest settings asks Claude Code's default.",
+  );
+  answers.effort?.();
+  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  // Left, the stepper saves nothing more.
+  await page.locator('body').click({ position: { x: 600, y: 1 } });
+  await expect.poll(advisor).toBeUndefined();
 });
 
 // fix/settings-page: the check, one for the merger and Hive, set from Settings in both modes.

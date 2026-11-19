@@ -34,6 +34,7 @@ import {
   refuseKey,
   badBody,
   readBody,
+  turns,
   type ServerHttp,
 } from './server-http.js';
 import type { ServerSites } from './server-sites.js';
@@ -75,6 +76,8 @@ export function serverWorkspaces(
     streamLog,
     serveSite,
   } = uses;
+  /** The Start page's draft: its reads and writes one at a time, in the order they came. */
+  const draftTurn = turns();
   /** `/api/workspaces/hive…` (HV3): a Hive workspace's Review tab, its kept tests, its logs. */
   async function hiveRoute(
     req: IncomingMessage,
@@ -139,9 +142,14 @@ export function serverWorkspaces(
       return read(req, res, () => workspaces.history());
     }
     if (url.pathname === '/api/workspaces/draft') {
-      if (req.method === 'GET') return json(res, 200, await workspaces.draft());
-      return written(req, res, parseDraft, (draft) =>
-        answer(res, () => workspaces.saveDraft(draft).then(() => ({}))),
+      // In the order they came: a page reloaded just after a start read the started form back.
+      if (req.method === 'GET') {
+        return draftTurn('draft', async () => json(res, 200, await workspaces.draft()));
+      }
+      return draftTurn('draft', () =>
+        written(req, res, parseDraft, (draft) =>
+          answer(res, () => workspaces.saveDraft(draft).then(() => ({}))),
+        ),
       );
     }
     if (url.pathname === '/api/workspaces/documents') {

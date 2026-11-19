@@ -143,6 +143,18 @@ export function AgentTerminal({
       told.current.onOpened(null);
       told.current.onEnded(why);
     };
+    // A click or a key of the person's while it opens keeps the focus where they put it: taken at
+    // the end however late, the terminal took their next key (fix/flaky-e2e-specs).
+    let moved = false;
+    const onPerson = () => {
+      moved = true;
+    };
+    window.addEventListener('pointerdown', onPerson, true);
+    window.addEventListener('keydown', onPerson, true);
+    const unwatch = () => {
+      window.removeEventListener('pointerdown', onPerson, true);
+      window.removeEventListener('keydown', onPerson, true);
+    };
     (async () => {
       const [{ Terminal }, { FitAddon }] = await Promise.all([
         import('@xterm/xterm'),
@@ -470,11 +482,13 @@ export function AgentTerminal({
       });
       observer = new ResizeObserver(() => fit.fit());
       observer.observe(element);
-      shown.focus();
+      unwatch();
+      if (!moved) shown.focus();
     })().catch((failed: unknown) => {
       if (!gone) setError((failed as Error).message);
     });
     return () => {
+      unwatch();
       release();
       gone = true;
       clearTimeout(resizing);

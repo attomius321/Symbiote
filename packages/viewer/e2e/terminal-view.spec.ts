@@ -268,3 +268,29 @@ test('Send reply on a plan that waits types the reply into its terminal and send
   await reply.getByRole('button', { name: 'Send reply' }).click();
   await expect(screen(page)).toContainText('got: Keep two carts', POLL);
 });
+
+// fix/flaky-e2e-specs: the agent's terminal took the focus once it had opened, however late. A
+// click elsewhere meanwhile lost to it, and the next key went to the agent, not the page
+// (shell.spec's keys under load: `g` typed into the terminal, the page left on the workspace).
+test("a click elsewhere while the agent's terminal opens keeps the focus: the page's keys work", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}git`);
+  await start(page, BRANCH, 'Save a cart');
+  // Its terminal opens late, as under load.
+  let open = () => {};
+  const held = new Promise<void>((resolve) => (open = resolve));
+  await page.route('**/api/workspaces/terminal', async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.continue();
+  });
+  await page.goto(`${symbiote.url}?branch=${encodeURIComponent(BRANCH)}`);
+  await expect(panel(page)).toBeVisible();
+  await page.locator('body').click({ position: { x: 600, y: 1 } });
+  open();
+  await expect(screen(page)).toContainText('Fake Claude Code', POLL);
+  await expect(panel(page).locator('.xterm-helper-textarea')).not.toBeFocused();
+  await page.keyboard.press('g');
+  await expect(page).toHaveURL(`${symbiote.url}git`);
+});

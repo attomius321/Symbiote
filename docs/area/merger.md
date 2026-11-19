@@ -140,7 +140,10 @@ keeps a limit (`mcp-limits.ts`, decision 1124); past it, the call asks and the a
 The check is `merge.checks` in `symbiote/config.json`: one command, or a list run in order. If
 there is none, Symbiote guesses one from the target's files, such as a package script after its
 package manager's install. The merge worktree keeps ignored files, such as `node_modules`,
-between merges.
+between merges. So a failed check's own outputs stay there until the next check: in this
+repository Playwright's `packages/viewer/test-results/` (the failed tests in `.last-run.json`,
+each one's page in `error-context.md`). A merge's log goes when its entry leaves the queue.
+`orchestrator.spec.ts`'s cause was read there (fix/flaky-e2e-specs).
 
 Since V93 (decision 881) the merger also records, read only for the page, when the check started
 (`check.started`), each command's time and result (`check.steps`: `command`, `ms`, `ok`) and how

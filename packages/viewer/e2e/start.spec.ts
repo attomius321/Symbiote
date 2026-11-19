@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
+import { keepPageKey } from './page-key.js';
 import { graphPage, serveFixture, serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // Start a workspace as a page (V30a): /start in the main area, right of the sidenav; the brief and
@@ -14,9 +15,11 @@ const serve = async (
   return served;
 };
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errors.length = 0;
   page.on('pageerror', (error) => errors.push(error.message));
+  // A save the page sends as it goes (the Start page's draft) has the key, as Symbiote's pages do.
+  await keepPageKey(page);
 });
 
 test.afterEach(() => {
@@ -127,6 +130,50 @@ test('a start takes its place in the history: Back goes to the page before it', 
   await expect(page.getByRole('region', { name: 'Workspace feature/add-clamp' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`${symbiote.url}git`);
+});
+
+// fix/flaky-e2e-specs: a start saves the whole draft, then only its kind once started. Under load
+// the first save reached `symbiote view` last and the next Start showed the started workspace's
+// form (settings.spec's permission mode, 5 of 30): the page's saves go in the order it made them.
+test("after a start the next form is new, however late the start's own draft save is answered", async ({
+  page,
+}) => {
+  const symbiote = await serve();
+  const drafts = '**/api/workspaces/draft';
+  const posted = (request: Request) =>
+    request.method() === 'POST' && request.url().endsWith('/api/workspaces/draft');
+  // The save after the start: only the kind, answered.
+  let kindSaved = false;
+  page.on('response', (response) => {
+    const request = response.request();
+    if (posted(request) && !(request.postDataJSON() as { title?: string }).title) kindSaved = true;
+  });
+  let held: Promise<void> = Promise.resolve();
+  await page.route(drafts, async (route) => {
+    const request = route.request();
+    if (!posted(request) || (request.postDataJSON() as { title?: string }).title !== 'Add clamp') {
+      return route.continue();
+    }
+    // The start's own save, held until the save after it is answered, as under load; or 1.5 s,
+    // as long as a page that waits for each save's answer sends nothing else meanwhile.
+    held = (async () => {
+      const until = Date.now() + 1_500;
+      while (!kindSaved && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
+      await route.continue();
+    })();
+  });
+  await page.goto(`${symbiote.url}git`);
+  await startLink(page).click();
+  await title(page).fill('Add clamp');
+  await goal(page).fill('Clamp a value.');
+  await goal(page).press('Control+Enter');
+  await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-clamp`);
+  await expect.poll(() => kindSaved).toBe(true);
+  await held;
+  await page.unroute(drafts);
+  await page.goto(`${symbiote.url}start`);
+  await expect(title(page)).toHaveValue('');
+  await expect(goal(page)).toHaveValue('');
 });
 
 // V72 (decision 508): the run's seven cards 16 px apart and 16 in make it 875 px high, 90 more than

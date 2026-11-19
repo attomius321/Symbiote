@@ -132,14 +132,7 @@ function AgentRows({
       {(!read || agent) && (
         <div className="settings-rows">
           <AgentModel settings={settings} heading={heading} read={read} onSaved={saved} />
-          <AgentEffort
-            // Drawn again on another model: its levels, and the level kept on them, are that model's.
-            key={read ? `on ${read.model ?? ''}` : 'reading'}
-            settings={settings}
-            heading={heading}
-            read={read}
-            onSaved={saved}
-          />
+          <AgentEffort settings={settings} heading={heading} read={read} onSaved={saved} />
         </div>
       )}
     </>
@@ -166,10 +159,24 @@ function AgentEffort({
 }) {
   const { effort: setting } = settings;
   const agent = read?.agents[0];
-  const [level, setLevel] = useState(() =>
-    read && agent ? (keptEffort(read.effort, agent) ?? '') : '',
-  );
+  const kept = read && agent ? (keptEffort(read.effort, agent) ?? '') : '';
+  const [level, setLevel] = useState(kept);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  // On another model (or once read) its levels, and the level kept on them, are that model's. Set
+  // here, not by drawing the stepper anew: a new one lost the focus, and a key pressed then reached
+  // nothing. On another model the level shown is the person's, if that model lists it: an answer
+  // read before their last move would put back what they had just moved from (fix/flaky-e2e-specs).
+  const on = read ? `on ${read.model ?? ''}` : 'reading';
+  const [shownOn, setShownOn] = useState(on);
+  if (on !== shownOn) {
+    const next =
+      shownOn === 'reading' ? kept : agent ? (keptEffort(level || undefined, agent) ?? '') : '';
+    setShownOn(on);
+    if (next !== level) {
+      setLevel(next);
+      setNotice(null);
+    }
+  }
   // One save after another, in the order they were made.
   const saving = useRef<Promise<void>>(Promise.resolve());
 

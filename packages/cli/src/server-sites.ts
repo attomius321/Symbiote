@@ -39,6 +39,7 @@ import {
   send,
   badBody,
   readBody,
+  turns,
   type ServerHttp,
 } from './server-http.js';
 import type { ServerHive } from './server-hive.js';
@@ -480,6 +481,12 @@ export function serverSites(
     return json(res, 200, { line: result.line, how: result.how, moved: result.moved });
   }
 
+  /**
+   * Each state's reads and writes, one at a time in the order their requests came, by address
+   * (fix/flaky-e2e-specs): a page reloaded read its drafts before the write its old page had sent.
+   */
+  const inTurn = turns();
+
   async function state(
     req: IncomingMessage,
     res: ServerResponse,
@@ -488,20 +495,25 @@ export function serverSites(
   ): Promise<void> {
     const store = site?.state;
     if (!store || !STATE_NAMES.includes(name as StateName)) return send(res, 404, 'not found');
+    const key = new URL(req.url ?? '/', 'http://localhost').pathname;
     if (req.method === 'GET') {
-      return send(res, 200, JSON.stringify(await store.read(name as StateName)), TYPES['.json']);
+      return inTurn(key, async () =>
+        send(res, 200, JSON.stringify(await store.read(name as StateName)), TYPES['.json']),
+      );
     }
     if (req.method !== 'PUT') return send(res, 405, 'method not allowed');
     if (!writable(req)) return refused(req, res);
-    let value: unknown;
-    try {
-      value = JSON.parse(await readBody(req, MAX_BODY_BYTES));
-    } catch (error) {
-      return badBody(res, error);
-    }
-    await store.write(name as StateName, value);
-    res.writeHead(204, { 'cache-control': 'no-store' });
-    res.end();
+    return inTurn(key, async () => {
+      let value: unknown;
+      try {
+        value = JSON.parse(await readBody(req, MAX_BODY_BYTES));
+      } catch (error) {
+        return badBody(res, error);
+      }
+      await store.write(name as StateName, value);
+      res.writeHead(204, { 'cache-control': 'no-store' });
+      res.end();
+    });
   }
 
   return { serveSite, serveDiff, serveReview, reviewsApi, startDiff, stopDiff };
