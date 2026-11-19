@@ -249,6 +249,7 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | The text of `AGENTS.md` | the `reviews` prompt, `DEFAULT_PROMPTS.reviews` in the CLI's `prompt-text.ts` |
 | The Review tab | `packages/viewer/src/diff/ReviewTab.tsx` |
 | The marks, the drafts and the verdict picked, for both pages | `packages/viewer/src/diff/useReview.ts` |
+| The marks and drafts saved to `symbiote view`: one write at a time, and what is not written when the page goes goes with it, kept alive | `serverStore` in `packages/viewer/src/diff/store.ts` over `packages/viewer/src/ui/saves.ts`; `/api/state` in `packages/cli/src/server-sites.ts`, its requests in the order they came (`turns` in `server-http.ts`) |
 | The Files page and its diff | `packages/viewer/src/diff/FilesPage.tsx`, `packages/viewer/src/diff/file-diff.ts` |
 | The Graph page's first view: the riskiest finding, `F`, the kept choice | `riskiest`, `viewAfterF` in `packages/viewer/src/diff/first-view.ts`; `useFirstView.ts`; `framing` and `unreadablePick` in `Canvas.tsx` |
 | Graph and Files following the pick: `g`, the page switch, **Show its lines** | `follow` and `pickedLines` in `packages/viewer/src/diff/App.tsx`; `symbolFocus`, `firstChangedRow`, `anchorKey`, `foldsDrawn` in `diff/file-diff.ts`; the button in `DetailPanel.tsx` |
@@ -333,6 +334,13 @@ These no longer hold:
 
 ## Traps
 
+- **A page's own requests go with it.** A reload or a closed window cancels a save on its way, and
+  one waiting for another is never sent: a second draft added while the first was saving was lost
+  (fix/flaky-e2e-specs). `ui/saves.ts` sends the newest unanswered value on `pagehide` with
+  `keepalive` (60 KB at most, Chromium's limit for all of them), and the server answers a read
+  only after the writes that came before it. In e2e a request sent as the page goes has no
+  `extraHTTPHeaders`: a spec that reloads right after a save gives the page its key
+  (`keepPageKey` in `e2e/page-key.ts`), or `symbiote view` refuses that save.
 - **`reviewStatus` reads derived marks.** Its `reviewed` set holds `file:<path>` for each file
   viewed, because the Graph page's sidebar gets only `reviewed` and `stale` from `App.tsx`. Given
   the stored marks instead, a file viewed at an old blob would count as viewed: pass it what

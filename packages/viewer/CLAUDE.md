@@ -377,6 +377,9 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
   into a repo and serves `symbiote view` (`serveFixture`, which opens `/diff/<pair>/`: its Files
   page; a spec of the graph opens `?view=graph`), a fake forge pull request (`servePullRequest`),
   five commits for History (`serveCommits`), or workspaces with a fake agent (`serveWorkspaces`).
-  Every spec checks there were no page errors.
+  Every spec checks there were no page errors. The page key reaches the servers as Playwright's
+  `extraHTTPHeaders`, which a request sent as the page goes (`pagehide`, `keepalive`) does not
+  carry: a spec that reloads or navigates right after a save calls `keepPageKey(page)`
+  (`e2e/page-key.ts`), so the page holds the key in storage as Symbiote's pages do.
 - Count minimap nodes, not DOM nodes: off-screen nodes are not in the DOM.
 - For layout or performance work, measure on real graphs with the `viewer-check` skill.

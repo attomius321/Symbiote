@@ -523,3 +523,4 @@ merge commit.
 - 2026-11-17 [V112e — the page: the entry, the keys, the head, the looks, Hive off, a real run](journal/v112-live.md)
 - 2026-11-17 [AR3 plan — research, the records since AR1, trials](journal/ar3-optimize-symbiote.md)
 - 2026-11-18 [AR3 spike — where the agents' money and time go, and what to change](journal/ar3-optimize-symbiote.md)
+- 2026-11-18 [Fix — the flaky e2e specs that failed merge checks: seven product races, four in the tests, a clock](journal/fix-flaky-e2e-specs.md)
