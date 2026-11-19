@@ -1,0 +1,270 @@
+<title>Normal-mode Live</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+  /* One reading column for the argument and the tables, inside a wide one for the proofs
+     (2560 px screens shown scaled; a click opens one at 1×). Symbiote's normal-mode ink and type:
+     the review page looks like the app it designs. Dark first, light mirrored. */
+  :root {
+    --bg: #090a0d;
+    --panel: #0e1015;
+    --raised: #171a21;
+    --line: #23262e;
+    --text: #eef0f5;
+    --muted: #a3aabb;
+    --you: #9886ff;
+    --run: #f2b33d;
+    --ok: #3fcf8e;
+    --sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --mono: 'Geist Mono', ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) {
+      --bg: #f3f4f7; --panel: #ffffff; --raised: #eef0f5; --line: #dadee7; --text: #0f1320;
+      --muted: #525c71; --you: #5b3fd9; --run: #8f5b00; --ok: #137a4a; color-scheme: light;
+    }
+  }
+  :root[data-theme='light'] {
+    --bg: #f3f4f7; --panel: #ffffff; --raised: #eef0f5; --line: #dadee7; --text: #0f1320;
+    --muted: #525c71; --you: #5b3fd9; --run: #8f5b00; --ok: #137a4a; color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+  .wrap {
+    max-width: 1400px; margin: 0 auto; padding-block: 40px 80px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; gap: 56px;
+  }
+  .read { max-width: 760px; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; }
+  h1 { font-size: 34px; line-height: 1.15; }
+  h2 { font-size: 22px; line-height: 1.25; }
+  h3 { font-size: 16px; }
+  p { margin: 0; }
+  code { font: 400 13px/1.4 var(--mono); }
+  .eyebrow { color: var(--you); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 14px; }
+  .lede { font-size: 17px; }
+  .muted { color: var(--muted); }
+  section { display: flex; flex-direction: column; gap: 16px; }
+  blockquote { margin: 0; padding: 12px 16px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+  blockquote b { color: var(--text); font-weight: 500; }
+  .shot { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); cursor: zoom-in; }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 2560 / 1360; }
+  .shot.small img { aspect-ratio: 1440 / 900; }
+  .shot:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar .title { font-weight: 600; margin-right: auto; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+  .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: 500 14px var(--sans); cursor: pointer; }
+  .seg button[aria-pressed='true'] { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+  .seg button:focus-visible { outline: 2px solid var(--you); }
+  .takes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .card.pick { box-shadow: inset 0 0 0 1.5px var(--you); }
+  .card .shot { box-shadow: none; border-radius: 6px; }
+  .card h3 { display: flex; align-items: center; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--you) 16%, transparent); color: var(--you); font-size: 12px; font-weight: 600; }
+  .card p { font-size: 14px; color: var(--muted); }
+  .card p b { color: var(--text); font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .fig { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .fig .t { font-size: 14px; }
+  .fig .t b { font-weight: 600; }
+  .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .num { padding: 14px 16px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .num b { display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .num span { color: var(--muted); font-size: 14px; }
+  ul.list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+  ul.list b { font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .yes { color: var(--ok); } .part { color: var(--run); } .no { color: var(--muted); }
+  ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
+  ol.steps b { font-weight: 600; }
+  dialog { width: min(96vw, 2600px); max-height: 94vh; padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 24px 72px rgb(0 0 0 / 60%); }
+  dialog::backdrop { background: rgb(3 3 4 / 72%); }
+  dialog .dhead { position: sticky; top: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 14px; }
+  dialog .dhead button { margin-left: auto; }
+  dialog .dbody { overflow: auto; max-height: calc(94vh - 52px); }
+  dialog img { display: block; max-width: none; }
+  .btn { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: 500 14px var(--sans); cursor: pointer; }
+  .btn:focus-visible { outline: 2px solid var(--you); }
+  @media (max-width: 900px) {
+    .takes, .grid { grid-template-columns: minmax(0, 1fr); }
+    .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    h1 { font-size: 28px; }
+  }
+</style>
+<div class="wrap">
+  <header class="read" style="display:flex;flex-direction:column;gap:14px">
+    <span class="eyebrow">Normal mode · designs</span>
+    <h1>Live, with you in the loop</h1>
+    <p class="lede">Hive's Live draws who talks to whom while Hive drives. This is the same page for normal mode, where you start the work, answer the agents and approve the merges. Three takes drawn on real moments of this repository's records, and a recommendation: <b>Turns</b>, your agents' turns side by side.</p>
+    <div class="meta"><span><code>spike/normal-live-design</code></span><span>19 November 2026</span><span>1×, 2560 × 1360 and 1440 × 900, both themes</span><span>Nothing in <code>packages/</code> changed</span></div>
+    <blockquote><b>The question:</b> what should a Live page for normal mode look like, and how should it be built so that it stays fully separate from Hive's Live and adds no bug to it?</blockquote>
+  </header>
+
+  <div class="bar">
+    <span class="title">Proofs in</span>
+    <span class="seg" role="group" aria-label="Proofs' theme"><button id="t-dark" type="button" aria-pressed="true">Dark</button><button id="t-light" type="button" aria-pressed="false">Light</button></span>
+    <span class="muted" style="font-size:13px">Click a screen to see it at 1×</span>
+  </div>
+
+  <section>
+    <h2>The recommendation: Turns</h2>
+    <p class="read">3 November, 18:30 UTC. Three agents in a turn. The Overview fits the page has a plan waiting for your OK; Nucleus started it 4 minutes before. A failed merge hides its workspace has a report waiting for your review. Each lane shows what started its turn and who, the last 15 minutes coloured by kind of work, and its calls, the running one marked. Static loadings has been in <code>pnpm check</code> for 2:19.</p>
+    <button class="shot" data-name="b-2-day" type="button"><img alt="Take B on 3 November at 18:30: five lanes, three working, a plan and a report waiting" loading="lazy"></button>
+  </section>
+
+  <section>
+    <h2>What the records say</h2>
+    <p class="read muted">A replay of every workspace's state every 30 s, 20 October to 19 November, from the threads, the activity, the reviews, Nucleus's records and the merge queue (<code>measure.mjs</code>).</p>
+    <div class="figs">
+      <div class="num"><b>107 h</b><span>with an agent in a turn</span></div>
+      <div class="num"><b>27 %</b><span>of it with two or more at once (7 % three or more; five at most)</span></div>
+      <div class="num"><b>38 %</b><span>of it with one working while another waited for you</span></div>
+      <div class="num"><b>485</b><span>of 1,766 thread prompts typed by you; 1,005 were background-task notifications</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Three takes</h2>
+    <div class="takes">
+      <div class="card">
+        <button class="shot" data-name="a-4-merge" type="button"><img alt="Take A, the spine, on 19 November at 09:41" loading="lazy"></button>
+        <h3>A · The spine</h3>
+        <p>Hive's Live with normal mode's participants: Nucleus · You · Landing on one line, each workspace a group in a fixed slot, its loop Plan · Work · Review · Merge. <b>For:</b> one page language in both modes. <b>Against:</b> every violet wire ends at You, so it is the Overview's inbox drawn as a star; the stations are mostly idle and a turn is one line.</p>
+      </div>
+      <div class="card pick">
+        <button class="shot" data-name="b-2-day" type="button"><img alt="Take B, Turns, on 3 November at 18:30" loading="lazy"></button>
+        <h3>B · Turns <span class="pill">Recommended</span></h3>
+        <p>The participants on a band, each workspace a lane under it: who started its turn, 15 minutes of kinds of work, the calls, the one running; what waits for you inside the lane, with its action. <b>For:</b> several turns at once, the 27 %. <b>Against:</b> lanes are tall; at 1440 × 900 five take two rows of three.</p>
+      </div>
+      <div class="card">
+        <button class="shot" data-name="c-2-day" type="button"><img alt="Take C, the hour, on 3 November at 18:30" loading="lazy"></button>
+        <h3>C · The hour</h3>
+        <p>The last 60 minutes, now at the right edge; Nucleus, each workspace and the merge queue a row; turns amber with a tick a call, waits violet, merges striped. <b>For:</b> how long each waited for you (Settings page's plan, 14 minutes). <b>Against:</b> who acts now is a sliver at the right edge, and nothing can be done in place.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Every take on every moment</h2>
+    <div class="bar" style="position:static;border:0;padding:0">
+      <span class="seg" role="group" aria-label="Take"><button type="button" data-take="b" aria-pressed="true">B · Turns</button><button type="button" data-take="a" aria-pressed="false">A · Spine</button><button type="button" data-take="c" aria-pressed="false">C · Hour</button></span>
+    </div>
+    <div class="grid" id="moments"></div>
+  </section>
+
+  <section>
+    <h2>A smaller window, 1440 × 900</h2>
+    <div class="grid" id="narrow"></div>
+  </section>
+
+  <section class="read">
+    <h2>Why not just the Overview?</h2>
+    <p>The Overview answers “how is the day going, and what do I do next”: its figures, the inbox with one action a workspace, and <i>Agents at work</i>, one row an agent with its newest call. That suits the 73 % of agent time when one agent works alone.</p>
+    <p>Turns answers “what are my agents doing right now, together”: the last 15 minutes of each turn, what started it, which calls ran long (Settings page spent 6:46 in one Playwright run), whether each explores, tests or edits. What waits for you sits in its lane, next to the lanes still working. Take A is the test of the other way round: it draws the inbox as a graph, and the graph adds nothing to it.</p>
+  </section>
+
+  <section>
+    <h2>Wires and their sources</h2>
+    <p class="read muted">Counts over all the records. “Touched” means the stream names the file that changed but sends none of its content. The full table, with each event kind, is in the README.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Wire</th><th>Record and event</th><th>In the records</th><th>On the stream today</th><th>Takes</th></tr></thead>
+      <tbody>
+        <tr><td>Nucleus → a workspace: started it</td><td><code>nucleus-activity.jsonl</code> <code>start_workspace</code>, its Confirm; the record's <code>via</code>, <code>created</code></td><td class="n">113 calls</td><td class="part">Partly: <code>workspaces</code> (<code>via</code>, <code>created</code>)</td><td>A B C</td></tr>
+        <tr><td>Nucleus → You: confirm a start</td><td><code>kind: confirm</code>, asked then answered</td><td class="n">107 asks</td><td class="yes">Yes while it waits: <code>asks</code></td><td>A B</td></tr>
+        <tr><td>You → Nucleus: your message</td><td><code>kind: prompt</code>, not a task notification</td><td class="n">408</td><td class="part">State only: <code>nucleus</code></td><td>A B C</td></tr>
+        <tr><td>You → a workspace: your message, your OK</td><td><code>threads/</code> <code>prompt</code>, typed</td><td class="n">485</td><td class="part">State only: <code>workspaces</code></td><td>A B C</td></tr>
+        <tr><td>A background task → its agent</td><td><code>prompt</code> <code>&lt;task-notification&gt;</code></td><td class="n">1,005</td><td class="part">State only</td><td>B</td></tr>
+        <tr><td>Nucleus or the merge queue → a workspace</td><td><code>sent</code> by <code>nucleus</code> or <code>merger</code></td><td class="n">25 · 16</td><td class="no">Touched</td><td>B</td></tr>
+        <tr><td>A workspace → You: plan, question, permission, report</td><td><code>report</code>; <code>asks</code>; <code>notice</code> <code>permission_prompt</code></td><td class="n">185 · 42 · 57 + 71 · 842</td><td class="yes">Yes: <code>workspaces</code>' <code>activity</code></td><td>A B C</td></tr>
+        <tr><td>An agent's calls (a lane's trail)</td><td><code>activity/</code> <code>phase: start/end</code></td><td class="n">35,221</td><td class="part">Newest only: <code>activity.doing</code></td><td>A B C</td></tr>
+        <tr><td>You → the merge queue: Approve</td><td><code>reviews/</code> verdict <code>approve</code></td><td class="n">226</td><td class="yes">Yes: <code>reviews</code></td><td>A B C</td></tr>
+        <tr><td>The merge queue: check, conflict, landed</td><td><code>merges.json</code> <code>check.steps</code>, <code>resolution</code>, <code>landed</code></td><td class="n">last 6 only</td><td class="yes">Yes: <code>merges</code></td><td>A B C</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="read">
+    <h2>The build plan</h2>
+    <p class="muted">Three workspaces, in this order, each landing only with its proof. Next free on 19 November: V117 and decision 1218.</p>
+    <ol class="steps">
+      <li><b>V117a · A refactor: Live's engine takes its mode.</b> A <code>LiveSpec</code> (regions, participants, stations, the core, the round's arc, icons, groups' sides and size); Hive's values move to <code>hive-live-spec.ts</code>. <i>Proof:</i> a golden of <code>liveLayout</code>, <code>liveNodes</code> and <code>liveEdges</code> on V112a's real records, committed on <code>main</code>'s code first, unchanged after; the Live unit tests change imports only; the e2e specs <code>live</code>, <code>live-card</code>, <code>live-page</code>, <code>live-run</code> unchanged and green. <i>Guard:</i> <code>live-modes.test.ts</code> fails if an engine file imports a Hive module or holds a Hive name.</li>
+      <li><b>V117b · Normal mode's wires.</b> New files only: <code>core/normal-live.ts</code> (types), <code>cli/normal-live-read.ts</code>, <code>normal-live-wires.ts</code>; a <code>turns</code> part registered in <code>events.ts</code>. <i>Proof:</i> goldens of the part on this spike's five moments; the five traps as tests; Hive's tests unchanged; a read under 20 ms (8 ms measured). <i>Guard:</i> neither side imports the other.</li>
+      <li><b>V117c · The normal-mode page.</b> New <code>src/normal-live/</code> and a <code>LiveRoute</code> that picks the page by mode, as the Overview does; the sidenav lists Live in normal mode. <i>Proof:</i> its e2e on the five moments, Hive's four Live specs unchanged. <i>Guard:</i> normal-live imports only the engine's listed files; nothing in <code>src/live/</code> imports it.</li>
+    </ol>
+  </section>
+
+  <section class="read">
+    <h2>What the replay had to learn</h2>
+    <ul class="list">
+      <li><b>Most prompts are not yours.</b> 1,005 of 1,766 are background-task notifications, 226 briefs, 50 Symbiote's agents; 485 typed by you. A wire “you said” checks the origin.</li>
+      <li><b>Nucleus's Symbiote calls are written twice</b>, by the hook and by the MCP server, with different ids.</li>
+      <li><b>A turn can end unrecorded</b>: 360 session starts, 227 ends. One branch read as working for two days.</li>
+      <li><b>Each Nucleus start waits for your Confirm</b>: 107 asks, 88 confirmed, 10 declined, 9 expired, 3 late.</li>
+      <li><b>The merge queue forgets</b>: its file keeps the last 6 merges. Earlier days say “not kept for this day”.</li>
+    </ul>
+  </section>
+</div>
+
+<dialog id="zoom" aria-label="Proof at 1×">
+  <div class="dhead"><span id="zoom-name"></span><button class="btn" id="zoom-close" type="button">Close</button></div>
+  <div class="dbody"><img id="zoom-img" alt=""></div>
+</dialog>
+
+<script>
+  const MOMENTS = [
+    ['1-several', '31 Oct, 09:42', 'Five agents in a turn at once, the most in the records.'],
+    ['2-day', '3 Nov, 18:30', 'Three working; a plan waits for your OK (Nucleus started it 4 min before); a report waits for your review.'],
+    ['3-nucleus', '19 Nov, 09:37', 'Nucleus in a turn, 3 s after starting a workspace you confirmed; two agents at work.'],
+    ['4-merge', '19 Nov, 09:41', 'A plan waits for your OK while a merge runs pnpm check, 1:09 in; one agent at work.'],
+    ['5-queue', '19 Nov, 12:36', 'Two merges queued; the merger’s agent resolved a conflict in docs/PLAN.md in 5.5 s.'],
+  ];
+  let theme = 'dark';
+  let take = 'b';
+  const src = (name) => `proofs/${name}${theme === 'light' ? '-light' : ''}.webp`;
+  function fig(name, title, text, small) {
+    return `<div class="fig"><button class="shot${small ? ' small' : ''}" data-name="${name}" type="button"><img alt="${title}" loading="lazy"></button><div class="t"><b>${title}</b> · <span class="muted">${text}</span></div></div>`;
+  }
+  function draw() {
+    document.getElementById('moments').innerHTML = MOMENTS.map(([m, when, text]) => fig(`${take}-${m}`, when, text)).join('');
+    document.getElementById('narrow').innerHTML = ['a', 'b', 'c']
+      .flatMap((k) => [['several', '31 Oct, 09:42'], ['merge', '19 Nov, 09:41']].map(([m, when]) => fig(`${k}-1440-${m}`, `${k.toUpperCase()} · ${when}`, 'at 1440 × 900', true)))
+      .join('');
+    for (const b of document.querySelectorAll('.shot')) b.querySelector('img').src = src(b.dataset.name);
+  }
+  for (const [id, t] of [['t-dark', 'dark'], ['t-light', 'light']])
+    document.getElementById(id).addEventListener('click', () => {
+      theme = t;
+      document.getElementById('t-dark').setAttribute('aria-pressed', String(t === 'dark'));
+      document.getElementById('t-light').setAttribute('aria-pressed', String(t === 'light'));
+      draw();
+    });
+  for (const b of document.querySelectorAll('[data-take]'))
+    b.addEventListener('click', () => {
+      take = b.dataset.take;
+      for (const x of document.querySelectorAll('[data-take]')) x.setAttribute('aria-pressed', String(x === b));
+      draw();
+    });
+  const dialog = document.getElementById('zoom');
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.shot');
+    if (!b) return;
+    document.getElementById('zoom-img').src = src(b.dataset.name);
+    document.getElementById('zoom-name').textContent = `${b.dataset.name}${theme === 'light' ? '-light' : ''}.webp`;
+    dialog.showModal();
+  });
+  document.getElementById('zoom-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  draw();
+</script>

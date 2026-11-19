@@ -1,0 +1,127 @@
+{
+ "records": {
+  "workspaces": 228,
+  "open": 9,
+  "viaNucleus": 103,
+  "viaMcp": 6,
+  "planFirst": 187,
+  "hive": 13,
+  "merged": 118,
+  "threads": 225,
+  "activityFiles": 171
+ },
+ "threadKinds": {
+  "start": 360,
+  "prompt": 1766,
+  "report": 842,
+  "notice": 525,
+  "end": 227,
+  "asks": 99,
+  "sent": 52
+ },
+ "notices": {
+  "idle_prompt": 452,
+  "permission_prompt": 71,
+  "auth_success": 1,
+  "push_notification": 1
+ },
+ "sentBy": {
+  "nucleus": 25,
+  "merger": 16,
+  "hive": 11
+ },
+ "asks": {
+  "question": 42,
+  "tool": 57
+ },
+ "prompts": {
+  "start": 226,
+  "you": 485,
+  "task": 1005,
+  "sent": 50
+ },
+ "plansSent": 185,
+ "toolCalls": {
+  "started": 35221,
+  "ended": 35171
+ },
+ "verdicts": {
+  "approve": 226
+ },
+ "merges": {
+  "kept": 6,
+  "states": {
+   "landed": 6
+  },
+  "first": "2026-11-19T08:43:38.222Z"
+ },
+ "nucleus": {
+  "thread": {
+   "renewed": 22,
+   "start": 68,
+   "opened": 22,
+   "prompt": 573,
+   "report": 545,
+   "notice": 278,
+   "end": 32
+  },
+  "prompts": {
+   "you": 408,
+   "task": 165
+  },
+  "confirms": {
+   "start_workspace asked": 101,
+   "start_workspace confirmed": 82,
+   "start_workspace declined": 10,
+   "restart_agent asked": 1,
+   "restart_agent confirmed": 1,
+   "start_workspace skipped": 7,
+   "clean_workspace asked": 1,
+   "clean_workspace confirmed": 1,
+   "recheck_merge asked": 1,
+   "recheck_merge confirmed": 1,
+   "remove_merge asked": 1,
+   "remove_merge confirmed": 1,
+   "start_workspace expired": 9,
+   "finish_review asked": 1,
+   "finish_review confirmed": 1,
+   "queue_merge asked": 1,
+   "queue_merge confirmed": 1,
+   "start_workspace done": 5,
+   "start_workspace late": 3
+  },
+  "calls": 1939,
+  "first": "2026-10-30T17:10:31.995Z",
+  "last": "2026-11-19T19:48:03.568Z",
+  "tools": {
+   "Bash": 524,
+   "Grep": 361,
+   "Read": 264,
+   "wait": 160,
+   "start_workspace": 113,
+   "thread": 99,
+   "suggest_settings": 68,
+   "Glob": 55,
+   "workspaces": 51,
+   "workspace": 46,
+   "reply": 30,
+   "WebSearch": 28,
+   "overview": 27,
+   "merges": 26,
+   "start_options": 24,
+   "WebFetch": 21,
+   "activity": 21,
+   "usage": 4,
+   "clean_workspace": 4,
+   "merge_log": 4,
+   "stop_agent": 2,
+   "restart_agent": 1,
+   "recheck_merge": 1,
+   "remove_merge": 1,
+   "code_map": 1,
+   "finish_review": 1,
+   "queue_merge": 1,
+   "mark_merged": 1
+  }
+ }
+}

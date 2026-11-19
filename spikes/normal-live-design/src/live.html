@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live — normal mode</title>
+    <link rel="stylesheet" href="live.css" />
+    <script src="icons.js"></script>
+    <script src="moments.js"></script>
+    <script src="live.js"></script>
+    <script src="take-a.js"></script>
+    <script src="take-b.js"></script>
+    <script src="take-c.js"></script>
+  </head>
+  <body>
+    <script>
+      // ?take=a|b|c &moment=several|day|nucleus|merge|queue &theme=light
+      const q = new URLSearchParams(location.search);
+      const take = { a: window.takeA, b: window.takeB, c: window.takeC }[q.get('take') ?? 'a'];
+      const D = window.LIVE.modelOf(window.MOMENTS[q.get('moment') ?? 'several']);
+      window.LIVE.renderPage(D, take, { theme: q.get('theme') ?? 'dark', width: innerWidth, height: innerHeight });
+    </script>
+  </body>
+</html>
