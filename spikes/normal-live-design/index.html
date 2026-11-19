@@ -107,7 +107,7 @@
   <header class="read" style="display:flex;flex-direction:column;gap:14px">
     <span class="eyebrow">Normal mode · designs</span>
     <h1>Live, with you in the loop</h1>
-    <p class="lede">Hive's Live draws who talks to whom while Hive drives. This is the same page for normal mode, where you start the work, answer the agents and approve the merges. Three takes drawn on real moments of this repository's records, and a recommendation: <b>Turns</b>, your agents' turns side by side.</p>
+    <p class="lede">Hive's Live draws who talks to whom while Hive drives. This is the same page for normal mode, where you start the work, answer the agents and approve the merges. Three takes drawn on real moments of this repository's records. <b>Chosen: A, the spine</b>, Hive's Live with you at its centre.</p>
     <div class="meta"><span><code>spike/normal-live-design</code></span><span>19 November 2026</span><span>1×, 2560 × 1360 and 1440 × 900, both themes</span><span>Nothing in <code>packages/</code> changed</span></div>
     <blockquote><b>The question:</b> what should a Live page for normal mode look like, and how should it be built so that it stays fully separate from Hive's Live and adds no bug to it?</blockquote>
   </header>
@@ -119,9 +119,9 @@
   </div>
 
   <section>
-    <h2>The recommendation: Turns</h2>
-    <p class="read">3 November, 18:30 UTC. Three agents in a turn. The Overview fits the page has a plan waiting for your OK; Nucleus started it 4 minutes before. A failed merge hides its workspace has a report waiting for your review. Each lane shows what started its turn and who, the last 15 minutes coloured by kind of work, and its calls, the running one marked. Static loadings has been in <code>pnpm check</code> for 2:19.</p>
-    <button class="shot" data-name="b-2-day" type="button"><img alt="Take B on 3 November at 18:30: five lanes, three working, a plan and a report waiting" loading="lazy"></button>
+    <h2>The choice: the spine</h2>
+    <p class="read">19 November, 09:41 UTC. A Hive workspace's total cost in History is merging: the queue is in <code>pnpm check</code>, 1:09 in. The Hive running reviewer's words has a plan waiting for your OK; Nucleus started it 4 minutes before. Sidenav cards slide oddly is at work. Nucleus, You and Landing sit on one line; each workspace keeps its slot, its loop Plan · Work · Review · Merge, and one line for who acts now. The spike had recommended B, Turns; you chose A.</p>
+    <button class="shot" data-name="a-4-merge" type="button"><img alt="Take A on 19 November at 09:41: a merge running, a plan waiting for your OK, one agent at work" loading="lazy"></button>
   </section>
 
   <section>
@@ -138,14 +138,14 @@
   <section>
     <h2>Three takes</h2>
     <div class="takes">
-      <div class="card">
+      <div class="card pick">
         <button class="shot" data-name="a-4-merge" type="button"><img alt="Take A, the spine, on 19 November at 09:41" loading="lazy"></button>
-        <h3>A · The spine</h3>
+        <h3>A · The spine <span class="pill">Chosen</span></h3>
         <p>Hive's Live with normal mode's participants: Nucleus · You · Landing on one line, each workspace a group in a fixed slot, its loop Plan · Work · Review · Merge. <b>For:</b> one page language in both modes. <b>Against:</b> every violet wire ends at You, so it is the Overview's inbox drawn as a star; the stations are mostly idle and a turn is one line.</p>
       </div>
-      <div class="card pick">
+      <div class="card">
         <button class="shot" data-name="b-2-day" type="button"><img alt="Take B, Turns, on 3 November at 18:30" loading="lazy"></button>
-        <h3>B · Turns <span class="pill">Recommended</span></h3>
+        <h3>B · Turns</h3>
         <p>The participants on a band, each workspace a lane under it: who started its turn, 15 minutes of kinds of work, the calls, the one running; what waits for you inside the lane, with its action. <b>For:</b> several turns at once, the 27 %. <b>Against:</b> lanes are tall; at 1440 × 900 five take two rows of three.</p>
       </div>
       <div class="card">
@@ -159,7 +159,7 @@
   <section>
     <h2>Every take on every moment</h2>
     <div class="bar" style="position:static;border:0;padding:0">
-      <span class="seg" role="group" aria-label="Take"><button type="button" data-take="b" aria-pressed="true">B · Turns</button><button type="button" data-take="a" aria-pressed="false">A · Spine</button><button type="button" data-take="c" aria-pressed="false">C · Hour</button></span>
+      <span class="seg" role="group" aria-label="Take"><button type="button" data-take="a" aria-pressed="true">A · Spine</button><button type="button" data-take="b" aria-pressed="false">B · Turns</button><button type="button" data-take="c" aria-pressed="false">C · Hour</button></span>
     </div>
     <div class="grid" id="moments"></div>
   </section>
@@ -172,7 +172,7 @@
   <section class="read">
     <h2>Why not just the Overview?</h2>
     <p>The Overview answers “how is the day going, and what do I do next”: its figures, the inbox with one action a workspace, and <i>Agents at work</i>, one row an agent with its newest call. That suits the 73 % of agent time when one agent works alone.</p>
-    <p>Turns answers “what are my agents doing right now, together”: the last 15 minutes of each turn, what started it, which calls ran long (Settings page spent 6:46 in one Playwright run), whether each explores, tests or edits. What waits for you sits in its lane, next to the lanes still working. Take A is the test of the other way round: it draws the inbox as a graph, and the graph adds nothing to it.</p>
+    <p>Turns answers “what are my agents doing right now, together”: the last 15 minutes of each turn, what started it, which calls ran long (Settings page spent 6:46 in one Playwright run), whether each explores, tests or edits. What waits for you sits in its lane, next to the lanes still working. Take A, the one chosen, draws much of the inbox as a graph. What it adds is where each wait sits in its workspace's loop, and the hand-offs between Nucleus, you and the merge queue as they happen.</p>
   </section>
 
   <section>
@@ -199,9 +199,9 @@
     <h2>The build plan</h2>
     <p class="muted">Three workspaces, in this order, each landing only with its proof. Next free on 19 November: V117 and decision 1218.</p>
     <ol class="steps">
-      <li><b>V117a · A refactor: Live's engine takes its mode.</b> A <code>LiveSpec</code> (regions, participants, stations, the core, the round's arc, icons, groups' sides and size); Hive's values move to <code>hive-live-spec.ts</code>. <i>Proof:</i> a golden of <code>liveLayout</code>, <code>liveNodes</code> and <code>liveEdges</code> on V112a's real records, committed on <code>main</code>'s code first, unchanged after; the Live unit tests change imports only; the e2e specs <code>live</code>, <code>live-card</code>, <code>live-page</code>, <code>live-run</code> unchanged and green. <i>Guard:</i> <code>live-modes.test.ts</code> fails if an engine file imports a Hive module or holds a Hive name.</li>
-      <li><b>V117b · Normal mode's wires.</b> New files only: <code>core/normal-live.ts</code> (types), <code>cli/normal-live-read.ts</code>, <code>normal-live-wires.ts</code>; a <code>turns</code> part registered in <code>events.ts</code>. <i>Proof:</i> goldens of the part on this spike's five moments; the five traps as tests; Hive's tests unchanged; a read under 20 ms (8 ms measured). <i>Guard:</i> neither side imports the other.</li>
-      <li><b>V117c · The normal-mode page.</b> New <code>src/normal-live/</code> and a <code>LiveRoute</code> that picks the page by mode, as the Overview does; the sidenav lists Live in normal mode. <i>Proof:</i> its e2e on the five moments, Hive's four Live specs unchanged. <i>Guard:</i> normal-live imports only the engine's listed files; nothing in <code>src/live/</code> imports it.</li>
+      <li><b>V117a · A refactor: Live's engine takes its mode.</b> A <code>LiveSpec</code> (regions, participants, stations, the core, the tether, the round's arc, participants shown only when wired, icons); Hive's values move to <code>hive-live-spec.ts</code>. <i>Proof:</i> a golden of <code>liveLayout</code>, <code>liveNodes</code> and <code>liveEdges</code> on V112a's real records, committed on <code>main</code>'s code first, unchanged after; the Live unit tests change imports only; the e2e specs <code>live</code>, <code>live-card</code>, <code>live-page</code>, <code>live-run</code> unchanged and green. <i>Guard:</i> <code>live-modes.test.ts</code> fails if an engine file imports a Hive module or holds a Hive name.</li>
+      <li><b>V117b · Normal mode's wires.</b> New files only: <code>core/normal-live.ts</code> (types), <code>cli/normal-live-read.ts</code>, <code>normal-live-wires.ts</code>; a <code>normal</code> part of take A's wires, registered in <code>events.ts</code>. <i>Proof:</i> goldens of the part on this spike's five moments (the wires of proofs a-1 to a-5); the five traps as tests; Hive's tests unchanged; a read under 20 ms. <i>Guard:</i> neither side imports the other.</li>
+      <li><b>V117c · The normal-mode page.</b> New <code>src/normal-live/</code>: the spec (Nucleus · You · Landing, Plan · Work · Review · Merge), the groups, the words, its details card; a <code>LiveRoute</code> that picks the page by mode, as the Overview does; the sidenav lists Live in normal mode. <i>Proof:</i> its e2e on the five moments, compared with the A proofs, Hive's four Live specs unchanged. <i>Guard:</i> normal-live imports only the engine's listed files; nothing in <code>src/live/</code> imports it.</li>
     </ol>
   </section>
 
@@ -231,7 +231,7 @@
     ['5-queue', '19 Nov, 12:36', 'Two merges queued; the merger’s agent resolved a conflict in docs/PLAN.md in 5.5 s.'],
   ];
   let theme = 'dark';
-  let take = 'b';
+  let take = 'a';
   const src = (name) => `proofs/${name}${theme === 'light' ? '-light' : ''}.webp`;
   function fig(name, title, text, small) {
     return `<div class="fig"><button class="shot${small ? ' small' : ''}" data-name="${name}" type="button"><img alt="${title}" loading="lazy"></button><div class="t"><b>${title}</b> · <span class="muted">${text}</span></div></div>`;

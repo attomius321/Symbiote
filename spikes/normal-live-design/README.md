@@ -13,23 +13,25 @@ changed. Every screen is drawn from a real moment of this repository's records, 
 Review page: [index.html](index.html), published as <https://claude.ai/artifact/Prze1d6T74JwyUbRiK8Q4k>
 (private to its owner until shared).
 
-![Take B, Turns, on 3 November at 18:30](proofs/b-2-day.webp)
+![Take A, the spine, on 19 November at 09:41](proofs/a-4-merge.webp)
 
 ## The answer
 
-**Take B, Turns.** The participants (Nucleus, You, the merge queue, `main`) sit on a band at the
-top. Under the band, each open workspace is a lane:
+**Take A, the spine: the person's choice** (19 November 2026). It is Hive's Live with normal
+mode's participants. Nucleus, You and Landing (the merge queue, `main`) sit on one line, You in the
+middle as the larger disc. Each open workspace is a group in a fixed slot, three above the line and
+three below. Its loop is Plan · Work · Review · Merge, drawn as the stage track, with one line saying
+who acts now. Wires run from a station to the participant it talks to:
 
-- what started its turn, and who: you, Nucleus, the brief, or a background task;
-- its last 15 minutes as a ribbon, coloured by kind of work (the Activity tab's colours);
-- its calls, newest first, with the one running now.
+- a plan, question, permission or report waiting for you;
+- Nucleus starting a workspace, or asking you to confirm;
+- your message or your OK;
+- an Approve queued, the merge check, a landing in `main`.
 
-A lane that waits for you shows what it waits for, with its one action. Wires run from a lane up
-to the participant it talks to.
-
-It is the one take that shows what the records say matters: in 27 % of the time an agent was
-working, two or more were, and in 38 % one worked while another waited for you. It is not the
-Overview drawn again (see [Why not just the Overview?](#why-not-just-the-overview)).
+The spike had recommended take B, Turns, for the overlap the records show: in 27 % of the time an
+agent was working, two or more were. The person chose A, one page language in both modes, and A
+fits the engine Hive's Live already has. Turns stays in the proofs and in this README as the
+alternative.
 
 Build it in three steps (V117a–c, [below](#the-build-plan)). Each step lands only with its proof,
 and a test fails if the normal-mode code and Hive's import each other.
@@ -100,8 +102,8 @@ were at that second. [src/moments.js](src/moments.js) is written by
 
 | Take | What it is | For | Against |
 |---|---|---|---|
-| [A · The spine](proofs/a-4-merge.webp) | Hive's Live with normal mode's participants: Nucleus · You · Landing on one line. Each workspace is a group in a fixed slot, its loop Plan · Work · Review · Merge as the stage track | One page language in both modes: learn it once. Every wire is one channel from the spine | It is the Overview's inbox drawn as a star: every violet wire ends at You. The loop's four stations are mostly idle (a workspace sits at Work for hours), and an agent's turn is one line. With three groups the canvas is mostly empty (proof 3) |
-| **[B · Turns](proofs/b-2-day.webp)** (recommended) | The band of participants on top; each workspace a lane under it, its turn as it moves: who started it, a 15-minute ribbon of kinds of work, the calls, the one running. A lane waiting for you shows the plan, question or report and its one action | Several agents' turns side by side, as they happen: the 27 % of agent time with two or more. Who started each turn, so a background task is not mistaken for you. Wires only where a lane talks to someone. Uses records already written | A lane is tall: at 1440 × 900, five lanes take two rows of three and show 1–3 calls each (proof `b-1440-several`). A workspace no agent works in takes a lane too |
+| **[A · The spine](proofs/a-4-merge.webp)** (chosen) | Hive's Live with normal mode's participants: Nucleus · You · Landing on one line. Each workspace is a group in a fixed slot, its loop Plan · Work · Review · Merge as the stage track | One page language in both modes: learn it once. Every wire is one channel from the spine | It is the Overview's inbox drawn as a star: every violet wire ends at You. The loop's four stations are mostly idle (a workspace sits at Work for hours), and an agent's turn is one line. With three groups the canvas is mostly empty (proof 3) |
+| [B · Turns](proofs/b-2-day.webp) (the spike's recommendation) | The band of participants on top; each workspace a lane under it, its turn as it moves: who started it, a 15-minute ribbon of kinds of work, the calls, the one running. A lane waiting for you shows the plan, question or report and its one action | Several agents' turns side by side, as they happen: the 27 % of agent time with two or more. Who started each turn, so a background task is not mistaken for you. Wires only where a lane talks to someone. Uses records already written | A lane is tall: at 1440 × 900, five lanes take two rows of three and show 1–3 calls each (proof `b-1440-several`). A workspace no agent works in takes a lane too |
 | [C · The hour](proofs/c-2-day.webp) | Time left to right over the last 60 minutes, now at the right edge. Nucleus, each workspace and the merge queue are rows: turns amber with a tick a call, waits for you violet, merges striped. Your messages and Approves are marks; Nucleus's starts and the Approves are wires down to the row they reached | How long each waited for you, at a glance. On 3 November, Settings page's plan waited 14 minutes for your OK while two others worked (proof `c-2-day`). Overlaps and hand-offs | Who acts now is a sliver at the right edge, the same weakness as Hive's take C. Nothing to act on in place |
 
 Every proof is in [proofs/](proofs): `<take>-<n>-<moment>[-light].webp` at 2560 × 1360, and
@@ -128,8 +130,11 @@ Take B answers "what are my agents doing right now, together". Each lane shows:
 - whether it is exploring, testing or editing, by colour.
 
 What waits for you sits inside the lane that waits, with its action, next to the lanes still
-working. The Overview cannot show this without becoming Live. Take A is the honest test of the
-other way round: it draws the Overview's inbox as a graph, and the graph adds nothing to it.
+working. The Overview cannot show this without becoming Live.
+
+Take A, the one chosen, draws much of the Overview's inbox as a graph. What it adds is where each
+wait sits in its workspace's loop (a plan, a review, a merge), and the hand-offs between Nucleus,
+you and the merge queue as they happen. The agents' turns stay one line each, as on the Overview.
 
 ## Wires and their sources
 
@@ -160,9 +165,11 @@ names the file that changed (V94c's `touched` event) but sends none of its conte
 | The merge queue → `main`: landed | `merges.json` | `state: landed`, `landed`, `pushed` | 6 | Yes: `merges` | A C |
 | Not drawn | `threads/` | `notice` `idle_prompt` (452) repeats a report; `start`/`end` (360/227) are sessions, not messages | | | |
 
-So take A could be built on today's parts. B needs three things the stream does not send: each
-open workspace's recent calls, the origin and first words of what started its turn, and
-Nucleus's starts. C needs an hour of each, which no part keeps. That is step 2's new part.
+Take A's groups and most of its wires come from today's parts. Its messages do not: your
+message or your OK to a workspace (the prompt's time and origin), your message to Nucleus, and
+Nucleus's start with its time are touched only. Step 2's part sends A's wires, computed from the
+records as Hive's part computes Hive's. (B would also need each workspace's recent calls; C an
+hour of everything.)
 
 ## The build plan
 
@@ -186,13 +193,18 @@ from `workspaces/hive-live.ts`, and `LiveHover.tsx` takes `SaidLine` from `LiveD
 ### V117a · A refactor: Live's engine takes its mode
 
 The engine draws whatever participants and stations the mode using it passes, and holds no
-normal-mode code.
+normal-mode code. Take A uses the engine's layout as Hive does: slots above and below the spine,
+a group's stations on its track, a route a pair of ends.
 
 - **New**
-  - `packages/viewer/src/live/live-spec.ts`: the engine's `LiveSpec` type: the spine's regions and
-    participants, the stations in order, the station shown only when a group asks for it (Hive's
-    request), the core participant (larger disc, tether target, the pick when nothing is picked),
-    the round's arc (from, to), the icons, and the groups' sides and size per scale.
+  - `packages/viewer/src/live/live-spec.ts`: the engine's `LiveSpec` type:
+    - the spine's regions and their participants, in order;
+    - the stations, in order, and the one shown only when a group asks for it (Hive's request);
+    - the core participant: the larger disc, and the pick when nothing is picked (Hive's `hive`);
+    - the tether to the core for a quiet group, on or off (Hive: on);
+    - the round's arc between two stations, or none (Hive: Write to Review);
+    - participants drawn only while a wire reaches them (Hive: none);
+    - the icons.
   - `packages/viewer/src/live/hive-live-spec.ts`: Hive's values, moved out of
     `live-layout.ts:28–41,241,374,486,521–531,590`, `live-flow.ts:254`, `LiveNodes.tsx:71,154`,
     `live-pick.ts` and `live-keys.ts:69`.
@@ -218,6 +230,9 @@ normal-mode code.
     lines only.
   - The e2e specs `live`, `live-card`, `live-page` and `live-run` pass with no change.
     `git diff main -- packages/viewer/e2e` is empty.
+  - The spec's three switches Hive leaves at its own values (no tether, no arc, a participant
+    shown only when wired) get unit tests of their own, on a test spec in the test file: Hive's
+    goldens cannot prove them.
   - `pnpm check`, `pnpm build`, `pnpm test:e2e`.
 - **Guard:** `packages/viewer/test/live-modes.test.ts` reads the engine's files, listed by name in
   the test. It fails when one of them:
@@ -235,41 +250,37 @@ normal-mode code.
 New files only. The only shared files that change register the part.
 
 - **New**
-  - `packages/core/src/normal-live.ts`: types only. The part `NormalLive` holds:
-    - Nucleus: its `state`, its newest call, its starts of the last 2 minutes and its pending
-      Confirms' ids;
-    - each open workspace that is not Hive's:
-      - its turn: since when, and who started it (`start`, `you`, `task`, `nucleus`, `merger`),
-        with the first 200 characters;
-      - its calls of the last 15 minutes, at most 60 (`at`, `tool`, `subject`, `about`, `ms`), raw:
-        the viewer classifies them with `workspaces/activity/classify.ts`, as the Activity tab does;
-      - what it waits for (plan, question, permission, report) and since when;
-    - the wires that hold or were sent in the last 2 minutes.
-
-    Exported from `index.ts` as types (one line).
-  - `packages/cli/src/normal-live-read.ts`: reads the open workspaces' thread and activity tails
-    (256 KB a file), the tail of `nucleus-activity.jsonl`, the merge queue and the reviews. On this
-    repository's records (9 open workspaces), the tails take 8 ms.
-  - `packages/cli/src/normal-live-wires.ts`: pure; records in, the part out.
+  - `packages/core/src/normal-live.ts`: types only. The part, `normal`, holds the wires take A
+    draws, oldest first, as Hive's holds Hive's: each with a stable `id`, its `kind`, its group
+    (a branch), `from` and `to` (a station `plan`, `work`, `review`, `merge`, or a participant
+    `nucleus`, `you`, `merge-queue`, `merger`, `main`), when, and `holds` for a relation. No words:
+    the viewer writes them, so `core/hive-words.ts` stays the viewer's only runtime import from
+    core (decision 1147). Exported from `index.ts` as types (one line).
+  - `packages/cli/src/normal-live-read.ts`: reads the open workspaces' thread tails, the tail of
+    `nucleus-activity.jsonl`, the reviews and the merge queue. No activity files: a group's
+    newest call already comes in the `workspaces` part.
+  - `packages/cli/src/normal-live-wires.ts`: pure; records in, wires out. A message stays for
+    two minutes, a relation while it holds (waits for you, queued, merging).
   - Tests: `packages/cli/test/normal-live-wires.test.ts` on the records of this spike's five
     moments, copied into `test/fixtures/normal-live/`.
 - **Registered**
-  - `events.ts`: `turns` in `EVENT_PARTS` and in `ALONE`. In `partsOfRecord`, `turns` beside
-    `workspaces` for `threads/`, `activity/`, `reviews/` and `workspaces/`, and for `nucleus*` and
-    `merges.json`. In `partsOfWrite`, `turns` for `/api/workspaces`, `/api/merges`,
+  - `events.ts`: `normal` in `EVENT_PARTS` and in `ALONE`. In `partsOfRecord`, `normal` beside
+    `workspaces` for `threads/`, `reviews/` and `workspaces/`, and for `nucleus*` and
+    `merges.json`. In `partsOfWrite`, `normal` for `/api/workspaces`, `/api/merges`,
     `/api/nucleus` and `/api/mcp`.
-  - `server-context.ts`, `command-view.ts`: the service, `read.turns`.
+  - `server-context.ts`, `command-view.ts`: the service, `read.normal`.
 - **Left alone:** `live-wires.ts`, `live-read.ts`, `core/live.ts`, `core/hive-words.ts`, every
   `hive-*.ts`. The viewer is not touched.
 - **Proof**
-  - The part at each of the five moments equals a golden reviewed against the proofs here.
+  - The part at each of the five moments equals a golden: the wires of proofs `a-1` to `a-5`.
   - The five traps above are tests: task notifications are not yours; Nucleus's MCP calls are
     counted once; a turn with no prompt or call for 20 minutes is quiet; Confirms pair asked with
     answered; merges before the file's first are unknown.
-  - `events.test.ts`' assertions are unchanged, with new cases for `turns`. A thread or activity
-    write never yields `hive`.
+  - `events.test.ts`' assertions are unchanged, with new cases for `normal`. A thread write never
+    yields `hive`.
   - `live-wires-real.test.ts` and `hive-live.test.ts` pass with no change.
-  - A read of this repository's records stays under 20 ms.
+  - A read of this repository's records stays under 20 ms (the thread tails are smaller than the
+    activity tails measured at 8 ms).
 - **Guard:** `packages/cli/test/live-modes.test.ts` fails when:
   - `normal-live-*.ts` imports `live-wires`, `live-read` or any `hive-*`;
   - `live-wires.ts` or `live-read.ts` imports `normal-live-*`;
@@ -281,27 +292,33 @@ New files, plus the sidenav's entry.
 
 - **New** in `packages/viewer/src/normal-live/`:
   - `NormalLivePage.tsx`;
-  - `normal-live-spec.ts`: the engine's spec. Nucleus, You, the merge queue and `main` on the band.
-    One station a lane, its turn. Lanes below the band only, as many columns as fit (380 px at
-    least, 320 under 1,500 px);
-  - `normal-lanes.ts`: pure. The part and the workspace list give the lanes, the ribbon's segments,
-    the trail and what each lane waits for;
-  - `normal-live-words.ts`, `useNormalLive.ts`, `NormalLane.tsx`;
+  - `normal-live-spec.ts`: the engine's spec. Regions Start (Nucleus), You (the core), Landing
+    (the merge queue, `main`, and the merger's agent, drawn only while a wire reaches it, as in
+    proof `a-5-queue`). Stations Plan · Work · Review · Merge. No tether, no round's arc;
+  - `normal-groups.ts`: pure. The workspace list, the reviews and the merges give the groups in
+    their slots, each station's state and fact (Plan dashed when the workspace did not plan
+    first), and the line saying who acts now;
+  - `normal-live-words.ts`: each wire's and station's words;
+  - `useNormalLive.ts`: the `normal` part;
+  - `NormalLiveDetails.tsx`: the picked group's card (what it said last, its plan or report, the
+    jumps to its terminal and its review). Not drawn in this spike: it follows Hive's details
+    card, and V117c's plan draws it first;
   - `NormalLive.css`, added to `styles.css`'s list;
   - `live/LiveRoute.tsx`: picks the page, as `OverviewPage.tsx` picks `NormalOverview` or
     `HiveOverview`. Hive mode, or a Hive workspace open while Hive is off (decision 1178's case),
     gets Hive's `LivePage`; otherwise `NormalLivePage`.
-  - Tests: `test/normal-lanes.test.ts`; `e2e/normal-live.spec.ts` with `e2e/normal-live-data.ts`
+  - Tests: `test/normal-groups.test.ts`; `e2e/normal-live.spec.ts` with `e2e/normal-live-data.ts`
     (records mocked with `page.route`, as `overview-data.ts` does).
 - **Changed:** the router's `/live` entry goes to `LiveRoute`. The sidenav lists Live in normal mode
   too: its condition now reads "normal mode, or `liveListed`", and `liveListed` itself does not
   change.
 - **Left alone:** every file of `src/live/` but the new `LiveRoute.tsx`; Hive's data and words.
 - **Proof**
-  - `normal-live.spec.ts` on the five moments, screenshots compared with these proofs.
+  - `normal-live.spec.ts` on the five moments, screenshots compared with proofs `a-1` to `a-5`
+    and `a-1440-*`.
   - The four Live e2e specs pass with no change.
   - `targets.spec.ts` and `page-frame` include the new page.
-  - The `viewer-check` skill: first paint, and a lane's update time on a real stream.
+  - The `viewer-check` skill: first paint, and the time from a thread write to its wire drawn.
   - `pnpm check`, `pnpm build`, `pnpm test:e2e`.
 - **Guard:** `packages/viewer/test/live-modes.test.ts` grows two checks:
   - `src/normal-live/**` imports from `src/live/` only the engine's listed files, and none of
@@ -310,22 +327,20 @@ New files, plus the sidenav's entry.
 
 ## Decisions taken
 
-The person was not asked: this is a design workspace, and these are the designer's calls. They get
-numbers (from 1218) when V117 is planned.
+They get numbers (from 1218) when V117 is planned.
 
-- **B, Turns, recommended**, for the reasons in the takes' table and the measured overlap.
+- **A, the spine: the person's choice** (19 November). The spike had recommended B, Turns.
 - **The same page, Live, key `l`**, picked by mode as the Overview is. Hive keeps its page
   untouched.
-- **A lane is a workspace with something open**: a turn, a wait for you, a merge. A landed one
-  leaves its lane and counts in `main`'s line.
-- **What started a turn is said, with who said it.** A background task's notification is never
-  drawn as you.
-- **What waits for you stays in its lane**, violet, with its one action (OK, Answer, Review). It is
-  not moved to a list of its own: the Overview has that.
-- **The kinds of work use the Activity tab's colours**, with names in the foot and on each lane.
-  Colour is never alone: each call has its tool and words beside its square.
-- **Wires only for what crosses**: a start, a message, a wait, a merge. An agent working on its
-  own has no wire; its spinner and trail show it.
+- **You are the core**, the larger disc in the middle of the spine, and the pick when nothing is
+  picked. Start (Nucleus) is to your left, Landing to your right.
+- **A workspace's loop is Plan · Work · Review · Merge.** Plan is dashed when the workspace did
+  not plan first. Review is yours; Merge is the queue's.
+- **What started a turn is checked before a wire says "you".** A background task's notification is
+  never drawn as you.
+- **Wires only for what crosses**: a start, a Confirm, a message, a wait, a merge. An agent working
+  on its own has no wire and no tether; its station and its line show it.
+- **The merger's agent is on the spine only while it acts** (proof `a-5-queue`).
 - **The merge queue's forgotten days are said**: "not kept for this day", never "empty".
 
 ## Contrast

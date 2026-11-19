@@ -54,3 +54,9 @@ decision 1218 were free on `main` and every branch on 19 November.
 `events.ts`, the parts' readers and `WorkspaceActivity`; the proofs rendered with no page error
 (`shoot.mjs`); contrast by `contrast.mjs`. Not verified: how the page feels live (no build); how a
 lane updates under a real stream's rate.
+
+**The person's choice** (19 November): take A, the spine, over the spike's recommendation, B.
+The README's answer, build plan and decisions now follow A: the engine's spec gains a tether
+switch, an optional round's arc and participants shown only when wired (the merger's agent), each
+unit-tested apart from Hive's goldens; V117b's part, `normal`, sends A's wires and reads no
+activity files; V117c's page draws the spine, its groups and a details card of its own.
