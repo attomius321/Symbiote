@@ -2,8 +2,8 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v114-hive-reviewer-words.md)
 
-**Status:** in progress (2026-11-19), on branch `feature/hive-reviewer-words` (the workspace's,
-from `main` at `bade009`).
+**Status:** built (2026-11-19), on branch `feature/hive-reviewer-words` (the workspace's, from
+`main` at `bade009`); not merged.
 
 **Problem** (the brief: "show the running reviewer's work the way the writer's is shown, not only
 the command it runs now"). Hive's running reviewer (HV3) writes what it says, its thinking and its
@@ -125,3 +125,32 @@ lines as recorded (`source: 'reviewer'`).
 
 **Not in V114**: History's Thread (it reads no Hive record); the activity export; the reviewer's
 lines in the writer's thread file; anything the reviewer does.
+
+## As built (V114)
+
+- **The merge is the reviewer module's, not `activityEvents`'**: `withReviewers(events, logs)` in
+  `activity/reviewer.ts` merges the reviewer's events into the writer's by time (the writer's
+  first at one time), and `withReviewerLines` does the same for the raw stream. `events.ts`
+  imports nothing of the reviewer's: pure modules import one way.
+- **Its messages are `said` events, drawn as `message` groups**, not `report`s: the newest report
+  is the plan that waits (decision 1137) and a report ends the writer's turn for its questions;
+  the reviewer's words must not be either.
+- **Its thinking is `ToolCall.thought`**, not an event kind: in the 115 logs every thinking line
+  comes right before a call (23) or its answer (2), so a line of its own in the phases' code
+  (`runsOf`, `sandwiched`, `debugging`) was not needed. Drawn as a "Thinking" row above the call,
+  `--muted` and italic (the tokens test keeps `--faint` for marks).
+- **"Writing its answer"** (the note that stands for Claude Code's `StructuredOutput` call) is a
+  call, paired with its result; another note joins the thinking.
+- **The Run tab draws no live strip**: its item's line already says the reviewer's last call and
+  its time (`liveWords`); a strip under it said the same twice. Its rows name the sender
+  "Reviewer": inside the review's own item its round goes without saying.
+- **The review's start and end are left out of the Run tab's rows**: its item says both.
+
+**Results.** Unit: 13 tests of the reviewer's events (`test/activity-reviewer.test.ts`) on HV4's
+real logs and made ones; 2 CLI tests of `/said` (the service and the route). e2e: 4 tests
+(`e2e/hive-reviewer.spec.ts`) on HV4's three real review logs moved to the proofs' times: the
+Thread's senders in order, its thinking, the Run tab live and ended, a review with no answer, each
+ended log read once (2 reads for 2 reviews across the Run tab and the Thread). Screenshots of the
+Thread (ended, opened to a thought, live) and the Run tab (live, approved, changes, no answer) at
+1x, both themes, in `packages/viewer/coverage/v114/` (not committed). History's Thread, the
+activity export and MCP's `thread` are unchanged.

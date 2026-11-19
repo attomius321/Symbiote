@@ -527,3 +527,4 @@ merge commit.
 - 2026-11-18 [Fix — wider side panels: the sidenav 400 px, every side panel 40 px wider; Alpha Ceph's card names its page Alpha Ceph](journal/fix-small-fixes.md)
 - 2026-11-19 [Fix — 400 px at every size: each page laid out for its new width](journal/fix-small-fixes.md)
 - 2026-11-19 [V114 spike — what the review logs hold](journal/v114-hive-reviewer-words.md)
+- 2026-11-19 [V114 — the reviewer's words, thinking and calls in the Thread and the Run tab](journal/v114-hive-reviewer-words.md)
