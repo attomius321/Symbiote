@@ -532,3 +532,4 @@ merge commit.
 - 2026-11-19 [V114 — the reviewer's words, thinking and calls in the Thread and the Run tab](journal/v114-hive-reviewer-words.md)
 - 2026-11-19 [V115 — a Refresh button for the workspaces](journal/v115-workspaces-refresh.md)
 - 2026-11-19 [V116 — the branch on the sidenav's rows](journal/v116-sidenav-branch.md)
+- 2026-11-19 [Fix — V114's Thread e2e waits for the reviewer's rows](journal/fix-hive-reviewer-thread-race.md)
