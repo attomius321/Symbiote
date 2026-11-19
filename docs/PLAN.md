@@ -223,6 +223,7 @@ What holds now: [Reviews](area/reviews.md) · its decisions: [the register](deci
 | [Fix](plan/fix-history-empty-indent.md) | History's empty state: both lines at one indent | planned | | |
 | [V110](plan/v110-permission-mode-setting.md) | The agents' permission mode in Settings (Agents › Workspace agents, `agent.permissionMode`): every normal-mode start's first choice; `start_workspace` takes `permissionMode` and its Confirm names each start's mode | ✅ | 1090–1091 | [journal](journal/v110-permission-mode-setting.md) |
 | [V111](plan/v111-thread-one-tab.md) | Thread and Activity as one tab: every message open as Markdown, whoever wrote it; the work between two messages folded to a line; a background task's end a row in its phase, in words | ✅ | 1131–1137 | [journal](journal/v111-thread-one-tab.md) |
+| Fix | The sidenav's cards slid after a Symbiote was shown again in the nexus: a hidden frame has no layout and draws no frames, so slides were started from places of 0 and held until it was shown. No places are recorded without a layout, and only a change of order or group slides | ready for review | | [journal](journal/fix-card-moves-hidden-frame.md) |
 
 ### Agents
 

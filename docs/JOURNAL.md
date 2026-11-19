@@ -526,3 +526,4 @@ merge commit.
 - 2026-11-18 [Fix — the flaky e2e specs that failed merge checks: seven product races, four in the tests, a clock](journal/fix-flaky-e2e-specs.md)
 - 2026-11-18 [Fix — wider side panels: the sidenav 400 px, every side panel 40 px wider; Alpha Ceph's card names its page Alpha Ceph](journal/fix-small-fixes.md)
 - 2026-11-19 [Fix — 400 px at every size: each page laid out for its new width](journal/fix-small-fixes.md)
+- 2026-11-19 [Fix — the sidenav's cards no longer slide after a Symbiote is shown again in the nexus](journal/fix-card-moves-hidden-frame.md)

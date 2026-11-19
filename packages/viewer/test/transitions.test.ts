@@ -169,18 +169,13 @@ describe('transitionNotice (V48)', () => {
 });
 
 describe('moves (V48)', () => {
+  /** Places by key: each `[key, top, group]`, in the cards' order. */
+  const places = (...cards: [string, number, string?][]) =>
+    new Map(cards.map(([key, top, group = 'working']) => [key, { top, group }]));
+
   it('how far each card that stayed moved; a new card enters; one that did not move, nothing', () => {
-    const before = new Map([
-      ['a', 0],
-      ['b', 64],
-      ['c', 128],
-    ]);
-    const after = new Map([
-      ['b', 0],
-      ['a', 64],
-      ['c', 128],
-      ['d', 192],
-    ]);
+    const before = places(['a', 0], ['b', 64], ['c', 128]);
+    const after = places(['b', 0], ['a', 64], ['c', 128], ['d', 192]);
     expect(moves(before, after)).toEqual([
       { key: 'b', dy: 64 },
       { key: 'a', dy: -64 },
@@ -188,5 +183,24 @@ describe('moves (V48)', () => {
     ]);
     // The first layout: nothing moves, nothing enters.
     expect(moves(null, after)).toEqual([]);
+  });
+
+  it('the same cards in the same groups and order: nothing slides, whatever their tops (fix/card-moves-hidden-frame)', () => {
+    const before = places(['a', 0], ['b', 64, 'you'], ['c', 128, 'you']);
+    // A wider or narrower sidenav, another text size, a card a line longer: tops only.
+    expect(moves(before, places(['a', 0], ['b', 88, 'you'], ['c', 152, 'you']))).toEqual([]);
+    expect(moves(before, places(['a', 0], ['b', 0, 'you'], ['c', 0, 'you']))).toEqual([]);
+  });
+
+  it("a card that changed group slides, though the cards' order is the same", () => {
+    // The last Working card is the first waiting for you: same order, another group.
+    const before = places(['a', 0], ['b', 64], ['c', 160, 'you']);
+    const after = places(['a', 0], ['b', 96, 'you'], ['c', 160, 'you']);
+    expect(moves(before, after)).toEqual([{ key: 'b', dy: -32 }]);
+  });
+
+  it('a card that went: the ones under it slide up', () => {
+    const before = places(['a', 0], ['b', 64], ['c', 128]);
+    expect(moves(before, places(['a', 0], ['c', 64]))).toEqual([{ key: 'c', dy: 64 }]);
   });
 });

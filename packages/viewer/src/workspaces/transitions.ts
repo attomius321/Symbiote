@@ -84,20 +84,40 @@ export function transitionNotice(
 /** A card's move (FLIP): how far up or down it was before, or that it is new. */
 export type Move = { key: string; dy: number } | { key: string; enter: true };
 
+/** A card's place in the list: its top, and the group it is drawn in. */
+export interface Place {
+  top: number;
+  group: string;
+}
+
 /**
- * How each card moved between two layouts (V48), by key: its old place less its new one, for a
- * card in both that moved; `enter` for one new. None on the first layout (`before` null).
+ * How each card moved between two layouts (V48), by key, each listed in the cards' order: its
+ * old place less its new one, for a card in both that moved; `enter` for one new. None on the
+ * first layout (`before` null), and none when the same cards are in the same groups in the same
+ * order: then only their tops differ (a resize, the text size, a card a line longer), and nothing
+ * moved among them (fix/card-moves-hidden-frame).
  */
 export function moves(
-  before: ReadonlyMap<string, number> | null,
-  after: ReadonlyMap<string, number>,
+  before: ReadonlyMap<string, Place> | null,
+  after: ReadonlyMap<string, Place>,
 ): Move[] {
-  if (!before) return [];
+  if (!before || sameOrder(before, after)) return [];
   const found: Move[] = [];
-  for (const [key, top] of after) {
+  for (const [key, { top }] of after) {
     const old = before.get(key);
     if (old === undefined) found.push({ key, enter: true });
-    else if (old !== top) found.push({ key, dy: old - top });
+    else if (old.top !== top) found.push({ key, dy: old.top - top });
   }
   return found;
+}
+
+/** The same keys, in the same order and the same groups. */
+function sameOrder(a: ReadonlyMap<string, Place>, b: ReadonlyMap<string, Place>): boolean {
+  if (a.size !== b.size) return false;
+  const others = b.entries();
+  for (const [key, { group }] of a) {
+    const next = others.next();
+    if (next.done || next.value[0] !== key || next.value[1].group !== group) return false;
+  }
+  return true;
 }
