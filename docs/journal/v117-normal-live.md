@@ -129,3 +129,9 @@ one line of `server.ts`. The viewer is not touched. Decisions 1230–1237.
 - **A real `symbiote view`** (this branch's build, its own cache, a scratch repository with one
   open workspace): a typed prompt appended to the thread every 1.5 s reaches the page as a
   `normal` change in 37 ms (median of 50; p95 38, max 38).
+- **The full run:** `pnpm check` passes (315 files, 4,453 tests), and so does `pnpm build`.
+  `pnpm test:e2e` passes: 560 of 560 viewer tests, 32 of 32 nexus. `git diff main --
+  packages/viewer` is empty.
+
+Not verified: a page drawing the part (V117c), and the part on a real Nucleus start or merge as it
+happens; the moments are replayed from the records.
