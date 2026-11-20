@@ -42,3 +42,5 @@ mode, each state and the folded rail: `docs/images/v115-workspaces-refresh/`. Th
 Not verified: a real Claude Code agent (the fake's list stands in for `claude agents`); a Codex
 agent (the list asks its app server on every read, so a refresh does too, but no test drives one);
 the desktop app's window.
+
+Merged into main (2026-11-19).

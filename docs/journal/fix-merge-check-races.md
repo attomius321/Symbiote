@@ -36,3 +36,5 @@ fix; `withEarlyMarks` unit tests; an e2e test that holds the saved review's load
 pressed, with an older mark saved (it showed "1 of 5" after the load before the fix, "4 of 5"
 after); `workspaces.spec.ts` and `review-progress.spec.ts` in full (57 passed); `pnpm check`,
 `pnpm build`, and `pnpm test:e2e` in full (560 viewer and 32 nexus tests passed).
+
+Merged into main (2026-11-19).

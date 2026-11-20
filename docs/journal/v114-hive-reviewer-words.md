@@ -40,3 +40,5 @@ logs, with `hive-pages.spec.ts` and `thread.spec.ts` (22 together); `pnpm check`
 
 Not verified: a real Hive run with a reviewer streaming into the Thread; the e2e streams a log
 cut at one moment, answered once.
+
+Merged into main (2026-11-19).

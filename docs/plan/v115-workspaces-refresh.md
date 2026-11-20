@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v115-workspaces-refresh.md)
 
-**Status:** built (2026-11-19), on branch `feature/workspaces-refresh` (the workspace's, from
+**Status:** merged into `main` on 2026-11-19; built (2026-11-19), on branch `feature/workspaces-refresh` (the workspace's, from
 `main` at `c7b4b55`).
 
 **Problem** (asked: "Add a Refresh button that reads the workspaces again, now"). The person did

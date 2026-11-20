@@ -47,3 +47,5 @@ History in both themes at 1,440 × 900, the branch's build and `main`'s on the s
 Not verified: a real Clean up of a Hive workspace through the app (a unit test with a fake Claude
 Code, and the e2e's Clean up of a normal workspace, cover it); a Codex Hive writer on real records
 (none here).
+
+Merged into main (2026-11-19).

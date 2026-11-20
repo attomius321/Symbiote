@@ -22,3 +22,5 @@ one `toHaveText([...])`, retried until the whole list matches; the folds' count 
 
 **Verification**: 48 runs at once on 16 workers, 48 passed; the whole spec 8 times over, 32 of 32.
 `pnpm check` (4,377 tests); `pnpm test:e2e`: 559 viewer and 32 nexus passed.
+
+Merged into main (2026-11-19).

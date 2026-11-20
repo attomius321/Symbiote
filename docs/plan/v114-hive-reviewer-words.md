@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v114-hive-reviewer-words.md)
 
-**Status:** built (2026-11-19), on branch `feature/hive-reviewer-words` (the workspace's, from
+**Status:** merged into `main` on 2026-11-19; built (2026-11-19), on branch `feature/hive-reviewer-words` (the workspace's, from
 `main` at `bade009`); not merged.
 
 **Problem** (the brief: "show the running reviewer's work the way the writer's is shown, not only

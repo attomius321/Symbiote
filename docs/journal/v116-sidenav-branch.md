@@ -24,3 +24,5 @@ sidenav test said "two lines a row" (876): it checks the branch and three lines 
 `docs/images/v116-sidenav-branch/`.
 
 Not verified: the narrow window's drawer (the rail hides the line, as it hides the state).
+
+Merged into main (2026-11-19).

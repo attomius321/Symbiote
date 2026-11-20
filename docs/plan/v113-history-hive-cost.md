@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v113-history-hive-cost.md)
 
-**Status:** built (2026-11-19), on branch `feature/history-hive-cost` (the workspace's, from
+**Status:** merged into `main` on 2026-11-19; built (2026-11-19), on branch `feature/history-hive-cost` (the workspace's, from
 `main` at `bade009`); waits for its merge.
 
 **Problem** (asked: "a finished workspace that Hive drove shows its total cost in dollars: the

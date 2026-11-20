@@ -251,3 +251,5 @@ wires (the person's OK). Decisions 1238–1246.
   the two failures this branch's: `shell.spec.ts:60` and `workspace-history.spec.ts:110` count the
   sidenav's links by place, and Live is now second in normal mode. Both now say so; their two files
   pass (16 tests). The nexus's 32 of 32.
+
+Merged into main (2026-11-20).

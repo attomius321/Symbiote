@@ -97,3 +97,4 @@ both themes: at 1,440 Git's details under the rows, a workspace's changes beside
 terminal, the Monitor's head on one line. Not checked: windows between 920 and 1,440 px but for the
 branches' 1,000 and 1,140.
 
+Merged into main (2026-11-19).

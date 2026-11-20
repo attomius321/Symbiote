@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · Found by the person, on Live's card of Alpha Ceph (a screenshot)
 
-**Status:** ready for review on branch `fix/small-fixes` (built 2026-11-18).
+**Status:** merged into `main` on 2026-11-19 on branch `fix/small-fixes` (built 2026-11-18).
 
 **Kind** fix · **Branch** `fix/small-fixes` · **Size** S · **Depends on** V93, V112d, V112e
 

@@ -2,8 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v117-normal-live.md) · [The design](../../spikes/normal-live-design/README.md)
 
-**Status:** V117a merged (`eb0f120`), V117b merged (`43002ee`). V117c built (2026-11-20), ready
-for review, on branch `feature/v117c-normal-live-page` (the workspace's, from `main` at
+**Status:** V117a merged (`eb0f120`), V117b merged (`43002ee`). V117c built (2026-11-20), merged into `main` on 2026-11-20, on branch `feature/v117c-normal-live-page` (the workspace's, from `main` at
 `43002ee`); the person's OK on its plan on 2026-11-20: the details card's option A, the engine's
 two changes, and the one Live spec test moved.
 
