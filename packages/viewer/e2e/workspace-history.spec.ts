@@ -116,10 +116,10 @@ test('History, under Monitor: the cleaned-up workspaces, the picked one read onl
 
   // Its link under Monitor and Issues (IS1), and h.
   const pages = page.getByRole('navigation', { name: 'Pages' });
-  // The Overview first (V91).
-  await expect(pages.getByRole('link').nth(4)).toHaveAccessibleName('Monitor');
-  await expect(pages.getByRole('link').nth(5)).toHaveAccessibleName('Issues');
-  await expect(pages.getByRole('link').nth(6)).toHaveAccessibleName('History');
+  // The Overview first (V91), Live second (V117c).
+  await expect(pages.getByRole('link').nth(5)).toHaveAccessibleName('Monitor');
+  await expect(pages.getByRole('link').nth(6)).toHaveAccessibleName('Issues');
+  await expect(pages.getByRole('link').nth(7)).toHaveAccessibleName('History');
   await page.keyboard.press('h');
   await expect(page).toHaveURL(`${symbiote.url}workspace-history`);
   await expect(pages.getByRole('link', { name: 'History' })).toHaveAttribute(
