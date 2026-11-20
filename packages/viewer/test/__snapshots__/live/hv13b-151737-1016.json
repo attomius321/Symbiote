@@ -1,0 +1,1960 @@
+{
+  "layout": {
+    "scale": "small",
+    "width": 1016,
+    "bounds": {
+      "x": 0,
+      "y": 0,
+      "width": 1016,
+      "height": 820
+    },
+    "spine": {
+      "top": 340,
+      "height": 128,
+      "bus": {
+        "y": 388,
+        "x1": 71.78,
+        "x2": 944.22
+      },
+      "arrows": [
+        {
+          "x": 341.67,
+          "y": 388
+        },
+        {
+          "x": 674.33,
+          "y": 388
+        }
+      ],
+      "regions": [
+        {
+          "name": "Issues",
+          "x": 20,
+          "y": 338
+        },
+        {
+          "name": "Hive",
+          "x": 352.67,
+          "y": 338
+        },
+        {
+          "name": "Landing",
+          "x": 685.33,
+          "y": 338
+        }
+      ],
+      "participants": {
+        "watch": {
+          "x": 71.78,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 71.78,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "issues": {
+          "x": 175.33,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 175.33,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "classifier": {
+          "x": 278.89,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 278.89,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "alpha": {
+          "x": 404.44,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 404.44,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "hive": {
+          "x": 508,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 508,
+            "y": 388,
+            "r": 26
+          },
+          "top": 359,
+          "bottom": 468
+        },
+        "limits": {
+          "x": 611.56,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 611.56,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "merge-queue": {
+          "x": 737.11,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 737.11,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "main": {
+          "x": 840.67,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 840.67,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "forge": {
+          "x": 944.22,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 944.22,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        }
+      }
+    },
+    "groups": [
+      {
+        "key": "fix/13-clock-of-a-negative-span",
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13,
+        "forming": false,
+        "slot": 1,
+        "row": 0,
+        "column": 0,
+        "x": 20,
+        "y": 24,
+        "width": 310.67,
+        "height": 218,
+        "tab": {
+          "x": 14,
+          "y": -12,
+          "height": 24,
+          "maxWidth": 282.67
+        },
+        "stations": [
+          {
+            "name": "write",
+            "x": 54,
+            "y": 112,
+            "width": 59
+          },
+          {
+            "name": "check",
+            "x": 121.56,
+            "y": 112,
+            "width": 59
+          },
+          {
+            "name": "review",
+            "x": 189.11,
+            "y": 112,
+            "width": 59
+          },
+          {
+            "name": "land",
+            "x": 256.67,
+            "y": 112,
+            "width": 59
+          }
+        ],
+        "track": [
+          {
+            "x1": 71,
+            "x2": 104.56,
+            "y": 112,
+            "to": "check"
+          },
+          {
+            "x1": 138.56,
+            "x2": 172.11,
+            "y": 112,
+            "to": "review"
+          },
+          {
+            "x1": 206.11,
+            "x2": 239.67,
+            "y": 112,
+            "to": "land"
+          }
+        ],
+        "arc": {
+          "path": "M189.11,90 L189.11,84 Q189.11,74 179.11,74 L64,74 Q54,74 54,84 L54,89",
+          "arrow": "M49.5,83 L58.5,83 L54,89 Z",
+          "chip": {
+            "x": 121.56,
+            "y": 74
+          }
+        },
+        "live": 176
+      },
+      {
+        "key": "#14",
+        "issue": 14,
+        "forming": true,
+        "slot": 2,
+        "row": 0,
+        "column": 1,
+        "x": 352.67,
+        "y": 24,
+        "width": 310.67,
+        "height": 218,
+        "tab": {
+          "x": 14,
+          "y": -12,
+          "height": 24,
+          "maxWidth": 282.67
+        },
+        "stations": [
+          {
+            "name": "write",
+            "x": 54,
+            "y": 112,
+            "width": 59
+          },
+          {
+            "name": "check",
+            "x": 121.56,
+            "y": 112,
+            "width": 59
+          },
+          {
+            "name": "review",
+            "x": 189.11,
+            "y": 112,
+            "width": 59
+          },
+          {
+            "name": "land",
+            "x": 256.67,
+            "y": 112,
+            "width": 59
+          }
+        ],
+        "track": [
+          {
+            "x1": 71,
+            "x2": 104.56,
+            "y": 112,
+            "to": "check"
+          },
+          {
+            "x1": 138.56,
+            "x2": 172.11,
+            "y": 112,
+            "to": "review"
+          },
+          {
+            "x1": 206.11,
+            "x2": 239.67,
+            "y": 112,
+            "to": "land"
+          }
+        ],
+        "arc": {
+          "path": "M189.11,90 L189.11,84 Q189.11,74 179.11,74 L64,74 Q54,74 54,84 L54,89",
+          "arrow": "M49.5,83 L58.5,83 L54,89 Z",
+          "chip": {
+            "x": 121.56,
+            "y": 74
+          }
+        },
+        "live": 176
+      }
+    ],
+    "routes": [
+      {
+        "key": "fix/13-clock-of-a-negative-span check hive",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "check",
+        "ends": [
+          "check",
+          "hive"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.800Z@check-started",
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.953Z@check"
+        ],
+        "newest": "2026-11-15T15:17:13.953Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 156.56,
+            "y": 242
+          },
+          {
+            "x": 156.56,
+            "y": 300
+          },
+          {
+            "x": 499,
+            "y": 300
+          },
+          {
+            "x": 499,
+            "y": 359
+          }
+        ],
+        "path": "M156.56,242 L156.56,288 L168.56,300 L487,300 L499,312 L499,359",
+        "length": 445.38,
+        "port": {
+          "x": 156.56,
+          "y": 242
+        },
+        "chip": {
+          "x": 156.56,
+          "y": 261
+        },
+        "start": {
+          "x": 156.56,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 499,
+          "y": 359,
+          "angle": 90
+        }
+      },
+      {
+        "key": "fix/13-clock-of-a-negative-span land main",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "land",
+        "ends": [
+          "land",
+          "main"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:36.841Z@landed"
+        ],
+        "newest": "2026-11-15T15:17:36.841Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 285.67,
+            "y": 242
+          },
+          {
+            "x": 285.67,
+            "y": 312
+          },
+          {
+            "x": 837.67,
+            "y": 312
+          },
+          {
+            "x": 837.67,
+            "y": 367
+          }
+        ],
+        "path": "M285.67,242 L285.67,300 L297.67,312 L825.67,312 L837.67,324 L837.67,367",
+        "length": 662.94,
+        "port": {
+          "x": 285.67,
+          "y": 242
+        },
+        "chip": {
+          "x": 285.67,
+          "y": 261
+        },
+        "start": {
+          "x": 285.67,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 837.67,
+          "y": 367,
+          "angle": 90
+        }
+      },
+      {
+        "key": "fix/13-clock-of-a-negative-span land merge-queue",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "land",
+        "ends": [
+          "land",
+          "merge-queue"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:30.267Z@land-queued"
+        ],
+        "newest": "2026-11-15T15:17:30.267Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 291.67,
+            "y": 242
+          },
+          {
+            "x": 291.67,
+            "y": 306
+          },
+          {
+            "x": 734.11,
+            "y": 306
+          },
+          {
+            "x": 734.11,
+            "y": 367
+          }
+        ],
+        "path": "M291.67,242 L291.67,294 L303.67,306 L722.11,306 L734.11,318 L734.11,367",
+        "length": 553.38,
+        "port": {
+          "x": 291.67,
+          "y": 242
+        },
+        "chip": {
+          "x": 291.67,
+          "y": 261
+        },
+        "start": {
+          "x": 291.67,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 734.11,
+          "y": 367,
+          "angle": 90
+        }
+      },
+      {
+        "key": "fix/13-clock-of-a-negative-span review hive",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "review",
+        "ends": [
+          "review",
+          "hive"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:14.002Z@review-started",
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:28.454Z@review"
+        ],
+        "newest": "2026-11-15T15:17:28.454Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 224.11,
+            "y": 242
+          },
+          {
+            "x": 224.11,
+            "y": 276
+          },
+          {
+            "x": 493,
+            "y": 276
+          },
+          {
+            "x": 493,
+            "y": 359
+          }
+        ],
+        "path": "M224.11,242 L224.11,264 L236.11,276 L481,276 L493,288 L493,359",
+        "length": 371.83,
+        "port": {
+          "x": 224.11,
+          "y": 242
+        },
+        "chip": {
+          "x": 224.11,
+          "y": 261
+        },
+        "start": {
+          "x": 224.11,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 493,
+          "y": 359,
+          "angle": 90
+        }
+      },
+      {
+        "key": "fix/13-clock-of-a-negative-span write forge",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "write",
+        "ends": [
+          "write",
+          "forge"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.796Z@pushed"
+        ],
+        "newest": "2026-11-15T15:17:13.796Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 59,
+            "y": 242
+          },
+          {
+            "x": 59,
+            "y": 294
+          },
+          {
+            "x": 941.22,
+            "y": 294
+          },
+          {
+            "x": 941.22,
+            "y": 367
+          }
+        ],
+        "path": "M59,242 L59,282 L71,294 L929.22,294 L941.22,306 L941.22,367",
+        "length": 993.16,
+        "port": {
+          "x": 59,
+          "y": 242
+        },
+        "chip": {
+          "x": 59,
+          "y": 261
+        },
+        "start": {
+          "x": 59,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 941.22,
+          "y": 367,
+          "angle": 90
+        }
+      },
+      {
+        "key": "fix/13-clock-of-a-negative-span write hive",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "write",
+        "ends": [
+          "write",
+          "hive"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:17:10.465Z@turn-ended"
+        ],
+        "newest": "2026-11-15T15:17:10.465Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 83,
+            "y": 242
+          },
+          {
+            "x": 83,
+            "y": 282
+          },
+          {
+            "x": 505,
+            "y": 282
+          },
+          {
+            "x": 505,
+            "y": 359
+          }
+        ],
+        "path": "M83,242 L83,270 L95,282 L493,282 L505,294 L505,359",
+        "length": 524.94,
+        "port": {
+          "x": 83,
+          "y": 242
+        },
+        "chip": {
+          "x": 83,
+          "y": 261
+        },
+        "start": {
+          "x": 83,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 505,
+          "y": 359,
+          "angle": 90
+        }
+      },
+      {
+        "key": "fix/13-clock-of-a-negative-span write issues",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "write",
+        "ends": [
+          "write",
+          "issues"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@2026-11-15T15:16:47.983Z@started"
+        ],
+        "newest": "2026-11-15T15:16:47.983Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 89,
+            "y": 242
+          },
+          {
+            "x": 89,
+            "y": 276
+          },
+          {
+            "x": 172.33,
+            "y": 276
+          },
+          {
+            "x": 172.33,
+            "y": 367
+          }
+        ],
+        "path": "M89,242 L89,264 L101,276 L160.33,276 L172.33,288 L172.33,367",
+        "length": 194.27,
+        "port": {
+          "x": 89,
+          "y": 242
+        },
+        "chip": {
+          "x": 89,
+          "y": 261
+        },
+        "start": {
+          "x": 89,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 172.33,
+          "y": 367,
+          "angle": 90
+        }
+      },
+      {
+        "key": "fix/13-clock-of-a-negative-span write limits",
+        "kind": "station",
+        "group": "fix/13-clock-of-a-negative-span",
+        "station": "write",
+        "ends": [
+          "write",
+          "limits"
+        ],
+        "wires": [
+          "fix/13-clock-of-a-negative-span@spend@2026-11-15T15:17:10.466Z"
+        ],
+        "newest": "2026-11-15T15:17:10.466Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 77,
+            "y": 242
+          },
+          {
+            "x": 77,
+            "y": 288
+          },
+          {
+            "x": 608.56,
+            "y": 288
+          },
+          {
+            "x": 608.56,
+            "y": 367
+          }
+        ],
+        "path": "M77,242 L77,276 L89,288 L596.56,288 L608.56,300 L608.56,367",
+        "length": 642.5,
+        "port": {
+          "x": 77,
+          "y": 242
+        },
+        "chip": {
+          "x": 77,
+          "y": 261
+        },
+        "start": {
+          "x": 77,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 608.56,
+          "y": 367,
+          "angle": 90
+        }
+      },
+      {
+        "key": "issues classifier",
+        "kind": "spine",
+        "ends": [
+          "issues",
+          "classifier"
+        ],
+        "wires": [
+          "issue@13@2026-11-15T15:16:37.560Z@classified",
+          "issue@14@2026-11-15T15:16:52.069Z@classified"
+        ],
+        "newest": "2026-11-15T15:16:52.069Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 197.33,
+            "y": 388
+          },
+          {
+            "x": 256.89,
+            "y": 388
+          }
+        ],
+        "path": "M197.33,388 L256.89,388",
+        "length": 59.56,
+        "chip": {
+          "x": 227.11,
+          "y": 364
+        },
+        "start": {
+          "x": 197.33,
+          "y": 388,
+          "angle": 180
+        },
+        "end": {
+          "x": 256.89,
+          "y": 388,
+          "angle": 0
+        }
+      }
+    ],
+    "left": [],
+    "kept": {
+      "slots": {
+        "fix/13-clock-of-a-negative-span": 1,
+        "#14": 2
+      },
+      "routes": {
+        "fix/13-clock-of-a-negative-span check hive": {
+          "port": 0,
+          "arrive": 1,
+          "lanes": [
+            4
+          ]
+        },
+        "fix/13-clock-of-a-negative-span land main": {
+          "port": 1,
+          "arrive": 0,
+          "lanes": [
+            6
+          ]
+        },
+        "fix/13-clock-of-a-negative-span land merge-queue": {
+          "port": 0,
+          "arrive": 0,
+          "lanes": [
+            5
+          ]
+        },
+        "fix/13-clock-of-a-negative-span review hive": {
+          "port": 0,
+          "arrive": 2,
+          "lanes": [
+            0
+          ]
+        },
+        "fix/13-clock-of-a-negative-span write forge": {
+          "port": -1,
+          "arrive": 0,
+          "lanes": [
+            3
+          ]
+        },
+        "fix/13-clock-of-a-negative-span write hive": {
+          "port": 1,
+          "arrive": 0,
+          "lanes": [
+            1
+          ]
+        },
+        "fix/13-clock-of-a-negative-span write issues": {
+          "port": 0,
+          "arrive": 0,
+          "lanes": [
+            0
+          ]
+        },
+        "fix/13-clock-of-a-negative-span write limits": {
+          "port": 2,
+          "arrive": 0,
+          "lanes": [
+            2
+          ]
+        },
+        "issues classifier": {}
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "spine",
+      "type": "live-spine",
+      "position": {
+        "x": 0,
+        "y": 336
+      },
+      "width": 1016,
+      "height": 132,
+      "data": {
+        "bus": {
+          "y": 52,
+          "x1": 71.78,
+          "x2": 944.22
+        },
+        "arrows": [
+          {
+            "x": 341.67,
+            "y": 52
+          },
+          {
+            "x": 674.33,
+            "y": 52
+          }
+        ]
+      },
+      "measured": {
+        "width": 1016,
+        "height": 132
+      }
+    },
+    {
+      "id": "regions",
+      "type": "live-regions",
+      "position": {
+        "x": 0,
+        "y": 336
+      },
+      "width": 1016,
+      "height": 20,
+      "zIndex": 3,
+      "data": {
+        "regions": [
+          {
+            "name": "Issues",
+            "x": 20,
+            "y": 2
+          },
+          {
+            "name": "Hive",
+            "x": 352.67,
+            "y": 2
+          },
+          {
+            "name": "Landing",
+            "x": 685.33,
+            "y": 2
+          }
+        ]
+      },
+      "measured": {
+        "width": 1016,
+        "height": 20
+      }
+    },
+    {
+      "id": "p:watch",
+      "type": "live-participant",
+      "position": {
+        "x": 24,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "watch",
+        "words": {
+          "name": "Label watch",
+          "lines": [
+            "every 30 s"
+          ],
+          "next": "2026-11-15T15:18:05.471Z"
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:issues",
+      "type": "live-participant",
+      "position": {
+        "x": 127.55000000000001,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "issues",
+        "words": {
+          "name": "Issue queue",
+          "lines": [
+            "#14 starts · 1 at once"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:classifier",
+      "type": "live-participant",
+      "position": {
+        "x": 231.10999999999999,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "classifier",
+        "words": {
+          "name": "Classifier",
+          "lines": [
+            "today 2 · $0.07"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:alpha",
+      "type": "live-participant",
+      "position": {
+        "x": 356.65999999999997,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "alpha",
+        "words": {
+          "name": "Alpha Ceph",
+          "lines": [
+            "idle"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:hive",
+      "type": "live-participant",
+      "position": {
+        "x": 460.22,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "hive",
+        "words": {
+          "name": "Hive",
+          "lines": [
+            "on",
+            "1 group · 1 forming"
+          ]
+        },
+        "tone": "ok",
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 26
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:limits",
+      "type": "live-participant",
+      "position": {
+        "x": 563.78,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "limits",
+        "words": {
+          "name": "Limits",
+          "lines": []
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:merge-queue",
+      "type": "live-participant",
+      "position": {
+        "x": 689.33,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "merge-queue",
+        "words": {
+          "name": "Merge queue",
+          "lines": [
+            "empty"
+          ]
+        },
+        "tone": "run",
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:main",
+      "type": "live-participant",
+      "position": {
+        "x": 792.89,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "main",
+        "words": {
+          "name": "main",
+          "lines": []
+        },
+        "tone": "ok",
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:forge",
+      "type": "live-participant",
+      "position": {
+        "x": 896.44,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "forge",
+        "words": {
+          "name": "GitHub",
+          "lines": []
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "g:fix/13-clock-of-a-negative-span",
+      "type": "live-group",
+      "position": {
+        "x": 20,
+        "y": 24
+      },
+      "width": 310.67,
+      "height": 218,
+      "data": {
+        "key": "fix/13-clock-of-a-negative-span",
+        "branch": "fix/13-clock-of-a-negative-span",
+        "issue": 13,
+        "forming": false,
+        "words": {
+          "title": "Make clock() throw a RangeError for negative or non-finite spans, as format() does",
+          "status": {
+            "word": "Landed",
+            "tone": "ok"
+          },
+          "look": "landed",
+          "sub": "started 15:16",
+          "round": {
+            "words": "round 1 of 3",
+            "pips": [
+              "ok",
+              "todo",
+              "todo"
+            ]
+          },
+          "stations": {
+            "write": {
+              "state": "done",
+              "fact": "pushed 97ea058"
+            },
+            "check": {
+              "state": "done",
+              "fact": "passed · 0.16 s"
+            },
+            "review": {
+              "state": "done",
+              "fact": "passed"
+            },
+            "land": {
+              "state": "done",
+              "fact": "landed 15:17"
+            }
+          },
+          "live": {
+            "who": "Merge queue",
+            "words": "landed in main",
+            "tone": "ok",
+            "leaves": "2026-11-15T15:18:05.379Z"
+          }
+        },
+        "tab": {
+          "maxWidth": 282.67
+        },
+        "track": [
+          {
+            "x1": 71,
+            "x2": 104.56,
+            "y": 112,
+            "to": "check",
+            "done": true
+          },
+          {
+            "x1": 138.56,
+            "x2": 172.11,
+            "y": 112,
+            "to": "review",
+            "done": true
+          },
+          {
+            "x1": 206.11,
+            "x2": 239.67,
+            "y": 112,
+            "to": "land",
+            "done": true
+          }
+        ],
+        "arc": {
+          "path": "M189.11,90 L189.11,84 Q189.11,74 179.11,74 L64,74 Q54,74 54,84 L54,89",
+          "arrow": "M49.5,83 L58.5,83 L54,89 Z",
+          "chip": {
+            "x": 121.56,
+            "y": 74
+          }
+        },
+        "live": 176
+      },
+      "measured": {
+        "width": 310.67,
+        "height": 218
+      }
+    },
+    {
+      "id": "s:fix/13-clock-of-a-negative-span:write",
+      "type": "live-station",
+      "parentId": "g:fix/13-clock-of-a-negative-span",
+      "position": {
+        "x": 24.5,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "done",
+          "fact": "pushed 97ea058"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    },
+    {
+      "id": "s:fix/13-clock-of-a-negative-span:check",
+      "type": "live-station",
+      "parentId": "g:fix/13-clock-of-a-negative-span",
+      "position": {
+        "x": 92.06,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "done",
+          "fact": "passed · 0.16 s"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    },
+    {
+      "id": "s:fix/13-clock-of-a-negative-span:review",
+      "type": "live-station",
+      "parentId": "g:fix/13-clock-of-a-negative-span",
+      "position": {
+        "x": 159.61,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "done",
+          "fact": "passed"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    },
+    {
+      "id": "s:fix/13-clock-of-a-negative-span:land",
+      "type": "live-station",
+      "parentId": "g:fix/13-clock-of-a-negative-span",
+      "position": {
+        "x": 227.17000000000002,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "done",
+          "fact": "landed 15:17"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    },
+    {
+      "id": "g:#14",
+      "type": "live-group",
+      "position": {
+        "x": 352.67,
+        "y": 24
+      },
+      "width": 310.67,
+      "height": 218,
+      "data": {
+        "key": "#14",
+        "issue": 14,
+        "forming": true,
+        "words": {
+          "title": "#14 format() drops milliseconds",
+          "status": {
+            "word": "Starting",
+            "tone": "run"
+          },
+          "look": "forming",
+          "sub": "labelled 15:16 by attomius321",
+          "stations": {
+            "write": {
+              "state": "todo"
+            },
+            "check": {
+              "state": "todo"
+            },
+            "review": {
+              "state": "todo"
+            },
+            "land": {
+              "state": "todo"
+            }
+          },
+          "live": {
+            "who": "Issue queue",
+            "words": "Starting",
+            "tone": "idle"
+          }
+        },
+        "tab": {
+          "maxWidth": 282.67
+        },
+        "track": [
+          {
+            "x1": 71,
+            "x2": 104.56,
+            "y": 112,
+            "to": "check",
+            "done": false
+          },
+          {
+            "x1": 138.56,
+            "x2": 172.11,
+            "y": 112,
+            "to": "review",
+            "done": false
+          },
+          {
+            "x1": 206.11,
+            "x2": 239.67,
+            "y": 112,
+            "to": "land",
+            "done": false
+          }
+        ],
+        "arc": {
+          "path": "M189.11,90 L189.11,84 Q189.11,74 179.11,74 L64,74 Q54,74 54,84 L54,89",
+          "arrow": "M49.5,83 L58.5,83 L54,89 Z",
+          "chip": {
+            "x": 121.56,
+            "y": 74
+          }
+        },
+        "live": 176
+      },
+      "measured": {
+        "width": 310.67,
+        "height": 218
+      }
+    },
+    {
+      "id": "s:#14:write",
+      "type": "live-station",
+      "parentId": "g:#14",
+      "position": {
+        "x": 24.5,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    },
+    {
+      "id": "s:#14:check",
+      "type": "live-station",
+      "parentId": "g:#14",
+      "position": {
+        "x": 92.06,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    },
+    {
+      "id": "s:#14:review",
+      "type": "live-station",
+      "parentId": "g:#14",
+      "position": {
+        "x": 159.61,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    },
+    {
+      "id": "s:#14:land",
+      "type": "live-station",
+      "parentId": "g:#14",
+      "position": {
+        "x": 227.17000000000002,
+        "y": 95.5
+      },
+      "width": 59,
+      "height": 76,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 59,
+        "height": 76
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "r:fix/13-clock-of-a-negative-span check hive",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:check",
+      "target": "p:hive",
+      "data": {
+        "kind": "station",
+        "path": "M156.56,242 L156.56,288 L168.56,300 L487,300 L499,312 L499,359",
+        "length": 445.38,
+        "port": {
+          "x": 156.56,
+          "y": 242
+        },
+        "tone": "ok",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 156.56,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 499,
+          "y": 359,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.800Z@check-started",
+            "reverse": true
+          },
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.953Z@check",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span check hive",
+          "x": 136,
+          "y": 261,
+          "width": 24,
+          "folded": true,
+          "words": "Check passed",
+          "icon": "check",
+          "tone": "ok",
+          "at": "2026-11-15T15:17:13.953Z",
+          "holds": false,
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:fix/13-clock-of-a-negative-span land main",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:land",
+      "target": "p:main",
+      "data": {
+        "kind": "station",
+        "path": "M285.67,242 L285.67,300 L297.67,312 L825.67,312 L837.67,324 L837.67,367",
+        "length": 662.94,
+        "port": {
+          "x": 285.67,
+          "y": 242
+        },
+        "tone": "ok",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 285.67,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 837.67,
+          "y": 367,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:36.841Z@landed",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span land main",
+          "x": 245.34,
+          "y": 261,
+          "width": 130.67000000000002,
+          "folded": false,
+          "cut": 58,
+          "words": "Landed in main, pushed",
+          "icon": "merge",
+          "tone": "ok",
+          "at": "2026-11-15T15:17:36.841Z",
+          "holds": false,
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:fix/13-clock-of-a-negative-span land merge-queue",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:land",
+      "target": "p:merge-queue",
+      "data": {
+        "kind": "station",
+        "path": "M291.67,242 L291.67,294 L303.67,306 L722.11,306 L734.11,318 L734.11,367",
+        "length": 553.38,
+        "port": {
+          "x": 291.67,
+          "y": 242
+        },
+        "tone": "run",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 291.67,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 734.11,
+          "y": 367,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:30.267Z@land-queued",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span land merge-queue",
+          "x": 326.67,
+          "y": 261,
+          "width": 24,
+          "folded": true,
+          "words": "Queued to land in main",
+          "icon": "merge",
+          "tone": "run",
+          "at": "2026-11-15T15:17:30.267Z",
+          "holds": false,
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:fix/13-clock-of-a-negative-span review hive",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:review",
+      "target": "p:hive",
+      "data": {
+        "kind": "station",
+        "path": "M224.11,242 L224.11,264 L236.11,276 L481,276 L493,288 L493,359",
+        "length": 371.83,
+        "port": {
+          "x": 224.11,
+          "y": 242
+        },
+        "tone": "ok",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 224.11,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 493,
+          "y": 359,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:14.002Z@review-started",
+            "reverse": true
+          },
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:28.454Z@review",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span review hive",
+          "x": 164,
+          "y": 261,
+          "width": 24,
+          "folded": true,
+          "words": "Review passed: no defect proven",
+          "icon": "review",
+          "tone": "ok",
+          "at": "2026-11-15T15:17:28.454Z",
+          "holds": false,
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:fix/13-clock-of-a-negative-span write forge",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:write",
+      "target": "p:forge",
+      "data": {
+        "kind": "station",
+        "path": "M59,242 L59,282 L71,294 L929.22,294 L941.22,306 L941.22,367",
+        "length": 993.16,
+        "port": {
+          "x": 59,
+          "y": 242
+        },
+        "tone": "muted",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 59,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 941.22,
+          "y": 367,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:13.796Z@pushed",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span write forge",
+          "x": 24,
+          "y": 261,
+          "width": 24,
+          "folded": true,
+          "words": "Pushed · 97ea058",
+          "icon": "push",
+          "tone": "muted",
+          "at": "2026-11-15T15:17:13.796Z",
+          "holds": false,
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:fix/13-clock-of-a-negative-span write hive",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:write",
+      "target": "p:hive",
+      "data": {
+        "kind": "station",
+        "path": "M83,242 L83,270 L95,282 L493,282 L505,294 L505,359",
+        "length": 524.94,
+        "port": {
+          "x": 83,
+          "y": 242
+        },
+        "tone": "muted",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 83,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 505,
+          "y": 359,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:17:10.465Z@turn-ended",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span write hive",
+          "x": 80,
+          "y": 261,
+          "width": 24,
+          "folded": true,
+          "words": "Turn ended",
+          "icon": "answered",
+          "tone": "muted",
+          "at": "2026-11-15T15:17:10.465Z",
+          "holds": false,
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:fix/13-clock-of-a-negative-span write issues",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:write",
+      "target": "p:issues",
+      "data": {
+        "kind": "station",
+        "path": "M89,242 L89,264 L101,276 L160.33,276 L172.33,288 L172.33,367",
+        "length": 194.27,
+        "port": {
+          "x": 89,
+          "y": 242
+        },
+        "tone": "muted",
+        "phase": "faded",
+        "holds": false,
+        "arrow": "start",
+        "start": {
+          "x": 89,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 172.33,
+          "y": 367,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@2026-11-15T15:16:47.983Z@started",
+            "reverse": true
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span write issues",
+          "x": 108,
+          "y": 261,
+          "width": 24,
+          "folded": true,
+          "words": "Started from its brief",
+          "icon": "start",
+          "tone": "muted",
+          "at": "2026-11-15T15:16:47.983Z",
+          "holds": false,
+          "faded": true
+        }
+      }
+    },
+    {
+      "id": "r:fix/13-clock-of-a-negative-span write limits",
+      "type": "live-wire",
+      "source": "s:fix/13-clock-of-a-negative-span:write",
+      "target": "p:limits",
+      "data": {
+        "kind": "station",
+        "path": "M77,242 L77,276 L89,288 L596.56,288 L608.56,300 L608.56,367",
+        "length": 642.5,
+        "port": {
+          "x": 77,
+          "y": 242
+        },
+        "tone": "muted",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 77,
+          "y": 242,
+          "angle": -90
+        },
+        "end": {
+          "x": 608.56,
+          "y": 367,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/13-clock-of-a-negative-span@spend@2026-11-15T15:17:10.466Z",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "fix/13-clock-of-a-negative-span write limits",
+          "x": 52,
+          "y": 261,
+          "width": 24,
+          "folded": true,
+          "words": "Spend read: $0.01",
+          "icon": "spend",
+          "tone": "muted",
+          "at": "2026-11-15T15:17:10.466Z",
+          "holds": false,
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:issues classifier",
+      "type": "live-wire",
+      "source": "p:issues",
+      "target": "p:classifier",
+      "data": {
+        "kind": "spine",
+        "path": "M197.33,388 L256.89,388",
+        "length": 59.56,
+        "tone": "ok",
+        "phase": "faded",
+        "holds": false,
+        "arrow": "start",
+        "start": {
+          "x": 197.33,
+          "y": 388,
+          "angle": 180
+        },
+        "end": {
+          "x": 256.89,
+          "y": 388,
+          "angle": 0
+        },
+        "wires": [
+          {
+            "id": "issue@13@2026-11-15T15:16:37.560Z@classified",
+            "reverse": true
+          },
+          {
+            "id": "issue@14@2026-11-15T15:16:52.069Z@classified",
+            "reverse": true
+          }
+        ],
+        "chip": {
+          "key": "issues classifier",
+          "x": 227.11,
+          "y": 364,
+          "width": 126,
+          "folded": false,
+          "words": "#14 taken",
+          "icon": "classify",
+          "tone": "ok",
+          "at": "2026-11-15T15:16:52.069Z",
+          "holds": false,
+          "faded": true
+        }
+      }
+    }
+  ]
+}
