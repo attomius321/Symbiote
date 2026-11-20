@@ -17,7 +17,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@angular/compiler": "21.2.25"
+    "@angular/compiler": "21.2.26"
   },
   "devDependencies": {
     "@symbiote/core": "workspace:*"
