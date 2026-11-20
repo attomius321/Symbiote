@@ -473,9 +473,8 @@ export function normalParticipants(
     },
     'merge-queue': {
       name: 'Merge queue',
-      lines: [
-        active.length ? `${active.length} merging` : kept ? 'empty' : 'not kept for this day',
-      ],
+      // Nothing kept (decision 1225): never "empty", which it may not have been.
+      lines: [active.length ? `${active.length} merging` : kept ? 'empty' : 'nothing kept'],
     },
     merger: {
       name: "Merger's agent",
@@ -489,6 +488,6 @@ export function normalParticipants(
     },
     main: kept
       ? { name: into, lines: [`${landedToday} landed today`], stars: landedToday }
-      : { name: into, lines: ['merges not kept'] },
+      : { name: into, lines: ['none kept'] },
   };
 }

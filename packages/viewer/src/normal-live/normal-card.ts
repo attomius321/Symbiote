@@ -217,9 +217,7 @@ function groupCard(input: NormalCardInput, key: string, station?: NormalStation)
       label: plan ? 'Its plan' : 'What it said last',
       end: timeOfDay(report.at),
       lead: said.lead,
-      ...(said.sections
-        ? { words: `${said.sections}. All of it: ${plan ? 'Its plan' : 'Thread'}, o.` }
-        : {}),
+      ...(said.sections ? { words: said.sections } : {}),
       lines: [],
     });
   }
@@ -348,7 +346,7 @@ function participantCard(input: NormalCardInput, name: Exclude<NormalShared, 'yo
           tone: active.length ? 'run' : 'idle',
         },
         title: 'Merge queue',
-        facts: kept ? [`kept from ${timeOfDay(kept).slice(0, 5)}`] : ['not kept for this day'],
+        facts: kept ? [`kept from ${timeOfDay(kept).slice(0, 5)}`] : ['nothing kept'],
         jumps: merging
           ? [
               {

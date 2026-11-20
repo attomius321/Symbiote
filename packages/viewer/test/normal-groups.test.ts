@@ -280,8 +280,8 @@ describe('the participants and the figures (decision 1242)', () => {
 
   it("the merge queue, main and the merger's agent", () => {
     const several = normalParticipants(at('several'));
-    expect(several['merge-queue'].lines).toEqual(['not kept for this day']);
-    expect(several.main.lines).toEqual(['merges not kept']);
+    expect(several['merge-queue'].lines).toEqual(['nothing kept']);
+    expect(several.main.lines).toEqual(['none kept']);
     const merge = normalParticipants(at('merge'));
     expect(merge['merge-queue'].lines).toEqual(['1 merging']);
     expect(merge.main).toMatchObject({ name: 'main', lines: ['2 landed today'], stars: 2 });

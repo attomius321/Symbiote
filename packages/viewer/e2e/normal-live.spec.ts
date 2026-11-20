@@ -197,13 +197,13 @@ test("12:36: the merger's agent on the spine while its resolution is fresh, a me
   await expect(canvas(page).locator('.live-chip', { hasText: 'queued 2nd' })).toBeVisible();
 });
 
-test("31 October: five agents at work, the merge queue's day not kept (proof a-1)", async ({
+test('31 October: five agents at work, nothing kept of the merge queue (proof a-1)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   await open(page, 'several');
-  await expect(participant(page, 'merge-queue')).toContainText('not kept for this day');
-  await expect(participant(page, 'main')).toContainText('merges not kept');
+  await expect(participant(page, 'merge-queue')).toContainText('nothing kept');
+  await expect(participant(page, 'main')).toContainText('none kept');
   // Plan first, its brief's turn: the plan is being written.
   await expect(station(page, 'feature/hive-mode-dialog-prompt', 'plan')).toHaveAttribute(
     'data-state',
