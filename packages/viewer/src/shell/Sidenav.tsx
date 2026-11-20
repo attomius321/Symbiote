@@ -271,22 +271,23 @@ export function Sidenav({
           <span className="sidenav-label">Overview</span>
           <kbd aria-hidden="true">t</kbd>
         </a>
-        {/* Live (V112e, decision 1178): second, in Hive mode and while a Hive workspace is open. */}
-        {liveListed(hiveMode, list?.workspaces ?? []) && (
-          <a
-            href={LIVE_PAGE}
-            aria-label="Live"
-            {...tip("Live\nHive's working groups: who talks to whom now", {
-              keys: 'l',
-              side: 'right',
-            })}
-            aria-current={route?.page === 'live' ? 'page' : undefined}
-          >
-            <OrbitIcon />
-            <span className="sidenav-label">Live</span>
-            <kbd aria-hidden="true">l</kbd>
-          </a>
-        )}
+        {/* Live (V112e; V117c, decision 1246): second in both modes. In Hive mode, or while a Hive
+            workspace is open (1178), `l` opens Hive's Live; otherwise normal mode's. */}
+        <a
+          href={LIVE_PAGE}
+          aria-label="Live"
+          {...tip(
+            liveListed(hiveMode, list?.workspaces ?? [])
+              ? "Live\nHive's working groups: who talks to whom now"
+              : 'Live\nYour workspaces: who acts now, and the hand-offs',
+            { keys: 'l', side: 'right' },
+          )}
+          aria-current={route?.page === 'live' ? 'page' : undefined}
+        >
+          <OrbitIcon />
+          <span className="sidenav-label">Live</span>
+          <kbd aria-hidden="true">l</kbd>
+        </a>
         <a
           href={NUCLEUS_PAGE}
           aria-label={nucleusWaits ? `${nucleusName}, waits for you` : nucleusName}

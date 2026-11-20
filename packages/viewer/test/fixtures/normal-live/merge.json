@@ -1,0 +1,409 @@
+{
+  "name": "merge",
+  "at": "2026-11-19T09:41:00.000Z",
+  "normal": {
+    "wires": [
+      {
+        "id": "merge@bc1482ca-a1e5-4b0f-ae62-e3fdccc1782f@checking",
+        "kind": "checking",
+        "group": "feature/history-hive-cost",
+        "from": "merge",
+        "to": "merge-queue",
+        "at": "2026-11-19T09:39:50.829Z",
+        "holds": true
+      },
+      {
+        "id": "merge@bc1482ca-a1e5-4b0f-ae62-e3fdccc1782f@landing",
+        "kind": "landing",
+        "group": "feature/history-hive-cost",
+        "from": "merge-queue",
+        "to": "main",
+        "at": "2026-11-19T09:39:50.829Z",
+        "holds": true
+      },
+      {
+        "id": "feature/hive-reviewer-words@2026-11-19T09:40:33.041Z@plan",
+        "kind": "plan",
+        "group": "feature/hive-reviewer-words",
+        "from": "plan",
+        "to": "you",
+        "at": "2026-11-19T09:40:33.041Z",
+        "holds": true
+      }
+    ],
+    "turns": [
+      {
+        "branch": "fix/card-moves-hidden-frame",
+        "since": "2026-11-19T09:32:56.699Z",
+        "by": "start"
+      }
+    ],
+    "merges": {
+      "keptFrom": "2026-11-19T08:43:38.222Z"
+    }
+  },
+  "workspaces": [
+    {
+      "branch": "feature/history-hive-cost",
+      "kind": "feature",
+      "title": "A Hive workspace's total cost in History",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-19T09:05:57.670Z",
+      "planFirst": true,
+      "brief": "# A Hive workspace's total cost in History",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/feature-history-hive-cost",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 2,
+      "merged": false,
+      "via": "nucleus",
+      "agent": {
+        "state": "ready",
+        "kind": "claude",
+        "model": "opus",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-19T09:39:50.625Z"
+      }
+    },
+    {
+      "branch": "feature/hive-reviewer-words",
+      "kind": "feature",
+      "title": "The Hive running reviewer's words, thinking and calls in a workspace's Run and Thread tabs",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-19T09:37:02.005Z",
+      "planFirst": true,
+      "brief": "# The Hive running reviewer's words, thinking and calls in a workspace's Run and Thread tabs",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/feature-hive-reviewer-words",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 0,
+      "merged": false,
+      "via": "nucleus",
+      "agent": {
+        "state": "plan-ready",
+        "kind": "claude",
+        "model": "opus",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-19T09:40:33.041Z",
+        "report": {
+          "at": "2026-11-19T09:40:33.041Z",
+          "text": "The plan for **V114: the running reviewer's words, thinking and calls in the Thread and Run tabs** is below. Nothing is changed or committed yet; I'm waiting for your OK.\n\n## What I measured\n\n- **Log "
+        }
+      }
+    },
+    {
+      "branch": "fix/card-moves-hidden-frame",
+      "kind": "fix",
+      "title": "Sidenav cards slide oddly a few seconds after switching Symbiotes in the nexus",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-19T09:32:55.501Z",
+      "planFirst": false,
+      "brief": "# Sidenav cards slide oddly a few seconds after switching Symbiotes in the nexus",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-card-moves-hidden-frame",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 0,
+      "merged": false,
+      "via": "nucleus",
+      "agent": {
+        "state": "working",
+        "kind": "claude",
+        "model": "opus",
+        "effort": "medium"
+      },
+      "activity": {
+        "since": "2026-11-19T09:32:56.699Z",
+        "doing": {
+          "thinking": true
+        },
+        "tools": 45
+      }
+    },
+    {
+      "branch": "fix/flaky-e2e-specs",
+      "kind": "fix",
+      "title": "The flaky e2e tests that fail merge checks: found, fixed at their cause, proven by repeats",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-18T20:30:30.290Z",
+      "planFirst": false,
+      "brief": "# The flaky e2e tests that fail merge checks: found, fixed at their cause, proven by repeats",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-flaky-e2e-specs",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 12,
+      "merged": true,
+      "finished": "2026-11-19T08:49:11.789Z",
+      "via": "nucleus",
+      "agent": {
+        "state": "done",
+        "kind": "claude",
+        "model": "opus",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-19T08:49:11.789Z"
+      }
+    },
+    {
+      "branch": "fix/small-fixes",
+      "kind": "fix",
+      "title": "small fixes",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-18T20:32:19.391Z",
+      "planFirst": true,
+      "brief": "# small fixes",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-small-fixes",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 7,
+      "merged": true,
+      "finished": "2026-11-19T08:54:56.114Z",
+      "agent": {
+        "state": "done",
+        "kind": "claude"
+      },
+      "activity": {
+        "since": "2026-11-19T08:54:56.114Z"
+      }
+    }
+  ],
+  "merges": [
+    {
+      "id": "28698225-38dd-4b38-8351-89d1cceef883",
+      "branch": "fix/flaky-e2e-specs",
+      "head": "e8189764dfb8e2f669691e172a18b4940f506eda",
+      "into": "main",
+      "title": "Merge fix/flaky-e2e-specs: The flaky e2e tests that fail merge checks: found, fixed at their cause, proven by repeats",
+      "state": "landed",
+      "queued": "2026-11-19T08:43:38.222Z",
+      "updated": "2026-11-19T08:49:11.789Z",
+      "base": "bd1f7c4bc2ca24a312b0cfd42343cd07e0621e82",
+      "mergeMs": 244,
+      "merge": "10dda48ab672de03be194db0bb6dbb3937e4dace",
+      "landed": "2026-11-19T08:49:08.980Z",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      },
+      "check": {
+        "started": "2026-11-19T08:43:38.548Z",
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm check",
+          "pnpm build",
+          "pnpm test:e2e"
+        ]
+      }
+    },
+    {
+      "id": "aec17258-6a5f-43e8-a7bf-ea1fe608983b",
+      "branch": "fix/small-fixes",
+      "head": "1c90e582f44df06dda7ffa94f61c48c8bf4a3704",
+      "into": "main",
+      "title": "Merge fix/small-fixes: small fixes",
+      "state": "landed",
+      "queued": "2026-11-19T08:44:35.025Z",
+      "updated": "2026-11-19T08:54:56.114Z",
+      "base": "10dda48ab672de03be194db0bb6dbb3937e4dace",
+      "mergeMs": 97,
+      "merge": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+      "landed": "2026-11-19T08:54:43.731Z",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      },
+      "check": {
+        "started": "2026-11-19T08:49:11.908Z",
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm check",
+          "pnpm build",
+          "pnpm test:e2e"
+        ]
+      }
+    },
+    {
+      "id": "bc1482ca-a1e5-4b0f-ae62-e3fdccc1782f",
+      "branch": "feature/history-hive-cost",
+      "head": "b52675e4dce2cbe099747a07cf0511ce84c9bbd5",
+      "into": "main",
+      "title": "Merge feature/history-hive-cost: A Hive workspace's total cost in History",
+      "state": "checking",
+      "queued": "2026-11-19T09:39:50.625Z",
+      "updated": "2026-11-19T09:39:50.829Z",
+      "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+      "check": {
+        "started": "2026-11-19T09:39:50.829Z",
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm check",
+          "pnpm build",
+          "pnpm test:e2e"
+        ]
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "branch": "feature/history-hive-cost",
+      "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+      "head": "b52675e4dce2cbe099747a07cf0511ce84c9bbd5",
+      "updated": "2026-11-19T09:39:49.598Z",
+      "marks": 0,
+      "refs": [],
+      "added": [],
+      "verdict": {
+        "event": "approve",
+        "head": "b52675e4dce2cbe099747a07cf0511ce84c9bbd5",
+        "at": "2026-11-19T09:39:49.598Z",
+        "comments": 0,
+        "into": "main"
+      }
+    },
+    {
+      "branch": "fix/flaky-e2e-specs",
+      "base": "bd1f7c4bc2ca24a312b0cfd42343cd07e0621e82",
+      "head": "e8189764dfb8e2f669691e172a18b4940f506eda",
+      "updated": "2026-11-19T08:43:36.696Z",
+      "marks": 0,
+      "refs": [],
+      "added": [],
+      "verdict": {
+        "event": "approve",
+        "head": "e8189764dfb8e2f669691e172a18b4940f506eda",
+        "at": "2026-11-19T08:43:36.696Z",
+        "comments": 0,
+        "into": "main"
+      }
+    },
+    {
+      "branch": "fix/small-fixes",
+      "base": "bd1f7c4bc2ca24a312b0cfd42343cd07e0621e82",
+      "head": "1c90e582f44df06dda7ffa94f61c48c8bf4a3704",
+      "updated": "2026-11-19T08:44:31.239Z",
+      "marks": 0,
+      "refs": [],
+      "added": [],
+      "verdict": {
+        "event": "approve",
+        "head": "1c90e582f44df06dda7ffa94f61c48c8bf4a3704",
+        "at": "2026-11-19T08:44:31.239Z",
+        "comments": 0,
+        "into": "main"
+      }
+    }
+  ],
+  "nucleus": {
+    "state": "answered",
+    "prompt": {
+      "at": "2026-11-19T09:39:30.409Z",
+      "text": "WE really need this, and if so, for what?"
+    },
+    "report": {
+      "at": "2026-11-19T09:40:08.367Z",
+      "text": "No, I don't think you need it now. More measuring is not what's blocking the savings. AR3 already ranked its changes with high confidence, and none of the five workspaces it proposed (`docs/plan/ar3-optimize-symbiote.md:679-720`) appear in `docs/PLAN.md`'s index. Only part of #2 happened: this repos"
+    }
+  },
+  "tools": {
+    "fix/card-moves-hidden-frame": [
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"HiveSidenav\" src/shell/Sidenav.tsx | head -5; sed -n 685,700p src/shell/Sidenav.t",
+        "at": "2026-11-19T09:38:39.215Z",
+        "ms": 22
+      },
+      {
+        "tool": "Bash",
+        "subject": "python3 - <<'EOF'",
+        "at": "2026-11-19T09:38:46.069Z",
+        "ms": 48
+      },
+      {
+        "tool": "Read",
+        "subject": "packages/viewer/test/transitions.test.ts",
+        "at": "2026-11-19T09:38:46.836Z",
+        "ms": 21
+      },
+      {
+        "tool": "Bash",
+        "subject": "python3 - <<'EOF'",
+        "at": "2026-11-19T09:38:55.775Z",
+        "ms": 595
+      },
+      {
+        "tool": "Bash",
+        "subject": "cp packages/viewer/src/workspaces/transitions.ts $CLAUDE_JOB_DIR/tmp/t.ts && git show HEAD",
+        "at": "2026-11-19T09:39:01.639Z",
+        "ms": 543
+      },
+      {
+        "tool": "Write",
+        "subject": "packages/viewer/src/workspaces/useCardMoves.ts",
+        "at": "2026-11-19T09:39:12.188Z",
+        "ms": 16
+      },
+      {
+        "tool": "Bash",
+        "subject": "pnpm build > $CLAUDE_JOB_DIR/tmp/build.log 2>&1; echo build $?; cd packages/viewer && env ",
+        "at": "2026-11-19T09:39:13.995Z",
+        "ms": 9884
+      },
+      {
+        "tool": "Bash",
+        "subject": "cp e2e/card-moves.spec.ts $CLAUDE_JOB_DIR/tmp/spec.bak && python3 - <<'EOF'",
+        "at": "2026-11-19T09:39:31.005Z",
+        "ms": 9272
+      },
+      {
+        "tool": "Bash",
+        "subject": "env -u WAYLAND_DISPLAY npx playwright test e2e/card-moves.spec.ts --reporter=line 2>&1 | g",
+        "at": "2026-11-19T09:39:42.218Z",
+        "ms": 9401
+      },
+      {
+        "tool": "Bash",
+        "subject": "sed -n 1,62p $CLAUDE_JOB_DIR/tmp/spec.bak | head -70",
+        "at": "2026-11-19T09:40:13.240Z",
+        "ms": 39
+      },
+      {
+        "tool": "Bash",
+        "subject": "python3 - <<'EOF'",
+        "at": "2026-11-19T09:40:33.408Z",
+        "ms": 8455
+      },
+      {
+        "tool": "Bash",
+        "subject": "cd ~/projects/Symbiote.worktrees/fix-card-moves-hidden-frame && cp packages/viewer/src/wor",
+        "at": "2026-11-19T09:40:47.268Z",
+        "ms": 8953
+      }
+    ]
+  },
+  "texts": {
+    "feature/hive-reviewer-words": {
+      "at": "2026-11-19T09:40:33.041Z",
+      "text": "The plan for **V114: the running reviewer's words, thinking and calls in the Thread and Run tabs** is below. Nothing is changed or committed yet; I'm waiting for your OK.\n\n## What I measured\n\n- **Log sizes.** I checked 115 real review logs on this machine (this repository, the Hive scratch runs, the cache). The largest file is 70 KB, almost all of it the install's and reruns' command output. The r"
+    }
+  },
+  "landedToday": 2
+}

@@ -1,0 +1,466 @@
+{
+  "name": "day",
+  "at": "2026-11-03T18:30:30.000Z",
+  "normal": {
+    "wires": [
+      {
+        "id": "fix/failed-merge-hides-workspace@2026-11-03T18:24:22.620Z@report",
+        "kind": "report",
+        "group": "fix/failed-merge-hides-workspace",
+        "from": "review",
+        "to": "you",
+        "at": "2026-11-03T18:24:22.620Z",
+        "holds": true
+      },
+      {
+        "id": "fix/overview-fits-the-page@2026-11-03T18:30:06.211Z@plan",
+        "kind": "plan",
+        "group": "fix/overview-fits-the-page",
+        "from": "plan",
+        "to": "you",
+        "at": "2026-11-03T18:30:06.211Z",
+        "holds": true
+      }
+    ],
+    "turns": [
+      {
+        "branch": "fix/fix-nexus-top-left",
+        "since": "2026-11-03T18:24:43.561Z",
+        "by": "you"
+      },
+      {
+        "branch": "fix/settings-page",
+        "since": "2026-11-03T18:04:26.295Z",
+        "by": "you"
+      },
+      {
+        "branch": "fix/static-loadings",
+        "since": "2026-11-03T18:07:18.540Z",
+        "by": "you"
+      }
+    ],
+    "merges": {}
+  },
+  "workspaces": [
+    {
+      "branch": "fix/failed-merge-hides-workspace",
+      "kind": "fix",
+      "title": "A failed merge hides its workspace",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-03T18:16:06.353Z",
+      "planFirst": true,
+      "brief": "# A failed merge hides its workspace",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-failed-merge-hides-workspace",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 2,
+      "merged": false,
+      "via": "nucleus",
+      "agent": {
+        "state": "ready",
+        "kind": "claude",
+        "model": "opus",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-03T18:24:22.620Z",
+        "report": {
+          "at": "2026-11-03T18:24:22.620Z",
+          "text": "Load average is 17, with other sessions running, which fits the known flake. Waiting for the suite to finish."
+        }
+      }
+    },
+    {
+      "branch": "fix/fix-nexus-top-left",
+      "kind": "fix",
+      "title": "Fix nexus top left",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-03T17:44:11.197Z",
+      "planFirst": true,
+      "brief": "# Fix nexus top left",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-fix-nexus-top-left",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 3,
+      "merged": false,
+      "agent": {
+        "state": "working",
+        "kind": "claude",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-03T18:24:43.561Z",
+        "doing": {
+          "tool": "Bash",
+          "subject": "for i in $(seq 96); do timeout 580 node -e 'for(;;){}' & done; env -u WAYLAND_DISPLAY npx ",
+          "at": "2026-11-03T18:29:57.750Z"
+        },
+        "tools": 89
+      }
+    },
+    {
+      "branch": "fix/overview-fits-the-page",
+      "kind": "fix",
+      "title": "The Overview fits the page: its cards scroll, not the page",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-03T18:26:39.785Z",
+      "planFirst": true,
+      "brief": "# The Overview fits the page: its cards scroll, not the page",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-overview-fits-the-page",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 0,
+      "merged": false,
+      "via": "nucleus",
+      "agent": {
+        "state": "plan-ready",
+        "kind": "claude",
+        "model": "opus",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-03T18:30:06.211Z",
+        "report": {
+          "at": "2026-11-03T18:30:06.211Z",
+          "text": "Reproduced it and have a plan. Nothing is changed or committed yet; I'm waiting for your OK.\n\n## The problem, measured\n\nI used your proof records with every list repeated 6 times: 24 inbox rows, 12 ag"
+        }
+      }
+    },
+    {
+      "branch": "fix/settings-page",
+      "kind": "fix",
+      "title": "Settings page",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-03T17:48:11.166Z",
+      "planFirst": true,
+      "brief": "# Settings page",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-settings-page",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 1,
+      "merged": false,
+      "agent": {
+        "state": "working",
+        "kind": "claude",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-03T18:04:26.295Z",
+        "doing": {
+          "tool": "Bash",
+          "subject": "python3 - <<'EOF'",
+          "at": "2026-11-03T18:29:53.435Z"
+        },
+        "tools": 99
+      }
+    },
+    {
+      "branch": "fix/static-loadings",
+      "kind": "fix",
+      "title": "static loadings",
+      "base": "ba5e000000000000000000000000000000000000",
+      "from": "main",
+      "created": "2026-11-03T17:49:12.215Z",
+      "planFirst": true,
+      "brief": "# static loadings",
+      "worktree": {
+        "path": "/work/Symbiote.worktrees/fix-static-loadings",
+        "exists": true
+      },
+      "tip": "71b0000000000000000000000000000000000000",
+      "ahead": 2,
+      "merged": false,
+      "agent": {
+        "state": "working",
+        "kind": "claude",
+        "effort": "high"
+      },
+      "activity": {
+        "since": "2026-11-03T18:07:18.540Z",
+        "doing": {
+          "tool": "Bash",
+          "subject": "cd ~/projects/Symbiote.worktrees/fix-static-loadings && pnpm check > ~/.claude/jobs/adc397",
+          "at": "2026-11-03T18:28:10.689Z"
+        },
+        "tools": 108
+      }
+    }
+  ],
+  "merges": [],
+  "reviews": [
+    {
+      "branch": "fix/fix-nexus-top-left",
+      "base": "dc78d571aab30ace8744d3493bf8d1dacee20bd8",
+      "head": "ecc8c61e6d15fb1c01508ab4e8b61325a04dfa65",
+      "updated": "2026-11-03T18:01:30.745Z",
+      "marks": 0,
+      "refs": [],
+      "added": [],
+      "verdict": {
+        "event": "approve",
+        "head": "ecc8c61e6d15fb1c01508ab4e8b61325a04dfa65",
+        "at": "2026-11-03T18:01:30.745Z",
+        "comments": 0,
+        "into": "main"
+      }
+    }
+  ],
+  "nucleus": {
+    "state": "answered",
+    "prompt": {
+      "at": "2026-11-03T18:25:57.127Z",
+      "text": "Yes"
+    },
+    "report": {
+      "at": "2026-11-03T18:26:58.348Z",
+      "text": "I started `fix/overview-fits-the-page`. It's writing its plan and will wait for your OK.\n\nAll your workspaces now:\n\n| Branch | State |\n|---|---|\n| `fix/overview-fits-the-page` | Writing its plan (Opus 5.5, high effort, plan first). |\n| `fix/failed-merge-hides-workspace` | You OK'd its plan at 18:18."
+    }
+  },
+  "tools": {
+    "fix/fix-nexus-top-left": [
+      {
+        "tool": "Bash",
+        "subject": "sed -n 30,70p e2e/hive.spec.ts; sed -n 236,270p e2e/hive.spec.ts; grep -n \"reduce\\|prefers",
+        "at": "2026-11-03T18:25:44.912Z",
+        "ms": 21
+      },
+      {
+        "tool": "Bash",
+        "subject": "sed -n 1,80p src/shell/hive-arrival.ts",
+        "at": "2026-11-03T18:25:50.419Z",
+        "ms": 19
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -l \"reduced motion\" ~/.cache/symbiote/logs/2026-11-03.jsonl ~/.cache/symbiote/merge*/",
+        "at": "2026-11-03T18:25:58.103Z",
+        "ms": 626
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -rl \"with reduced motion, Hive turns on\" ~/.cache/symbiote/logs ~/.cache/symbiote/sta",
+        "at": "2026-11-03T18:26:01.026Z",
+        "ms": 6643
+      },
+      {
+        "tool": "Bash",
+        "subject": "cd ~/projects/Symbiote.worktrees/fix-fix-nexus-top-left && grep -rn \"reduced motion\" docs/",
+        "at": "2026-11-03T18:26:11.584Z",
+        "ms": 49
+      },
+      {
+        "tool": "Bash",
+        "subject": "nproc; cd ~/projects/Symbiote.worktrees/fix-fix-nexus-top-left/packages/viewer && for i in",
+        "at": "2026-11-03T18:26:19.048Z",
+        "ms": 22584
+      },
+      {
+        "tool": "Bash",
+        "subject": "for i in $(seq 96); do timeout 500 node -e 'for(;;){}' & done; env -u WAYLAND_DISPLAY npx ",
+        "at": "2026-11-03T18:26:48.869Z",
+        "ms": 34868
+      },
+      {
+        "tool": "Edit",
+        "subject": "packages/viewer/e2e/terminal-view.spec.ts",
+        "at": "2026-11-03T18:27:31.933Z",
+        "ms": 57
+      },
+      {
+        "tool": "Bash",
+        "subject": "npx prettier --write e2e/terminal-view.spec.ts >/dev/null && for i in $(seq 96); do timeou",
+        "at": "2026-11-03T18:27:36.147Z",
+        "ms": 48183
+      },
+      {
+        "tool": "Bash",
+        "subject": "git diff --stat; for i in $(seq 96); do timeout 500 node -e 'for(;;){}' & done; env -u WAY",
+        "at": "2026-11-03T18:28:28.255Z",
+        "ms": 79285
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"workers\\|timeout\\|fullyParallel\" playwright.config.ts; sed -n 1,29p e2e/hive.spec",
+        "at": "2026-11-03T18:29:54.618Z",
+        "ms": 99
+      },
+      {
+        "tool": "Bash",
+        "subject": "for i in $(seq 96); do timeout 580 node -e 'for(;;){}' & done; env -u WAYLAND_DISPLAY npx ",
+        "at": "2026-11-03T18:29:57.750Z",
+        "running": true
+      }
+    ],
+    "fix/settings-page": [
+      {
+        "tool": "Read",
+        "subject": "packages/viewer/e2e/settings.spec.ts",
+        "at": "2026-11-03T18:22:02.179Z",
+        "ms": 21
+      },
+      {
+        "tool": "Read",
+        "subject": "packages/viewer/e2e/settings.spec.ts",
+        "at": "2026-11-03T18:22:14.947Z",
+        "ms": 14
+      },
+      {
+        "tool": "Bash",
+        "subject": "sed -n 548,840p e2e/settings.spec.ts | grep -n \"goto\\|entry(\\|agents(\\|Feature\\|region\" ; ",
+        "at": "2026-11-03T18:22:24.250Z",
+        "ms": 30
+      },
+      {
+        "tool": "Bash",
+        "subject": "python3 - <<'EOF'",
+        "at": "2026-11-03T18:22:50.770Z",
+        "ms": 169
+      },
+      {
+        "tool": "Bash",
+        "subject": "python3 - <<'EOF'",
+        "at": "2026-11-03T18:22:57.450Z",
+        "ms": 227925
+      },
+      {
+        "tool": "Bash",
+        "subject": "cat > e2e/zz-debug.spec.ts <<'EOF'",
+        "at": "2026-11-03T18:26:58.132Z",
+        "ms": 8833
+      },
+      {
+        "tool": "Bash",
+        "subject": "cd ~/projects/Symbiote.worktrees/fix-settings-page && python3 - <<'EOF'",
+        "at": "2026-11-03T18:27:13.774Z",
+        "ms": 127506
+      },
+      {
+        "tool": "Bash",
+        "subject": "sed -n 85,135p e2e/hive.spec.ts; sed -n 365,395p e2e/hive-loop.spec.ts; sed -n 300,345p e2",
+        "at": "2026-11-03T18:29:25.334Z",
+        "ms": 216
+      },
+      {
+        "tool": "Bash",
+        "subject": "sed -n 345,380p e2e/look.spec.ts",
+        "at": "2026-11-03T18:29:29.709Z",
+        "ms": 292
+      },
+      {
+        "tool": "Bash",
+        "subject": "python3 - <<'EOF'",
+        "at": "2026-11-03T18:29:41.354Z",
+        "ms": 748
+      },
+      {
+        "tool": "Bash",
+        "subject": "sed -n 93,125p e2e/alpha-ceph.spec.ts",
+        "at": "2026-11-03T18:29:46.009Z",
+        "ms": 66
+      },
+      {
+        "tool": "Bash",
+        "subject": "python3 - <<'EOF'",
+        "at": "2026-11-03T18:29:53.435Z",
+        "running": true
+      }
+    ],
+    "fix/static-loadings": [
+      {
+        "tool": "Bash",
+        "subject": "env -u WAYLAND_DISPLAY npx playwright test e2e/workspaces.spec.ts:56 --reporter=line 2>&1 ",
+        "at": "2026-11-03T18:20:43.299Z",
+        "ms": 1997
+      },
+      {
+        "tool": "Bash",
+        "subject": "cat > src/ui/Loading.tsx <<'EOF'",
+        "at": "2026-11-03T18:20:58.306Z",
+        "ms": 6040
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"nexus-folders-none\" packages/nexus/src/page/folders-view.ts && sed -i \"s/{ class:",
+        "at": "2026-11-03T18:21:09.058Z",
+        "ms": 316442
+      },
+      {
+        "tool": "Bash",
+        "subject": "env -u WAYLAND_DISPLAY npx playwright test e2e/workspaces.spec.ts:649 --reporter=line 2>&1",
+        "at": "2026-11-03T18:26:28.330Z",
+        "ms": 20244
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"pipeline\\|Its steps\" test-results/workspaces-Stop-the-agent--3516f-until-Symbiote",
+        "at": "2026-11-03T18:26:50.598Z",
+        "ms": 78
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"steps\\|now\" test-results/workspaces-Stop-the-agent--3516f-until-Symbiote-answers-",
+        "at": "2026-11-03T18:26:53.877Z",
+        "ms": 348
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"name: 'Activity'\\|name: 'Brief'\" e2e/workspaces.spec.ts | head -3; grep -n \"Its s",
+        "at": "2026-11-03T18:26:58.822Z",
+        "ms": 453
+      },
+      {
+        "tool": "Bash",
+        "subject": "PYTHONPATH=~/.claude/jobs/adc39715/tmp python3 - <<'EOF'",
+        "at": "2026-11-03T18:27:04.365Z",
+        "ms": 30385
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"getByRole('tab', { name: 'Terminal'\\|name: 'Agent'\" e2e/workspaces.spec.ts | head",
+        "at": "2026-11-03T18:27:38.378Z",
+        "ms": 406
+      },
+      {
+        "tool": "Bash",
+        "subject": "grep -n \"terminal: \\|'terminal'\" src/workspaces/WorkspaceTabs.tsx | head; grep -rn \"getByR",
+        "at": "2026-11-03T18:27:41.372Z",
+        "ms": 207
+      },
+      {
+        "tool": "Bash",
+        "subject": "PYTHONPATH=~/.claude/jobs/adc39715/tmp python3 - <<'EOF'",
+        "at": "2026-11-03T18:27:45.202Z",
+        "ms": 19874
+      },
+      {
+        "tool": "Bash",
+        "subject": "cd ~/projects/Symbiote.worktrees/fix-static-loadings && pnpm check > ~/.claude/jobs/adc397",
+        "at": "2026-11-03T18:28:10.689Z",
+        "running": true
+      }
+    ]
+  },
+  "texts": {
+    "fix/failed-merge-hides-workspace": {
+      "at": "2026-11-03T18:24:22.620Z",
+      "text": "Load average is 17, with other sessions running, which fits the known flake. Waiting for the suite to finish."
+    },
+    "fix/overview-fits-the-page": {
+      "at": "2026-11-03T18:30:06.211Z",
+      "text": "Reproduced it and have a plan. Nothing is changed or committed yet; I'm waiting for your OK.\n\n## The problem, measured\n\nI used your proof records with every list repeated 6 times: 24 inbox rows, 12 agents, 6 merges, 18 merged today, 24 events. The main area is 802 px tall at 1440×900, but the page underneath is 3,799 px, so `.overview-body` scrolls almost five screens. At 1280×800 the page is one "
+    }
+  },
+  "landedToday": 0
+}

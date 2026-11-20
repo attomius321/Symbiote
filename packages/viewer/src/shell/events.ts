@@ -18,6 +18,7 @@ import type {
   BranchReviewList,
   LiveHive,
   MergeList,
+  NormalLive,
   PageAgentState,
   WorkspaceList,
 } from '@symbiote/core';
@@ -33,6 +34,8 @@ export interface Parts {
   asks?: { changes: number } | null;
   /** Live's wires (V112a): who talks to whom in Hive now. */
   hive?: LiveHive | null;
+  /** Normal mode's Live wires (V117b): who talks to whom in normal mode now. */
+  normal?: NormalLive | null;
 }
 export type PartName = keyof Parts;
 
