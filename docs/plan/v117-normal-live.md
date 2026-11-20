@@ -2,10 +2,10 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v117-normal-live.md) · [The design](../../spikes/normal-live-design/README.md)
 
-**Status:** V117a merged (`eb0f120`), V117b merged (`43002ee`). V117c planned (2026-11-20) on
-branch `feature/v117c-normal-live-page` (the workspace's, from `main` at `43002ee`); the person's
-OK on its plan on 2026-11-20: the details card's option A, the engine's two changes, and the one
-Live spec test moved.
+**Status:** V117a merged (`eb0f120`), V117b merged (`43002ee`). V117c built (2026-11-20), ready
+for review, on branch `feature/v117c-normal-live-page` (the workspace's, from `main` at
+`43002ee`); the person's OK on its plan on 2026-11-20: the details card's option A, the engine's
+two changes, and the one Live spec test moved.
 
 **Problem.** Live (V112) draws only Hive's working groups. In normal mode the person is the one in
 the loop, and Live is not in the sidenav. The design is merged (`spikes/normal-live-design/`, the
@@ -350,6 +350,34 @@ The sidenav lists Live second in both modes; its tooltip says the page `l` opens
 - A key change dropping Hive's kept view: Hive's keys are passed as they were, and a test reads a
   stored Hive view back.
 
+### As built
+
+What differs from the plan above, and why:
+
+- **`r` is the page's own key.** A review is `/review/<branch>/`, a page loaded anew: the shell's
+  `open`, which the engine's keys call for a jump, would draw the Overview for it. The spec's
+  `jumpKeys.r` is empty; `NormalLivePage` opens the picked workspace's Review jump on `r` (its
+  button shows the key), with the engine's rules for a key taken.
+- **The viewer's stream knows the part.** `shell/events.ts`' `Parts` gains `normal` (one line):
+  the page reads it as Hive's reads `hive`.
+- **You's icon is new**: `PersonIcon`, lucide's user, in `ui/icons.tsx`.
+- **The card's words are a pure module of their own**, `normal-card.ts`, as Hive's `live-card.ts`.
+- **Nothing kept is said short.** With no merge in the queue's file, the queue says "nothing kept"
+  and `main` "none kept": "not kept for this day" was cut at 1,440 px, and was false in a
+  repository that never merged. Never "empty" (decision 1225).
+- **The check's fact is its step's name** ("check", "install"), as proof a-4 says it; Hive's says
+  the whole command.
+- **The moments' workspace list comes from the spike's replay.** `test/fixtures/normal-live/make.mjs`
+  reads the `normal` part with V117b's own reader over V117b's records; the records hold no
+  `workspaces` part (Claude Code's list), so each workspace's state is the replay's, in the list's
+  words.
+- **The empty state is the Hive-off strip's look**: `Live.css`' `.live-off`, with
+  `.normal-live-empty` beside it, says "No workspace open." on the canvas's card.
+
+Results: see the journal. 19 unit tests on the five moments, 14 e2e tests, the guard's two checks
+each shown failing on a stray import. First paint 113–206 ms (1 to 10 groups, median 164), a
+thread's line to its wire drawn 47–56 ms (median 50), on a real `symbiote view`.
+
 ## Decisions
 
 The spike's decisions taken (19 November 2026), numbered here:
@@ -387,7 +415,7 @@ V117b's, proposed:
 | 1236 | How long is a wire drawn? | **A message two minutes (a landing too: the spike drew 10); a message to an agent until its next report if sooner. A relation while it holds: a wait until answered, a report until a verdict after it** | The brief's rule; the proofs drew a message only while its turn was on |
 | 1237 | Is an Approve a wire? | **As the merge it queued: the queue's relation. An Approve that queued nothing, Request changes and Comment are messages to Review, from you or from Nucleus (`via: nucleus`)** | Proofs a-4 and a-5 draw the queue, not the Approve that started it |
 
-V117c's, proposed:
+V117c's, proposed (the person chose 1245 from three rendered options):
 
 | # | Question | Decision | Why |
 |---|---|---|---|
