@@ -233,7 +233,8 @@ function mergeStep(
         Date.parse(started) + done.reduce((sum, s) => sum + s.ms, 0),
       ).toISOString();
       return {
-        fact: command.replace(/^pnpm /, ''),
+        // The step by its name, as the proof says it: `pnpm check` is "check".
+        fact: (command.replace(/^(pnpm|npm run|yarn) /, '').split(' ')[0] ?? command) || command,
         line: `${command} · step ${done.length + 1} of ${commands.length || 1}`,
         since,
       };

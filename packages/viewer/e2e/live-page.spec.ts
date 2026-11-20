@@ -58,19 +58,12 @@ const post = (page: Page, path: string, body: unknown) =>
     [path, body] as const,
   );
 
-test('Live is on l from any page; second in the sidenav in Hive mode, not in a normal mode without Hive’s work (1178)', async ({
-  page,
-}) => {
+// Normal mode without Hive's work draws normal mode's Live since V117c (decision 1238): its half of
+// this test is `normal-live.spec.ts`' last.
+test('Live is on l from any page; second in the sidenav in Hive mode (1178)', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit').first()).toBeVisible();
-  // Normal mode, no Hive workspace: not listed; `l` opens it all the same, Hive off's look.
-  await expect(nav(page).getByRole('link', { name: 'Live' })).toHaveCount(0);
-  await page.keyboard.press('l');
-  await expect(page).toHaveURL(/\/live$/);
-  await expect(page.locator('.live-head h1')).toHaveText('Live');
-  await expect(page.locator('.live-off')).toContainText('Hive is off.');
-  await expect(page.getByRole('button', { name: 'Turn on Hive' })).toBeVisible();
 
   // Hive on: second, under the Overview, its key shown; the page in Hive's look.
   await post(page, '/api/hive', { on: true });

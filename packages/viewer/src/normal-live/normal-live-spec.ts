@@ -27,7 +27,7 @@ const HINTS: LiveHint[] = [
   { keys: ['↵'], words: 'its terminal', shown: 'some' },
   { keys: ['r'], words: 'its review', shown: 'all' },
   { keys: ['o'], words: 'its thread', shown: 'all' },
-  { keys: ['y'], words: 'what waits for you', shown: 'some' },
+  { keys: ['y'], words: 'what waits for you', shown: 'all' },
 ];
 
 /** Every key, behind the foot's "?" (and `?`). */

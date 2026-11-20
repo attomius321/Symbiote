@@ -131,7 +131,7 @@ describe('the stations and the line', () => {
       'done OK',
       'done 2 commits',
       'done approved',
-      'now install --frozen-lockfile +',
+      'now install +',
     ]);
     expect(stations(m, 'fix/card-moves-hidden-frame')).toEqual([
       'off none',
@@ -189,7 +189,7 @@ describe('the stations and the line', () => {
       'off none',
       'done 3 commits',
       'done approved',
-      'now install --frozen-lockfile +',
+      'now install +',
     ]);
     expect(stations(q, 'feature/hive-reviewer-words')[3]).toBe('now queued 2nd +');
     const queued = normalGroupWords(q, 'feature/hive-reviewer-words');
