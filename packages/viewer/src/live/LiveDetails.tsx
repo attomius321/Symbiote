@@ -3,26 +3,19 @@
 // (Hive's card when nothing else is picked); narrower, over the canvas's right while something else
 // is picked. A group's card reads its records for the station shown — its activity, Hive's detail,
 // its review's log — while it shows; the words are `live-card.ts`'s.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { IssueRecord } from '@symbiote/core';
 import { classificationAddress } from '../issues/classification.js';
-import { FEED_ICONS } from '../overview/parts.js';
 import {
   CloseIcon,
-  DoneIcon,
   ExternalIcon,
-  FailedIcon,
   GitIcon,
   HexagonIcon,
-  IdleIcon,
   IssuesIcon,
   MergeIcon,
   NucleusIcon,
   SettingsIcon,
-  SpinIcon,
-  StoppedIcon,
   TerminalIcon,
-  WaitingIcon,
 } from '../ui/icons.js';
 import { StatusLabel, type StatusTone } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
@@ -37,11 +30,11 @@ import {
   type LiveCardInput,
   type LiveCardSection,
   type LiveJump,
-  type LiveSaid,
 } from './live-card.js';
 import type { LivePick } from './live-pick.js';
 import type { LiveTone } from './live-words.js';
 import { Since } from './LiveNodes.js';
+import { MARKS, SaidLine } from './LiveSaid.js';
 
 /** A tone as `StatusLabel` takes it; Hive's head its own mark. */
 const STATUS: Record<LiveTone | 'hive', StatusTone> = {
@@ -52,21 +45,6 @@ const STATUS: Record<LiveTone | 'hive', StatusTone> = {
   info: 'info',
   idle: 'idle',
   you: 'you',
-};
-/** A row's mark: the tone's icon, as a status draws it. */
-const MARKS: Record<LiveTone, () => ReactNode> = {
-  run: SpinIcon,
-  ok: DoneIcon,
-  fail: FailedIcon,
-  info: StoppedIcon,
-  idle: IdleIcon,
-  you: WaitingIcon,
-};
-const CHECK_MARKS: Record<NonNullable<LiveSaid['mark']>, LiveTone> = {
-  passed: 'ok',
-  failed: 'fail',
-  running: 'run',
-  waiting: 'idle',
 };
 const HEX = '8,1 14.5,4.75 14.5,12.25 8,16 1.5,12.25 1.5,4.75';
 
@@ -81,51 +59,6 @@ function JumpIcon({ jump }: { jump: LiveJump }) {
   if (jump.href.startsWith('/git')) return <GitIcon />;
   if (jump.href.startsWith('/?merge')) return <MergeIcon />;
   return <IssuesIcon />;
-}
-
-/** A line of what was said: its time, its tool or its wire's icon, its words, how it ended. */
-export function SaidLine({ line }: { line: LiveSaid }) {
-  const Icon = line.icon ? FEED_ICONS[line.icon] : null;
-  const Mark = line.mark ? MARKS[CHECK_MARKS[line.mark]] : null;
-  return (
-    <li
-      className="live-said-line"
-      {...(line.tone ? { 'data-tone': line.tone } : {})}
-      {...(line.mark ? { 'data-mark': line.mark } : {})}
-    >
-      {line.at !== undefined ? (
-        <span className="live-said-at">{line.at}</span>
-      ) : Mark ? (
-        <span className="live-said-mark" data-tone={CHECK_MARKS[line.mark!]}>
-          <Mark />
-        </span>
-      ) : (
-        <span className="live-said-at" />
-      )}
-      <span className="live-said-body">
-        {Icon && (
-          <span className="live-said-icon" data-tone={line.tone ?? 'idle'}>
-            <Icon />
-          </span>
-        )}
-        {line.tool && <span className="live-said-tool">{line.tool}</span>}
-        <span className={line.quote ? 'live-said-words live-said-quote' : 'live-said-words'}>
-          {line.quote ? `“${line.words}”` : line.words}
-        </span>
-        {line.ends && (
-          <span className="live-said-ends">
-            {line.ends}
-            {line.group ? ` · ${line.group}` : ''}
-          </span>
-        )}
-        {line.end && (
-          <span className="live-said-end" data-tone={line.end.tone}>
-            {line.end.words}
-          </span>
-        )}
-      </span>
-    </li>
-  );
 }
 
 /** A section's label, its end at the right; a clock that counts on, when something runs. */

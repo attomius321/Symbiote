@@ -4,8 +4,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FEED_ICONS } from '../overview/parts.js';
 import type { LiveHoverCard } from './live-hover.js';
-import { SaidLine } from './LiveDetails.js';
 import { Since, STATION_ICONS } from './LiveNodes.js';
+import { SaidLine } from './LiveSaid.js';
 
 /** The gap between the card and what it is about, and the box's edge it keeps off. */
 const GAP = 8;

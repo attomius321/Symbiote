@@ -22,7 +22,7 @@ import {
   ScaleIcon,
   TagIcon,
 } from '../ui/icons.js';
-import { clockWords } from '../workspaces/hive-live.js';
+import { clockWords } from '../ui/clock-words.js';
 import { ageWords } from './live-age.js';
 import type {
   LiveGroupData,
@@ -32,7 +32,7 @@ import type {
   LiveStationData,
 } from './live-flow.js';
 import type { LiveTone } from './live-words.js';
-import { useSecond } from './useLive.js';
+import { useSecond } from './useSecond.js';
 
 /** A station's hexagon (30 × 33) and the ring round the one that acts (46 × 51). */
 const HEX = '15,1 28.5,8.75 28.5,24.25 15,32 1.5,24.25 1.5,8.75';
