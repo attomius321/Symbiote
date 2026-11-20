@@ -459,7 +459,7 @@ What holds now: [The merger](area/merger.md) · its decisions: [the register](de
 | Chore | Living docs' gaps: a root `AGENTS.md` for Codex; a decision lookup that finds its replacement before `consolidate.mjs` marks it; a note for an area page whose code changed after it; Prettier leaves Symbiote's local files out | ✅ | | [journal](journal/chore-living-docs-gaps.md) |
 | [Fix](plan/fix-ci-green.md) | CI green again: the review-place test's git identity, lint's heap on macOS | ✅ | | [journal](journal/fix-ci-green.md) |
 | [Chore](plan/chore-keys-v.md) | The `v` key in commands.md's keys table | planned | | |
-| [Chore](plan/chore-dependency-bumps.md) | Electron 44.9.1 and the patch bumps; the majors listed | planned | | |
+| [Chore](plan/chore-dependency-bumps.md) | Electron 44.11.5 and every patch and minor bump: `pnpm audit` clear; the majors listed | ready for review | | [journal](journal/chore-dependency-bumps.md) |
 | [Fix](plan/fix-macos-install.md) | ./install.sh on macOS: the app step skipped with a note | planned | | |
 | [Refactor](plan/refactor-cli-services.md) | The CLI's large files in modules with an explicit context: the server, the MCP, workspaces, Hive's runner, the merger, the commands, the page agents, the prompts, and core's workspace types | ✅ | 961–965 | [journal](journal/refactor-cli-services.md) |
 | [Chore](plan/chore-e2e-waits.md) | e2e specs poll instead of fixed waits | planned | | |
