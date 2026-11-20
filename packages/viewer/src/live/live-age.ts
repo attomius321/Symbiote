@@ -3,7 +3,7 @@
 // read on a trigger and at the stream's safety read, so a message may stay in it past its minute:
 // the page ages wires, and lays the canvas out again when one is gone. Pure.
 import type { LiveWire } from '@symbiote/core';
-import { clockWords } from '../workspaces/hive-live.js';
+import { clockWords } from '../ui/clock-words.js';
 
 /** How long a wire is bright after its `at`, and when it is gone. */
 export const BRIGHT_MS = 30_000;

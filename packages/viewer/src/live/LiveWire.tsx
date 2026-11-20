@@ -9,7 +9,7 @@ import { createContext, useContext } from 'react';
 import { FEED_ICONS } from '../overview/parts.js';
 import { ageWords } from './live-age.js';
 import type { LiveChip, LiveWireData } from './live-flow.js';
-import { useSecond } from './useLive.js';
+import { useSecond } from './useSecond.js';
 
 /** The wires pulsing now, by id: the canvas adds a new wire's and takes it out once it ran. */
 export const LivePulses = createContext<ReadonlySet<string>>(new Set());

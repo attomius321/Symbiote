@@ -1,0 +1,481 @@
+{
+  "layout": {
+    "scale": "small",
+    "width": 1016,
+    "bounds": {
+      "x": 0,
+      "y": 0,
+      "width": 1016,
+      "height": 820
+    },
+    "spine": {
+      "top": 340,
+      "height": 128,
+      "bus": {
+        "y": 388,
+        "x1": 71.78,
+        "x2": 944.22
+      },
+      "arrows": [
+        {
+          "x": 341.67,
+          "y": 388
+        },
+        {
+          "x": 674.33,
+          "y": 388
+        }
+      ],
+      "regions": [
+        {
+          "name": "Issues",
+          "x": 20,
+          "y": 338
+        },
+        {
+          "name": "Hive",
+          "x": 352.67,
+          "y": 338
+        },
+        {
+          "name": "Landing",
+          "x": 685.33,
+          "y": 338
+        }
+      ],
+      "participants": {
+        "watch": {
+          "x": 71.78,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 71.78,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "issues": {
+          "x": 175.33,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 175.33,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "classifier": {
+          "x": 278.89,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 278.89,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "alpha": {
+          "x": 404.44,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 404.44,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "hive": {
+          "x": 508,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 508,
+            "y": 388,
+            "r": 26
+          },
+          "top": 359,
+          "bottom": 468
+        },
+        "limits": {
+          "x": 611.56,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 611.56,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "merge-queue": {
+          "x": 737.11,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 737.11,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "main": {
+          "x": 840.67,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 840.67,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        },
+        "forge": {
+          "x": 944.22,
+          "y": 370,
+          "width": 95.56,
+          "disc": {
+            "x": 944.22,
+            "y": 388,
+            "r": 18
+          },
+          "top": 367,
+          "bottom": 468
+        }
+      }
+    },
+    "groups": [],
+    "routes": [],
+    "left": [],
+    "kept": {
+      "slots": {},
+      "routes": {}
+    }
+  },
+  "nodes": [
+    {
+      "id": "spine",
+      "type": "live-spine",
+      "position": {
+        "x": 0,
+        "y": 336
+      },
+      "width": 1016,
+      "height": 132,
+      "data": {
+        "bus": {
+          "y": 52,
+          "x1": 71.78,
+          "x2": 944.22
+        },
+        "arrows": [
+          {
+            "x": 341.67,
+            "y": 52
+          },
+          {
+            "x": 674.33,
+            "y": 52
+          }
+        ]
+      },
+      "measured": {
+        "width": 1016,
+        "height": 132
+      }
+    },
+    {
+      "id": "regions",
+      "type": "live-regions",
+      "position": {
+        "x": 0,
+        "y": 336
+      },
+      "width": 1016,
+      "height": 20,
+      "zIndex": 3,
+      "data": {
+        "regions": [
+          {
+            "name": "Issues",
+            "x": 20,
+            "y": 2
+          },
+          {
+            "name": "Hive",
+            "x": 352.67,
+            "y": 2
+          },
+          {
+            "name": "Landing",
+            "x": 685.33,
+            "y": 2
+          }
+        ]
+      },
+      "measured": {
+        "width": 1016,
+        "height": 20
+      }
+    },
+    {
+      "id": "p:watch",
+      "type": "live-participant",
+      "position": {
+        "x": 24,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "watch",
+        "words": {
+          "name": "Label watch",
+          "lines": [
+            "every 30 s"
+          ],
+          "next": "2026-11-15T15:15:35.471Z"
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:issues",
+      "type": "live-participant",
+      "position": {
+        "x": 127.55000000000001,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "issues",
+        "words": {
+          "name": "Issue queue",
+          "lines": [
+            "empty"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:classifier",
+      "type": "live-participant",
+      "position": {
+        "x": 231.10999999999999,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "classifier",
+        "words": {
+          "name": "Classifier",
+          "lines": [
+            "today 0 · $0.00"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:alpha",
+      "type": "live-participant",
+      "position": {
+        "x": 356.65999999999997,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "alpha",
+        "words": {
+          "name": "Alpha Ceph",
+          "lines": [
+            "idle"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:hive",
+      "type": "live-participant",
+      "position": {
+        "x": 460.22,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "hive",
+        "words": {
+          "name": "Hive",
+          "lines": [
+            "on",
+            "nothing in flight"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 26
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:limits",
+      "type": "live-participant",
+      "position": {
+        "x": 563.78,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "limits",
+        "words": {
+          "name": "Limits",
+          "lines": []
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:merge-queue",
+      "type": "live-participant",
+      "position": {
+        "x": 689.33,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "merge-queue",
+        "words": {
+          "name": "Merge queue",
+          "lines": [
+            "empty"
+          ]
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:main",
+      "type": "live-participant",
+      "position": {
+        "x": 792.89,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "main",
+        "words": {
+          "name": "main",
+          "lines": []
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    },
+    {
+      "id": "p:forge",
+      "type": "live-participant",
+      "position": {
+        "x": 896.44,
+        "y": 370
+      },
+      "width": 95.56,
+      "height": 98,
+      "data": {
+        "name": "forge",
+        "words": {
+          "name": "Forge",
+          "lines": []
+        },
+        "disc": {
+          "x": 47.78,
+          "y": 18,
+          "r": 18
+        }
+      },
+      "measured": {
+        "width": 95.56,
+        "height": 98
+      }
+    }
+  ],
+  "edges": []
+}

@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import type { LiveHive, LiveShared, LiveWire } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { LiveGroupIn } from '../src/live/live-groups.js';
-import { LIVE_REGIONS, liveLayout } from '../src/live/live-layout.js';
-import { liveEdges, liveNodes, participantTones } from '../src/live/live-flow.js';
+import { LIVE_REGIONS, liveLayout, participantTones } from '../src/live/hive-live-spec.js';
+import { liveEdges, liveNodes } from '../src/live/live-flow.js';
 import { CHIP_APART } from '../src/live/live-chips.js';
 import type { LiveGroupWords, LiveParticipantWords } from '../src/live/live-words.js';
 

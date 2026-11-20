@@ -9,8 +9,12 @@
 // each route its port, lanes and arrival while it lives. That needs what the last layout gave, so
 // the last layout's `kept` is an input: the same input and `kept` give the same picture. Selection
 // and hover are never an input (the viewer's rule: they are classes).
-import type { LiveEnd, LiveShared, LiveStation, LiveWire } from '@symbiote/core';
-import type { LiveGroupIn } from './live-groups.js';
+//
+// The spine's participants and a group's stations are the mode's (V117a, decision 1226): its
+// `LiveSpec` says them, which disc is the core's, whether a quiet group is tethered and whether a
+// round's arc is drawn. A region spreads its one to three participants evenly (1229); a participant
+// drawn only while wired keeps its place while it is not (1228).
+import type { LiveGroupIn, LiveSpec, LiveWireIn } from './live-spec.js';
 
 export interface Point {
   x: number;
@@ -24,29 +28,13 @@ export interface Box {
   height: number;
 }
 
-/** The spine's three regions under the three columns, in the order work flows (core's order). */
-export const LIVE_REGIONS = [
-  { name: 'Issues', participants: ['watch', 'issues', 'classifier'] },
-  { name: 'Hive', participants: ['alpha', 'hive', 'limits'] },
-  { name: 'Landing', participants: ['merge-queue', 'main', 'forge'] },
-] as const satisfies readonly { name: string; participants: readonly LiveShared[] }[];
-
-/** A group's stations in its loop's order, the request last (core's `LIVE_STATIONS`). */
-export const LIVE_STATION_ORDER = [
-  'write',
-  'check',
-  'review',
-  'land',
-  'request',
-] as const satisfies readonly LiveStation[];
-
-export interface LiveLayoutInput {
+export interface LiveLayoutInput<E extends string = string> {
   /** The canvas's width: it decides the scale and the groups' width. Its height places nothing. */
   width: number;
-  /** The groups to draw (`liveGroups`): with nothing kept, they take slots in this order. */
+  /** The groups to draw (Hive's `liveGroups`): with nothing kept, they take slots in this order. */
   groups: readonly LiveGroupIn[];
-  /** The wires to draw: the `hive` part's, as the page ages them (V112c). */
-  wires: readonly LiveWire[];
+  /** The wires to draw (Hive's: the `hive` part's), as the page ages them (V112c). */
+  wires: readonly LiveWireIn<E>[];
 }
 
 /** What a layout gives the next one, so that nothing it drew moves (decision 1160). */
@@ -83,28 +71,30 @@ export interface LiveParticipantBox {
   /** Where a route from above ends (over its disc), and one from below (under its words). */
   top: number;
   bottom: number;
+  /** Drawn only while a wire reaches it, and none does: its place, kept (decision 1228). */
+  hidden?: true;
 }
 
-export interface LiveSpine {
+export interface LiveSpine<P extends string = string> {
   /** The band's top (the region labels) and height. */
   top: number;
   height: number;
   /** The line through the discs, and the arrows between the regions on it. */
   bus: { y: number; x1: number; x2: number };
   arrows: Point[];
-  regions: { name: (typeof LIVE_REGIONS)[number]['name']; x: number; y: number }[];
-  participants: Record<LiveShared, LiveParticipantBox>;
+  regions: { name: string; x: number; y: number }[];
+  participants: Record<P, LiveParticipantBox>;
 }
 
 /** A station, relative to its group: its hexagon's centre and the width its words may take. */
-export interface LiveStationBox {
-  name: LiveStation;
+export interface LiveStationBox<S extends string = string> {
+  name: S;
   x: number;
   y: number;
   width: number;
 }
 
-export interface LiveGroupBox {
+export interface LiveGroupBox<S extends string = string> {
   key: string;
   branch?: string;
   issue?: number;
@@ -119,27 +109,30 @@ export interface LiveGroupBox {
   height: number;
   /** Relative to the group: the branch tab on its top edge. */
   tab: { x: number; y: number; height: number; maxWidth: number };
-  stations: LiveStationBox[];
+  stations: LiveStationBox<S>[];
   /** The stage track between two stations, `to` the later one. */
-  track: { x1: number; x2: number; y: number; to: LiveStation }[];
-  /** The round's arc from Review back to Write, its arrowhead and its chip's centre. */
-  arc: { path: string; arrow: string; chip: Point };
+  track: { x1: number; x2: number; y: number; to: S }[];
+  /**
+   * The round's arc back to an earlier station (Hive's: Review to Write), its arrowhead and its
+   * chip's centre; none when the spec draws none.
+   */
+  arc?: { path: string; arrow: string; chip: Point };
   /** The top of the line that says who acts now. */
   live: number;
 }
 
 /** An end of a route: a station or a participant; a tether's group end is `group`. */
-export type LiveRouteEnd = LiveEnd | 'group';
+export type LiveRouteEnd<E extends string = string> = E | 'group';
 
 /** A route: the trace every wire between its two ends travels (decision 1161). */
-export interface LiveRoute {
+export interface LiveRoute<P extends string = string, S extends string = string> {
   /** `<group> <station> <participant>`, `<participant> <participant>`, or `<group> tether`. */
   key: string;
   kind: 'station' | 'spine' | 'tether';
   group?: string;
-  station?: LiveStation;
+  station?: S;
   /** Its first point's end and its last's. */
-  ends: [LiveRouteEnd, LiveRouteEnd];
+  ends: [LiveRouteEnd<P | S>, LiveRouteEnd<P | S>];
   /** Its wires' ids, oldest first; the newest's `at`; whether one holds. */
   wires: string[];
   newest?: string;
@@ -162,16 +155,16 @@ export interface LiveLeftOut {
   why: 'no-group' | 'no-end' | 'no-room';
 }
 
-export interface LiveLayout {
+export interface LiveLayout<P extends string = string, S extends string = string> {
   scale: 'large' | 'small';
   width: number;
   /** Everything placed, with the first two rows always in it. */
   bounds: Box;
-  spine: LiveSpine;
+  spine: LiveSpine<P>;
   /** In slot order. */
-  groups: LiveGroupBox[];
+  groups: LiveGroupBox<S>[];
   /** By key. */
-  routes: LiveRoute[];
+  routes: LiveRoute<P, S>[];
   left: LiveLeftOut[];
   kept: LiveKept;
 }
@@ -238,7 +231,8 @@ const SPINE_HEIGHT = 128;
 const NODE_TOP = 30;
 const BUS = 48;
 const DISC = 18;
-const HIVE_DISC = 26;
+/** The core's disc (Hive's crimson hexagon, 52 px). */
+const CORE_DISC = 26;
 /** The branch tab: 24 px high, half over the group's top edge. */
 const TAB = 12;
 /** A chip's centre from where its route leaves the group; the first lane from there. */
@@ -258,10 +252,6 @@ const NEAR = 5;
 /** A corner's cut: a station's route, a spine's. */
 const CUT = 12;
 const CUT_SPINE = 10;
-
-const SPINE_ORDER: readonly LiveShared[] = LIVE_REGIONS.flatMap((r) => r.participants);
-const SHARED = new Set<string>(SPINE_ORDER);
-const STATIONS = new Set<string>(LIVE_STATION_ORDER);
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const pt = (x: number, y: number): Point => ({ x: r2(x), y: r2(y) });
@@ -311,21 +301,21 @@ export function chamfer(points: readonly Point[], cut: number): { path: string; 
 }
 
 /** What a route asks for: its ends, its wires. */
-interface Want {
+interface Want<P extends string, S extends string> {
   key: string;
   kind: LiveRoute['kind'];
-  group?: GroupPlace;
-  station?: LiveStation;
+  group?: GroupPlace<S>;
+  station?: S;
   /** A station's or a tether's participant; a spine route's two, in the spine's order. */
-  to?: LiveShared;
-  a?: LiveShared;
-  b?: LiveShared;
-  wires: LiveWire[];
+  to?: P;
+  a?: P;
+  b?: P;
+  wires: LiveWireIn<P | S>[];
   newest: string;
   holds: boolean;
 }
 
-interface GroupPlace {
+interface GroupPlace<S extends string> {
   input: LiveGroupIn;
   key: string;
   slot: number;
@@ -334,12 +324,12 @@ interface GroupPlace {
   x: number;
   y: number;
   /** Each station's x, relative to the group. */
-  stations: Map<LiveStation, number>;
+  stations: Map<S, number>;
 }
 
 /** A route placed: its points, pieces, the places it holds and what it keeps. */
-interface Placed {
-  want: Want;
+interface Placed<P extends string, S extends string> {
+  want: Want<P, S>;
   points: Point[];
   pieces: Piece[];
   holds: string[];
@@ -348,8 +338,17 @@ interface Placed {
   chip?: Point;
 }
 
-/** The layout: see the file's head. */
-export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout {
+/** The layout of `spec`'s spine and stations: see the file's head. */
+export function liveLayout<P extends string, St extends string>(
+  spec: LiveSpec<P, St>,
+  input: LiveLayoutInput<P | St>,
+  kept?: LiveKept,
+): LiveLayout<P, St> {
+  type W = Want<P, St>;
+  type PL = Placed<P, St>;
+  const SPINE_ORDER: readonly P[] = spec.regions.flatMap((r) => r.participants);
+  const SHARED = new Set<string>(SPINE_ORDER);
+  const STATIONS = new Set<string>(spec.stations);
   const S = input.width > LARGE_ABOVE ? LARGE : SMALL;
   const gw = Math.min(
     S.groupMax,
@@ -367,31 +366,36 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     row === 0 ? TOP : spineBottom + below + (row - 1) * (gh + below);
 
   // ---------- The spine ----------
-  const participants = {} as Record<LiveShared, LiveParticipantBox>;
-  LIVE_REGIONS.forEach((region, i) =>
-    region.participants.forEach((name: LiveShared, k) => {
-      const x = col(i) + (gw * (2 * k + 1)) / 6;
-      const r = name === 'hive' ? HIVE_DISC : DISC;
+  // A participant drawn only while wired is hidden while no wire reaches it, in its place.
+  const wired = new Set<string>(spec.wired);
+  const reached = new Set<string>(input.wires.flatMap((w) => [w.from, w.to]));
+  const participants = {} as Record<P, LiveParticipantBox>;
+  spec.regions.forEach((region, i) => {
+    const n = region.participants.length;
+    region.participants.forEach((name, k) => {
+      const x = col(i) + (gw * (2 * k + 1)) / (2 * n);
+      const r = name === spec.core ? CORE_DISC : DISC;
       const cy = spineTop + BUS;
       participants[name] = {
         x: r2(x),
         y: r2(spineTop + NODE_TOP),
-        width: r2(gw / 3 - 8),
+        width: r2(gw / n - 8),
         disc: { x: r2(x), y: r2(cy), r },
         top: r2(cy - r - 3),
         bottom: r2(spineBottom),
+        ...(wired.has(name) && !reached.has(name) ? { hidden: true as const } : {}),
       };
-    }),
-  );
+    });
+  });
   const first = participants[SPINE_ORDER[0]!];
   const last = participants[SPINE_ORDER[SPINE_ORDER.length - 1]!];
   const busY = r2(spineTop + BUS);
-  const spine: LiveSpine = {
+  const spine: LiveSpine<P> = {
     top: r2(spineTop),
     height: SPINE_HEIGHT,
     bus: { y: busY, x1: first.x, x2: last.x },
     arrows: [pt(col(1) - S.gap / 2, busY), pt(col(2) - S.gap / 2, busY)],
-    regions: LIVE_REGIONS.map((region, i) => ({
+    regions: spec.regions.map((region, i) => ({
       name: region.name,
       x: r2(col(i)),
       y: r2(spineTop - 2),
@@ -445,7 +449,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   for (const g of groupsIn) {
     if (g.issue !== undefined && !drawnIssue.has(g.issue)) drawnIssue.set(g.issue, g.key);
   }
-  const groupOf = (w: LiveWire): string | undefined => {
+  const groupOf = (w: LiveWireIn<P | St>): string | undefined => {
     const branch = w.group?.branch;
     if (branch !== undefined && seen.has(branch)) return branch;
     const issue = w.group?.issue;
@@ -458,13 +462,13 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   const asks = new Map<
     string,
     {
-      kind: Want['kind'];
+      kind: W['kind'];
       group?: string;
-      station?: LiveStation;
-      to?: LiveShared;
-      a?: LiveShared;
-      b?: LiveShared;
-      wires: LiveWire[];
+      station?: St;
+      to?: P;
+      a?: P;
+      b?: P;
+      wires: LiveWireIn<P | St>[];
     }
   >();
   const requested = new Set<string>();
@@ -472,7 +476,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     const fromStation = STATIONS.has(w.from);
     const toStation = STATIONS.has(w.to);
     if (fromStation || toStation) {
-      const station = (fromStation ? w.from : w.to) as LiveStation;
+      const station = (fromStation ? w.from : w.to) as St;
       const other = fromStation ? w.to : w.from;
       if ((fromStation && toStation) || !SHARED.has(other)) {
         left.push({ id: w.id, why: 'no-end' });
@@ -483,13 +487,13 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
         left.push({ id: w.id, why: 'no-group' });
         continue;
       }
-      if (station === 'request') requested.add(group);
+      if (station === spec.asked) requested.add(group);
       const key = `${group} ${station} ${other}`;
       const ask = asks.get(key) ?? {
         kind: 'station' as const,
         group,
         station,
-        to: other as LiveShared,
+        to: other as P,
         wires: [],
       };
       ask.wires.push(w);
@@ -500,9 +504,9 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
       left.push({ id: w.id, why: 'no-end' });
       continue;
     }
-    const [a, b] = [w.from as LiveShared, w.to as LiveShared].sort(
+    const [a, b] = [w.from as P, w.to as P].sort(
       (p, q) => SPINE_ORDER.indexOf(p) - SPINE_ORDER.indexOf(q),
-    ) as [LiveShared, LiveShared];
+    ) as [P, P];
     const key = `${a} ${b}`;
     const ask = asks.get(key) ?? { kind: 'spine' as const, a, b, wires: [] };
     ask.wires.push(w);
@@ -510,27 +514,35 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   }
 
   // ---------- The groups ----------
-  const places = new Map<string, GroupPlace>();
-  const groups: LiveGroupBox[] = [];
+  const places = new Map<string, GroupPlace<St>>();
+  const groups: LiveGroupBox<St>[] = [];
   for (const g of [...groupsIn].sort((p, q) => slots.get(p.key)! - slots.get(q.key)!)) {
     const slot = slots.get(g.key)!;
     const row = Math.floor((slot - 1) / 3);
     const column = (slot - 1) % 3;
     const x = col(column);
     const y = rowTop(row);
-    const names = LIVE_STATION_ORDER.filter(
-      (s) => s !== 'request' || g.request || requested.has(g.key),
+    const names = spec.stations.filter(
+      (s) => s !== spec.asked || g.request || requested.has(g.key),
     );
     const firstX = S.pad + S.inset;
     const step = (gw - 2 * (S.pad + S.inset)) / (names.length - 1);
-    const stations = new Map<LiveStation, number>(names.map((s, k) => [s, firstX + k * step]));
+    const stations = new Map<St, number>(names.map((s, k) => [s, firstX + k * step]));
     places.set(g.key, { input: g, key: g.key, slot, row, column, x, y, stations });
-    const at = (s: LiveStation) => stations.get(s)!;
+    const at = (s: St) => stations.get(s)!;
+    // The round's arc: up from its later station, across, down to its earlier one.
     const top = S.trackY - 22;
-    const xw = r2(at('write'));
-    const xr = r2(at('review'));
     const ay = S.arcY;
     const rr = 10;
+    const arcOf = ({ from, to }: { from: St; to: St }) => {
+      const xr = r2(at(from));
+      const xw = r2(at(to));
+      return {
+        path: `M${xr},${top} L${xr},${ay + rr} Q${xr},${ay} ${r2(xr - rr)},${ay} L${r2(xw + rr)},${ay} Q${xw},${ay} ${xw},${ay + rr} L${xw},${top - 1}`,
+        arrow: `M${r2(xw - 4.5)},${top - 7} L${r2(xw + 4.5)},${top - 7} L${xw},${top - 1} Z`,
+        chip: pt((xw + xr) / 2, ay),
+      };
+    };
     groups.push({
       key: g.key,
       ...(g.branch !== undefined ? { branch: g.branch } : {}),
@@ -552,20 +564,16 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
       })),
       track: names.slice(1).map((to, k) => ({
         x1: r2(at(names[k]!) + 17),
-        x2: r2(at(to) - (to === 'request' ? 16 : 17)),
+        x2: r2(at(to) - (to === spec.asked ? 16 : 17)),
         y: S.trackY,
         to,
       })),
-      arc: {
-        path: `M${xr},${top} L${xr},${ay + rr} Q${xr},${ay} ${r2(xr - rr)},${ay} L${r2(xw + rr)},${ay} Q${xw},${ay} ${xw},${ay + rr} L${xw},${top - 1}`,
-        arrow: `M${r2(xw - 4.5)},${top - 7} L${r2(xw + 4.5)},${top - 7} L${xw},${top - 1} Z`,
-        chip: pt((xw + xr) / 2, ay),
-      },
+      ...(spec.arc ? { arc: arcOf(spec.arc) } : {}),
       live: S.liveTop,
     });
   }
 
-  const wants: Want[] = [];
+  const wants: W[] = [];
   for (const [key, ask] of asks) {
     const last = ask.wires[ask.wires.length - 1]!;
     wants.push({
@@ -582,12 +590,12 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   }
   const talking = new Set(wants.flatMap((w) => (w.group ? [w.group.key] : [])));
   for (const g of places.values()) {
-    if (g.input.tether && !talking.has(g.key))
+    if (spec.tether && g.input.tether && !talking.has(g.key))
       wants.push({
         key: `${g.key} tether`,
         kind: 'tether',
         group: g,
-        to: 'hive',
+        to: spec.core,
         wires: [],
         newest: '',
         holds: false,
@@ -632,7 +640,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   const bands = new Map<string, Piece[]>();
   const bandOf = (p: Piece, at = p.c) => `${p.h ? 'h' : 'v'}${Math.floor(at / NEAR)}`;
   const taken = new Map<string, string>();
-  const placedBy = new Map<string, Placed>();
+  const placedBy = new Map<string, PL>();
   const clear = (cand: readonly Piece[]) =>
     cand.every((p) =>
       [-NEAR, 0, NEAR].every((d) =>
@@ -641,7 +649,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
         ),
       ),
     );
-  const take = (p: Placed) => {
+  const take = (p: PL) => {
     for (const q of p.pieces) {
       const band = bands.get(bandOf(q));
       if (band) band.push(q);
@@ -675,7 +683,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
    * it comes from: the kept place and the first free. Each has an x of its own, so a third rarely
    * helps where two did not, and trying every one costs the most when a channel is full.
    */
-  const arrival = (to: LiveShared, side: 'top' | 'bottom', from: number, keep?: number) => {
+  const arrival = (to: P, side: 'top' | 'bottom', from: number, keep?: number) => {
     const p = participants[to];
     const sign = from < p.x ? -1 : 1;
     const prefix = `arrive ${to} ${side} ${sign} `;
@@ -689,7 +697,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   };
 
   /** A station's route, or a tether, from its group to its participant. */
-  const fromGroup = (want: Want, keep: LiveKeptRoute | undefined): Placed | null => {
+  const fromGroup = (want: W, keep: LiveKeptRoute | undefined): PL | null => {
     const g = want.group!;
     const to = participants[want.to!];
     const edge = g.row === 0 ? g.y + gh : g.y;
@@ -726,7 +734,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
       hold: string,
       points: Point[],
       k: LiveKeptRoute,
-    ): Placed => ({
+    ): PL => ({
       want,
       points,
       pieces: piecesOf(want.key, points),
@@ -798,13 +806,13 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   };
 
   /** Two participants: neighbours along the bus, the others over a lane above the labels. */
-  const onSpine = (want: Want, keep: LiveKeptRoute | undefined): Placed | null => {
+  const onSpine = (want: W, keep: LiveKeptRoute | undefined): PL | null => {
     const a = participants[want.a!];
     const b = participants[want.b!];
     const neighbours = Math.abs(SPINE_ORDER.indexOf(want.a!) - SPINE_ORDER.indexOf(want.b!)) === 1;
     if (neighbours) {
       const points = [pt(a.x + a.disc.r + 4, busY), pt(b.x - b.disc.r - 4, busY)];
-      const cand: Placed = {
+      const cand: PL = {
         want,
         points,
         pieces: piecesOf(want.key, points),
@@ -820,7 +828,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
         for (const k of order) {
           const y = laneY(0, k);
           const points = [ea.at, pt(ea.at.x, y), pt(eb.at.x, y), eb.at];
-          const cand: Placed = {
+          const cand: PL = {
             want,
             points,
             pieces: piecesOf(want.key, points),
@@ -835,12 +843,12 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     return null;
   };
 
-  const plan = (want: Want, keep?: LiveKeptRoute) =>
+  const plan = (want: W, keep?: LiveKeptRoute) =>
     want.kind === 'spine' ? onSpine(want, keep) : fromGroup(want, keep);
 
   /** What a route competes for: its channels, its station's ports, its participants' arrivals. */
   const families = new Map<string, Set<string>>();
-  const familyOf = (want: Want) => {
+  const familyOf = (want: W) => {
     let f = families.get(want.key);
     if (f) return f;
     f = new Set<string>();
@@ -855,7 +863,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     families.set(want.key, f);
     return f;
   };
-  const competes = (p: Want, q: Want) => [...familyOf(p)].some((x) => familyOf(q).has(x));
+  const competes = (p: W, q: W) => [...familyOf(p)].some((x) => familyOf(q).has(x));
 
   // ---------- Placing: what was kept, then what is new, then the tethers ----------
   const previous = new Map<string, LiveKeptRoute>();
@@ -866,10 +874,9 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
     if (!previous.has(now) || to === undefined) previous.set(now, route);
   }
   const dropped = new Map<string, string>();
-  const byAge = (p: Want, q: Want) =>
-    p.newest.localeCompare(q.newest) || p.key.localeCompare(q.key);
+  const byAge = (p: W, q: W) => p.newest.localeCompare(q.newest) || p.key.localeCompare(q.key);
   const routes = wants.filter((w) => w.kind !== 'tether');
-  const fresh: Want[] = [];
+  const fresh: W[] = [];
   for (const want of [...routes].sort((p, q) => p.key.localeCompare(q.key))) {
     const keep = previous.get(want.key);
     if (keep?.dropped !== undefined && keep.dropped >= want.newest) {
@@ -924,7 +931,7 @@ export function liveLayout(input: LiveLayoutInput, kept?: LiveKept): LiveLayout 
   );
 
   // ---------- Out ----------
-  const out: LiveRoute[] = [...placedBy.values()]
+  const out: LiveRoute<P, St>[] = [...placedBy.values()]
     .sort((p, q) => p.want.key.localeCompare(q.want.key))
     .map((p) => route(p));
   const keptOut: LiveKept = {
@@ -986,10 +993,10 @@ function sameAs(now: LiveKeptRoute, keep: LiveKeptRoute): boolean {
 const angle = (from: Point, to: Point) =>
   Math.round((Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI);
 
-function route(p: Placed): LiveRoute {
+function route<P extends string, S extends string>(p: Placed<P, S>): LiveRoute<P, S> {
   const { want, points } = p;
   const { path, length } = chamfer(points, want.kind === 'spine' ? CUT_SPINE : CUT);
-  const ends: [LiveRouteEnd, LiveRouteEnd] =
+  const ends: [LiveRouteEnd<P | S>, LiveRouteEnd<P | S>] =
     want.kind === 'spine'
       ? [want.a!, want.b!]
       : [want.kind === 'tether' ? 'group' : want.station!, want.to!];

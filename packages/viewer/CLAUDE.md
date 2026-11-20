@@ -34,7 +34,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
-| `live/` | Live (V112), Hive's working groups as a graph: which groups (`live-groups.ts`), where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the nodes' words (`live-words.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), the details card's and the hover card's words (`live-card.ts`, `live-hover.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`), the details card (`LiveDetails.tsx`), the hover card (`LiveHover.tsx`), the head's figures and line (`live-figures.ts`), what each key picks (`live-keys.ts`, bound by `useLiveKeys.ts`) and the page (`LivePage.tsx`, `/live`, key `l`, second in the sidenav) |
+| `live/` | Live (V112), Hive's working groups as a graph, in two parts (V117a). **The engine** draws whatever a mode's `LiveSpec` passes (`live-spec.ts`, its type and the shapes it draws from): where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), what each key picks (`live-keys.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`, `useLiveKeys.ts`, `useSecond.ts`), the hover card (`LiveHover.tsx`) and a said line (`LiveSaid.tsx`). **Hive's**: its spec (`hive-live-spec.tsx`), which groups (`live-groups.ts`), the nodes' words (`live-words.ts`), the details card's and the hover card's words (`live-card.ts`, `live-hover.ts`), the head's figures and line (`live-figures.ts`), all pure; the details card (`LiveDetails.tsx`), the `hive` part (`useLive.ts`) and the page (`LivePage.tsx`, `/live`, key `l`, second in the sidenav) |
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
@@ -202,7 +202,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   repositories, so it runs on the main thread (unlike the graph's), again on resize, never on
   hover, selection or colour (those are classes). The component is `TreemapView.tsx`: never
   `Treemap.tsx` beside `treemap.ts` (one name on macOS; `test/files.test.ts`).
-- `src/live/` — Live's layout (V112b, decisions 1159–1164): `liveLayout(input, kept)` places the
+- `src/live/` — Live's layout (V112b, decisions 1159–1164): `liveLayout(spec, input, kept)` places the
   spine, each group's slot, stations and arc, and one route for each pair of ends that talk (a
   station and a participant, or two participants), each in a lane of its own, corners cut at 45°.
   Nothing it drew moves when a group or a wire comes or goes: slots, ports, lanes and arrivals are
@@ -253,6 +253,21 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   again, its edges are mounted anew and a running pulse starts over (found by a real Hive run, up
   to six times a pulse). e2e: `e2e/live-page.spec.ts` (stand-in moments, including the idle and
   Hive-off ones), `e2e/live-run.spec.ts` (the fake agent on the real stream).
+  V117a (decisions 1226–1229): **the engine and Hive's Live are apart.** The engine's files take a
+  mode's `LiveSpec` (`live-spec.ts`): the spine's three regions (one to three participants each,
+  spread evenly), the stations and the one drawn only when asked, the core (the larger disc, the
+  pick when nothing is), the tether, the round's arc, the participants drawn only while wired
+  (hidden in their kept place), the names, icons and keys. Its functions take the spec first,
+  generic in the participant, station and core names; the nodes and the hover card read it from
+  `LiveSpecContext`; the hover card's words are the page's `hover` prop. Hive's values are
+  `hive-live-spec.tsx` (`HIVE_LIVE`), which also exports the engine bound to them under the names
+  Hive's modules and tests call (`liveLayout`, `pickOfNode`, `HIVE_PICK`, Hive's `LivePick`…). The
+  core's pick is `{ kind: 'core' }` in memory and the spec's `storedCore` in the tab (Hive's
+  `hive`, as since V112d). `test/live-modes.test.ts` lists every file of `src/live/` as the
+  engine's or Hive's, and fails on an engine file that imports a Hive module (types included) or
+  holds a Hive name (core's `LIVE_SHARED`, `LIVE_STATIONS`) as a string literal: a new file joins a
+  list. `test/live-golden.test.ts` pins Hive's layout, nodes and edges at V112a's 8 moments
+  (`test/__snapshots__/live/`); `test/live-spec.test.ts` the switches Hive does not use.
 - `src/issues/` — Issues (IS1, decisions 944–952), at `/issues` (absolute `/api/issues`,
   `/api/issues/<n>`; the issue read in `?number=`), key `u`. The types are core's (`IssueSummary`,
   `IssueListAnswer`…); the forge package reads them. An issue's text is anyone's: `issue-text.ts`

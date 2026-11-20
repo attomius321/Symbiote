@@ -7,6 +7,7 @@
 // at its left (V112e, decision 1183): centred, it cut slot 1 by 84 px at 800 × 900.
 import type { LiveKept, LiveLayout } from './live-layout.js';
 import { liveLayout } from './live-layout.js';
+import type { LiveSpec } from './live-spec.js';
 
 /** Above the first row: its tabs stand 12 px over its top, which is 24 px from the frame's. */
 const ABOVE = 12;
@@ -19,9 +20,12 @@ export interface LiveViewport {
   zoom: number;
 }
 
-/** The frame a view fits at `width`: both rows and the spine, tabs included. */
-export function liveFrame(width: number): { x: number; y: number; width: number; height: number } {
-  const { bounds } = liveLayout({ width, groups: [], wires: [] });
+/** The frame a view fits at `width`: both rows and `spec`'s spine, tabs included. */
+export function liveFrame(
+  spec: LiveSpec,
+  width: number,
+): { x: number; y: number; width: number; height: number } {
+  const { bounds } = liveLayout(spec, { width, groups: [], wires: [] });
   return {
     x: bounds.x,
     y: bounds.y + ABOVE,

@@ -1,11 +1,11 @@
 // Live's hover card (V112d, decision 1176): drawn in the canvas's box beside what the pointer is
 // over — under it, above it where the box has no room below, always inside the box — so a hover
-// moves nothing on the canvas. Its words are `live-hover.ts`'s.
+// moves nothing on the canvas. Its words are the mode's (Hive's: `live-hover.ts`).
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FEED_ICONS } from '../overview/parts.js';
-import type { LiveHoverCard } from './live-hover.js';
-import { SaidLine } from './LiveDetails.js';
-import { Since, STATION_ICONS } from './LiveNodes.js';
+import type { LiveHoverCard } from './live-spec.js';
+import { Since, useLiveSpec } from './LiveNodes.js';
+import { SaidLine } from './LiveSaid.js';
 
 /** The gap between the card and what it is about, and the box's edge it keeps off. */
 const GAP = 8;
@@ -44,11 +44,8 @@ export function LiveHoverCardView({
     const left = Math.min(Math.max(anchor.left, area.left + GAP), area.right - GAP - width);
     setAt({ left: left - area.left, top: top - area.top });
   }, [anchor, stage, card]);
-  const Icon = card.station
-    ? STATION_ICONS[card.station]
-    : card.icon
-      ? FEED_ICONS[card.icon]
-      : null;
+  const icons = useLiveSpec().stationIcons;
+  const Icon = card.station ? icons[card.station] : card.icon ? FEED_ICONS[card.icon] : null;
   return (
     <div
       ref={box}

@@ -3,7 +3,7 @@
 // what the writer runs or last reported, the landing's and the request's state. Over a chip or a
 // wire: every wire its route carries, newest first, with their ends — the words a chip folded to
 // its icon, or moved along its row away from its wire, cannot say. Pure.
-import type { HiveIcon, LiveStation, LiveWire, WorkspaceSummary } from '@symbiote/core';
+import type { LiveStation, LiveWire, WorkspaceSummary } from '@symbiote/core';
 import { activityText } from '../workspaces/workspace-next.js';
 import { requestName, requestState, reviewWords } from '../workspaces/hive-rounds.js';
 import { plural } from '../ui/plural.js';
@@ -18,7 +18,8 @@ import {
   WIRE_TONES,
   type LiveSaid,
 } from './live-card.js';
-import type { LiveRoute } from './live-layout.js';
+import type { LiveRoute } from './hive-live-spec.js';
+import type { LiveHover as Hover, LiveHoverCard as HoverCard } from './live-spec.js';
 import {
   modelWords,
   type LiveGroupWords,
@@ -26,21 +27,11 @@ import {
   type LiveTone,
 } from './live-words.js';
 
-/** What the pointer is over: a group's station, or a route (its chip or its wire). */
-export type LiveHover =
-  { kind: 'station'; key: string; station: LiveStation } | { kind: 'route'; key: string };
+/** What the pointer is over, at Hive's stations (the engine's, `live-spec.ts`). */
+export type LiveHover = Hover<LiveStation>;
 
-export interface LiveHoverCard {
-  head: string;
-  /** A station's icon; a route's newest wire's. */
-  station?: LiveStation;
-  icon?: HiveIcon;
-  tone: LiveTone;
-  /** What runs counts its clock from here. */
-  since?: string;
-  sub?: string;
-  lines: LiveSaid[];
-}
+/** The hover card's words at Hive's stations. */
+export type LiveHoverCard = HoverCard<LiveStation>;
 
 const STATE_TONES: Record<LiveStationState, LiveTone> = {
   todo: 'idle',

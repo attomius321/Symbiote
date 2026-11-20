@@ -6,7 +6,6 @@
 // the card says once it is read.
 import type {
   ActivityEntry,
-  HiveIcon,
   HiveLogLine,
   IssueRecord,
   LiveHive,
@@ -46,7 +45,8 @@ import { hiveSteps } from '../workspaces/workspace-steps.js';
 import { AGENT_NAMES, workspaceName } from '../workspaces/workspaces.js';
 import { liveJumpHref } from '../workspaces/tab-address.js';
 import type { LiveGroupIn } from './live-groups.js';
-import type { LivePick } from './live-pick.js';
+import type { LivePick } from './hive-live-spec.js';
+import type { LiveSaid } from './live-spec.js';
 import {
   modelWords,
   type LiveGroupWords,
@@ -56,24 +56,8 @@ import {
 } from './live-words.js';
 
 /** A line of what was said: when, by which tool, its words, how it ended. */
-export interface LiveSaid {
-  /** A time of day with its seconds, local: "15:17:16". */
-  at?: string;
-  /** The tool, or the step of a review's log: "Bash", "Install", "Rerun". */
-  tool?: string;
-  words: string;
-  /** Its own words, quoted: the reviewer's. */
-  quote?: true;
-  /** A check's command: how it ran. */
-  mark?: 'passed' | 'failed' | 'running' | 'waiting';
-  /** How it ended, at the line's end. */
-  end?: { words: string; tone: LiveTone };
-  /** A wire's: its icon, its tone, its ends ("Hive → Write") and the group it concerns. */
-  icon?: HiveIcon;
-  tone?: LiveTone;
-  ends?: string;
-  group?: string;
-}
+// A said line's shape is the engine's since V117a (decision 1226): `LiveSaid.tsx` draws it.
+export type { LiveSaid };
 
 /** A row that says one thing, and may pick what it names. */
 export interface LiveCardRow {

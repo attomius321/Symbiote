@@ -3,15 +3,10 @@
 // check of the same commands — or its running review — its time and what the reviewer runs now.
 // The times are worked out from the recorded starts at each tick of the page's clock. Pure.
 import type { HiveLive, WorkspaceHive } from '@symbiote/core';
+import { clockWords } from '../ui/clock-words.js';
 
-/** A running time on a clock: "0:42", "4:12", "1:02:03". */
-export function clockWords(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const s = String(total % 60).padStart(2, '0');
-  const minutes = Math.floor(total / 60);
-  if (minutes < 60) return `${minutes}:${s}`;
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${s}`;
-}
+// Its home is `ui/` since V117a: Live's engine counts its clocks with it too.
+export { clockWords };
 
 /** An expected time, rounded: "~40 s", "~7 min", "~1 h 5 min". */
 export function aboutWords(ms: number): string {

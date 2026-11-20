@@ -7,6 +7,8 @@
 // nodes' and the lit edge's classes only (1175); a hover shows its card in the canvas's box (1176).
 // V112e: Live's keys (1179, `useLiveKeys.ts`) and their hints in the foot, which sheds them as the
 // canvas narrows (1183); Hive on with no group, a free slot says what starts one (proof 01).
+// V117a (decision 1226): the participants, stations, core and keys are the mode's `spec`, and the
+// hover card's words the mode's `hover`: the canvas imports nothing of Hive's.
 import {
   Background,
   ReactFlow,
@@ -26,12 +28,6 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import type {
-  LiveShared,
-  LiveStation as LiveStationName,
-  LiveWire,
-  WorkspaceSummary,
-} from '@symbiote/core';
 import { useTheme } from '../shell/theme.js';
 import { useTextSize } from '../shell/text-size.js';
 import { Help } from '../ui/Help.js';
@@ -40,12 +36,19 @@ import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
 import { livePhase } from './live-age.js';
 import { liveEdges, liveNodes, participantTones } from './live-flow.js';
-import type { LiveGroupIn } from './live-groups.js';
 import { LARGE_ABOVE, liveLayout, type LiveKept, type LiveLayout } from './live-layout.js';
+import type {
+  LiveGroupIn,
+  LiveGroupWords,
+  LiveHover,
+  LiveHoverCard,
+  LiveJumpIn,
+  LiveParticipantWords,
+  LiveSpec,
+  LiveWireIn,
+} from './live-spec.js';
 import { liveFrame, liveView, readKept, writeKept } from './live-view.js';
-import type { LiveGroupWords, LiveParticipantWords } from './live-words.js';
-import { LIVE_NODE_TYPES } from './LiveNodes.js';
-import type { LiveJump } from './live-card.js';
+import { LIVE_NODE_TYPES, LiveSpecContext } from './LiveNodes.js';
 import { useLiveKeys } from './useLiveKeys.js';
 import {
   LIVE_EDGE_TYPES,
@@ -54,37 +57,38 @@ import {
   pulseMs,
   type LiveChipEvents,
 } from './LiveWire.js';
-import { routeHover, stationHover, type LiveHover } from './live-hover.js';
 import {
-  HIVE_PICK,
+  CORE_PICK,
   decorateLive,
   keptViewport,
   pickOfNode,
   pickOfRoute,
   readLiveView,
   writeLiveView,
-  type LivePick,
+  type SpecPick,
 } from './live-pick.js';
 import { LiveHoverCardView, type LiveAnchor } from './LiveHover.js';
 
-export interface LiveCanvasProps {
+export interface LiveCanvasProps<P extends string, S extends string, C extends P> {
+  /** The mode's participants, stations, core and keys (Hive's: `HIVE_LIVE`). */
+  spec: LiveSpec<P, S, C>;
   groups: readonly LiveGroupIn[];
-  /** The wires drawn: the `hive` part's, aged by the page's clock (`now`). */
-  wires: readonly LiveWire[];
+  /** The wires drawn: the mode's part's (Hive's `hive`), aged by the page's clock (`now`). */
+  wires: readonly LiveWireIn<P | S>[];
   now: number;
-  groupWords: Readonly<Record<string, LiveGroupWords>>;
-  participants: Readonly<Record<LiveShared, LiveParticipantWords>>;
-  /** The stream sent the `hive` part: its wires from now on are news, and pulse. */
+  groupWords: Readonly<Record<string, LiveGroupWords<S>>>;
+  participants: Readonly<Record<P, LiveParticipantWords>>;
+  /** The stream sent the mode's part: its wires from now on are news, and pulse. */
   heard: boolean;
-  /** The groups' workspaces: a station's hover card. */
-  workspaces: readonly WorkspaceSummary[];
+  /** The hover card's words for what the pointer is over; null: no card. */
+  hover: (what: LiveHover<S>, layout: LiveLayout<P, S>) => LiveHoverCard<S> | null;
   /** What the pick marks; null: nothing marked. */
-  picked: LivePick | null;
+  picked: SpecPick<P, S, C> | null;
   /** What is picked, marked or not: the keys move from it. */
-  current: LivePick;
-  onPick: (pick: LivePick) => void;
+  current: SpecPick<P, S, C>;
+  onPick: (pick: SpecPick<P, S, C>) => void;
   /** The card's jumps as drawn, for the keys that open them. */
-  jumps: RefObject<readonly LiveJump[]>;
+  jumps: RefObject<readonly LiveJumpIn[]>;
   /** Hive on with no group drawn: a free slot says what starts one, and the label watched. */
   idle: { label?: string } | null;
 }
@@ -127,7 +131,9 @@ function keptFor(
 }
 
 /** The canvas: see the file's head. */
-export function LiveCanvas(props: LiveCanvasProps) {
+export function LiveCanvas<P extends string, S extends string, C extends P>(
+  props: LiveCanvasProps<P, S, C>,
+) {
   const box = useRef<HTMLDivElement>(null);
   const size = useSize(box);
   return (
@@ -137,14 +143,14 @@ export function LiveCanvas(props: LiveCanvasProps) {
           <Canvas {...props} width={size.width} height={size.height} stage={box.current} />
         )}
       </div>
-      <LiveFoot width={size?.width} height={size?.height} />
+      <LiveFoot spec={props.spec} width={size?.width} height={size?.height} />
     </ReactFlowProvider>
   );
 }
 
 /** What the pointer is over, and the box its card is placed by. */
-interface Hovered {
-  what: LiveHover;
+interface Hovered<S extends string> {
+  what: LiveHover<S>;
   anchor: LiveAnchor;
 }
 const boxOf = (r: DOMRect): LiveAnchor => ({
@@ -154,14 +160,15 @@ const boxOf = (r: DOMRect): LiveAnchor => ({
   bottom: r.bottom,
 });
 
-function Canvas({
+function Canvas<P extends string, S extends string, C extends P>({
+  spec,
   groups,
   wires,
   now,
   groupWords,
   participants,
   heard,
-  workspaces,
+  hover,
   picked,
   current,
   onPick,
@@ -170,7 +177,7 @@ function Canvas({
   width,
   height,
   stage,
-}: LiveCanvasProps & { width: number; height: number; stage: HTMLDivElement }) {
+}: LiveCanvasProps<P, S, C> & { width: number; height: number; stage: HTMLDivElement }) {
   const theme = useTheme();
   const caption = CAPTION[useTextSize()];
   const { setViewport } = useReactFlow();
@@ -184,13 +191,13 @@ function Canvas({
     () => {
       const scale = width > LARGE_ABOVE ? 'large' : 'small';
       const started = performance.now();
-      const laid = liveLayout({ width, groups, wires }, keptFor(last.current, scale));
+      const laid = liveLayout(spec, { width, groups, wires }, keptFor(last.current, scale));
       // In the browser's performance timeline: a pick or a hover lays nothing out (1159, 1175).
       performance.measure('live layout', { start: started });
       return laid;
     },
     // `placing` and `groupsKey` stand for `wires` and `groups`: what moves a route or a slot.
-    [width, groupsKey, placing],
+    [spec, width, groupsKey, placing],
   );
   useEffect(() => {
     last.current = { scale: layout.scale, kept: layout.kept };
@@ -200,12 +207,12 @@ function Canvas({
     stage.dataset.layouts = String(Number(stage.dataset.layouts ?? 0) + 1);
   }, [layout, stage]);
 
-  const tones = useMemo(() => participantTones(wires, now), [wires, now]);
+  const tones = useMemo(() => participantTones(spec, wires, now), [spec, wires, now]);
   const drawnNodes = useMemo(() => {
     const nodes = liveNodes(layout, groupWords, participants, tones) as Node[];
     if (!idle) return nodes;
     // Slot 1, as the first group would take it: laid out apart, so nothing it places is kept.
-    const first = liveLayout({ width, groups: [{ key: '#free' }], wires: [] }).groups[0];
+    const first = liveLayout(spec, { width, groups: [{ key: '#free' }], wires: [] }).groups[0];
     return first
       ? [
           ...nodes,
@@ -221,45 +228,45 @@ function Canvas({
           },
         ]
       : nodes;
-  }, [layout, groupWords, participants, tones, idle, width]);
+  }, [spec, layout, groupWords, participants, tones, idle, width]);
   const drawnEdges = useMemo(
     () => liveEdges(layout, wires, now, caption).map((e) => ({ ...e, zIndex: 1 })) as Edge[],
     [layout, wires, now, caption],
   );
-  const [hovered, setHovered] = useState<Hovered | null>(null);
+  const [hovered, setHovered] = useState<Hovered<S> | null>(null);
   const lit = hovered?.what.kind === 'route' ? hovered.what.key : null;
   // The marks (1175): only the picked nodes and the lit edge are new objects.
   const nodes = useMemo(
-    () => decorateLive(drawnNodes, [], picked, null).nodes,
-    [drawnNodes, picked],
+    () => decorateLive(spec, drawnNodes, [], picked, null).nodes,
+    [spec, drawnNodes, picked],
   );
   // The lit route drawn over the others (a layer of its own), as its trace is.
   const edges = useMemo(
     () =>
-      decorateLive([], drawnEdges, null, lit).edges.map((e) =>
+      decorateLive(spec, [], drawnEdges, null, lit).edges.map((e) =>
         e.className === 'live-lit' ? { ...e, zIndex: 2 } : e,
       ),
-    [drawnEdges, lit],
+    [spec, drawnEdges, lit],
   );
 
   // The first view, and again when the canvas is resized (1168): never on a part's change. The
   // view the tab kept at this size comes back first (1173).
-  const [kept] = useState(() => keptViewport(readLiveView(), width, height));
-  const first = useRef(kept ?? liveView(liveFrame(width), width, height));
+  const [kept] = useState(() => keptViewport(readLiveView(spec), width, height));
+  const first = useRef(kept ?? liveView(liveFrame(spec, width), width, height));
   const restored = useRef(kept !== null);
   useEffect(() => {
     if (restored.current) {
       restored.current = false;
       return;
     }
-    void setViewport(liveView(liveFrame(width), width, height));
-  }, [width, height, setViewport]);
+    void setViewport(liveView(liveFrame(spec, width), width, height));
+  }, [spec, width, height, setViewport]);
   const onMoveEnd = useCallback(
     (_event: unknown, view: { x: number; y: number; zoom: number }) => {
-      const stored = readLiveView();
-      writeLiveView({ pick: stored?.pick ?? HIVE_PICK, view: { ...view, width, height } });
+      const stored = readLiveView(spec);
+      writeLiveView(spec, { pick: stored?.pick ?? CORE_PICK, view: { ...view, width, height } });
     },
-    [width, height],
+    [spec, width, height],
   );
 
   // Picks and hovers: the routes by key, read by handlers that keep their identity.
@@ -267,14 +274,20 @@ function Canvas({
   routes.current = new Map(layout.routes.map((r) => [r.key, r]));
   const pick = useRef(onPick);
   pick.current = onPick;
-  const onNodeClick = useCallback((_e: ReactMouseEvent, node: Node) => {
-    pick.current(pickOfNode(node.id));
-  }, []);
-  const onPaneClick = useCallback(() => pick.current(HIVE_PICK), []);
-  const pickRoute = useCallback((key: string) => {
-    const route = routes.current.get(key);
-    if (route) pick.current(pickOfRoute(route));
-  }, []);
+  const onNodeClick = useCallback(
+    (_e: ReactMouseEvent, node: Node) => {
+      pick.current(pickOfNode(spec, node.id));
+    },
+    [spec],
+  );
+  const onPaneClick = useCallback(() => pick.current(CORE_PICK), []);
+  const pickRoute = useCallback(
+    (key: string) => {
+      const route = routes.current.get(key);
+      if (route) pick.current(pickOfRoute(spec, route));
+    },
+    [spec],
+  );
   const onEdgeClick = useCallback(
     (_e: ReactMouseEvent, edge: Edge) => pickRoute(edge.id.slice(2)),
     [pickRoute],
@@ -286,7 +299,7 @@ function Canvas({
       what: {
         kind: 'station',
         key: node.id.slice(2, at),
-        station: node.id.slice(at + 1) as LiveStationName,
+        station: node.id.slice(at + 1) as S,
       },
       anchor: boxOf(event.currentTarget.getBoundingClientRect()),
     });
@@ -327,61 +340,53 @@ function Canvas({
     [leaveRoute, pickRoute],
   );
 
-  // The hover card's words, from what is drawn: a station's group, a route's wires.
-  const card = useMemo(() => {
-    if (!hovered) return null;
-    const what = hovered.what;
-    if (what.kind === 'station') {
-      const workspace = workspaces.find((w) => w.branch === what.key && w.hive);
-      const words = groupWords[what.key];
-      return stationHover({
-        ...(workspace ? { workspace } : {}),
-        ...(words ? { words } : {}),
-        station: what.station,
-        now: Date.now(),
-      });
-    }
-    const route = layout.routes.find((r) => r.key === what.key);
-    return route ? routeHover(route, wires) : null;
-  }, [hovered, workspaces, groupWords, layout, wires]);
+  // The hover card's words, the mode's, from what is drawn: a station's group, a route's wires.
+  const card = useMemo(
+    () => (hovered ? hover(hovered.what, layout) : null),
+    [hovered, hover, layout],
+  );
 
   const pulsing = usePulses(wires, now, layout, heard);
-  useLiveKeys({ layout, groupWords, tones, current, onPick, jumps, width, height });
+  useLiveKeys({ spec, layout, groupWords, tones, current, onPick, jumps, width, height });
 
   return (
-    <LivePulses.Provider value={pulsing}>
-      <LiveChipActions.Provider value={chipActions}>
-        <ReactFlow
-          className="live-flow"
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={LIVE_NODE_TYPES}
-          edgeTypes={LIVE_EDGE_TYPES}
-          defaultViewport={first.current}
-          minZoom={0.25}
-          maxZoom={2}
-          colorMode={theme}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          elementsSelectable={false}
-          nodesFocusable={false}
-          edgesFocusable={false}
-          proOptions={PRO_OPTIONS}
-          onNodeClick={onNodeClick}
-          onPaneClick={onPaneClick}
-          onEdgeClick={onEdgeClick}
-          onNodeMouseEnter={onNodeMouseEnter}
-          onNodeMouseLeave={onNodeMouseLeave}
-          onEdgeMouseEnter={onEdgeMouseEnter}
-          onEdgeMouseLeave={onEdgeMouseLeave}
-          onMoveStart={onMoveStart}
-          onMoveEnd={onMoveEnd}
-        >
-          <Background gap={24} />
-        </ReactFlow>
-        {hovered && card && <LiveHoverCardView card={card} anchor={hovered.anchor} stage={stage} />}
-      </LiveChipActions.Provider>
-    </LivePulses.Provider>
+    <LiveSpecContext.Provider value={spec}>
+      <LivePulses.Provider value={pulsing}>
+        <LiveChipActions.Provider value={chipActions}>
+          <ReactFlow
+            className="live-flow"
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={LIVE_NODE_TYPES}
+            edgeTypes={LIVE_EDGE_TYPES}
+            defaultViewport={first.current}
+            minZoom={0.25}
+            maxZoom={2}
+            colorMode={theme}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            elementsSelectable={false}
+            nodesFocusable={false}
+            edgesFocusable={false}
+            proOptions={PRO_OPTIONS}
+            onNodeClick={onNodeClick}
+            onPaneClick={onPaneClick}
+            onEdgeClick={onEdgeClick}
+            onNodeMouseEnter={onNodeMouseEnter}
+            onNodeMouseLeave={onNodeMouseLeave}
+            onEdgeMouseEnter={onEdgeMouseEnter}
+            onEdgeMouseLeave={onEdgeMouseLeave}
+            onMoveStart={onMoveStart}
+            onMoveEnd={onMoveEnd}
+          >
+            <Background gap={24} />
+          </ReactFlow>
+          {hovered && card && (
+            <LiveHoverCardView card={card} anchor={hovered.anchor} stage={stage} />
+          )}
+        </LiveChipActions.Provider>
+      </LivePulses.Provider>
+    </LiveSpecContext.Provider>
   );
 }
 
@@ -389,10 +394,10 @@ function Canvas({
  * The wires pulsing now (1166): each wire the page is told of after its first paint while bright,
  * for as long as its pulse runs. The wires drawn at the first paint never pulse.
  */
-function usePulses(
-  wires: readonly LiveWire[],
+function usePulses<P extends string, S extends string>(
+  wires: readonly LiveWireIn<P | S>[],
   now: number,
-  layout: LiveLayout,
+  layout: LiveLayout<P, S>,
   heard: boolean,
 ): ReadonlySet<string> {
   const seen = useRef<Set<string> | null>(null);
@@ -435,44 +440,23 @@ const LEGEND: { tone: 'run' | 'you' | 'ok' | 'error' | 'info'; words: string }[]
   { tone: 'info', words: 'paused' },
 ];
 
-/**
- * The keys the foot names (decision 1179), each with how narrow a canvas still shows it: `all`
- * from 1,300 px, `some` from 900 (proof 16b's three), `?` always.
- */
-const HINTS: { keys: string[]; words: string; shown: 'all' | 'some' | 'always' }[] = [
-  { keys: ['j', 'k'], words: 'a group', shown: 'some' },
-  { keys: ['←', '→'], words: 'its stations', shown: 'all' },
-  { keys: ['↵'], words: 'its terminal', shown: 'some' },
-  { keys: ['r'], words: 'Run tab', shown: 'all' },
-  { keys: ['o'], words: 'issue', shown: 'all' },
-  { keys: ['y'], words: 'your turn', shown: 'all' },
-];
-
-/** Every key, behind the foot's "?" (and `?`). */
-const EVERY_KEY: [string, string][] = [
-  ['j k', 'the next or previous group'],
-  ['← →', "the picked group's stations, then the spine"],
-  ['↵', "the picked group's terminal"],
-  ['r', 'its Run tab'],
-  ['o', 'its issue on the Issues page'],
-  ['⇧O', 'its request, or its issue, on the forge'],
-  ['y', 'the next thing that waits for you'],
-  ['f', 'both rows and the spine in view'],
-  ['+ −', 'zoom'],
-  ['Esc', 'Hive picked again'],
-  ['l', 'Live, from any page'],
-  ['?', 'this list'],
-];
-
 /** The canvas's foot: what the colours say, Live's keys, and the zoom. */
-function LiveFoot({ width, height }: { width: number | undefined; height: number | undefined }) {
+function LiveFoot({
+  spec,
+  width,
+  height,
+}: {
+  spec: LiveSpec;
+  width: number | undefined;
+  height: number | undefined;
+}) {
   const { zoomIn, zoomOut, setViewport } = useReactFlow();
   const zoom = useStore((s) => s.transform[2]);
   const most = useStore((s) => s.transform[2] >= s.maxZoom);
   const least = useStore((s) => s.transform[2] <= s.minZoom);
   const fit = () => {
     if (width && height)
-      void setViewport(liveView(liveFrame(width), width, height), { duration: 200 });
+      void setViewport(liveView(liveFrame(spec, width), width, height), { duration: 200 });
   };
   const button = (label: string, keys: string, icon: ReactNode, run: () => void, off = false) => (
     <button
@@ -498,7 +482,7 @@ function LiveFoot({ width, height }: { width: number | undefined; height: number
         </span>
       ))}
       <span className="live-hints" aria-label="Live's keys">
-        {HINTS.map((hint) => (
+        {spec.hints.map((hint) => (
           <span key={hint.words} className="live-hint" data-shown={hint.shown}>
             {hint.keys.map((key) => (
               <kbd key={key}>{key}</kbd>
@@ -509,7 +493,7 @@ function LiveFoot({ width, height }: { width: number | undefined; height: number
         <span className="live-hint" data-shown="always">
           <Help label="Live's keys">
             <span className="live-keys-help">
-              {EVERY_KEY.map(([keys, words]) => (
+              {spec.everyKey.map(([keys, words]) => (
                 <span key={keys}>
                   <b>{keys}</b> {words}
                 </span>
