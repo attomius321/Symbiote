@@ -37,10 +37,10 @@ numbered in the plan.
   `clockWords`, so `live-age.ts` importing it from there compiles. Only the guard fails.
 
 **Verification**:
-- **The golden**, `test/live-golden.test.ts`, was committed first, on `main`'s code (`f328992`).
+- **The golden**, `test/live-golden.test.ts`, was committed first, on `main`'s code (`36993d7`).
   It covers the 8 moments of `e2e/live-data.ts` at 1,828 and 1,016 px: `liveLayout`, `liveNodes`
   and `liveEdges`, 16 files, 511 KB. After the refactor it passes with no `-u`, with `CI=true` too.
-  The 16 files are unchanged; its own diff since `f328992` is its import lines.
+  The 16 files are unchanged; its own diff since `36993d7` is its import lines.
 - **The tests' diff:** `git diff main` of `live-card`, `live-flow`, `live-keys`, `live-layout`,
   `live-pick` and `live-view.test.ts` is import lines only. All 13 Live test files pass.
 - **The guard**, `test/live-modes.test.ts`, passes (17 tests). It was shown failing once:
