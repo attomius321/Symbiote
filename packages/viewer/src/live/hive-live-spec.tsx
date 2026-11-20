@@ -66,7 +66,10 @@ const PARTICIPANT_ICONS = {
   forge: PullRequestIcon,
 } satisfies Record<LiveShared, () => ReactNode>;
 
-/** The keys the canvas's foot names (decision 1179), each with how narrow a canvas still shows it. */
+/**
+ * The keys the canvas's foot names (decision 1179), each with how narrow a canvas still shows it:
+ * `all` from 1,300 px, `some` from 900 (proof 16b's three), `?` always.
+ */
 const HINTS: LiveHint[] = [
   { keys: ['j', 'k'], words: 'a group', shown: 'some' },
   { keys: ['←', '→'], words: 'its stations', shown: 'all' },

@@ -1,9 +1,9 @@
 // What a click on Live's canvas picks (V112d, decision 1173): a group, one of its stations, a
-// participant on the spine, or the core (Hive's Hive) when nothing else is. A pick and a hover mark the canvas by a
-// class on the picked nodes and on the lit route's edge, every other node and edge the same object
-// (decision 1175), so React Flow draws only those again and nothing is laid out (1159). The tab
-// keeps the pick and the view, so Live opened again ("← Live", Back, a reload) is as it was. Pure
-// but for the tab's storage, which may be blocked.
+// participant on the spine, or the core (Hive's Hive) when nothing else is. A pick and a hover
+// mark the canvas by a class on the picked nodes and on the lit route's edge, every other node and
+// edge the same object (decision 1175), so React Flow draws only those again and nothing is laid
+// out (1159). The tab keeps the pick and the view, so Live opened again ("← Live", Back, a reload)
+// is as it was. Pure but for the tab's storage, which may be blocked.
 //
 // The core is the mode's (V117a, decision 1227): in memory its pick is `CORE_PICK`, and the tab
 // keeps it as the spec's `storedCore` (Hive's `hive`, as since V112d), so a kept view reads back.
@@ -26,7 +26,9 @@ export const participantPick = <P extends string, S extends string, C extends P>
 ): SpecPick<P, S, C> =>
   name === spec.core ? CORE_PICK : { kind: 'participant', name: name as Exclude<P, C> };
 
-/** What a click on the node `id` picks (`live-flow.ts`'s ids); the spine's own nodes pick the core. */
+/**
+ * What a click on the node `id` picks (`live-flow.ts`'s ids); the spine's own nodes pick the core.
+ */
 export function pickOfNode<P extends string, S extends string, C extends P>(
   spec: LiveSpec<P, S, C>,
   id: string,
@@ -163,7 +165,10 @@ export function readLiveView<P extends string, S extends string>(
   }
 }
 
-/** Keeps the pick and the view in the tab, the core's as the spec keeps it; nothing where storage is blocked. */
+/**
+ * Keeps the pick and the view in the tab, the core's as the spec keeps it; nothing where storage is
+ * blocked.
+ */
 export function writeLiveView<P extends string, S extends string>(
   spec: Pick<LiveSpec, 'storedCore'>,
   kept: LiveKeptView<P, S>,

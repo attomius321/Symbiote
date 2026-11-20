@@ -2,9 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v117-normal-live.md) · [The design](../../spikes/normal-live-design/README.md)
 
-**Status:** V117a planned (2026-11-20), on branch `refactor/v117a-live-engine-mode` (the
-workspace's, from `main` at `22248d1`); the person's OK on 2026-11-20 ("gO"). V117b and V117c are
-later workspaces.
+**Status:** V117a built (2026-11-20), ready for review, on branch
+`refactor/v117a-live-engine-mode` (the workspace's, from `main` at `22248d1`); the person's OK on
+2026-11-20 ("gO"). V117b and V117c are later workspaces.
 
 **Problem.** Live (V112) draws only Hive's working groups. In normal mode the person is the one in
 the loop, and Live is not in the sidenav. The design is merged (`spikes/normal-live-design/`, the
@@ -141,6 +141,34 @@ disc needs a rule of its own.
 - Generic types reaching Hive's code: Hive's aliases keep its names at Hive's types, so
   `layout.spine.participants.hive` still typechecks.
 - A pick kept in the tab before V117a: the stored kind is unchanged, and a test reads one back.
+
+### As built
+
+What differs from the plan above, and why:
+
+- **The core is a type of its own**: `LiveSpec<P, S, C extends P>`, and a pick's participant is
+  `Exclude<P, C>`. Hive's pick never names Hive as a participant. Without `C`, the canvas's
+  `onPick` could not take Hive's `LivePick` without a cast.
+- **Hive's `LiveLayout` says each group has its arc.** The engine's `arc` is optional; Hive always
+  draws one, and its tests read `arc.path` unguarded. The bound `liveLayout` asserts the type, the
+  one cast in `hive-live-spec.tsx`.
+- **Some functions take only the fields they read**: `readLiveView` and `writeLiveView` take
+  `Pick<LiveSpec, 'storedCore'>`, `decorateLive` the `core`, `jumpOfKey` and `keyOfJump` the
+  `jumpKeys`.
+- **The nodes and the hover card read the spec from a context**, `LiveSpecContext` in
+  `LiveNodes.tsx`, which `LiveCanvas` provides. React Flow's node types are one object for the
+  page's life, so the spec cannot ride in them.
+- **`useLiveKeys` walks the spine's drawn participants**: a hidden one is skipped.
+- **The golden's kept pass compares with the same 16 files.** At V112a's moments a layout from the
+  earlier one's `kept` is byte-identical.
+- **`live-golden.test.ts`'s own import lines changed** in the refactor, as the other tests' did:
+  `liveLayout` and `participantTones` come from `hive-live-spec.tsx`.
+- `SaidLine`'s marks (`MARKS`) moved with it, and `LiveDetails.tsx` imports them back for its rows.
+
+Results: see the journal. The diff of `packages/viewer/src` against `main` is 24 files, +1,034 and
+−687. The new files are `live-spec.ts` (176 lines), `hive-live-spec.tsx` (187), `useSecond.ts`,
+`LiveSaid.tsx` and `ui/clock-words.ts`. The tests' diff is import lines only, and the e2e specs are
+unchanged.
 
 ## V117b · Normal mode's wires
 

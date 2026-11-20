@@ -112,7 +112,10 @@ export interface LiveGroupBox<S extends string = string> {
   stations: LiveStationBox<S>[];
   /** The stage track between two stations, `to` the later one. */
   track: { x1: number; x2: number; y: number; to: S }[];
-  /** The round's arc back to an earlier station (Hive's: Review to Write), its arrowhead and its chip's centre; none when the spec draws none. */
+  /**
+   * The round's arc back to an earlier station (Hive's: Review to Write), its arrowhead and its
+   * chip's centre; none when the spec draws none.
+   */
   arc?: { path: string; arrow: string; chip: Point };
   /** The top of the line that says who acts now. */
   live: number;

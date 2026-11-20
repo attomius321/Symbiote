@@ -70,7 +70,10 @@ export function nextWaiting<P extends string, S extends string>(
   return waiting[(at + 1) % waiting.length] ?? null;
 }
 
-/** The card's jump a key opens, as the mode says (Hive's: `↵` its terminal, `r` its Run tab, `o` its issue, `⇧O` the forge's). */
+/**
+ * The card's jump a key opens, as the mode says (Hive's: `↵` its terminal, `r` its Run tab, `o` its
+ * issue, `⇧O` the forge's).
+ */
 export function jumpOfKey<J extends LiveJumpIn>(
   spec: Pick<LiveSpec, 'jumpKeys'>,
   key: string,
