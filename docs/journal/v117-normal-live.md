@@ -160,3 +160,28 @@ The person asked for it fixed here.
   passes whole.
 - `pnpm check` (315 files, 4,456 tests), `pnpm build` and `pnpm test:e2e` (560 viewer, 32 nexus)
   pass.
+
+## V117c plan — the normal-mode page (2026-11-20, branch `feature/v117c-normal-live-page`)
+
+Planned with plan first; the person's OK on 2026-11-20 with three answers: the details card's
+option A, the engine's two changes, and the one Live spec test moved.
+
+**Learned**:
+- **The engine fixes the tab's two storage keys** (`live-pick.ts:123`, `live-view.ts:50`), and
+  `LiveCanvas` writes them itself. Normal mode cannot have keys of its own without the engine
+  taking them from the spec (decision 1239).
+- **The engine's wire ageing takes only Hive's wire type** (`live-age.ts`): made generic, types
+  only (1240).
+- **The brief's two goals met in one test.** `live-page.spec.ts:61–73` asserts Hive's page in
+  normal mode with no Hive workspace, exactly what V117c changes; `targets.spec.ts:67` and
+  `page-frame.spec.ts:164` too. The person chose to move that half to the new spec.
+- **Hive's e2e moments run in normal page mode** with the `hive` part on: the route reads the
+  part's `on` as Hive's page does (1238).
+- **"Normal mode, or `liveListed`" is always true.** Live is listed in both modes (1246).
+- **The details card, drawn first.** Three options over a real `symbiote view` page at the spike's
+  09:41 moment: the sidenav, head and card classes real, the canvas the spike's take A in an
+  iframe at the canvas card's size, the plan and calls the records' own. 17 screens, 2,560 and
+  1,440 px, both themes (`packages/viewer/coverage/normal-live-card/`, ignored). The person chose A.
+
+**Verification**: the plan only; nothing built.
+

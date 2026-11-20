@@ -2,9 +2,10 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v117-normal-live.md) · [The design](../../spikes/normal-live-design/README.md)
 
-**Status:** V117a merged (`eb0f120`). V117b built (2026-11-20), ready for review, on branch
-`feature/v117b-normal-live-wires` (the workspace's, from `main` at `eb0f120`); the person's OK on
-its plan on 2026-11-20, through Nucleus. V117c is a later workspace.
+**Status:** V117a merged (`eb0f120`), V117b merged (`43002ee`). V117c planned (2026-11-20) on
+branch `feature/v117c-normal-live-page` (the workspace's, from `main` at `43002ee`); the person's
+OK on its plan on 2026-11-20: the details card's option A, the engine's two changes, and the one
+Live spec test moved.
 
 **Problem.** Live (V112) draws only Hive's working groups. In normal mode the person is the one in
 the loop, and Live is not in the sidenav. The design is merged (`spikes/normal-live-design/`, the
@@ -253,16 +254,101 @@ also fail a real moment. A warm read of this repository's records takes 8 ms (me
 
 ## V117c · The normal-mode page
 
-As the design's build plan says ("V117c"): `src/normal-live/` (the page, `normal-live-spec.ts`,
-the groups, the words, the part's hook, the details card, its stylesheet) and `live/LiveRoute.tsx`,
-which picks the page by mode. The sidenav lists Live in normal mode. To settle with the
-`workspaces` part: the `normal` part draws a turn that ended in a report as `report`, to review,
-but from the records alone it cannot tell a report to review from done with nothing committed
-(Claude Code's list says `ready` or `done` by the branch's commits). V117c can drop a `report` wait
-whose workspace the `workspaces` part says is `done`. `live-modes.test.ts` grows two
-checks: `src/normal-live/` imports only the engine's files of `src/live/`, and `src/live/` imports
-nothing of `src/normal-live/` but `LiveRoute.tsx`. To decide in V117c's plan: the tab's storage
-keys (`symbiote-live-view`, `symbiote-live-kept` are Hive's today) and the You disc's rule.
+As the design's build plan says ("V117c"): take A, the spine, drawn in normal mode by Live's
+engine, the wires from V117b's `normal` part, picked at `/live` by mode as the Overview is.
+
+### Measured before planning
+
+- **The engine fixes the tab's storage keys.** `live-pick.ts:123` (`symbiote-live-view`) and
+  `live-view.ts:50` (`symbiote-live-kept`) are constants, and `LiveCanvas` writes both itself: a
+  page cannot give normal mode keys of its own from outside the engine.
+- **The engine ages only Hive's wires.** `liveWiresAt`, `nextPhaseIn` and `nextChangeIn`
+  (`live-age.ts`) take core's `LiveWire`, whose ends are Hive's. A normal wire's ends are
+  `NormalEnd`; it is not assignable.
+- **Three e2e checks expect Hive's page in normal mode.** `live-page.spec.ts:61–73` (normal mode,
+  no Hive workspace: Live not listed, `l` opens Hive's page with its Hive-off strip),
+  `targets.spec.ts:67` and `page-frame.spec.ts:164`. The brief asks both that the four Live specs
+  pass unchanged and that normal mode get its own page: the first of these cannot hold.
+- **Hive's moments in the e2e run in normal page mode.** `live-page.spec.ts`' head test serves
+  moments with the `hive` part on and no Hive workspace open, the page's own mode normal. A route
+  by the page's mode and `liveListed` alone would draw the normal page there.
+- **"Normal mode, or `liveListed`" is always true**: in Hive mode `liveListed` is true. Live is
+  listed in both modes; `liveListed` decides only which page and which tooltip.
+- **The details card was drawn first**, over the real page at the spike's 09:41 moment: three
+  options, both themes, 2,560 and 1,440 px
+  (`packages/viewer/coverage/normal-live-card/`, ignored; published privately). The person chose
+  **A**, Hive's card in normal mode's words.
+
+### The engine's two changes (the person's OK)
+
+- `LiveSpec` gains `stored: { view: string; kept: string }`, the tab's two keys. `readLiveView`,
+  `writeLiveView` (`Pick<LiveSpec, 'storedCore' | 'stored'>`), `readKept` and `writeKept` take
+  them; `LiveCanvas` passes its spec. Hive's spec passes `symbiote-live-view` and
+  `symbiote-live-kept`, so a view Hive's page kept reads back.
+- `liveWiresAt`, `nextPhaseIn` and `nextChangeIn` are generic in the wire,
+  `W extends Pick<LiveWire, 'at' | 'holds'>`: types only.
+
+Proof that Hive is unchanged: Hive's goldens (`live-golden.test.ts`) with no `-u`, every
+`live-*.test.ts`, and the four Live e2e specs.
+
+### The route
+
+`live/LiveRoute.tsx` draws Hive's `LivePage` when the page is in Hive mode, the `hive` part says
+Hive is on, or `liveListed` holds (a Hive workspace open while Hive is off, decision 1178);
+otherwise `NormalLivePage`. Until the list and the `hive` part are read (or the page has no
+stream) it draws the reading state: a page drawn in one mode is never redrawn in the other.
+`Shell.tsx` draws `LiveRoute`. It is the one file of `src/live/` that imports
+`src/normal-live/`, listed in the guard as neither the engine's nor Hive's.
+
+### `src/normal-live/`
+
+- `normal-live-spec.ts`: `NORMAL_LIVE`. Start (Nucleus) · You (`you`, the core, kept in the tab
+  as `you`) · Landing (the merger's agent, the merge queue, `main`). Plan · Work · Review · Merge.
+  No tether, no arc; the merger wired only. Keys: `j` `k`, `←` `→`, `↵` terminal, `r` review,
+  `o` thread, `y`, `f`, `+` `−`, Esc (You picked again), `l`, `?`. Its storage keys
+  `symbiote-normal-live-view` and `symbiote-normal-live-kept`.
+- `normal-groups.ts` (pure): the groups (every open workspace not Hive's, in the order they
+  started; a merged one for 30 s), each station's state and fact, the group's line, the head's
+  figures (Working · Your turn · Merging), the participants' words and the You disc's, and the
+  wires the page draws (the report-or-done gap dropped).
+- `normal-live-words.ts` (pure): each wire's tone, icon and words; the hover card's words.
+- `useNormalLive.ts`: the `normal` part from the stream.
+- `NormalLiveDetails.tsx` and its pure words in `normal-card.ts`: option A. A group: its loop as
+  rows, its plan or report (the first paragraph and its sections' names) or, while its agent
+  works, its turn's last calls, and its wires. You, Nucleus, the merge queue and `main` have
+  cards too. Its jumps: `↵` Terminal, `r` Review (once it has commits), `o` Thread ("Its plan"
+  while a plan waits). It reads the thread (`useThread`) and the calls (`useTools`) only while
+  it shows.
+- `NormalLive.css`, after `Live.css` in `styles.css`: the You disc, Plan dashed, the empty state.
+- `NormalLivePage.tsx`: as `LivePage`, the engine's frame classes, `.normal-live` on its root.
+
+The sidenav lists Live second in both modes; its tooltip says the page `l` opens.
+
+### Verification
+
+1. `test/live-modes.test.ts` grows two checks, each shown failing once: `src/normal-live/**`
+   imports from `src/live/` only the engine's listed files and no `hive…` module; no file of
+   `src/live/` imports `src/normal-live/`, `LiveRoute.tsx` excepted.
+2. `test/normal-groups.test.ts`, written first: the five moments' groups, stations, lines, the
+   You disc and the figures; Plan dashed; the report-or-done drop. The moments' `normal` parts
+   are `test/fixtures/normal-live/<moment>.json`, written by V117b's reader over its fixtures.
+3. `e2e/normal-live.spec.ts` over `e2e/normal-live-data.ts` (`page.route` and the stand-in
+   stream): the five moments, picks and keys, the storage apart from Hive's, the sidenav in both
+   modes; screenshots beside proofs a-1 to a-5 and `a-1440-*`, both themes, the differences named
+   in the journal.
+4. Hive's goldens with no `-u`; `live`, `live-card`, `live-run` unchanged; `live-page` changed
+   only in its normal-mode half (the person's OK).
+5. `targets.spec.ts` and `page-frame.spec.ts` include the new page; every state at 1x, both
+   themes, 2,560 × 1,360 and 1,440 × 900.
+6. `viewer-check`: first paint, and a thread's write to its wire drawn, on a real `symbiote view`.
+7. `pnpm check`, `pnpm build`, `pnpm test:e2e`.
+
+### Risks
+
+- The route drawing the wrong page for a moment: the four Live specs serve Hive's moments in
+  normal page mode, and fail on it.
+- A key change dropping Hive's kept view: Hive's keys are passed as they were, and a test reads a
+  stored Hive view back.
 
 ## Decisions
 
@@ -300,3 +386,17 @@ V117b's, proposed:
 | 1235 | How is `normal` registered? | **In `EVENT_PARTS` and `ALONE`, each `ALONE` part a batch of its own. `normalOfRecord` and `normalOfWrite` beside `partsOfRecord` and `partsOfWrite`, which do not change. Read at once on a thread's or Nucleus's line, never behind Claude Code's list** | Hive's mappings and their assertions stay as they were; neither part waits for the other's read |
 | 1236 | How long is a wire drawn? | **A message two minutes (a landing too: the spike drew 10); a message to an agent until its next report if sooner. A relation while it holds: a wait until answered, a report until a verdict after it** | The brief's rule; the proofs drew a message only while its turn was on |
 | 1237 | Is an Approve a wire? | **As the merge it queued: the queue's relation. An Approve that queued nothing, Request changes and Comment are messages to Review, from you or from Nucleus (`via: nucleus`)** | Proofs a-4 and a-5 draw the queue, not the Approve that started it |
+
+V117c's, proposed:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1238 | Which page does `/live` draw? | **`LiveRoute`: Hive's `LivePage` in Hive mode (the page's or the `hive` part's), or while `liveListed` holds (1178); else `NormalLivePage`. Nothing until both parts are read** | One address, as the Overview; Hive's moments are served in normal page mode, and a page must not change mode under the person |
+| 1239 | The tab's keys? | **The spec says them (`stored`): Hive's `symbiote-live-view` and `symbiote-live-kept` as they were; normal mode's `symbiote-normal-live-view` and `symbiote-normal-live-kept`** | Neither mode reads the other's view; Hive's kept views read back |
+| 1240 | Wire ageing for another mode? | **`liveWiresAt`, `nextPhaseIn`, `nextChangeIn` generic in the wire: `Pick<LiveWire, 'at' \| 'holds'>`** | Types only; the rule is the same for both modes |
+| 1241 | Which workspaces are groups? | **Every open workspace not Hive's, in the order they started; a merged one stays 30 s with its landing** | The design's slots; a landing seen, then gone, as Hive's (1181) |
+| 1242 | The You disc? | **"N wait for you" or "nothing waits"; lit violet while a plan, a question, a permission or a report waits, Nucleus asks to confirm, or a merge waits for you. N is the head's "Your turn"** | The core is the person (1220); one count in two places |
+| 1243 | A report the agent finished with nothing to review? | **A `report` wait is dropped when the `workspaces` part says the agent is `done`** | The records cannot tell a report to review from done; Claude Code's list can |
+| 1244 | Where is the merger's agent? | **First in Landing: merger · merge queue · `main`, at the engine's (2k+1)/6** | It acts on the queue, between you and it; the engine's spacing, not the spike's 0.60 |
+| 1245 | The details card? | **A: Hive's card in normal mode's words. A group's loop, its plan or report or its turn's calls, its wires; jumps `↵` Terminal, `r` Review, `o` Thread** | The person's choice from three rendered options |
+| 1246 | Live in the sidenav? | **Second in both modes; `liveListed` picks the page and its tooltip** | "Normal mode, or `liveListed`" is always true |
