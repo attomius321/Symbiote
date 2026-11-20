@@ -1,0 +1,13 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "dc78d571aab30ace8744d3493bf8d1dacee20bd8",
+  "branch": "fix/overview-fits-the-page",
+  "created": "2026-11-03T18:26:39.785Z",
+  "kind": "fix",
+  "planFirst": true,
+  "title": "The Overview fits the page: its cards scroll, not the page",
+  "via": "nucleus",
+  "worktree": "~/projects/Symbiote.worktrees/fix-overview-fits-the-page"
+}

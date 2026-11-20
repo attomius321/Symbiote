@@ -1,0 +1,12 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "21e510eb656828272059689f6a3cc601dd24fcf5",
+  "branch": "fix/git-right-click-on-commit",
+  "created": "2026-10-31T09:23:26.585Z",
+  "kind": "fix",
+  "planFirst": true,
+  "title": "git right click on commit is slow",
+  "worktree": "~/projects/Symbiote.worktrees/fix-git-right-click-on-commit"
+}

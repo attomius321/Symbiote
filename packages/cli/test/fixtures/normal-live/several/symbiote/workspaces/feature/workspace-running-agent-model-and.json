@@ -1,0 +1,12 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "6250957a11c1dff08fabc13d665559a49a7baecd",
+  "branch": "feature/workspace-running-agent-model-and",
+  "created": "2026-10-31T09:07:30.590Z",
+  "kind": "feature",
+  "planFirst": true,
+  "title": "workspace running agent model and effort",
+  "worktree": "~/projects/Symbiote.worktrees/feature-workspace-running-agent-model-and"
+}

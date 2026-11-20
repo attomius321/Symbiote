@@ -1,0 +1,20 @@
+{
+  "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+  "branch": "fix/card-moves-hidden-frame",
+  "drafts": [],
+  "head": "1b19b6f92ac4eeb969cd6fdaeed127c8ecd026cf",
+  "marks": {},
+  "reviewer": "person",
+  "summary": "",
+  "updated": "2026-11-19T12:35:38.734Z",
+  "verdicts": [
+    {
+      "at": "2026-11-19T12:35:38.734Z",
+      "comments": [],
+      "event": "approve",
+      "head": "1b19b6f92ac4eeb969cd6fdaeed127c8ecd026cf",
+      "into": "main",
+      "summary": ""
+    }
+  ]
+}

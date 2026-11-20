@@ -1,0 +1,58 @@
+{
+  "merges": [
+    {
+      "id": "28698225-38dd-4b38-8351-89d1cceef883",
+      "branch": "fix/flaky-e2e-specs",
+      "head": "e8189764dfb8e2f669691e172a18b4940f506eda",
+      "into": "main",
+      "title": "Merge fix/flaky-e2e-specs: The flaky e2e tests that fail merge checks: found, fixed at their cause, proven by repeats",
+      "state": "landed",
+      "queued": "2026-11-19T08:43:38.222Z",
+      "updated": "2026-11-19T08:49:11.789Z",
+      "base": "bd1f7c4bc2ca24a312b0cfd42343cd07e0621e82",
+      "mergeMs": 244,
+      "merge": "10dda48ab672de03be194db0bb6dbb3937e4dace",
+      "landed": "2026-11-19T08:49:08.980Z",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      },
+      "check": {
+        "started": "2026-11-19T08:43:38.548Z",
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm check",
+          "pnpm build",
+          "pnpm test:e2e"
+        ]
+      }
+    },
+    {
+      "id": "aec17258-6a5f-43e8-a7bf-ea1fe608983b",
+      "branch": "fix/small-fixes",
+      "head": "1c90e582f44df06dda7ffa94f61c48c8bf4a3704",
+      "into": "main",
+      "title": "Merge fix/small-fixes: small fixes",
+      "state": "landed",
+      "queued": "2026-11-19T08:44:35.025Z",
+      "updated": "2026-11-19T08:54:56.114Z",
+      "base": "10dda48ab672de03be194db0bb6dbb3937e4dace",
+      "mergeMs": 97,
+      "merge": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+      "landed": "2026-11-19T08:54:43.731Z",
+      "pushed": {
+        "ok": true,
+        "remote": "origin"
+      },
+      "check": {
+        "started": "2026-11-19T08:49:11.908Z",
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm check",
+          "pnpm build",
+          "pnpm test:e2e"
+        ]
+      }
+    }
+  ]
+}

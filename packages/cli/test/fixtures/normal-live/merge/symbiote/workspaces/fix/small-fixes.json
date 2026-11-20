@@ -1,0 +1,12 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "bd1f7c4bc2ca24a312b0cfd42343cd07e0621e82",
+  "branch": "fix/small-fixes",
+  "created": "2026-11-18T20:32:19.391Z",
+  "kind": "fix",
+  "planFirst": true,
+  "title": "small fixes",
+  "worktree": "~/projects/Symbiote.worktrees/fix-small-fixes"
+}

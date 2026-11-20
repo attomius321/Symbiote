@@ -1,0 +1,12 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "21e510eb656828272059689f6a3cc601dd24fcf5",
+  "branch": "chore/check-timeout-comment",
+  "created": "2026-10-31T09:41:47.588Z",
+  "kind": "chore",
+  "planFirst": false,
+  "title": "The check's timeout comment: its time measured",
+  "worktree": "~/projects/Symbiote.worktrees/chore-check-timeout-comment"
+}

@@ -1,0 +1,20 @@
+{
+  "base": "bd1f7c4bc2ca24a312b0cfd42343cd07e0621e82",
+  "branch": "fix/small-fixes",
+  "drafts": [],
+  "head": "1c90e582f44df06dda7ffa94f61c48c8bf4a3704",
+  "marks": {},
+  "reviewer": "person",
+  "summary": "",
+  "updated": "2026-11-19T08:44:31.239Z",
+  "verdicts": [
+    {
+      "at": "2026-11-19T08:44:31.239Z",
+      "comments": [],
+      "event": "approve",
+      "head": "1c90e582f44df06dda7ffa94f61c48c8bf4a3704",
+      "into": "main",
+      "summary": ""
+    }
+  ]
+}

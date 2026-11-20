@@ -1,0 +1,13 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "6250957a11c1dff08fabc13d665559a49a7baecd",
+  "branch": "feature/hv2-hive-runner",
+  "created": "2026-10-31T08:42:01.960Z",
+  "kind": "feature",
+  "planFirst": true,
+  "title": "HV2: Hive's runner and record",
+  "via": "nucleus",
+  "worktree": "~/projects/Symbiote.worktrees/feature-hv2-hive-runner"
+}

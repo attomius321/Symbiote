@@ -1,0 +1,20 @@
+{
+  "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+  "branch": "feature/hive-reviewer-words",
+  "drafts": [],
+  "head": "483f87b981332a24c3993d809fcca22473689c52",
+  "marks": {},
+  "reviewer": "person",
+  "summary": "",
+  "updated": "2026-11-19T12:35:52.702Z",
+  "verdicts": [
+    {
+      "at": "2026-11-19T12:35:52.702Z",
+      "comments": [],
+      "event": "approve",
+      "head": "483f87b981332a24c3993d809fcca22473689c52",
+      "into": "main",
+      "summary": ""
+    }
+  ]
+}

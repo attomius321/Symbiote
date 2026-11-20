@@ -1,0 +1,12 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "dc78d571aab30ace8744d3493bf8d1dacee20bd8",
+  "branch": "fix/static-loadings",
+  "created": "2026-11-03T17:49:12.215Z",
+  "kind": "fix",
+  "planFirst": true,
+  "title": "static loadings",
+  "worktree": "~/projects/Symbiote.worktrees/fix-static-loadings"
+}

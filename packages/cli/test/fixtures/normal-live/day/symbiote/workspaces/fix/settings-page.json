@@ -1,0 +1,12 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "dc78d571aab30ace8744d3493bf8d1dacee20bd8",
+  "branch": "fix/settings-page",
+  "created": "2026-11-03T17:48:11.166Z",
+  "kind": "fix",
+  "planFirst": true,
+  "title": "Settings page",
+  "worktree": "~/projects/Symbiote.worktrees/fix-settings-page"
+}

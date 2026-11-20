@@ -1,0 +1,2 @@
+{"at":"2026-11-19T09:32:56.524Z","session":"e3ba8677-0c03-412a-95a7-f794234029ad","kind":"start","source":"startup"}
+{"at":"2026-11-19T09:32:56.699Z","session":"e3ba8677-0c03-412a-95a7-f794234029ad","kind":"prompt","text":"You are starting a new fix in this repository. Symbiote has already made its branch and its worktree: you are in that worktree now, ~/projects/Symbiote.worktrees/fix-card-moves-hidden-frame, with the branch fix/card-moves-hidden-frame (started from main at bade009) checked out. Work only here, on fi"}

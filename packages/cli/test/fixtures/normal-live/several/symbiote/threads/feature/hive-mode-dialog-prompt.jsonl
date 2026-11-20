@@ -1,0 +1,2 @@
+{"at":"2026-10-31T09:25:11.110Z","session":"bc05812d-2172-430b-b61f-8fe09b1002c9","kind":"start","source":"startup"}
+{"at":"2026-10-31T09:25:11.264Z","session":"bc05812d-2172-430b-b61f-8fe09b1002c9","kind":"prompt","text":"You are starting a new feature in this repository. Symbiote has already made its branch and its worktree: you are in that worktree now, ~/projects/Symbiote.worktrees/feature-hive-mode-dialog-prompt, with the branch feature/hive-mode-dialog-prompt (started from main at 21e510e) checked out. Work only"}
