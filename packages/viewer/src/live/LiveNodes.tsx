@@ -2,26 +2,13 @@
 // labels, each participant on it, each working group and its stations. A station whose agent acts
 // now (or whose turn is the person's) has a ring that breathes; reduced motion holds it still
 // (`Live.css`). Each node carries one unseen handle each way: React Flow draws an edge between
-// handles, and the wire draws the layout's own path.
+// handles, and the wire draws the layout's own path. The stations' names and icons and the
+// participants' icons are the mode's (V117a, decision 1226): the canvas gives its spec to the nodes
+// through `LiveSpecContext`.
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import type { LiveShared, LiveStation } from '@symbiote/core';
-import type { ReactNode } from 'react';
+import { createContext, useContext } from 'react';
 import { StatusLabel, type StatusTone } from '../ui/StatusLabel.js';
-import {
-  BranchIcon,
-  GaugeIcon,
-  HiveMindIcon,
-  IssuesIcon,
-  ListChecksIcon,
-  ListOrderedIcon,
-  MergeIcon,
-  NucleusIcon,
-  PencilIcon,
-  PullRequestIcon,
-  ReviewIcon,
-  ScaleIcon,
-  TagIcon,
-} from '../ui/icons.js';
+import { BranchIcon, IssuesIcon } from '../ui/icons.js';
 import { clockWords } from '../ui/clock-words.js';
 import { ageWords } from './live-age.js';
 import type {
@@ -31,47 +18,22 @@ import type {
   LiveSpineData,
   LiveStationData,
 } from './live-flow.js';
-import type { LiveTone } from './live-words.js';
+import type { LiveSpec, LiveTone } from './live-spec.js';
 import { useSecond } from './useSecond.js';
 
 /** A station's hexagon (30 × 33) and the ring round the one that acts (46 × 51). */
 const HEX = '15,1 28.5,8.75 28.5,24.25 15,32 1.5,24.25 1.5,8.75';
 const RING = '23,1 44,13 44,38 23,50 2,38 2,13';
 
-export const STATION_ICONS: Record<LiveStation, () => ReactNode> = {
-  write: PencilIcon,
-  check: ListChecksIcon,
-  review: ReviewIcon,
-  land: MergeIcon,
-  request: PullRequestIcon,
-};
-const STATION_NAMES: Record<LiveStation, string> = {
-  write: 'Write',
-  check: 'Check',
-  review: 'Review',
-  land: 'Land',
-  request: 'Request',
-};
+/** The mode's spec, for the nodes and the hover card: `LiveCanvas` provides it. */
+export const LiveSpecContext = createContext<LiveSpec | null>(null);
 
-/** Hive's mark on the spine: its crimson hexagon, the identity (never a state). */
-const HiveMark = () => (
-  <svg className="live-hive-mark" viewBox="0 0 52 52" aria-hidden="true">
-    <polygon className="outer" points="26,2 47,14 47,38 26,50 5,38 5,14" />
-    <polygon className="core" points="26,17 33.8,21.5 33.8,30.5 26,35 18.2,30.5 18.2,21.5" />
-  </svg>
-);
-
-const PARTICIPANT_ICONS: Record<LiveShared, () => ReactNode> = {
-  watch: TagIcon,
-  issues: ListOrderedIcon,
-  classifier: ScaleIcon,
-  alpha: () => <HiveMindIcon />,
-  hive: HiveMark,
-  limits: GaugeIcon,
-  'merge-queue': MergeIcon,
-  main: BranchIcon,
-  forge: PullRequestIcon,
-};
+/** The spec the canvas draws: a node is only ever drawn inside it. */
+export function useLiveSpec(): LiveSpec {
+  const spec = useContext(LiveSpecContext);
+  if (!spec) throw new Error('A Live node drawn outside LiveCanvas');
+  return spec;
+}
 
 /** A status's tone as `StatusLabel` takes it. */
 const STATUS: Record<LiveTone, StatusTone> = {
@@ -134,7 +96,7 @@ export function SpineNode({ data }: NodeProps<Node<LiveSpineData>>) {
   );
 }
 
-/** The spine's region labels: Issues, Hive, Landing. */
+/** The spine's region labels: the mode's (Hive's Issues, Hive, Landing). */
 export function RegionsNode({ data }: NodeProps<Node<LiveRegionsData>>) {
   return (
     <div className="live-spine">
@@ -150,8 +112,7 @@ export function RegionsNode({ data }: NodeProps<Node<LiveRegionsData>>) {
 /** A participant on the spine: its disc, its name, a line or two. */
 export function ParticipantNode({ data }: NodeProps<Node<LiveParticipantData>>) {
   const { name, words, tone, disc } = data;
-  // Hive off: Alpha Ceph is Nucleus again, by its own mark (V112e, decision 1182).
-  const Icon = name === 'alpha' && words.name === 'Nucleus' ? NucleusIcon : PARTICIPANT_ICONS[name];
+  const Icon = useLiveSpec().participantIcon(name, words);
   // Modifiers are attributes: class names are global, and `.hive` or `.main` are taken.
   return (
     <div
@@ -237,14 +198,14 @@ export function GroupNode({ data }: NodeProps<Node<LiveGroupData>>) {
             d={`M${t.x1},${t.y} L${t.x2},${t.y}`}
           />
         ))}
-        {words?.round && (
+        {words?.round && arc && (
           <>
             <path className="live-arc" d={arc.path} />
             <path className="live-arc-arrow" d={arc.arrow} />
           </>
         )}
       </svg>
-      {words?.round && (
+      {words?.round && arc && (
         <span className="live-round" style={{ left: arc.chip.x, top: arc.chip.y }}>
           <span className="live-pips">
             {words.round.pips.map((pip, i) => (
@@ -281,7 +242,8 @@ export function GroupNode({ data }: NodeProps<Node<LiveGroupData>>) {
 /** A station of a group's loop: its hexagon (the request a round star), its name and its fact. */
 export function StationNode({ data }: NodeProps<Node<LiveStationData>>) {
   const { name, words, acting } = data;
-  const Icon = STATION_ICONS[name];
+  const spec = useLiveSpec();
+  const Icon = spec.stationIcons[name]!;
   return (
     <div
       className="live-station"
@@ -295,14 +257,14 @@ export function StationNode({ data }: NodeProps<Node<LiveStationData>>) {
             <polygon points={RING} />
           </svg>
         )}
-        {name !== 'request' && (
+        {name !== spec.asked && (
           <svg className="live-hex-shape" viewBox="0 0 30 33" aria-hidden="true">
             <polygon points={HEX} />
           </svg>
         )}
         <Icon />
       </span>
-      <span className="live-station-name">{STATION_NAMES[name]}</span>
+      <span className="live-station-name">{spec.stationNames[name]}</span>
       {(words.fact || words.since) && (
         <span className="live-station-fact">
           {words.fact}

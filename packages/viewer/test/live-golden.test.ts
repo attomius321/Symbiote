@@ -8,9 +8,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MOMENTS, runOf, type LiveMoment } from '../e2e/live-data.js';
 import { liveWiresAt } from '../src/live/live-age.js';
-import { liveEdges, liveNodes, participantTones } from '../src/live/live-flow.js';
+import { liveEdges, liveNodes } from '../src/live/live-flow.js';
 import { liveGroups } from '../src/live/live-groups.js';
-import { liveLayout, type LiveKept } from '../src/live/live-layout.js';
+import { liveLayout, participantTones } from '../src/live/hive-live-spec.js';
+import type { LiveKept } from '../src/live/live-layout.js';
 import { groupWords, liveParticipants, type LiveGroupWords } from '../src/live/live-words.js';
 
 const zone = process.env.TZ;

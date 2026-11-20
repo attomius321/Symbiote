@@ -15,6 +15,25 @@ import type {
   WorkspaceSummary,
 } from '@symbiote/core';
 import type { LiveGroupIn } from './live-groups.js';
+import type {
+  LiveGroupWords as GroupWords,
+  LiveLook,
+  LiveParticipantWords,
+  LivePip,
+  LiveStationState,
+  LiveStationWords,
+  LiveTone,
+} from './live-spec.js';
+
+// The words' shapes are the engine's since V117a (decision 1226), under their names here.
+export type {
+  LiveLook,
+  LiveParticipantWords,
+  LivePip,
+  LiveStationState,
+  LiveStationWords,
+  LiveTone,
+};
 import { clockOf } from '../overview/day.js';
 import { plural } from '../ui/plural.js';
 import { offWords } from '../settings/hive-switch.js';
@@ -26,44 +45,8 @@ import { activityText } from '../workspaces/workspace-next.js';
 import { hiveSteps } from '../workspaces/workspace-steps.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 
-/** A tone as the sidenav's words give it. */
-export type LiveTone = 'run' | 'ok' | 'fail' | 'info' | 'idle' | 'you';
-
-/**
- * A station's hexagon: to come, done, acting (amber), the person's (violet), failed, paused, and
- * the step Hive off left (grey, V112e).
- */
-export type LiveStationState = 'todo' | 'done' | 'now' | 'you' | 'bad' | 'info' | 'off';
-
-/** A round's pip. */
-export type LivePip = 'todo' | 'bad' | 'now' | 'ok' | 'you' | 'info' | 'off';
-
-/**
- * How a group looks (V112e, decision 1181): forming dashed, landed green for its 30 s, stopped
- * red, the person's turn violet, Hive off translucent; a group in flight has none.
- */
-export type LiveLook = 'forming' | 'landed' | 'stopped' | 'you' | 'off';
-
-export interface LiveStationWords {
-  state: LiveStationState;
-  fact?: string;
-  /** While it runs: since when, a clock after its fact the station counts on (`1:15`). */
-  since?: string;
-}
-
-export interface LiveGroupWords {
-  title: string;
-  status: { word: string; tone: LiveTone };
-  /** Under the title: when it started, or its issue's label. */
-  sub: string;
-  round?: { words: string; pips: LivePip[] };
-  stations: Partial<Record<LiveStation, LiveStationWords>>;
-  /** The station whose ring breathes: the agent's turn or the person's. */
-  acting?: LiveStation;
-  /** Who acts now and what it does, since when; a landed group, when it leaves. */
-  live?: { who: string; words: string; tone: LiveTone; since?: string; leaves?: string };
-  look?: LiveLook;
-}
+/** A group's words at Hive's stations (the engine's, `live-spec.ts`). */
+export type LiveGroupWords = GroupWords<LiveStation>;
 
 export interface LiveGroupWordsInput {
   group: LiveGroupIn;
@@ -415,17 +398,6 @@ export function groupWords(input: LiveGroupWordsInput): LiveGroupWords {
     ...(acting ? { acting } : {}),
     ...(live ? { live } : {}),
   };
-}
-
-/** A participant's words: its name, a line or two; `quiet` when it is off. */
-export interface LiveParticipantWords {
-  name: string;
-  lines: string[];
-  quiet?: true;
-  /** `main`'s landings today, a star each (V112e, decision 1181). */
-  stars?: number;
-  /** The label watch's next read: its first line says in how long, counting down. */
-  next?: string;
 }
 
 export interface LiveParticipantInput {

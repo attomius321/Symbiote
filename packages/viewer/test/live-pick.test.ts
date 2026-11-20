@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { keptViewport, pickDrawn } from '../src/live/live-pick.js';
 import {
   HIVE_PICK,
   decorateLive,
-  keptViewport,
-  pickDrawn,
   pickOfNode,
   pickOfRoute,
   readLiveView,
   writeLiveView,
   type LivePick,
-} from '../src/live/live-pick.js';
+} from '../src/live/hive-live-spec.js';
 
 // What a click on Live's canvas picks, the marks a pick and a hover put on React Flow's nodes and
 // edges, and the pick and the view the tab keeps (V112d, decisions 1173 and 1175).

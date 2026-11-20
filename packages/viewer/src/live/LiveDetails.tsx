@@ -22,7 +22,6 @@ import { tip } from '../ui/tip.js';
 import { useTools } from '../workspaces/activity/api.js';
 import { useReviewLines } from '../workspaces/RunLog.js';
 import { useHiveDetail } from '../workspaces/useHiveDetail.js';
-import { keyOfJump } from './live-keys.js';
 import {
   liveCard,
   liveCardReads,
@@ -31,7 +30,7 @@ import {
   type LiveCardSection,
   type LiveJump,
 } from './live-card.js';
-import type { LivePick } from './live-pick.js';
+import { keyOfJump, type LivePick } from './hive-live-spec.js';
 import type { LiveTone } from './live-words.js';
 import { Since } from './LiveNodes.js';
 import { MARKS, SaidLine } from './LiveSaid.js';

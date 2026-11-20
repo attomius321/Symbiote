@@ -10,7 +10,14 @@
 // line and Hive's figures (1180); with Hive off, a strip on the canvas's card and Turn on Hive
 // (1182); the keys (1179, in the canvas).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { HiveLandingSetting, HiveState, LiveWire, WorkspaceSummary } from '@symbiote/core';
+import type {
+  HiveLandingSetting,
+  HiveState,
+  LiveShared,
+  LiveStation,
+  LiveWire,
+  WorkspaceSummary,
+} from '@symbiote/core';
 import { hiveFigures } from '../overview/hive-overview.js';
 import { useDay } from '../overview/useDay.js';
 import { TurnOnHive } from '../settings/TurnOnHive.js';
@@ -26,7 +33,16 @@ import type { LiveJump } from './live-card.js';
 import { liveFigures, liveHeadLine, type LiveFigure } from './live-figures.js';
 import { liveGroups, type LiveGroupIn } from './live-groups.js';
 import { groupWords, liveParticipants, type LiveGroupWords } from './live-words.js';
-import { HIVE_PICK, pickDrawn, readLiveView, writeLiveView, type LivePick } from './live-pick.js';
+import {
+  HIVE_LIVE,
+  HIVE_PICK,
+  readLiveView,
+  writeLiveView,
+  type LivePick,
+} from './hive-live-spec.js';
+import { routeHover, stationHover, type LiveHover } from './live-hover.js';
+import type { LiveLayout } from './live-layout.js';
+import { pickDrawn } from './live-pick.js';
 import { LiveCanvas } from './LiveCanvas.js';
 import { LiveDetails } from './LiveDetails.js';
 import { useLiveHive, useStreamless } from './useLive.js';
@@ -226,7 +242,7 @@ export function LivePage() {
       ),
     [pick, groups],
   );
-  const carded = ready && (wide || shown.kind !== 'hive');
+  const carded = ready && (wide || shown.kind !== HIVE_PICK.kind);
   const input = useMemo(
     () => ({
       pick: shown,
@@ -241,13 +257,33 @@ export function LivePage() {
     }),
     [shown, groups, groupWordsByKey, participants, workspaces, hive, merges, wires, now],
   );
-  const closable = !wide || shown.kind !== 'hive';
+  const closable = !wide || shown.kind !== HIVE_PICK.kind;
   const close = useCallback(() => onPick(HIVE_PICK), [onPick]);
   // The card's jumps as drawn: the keys open them (1179).
   const jumps = useRef<readonly LiveJump[]>([]);
   const onJumps = useCallback((drawn: readonly LiveJump[]) => {
     jumps.current = drawn;
   }, []);
+
+  // The hover card's words (V112d, decision 1176), from what is drawn: a station's group, a route's
+  // wires. A hover reads nothing.
+  const hover = useCallback(
+    (what: LiveHover, layout: LiveLayout<LiveShared, LiveStation>) => {
+      if (what.kind === 'station') {
+        const workspace = workspaces.find((w) => w.branch === what.key && w.hive);
+        const words = groupWordsByKey[what.key];
+        return stationHover({
+          ...(workspace ? { workspace } : {}),
+          ...(words ? { words } : {}),
+          station: what.station,
+          now: Date.now(),
+        });
+      }
+      const route = layout.routes.find((r) => r.key === what.key);
+      return route ? routeHover(route, wires) : null;
+    },
+    [workspaces, groupWordsByKey, wires],
+  );
 
   return (
     <div className="live">
@@ -298,13 +334,14 @@ export function LivePage() {
           )}
           {ready ? (
             <LiveCanvas
+              spec={HIVE_LIVE}
               groups={groups}
               wires={wires}
               now={now}
               groupWords={groupWordsByKey}
               participants={participants}
               heard={hive !== null}
-              workspaces={workspaces}
+              hover={hover}
               picked={carded ? shown : null}
               current={shown}
               onPick={onPick}

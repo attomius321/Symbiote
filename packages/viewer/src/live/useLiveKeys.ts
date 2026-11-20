@@ -1,30 +1,29 @@
 // Live's keys (V112e, decision 1179), bound while the canvas is drawn: `j` `k` the groups in slot
 // order, `→` `←` the picked group's stations then the spine, `y` what waits for the person, `↵`
-// `r` `o` `⇧O` the card's jumps, `f` the first view, `+` `−` zoom, `Esc` Hive, `?` every key. A
+// `r` `o` `⇧O` the card's jumps, `f` the first view, `+` `−` zoom, `Esc` the core, `?` every key. A
 // pick by key brings what it picked into view: the view pans, nothing is laid out (1159, 1175).
 // Never a key typed into a field, the sidenav's arrows, nor `↵` or the arrows on a button.
 import { useReactFlow } from '@xyflow/react';
 import { useEffect, useRef, type RefObject } from 'react';
-import type { LiveShared, LiveStation } from '@symbiote/core';
 import { useShell } from '../shell/shell-context.js';
 import { keyIsTaken } from '../ui/keys.js';
-import type { LiveJump } from './live-card.js';
 import { jumpOfKey, nextWaiting, stepAlong, stepGroup } from './live-keys.js';
 import type { LiveLayout } from './live-layout.js';
-import { HIVE_PICK, type LivePick } from './live-pick.js';
+import { CORE_PICK, type SpecPick } from './live-pick.js';
+import type { LiveGroupWords, LiveJumpIn, LiveSpec } from './live-spec.js';
 import { liveFrame, liveView } from './live-view.js';
-import { LIVE_SHARED, type LiveGroupWords } from './live-words.js';
 
-export interface LiveKeysInput {
-  layout: LiveLayout;
-  groupWords: Readonly<Record<string, LiveGroupWords>>;
+export interface LiveKeysInput<P extends string, S extends string, C extends P> {
+  spec: LiveSpec<P, S, C>;
+  layout: LiveLayout<P, S>;
+  groupWords: Readonly<Record<string, LiveGroupWords<S>>>;
   /** Each participant's tone now: the person's turn is violet. */
-  tones: Partial<Record<LiveShared, string>>;
+  tones: Partial<Record<P, string>>;
   /** What is picked now, whether its card shows or not. */
-  current: LivePick;
-  onPick: (pick: LivePick) => void;
+  current: SpecPick<P, S, C>;
+  onPick: (pick: SpecPick<P, S, C>) => void;
   /** The card's jumps as drawn. */
-  jumps: RefObject<readonly LiveJump[]>;
+  jumps: RefObject<readonly LiveJumpIn[]>;
   width: number;
   height: number;
 }
@@ -34,17 +33,19 @@ const CONTROL = 'button, a[href], input, select, textarea, summary, [role="butto
 /** Room kept between what a key picked and the canvas's edge. */
 const ROOM = 24;
 
-export function useLiveKeys(input: LiveKeysInput): void {
+export function useLiveKeys<P extends string, S extends string, C extends P>(
+  input: LiveKeysInput<P, S, C>,
+): void {
   const { zoomIn, zoomOut, setViewport, getViewport } = useReactFlow();
   const shell = useShell();
   const latest = useRef(input);
   latest.current = input;
   // The station a walk along the arrows left its group from: `←` from the spine goes back to it.
-  const walked = useRef<LivePick | null>(null);
+  const walked = useRef<SpecPick<P, S, C> | null>(null);
 
   useEffect(() => {
-    /** The box a pick stands in, in the layout's space; none for Hive. */
-    const boxOf = (pick: LivePick) => {
+    /** The box a pick stands in, in the layout's space; none for the core. */
+    const boxOf = (pick: SpecPick<P, S, C>) => {
       const { layout } = latest.current;
       if (pick.kind === 'group') {
         const g = layout.groups.find((group) => group.key === pick.key);
@@ -59,7 +60,7 @@ export function useLiveKeys(input: LiveKeysInput): void {
       return null;
     };
     /** Pans the least that shows `pick` whole; nothing when it shows already. */
-    const bringIntoView = (pick: LivePick) => {
+    const bringIntoView = (pick: SpecPick<P, S, C>) => {
       const box = boxOf(pick);
       if (!box) return;
       const { width, height } = latest.current;
@@ -73,7 +74,7 @@ export function useLiveKeys(input: LiveKeysInput): void {
       if (dx === 0 && dy === 0) return;
       void setViewport({ x: view.x + dx, y: view.y + dy, zoom: view.zoom }, { duration: 200 });
     };
-    const pick = (next: LivePick | null) => {
+    const pick = (next: SpecPick<P, S, C> | null) => {
       if (!next) return;
       latest.current.onPick(next);
       bringIntoView(next);
@@ -84,7 +85,11 @@ export function useLiveKeys(input: LiveKeysInput): void {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('.sidenav')) return;
       const onControl = target !== null && target.closest(CONTROL) !== null;
-      const { layout, groupWords, tones, current, jumps, width, height } = latest.current;
+      const { spec, layout, groupWords, tones, current, jumps, width, height } = latest.current;
+      // The spine's participants drawn now, in its order.
+      const spine = spec.regions
+        .flatMap((r) => r.participants)
+        .filter((name) => !layout.spine.participants[name].hidden);
       const slots = [...layout.groups].sort((a, b) => a.slot - b.slot);
       const order = slots.map((g) => g.key);
       switch (event.key) {
@@ -97,11 +102,12 @@ export function useLiveKeys(input: LiveKeysInput): void {
           if (onControl) return;
           const group =
             current.kind === 'group' ? layout.groups.find((g) => g.key === current.key) : null;
-          const stations: LiveStation[] = group ? group.stations.map((s) => s.name) : [];
+          const stations: S[] = group ? group.stations.map((s) => s.name) : [];
           const next = stepAlong(
+            spec,
             current,
             stations,
-            LIVE_SHARED,
+            spine,
             event.key === 'ArrowRight' ? 1 : -1,
             walked.current ?? undefined,
           );
@@ -110,22 +116,24 @@ export function useLiveKeys(input: LiveKeysInput): void {
           break;
         }
         case 'y': {
-          const waiting: LivePick[] = [
-            ...order.flatMap((key): LivePick[] =>
+          const waiting: SpecPick<P, S, C>[] = [
+            ...order.flatMap((key): SpecPick<P, S, C>[] =>
               groupWords[key]?.status.tone === 'you' ? [{ kind: 'group', key }] : [],
             ),
-            ...LIVE_SHARED.flatMap((name): LivePick[] =>
-              name !== 'hive' && tones[name] === 'you' ? [{ kind: 'participant', name }] : [],
+            ...spine.flatMap((name): SpecPick<P, S, C>[] =>
+              name !== spec.core && tones[name] === 'you'
+                ? [{ kind: 'participant', name: name as Exclude<P, C> }]
+                : [],
             ),
           ];
           pick(nextWaiting(waiting, current));
           break;
         }
         case 'Escape':
-          latest.current.onPick(HIVE_PICK);
+          latest.current.onPick(CORE_PICK);
           break;
         case 'f':
-          void setViewport(liveView(liveFrame(width), width, height), { duration: 200 });
+          void setViewport(liveView(liveFrame(spec, width), width, height), { duration: 200 });
           break;
         case '+':
         case '=':
@@ -142,7 +150,7 @@ export function useLiveKeys(input: LiveKeysInput): void {
         case 'o':
         case 'O': {
           if (event.key === 'Enter' && onControl) return;
-          const jump = jumpOfKey(event.key, jumps.current ?? []);
+          const jump = jumpOfKey(spec, event.key, jumps.current ?? []);
           if (!jump) return;
           if (jump.external) window.open(jump.href, '_blank', 'noreferrer');
           else shell?.open?.(jump.href);

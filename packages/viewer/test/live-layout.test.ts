@@ -14,14 +14,14 @@ import {
 } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { LiveGroupIn } from '../src/live/live-groups.js';
+import type { LiveKept } from '../src/live/live-layout.js';
 import {
   LIVE_REGIONS,
   LIVE_STATION_ORDER,
-  type LiveKept,
   type LiveLayout,
   type LiveRoute,
   liveLayout,
-} from '../src/live/live-layout.js';
+} from '../src/live/hive-live-spec.js';
 
 /** The canvases of the proofs' windows, as the spike's page measures them. */
 const LARGE = 1828; // 2560 × 1360: a canvas of 1828 × 1214

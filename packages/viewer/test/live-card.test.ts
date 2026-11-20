@@ -5,7 +5,7 @@ import { moment, type LiveMoment } from '../e2e/live-data.js';
 import { liveWiresAt } from '../src/live/live-age.js';
 import { liveCard, liveCardReads, type LiveCard, type LiveSaid } from '../src/live/live-card.js';
 import { liveGroups } from '../src/live/live-groups.js';
-import { HIVE_PICK, type LivePick } from '../src/live/live-pick.js';
+import { HIVE_PICK, type LivePick } from '../src/live/hive-live-spec.js';
 import { groupWords, liveParticipants, type LiveGroupWords } from '../src/live/live-words.js';
 import { detailAt, logAt, toolsAt, type LiveRun } from './live-records.js';
 

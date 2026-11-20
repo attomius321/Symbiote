@@ -5,26 +5,12 @@
 // gives slots in.
 import type { BranchReviewList, IssueQueueState, LiveHive, WorkspaceSummary } from '@symbiote/core';
 import { hiveGroups } from '../workspaces/workspace-groups.js';
+import type { LiveGroupIn } from './live-spec.js';
+
+// A group's shape is the engine's since V117a (decision 1226).
+export type { LiveGroupIn };
 
 /** A working group as the layout takes it. */
-export interface LiveGroupIn {
-  /** What keeps its slot: its branch, or `#<issue>` while it forms. */
-  key: string;
-  branch?: string;
-  /** The issue it came from, or forms from. */
-  issue?: number;
-  /** Its issue is taken and it waits to start: no branch yet (a dashed outline). */
-  forming?: true;
-  /** It lands by a pull or merge request: a fifth station, beyond Land. */
-  request?: true;
-  /** A dotted tether to Hive while it has no wire: a group in flight (not forming, not stopped). */
-  tether?: true;
-  /** It landed in the last 30 s (decision 1172): drawn until then, with no tether. */
-  landed?: true;
-  /** When a landed group leaves: 30 s after its landing ended (V112e, decision 1181). */
-  leaves?: string;
-}
-
 /** How long a landed group stays drawn after its landing ended (the design's 30 s). */
 export const LANDED_MS = 30_000;
 

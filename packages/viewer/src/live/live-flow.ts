@@ -4,15 +4,21 @@
 // each route is one `live-wire` edge that draws the layout's path, its chip packed in its row
 // (`live-chips.ts`). The nodes follow the layout and the words; the edges the layout and the wires'
 // phases, so a wire fading touches only its edge. Pure: plain data, typed as React Flow takes it.
-import type { HiveIcon, LiveShared, LiveStation, LiveWire } from '@symbiote/core';
+import type { HiveIcon } from '@symbiote/core';
 import { ageWords, livePhase } from './live-age.js';
 import { packChips, type ChipIn, type ChipPlaced, type ChipRow } from './live-chips.js';
-import type { LiveLayout, LiveRoute, Point } from './live-layout.js';
-import type { LiveGroupWords, LiveParticipantWords, LiveStationWords } from './live-words.js';
+import type { LiveLayout, LiveParticipantBox, LiveRoute, Point } from './live-layout.js';
+import type {
+  LiveGroupWords,
+  LiveParticipantWords,
+  LiveSpec,
+  LiveStationWords,
+  LiveWireIn,
+} from './live-spec.js';
 
 /** A wire's colour: the feed's tones, `fail` drawn red and `idle` in the edge's grey. */
 export type LiveWireTone = 'run' | 'ok' | 'error' | 'you' | 'info' | 'muted';
-const TONE: Record<LiveWire['tone'], LiveWireTone> = {
+const TONE: Record<LiveWireIn['tone'], LiveWireTone> = {
   run: 'run',
   ok: 'ok',
   fail: 'error',
@@ -30,8 +36,8 @@ export interface LiveSpineData extends Record<string, unknown> {
 export interface LiveRegionsData extends Record<string, unknown> {
   regions: { name: string; x: number; y: number }[];
 }
-export interface LiveParticipantData extends Record<string, unknown> {
-  name: LiveShared;
+export interface LiveParticipantData<P extends string = string> extends Record<string, unknown> {
+  name: P;
   words: LiveParticipantWords;
   tone?: LiveWireTone;
   /** Its disc's centre, relative to the node. */
@@ -45,12 +51,12 @@ export interface LiveGroupData extends Record<string, unknown> {
   words?: LiveGroupWords;
   tab: { maxWidth: number };
   track: { x1: number; x2: number; y: number; to: string; done: boolean }[];
-  arc: { path: string; arrow: string; chip: Point };
+  arc?: { path: string; arrow: string; chip: Point };
   /** The top of the line that says who acts now. */
   live: number;
 }
-export interface LiveStationData extends Record<string, unknown> {
-  name: LiveStation;
+export interface LiveStationData<S extends string = string> extends Record<string, unknown> {
+  name: S;
   words: LiveStationWords;
   acting: boolean;
 }
@@ -132,11 +138,11 @@ const nodeId = {
 };
 
 /** The nodes: the spine's, its participants, then each group before its stations. */
-export function liveNodes(
-  layout: LiveLayout,
-  groups: Readonly<Record<string, LiveGroupWords>>,
-  participants: Readonly<Record<LiveShared, LiveParticipantWords>>,
-  tones: Readonly<Partial<Record<LiveShared, LiveWireTone>>>,
+export function liveNodes<P extends string, S extends string>(
+  layout: LiveLayout<P, S>,
+  groups: Readonly<Record<string, LiveGroupWords<S>>>,
+  participants: Readonly<Record<P, LiveParticipantWords>>,
+  tones: Readonly<Partial<Record<P, LiveWireTone>>>,
 ): LiveNode[] {
   const { spine } = layout;
   const top = spine.top - SPINE_PAD;
@@ -169,9 +175,11 @@ export function liveNodes(
     },
   ];
   for (const [name, p] of Object.entries(spine.participants) as [
-    LiveShared,
-    LiveLayout['spine']['participants'][LiveShared],
+    P,
+    LiveLayout['spine']['participants'][P],
   ][]) {
+    // Drawn only while wired, and no wire reaches it: its place stays empty (decision 1228).
+    if (p.hidden) continue;
     const tone = tones[name];
     nodes.push({
       id: nodeId.participant(name),
@@ -189,8 +197,7 @@ export function liveNodes(
   }
   for (const g of layout.groups) {
     const words = groups[g.key];
-    const state = (name: string) =>
-      words?.stations[name as keyof LiveGroupWords['stations']]?.state;
+    const state = (name: string) => words?.stations[name as S]?.state;
     nodes.push({
       id: nodeId.group(g.key),
       type: 'live-group',
@@ -210,7 +217,7 @@ export function liveNodes(
           const after = state(t.to);
           return { ...t, done: before === 'done' && after !== undefined && after !== 'todo' };
         }),
-        arc: g.arc,
+        ...(g.arc ? { arc: g.arc } : {}),
         live: g.live,
       },
     });
@@ -232,11 +239,13 @@ export function liveNodes(
 }
 
 /** Each participant's colour: its newest bright wire's tone, but a grey one. */
-export function participantTones(
-  wires: readonly LiveWire[],
+export function participantTones<P extends string, S extends string>(
+  spec: LiveSpec<P, S>,
+  wires: readonly LiveWireIn<P | S>[],
   now: number,
-): Partial<Record<LiveShared, LiveWireTone>> {
-  const newest = new Map<string, LiveWire>();
+): Partial<Record<P, LiveWireTone>> {
+  const stations = new Set<string>(spec.stations);
+  const newest = new Map<string, LiveWireIn<P | S>>();
   for (const w of wires) {
     if (livePhase(w, now) !== 'bright') continue;
     for (const end of [w.from, w.to]) {
@@ -244,19 +253,18 @@ export function participantTones(
       if (!was || was.at <= w.at) newest.set(end, w);
     }
   }
-  const out: Partial<Record<LiveShared, LiveWireTone>> = {};
+  const out: Partial<Record<P, LiveWireTone>> = {};
   for (const [end, w] of newest) {
     const tone = TONE[w.tone];
-    if (tone !== 'muted' && !STATION_NAMES.has(end)) out[end as LiveShared] = tone;
+    if (tone !== 'muted' && !stations.has(end)) out[end as P] = tone;
   }
   return out;
 }
-const STATION_NAMES = new Set(['write', 'check', 'review', 'land', 'request']);
 
 /** The edges: one a route, its newest wire's tone, phase, arrow and chip; its wires' pulses. */
-export function liveEdges(
-  layout: LiveLayout,
-  wires: readonly LiveWire[],
+export function liveEdges<P extends string, S extends string>(
+  layout: LiveLayout<P, S>,
+  wires: readonly LiveWireIn<P | S>[],
   now: number,
   size = 13,
 ): LiveEdge[] {
@@ -268,14 +276,14 @@ export function liveEdges(
     });
   const rows = new Map<string, ChipRow>();
   const groups = new Map(layout.groups.map((g) => [g.key, g]));
-  const xs = Object.values(layout.spine.participants);
+  const xs: LiveParticipantBox[] = Object.values(layout.spine.participants);
   const spineFrom = Math.min(...xs.map((p) => p.x - p.width / 2));
   const spineTo = Math.max(...xs.map((p) => p.x + p.width / 2));
   const edges: LiveEdge[] = [];
   const chips = new Map<string, Omit<LiveChip, keyof ChipPlaced>>();
   for (const route of layout.routes) {
     const live = drawn(route);
-    const newest = live.reduce<LiveWire | undefined>(
+    const newest = live.reduce<LiveWireIn<P | S> | undefined>(
       (best, w) => (!best || best.at < w.at || (best.at === w.at && best.id < w.id) ? w : best),
       undefined,
     );

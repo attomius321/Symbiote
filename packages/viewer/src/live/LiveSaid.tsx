@@ -3,8 +3,7 @@
 import type { ReactNode } from 'react';
 import { FEED_ICONS } from '../overview/parts.js';
 import { DoneIcon, FailedIcon, IdleIcon, SpinIcon, StoppedIcon, WaitingIcon } from '../ui/icons.js';
-import type { LiveSaid } from './live-card.js';
-import type { LiveTone } from './live-words.js';
+import type { LiveSaid, LiveTone } from './live-spec.js';
 
 /** A row's mark: the tone's icon, as a status draws it. */
 export const MARKS: Record<LiveTone, () => ReactNode> = {

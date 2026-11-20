@@ -4,8 +4,14 @@
 import type { LiveStation } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { LiveJump } from '../src/live/live-card.js';
-import { jumpOfKey, keyOfJump, nextWaiting, stepAlong, stepGroup } from '../src/live/live-keys.js';
-import { HIVE_PICK, type LivePick } from '../src/live/live-pick.js';
+import { nextWaiting, stepGroup } from '../src/live/live-keys.js';
+import {
+  HIVE_PICK,
+  jumpOfKey,
+  keyOfJump,
+  stepAlong,
+  type LivePick,
+} from '../src/live/hive-live-spec.js';
 import { LIVE_SHARED } from '../src/live/live-words.js';
 
 const ORDER = ['fix/13', '#14', 'feature/x'];
