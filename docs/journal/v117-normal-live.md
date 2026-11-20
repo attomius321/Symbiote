@@ -247,5 +247,7 @@ wires (the person's OK). Decisions 1238–1246.
   paint, navigation to the first group drawn, 113–206 ms as the groups went from 1 to 10 (median
   164; Hive's V112c: 137–175); a plan's line appended to a thread to its wire drawn, 47–56 ms
   (median 50; V117b's part leaves the server 37 ms after the line).
-- `pnpm check` (316 files, 4,481 tests), `pnpm build`.
-
+- `pnpm check` (316 files, 4,481 tests), `pnpm build`. `pnpm test:e2e`: 575 of 577 viewer tests,
+  the two failures this branch's: `shell.spec.ts:60` and `workspace-history.spec.ts:110` count the
+  sidenav's links by place, and Live is now second in normal mode. Both now say so; their two files
+  pass (16 tests). The nexus's 32 of 32.
