@@ -243,6 +243,9 @@ What differs from the plan above, and why:
   whole; it gains `"normal":null` as `events.test.ts:146` does. No other existing assertion changed.
 - **`server.ts` changed by one line** (`normal: () => normalLive.read()`): the stream's reads are
   wired there.
+- **One viewer file changed, for a fix the merge check asked for**: `src/diff/store.ts` holds a save
+  while that name's load is on its way. `review-progress.spec.ts:225` failed on `main` too (8 of 15
+  runs); the person asked for it fixed on this branch. Live's files are not touched.
 
 Results: see the journal. Each trap's test fails with its handling removed, and four of the five
 also fail a real moment. A warm read of this repository's records takes 8 ms (median); a real

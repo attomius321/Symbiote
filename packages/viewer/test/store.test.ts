@@ -137,3 +137,58 @@ describe('a value too large to outlive the page', () => {
     ]);
   });
 });
+
+describe('a save made while its saved value is still loading (fix/early-marks)', () => {
+  /** Each request: its method and body; a GET waits for `answer` with the saved value. */
+  let requests: { method: string; body?: string; answer: (value: unknown) => void }[] = [];
+  beforeEach(() => {
+    requests = [];
+    vi.stubGlobal(
+      'fetch',
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((resolve) => {
+          requests.push({
+            method: init?.method ?? 'GET',
+            ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+            answer: (value) => resolve(new Response(JSON.stringify(value), { status: 200 })),
+          });
+        }),
+    );
+  });
+  const writes = () => requests.filter((r) => r.method !== 'GET').map((r) => r.body);
+
+  it('waits for the load: the saved value is read before the early one is written over it', async () => {
+    const store = serverStore();
+    const loaded = store.load('review');
+    store.save('review', { 'file:a.ts': 'b1' });
+    await settle();
+    // A slow server: the early mark must not reach it before its read of the saved marks.
+    expect(writes()).toEqual([]);
+    requests[0]?.answer({ square: 'f1' });
+    expect(await loaded).toEqual({ square: 'f1' });
+    // The page saves both once they arrived: that newer value replaces the early one.
+    store.save('review', { square: 'f1', 'file:a.ts': 'b1' });
+    await settle();
+    expect(writes()).toEqual(['{"square":"f1","file:a.ts":"b1"}']);
+  });
+
+  it('sends the early value once the load ended, when nothing replaced it', async () => {
+    const store = serverStore();
+    const loaded = store.load('drafts');
+    store.save('drafts', { drafts: ['a'] });
+    await settle();
+    expect(writes()).toEqual([]);
+    requests[0]?.answer(null);
+    await loaded;
+    await settle();
+    expect(writes()).toEqual(['{"drafts":["a"]}']);
+  });
+
+  it("does not hold another name's save", async () => {
+    const store = serverStore();
+    void store.load('review');
+    store.save('drafts', { drafts: ['a'] });
+    await settle();
+    expect(writes()).toEqual(['{"drafts":["a"]}']);
+  });
+});

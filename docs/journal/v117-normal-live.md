@@ -135,3 +135,28 @@ one line of `server.ts`. The viewer is not touched. Decisions 1230–1237.
 
 Not verified: a page drawing the part (V117c), and the part on a real Nucleus start or merge as it
 happens; the moments are replayed from the records.
+
+## Fix — a mark made before the saved review arrives no longer writes over it (2026-11-20, branch `feature/v117b-normal-live-wires`)
+
+The merge check of `e25503d` failed one e2e test, `review-progress.spec.ts:225` (fix/early-marks):
+the saved mark `square` was lost, "3 of 5 symbols reviewed" where 4 were. Not V117b's: on `main`
+(`eb0f120`, built from `git archive`) the test failed 8 of 15 runs alone, on this branch 10 of 15.
+The person asked for it fixed here.
+
+**Learned**:
+- **The early save raced the load it was meant to wait for.** A file viewed before the saved
+  review arrived was saved at once (`PUT`). When that write reached the server before its read of
+  the saved marks, the read returned the early mark alone, and `withEarlyMarks` had nothing left to
+  keep. The test holds the read in the browser, so the write usually won.
+- **The server store now holds a save while that name's load is on its way** (`src/diff/store.ts`).
+  Once the load ends, the page saves the saved and the early marks together, and that newer value
+  replaces the waiting one; a value nothing replaced goes then. Drafts (`withEarlyEdits`) had the
+  same race and take the same path.
+
+**Verification**:
+- `test/store.test.ts`: three new tests (a save waits for its name's load, then is replaced; sent
+  once the load ends; another name's save is not held). The first two failed before the fix.
+- `review-progress.spec.ts:225`: 15 of 15, then 40 of 40 runs pass (`main`: 7 of 15). Its file
+  passes whole.
+- `pnpm check` (315 files, 4,456 tests), `pnpm build` and `pnpm test:e2e` (560 viewer, 32 nexus)
+  pass.
