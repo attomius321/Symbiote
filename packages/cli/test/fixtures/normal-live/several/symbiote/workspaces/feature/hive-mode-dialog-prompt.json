@@ -1,0 +1,12 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "21e510eb656828272059689f6a3cc601dd24fcf5",
+  "branch": "feature/hive-mode-dialog-prompt",
+  "created": "2026-10-31T09:25:10.532Z",
+  "kind": "feature",
+  "planFirst": true,
+  "title": "hive mode dialog prompt",
+  "worktree": "~/projects/Symbiote.worktrees/feature-hive-mode-dialog-prompt"
+}

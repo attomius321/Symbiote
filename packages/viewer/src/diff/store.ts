@@ -26,6 +26,12 @@ export interface Store {
 export function serverStore(): Store {
   const pending = new Map<StateName, unknown>();
   const timers = new Map<StateName, number>();
+  /**
+   * Each name's load still on its way (fix/early-marks): a save made meanwhile waits for it, so
+   * the saved value is read before it is written over. The page saves both together once they
+   * arrive, which replaces the waiting one.
+   */
+  const loading = new Map<StateName, Promise<unknown>>();
   // One write at a time per name, so an older value never lands after a newer one; what is not
   // written when the page goes goes with it (`ui/saves.ts`).
   const writes = new Map<StateName, Saves>();
@@ -39,26 +45,37 @@ export function serverStore(): Store {
   };
 
   const flush = (name: StateName) => {
-    if (!pending.has(name)) return;
+    if (!pending.has(name) || loading.has(name)) return;
     writesOf(name).save(JSON.stringify(pending.get(name)));
     pending.delete(name);
   };
   window.addEventListener('pagehide', () => {
+    loading.clear();
     for (const name of [...pending.keys()]) flush(name);
     for (const timer of timers.values()) window.clearTimeout(timer);
     timers.clear();
     for (const name of writes.keys()) writesOf(name).leave();
   });
 
-  return {
+  const store: Store = {
     server: true,
-    async load(name) {
-      try {
-        const response = await fetch(`./api/state/${name}`);
-        return response.ok ? ((await response.json()) as unknown) : null;
-      } catch {
-        return null;
-      }
+    load(name) {
+      const read = (async () => {
+        try {
+          const response = await fetch(`./api/state/${name}`);
+          return response.ok ? ((await response.json()) as unknown) : null;
+        } catch {
+          return null;
+        }
+      })();
+      loading.set(name, read);
+      void read.then(() => {
+        if (loading.get(name) !== read) return;
+        loading.delete(name);
+        // What waited goes after the page's own answer to the load, which may replace it.
+        if (pending.has(name)) store.save(name, pending.get(name));
+      });
+      return read;
     },
     save(name, value, delay = 0) {
       pending.set(name, value);
@@ -74,6 +91,7 @@ export function serverStore(): Store {
       pending.delete(name);
     },
   };
+  return store;
 }
 
 /** Browser storage, for a graph opened from a file: per revision pair (or change request). */

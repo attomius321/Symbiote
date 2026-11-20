@@ -1,0 +1,13 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+  "branch": "fix/card-moves-hidden-frame",
+  "created": "2026-11-19T09:32:55.501Z",
+  "kind": "fix",
+  "planFirst": false,
+  "title": "Sidenav cards slide oddly a few seconds after switching Symbiotes in the nexus",
+  "via": "nucleus",
+  "worktree": "~/projects/Symbiote.worktrees/fix-card-moves-hidden-frame"
+}

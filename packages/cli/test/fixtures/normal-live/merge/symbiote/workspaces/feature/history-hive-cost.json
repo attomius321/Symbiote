@@ -1,0 +1,13 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+  "branch": "feature/history-hive-cost",
+  "created": "2026-11-19T09:05:57.670Z",
+  "kind": "feature",
+  "planFirst": true,
+  "title": "A Hive workspace's total cost in History",
+  "via": "nucleus",
+  "worktree": "~/projects/Symbiote.worktrees/feature-history-hive-cost"
+}

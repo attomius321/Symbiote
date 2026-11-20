@@ -1,0 +1,20 @@
+{
+  "base": "bd1f7c4bc2ca24a312b0cfd42343cd07e0621e82",
+  "branch": "fix/flaky-e2e-specs",
+  "drafts": [],
+  "head": "e8189764dfb8e2f669691e172a18b4940f506eda",
+  "marks": {},
+  "reviewer": "person",
+  "summary": "",
+  "updated": "2026-11-19T08:43:36.696Z",
+  "verdicts": [
+    {
+      "at": "2026-11-19T08:43:36.696Z",
+      "comments": [],
+      "event": "approve",
+      "head": "e8189764dfb8e2f669691e172a18b4940f506eda",
+      "into": "main",
+      "summary": ""
+    }
+  ]
+}

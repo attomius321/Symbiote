@@ -12,6 +12,8 @@ import {
   EVENT_PARTS,
   eventStream,
   liveOf,
+  normalOfRecord,
+  normalOfWrite,
   partsOfRecord,
   partsOfWrite,
   type EventPart,
@@ -152,6 +154,7 @@ describe('the stream (V94a)', () => {
         scribe: null,
         asks: { asks: [] },
         hive: null,
+        normal: null,
       },
     });
     page.close();
@@ -854,5 +857,152 @@ describe("the sidenav's Refresh (V115)", () => {
       parts: { workspaces: { workspaces: [] } },
       failed: ['merges'],
     });
+  });
+});
+
+describe("normal mode's Live wires, a part of their own (V117b)", () => {
+  /** What a record triggers in all: the shell's and Hive's parts, then normal mode's. */
+  const all = (path: string) => [...partsOfRecord(path), ...normalOfRecord(path)];
+
+  it('maps the records normal mode writes to the normal part, beside the parts they had', () => {
+    expect(all('threads/feature/x.jsonl')).toEqual(['workspaces', 'normal']);
+    expect(all('activity/feature/x.jsonl')).toEqual(['workspaces', 'normal']);
+    expect(all('workspaces/feature/x.json')).toEqual(['workspaces', 'reviews', 'normal']);
+    expect(all('reviews/feature/x/ada@example.com.json')).toEqual([
+      'reviews',
+      'workspaces',
+      'normal',
+    ]);
+    expect(all('nucleus-activity.jsonl')).toEqual(['nucleus', 'normal']);
+    expect(all('nucleus-activity.1.jsonl')).toEqual(['nucleus', 'normal']);
+    expect(all('merges.json')).toEqual(['merges', 'workspaces', 'reviews', 'hive', 'normal']);
+    // Hive's and the issues' records, Nucleus's state, the settings: not normal mode's wires.
+    for (const path of [
+      'hive/feature/x.json',
+      'hive/feature/x.jsonl',
+      'hive.json',
+      'issues/13.jsonl',
+      'nucleus.json',
+      'scribe-activity.jsonl',
+      'config.json',
+      'threads/.x.jsonl.tmp',
+      'reviews/feature/x/.ada.json.1.tmp',
+    ]) {
+      expect(normalOfRecord(path)).toEqual([]);
+    }
+  });
+
+  it('a thread write never yields the hive part', () => {
+    for (const path of ['threads/feature/x.jsonl', 'threads/hive/x.jsonl', 'threads/x.jsonl']) {
+      expect(all(path)).not.toContain('hive');
+    }
+  });
+
+  it('maps the write requests that may change its wires', () => {
+    for (const path of [
+      '/api/workspaces',
+      '/api/workspaces/stop',
+      '/api/merges/approve',
+      '/api/nucleus/send',
+      '/api/mcp',
+      '/api/mcp/answer',
+    ]) {
+      expect(normalOfWrite(path)).toEqual(['normal']);
+    }
+    for (const path of [
+      '/api/workspaces/draft',
+      '/api/hive',
+      '/api/issues/3',
+      '/api/scribe/send',
+    ]) {
+      expect(normalOfWrite(path)).toEqual([]);
+    }
+  });
+
+  /** A stream over the normal part, Hive's and the workspaces, Claude Code's list as slow as asked. */
+  async function normalStream(slow: { hive?: number; sessions?: number } = {}) {
+    const records = mkdtempSync(join(tmpdir(), 'events-normal-'));
+    folders.push(records);
+    mkdirSync(join(records, 'threads'));
+    const values: Partial<Record<EventPart, unknown>> = {
+      workspaces: { workspaces: [] },
+      hive: { wires: [] },
+      normal: { wires: [], turns: [], merges: {} },
+    };
+    const reads: Record<string, number> = {};
+    const read =
+      (part: EventPart, ms = 0) =>
+      async () => {
+        reads[part] = (reads[part] ?? 0) + 1;
+        if (ms) await wait(ms);
+        return values[part];
+      };
+    stream = eventStream({
+      read: {
+        workspaces: read('workspaces'),
+        hive: read('hive', slow.hive),
+        normal: read('normal'),
+      },
+      roots: () => Promise.resolve([records]),
+      ...(slow.sessions
+        ? { sessions: () => wait(slow.sessions!).then(() => [{ id: 's', status: 'busy' }]) }
+        : {}),
+      timing: { first: 5, between: 50, safety: 60_000, alive: 25_000, live: 60_000 },
+    });
+    const events = stream;
+    server = createServer((req, res) => void events.open(req, res));
+    await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', () => resolve()));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/events`;
+    return { url, records, values, reads, stream: events };
+  }
+
+  it("sends the normal part on its own, never waiting for Hive's", async () => {
+    const t = await normalStream({ hive: 300 });
+    const page = await listen(t.url);
+    await page.next('state');
+    t.values.hive = { wires: [{ id: 'h' }] };
+    t.values.normal = { wires: [{ id: 'n' }], turns: [], merges: {} };
+    const t0 = Date.now();
+    t.stream.changed(['hive', 'normal'], 'test');
+    const first = await page.next('change');
+    expect(first.data).toEqual({
+      parts: { normal: { wires: [{ id: 'n' }], turns: [], merges: {} } },
+    });
+    expect(Date.now() - t0).toBeLessThan(250);
+    const second = await page.next('change', page.events.indexOf(first) + 1);
+    expect(second.data).toEqual({ parts: { hive: { wires: [{ id: 'h' }] } } });
+    page.close();
+  });
+
+  it("reads it at once on a thread's line from another process, not behind Claude Code's list", async () => {
+    const t = await normalStream({ sessions: 400 });
+    const page = await listen(t.url);
+    await page.next('state');
+    const hive = t.reads.hive ?? 0;
+    t.values.normal = { wires: [{ id: 'said' }], turns: [], merges: {} };
+    const t0 = Date.now();
+    appendFileSync(join(t.records, 'threads', 'x.jsonl'), '{"kind":"prompt"}\n');
+    const change = await page.next('change');
+    expect(change.data).toEqual({
+      parts: { normal: { wires: [{ id: 'said' }], turns: [], merges: {} } },
+    });
+    expect(Date.now() - t0).toBeLessThan(300);
+    expect(t.reads.hive ?? 0).toBe(hive);
+    page.close();
+  });
+
+  it("reads it on a hook's ping, of a thread or of a call", async () => {
+    const t = await normalStream();
+    const page = await listen(t.url);
+    await page.next('state');
+    await wait(60);
+    const before = t.reads.normal ?? 0;
+    t.stream.pinged('activity');
+    await wait(80);
+    expect(t.reads.normal).toBe(before + 1);
+    t.stream.pinged('thread');
+    await wait(80);
+    expect(t.reads.normal).toBe(before + 2);
+    page.close();
   });
 });

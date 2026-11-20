@@ -13,7 +13,8 @@ import { onWritten } from './file-write.js';
 
 /**
  * The parts of the state, each a read the page made on its own (decision 898); and Live's wires
- * (`hive`, V112a, decision 1145): who talks to whom in Hive now.
+ * (`hive`, V112a, decision 1145): who talks to whom in Hive now; normal mode's (`normal`, V117b,
+ * decision 1230), apart from Hive's.
  */
 export const EVENT_PARTS = [
   'workspaces',
@@ -23,6 +24,7 @@ export const EVENT_PARTS = [
   'scribe',
   'asks',
   'hive',
+  'normal',
 ] as const;
 export type EventPart = (typeof EVENT_PARTS)[number];
 
@@ -63,8 +65,11 @@ const RECORD_FOLDERS = new Set(['reviews', 'workspaces', 'threads', 'activity', 
 /** What the sidenav's Refresh reads (V115): the five the sidenav polled (decision 898). */
 const REFRESHED: readonly EventPart[] = ['workspaces', 'reviews', 'merges', 'nucleus', 'scribe'];
 
-/** Parts read and sent on their own, never in one change with the others (V112a). */
-const ALONE: ReadonlySet<EventPart> = new Set<EventPart>(['hive']);
+/**
+ * Parts read and sent on their own, never in one change with the others (V112a), each in a batch
+ * of its own: Hive's wires and normal mode's never wait for each other (V117b, decision 1235).
+ */
+const ALONE: ReadonlySet<EventPart> = new Set<EventPart>(['hive', 'normal']);
 
 /** A check's or a review's log, a round's kept tests (`hive/<branch>/logs/`, `…/r<n>/`). */
 const HIVE_BESIDE = /\/(logs|r\d+)\//;
@@ -160,6 +165,32 @@ export function partsOfRecord(path: string): EventPart[] {
   if (first === 'merges.json') return ['merges', 'workspaces', 'reviews', 'hive'];
   if (first === 'config.json') return ['merges', 'workspaces', 'hive'];
   return [];
+}
+
+/**
+ * Normal mode's Live wires (V117b, decision 1235): whether a record is one of theirs — the open
+ * workspaces' records, threads, activity (its time only, decision 1234) and reviews, Nucleus's
+ * activity, the merge queue's file. Beside `partsOfRecord`, which stays Hive's and the shell's.
+ */
+export function normalOfRecord(path: string): EventPart[] {
+  const parts = path.split(/[\\/]/);
+  const first = parts[0] ?? '';
+  const name = parts.at(-1) ?? '';
+  if (name.startsWith('.') || name.endsWith('.tmp')) return [];
+  if (['threads', 'activity', 'reviews', 'workspaces'].includes(first) && parts.length > 1) {
+    return ['normal'];
+  }
+  if (/^nucleus-activity.*\.jsonl$/.test(first) || first === 'merges.json') return ['normal'];
+  return [];
+}
+
+/**
+ * Normal mode's Live wires (V117b, decision 1235): the write requests that may change them — a
+ * workspace started or stopped, a merge, a message to Nucleus, a Confirm answered.
+ */
+export function normalOfWrite(pathname: string): EventPart[] {
+  if (pathname === '/api/workspaces/draft') return [];
+  return /^\/api\/(workspaces|merges|nucleus|mcp)(\/|$)/.test(pathname) ? ['normal'] : [];
 }
 
 /**
@@ -357,7 +388,7 @@ export function eventStream(options: EventStreamOptions): EventStream {
     // ~200 ms on the replayed run and held a message's wire behind it.
     const batches = [
       due.filter((part) => !ALONE.has(part)),
-      due.filter((part) => ALONE.has(part)),
+      ...due.filter((part) => ALONE.has(part)).map((part) => [part]),
     ].filter((batch) => batch.length > 0);
     for (const batch of batches) {
       void readParts(batch).then((changed) => {
@@ -392,8 +423,12 @@ export function eventStream(options: EventStreamOptions): EventStream {
     const rel = inside(root, path);
     if (rel === null) return;
     const parts = partsOfRecord(rel);
-    if (parts.length === 0) return;
+    const normal = normalOfRecord(rel);
+    if (parts.length === 0 && normal.length === 0) return;
     touch(rel);
+    // Normal mode's wires are read from the records alone: never behind Claude Code's list.
+    if (normal.length > 0) changed(normal, 'file');
+    if (parts.length === 0) return;
     // A hook's entry in a thread or in Nucleus's activity: a state may have changed in Claude
     // Code's list too, read first.
     if (rel.startsWith(`threads${sep}`) || /^(nucleus|scribe).*\.jsonl$/.test(rel)) {
@@ -526,7 +561,7 @@ export function eventStream(options: EventStreamOptions): EventStream {
     for (const root of roots) {
       const rel = inside(root, path);
       if (rel === null) continue;
-      const parts = partsOfRecord(rel);
+      const parts = [...partsOfRecord(rel), ...normalOfRecord(rel)];
       if (parts.length > 0) {
         touch(rel);
         changed(parts, 'wrote');
@@ -648,10 +683,12 @@ export function eventStream(options: EventStreamOptions): EventStream {
       return 'ok';
     },
     wrote(pathname) {
-      const parts = partsOfWrite(pathname);
+      const parts = [...partsOfWrite(pathname), ...normalOfWrite(pathname)];
       if (parts.length > 0) changed(parts, `wrote ${pathname}`);
     },
     pinged(kind) {
+      // Normal mode's wires: a thread's entry, or a call (its time, decision 1234).
+      changed(['normal'], `ping ${kind ?? ''}`);
       if (kind === 'activity') changed(['workspaces'], 'ping activity');
       else sessionsSoon(['workspaces'], `ping ${kind ?? ''}`);
     },

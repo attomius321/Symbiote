@@ -1,0 +1,20 @@
+{
+  "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+  "branch": "feature/history-hive-cost",
+  "drafts": [],
+  "head": "b52675e4dce2cbe099747a07cf0511ce84c9bbd5",
+  "marks": {},
+  "reviewer": "person",
+  "summary": "",
+  "updated": "2026-11-19T09:39:49.598Z",
+  "verdicts": [
+    {
+      "at": "2026-11-19T09:39:49.598Z",
+      "comments": [],
+      "event": "approve",
+      "head": "b52675e4dce2cbe099747a07cf0511ce84c9bbd5",
+      "into": "main",
+      "summary": ""
+    }
+  ]
+}

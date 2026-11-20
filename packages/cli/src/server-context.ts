@@ -33,6 +33,7 @@ import type { CheckSettingService } from './check-setting.js';
 import type { AgentSettingService } from './agent-setting.js';
 import type { UsageService } from './usage.js';
 import type { LiveService } from './live-read.js';
+import type { NormalLiveService } from './normal-live-read.js';
 import type { HiveRecord } from './hive.js';
 import type { ReviewerSettings } from './hive-review.js';
 import type { HiveSandboxService } from './writer-reach.js';
@@ -148,6 +149,8 @@ export interface RepositoryOptions {
   usage?: Pick<UsageService, 'report' | 'settled'>;
   /** Live's wires (V112a): who talks to whom in Hive now, `/api/events`'s `hive` part. */
   live?: LiveService;
+  /** Normal mode's Live wires (V117b): `/api/events`'s `normal` part, apart from Hive's. */
+  normalLive?: NormalLiveService;
   /**
    * The folders holding records (V94a): `symbiote/` (or the cache's) and the merge queue's. A
    * record written there by this process is news for the page's stream, `/api/events`.

@@ -1,0 +1,13 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "bade0093c98da1c17a4b8a58779f74a5169bdf42",
+  "branch": "feature/hive-reviewer-words",
+  "created": "2026-11-19T09:37:02.005Z",
+  "kind": "feature",
+  "planFirst": true,
+  "title": "The Hive running reviewer's words, thinking and calls in a workspace's Run and Thread tabs",
+  "via": "nucleus",
+  "worktree": "~/projects/Symbiote.worktrees/feature-hive-reviewer-words"
+}

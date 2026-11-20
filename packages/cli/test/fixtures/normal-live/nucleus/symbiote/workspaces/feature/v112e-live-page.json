@@ -1,0 +1,13 @@
+{
+  "agent": {
+    "kind": "claude"
+  },
+  "base": "e3b479bcbd74c50adaed70d0dbf9d243fcb21471",
+  "branch": "feature/v112e-live-page",
+  "created": "2026-11-17T12:34:18.381Z",
+  "kind": "feature",
+  "planFirst": true,
+  "title": "V112e — Live: the page and the rest",
+  "via": "nucleus",
+  "worktree": "~/projects/Symbiote.worktrees/feature-v112e-live-page"
+}

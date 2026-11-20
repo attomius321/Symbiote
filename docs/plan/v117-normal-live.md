@@ -2,9 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v117-normal-live.md) · [The design](../../spikes/normal-live-design/README.md)
 
-**Status:** V117a built (2026-11-20), ready for review, on branch
-`refactor/v117a-live-engine-mode` (the workspace's, from `main` at `22248d1`); the person's OK on
-2026-11-20 ("gO"). V117b and V117c are later workspaces.
+**Status:** V117a merged (`eb0f120`). V117b built (2026-11-20), ready for review, on branch
+`feature/v117b-normal-live-wires` (the workspace's, from `main` at `eb0f120`); the person's OK on
+its plan on 2026-11-20, through Nucleus. V117c is a later workspace.
 
 **Problem.** Live (V112) draws only Hive's working groups. In normal mode the person is the one in
 the loop, and Live is not in the sidenav. The design is merged (`spikes/normal-live-design/`, the
@@ -172,17 +172,94 @@ unchanged.
 
 ## V117b · Normal mode's wires
 
-As the design's build plan says (`spikes/normal-live-design/README.md`, "V117b"): new files only
-(`core/normal-live.ts` types, `cli/normal-live-read.ts`, `cli/normal-live-wires.ts`), registered
-in `events.ts`, `server-context.ts` and `command-view.ts`; goldens at the spike's five moments, the
-spike's five traps as tests, and `packages/cli/test/live-modes.test.ts` keeping `normal-live-*` and
-Hive's wires apart. The viewer is not touched.
+As the design's build plan says (`spikes/normal-live-design/README.md`, "V117b"): new files only,
+registered in `events.ts`, `server-context.ts` and `command-view.ts` (and one line of `server.ts`,
+where every part's read is wired); the viewer is not touched. Decisions 1230–1237.
+
+### The part
+
+`normal` on `/api/events` (`NormalLive`, `packages/core/src/normal-live.ts`, types only):
+
+- `wires`, oldest first, each `{ id, kind, group?, from, to, at, holds?, place?, tool? }`. An end
+  is a station of the group (`plan`, `work`, `review`, `merge`) or a participant (`nucleus`, `you`,
+  `merge-queue`, `merger`, `main`). No words: V117c writes them.
+- `turns`: each open workspace in a live turn, `{ branch, since, by }`, `by` who sent the prompt
+  that started it (decision 1233).
+- `merges: { keptFrom? }`: the oldest kept merge's queueing (decision 1225).
+
+| Wire | From the records | Kept |
+|---|---|---|
+| Nucleus → Plan or Work: `started` | Nucleus's `start_workspace` call, the server's copy, its end | 2 min |
+| Nucleus → You: `confirm` | a `confirm` asked, paired with its end by its `ask`, before its `until` | holds |
+| You → Nucleus: `said` | a prompt to Nucleus that is no task notification or agent message | 2 min, or until its report |
+| You → Work: `said`, `ok` | a thread's prompt labelled `person`; `ok` the first after a plan | 2 min, or until its report |
+| Plan, Work, Review → You: `plan`, `question`, `permission`, `report` | the thread: its turn ended in a report (a plan while no message of yours or Symbiote's came after the brief), or an ask or a `permission_prompt` in the turn with no call after it | holds; a report until a verdict after it |
+| You (Nucleus) → Review: `approve`, `request-changes`, `comment` | the review's verdicts; an Approve only when it queued no merge | 2 min |
+| Merge → merge queue: `queued` (`place`), `merging`, `resolving`, `checking` | `merges.json`, normal mode's entries | holds |
+| Merge queue → main: `landing`, then `landed` | `merges.json` | holds, then 2 min |
+| Merge queue → merger: `conflict`; merger → merge queue: `resolved` | `merges.json` (decision 1224) | holds, then 2 min |
+| Merge → You: `needs-you`, `ready` | `merges.json` | holds |
+
+### Files
+
+- `packages/cli/src/normal-live-wires.ts`: pure, `normalWires(input, now)`. Nothing dated after
+  `now` counts, so a moment is the same read from its records later.
+- `packages/cli/src/normal-live-read.ts`: `normalLiveService`. It reads the open workspaces'
+  records (not finished, not Hive's), each one's thread tail (`readThreadEnd`, AR2's labels),
+  its reviews and its activity file's time (`stat` only), the last 256 KB of Nucleus's activity
+  (`readNucleusActivity`), and the merge queue. Each parse is kept until its file's size or time
+  changes. Its two small helpers are its own, not `live-read.ts`'s.
+- `events.ts`: `normal` in `EVENT_PARTS` and `ALONE`; `normalOfRecord` and `normalOfWrite` beside
+  `partsOfRecord` and `partsOfWrite`, which do not change (decision 1235).
+
+### Verification
+
+1. `packages/cli/test/normal-live-wires.test.ts`: the part at the five moments, read by
+   `normalLiveService` from `test/fixtures/normal-live/`, equals the wires of proofs a-1 to a-5.
+   The five traps are tests, each shown failing with its handling removed.
+2. `packages/cli/test/live-modes.test.ts`, the guard, shown failing once.
+3. `events.test.ts`: new cases for `normal`, a thread write never yields `hive`.
+4. `live-wires-real.test.ts` and `hive-live.test.ts` pass with no change.
+5. A read of this repository's records under 20 ms; a real `symbiote view`'s `normal` part
+   within about 300 ms of a thread write.
+6. `pnpm check`, `pnpm build`, `pnpm test:e2e`.
+
+### As built
+
+What differs from the plan above, and why:
+
+- **A message to an agent goes once it is answered.** Proofs a-3 and a-4 draw one message to
+  Nucleus each; the records hold two and one more within two minutes ("Yes" at 09:36:04, answered
+  at 09:36:28; a question at 09:39:30, answered at 09:40:08). The spike drew a message only while
+  its receiver was in that turn. The part keeps a message to an agent two minutes, or until the
+  agent's next report (decision 1236).
+- **An Approve is the merge it queued** (decision 1237). At a-4 and a-5 an Approve was within two
+  minutes; the proofs draw only the queue's relation. An Approve that queued nothing is a message.
+- **`landed` stays two minutes**, as the brief says; the spike drew it for 10. No proof moment
+  shows the difference.
+- **The start wire is the call's end** (09:37:03 at a-3); the proof drew the workspace's
+  `created`, a second earlier. The call is what the double-count trap is about.
+- **Two existing assertions changed, not one.** `server.test.ts:5390` also checks the first state
+  whole; it gains `"normal":null` as `events.test.ts:146` does. No other existing assertion changed.
+- **`server.ts` changed by one line** (`normal: () => normalLive.read()`): the stream's reads are
+  wired there.
+- **One viewer file changed, for a fix the merge check asked for**: `src/diff/store.ts` holds a save
+  while that name's load is on its way. `review-progress.spec.ts:225` failed on `main` too (8 of 15
+  runs); the person asked for it fixed on this branch. Live's files are not touched.
+
+Results: see the journal. Each trap's test fails with its handling removed, and four of the five
+also fail a real moment. A warm read of this repository's records takes 8 ms (median); a real
+`symbiote view` sends the part 37 ms after a thread's line (median of 50).
 
 ## V117c · The normal-mode page
 
 As the design's build plan says ("V117c"): `src/normal-live/` (the page, `normal-live-spec.ts`,
 the groups, the words, the part's hook, the details card, its stylesheet) and `live/LiveRoute.tsx`,
-which picks the page by mode. The sidenav lists Live in normal mode. `live-modes.test.ts` grows two
+which picks the page by mode. The sidenav lists Live in normal mode. To settle with the
+`workspaces` part: the `normal` part draws a turn that ended in a report as `report`, to review,
+but from the records alone it cannot tell a report to review from done with nothing committed
+(Claude Code's list says `ready` or `done` by the branch's commits). V117c can drop a `report` wait
+whose workspace the `workspaces` part says is `done`. `live-modes.test.ts` grows two
 checks: `src/normal-live/` imports only the engine's files of `src/live/`, and `src/live/` imports
 nothing of `src/normal-live/` but `LiveRoute.tsx`. To decide in V117c's plan: the tab's storage
 keys (`symbiote-live-view`, `symbiote-live-kept` are Hive's today) and the You disc's rule.
@@ -210,3 +287,16 @@ V117a's, proposed:
 | 1227 | Hive's pick in memory and in the tab? | **The engine's `{ kind: 'core' }` in memory; kept in the tab as the spec's `storedCore`, Hive's `hive`** | The engine holds no `'hive'`; a view kept before V117a reads back |
 | 1228 | A participant drawn only while wired? | **Keeps its place on the spine while not drawn; the bus spans every place** | Nothing drawn moves when it comes (1160's rule) |
 | 1229 | How many participants a region? | **One to three, spread evenly under its column: (2k+1)/2n of its width** | Take A has Nucleus and You alone in theirs; Hive's three stay where they are |
+
+V117b's, proposed:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1230 | Where do normal mode's wires come from? | **A part of `/api/events` of their own, `normal`: wires, turns and the merge queue's `keptFrom`; types in `core/normal-live.ts`, no words; made by `cli/normal-live-wires.ts` (pure) from what `normal-live-read.ts` reads. Neither imports Hive's wires, nor Hive's theirs (`packages/cli/test/live-modes.test.ts`)** | As Hive's `hive` part computes Hive's; a change to one cannot reach the other |
+| 1231 | When is a prompt yours (1222)? | **A workspace's: when AR2's labeller (decision 741, `readThreadEnd`) says `person`. Nucleus's: when it starts with neither `<task-notification` nor `<agent-message`** | The labeller already tells the brief, Symbiote's senders, background tasks and subagents apart; Nucleus's lines carry no label |
+| 1232 | Nucleus's records? | **Its Symbiote calls counted from the server's copy alone (`source: 'symbiote'`), never the hook's `mcp__symbiote__*`; a start drawn at its call's end. A Confirm paired with its end by its `ask`, waiting until its `until`** | Each call is written twice with different ids; an ask id is exact where the spike paired by words |
+| 1233 | Does the part say who works? | **Yes: `turns`, each open workspace in a live turn, `{ branch, since, by }`. A turn with no prompt or call for 20 minutes is quiet and left out** | The 20-minute rule needs something to act on: take A draws no wire for a turn (1223). V117c needs `by` for each group's line, which the `workspaces` part does not carry |
+| 1234 | The activity files? | **Stat'ed for their time, never read: the newest call. A call more than 1 s after an ask answers it. An activity ping reads `normal`** | A question answered stops waiting; the quiet rule sees calls. The question's own call starts as it is asked |
+| 1235 | How is `normal` registered? | **In `EVENT_PARTS` and `ALONE`, each `ALONE` part a batch of its own. `normalOfRecord` and `normalOfWrite` beside `partsOfRecord` and `partsOfWrite`, which do not change. Read at once on a thread's or Nucleus's line, never behind Claude Code's list** | Hive's mappings and their assertions stay as they were; neither part waits for the other's read |
+| 1236 | How long is a wire drawn? | **A message two minutes (a landing too: the spike drew 10); a message to an agent until its next report if sooner. A relation while it holds: a wait until answered, a report until a verdict after it** | The brief's rule; the proofs drew a message only while its turn was on |
+| 1237 | Is an Approve a wire? | **As the merge it queued: the queue's relation. An Approve that queued nothing, Request changes and Comment are messages to Review, from you or from Nucleus (`via: nucleus`)** | Proofs a-4 and a-5 draw the queue, not the Approve that started it |

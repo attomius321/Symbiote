@@ -1,0 +1,20 @@
+{
+  "base": "dc78d571aab30ace8744d3493bf8d1dacee20bd8",
+  "branch": "fix/fix-nexus-top-left",
+  "drafts": [],
+  "head": "ecc8c61e6d15fb1c01508ab4e8b61325a04dfa65",
+  "marks": {},
+  "reviewer": "person",
+  "summary": "",
+  "updated": "2026-11-03T18:01:30.745Z",
+  "verdicts": [
+    {
+      "at": "2026-11-03T18:01:30.745Z",
+      "comments": [],
+      "event": "approve",
+      "head": "ecc8c61e6d15fb1c01508ab4e8b61325a04dfa65",
+      "into": "main",
+      "summary": ""
+    }
+  ]
+}
