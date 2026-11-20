@@ -123,10 +123,11 @@ function useSize(box: RefObject<HTMLDivElement | null>) {
 
 /** What the layout takes back: the last one's at the same scale, its slots at another (1169). */
 function keptFor(
+  spec: Pick<LiveSpec, 'stored'>,
   last: { scale: LiveLayout['scale']; kept: LiveKept } | null,
   scale: LiveLayout['scale'],
 ) {
-  if (!last) return readKept(scale);
+  if (!last) return readKept(spec, scale);
   return last.scale === scale ? last.kept : { slots: last.kept.slots, routes: {} };
 }
 
@@ -191,7 +192,7 @@ function Canvas<P extends string, S extends string, C extends P>({
     () => {
       const scale = width > LARGE_ABOVE ? 'large' : 'small';
       const started = performance.now();
-      const laid = liveLayout(spec, { width, groups, wires }, keptFor(last.current, scale));
+      const laid = liveLayout(spec, { width, groups, wires }, keptFor(spec, last.current, scale));
       // In the browser's performance timeline: a pick or a hover lays nothing out (1159, 1175).
       performance.measure('live layout', { start: started });
       return laid;
@@ -201,7 +202,7 @@ function Canvas<P extends string, S extends string, C extends P>({
   );
   useEffect(() => {
     last.current = { scale: layout.scale, kept: layout.kept };
-    writeKept(layout.scale, layout.kept);
+    writeKept(spec, layout.scale, layout.kept);
     // How many layouts the canvas ran, on its box: the e2e test's count, whose clock is a fake
     // one and keeps no performance entry. Written outside React: nothing is drawn again for it.
     stage.dataset.layouts = String(Number(stage.dataset.layouts ?? 0) + 1);

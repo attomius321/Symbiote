@@ -34,7 +34,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
-| `live/` | Live (V112), Hive's working groups as a graph, in two parts (V117a). **The engine** draws whatever a mode's `LiveSpec` passes (`live-spec.ts`, its type and the shapes it draws from): where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), what each key picks (`live-keys.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`, `useLiveKeys.ts`, `useSecond.ts`), the hover card (`LiveHover.tsx`) and a said line (`LiveSaid.tsx`). **Hive's**: its spec (`hive-live-spec.tsx`), which groups (`live-groups.ts`), the nodes' words (`live-words.ts`), the details card's and the hover card's words (`live-card.ts`, `live-hover.ts`), the head's figures and line (`live-figures.ts`), all pure; the details card (`LiveDetails.tsx`), the `hive` part (`useLive.ts`) and the page (`LivePage.tsx`, `/live`, key `l`, second in the sidenav) |
+| `live/` | Live (V112), Hive's working groups as a graph, in two parts (V117a). **The engine** draws whatever a mode's `LiveSpec` passes (`live-spec.ts`, its type and the shapes it draws from): where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), what each key picks (`live-keys.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`, `useLiveKeys.ts`, `useSecond.ts`), the hover card (`LiveHover.tsx`) and a said line (`LiveSaid.tsx`). **Hive's**: its spec (`hive-live-spec.tsx`), which groups (`live-groups.ts`), the nodes' words (`live-words.ts`), the details card's and the hover card's words (`live-card.ts`, `live-hover.ts`), the head's figures and line (`live-figures.ts`), all pure; the details card (`LiveDetails.tsx`), the `hive` part (`useLive.ts`) and the page (`LivePage.tsx`, `/live`, key `l`, second in the sidenav); `LiveRoute.tsx` picks Hive's page or normal mode's (V117c) |
+| `normal-live/` | Live in normal mode (V117c): its spec (`normal-live-spec.ts`), the groups, stations, lines, participants and figures (`normal-groups.ts`), the wires' and hover's words (`normal-live-words.ts`), the details card's words (`normal-card.ts`), all pure; the card (`NormalLiveDetails.tsx`), the `normal` part (`useNormalLive.ts`), the page (`NormalLivePage.tsx`) and its look (`NormalLive.css`) |
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
@@ -241,9 +242,10 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `test/fixtures/live/records/` cut at the moment (`test/live-records.ts`); the stand-in stream
   serves the review logs too. Its clock is pinned once the canvas is drawn: a wire aging out lays
   the canvas out (1165), and d3 swallows the click after a pan until a 0 ms timer runs.
-  V112e (decisions 1178–1184): Live is second in the sidenav (`liveListed`: Hive mode, or a Hive
-  workspace open) and on `l`; its own keys (`useLiveKeys.ts`, never Tab: the browser's) pick, pan
-  to what they pick and open the card's jumps, each of which shows its key. The head's figures are
+  V112e (decisions 1178–1184): Live is second in the sidenav (in both modes since V117c;
+  `liveListed`, Hive mode or a Hive workspace open, picks Hive's page) and on `l`; its own keys
+  (`useLiveKeys.ts`, never Tab: the browser's) pick, pan to what they pick and open the card's
+  jumps, each of which shows its key. The head's figures are
   `hiveFigures` over the Overview's day read, by `liveFigures`'s rule. A group's look is
   `data-look` (forming, landed, stopped, you, off), nothing laid out; a landed group leaves at its
   30 s by the page's clock (`nextChangeIn`). Hive off keeps the page: a strip on the canvas's card,
@@ -268,6 +270,21 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   holds a Hive name (core's `LIVE_SHARED`, `LIVE_STATIONS`) as a string literal: a new file joins a
   list. `test/live-golden.test.ts` pins Hive's layout, nodes and edges at V112a's 8 moments
   (`test/__snapshots__/live/`); `test/live-spec.test.ts` the switches Hive does not use.
+  V117c (decisions 1238–1246): **Live in normal mode**, take A, `src/normal-live/`. `/live` is
+  `live/LiveRoute.tsx`: Hive's `LivePage` in Hive mode (the page's or the `hive` part's) or while
+  a Hive workspace is open (`liveListed`, 1178), else `NormalLivePage`; nothing until the list and
+  the `hive` part are read (Hive's e2e moments run in normal page mode with the part on). The spec
+  says the tab's keys (`stored`): Hive's `symbiote-live-view` and `symbiote-live-kept` as they
+  were, normal mode's `symbiote-normal-live-*`. The page reads V117b's `normal` part, writes its
+  words, and draws a report wait whose agent is `done` as no wait (1243). Plan dashed is the
+  engine's `off` state, restyled under `.normal-live`; You's larger disc is `NormalLive.css`'s.
+  `r` is the page's own key: a review (`/review/<branch>/`) loads outside the shell, whose `open`
+  would draw the Overview. `test/live-modes.test.ts` also fails on a `src/normal-live/` file that
+  imports from `src/live/` anything but the engine's files, or anything `hive…`, and on a file of
+  `src/live/` but `LiveRoute.tsx` that imports `src/normal-live/`. Tests: `test/normal-groups.test.ts`
+  over `test/fixtures/normal-live/` (the five moments, made by its `make.mjs` from V117b's reader);
+  e2e `e2e/normal-live.spec.ts` over `e2e/normal-live-data.ts` (a stand-in stream, as
+  `live-data.ts`); shots beside the proofs with `NORMAL_LIVE_SHOTS=<folder>`.
 - `src/issues/` — Issues (IS1, decisions 944–952), at `/issues` (absolute `/api/issues`,
   `/api/issues/<n>`; the issue read in `?number=`), key `u`. The types are core's (`IssueSummary`,
   `IssueListAnswer`…); the forge package reads them. An issue's text is anyone's: `issue-text.ts`

@@ -11,11 +11,14 @@ export const GONE_MS = 60_000;
 
 export type LivePhase = 'bright' | 'faded' | 'gone';
 
+/** What ageing reads of a wire, whatever its mode's ends (decision 1240). */
+type Timed = Pick<LiveWire, 'at' | 'holds'>;
+
 /**
  * A wire's phase at `now`. A wire said a little in the future (the browser's clock behind the
  * server's) is bright; one whose time cannot be read is not drawn, unless it holds.
  */
-export function livePhase(wire: Pick<LiveWire, 'at' | 'holds'>, now: number): LivePhase {
+export function livePhase(wire: Timed, now: number): LivePhase {
   if (wire.holds) return 'bright';
   const age = now - Date.parse(wire.at);
   if (Number.isNaN(age)) return 'gone';
@@ -23,7 +26,7 @@ export function livePhase(wire: Pick<LiveWire, 'at' | 'holds'>, now: number): Li
 }
 
 /** The wires still drawn at `now`, in their order. */
-export function liveWiresAt(wires: readonly LiveWire[], now: number): LiveWire[] {
+export function liveWiresAt<W extends Timed>(wires: readonly W[], now: number): W[] {
   return wires.filter((w) => livePhase(w, now) !== 'gone');
 }
 
@@ -31,7 +34,7 @@ export function liveWiresAt(wires: readonly LiveWire[], now: number): LiveWire[]
  * In how many ms the first wire changes phase (bright to faded, faded to gone), or null when none
  * will: only holds, or nothing. Never 0: a wire on a boundary has crossed it.
  */
-export function nextPhaseIn(wires: readonly LiveWire[], now: number): number | null {
+export function nextPhaseIn(wires: readonly Timed[], now: number): number | null {
   let soonest: number | null = null;
   for (const w of wires) {
     if (w.holds) continue;
@@ -49,7 +52,7 @@ export function nextPhaseIn(wires: readonly LiveWire[], now: number): number | n
  * A landed group's own time sets a timer: its wires' phases need not come when it leaves.
  */
 export function nextChangeIn(
-  wires: readonly LiveWire[],
+  wires: readonly Timed[],
   leaves: readonly string[],
   now: number,
 ): number | null {

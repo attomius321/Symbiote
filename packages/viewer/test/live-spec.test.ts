@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { liveNodes } from '../src/live/live-flow.js';
 import { liveLayout } from '../src/live/live-layout.js';
+import { readKept, writeKept } from '../src/live/live-view.js';
 import { CORE_PICK, pickOfNode, readLiveView, writeLiveView } from '../src/live/live-pick.js';
 import type { LiveGroupIn, LiveSpec, LiveWireIn } from '../src/live/live-spec.js';
 import { HIVE_LIVE, HIVE_PICK, liveLayout as hiveLayout } from '../src/live/hive-live-spec.js';
@@ -24,6 +25,7 @@ const TEST: LiveSpec<P, S, 'me'> = {
   stations: ['one', 'two', 'three', 'four'],
   core: 'me',
   storedCore: 'me',
+  stored: { view: 'test-live-view', kept: 'test-live-kept' },
   tether: false,
   wired: ['late'],
   stationNames: { one: 'One', two: 'Two', three: 'Three', four: 'Four' },
@@ -134,8 +136,29 @@ describe('the core', () => {
     const tab = storage();
     vi.stubGlobal('window', { sessionStorage: tab });
     writeLiveView(TEST, { pick: CORE_PICK });
-    expect(tab.held.get('symbiote-live-view')).toBe('{"pick":{"kind":"me"}}');
+    expect(tab.held.get('test-live-view')).toBe('{"pick":{"kind":"me"}}');
     expect(readLiveView(TEST)).toEqual({ pick: CORE_PICK });
+  });
+
+  it("each mode keeps its view and its layout's places under its own keys (V117c, 1239)", () => {
+    const tab = storage();
+    vi.stubGlobal('window', { sessionStorage: tab });
+    writeLiveView(HIVE_LIVE, { pick: HIVE_PICK });
+    writeKept(HIVE_LIVE, 'large', { slots: { 'fix/hive': 1 }, routes: {} });
+    // Another mode reads none of Hive's, and writes beside it.
+    expect(readLiveView(TEST)).toBeNull();
+    expect(readKept(TEST, 'large')).toBeUndefined();
+    writeLiveView(TEST, { pick: { kind: 'group', key: 'fix/a' } });
+    writeKept(TEST, 'large', { slots: { 'fix/a': 2 }, routes: {} });
+    expect([...tab.held.keys()].sort()).toEqual([
+      'symbiote-live-kept',
+      'symbiote-live-view',
+      'test-live-kept',
+      'test-live-view',
+    ]);
+    expect(readLiveView(HIVE_LIVE)).toEqual({ pick: HIVE_PICK });
+    expect(readKept(HIVE_LIVE, 'large')).toEqual({ slots: { 'fix/hive': 1 }, routes: {} });
+    expect(readKept(TEST, 'large')).toEqual({ slots: { 'fix/a': 2 }, routes: {} });
   });
 
   it("Hive's is kept as V112d kept it: a view kept before V117a reads back", () => {

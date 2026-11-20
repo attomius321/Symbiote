@@ -46,9 +46,6 @@ export function liveView(
   return { x: Math.round(x), y: Math.round(y), zoom: 1 };
 }
 
-/** Where the tab keeps the last layout's `kept` (decision 1169). */
-const KEY = 'symbiote-live-kept';
-
 /** What a reload takes back: the kept places at the scale they were laid out at. */
 interface Stored {
   scale: LiveLayout['scale'];
@@ -56,14 +53,17 @@ interface Stored {
 }
 
 /**
- * The layout's `kept` the tab holds for `scale`: whole at the same scale; at another, the slots
+ * The layout's `kept` the tab holds for `scale`, under the spec's key (decision 1169; 1239): whole at the same scale; at another, the slots
  * alone (the routes are laid out afresh, as at a first load at that width). None when storage is
  * blocked or holds nothing readable.
  */
-export function readKept(scale: LiveLayout['scale']): LiveKept | undefined {
+export function readKept(
+  spec: Pick<LiveSpec, 'stored'>,
+  scale: LiveLayout['scale'],
+): LiveKept | undefined {
   let text: string | null;
   try {
-    text = window.sessionStorage.getItem(KEY);
+    text = window.sessionStorage.getItem(spec.stored.kept);
   } catch {
     return undefined;
   }
@@ -79,10 +79,17 @@ export function readKept(scale: LiveLayout['scale']): LiveKept | undefined {
   }
 }
 
-/** Keeps the last layout's `kept` in the tab's session, for a reload; nothing where blocked. */
-export function writeKept(scale: LiveLayout['scale'], kept: LiveKept): void {
+/** Keeps the last layout's `kept` in the tab's session under the spec's key; nothing where blocked. */
+export function writeKept(
+  spec: Pick<LiveSpec, 'stored'>,
+  scale: LiveLayout['scale'],
+  kept: LiveKept,
+): void {
   try {
-    window.sessionStorage.setItem(KEY, JSON.stringify({ scale, kept } satisfies Stored));
+    window.sessionStorage.setItem(
+      spec.stored.kept,
+      JSON.stringify({ scale, kept } satisfies Stored),
+    );
   } catch {
     // Storage blocked: a reload gives slots again in start order.
   }

@@ -368,7 +368,15 @@ the defects its reviews proved, the median time from brief to landed, and what w
 midnight. A workspace Hive stopped is called out with why. Each workspace in flight shows its step,
 round, time and spend; beside them, the usage at which Hive pauses, the budget and the reviewer.
 
-**Live** (`l`), second in the sidenav in Hive mode, shows who does what now, as a graph. Each
+**Live** (`l`), second in the sidenav, shows who does what now, as a graph. In normal mode, Nucleus,
+you and the merge queue (with `main`) sit on one line through the middle, you in the middle. Each
+open workspace is a group of four stations: Plan, Work, Review and Merge; Plan is dashed when it
+did not plan first. A wire joins a station to the line when something is handed over: Nucleus
+starts it, its plan or report waits for you, you answer, the merge queue checks and lands it. Your
+disc lights up while anything waits for you. Click a group to see its plan or its last calls, and
+jump to its terminal, its review or its thread.
+
+In Hive mode, and while a Hive workspace is open, Live shows Hive's work instead. Each
 workspace Hive drives is a group of four stations: Write, Check, Review and Land. What the groups
 share runs on one line through the middle: the label watch, the issue queue and the classifier, then
 Hive and its limits, then the merge queue, `main` and the forge. When a station talks to the line,

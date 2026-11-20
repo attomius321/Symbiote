@@ -68,16 +68,17 @@ test('symbiote view opens the Overview in the shell: the pages, then the workspa
   await expect(page.locator('.titlebar')).toHaveCount(0);
   // The pages one works in; Settings is at the sidenav's bottom, after the workspaces.
   const links = pages(page).getByRole('link');
-  await expect(links).toHaveCount(7);
-  // The Overview first (V91), then Nucleus and Git, as the proofs (V93).
+  await expect(links).toHaveCount(8);
+  // The Overview first (V91), Live second in both modes (V117c), then Nucleus and Git (V93).
   await expect(links.nth(0)).toHaveAccessibleName('Overview');
-  await expect(links.nth(1)).toHaveAccessibleName('Nucleus');
-  await expect(links.nth(2)).toHaveAccessibleName('Git');
-  await expect(links.nth(3)).toHaveAccessibleName('Skills');
-  await expect(links.nth(4)).toHaveAccessibleName('Monitor');
+  await expect(links.nth(1)).toHaveAccessibleName('Live');
+  await expect(links.nth(2)).toHaveAccessibleName('Nucleus');
+  await expect(links.nth(3)).toHaveAccessibleName('Git');
+  await expect(links.nth(4)).toHaveAccessibleName('Skills');
+  await expect(links.nth(5)).toHaveAccessibleName('Monitor');
   // Issues (IS1), then History (V77): the cleaned-up workspaces.
-  await expect(links.nth(5)).toHaveAccessibleName('Issues');
-  await expect(links.nth(6)).toHaveAccessibleName('History');
+  await expect(links.nth(6)).toHaveAccessibleName('Issues');
+  await expect(links.nth(7)).toHaveAccessibleName('History');
   await expect(settingsLink(page)).toBeVisible();
   await expect(pages(page).getByRole('link', { name: 'Overview' })).toHaveAttribute(
     'aria-current',

@@ -195,7 +195,7 @@ and a workspace's page. In a change, only n and [ work.
 | Key | What it does |
 |---|---|
 | t | The Overview: what waits for you and the day; Hive's day in Hive mode |
-| l | Live: Hive's working groups as a graph, who talks to whom now |
+| l | Live: who acts now and the hand-offs, as a graph; Hive's working groups in Hive mode |
 | n | Open **Start a workspace** |
 | g, s | Git, Settings |
 | a | Nucleus |
@@ -210,19 +210,19 @@ and a workspace's page. In a change, only n and [ work.
 On **Live**, these keys pick on the canvas and open what is picked. The details card names the key
 of each of its buttons, and **?** in the canvas's foot lists them all.
 
-| Key | What it does on Live |
-|---|---|
-| j, k | Pick the next or previous group, in the order of their places |
-| →, ← | Walk the picked group's stations, then the shared line; ← from the line's start goes back to the group |
-| Enter | Open the picked group's workspace, its terminal |
-| r | Open its Run tab |
-| o | Open its issue on the Issues page |
-| Shift+O | Open its pull or merge request, else its issue, on GitHub or GitLab |
-| y | Pick the next thing that waits for you |
-| f | Show both rows of groups and the line again |
-| +, − | Zoom in or out |
-| Esc | Pick Hive again: its card shows what waits for you and what is in flight |
-| ? | Show every key |
+| Key | What it does on Live | In Hive mode |
+|---|---|---|
+| j, k | Pick the next or previous group, in the order of their places | The same |
+| →, ← | Walk the picked group's stations, then the shared line; ← from the line's start goes back to the group | The same |
+| Enter | Open the picked group's workspace, its terminal | The same |
+| r | Open its review | Open its Run tab |
+| o | Open its thread: its plan or its last report | Open its issue on the Issues page |
+| Shift+O | | Open its pull or merge request, else its issue, on GitHub or GitLab |
+| y | Pick the next thing that waits for you | The same |
+| f | Show both rows of groups and the line again | The same |
+| +, − | Zoom in or out | The same |
+| Esc | Pick yourself again: your card shows what waits for you and who works | Pick Hive again: its card shows what waits for you and what is in flight |
+| ? | Show every key | The same |
 
 In a workspace's terminal, every key is the agent's or the shell's. The bar under the terminal
 names the keys that answer what the agent waits for: Enter allows a permission Claude Code asks for,

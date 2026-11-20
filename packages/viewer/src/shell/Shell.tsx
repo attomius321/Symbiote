@@ -25,7 +25,7 @@ import { useNucleusName } from './names.js';
 import { SettingsPage } from '../settings/SettingsPage.js';
 import { SkillsPage } from '../skills/SkillsPage.js';
 import { MonitorPage } from '../monitor/MonitorPage.js';
-import { LivePage } from '../live/LivePage.js';
+import { LiveRoute } from '../live/LiveRoute.js';
 import { IssuesPage } from '../issues/IssuesPage.js';
 import { StartPage } from '../workspaces/StartPage.js';
 import { WorkspaceHistory } from '../workspaces/WorkspaceHistory.js';
@@ -270,7 +270,7 @@ export function Shell({ repo }: { repo?: string | undefined }) {
           {route.page === 'skills' && <SkillsPage />}
           {route.page === 'monitor' && <MonitorPage path={route.path} />}
           {route.page === 'issues' && <IssuesPage number={route.number} />}
-          {route.page === 'live' && <LivePage />}
+          {route.page === 'live' && <LiveRoute />}
           {route.page === 'workspace-history' && <WorkspaceHistory branch={route.branch} />}
           {route.page === 'settings' && <SettingsPage />}
           {route.page === 'workspace' && <WorkspaceView key={route.branch} branch={route.branch} />}

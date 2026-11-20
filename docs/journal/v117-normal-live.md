@@ -160,3 +160,94 @@ The person asked for it fixed here.
   passes whole.
 - `pnpm check` (315 files, 4,456 tests), `pnpm build` and `pnpm test:e2e` (560 viewer, 32 nexus)
   pass.
+
+## V117c plan — the normal-mode page (2026-11-20, branch `feature/v117c-normal-live-page`)
+
+Planned with plan first; the person's OK on 2026-11-20 with three answers: the details card's
+option A, the engine's two changes, and the one Live spec test moved.
+
+**Learned**:
+- **The engine fixes the tab's two storage keys** (`live-pick.ts:123`, `live-view.ts:50`), and
+  `LiveCanvas` writes them itself. Normal mode cannot have keys of its own without the engine
+  taking them from the spec (decision 1239).
+- **The engine's wire ageing takes only Hive's wire type** (`live-age.ts`): made generic, types
+  only (1240).
+- **The brief's two goals met in one test.** `live-page.spec.ts:61–73` asserts Hive's page in
+  normal mode with no Hive workspace, exactly what V117c changes; `targets.spec.ts:67` and
+  `page-frame.spec.ts:164` too. The person chose to move that half to the new spec.
+- **Hive's e2e moments run in normal page mode** with the `hive` part on: the route reads the
+  part's `on` as Hive's page does (1238).
+- **"Normal mode, or `liveListed`" is always true.** Live is listed in both modes (1246).
+- **The details card, drawn first.** Three options over a real `symbiote view` page at the spike's
+  09:41 moment: the sidenav, head and card classes real, the canvas the spike's take A in an
+  iframe at the canvas card's size, the plan and calls the records' own. 17 screens, 2,560 and
+  1,440 px, both themes (`packages/viewer/coverage/normal-live-card/`, ignored). The person chose A.
+
+**Verification**: the plan only; nothing built.
+
+## V117c — the normal-mode page (2026-11-20, branch `feature/v117c-normal-live-page`)
+
+Take A in normal mode: `src/normal-live/` drawn by Live's engine with normal mode's spec, picked at
+`/live` by `live/LiveRoute.tsx`. The engine takes the tab's keys from the spec and ages any mode's
+wires (the person's OK). Decisions 1238–1246.
+
+**Learned**:
+- **The route needs the `hive` part, not only the page's mode.** Hive's e2e moments run in normal
+  page mode with the part on; a route by `useHive()` and `liveListed` alone drew normal mode's page
+  for `live-page.spec.ts`' head test. The route draws nothing until the list and the part are read.
+- **A review cannot be a shell jump.** `/review/<branch>/` is a page loaded anew; the shell's
+  `open` routes it to the Overview. `r` is the page's own key (As built).
+- **The moments order by start, not by name.** Two expectations written from the replay's
+  alphabetical lists failed on the canvas, which was right: slot order is start order (1241).
+- **At 1,440 px a station's fact holds about 7 characters**, as Hive's does: "2 commits" and
+  "ready · 0:27" are cut, Hive's "passed · 7 s" too. The check's fact became its step's name.
+- **"Not kept for this day" was wrong in a repository that never merged** and cut at 1,440 px:
+  "nothing kept" and "none kept" (As built).
+- **The foot holds two hints at 1,016 px**, as Hive's: a third (`y`) pushed it past the canvas.
+
+**Verification**:
+- `test/normal-groups.test.ts`, 19 tests on the five moments, written first (red: no module):
+  the groups and their order, a landing's 30 s, Hive's workspaces left out, every station at a-2,
+  a-3, a-4 and a-5, Plan dashed, the line, the report-or-done drop, the figures, the You disc, a
+  Confirm, the queue, `main` and the merger, the wires' words, the card at a plan, at work, at a
+  report, You's and the queue's. Fixtures: `test/fixtures/normal-live/<moment>.json` by its
+  `make.mjs`, the `normal` part read by V117b's reader over V117b's records; the parts equal
+  V117b's goldens (0, 2, 2, 3 and 4 wires).
+- `test/live-spec.test.ts`: two modes' keys apart, red before the engine change. Hive's goldens
+  pass with no `-u`; the 15 Live test files pass; `live-view.test.ts`' diff is its import lines.
+- **The guard**, `test/live-modes.test.ts`: its two checks pass, and each failed once on a stray
+  import: `normal-live/normal-groups.ts:6 imports ../live/live-words.js`, and
+  `live/LivePage.tsx:12 imports ../normal-live/NormalLivePage.js`. The route's rule has its test.
+- **e2e**: `normal-live.spec.ts`, 14 tests over `normal-live-data.ts`. `live`, `live-card` and
+  `live-run` pass unchanged; `live-page`'s first test lost its normal-mode half (now
+  `normal-live.spec.ts`' last), the only diff of `e2e/live*.spec.ts`. `targets.spec.ts` visits the
+  page and picks a group at three text sizes; `page-frame.spec.ts` measures it, and both modes at
+  2,560 px. These seven specs: 61 pass.
+- **Beside the proofs** (`NORMAL_LIVE_SHOTS`, a-1 to a-5 at 2,560 and a-1440-several and -merge,
+  both themes, 14 screens): every group, station state, wire and chip of the proofs is drawn. The
+  differences:
+  - the engine's region labels (Start, You, Landing) and arrows on the spine; its spine sits at
+    its fixed height, the groups above it;
+  - Landing's participants at the engine's spacing, 0.72, 0.83 and 0.94 of the width, the merger
+    first (1244), where the spike drew 0.60, 0.74 and 0.88;
+  - the check's step is `install` (1 of 4), where proof a-4 says `check`: V117b's fixture of the
+    queue's file keeps no step, so the first command is the one running;
+  - Work done says commits ("2 commits"), where the spike counted reports: the list has commits;
+  - the agent's line at 09:41 says "thinking" (no call ran at that second; the proof drew the last
+    call) and its clock is the turn's (8:03), not the call's (0:13): the list carries no call's start;
+  - Nucleus says "answered", where the proof said "waits for you" for a Nucleus between turns;
+  - a chip's age under a minute is "27 s" (the engine's words), the proof's "0:27";
+  - the foot's legend is the engine's five tones, the proof's three;
+  - the head's line leaves out the repository's name;
+  - a-1 says "nothing kept" and "none kept" (As built).
+- **The audit**: every state at 1x, both themes, 2,560 × 1,360 and 1,440 × 900, 24 screens (You's
+  card; a plan, a working group, the queue, Nucleus and `main` picked; the merger at a-5; a report
+  at a-2; a hover; the sidenav's tooltip; no workspace). Two fixes came from it (Learned).
+- **Cost** on a real `symbiote view` (the e2e harness, its real stream, 2,560 px, 10 rounds): first
+  paint, navigation to the first group drawn, 113–206 ms as the groups went from 1 to 10 (median
+  164; Hive's V112c: 137–175); a plan's line appended to a thread to its wire drawn, 47–56 ms
+  (median 50; V117b's part leaves the server 37 ms after the line).
+- `pnpm check` (316 files, 4,481 tests), `pnpm build`. `pnpm test:e2e`: 575 of 577 viewer tests,
+  the two failures this branch's: `shell.spec.ts:60` and `workspace-history.spec.ts:110` count the
+  sidenav's links by place, and Live is now second in normal mode. Both now say so; their two files
+  pass (16 tests). The nexus's 32 of 32.

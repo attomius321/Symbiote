@@ -1086,6 +1086,14 @@ export const OrbitIcon = () => (
   </Icon>
 );
 
+/** You on normal mode's Live (V117c): lucide's user. */
+export const PersonIcon = () => (
+  <Icon lucide>
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </Icon>
+);
+
 /** A group's Check: lucide's list-checks. */
 export const ListChecksIcon = () => (
   <Icon lucide>

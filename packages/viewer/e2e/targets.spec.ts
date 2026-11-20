@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { moment, serveMoment } from './live-data.js';
+import { normalMoment, serveNormalMoment } from './normal-live-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { collectTargets, crowded } from './targets.js';
 
@@ -64,7 +65,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await visit(page, 'Skills', 'skills', '.skills-list');
     await visit(page, 'the Monitor', 'monitor', '.monitor-side');
     await visit(page, 'Issues', 'issues', '.issues-problem');
-    await visit(page, 'Live, Hive off', 'live', '.live-off');
+    await visit(page, 'Live', 'live', '.normal-live .live-flow');
     await visit(page, 'History', 'workspace-history', '.history-none');
     await visit(page, 'Settings', 'settings', '.settings-list');
     await page
@@ -131,6 +132,28 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await page.keyboard.press('j');
     await expect(page.locator('.live-details[data-floating]')).toBeVisible(POLL);
     await expectTargets(page, 'Live, a group picked');
+  });
+}
+
+// V117c: normal mode's Live with its groups, a group picked and its card floating over the canvas.
+for (const size of ['default', 'compact', 'large'] as const) {
+  test(`normal mode's Live: targets 24 px or spaced, a group picked, the text ${size}`, async ({
+    page,
+  }) => {
+    symbiote = await serveWorkspaces({ terminal: false });
+    await page.addInitScript((size) => {
+      try {
+        localStorage.setItem('symbiote.viewer.text-size', size);
+      } catch {
+        // The default.
+      }
+    }, size);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await serveNormalMoment(page, normalMoment('merge'));
+    await visit(page, 'Live', 'live', '.normal-live .live-flow .live-group');
+    await page.keyboard.press('j');
+    await expect(page.locator('.normal-live-details[data-floating]')).toBeVisible(POLL);
+    await expectTargets(page, "Normal mode's Live, a group picked");
   });
 }
 
