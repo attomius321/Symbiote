@@ -14,23 +14,23 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@dagrejs/dagre": "^3.1.1",
+    "@dagrejs/dagre": "^3.1.3",
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
-    "@xyflow/react": "^12.12.0",
+    "@xyflow/react": "^12.12.1",
     "diff": "^9.0.0",
-    "marked": "^18.1.1",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "marked": "^18.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@symbiote/core": "workspace:*",
     "@symbiote/monitor": "workspace:*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.1",
-    "vite": "^8.3.1"
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.3.8"
   }
 }

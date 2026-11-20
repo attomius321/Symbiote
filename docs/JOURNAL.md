@@ -540,3 +540,4 @@ merge commit.
 - 2026-11-20 [V117c plan — the normal-mode page](journal/v117-normal-live.md)
 - 2026-11-20 [V117c — the normal-mode page](journal/v117-normal-live.md)
 - 2026-11-20 [Fix — a mark made before the saved review arrives no longer writes over it](journal/v117-normal-live.md)
+- 2026-11-20 [Chore — Electron 44.11.5 and the patch bumps: `pnpm audit` clear](journal/chore-dependency-bumps.md)
