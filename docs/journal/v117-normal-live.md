@@ -63,3 +63,69 @@ numbered in the plan.
 
 Not verified: a real Hive run on the built page (the e2e specs `live-run` and `live-page` drive the
 fake agent on the real stream).
+
+## V117b — Normal mode's Live wires, a stream part of their own (2026-11-20, branch `feature/v117b-normal-live-wires`)
+
+`/api/events` sends a `normal` part: take A's wires (decisions 1218–1225), the open workspaces'
+live turns and the merge queue's `keptFrom`, made from the records normal mode already writes.
+New files: `core/normal-live.ts` (types only), `cli/normal-live-wires.ts` (pure),
+`cli/normal-live-read.ts`; registered in `events.ts`, `server-context.ts`, `command-view.ts` and
+one line of `server.ts`. The viewer is not touched. Decisions 1230–1237.
+
+**Learned**:
+- **The proofs drew a message only while it was unanswered.** At a-3 the records hold two
+  messages to Nucleus within two minutes: "Yes" at 09:36:04, answered at 09:36:28, and one at
+  09:36:35. At a-4 one at 09:39:30 was answered at 09:40:08. The proofs draw the unanswered one
+  only, as the spike's model did (its receiver still in a turn). A message to an agent now stays
+  two minutes or until the agent's next report (decision 1236).
+- **An Approve is already on the canvas as its merge.** At a-4 and a-5 an Approve was given within
+  two minutes (09:39:50, 12:35:39, 12:35:53), and each queued its merge at once. The proofs draw
+  the queue's relation, not the Approve (decision 1237).
+- **Two of a-1's five turns were started by a background task**, not by the person:
+  `feature/hv2-hive-runner` (09:39:11) and `fix/git-right-click-on-commit` (09:41:59) woke on a
+  `<task-notification>`. AR2's labeller already tells them apart; the part says `by: task`.
+- **The first prompt of a session started by Symbiote is its brief**, whatever its text. The
+  latency run's first appended "message 0" was labelled `start` and made no wire: the run seeds
+  a brief first. The labeller is right; a test harness must start a thread as Symbiote does.
+- **A question's own call starts as it is asked.** In the records an `AskUserQuestion`'s start is
+  written 1 ms before its `asks` entry and its end 24 s later, at the answer. The read takes only
+  the activity file's time, so a call within a second of the ask does not answer it.
+- **Rewinding the merge queue to a moment needs its steps' times.** `merges.json` keeps each
+  entry's final state. The fixtures' files are rewound by `queued`, `check.started` and `updated`;
+  before 19 November 08:43 the file keeps no merge at all.
+- **A sent note's digest is its message's.** Cutting a prompt's text in the fixtures broke AR2's
+  match of Nucleus's and the merger's messages; the fixture maker makes each note's digest again
+  from its cut message.
+- **The read is mostly listing the records.** A warm read is 8 ms, 7.5 of them `readdir` and
+  `stat` of the 230 workspace records (11 open). Skipping finished records' stats would save most
+  of it; not done, the bar is 20 ms.
+
+**Verification**:
+- **The five moments**, `normal-live-wires.test.ts`: the part read by `normalLiveService` from
+  `test/fixtures/normal-live/` (the records rewound to each second, no brief, email or home folder)
+  equals the wires of proofs a-1 to a-5. Two times differ from a proof by a second: a-2's report at
+  18:24:22 (the proof's "6:07" rounds it), a-3's start at the call's end, 09:37:03 (the proof drew
+  the record's `created`). 15 tests.
+- **The five traps**, each shown failing with its handling removed (then restored):
+  - prompts' origin unchecked: 3 tests fail (the trap's, a-1, a-3);
+  - both copies of a Nucleus call counted: 2 (the trap's, a-3);
+  - no quiet rule: 4 (the trap's, a-3, a-4, a-5: `feature/v112e-live-page` "in a turn" since
+    17 November);
+  - Confirms unpaired: 4 (the trap's, a-2, a-3, a-4);
+  - merges queued after now kept: 1 (the trap's).
+- **The guard**, `packages/cli/test/live-modes.test.ts` (5 tests), shown failing once: an import
+  of `WIRE_MS` from `./live-wires.js` in `normal-live-wires.ts` failed with
+  `normal-live-wires.ts:2 ./live-wires.js`. A test of the check finds type, re-export and dynamic
+  imports.
+- **events.test.ts**: 6 new tests (the mappings, a thread write never yields `hive`, `normal` sent
+  on its own while `hive` reads for 300 ms, read at once on another process's thread line while
+  Claude Code's list takes 400 ms, read on both pings). Two existing assertions changed, each by
+  `normal: null` in the whole first state: `events.test.ts:146`, as the person agreed, and
+  `server.test.ts:5390`, which the plan missed. `git diff main` of both test files adds lines only,
+  but for that one line of `server.test.ts`.
+- `live-wires-real.test.ts` and `hive-live.test.ts` pass with no change (`git diff main` empty).
+- **The read on this repository's records** (read only, built `dist`, 100 warm reads, three runs):
+  median 8.1–8.7 ms, p95 11.1–12.3 ms, cold 34–36 ms.
+- **A real `symbiote view`** (this branch's build, its own cache, a scratch repository with one
+  open workspace): a typed prompt appended to the thread every 1.5 s reaches the page as a
+  `normal` change in 37 ms (median of 50; p95 38, max 38).

@@ -536,3 +536,4 @@ merge commit.
 - 2026-11-19 [Spike — Live in normal mode: three takes, the wires' sources, the build plan](journal/spike-normal-live-design.md)
 - 2026-11-19 [Fix — the merge check's two e2e failures: two product races](journal/fix-merge-check-races.md)
 - 2026-11-20 [V117a — Live's engine takes its mode](journal/v117-normal-live.md)
+- 2026-11-20 [V117b — normal mode's Live wires, a stream part of their own](journal/v117-normal-live.md)
