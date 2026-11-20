@@ -28,7 +28,7 @@ import * as keys from './live-keys.js';
 import * as layout from './live-layout.js';
 import * as picks from './live-pick.js';
 import type { LiveHint, LiveJumpIn, LiveSpec } from './live-spec.js';
-import { liveFrame as frameOf } from './live-view.js';
+import * as views from './live-view.js';
 
 /** The spine's three regions under the three columns, in the order work flows (core's order). */
 export const LIVE_REGIONS = [
@@ -103,6 +103,8 @@ export const HIVE_LIVE: LiveSpec<LiveShared, LiveStation, 'hive'> = {
   core: 'hive',
   // Kept in the tab as V112d kept it: a view kept before V117a reads back (decision 1227).
   storedCore: 'hive',
+  // The tab's keys as V112d named them: a view kept before V117c reads back (decision 1239).
+  stored: { view: 'symbiote-live-view', kept: 'symbiote-live-kept' },
   tether: true,
   arc: { from: 'review', to: 'write' },
   wired: [],
@@ -146,7 +148,12 @@ export const liveLayout = (
   kept?: layout.LiveKept,
 ): LiveLayout => layout.liveLayout(HIVE_LIVE, input, kept) as LiveLayout;
 
-export const liveFrame = (width: number) => frameOf(HIVE_LIVE, width);
+export const liveFrame = (width: number) => views.liveFrame(HIVE_LIVE, width);
+
+export const readKept = (scale: layout.LiveLayout['scale']) => views.readKept(HIVE_LIVE, scale);
+
+export const writeKept = (scale: layout.LiveLayout['scale'], kept: layout.LiveKept) =>
+  views.writeKept(HIVE_LIVE, scale, kept);
 
 export const participantTones = (wires: readonly LiveWire[], now: number) =>
   flow.participantTones(HIVE_LIVE, wires, now);

@@ -119,9 +119,6 @@ export interface LiveKeptView<P extends string = string, S extends string = stri
   view?: { x: number; y: number; zoom: number; width: number; height: number };
 }
 
-/** Where the tab keeps it, beside the layout's `kept` (decision 1169). */
-const KEY = 'symbiote-live-view';
-
 /** A kept pick, the core's as the spec keeps it; null: not a pick. */
 const pickOf = <P extends string, S extends string>(
   spec: Pick<LiveSpec, 'storedCore'>,
@@ -139,13 +136,16 @@ const pickOf = <P extends string, S extends string>(
   return null;
 };
 
-/** The pick and the view the tab keeps; null when it keeps none, or storage is blocked. */
+/**
+ * The pick and the view the tab keeps, under the spec's key (decision 1169; 1239), beside the
+ * layout's `kept`; null when it keeps none, or storage is blocked.
+ */
 export function readLiveView<P extends string, S extends string>(
-  spec: Pick<LiveSpec, 'storedCore'>,
+  spec: Pick<LiveSpec, 'storedCore' | 'stored'>,
 ): LiveKeptView<P, S> | null {
   let text: string | null;
   try {
-    text = window.sessionStorage.getItem(KEY);
+    text = window.sessionStorage.getItem(spec.stored.view);
   } catch {
     return null;
   }
@@ -170,12 +170,12 @@ export function readLiveView<P extends string, S extends string>(
  * blocked.
  */
 export function writeLiveView<P extends string, S extends string>(
-  spec: Pick<LiveSpec, 'storedCore'>,
+  spec: Pick<LiveSpec, 'storedCore' | 'stored'>,
   kept: LiveKeptView<P, S>,
 ): void {
   const pick = kept.pick.kind === 'core' ? { kind: spec.storedCore } : kept.pick;
   try {
-    window.sessionStorage.setItem(KEY, JSON.stringify({ ...kept, pick }));
+    window.sessionStorage.setItem(spec.stored.view, JSON.stringify({ ...kept, pick }));
   } catch {
     // Storage blocked: Live opens on the core and its first view.
   }

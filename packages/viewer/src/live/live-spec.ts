@@ -38,6 +38,11 @@ export interface LiveSpec<P extends string = string, S extends string = string, 
   core: C;
   /** The core's pick as the tab keeps it (`writeLiveView`): Hive's `hive`, kept since V112d. */
   storedCore: string;
+  /**
+   * The tab's keys (decision 1239): the pick and the view (`writeLiveView`), and the layout's
+   * places (`writeKept`). Each mode its own, so neither reads the other's view.
+   */
+  stored: { view: string; kept: string };
   /** A group no wire reaches is tethered to the core (Hive: a group in flight, `tether`). */
   tether: boolean;
   /** The round's arc, from a station back to an earlier one; none drawn without it. */

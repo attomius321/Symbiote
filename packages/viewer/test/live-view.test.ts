@@ -2,8 +2,8 @@
 // under a 13 px caption drawn at 12 px; and the layout's `kept` across a reload (1169), in the
 // tab's session, the routes only at the scale they were laid out at.
 import { afterEach, describe, expect, it } from 'vitest';
-import { liveFrame } from '../src/live/hive-live-spec.js';
-import { liveView, readKept, writeKept } from '../src/live/live-view.js';
+import { liveFrame, readKept, writeKept } from '../src/live/hive-live-spec.js';
+import { liveView } from '../src/live/live-view.js';
 
 describe('the first view', () => {
   it('2560 × 1360: both rows and the spine at 100 %, centred', () => {
