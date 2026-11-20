@@ -56,12 +56,14 @@ async function partAt(name: keyof typeof MOMENTS): Promise<NormalLive> {
   const dir = recordsOf(name);
   return normalLiveService({
     folder: () => Promise.resolve(join(dir, 'symbiote')),
-    merges: async () =>
-      (
-        JSON.parse(readFileSync(join(dir, 'state', 'merges.json'), 'utf8')) as {
-          merges: MergeEntry[];
-        }
-      ).merges,
+    merges: () =>
+      Promise.resolve(
+        (
+          JSON.parse(readFileSync(join(dir, 'state', 'merges.json'), 'utf8')) as {
+            merges: MergeEntry[];
+          }
+        ).merges,
+      ),
     now: () => Date.parse(MOMENTS[name]),
   }).read();
 }

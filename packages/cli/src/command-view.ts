@@ -61,6 +61,7 @@ import { dueAnswer, hiveAnsweringService } from './issue-answering.js';
 import { issueWatchService, readWatchConfig } from './issue-watch.js';
 import { issueQueueService } from './issue-queue.js';
 import { liveService } from './live-read.js';
+import { normalLiveService } from './normal-live-read.js';
 import { mergeQueue } from './merge-queue.js';
 import { ownAnswers } from './issue-record.js';
 import { viewIssueStarter } from './issue-start.js';
@@ -368,6 +369,12 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     pacing: () => pacingService.read(),
     usage: () => usage.claudeKept(),
   });
+  // Normal mode's Live (V117b): who talks to whom in normal mode now, `/api/events`'s `normal`
+  // part, from the open workspaces' threads and reviews, Nucleus's activity and the merge queue.
+  const normalLive = normalLiveService({
+    folder: issuesFolder,
+    merges: () => mergeQueue(join(cacheDir, 'state', repo.id)).read(),
+  });
   // The branches hidden from Git's graph (decision 645): the listing, its search and the status's
   // version all leave them out, so a version read by one fits the others.
   const hidden = repositoryHiddenBranches(repo, cacheDir);
@@ -420,6 +427,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       terminals,
       merges: repoMerges,
       live,
+      normalLive,
       // MC3 (decision 990): merged work marked in the docs, where the repository says how.
       marks: markMerged(repo, cacheDir),
       hiveWorkspace: hiveWorkspace(repo, cacheDir, { hive }),

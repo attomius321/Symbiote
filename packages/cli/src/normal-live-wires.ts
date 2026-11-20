@@ -220,7 +220,7 @@ export function normalWires(input: NormalLiveInput, now: number): NormalLive {
     if (entry.by === 'hive') continue;
     const { branch, id } = entry;
     if (RUNNING.has(entry.state)) {
-      const at = entry.state === 'checking' && entry.check ? entry.check.started : entry.updated;
+      const at = (entry.state === 'checking' ? entry.check?.started : undefined) ?? entry.updated;
       wire(
         `merge@${id}@${entry.state}`,
         entry.state as NormalWireKind,
