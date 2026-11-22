@@ -31,6 +31,32 @@ Merged today counts git's merges into the default branch, and the merge queue's 
 fast-forward made outside the queue has no record of when, and is not counted. A review's findings
 are not shown here: Symbiote finds them when the review opens.
 
+## Live
+
+**Live** (`l`), second in the sidenav, shows who does what now, as a graph. Its keys are in the
+[commands reference](../reference/commands.md#keys).
+
+**In normal mode**, Nucleus, you and the merge queue (with `main`) sit on one line through the
+middle, you in the middle. Each open workspace is a group of four stations: Plan, Work, Review and
+Merge. Plan is dashed when the workspace did not plan first.
+
+A wire joins a station to the line when something is handed over. Nucleus starts the workspace, its
+plan or report waits for you, you answer, or the merge queue checks and lands it. Your disc lights
+up while anything waits for you. Click a group to see its plan or its last calls, and jump to its
+terminal, its review or its thread.
+
+**In Hive mode**, and while a Hive workspace is open, Live shows Hive's work instead. Each
+workspace Hive drives is a group of four stations: Write, Check, Review and Land. The line through
+the middle holds what the groups share. First come the label watch, the issue queue and the
+classifier, then Hive and its limits, then the merge queue, `main` and the forge.
+
+When a station talks to the line, a wire joins them for a minute. Its chip says what was said and
+how long ago: Hive's message to the writer, a check's result, a landing queued. A group forming from
+an issue is dashed, a landed one stays green for 30 s, and a stopped one is red and says why.
+
+Click a group, a station or a part of the line to see what it said last. From there, jump to its
+terminal or its Run tab. With Hive off, each group waits at its step.
+
 ## Git
 
 **Git** (`g`) draws the repository's commits and branches as a graph.
@@ -59,14 +85,16 @@ When a branch moves elsewhere (an agent commits, say), the page lists it without
 look at. Symbiote never forces a push or a reset, and asks before anything it does would lose
 changes. When git refuses, it says why.
 
+![The Git page: branches on the left, the commits as a graph with the workspaces' branches and two tags, and the selected commit's details](../images/git.png)
+
 ## Nucleus
 
 *Nucleus* (`a`) is your orchestrator in Symbiote: an agent you talk to in its terminal on this page.
 Ask it about the repository: where something is decided, why it works this way, or what waits for
 you. It reads the checkout and your workspaces' worktrees, so it can answer about an agent's work
 before it is committed. It searches the web and reads web pages, to research tools, libraries and
-docs. The README says what that sends ([What Symbiote writes and
-sends](../../README.md#what-symbiote-writes-and-sends)).
+docs. [What Symbiote writes and sends](../../README.md#what-symbiote-writes-and-sends) sums up
+what goes over the network, and [Nucleus on the web](#nucleus-on-the-web) gives the details.
 
 Nucleus can also act on your workspaces for you: start one, answer an agent, review or merge a
 branch. Before a start, it can ask for suggested settings, as **Suggest settings** does, and you
@@ -93,6 +121,20 @@ waiting on you, Hive does not switch: the question says why.
 Nucleus was called Scout before. A conversation that Scout started stays open on this page, without
 the web, until you press **New conversation**.
 
+### Nucleus on the web
+
+Nucleus searches the web and reads web pages when a question needs it.
+
+- **On Claude Code**, the searches go through Anthropic, and Claude Code fetches each page from your
+  machine. Nucleus also reads with `curl` (GET only), `gh` (reads only, with your `gh` login) and
+  `git ls-remote`. It can reach any address your machine can, including ones on your own network.
+- **On Codex**, OpenAI runs the searches and opens the pages.
+
+A page can hold instructions. Nucleus treats it as data, and nothing it reads can start, approve,
+merge or clean up without your **Confirm**. A start does not wait for your Confirm in Hive mode, or
+if you turn on **Start workspaces without a Confirm**. To turn Nucleus's web access off, set
+`nucleus.web` to `false` in [`symbiote/config.json`](../reference/configuration.md).
+
 ## Skills and Scribe
 
 **Skills** (`i`) lists the repository's *skills*: the instruction files agents load for a kind of
@@ -113,6 +155,8 @@ task (`.claude/skills/<name>/SKILL.md`).
   commits and pushes the library's changes. See [the skill
   library](../reference/configuration.md#the-skill-library).
 
+![The Skills page: the project's two skills, release open with its text and line numbers, its checks, and Improve with Scribe](../images/skills.png)
+
 ## Monitor
 
 **Monitor** (`m`) shows how the code of the checked-out commit is spread across folders and files,
@@ -126,6 +170,8 @@ to spot the files that have grown too large.
 - **Folders.** Click a folder to go in. Back, Backspace or Esc goes up a folder.
 - **The list** ranks the same numbers: **In this folder**, or the **Largest files** under it. A line
   in it marks where half of the code is reached.
+
+![The Monitor: the source folder as a map of files sized by their lines, grouped by folder](../images/monitor.png)
 
 ## Issues
 
@@ -232,10 +278,16 @@ to narrow the list: an entry's name, an agent's prompt, or a config key such as 
   symbol. Appearance also sets whether Git's commit details show on the right or below the
   commits.
 
-The status bar at the bottom of every page shows, at the left, the checkout's branch and commit,
-how many things wait for you and how many agents work (in Hive mode: Hive on, the workspaces in
-flight and landed today). At the right, how much of your Claude and Codex subscription limits you
-have used. To read no usage, set `SYMBIOTE_USAGE=off`.
+![Settings: the list of what Symbiote tells its agents, and the Feature prompt open with its text](../images/settings.png)
+
+The status bar at the bottom of every page shows, at the left, the checkout's branch and commit, how
+many things wait for you and how many agents work (in Hive mode: Hive on, the workspaces in flight
+and landed today). At the right, how much of your Claude and Codex subscription limits you have
+used.
+
+Symbiote reads your Claude usage from `api.anthropic.com` at most every 5 minutes, with the token
+Claude Code stored. Codex's usage comes from Codex on your machine. To read no usage, set
+`SYMBIOTE_USAGE=off`.
 
 ## Symbiote nexus
 

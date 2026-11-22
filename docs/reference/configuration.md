@@ -231,6 +231,8 @@ and crimson marks what is Hive's: the S, the **Hive** pill by the project's name
 a page. States keep their colours in both modes: amber for work in progress, green for passed or
 landed, red for failed or stopped.
 
+![Settings' Hive mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](../images/hive-settings.png)
+
 While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words, and its icon
 is the Hive Mind. Alpha Ceph's instructions end with what Hive does with the workspaces it starts
 (`hive.nucleus`) and, while the label watch is on, that the issue queue starts workspaces itself
@@ -386,11 +388,13 @@ Folded, the sidenav shows each row's icon, and its tip says the rest.
 The workspace's **Run** tab shows what Hive did (its **Review** tab before; old links with
 `&review` open it). Each round is a timeline: the writer's commits and their lines, the check
 with each command and its time, the running review with its model, time, cost and summary, and
-in the round Hive is on, the landing. While the check runs, the command running shows its time
-against the last passing run's and a bar, and the log's last lines come under the commands. A
-defect proven by a test is a card: the defect, the test, its command and Symbiote's rerun.
-Older rounds fold to one line; click one to open it. A message after a stop, or a landing Hive
-sends back to the writer, starts a new run: its rounds count from 1 again, and each earlier run
+in the round Hive is on, the landing. Under each running review are what the reviewer said, its
+calls and its thinking. They show live while it runs, and under **What it did** once it ended.
+The **Thread** tab shows them too, beside the writer's. While the check runs, the command running
+shows its time against the last passing run's and a bar, and the log's last lines come under the
+commands. A defect proven by a test is a card: the defect, the test, its command and Symbiote's
+rerun. Older rounds fold to one line; click one to open it. A message after a stop, or a landing
+Hive sends back to the writer, starts a new run: its rounds count from 1 again, and each earlier run
 folds to one line under them, how it ended and when (**Run 1 · Stopped after 3 rounds · check
 failed**); click it for its rounds. The writer's time counts from when it took Hive's message, not
 a pause or a wait for a merge, and a merge of the start branch in is one line (**merged main
@@ -1072,6 +1076,48 @@ Unlike in git, a `!` line can bring back a file inside a folder that an earlier 
 last line above does. Symbiote reads the file from the checkout where it runs, not from the
 commits it compares. So a change applies at once, even before you commit it. The **Monitor** sets
 the same files aside.
+
+## Files Symbiote keeps
+
+Symbiote keeps its files for a repository in the repository's `symbiote/` folder:
+
+- the workspace records (`workspaces/<branch>.json`), your reviews (`reviews/<branch>/`), and the
+  agents' threads and activity;
+- this repository's switches, such as Hive mode;
+- Hive's record of each workspace it drives, with the tests its reviewer wrote and the output of
+  each check (see [Where Hive keeps its state](#where-hive-keeps-its-state));
+- `AGENTS.md`, which tells any agent how to act on a review;
+- `config.json`, your settings, and `merge.md`, your rules for the merger.
+
+Symbiote writes `symbiote/.gitignore`, which keeps everything there out of git except
+`config.json` and `merge.md`. Those two are yours to commit and share.
+
+An agent's activity keeps each command it ran, whole up to 8 KB, and the last 2 KB of its output.
+Nucleus's activity, `symbiote/nucleus-activity.jsonl`, also keeps the first 2 KB of each page it
+read. Past 4 MB, the file moves to `nucleus-activity.1.jsonl` and replaces the one there.
+Nucleus's activity and any exported activity show `[redacted]` in place of two kinds of value. One
+is your environment variables named like secrets. The other is tokens Symbiote knows by their shape.
+
+Three more things write in the repository:
+
+- Saving a skill writes in `.claude/skills/`, which you commit yourself.
+- Landing a merge moves the target branch. If you have it checked out, your files move with it.
+- The nexus runs `git init` in a folder that is no repository yet, after asking you. It makes no
+  commit.
+
+Outside the repository, Symbiote writes these:
+
+- **The workspaces' worktrees**, next to your checkout, in `../<repo>.worktrees/`.
+- **Its cache**, `~/.cache/symbiote` on Linux (`SYMBIOTE_CACHE_DIR`). It holds the worktrees that
+  Symbiote compares and merges in, the list of merges, drafts, pasted images and the logs. It holds
+  the address of each running `symbiote view`, for the nexus. It also holds the output of each
+  Symbiote the nexus started, and what the nexus found and saw running. A running review's
+  throwaway copies stay there until the review ends. So does a copy of the script that records
+  each agent's thread, about 23 KB for each build of Symbiote.
+- **Its settings for this machine**, `~/.config/symbiote` on Linux: the skill library's folder and
+  the folders you pinned in the nexus.
+- **The skill library's skills**, when you or Scribe save one. Symbiote commits and pushes the
+  library only if Settings says so.
 
 ## Environment variables
 
