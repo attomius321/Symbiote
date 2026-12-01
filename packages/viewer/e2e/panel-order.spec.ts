@@ -28,14 +28,10 @@ test.afterEach(() => expect(errors).toEqual([]));
 const panelOf = (page: Page) => page.getByRole('complementary', { name: 'Symbol detail' });
 
 /** What each of the panel's blocks is, in its order under the head. */
-const blocks = (panel: Locator) =>
-  panel.locator(':scope > :not(header)').evaluateAll((sections) =>
-    sections.map((section) => {
-      if (
-        section.querySelector('.symbol-code, .muted')?.closest('.panel-block') === section &&
-        section.querySelector('h3')?.textContent?.startsWith('Its code')
-      )
-        return 'code';
+const blocks = (panel: Locator): Promise<string[]> =>
+  panel.locator(':scope > :not(header)').evaluateAll((sections: Element[]) =>
+    sections.map((section): string => {
+      if (section.querySelector('h3')?.textContent?.startsWith('Its code')) return 'code';
       if (section.querySelector('.finding')) return 'findings';
       if (section.querySelector('.mark-reviewed, .comments')) return 'actions';
       if (section.querySelector('.neighbours-group, .outside-code')) return 'links';
