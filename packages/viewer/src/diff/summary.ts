@@ -33,16 +33,25 @@ export function excerptOf(markdown: string, title?: string): { title: string; te
       .trim();
   // The first paragraph after the title: under the first section's heading when there is one.
   const paragraph: string[] = [];
+  let startsListed = false;
   for (const line of lines) {
     const text = line.trim();
     if (/^#/.test(text) || text === '') {
       if (paragraph.length > 0) break;
       continue;
     }
+    const item = /^(?:[-*]|\d+\.)\s+/.test(text);
+    // A list after the first sentences is the brief's detail, not its gist; a text that starts
+    // with a list says its gist in it.
+    if (item && paragraph.length > 0 && !startsListed) break;
+    if (paragraph.length === 0) startsListed = item;
     paragraph.push(text.replace(/^(?:[-*]|\d+\.)\s+/, ''));
   }
   const whole = paragraph.join(' ');
-  const sentences = whole.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) ?? [whole];
+  const sentences = (whole.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) ?? [whole]).filter(
+    // A list's number run into the line ("calls. 1. Thread tab") ends no sentence.
+    (sentence) => !/^\s*\d+\.$/.test(sentence),
+  );
   let text = sentences.slice(0, 2).join('').trim();
   if (text.length > EXCERPT_CHARS) {
     const cut = text.lastIndexOf(' ', EXCERPT_CHARS);

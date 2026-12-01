@@ -558,6 +558,12 @@
   white-space: nowrap;
 }
 
+/* Where the comment goes: a long path breaks, never pushes Add comment out of the panel. */
+.comment-actions > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .panel-actions > .comments {
   width: 100%;
 }

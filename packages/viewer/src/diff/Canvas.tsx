@@ -143,7 +143,10 @@ export function Canvas({
   // React Flow says so: an animation interrupted by the next one ends after the next has started.
   const [moving, setMoving] = useState(false);
   const stop = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const move = useCallback(() => {
+  // The person moved the view (a drag, a wheel): the first view is theirs now (V118).
+  const touched = useRef(false);
+  const move = useCallback((event: unknown) => {
+    if (event) touched.current = true;
     clearTimeout(stop.current);
     setMoving(true);
   }, []);
@@ -190,6 +193,9 @@ export function Canvas({
   const framed = useRef(false);
   // F (V109) asks for a first view again: the whole change, or the riskiest finding focused.
   const framedFor = useRef(framing);
+  // The size and the view the first fit was made for: the canvas resized before the person moved
+  // it (the summary card's words arriving above it, V118) is framed again, as first.
+  const framedAt = useRef<{ size: string; view: string } | null>(null);
   useEffect(() => {
     // Fit once the layout asked for is drawn, not the one it replaces: the view moves once.
     if (resizing || pending) return;
@@ -202,8 +208,18 @@ export function Canvas({
       fitted.current = scope;
       const again = framedFor.current !== framing;
       framedFor.current = framing;
-      const first = (again || !framed.current) && layoutNodes.length > 0;
-      if (first) framed.current = true;
+      const view = `${selected ?? ''}|${String(focus)}|${scope ?? ''}`;
+      const resized =
+        framed.current &&
+        !touched.current &&
+        framedAt.current?.view === view &&
+        framedAt.current.size !== size;
+      const first = (again || !framed.current || resized) && layoutNodes.length > 0;
+      if (first) {
+        framed.current = true;
+        framedAt.current = { size, view };
+        touched.current = false;
+      }
       /** The layout fitted whole, at most at the reading zoom: where `fitView` puts it. */
       const wholeFit = () =>
         getViewportForBounds(
@@ -231,7 +247,7 @@ export function Canvas({
         void fitView({ nodes: [{ id: pick }], minZoom: reading, maxZoom: reading, duration });
       if (first && !reveal) {
         // Asked by F, the view moves there; the page's first view is drawn there at once.
-        const duration = again ? 300 : 0;
+        const duration = again && !resized ? 300 : 0;
         const want = wholeFit();
         const pick = unreadablePick(want.zoom);
         if (pick) return toReading(pick, duration);

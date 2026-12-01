@@ -45,6 +45,19 @@ describe('what the branch does (V118, decision 1247)', () => {
     expect(aboutBrief('  ')).toBeNull();
   });
 
+  it('stops at a list that follows the first sentences, and drops a bare list number', () => {
+    expect(
+      excerptOf(
+        '## Goal\nShow the reviewer’s work: what it says and its calls.\n1. Thread tab: in time order.\n2. Run tab.',
+        'T',
+      ).text,
+    ).toBe('Show the reviewer’s work: what it says and its calls.');
+    // A list flattened into one line (a record written so): its numbers are no sentences.
+    expect(excerptOf('## Goal\nShow its calls. 1. Thread tab: in time order.', 'T').text).toBe(
+      'Show its calls. Thread tab: in time order.',
+    );
+  });
+
   it('cuts a long first paragraph at a word', () => {
     const long = `## Goal\n${'word '.repeat(120)}end.`;
     const { text } = excerptOf(long, 'T');
