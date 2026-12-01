@@ -621,8 +621,14 @@ export function kindMark(
 }
 
 const SEVERITIES: readonly Severity[] = ['error', 'warning', 'info'];
+/** A severity's word (V118, decision 1248): an info is a note, as the head and the tab say. */
+const SEVERITY_WORD: Record<Severity, string> = {
+  error: 'error',
+  warning: 'warning',
+  info: 'note',
+};
 const severityWords = (n: number, severity: Severity) =>
-  severity === 'info' || n === 1 ? `${n} ${severity}` : `${n} ${severity}s`;
+  `${n} ${SEVERITY_WORD[severity]}${n === 1 ? '' : 's'}`;
 
 /**
  * A node's findings as one count in the worst severity's colour, and each severity in words for
@@ -1633,9 +1639,14 @@ function nodeWidth(node: GraphNode): number {
   return Math.min(380, Math.max(180, Math.round(text)));
 }
 
+/**
+ * Each symbol's findings by severity, those the Findings tab lists (V118, decision 1251): a
+ * settled signature change is counted in the tab's fold only, so a card agrees with the tab.
+ */
 function countFindings(graph: Graph): Map<string, Record<Severity, number>> {
   const counts = new Map<string, Record<Severity, number>>();
   for (const finding of graph.findings) {
+    if (settled(finding)) continue;
     const count = counts.get(finding.symbol) ?? { error: 0, warning: 0, info: 0 };
     count[finding.severity] += 1;
     counts.set(finding.symbol, count);

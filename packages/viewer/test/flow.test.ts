@@ -614,7 +614,7 @@ describe("a node's marks (V90, decision 835)", () => {
     expect(findingCount({ error: 0, warning: 2, info: 1 })).toEqual({
       count: 3,
       severity: 'warning',
-      words: '2 warnings, 1 info',
+      words: '2 warnings, 1 note',
     });
     expect(findingCount({ error: 1, warning: 0, info: 0 })).toEqual({
       count: 1,
@@ -679,13 +679,18 @@ describe('findings on the map (V100, decision 970)', () => {
       ],
       'src/d.ts': null,
     });
-    // A settled change keeps its count on its card only (decision 835).
-    const settled = symbols(nodes).find((n) => n.id === 'src/b.ts#fine');
-    expect(findingCount(settled?.data.findings ?? { error: 0, warning: 0, info: 0 })).toEqual({
-      count: 1,
-      severity: 'info',
-      words: '1 info',
-    });
+  });
+
+  it('a card counts what the Findings tab lists: a settled change in its fold only (V118, 1251)', () => {
+    const count = (id: string) =>
+      findingCount(
+        symbols(nodes).find((n) => n.id === id)?.data.findings ?? { error: 0, warning: 0, info: 0 },
+      );
+    expect(count('src/b.ts#fine')).toBeNull();
+    // A symbol with a warning and a settled change counts the warning only.
+    expect(count('src/a.ts#warned')).toEqual({ count: 1, severity: 'warning', words: '1 warning' });
+    expect(count('src/a.ts#fine')).toBeNull();
+    expect(count('src/c.ts#noted')).toEqual({ count: 1, severity: 'info', words: '1 note' });
   });
 });
 

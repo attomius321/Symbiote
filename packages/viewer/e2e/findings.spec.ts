@@ -64,7 +64,8 @@ test('a pill opens the Findings tab at its severity, from the Files page too', a
   await expect(page.locator('.file-view')).toBeVisible();
   await expect(pills(page)).toHaveText(['1 error', '2 warnings', '1 note']);
 
-  await page.getByRole('button', { name: '1 note' }).click();
+  // The pill, not a Files row, whose name says its notes too since "note" is the one word (V118).
+  await page.locator('.bar').getByRole('button', { name: '1 note' }).click();
   await expect(page).toHaveURL(/[?&]view=graph/);
   await expect(findingsTab(page)).toHaveAttribute('aria-selected', 'true');
   const note = rows(page, 'info').first();
@@ -80,6 +81,30 @@ test('a pill opens the Findings tab at its severity, from the Files page too', a
   await expect(findingsTab(page).locator('.count')).toHaveText('4');
   await expect(page.locator('.finding-fold')).toContainText('1 signature change');
 });
+
+for (const [name, fixture, tab] of [
+  ['callers', () => callers, '2'],
+  ['detectors', () => detectors, '4'],
+] as const) {
+  test(`on ${name}, the cards count what the Findings tab lists (V118, decision 1251)`, async ({
+    page,
+  }) => {
+    await wholeFirst(page);
+    await page.goto(graphPage(fixture().url));
+    await expect(findingsTab(page).locator('.count')).toHaveText(tab);
+    // Every changed card is drawn in the whole change: the counts on them add up to the tab's,
+    // and the settled signature change carries none.
+    await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
+    const counts = await page.locator('.react-flow__node-symbol .symbol-count').allTextContents();
+    expect(counts.reduce((sum, count) => sum + Number(count), 0)).toBe(Number(tab));
+    const settled = name === 'callers' ? 'src/math.ts#add' : undefined;
+    if (settled) {
+      await expect(
+        page.locator(`.react-flow__node[data-id="${settled}"] .symbol-count`),
+      ).toHaveCount(0);
+    }
+  });
+}
 
 /** React Flow's zoom as drawn. */
 const zoomOf = (page: Page) =>
