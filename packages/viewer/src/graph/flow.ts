@@ -44,9 +44,11 @@ export interface SummaryData extends Record<string, unknown> {
   /** The changed symbol they use (`users`) or that uses them (`uses`). */
   of: string;
   side: 'users' | 'uses';
-  /** How many neighbours, and in how many files or packages. */
+  /** How many neighbours, and in how many files. */
   count: number;
   files: number;
+  /** Every link of theirs is a call: "12 callers", else "12 places use it" (V118, 1248). */
+  calls: boolean;
   /** In how many projects, when more than one. */
   projects?: number;
   /** Shown: every neighbour is laid out too, and this node hides them again. */
@@ -475,6 +477,7 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
           side: s.side,
           count: s.members.size,
           files: new Set([...s.members].map((m) => groupOf(byId.get(m) as GraphNode).id)).size,
+          calls: s.calls,
           ...(span ? { projects: span } : {}),
           expanded: s.expanded,
         },
@@ -656,6 +659,14 @@ export function decorateEdges(edges: readonly FlowEdge[], selected: string | nul
   );
 }
 
+/** A kind of change in a reviewer's word (V118, decision 1248): on a card, in the panel's pill. */
+export const CHANGE_WORDS: Record<ChangeKind, string> = {
+  added: 'added',
+  removed: 'removed',
+  modified: 'edited',
+  moved: 'moved',
+};
+
 /** A node's mark for its kind of change (V90, decision 835): a glyph, an icon for moved. */
 export function kindMark(
   tone: Tone,
@@ -779,6 +790,8 @@ interface Neighbours {
   of: string;
   side: SummaryData['side'];
   members: Set<string>;
+  /** Every link between them and `of` is a call. */
+  calls: boolean;
 }
 
 interface Member {
@@ -793,19 +806,25 @@ function neighboursOf(
   byId: ReadonlyMap<string, GraphNode>,
 ): Map<string, Neighbours> {
   const neighbours = new Map<string, Neighbours>();
-  const addNeighbour = (of: string, side: SummaryData['side'], member: string) => {
+  const addNeighbour = (
+    of: string,
+    side: SummaryData['side'],
+    member: string,
+    kind: GraphEdge['kind'],
+  ) => {
     const id = summaryId(side, of);
     let group = neighbours.get(id);
-    if (!group) neighbours.set(id, (group = { id, of, side, members: new Set() }));
+    if (!group) neighbours.set(id, (group = { id, of, side, members: new Set(), calls: true }));
     group.members.add(member);
+    if (kind !== 'call') group.calls = false;
   };
   for (const edge of edges) {
     const from = byId.get(edge.from) as GraphNode;
     const to = byId.get(edge.to) as GraphNode;
     if (to.status !== 'unchanged' && from.status === 'unchanged')
-      addNeighbour(to.id, 'users', from.id);
+      addNeighbour(to.id, 'users', from.id, edge.kind);
     if (from.status !== 'unchanged' && to.status === 'unchanged')
-      addNeighbour(from.id, 'uses', to.id);
+      addNeighbour(from.id, 'uses', to.id, edge.kind);
   }
   return neighbours;
 }

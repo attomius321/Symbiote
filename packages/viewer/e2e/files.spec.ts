@@ -219,7 +219,7 @@ test("the Files and Graph switch stays put between the two pages, at the head's 
     // The Graph page adds its toggles to the head (they moved the switch 293 px left at 1440).
     await pageSwitch.getByRole('tab', { name: 'Graph' }).click();
     await expect(pageSwitch.locator('.scope.active')).toHaveText('Graph');
-    await expect(page.getByLabel('Focus')).toBeVisible();
+    await expect(page.getByLabel('Only its links')).toBeVisible();
     const graph = await at();
     expect({ width, x: graph.x, y: graph.y }).toEqual({ width, x: files.x, y: files.y });
   }

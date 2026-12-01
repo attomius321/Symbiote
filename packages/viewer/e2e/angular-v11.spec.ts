@@ -109,11 +109,17 @@ async function open(page: Page, label: string): Promise<void> {
   await expect(panel(page).locator('.panel-title')).toHaveText(label);
 }
 
-/** The colour a status is drawn in: the legend's mark for it (V90). */
+/** The colour a status is drawn in: its tone class's `--tone` (the legend drew it until V118). */
 const swatch = (page: Page, tone: string) =>
-  page
-    .locator(`.legend-item.tone-${tone} .symbol-mark`)
-    .evaluate((el) => getComputedStyle(el).color);
+  page.evaluate((name) => {
+    const probe = document.createElement('span');
+    probe.className = `tone-${name}`;
+    document.body.append(probe);
+    probe.style.color = getComputedStyle(probe).getPropertyValue('--tone').trim();
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, tone);
 
 /** A symbol's colour on the canvas: its tone, which its ground and edge are mixed from (V31). */
 const colourOf = (symbol: Locator) =>
@@ -205,7 +211,7 @@ test('findings open first, worst first, and lead to their symbol', async ({ page
   await expect(detail.locator('.finding')).toContainText('removed-still-referenced');
   await expect(detail.locator('.sig')).toHaveText('onSelect(hero: Hero): void');
   // The template still calls it: by the finding, it still uses it (V90, decision 841).
-  const still = group(page, /^Still used by/);
+  const still = group(page, /^Still calls it/);
   await expect(still.locator('li .link')).toHaveText(['heroes.component.html']);
   await expect(node(page, CHANGED[4]!.id).locator('.symbol')).toHaveClass(/selected/);
 });
@@ -237,7 +243,7 @@ test('the canvas draws each symbol in its file box, in its status colour', async
     await expect(box(page, file).locator('.file-box')).not.toHaveClass(/\bchanged\b/);
   }
 
-  // The legend's colours are distinct, and each symbol is drawn in its status's.
+  // The statuses' colours are distinct, and each symbol is drawn in its status's.
   const colours = {
     added: await swatch(page, 'added'),
     removed: await swatch(page, 'removed'),
@@ -337,7 +343,7 @@ test('a changed signature reads once, the added parameter marked, with the line 
     '  getHeroes(limit: number): Hero[] {',
     '    return this.heroes.slice(0, limit);',
   ]);
-  await expect(group(page, /^Used by/).locator('li .link')).toHaveText([
+  await expect(group(page, /^What calls it/).locator('li .link')).toHaveText([
     'HeroesComponent.ngOnInit',
   ]);
 });
@@ -345,7 +351,7 @@ test('a changed signature reads once, the added parameter marked, with the line 
 test('an Angular 11 template opens with its own diff and what it uses', async ({ page }) => {
   await open(page, 'heroes.component.html');
   const detail = panel(page);
-  await expect(detail.locator('.kind-pill')).toHaveText('Modified');
+  await expect(detail.locator('.kind-pill')).toHaveText('Edited');
   await expect(detail.locator('.panel-tags .tag')).toHaveText(['body']);
   await expect(detail.locator('.sig')).toHaveText('template of HeroesComponent');
 
@@ -371,7 +377,7 @@ test('an Angular 11 template opens with its own diff and what it uses', async ({
 
   // What the template places, binds and calls: onSelect is gone, so its call no longer resolves.
   // By side (V90): what it uses now, a new use said so; what it no longer does apart.
-  await expect(group(page, /^Uses/).locator('li .link')).toHaveText([
+  await expect(group(page, /^What it calls or uses/).locator('li .link')).toHaveText([
     'HeroDetailComponent',
     'HeroDetailComponent.hero',
     'HeroesComponent.add',
@@ -381,9 +387,9 @@ test('an Angular 11 template opens with its own diff and what it uses', async ({
   // The call that no longer resolves is no card and no row: a line (V118, decision 1249).
   await expect(detail.locator('.outside-code')).toContainText('1 call Symbiote cannot trace');
   await expect(
-    group(page, /^Uses/).locator('li', { hasText: 'HeroesComponent.add' }),
-  ).toContainText('· new');
-  await expect(group(page, /^No longer uses/).locator('li .link')).toHaveText([
+    group(page, /^What it calls or uses/).locator('li', { hasText: 'HeroesComponent.add' }),
+  ).toContainText('· added here');
+  await expect(group(page, /^No longer calls or uses/).locator('li .link')).toHaveText([
     'HeroesComponent.onSelect',
   ]);
   await test.info().attach('template', { body: await page.screenshot(), contentType: 'image/png' });

@@ -6,6 +6,7 @@ import {
   excerpt,
   foldSignature,
   hangOf,
+  linkVerb,
   neighbourGroups,
   outsideCode,
   signatureDiff,
@@ -19,19 +20,52 @@ const graph = JSON.parse(
   ),
 ) as Graph;
 
-describe('neighbourGroups (V90, decision 841)', () => {
+describe('neighbourGroups (V90, decision 841; V118 words, 1248)', () => {
   const groups = (id: string) =>
     neighbourGroups(symbolDetail(graph, id)!).map(
       (g) => `${g.title}: ${g.items.map((i) => i.id.slice(i.id.indexOf('#') + 1)).join(', ')}`,
     );
 
   it('says who still uses a removed symbol, by its finding, apart from who used it before', () => {
-    expect(groups('src/math.ts#legacy')).toEqual(['Still used by: old', 'No longer uses: add']);
+    expect(groups('src/math.ts#legacy')).toEqual([
+      'Still calls it: old',
+      'No longer calls or uses: add',
+    ]);
   });
 
   it("splits a symbol's users and uses by side: before the change only, or still", () => {
-    expect(groups('src/math.ts#add')).toEqual(['Used by: total, triple', 'Used before by: legacy']);
-    expect(groups('src/math.ts#triple')).toEqual(['Uses: add']);
+    expect(groups('src/math.ts#add')).toEqual([
+      'What calls it: total, triple',
+      'No longer calls it: legacy',
+    ]);
+    expect(groups('src/math.ts#triple')).toEqual(['What it calls or uses: add']);
+  });
+
+  it('says "uses" of what is not called: a type, a class, a variable', () => {
+    const typed: Graph = {
+      ...graph,
+      nodes: graph.nodes.map((n) => (n.id === 'src/math.ts#add' ? { ...n, kind: 'interface' } : n)),
+    };
+    expect(neighbourGroups(symbolDetail(typed, 'src/math.ts#add')!).map((g) => g.title)).toEqual([
+      'What uses it',
+      'No longer uses it',
+    ]);
+  });
+
+  it('gives each kind of link its verb, a call none', () => {
+    expect(
+      (
+        [
+          'call',
+          'new',
+          'reference',
+          'type-reference',
+          'extends',
+          'implements',
+          'overrides',
+        ] as const
+      ).map(linkVerb),
+    ).toEqual([null, 'creates', 'reads', 'uses the type', 'extends', 'implements', 'overrides']);
   });
 });
 

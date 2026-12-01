@@ -4967,6 +4967,7 @@
      "side": "users",
      "count": 30,
      "files": 10,
+     "calls": true,
      "expanded": false
     }
    }
@@ -5456,6 +5457,7 @@
      "side": "users",
      "count": 30,
      "files": 10,
+     "calls": true,
      "expanded": false
     }
    }
@@ -6784,6 +6786,7 @@
      "side": "users",
      "count": 30,
      "files": 10,
+     "calls": true,
      "expanded": true
     }
    }

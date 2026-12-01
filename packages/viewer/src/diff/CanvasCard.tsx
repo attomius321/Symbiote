@@ -1,7 +1,6 @@
 // A diff's canvas area (V61, V72): the drop zone for a graph file, and the canvas as a card, its
 // legend at its foot with the view's toggles.
 import type { ReactNode } from 'react';
-import { ForwardIcon } from '../ui/icons.js';
 import type { decorate } from '../graph/flow.js';
 import type { useLayout } from '../graph/useLayout.js';
 import { Loading } from '../ui/Loading.js';
@@ -41,45 +40,16 @@ export function DropZone({
 }
 
 /**
- * The canvas's foot (V90): the marks for a change's kinds, the edges, the frames' parts and the
- * stylesheet cards when drawn; the view's toggles (`children`) at its end.
+ * The canvas's foot (V90): what a line means, in the glossary's words (V118, decision 1248),
+ * and the view's toggles (`children`) at its end. A card's kind of change, a group, a stylesheet,
+ * a test file and a frame each say what they are on themselves: no entry here.
  */
-function Legend({
-  frames,
-  stylesheets,
-  children,
-}: {
-  frames: boolean;
-  /** The canvas draws a stylesheet's rules as one card (V105). */
-  stylesheets: boolean;
-  children: ReactNode;
-}) {
+function Legend({ frames, children }: { frames: boolean; children: ReactNode }) {
   return (
     <footer className="legend">
-      {(
-        [
-          ['added', '+'],
-          ['removed', '−'],
-          ['modified', '~'],
-          ['moved', null],
-        ] as const
-      ).map(([kind, glyph]) => (
-        <span key={kind} className={`legend-item tone-${kind}`}>
-          <span className={`symbol-mark mark-${kind}`} aria-hidden="true">
-            {glyph ?? <ForwardIcon />}
-          </span>
-          {kind}
-        </span>
-      ))}
-      <span className="legend-item legend-context">unchanged</span>
-      <span className="legend-edge edge-head">added call</span>
-      <span className="legend-edge edge-base">removed call</span>
-      {frames && <span className="legend-edge edge-cross">call between projects</span>}
-      <span className="legend-item legend-summary">many neighbours, grouped</span>
-      {stylesheets && (
-        <span className="legend-item legend-stylesheet">a stylesheet's rules, as one card</span>
-      )}
-      {frames && <span className="legend-item legend-project">project (app or library)</span>}
+      <span className="legend-edge edge-head">added in this branch</span>
+      <span className="legend-edge edge-base">removed in this branch</span>
+      {frames && <span className="legend-edge edge-cross">crosses projects</span>}
       <span className="legend-toggles">{children}</span>
     </footer>
   );
@@ -160,10 +130,7 @@ export function CanvasCard({
         </Loading>
       )}
       {layout && (
-        <Legend
-          frames={layout.nodes[0]?.type === 'project'}
-          stylesheets={layout.nodes.some((n) => n.type === 'stylesheet')}
-        >
+        <Legend frames={layout.nodes[0]?.type === 'project'}>
           {/* The view's toggles at the legend's end (V90, decision 838). */}
           {state.graph.since && (
             <label
@@ -180,20 +147,26 @@ export function CanvasCard({
           )}
           <label
             className="toggle"
-            {...tip('Show only the selected symbol and its neighbours', { keys: 'f' })}
+            {...tip('Draw only the picked symbol and what it is linked to', { keys: 'f' })}
           >
             <input type="checkbox" checked={focus} onChange={(e) => setFocus(e.target.checked)} />
-            Focus
+            Only its links
           </label>
-          <label className="toggle" {...tip('Show unchanged neighbours and packages')}>
+          <label
+            className="toggle"
+            {...tip('Draw the code this branch did not change that calls or is used by the change')}
+          >
             <input
               type="checkbox"
               checked={context}
               onChange={(e) => setContext(e.target.checked)}
             />
-            Context
+            Unchanged code
           </label>
-          <label className="toggle" {...tip('Show the uses of types')}>
+          <label
+            className="toggle"
+            {...tip('Draw the links where code only names a type: its parameters, fields, results')}
+          >
             <input
               type="checkbox"
               checked={typeReferences}
@@ -201,7 +174,7 @@ export function CanvasCard({
             />
             {/* Its line, as the legend's (V101): Focus and a pick draw them whatever the toggle.
                 Beside the toggle, not an entry of its own, which wrapped the legend at 1920 px. */}
-            <span className="legend-edge edge-type-reference">Type references</span>
+            <span className="legend-edge edge-type-reference">Type uses</span>
           </label>
         </Legend>
       )}

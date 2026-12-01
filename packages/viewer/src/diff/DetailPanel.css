@@ -39,8 +39,6 @@
   color: var(--muted);
   font-size: var(--size-caps);
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .panel-title {

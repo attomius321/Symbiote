@@ -21,6 +21,7 @@ import {
   excerpt,
   foldSignature,
   hangOf,
+  linkVerb,
   neighbourGroups,
   outsideCode,
   signatureDiff,
@@ -327,7 +328,7 @@ export function DetailPanel({
           ))}
           {away.size > 0 && canvas?.focusShows && (
             <p className="neighbours-hint">
-              Press <kbd>f</kbd> to see the {away.size === 1 ? 'one' : away.size} not on the canvas.
+              {away.size === 1 ? '1 is' : `${away.size} are`} not drawn: press <kbd>f</kbd>.
             </p>
           )}
           {saysOutside && <Outside outside={outside} />}
@@ -406,15 +407,15 @@ export function DetailPanel({
   );
 }
 
-/** A symbol's kind of change in its pill (V90): its word. */
+/** A symbol's kind of change in its pill (V90): its word, the glossary's (V118, decision 1248). */
 const KIND_PILLS: Record<Tone, string> = {
   added: 'Added',
   removed: 'Removed',
-  modified: 'Modified',
+  modified: 'Edited',
   moved: 'Moved',
-  context: 'Unchanged',
+  context: 'Not changed',
   external: 'Package',
-  unknown: 'Dynamic',
+  unknown: 'Untraced',
 };
 
 /**
@@ -678,9 +679,9 @@ function FindingItem({
 }
 
 /**
- * A group of neighbours (V90, decision 841): still used by (red), used before by (green, no
- * longer), used by and uses; each its name, its file and line, and whether it is not on the
- * canvas (V101).
+ * A group of neighbours (V90, decision 841; its words V118's, 1248): what still calls it (red),
+ * what no longer does (green), what calls it, what it calls or uses; each its name, its file and
+ * line, its link's verb, and whether it is not drawn (V101).
  */
 function Neighbours({
   group,
@@ -705,6 +706,7 @@ function Neighbours({
         {items.map((item) => {
           const decl = item.node && (item.node.head ?? item.node.base);
           const name = item.node ? label(item.node) : item.id;
+          const verb = linkVerb(item.kind);
           return (
             <li key={`${item.id}|${item.kind}`}>
               {groupTone && (
@@ -722,16 +724,16 @@ function Neighbours({
               </button>
               {away.has(item.id) && (
                 // In a narrow panel only its icon (decision 999): the words are its tip.
-                <span className="neighbour-away" {...tip('not on the canvas')}>
+                <span className="neighbour-away" {...tip('not drawn')}>
                   <EyeOffIcon />
-                  <span className="neighbour-away-words">not on the canvas</span>
+                  <span className="neighbour-away-words">not drawn</span>
                 </span>
               )}
               <span className="muted">
-                {/* Where it is, then how it is used when not a call; the kind alone without a place. */}
-                {decl ? `${decl.file}:${decl.range.start.line}` : item.kind}
-                {decl && item.kind !== 'call' ? ` · ${item.kind}` : ''}
-                {item.side === 'head' ? ' · new' : ''}
+                {/* Where it is, then its link's verb when not a call (V118, decision 1248). */}
+                {decl ? `${decl.file}:${decl.range.start.line}` : (verb ?? 'calls')}
+                {decl && verb ? ` · ${verb}` : ''}
+                {item.side === 'head' ? ' · added here' : ''}
                 {item.possible ? ' · possible' : ''}
               </span>
               {onOpen && item.node && symbolTarget(item.node) && (

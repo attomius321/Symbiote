@@ -45,7 +45,7 @@ test('a view laid out before comes back at once', async ({ page }) => {
   await page.goto(graphPage(symbiote.url));
   await expect(symbols(page).first()).toBeVisible();
   const all = await symbols(page).count();
-  const context = page.getByLabel('Context', { exact: true });
+  const context = page.getByLabel('Unchanged code', { exact: true });
 
   await context.uncheck();
   await expect.poll(() => symbols(page).count()).toBeLessThan(all);

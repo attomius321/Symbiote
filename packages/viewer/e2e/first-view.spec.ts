@@ -35,7 +35,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 const node = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
 const panelTitle = (page: Page) => page.locator('.panel-title');
-const focusBox = (page: Page) => page.getByRole('checkbox', { name: 'Focus' });
+const focusBox = (page: Page) => page.getByRole('checkbox', { name: 'Only its links' });
 const pending = (page: Page) => page.locator('.layout-pending');
 const LEGACY = 'src/math.ts#legacy';
 const TRIPLE = 'src/math.ts#triple';

@@ -1,14 +1,13 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { findingCount, kindMark, type SymbolData } from './flow.js';
-import { CheckIcon, ForwardIcon } from '../ui/icons.js';
+import { CHANGE_WORDS, findingCount, kindMark, type SymbolData } from './flow.js';
+import { CheckIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 
 const TONES = { error: 'bad', warning: 'warn', info: 'info' } as const;
-const KIND_WORDS = { added: 'added', removed: 'removed', modified: 'modified', moved: 'moved' };
 
 /**
- * A changed symbol or a neighbour (V90, decision 835): a neutral card, its kind in caps, one count
- * of its findings and a mark for its kind of change on the first line, its name, its signature.
+ * A changed symbol or a neighbour (V90, decision 835): a neutral card, its kind, one count of its
+ * findings and its kind of change in a word (V118) on the first line, its name, its signature.
  * No coloured text, ground or side bar: the mark carries the kind.
  */
 export function SymbolNode({ data, selected }: NodeProps<Node<SymbolData, 'symbol'>>) {
@@ -28,7 +27,7 @@ export function SymbolNode({ data, selected }: NodeProps<Node<SymbolData, 'symbo
             {node.since}
           </span>
         )}
-        {tone === 'context' && <span className="symbol-unchanged">unchanged</span>}
+        {tone === 'context' && <span className="symbol-unchanged">not changed</span>}
         {reviewed && (
           <span className="check" aria-label="Reviewed">
             <CheckIcon />
@@ -42,13 +41,10 @@ export function SymbolNode({ data, selected }: NodeProps<Node<SymbolData, 'symbo
             {count.count}
           </span>
         )}
+        {/* The kind of change as a word on the card, no legend to look it up in (V118, 1248). */}
         {mark && (
-          <span
-            className={`symbol-mark mark-${mark.kind}`}
-            role="img"
-            aria-label={KIND_WORDS[mark.kind]}
-          >
-            {mark.glyph ?? <ForwardIcon />}
+          <span className={`symbol-mark mark-word mark-${mark.kind}`}>
+            {CHANGE_WORDS[mark.kind]}
           </span>
         )}
       </div>

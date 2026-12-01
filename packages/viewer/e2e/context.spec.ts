@@ -134,7 +134,7 @@ test('no text of the context is larger or bolder than a changed symbol’s name,
     expect(names.map((n) => n.text).sort()).toEqual(['hub', 'leaf']);
     // The summary and two unchanged users are drawn; the package's export is not (V118, 1249).
     expect(context.map((t) => t.text)).toEqual(
-      expect.arrayContaining(['12 users', 'nearOne', 'nearTwo']),
+      expect.arrayContaining(['12 callers', 'nearOne', 'nearTwo']),
     );
     expect(context.map((t) => t.text)).not.toContain('"node:fs".readFileSync');
     const nameSize = Math.min(...names.map((n) => n.size));

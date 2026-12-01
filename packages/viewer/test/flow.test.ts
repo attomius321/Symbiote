@@ -31,6 +31,7 @@ import {
   type SymbolFlowNode,
 } from '../src/graph/flow.js';
 import { changeList, layoutView } from '../src/diff/review.js';
+import { summaryWords } from '../src/graph/SummaryNode.js';
 import {
   ACCENT,
   GAP,
@@ -206,7 +207,10 @@ describe('layoutFlow: big neighbourhoods', () => {
   it('draws few neighbours and one summary node for many', () => {
     const { nodes, edges, hidden } = layoutFlow(hubGraph());
     expect(summaries(nodes).map((n) => [n.id, n.data])).toEqual([
-      [summaryId('users', HUB), { of: HUB, side: 'users', count: 30, files: 10, expanded: false }],
+      [
+        summaryId('users', HUB),
+        { of: HUB, side: 'users', count: 30, files: 10, calls: true, expanded: false },
+      ],
     ]);
     expect(
       symbols(nodes)
@@ -490,6 +494,7 @@ describe('layoutFlow: projects', () => {
       count: 30,
       files: 30,
       projects: 3,
+      calls: true,
       expanded: false,
     });
     // Only the hub's project is drawn: no frame.
@@ -1216,5 +1221,15 @@ describe("only the change's own code (V118, decisions 1249–1250)", () => {
     // Elsewhere (the change list under its file, the panel) it stays "top level".
     expect(label(module('src/main.ts'))).toBe('top level');
     expect(canvasLabel(testGraph().nodes[4] as GraphNode)).toBe('m');
+  });
+});
+
+describe("a group card's words (V118, decision 1248)", () => {
+  it('gives each direction a verb: callers, places that use it, what it calls or uses', () => {
+    expect(summaryWords({ side: 'users', count: 12, calls: true })).toBe('12 callers');
+    expect(summaryWords({ side: 'users', count: 12, calls: false })).toBe('12 places use it');
+    expect(summaryWords({ side: 'users', count: 1, calls: false })).toBe('1 place uses it');
+    expect(summaryWords({ side: 'uses', count: 92, calls: true })).toBe('It calls 92');
+    expect(summaryWords({ side: 'uses', count: 92, calls: false })).toBe('It calls or uses 92');
   });
 });
