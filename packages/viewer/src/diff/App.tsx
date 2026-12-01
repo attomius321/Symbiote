@@ -622,6 +622,8 @@ export function App() {
                 setContext={setContext}
                 typeReferences={typeReferences}
                 setTypeReferences={setTypeReferences}
+                findings={findings}
+                onPick={setSelected}
               />
               {selected && (
                 <Resizer

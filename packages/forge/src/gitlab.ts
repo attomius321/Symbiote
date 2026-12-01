@@ -34,6 +34,7 @@ const TOKEN_HINT = 'GITLAB_TOKEN (a personal or project access token with api sc
 interface MergeRequestResponse {
   iid: number;
   title: string;
+  description?: string | null;
   web_url: string;
   author: { username: string } | null;
   state: 'opened' | 'closed' | 'merged' | 'locked';
@@ -549,6 +550,7 @@ function fromMergeRequest(mr: MergeRequestResponse): ChangeRequest {
     forge: 'gitlab',
     number: mr.iid,
     title: mr.title,
+    ...(mr.description ? { description: mr.description } : {}),
     url: mr.web_url,
     author: mr.author?.username ?? 'unknown',
     state: mr.state === 'opened' || mr.state === 'locked' ? 'open' : mr.state,

@@ -21,6 +21,7 @@ describe('GitHubForge', () => {
         body: {
           number: 7,
           title: 'Add widgets',
+          body: 'Widgets on the home page.',
           html_url: 'https://github.com/acme/widgets/pull/7',
           user: { login: 'ada' },
           state: 'closed',
@@ -46,6 +47,7 @@ describe('GitHubForge', () => {
       forge: 'github',
       number: 7,
       title: 'Add widgets',
+      description: 'Widgets on the home page.',
       url: 'https://github.com/acme/widgets/pull/7',
       author: 'ada',
       state: 'merged',
@@ -82,6 +84,7 @@ describe('GitLabForge', () => {
         body: {
           iid: 7,
           title: 'Draft: Add widgets',
+          description: 'Widgets on the home page.',
           web_url: 'https://gitlab.example.com/acme/tools/widgets/-/merge_requests/7',
           author: { username: 'ada' },
           state: 'opened',
@@ -105,6 +108,7 @@ describe('GitLabForge', () => {
       forge: 'gitlab',
       number: 7,
       title: 'Draft: Add widgets',
+      description: 'Widgets on the home page.',
       url: 'https://gitlab.example.com/acme/tools/widgets/-/merge_requests/7',
       author: 'ada',
       state: 'open',

@@ -1,11 +1,14 @@
 // A diff's canvas area (V61, V72): the drop zone for a graph file, and the canvas as a card, its
 // legend at its foot with the view's toggles.
 import type { ReactNode } from 'react';
+import type { Finding } from '@symbiote/core';
 import type { decorate } from '../graph/flow.js';
 import type { useLayout } from '../graph/useLayout.js';
 import { Loading } from '../ui/Loading.js';
 import { tip } from '../ui/tip.js';
 import { Canvas } from './Canvas.js';
+import type { FindingFold } from './review.js';
+import { SummaryCard } from './SummaryCard.js';
 import type { State } from './useDiffGraph.js';
 
 export function DropZone({
@@ -79,6 +82,8 @@ export function CanvasCard({
   setContext,
   typeReferences,
   setTypeReferences,
+  findings,
+  onPick,
 }: {
   state: Extract<State, { status: 'ready' }>;
   layout: ReturnType<typeof useLayout>['layout'];
@@ -103,9 +108,20 @@ export function CanvasCard({
   setContext: (on: boolean) => void;
   typeReferences: boolean;
   setTypeReferences: (on: boolean) => void;
+  /** The Findings tab's: what the summary card names to check first. */
+  findings: { shown: Finding[]; folds: FindingFold[] };
+  /** Picks the symbol the summary card names. */
+  onPick: (id: string) => void;
 }) {
   return (
     <div className="canvas-card">
+      {/* What the branch is for, above the canvas (V118, decision 1247). */}
+      <SummaryCard
+        graph={state.graph}
+        findings={findings}
+        branch={state.branchReview?.branch}
+        onPick={onPick}
+      />
       {layout && flowNodes ? (
         <Canvas
           nodes={flowNodes}

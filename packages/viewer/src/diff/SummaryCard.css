@@ -1,0 +1,171 @@
+/* The Graph page's summary card (V118, decision 1247): what the branch does, what it touches and
+   what to check first, a band at the canvas card's top as the legend is at its foot. */
+.summary-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 40%;
+  container-type: inline-size;
+  overflow: auto;
+  padding: 10px var(--card-pad) 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--size-small);
+  line-height: 1.5;
+}
+
+.summary-card.folded {
+  padding-bottom: 10px;
+}
+
+.summary-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A part's name: the style's 12 px uppercase label (rule 4). */
+.summary-card-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-caps);
+  font-weight: 500;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.summary-card-from {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--size-caps);
+  line-height: 1.5;
+}
+
+.summary-card-folded-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary-card-fold {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.summary-card-fold:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.summary-card-fold svg {
+  width: 14px;
+  height: 14px;
+}
+
+.summary-card-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.summary-card-about p {
+  display: inline;
+  margin: 0;
+}
+
+.summary-card-about {
+  max-width: 120ch;
+}
+
+.summary-card-more {
+  margin-left: 6px;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.summary-card-whole {
+  font-size: var(--size-small);
+}
+
+.summary-card-whole > :first-child {
+  margin-top: 0;
+}
+
+.summary-card-subjects {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+/* What it touches and what to check first, side by side, a hairline above them. */
+.summary-card-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.summary-card-part p {
+  margin: 2px 0 0;
+}
+
+.summary-card-check {
+  --severity: var(--error);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--severity) 8%, transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.summary-card-check[data-severity='warning'] {
+  --severity: var(--warning);
+}
+
+.summary-card-check:hover {
+  background: color-mix(in srgb, var(--severity) 14%, transparent);
+}
+
+.summary-card-check svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  color: var(--severity);
+}
+
+@container (max-width: 720px) {
+  .summary-card-parts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}

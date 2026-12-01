@@ -43,6 +43,7 @@ const enterpriseHint = (host: string) =>
 interface PullResponse {
   number: number;
   title: string;
+  body?: string | null;
   html_url: string;
   user: { login: string } | null;
   state: 'open' | 'closed';
@@ -204,6 +205,7 @@ export class GitHubForge implements Forge {
       forge: 'github',
       number: pull.number,
       title: pull.title,
+      ...(pull.body ? { description: pull.body } : {}),
       url: pull.html_url,
       author: pull.user?.login ?? 'unknown',
       state: merged ? 'merged' : pull.state,

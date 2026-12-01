@@ -71,6 +71,11 @@ export interface ChangeFiles {
   blobs(from: string, to: string): Promise<ChangedBlob[]>;
   /** One file's diff from `from` to `to`, the whole file as context. */
   diff(from: string, to: string, file: ChangedFile): Promise<string>;
+  /**
+   * The subjects of the commits from `from` to `to`, newest first, merges left out, 20 at most:
+   * what a change is for when no brief or description says it (V118, decision 1247).
+   */
+  subjects?(from: string, to: string): Promise<string[]>;
 }
 
 /** `symbiote view`: the repository's commits, and the diffs between them picked in the viewer. */
@@ -182,6 +187,8 @@ export interface ViewServerOptions {
   port?: number;
   /** Enables `POST /api/review`. */
   review?: ReviewTarget;
+  /** `symbiote pr`'s pull request, its own words for what it is for (`/api/about`, V118). */
+  pullRequest?: { title: string; description: string };
   /** Enables `/api/state/<name>`; without it the viewer keeps state in the browser. */
   state?: StateStore;
   /** Enables the commits page at `/` and diffs under `/diff/<base>..<head>/`. */
@@ -269,12 +276,16 @@ export interface Site {
   worktree?: () => Promise<string | undefined>;
   /** The change's files with their lines, and one file's diff (V60). */
   files?: SiteFiles | undefined;
+  /** `symbiote pr`'s pull request: its title and description (V118, decision 1247). */
+  pullRequest?: { title: string; description: string } | undefined;
 }
 
 /** A site's {@link ChangeFiles}, at its graph's two commits. */
 export interface SiteFiles {
   list(): Promise<ReviewFile[]>;
   diff(file: ChangedFile): Promise<string>;
+  /** Its commits' subjects, newest first (`ChangeFiles.subjects`); none when not read. */
+  subjects(): Promise<string[]>;
 }
 
 /** What `startViewServer`'s routes share: its options, the sites it made, what runs now. */
