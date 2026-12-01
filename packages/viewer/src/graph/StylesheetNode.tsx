@@ -1,6 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { findingCount, kindMark, type ChangeKind, type StylesheetData } from './flow.js';
-import { CheckIcon, ForwardIcon } from '../ui/icons.js';
+import { CHANGE_WORDS, findingCount, type ChangeKind, type StylesheetData } from './flow.js';
+import { CheckIcon } from '../ui/icons.js';
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 
@@ -11,12 +11,13 @@ const KINDS: readonly ChangeKind[] = ['added', 'modified', 'removed', 'moved'];
 export function stylesheetWords({ count, noun, kinds }: StylesheetData): string {
   const present = KINDS.filter((kind) => kinds[kind] > 0);
   const what = plural(count, noun);
-  if (present.length === 1) return `${what} ${present[0] ?? ''}`;
-  return `${what}: ${present.map((kind) => `${kinds[kind]} ${kind}`).join(', ')}`;
+  if (present.length === 1) return `${what} ${CHANGE_WORDS[present[0] ?? 'modified']}`;
+  return `${what}: ${present.map((kind) => `${kinds[kind]} ${CHANGE_WORDS[kind]}`).join(', ')}`;
 }
 
 /**
- * A stylesheet's changed rules as one card (V105, decision 979): its file's name, how many changed
+ * A stylesheet's changed rules as one card (V105, decision 979), or a test file's changed symbols
+ * and its top level (V118, decision 1250): its file's name, how many changed
  * and how, one count of their findings; a click shows them in its box, or hides them again. A
  * neutral card as a symbol's (V90), on a second edge for the rules it holds.
  */
@@ -30,7 +31,7 @@ export function StylesheetNode({ data, selected }: NodeProps<Node<StylesheetData
     >
       <Handle type="target" position={Position.Left} />
       <div className="stylesheet-head">
-        <span className="stylesheet-kind">stylesheet</span>
+        <span className="stylesheet-kind">{data.kind === 'tests' ? 'tests' : 'stylesheet'}</span>
         {reviewed && (
           <span className="check" aria-label="Reviewed">
             <CheckIcon />
@@ -48,18 +49,13 @@ export function StylesheetNode({ data, selected }: NodeProps<Node<StylesheetData
       <div className="stylesheet-name">{name}</div>
       <div className="stylesheet-counts">
         <span className="stylesheet-what">{plural(count, noun)}</span>
+        {/* Each kind of change in a word, no legend to look it up in (V118, decision 1248). */}
         {KINDS.filter((kind) => kinds[kind] > 0).map((kind) => (
-          <span
-            key={kind}
-            className={`stylesheet-mark tone-${kind}`}
-            role="img"
-            aria-label={`${kinds[kind]} ${kind}`}
-          >
-            {kindMark(kind)?.glyph ?? <ForwardIcon />}
-            {kinds[kind]}
+          <span key={kind} className={`stylesheet-mark tone-${kind}`}>
+            {kinds[kind]} {CHANGE_WORDS[kind]}
           </span>
         ))}
-        <span className="stylesheet-action">{expanded ? 'hide' : 'show'}</span>
+        <span className="stylesheet-action">{expanded ? 'Hide' : `Show all ${count}`}</span>
       </div>
       <Handle type="source" position={Position.Right} />
     </div>

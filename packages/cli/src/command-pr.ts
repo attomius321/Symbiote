@@ -190,10 +190,15 @@ export async function pr(argv: string[], ctx: CliContext): Promise<number> {
   if (values.out !== undefined)
     await writeFile(resolve(ctx.cwd, values.out), `${JSON.stringify(graph, null, 2)}\n`);
   await writeCodeQuality(analysis, graph, values.codequality, ctx);
-  return serve(analysis, graph, values, ctx, PR_HELP, {
-    forge: forge.kind,
-    submit: (review) => forge.submitReview(reviewed, review),
-  });
+  return serve(
+    analysis,
+    graph,
+    values,
+    ctx,
+    PR_HELP,
+    { forge: forge.kind, submit: (review) => forge.submitReview(reviewed, review) },
+    { title: request.title, description: request.description ?? '' },
+  );
 }
 
 /** Posts the findings no earlier run posted (`postGraphFindings`), saying what it did. */

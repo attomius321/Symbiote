@@ -31,13 +31,13 @@ const symbol = (page: Page, name: string) =>
 test('shows the change summary and every changed symbol', async ({ page }) => {
   // The commits compared are the head's title on a plain diff (V72); the counts its line.
   await expect(page.locator('.bar .revisions')).toContainText('HEAD~1');
-  // The findings are the head's pills (V90); each symbol's kind a mark.
+  // The findings are the head's pills (V90); each symbol's kind a word on its card (V118).
   await expect(page.locator('.bar .finding-pill.pill-error')).toHaveText('1 error');
   await expect(page.locator('.bar .finding-pill.pill-warning')).toHaveText('2 warnings');
   await expect(symbol(page, 'Canvas.clear').locator('.symbol')).toHaveClass(/tone-removed/);
-  await expect(symbol(page, 'Canvas.clear').locator('.symbol-mark')).toHaveText('−');
+  await expect(symbol(page, 'Canvas.clear').locator('.symbol-mark')).toHaveText('removed');
   await expect(symbol(page, 'perimeter').locator('.symbol')).toHaveClass(/tone-added/);
-  await expect(symbol(page, 'perimeter').locator('.symbol-mark')).toHaveText('+');
+  await expect(symbol(page, 'perimeter').locator('.symbol-mark')).toHaveText('added');
 });
 
 test('opens a finding and shows the code that changed', async ({ page }) => {
@@ -100,10 +100,8 @@ test('a pick raises its type references; the panel marks the users not on the ca
   await expect(away).toHaveCount(2);
   await expect(away.filter({ hasText: 'area' })).toHaveCount(1);
   await expect(away.filter({ hasText: 'Canvas.draw' })).toHaveCount(1);
-  await expect(panel.locator('.neighbour-away').first()).toHaveText('not on the canvas');
-  await expect(panel.locator('.neighbours-hint')).toHaveText(
-    'Press f to see the 2 not on the canvas.',
-  );
+  await expect(panel.locator('.neighbour-away').first()).toHaveText('not drawn');
+  await expect(panel.locator('.neighbours-hint')).toHaveText('2 are not drawn: press f.');
   // Another pick raises its own: `perimeter` has one; with no pick, none is drawn.
   await panel.getByRole('button', { name: 'perimeter', exact: true }).click();
   await expect(panel.locator('.panel-title')).toHaveText('perimeter');
@@ -124,7 +122,7 @@ test('focus draws every link of the pick, type references included', async ({ pa
   await expect(panel.locator('.neighbour-away')).toHaveCount(0);
   await expect(panel.locator('.neighbours-hint')).toHaveCount(0);
   // The toggle is left as it was.
-  await expect(page.getByLabel('Type references')).not.toBeChecked();
+  await expect(page.getByLabel('Type uses')).not.toBeChecked();
   await page.keyboard.press('f');
   await expect(symbol(page, 'area')).toHaveCount(0);
   await expect(typeReferences(page)).toHaveCount(2);

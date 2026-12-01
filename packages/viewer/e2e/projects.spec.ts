@@ -47,7 +47,7 @@ test('draws each project as a frame around its files', async ({ page }) => {
   await expect(frame(page, 'apps/admin')).toContainText('1 changed');
   // The shop only holds a user of the changed button: a lighter frame.
   await expect(frame(page, 'apps/shop').locator('.project-frame')).toHaveClass(/context/);
-  await expect(frame(page, 'apps/shop')).toContainText('context only');
+  await expect(frame(page, 'apps/shop')).toContainText('no changes here');
 
   // Inside its frame a file's path starts at the project's folder; the full path is its title.
   const label = node(page, 'group:file:apps/admin/src/page.ts').locator('.file-label');
@@ -56,8 +56,9 @@ test('draws each project as a frame around its files', async ({ page }) => {
 
   // Both apps' calls to the library cross a boundary, and the legend says what that looks like.
   await expect(page.locator('.react-flow__edge.edge-cross')).toHaveCount(2);
-  await expect(page.locator('.legend')).toContainText('call between projects');
-  await expect(page.locator('.legend')).toContainText('project (app or library)');
+  await expect(page.locator('.legend')).toContainText('crosses projects');
+  // A frame says what it is on itself (V118, decision 1248): no legend entry for it.
+  await expect(page.locator('.legend')).not.toContainText('app or library');
 });
 
 test('a click inside a frame is a click on the canvas', async ({ page }) => {

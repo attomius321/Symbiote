@@ -384,7 +384,12 @@ describe('GET /api/files and /api/file (V60)', () => {
           );
           return Promise.resolve(large ? 'x'.repeat(5 * 2 ** 20 + 1) : `diff of ${file.path}\n`);
         },
+        subjects: (from, to) => {
+          asked.push(`subjects ${from[0] ?? ''}..${to[0] ?? ''}`);
+          return Promise.resolve(['V9: the second', 'V9: the first']);
+        },
       },
+      pullRequest: { title: 'Fix the cache', description: 'Drops the stale entry.' },
     });
   });
 
@@ -409,6 +414,17 @@ describe('GET /api/files and /api/file (V60)', () => {
       state: false,
       files: true,
     });
+  });
+
+  it('says what the change is for: its commits and its pull request (V118, decision 1247)', async () => {
+    const about = await get('/api/about');
+    expect(about.status).toBe(200);
+    expect(JSON.parse(about.body)).toEqual({
+      commits: ['V9: the second', 'V9: the first'],
+      pullRequest: { title: 'Fix the cache', description: 'Drops the stale entry.' },
+    });
+    expect(asked).toEqual(['subjects f..h']);
+    asked.length = 0;
   });
 
   it("lists the graph's files with git's lines, read once", async () => {

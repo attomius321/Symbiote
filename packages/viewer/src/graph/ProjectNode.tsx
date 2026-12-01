@@ -30,7 +30,7 @@ export function ProjectNode({ data, width }: NodeProps<Node<ProjectData, 'projec
         {kind && <span className="project-kind">{kind === 'application' ? 'app' : 'lib'}</span>}
         {where !== name && <span className="project-folder">{where}</span>}
         <span className="project-changed">
-          {changed > 0 ? `${changed} changed` : 'context only'}
+          {changed > 0 ? `${changed} changed` : 'no changes here'}
         </span>
       </div>
       {counts && <MapCounts counts={counts} />}

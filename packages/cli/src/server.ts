@@ -115,6 +115,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
           state: options.state,
           review: options.review,
           files: siteFiles(options.graph, options.files),
+          pullRequest: options.pullRequest,
         }
       : undefined;
   // One site per diff graph, made once: `allowed` walks the whole graph.

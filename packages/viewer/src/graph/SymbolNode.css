@@ -87,8 +87,6 @@
   color: var(--muted);
   font-size: var(--size-caps);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .symbol-since,
@@ -147,6 +145,14 @@
 .symbol-mark svg {
   width: 12px;
   height: 12px;
+}
+
+/* On a card, the kind of change in a word (V118, decision 1248): no legend to look it up in. */
+.symbol-mark.mark-word {
+  width: auto;
+  padding: 0 5px;
+  font-family: var(--sans);
+  font-weight: 500;
 }
 
 .symbol-name {

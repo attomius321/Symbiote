@@ -517,6 +517,7 @@ export async function servePullRequest(
       body: {
         number: 7,
         title: 'Add perimeter and volume',
+        body: 'Shapes measure their **perimeter** and their volume. The canvas no longer clears.',
         html_url: 'https://github.com/acme/widgets/pull/7',
         user: { login: 'ada' },
         state: 'open',

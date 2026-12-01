@@ -97,12 +97,12 @@ test('draws a stylesheet of changed rules as one card, which opens and closes in
   await expect(symbol(page, '.row')).toBeVisible();
   await expect(symbol(page, '.selected .icon')).toBeVisible();
   await expect(card(page, 'controls.css').locator('.stylesheet-node')).toHaveClass(/expanded/);
-  await expect(card(page, 'controls.css')).toContainText('hide');
+  await expect(card(page, 'controls.css')).toContainText('Hide');
   await expect(page.locator('.react-flow__node-stylesheet')).toHaveCount(2);
 
   await card(page, 'controls.css').click();
   await expect(symbol(page, '.row')).toHaveCount(0);
-  await expect(card(page, 'controls.css')).toContainText('show');
+  await expect(card(page, 'controls.css')).toContainText('Show all');
 });
 
 test("marks a stylesheet's rules with one mark, and counts it as one change (V105)", async ({

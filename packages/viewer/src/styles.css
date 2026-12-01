@@ -38,6 +38,7 @@
 @import './diff/since.css';
 @import './diff/FilesPage.css';
 @import './diff/DiffProgress.css';
+@import './diff/SummaryCard.css';
 @import './history/HistoryPage.css';
 @import './history/GraphCell.css';
 @import './history/RowMenu.css';

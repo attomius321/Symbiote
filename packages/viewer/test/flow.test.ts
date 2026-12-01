@@ -16,7 +16,8 @@ import {
   NEIGHBOUR_LIMIT,
   NODE_HEIGHT,
   onCanvas,
-  stylesheetId,
+  cardId,
+  canvasLabel,
   stylesheetNoun,
   summaryId,
   toFlow,
@@ -30,6 +31,7 @@ import {
   type SymbolFlowNode,
 } from '../src/graph/flow.js';
 import { changeList, layoutView } from '../src/diff/review.js';
+import { summaryWords } from '../src/graph/SummaryNode.js';
 import {
   ACCENT,
   GAP,
@@ -205,7 +207,10 @@ describe('layoutFlow: big neighbourhoods', () => {
   it('draws few neighbours and one summary node for many', () => {
     const { nodes, edges, hidden } = layoutFlow(hubGraph());
     expect(summaries(nodes).map((n) => [n.id, n.data])).toEqual([
-      [summaryId('users', HUB), { of: HUB, side: 'users', count: 30, files: 10, expanded: false }],
+      [
+        summaryId('users', HUB),
+        { of: HUB, side: 'users', count: 30, files: 10, calls: true, expanded: false },
+      ],
     ]);
     expect(
       symbols(nodes)
@@ -442,44 +447,6 @@ describe('layoutFlow: projects', () => {
     expect(frames(nodes).find((f) => f.id === 'project:')?.data.name).toBe('repository root');
   });
 
-  it('draws a package among the files of its main user, yet in no project', () => {
-    // `x` uses three of React's exports, `z` one: React's box is drawn in `apps/a`'s frame, next
-    // to its users as without frames; an edge to it never crosses projects.
-    const react = ['useState', 'useEffect', 'useMemo'].map((name) => `react#${name}`);
-    const graph = synthetic(
-      ['apps/a/x.ts#x!', 'libs/b/z.ts#z!'],
-      [
-        'apps/a/x.ts#x>libs/b/z.ts#z',
-        ...react.map((id) => `apps/a/x.ts#x>${id}`),
-        'libs/b/z.ts#z>react#useState',
-      ],
-      [],
-      [project('apps/a'), project('libs/b')],
-    );
-    const [first] = graph.nodes as [GraphNode];
-    for (const id of react) {
-      graph.nodes.push({
-        ...first,
-        id,
-        name: id.slice(id.indexOf('#') + 1),
-        kind: 'external',
-        status: 'unchanged',
-      });
-    }
-    const { nodes, edges } = layoutFlow(graph);
-    const box = files(nodes).find((f) => f.id === 'group:package:react') as FileFlowNode;
-    expect(box.parentId).toBe('project:apps/a');
-    expect(box.data).toEqual({ label: 'package react', changed: false });
-    const a = frames(nodes).find((f) => f.id === 'project:apps/a') as ProjectFlowNode;
-    expect(box.position.x + box.width).toBeLessThan(a.width);
-    expect(box.position.y + box.height).toBeLessThan(a.height);
-    // Its symbols are no project's changes.
-    expect(a.data.changed).toBe(1);
-    expect(
-      edges.filter((e) => e.target.startsWith('react#')).map((e) => e.className.includes('cross')),
-    ).toEqual([false, false, false, false]);
-  });
-
   it('draws one project as before: no frame, the same layout', () => {
     const callers = golden('callers');
     expect(
@@ -527,6 +494,7 @@ describe('layoutFlow: projects', () => {
       count: 30,
       files: 30,
       projects: 3,
+      calls: true,
       expanded: false,
     });
     // Only the hub's project is drawn: no frame.
@@ -614,7 +582,7 @@ describe("a node's marks (V90, decision 835)", () => {
     expect(findingCount({ error: 0, warning: 2, info: 1 })).toEqual({
       count: 3,
       severity: 'warning',
-      words: '2 warnings, 1 info',
+      words: '2 warnings, 1 note',
     });
     expect(findingCount({ error: 1, warning: 0, info: 0 })).toEqual({
       count: 1,
@@ -679,13 +647,18 @@ describe('findings on the map (V100, decision 970)', () => {
       ],
       'src/d.ts': null,
     });
-    // A settled change keeps its count on its card only (decision 835).
-    const settled = symbols(nodes).find((n) => n.id === 'src/b.ts#fine');
-    expect(findingCount(settled?.data.findings ?? { error: 0, warning: 0, info: 0 })).toEqual({
-      count: 1,
-      severity: 'info',
-      words: '1 info',
-    });
+  });
+
+  it('a card counts what the Findings tab lists: a settled change in its fold only (V118, 1251)', () => {
+    const count = (id: string) =>
+      findingCount(
+        symbols(nodes).find((n) => n.id === id)?.data.findings ?? { error: 0, warning: 0, info: 0 },
+      );
+    expect(count('src/b.ts#fine')).toBeNull();
+    // A symbol with a warning and a settled change counts the warning only.
+    expect(count('src/a.ts#warned')).toEqual({ count: 1, severity: 'warning', words: '1 warning' });
+    expect(count('src/a.ts#fine')).toBeNull();
+    expect(count('src/c.ts#noted')).toEqual({ count: 1, severity: 'info', words: '1 note' });
   });
 });
 
@@ -939,7 +912,7 @@ describe('the links a finding is about (V101, decisions 971–972)', () => {
 
 describe('a stylesheet as one card (V105, decision 979)', () => {
   const graph = () => sheetGraph(golden('callers'));
-  const CARD = stylesheetId(PAGE_CSS);
+  const CARD = cardId(PAGE_CSS);
   const cards = (nodes: FlowNode[]) =>
     nodes.filter((n): n is StylesheetFlowNode => n.type === 'stylesheet');
   const edgeOf = (layout: { edges: FlowEdge[] }, source: string, target: string) =>
@@ -955,6 +928,7 @@ describe('a stylesheet as one card (V105, decision 979)', () => {
           name: 'Page.css',
           count: 10,
           kinds: { added: 6, modified: 3, removed: 1, moved: 0 },
+          kind: 'stylesheet',
           noun: 'rule',
           tone: 'modified',
           findings: { error: 1, warning: 0, info: 0 },
@@ -1158,5 +1132,104 @@ describe('a box too dense for dagre', () => {
     const columns = new Set(nodes.filter((n) => n.type === 'symbol').map((n) => n.position.x));
     // √(4 × 80) ≈ 18 rows: symbols are about four times wider than tall.
     expect(columns.size).toBe(Math.ceil(80 / 18));
+  });
+});
+
+describe("only the change's own code (V118, decisions 1249–1250)", () => {
+  /** `spec` as in `synthetic`, with a kind for the ids that need one. */
+  const withKinds = (graph: Graph, kinds: Record<string, GraphNode['kind']>): Graph => ({
+    ...graph,
+    nodes: graph.nodes.map((n) => {
+      const kind = kinds[n.id];
+      return kind ? { ...n, kind } : n;
+    }),
+  });
+  const UNTRACED = 'unknown:page.waitForRequest';
+  const PACKAGE = 'react#useState';
+
+  it('never draws an untraced call or a package export, in any view', () => {
+    const graph = withKinds(
+      synthetic(
+        ['src/a.ts#a!', 'src/b.ts#b', UNTRACED, PACKAGE],
+        ['src/a.ts#a>src/b.ts#b', `src/a.ts#a>${UNTRACED}`, `src/a.ts#a>${PACKAGE}`],
+      ),
+      { [UNTRACED]: 'unknown', [PACKAGE]: 'external' },
+    );
+    const views = [
+      {},
+      { context: true, typeReferences: true },
+      layoutView(graph, [], {
+        typeReferences: false,
+        context: true,
+        expanded: new Set(),
+        focusOn: 'src/a.ts#a',
+        project: null,
+      }),
+    ];
+    for (const view of views) {
+      const layout = layoutFlow(graph, view);
+      expect(symbols(layout.nodes).map((n) => n.id)).toEqual(['src/a.ts#a', 'src/b.ts#b']);
+      expect(layout.nodes.map((n) => n.id)).not.toContain('group:unknown');
+      expect(layout.nodes.map((n) => n.id)).not.toContain('group:package:react');
+      expect(layout.edges.map((e) => `${e.source} → ${e.target}`)).toEqual([
+        'src/a.ts#a → src/b.ts#b',
+      ]);
+    }
+  });
+
+  const SPEC = 'e2e/moves.spec.ts';
+  const testGraph = () =>
+    withKinds(
+      synthetic(
+        [
+          `${SPEC}#one!`,
+          `${SPEC}#two!`,
+          `${SPEC}#(module)`,
+          'test/one.test.ts#only!',
+          'src/m.ts#m!',
+        ],
+        [`${SPEC}#(module)>${SPEC}#one`, `${SPEC}#one>src/m.ts#m`, `${SPEC}#two>src/m.ts#m`],
+      ),
+      { [`${SPEC}#(module)`]: 'module', 'test/one.test.ts#only': 'variable' },
+    );
+
+  it("folds a test file's changed symbols and its top level into one card", () => {
+    const layout = layoutFlow(testGraph());
+    const cards = layout.nodes.filter((n): n is StylesheetFlowNode => n.type === 'stylesheet');
+    expect(cardId(SPEC)).toBe(`tests:${SPEC}`);
+    expect(cards.map((n) => [n.id, n.data.kind, n.data.count, n.data.symbols])).toEqual([
+      [`tests:${SPEC}`, 'tests', 2, [`${SPEC}#one`, `${SPEC}#two`, `${SPEC}#(module)`]],
+    ]);
+    // A test file with one changed symbol stays that symbol, as a stylesheet of one rule does.
+    expect(symbols(layout.nodes).map((n) => n.id)).toEqual(['test/one.test.ts#only', 'src/m.ts#m']);
+    // Its two links into src/m.ts are one, standing for both.
+    expect(layout.edges.map((e) => [`${e.source} → ${e.target}`, e.data.count ?? null])).toEqual([
+      [`tests:${SPEC} → src/m.ts#m`, 2],
+    ]);
+  });
+
+  it("names top-level code by its file on the canvas: a test file's are its tests", () => {
+    const module = (file: string): GraphNode => ({
+      ...(testGraph().nodes[0] as GraphNode),
+      id: `${file}#(module)`,
+      kind: 'module',
+    });
+    expect(canvasLabel(module('packages/viewer/test/transitions.test.ts'))).toBe(
+      'tests in transitions.test.ts',
+    );
+    expect(canvasLabel(module('src/main.ts'))).toBe('main.ts, top level');
+    // Elsewhere (the change list under its file, the panel) it stays "top level".
+    expect(label(module('src/main.ts'))).toBe('top level');
+    expect(canvasLabel(testGraph().nodes[4] as GraphNode)).toBe('m');
+  });
+});
+
+describe("a group card's words (V118, decision 1248)", () => {
+  it('gives each direction a verb: callers, places that use it, what it calls or uses', () => {
+    expect(summaryWords({ side: 'users', count: 12, calls: true })).toBe('12 callers');
+    expect(summaryWords({ side: 'users', count: 12, calls: false })).toBe('12 places use it');
+    expect(summaryWords({ side: 'users', count: 1, calls: false })).toBe('1 place uses it');
+    expect(summaryWords({ side: 'uses', count: 92, calls: true })).toBe('It calls 92');
+    expect(summaryWords({ side: 'uses', count: 92, calls: false })).toBe('It calls or uses 92');
   });
 });

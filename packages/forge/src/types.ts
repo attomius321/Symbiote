@@ -20,6 +20,8 @@ export interface ChangeRequest {
   /** `#12` on GitHub, `!12` on GitLab. */
   number: number;
   title: string;
+  /** Its description as written, Markdown; absent when empty (V118: what it is for). */
+  description?: string;
   /** Web page of the change request. */
   url: string;
   author: string;

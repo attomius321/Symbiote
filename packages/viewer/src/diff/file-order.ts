@@ -1,18 +1,16 @@
 // The Files page's order (V102, decision 973): a review opens on its riskiest file. Pure.
 import type { Graph, ReviewFile, Severity } from '@symbiote/core';
-import { settled } from '../graph/flow.js';
+import { isTestFile, settled } from '../graph/flow.js';
 
 /** What a file is by its path: code, a test (or a test's fixture), or anything else. */
 export type FileKind = 'code' | 'tests' | 'other';
 
 /** Code Symbiote reads, its stylesheets and templates: the spike's pattern (G7), and its kin. */
 const CODE = /\.(?:[cm]?[jt]sx?|css|scss|less|html)$/i;
-/** A test file, or anything in a tests' folder. */
-const TESTS = /(?:^|\/)(?:test|tests|__tests__|e2e)\/|\.(?:test|spec)\.[^/]*$/;
 
 /** A file's kind by its path: tests before code, so a test's `.ts` is a test. */
 export function fileKind(path: string): FileKind {
-  if (TESTS.test(path)) return 'tests';
+  if (isTestFile(path)) return 'tests';
   return CODE.test(path) ? 'code' : 'other';
 }
 

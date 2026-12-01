@@ -44,9 +44,11 @@ export interface SummaryData extends Record<string, unknown> {
   /** The changed symbol they use (`users`) or that uses them (`uses`). */
   of: string;
   side: 'users' | 'uses';
-  /** How many neighbours, and in how many files or packages. */
+  /** How many neighbours, and in how many files. */
   count: number;
   files: number;
+  /** Every link of theirs is a call: "12 callers", else "12 places use it" (V118, 1248). */
+  calls: boolean;
   /** In how many projects, when more than one. */
   projects?: number;
   /** Shown: every neighbour is laid out too, and this node hides them again. */
@@ -150,6 +152,8 @@ export interface StylesheetData extends Record<string, unknown> {
   /** Its changed symbols drawn: in it, or shown once it is open. */
   count: number;
   kinds: Record<ChangeKind, number>;
+  /** A stylesheet's rules, or a test file's symbols (V118). */
+  kind: CardKind;
   /** What it counts (`stylesheetNoun`). */
   noun: StylesheetNoun;
   /** Its colour on the map and the minimap: its one kind of change, or modified. */
@@ -172,12 +176,17 @@ export interface StylesheetData extends Record<string, unknown> {
 export type ChangeKind = 'added' | 'modified' | 'removed' | 'moved';
 
 /** What a stylesheet's card or row counts: its symbols' one kind, rules or variables, or symbols. */
-export type StylesheetNoun = 'rule' | 'variable' | 'symbol';
+export type StylesheetNoun = 'rule' | 'variable' | 'symbol' | 'test symbol';
 
 /** `rule` or `variable` when every one of `nodes` is one, else `symbol` (V105). */
 export function stylesheetNoun(nodes: readonly GraphNode[]): StylesheetNoun {
   if (nodes.every((n) => n.kind === 'rule')) return 'rule';
   return nodes.every((n) => n.kind === 'variable') ? 'variable' : 'symbol';
+}
+
+/** What a card or its row counts: a test file's test symbols (V118), a stylesheet's as V105. */
+export function cardNoun(kind: CardKind, nodes: readonly GraphNode[]): StylesheetNoun {
+  return kind === 'tests' ? 'test symbol' : stylesheetNoun(nodes);
 }
 
 export interface StylesheetFlowNode {
@@ -276,9 +285,30 @@ const CLUSTER_GAP = 80;
 const PAGE_ASPECT = 1.6;
 const MARGIN = 20;
 
-/** The card a stylesheet's changed rules are drawn as (V105, decision 979). */
-export function stylesheetId(file: string): string {
-  return `rules:${file}`;
+/** A test file, or anything in a tests' folder: the Files page's tests (V102) and V118's cards. */
+const TESTS = /(?:^|\/)(?:test|tests|__tests__|e2e)\/|\.(?:test|spec)\.[^/]*$/;
+/** A stylesheet by its name: a stylesheet in a tests' folder is a stylesheet's card. */
+const STYLESHEET_FILE = /\.(?:css|scss|sass|less)$/i;
+
+/** Whether a path is a test's: a `.test.` or `.spec.` name, or in a `test/`, `tests/`, `__tests__/` or `e2e/` folder. */
+export function isTestFile(path: string): boolean {
+  return TESTS.test(path);
+}
+
+/**
+ * The card a file's changed symbols are drawn as: a stylesheet's rules (V105, decision 979), or a
+ * test file's symbols and its top level (V118, decision 1250).
+ */
+export function cardId(file: string): string {
+  return isTestFile(file) && !STYLESHEET_FILE.test(file) ? `tests:${file}` : `rules:${file}`;
+}
+
+/** What a card holds: a stylesheet's rules, or a test file's symbols. */
+export type CardKind = 'stylesheet' | 'tests';
+
+/** A card's kind by its id. */
+export function cardKind(id: string): CardKind {
+  return id.startsWith('tests:') ? 'tests' : 'stylesheet';
 }
 
 /** Symbols of a stylesheet: rules, custom properties, keyframes, SCSS members (L1–L2). */
@@ -302,6 +332,26 @@ export function stylesheetFiles(nodes: readonly GraphNode[]): Set<string> {
   return new Set([...counts].filter(([, n]) => n >= 2).map(([file]) => file));
 }
 
+/**
+ * The files drawn as one card (V105's stylesheets, decision 979, and V118's tests, 1250): a
+ * stylesheet as `stylesheetFiles` says; a test file with two or more changed symbols. Each is one
+ * card on the canvas, one row of the change list and one item of the review (`cardId`).
+ */
+export function cardFiles(nodes: readonly GraphNode[]): Set<string> {
+  const files = stylesheetFiles(nodes);
+  const tests = new Map<string, number>();
+  for (const node of nodes) {
+    if (node.status === 'unchanged' || node.kind === 'external' || node.kind === 'unknown')
+      continue;
+    const { file } = groupOf(node);
+    if (file === undefined || !isTestFile(file) || files.has(file)) continue;
+    tests.set(file, (tests.get(file) ?? 0) + 1);
+  }
+  for (const [file, count] of tests)
+    if (count >= 2 && cardKind(cardId(file)) === 'tests') files.add(file);
+  return files;
+}
+
 export function summaryId(side: SummaryData['side'], of: string): string {
   return `summary:${side}:${of}`;
 }
@@ -323,8 +373,14 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
   const findings = countFindings(graph);
   const listed = listedSeverities(graph.findings);
 
+  // Only the repository's own code (V118, decision 1249): an untraced call or a package export
+  // is said in the panel, never drawn.
   const shown = graph.nodes.filter(
-    (n) => (context || n.status !== 'unchanged') && (!focus || focus.has(n.id)),
+    (n) =>
+      n.kind !== 'unknown' &&
+      n.kind !== 'external' &&
+      (context || n.status !== 'unchanged') &&
+      (!focus || focus.has(n.id)),
   );
   const shownEdges = graph.edges.filter((e) => typeReferences || e.kind !== 'type-reference');
   // A stylesheet of changed rules is one card (V105): its symbols leave the layout, the card
@@ -332,7 +388,7 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
   const { visible, candidateEdges, cards, weights } = foldStylesheets(
     shown,
     shownEdges,
-    stylesheetFiles(graph.nodes),
+    cardFiles(graph.nodes),
     expanded,
   );
   const byId = new Map(visible.map((n) => [n.id, n]));
@@ -421,6 +477,7 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
           side: s.side,
           count: s.members.size,
           files: new Set([...s.members].map((m) => groupOf(byId.get(m) as GraphNode).id)).size,
+          calls: s.calls,
           ...(span ? { projects: span } : {}),
           expanded: s.expanded,
         },
@@ -602,6 +659,14 @@ export function decorateEdges(edges: readonly FlowEdge[], selected: string | nul
   );
 }
 
+/** A kind of change in a reviewer's word (V118, decision 1248): on a card, in the panel's pill. */
+export const CHANGE_WORDS: Record<ChangeKind, string> = {
+  added: 'added',
+  removed: 'removed',
+  modified: 'edited',
+  moved: 'moved',
+};
+
 /** A node's mark for its kind of change (V90, decision 835): a glyph, an icon for moved. */
 export function kindMark(
   tone: Tone,
@@ -621,8 +686,14 @@ export function kindMark(
 }
 
 const SEVERITIES: readonly Severity[] = ['error', 'warning', 'info'];
+/** A severity's word (V118, decision 1248): an info is a note, as the head and the tab say. */
+const SEVERITY_WORD: Record<Severity, string> = {
+  error: 'error',
+  warning: 'warning',
+  info: 'note',
+};
 const severityWords = (n: number, severity: Severity) =>
-  severity === 'info' || n === 1 ? `${n} ${severity}` : `${n} ${severity}s`;
+  `${n} ${SEVERITY_WORD[severity]}${n === 1 ? '' : 's'}`;
 
 /**
  * A node's findings as one count in the worst severity's colour, and each severity in words for
@@ -719,6 +790,8 @@ interface Neighbours {
   of: string;
   side: SummaryData['side'];
   members: Set<string>;
+  /** Every link between them and `of` is a call. */
+  calls: boolean;
 }
 
 interface Member {
@@ -733,19 +806,25 @@ function neighboursOf(
   byId: ReadonlyMap<string, GraphNode>,
 ): Map<string, Neighbours> {
   const neighbours = new Map<string, Neighbours>();
-  const addNeighbour = (of: string, side: SummaryData['side'], member: string) => {
+  const addNeighbour = (
+    of: string,
+    side: SummaryData['side'],
+    member: string,
+    kind: GraphEdge['kind'],
+  ) => {
     const id = summaryId(side, of);
     let group = neighbours.get(id);
-    if (!group) neighbours.set(id, (group = { id, of, side, members: new Set() }));
+    if (!group) neighbours.set(id, (group = { id, of, side, members: new Set(), calls: true }));
     group.members.add(member);
+    if (kind !== 'call') group.calls = false;
   };
   for (const edge of edges) {
     const from = byId.get(edge.from) as GraphNode;
     const to = byId.get(edge.to) as GraphNode;
     if (to.status !== 'unchanged' && from.status === 'unchanged')
-      addNeighbour(to.id, 'users', from.id);
+      addNeighbour(to.id, 'users', from.id, edge.kind);
     if (from.status !== 'unchanged' && to.status === 'unchanged')
-      addNeighbour(from.id, 'uses', to.id);
+      addNeighbour(from.id, 'uses', to.id, edge.kind);
   }
   return neighbours;
 }
@@ -959,7 +1038,7 @@ function foldStylesheets(
   const cardOf = new Map<string, string>();
   for (const [file, symbols] of byFile) {
     if (!symbols.some((n) => n.status !== 'unchanged')) continue;
-    const id = stylesheetId(file);
+    const id = cardId(file);
     const open = expanded.has(id);
     const name = file.slice(file.lastIndexOf('/') + 1);
     cards.set(id, {
@@ -979,7 +1058,7 @@ function foldStylesheets(
   const placed = new Set<string>();
   for (const node of shown) {
     const { file } = groupOf(node);
-    const id = file === undefined ? undefined : stylesheetId(file);
+    const id = file === undefined ? undefined : cardId(file);
     if (id !== undefined && cards.has(id) && !placed.has(id)) {
       placed.add(id);
       visible.push(cardNode(id, file as string));
@@ -1084,7 +1163,8 @@ function stylesheetNodesOf(
           name: card.file.slice(card.file.lastIndexOf('/') + 1),
           count: changed.length,
           kinds,
-          noun: stylesheetNoun(changed),
+          kind: cardKind(id),
+          noun: cardNoun(cardKind(id), changed),
           tone: present.length === 1 ? (present[0] as ChangeKind) : 'modified',
           findings: sum,
           symbols: card.symbols.map((n) => n.id),
@@ -1290,7 +1370,7 @@ function symbolNodesOf(
     data: {
       node,
       tone: tone(node),
-      label: label(node),
+      label: canvasLabel(node),
       file: fileOf(node),
       tags: node.delta
         ? Object.entries(node.delta)
@@ -1615,6 +1695,18 @@ export function label(node: GraphNode): string {
   return local;
 }
 
+/**
+ * A card's name on the canvas (V118, decision 1250): top-level code by its file, "tests in
+ * transitions.test.ts" or "main.ts, top level", where a card alone would say "top level" of no
+ * file; any other symbol by its `label`.
+ */
+export function canvasLabel(node: GraphNode): string {
+  if (node.kind !== 'module') return label(node);
+  const file = node.id.slice(0, node.id.indexOf('#'));
+  const name = file.slice(file.lastIndexOf('/') + 1);
+  return isTestFile(file) ? `tests in ${name}` : `${name}, top level`;
+}
+
 /** A signature's characters a node keeps (V90): more than its widest box shows, never laid out
  * whole (a generated type's runs to thousands). */
 const SIGNATURE_CHARS = 80;
@@ -1629,13 +1721,18 @@ export function fileOf(node: GraphNode): string {
 
 /** Wide enough for `KIND name` in monospace plus finding badges; signatures may truncate. */
 function nodeWidth(node: GraphNode): number {
-  const text = label(node).length * 9.4 + node.kind.length * 8.6 + 84;
+  const text = canvasLabel(node).length * 9.4 + node.kind.length * 8.6 + 84;
   return Math.min(380, Math.max(180, Math.round(text)));
 }
 
+/**
+ * Each symbol's findings by severity, those the Findings tab lists (V118, decision 1251): a
+ * settled signature change is counted in the tab's fold only, so a card agrees with the tab.
+ */
 function countFindings(graph: Graph): Map<string, Record<Severity, number>> {
   const counts = new Map<string, Record<Severity, number>>();
   for (const finding of graph.findings) {
+    if (settled(finding)) continue;
     const count = counts.get(finding.symbol) ?? { error: 0, warning: 0, info: 0 };
     count[finding.severity] += 1;
     counts.set(finding.symbol, count);

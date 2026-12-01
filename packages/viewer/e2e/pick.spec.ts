@@ -243,7 +243,7 @@ test('Focus fits the neighbourhood no closer than the reading zoom (1.1 before)'
   await open(page);
   await pickFinding(page, LEGACY);
   await page.keyboard.press('f');
-  await expect(page.getByLabel('Focus', { exact: true })).toBeChecked();
+  await expect(page.getByLabel('Only its links', { exact: true })).toBeChecked();
   expect((await rested(page)).zoom).toBeCloseTo(1.25, 3);
   expect(await namePx(page, LEGACY)).toBe(15);
 });

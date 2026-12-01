@@ -7,6 +7,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import {
   analyzeGit,
   buildGraph,
+  commitDetails,
+  commitsBetween,
   SymbioteError,
   createAdapter,
   defaultCacheDir,
@@ -218,6 +220,7 @@ export async function serve(
   given: CliContext,
   help: string,
   review?: ReviewTarget,
+  pullRequest?: { title: string; description: string },
 ): Promise<number> {
   // The run's secrets (SC1), out of the environment of what it starts.
   const { keys, env } = runKeys(given.env);
@@ -240,6 +243,7 @@ export async function serve(
     files: changeFiles(repo),
     state: fileStateStore(stateDir(defaultCacheDir(ctx.env), repo.id, graph)),
     ...(review ? { review } : {}),
+    ...(pullRequest ? { pullRequest } : {}),
     open: vsCodeOpener(repo, ctx.env),
     hive: repositoryHive(repo, defaultCacheDir(ctx.env)),
     ...(ctx.log ? { log: ctx.log } : {}),
@@ -260,7 +264,21 @@ export function changeFiles(repo: GitRepo): ChangeFiles {
     lines: (from, to) => listLineCounts(repo, from, to),
     blobs: (from, to) => listChangedBlobs(repo, from, to),
     diff: (from, to, file) => fileDiff(repo, from, to, file),
+    subjects: (from, to) => commitSubjects(repo, from, to),
   };
+}
+
+/** The most commits `/api/about` names (V118, decision 1247). */
+const MAX_SUBJECTS = 20;
+
+/** The subjects of the commits from `from` to `to`, newest first, merges left out. */
+async function commitSubjects(repo: GitRepo, from: string, to: string): Promise<string[]> {
+  const { shas } = await commitsBetween(repo, from, to, MAX_SUBJECTS * 2);
+  const commits = await commitDetails(repo, shas);
+  return commits
+    .filter((commit) => commit.parents.length < 2)
+    .slice(0, MAX_SUBJECTS)
+    .map((commit) => commit.subject);
 }
 
 /** A graph in one line: files, symbols changed, findings. */

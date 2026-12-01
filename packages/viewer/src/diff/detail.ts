@@ -58,30 +58,97 @@ export interface NeighbourGroup {
   items: Neighbour[];
 }
 
+/** Kinds a reviewer calls: their users call them; anything else is used (V118, decision 1248). */
+const CALLED: ReadonlySet<GraphNode['kind']> = new Set(['function', 'method', 'constructor']);
+
 /**
- * A symbol's users and uses by side: those that still use a removed symbol (its
- * `removed-still-referenced` finding's), those that used it before the change only, those that do
- * now; what it uses now, and no longer.
+ * A symbol's neighbours by side, each group a verb in its direction (V118, decision 1248): what
+ * still calls (or uses) a removed symbol, by its `removed-still-referenced` finding; what calls it
+ * now; what no longer does; what it calls or uses now, and no longer.
  */
-export function neighbourGroups({ users, callees, findings }: SymbolDetail): NeighbourGroup[] {
+export function neighbourGroups(detail: SymbolDetail): NeighbourGroup[] {
+  // Only the repository's own code (V118, decision 1249): packages and untraced calls are
+  // `outsideCode`'s.
+  const users = detail.users.filter(ownCode);
+  const callees = detail.callees.filter(ownCode);
+  const { findings, node } = detail;
+  const verb = CALLED.has(node.kind) ? 'calls' : 'uses';
   const still = new Set(
     findings.filter((f) => f.rule === 'removed-still-referenced').flatMap((f) => f.related),
   );
   const groups: NeighbourGroup[] = [
-    { title: 'Still used by', tone: 'error', items: users.filter((u) => still.has(u.id)) },
+    { title: `Still ${verb} it`, tone: 'error', items: users.filter((u) => still.has(u.id)) },
     {
-      title: 'Used by',
+      title: `What ${verb} it`,
       items: users.filter((u) => !still.has(u.id) && u.side !== 'base'),
     },
     {
-      title: 'Used before by',
+      title: `No longer ${verb} it`,
       tone: 'ok',
       items: users.filter((u) => !still.has(u.id) && u.side === 'base'),
     },
-    { title: 'Uses', items: callees.filter((c) => c.side !== 'base') },
-    { title: 'No longer uses', tone: 'ok', items: callees.filter((c) => c.side === 'base') },
+    { title: 'What it calls or uses', items: callees.filter((c) => c.side !== 'base') },
+    {
+      title: 'No longer calls or uses',
+      tone: 'ok',
+      items: callees.filter((c) => c.side === 'base'),
+    },
   ];
   return groups.filter((group) => group.items.length > 0);
+}
+
+/** A link's verb on a panel row (V118, decision 1248); none for a call, which its heading says. */
+export function linkVerb(kind: GraphEdge['kind']): string | null {
+  switch (kind) {
+    case 'call':
+      return null;
+    case 'new':
+      return 'creates';
+    case 'reference':
+      return 'reads';
+    case 'type-reference':
+      return 'uses the type';
+    case 'extends':
+      return 'extends';
+    case 'implements':
+      return 'implements';
+    case 'overrides':
+      return 'overrides';
+  }
+}
+
+/** A neighbour in the repository's code: not a package export, not a call no one could trace. */
+function ownCode(neighbour: Neighbour): boolean {
+  const kind = neighbour.node?.kind;
+  return kind !== 'external' && kind !== 'unknown' && !neighbour.id.startsWith('unknown:');
+}
+
+/** What a symbol calls outside the repository's code, as the panel says it (V118, decision 1249). */
+export interface OutsideCode {
+  /** Package exports it calls or uses since this branch, by id (`node:fs#rmSync`). */
+  now: string[];
+  /** Package exports it no longer calls or uses. */
+  noLonger: string[];
+  /** The calls no one could trace (an `any`, untyped JavaScript), by their text, each once. */
+  untraced: string[];
+}
+
+/**
+ * A symbol's links out of the repository's code (D2c's proposed decision 2): the package calls the
+ * branch added or dropped (unchanged ones are no reviewer's question), and its untraced calls.
+ */
+export function outsideCode({ callees }: SymbolDetail): OutsideCode {
+  const external = callees.filter((c) => c.node?.kind === 'external');
+  const once = (ids: string[]) => [...new Set(ids)].sort();
+  return {
+    now: once(external.filter((c) => c.side === 'head').map((c) => c.id)),
+    noLonger: once(external.filter((c) => c.side === 'base').map((c) => c.id)),
+    untraced: once(
+      callees
+        .filter((c) => c.node?.kind === 'unknown' || c.id.startsWith('unknown:'))
+        .map((c) => c.id.replace(/^unknown:/, '')),
+    ),
+  };
 }
 
 export interface Excerpt {

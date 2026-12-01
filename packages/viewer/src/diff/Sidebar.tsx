@@ -1,11 +1,13 @@
 import type { Finding, Graph, GraphNode, Project, Severity } from '@symbiote/core';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  CHANGE_WORDS,
   groupOf,
   kindMark,
   label,
-  stylesheetId,
-  stylesheetNoun,
+  cardId,
+  cardNoun,
+  type CardKind,
   tone,
   type ChangeKind,
 } from '../graph/flow.js';
@@ -190,18 +192,19 @@ export function Sidebar({
   );
 
   const fileList = (files: FileChanges[], of?: Project) =>
-    files.map(({ file, stylesheet, symbols }) => {
-      // While searching, a stylesheet shows the rules that match.
+    files.map(({ file, card, symbols }) => {
+      // While searching, a card's row shows the symbols that match.
       const open = openSheets.has(file) || search.trim() !== '';
       return (
         <div key={file} className="list-file">
           <div className="list-file-name" {...tip(file)}>
             {of ? pathInProject(file, of) : file}
           </div>
-          {stylesheet ? (
+          {card ? (
             <>
               <StylesheetItem
                 file={file}
+                kind={card}
                 symbols={symbols}
                 open={open}
                 // The pick's own row is current once its rules are shown.
@@ -443,7 +446,7 @@ export function DiffKeys({
     [<kbd>r</kbd>, 'reviewed'],
     // The pick's whole file (V108, decision 985).
     [<kbd>R</kbd>, 'its file reviewed'],
-    [<kbd>f</kbd>, 'focus'],
+    [<kbd>f</kbd>, 'only its links'],
     ...(grouped ? [[<kbd>p</kbd>, 'project'] as [ReactNode, string]] : []),
     [<kbd>/</kbd>, 'search'],
     ...(review ? [[<kbd>c</kbd>, 'comment'] as [ReactNode, string]] : []),
@@ -522,12 +525,20 @@ function ChangeItem({
   );
 }
 
-/** A changed symbol's kind as on its node (V90): `+`, `−`, `~`, an arrow for moved. */
+/**
+ * A changed symbol's kind in the list (V90): `+`, `−`, `~`, an arrow for moved, its word (V118:
+ * "edited") its name and its tip, as the canvas has no legend for it.
+ */
 function KindMark({ node }: { node: GraphNode }) {
   const mark = kindMark(tone(node));
   if (!mark) return null;
   return (
-    <span className={`symbol-mark mark-${mark.kind}`} role="img" aria-label={mark.kind}>
+    <span
+      className={`symbol-mark mark-${mark.kind}`}
+      role="img"
+      aria-label={CHANGE_WORDS[mark.kind]}
+      {...tip(CHANGE_WORDS[mark.kind])}
+    >
       {mark.glyph ?? <ForwardIcon />}
     </span>
   );
@@ -541,6 +552,7 @@ const CHANGE_KINDS: readonly ChangeKind[] = ['added', 'modified', 'removed', 'mo
  */
 function StylesheetItem({
   file,
+  kind,
   symbols,
   open,
   current,
@@ -552,6 +564,8 @@ function StylesheetItem({
   onToggleOpen,
 }: {
   file: string;
+  /** A stylesheet's rules, or a test file's symbols (V118, decision 1250). */
+  kind: CardKind;
   symbols: GraphNode[];
   open: boolean;
   current: boolean;
@@ -568,7 +582,7 @@ function StylesheetItem({
     const kind = tone(node) as ChangeKind;
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
-  const noun = stylesheetNoun(symbols);
+  const noun = cardNoun(kind, symbols);
   const first = symbols[0];
   return (
     <div
@@ -577,7 +591,7 @@ function StylesheetItem({
       <input
         type="checkbox"
         checked={reviewed}
-        onChange={() => onToggleReviewed(stylesheetId(file))}
+        onChange={() => onToggleReviewed(cardId(file))}
         aria-label={`Mark ${name} reviewed`}
       />
       <button
@@ -596,7 +610,8 @@ function StylesheetItem({
           key={kind}
           className={`list-sheet-mark tone-${kind}`}
           role="img"
-          aria-label={`${counts.get(kind)} ${kind}`}
+          aria-label={`${counts.get(kind)} ${CHANGE_WORDS[kind]}`}
+          {...tip(`${counts.get(kind)} ${CHANGE_WORDS[kind]}`)}
         >
           {kindMark(kind)?.glyph ?? <ForwardIcon />}
           {counts.get(kind)}

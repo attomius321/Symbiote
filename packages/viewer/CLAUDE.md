@@ -77,7 +77,9 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `useReviewFiles` so `j`/`k` walk it. Never `files.ts`: `test/files.test.ts` is the file
   names' guard.
 - `src/diff/Sidebar.tsx` (change list with search, findings, review tab), `DetailPanel.tsx`
-  (diff, comments, users/uses), `ReviewTab.tsx`.
+  (its code first, findings, comments, what calls it and what it calls; V118, decision 1252),
+  `ReviewTab.tsx`; `SummaryCard.tsx` above the canvas (what the branch does, what it touches,
+  what to check first; its words `summary.ts`, pure; V118, decision 1247).
 - `src/ui/Resizer.tsx` — the one drag handle for panels (the diff's sidebar and detail panel, the
   shell's sidenav, a workspace's changes; V34): keys, limits, double-click for the default.
   Widths are kept in the browser through `src/ui/widths.ts`, each panel merged into one entry.
@@ -359,7 +361,10 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
   drawn. What crosses to the worker is structured-cloned: options and layouts stay plain data
   (Maps, Sets, no functions).
 - Stylesheets (V105, decisions 979–980): a file whose changed symbols are all stylesheet symbols,
-  two or more (`stylesheetFiles`), is one card, `rules:<file>`, unless `expanded` holds it. Its
+  two or more (`stylesheetFiles`), is one card, `rules:<file>`, unless `expanded` holds it. A test
+  file with two or more changed symbols is one too, `tests:<file>`, its top-level code in it (V118,
+  decision 1250): `cardFiles` lists both kinds, `cardId` names the card. Only the repository's
+  own code is laid out: `unknown` and `external` nodes never are (1249). Its
   symbols leave the layout before anything else is decided (`foldStylesheets`): their links
   become the card's, one per neighbour and direction with the `count` they stand for, and its
   neighbours are grouped as a changed symbol's. Opened, the card stays beside its rules to close
@@ -388,10 +393,11 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
   node is above its files' (z-index 2001 over 2000), so it draws their findings counts, above its
   name (V96, decision 998); a box in no frame draws its own. Frames are placed in
   rows in dagre's rank order (`packFrames`): dagre's own columns ran 3–8× wider than high. A
-  package or the dynamic calls box is drawn in the frame it has most links with (it stays in no
-  project: no `edge-cross`): beside the frames, a package with hundreds of users made long fans
-  of edges, and React Flow draws every edge whose bounding box meets the view (Qwik panned at
-  3 fps). Measure edges in view, not only canvas size, when changing placement.
+  box in no project is drawn in the frame it has most links with (`placedInFrames`; packages and
+  the dynamic calls box were, until V118 stopped drawing them: decision 1249): beside the frames,
+  a package with hundreds of users made long fans of edges, and React Flow draws every edge whose
+  bounding box meets the view (Qwik panned at 3 fps). Measure edges in view, not only canvas
+  size, when changing placement.
 - Edges (V8c): React Flow checks every edge it is given on every frame of a move. `edgesToDraw`
   decides what it gets: on the map one edge per pair of linked file boxes (`fileEdges`; file
   boxes carry unseen handles for them), while the view of a large graph moves (over

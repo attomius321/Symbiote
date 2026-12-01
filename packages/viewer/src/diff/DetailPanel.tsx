@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
@@ -21,14 +22,17 @@ import {
   excerpt,
   foldSignature,
   hangOf,
+  linkVerb,
   neighbourGroups,
+  outsideCode,
   signatureDiff,
   symbolDetail,
   type DiffRow,
   type NeighbourGroup,
+  type OutsideCode,
   type SignatureRun,
 } from './detail.js';
-import { groupOf, label, tone, type Tone } from '../graph/flow.js';
+import { findingCount, groupOf, label, settled, tone, type Tone } from '../graph/flow.js';
 import {
   anchorTarget,
   describeOpen,
@@ -41,6 +45,7 @@ import { OpenIcon } from './OpenIcon.js';
 import { pathInProject, projectOf } from '../graph/projects.js';
 import {
   AlertIcon,
+  ArrowDownIcon,
   BackIcon,
   CheckIcon,
   CloseIcon,
@@ -165,6 +170,7 @@ export function DetailPanel({
   const [picked, setPicked] = useState<Anchor | null>();
   /** What the last open in VS Code said. */
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+  const findingsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!note || note.error) return;
     const timer = setTimeout(() => setNote(null), NOTE_MS);
@@ -173,6 +179,8 @@ export function DetailPanel({
   if (!detail) return null;
   const { node, findings, mentions } = detail;
   const groups = neighbourGroups(detail);
+  const outside = outsideCode(detail);
+  const saysOutside = outside.now.length + outside.noLonger.length + outside.untraced.length > 0;
   const away = new Set(
     canvas
       ? groups
@@ -197,6 +205,18 @@ export function DetailPanel({
   const kind = tone(node);
   const where = (node.head ?? node.base)?.range.start.line;
   const at = node.head ? graph.revisions.head.sha : graph.revisions.base.sha;
+  // The code is drawn where a source is served; otherwise its signature and members lead.
+  const codeDrawn = showsCode && hasSources;
+  // The findings the tab lists, counted as a card counts them (V118, decision 1251).
+  const listed = findingCount(
+    (['error', 'warning', 'info'] as const).reduce(
+      (count, severity) => ({
+        ...count,
+        [severity]: findings.filter((f) => f.severity === severity && !settled(f)).length,
+      }),
+      { error: 0, warning: 0, info: 0 },
+    ),
+  );
   const codeWord =
     node.status === 'removed'
       ? 'Its code, removed'
@@ -206,8 +226,9 @@ export function DetailPanel({
           ? 'Its code'
           : 'Its code, changed';
 
-  // The proof's order (V90, decision 841): what it is and where, its findings, who uses it and
-  // what it uses, its signature and members, its code, then the comment box and Mark reviewed.
+  // Code first (V118, decision 1252, supersedes 841): what it is and where, with a line to its
+  // findings; its code; its findings; the comment box and Mark reviewed; what calls it and what it
+  // calls or uses; its signature and members.
   return (
     <aside className="panel" aria-label="Symbol detail">
       <header className="panel-head">
@@ -297,68 +318,24 @@ export function DetailPanel({
           </div>
         )}
         {stale && <div className="stale-note">↻ Changed since you reviewed it</div>}
+        {/* Its findings within one click, however long its code (V118, decision 1252). */}
+        {listed && (
+          <button
+            type="button"
+            className="panel-findings-jump"
+            data-severity={listed.severity}
+            {...tip('Go to its findings, under its code')}
+            onClick={() => toFindings(findingsRef.current)}
+          >
+            <SeverityIcon severity={listed.severity} />
+            {listed.words}
+            <ArrowDownIcon />
+          </button>
+        )}
       </header>
-
-      {findings.length + mentions.length > 0 && (
-        <section className="panel-block">
-          {findings.map((f) => (
-            <FindingItem key={f.id} finding={f} onSelect={onSelect} />
-          ))}
-          {mentions.map((f) => (
-            <FindingItem key={f.id} finding={f} onSelect={onSelect} mention />
-          ))}
-        </section>
-      )}
-
-      {groups.length > 0 && (
-        <section className="panel-block">
-          {groups.map((group) => (
-            <Neighbours
-              key={group.title}
-              group={group}
-              away={away}
-              onSelect={onSelect}
-              {...(canOpen ? { onOpen: (target: OpenTarget | null) => open(target) } : {})}
-            />
-          ))}
-          {away.size > 0 && canvas?.focusShows && (
-            <p className="neighbours-hint">
-              Press <kbd>f</kbd> to see the {away.size === 1 ? 'one' : away.size} not on the canvas.
-            </p>
-          )}
-        </section>
-      )}
-
-      {signatures.length > 0 && (
-        <section className="panel-block">
-          <h3>Signature</h3>
-          <Signature before={node.base?.signature} after={node.head?.signature} />
-        </section>
-      )}
-
-      {members.length > 0 && (
-        <section className="panel-block">
-          <h3>
-            Changed members <span className="neighbours-count">{members.length}</span>
-          </h3>
-          <ul className="neighbours">
-            {members.map((member) => (
-              <li key={member.id}>
-                <button
-                  className="link"
-                  {...tip(nameTip(label(member), place(member)), { code: true })}
-                  onClick={() => onSelect(member.id)}
-                >
-                  {label(member)}
-                </button>
-                <span className="muted"> {tone(member)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {showsCode && (
+      {/* Its change first (V118, decision 1252, supersedes 841): its code, or where none is
+          drawn its signature and changed members, which are then what changed. */}
+      {codeDrawn && (
         <section className="panel-block">
           <h3>{codeWord}</h3>
           <SymbolDiff
@@ -374,7 +351,53 @@ export function DetailPanel({
           />
         </section>
       )}
-
+      {!codeDrawn && (
+        <>
+          {signatures.length > 0 && (
+            <section className="panel-block">
+              <h3>Signature</h3>
+              <Signature before={node.base?.signature} after={node.head?.signature} />
+            </section>
+          )}
+          {members.length > 0 && (
+            <section className="panel-block">
+              <h3>
+                Changed members <span className="neighbours-count">{members.length}</span>
+              </h3>
+              <ul className="neighbours">
+                {members.map((member) => (
+                  <li key={member.id}>
+                    <button
+                      className="link"
+                      {...tip(nameTip(label(member), place(member)), { code: true })}
+                      onClick={() => onSelect(member.id)}
+                    >
+                      {label(member)}
+                    </button>
+                    <span className="muted"> {tone(member)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+      {showsCode && !hasSources && (
+        <p className="panel-block muted panel-no-code">
+          Its code shows when the graph is opened with symbiote view.
+        </p>
+      )}
+      {/* What the code is checked against, then the two acts a verdict needs, then where to go. */}
+      {findings.length + mentions.length > 0 && (
+        <section className="panel-block" ref={findingsRef}>
+          {findings.map((f) => (
+            <FindingItem key={f.id} finding={f} onSelect={onSelect} />
+          ))}
+          {mentions.map((f) => (
+            <FindingItem key={f.id} finding={f} onSelect={onSelect} mention />
+          ))}
+        </section>
+      )}
       <section className="panel-block panel-actions">
         {comments && (
           <CommentBox
@@ -397,19 +420,69 @@ export function DetailPanel({
           </button>
         )}
       </section>
+      {(groups.length > 0 || saysOutside) && (
+        <section className="panel-block">
+          {groups.map((group) => (
+            <Neighbours
+              key={group.title}
+              group={group}
+              away={away}
+              onSelect={onSelect}
+              {...(canOpen ? { onOpen: (target: OpenTarget | null) => open(target) } : {})}
+            />
+          ))}
+          {away.size > 0 && canvas?.focusShows && (
+            <p className="neighbours-hint">
+              {away.size === 1 ? '1 is' : `${away.size} are`} not drawn: press <kbd>f</kbd>.
+            </p>
+          )}
+          {saysOutside && <Outside outside={outside} />}
+        </section>
+      )}
+      {codeDrawn && (
+        <>
+          {signatures.length > 0 && (
+            <section className="panel-block">
+              <h3>Signature</h3>
+              <Signature before={node.base?.signature} after={node.head?.signature} />
+            </section>
+          )}
+          {members.length > 0 && (
+            <section className="panel-block">
+              <h3>
+                Changed members <span className="neighbours-count">{members.length}</span>
+              </h3>
+              <ul className="neighbours">
+                {members.map((member) => (
+                  <li key={member.id}>
+                    <button
+                      className="link"
+                      {...tip(nameTip(label(member), place(member)), { code: true })}
+                      onClick={() => onSelect(member.id)}
+                    >
+                      {label(member)}
+                    </button>
+                    <span className="muted"> {tone(member)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
     </aside>
   );
 }
 
-/** A symbol's kind of change in its pill (V90): its word. */
+/** A symbol's kind of change in its pill (V90): its word, the glossary's (V118, decision 1248). */
 const KIND_PILLS: Record<Tone, string> = {
   added: 'Added',
   removed: 'Removed',
-  modified: 'Modified',
+  modified: 'Edited',
   moved: 'Moved',
-  context: 'Unchanged',
+  context: 'Not changed',
   external: 'Package',
-  unknown: 'Dynamic',
+  unknown: 'Untraced',
 };
 
 /**
@@ -464,8 +537,11 @@ function Signature({ before, after }: { before?: string | undefined; after?: str
   );
 }
 
-/** Long symbols show this many rows until expanded. */
-const MAX_ROWS = 300;
+/**
+ * Long symbols show this many rows until expanded: 93 % of changed symbols whole (V118, decision
+ * 1252; 300 before, when the code was last).
+ */
+const MAX_ROWS = 80;
 
 interface SymbolDiffProps {
   state: SourceState;
@@ -637,6 +713,24 @@ function CommentBox({
 
 const SEVERITY_ICONS = { error: FailedIcon, warning: AlertIcon, info: HelpIcon } as const;
 
+/**
+ * Scrolls the panel to its findings, just under its head, which stays (sticky): scrolled into view
+ * at the top, the section would sit under the head.
+ */
+function toFindings(section: HTMLElement | null): void {
+  const panel = section?.closest('.panel');
+  const head = panel?.querySelector('.panel-head');
+  if (!section || !panel) return;
+  const under = head ? head.getBoundingClientRect().bottom : panel.getBoundingClientRect().top;
+  panel.scrollBy({ top: section.getBoundingClientRect().top - under });
+}
+
+/** A severity's icon, as its findings draw it. */
+function SeverityIcon({ severity }: { severity: Finding['severity'] }) {
+  const Icon = SEVERITY_ICONS[severity];
+  return <Icon />;
+}
+
 /** A finding as an alert in its severity's tint (V90): its icon and message, its rule quiet. */
 function FindingItem({
   finding,
@@ -673,9 +767,9 @@ function FindingItem({
 }
 
 /**
- * A group of neighbours (V90, decision 841): still used by (red), used before by (green, no
- * longer), used by and uses; each its name, its file and line, and whether it is not on the
- * canvas (V101).
+ * A group of neighbours (V90, decision 841; its words V118's, 1248): what still calls it (red),
+ * what no longer does (green), what calls it, what it calls or uses; each its name, its file and
+ * line, its link's verb, and whether it is not drawn (V101).
  */
 function Neighbours({
   group,
@@ -700,6 +794,7 @@ function Neighbours({
         {items.map((item) => {
           const decl = item.node && (item.node.head ?? item.node.base);
           const name = item.node ? label(item.node) : item.id;
+          const verb = linkVerb(item.kind);
           return (
             <li key={`${item.id}|${item.kind}`}>
               {groupTone && (
@@ -717,16 +812,16 @@ function Neighbours({
               </button>
               {away.has(item.id) && (
                 // In a narrow panel only its icon (decision 999): the words are its tip.
-                <span className="neighbour-away" {...tip('not on the canvas')}>
+                <span className="neighbour-away" {...tip('not drawn')}>
                   <EyeOffIcon />
-                  <span className="neighbour-away-words">not on the canvas</span>
+                  <span className="neighbour-away-words">not drawn</span>
                 </span>
               )}
               <span className="muted">
-                {/* Where it is, then how it is used when not a call; the kind alone without a place. */}
-                {decl ? `${decl.file}:${decl.range.start.line}` : item.kind}
-                {decl && item.kind !== 'call' ? ` · ${item.kind}` : ''}
-                {item.side === 'head' ? ' · new' : ''}
+                {/* Where it is, then its link's verb when not a call (V118, decision 1248). */}
+                {decl ? `${decl.file}:${decl.range.start.line}` : (verb ?? 'calls')}
+                {decl && verb ? ` · ${verb}` : ''}
+                {item.side === 'head' ? ' · added here' : ''}
                 {item.possible ? ' · possible' : ''}
               </span>
               {onOpen && item.node && symbolTarget(item.node) && (
@@ -744,6 +839,37 @@ function Neighbours({
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * What it calls outside the repository's code, never drawn (V118, decision 1249): the package
+ * calls the branch added or dropped, by name with their package in the tip, and how many calls
+ * Symbiote cannot trace, named in its tip.
+ */
+function Outside({ outside }: { outside: OutsideCode }) {
+  const names = (ids: string[]) =>
+    ids.map((id, i) => {
+      const at = id.indexOf('#');
+      return (
+        <span key={id}>
+          {i > 0 && ', '}
+          <code {...tip(`from the package ${id.slice(0, at)}`)}>{id.slice(at + 1)}</code>
+        </span>
+      );
+    });
+  return (
+    <div className="outside-code">
+      {outside.now.length > 0 && <p>Now calls {names(outside.now)}</p>}
+      {outside.noLonger.length > 0 && <p>No longer calls {names(outside.noLonger)}</p>}
+      {outside.untraced.length > 0 && (
+        <p className="muted" {...tip(outside.untraced.join('\n'), { code: true })}>
+          {outside.untraced.length === 1
+            ? '1 call Symbiote cannot trace'
+            : `${outside.untraced.length} calls Symbiote cannot trace`}
+        </p>
+      )}
     </div>
   );
 }

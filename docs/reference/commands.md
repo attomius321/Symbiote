@@ -180,7 +180,7 @@ toolbar.
 | R | | | Mark every changed symbol of the selected symbol's file reviewed; again, unmark them |
 | v | | Mark the file viewed, which marks its changed symbols reviewed on Graph; again, unmark it | |
 | x | Compare mode: pick two commits | | |
-| f | Find a commit: Enter and Shift+Enter step through what it finds | | Focus: show only the selected symbol and every symbol it links to, type references included |
+| f | Find a commit: Enter and Shift+Enter step through what it finds | | Only its links: show only the selected symbol and every symbol it links to, type uses included |
 | F | | | The whole change, from any selected symbol; with nothing selected, the change's worst error or warning, focused. The page opens next time on the one you left |
 | d | Show or fold the commit's details | | |
 | p, P | | | Next or previous project, in a monorepo |

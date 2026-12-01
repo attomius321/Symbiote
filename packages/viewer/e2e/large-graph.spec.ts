@@ -90,20 +90,20 @@ const positions = (page: Page) =>
 
 test('shows many users as one node that shows and hides them', async ({ page }) => {
   await expect(summary(page)).toHaveCount(1);
-  await expect(summary(page)).toContainText('40 users');
-  await expect(summary(page)).toContainText('in 12 files');
+  await expect(summary(page)).toContainText('40 callers');
+  await expect(summary(page)).toContainText('12 files');
   const collapsed = await drawn(page);
 
   // Open the hub's users: 40 symbols in 12 more boxes, and the canvas fits them.
   await summary(page).click();
-  await expect(summary(page)).toContainText('hide');
+  await expect(summary(page)).toContainText('Hide');
   await expect.poll(() => drawn(page)).toBe(collapsed + 40 + 12);
   // Fitting them zooms out to the map, where a click picks a file: zoom into the hub's first.
   await expect(page.locator('.react-flow.map')).toBeVisible();
   await node(page, 'group:file:src/hub.ts').click({ position: { x: 2, y: 2 } });
   await expect(page.locator('.react-flow.map')).toHaveCount(0);
   await summary(page).click();
-  await expect(summary(page)).toContainText('show');
+  await expect(summary(page)).toContainText('Show all 40');
   await expect.poll(() => drawn(page)).toBe(collapsed);
 });
 

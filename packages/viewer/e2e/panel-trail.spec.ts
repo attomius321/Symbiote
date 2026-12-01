@@ -155,7 +155,7 @@ test('at the narrowest panel every row is one line, a long name cut with its tip
   const chip = panel(page).locator('.neighbour-away').first();
   await expect(chip.locator('.icon')).toBeVisible();
   await expect(chip.locator('.neighbour-away-words')).toBeHidden();
-  await expect(chip).toHaveAttribute('data-tip', 'not on the canvas');
+  await expect(chip).toHaveAttribute('data-tip', 'not drawn');
   for (const row of await rows(panel(page).locator('.neighbours'))) {
     expect(row.height, row.text).toBeLessThan(row.line + 12);
   }

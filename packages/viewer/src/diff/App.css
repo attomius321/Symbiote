@@ -158,32 +158,6 @@
   font-size: var(--size-caption);
 }
 
-/* A kind's mark as on a node (SymbolNode.css's `.symbol-mark`), then its word. */
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend-context::before,
-.legend-summary::before,
-.legend-project::before {
-  content: '';
-  display: inline-block;
-  width: 14px;
-  height: 12px;
-  border: 1px solid var(--line-2);
-  border-radius: 4px;
-}
-
-.legend-summary::before {
-  border-style: dashed;
-}
-
-.legend-project::before {
-  border-color: color-mix(in srgb, var(--text) 16%, var(--line));
-}
-
 .legend-edge {
   display: inline-flex;
   align-items: center;

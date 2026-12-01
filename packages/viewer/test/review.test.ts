@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Finding, Graph, GraphNode, Project } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { stylesheetId, toFlow } from '../src/graph/flow.js';
+import { cardId, toFlow } from '../src/graph/flow.js';
 import {
   byProject,
   changeList,
@@ -475,19 +475,19 @@ describe('findingPills (V100, decision 968)', () => {
 describe('a stylesheet as one item (V105, decision 980)', () => {
   const graph = sheetGraph(golden('callers'));
   const list = changeList(graph);
-  const CARD = stylesheetId(PAGE_CSS);
+  const CARD = cardId(PAGE_CSS);
 
   it('gives a stylesheet of changed rules one entry, its rules in line order', () => {
-    expect(list.map((f) => [f.file, f.stylesheet ?? false, f.symbols.length])).toEqual([
+    expect(list.map((f) => [f.file, f.card ?? false, f.symbols.length])).toEqual([
       ['src/Page.tsx', false, 1],
       [SINGLE_CSS, false, 1],
-      [PAGE_CSS, true, 10],
+      [PAGE_CSS, 'stylesheet', 10],
     ]);
     expect(list[2]?.symbols.map((s) => s.id)).toEqual(RULE_IDS);
     // The search keeps it one entry, with the rules that match.
     expect(
-      filterChanges(list, 'card').map((f) => [f.file, f.stylesheet, f.symbols.map((s) => s.name)]),
-    ).toEqual([[PAGE_CSS, true, ['.card', '.card-head']]]);
+      filterChanges(list, 'card').map((f) => [f.file, f.card, f.symbols.map((s) => s.name)]),
+    ).toEqual([[PAGE_CSS, 'stylesheet', ['.card', '.card-head']]]);
   });
 
   it('counts it once in the progress, reviewed when all its rules are', () => {

@@ -22,18 +22,15 @@ export function ReviewProgress({
 }) {
   const { files, items, findings, bar } = progress;
   const done = bar.total > 0 && bar.done === bar.total;
-  // A stylesheet counts once (V105, decision 980).
+  // A stylesheet counts once (V105, decision 980), a test file too (V118, decision 1250).
+  const cards = items.sheets + items.tests;
   const symbols =
-    items.sheets === 0 ? (
+    cards === 0 ? (
       <span>
         {items.done} of {plural(items.total, 'symbol')} reviewed
       </span>
     ) : (
-      <span
-        {...tip(
-          `${plural(items.total - items.sheets, 'symbol')} and ${plural(items.sheets, 'stylesheet')}: a stylesheet's rules count as one`,
-        )}
-      >
+      <span {...tip(`${cardWords(items)}: each counts as one`)}>
         {items.done} of {plural(items.total, 'change')} reviewed
       </span>
     );
@@ -45,7 +42,7 @@ export function ReviewProgress({
           <span>
             Done: {plural(files.total, 'file')} viewed
             {items.total > 0 &&
-              `, ${plural(items.total, items.sheets === 0 ? 'symbol' : 'change')} reviewed`}
+              `, ${plural(items.total, cards === 0 ? 'symbol' : 'change')} reviewed`}
           </span>
         </p>
       ) : (
@@ -92,4 +89,16 @@ export function ReviewProgress({
       </div>
     </div>
   );
+}
+
+/** "12 symbols, 1 stylesheet and 2 test files": the items a change counts, by kind. */
+function cardWords({ total, sheets, tests }: ProgressLine['items']): string {
+  const parts = [
+    plural(total - sheets - tests, 'symbol'),
+    ...(sheets > 0 ? [plural(sheets, 'stylesheet')] : []),
+    ...(tests > 0 ? [plural(tests, 'test file')] : []),
+  ];
+  return parts.length === 1
+    ? (parts[0] ?? '')
+    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`;
 }

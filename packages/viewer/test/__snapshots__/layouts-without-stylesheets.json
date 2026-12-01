@@ -71,7 +71,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -293,7 +293,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -449,7 +449,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -686,7 +686,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -936,7 +936,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -1357,7 +1357,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -1668,7 +1668,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -2173,7 +2173,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -2749,7 +2749,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -3019,7 +3019,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -3278,7 +3278,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -3582,7 +3582,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -3789,7 +3789,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -4070,7 +4070,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -4351,7 +4351,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -4632,7 +4632,7 @@
      "findings": {
       "error": 0,
       "warning": 0,
-      "info": 1
+      "info": 0
      },
      "reviewed": false,
      "settled": false
@@ -4967,6 +4967,7 @@
      "side": "users",
      "count": 30,
      "files": 10,
+     "calls": true,
      "expanded": false
     }
    }
@@ -5456,6 +5457,7 @@
      "side": "users",
      "count": 30,
      "files": 10,
+     "calls": true,
      "expanded": false
     }
    }
@@ -6784,6 +6786,7 @@
      "side": "users",
      "count": 30,
      "files": 10,
+     "calls": true,
      "expanded": true
     }
    }

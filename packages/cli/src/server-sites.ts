@@ -79,6 +79,7 @@ function readFiles(
         },
       )),
     diff: (file) => files.diff(from, to, file),
+    subjects: () => files.subjects?.(from, to) ?? Promise.resolve([]),
   };
 }
 
@@ -160,6 +161,17 @@ export function serverSites(
       } catch {
         return send(res, 404, 'unknown source');
       }
+    }
+    if (path === '/api/about') {
+      // What the change is for (V118, decision 1247): a pull request's own words, and its commits'.
+      if (!site) return send(res, 404, 'no change here');
+      const commits = await (site.files?.subjects() ?? Promise.resolve([])).catch(() => []);
+      return send(
+        res,
+        200,
+        JSON.stringify({ commits, ...(site.pullRequest ? { pullRequest: site.pullRequest } : {}) }),
+        TYPES['.json'],
+      );
     }
     if (path === '/api/files' || path === '/api/file') {
       if (!site?.files)

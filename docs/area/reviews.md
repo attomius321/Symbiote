@@ -1,7 +1,7 @@
 # Reviews
 
 [Index](../PLAN.md) · [Its decisions](../decisions.md#reviews) · Checked against the code on
-2026-11-11
+2026-12-01
 
 This page says how branch reviews work today. Read it before you change them. The plans listed
 in the index under "Reviews" say why each part was built, as it was decided then. If a plan and
@@ -227,6 +227,26 @@ innermost symbol holding that line (`symbolAt`), while its file is shown. The pa
 what `g` does. The panel's **Show its lines** (978, beside **Open in VS Code**) does it too,
 where the file's diff is served. A row asked for past the 2,000 rows drawn draws every row.
 
+Since V118 the Graph page says what a change is for (1247–1252). A card above the canvas
+(`SummaryCard.tsx`, its words in `diff/summary.ts`) gives what the branch does (a workspace's brief
+as the review page reads it, else `symbiote pr`'s pull request description, else the commits'
+subjects; both from a relative `./api/about`), what it touches (counted from the graph, its tests
+apart), and what to check first (the tab's first error or warning, a click picking it; else the
+notes in one line). It folds to one line, kept in the browser (`symbiote.viewer.summary-card`).
+The canvas draws only the repository's own code: an untraced call (`unknown`) or a package export
+(`external`) is never a card, whatever **Unchanged code** says; the panel says the package calls
+the branch added or dropped and counts the untraced ones (`outsideCode` in `diff/detail.ts`). A
+test file with two or more changed symbols is one card, `tests:<file>`, with its top-level code,
+folded as a stylesheet is (`cardFiles`, `cardId` in `graph/flow.ts`); one row, one item, one mark.
+A card counts what the tab lists: a settled change only in the tab's fold. The words are the
+human-review-graph spike's glossary: "12 callers" or "12 places use it", "It calls or uses 92",
+**What calls it** (a type: **What uses it**), **What it calls or uses**, a link's verb on its row,
+the kind of change a word on its card, toggles **Only its links**, **Unchanged code**, **Type
+uses**, a legend of the three kinds of line only. The detail panel shows a symbol's code first
+(1252, superseding 841): the head with a line to its findings, its code (80 rows before **Show
+all**; with none drawn, its signature and members), its findings, the comment box and **Mark
+reviewed**, its links, its signature and members.
+
 ## Opening a review
 
 While a review's change is analyzed, its page shows the six steps of the analysis as a timeline
@@ -258,6 +278,8 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | Findings on the map: a file name's colour, the counts | `layoutFlow` in `packages/viewer/src/graph/flow.ts` (`FileData.severity`, `counts`), `FileNode.tsx`, `map.css`; in a frame, `mapLabels` in `graph/map-labels.ts` and `ProjectNode.tsx` |
 | The marks both pages read (a file viewed and its symbols), `R`, the progress line | `derivedMarks`, `fileSymbols`, `viewedIn`, `toggleMark`, `toggleFileViewed`, `toggleFileSymbols`, `progressLine`, `leftAfter` in `packages/viewer/src/diff/review.ts`; `useReview.ts`; `readChangeFiles` in `diff/change-files.ts`; `ReviewProgress.tsx` (in `Sidebar.tsx` and `FilesPage.tsx`) |
 | A stylesheet as one card, one row and one item | `stylesheetFiles`, `foldStylesheets` in `packages/viewer/src/graph/flow.ts`, `StylesheetNode.tsx`; `reviewItems`, `reviewProgress`, `toggleMark` in `diff/review.ts`; `Sidebar.tsx` |
+| The summary card: what the branch does, what it touches, what to check first | `packages/viewer/src/diff/SummaryCard.tsx`, `diff/summary.ts`; `./api/about` in `packages/cli/src/server-sites.ts` (`subjects` in `command-diff.ts`'s `changeFiles`; `pullRequest` from `command-pr.ts`) |
+| Only the change's own code; test files as cards; the panel's package and untraced lines | `layoutFlow`, `cardFiles`, `cardId`, `canvasLabel` in `packages/viewer/src/graph/flow.ts`; `outsideCode`, `neighbourGroups`, `linkVerb` in `diff/detail.ts` |
 | Opening a review: the steps, their times, what needs no graph | `packages/viewer/src/diff/DiffProgress.tsx`, `analysis-steps.ts` |
 | The files before the graph exists | `pairFiles` in `packages/cli/src/server-sites.ts` |
 | Comments and sending a verdict | `packages/viewer/src/diff/comments.ts` (`POST /api/review`) |
@@ -303,9 +325,20 @@ when a later decision or a fix changed it.
 | 986 | The Graph page's first view: with an error or a warning, the first such finding's symbol, focused, its panel open, readable (the first fit and Focus's come to the reading zoom around the pick when the whole fit would draw it under 11 px); otherwise, or once the person chose it with `F`, the whole change fitted; `F` between the two, kept in the browser (amends 886's first fit and 966) | [V109](../plan/v109-open-on-the-risk.md) |
 | 991 | An approval through Symbiote's MCP queues its merge in the same Confirm: the verdict, then the entry, as the page's Approve and **Merge into**; `merge: false`, the verdict alone | [MC3](../plan/mc3-mcp-batch-confirm.md) |
 | 992 | `queue_merge` on a branch nobody approved, a workspace's or not, approves its tip in the same Confirm | MC3 |
+| 1247 | A summary card above the canvas: what the branch does (a workspace's brief, else a pull request's description, else its commits' subjects, `./api/about`), what it touches, what to check first; folded to a line on demand, kept in the browser | [V118](../plan/v118-review-graph-plain.md) |
+| 1248 | The spike's glossary on the Graph page: a verb in each direction, "users"/"uses" gone, "note" for an info; a legend of at most 3 entries | V118 |
+| 1249 | Untraced calls and package exports are never drawn; the panel names the package calls the branch added or dropped and counts the untraced ones | V118 |
+| 1250 | A test file with two or more changed symbols is one card with its top-level code, as V105's stylesheet (979–980) | V118 |
+| 1251 | A card counts what the Findings tab lists: a settled signature change only in its fold (amends 835's count) | V118 |
+| 1252 | The detail panel: head (a line to its findings), code (or signature and members when none is drawn), findings, comments and Mark reviewed, links, signature, members; 80 rows before Show all (supersedes 841) | V118 |
 | 977–978 | `g` follows the pick: from Graph, the symbol's first changed row on Files (its removed rows, in the file it left, for a removed or moved symbol); from Files, the symbol holding the line last clicked or commented, picked; the panel's **Show its lines** does the same | [V104](../plan/v104-graph-files-follow.md) |
 
 These no longer hold:
+
+- **841, the proof's order** (findings, uses, signature, members, then the code): since V118 (1252)
+  the code comes first, under the head; a line in the head reaches the findings.
+- **Packages and dynamic calls on the canvas**: since V118 (1249) only the repository's code is
+  drawn. They were 216 of the 1,557 first-view cards on the graph-usability spike's 26 merges.
 
 - **Two progresses**: V90's line counted symbols reviewed on Graph only, and Files counted
   nothing; marks on one page never showed on the other. Since V108 (983–984) one line on both,
@@ -333,6 +366,15 @@ These no longer hold:
 - **82's `into`, "the default branch"**: the branch reviewed against (473).
 
 ## Traps
+
+- **The first fit lands before the summary card's words do.** The brief and `./api/about` arrive
+  after the first layout, the card grows, and the canvas under it shrank with the whole change
+  fitted to the old size: the feature's lower frame was cut off. The canvas frames its first view
+  again when its size changes before the person moved it or picked another view (`touched`,
+  `framedAt` in `Canvas.tsx`, V118).
+- **A spec that routes `/api/workspaces` needs the stream answered 404**, not aborted
+  (`noStream`): an aborted `/api/events` leaves the page waiting on the stream, and the routed
+  list is never read (V118's screenshots).
 
 - **A page's own requests go with it.** A reload or a closed window cancels a save on its way, and
   one waiting for another is never sent: a second draft added while the first was saving was lost
