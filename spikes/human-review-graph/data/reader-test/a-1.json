@@ -1,0 +1,34 @@
+{"screens": {
+"1": {
+"q1": "The function `moves` in transitions.ts was edited: its signature changed from `number` to a new `Place` type (an interface added in the same file) and it now uses a new helper `sameOrder`. Its caller `useCardMoves` was edited to match.",
+"q2": "Sidenav (function in Sidenav.tsx) and a test file (tests in transitions.test...) call into the change; `useCardMoves` is the only edited caller. On the right, constants CARD and MOVE in useCardMoves.ts are shown as things the change calls or uses.",
+"q3": "Look at `moves` first: its signature changed, and the panel says its one caller was edited. Check that `useCardMoves` handles the new Place parameter correctly, and that the callers not edited (Sidenav, the tests) still fit."
+},
+"2": {
+"q1": "A new function `hiveCostOf` in workspace-history.ts was added, along with helpers (costWords, millionths, spentRead, writerSpent) and types (FinishedHiveCost, CostWords, WorkspaceSpent, SpendReader, WRITER_UNKNOWN). It computes the cost of a hive from reviews. Existing code (workspaceSummary, FinishedCard, HistoryRow, finishedEntry, readWorkspace, workspaceLifecycle, WorkspaceFile) was edited to use it.",
+"q2": "Mostly new code, so little existing code is at risk. Left column shows unedited code that calls or uses the change (liveService, mergeTargets, WorkspaceSources, agentState, newestSession, codexState, serverState, ReviewedWorkspace, plus 44 more in 24 files). hiveCostOf itself is only called by workspaceSummary and a test. On the right, 156 more things it calls or uses in 48 files.",
+"q3": "Start with hiveCostOf (the new core logic, code visible in the panel), then workspaceSummary, its only edited caller. The info marks (1) on finishedEntry and WorkspaceFile point to notes worth reading. I cannot tell from the screen why they are flagged."
+},
+"3": {
+"q1": "The type `ActivityEvent` in events.ts had its shape changed (a union with kinds like made, start, prompt, asks, report; the report variant carries tokens and ms). Around it new functions were added (reviewerLive, withReviewers, reviewerEvents, reviewerGroup, ReviewerOf) and many users were edited (eventWords, milestone, liveActivity, activityGroups, ActivityGroup, ActivityTimeline, ToolCall).",
+"q2": "A warning says 21 of the 31 places that use ActivityEvent were not edited: EventIcon, EventRow, OtherFacts, LoneNoticeRow, PromptEvent and 16 more. Unedited users shown in the left column: callsOf, nucleusFields, nucleusKind, pairSymbiote, symbiotoTool, commandOf, isEdit, isTest, NucleusActivity, and 67 more in 18 files. The panel lists 38 uses in total, including 7 tests.",
+"q3": "The ActivityEvent type, because of the 'Shape changed' warning: check that the 21 unedited users still handle the new shape. Then the warned edited nodes activityGroups and ActivityGroup (marked with a warning 1). There are 6 warnings and 1 note at top right."
+}},
+"words": {
+"Calls or uses the change": "column of code outside the change that calls or uses the changed symbols (left column, upstream/callers)",
+"Changed in this branch": "column of symbols that were added or edited in this branch (middle column)",
+"The change calls or uses": "column of code the changed symbols depend on (right column, callees)",
+"Not changed in this branch": "the symbols in that column were untouched by the branch",
+"edited": "badge: an existing symbol modified in this branch (vs 'added' for new)",
+"N more call or use it": "collapsed callers not drawn; N more symbols outside the change that call or use it, click Show all",
+"Calls it": "list in the panel of the symbols that call the selected one",
+"It calls or uses": "list in the panel of the symbols the selected one calls or uses",
+"Not edited in this branch": "callers or users that the branch did not modify, so they may be affected without having been checked",
+"Only its links": "checkbox that, when on, shows only the selected symbol and its connections (filters the graph)",
+"Unchanged code": "checkbox to show or hide the unchanged symbols (the grey ones outside the branch's changes)",
+"Type uses": "checkbox to show or hide dotted links where a symbol refers to a type",
+"uses the type": "the symbol mentions or depends on that type (dotted edge) rather than calling it",
+"Shape changed": "warning that a type's fields or variants changed, so places using it may break"
+},
+"ease": 3,
+"confused": "With many crossing lines in screens 2 and 3 it was hard to tell which arrow goes to which symbol, and the 'Calls it' versus 'Edited in this branch' groupings plus the info and warning badges were not explained."}

@@ -1,0 +1,40 @@
+{
+ "screens": {
+  "1": {
+   "q1": "Changed the function moves in transitions.ts: its parameter types went from ReadonlyMap<string, number> to ReadonlyMap<string, Place>, and it now calls sameOrder and handles the comparison differently (body rewritten). useCardMoves is also modified; the screen does not say how.",
+   "q2": "useCardMoves (which is used by Sidenav.tsx) and a top-level test in transitions.test.ts call moves. The panel says its only user was updated, 1 test user. Also shown: a large e2e spec card-moves.spec.ts with many unchanged symbols and dynamic calls, though whether they relate to moves is not clear.",
+   "q3": "The moves function itself: the signature change plus the rewritten loop and the new sameOrder early return, which could alter behaviour. Then check that useCardMoves and the test match the new Place type."
+  },
+  "2": {
+   "q1": "Added a new exported function hiveCostOf in workspace-history.ts (@symbiote/cli) that sums review costs from a hive review list for a workspace. It uses millionths, WorkspaceFile, HiveReview and FinishedHiveCost. The panel also notes WorkspaceFile changed its signature compatibly.",
+   "q2": "workspaceSummary and a top-level call (new) call hiveCostOf. The note says WorkspaceFile has 28 users, 24 untouched, 14 test users and 12 not updated. Graph also shows writerSpent, finishedEntry, SpendReader, and externals join and writeFileSync from node:path and node:fs.",
+   "q3": "The new function's logic (the cost summing and codex branch) and the WorkspaceFile signature change, because 12 test users were not updated and 24 users were untouched, so compatibility is claimed but not proven."
+  },
+  "3": {
+   "q1": "Changed the type ActivityEvent in activity/events.ts (signature changed) and ToolCall interface; ReviewerOf is added. 35 files and 96 changes overall.",
+   "q2": "38 users: ActivityTimeline, activityEvents, nucleusEvents, ActivityGroup, CallEvent, EventIcon, EventRow, OtherFacts, PromptEvent and many more, plus 26 users in 13 files and 10 uses in 5 files or packages. 21 of 31 users are not updated, 7 test users with 5 not updated.",
+   "q3": "ActivityEvent: it has a warning that 21 of 31 users were not updated (EventIcon, EventRow, OtherFacts, LoneNoticeRow, PromptEvent and 16 more), which may break them."
+  }
+ },
+ "words": {
+  "users (as in '26 users in 13 files')": "symbols elsewhere that refer to/call this one, counted, in that many files",
+  "uses (as in '10 uses in 5 files or packages')": "things this symbol refers to or depends on, counted by file or package; somewhat unclear direction",
+  "files or packages": "the grouping of those neighbours by file or by package",
+  "show": "button to expand the grouped neighbours onto the canvas",
+  "USED BY": "list of symbols that call or reference the selected one",
+  "USES": "list of symbols the selected one calls or references",
+  "unchanged": "symbol shown for context, not modified in this change",
+  "EXTERNAL / package export": "a function from an outside package (e.g. node:fs) not part of this repo",
+  "the ~ mark": "modified symbol (the + mark means added)",
+  "added call": "a call that is new in this change (green line)",
+  "removed call": "a call that was deleted in this change (red dashed line)",
+  "many neighbours, grouped": "a dashed box collapsing many connected symbols into one counted node",
+  "Focus": "checkbox, probably shows only the selected symbol and its neighbours; unclear exactly",
+  "Context": "checkbox, probably shows unchanged surrounding code; checked in all screens",
+  "Type references": "checkbox to show dotted lines for type usage, not just calls",
+  "signature-changed": "a finding label: the symbol's parameters or type shape changed",
+  "untouched / not updated": "users of a changed symbol that the change did not edit; not updated suggests they might not have been adapted"
+ },
+ "ease": 2,
+ "confused": "Many unlabelled lines (solid, dotted, grey, green) crossing the canvas, and the users/uses counts, make it hard to tell which symbol connects to which."
+}

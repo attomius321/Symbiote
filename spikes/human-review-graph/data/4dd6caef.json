@@ -1,0 +1,2361 @@
+{
+  "schemaVersion": "0.7.0",
+  "generator": {
+    "name": "symbiote",
+    "version": "0.0.0"
+  },
+  "revisions": {
+    "base": {
+      "ref": "4dd6caef^1",
+      "sha": "84dbc159c61e86b0ac0bb81808f6052769edfdc6",
+      "mergeBase": "bade0093c98da1c17a4b8a58779f74a5169bdf42"
+    },
+    "head": {
+      "ref": "4dd6caef^2",
+      "sha": "1b19b6f92ac4eeb969cd6fdaeed127c8ecd026cf"
+    },
+    "from": "bade0093c98da1c17a4b8a58779f74a5169bdf42"
+  },
+  "projects": [
+    {
+      "folder": "",
+      "name": "symbiote-monorepo",
+      "source": "root"
+    },
+    {
+      "folder": "packages/viewer",
+      "name": "@symbiote/viewer",
+      "source": "workspace"
+    }
+  ],
+  "files": [
+    {
+      "status": "modified",
+      "path": "docs/JOURNAL.md"
+    },
+    {
+      "status": "modified",
+      "path": "docs/PLAN.md"
+    },
+    {
+      "status": "added",
+      "path": "docs/journal/fix-card-moves-hidden-frame.md"
+    },
+    {
+      "status": "added",
+      "path": "packages/viewer/e2e/card-moves.spec.ts"
+    },
+    {
+      "status": "modified",
+      "path": "packages/viewer/src/workspaces/transitions.ts"
+    },
+    {
+      "status": "modified",
+      "path": "packages/viewer/src/workspaces/useCardMoves.ts"
+    },
+    {
+      "status": "modified",
+      "path": "packages/viewer/test/transitions.test.ts"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#symbiote",
+      "kind": "variable",
+      "name": "symbiote",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 13,
+            "col": 1
+          },
+          "end": {
+            "line": 13,
+            "col": 33
+          }
+        },
+        "signature": "let symbiote: RunningWorkspaces",
+        "hashes": {
+          "signature": "97276e9a8bc9a983",
+          "body": ""
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#host",
+      "kind": "variable",
+      "name": "host",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 14,
+            "col": 1
+          },
+          "end": {
+            "line": 14,
+            "col": 32
+          }
+        },
+        "signature": "let host: Server | null",
+        "hashes": {
+          "signature": "daed64cdc61db29b",
+          "body": "74234e98afe7498f"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#errors",
+      "kind": "variable",
+      "name": "errors",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 15,
+            "col": 1
+          },
+          "end": {
+            "line": 15,
+            "col": 29
+          }
+        },
+        "signature": "const errors: string[]",
+        "hashes": {
+          "signature": "cdad82281a041288",
+          "body": "ce8124bc1b0fbc0c"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#POLL",
+      "kind": "variable",
+      "name": "POLL",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 29,
+            "col": 1
+          },
+          "end": {
+            "line": 29,
+            "col": 34
+          }
+        },
+        "signature": "const POLL: { timeout: number; }",
+        "hashes": {
+          "signature": "f9f28e3c59eed528",
+          "body": "881594a3f7b90667"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#recordSlides",
+      "kind": "function",
+      "name": "recordSlides",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 32,
+            "col": 1
+          },
+          "end": {
+            "line": 48,
+            "col": 2
+          }
+        },
+        "signature": "async recordSlides(page: Page): Promise<void>",
+        "hashes": {
+          "signature": "ca2bb19747c545ab",
+          "body": "128e1e5df6fb1c13"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#slides",
+      "kind": "function",
+      "name": "slides",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 50,
+            "col": 1
+          },
+          "end": {
+            "line": 51,
+            "col": 79
+          }
+        },
+        "signature": "slides(frame: Frame): any",
+        "hashes": {
+          "signature": "1634fd13c1aafd72",
+          "body": "5170d3c500a946e1"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#forget",
+      "kind": "function",
+      "name": "forget",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 52,
+            "col": 1
+          },
+          "end": {
+            "line": 53,
+            "col": 77
+          }
+        },
+        "signature": "forget(frame: Frame): any",
+        "hashes": {
+          "signature": "442694277595dc88",
+          "body": "5e5ea757cdfda70c"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "kind": "function",
+      "name": "running",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 55,
+            "col": 1
+          },
+          "end": {
+            "line": 63,
+            "col": 5
+          }
+        },
+        "signature": "running(frame: Frame): any",
+        "hashes": {
+          "signature": "727bb162ba55b68e",
+          "body": "ebd02e5e4f0d3897"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "kind": "function",
+      "name": "nextRead",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/card-moves.spec.ts",
+        "range": {
+          "start": {
+            "line": 66,
+            "col": 1
+          },
+          "end": {
+            "line": 76,
+            "col": 2
+          }
+        },
+        "signature": "async nextRead(page: Page, frame: Frame): Promise<void>",
+        "hashes": {
+          "signature": "6896b3741752b254",
+          "body": "b9eac40ae41f0aa0"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/workspaces/transitions.ts#Place",
+      "kind": "interface",
+      "name": "Place",
+      "container": null,
+      "language": "typescript",
+      "exported": true,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/src/workspaces/transitions.ts",
+        "range": {
+          "start": {
+            "line": 88,
+            "col": 1
+          },
+          "end": {
+            "line": 91,
+            "col": 2
+          }
+        },
+        "signature": "interface Place",
+        "hashes": {
+          "signature": "185756a64cade68f",
+          "body": ""
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/workspaces/transitions.ts#moves",
+      "kind": "function",
+      "name": "moves",
+      "container": null,
+      "language": "typescript",
+      "exported": true,
+      "status": "modified",
+      "delta": {
+        "signature": true,
+        "body": true,
+        "moved": false
+      },
+      "previousId": null,
+      "base": {
+        "file": "packages/viewer/src/workspaces/transitions.ts",
+        "range": {
+          "start": {
+            "line": 91,
+            "col": 1
+          },
+          "end": {
+            "line": 103,
+            "col": 2
+          }
+        },
+        "signature": "moves(before: ReadonlyMap<string, number> | null, after: ReadonlyMap<string, number>): Move[]",
+        "hashes": {
+          "signature": "85d0bc9bf2a057aa",
+          "body": "51263ebcdfa450a6"
+        }
+      },
+      "head": {
+        "file": "packages/viewer/src/workspaces/transitions.ts",
+        "range": {
+          "start": {
+            "line": 100,
+            "col": 1
+          },
+          "end": {
+            "line": 112,
+            "col": 2
+          }
+        },
+        "signature": "moves(before: ReadonlyMap<string, Place> | null, after: ReadonlyMap<string, Place>): Move[]",
+        "hashes": {
+          "signature": "02191b38401c56bd",
+          "body": "c08e0f83623eecdd"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/workspaces/transitions.ts#sameOrder",
+      "kind": "function",
+      "name": "sameOrder",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "added",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/src/workspaces/transitions.ts",
+        "range": {
+          "start": {
+            "line": 115,
+            "col": 1
+          },
+          "end": {
+            "line": 123,
+            "col": 2
+          }
+        },
+        "signature": "sameOrder(a: ReadonlyMap<string, Place>, b: ReadonlyMap<string, Place>): boolean",
+        "hashes": {
+          "signature": "1355469bae2a3180",
+          "body": "a2f56dcb2321c920"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "kind": "function",
+      "name": "useCardMoves",
+      "container": null,
+      "language": "typescript",
+      "exported": true,
+      "status": "modified",
+      "delta": {
+        "signature": false,
+        "body": true,
+        "moved": false
+      },
+      "previousId": null,
+      "base": {
+        "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+        "range": {
+          "start": {
+            "line": 10,
+            "col": 1
+          },
+          "end": {
+            "line": 34,
+            "col": 2
+          }
+        },
+        "signature": "useCardMoves(list: RefObject<HTMLElement | null>): void",
+        "hashes": {
+          "signature": "22b8382bb2b5370c",
+          "body": "7ce94d4d8e455672"
+        }
+      },
+      "head": {
+        "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+        "range": {
+          "start": {
+            "line": 16,
+            "col": 1
+          },
+          "end": {
+            "line": 54,
+            "col": 2
+          }
+        },
+        "signature": "useCardMoves(list: RefObject<HTMLElement | null>): void",
+        "hashes": {
+          "signature": "22b8382bb2b5370c",
+          "body": "12a96665c1efc72f"
+        }
+      }
+    },
+    {
+      "id": "@playwright/test#Frame",
+      "kind": "external",
+      "name": "Frame",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "@playwright/test#Page",
+      "kind": "external",
+      "name": "Page",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "node:http#Server",
+      "kind": "external",
+      "name": "Server",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "kind": "module",
+      "name": "packages/viewer/e2e/card-moves.spec.ts",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "packages/viewer/e2e/symbiote.ts#RunningWorkspaces",
+      "kind": "interface",
+      "name": "RunningWorkspaces",
+      "container": null,
+      "language": "typescript",
+      "exported": true,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/e2e/symbiote.ts",
+        "range": {
+          "start": {
+            "line": 686,
+            "col": 1
+          },
+          "end": {
+            "line": 806,
+            "col": 2
+          }
+        },
+        "signature": "interface RunningWorkspaces extends Running, Opens",
+        "hashes": {
+          "signature": "ae1f8d6ba28f0a3b",
+          "body": ""
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/shell/Sidenav.tsx#Sidenav",
+      "kind": "function",
+      "name": "Sidenav",
+      "container": null,
+      "language": "typescript",
+      "exported": true,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": {
+        "file": "packages/viewer/src/shell/Sidenav.tsx",
+        "range": {
+          "start": {
+            "line": 116,
+            "col": 1
+          },
+          "end": {
+            "line": 579,
+            "col": 2
+          }
+        },
+        "signature": "Sidenav({ repo, folded, onFold, flashed, }: { repo?: string | undefined; folded: boolean; onFold: () => void; /** A workspace just started: its card in view, flashed. */ flashed: string | null; })",
+        "hashes": {
+          "signature": "159f49086e91dc84",
+          "body": "b8f632b74e462a94"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/workspaces/transitions.ts#Move",
+      "kind": "type",
+      "name": "Move",
+      "container": null,
+      "language": "typescript",
+      "exported": true,
+      "status": "unchanged",
+      "previousId": null,
+      "base": {
+        "file": "packages/viewer/src/workspaces/transitions.ts",
+        "range": {
+          "start": {
+            "line": 85,
+            "col": 1
+          },
+          "end": {
+            "line": 85,
+            "col": 79
+          }
+        },
+        "signature": "type Move = { key: string; dy: number } | { key: string; enter: true }",
+        "hashes": {
+          "signature": "541ec62947a400f1",
+          "body": ""
+        }
+      },
+      "head": {
+        "file": "packages/viewer/src/workspaces/transitions.ts",
+        "range": {
+          "start": {
+            "line": 85,
+            "col": 1
+          },
+          "end": {
+            "line": 85,
+            "col": 79
+          }
+        },
+        "signature": "type Move = { key: string; dy: number } | { key: string; enter: true }",
+        "hashes": {
+          "signature": "541ec62947a400f1",
+          "body": ""
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/workspaces/useCardMoves.ts#CARD",
+      "kind": "variable",
+      "name": "CARD",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": {
+        "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+        "range": {
+          "start": {
+            "line": 7,
+            "col": 1
+          },
+          "end": {
+            "line": 7,
+            "col": 44
+          }
+        },
+        "signature": "const CARD",
+        "hashes": {
+          "signature": "ad4b4176071444ad",
+          "body": "6cf362173007ed7d"
+        }
+      },
+      "head": {
+        "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+        "range": {
+          "start": {
+            "line": 13,
+            "col": 1
+          },
+          "end": {
+            "line": 13,
+            "col": 44
+          }
+        },
+        "signature": "const CARD",
+        "hashes": {
+          "signature": "ad4b4176071444ad",
+          "body": "6cf362173007ed7d"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/src/workspaces/useCardMoves.ts#MOVE",
+      "kind": "variable",
+      "name": "MOVE",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": {
+        "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+        "range": {
+          "start": {
+            "line": 8,
+            "col": 1
+          },
+          "end": {
+            "line": 8,
+            "col": 52
+          }
+        },
+        "signature": "const MOVE",
+        "hashes": {
+          "signature": "0378b016454d58ae",
+          "body": "e1400b4bd1c0cee5"
+        }
+      },
+      "head": {
+        "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+        "range": {
+          "start": {
+            "line": 14,
+            "col": 1
+          },
+          "end": {
+            "line": 14,
+            "col": 52
+          }
+        },
+        "signature": "const MOVE",
+        "hashes": {
+          "signature": "0378b016454d58ae",
+          "body": "e1400b4bd1c0cee5"
+        }
+      }
+    },
+    {
+      "id": "packages/viewer/test/transitions.test.ts#(module)",
+      "kind": "module",
+      "name": "packages/viewer/test/transitions.test.ts",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "react#RefObject",
+      "kind": "external",
+      "name": "RefObject",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "react#useLayoutEffect",
+      "kind": "external",
+      "name": "useLayoutEffect",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "react#useRef",
+      "kind": "external",
+      "name": "useRef",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:(a.effect?.getComputedTiming().progress ?? 0).toFixed",
+      "kind": "unknown",
+      "name": "unknown:(a.effect?.getComputedTiming().progress ?? 0).toFixed",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:a.effect?.getComputedTiming",
+      "kind": "unknown",
+      "name": "unknown:a.effect?.getComputedTiming",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:animate.call",
+      "kind": "unknown",
+      "name": "unknown:animate.call",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:animation.addEventListener",
+      "kind": "unknown",
+      "name": "unknown:animation.addEventListener",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:box.getClientRects",
+      "kind": "unknown",
+      "name": "unknown:box.getClientRects",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:box.querySelector",
+      "kind": "unknown",
+      "name": "unknown:box.querySelector",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:box.querySelectorAll",
+      "kind": "unknown",
+      "name": "unknown:box.querySelectorAll",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:card.animate",
+      "kind": "unknown",
+      "name": "unknown:card.animate",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:card.closest",
+      "kind": "unknown",
+      "name": "unknown:card.closest",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:card.closest('.workspace-group')?.getAttribute",
+      "kind": "unknown",
+      "name": "unknown:card.closest('.workspace-group')?.getAttribute",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:CSS.escape",
+      "kind": "unknown",
+      "name": "unknown:CSS.escape",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:document.getAnimations",
+      "kind": "unknown",
+      "name": "unknown:document.getAnimations",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:document.getAnimations().flatMap",
+      "kind": "unknown",
+      "name": "unknown:document.getAnimations().flatMap",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:frame.evaluate",
+      "kind": "unknown",
+      "name": "unknown:frame.evaluate",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:move.finish",
+      "kind": "unknown",
+      "name": "unknown:move.finish",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:page.addInitScript",
+      "kind": "unknown",
+      "name": "unknown:page.addInitScript",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:page.waitForRequest",
+      "kind": "unknown",
+      "name": "unknown:page.waitForRequest",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:request.url",
+      "kind": "unknown",
+      "name": "unknown:request.url",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:requestAnimationFrame",
+      "kind": "unknown",
+      "name": "unknown:requestAnimationFrame",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:setTimeout",
+      "kind": "unknown",
+      "name": "unknown:setTimeout",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:started.current.add",
+      "kind": "unknown",
+      "name": "unknown:started.current.add",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:started.current.clear",
+      "kind": "unknown",
+      "name": "unknown:started.current.clear",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:started.current.delete",
+      "kind": "unknown",
+      "name": "unknown:started.current.delete",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:URL",
+      "kind": "unknown",
+      "name": "unknown:URL",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    },
+    {
+      "id": "unknown:window.matchMedia",
+      "kind": "unknown",
+      "name": "unknown:window.matchMedia",
+      "container": null,
+      "language": "typescript",
+      "exported": false,
+      "status": "unchanged",
+      "previousId": null,
+      "base": null,
+      "head": null
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#errors",
+      "kind": "reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 18,
+            "col": 3
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 19,
+            "col": 35
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 26,
+            "col": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#forget",
+      "kind": "call",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 148,
+            "col": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "e3",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#host",
+      "kind": "reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 24,
+            "col": 3
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 25,
+            "col": 3
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 114,
+            "col": 3
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 120,
+            "col": 40
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 121,
+            "col": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "e4",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "kind": "call",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 128,
+            "col": 9
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 149,
+            "col": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "e5",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#POLL",
+      "kind": "reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 126,
+            "col": 77
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 140,
+            "col": 20
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 154,
+            "col": 42
+          }
+        ]
+      }
+    },
+    {
+      "id": "e6",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#recordSlides",
+      "kind": "call",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 90,
+            "col": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "e7",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "kind": "call",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 146,
+            "col": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "e8",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#slides",
+      "kind": "call",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 129,
+            "col": 16
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 150,
+            "col": 16
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 154,
+            "col": 27
+          }
+        ]
+      }
+    },
+    {
+      "id": "e9",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#(module)",
+      "to": "packages/viewer/e2e/card-moves.spec.ts#symbiote",
+      "kind": "reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 23,
+            "col": 3
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 81,
+            "col": 3
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 117,
+            "col": 191
+          }
+        ]
+      }
+    },
+    {
+      "id": "e10",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#forget",
+      "to": "@playwright/test#Frame",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 52,
+            "col": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "e11",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#forget",
+      "to": "unknown:frame.evaluate",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 53,
+            "col": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "e12",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#host",
+      "to": "node:http#Server",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 14,
+            "col": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "e13",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "@playwright/test#Frame",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 66,
+            "col": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "e14",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "@playwright/test#Page",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 66,
+            "col": 31
+          }
+        ]
+      }
+    },
+    {
+      "id": "e15",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "unknown:frame.evaluate",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 70,
+            "col": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "e16",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "unknown:page.waitForRequest",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 67,
+            "col": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "e17",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "unknown:request.url",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 67,
+            "col": 58
+          }
+        ]
+      }
+    },
+    {
+      "id": "e18",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "unknown:requestAnimationFrame",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 73,
+            "col": 26
+          },
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 73,
+            "col": 54
+          }
+        ]
+      }
+    },
+    {
+      "id": "e19",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "unknown:setTimeout",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 73,
+            "col": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "e20",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#nextRead",
+      "to": "unknown:URL",
+      "kind": "new",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 67,
+            "col": 46
+          }
+        ]
+      }
+    },
+    {
+      "id": "e21",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#recordSlides",
+      "to": "@playwright/test#Page",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 32,
+            "col": 35
+          }
+        ]
+      }
+    },
+    {
+      "id": "e22",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#recordSlides",
+      "to": "unknown:animate.call",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 45,
+            "col": 22
+          }
+        ]
+      }
+    },
+    {
+      "id": "e23",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#recordSlides",
+      "to": "unknown:page.addInitScript",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 33,
+            "col": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "e24",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "to": "@playwright/test#Frame",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 55,
+            "col": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "e25",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "to": "unknown:(a.effect?.getComputedTiming().progress ?? 0).toFixed",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 61,
+            "col": 74
+          }
+        ]
+      }
+    },
+    {
+      "id": "e26",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "to": "unknown:a.effect?.getComputedTiming",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 61,
+            "col": 39
+          }
+        ]
+      }
+    },
+    {
+      "id": "e27",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "to": "unknown:document.getAnimations",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 57,
+            "col": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "e28",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "to": "unknown:document.getAnimations().flatMap",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 57,
+            "col": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "e29",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#running",
+      "to": "unknown:frame.evaluate",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 56,
+            "col": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "e30",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#slides",
+      "to": "@playwright/test#Frame",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 50,
+            "col": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "e31",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#slides",
+      "to": "unknown:frame.evaluate",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 51,
+            "col": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "e32",
+      "from": "packages/viewer/e2e/card-moves.spec.ts#symbiote",
+      "to": "packages/viewer/e2e/symbiote.ts#RunningWorkspaces",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/e2e/card-moves.spec.ts",
+            "line": 13,
+            "col": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "e33",
+      "from": "packages/viewer/src/shell/Sidenav.tsx#Sidenav",
+      "to": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "kind": "call",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/shell/Sidenav.tsx",
+            "line": 180,
+            "col": 3
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/shell/Sidenav.tsx",
+            "line": 180,
+            "col": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "e34",
+      "from": "packages/viewer/src/workspaces/transitions.ts#moves",
+      "to": "packages/viewer/src/workspaces/transitions.ts#Move",
+      "kind": "type-reference",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 94,
+            "col": 4
+          },
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 96,
+            "col": 16
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 103,
+            "col": 4
+          },
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 105,
+            "col": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "e35",
+      "from": "packages/viewer/src/workspaces/transitions.ts#moves",
+      "to": "packages/viewer/src/workspaces/transitions.ts#Place",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 101,
+            "col": 31
+          },
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 102,
+            "col": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "e36",
+      "from": "packages/viewer/src/workspaces/transitions.ts#moves",
+      "to": "packages/viewer/src/workspaces/transitions.ts#sameOrder",
+      "kind": "call",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 104,
+            "col": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "e37",
+      "from": "packages/viewer/src/workspaces/transitions.ts#sameOrder",
+      "to": "packages/viewer/src/workspaces/transitions.ts#Place",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 115,
+            "col": 43
+          },
+          {
+            "file": "packages/viewer/src/workspaces/transitions.ts",
+            "line": 115,
+            "col": 74
+          }
+        ]
+      }
+    },
+    {
+      "id": "e38",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "packages/viewer/src/workspaces/transitions.ts#moves",
+      "kind": "call",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 22,
+            "col": 26
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 36,
+            "col": 26
+          }
+        ]
+      }
+    },
+    {
+      "id": "e39",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "packages/viewer/src/workspaces/transitions.ts#Place",
+      "kind": "type-reference",
+      "side": "head",
+      "resolution": "resolved",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 17,
+            "col": 35
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 29,
+            "col": 33
+          }
+        ]
+      }
+    },
+    {
+      "id": "e40",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "packages/viewer/src/workspaces/useCardMoves.ts#CARD",
+      "kind": "reference",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 17,
+            "col": 58
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 23,
+            "col": 43
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 30,
+            "col": 58
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 37,
+            "col": 43
+          }
+        ]
+      }
+    },
+    {
+      "id": "e41",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "packages/viewer/src/workspaces/useCardMoves.ts#MOVE",
+      "kind": "reference",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 26,
+            "col": 88
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 28,
+            "col": 92
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 41,
+            "col": 92
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 44,
+            "col": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "e42",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "react#RefObject",
+      "kind": "type-reference",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 10,
+            "col": 36
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 16,
+            "col": 36
+          }
+        ]
+      }
+    },
+    {
+      "id": "e43",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "react#useLayoutEffect",
+      "kind": "call",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 12,
+            "col": 3
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 19,
+            "col": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "e44",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "react#useRef",
+      "kind": "call",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 11,
+            "col": 16
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 17,
+            "col": 16
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 18,
+            "col": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "e45",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:animation.addEventListener",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 48,
+            "col": 19
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 49,
+            "col": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "e46",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:box.getClientRects",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 22,
+            "col": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "e47",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:box.querySelector",
+      "kind": "call",
+      "side": "both",
+      "resolution": "unknown",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 23,
+            "col": 26
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 37,
+            "col": 26
+          }
+        ]
+      }
+    },
+    {
+      "id": "e48",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:box.querySelectorAll",
+      "kind": "call",
+      "side": "both",
+      "resolution": "unknown",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 17,
+            "col": 28
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 30,
+            "col": 28
+          }
+        ]
+      }
+    },
+    {
+      "id": "e49",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:card.animate",
+      "kind": "call",
+      "side": "both",
+      "resolution": "unknown",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 26,
+            "col": 16
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 28,
+            "col": 16
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 41,
+            "col": 20
+          },
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 42,
+            "col": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "e50",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:card.closest",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 31,
+            "col": 26
+          }
+        ]
+      }
+    },
+    {
+      "id": "e51",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:card.closest('.workspace-group')?.getAttribute",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 31,
+            "col": 55
+          }
+        ]
+      }
+    },
+    {
+      "id": "e52",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:CSS.escape",
+      "kind": "call",
+      "side": "both",
+      "resolution": "unknown",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 23,
+            "col": 68
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 37,
+            "col": 68
+          }
+        ]
+      }
+    },
+    {
+      "id": "e53",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:move.finish",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 24,
+            "col": 48
+          }
+        ]
+      }
+    },
+    {
+      "id": "e54",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:started.current.add",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 46,
+            "col": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "e55",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:started.current.clear",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 25,
+            "col": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "e56",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:started.current.delete",
+      "kind": "call",
+      "side": "head",
+      "resolution": "unknown",
+      "sites": {
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 47,
+            "col": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "e57",
+      "from": "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+      "to": "unknown:window.matchMedia",
+      "kind": "call",
+      "side": "both",
+      "resolution": "unknown",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 20,
+            "col": 26
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/src/workspaces/useCardMoves.ts",
+            "line": 34,
+            "col": 26
+          }
+        ]
+      }
+    },
+    {
+      "id": "e58",
+      "from": "packages/viewer/test/transitions.test.ts#(module)",
+      "to": "packages/viewer/src/workspaces/transitions.ts#moves",
+      "kind": "call",
+      "side": "both",
+      "resolution": "resolved",
+      "sites": {
+        "base": [
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 184,
+            "col": 12
+          },
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 190,
+            "col": 12
+          }
+        ],
+        "head": [
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 179,
+            "col": 12
+          },
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 185,
+            "col": 12
+          },
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 191,
+            "col": 12
+          },
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 192,
+            "col": 12
+          },
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 199,
+            "col": 12
+          },
+          {
+            "file": "packages/viewer/test/transitions.test.ts",
+            "line": 204,
+            "col": 12
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "rule": "signature-changed",
+      "severity": "info",
+      "symbol": "packages/viewer/src/workspaces/transitions.ts#moves",
+      "related": [
+        "packages/viewer/src/workspaces/useCardMoves.ts#useCardMoves",
+        "packages/viewer/test/transitions.test.ts#(module)"
+      ],
+      "message": "moves changed its signature; its only user was updated · 1 test user",
+      "data": {
+        "callers": 2,
+        "updated": 2,
+        "untouched": 0,
+        "untouchedElsewhere": 0,
+        "tests": 1,
+        "untouchedTests": 0,
+        "compatibility": "breaking"
+      },
+      "id": "f1"
+    }
+  ],
+  "stats": {
+    "filesChanged": 7,
+    "symbols": {
+      "added": 11,
+      "removed": 0,
+      "modified": 2,
+      "context": 38
+    },
+    "edges": 58,
+    "durationMs": 4202
+  },
+  "warnings": []
+}

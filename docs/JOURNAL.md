@@ -542,3 +542,5 @@ merge commit.
 - 2026-11-20 [Fix — a mark made before the saved review arrives no longer writes over it](journal/v117-normal-live.md)
 - 2026-11-20 [Chore — Electron 44.11.5 and the patch bumps: `pnpm audit` clear](journal/chore-dependency-bumps.md)
 - 2026-11-21 [Chore — A short README: each major feature in a few lines](journal/chore-readme-short.md)
+- 2026-11-19 [Spike — the review graph's words and how it reads, three directions rendered](journal/spike-human-review-graph.md)
+- 2026-11-19 [Spike, part 2 — direction D: a summary, stories and a walk with no crossings](journal/spike-human-review-graph.md)
