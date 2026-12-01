@@ -64,35 +64,45 @@ reading.
 
 ## Read the graph
 
-![A change in Symbiote: the findings, the graph, and the detail panel of a removed function with its finding, signature, diff, users and uses](../images/review-detail.png)
+![A change in Symbiote: the findings, the graph, and the detail panel of a removed function with its finding, signature, diff, what calls it and what it calls](../images/review-detail.png)
+
+Above the graph, a summary card says what the change is for and where to start:
+
+- **What this branch does**: a workspace's brief, its title and first sentences (**Show the
+  brief** shows all of it); under `symbiote pr`, the pull request's title and description;
+  otherwise the subjects of its commits.
+- **What it touches**: how many functions, types and other symbols it changes, in which projects,
+  its test symbols apart, and the unchanged code that calls or uses them.
+- **Check first**: the worst error or warning; click it to select its symbol. With neither, one
+  line counts the notes.
+
+**Fold** shrinks the card to one line; this browser keeps the choice.
 
 The graph draws a box for each changed file. In each box are the *symbols* that changed:
-functions, classes, methods, types, and for stylesheets, rules and variables. Colours say what
-changed:
+functions, classes, methods, types, and for stylesheets, rules and variables. Each card says how
+it changed in a word: added, removed, edited or moved. A card that says "not changed" calls or
+uses a changed symbol. Only the repository's own code is drawn: a package's exports and calls
+Symbiote cannot trace (an `any`, untyped JavaScript) are said in the detail panel instead.
 
-| Colour | Meaning |
-|---|---|
-| Green | Added |
-| Red | Removed |
-| Amber | Modified |
-| Cyan | Moved |
-| Grey | Not changed, but uses a changed symbol or is used by one |
-
-A legend under the graph repeats these colours.
-
-Lines between symbols are calls and other uses. A dashed red line is a use that the change
-removed. A dotted line is a *type reference*: one symbol names another's type, as a parameter's
-type or a constructor's service. The graph hides type references unless **Type references** is
+Lines between symbols are calls and other uses. The legend under the graph names the three kinds
+of line: green for a use added in this branch, dashed red for one removed, and grey and thick for
+one that crosses projects. A dotted line is a *type use*: one symbol names another's type, as a
+parameter's type or a constructor's service. The graph hides type uses unless **Type uses** is
 on, but it draws the selected symbol's to the symbols it shows. A symbol's chips say what changed
-in it, such as `signature` or `body`. Its badge counts its findings.
+in it, such as `signature` or `body`. Its badge counts its findings, the same ones the
+**Findings** tab lists.
 
 Click a symbol, or press `j` and `k` to walk the change list. The detail panel opens beside the
-graph with the symbol's findings, its signature, a diff of only that symbol, and the
-symbols that use it and that it uses, each with **Open ↗** to open it in VS Code. A user or use
-that the graph does not draw is marked "not on the canvas" (in a narrow panel, an eye crossed
+graph with the symbol's code first: a diff of only that symbol. Under it are its findings, the
+comment box and **Mark reviewed**, then **What calls it** (for a type, **What uses it**) and
+**What it calls or uses**, each with **Open ↗** to open it in VS Code, then its signature. A line
+under the panel's head, such as "1 warning", goes to the findings however long the code is; the
+code shows 80 lines before **Show all**. The panel also names the package calls the branch added
+or dropped ("Now calls `rmSync`") and counts the calls Symbiote cannot trace. A symbol in those
+lists that the graph does not draw is marked "not drawn" (in a narrow panel, an eye crossed
 out). Each of them is one line: a name too long for the panel is cut, and its tip gives it whole
 with its file and line. Click one to select it; **Back** at the top of the panel, or Alt+←,
-returns to the symbol you came from. Press `f` (**Focus**) to show only
+returns to the symbol you came from. Press `f` (**Only its links**) to show only
 the symbol and every symbol it links to, type references included; press `f` again to leave. If
 the symbol's name would be drawn under 11 px, the graph zooms in until its names are at your text
 size: 15 px, or 14 and 16 with Settings' Compact and Large. Otherwise the graph moves only to
@@ -114,13 +124,16 @@ width, and a wrapped line goes on under its own code.
 
 Large changes stay readable in three ways:
 
-- If more than 8 unchanged symbols use a changed symbol, or are used by it, they are drawn as one
-  box, such as "390 users in 220 files". Click the box to open it.
+- If more than 8 unchanged symbols call or use a changed symbol, or are used by it, they are
+  drawn as one box, such as "390 callers · 220 files" or "It calls or uses 92 · 5 files". Click
+  **Show all** to open it.
 - A stylesheet with two or more changed rules is drawn as one card, such as "IssuesPage.css, 62
-  rules, +62": how many rules were added (`+`), modified (`~`) and removed (`−`). Lines to its
-  rules go to the card. Click the card to show its rules, and again to hide them. In the change
-  list the stylesheet is one row: its box marks all its rules reviewed, and its arrow shows them.
-  The bar under the tabs counts it as one change, and `j` and `k` stop on it once.
+  rules, 62 added". A test file with two or more changed symbols is one card too, "tests"
+  with its file's name, and holds the file's top-level code. Lines to their symbols go to the
+  card. Click the card to show its symbols, and again to hide them. In the change list such a
+  file is one row: its box marks all its symbols reviewed, and its arrow shows them. The bar
+  under the tabs counts it as one change, and `j` and `k` stop on it once. Other top-level code
+  reads "tests in transitions.test.ts" or "main.ts, top level".
 - Zoomed out, the graph becomes a map of file names. A name longer than its file's box is cut
   short; point at the box to see the file's path. Click a name to zoom in. A file's name takes
   the colour of its worst finding, and a symbol with findings keeps its count, at the corner of

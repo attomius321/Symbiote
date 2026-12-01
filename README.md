@@ -85,11 +85,14 @@ never run `claude` in this repository, run it there once and accept its trust pr
 
 ## Review a change as a graph
 
-Read a change by what it touched before you read its lines. Symbiote reads the code on both sides
-of a change and draws each changed file as a box. In the box are the *symbols* that changed:
-functions, classes, methods and types, and for stylesheets, rules and variables. Green is added,
-red removed, amber modified. Lines between symbols are calls and other uses. Grey symbols did not
-change, but call or are called by one that did.
+Read a change by what it touched before you read its lines. A card above the graph says what the
+branch is for (its workspace's brief, its pull request's description, or its commits), what it
+touches, and what to check first. Symbiote reads the code on both sides of a change and draws each
+changed file as a box. In the box are the *symbols* that changed: functions, classes, methods and
+types, and for stylesheets, rules and variables. Each says in a word whether it was added,
+removed, edited or moved. Lines between symbols are calls and other uses. Symbols marked "not
+changed" call or are called by one that did. Click a symbol to see its code first, then its
+findings, what calls it and what it calls.
 
 *Findings* mark the changes that may break something:
 

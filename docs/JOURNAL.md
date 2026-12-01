@@ -545,3 +545,4 @@ merge commit.
 - 2026-11-19 [Spike — the review graph's words and how it reads, three directions rendered](journal/spike-human-review-graph.md)
 - 2026-11-19 [Spike, part 2 — direction D: a summary, stories and a walk with no crossings](journal/spike-human-review-graph.md)
 - 2026-12-01 [V118 spike — today's first view, counts and legend on 3 + 26 merges](journal/v118-review-graph-plain.md)
+- 2026-12-01 [V118 — the summary card, the glossary's words, own code only, one count, code first](journal/v118-review-graph-plain.md)

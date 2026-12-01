@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v118-review-graph-plain.md)
 
-**Status:** in progress (2026-12-01), on branch `feature/review-graph-plain` (the workspace's, from
+**Status:** built (2026-12-01), on branch `feature/review-graph-plain` (the workspace's, from
 `main` at 8cf050a). Plan approved by the person on 2026-12-01, with the first option of each open
 choice.
 
@@ -166,3 +166,55 @@ changed symbols.
 **Not in V118 (later)**: the walk and its trail, plain templates for what changed, findings as
 plain sentences in core's messages, doc comments on cards, the stories list (the spike's steps 2
 and 3).
+
+## As built (V118)
+
+- **The summary card is a band at the canvas card's top**, as the legend is at its foot, not a card
+  of its own beside it: the canvas keeps its one card. Its parts sit side by side, one column
+  below 720 px of card (a container query).
+- **Check first is core's message as it is**, its symbol named by it; the plain sentences are step
+  2's. A brief's excerpt is its first section's first paragraph, two sentences, stopping at a list
+  after them (a list's number run into a line ends no sentence); Markdown is drawn inline.
+- **The commits' subjects come from `ChangeFiles.subjects`** (core's `commitsBetween` and
+  `commitDetails`, merges left out, 20 at most), served with the pull request by one relative
+  `./api/about`. The brief is read in the viewer from the workspaces list, as the head reads the
+  workspace's name; a pull request's description from the forge (`ChangeRequest.description`, new
+  and optional).
+- **The first fit is made again when the canvas resizes before the person moved it** (not
+  planned): the brief arrived after the first layout, the card grew, and on the feature the lower
+  frame was cut off. `Canvas.tsx` remembers the size and the view the first fit was made for; a
+  drag or a wheel (`onMove` with an event), another pick, Focus or project ends it.
+- **A test file's card is V105's card with a kind** (`CardKind`: `stylesheet` or `tests`; `cardId`
+  gives `tests:<file>` to a test file that is no stylesheet). Its head says "tests", its line
+  "9 test symbols · 9 added · Show all 9"; the change list's row "9 test symbols". The progress
+  line's tip counts stylesheets and test files apart.
+- **The panel's group titles take the symbol's kind**: "calls" for a function, method or
+  constructor, "uses" for anything else ("What uses it", "Still uses it"); "No longer calls or
+  uses" for what it no longer reaches (the glossary's "No longer calls" left out type uses).
+- **The change list keeps its glyphs** (`+ − ~`), their word as their name and tip: a row has no
+  room for words. Cards and the stylesheet card say the word.
+- **The comment box's anchor line breaks** a long path: "Add comment" was pushed out of the
+  panel's right edge (on `main` too, seen in the screenshots).
+
+**Results.** Measured with the same script before (`main` 8cf050a's viewer sources) and after
+(`packages/viewer/coverage/rgp-measure/measure2.mjs`), the first view as the page opens:
+
+| | small fix | feature | large change | 26 merges |
+|---|---|---|---|---|
+| Cards in the first view (symbols, groups, card files) | 29 → 9 | 57 → 47 | 31 → 30 | 1,703 → 1,452 |
+| Untraced or package cards | 12 → 0 | 6 → 0 | 0 → 0 | 216 → 0 (on 12 merges → 0) |
+| "top level" cards | 2 → 1 ("tests in transitions.test.ts") | 4 → 3 | 2 → 2 | 70 → 43 |
+| Changed test symbols drawn one card each | 9 → 0 (1 card) | 4 → 1 (1 card) | 2 → 0 (1 card) | 114 → 13 (22 cards) |
+| Cards whose count differs from the tab's | 1 → 0 | 3 → 0 | 1 → 0 | 92 on 10 merges → 0 (18 merges hold a settled change a card counted) |
+| Legend entries | 8 → 2 | 10 → 3 | 10 → 3 | 8–11 → 2–3 |
+| What the branch is for, said | no → its brief | no → its brief | no → its brief | never → on every review |
+
+- The change list: the small fix's 13 items are 5, the feature's 22 are 20, the large change's
+  96 are 68 (its 31 test symbols in 3 files, each two or more: 3 items; its CSS rules one item
+  already, V105).
+- Bitwarden 737ee3f with the Angular plugin, 3 rounds each, alternated against `main`'s build:
+  first paint 208–228 ms against 209–227, select 81–85 ms both, mark reviewed 33–35 both, pan
+  62–63 fps both; 371 page elements against 389.
+- `pnpm check` (4,500 tests) and `pnpm build` pass; `pnpm test:e2e` 585 of 586, the one left
+  (`nucleus.spec.ts:390`) passing 3 of 3 alone.
+- Screenshots, 2560 × 1440 at 1x, both themes, in `docs/images/v118-review-graph-plain/`.
