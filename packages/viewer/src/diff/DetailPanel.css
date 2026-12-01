@@ -670,3 +670,50 @@
   width: 12px;
   height: 12px;
 }
+
+/* Its findings within one click, under its head, however long its code (V118, decision 1252). */
+.panel-findings-jump {
+  --severity: var(--info);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  height: 26px;
+  margin-top: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--severity) 10%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-small);
+  cursor: pointer;
+}
+
+.panel-findings-jump[data-severity='error'] {
+  --severity: var(--error);
+}
+
+.panel-findings-jump[data-severity='warning'] {
+  --severity: var(--warning);
+}
+
+.panel-findings-jump:hover {
+  background: color-mix(in srgb, var(--severity) 16%, transparent);
+}
+
+.panel-findings-jump svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.panel-findings-jump svg:first-child {
+  color: var(--severity);
+}
+
+/* No code to draw (a graph opened from a file): one quiet line under its signature. */
+.panel-no-code {
+  margin: 0;
+  font-size: var(--size-caption);
+}
