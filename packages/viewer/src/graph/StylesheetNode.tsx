@@ -16,7 +16,8 @@ export function stylesheetWords({ count, noun, kinds }: StylesheetData): string 
 }
 
 /**
- * A stylesheet's changed rules as one card (V105, decision 979): its file's name, how many changed
+ * A stylesheet's changed rules as one card (V105, decision 979), or a test file's changed symbols
+ * and its top level (V118, decision 1250): its file's name, how many changed
  * and how, one count of their findings; a click shows them in its box, or hides them again. A
  * neutral card as a symbol's (V90), on a second edge for the rules it holds.
  */
@@ -30,7 +31,7 @@ export function StylesheetNode({ data, selected }: NodeProps<Node<StylesheetData
     >
       <Handle type="target" position={Position.Left} />
       <div className="stylesheet-head">
-        <span className="stylesheet-kind">stylesheet</span>
+        <span className="stylesheet-kind">{data.kind === 'tests' ? 'tests' : 'stylesheet'}</span>
         {reviewed && (
           <span className="check" aria-label="Reviewed">
             <CheckIcon />

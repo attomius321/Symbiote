@@ -132,10 +132,11 @@ test('no text of the context is larger or bolder than a changed symbol’s name,
     const names = texts.filter((t) => t.where === 'change' && t.part === 'symbol-name');
     const context = texts.filter((t) => t.where === 'context');
     expect(names.map((n) => n.text).sort()).toEqual(['hub', 'leaf']);
-    // The summary, two unchanged users and the package's export are all drawn.
+    // The summary and two unchanged users are drawn; the package's export is not (V118, 1249).
     expect(context.map((t) => t.text)).toEqual(
-      expect.arrayContaining(['12 users', 'nearOne', 'nearTwo', '"node:fs".readFileSync']),
+      expect.arrayContaining(['12 users', 'nearOne', 'nearTwo']),
     );
+    expect(context.map((t) => t.text)).not.toContain('"node:fs".readFileSync');
     const nameSize = Math.min(...names.map((n) => n.size));
     const nameWeight = Math.min(...names.map((n) => n.weight));
     const louder = context.filter((t) => t.size > nameSize || t.weight > nameWeight);

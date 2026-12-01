@@ -22,10 +22,12 @@ import {
   foldSignature,
   hangOf,
   neighbourGroups,
+  outsideCode,
   signatureDiff,
   symbolDetail,
   type DiffRow,
   type NeighbourGroup,
+  type OutsideCode,
   type SignatureRun,
 } from './detail.js';
 import { groupOf, label, tone, type Tone } from '../graph/flow.js';
@@ -173,6 +175,8 @@ export function DetailPanel({
   if (!detail) return null;
   const { node, findings, mentions } = detail;
   const groups = neighbourGroups(detail);
+  const outside = outsideCode(detail);
+  const saysOutside = outside.now.length + outside.noLonger.length + outside.untraced.length > 0;
   const away = new Set(
     canvas
       ? groups
@@ -310,7 +314,7 @@ export function DetailPanel({
         </section>
       )}
 
-      {groups.length > 0 && (
+      {(groups.length > 0 || saysOutside) && (
         <section className="panel-block">
           {groups.map((group) => (
             <Neighbours
@@ -326,6 +330,7 @@ export function DetailPanel({
               Press <kbd>f</kbd> to see the {away.size === 1 ? 'one' : away.size} not on the canvas.
             </p>
           )}
+          {saysOutside && <Outside outside={outside} />}
         </section>
       )}
 
@@ -744,6 +749,37 @@ function Neighbours({
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * What it calls outside the repository's code, never drawn (V118, decision 1249): the package
+ * calls the branch added or dropped, by name with their package in the tip, and how many calls
+ * Symbiote cannot trace, named in its tip.
+ */
+function Outside({ outside }: { outside: OutsideCode }) {
+  const names = (ids: string[]) =>
+    ids.map((id, i) => {
+      const at = id.indexOf('#');
+      return (
+        <span key={id}>
+          {i > 0 && ', '}
+          <code {...tip(`from the package ${id.slice(0, at)}`)}>{id.slice(at + 1)}</code>
+        </span>
+      );
+    });
+  return (
+    <div className="outside-code">
+      {outside.now.length > 0 && <p>Now calls {names(outside.now)}</p>}
+      {outside.noLonger.length > 0 && <p>No longer calls {names(outside.noLonger)}</p>}
+      {outside.untraced.length > 0 && (
+        <p className="muted" {...tip(outside.untraced.join('\n'), { code: true })}>
+          {outside.untraced.length === 1
+            ? '1 call Symbiote cannot trace'
+            : `${outside.untraced.length} calls Symbiote cannot trace`}
+        </p>
+      )}
     </div>
   );
 }

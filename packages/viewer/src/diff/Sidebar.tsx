@@ -4,8 +4,9 @@ import {
   groupOf,
   kindMark,
   label,
-  stylesheetId,
-  stylesheetNoun,
+  cardId,
+  cardNoun,
+  type CardKind,
   tone,
   type ChangeKind,
 } from '../graph/flow.js';
@@ -190,18 +191,19 @@ export function Sidebar({
   );
 
   const fileList = (files: FileChanges[], of?: Project) =>
-    files.map(({ file, stylesheet, symbols }) => {
-      // While searching, a stylesheet shows the rules that match.
+    files.map(({ file, card, symbols }) => {
+      // While searching, a card's row shows the symbols that match.
       const open = openSheets.has(file) || search.trim() !== '';
       return (
         <div key={file} className="list-file">
           <div className="list-file-name" {...tip(file)}>
             {of ? pathInProject(file, of) : file}
           </div>
-          {stylesheet ? (
+          {card ? (
             <>
               <StylesheetItem
                 file={file}
+                kind={card}
                 symbols={symbols}
                 open={open}
                 // The pick's own row is current once its rules are shown.
@@ -541,6 +543,7 @@ const CHANGE_KINDS: readonly ChangeKind[] = ['added', 'modified', 'removed', 'mo
  */
 function StylesheetItem({
   file,
+  kind,
   symbols,
   open,
   current,
@@ -552,6 +555,8 @@ function StylesheetItem({
   onToggleOpen,
 }: {
   file: string;
+  /** A stylesheet's rules, or a test file's symbols (V118, decision 1250). */
+  kind: CardKind;
   symbols: GraphNode[];
   open: boolean;
   current: boolean;
@@ -568,7 +573,7 @@ function StylesheetItem({
     const kind = tone(node) as ChangeKind;
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
-  const noun = stylesheetNoun(symbols);
+  const noun = cardNoun(kind, symbols);
   const first = symbols[0];
   return (
     <div
@@ -577,7 +582,7 @@ function StylesheetItem({
       <input
         type="checkbox"
         checked={reviewed}
-        onChange={() => onToggleReviewed(stylesheetId(file))}
+        onChange={() => onToggleReviewed(cardId(file))}
         aria-label={`Mark ${name} reviewed`}
       />
       <button

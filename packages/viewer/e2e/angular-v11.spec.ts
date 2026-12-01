@@ -25,6 +25,8 @@ interface Changed {
   delta: string[];
   /** Severity of its one finding. */
   finding?: 'error' | 'warning' | 'info';
+  /** Its finding is a settled signature change: in the tab's fold, no count on its card (1251). */
+  settled?: true;
 }
 
 /** Every changed symbol, in the change list's reading order. */
@@ -37,6 +39,7 @@ const CHANGED: Changed[] = [
     signature: 'getHeroes(limit: number): Hero[]',
     delta: ['signature', 'body'],
     finding: 'info',
+    settled: true,
   },
   {
     id: `${HTML}#(template)`,
@@ -292,8 +295,9 @@ test('zoomed in, each symbol reads as what changed in it', async ({ page }) => {
     await expect(drawn.locator('.symbol-file')).toContainText(symbol.signature);
     // Its kind a mark, its findings one count (V90, decision 835); what changed in it, the panel's.
     await expect(drawn.locator('.symbol-mark')).toHaveClass(new RegExp(`mark-${symbol.tone}`));
-    await expect(drawn.locator('.symbol-count')).toHaveText(symbol.finding ? ['1'] : []);
-    if (symbol.finding) {
+    const counted = symbol.finding && !symbol.settled;
+    await expect(drawn.locator('.symbol-count')).toHaveText(counted ? ['1'] : []);
+    if (counted) {
       await expect(drawn.locator('.symbol-count')).toHaveClass(
         new RegExp(`count-${symbol.finding}`),
       );
@@ -373,8 +377,9 @@ test('an Angular 11 template opens with its own diff and what it uses', async ({
     'HeroesComponent.add',
     'HeroesComponent.heroes',
     'HeroesComponent.selectedHero',
-    'this.onSelect',
   ]);
+  // The call that no longer resolves is no card and no row: a line (V118, decision 1249).
+  await expect(detail.locator('.outside-code')).toContainText('1 call Symbiote cannot trace');
   await expect(
     group(page, /^Uses/).locator('li', { hasText: 'HeroesComponent.add' }),
   ).toContainText('· new');

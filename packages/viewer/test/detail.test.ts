@@ -7,6 +7,7 @@ import {
   foldSignature,
   hangOf,
   neighbourGroups,
+  outsideCode,
   signatureDiff,
   symbolDetail,
 } from '../src/diff/detail.js';
@@ -31,6 +32,71 @@ describe('neighbourGroups (V90, decision 841)', () => {
   it("splits a symbol's users and uses by side: before the change only, or still", () => {
     expect(groups('src/math.ts#add')).toEqual(['Used by: total, triple', 'Used before by: legacy']);
     expect(groups('src/math.ts#triple')).toEqual(['Uses: add']);
+  });
+});
+
+describe('outsideCode (V118, decision 1249)', () => {
+  // `triple` (added) calls `add`, a package export twice (one each side) and two untraced calls.
+  const outside: Graph = {
+    ...graph,
+    nodes: [
+      ...graph.nodes,
+      ...['node:fs#rmSync', 'node:fs#readFileSync', 'node:fs#unlinkSync'].map((id) => ({
+        ...graph.nodes[0]!,
+        id,
+        name: id.slice(id.indexOf('#') + 1),
+        kind: 'external' as const,
+        status: 'unchanged' as const,
+      })),
+      ...['unknown:page.evaluate', 'unknown:frame.run'].map((id) => ({
+        ...graph.nodes[0]!,
+        id,
+        name: id.slice('unknown:'.length),
+        kind: 'unknown' as const,
+        status: 'unchanged' as const,
+      })),
+    ],
+    edges: [
+      ...graph.edges,
+      ...(
+        [
+          ['node:fs#rmSync', 'head'],
+          ['node:fs#unlinkSync', 'base'],
+          ['node:fs#readFileSync', 'both'],
+          ['unknown:page.evaluate', 'head'],
+          ['unknown:frame.run', 'both'],
+        ] as const
+      ).map(([to, side], i) => ({
+        id: `x${i}`,
+        from: 'src/math.ts#triple',
+        to,
+        kind: 'call' as const,
+        side,
+        resolution: 'resolved' as const,
+        sites: {},
+      })),
+    ],
+  };
+  const detail = symbolDetail(outside, 'src/math.ts#triple')!;
+
+  it('keeps packages and untraced calls out of the neighbour groups', () => {
+    expect(
+      neighbourGroups(detail).flatMap((g) => g.items.map((i) => i.id.slice(i.id.indexOf('#') + 1))),
+    ).toEqual(['add']);
+  });
+
+  it('names the package calls the branch added or dropped, and counts the untraced ones', () => {
+    expect(outsideCode(detail)).toEqual({
+      now: ['node:fs#rmSync'],
+      noLonger: ['node:fs#unlinkSync'],
+      untraced: ['frame.run', 'page.evaluate'],
+    });
+    // A symbol with none of them has none.
+    expect(outsideCode(symbolDetail(graph, 'src/math.ts#add')!)).toEqual({
+      now: [],
+      noLonger: [],
+      untraced: [],
+    });
   });
 });
 

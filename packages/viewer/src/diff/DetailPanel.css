@@ -397,6 +397,21 @@
   font-size: var(--size-caption);
 }
 
+/* What it calls outside the repository's code (V118): lines, not cards. */
+.outside-code {
+  margin-top: 10px;
+  font-size: var(--size-caption);
+}
+
+.outside-code p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.outside-code code {
+  font-family: var(--mono);
+}
+
 .neighbour-icon {
   display: inline-grid;
   flex: none;

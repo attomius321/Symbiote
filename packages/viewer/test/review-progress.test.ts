@@ -19,7 +19,7 @@ import {
   viewedIn,
   type Marks,
 } from '../src/diff/review.js';
-import { stylesheetId } from '../src/graph/flow.js';
+import { cardId } from '../src/graph/flow.js';
 import { PAGE_CSS, RULE_IDS, sheetGraph } from './stylesheet-graph.js';
 
 /**
@@ -45,7 +45,7 @@ const golden = JSON.parse(
     'utf8',
   ),
 ) as Graph;
-const CARD = stylesheetId(PAGE_CSS);
+const CARD = cardId(PAGE_CSS);
 
 const LAUNCHES = 'packages/cli/src/workspace-launches.ts';
 const USE_WORKSPACES = 'packages/viewer/src/workspaces/useWorkspaces.ts';
@@ -270,21 +270,22 @@ describe('progressLine (V108, decision 984)', () => {
   it('counts files viewed, symbols reviewed and findings left', () => {
     const none = line({});
     expect(none.files).toEqual({ done: 0, total: 18 });
-    expect(none.items).toEqual({ done: 0, total: 19, sheets: 0 });
+    // 19 symbols, 5 of them in one test file: one item (V118, decision 1250).
+    expect(none.items).toEqual({ done: 0, total: 15, sheets: 0, tests: 1 });
     expect(none.findings).toBe(listed.length);
     expect(listed.length).toBe(4);
     // Each symbol once, and each file without one.
-    expect(none.bar).toEqual({ done: 0, total: 19 + 8 });
-    expect(none.itemsLeft).toHaveLength(19);
+    expect(none.bar).toEqual({ done: 0, total: 15 + 8 });
+    expect(none.itemsLeft).toHaveLength(15);
     expect(none.filesLeft).toEqual(files.map((f) => f.path));
   });
 
   it('after all 19 symbols: 10 of 18 files, nothing left on the graph, the docs and tests left', () => {
     const all = line(allSymbols);
     expect(all.files).toEqual({ done: 10, total: 18 });
-    expect(all.items).toEqual({ done: 19, total: 19, sheets: 0 });
+    expect(all.items).toEqual({ done: 15, total: 15, sheets: 0, tests: 1 });
     expect(all.findings).toBe(0);
-    expect(all.bar).toEqual({ done: 19, total: 27 });
+    expect(all.bar).toEqual({ done: 15, total: 23 });
     expect(all.itemsLeft).toEqual([]);
     expect(all.filesLeft).toHaveLength(8);
     expect(all.filesLeft).toContain(JOURNAL);
@@ -295,8 +296,8 @@ describe('progressLine (V108, decision 984)', () => {
     for (const f of files) marks = toggleFileViewed(graph, files, marks, f);
     const done = line(marks);
     expect(done.files).toEqual({ done: 18, total: 18 });
-    expect(done.items.done).toBe(19);
-    expect(done.bar).toEqual({ done: 27, total: 27 });
+    expect(done.items.done).toBe(15);
+    expect(done.bar).toEqual({ done: 23, total: 23 });
     expect(done.filesLeft).toEqual([]);
   });
 
@@ -325,7 +326,7 @@ describe('progressLine (V108, decision 984)', () => {
     );
     const progress = progressLine(sheetFiles, changeList(sheets), new Set(), []);
     expect(progress.items.sheets).toBe(1);
-    const items = changeList(sheets).map((f) => (f.stylesheet ? 1 : f.symbols.length));
+    const items = changeList(sheets).map((f) => (f.card ? 1 : f.symbols.length));
     expect(progress.items.total).toBe(items.reduce((a, b) => a + b, 0));
   });
 });

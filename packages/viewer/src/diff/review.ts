@@ -11,8 +11,10 @@ import {
   groupOf,
   label,
   settled,
-  stylesheetFiles,
-  stylesheetId,
+  cardFiles,
+  cardId,
+  cardKind,
+  type CardKind,
   type LayoutOptions,
 } from '../graph/flow.js';
 import { projectOf } from '../graph/projects.js';
@@ -21,10 +23,11 @@ import { plural } from '../ui/plural.js';
 export interface FileChanges {
   file: string;
   /**
-   * A stylesheet of changed rules (V105, decision 980): one row, one item of the review, one mark
-   * for all its symbols, one stop of j/k.
+   * A file drawn as one card: a stylesheet of changed rules (V105, decision 980) or a test file
+   * (V118, decision 1250). One row, one item of the review, one mark for all its symbols, one stop
+   * of j/k.
    */
-  stylesheet?: true;
+  card?: CardKind;
   symbols: GraphNode[];
   /** The file's app or library, when the changes span two or more. */
   project?: Project;
@@ -51,12 +54,12 @@ export function changeList(graph: Graph, { sinceOnly = false } = {}): FileChange
     byFile.set(file, [...(byFile.get(file) ?? []), node]);
   }
   const line = (n: GraphNode) => (n.head ?? n.base)?.range.start.line ?? 0;
-  const sheets = stylesheetFiles(graph.nodes);
+  const cards = cardFiles(graph.nodes);
   const list: FileChanges[] = [...byFile]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([file, symbols]) => ({
       file,
-      ...(sheets.has(file) ? { stylesheet: true as const } : {}),
+      ...(cards.has(file) ? { card: cardKind(cardId(file)) } : {}),
       symbols: symbols.sort((a, b) => line(a) - line(b)),
     }));
 
@@ -200,7 +203,7 @@ export function projectNeighbourhood(
  */
 export function reviewItems(list: readonly FileChanges[]): string[][] {
   return list.flatMap((f) =>
-    f.stylesheet ? [f.symbols.map((s) => s.id)] : f.symbols.map((s) => [s.id]),
+    f.card ? [f.symbols.map((s) => s.id)] : f.symbols.map((s) => [s.id]),
   );
 }
 
@@ -270,8 +273,8 @@ export function layoutView(graph: Graph, list: FileChanges[], choice: ViewChoice
     const node = graph.nodes.find((n) => n.id === focusOn);
     const file = node ? groupOf(node).file : undefined;
     const open =
-      file !== undefined && stylesheetFiles(graph.nodes).has(file)
-        ? new Set([...expanded, stylesheetId(file)])
+      file !== undefined && cardFiles(graph.nodes).has(file)
+        ? new Set([...expanded, cardId(file)])
         : expanded;
     return {
       typeReferences: true,
@@ -428,7 +431,7 @@ export function reviewStatus(graph: Graph, marks: Marks): ReviewStatus {
 function changedNode(graph: Graph, id: string): GraphNode | undefined {
   const node = graph.nodes.find((n) => n.id === id && n.status !== 'unchanged');
   if (node) return node;
-  const file = [...stylesheetFiles(graph.nodes)].find((f) => stylesheetId(f) === id);
+  const file = [...cardFiles(graph.nodes)].find((f) => cardId(f) === id);
   return file === undefined
     ? undefined
     : graph.nodes.find((n) => n.status !== 'unchanged' && groupOf(n).file === file);
@@ -453,9 +456,9 @@ export function toggleMark(
   const changed = new Map(
     graph.nodes.filter((n) => n.status !== 'unchanged').map((n) => [n.id, n]),
   );
-  const sheets = stylesheetFiles(graph.nodes);
+  const sheets = cardFiles(graph.nodes);
   const node = changed.get(id);
-  const file = node ? groupOf(node).file : [...sheets].find((f) => stylesheetId(f) === id);
+  const file = node ? groupOf(node).file : [...sheets].find((f) => cardId(f) === id);
   const nodes =
     file !== undefined && sheets.has(file)
       ? [...changed.values()].filter((n) => groupOf(n).file === file)
@@ -549,8 +552,11 @@ export function toggleFileSymbols(
 /** How far the review is (V108, decision 984): what both pages' line shows. */
 export interface ProgressLine {
   files: { done: number; total: number };
-  /** Items: a changed symbol, or a stylesheet's rules as one (980); `sheets` of them stylesheets. */
-  items: { done: number; total: number; sheets: number };
+  /**
+   * Items: a changed symbol, or a card's symbols as one (980, 1250); `sheets` of them stylesheets,
+   * `tests` test files.
+   */
+  items: { done: number; total: number; sheets: number; tests: number };
   /** Listed findings on changed symbols not reviewed yet. */
   findings: number;
   /** Each item, and each file holding none, once: full when nothing is left. */
@@ -584,7 +590,12 @@ export function progressLine(
   const done = items.length - itemsLeft.length;
   return {
     files: { done: files.length - filesLeft.length, total: files.length },
-    items: { done, total: items.length, sheets: list.filter((f) => f.stylesheet).length },
+    items: {
+      done,
+      total: items.length,
+      sheets: list.filter((f) => f.card === 'stylesheet').length,
+      tests: list.filter((f) => f.card === 'tests').length,
+    },
     findings: findings.filter((f) => symbols.has(f.symbol) && !reviewed.has(f.symbol)).length,
     bar: { done: done + bare.length - bareLeft, total: items.length + bare.length },
     filesLeft,
