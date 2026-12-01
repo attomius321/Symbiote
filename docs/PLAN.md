@@ -142,6 +142,7 @@ passed ([what is left to build](journal/chore-hive-issue-loop-gaps.md)).
 | [V107](plan/v107-back-in-the-panel.md) | Back after following a link in the detail panel (Alt+←); its neighbour rows one line at every width | ✅ | 982, 999 | [journal](journal/v107-back-in-the-panel.md) |
 | [V109](plan/v109-open-on-the-risk.md) | The Graph page opens on the riskiest finding, focused and readable; `F` the whole change, the choice kept | ✅ | 986 | [journal](journal/v109-open-on-the-risk.md) |
 | [Spike](../spikes/human-review-graph/README.md) | Spike: the review graph's words and how it reads — about 30 words a reviewer must decode ("12 users" are callers), half the small fix's first view not the change, no screen saying what a change is for; a glossary, four directions rendered on three merges (A lanes, B sentences, C paths, D a walk with a summary), crossings counted (today 30–71, D 0); D recommended: a summary card, the words, own code only and one count first, then the walk, then doc comments | measured | | [journal](journal/spike-human-review-graph.md) |
+| [V118](plan/v118-review-graph-plain.md) | The review graph says what a change is for: a summary card, the glossary's words, only the change's own code, one findings count, code first in the panel | in progress | 1247–1252 | [journal](journal/v118-review-graph-plain.md) |
 
 ### History
 
