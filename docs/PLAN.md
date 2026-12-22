@@ -390,6 +390,7 @@ What holds now: [The merger](area/merger.md) · its decisions: [the register](de
 | [Chore](plan/chore-remove-koi-intro.md) | Remove the first-time intro, the koi: the engine, its record and `/api/intro`, Settings' entry; the app's audio and WebGL switches | ✅ | 1157–1158 | [journal](journal/chore-remove-koi-intro.md) |
 | [V114](plan/v114-hive-reviewer-words.md) | The Hive running reviewer's words, thinking and calls in a workspace's Thread (in time order with the writer's, drawn as the writer's) and Run tab (live, and folded under an ended review) | ✅ | 1203–1210 | [journal](journal/v114-hive-reviewer-words.md) |
 | Fix | V114's Thread e2e read the senders once, as the first showed: the reviewer's rows, three reads later, were missing in 2 of 24 runs under load (`main`'s merge check of V115–V116); now retried until the list matches | ✅ | | [journal](journal/fix-hive-reviewer-thread-race.md) |
+| [V119](plan/v119-mac-glass.md) | One Mac window in glass, on every page and in both modes: a full-height sidebar, one toolbar whose middle says what waits, panes and an inspector; the background behind it the person's own — Symbiote's pictures, one of theirs, or none | building | 1253–1267 | [journal](journal/v119-mac-glass.md) |
 
 ### Native window
 
