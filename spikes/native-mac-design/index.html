@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Symbiote as a Mac app</title>
+<meta name="claude:search" content="A design proposal that turns Symbiote, a code review and agent workspace app, into something that looks like a native macOS app. A clickable prototype of every page sits at the top, with a switch to today's version, dark and light, and accent colours. Below it: what makes the current design look generic, measured before and after numbers, the design rules, five decisions to take, and a build order. Also called a redesign, UI mockup or design review.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: 'Inter'; src: url('src/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: light dark; --bg: light-dark(#fff, #161618); --ink: light-dark(#1d1d1f, #ececee); --ink2: light-dark(#55555b, #b0b0b6); --line: light-dark(#d9d9de, #37373b); --soft: light-dark(#f4f4f6, #1f1f22); --field: light-dark(#a9c8e2, #1c3248); --field-ink: light-dark(#0d1c2a, #eef5fb); --field-2: light-dark(#26394a, #b9cfe2); --blue: light-dark(#0a5fe0, #63b0ff); --fill: light-dark(#0a6cff, #0a6cff); --pin: light-dark(#c4361c, #ff7a5c); }
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 -apple-system, 'Inter', 'Segoe UI', sans-serif; overflow-x: clip; }
+h1, h2, h3, p, ol, ul, figure { margin: 0; padding: 0; } p, li { text-wrap: pretty; } ol, ul { list-style: none; }
+h1 { font-size: clamp(32px, 3.6vw, 48px); line-height: 1.05; font-weight: 700; text-wrap: balance; }
+h2 { font-size: clamp(25px, 2.3vw, 32px); line-height: 1.12; font-weight: 700; text-wrap: balance; }
+h3 { font-size: 17px; line-height: 1.4; font-weight: 600; }
+a { color: var(--blue); } b { font-weight: 600; } code { font: 400 .9em ui-monospace, monospace; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.w { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px); }
+section { padding: clamp(48px, 6vw, 88px) 0; } section.alt { background: var(--soft); }
+.lede { margin-top: 14px; max-width: 62ch; color: var(--ink2); }
+
+/* The prototype, on a desktop's plain blue */
+.top { background: linear-gradient(var(--field) 0 0) top/100% calc(100% - 190px) no-repeat; color: var(--field-ink); padding-top: clamp(28px, 4vw, 56px); }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46ch); gap: 16px 48px; align-items: end; max-width: 1520px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px); }
+.head p { color: var(--field-2); }
+.ctl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; max-width: 1520px; margin: 26px auto 14px; padding: 0 clamp(16px, 3vw, 40px); font-size: 16px; }
+.ctl select, .ctl .fill { font: inherit; color: var(--ink); background: var(--bg); border: 0; border-radius: 9px; height: 44px; padding: 0 14px; box-shadow: 0 1px 2px #0003; } .ctl select { max-width: 250px; } .ctl .fill { margin-left: auto; cursor: pointer; }
+.pick { display: inline-flex; background: light-dark(#ffffff70, #ffffff1c); border-radius: 11px; padding: 3px; } .pick button { font: inherit; color: inherit; background: none; border: 0; border-radius: 8px; height: 38px; min-width: 44px; padding: 0 15px; cursor: pointer; } .pick [aria-pressed=true] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px #0003; font-weight: 600; } .pick button:disabled { opacity: .5; cursor: default; }
+.dots { display: flex; } .dots button { width: 32px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; } .dots i { width: 22px; height: 22px; border-radius: 50%; background: var(--c); } .dots [aria-pressed=true] i { box-shadow: 0 0 0 2px var(--field), 0 0 0 4.5px var(--field-ink); }
+.bench { max-width: 1520px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px); }
+.frame { position: relative; width: 100%; max-width: 1440px; margin: 0 auto; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: #1c1c1e url(proofs/new/workspace-dark.webp) 0 0/100% auto no-repeat; box-shadow: 0 24px 60px #0000004d, 0 0 0 1px #00000059; }
+.frame iframe, .frame img { position: absolute; left: 0; top: 0; border: 0; display: block; } .frame iframe { width: 1440px; height: 900px; transform-origin: 0 0; } .frame img { width: 100%; height: 100%; object-fit: contain; object-position: top; background: #0b0c10; } [hidden] { display: none !important; }
+.frame.full { position: fixed; inset: 0; z-index: 9; max-width: none; aspect-ratio: auto; border-radius: 0; } .frame .close { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1; font-weight: 600; font-size: 16px; line-height: 44px; font-family: inherit; color: #fff; background: #000c; border: 1px solid #fff5; border-radius: 22px; padding: 0 22px; height: 46px; cursor: pointer; }
+.cap { max-width: 1440px; margin: 0 auto; padding: 20px 0 0; min-height: 84px; color: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 32px; } .cap p { max-width: 78ch; } .cap small { font-size: 14px; color: var(--ink2); text-align: right; }
+
+/* Today's Overview, with what gives it away */
+.shot { position: relative; margin-top: 32px; } .shot img { width: 100%; height: auto; display: block; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--pin); color: light-dark(#fff, #1d0b06); font: 600 15px/28px -apple-system, 'Inter', sans-serif; text-align: center; box-shadow: 0 0 0 3px #0b0c10; }
+.why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 40px; margin-top: 30px; } .why li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; } .why .pin { position: static; margin: 0; box-shadow: none; } .why p { color: var(--ink2); font-size: 16px; }
+
+/* Numbers */
+.gain { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 32px 72px; margin-top: 30px; align-items: start; }
+.lines { margin-top: 24px; display: grid; gap: 8px; font-size: 15px; } .lines div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; } .lines span { white-space: nowrap; } .lines i { display: block; height: 26px; border-radius: 5px; font: 600 14px/26px -apple-system, 'Inter', sans-serif; padding: 0 9px; font-style: normal; } .lines .o i { background: light-dark(#d5d5da, #3f3f44); } .lines .n i { background: var(--fill); color: #fff; }
+table { width: 100%; border-collapse: collapse; font-size: 16px; } th { text-align: left; font-weight: 600; font-size: 15px; color: var(--ink2); padding: 0 12px 10px 0; vertical-align: bottom; } td { padding: 9px 12px 9px 0; border-top: 1px solid var(--line); vertical-align: top; } .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .num b { display: inline-block; min-width: 1.6em; } .num span { color: var(--ink2); }
+.rules { margin-top: 28px; } .rules td:first-child { font-weight: 600; width: 130px; } .rules td:last-child { color: var(--ink2); width: 34%; }
+
+/* Decisions */
+.ask { margin-top: 30px; } .ask li { display: grid; grid-template-columns: 34px minmax(0, 6fr) minmax(0, 5fr); gap: 6px 28px; padding: 22px 0; border-top: 1px solid var(--line); } .ask .no { font-size: 24px; line-height: 28px; font-weight: 700; color: var(--blue); } .ask h3 { font-size: 20px; line-height: 28px; } .ask li > div p { margin-top: 4px; } .ask .alt { color: var(--ink2); font-size: 16px; }
+.order { margin-top: 28px; display: grid; gap: 0; } .order li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 4px 40px; padding: 16px 0; border-top: 1px solid var(--line); } .order p { color: var(--ink2); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 72px; } .two ul { margin-top: 16px; display: grid; gap: 12px; } .two li { padding-left: 18px; position: relative; } .two li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--ink2); }
+@media (max-width: 900px) { .head, .gain, .two, .why { grid-template-columns: minmax(0, 1fr); } .cap { grid-template-columns: minmax(0, 1fr); } .cap small { text-align: left; } .ask li, .order li { grid-template-columns: 34px minmax(0, 1fr); } .ask .alt { grid-column: 2; } .order li { grid-template-columns: minmax(0, 1fr); } .top { background-size: 100% calc(100% - 260px); } .ctl .fill { margin-left: 0; } .pin { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 13px; line-height: 22px; } .why .pin { width: 28px; height: 28px; line-height: 28px; font-size: 15px; } }
+@media (max-width: 600px) { .bench { padding: 0; } .scroll { overflow-x: auto; } .frame { width: 760px; border-radius: 0; box-shadow: none; } .cap { padding: 18px 16px 0; } .stack thead { display: none; } .stack tr { display: grid; padding-block: 10px; border-top: 1px solid var(--line); } .stack td { border: 0; padding: 2px 0; width: auto !important; } table { font-size: 14px; } th { font-size: 13px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="head"><h1>Symbiote as a Mac app</h1><p>This window is live. Click through it, make it light, or hold any page against today’s. The five decisions I need from you are <a href="#decisions" style="color:inherit">below</a>.</p></div>
+  <div class="ctl">
+    <select id="screen" aria-label="Page"></select>
+    <div class="pick" role="group" aria-label="Version"><button id="v-new" aria-pressed="true">Proposal</button><button id="v-now" aria-pressed="false">Today</button></div>
+    <div class="pick" role="group" aria-label="Theme of the prototype"><button id="t-dark" aria-pressed="true">Dark</button><button id="t-light" aria-pressed="false">Light</button></div>
+    <div class="dots" id="dots" role="group" aria-label="Accent colour"></div>
+    <button class="fill" id="fill">Fill this window</button>
+  </div>
+  <div class="bench"><div class="scroll"><div class="frame" id="frame"><iframe id="live" title="The proposed Symbiote, clickable" src="src/index.html?screen=workspace&theme=dark"></iframe><img id="now" alt="" hidden><button class="close" id="close" hidden>Close</button></div></div>
+  <div class="cap"><p id="says"></p><small id="note"></small></div></div>
+</header>
+
+<main>
+<section><div class="w">
+  <h2>Six things make today’s design look generated</h2>
+  <p class="lede">Today’s Overview, at 1440 × 900. Each of these is fine alone. Together they are the look of a dashboard template.</p>
+  <figure class="shot" id="shot"><img src="proofs/now/overview-full-dark.webp" width="1440" height="900" alt="Symbiote’s Overview today: a violet button, five figures in a row, and a card for each list"></figure>
+  <ol class="why" id="why"></ol>
+</div></section>
+
+<section class="alt"><div class="w">
+  <h2>Your terminal gets nine more lines</h2>
+  <div class="gain">
+    <div><p>Its first line starts 62 pixels from the window’s top. Today it starts at 159, under a title bar, a page head and a tab strip. The two bars below the terminal go too.</p>
+      <div class="lines" role="img" aria-label="Full screen, 2560 by 1360: 62 lines today, 71 proposed. 1440 by 900: 37 today, 46 proposed.">
+        <div class="o"><span>2560 × 1360</span><i style="width:87.3%">62 lines today</i></div><div class="n"><span></span><i style="width:100%">71 lines proposed</i></div>
+        <div class="o"><span>1440 × 900</span><i style="width:52.1%">37 lines today</i></div><div class="n"><span></span><i style="width:64.8%">46 lines proposed</i></div>
+      </div></div>
+    <div><table><thead><tr><th>On one screen, 1440 × 900</th><th class="num">Boxes</th><th class="num">State pills</th><th class="num">Texts cut short</th></tr></thead><tbody id="counts"></tbody></table>
+      <p class="lede" style="font-size:15px">Today, then the proposal, counted by one script on the same sample project. Live gains boxes because each workspace is now a plain panel instead of an outline.</p></div>
+  </div>
+</div></section>
+
+<section><div class="w">
+  <h2>What makes it a Mac app</h2>
+  <table class="rules stack"><thead><tr><th></th><th>The rule</th><th>It replaces</th></tr></thead><tbody id="rules"></tbody></table>
+</div></section>
+
+<section class="alt" id="decisions"><div class="w">
+  <h2>Five decisions I need from you</h2>
+  <p class="lede">The prototype shows my recommendation for each. Answer by number.</p>
+  <ol class="ask" id="ask"></ol>
+</div></section>
+
+<section><div class="w">
+  <h2>How I would build it</h2>
+  <p class="lede">The first two parts land together: the new window, type and colours, around pages that keep today’s layout. After them, each part can merge by itself.</p>
+  <ol class="order" id="order"></ol>
+</div></section>
+
+<section class="alt"><div class="w two">
+  <div><h2>What I have not checked</h2><ul>
+    <li>These are drawings in HTML with sample data, not the app. Typing, dragging and long lists are untested.</li>
+    <li>Nobody has seen it on a real Mac. There it would use Apple’s own font; here you see Inter, because Apple licenses SF Pro only for software on its own systems.</li>
+    <li>macOS 27’s details come from Apple’s guidelines and from press reports of the June betas. I found no published number for its window corners.</li>
+    <li>Not drawn: Hive’s settings, resolving a merge conflict, Live in Hive mode, and uncommitted changes in Git. They would use the layouts of the pages that are. The question that turns Hive on keeps its animation.</li>
+  </ul></div>
+  <div><h2>What I did check</h2><ul>
+    <li>738 pairs of text and background, in both themes and all seven accents: words reach 4.5:1, signs 3:1.</li>
+    <li>Every page draws without an error, and no text runs out of its box, in five window sizes from 1180 × 760 to 2560 × 1360.</li>
+    <li>Your earlier choices hold: pages that fill the window, 15-pixel text, the 400-pixel sidebar with its groups and branch names, the widths of the side panels, New Workspace as a page, Settings without icons, Live as the spine, code first in a review, and the dark terminal in both themes.</li>
+  </ul>
+  <h3 style="margin-top:28px">Sources</h3><ul id="src" style="font-size:16px"></ul></div>
+</div></section>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const PAGES = [
+    ['A workspace', [
+      ['workspace', 'Terminal', 'terminal', 'One toolbar replaces the title bar, the page head and the tab strip. Its middle says what Claude asks for. Click it for the keys that answer and the next workspace waiting, which today fill a bar under the terminal. The ⋯ menu holds what has no button, such as a new terminal, Focus and Export.'],
+      ['split', 'Two terminals', '', 'A second terminal brings a tab bar, as in Terminal. With one terminal there is none.'],
+      ['thread', 'Its plan', 'thread', 'The plan reads as a document: no card, no capitals. Reply and Approve Plan stay at the bottom. The steps move to Progress, at the right.'],
+      ['start', 'New Workspace', 'start', 'Still a page, as you asked in October, and it fills the window: the goal takes the room that is left. How the agent runs is at the right.'],
+      ['merging', 'A merge', 'merging', 'The merge reads like a build report: each step, its command and its time.'],
+    ]],
+    ['A review', [
+      ['files', 'Files', 'review-files', 'The sidebar becomes the list of files, each with its findings under it, as Xcode lists issues. The finding also stands on its line of code.'],
+      ['finish', 'Finish Review', '', 'A verdict, a note and one filled button, beside the button that opened it.'],
+      ['graph', 'Graph', 'review-graph', 'The summary that landed this month stays on top, and the panel still shows the code first. The legend, its checkboxes and the small map become one Show menu. A removed function is struck through and says Removed, so colour is not the only sign.'],
+    ]],
+    ['The project', [
+      ['overview', 'Overview', 'overview-full', 'Each item shows enough to decide it here: the error that blocks, the plan in two lines, the question with its answers. What goes on without you is at the right.'],
+      ['live', 'Live', 'live', 'Your choice, the spine, keeps its layout. The hexagons, the glow and the dotted ground go. What waits for you joins one line up to you. A larger window adds each workspace’s last steps.'],
+      ['nucleus', 'Nucleus', 'nucleus', 'Its terminal runs edge to edge. When Nucleus asks you to confirm something, its row in the sidebar turns blue and the toolbar of every page says so. Click it for Confirm and Decline.'],
+      ['git', 'Git', 'git', 'Branches at the left, commits in a table with headings. The commit’s details go below here, and at the right in a larger window, as you asked. The filled row shows where the keyboard is.'],
+      ['skills', 'Skills', 'skills', 'A list, the skill as text, and its checks at the right. Scribe keeps its own group.'],
+      ['monitor', 'Monitor', 'monitor', 'Small files stay grey. Files over 250 lines take one colour, stronger as they grow; today’s red would read as an error here. The file sizes in the proposal are invented, to show all four steps.'],
+      ['issues', 'Issues', '', 'A list and the issue you read, as in Mail. An issue that already has a workspace says so.'],
+      ['history', 'History', 'history', 'The same list and reader. The timeline keeps the colours you asked for, one for each kind of work.'],
+      ['settings', 'Settings, Appearance', '', 'Your groups, without icons. The list takes the sidebar’s place, and each page is grouped rows, as in System Settings. The accent works here too.'],
+      ['checks', 'Settings, Checks', 'settings', 'The merge checks are a list you can add to and reorder.'],
+    ]],
+    ['Hive', [
+      ['hive', 'Overview', 'hive-overview', 'The same window in Hive mode. Red marks Hive, its one filled button, and what stopped. Progress is grey, so it no longer looks like trouble.'],
+      ['run', 'A run', 'hive-run', 'The run reads like a build report: steps, their commands, their times.'],
+    ]],
+    ['The rest', [
+      ['projects', 'Projects window', 'projects', 'A tab for each running Symbiote, and one table of projects.'],
+      ['alert', 'A question first', '', 'Before something is removed, the app asks in the system’s own shape, with your S.'],
+      ['empty', 'An empty project', '', 'One sentence and one button.'],
+      ['kit', 'The controls', '', 'Every control and sign the pages are built from.'],
+    ]],
+  ];
+  const DARK_ONLY = { history: 'README picture', skills: 'README picture', projects: 'README picture', merging: 'README picture' };
+  const all = new Map(PAGES.flatMap(([g, l]) => l.map(([id, n, now, says]) => [id, { n: `${g === 'Hive' ? 'Hive ' : ''}${n}`, now, says }])));
+  $('screen').innerHTML = PAGES.map(([g, l]) => `<optgroup label="${g}">${l.map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</optgroup>`).join('');
+  const ACC = [['blue', '#0a6cff'], ['purple', '#8246e0'], ['pink', '#d3286d'], ['red', '#d42238'], ['orange', '#e07b1c'], ['green', '#2f9e50'], ['graphite', '#7a7a82']];
+  $('dots').innerHTML = ACC.map(([n, c]) => `<button data-a="${n}" aria-label="${n}" title="${n}" aria-pressed="${n === 'blue'}"><i style="--c:${c}"></i></button>`).join('');
+
+  const st = { screen: 'workspace', now: false, theme: 'dark', accent: 'blue', talks: false };
+  const live = $('live');
+  const send = (m) => (st.talks ? live.contentWindow.postMessage(m, '*') : (live.src = `src/index.html?screen=${st.screen}&theme=${st.theme}&accent=${st.accent}`));
+  const press = (id, on) => $(id).setAttribute('aria-pressed', on);
+  const show = () => {
+    const p = all.get(st.screen);
+    if (p) $('screen').value = st.screen;
+    $('v-now').disabled = !p?.now;
+    if (!p?.now) st.now = false;
+    press('v-new', !st.now); press('v-now', st.now); press('t-dark', st.theme === 'dark'); press('t-light', st.theme === 'light');
+    for (const b of $('dots').children) b.setAttribute('aria-pressed', b.dataset.a === st.accent);
+    live.hidden = st.now; $('now').hidden = !st.now;
+    if (st.now) { $('now').src = `proofs/now/${p.now}-${DARK_ONLY[p.now] ? 'dark' : st.theme}.webp`; $('now').alt = `${p.n} today`; }
+    $('says').textContent = p ? p.says : 'One of the sidebar’s other rows, drawn so that a click opens something.';
+    $('note').textContent = !p?.now ? 'No picture of today’s page to compare' : DARK_ONLY[p.now] && st.now ? 'Today’s picture is the README’s, from November' : 'Switch to Today to compare';
+  };
+  $('screen').onchange = (e) => { st.screen = e.target.value; send({ screen: st.screen }); show(); };
+  $('v-new').onclick = () => { st.now = false; show(); };
+  $('v-now').onclick = () => { st.now = true; show(); };
+  for (const t of ['dark', 'light']) $(`t-${t}`).onclick = () => { st.theme = t; send({ theme: t }); show(); };
+  $('dots').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.accent = b.dataset.a; st.now = false; send({ accent: st.accent }); show(); };
+  addEventListener('message', (e) => {
+    if (e.source !== live.contentWindow || typeof e.data?.symbiote !== 'string') return;
+    st.talks = true;
+    if (e.data.escape) return full(false);
+    if (e.data.theme) st.theme = e.data.theme;
+    if (e.data.accent) st.accent = e.data.accent;
+    if (e.data.symbiote !== st.screen) { st.screen = e.data.symbiote; st.now = false; }
+    show();
+  });
+  const frame = $('frame');
+  const fit = () => {
+    const wide = frame.classList.contains('full');
+    // Filling the reader's window, the prototype is drawn at its size, but never narrower than 1180 px.
+    const w = wide ? Math.max(frame.clientWidth, 1180) : 1440;
+    const s = frame.clientWidth / w;
+    live.style.transform = s === 1 ? 'none' : `scale(${s})`;
+    live.style.width = wide ? `${w}px` : ''; live.style.height = wide ? `${Math.ceil(frame.clientHeight / s)}px` : '';
+  };
+  const full = (on) => { frame.classList.toggle('full', on); $('close').hidden = !on; document.documentElement.style.overflow = on ? 'hidden' : ''; fit(); if (!on) $('fill').focus({ preventScroll: true }); };
+  $('fill').onclick = () => full(true);
+  $('close').onclick = () => full(false);
+  addEventListener('keydown', (e) => e.key === 'Escape' && frame.classList.contains('full') && full(false));
+  const watch = new ResizeObserver(fit); watch.observe(frame);
+
+  const WHY = [
+    [98.9, 1.4, 'Violet on blue-black, with a lit button', 'The colours most AI tools ship with. This page has 31 violet marks.'],
+    [56.8, 7.6, 'Five figures before the first task', 'None is something you can do. The first, four things waiting, stands in five places on this page.'],
+    [72.5, 33, 'A card around every list', 'Eight boxes, with lines inside each. A Mac window parts its panes with one hairline.'],
+    [38.6, 30.8, 'Names cut to make room', '16 texts end in “…”. Eight are workspace names, the words you look for.'],
+    [46, 71, 'A colour and a shape for every state', 'Bells, eyes, hexagons and rings, in violet, amber, green and red.'],
+    [27.4, 5.2, 'An icon tile and a subtitle on each page', 'A web page’s header. On a Mac, the title and the commands share one bar.'],
+  ];
+  $('shot').insertAdjacentHTML('beforeend', WHY.map(([x, y], i) => `<span class="pin" style="left:${x}%;top:${y}%" aria-hidden="true">${i + 1}</span>`).join(''));
+  $('why').innerHTML = WHY.map(([, , h, p], i) => `<li><span class="pin">${i + 1}</span><div><h3>${h}</h3><p>${p}</p></div></li>`).join('');
+
+  const COUNTS = [['Overview', 8, 5, 8, 0, 16, 0], ['Terminal', 4, 1, 5, 0, 2, 0], ['Plan', 8, 3, 7, 0, 0, 0], ['Review, files', 9, 0, 1, 0, 0, 0], ['Review, graph', 21, 5, 4, 1, 2, 0], ['Git', 10, 1, 3, 0, 5, 0], ['Live', 4, 10, 23, 0, 10, 0], ['Hive, Overview', 8, 2, 6, 0, 17, 0], ['Hive, a run', 6, 2, 7, 0, 3, 3]];
+  const pair = (a, b) => `<td class="num"><span>${a}</span> → <b>${b}</b></td>`;
+  $('counts').innerHTML = COUNTS.map(([n, ...v]) => `<tr><td>${n}</td>${pair(v[0], v[1])}${pair(v[2], v[3])}${pair(v[4], v[5])}</tr>`).join('');
+
+  const RULES = [
+    ['Window', 'The sidebar runs the full height, with the window’s buttons in its corner. One toolbar, 52 pixels high, holds the title, what the agent is doing, and the commands.', 'Title bar, page head, card head and status bar. The S leaves the sidebar and stays the app’s icon'],
+    ['Panes', 'Every page fills the window, as you asked. Panes meet at a hairline. Details go in an inspector at the right, which you can hide.', 'Cards on a darker ground'],
+    ['Colour', 'Greys without a tint, and one accent: blue, which you can change.', 'Violet for your turn, amber for the agent’s'],
+    ['State', 'A blue dot waits for you, as unread mail does. A turning wheel is at work, a green check is done, a red sign stopped, a yellow triangle warns.', 'Pills, tints, hexagons, bells and eyes'],
+    ['Text', 'The system’s font on a Mac, Inter elsewhere, at your sizes. Sentences, not capitals.', 'Geist, with small capitals and code type for labels'],
+    ['Controls', 'Push buttons, pop-ups, switches and segmented controls. One filled button in a view. Keys stand in menus and tooltips, and today’s single keys stay.', 'Keys printed on buttons, icons on most of them, underlined tabs'],
+    ['Selection', 'Grey in the sidebar, the accent where the keyboard is.', 'A violet tint in both'],
+    ['Hive', 'The same window with red as its accent.', 'A second theme, warm and crimson'],
+  ];
+  $('rules').innerHTML = RULES.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
+
+  const ASK = [
+    ['Window buttons at the left, under WSL and Linux too?', 'Yes. It is the first thing that says Mac, and Symbiote already draws these buttons itself there. Settings gets a switch for the right side.', 'Keep them at the right, where the other windows on a Windows desktop have them.'],
+    ['Blue instead of violet?', 'Yes. Violet is what reads as AI, and blue is the Mac’s own default. Purple stays one of the seven accents.', 'Keep violet as the default accent. Everything else in the proposal still works.'],
+    ['Solid bars instead of glass?', 'Yes. The app draws without a graphics card under WSL, so blurred glass would slow scrolling. macOS 27 itself lets people turn its glass down.', 'Glass on a real Mac only. That means two looks to keep and test.'],
+    ['Drop the Overview’s five figures?', 'Yes. What waits, works and merges is on the page already. Merged this week and time to merge move to History.', 'Keep the two that are not repeated as one line under the title.'],
+    ['Settings stays a page in the window?', 'Yes. Mac apps open a second window, but Symbiote also runs in a browser tab, where it can’t.', 'A window of its own in the app, and a page in the browser.'],
+  ];
+  $('ask').innerHTML = ASK.map(([q, a, o], i) => `<li><span class="no">${i + 1}</span><div><h3>${q}</h3><p>${a}</p></div><p class="alt"><b>Otherwise:</b> ${o}</p></li>`).join('');
+
+  const ORDER = [
+    ['Colours, type, icons and controls', 'Only styles change. The app’s style tests get the new values first.'],
+    ['The window: sidebar, toolbar, inspector', 'The largest part. It removes the title bar, the page heads and the status bar, and changes the desktop app’s frame.'],
+    ['Workspace and Overview', 'What you use most: the terminal, the plan, a merge, New Workspace and the Overview.'],
+    ['Review', 'Files, Graph and Finish Review. The graph’s layout stays; its nodes and panels change.'],
+    ['Git, Live, Issues, History, Skills, Monitor, Settings', 'One page a merge, in any order.'],
+    ['Hive and the projects window', 'Then the old styles and the old style guide go, and the README gets new pictures.'],
+  ];
+  $('order').innerHTML = ORDER.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('');
+
+  const SRC = [['Apple: Human Interface Guidelines', 'https://developer.apple.com/design/human-interface-guidelines/'], ['Apple: Build an AppKit app with the new design', 'https://developer.apple.com/videos/play/wwdc2025/310/'], ['Apple: fonts and their licence', 'https://developer.apple.com/fonts/'], ['MacRumors: macOS Golden Gate and Liquid Glass', 'https://www.macrumors.com/2026/06/09/macos-golden-gate-liquid-glass/'], ['Cult of Mac: what changes in macOS 27', 'https://www.cultofmac.com/news/liquid-glass-changes-ios-27-macos-27']];
+  $('src').innerHTML = SRC.map(([n, u]) => `<li><a href="${u}">${n}</a></li>`).join('');
+  show(); fit();
+}
+</script>
+</body>
+</html>
