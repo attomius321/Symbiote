@@ -461,6 +461,17 @@ kbd {
   font-weight: 500;
 }
 
+/* In a form, among its fields and its pop-ups: a box, as they are. */
+.scopes.box {
+  height: var(--height-control);
+  border-radius: 8px;
+}
+
+.scopes.box > .scope {
+  height: 24px;
+  border-radius: 6px;
+}
+
 /* What opens over the page (`.over`): a menu, a pop-over, a question. In glass its ground is
    glass.css's; here a solid one. It comes out of what was clicked, a quarter of a second; its words
    fade in, never the ground: a faded element has nothing behind it to blur. */
