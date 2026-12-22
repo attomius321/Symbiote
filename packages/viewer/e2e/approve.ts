@@ -24,3 +24,17 @@ export async function approveBranch(page: Page, url: string, branch: string): Pr
   });
   if (!finished.ok()) throw new Error(await finished.text());
 }
+
+/** Queues the approved `branch` to merge into `into`, as Merge into does (V26a, V67). */
+export async function queueMerge(
+  page: Page,
+  url: string,
+  branch: string,
+  into = 'main',
+): Promise<void> {
+  const queued = await page.request.post(new URL('/api/merges', url).href, {
+    headers: HEADERS,
+    data: { branch, into },
+  });
+  if (!queued.ok()) throw new Error(await queued.text());
+}

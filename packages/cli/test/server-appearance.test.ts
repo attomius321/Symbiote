@@ -32,7 +32,7 @@ beforeEach(async () => {
     appearance: appearanceIn(join(dir, 'config')),
     hive: {
       on: () => Promise.resolve(hive),
-      since: () => Promise.resolve(null),
+      since: () => Promise.resolve(undefined),
       set: () => Promise.resolve(),
     },
   });
