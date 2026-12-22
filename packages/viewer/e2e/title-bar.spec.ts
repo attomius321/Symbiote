@@ -25,9 +25,15 @@ const serve = async (): Promise<RunningWorkspaces> => {
   return served;
 };
 
-/** A page of its own, as a browser shows it or (`app`) as Symbiote's window does. */
+/**
+ * A page of its own, as a browser shows it or (`app`) as Symbiote's window does. Nothing moves in
+ * it: a wheel that turns is drawn elsewhere at each look.
+ */
 async function open(browser: Browser, app: boolean, width = 1440): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    reducedMotion: 'reduce',
+  });
   if (app) {
     await context.addInitScript(() => {
       Object.assign(window, {
