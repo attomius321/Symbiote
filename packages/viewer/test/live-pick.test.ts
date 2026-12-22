@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { keptViewport, pickDrawn } from '../src/live/live-pick.js';
+import { keptViewport, pickBox, pickDrawn, pickSide } from '../src/live/live-pick.js';
 import {
   HIVE_PICK,
   decorateLive,
+  liveLayout,
   pickOfNode,
   pickOfRoute,
   readLiveView,
@@ -10,8 +11,9 @@ import {
   type LivePick,
 } from '../src/live/hive-live-spec.js';
 
-// What a click on Live's canvas picks, the marks a pick and a hover put on React Flow's nodes and
-// edges, and the pick and the view the tab keeps (V112d, decisions 1173 and 1175).
+// What a click on Live's canvas picks, the side its details open at, the marks a pick and a hover put
+// on React Flow's nodes and edges, and the pick and the view the tab keeps (V112d, decisions 1173 and
+// 1175; V119).
 
 describe('what a click picks', () => {
   it('a group, one of its stations, a participant; Hive and the rest pick Hive', () => {
@@ -29,14 +31,14 @@ describe('what a click picks', () => {
     expect(pickOfNode('p:merge-queue')).toEqual({ kind: 'participant', name: 'merge-queue' });
     expect(pickOfNode('p:hive')).toEqual(HIVE_PICK);
     expect(pickOfNode('spine')).toEqual(HIVE_PICK);
-    expect(pickOfNode('regions')).toEqual(HIVE_PICK);
   });
 
-  it('a route picks the station it leaves; on the spine, the participant it starts from', () => {
+  it('a line picks its group’s station; on the spine, the participant it starts from', () => {
     expect(
-      pickOfRoute({ kind: 'station', group: 'fix/1', station: 'land', ends: ['land', 'hive'] }),
+      pickOfRoute({ kind: 'group', group: 'fix/1', station: 'land', ends: ['group', 'hive'] }),
     ).toEqual({ kind: 'group', key: 'fix/1', station: 'land' });
-    expect(pickOfRoute({ kind: 'tether', group: 'fix/1', ends: ['group', 'hive'] })).toEqual({
+    // A quiet group's line to Hive has no wire, so no station.
+    expect(pickOfRoute({ kind: 'group', group: 'fix/1', ends: ['group', 'hive'] })).toEqual({
       kind: 'group',
       key: 'fix/1',
     });
@@ -61,6 +63,45 @@ describe('what a click picks', () => {
     });
     const limits: LivePick = { kind: 'participant', name: 'limits' };
     expect(pickDrawn(limits, groups)).toBe(limits);
+  });
+});
+
+describe('where what is picked stands (V119)', () => {
+  const layout = liveLayout({
+    width: 1040,
+    height: 848,
+    groups: ['fix/1', 'fix/2', 'fix/3'].map((key) => ({ key, branch: key })),
+    wires: [],
+  });
+  const main: LivePick = { kind: 'participant', name: 'main' };
+
+  it('a card, a participant’s disc and words; none for Hive, or what is not drawn', () => {
+    const card = layout.groups.find((g) => g.key === 'fix/2')!;
+    expect(pickBox(layout, { kind: 'group', key: 'fix/2' })).toMatchObject({
+      x: card.x,
+      y: card.y,
+      width: card.width,
+      height: card.height,
+    });
+    const { x, words, top, bottom } = layout.spine.participants.main;
+    expect(pickBox(layout, main)).toEqual({
+      x: x - words / 2,
+      y: top,
+      width: words,
+      height: bottom - top,
+    });
+    expect(pickBox(layout, HIVE_PICK)).toBeNull();
+    expect(pickBox(layout, { kind: 'group', key: 'fix/9' })).toBeNull();
+  });
+
+  it('its details open at the other side; in the middle, at the right', () => {
+    const side = (pick: LivePick) => pickSide(layout, pick);
+    expect(side({ kind: 'group', key: 'fix/1' })).toBe('right');
+    expect(side({ kind: 'group', key: 'fix/2' })).toBe('right');
+    expect(side({ kind: 'group', key: 'fix/3' })).toBe('left');
+    expect(side({ kind: 'participant', name: 'watch' })).toBe('right');
+    expect(side(main)).toBe('left');
+    expect(side(HIVE_PICK)).toBe('right');
   });
 });
 

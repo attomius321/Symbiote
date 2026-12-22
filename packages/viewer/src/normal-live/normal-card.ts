@@ -1,8 +1,9 @@
-// Normal mode's Live: the details card's words (V117c, decision 1245, option A of three drawn over
-// the real page): Hive's card in normal mode's words. A group's loop as rows, its plan or report (or,
-// while its agent works, its turn's last calls), and its wires; You's card says what waits for you
-// and who works; Nucleus, the merge queue, `main` and the merger's agent have theirs. Pure: the page
-// reads the thread and the calls while the card shows, and passes them in.
+// Normal mode's Live: the details' words (V117c, decision 1245, option A of three drawn over the real
+// page; V119): what the picked workspace, participant or You has to say, as `live/LivePicked.tsx`
+// draws it. A workspace's steps, its plan or report (or, while its agent works, its turn's last
+// calls), its hand-offs and its agent; You: what waits for you and who works; Nucleus, the merge
+// queue, `main` and the merger have theirs. Pure: the page reads the thread and the calls while the
+// details show, and passes them in.
 import type {
   ActivityEntry,
   NormalShared,
@@ -10,88 +11,45 @@ import type {
   ThreadEntry,
   WorkspaceSummary,
 } from '@symbiote/core';
-import type { LiveGroupWords, LiveSaid, LiveStationState, LiveTone } from '../live/live-spec.js';
+import { handOffs } from '../live/live-hand-offs.js';
+import { callLines } from '../live/live-last.js';
+import { queueCard } from '../live/live-shared-words.js';
+import type {
+  LiveGroupWords,
+  LiveJumpWords,
+  LiveParticipantWords,
+  LivePickedWords,
+  LiveRow,
+  LiveSection,
+} from '../live/live-spec.js';
+import { timeOfDay } from '../ui/clock-words.js';
+import { plural } from '../ui/plural.js';
 import { liveJumpHref } from '../workspaces/tab-address.js';
+import { agentFacts } from '../workspaces/workspace-facts.js';
 import { normalGroups, phaseOf, waitingForYou, type NormalLiveIn } from './normal-groups.js';
 import type { NormalPick } from './normal-live-spec.js';
-import { timeOfDay, wireLine, type NormalWireIn } from './normal-live-words.js';
+import { endNames, STATION_NAMES, type NormalWireIn } from './normal-live-words.js';
 
-/** A jump of the card: what it opens, and the key that opens it from the canvas. */
-export interface NormalJump {
+/** Where the details go, and the key that opens it from the canvas. */
+export interface NormalJump extends LiveJumpWords {
   kind: 'terminal' | 'review' | 'thread' | 'page';
-  label: string;
-  href: string;
-  /** The key's hint on the button: `↵`, `r`, `o`. */
-  key?: string;
 }
-
-export interface NormalCardRow {
-  tone: LiveTone;
-  words: string;
-  /** A clock from here, at the row's end. */
-  since?: string;
-  end?: string;
-  pick?: NormalPick;
-}
-
-export type NormalCardSection =
-  | {
-      kind: 'loop';
-      label: string;
-      rows: {
-        station: NormalStation;
-        name: string;
-        state: LiveStationState;
-        fact: string;
-        since?: string;
-        shown: boolean;
-      }[];
-    }
-  | {
-      kind: 'said';
-      label: string;
-      end?: string;
-      lead?: string;
-      words?: string;
-      lines: LiveSaid[];
-      none?: string;
-    }
-  | { kind: 'rows'; label: string; rows: NormalCardRow[]; none: string }
-  | { kind: 'words'; label: string; words: string };
-
-export interface NormalCard {
-  head: { word: string; tone: LiveTone; more?: string; since?: string };
-  title: string;
-  /** Under the title; a branch first, in mono. */
-  branch?: string;
-  facts: string[];
-  jumps: NormalJump[];
-  sections: NormalCardSection[];
-}
+export type NormalCard = LivePickedWords<NormalPick, NormalJump>;
+type Section = LiveSection<NormalPick>;
 
 export interface NormalCardInput {
   pick: NormalPick;
   live: NormalLiveIn;
   groupWords: Readonly<Record<string, LiveGroupWords<NormalStation>>>;
+  /** What the spine says: `main` by the branch's own name. */
+  participants: Readonly<Record<NormalShared, LiveParticipantWords>>;
   /** The wires drawn, aged by the page's clock. */
   wires: readonly NormalWireIn[];
-  /** The picked group's thread, while its card shows; null until read. */
+  /** The picked workspace's thread, while its details show; null until read. */
   thread: readonly ThreadEntry[] | null;
-  /** The picked group's calls, while its agent works; null until read. */
+  /** The picked workspace's calls, while its agent works; null until read. */
   tools: readonly ActivityEntry[] | null;
 }
-
-const NAMES: Record<NormalStation, string> = {
-  plan: 'Plan',
-  work: 'Work',
-  review: 'Review',
-  merge: 'Merge',
-};
-
-/** How many of a turn's calls the card lists. */
-export const CALLS = 7;
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** A Markdown line as plain words: its marks, code ticks and links dropped. */
 const plain = (text: string) =>
@@ -101,8 +59,12 @@ const plain = (text: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** "A", "A and B", "A, B and C". */
+const listed = (parts: readonly string[]) =>
+  parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`;
+
 /**
- * A plan or a report as the card says it: its first paragraph, and its sections' names (at most
+ * A plan or a report as the details say it: its first paragraph, and its sections' names (at most
  * three, then how many more).
  */
 export function reportWords(text: string): { lead: string; sections?: string } {
@@ -114,38 +76,9 @@ export function reportWords(text: string): { lead: string; sections?: string } {
   return {
     lead: plain(first),
     ...(shown.length
-      ? { sections: `${shown.join(' · ')}${more > 0 ? ` · ${plural(more, 'more section')}` : ''}` }
+      ? { sections: listed([...shown, ...(more > 0 ? [plural(more, 'more section')] : [])]) }
       : {}),
   };
-}
-
-/** A call's time as a duration: "9.1 s", "1:12". */
-function duration(ms: number): string {
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
-/** The turn's last calls, the newest first: each its time, tool, subject and how long it took. */
-export function turnCalls(tools: readonly ActivityEntry[], since?: string): LiveSaid[] {
-  const ends = new Map(tools.filter((t) => t.phase === 'end').map((t) => [t.id, t]));
-  return tools
-    .filter((t) => t.phase === 'start' && (!since || t.at >= since))
-    .slice(-CALLS)
-    .reverse()
-    .map((t) => {
-      const end = ends.get(t.id);
-      const ms = end ? Date.parse(end.at) - Date.parse(t.at) : null;
-      return {
-        at: timeOfDay(t.at),
-        tool: t.tool,
-        words: t.subject ?? '',
-        end:
-          ms === null
-            ? { words: 'running', tone: 'run' as const }
-            : { words: duration(ms), tone: end?.failed ? ('fail' as const) : ('idle' as const) },
-      };
-    });
 }
 
 /** The newest report in a thread; else the workspace's own newest. */
@@ -155,260 +88,267 @@ function lastReport(w: WorkspaceSummary, thread: readonly ThreadEntry[] | null) 
   return w.activity?.report;
 }
 
+/** Its terminal, its review once it has a commit, its thread; the one that answers it first. */
+function groupJumps(w: WorkspaceSummary, words: LiveGroupWords<NormalStation>): NormalJump[] {
+  const plan = words.acting === 'plan' && words.status.tone === 'you';
+  const answered = words.acting === 'review' && words.status.tone === 'you' && w.ahead === 0;
+  const terminal: NormalJump = {
+    kind: 'terminal',
+    label: 'Open Terminal',
+    href: liveJumpHref(w.branch, 'terminal'),
+    keys: '↵',
+  };
+  const thread: NormalJump = {
+    kind: 'thread',
+    label: plan ? 'Read Its Plan' : answered ? 'Read Its Report' : 'Thread',
+    href: `/?branch=${encodeURIComponent(w.branch)}&thread&from=live`,
+    keys: 'o',
+  };
+  const review: NormalJump[] =
+    w.ahead > 0 && !w.merged
+      ? [
+          {
+            kind: 'review',
+            label: 'Review',
+            href: `/review/${encodeURIComponent(w.branch)}/`,
+            anew: true,
+            keys: 'r',
+          },
+        ]
+      : [];
+  const all = [...review, terminal, thread];
+  // What the person is to do next: its foot's words, as the filled button.
+  const next =
+    words.status.tone !== 'you'
+      ? undefined
+      : plan
+        ? thread
+        : words.acting === 'work'
+          ? terminal
+          : (review[0] ?? thread);
+  return next ? [{ ...next, next: true as const }, ...all.filter((jump) => jump !== next)] : all;
+}
+
 function groupCard(input: NormalCardInput, key: string, station?: NormalStation): NormalCard {
   const { live, wires } = input;
   const w = live.workspaces.find((x) => x.branch === key);
   const words = input.groupWords[key];
-  if (!w || !words) {
-    return { head: { word: 'Gone', tone: 'idle' }, title: key, facts: [], jumps: [], sections: [] };
-  }
+  if (!w || !words)
+    return { title: key, state: { word: 'Gone', tone: 'idle' }, jumps: [], sections: [] };
   const { phase } = phaseOf(live, w);
+  const working = phase === 'working' || phase === 'writing';
   const report = lastReport(w, input.thread);
-  const plan = phase === 'plan';
-  const jumps: NormalJump[] = [
-    { kind: 'terminal', label: 'Terminal', href: liveJumpHref(w.branch, 'terminal'), key: '↵' },
-    ...(w.ahead > 0 && !w.merged
-      ? [
-          {
-            kind: 'review' as const,
-            label: 'Review',
-            href: `/review/${encodeURIComponent(w.branch)}/`,
-            key: 'r',
-          },
-        ]
-      : []),
+  const sections: Section[] = [
     {
-      kind: 'thread',
-      label: plan ? 'Its plan' : 'Thread',
-      href: `/?branch=${encodeURIComponent(w.branch)}&thread&from=live`,
-      key: 'o',
+      kind: 'steps',
+      label: 'Progress',
+      steps: (['plan', 'work', 'review', 'merge'] as const).map((s) => {
+        const said = words.stations[s];
+        return {
+          name: STATION_NAMES[s],
+          state: said?.state ?? 'todo',
+          ...(said?.fact ? { end: said.fact } : {}),
+          shown: (station ?? words.acting) === s,
+          pick: { kind: 'group', key, station: s },
+        };
+      }),
     },
   ];
-  const loop: NormalCardSection = {
-    kind: 'loop',
-    label: 'Its loop',
-    rows: (['plan', 'work', 'review', 'merge'] as const).map((s) => {
-      const st = words.stations[s];
-      return {
-        station: s,
-        name: NAMES[s],
-        state: st?.state ?? 'todo',
-        fact: st?.state === 'off' ? 'none: it did not plan first' : (st?.fact ?? ''),
-        ...(st?.since ? { since: st.since } : {}),
-        shown: (station ?? words.acting) === s,
-      };
-    }),
-  };
-  const sections: NormalCardSection[] = [loop];
-  const working = phase === 'working' || phase === 'writing';
   if (working) {
-    const calls = input.tools ? turnCalls(input.tools, words.live?.since) : [];
     sections.push({
       kind: 'said',
-      label: 'Its turn',
-      ...(w.activity?.tools ? { end: plural(w.activity.tools, 'call') } : {}),
-      lines: calls,
-      none: input.tools === null ? 'Reading its calls' : 'No call yet this turn',
+      label: 'This turn',
+      lines: input.tools
+        ? callLines(input.tools, {
+            worktree: w.worktree.path,
+            ...(words.live?.since ? { since: words.live.since } : {}),
+          })
+        : [],
+      none: input.tools === null ? 'Reading its calls' : 'No call yet',
     });
   } else if (report) {
     const said = reportWords(report.text);
     sections.push({
       kind: 'said',
-      label: plan ? 'Its plan' : 'What it said last',
+      label: phase === 'plan' ? 'Its plan' : 'What it said last',
       end: timeOfDay(report.at),
       lead: said.lead,
-      ...(said.sections ? { words: said.sections } : {}),
+      ...(said.sections ? { more: said.sections } : {}),
       lines: [],
     });
   }
-  const own = wires.filter((x) => x.group?.branch === key).reverse();
-  sections.push({
-    kind: 'said',
-    label: 'On the wires',
-    lines: own.map((x) => wireLine(x, false)),
-    none: 'None now: no hand-off in the last two minutes',
-  });
-  const facts = words.sub.split(' · ');
-  return {
-    head: {
-      word: words.status.word,
-      tone: words.status.tone,
-      ...(words.live?.since
-        ? {
-            more: words.status.tone === 'you' ? 'waits' : working ? 'its turn' : 'since',
-            since: words.live.since,
-          }
-        : {}),
+  sections.push(
+    handOffs(
+      wires.filter((x) => x.group?.branch === key),
+      endNames(input.participants),
+      false,
+    ),
+    {
+      kind: 'facts',
+      label: 'Agent',
+      facts: agentFacts(w, { nucleus: 'Nucleus' }).map(({ name, value }) => ({ name, value })),
     },
+  );
+  return {
     title: words.title,
     branch: w.branch,
-    facts: [...facts, ...(w.planFirst ? ['plan first'] : [])],
-    jumps,
+    state: { ...words.status, ...(words.live?.since ? { since: words.live.since } : {}) },
+    jumps: groupJumps(w, words),
     sections,
   };
 }
 
-/** Rows of the groups in `phases`, each picking its group. */
-function groupRows(input: NormalCardInput, keep: (key: string) => boolean): NormalCardRow[] {
-  return normalGroups(input.live)
+/** A row for each group in `keep`, which picks it. */
+const groupRows = (input: NormalCardInput, keep: (key: string) => boolean): LiveRow<NormalPick>[] =>
+  normalGroups(input.live)
     .filter((g) => keep(g.key))
     .map((g) => {
       const words = input.groupWords[g.key];
       return {
         tone: words?.status.tone ?? 'idle',
-        words: `${words?.status.word ?? ''}: ${words?.title ?? g.key}`,
+        words: words?.title ?? g.key,
         ...(words?.live?.since ? { since: words.live.since } : {}),
         pick: { kind: 'group', key: g.key },
       };
     });
-}
 
 function youCard(input: NormalCardInput): NormalCard {
   const waits = new Set(waitingForYou(input.live));
-  const working = (key: string) => {
-    const tone = input.groupWords[key]?.status.tone;
-    return !waits.has(key) && tone === 'run';
-  };
   const confirm = input.wires.find((w) => w.kind === 'confirm');
-  const waitRows = groupRows(input, (k) => waits.has(k));
-  if (confirm) {
-    waitRows.unshift({
-      tone: 'you',
-      words: 'Nucleus asks you to confirm a start',
-      since: confirm.at,
-      pick: { kind: 'participant', name: 'nucleus' },
-    });
-  }
-  const mine = input.wires.filter((w) => w.from === 'you' || w.to === 'you').reverse();
+  const yours: LiveRow<NormalPick>[] = [
+    ...(confirm
+      ? [
+          {
+            tone: 'you' as const,
+            words: 'Nucleus asks you to confirm a start',
+            since: confirm.at,
+            pick: { kind: 'participant' as const, name: 'nucleus' as const },
+          },
+        ]
+      : []),
+    ...groupRows(input, (key) => waits.has(key)),
+  ];
+  const work = groupRows(
+    input,
+    (key) => !waits.has(key) && input.groupWords[key]?.status.tone === 'run',
+  );
   return {
-    head: {
-      word: waits.size ? 'Your turn' : 'Nothing waits',
-      tone: waits.size ? 'you' : 'idle',
-      more: waits.size
-        ? `${waits.size} ${waits.size === 1 ? 'waits' : 'wait'} for you`
-        : 'nothing waits for you',
-    },
     title: 'You',
-    facts: ['you start, answer and approve; the merge queue lands'],
+    state: waits.size
+      ? { word: `${waits.size} ${waits.size === 1 ? 'waits' : 'wait'} for you`, tone: 'you' }
+      : { word: 'Nothing waits for you', tone: 'ok' },
     jumps: [],
     sections: [
-      { kind: 'rows', label: 'Waits for you', rows: waitRows, none: 'Nothing' },
-      { kind: 'rows', label: 'At work', rows: groupRows(input, working), none: 'No agent at work' },
-      {
-        kind: 'said',
-        label: 'On the wires',
-        lines: mine.map((w) => wireLine(w)),
-        none: 'None now: no hand-off with you in the last two minutes',
-      },
+      ...(yours.length ? [{ kind: 'rows' as const, label: 'Waits for you', rows: yours }] : []),
+      ...(work.length ? [{ kind: 'rows' as const, label: 'At work', rows: work }] : []),
+      handOffs(
+        input.wires.filter((w) => w.from === 'you' || w.to === 'you'),
+        endNames(input.participants),
+      ),
     ],
   };
 }
 
 function participantCard(input: NormalCardInput, name: Exclude<NormalShared, 'you'>): NormalCard {
   const { live } = input;
-  const touching = input.wires.filter((w) => w.from === name || w.to === name).reverse();
-  const wiresSection: NormalCardSection = {
-    kind: 'said',
-    label: 'On the wires',
-    lines: touching.map((w) => wireLine(w)),
-    none: 'None now',
-  };
-  const active = live.merges.filter((m) => !['landed', 'failed'].includes(m.state));
-  const today = live.merges.filter(
-    (m) => m.state === 'landed' && m.landed && Date.parse(m.landed) >= live.today,
+  const touching = handOffs(
+    input.wires.filter((w) => w.from === name || w.to === name),
+    endNames(input.participants),
   );
-  const landedRows = (): NormalCardRow[] =>
-    [...today].reverse().map((m) => ({
-      tone: 'ok',
-      words: m.branch,
-      end: timeOfDay(m.landed!).slice(0, 5),
-    }));
   switch (name) {
     case 'nucleus': {
+      const asks = input.wires.some((w) => w.kind === 'confirm');
       const state = live.nucleus?.conversation?.state;
       return {
-        head: {
-          word: state === 'working' ? 'In a turn' : state ? 'Waits' : 'Not started',
-          tone: state === 'working' ? 'run' : 'idle',
-        },
         title: 'Nucleus',
-        facts: ['starts workspaces when you confirm'],
-        jumps: [{ kind: 'page', label: 'Nucleus', href: '/nucleus' }],
-        sections: [wiresSection],
+        state: asks
+          ? { word: 'Asks you to confirm a start', tone: 'you' }
+          : state === 'working'
+            ? { word: 'Working', tone: 'run' }
+            : { word: state ? 'Waits for your next message' : 'Not started', tone: 'idle' },
+        jumps: [
+          {
+            kind: 'page',
+            label: 'Open Nucleus',
+            href: '/nucleus',
+            ...(asks ? { next: true as const } : {}),
+          },
+        ],
+        sections: [touching],
       };
     }
     case 'merge-queue': {
-      const kept = live.normal?.merges.keptFrom;
-      const merging = active.find((m) => m.state !== 'queued');
+      const drawn = new Set(normalGroups(live).map((g) => g.key));
+      return queueCard<NormalPick>({
+        merges: live.merges,
+        ...(live.normal?.merges.keptFrom ? {} : { empty: 'No merge on record' }),
+        pick: (key) => (drawn.has(key) ? { kind: 'group', key } : undefined),
+        said: touching,
+      });
+    }
+    case 'main': {
+      const today = live.merges.filter(
+        (m) => m.state === 'landed' && m.landed && Date.parse(m.landed) >= live.today,
+      );
       return {
-        head: {
-          word: active.length ? `${active.length} merging` : kept ? 'Empty' : 'Not kept',
-          tone: active.length ? 'run' : 'idle',
+        title: live.merges.at(-1)?.into ?? 'main',
+        state: {
+          word: today.length
+            ? `${today.length} merged today`
+            : live.normal?.merges.keptFrom
+              ? 'Nothing merged today'
+              : 'No merge on record',
+          tone: today.length ? 'ok' : 'idle',
         },
-        title: 'Merge queue',
-        facts: kept ? [`kept from ${timeOfDay(kept).slice(0, 5)}`] : ['nothing kept'],
-        jumps: merging
-          ? [
-              {
-                kind: 'page',
-                label: 'The merge',
-                href: `/?merge=${encodeURIComponent(merging.branch)}`,
-              },
-            ]
-          : [],
+        jumps: [{ kind: 'page', label: 'Open Git', href: '/git' }],
         sections: [
           {
             kind: 'rows',
-            label: 'In the queue',
-            rows: active.map((m) => {
-              const drawn = normalGroups(live).some((g) => g.key === m.branch);
-              return {
-                tone: m.state === 'needs-you' || m.state === 'ready' ? 'you' : 'run',
-                words: `${m.branch}: ${m.state}`,
-                since: m.queued,
-                ...(drawn ? { pick: { kind: 'group' as const, key: m.branch } } : {}),
-              };
-            }),
-            none: 'Nothing queued',
+            label: 'Merged today',
+            rows: [...today]
+              .reverse()
+              .map((m) => ({ tone: 'ok' as const, words: m.branch, end: timeOfDay(m.landed!) })),
+            none: 'Nothing',
           },
-          wiresSection,
+          touching,
         ],
       };
     }
-    case 'main':
-      return {
-        head: { word: `${today.length} landed today`, tone: today.length ? 'ok' : 'idle' },
-        title: live.merges.at(-1)?.into ?? 'main',
-        facts: ['the merge queue lands here'],
-        jumps: [{ kind: 'page', label: 'Git', href: '/git' }],
-        sections: [
-          { kind: 'rows', label: 'Landed today', rows: landedRows(), none: 'None kept for today' },
-          wiresSection,
-        ],
-      };
     case 'merger': {
-      const resolved = [...live.merges].reverse().find((m) => m.resolution);
+      const resolving = live.merges.find((m) => m.state === 'resolving');
+      const last = live.merges.findLast((m) => m.resolution);
       return {
-        head: { word: resolved ? 'Resolved' : 'Waits', tone: resolved ? 'ok' : 'idle' },
-        title: "Merger's agent",
-        facts: ['resolves a merge’s conflicts'],
+        title: 'Merger',
+        state: resolving
+          ? { word: 'Resolving a conflict', tone: 'run', since: resolving.updated }
+          : {
+              word: last ? 'Resolved its last conflict' : 'No conflict yet',
+              tone: last ? 'ok' : 'idle',
+            },
         jumps: [],
         sections: [
-          {
-            kind: 'words',
-            label: 'Last',
-            words: resolved
-              ? `${resolved.branch}: ${resolved.conflicts?.join(', ') ?? 'its conflicts'}`
-              : 'No conflict kept',
-          },
-          wiresSection,
+          ...(last
+            ? [
+                {
+                  kind: 'facts' as const,
+                  label: 'Its last conflict',
+                  facts: [
+                    { name: 'Branch', value: last.branch },
+                    ...(last.conflicts?.length
+                      ? [{ name: 'In', value: listed(last.conflicts) }]
+                      : []),
+                  ],
+                },
+              ]
+            : []),
+          touching,
         ],
       };
     }
   }
 }
 
-/** The card for what is picked. */
+/** The details of what is picked. */
 export function normalCard(input: NormalCardInput): NormalCard {
   const { pick } = input;
   if (pick.kind === 'group') return groupCard(input, pick.key, pick.station);
@@ -416,7 +356,7 @@ export function normalCard(input: NormalCardInput): NormalCard {
   return youCard(input);
 }
 
-/** Which records a group's card reads while it shows: its thread, and its calls while it works. */
+/** Which records a workspace's details read while they show: its thread, its calls while it works. */
 export function normalCardReads(
   input: Pick<NormalCardInput, 'pick' | 'live'>,
 ): { branch: string; tools: boolean } | null {

@@ -1,13 +1,14 @@
-// V112c (decision 1167): a group's chips in one row along its edge facing the spine. Each as near
-// its port as the others let it, in the ports' order, 4 px apart, inside the row; when they do not
-// fit, chips fold to their icon — the faded first, then the oldest, holds last — and the newest
-// keeps its words (cut to the room left as a last resort).
+// V112c (decision 1167), V119: what was just said, on the wires of one side of the spine, in one
+// row. Each as near its port as the others let it, in the ports' order, `CHIP_APART` apart, inside
+// the row; when they do not fit, they fold to their icon — the faded first, then the oldest, holds
+// last — and the newest keeps its words (cut to the room left as a last resort).
 import { describe, expect, it } from 'vitest';
 import {
   CHIP_APART,
   CHIP_FOLDED,
   chipWidth,
   packChips,
+  wordsWidth,
   type ChipIn,
   type ChipPlaced,
   type ChipRow,
@@ -64,8 +65,10 @@ describe('a chip’s width', () => {
     expect(chipWidth('Queued 2nd', '10:00')).toBeGreaterThan(chipWidth('Queued 2nd', '9:59'));
   });
 
-  it('is an icon’s alone when folded', () => {
+  it('is an icon’s alone when folded; with its words it has none (V119)', () => {
     expect(CHIP_FOLDED).toBe(24);
+    // Its words, the gap and the age, 5 px of ground at each side, two to spare.
+    expect(chipWidth('Turn ended', '12 s')).toBe(5 + wordsWidth('Turn ended') + 6 + 26 + 5 + 2);
   });
 });
 
@@ -132,14 +135,24 @@ describe('a row of chips', () => {
         }),
       ],
       0,
-      200,
+      220,
     );
     const placed = packChips(r);
     expect(problems(placed, r)).toEqual([]);
     const b = placed.find((p) => p.key === 'b')!;
     expect(b.folded).toBe(false);
     expect(b.cut).toBeDefined();
-    expect(b.width).toBeLessThanOrEqual(200 - CHIP_FOLDED - CHIP_APART);
+    expect(b.width).toBeLessThanOrEqual(220 - CHIP_FOLDED - CHIP_APART);
+  });
+
+  it('folds the newest when less than two thirds of its words would show (V119)', () => {
+    // On the line between two discs: "Label w…" says nothing its icon does not.
+    const words = 'Label watch reads again';
+    const alone = (width: number) => packChips(row([chip('a', 60, { words })], 0, width))[0]!;
+    const w = chipWidth(words, '12 s');
+    expect(alone(w)).toMatchObject({ folded: false });
+    expect(alone(w - 30).cut).toBeDefined();
+    expect(alone(w - 60)).toMatchObject({ folded: true, width: CHIP_FOLDED });
   });
 
   it('folds even the newest when its words would have no room', () => {

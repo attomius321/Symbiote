@@ -1,11 +1,11 @@
-// Live's chips (V112c, decision 1167): a route's chip says what travels on it and how long ago.
-// A group's chips share one row along its edge facing the spine (V112b leaves them at their ports,
-// 6 px apart where several leave one station); the spine's chips share a row of their own. Each
-// chip goes as near its port as the others let it, in the ports' order, `CHIP_APART` apart, inside
-// its row. When they do not fit, chips fold to their icon (their words in a tooltip): the faded
-// first, then the oldest, holds last; the newest keeps its words, cut to the room left as a last
-// resort. Pure: the words' widths come from Inter's advances as Chromium lays them out (whole
-// pixels on Linux), measured at the three caption sizes Settings' text size gives.
+// What was just said, on Live's wires (V112c, decision 1167; no pill and no icon beside the words
+// since V119): its words and how long ago, where its route leaves its card. Those of one side of
+// the spine share a row; two participants' stand between them. Each goes as near its route as the
+// others let it, in the routes' order, `CHIP_APART` apart, inside its row. When they do not fit,
+// they fold to an icon (their words in the hover card): the faded first, then the oldest; the
+// newest keeps its words, cut to the room left as a last resort. Pure: the words' widths come from
+// Inter's advances as Chromium lays them out (whole pixels on Linux), measured at the three caption
+// sizes Settings' text size gives.
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** What a chip carries into its row. */
@@ -44,14 +44,15 @@ export interface ChipPlaced {
   cut?: number;
 }
 
-/** Two chips' least distance; a folded chip's width (its icon, 24 px round). */
-export const CHIP_APART = 4;
+/** Two chips' least distance; a folded chip's width: its icon and the ground around it. */
+export const CHIP_APART = 8;
 export const CHIP_FOLDED = 24;
-/** Around a chip's words: 7 px, the icon (14), 6 px; 6 px before the age; 9 px after. */
-const CHROME = 7 + 14 + 6 + 9;
+/** The ground at each side of a chip's words, and the gap before its age. */
+const CHROME = 5 + 5;
 const AGE_GAP = 6;
-/** Words cut under this would say nothing: the chip folds instead. */
+/** Words cut under this, or to less than this share, would say nothing: the chip folds instead. */
 const LEAST_WORDS = 40;
+const LEAST_SHARE = 2 / 3;
 
 /**
  * Inter's advances in whole pixels for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at
@@ -182,8 +183,9 @@ export function packChips(row: ChipRow, size = 13): ChipPlaced[] {
   let cut: number | undefined;
   if (need() > room) {
     const c = chips[newest]!;
-    const words = full[newest]! - (need() - room) - (full[newest]! - wordsWidth(c.words, size));
-    if (words - 2 >= LEAST_WORDS) {
+    const whole = wordsWidth(c.words, size);
+    const words = whole - (need() - room);
+    if (words - 2 >= Math.max(LEAST_WORDS, LEAST_SHARE * whole)) {
       cut = Math.floor(words - 2);
       widths[newest] = full[newest]! - (need() - room);
     } else {

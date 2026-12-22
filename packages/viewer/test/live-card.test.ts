@@ -3,16 +3,24 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { IssueRecord, LiveShared, WorkspaceSummary } from '@symbiote/core';
 import { moment, type LiveMoment } from '../e2e/live-data.js';
 import { liveWiresAt } from '../src/live/live-age.js';
-import { liveCard, liveCardReads, type LiveCard, type LiveSaid } from '../src/live/live-card.js';
+import { liveCard, liveCardReads, type LiveCard } from '../src/live/live-card.js';
 import { liveGroups } from '../src/live/live-groups.js';
 import { HIVE_PICK, type LivePick } from '../src/live/hive-live-spec.js';
-import { groupWords, liveParticipants, type LiveGroupWords } from '../src/live/live-words.js';
+import type { LiveSaid } from '../src/live/live-spec.js';
+import {
+  groupWords,
+  liveParticipants,
+  wireSaid,
+  type LiveGroupWords,
+} from '../src/live/live-words.js';
+import { hiveFigures } from '../src/overview/hive-overview.js';
 import { detailAt, logAt, toolsAt, type LiveRun } from './live-records.js';
 
-// Live's details card (V112d, decision 1174): what a picked group, station, participant or Hive
-// said last, from the parts and, for a group, its records — the writer's calls from its activity,
-// the reviewer's lines from its review's log, the rounds and the spend from Hive's detail — read
-// at V112c's real moments (`e2e/live-data.ts`; the records in `fixtures/live/records/`).
+// Live's details in Hive mode (V112d, decision 1174; V119): what a picked group, step, participant
+// or Hive has to say, from the parts and, for a group, its records — the writer's calls from its
+// activity, the reviewer's lines from its review's log, the rounds and the spend from Hive's detail —
+// read at V112c's real moments (`e2e/live-data.ts`; the records in `fixtures/live/records/`). Its
+// lists have the newest first.
 
 const zone = process.env.TZ;
 beforeAll(() => {
@@ -61,100 +69,111 @@ const section = (card: LiveCard, label: string | RegExp) => {
     throw new Error(`no section ${String(label)}: ${card.sections.map((s) => s.label).join(', ')}`);
   return found;
 };
-const said = (card: LiveCard, label: string | RegExp): LiveSaid[] => {
+const said = (card: LiveCard, label: string | RegExp): readonly LiveSaid[] => {
   const found = section(card, label);
   if (found.kind !== 'said') throw new Error(`${found.label} is ${found.kind}`);
   return found.lines;
 };
 
+/** A section of rows, or of facts. */
+const rows = (card: LiveCard, label: string) => {
+  const found = section(card, label);
+  if (found.kind !== 'rows') throw new Error(`${label} is ${found.kind}`);
+  return found.rows;
+};
+const facts = (card: LiveCard, label: string) => {
+  const found = section(card, label);
+  if (found.kind !== 'facts') throw new Error(`${label} is ${found.kind}`);
+  return found.facts.map((fact) => [fact.name, fact.value]);
+};
+const labels = (card: LiveCard) => card.sections.map((s) => s.label);
+const minutes = (card: LiveCard, label: string | RegExp) =>
+  said(card, label).map((line) => [line.at?.slice(11, 19), line.words, line.end?.words]);
+
 describe('a group', () => {
-  it('reviewing: its head, its jumps, the reviewer’s lines from its log (HV13b, 15:17:24)', () => {
+  it('reviewing: its state, where it goes, its steps, the reviewer’s lines (HV13b, 15:17:24)', () => {
     const card = cardAt('hv13b-151724', { kind: 'group', key: I13 });
-    expect(card.head).toEqual({ word: 'Reviewing', tone: 'run', more: 'round 1 of 3' });
+    expect(card.state).toEqual({
+      word: 'Reviewing',
+      tone: 'run',
+      since: '2026-11-15T15:17:14.002Z',
+    });
     expect(card.title).toBe(
       'Make clock() throw a RangeError for negative or non-finite spans, as format() does',
     );
     expect(card.branch).toBe(I13);
-    expect(card.facts).toEqual(['from main', 'started 15:16', 'Claude Code · Haiku · low']);
     expect(card.jumps).toEqual([
       {
         kind: 'terminal',
-        label: 'Terminal',
+        label: 'Open Terminal',
         href: '/?branch=fix%2F13-clock-of-a-negative-span&terminal&from=live',
+        keys: '↵',
       },
       {
         kind: 'run',
-        label: 'Run tab',
+        label: 'Run',
         href: '/?branch=fix%2F13-clock-of-a-negative-span&run&from=live',
+        keys: 'r',
       },
-      { kind: 'issue', label: 'Issue #13', href: '/issues?number=13' },
-      { kind: 'forge', label: 'Issue on GitHub', href: `${LOC}/issues/13`, external: true },
-    ]);
-    const now = section(card, 'Now · the reviewer');
-    expect(now).toMatchObject({ kind: 'said', since: '2026-11-15T15:17:14.002Z' });
-    expect(said(card, 'Now · the reviewer')).toEqual([
+      { kind: 'issue', label: 'Issue #13', href: '/issues?number=13', keys: 'o' },
       {
-        at: '15:17:16',
-        tool: 'Bash',
-        words:
-          'cat src/index.js; ls; cat package.json; cat CLAUDE.md AGENTS.md 2>/dev/null | head -50; npm test 2>&1 | tail -15',
-        end: { words: '90 lines', tone: 'idle' },
-      },
-      {
-        at: '15:17:19',
-        tool: 'Bash',
-        words: 'cat bin/dur.js; ls symbiote test; git diff 58ec595..97ea058 --stat',
-        end: { words: '24 lines', tone: 'idle' },
-      },
-      {
-        at: '15:17:22',
-        tool: 'Bash',
-        words: "node -e '",
-        end: { words: '13 lines', tone: 'idle' },
+        kind: 'forge',
+        label: 'Issue on GitHub',
+        href: `${LOC}/issues/13`,
+        external: true,
+        keys: '⇧O',
       },
     ]);
-    // The loop: a row a station, the one shown marked.
-    const loop = section(card, 'The loop');
-    expect(loop.kind === 'loop' && loop.rows.map((r) => [r.station, r.state, r.shown])).toEqual([
-      ['write', 'done', false],
-      ['check', 'done', false],
-      ['review', 'now', true],
-      ['land', 'todo', false],
+    // Its steps, the one shown marked; a click on one picks it.
+    const steps = section(card, 'Progress');
+    expect(steps.end).toBe('Round 1 of 3');
+    expect(
+      steps.kind === 'steps' && steps.steps.map((s) => [s.name, s.state, s.end, s.shown]),
+    ).toEqual([
+      ['Write', 'done', 'Pushed 97ea058', false],
+      ['Check', 'done', 'Passed in 0.16 s', false],
+      ['Review', 'now', undefined, true],
+      ['Land', 'todo', undefined, false],
     ]);
-    const rounds = section(card, 'Rounds');
-    expect(rounds.kind === 'rows' && rounds.rows).toEqual([
-      { tone: 'run', words: 'Round 1: reviewing' },
+    expect(steps.kind === 'steps' && steps.steps[0]!.pick).toEqual({
+      kind: 'group',
+      key: I13,
+      station: 'write',
+    });
+    expect(minutes(card, 'Review')).toEqual([
+      ['15:17:22', "Ran node -e '", '13 lines'],
+      [
+        '15:17:19',
+        'Ran cat bin/dur.js; ls symbiote test; git diff 58ec595..97ea058 --stat',
+        '24 lines',
+      ],
+      [
+        '15:17:16',
+        'Ran cat src/index.js; ls; cat package.json; cat CLAUDE.md AGENTS.md 2>/dev/null | head -50; npm test 2>&1 | tail -15',
+        '90 lines',
+      ],
+    ]);
+    // No round ended yet.
+    expect(labels(card)).toEqual(['Progress', 'Review', 'Hand-offs', 'Spend', 'Agent']);
+    expect(facts(card, 'Agent')).toEqual([
+      ['Agent', 'Claude Code'],
+      ['Model', 'Haiku'],
+      ['Effort', 'Low'],
+      // The day it was started, or the time today.
+      ['Started', expect.any(String)],
+      ['Lands by', 'The merge queue'],
+      ['Pushed', '97ea058, 15:17'],
     ]);
   });
 
-  it('its writer picked: the last five calls from its activity, its words or its command, how each ended', () => {
+  it('its writer picked: its last calls, in its own words, and how each ended', () => {
     const card = cardAt('hv13b-151724', { kind: 'group', key: I13, station: 'write' });
-    expect(said(card, 'Last · the writer')).toEqual([
-      {
-        at: '15:16:55',
-        tool: 'Edit',
-        words: 'test/durations.test.js',
-        end: { words: '+13', tone: 'idle' },
-      },
-      {
-        at: '15:16:56',
-        tool: 'Bash',
-        words: 'Run tests to confirm new clock tests fail',
-        end: { words: '397 ms', tone: 'idle' },
-      },
-      {
-        at: '15:17:00',
-        tool: 'Edit',
-        words: 'src/index.js',
-        end: { words: '+6 −1', tone: 'idle' },
-      },
-      { at: '15:17:00', tool: 'Edit', words: 'src/index.js', end: { words: '+1', tone: 'idle' } },
-      {
-        at: '15:17:03',
-        tool: 'Bash',
-        words: 'Run full tests, then commit the fix',
-        end: { words: '14 passed', tone: 'ok' },
-      },
+    expect(minutes(card, 'The writer’s last calls').slice(0, 5)).toEqual([
+      ['15:17:03', 'Run full tests, then commit the fix', '14 passed'],
+      ['15:17:00', 'Edited src/index.js', '+1'],
+      ['15:17:00', 'Edited src/index.js', '+6 −1'],
+      ['15:16:56', 'Run tests to confirm new clock tests fail', '397 ms'],
+      ['15:16:55', 'Edited test/durations.test.js', '+13'],
     ]);
   });
 
@@ -164,79 +183,43 @@ describe('a group', () => {
       key: 'fix/1-parse-1h-30m-throws-a-2',
       station: 'write',
     });
-    const lines = said(card, /· the writer$/);
-    expect(lines.map((l) => [l.tool, l.words, l.end])).toEqual([
+    expect(said(card, 'This turn').map((l) => [l.words, l.end])).toEqual([
+      ["Ran python3 - <<'E' …", { words: '10 passed', tone: 'ok' }],
       [
-        'Bash',
-        'cat src/index.js; ls test; cat package.json; cat /tmp/hv12-real/loc/symbiote/AGENTS.md; ls CLAUDE.md AGENTS.md 2>&1',
-        { words: 'exit 2', tone: 'fail' },
-      ],
-      [
-        'Bash',
-        'cat test/durations.test.js; grep -n parse bin/dur.js test/cli.test.js',
+        'Ran cat test/durations.test.js; grep -n parse bin/dur.js test/cli.test.js',
         { words: '217 ms', tone: 'idle' },
       ],
-      ['Bash', "python3 - <<'E' …", { words: '10 passed', tone: 'ok' }],
-    ]);
-  });
-
-  it('a long command is cut to a line’s room, 140 characters (HV4, 08:22:51)', () => {
-    const card = cardAt('hv4-082251', { kind: 'group', key: HV4, station: 'write' });
-    const lines = said(card, /· the writer$/);
-    const long = lines.find((l) => l.words.startsWith('until grep -q'));
-    expect(long?.words).toHaveLength(140);
-    expect(long?.words.endsWith('…')).toBe(true);
-    expect(lines.every((l) => l.words.length <= 140)).toBe(true);
-  });
-
-  it('a call not ended while its writer works is running', () => {
-    const m = moment('hv13b-151724');
-    // 0.1 s after its Bash started (15:16:56.911), before its end (397 ms later).
-    const at = '2026-11-15T15:16:57.011Z';
-    const tools = toolsAt('hv13b', I13, at)!;
-    const card = liveCard({
-      ...baseInput(m, Date.parse(at)),
-      pick: { kind: 'group', key: I13, station: 'write' },
-      workspaces: [
-        { ...workspaceOf(m, I13), agent: { ...workspaceOf(m, I13).agent, state: 'working' } },
+      [
+        'Ran cat src/index.js; ls test; cat package.json; cat /tmp/hv12-real/loc/symbiote/AGENTS.md; ls CLAUDE.md AGENTS.md 2>&1',
+        { words: 'exit 2', tone: 'fail' },
       ],
-      tools,
-    });
-    expect(said(card, /· the writer$/).at(-1)).toEqual({
-      at: '15:16:56',
-      tool: 'Bash',
-      words: 'Run tests to confirm new clock tests fail',
-      end: { words: 'running', tone: 'run' },
-    });
+    ]);
   });
 
   it('its check picked: each command, passed or failed, and its time', () => {
     const card = cardAt('hv13b-151724', { kind: 'group', key: I13, station: 'check' });
-    const check = section(card, 'Last · the check');
-    expect(check).toMatchObject({ kind: 'said', end: 'on 97ea058' });
-    expect(said(card, 'Last · the check')).toEqual([
+    expect(section(card, 'Check')).toMatchObject({ kind: 'said', end: 'On 97ea058' });
+    expect(said(card, 'Check')).toEqual([
       // The command's own time (155 ms); the check's, 156, is the canvas's.
-      { mark: 'passed', words: 'npm test', end: { words: '0.15 s', tone: 'ok' } },
+      { mark: 'passed', words: 'npm test', end: { words: '0.15 s', tone: 'idle' } },
     ]);
   });
 
   it('landed: the landing’s lines, its rounds and its spend (HV13b, 15:17:37)', () => {
     const card = cardAt('hv13b-151737', { kind: 'group', key: I13 });
-    expect(card.head.tone).toBe('ok');
-    expect(said(card, /· the landing$/)).toEqual([
-      { at: '15:17:30', words: 'Queued to land in main' },
-      { at: '15:17:35', words: 'Landed in main · pushed' },
+    expect(card.state).toEqual({ word: 'Landed', tone: 'ok' });
+    expect(minutes(card, 'Landing')).toEqual([
+      ['15:17:35', 'Landed in main, pushed', undefined],
+      ['15:17:30', 'Joined the merge queue', undefined],
     ]);
-    const rounds = section(card, 'Rounds');
-    expect(rounds.kind === 'rows' && rounds.rows).toEqual([
-      { tone: 'ok', words: 'Round 1: Approved', end: '14 s · $0.16' },
+    expect(rows(card, 'Rounds')).toEqual([
+      { tone: 'ok', words: 'Round 1: approved', end: '14 s, $0.16' },
     ]);
-    const spend = section(card, 'Spend');
-    expect(spend).toMatchObject({
-      kind: 'facts',
-      end: '$0.17',
-      words: 'Spent $0.17: the writer $0.01, 1 review $0.16',
-    });
+    expect(facts(card, 'Spend')).toEqual([
+      ['Spent', '$0.17'],
+      ['Writer', '$0.01'],
+      ['Reviews', '$0.16, one review'],
+    ]);
   });
 
   it('a conflict sent back: the landing says what conflicts (HV12, 13:11:45)', () => {
@@ -245,75 +228,74 @@ describe('a group', () => {
       key: 'fix/1-parse-1h-30m-throws-a-2',
       station: 'land',
     });
-    expect(said(card, /· the landing$/)).toEqual([
-      { at: '13:11:41', words: 'Queued to land in main' },
+    expect(said(card, 'Landing')).toEqual([
       {
-        at: '13:11:43',
+        at: '2026-11-14T13:11:43.519Z',
+        icon: 'stopped',
         words: 'Conflicts with main: src/index.js, test/durations.test.js',
-        end: { words: 'conflict', tone: 'fail' },
       },
+      { at: '2026-11-14T13:11:41.441Z', icon: 'queued', words: 'Joined the merge queue' },
     ]);
   });
 
-  it('waiting for your merge: the request acts, its lines and its jump (HV12, 13:02:40)', () => {
+  it('waiting for your merge: the request is the next thing to do, and its state (HV12, 13:02:40)', () => {
     const card = cardAt('hv12-130240', { kind: 'group', key: 'fix/1-parse-1h-30m-throws-a' });
-    expect(card.head.tone).toBe('you');
-    expect(said(card, 'Now · the request')).toEqual([
-      { at: '13:01:36', words: 'Opened pull request #9' },
-      {
-        at: '13:01:36',
-        words: 'Open: waiting for your merge',
-        end: { words: 'read', tone: 'you' },
-      },
-      { words: 'Symbiote’s review: not posted yet' },
-    ]);
-    expect(card.jumps.at(-1)).toEqual({
+    expect(card.state.tone).toBe('you');
+    // What to do next is first, and filled.
+    expect(card.jumps[0]).toEqual({
       kind: 'request',
-      label: 'Pull request #9',
+      label: 'Pull Request #9',
       href: `${LOC}/pull/9`,
       external: true,
+      keys: '⇧O',
+      next: true,
     });
+    expect(facts(card, 'Pull request')).toEqual([
+      ['State', 'Open: waiting for your merge'],
+      ['Opened', '13:01'],
+      ['Last read', '13:01'],
+      ['Review', 'Not posted yet'],
+    ]);
   });
 
   it('stopped after three rounds: each round’s verdict, the reviewer’s last lines and its summary (HV4, 08:48:30)', () => {
     const card = cardAt('hv4-084830', { kind: 'group', key: HV4, station: 'review' });
-    expect(card.head).toMatchObject({ tone: 'fail' });
-    const rounds = section(card, 'Rounds');
-    expect(rounds.kind === 'rows' && rounds.rows).toEqual([
-      { tone: 'fail', words: 'Round 1: 2 defects proven', end: '8 min 25 s · $3.07' },
-      { tone: 'fail', words: 'Round 2: 1 defect proven', end: '3 min 39 s · $1.35' },
-      { tone: 'fail', words: 'Round 3: 1 defect proven', end: '3 min 46 s · $1.53' },
+    expect(card.state).toMatchObject({ tone: 'fail', stopped: true });
+    expect(rows(card, 'Rounds')).toEqual([
+      { tone: 'fail', words: 'Round 3: 1 defect proven', end: '3 min 46 s, $1.53' },
+      { tone: 'fail', words: 'Round 2: 1 defect proven', end: '3 min 39 s, $1.35' },
+      { tone: 'fail', words: 'Round 1: 2 defects proven', end: '8 min 25 s, $3.07' },
     ]);
-    const review = section(card, 'Last · the reviewer');
-    expect(review).toMatchObject({ kind: 'said', end: 'Round 3: 1 defect proven' });
+    const review = section(card, 'Review');
+    expect(review).toMatchObject({ kind: 'said', end: 'Round 3' });
     expect(review.kind === 'said' && review.lead).toMatch(/^The round-2 defect is fixed\./);
-    expect(said(card, 'Last · the reviewer').map((l) => [l.at, l.tool, l.words, l.end])).toEqual([
-      [
-        '08:47:56',
-        'Bash',
-        'timeout 500 npx tsc -p tsconfig.json 2>&1 | tail -10; echo exit ${PIPESTATUS[0]}',
-        { words: '1 line', tone: 'idle' },
-      ],
-      [
-        '08:48:00',
-        'Bash',
-        'timeout 600 npx vitest run packages/cli/test/hive-request-checkout.test.ts 2>&1 | grep -E "FAIL|AssertionError|Tests "',
-        { words: '5 lines', tone: 'idle' },
-      ],
-      ['08:48:14', undefined, 'Writing its answer', { words: '1 line', tone: 'idle' }],
-      ['08:48:15', 'Install', 'pnpm install --frozen-lockfile', { words: '184 ms', tone: 'ok' }],
+    const lines = said(card, 'Review');
+    expect(lines).toHaveLength(7);
+    expect(lines.slice(0, 5).map((l) => [l.at?.slice(11, 19), l.words, l.end])).toEqual([
       [
         '08:48:15',
-        'Rerun',
         // The test's name: the last part of its path through the suites.
-        expect.stringMatching(/^merged on the forge, your uncommitted file in main's way/),
-        { words: 'fails', tone: 'fail' },
+        expect.stringMatching(/^Reran merged on the forge, your uncommitted file in main's way/),
+        { words: 'failed', tone: 'fail' },
+      ],
+      ['08:48:15', 'Ran pnpm install --frozen-lockfile', { words: '184 ms', tone: 'idle' }],
+      ['08:48:14', 'Writing its answer', { words: '1 line', tone: 'idle' }],
+      [
+        '08:48:00',
+        'Ran timeout 600 npx vitest run packages/cli/test/hive-request-checkout.test.ts 2>&1 | grep -E "FAIL|AssertionError|Tests "',
+        { words: '5 lines', tone: 'idle' },
+      ],
+      [
+        '08:47:56',
+        'Ran timeout 500 npx tsc -p tsconfig.json 2>&1 | tail -10; echo exit ${PIPESTATUS[0]}',
+        { words: '1 line', tone: 'idle' },
       ],
     ]);
-    const spend = section(card, 'Spend');
-    expect(spend).toMatchObject({
-      words: 'Spent $5.94: the writer’s cost not read, 3 reviews $5.94',
-    });
+    expect(facts(card, 'Spend')).toEqual([
+      ['Spent', '$5.94'],
+      ['Writer', 'Not read'],
+      ['Reviews', '$5.94, 3 reviews'],
+    ]);
   });
 
   it('the reviewer’s words are quoted, its pieces of one stream joined (HV4, 08:14:53)', () => {
@@ -336,15 +318,27 @@ describe('a group', () => {
       ],
       review: logAt('hv4', HV4, '2026-11-02T08-14-25-087Z-f89be1', at),
     });
-    expect(said(card, /· the reviewer$/).at(-1)).toEqual({
-      at: '08:14:52',
+    expect(said(card, 'Review')[0]).toMatchObject({
       words:
         "Reading the runner's landing code next, then I'll write tests against the fake forge.",
       quote: true,
     });
   });
 
-  it('reads only what the card shows: the activity for the writer, the log for the reviewer', () => {
+  it('its hand-offs, without its own name on each', () => {
+    const card = cardAt('hv13b-151724', { kind: 'group', key: I13 });
+    const lines = said(card, 'Hand-offs');
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.every((line) => !line.about?.includes(I13))).toBe(true);
+    expect(lines.map((line) => line.at)).toEqual(
+      lines
+        .map((line) => line.at)
+        .sort()
+        .reverse(),
+    );
+  });
+
+  it('reads only what the details show: the activity for the writer, the log for the reviewer', () => {
     const m = moment('hv13b-151724');
     const input = baseInput(m, Date.parse(m.at));
     const group = { ...input, pick: { kind: 'group', key: I13 } as LivePick };
@@ -374,30 +368,6 @@ describe('a group', () => {
 });
 
 describe('a forming group', () => {
-  it('its place in the issue queue, the classifier, its issue (HV13b’s #14, 15:17:24)', () => {
-    const card = cardAt('hv13b-151724', { kind: 'group', key: '#14' });
-    expect(card.head).toEqual({
-      word: 'Waits for a place',
-      tone: 'idle',
-      more: '1st in the issue queue',
-    });
-    expect(card.title).toBe('#14 format() drops milliseconds');
-    expect(card.facts).toEqual(['labelled 15:16 by attomius321']);
-    expect(card.jumps).toEqual([{ kind: 'issue', label: 'Issue #14', href: '/issues?number=14' }]);
-    const place = section(card, 'Its place');
-    expect(place.kind === 'rows' && place.rows).toEqual([
-      { tone: 'idle', words: 'waits: 1 at once, #13 is open' },
-    ]);
-    const classifier = section(card, 'The classifier');
-    expect(classifier.kind === 'facts' && classifier.facts).toEqual([
-      { name: 'Runs', value: '1' },
-      { name: 'Cost', value: '$0.03' },
-    ]);
-    expect(said(card, 'What was said').some((l) => l.words.includes('#14'))).toBe(true);
-  });
-});
-
-describe('a forming group, its classification read (V112e, decision 1184)', () => {
   // HV13b's real record of #14's classification, as `/api/issues/14/classification` answers it.
   const record = JSON.parse(
     readFileSync(new URL('./fixtures/live/records/hv13b/issues/14.json', import.meta.url), 'utf8'),
@@ -411,80 +381,99 @@ describe('a forming group, its classification read (V112e, decision 1184)', () =
     });
   };
 
-  it('the classifier’s decision, the writer it chose and its reasons; the brief it starts with', () => {
-    const read = card(record);
-    const classifier = section(read, 'The classifier');
-    expect(classifier.end).toBe('8.1 s · $0.03');
-    expect(classifier.kind === 'facts' && classifier.facts).toEqual([
-      { name: 'Decision', value: 'Take: a fix' },
-      { name: 'Writer', value: 'Sonnet · medium' },
+  it('its place in the issue queue and why it waits; the classifier’s count until it is read', () => {
+    const unread = card(null);
+    expect(unread.title).toBe('#14 format() drops milliseconds');
+    expect(unread.state).toEqual({ word: 'Waits for a place', tone: 'idle' });
+    expect(unread.jumps).toEqual([
+      { kind: 'issue', label: 'Issue #14', href: '/issues?number=14', keys: 'o' },
     ]);
-    expect(classifier.kind === 'facts' && classifier.words).toBe(record.answer!.reasons.join(' '));
-    const brief = section(read, 'The brief it starts with');
-    expect(brief.end).toBe('in place of the issue’s text');
-    expect(brief.kind === 'text' && brief.text).toBe(record.brief);
-    expect(read.jumps).toEqual([
-      { kind: 'issue', label: 'Issue #14', href: '/issues?number=14' },
-      { kind: 'forge', label: 'Issue on GitHub', href: record.url, external: true },
+    const queue = section(unread, 'In the issue queue');
+    expect(queue.end).toBe('1st');
+    expect(facts(unread, 'In the issue queue')).toEqual([['Labelled', '15:16, by attomius321']]);
+    expect(queue.kind === 'facts' && queue.words).toBe('Waits for #13: 1 at once');
+    expect(facts(unread, 'Classifier')).toEqual([
+      ['Runs', '1'],
+      ['Cost', '$0.03'],
     ]);
+    expect(said(unread, 'Hand-offs').some((l) => l.words.includes('#14'))).toBe(true);
+    expect(labels(unread)).not.toContain('The brief it starts with');
   });
 
-  it('until it is read, the classifier’s runs and cost from the queue', () => {
-    const unread = card(null);
-    const classifier = section(unread, 'The classifier');
-    expect(classifier.kind === 'facts' && classifier.facts).toEqual([
-      { name: 'Runs', value: '1' },
-      { name: 'Cost', value: '$0.03' },
+  it('read (V112e, decision 1184): its decision, the writer and why; the brief it starts with', () => {
+    const read = card(record);
+    expect(facts(read, 'Classifier')).toEqual([
+      ['Decision', 'Take: a fix'],
+      ['Writer', 'Sonnet, medium'],
+      ['Took', '8.1 s, $0.03'],
     ]);
-    expect(unread.sections.some((s) => s.label === 'The brief it starts with')).toBe(false);
+    const classifier = section(read, 'Classifier');
+    expect(classifier.kind === 'facts' && classifier.words).toBe(record.answer!.reasons.join(' '));
+    const brief = section(read, 'The brief it starts with');
+    expect(brief.kind === 'text' && brief.text).toBe(record.brief);
+    expect(read.jumps).toEqual([
+      { kind: 'issue', label: 'Issue #14', href: '/issues?number=14', keys: 'o' },
+      { kind: 'forge', label: 'Issue on GitHub', href: record.url, external: true, keys: '⇧O' },
+    ]);
   });
 });
 
 describe('a participant', () => {
-  it('Limits paused: the week’s usage against the threshold, what it said, its settings (HV12, 13:02:40)', () => {
+  it('Limits paused: usage against the threshold, what it holds, its settings (HV12, 13:02:40)', () => {
     const card = cardAt('hv12-130240', { kind: 'participant', name: 'limits' });
-    expect(card.head).toMatchObject({ word: 'Paused', tone: 'info' });
     expect(card.title).toBe('Limits');
+    expect(card.state).toMatchObject({ word: 'Paused', tone: 'info' });
     const usage = section(card, 'Usage');
     expect(usage.kind === 'meters' && usage.meters).toEqual([
-      { name: 'The week', percent: 39, value: '39 %', tone: 'info', mark: 30 },
+      { name: 'The week', percent: 39, value: '39 %', high: true, mark: 30 },
     ]);
-    expect(card.jumps).toEqual([
-      { kind: 'page', label: 'Hive mode settings', href: '/settings?prompt=hive-mode' },
-    ]);
-    const lines = said(card, 'What it said last');
-    expect(lines.length).toBeGreaterThan(0);
-    expect(lines.every((l) => l.ends?.includes('Limits'))).toBe(true);
-  });
-
-  it('Limits paused: what it holds, each picking its group (V112e, decision 1184)', () => {
-    const card = cardAt('hv12-130240', { kind: 'participant', name: 'limits' });
-    const held = section(card, 'Held');
-    expect(held.end).toBe('until usage allows');
-    expect(held.kind === 'rows' && held.rows.map((r) => [r.tone, r.words, r.pick])).toEqual([
+    // Each group it holds, which its row picks (V112e, decision 1184).
+    expect(rows(card, 'Held until usage allows').map((r) => [r.tone, r.words, r.pick])).toEqual([
       [
         'info',
-        'dur CLI: exit with code 1 when any input cannot be parsed · its writer’s start',
+        'dur CLI: exit with code 1 when any input cannot be parsed',
         { kind: 'group', key: 'fix/8-dur-exits-0-when-an' },
       ],
     ]);
-    expect(
-      cardAt('hv13b-151724', { kind: 'participant', name: 'limits' }).sections.some(
-        (s) => s.label === 'Held',
-      ),
-    ).toBe(false);
+    expect(facts(card, 'Set to')).toEqual([
+      ['Pauses at', '30 % of a window'],
+      ['Budget', 'None'],
+    ]);
+    expect(card.jumps).toEqual([
+      { kind: 'page', label: 'Hive Settings', href: '/settings?prompt=hive-mode' },
+    ]);
+    const lines = said(card, 'Hand-offs');
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.every((l) => l.about?.toLowerCase().includes('the limits'))).toBe(true);
+    expect(labels(cardAt('hv13b-151724', { kind: 'participant', name: 'limits' }))).not.toContain(
+      'Held until usage allows',
+    );
   });
 
   it('the merge queue after a conflict: what it told Hive (HV12, 13:11:45)', () => {
     const card = cardAt('hv12-131145', { kind: 'participant', name: 'merge-queue' });
-    const lines = said(card, 'What it said last');
-    expect(lines.some((l) => /conflict/i.test(l.words) && l.ends === 'Merge queue → Hive')).toBe(
-      true,
-    );
+    expect(card.state).toEqual({ word: 'Empty', tone: 'idle' });
+    expect(
+      said(card, 'Hand-offs').some(
+        (l) => /conflict/i.test(l.words) && l.about?.startsWith('The merge queue to Hive'),
+      ),
+    ).toBe(true);
   });
 
-  it('every participant has a card; Alpha Ceph’s jump is its page, the issues’ the Issues page', () => {
-    const names: LiveShared[] = [
+  it('the issue queue: each issue, its state in words, which its row picks', () => {
+    const card = cardAt('hv13b-151724', { kind: 'participant', name: 'issues' });
+    expect(rows(card, 'In the queue')).toEqual([
+      {
+        tone: 'idle',
+        words: '#14 format() drops milliseconds',
+        end: 'Taken',
+        pick: { kind: 'group', key: '#14' },
+      },
+    ]);
+  });
+
+  it('every participant has its details; Alpha Ceph’s page, the issues’ the Issues page', () => {
+    const names: Exclude<LiveShared, 'hive'>[] = [
       'watch',
       'issues',
       'classifier',
@@ -495,29 +484,27 @@ describe('a participant', () => {
       'forge',
     ];
     for (const name of names) {
-      const card = cardAt('hv13b-151724', {
-        kind: 'participant',
-        name: name as Exclude<LiveShared, 'hive'>,
-      });
-      expect(card.title).not.toBe('');
+      const card = cardAt('hv13b-151724', { kind: 'participant', name });
+      expect(card.title, name).not.toBe('');
+      expect(card.state.word, name).not.toBe('');
+      expect(labels(card).at(-1), name).toBe('Hand-offs');
     }
     // Its page by the name over it (fix/small-fixes): Alpha Ceph while Hive is on (decision 682).
     const alpha = cardAt('hv13b-151724', { kind: 'participant', name: 'alpha' });
     expect(alpha.title).toBe('Alpha Ceph');
-    expect(alpha.jumps).toEqual([{ kind: 'page', label: 'Alpha Ceph', href: '/nucleus' }]);
+    expect(alpha.jumps).toEqual([{ kind: 'page', label: 'Open Alpha Ceph', href: '/nucleus' }]);
     expect(cardAt('hv13b-151724', { kind: 'participant', name: 'watch' }).jumps).toEqual([
-      { kind: 'page', label: 'Issues', href: '/issues' },
+      { kind: 'page', label: 'Open Issues', href: '/issues' },
     ]);
   });
 });
 
 describe('Hive', () => {
-  it('what waits for you, what is in flight, what Hive said (HV12, 13:02:40)', () => {
+  it('what waits for you, what is in flight (HV12, 13:02:40)', () => {
     const card = cardAt('hv12-130240', HIVE_PICK);
-    expect(card.head).toEqual({ word: 'Hive', tone: 'hive', more: 'on' });
-    expect(card.title).toBe('2 wait for you');
-    const yours = section(card, 'Your turn');
-    expect(yours.kind === 'rows' && yours.rows.map((r) => [r.words, r.pick])).toEqual([
+    expect(card.title).toBe('Hive');
+    expect(card.state).toEqual({ word: '2 wait for you', tone: 'you' });
+    expect(rows(card, 'Waits for you').map((r) => [r.words, r.pick])).toEqual([
       [
         'Make parse accept whitespace between units, e.g. "1h 30m"',
         { kind: 'group', key: 'fix/1-parse-1h-30m-throws-a' },
@@ -527,44 +514,47 @@ describe('Hive', () => {
         { kind: 'group', key: 'feature/2-support-days-d-in-parse' },
       ],
     ]);
-    const flight = section(card, 'In flight');
-    expect(flight.kind === 'rows' && flight.rows.map((r) => [r.tone, r.words])).toEqual([
+    expect(rows(card, 'In flight').map((r) => [r.tone, r.words])).toEqual([
       ['info', 'dur CLI: exit with code 1 when any input cannot be parsed'],
     ]);
-    expect(card.sections.some((s) => s.label === 'Stopped')).toBe(false);
+    expect(labels(card)).not.toContain('Stopped');
   });
 
-  it('in flight and forming apart, as the head counts them (HV13b, 15:17:24; V112e)', () => {
+  it('in flight and forming apart, as the toolbar counts them (HV13b, 15:17:24; V112e)', () => {
     const card = cardAt('hv13b-151724', HIVE_PICK);
-    expect(card.title).toBe('1 in flight');
-    const flight = section(card, 'In flight');
-    expect(flight.kind === 'rows' && flight.rows.map((r) => r.pick)).toEqual([
-      { kind: 'group', key: I13 },
-    ]);
-    const forming = section(card, 'Forming');
-    expect(forming.kind === 'rows' && forming.rows.map((r) => [r.words, r.pick])).toEqual([
+    expect(card.state).toEqual({ word: '1 in flight', tone: 'run' });
+    expect(rows(card, 'In flight').map((r) => r.pick)).toEqual([{ kind: 'group', key: I13 }]);
+    expect(rows(card, 'Forming').map((r) => [r.words, r.pick])).toEqual([
       ['#14 format() drops milliseconds', { kind: 'group', key: '#14' }],
     ]);
   });
 
-  it('nothing in flight, said once (HV13b, 15:15:20; V112e)', () => {
-    const card = cardAt('hv13b-151520', HIVE_PICK);
-    expect(card.title).toBe('Nothing in flight');
-    expect(card.facts).toEqual([]);
+  it('nothing in flight, said once (HV13b, 15:15:20; V112e); how it is set', () => {
+    const m = moment('hv13b-151520');
+    const card = liveCard({
+      ...baseInput(m, Date.parse(m.at)),
+      set: { on: true, into: 'main', by: 'queue', budget: 10 },
+    });
+    expect(card.state).toEqual({ word: 'Nothing in flight', tone: 'idle' });
+    expect(card.about).toBeUndefined();
+    expect(labels(card)).toEqual(['Set to', 'Hand-offs']);
+    expect(facts(card, 'Set to')).toEqual([
+      ['Lands in', 'main, by the merge queue'],
+      ['Budget', '$10 a workspace'],
+    ]);
   });
 
-  it('stopped groups, and nothing in flight (HV4, 08:48:30)', () => {
+  it('stopped groups wait for you too (HV4, 08:48:30)', () => {
     const card = cardAt('hv4-084830', HIVE_PICK);
-    expect(card.title).toBe('Nothing in flight');
-    const stopped = section(card, 'Stopped');
-    expect(stopped.kind === 'rows' && stopped.rows.map((r) => [r.tone, r.words])).toEqual([
+    expect(card.state).toEqual({ word: 'Nothing in flight', tone: 'idle' });
+    expect(rows(card, 'Stopped').map((r) => [r.tone, r.words])).toEqual([
       ['fail', 'HV4: Hive lands through a pull or merge request'],
     ]);
   });
 });
 
 describe('Hive off (V112e, decision 1182)', () => {
-  it('Hive is off: each group paused at its step, what turning it on does', () => {
+  it('each group paused at its step, what turning it on does', () => {
     // HV4 at 08:22:51, writing, as Hive off leaves it.
     const m = moment('hv4-082251');
     const workspaces = m.workspaces.workspaces.map((w) =>
@@ -576,26 +566,24 @@ describe('Hive off (V112e, decision 1182)', () => {
       workspaces: { ...m.workspaces, workspaces },
     };
     const card = liveCard(baseInput(off, Date.parse(m.at)));
-    expect(card.head).toEqual({ word: 'Hive', tone: 'idle', more: 'off' });
-    expect(card.title).toBe('Hive is off');
-    expect(card.facts).toEqual([
-      'Each group keeps its step: Turn on Hive goes on from it. A landing already in the merge queue goes on.',
-    ]);
-    const paused = section(card, 'Paused by Hive off');
-    expect(
-      paused.kind === 'rows' && paused.rows.map((r) => [r.tone, r.words, r.end, r.pick]),
-    ).toEqual([
+    expect(card.title).toBe('Hive');
+    expect(card.state).toEqual({ word: 'Off', tone: 'idle' });
+    expect(card.about).toBe(
+      'Each workspace keeps its step, and goes on from it once Hive is on again. ' +
+        'A landing already in the merge queue goes on now.',
+    );
+    expect(rows(card, 'Paused').map((r) => [r.tone, r.words, r.end, r.pick])).toEqual([
       [
         'idle',
         'HV4: Hive lands through a pull or merge request',
-        'writing',
+        'Writing',
         { kind: 'group', key: HV4 },
       ],
     ]);
-    expect(card.sections.some((s) => s.label === 'In flight')).toBe(false);
+    expect(labels(card)).not.toContain('In flight');
   });
 
-  it('Alpha Ceph is Nucleus again: its card and its page by that name', () => {
+  it('Alpha Ceph is Nucleus again: its details and its page by that name', () => {
     const m = moment('hv13b-151724');
     const off = { ...m, hive: { ...m.hive, on: false, wires: [] } };
     const card = liveCard({
@@ -603,7 +591,7 @@ describe('Hive off (V112e, decision 1182)', () => {
       pick: { kind: 'participant', name: 'alpha' },
     });
     expect(card.title).toBe('Nucleus');
-    expect(card.jumps).toEqual([{ kind: 'page', label: 'Nucleus', href: '/nucleus' }]);
+    expect(card.jumps).toEqual([{ kind: 'page', label: 'Open Nucleus', href: '/nucleus' }]);
   });
 });
 
@@ -632,13 +620,13 @@ function baseInput(m: LiveMoment, now: number) {
       hive: m.hive,
       merges: m.merges,
       nucleus: null,
-      groups,
+      inFlight: hiveFigures(workspaces, null, now).inFlight.count,
       now,
     }),
     workspaces,
     hive: m.hive,
     merges: m.merges,
-    wires: liveWiresAt(m.hive.wires, now),
+    wires: liveWiresAt(m.hive.wires.map(wireSaid), now),
     now,
   };
 }

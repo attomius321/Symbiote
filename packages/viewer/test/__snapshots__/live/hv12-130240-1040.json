@@ -1,0 +1,1710 @@
+{
+  "layout": {
+    "width": 1040,
+    "height": 848,
+    "map": {
+      "width": 1040,
+      "height": 848
+    },
+    "tall": false,
+    "spine": {
+      "y": 424,
+      "x1": 79,
+      "x2": 961,
+      "participants": {
+        "watch": {
+          "x": 79,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "issues": {
+          "x": 189,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "classifier": {
+          "x": 300,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "alpha": {
+          "x": 410,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "hive": {
+          "x": 520,
+          "y": 424,
+          "r": 36,
+          "words": 104,
+          "beside": false,
+          "top": 382,
+          "bottom": 504
+        },
+        "limits": {
+          "x": 630,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "merge-queue": {
+          "x": 740,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "main": {
+          "x": 851,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "forge": {
+          "x": 961,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        }
+      }
+    },
+    "groups": [
+      {
+        "key": "fix/8-dur-exits-0-when-an",
+        "branch": "fix/8-dur-exits-0-when-an",
+        "issue": 8,
+        "forming": false,
+        "side": "above",
+        "place": 1,
+        "row": 0,
+        "column": 0,
+        "x": 24,
+        "y": 22,
+        "width": 319,
+        "height": 161,
+        "stations": [
+          {
+            "name": "write",
+            "x": 47,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "check",
+            "x": 122,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "review",
+            "x": 197,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "land",
+            "x": 272,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          }
+        ]
+      },
+      {
+        "key": "fix/1-parse-1h-30m-throws-a",
+        "branch": "fix/1-parse-1h-30m-throws-a",
+        "issue": 1,
+        "forming": false,
+        "side": "below",
+        "place": 1,
+        "row": 0,
+        "column": 0,
+        "x": 24,
+        "y": 665,
+        "width": 319,
+        "height": 161,
+        "stations": [
+          {
+            "name": "write",
+            "x": 40,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "check",
+            "x": 100,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "review",
+            "x": 160,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "land",
+            "x": 219,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "request",
+            "x": 279,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          }
+        ]
+      },
+      {
+        "key": "feature/2-support-days-d-in-parse",
+        "branch": "feature/2-support-days-d-in-parse",
+        "issue": 2,
+        "forming": false,
+        "side": "below",
+        "place": 2,
+        "row": 0,
+        "column": 1,
+        "x": 361,
+        "y": 665,
+        "width": 318,
+        "height": 161,
+        "stations": [
+          {
+            "name": "write",
+            "x": 40,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "check",
+            "x": 99,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "review",
+            "x": 159,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "land",
+            "x": 219,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          },
+          {
+            "name": "request",
+            "x": 278,
+            "y": 76,
+            "width": 58,
+            "height": 39
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "key": "feature/2-support-days-d-in-parse forge",
+        "kind": "group",
+        "group": "feature/2-support-days-d-in-parse",
+        "station": "request",
+        "ends": [
+          "group",
+          "forge"
+        ],
+        "wires": [
+          "feature/2-support-days-d-in-parse@2026-11-14T13:01:41.880Z@request-opened"
+        ],
+        "newest": "2026-11-14T13:01:41.880Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 544.5,
+            "y": 661
+          },
+          {
+            "x": 544.5,
+            "y": 583.5
+          },
+          {
+            "x": 961.5,
+            "y": 583.5
+          },
+          {
+            "x": 961.5,
+            "y": 504
+          }
+        ],
+        "path": "M544.5 661L544.5 593.5Q544.5 583.5 554.5 583.5L951.5 583.5Q961.5 583.5 961.5 573.5L961.5 504",
+        "length": 566.4,
+        "start": {
+          "x": 544.5,
+          "y": 661,
+          "angle": 90
+        },
+        "end": {
+          "x": 961.5,
+          "y": 504,
+          "angle": -90
+        },
+        "label": {
+          "row": "below",
+          "x": 544.5,
+          "y": 639,
+          "from": 24,
+          "to": 1016
+        }
+      },
+      {
+        "key": "feature/2-support-days-d-in-parse hive",
+        "kind": "group",
+        "group": "feature/2-support-days-d-in-parse",
+        "ends": [
+          "group",
+          "hive"
+        ],
+        "wires": [],
+        "holds": false,
+        "points": [
+          {
+            "x": 520.5,
+            "y": 661
+          },
+          {
+            "x": 520.5,
+            "y": 504
+          }
+        ],
+        "path": "M520.5 661L520.5 504",
+        "length": 157,
+        "start": {
+          "x": 520.5,
+          "y": 661,
+          "angle": 90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 504,
+          "angle": -90
+        },
+        "label": {
+          "row": "below",
+          "x": 520.5,
+          "y": 639,
+          "from": 24,
+          "to": 1016
+        }
+      },
+      {
+        "key": "fix/1-parse-1h-30m-throws-a hive",
+        "kind": "group",
+        "group": "fix/1-parse-1h-30m-throws-a",
+        "ends": [
+          "group",
+          "hive"
+        ],
+        "wires": [],
+        "holds": false,
+        "points": [
+          {
+            "x": 183.5,
+            "y": 661
+          },
+          {
+            "x": 183.5,
+            "y": 592.5
+          },
+          {
+            "x": 520.5,
+            "y": 592.5
+          },
+          {
+            "x": 520.5,
+            "y": 504
+          }
+        ],
+        "path": "M183.5 661L183.5 602.5Q183.5 592.5 193.5 592.5L520.5 592.5L520.5 504",
+        "length": 490.2,
+        "joined": true,
+        "start": {
+          "x": 183.5,
+          "y": 661,
+          "angle": 90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 504,
+          "angle": -90
+        },
+        "label": {
+          "row": "below",
+          "x": 183.5,
+          "y": 639,
+          "from": 24,
+          "to": 1016
+        }
+      },
+      {
+        "key": "fix/8-dur-exits-0-when-an hive",
+        "kind": "group",
+        "group": "fix/8-dur-exits-0-when-an",
+        "ends": [
+          "group",
+          "hive"
+        ],
+        "wires": [],
+        "holds": false,
+        "points": [
+          {
+            "x": 183.5,
+            "y": 187
+          },
+          {
+            "x": 183.5,
+            "y": 288.5
+          },
+          {
+            "x": 520.5,
+            "y": 288.5
+          },
+          {
+            "x": 520.5,
+            "y": 382
+          }
+        ],
+        "path": "M183.5 187L183.5 278.5Q183.5 288.5 193.5 288.5L510.5 288.5Q520.5 288.5 520.5 298.5L520.5 382",
+        "length": 524.4,
+        "start": {
+          "x": 183.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 382,
+          "angle": 90
+        },
+        "label": {
+          "row": "above",
+          "x": 183.5,
+          "y": 209,
+          "from": 24,
+          "to": 1016
+        }
+      },
+      {
+        "key": "fix/8-dur-exits-0-when-an issues",
+        "kind": "group",
+        "group": "fix/8-dur-exits-0-when-an",
+        "station": "write",
+        "ends": [
+          "group",
+          "issues"
+        ],
+        "wires": [
+          "fix/8-dur-exits-0-when-an@2026-11-14T13:02:26.800Z@started"
+        ],
+        "newest": "2026-11-14T13:02:26.800Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 207.5,
+            "y": 187
+          },
+          {
+            "x": 207.5,
+            "y": 297.5
+          },
+          {
+            "x": 189.5,
+            "y": 297.5
+          },
+          {
+            "x": 189.5,
+            "y": 386
+          }
+        ],
+        "path": "M207.5 187L207.5 287.5Q207.5 297.5 198.5 297.5L198.5 297.5Q189.5 297.5 189.5 307.5L189.5 386",
+        "length": 209.8,
+        "start": {
+          "x": 207.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 189.5,
+          "y": 386,
+          "angle": 90
+        },
+        "label": {
+          "row": "above",
+          "x": 207.5,
+          "y": 209,
+          "from": 24,
+          "to": 1016
+        }
+      },
+      {
+        "key": "fix/8-dur-exits-0-when-an limits",
+        "kind": "group",
+        "group": "fix/8-dur-exits-0-when-an",
+        "station": "write",
+        "ends": [
+          "group",
+          "limits"
+        ],
+        "wires": [
+          "fix/8-dur-exits-0-when-an@2026-11-14T13:02:26.800Z@paused"
+        ],
+        "newest": "2026-11-14T13:02:26.800Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 159.5,
+            "y": 187
+          },
+          {
+            "x": 159.5,
+            "y": 279.5
+          },
+          {
+            "x": 630.5,
+            "y": 279.5
+          },
+          {
+            "x": 630.5,
+            "y": 386
+          }
+        ],
+        "path": "M159.5 187L159.5 269.5Q159.5 279.5 169.5 279.5L620.5 279.5Q630.5 279.5 630.5 289.5L630.5 386",
+        "length": 662.4,
+        "start": {
+          "x": 159.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 630.5,
+          "y": 386,
+          "angle": 90
+        },
+        "label": {
+          "row": "above",
+          "x": 159.5,
+          "y": 209,
+          "from": 24,
+          "to": 1016
+        }
+      },
+      {
+        "key": "hive forge",
+        "kind": "spine",
+        "ends": [
+          "hive",
+          "forge"
+        ],
+        "wires": [
+          "feature/2-support-days-d-in-parse@2026-11-14T13:01:43.171Z@request-reviewed"
+        ],
+        "newest": "2026-11-14T13:01:43.171Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 520.5,
+            "y": 382
+          },
+          {
+            "x": 520.5,
+            "y": 370.5
+          },
+          {
+            "x": 961.5,
+            "y": 370.5
+          },
+          {
+            "x": 961.5,
+            "y": 386
+          }
+        ],
+        "path": "M520.5 382L520.5 376.25Q520.5 370.5 530.5 370.5L951.5 370.5Q961.5 370.5 961.5 378.25L961.5 386",
+        "length": 461.6,
+        "start": {
+          "x": 520.5,
+          "y": 382,
+          "angle": 90
+        },
+        "end": {
+          "x": 961.5,
+          "y": 386,
+          "angle": 90
+        },
+        "label": {
+          "row": "hive forge",
+          "x": 741,
+          "y": 370.5,
+          "from": 534.5,
+          "to": 947.5
+        }
+      }
+    ],
+    "left": [],
+    "kept": {
+      "places": {
+        "fix/8-dur-exits-0-when-an": {
+          "side": "above",
+          "place": 1
+        },
+        "fix/1-parse-1h-30m-throws-a": {
+          "side": "below",
+          "place": 1
+        },
+        "feature/2-support-days-d-in-parse": {
+          "side": "below",
+          "place": 2
+        }
+      },
+      "ports": {
+        "feature/2-support-days-d-in-parse forge": 1,
+        "feature/2-support-days-d-in-parse hive": 0,
+        "fix/1-parse-1h-30m-throws-a hive": 0,
+        "fix/8-dur-exits-0-when-an hive": 0,
+        "fix/8-dur-exits-0-when-an issues": 1,
+        "fix/8-dur-exits-0-when-an limits": -1
+      },
+      "lanes": {
+        "above hive": 0,
+        "above issues": 1,
+        "above limits": 2,
+        "below forge": 1,
+        "below hive": 0,
+        "hive forge": 0
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "spine",
+      "type": "live-spine",
+      "position": {
+        "x": 79,
+        "y": 422.5
+      },
+      "width": 882,
+      "height": 3,
+      "zIndex": 0,
+      "data": {},
+      "measured": {
+        "width": 882,
+        "height": 3
+      }
+    },
+    {
+      "id": "p:watch",
+      "type": "live-participant",
+      "position": {
+        "x": 47,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "watch",
+        "words": {
+          "name": "Label watch",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:issues",
+      "type": "live-participant",
+      "position": {
+        "x": 157,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "issues",
+        "words": {
+          "name": "Issue queue",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:classifier",
+      "type": "live-participant",
+      "position": {
+        "x": 268,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "classifier",
+        "words": {
+          "name": "Classifier",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:alpha",
+      "type": "live-participant",
+      "position": {
+        "x": 378,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "alpha",
+        "words": {
+          "name": "Alpha Ceph",
+          "line": "Not started",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:hive",
+      "type": "live-participant",
+      "position": {
+        "x": 484,
+        "y": 388
+      },
+      "width": 72,
+      "height": 72,
+      "zIndex": 5,
+      "data": {
+        "name": "hive",
+        "words": {
+          "name": "Hive",
+          "line": "3 in flight",
+          "lit": true
+        },
+        "core": true,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "id": "p:limits",
+      "type": "live-participant",
+      "position": {
+        "x": 598,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "limits",
+        "words": {
+          "name": "Limits",
+          "line": "Paused"
+        },
+        "tone": "info",
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:merge-queue",
+      "type": "live-participant",
+      "position": {
+        "x": 708,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "merge-queue",
+        "words": {
+          "name": "Merge queue",
+          "line": "Empty"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:main",
+      "type": "live-participant",
+      "position": {
+        "x": 819,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "main",
+        "words": {
+          "name": "main",
+          "line": "0 landed today"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:forge",
+      "type": "live-participant",
+      "position": {
+        "x": 929,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "forge",
+        "words": {
+          "name": "GitHub",
+          "line": "2 requests"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "g:fix/8-dur-exits-0-when-an",
+      "type": "live-group",
+      "position": {
+        "x": 24,
+        "y": 22
+      },
+      "width": 319,
+      "height": 161,
+      "zIndex": 5,
+      "data": {
+        "key": "fix/8-dur-exits-0-when-an",
+        "branch": "fix/8-dur-exits-0-when-an",
+        "issue": 8,
+        "forming": false,
+        "words": {
+          "title": "dur CLI: exit with code 1 when any input cannot be parsed",
+          "status": {
+            "word": "Paused",
+            "tone": "info"
+          },
+          "round": "Round 1 of 3",
+          "stations": {
+            "write": {
+              "state": "info",
+              "fact": "Sonnet, medium effort"
+            },
+            "check": {
+              "state": "todo"
+            },
+            "review": {
+              "state": "todo"
+            },
+            "land": {
+              "state": "todo"
+            }
+          },
+          "live": {
+            "words": "Paused, goes on tomorrow at 21:59",
+            "tone": "info"
+          },
+          "last": [
+            {
+              "at": "2026-11-14T13:02:26.800Z",
+              "words": "Started from issue #8"
+            }
+          ]
+        },
+        "track": [
+          {
+            "x1": 60,
+            "x2": 109
+          },
+          {
+            "x1": 135,
+            "x2": 184
+          },
+          {
+            "x1": 210,
+            "x2": 259
+          }
+        ],
+        "signs": 76,
+        "tall": false
+      },
+      "measured": {
+        "width": 319,
+        "height": 161
+      }
+    },
+    {
+      "id": "s:fix/8-dur-exits-0-when-an:write",
+      "type": "live-station",
+      "parentId": "g:fix/8-dur-exits-0-when-an",
+      "position": {
+        "x": 10,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "info",
+          "fact": "Sonnet, medium effort"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/8-dur-exits-0-when-an:check",
+      "type": "live-station",
+      "parentId": "g:fix/8-dur-exits-0-when-an",
+      "position": {
+        "x": 85,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/8-dur-exits-0-when-an:review",
+      "type": "live-station",
+      "parentId": "g:fix/8-dur-exits-0-when-an",
+      "position": {
+        "x": 160,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/8-dur-exits-0-when-an:land",
+      "type": "live-station",
+      "parentId": "g:fix/8-dur-exits-0-when-an",
+      "position": {
+        "x": 235,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "g:fix/1-parse-1h-30m-throws-a",
+      "type": "live-group",
+      "position": {
+        "x": 24,
+        "y": 665
+      },
+      "width": 319,
+      "height": 161,
+      "zIndex": 5,
+      "data": {
+        "key": "fix/1-parse-1h-30m-throws-a",
+        "branch": "fix/1-parse-1h-30m-throws-a",
+        "issue": 1,
+        "forming": false,
+        "words": {
+          "title": "Make parse accept whitespace between units, e.g. \"1h 30m\"",
+          "status": {
+            "word": "Waiting for your merge",
+            "tone": "you"
+          },
+          "look": "you",
+          "round": "Round 1 of 3",
+          "stations": {
+            "write": {
+              "state": "done",
+              "fact": "Pushed 63a19bc"
+            },
+            "check": {
+              "state": "done",
+              "fact": "Passed in 0.14 s"
+            },
+            "review": {
+              "state": "done",
+              "fact": "Passed"
+            },
+            "land": {
+              "state": "done"
+            },
+            "request": {
+              "state": "you",
+              "fact": "#9",
+              "since": "2026-11-14T13:01:36.995Z"
+            }
+          },
+          "acting": "request",
+          "live": {
+            "words": "Merge pull request #9",
+            "tone": "you",
+            "since": "2026-11-14T13:01:36.995Z"
+          },
+          "last": [
+            {
+              "at": "2026-11-14T12:54:16.109Z",
+              "words": "Started from issue #1"
+            },
+            {
+              "at": "2026-11-14T13:01:19.064Z",
+              "words": "Pushed 63a19bc"
+            },
+            {
+              "at": "2026-11-14T13:01:36.995Z",
+              "words": "Opened pull request #9"
+            }
+          ]
+        },
+        "track": [
+          {
+            "x1": 53,
+            "x2": 87
+          },
+          {
+            "x1": 113,
+            "x2": 147
+          },
+          {
+            "x1": 173,
+            "x2": 206
+          },
+          {
+            "x1": 232,
+            "x2": 266
+          }
+        ],
+        "signs": 76,
+        "tall": false
+      },
+      "measured": {
+        "width": 319,
+        "height": 161
+      }
+    },
+    {
+      "id": "s:fix/1-parse-1h-30m-throws-a:write",
+      "type": "live-station",
+      "parentId": "g:fix/1-parse-1h-30m-throws-a",
+      "position": {
+        "x": 11,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "done",
+          "fact": "Pushed 63a19bc"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/1-parse-1h-30m-throws-a:check",
+      "type": "live-station",
+      "parentId": "g:fix/1-parse-1h-30m-throws-a",
+      "position": {
+        "x": 71,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "done",
+          "fact": "Passed in 0.14 s"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/1-parse-1h-30m-throws-a:review",
+      "type": "live-station",
+      "parentId": "g:fix/1-parse-1h-30m-throws-a",
+      "position": {
+        "x": 131,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "done",
+          "fact": "Passed"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/1-parse-1h-30m-throws-a:land",
+      "type": "live-station",
+      "parentId": "g:fix/1-parse-1h-30m-throws-a",
+      "position": {
+        "x": 190,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "done"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/1-parse-1h-30m-throws-a:request",
+      "type": "live-station",
+      "parentId": "g:fix/1-parse-1h-30m-throws-a",
+      "position": {
+        "x": 250,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "request",
+        "words": {
+          "state": "you",
+          "fact": "#9",
+          "since": "2026-11-14T13:01:36.995Z"
+        },
+        "acting": true
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "g:feature/2-support-days-d-in-parse",
+      "type": "live-group",
+      "position": {
+        "x": 361,
+        "y": 665
+      },
+      "width": 318,
+      "height": 161,
+      "zIndex": 5,
+      "data": {
+        "key": "feature/2-support-days-d-in-parse",
+        "branch": "feature/2-support-days-d-in-parse",
+        "issue": 2,
+        "forming": false,
+        "words": {
+          "title": "Support a days unit (\"d\", 24 hours) in parse and format",
+          "status": {
+            "word": "Waiting for your merge",
+            "tone": "you"
+          },
+          "look": "you",
+          "round": "Round 1 of 3",
+          "stations": {
+            "write": {
+              "state": "done",
+              "fact": "Pushed 600bd0f"
+            },
+            "check": {
+              "state": "done",
+              "fact": "Passed in 0.14 s"
+            },
+            "review": {
+              "state": "done",
+              "fact": "Passed"
+            },
+            "land": {
+              "state": "done"
+            },
+            "request": {
+              "state": "you",
+              "fact": "#10",
+              "since": "2026-11-14T13:01:41.880Z"
+            }
+          },
+          "acting": "request",
+          "live": {
+            "words": "Merge pull request #10",
+            "tone": "you",
+            "since": "2026-11-14T13:01:41.880Z"
+          },
+          "last": [
+            {
+              "at": "2026-11-14T12:54:17.733Z",
+              "words": "Started from issue #2"
+            },
+            {
+              "at": "2026-11-14T13:01:23.187Z",
+              "words": "Pushed 600bd0f"
+            },
+            {
+              "at": "2026-11-14T13:01:41.880Z",
+              "words": "Opened pull request #10"
+            }
+          ]
+        },
+        "track": [
+          {
+            "x1": 53,
+            "x2": 86
+          },
+          {
+            "x1": 112,
+            "x2": 146
+          },
+          {
+            "x1": 172,
+            "x2": 206
+          },
+          {
+            "x1": 232,
+            "x2": 265
+          }
+        ],
+        "signs": 76,
+        "tall": false
+      },
+      "measured": {
+        "width": 318,
+        "height": 161
+      }
+    },
+    {
+      "id": "s:feature/2-support-days-d-in-parse:write",
+      "type": "live-station",
+      "parentId": "g:feature/2-support-days-d-in-parse",
+      "position": {
+        "x": 11,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "done",
+          "fact": "Pushed 600bd0f"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/2-support-days-d-in-parse:check",
+      "type": "live-station",
+      "parentId": "g:feature/2-support-days-d-in-parse",
+      "position": {
+        "x": 70,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "done",
+          "fact": "Passed in 0.14 s"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/2-support-days-d-in-parse:review",
+      "type": "live-station",
+      "parentId": "g:feature/2-support-days-d-in-parse",
+      "position": {
+        "x": 130,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "done",
+          "fact": "Passed"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/2-support-days-d-in-parse:land",
+      "type": "live-station",
+      "parentId": "g:feature/2-support-days-d-in-parse",
+      "position": {
+        "x": 190,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "done"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/2-support-days-d-in-parse:request",
+      "type": "live-station",
+      "parentId": "g:feature/2-support-days-d-in-parse",
+      "position": {
+        "x": 249,
+        "y": 67
+      },
+      "width": 58,
+      "height": 39,
+      "data": {
+        "name": "request",
+        "words": {
+          "state": "you",
+          "fact": "#10",
+          "since": "2026-11-14T13:01:41.880Z"
+        },
+        "acting": true
+      },
+      "measured": {
+        "width": 58,
+        "height": 39
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "r:feature/2-support-days-d-in-parse forge",
+      "type": "live-wire",
+      "source": "g:feature/2-support-days-d-in-parse",
+      "target": "p:forge",
+      "zIndex": 1,
+      "data": {
+        "kind": "group",
+        "path": "M544.5 661L544.5 593.5Q544.5 583.5 554.5 583.5L951.5 583.5Q961.5 583.5 961.5 573.5L961.5 504",
+        "length": 566.4,
+        "trace": "M544.5 661L544.5 593.5Q544.5 583.5 554.5 583.5L951.5 583.5Q961.5 583.5 961.5 573.5L961.5 504",
+        "tone": "run",
+        "phase": "faded",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 544.5,
+          "y": 661,
+          "angle": 90
+        },
+        "end": {
+          "x": 961.5,
+          "y": 504,
+          "angle": -90
+        },
+        "wires": [
+          {
+            "id": "feature/2-support-days-d-in-parse@2026-11-14T13:01:41.880Z@request-opened",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "feature/2-support-days-d-in-parse forge",
+          "x": 544.5,
+          "y": 639,
+          "width": 162,
+          "folded": false,
+          "words": "Opened its request",
+          "icon": "request",
+          "tone": "run",
+          "at": "2026-11-14T13:01:41.880Z",
+          "faded": true
+        }
+      }
+    },
+    {
+      "id": "r:feature/2-support-days-d-in-parse hive",
+      "type": "live-wire",
+      "source": "g:feature/2-support-days-d-in-parse",
+      "target": "p:hive",
+      "zIndex": 1,
+      "data": {
+        "kind": "group",
+        "path": "M520.5 661L520.5 504",
+        "length": 157,
+        "trace": "M520.5 661L520.5 504",
+        "tone": "muted",
+        "phase": "faded",
+        "holds": false,
+        "start": {
+          "x": 520.5,
+          "y": 661,
+          "angle": 90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 504,
+          "angle": -90
+        },
+        "wires": []
+      }
+    },
+    {
+      "id": "r:fix/1-parse-1h-30m-throws-a hive",
+      "type": "live-wire",
+      "source": "g:fix/1-parse-1h-30m-throws-a",
+      "target": "p:hive",
+      "zIndex": 1,
+      "data": {
+        "kind": "group",
+        "path": "M183.5 661L183.5 602.5Q183.5 592.5 193.5 592.5L520.5 592.5L520.5 504",
+        "length": 490.2,
+        "trace": "M183.5 661L183.5 602.5Q183.5 592.5 193.5 592.5L520.5 592.5",
+        "tone": "muted",
+        "phase": "faded",
+        "holds": false,
+        "start": {
+          "x": 183.5,
+          "y": 661,
+          "angle": 90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 504,
+          "angle": -90
+        },
+        "wires": []
+      }
+    },
+    {
+      "id": "r:fix/8-dur-exits-0-when-an hive",
+      "type": "live-wire",
+      "source": "g:fix/8-dur-exits-0-when-an",
+      "target": "p:hive",
+      "zIndex": 1,
+      "data": {
+        "kind": "group",
+        "path": "M183.5 187L183.5 278.5Q183.5 288.5 193.5 288.5L510.5 288.5Q520.5 288.5 520.5 298.5L520.5 382",
+        "length": 524.4,
+        "trace": "M183.5 187L183.5 278.5Q183.5 288.5 193.5 288.5L510.5 288.5Q520.5 288.5 520.5 298.5L520.5 382",
+        "tone": "muted",
+        "phase": "faded",
+        "holds": false,
+        "start": {
+          "x": 183.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 382,
+          "angle": 90
+        },
+        "wires": []
+      }
+    },
+    {
+      "id": "r:fix/8-dur-exits-0-when-an issues",
+      "type": "live-wire",
+      "source": "g:fix/8-dur-exits-0-when-an",
+      "target": "p:issues",
+      "zIndex": 2,
+      "data": {
+        "kind": "group",
+        "path": "M207.5 187L207.5 287.5Q207.5 297.5 198.5 297.5L198.5 297.5Q189.5 297.5 189.5 307.5L189.5 386",
+        "length": 209.8,
+        "trace": "M207.5 187L207.5 287.5Q207.5 297.5 198.5 297.5L198.5 297.5Q189.5 297.5 189.5 307.5L189.5 386",
+        "tone": "muted",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "start",
+        "start": {
+          "x": 207.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 189.5,
+          "y": 386,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/8-dur-exits-0-when-an@2026-11-14T13:02:26.800Z@started",
+            "reverse": true
+          }
+        ],
+        "chip": {
+          "key": "fix/8-dur-exits-0-when-an issues",
+          "x": 247.25,
+          "y": 209,
+          "width": 88,
+          "folded": false,
+          "words": "Started",
+          "icon": "start",
+          "tone": "muted",
+          "at": "2026-11-14T13:02:26.800Z",
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:fix/8-dur-exits-0-when-an limits",
+      "type": "live-wire",
+      "source": "g:fix/8-dur-exits-0-when-an",
+      "target": "p:limits",
+      "zIndex": 2,
+      "data": {
+        "kind": "group",
+        "path": "M159.5 187L159.5 269.5Q159.5 279.5 169.5 279.5L620.5 279.5Q630.5 279.5 630.5 289.5L630.5 386",
+        "length": 662.4,
+        "trace": "M159.5 187L159.5 269.5Q159.5 279.5 169.5 279.5L620.5 279.5Q630.5 279.5 630.5 289.5L630.5 386",
+        "tone": "info",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "start",
+        "start": {
+          "x": 159.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 630.5,
+          "y": 386,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "fix/8-dur-exits-0-when-an@2026-11-14T13:02:26.800Z@paused",
+            "reverse": true
+          }
+        ],
+        "chip": {
+          "key": "fix/8-dur-exits-0-when-an limits",
+          "x": 119.75,
+          "y": 209,
+          "width": 151,
+          "folded": false,
+          "words": "Paused for usage",
+          "icon": "pause",
+          "tone": "info",
+          "at": "2026-11-14T13:02:26.800Z",
+          "faded": false
+        }
+      }
+    },
+    {
+      "id": "r:hive forge",
+      "type": "live-wire",
+      "source": "p:hive",
+      "target": "p:forge",
+      "zIndex": 1,
+      "data": {
+        "kind": "spine",
+        "path": "M520.5 382L520.5 376.25Q520.5 370.5 530.5 370.5L951.5 370.5Q961.5 370.5 961.5 378.25L961.5 386",
+        "length": 461.6,
+        "trace": "M520.5 382L520.5 376.25Q520.5 370.5 530.5 370.5L951.5 370.5Q961.5 370.5 961.5 378.25L961.5 386",
+        "tone": "muted",
+        "phase": "faded",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 520.5,
+          "y": 382,
+          "angle": 90
+        },
+        "end": {
+          "x": 961.5,
+          "y": 386,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "feature/2-support-days-d-in-parse@2026-11-14T13:01:43.171Z@request-reviewed",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "hive forge",
+          "x": 741,
+          "y": 370.5,
+          "width": 135,
+          "folded": false,
+          "words": "Review posted",
+          "icon": "review",
+          "tone": "muted",
+          "at": "2026-11-14T13:01:43.171Z",
+          "faded": true
+        }
+      }
+    }
+  ]
+}

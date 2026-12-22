@@ -1,9 +1,8 @@
-// Live's one edge (V112c): a route as the layout drew it — the chamfered trace in its newest wire's
-// colour, bright for 30 s and faded after (decision 1165), a pad where it leaves its group, an
-// arrow at the end its newest wire arrives at — its chip at the group's end, packed in its row
-// (decision 1167), and a pulse for each wire the page has just been told of (decision 1166): a dot
-// of zero length on the route's own path, moved once by `stroke-dashoffset`, so reduced motion
-// stops it in CSS alone.
+// Live's one edge (V112c, V119): a route as the layout drew it, in its newest wire's colour, bright
+// for 30 s and paler after (decision 1165), with an open tip at the end its newest wire arrives at;
+// what was just said on it, where it leaves its card (decision 1167); and a pulse for each wire the
+// page has just been told of (decision 1166): a dot of zero length on the route's own path, moved
+// once by `stroke-dashoffset`, so reduced motion stops it in CSS alone.
 import { EdgeLabelRenderer, type Edge, type EdgeProps } from '@xyflow/react';
 import { createContext, useContext } from 'react';
 import { FEED_ICONS } from '../overview/parts.js';
@@ -15,8 +14,8 @@ import { useSecond } from './useSecond.js';
 export const LivePulses = createContext<ReadonlySet<string>>(new Set());
 
 /**
- * What a chip tells the canvas (V112d): the pointer over it (its route lit, its hover card) or off
- * it, a click (its route's station picked). One object for the page's life.
+ * What the words on a wire tell the canvas (V112d): the pointer over them (their route lit, its
+ * hover card) or off them, a click (its route's station picked). One object for the page's life.
  */
 export interface LiveChipEvents {
   enter: (route: string, box: DOMRect) => void;
@@ -31,20 +30,19 @@ const PULSE_LEAST_S = 0.9;
 /** How long a pulse runs along a route `length` px long, in ms. */
 export const pulseMs = (length: number) => Math.max(PULSE_LEAST_S, length / PULSE_PX_S) * 1000;
 
-/** An arrowhead with its tip at `at`, pointing the way a wire arrives (`cons.js`'s `ah`). */
-function arrowPath(at: { x: number; y: number; angle: number }): string {
-  const a = (at.angle * Math.PI) / 180;
-  const side = (turn: number) =>
-    `${(at.x + 6 * Math.cos(a + turn)).toFixed(2)},${(at.y + 6 * Math.sin(a + turn)).toFixed(2)}`;
-  return `M${at.x},${at.y} L${side(Math.PI * 0.82)} L${side(-Math.PI * 0.82)} Z`;
+/** An open tip at `at`, pointing the way a wire arrives: 7 px back, 5 px to each side. */
+function tipPath({ x, y, angle }: { x: number; y: number; angle: number }): string {
+  const a = (angle * Math.PI) / 180;
+  const [cos, sin] = [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
+  const back = (side: 1 | -1) => `${x - 7 * cos - 5 * side * sin} ${y - 7 * sin + 5 * side * cos}`;
+  return `M${back(1)}L${x} ${y}L${back(-1)}`;
 }
 
-/** A route's chip: its icon in its tone, its words, how long ago; its icon alone when folded. */
+/** What was just said on a route: its words, how long ago; an icon alone when folded. */
 function Chip({ chip, lit }: { chip: LiveChip; lit: boolean }) {
   const now = useSecond();
   const actions = useContext(LiveChipActions);
   const Icon = FEED_ICONS[chip.icon];
-  const age = ageWords(chip.at, now);
   // Its words, folded or cut, are the hover card's (decision 1176), which lists its route's wires.
   return (
     <div
@@ -64,8 +62,9 @@ function Chip({ chip, lit }: { chip: LiveChip; lit: boolean }) {
       onPointerLeave={() => actions?.leave(chip.key)}
       onClick={() => actions?.pick(chip.key)}
     >
-      <Icon />
-      {!chip.folded && (
+      {chip.folded ? (
+        <Icon />
+      ) : (
         <>
           <span
             className="live-chip-words"
@@ -73,7 +72,7 @@ function Chip({ chip, lit }: { chip: LiveChip; lit: boolean }) {
           >
             {chip.words}
           </span>
-          <span className="live-chip-age">{age}</span>
+          <span className="live-chip-age">{ageWords(chip.at, now)}</span>
         </>
       )}
     </div>
@@ -83,9 +82,9 @@ function Chip({ chip, lit }: { chip: LiveChip; lit: boolean }) {
 export function WireEdge({ id, data }: EdgeProps<Edge<LiveWireData>>) {
   const pulsing = useContext(LivePulses);
   if (!data) return null;
-  // Lit by a hover on its chip or its trace (`decorateLive`).
+  // Lit by a hover on it or on its words (`decorateLive`).
   const lit = data.lit === true;
-  const { kind, path, tone, phase, holds, port, arrow, chip } = data;
+  const { kind, path, trace, tone, phase, holds, arrow, tipped, chip, wires, moved } = data;
   const duration = `${pulseMs(data.length)}ms`;
   return (
     <>
@@ -96,18 +95,19 @@ export function WireEdge({ id, data }: EdgeProps<Edge<LiveWireData>>) {
         data-tone={tone}
         data-phase={phase}
         {...(holds ? { 'data-holds': '' } : {})}
+        // No wire on it now: a quiet group's line to the core.
+        {...(wires.length === 0 ? { 'data-quiet': '' } : {})}
       >
-        {kind !== 'tether' && <path className="live-wire-hit" d={path} />}
-        {kind !== 'tether' && <path className="live-wire-under" d={path} />}
-        <path className="live-wire-trace" d={path} />
-        {port && <circle className="live-wire-pad" cx={port.x} cy={port.y} r={3.5} />}
-        {arrow && (
-          <path
-            className="live-wire-arrow"
-            d={arrowPath(arrow === 'end' ? data.end : data.start)}
-          />
-        )}
-        {data.wires
+        {wires.length > 0 && <path className="live-wire-hit" d={path} />}
+        {/* Drawn anew where its card went: it comes in once the card is there. Lit, all of it: the
+            part it shares with others too, which one of them draws for all. */}
+        <g key={moved ?? 0} {...(moved ? { className: 'live-wire-came' } : {})}>
+          <path className="live-wire-trace" d={lit ? path : trace} />
+          {arrow && (lit || !tipped) && (
+            <path className="live-wire-tip" d={tipPath(arrow === 'end' ? data.end : data.start)} />
+          )}
+        </g>
+        {wires
           .filter((w) => pulsing.has(w.id))
           .map((w) => (
             <path

@@ -1,6 +1,6 @@
-// Live's keys (V112e, decision 1179), bound while the canvas is drawn: `j` `k` the groups in slot
-// order, `→` `←` the picked group's stations then the spine, `y` what waits for the person, `↵`
-// `r` `o` `⇧O` the card's jumps, `f` the first view, `+` `−` zoom, `Esc` the core, `?` every key. A
+// Live's keys (V112e, decision 1179), bound while the canvas is drawn: `j` `k` the groups as they
+// stand, `→` `←` the picked group's stations then the spine, `y` what waits for the person, `↵`
+// `r` `o` `⇧O` the details' jumps, `f` all of the map, `+` `−` zoom, `Esc` the core, `?` every key. A
 // pick by key brings what it picked into view: the view pans, nothing is laid out (1159, 1175).
 // Never a key typed into a field, the sidenav's arrows, nor `↵` or the arrows on a button.
 import { useReactFlow } from '@xyflow/react';
@@ -9,20 +9,20 @@ import { useShell } from '../shell/shell-context.js';
 import { keyIsTaken } from '../ui/keys.js';
 import { jumpOfKey, nextWaiting, stepAlong, stepGroup } from './live-keys.js';
 import type { LiveLayout } from './live-layout.js';
-import { CORE_PICK, type SpecPick } from './live-pick.js';
+import { CORE_PICK, pickBox, type SpecPick } from './live-pick.js';
 import type { LiveGroupWords, LiveJumpIn, LiveSpec } from './live-spec.js';
-import { liveFrame, liveView } from './live-view.js';
+import { wholeView } from './live-view.js';
 
 export interface LiveKeysInput<P extends string, S extends string, C extends P> {
   spec: LiveSpec<P, S, C>;
   layout: LiveLayout<P, S>;
   groupWords: Readonly<Record<string, LiveGroupWords<S>>>;
-  /** Each participant's tone now: the person's turn is violet. */
+  /** Each participant's tone now: `you`, what waits for the person. */
   tones: Partial<Record<P, string>>;
   /** What is picked now, whether its card shows or not. */
   current: SpecPick<P, S, C>;
   onPick: (pick: SpecPick<P, S, C>) => void;
-  /** The card's jumps as drawn. */
+  /** The details' jumps as drawn. */
   jumps: RefObject<readonly LiveJumpIn[]>;
   width: number;
   height: number;
@@ -30,8 +30,8 @@ export interface LiveKeysInput<P extends string, S extends string, C extends P> 
 
 /** Where a control has the key itself: a button's `↵`, a list's arrows. */
 const CONTROL = 'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"]';
-/** Room kept between what a key picked and the canvas's edge. */
-const ROOM = 24;
+/** Room kept between what a key picked and the canvas's edge: less than the map keeps itself. */
+const ROOM = 16;
 
 export function useLiveKeys<P extends string, S extends string, C extends P>(
   input: LiveKeysInput<P, S, C>,
@@ -44,26 +44,11 @@ export function useLiveKeys<P extends string, S extends string, C extends P>(
   const walked = useRef<SpecPick<P, S, C> | null>(null);
 
   useEffect(() => {
-    /** The box a pick stands in, in the layout's space; none for the core. */
-    const boxOf = (pick: SpecPick<P, S, C>) => {
-      const { layout } = latest.current;
-      if (pick.kind === 'group') {
-        const g = layout.groups.find((group) => group.key === pick.key);
-        // Its tab stands 12 px over its top.
-        return g ? { x: g.x, y: g.y - 12, width: g.width, height: g.height + 12 } : null;
-      }
-      if (pick.kind === 'participant') {
-        const p = layout.spine.participants[pick.name];
-        const bottom = layout.spine.top + layout.spine.height;
-        return { x: p.x - p.width / 2, y: p.y, width: p.width, height: bottom - p.y };
-      }
-      return null;
-    };
     /** Pans the least that shows `pick` whole; nothing when it shows already. */
     const bringIntoView = (pick: SpecPick<P, S, C>) => {
-      const box = boxOf(pick);
+      const { layout, width, height } = latest.current;
+      const box = pickBox(layout, pick);
       if (!box) return;
-      const { width, height } = latest.current;
       const view = getViewport();
       const left = box.x * view.zoom + view.x;
       const right = (box.x + box.width) * view.zoom + view.x;
@@ -85,13 +70,12 @@ export function useLiveKeys<P extends string, S extends string, C extends P>(
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('.sidenav')) return;
       const onControl = target !== null && target.closest(CONTROL) !== null;
-      const { spec, layout, groupWords, tones, current, jumps, width, height } = latest.current;
-      // The spine's participants drawn now, in its order.
-      const spine = spec.regions
-        .flatMap((r) => r.participants)
+      const { spec, layout, groupWords, tones, current, jumps } = latest.current;
+      // The spine's participants drawn now, in its order; the groups row by row.
+      const spine = spec.spine
+        .map(({ name }) => name)
         .filter((name) => !layout.spine.participants[name].hidden);
-      const slots = [...layout.groups].sort((a, b) => a.slot - b.slot);
-      const order = slots.map((g) => g.key);
+      const order = layout.groups.map((g) => g.key);
       switch (event.key) {
         case 'j':
         case 'k':
@@ -133,7 +117,7 @@ export function useLiveKeys<P extends string, S extends string, C extends P>(
           latest.current.onPick(CORE_PICK);
           break;
         case 'f':
-          void setViewport(liveView(liveFrame(spec, width), width, height), { duration: 200 });
+          void setViewport(wholeView(layout), { duration: 200 });
           break;
         case '+':
         case '=':
@@ -143,7 +127,7 @@ export function useLiveKeys<P extends string, S extends string, C extends P>(
           void zoomOut({ duration: 150 });
           break;
         case '?':
-          document.querySelector<HTMLButtonElement>('.live-foot .help-button')?.click();
+          document.querySelector<HTMLButtonElement>('.live-head .help-button')?.click();
           break;
         case 'Enter':
         case 'r':
@@ -153,6 +137,7 @@ export function useLiveKeys<P extends string, S extends string, C extends P>(
           const jump = jumpOfKey(spec, event.key, jumps.current ?? []);
           if (!jump) return;
           if (jump.external) window.open(jump.href, '_blank', 'noreferrer');
+          else if (jump.anew) window.location.assign(jump.href);
           else shell?.open?.(jump.href);
           break;
         }

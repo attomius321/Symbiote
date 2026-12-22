@@ -1,6 +1,7 @@
 // V112b (decision 1164): which working groups Live draws — the sidenav's In flight and Stopped
 // Hive workspaces in the order they started, then the issues taken, starting or held that have no
-// workspace yet, in the queue's order. A layout with nothing kept gives slots in this order.
+// workspace yet, in the queue's order. A layout with nothing kept gives places in this order; what
+// waits for the person says so (V119): it stands under the spine.
 import type {
   IssueQueueAnswer,
   IssueQueueEntry,
@@ -92,7 +93,8 @@ describe('the groups Live draws', () => {
     );
     expect(groups).toEqual([
       { key: 'feature/a', branch: 'feature/a', tether: true },
-      { key: 'feature/stuck', branch: 'feature/stuck' },
+      // Hive stopped it: the person's turn.
+      { key: 'feature/stuck', branch: 'feature/stuck', waits: true },
       { key: 'feature/b', branch: 'feature/b', tether: true },
     ]);
   });
@@ -153,13 +155,21 @@ describe('the groups Live draws', () => {
     ]);
   });
 
-  it('gives a workspace with a request its fifth station, and its issue', () => {
+  it('gives a workspace with a request its fifth step, and its issue; its merge is yours', () => {
     const [group] = liveGroups(
       [
         summary('fix/9-x', {
           issue: issue(9),
           hive: hive({
             step: 'landing',
+            landing: {
+              round: 1,
+              at: TIP,
+              into: 'main',
+              entry: '#12',
+              via: 'request',
+              queued: '2026-11-15T15:20:00.000Z',
+            },
             request: {
               forge: 'github',
               number: 12,
@@ -182,6 +192,7 @@ describe('the groups Live draws', () => {
       issue: 9,
       request: true,
       tether: true,
+      waits: true,
     });
   });
 
@@ -207,7 +218,8 @@ describe('the groups Live draws', () => {
     expect(groups).toEqual([
       { key: 'fix/13-clock', branch: 'fix/13-clock', issue: 13, tether: true },
       { key: '#14', issue: 14, forming: true },
-      { key: '#15', issue: 15, forming: true },
+      // Held for the person's Start.
+      { key: '#15', issue: 15, forming: true, waits: true },
     ]);
   });
 

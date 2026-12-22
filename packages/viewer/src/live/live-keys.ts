@@ -1,6 +1,6 @@
-// What Live's keys pick or open (V112e, decision 1179): `j` `k` the groups in slot order, `→` `←`
+// What Live's keys pick or open (V112e, decision 1179): `j` `k` the groups as they stand, `→` `←`
 // the picked group's stations then the spine, `y` what waits for the person, `↵` `r` `o` `⇧O` the
-// card's jumps. Tab stays the browser's: taken, it would keep keyboard users on the canvas. Pure.
+// details' jumps. Tab stays the browser's: taken, it would keep keyboard users on the canvas. Pure.
 // The spine, the core and the jumps each key opens are the mode's (V117a, decision 1226).
 import { participantPick, type LivePick, type SpecPick } from './live-pick.js';
 import type { LiveJumpIn, LiveJumpKey, LiveSpec } from './live-spec.js';
@@ -17,7 +17,7 @@ const onSpine = <P extends string, S extends string, C extends P>(
   pick: SpecPick<P, S, C>,
 ): P | null => (pick.kind === 'participant' ? pick.name : pick.kind === 'core' ? spec.core : null);
 
-/** The next (`j`) or previous (`k`) group, in slot order; null: nothing to move to. */
+/** The next (`j`) or previous (`k`) group, row by row; null: nothing to move to. */
 export function stepGroup<P extends string, S extends string>(
   order: readonly string[],
   pick: LivePick<P, S>,
@@ -71,7 +71,7 @@ export function nextWaiting<P extends string, S extends string>(
 }
 
 /**
- * The card's jump a key opens, as the mode says (Hive's: `↵` its terminal, `r` its Run tab, `o` its
+ * The details' jump a key opens, as the mode says (Hive's: `↵` its terminal, `r` its Run tab, `o` its
  * issue, `⇧O` the forge's).
  */
 export function jumpOfKey<J extends LiveJumpIn>(
@@ -87,7 +87,7 @@ export function jumpOfKey<J extends LiveJumpIn>(
   return null;
 }
 
-/** The key that opens `jump` among the card's `jumps`, for its hint; none for a page's. */
+/** The key that opens `jump` among the details' `jumps`, for its tooltip; none for a page's. */
 export function keyOfJump<J extends LiveJumpIn>(
   spec: Pick<LiveSpec, 'jumpKeys'>,
   jump: J,

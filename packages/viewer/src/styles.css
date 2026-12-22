@@ -72,7 +72,6 @@
 @import './issues/IssuesPage.css';
 @import './overview/Overview.css';
 @import './live/Live.css';
-@import './normal-live/NormalLive.css';
 @import './shell/Sidenav.css';
 /* After Sidenav.css: the shell hides the sidebar, a flex column otherwise. */
 @import './shell/Shell.css';

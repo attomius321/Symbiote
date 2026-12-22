@@ -1,0 +1,354 @@
+{
+  "layout": {
+    "width": 1040,
+    "height": 848,
+    "map": {
+      "width": 1040,
+      "height": 848
+    },
+    "tall": false,
+    "spine": {
+      "y": 424,
+      "x1": 79,
+      "x2": 961,
+      "participants": {
+        "watch": {
+          "x": 79,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "issues": {
+          "x": 189,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "classifier": {
+          "x": 300,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "alpha": {
+          "x": 410,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "hive": {
+          "x": 520,
+          "y": 424,
+          "r": 36,
+          "words": 104,
+          "beside": false,
+          "top": 382,
+          "bottom": 504
+        },
+        "limits": {
+          "x": 630,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "merge-queue": {
+          "x": 740,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "main": {
+          "x": 851,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "forge": {
+          "x": 961,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        }
+      }
+    },
+    "groups": [],
+    "routes": [],
+    "left": [],
+    "kept": {
+      "places": {},
+      "ports": {},
+      "lanes": {}
+    }
+  },
+  "nodes": [
+    {
+      "id": "spine",
+      "type": "live-spine",
+      "position": {
+        "x": 79,
+        "y": 422.5
+      },
+      "width": 882,
+      "height": 3,
+      "zIndex": 0,
+      "data": {},
+      "measured": {
+        "width": 882,
+        "height": 3
+      }
+    },
+    {
+      "id": "p:watch",
+      "type": "live-participant",
+      "position": {
+        "x": 47,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "watch",
+        "words": {
+          "name": "Label watch",
+          "line": "Reads in",
+          "next": "2026-11-15T15:15:35.471Z"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:issues",
+      "type": "live-participant",
+      "position": {
+        "x": 157,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "issues",
+        "words": {
+          "name": "Issue queue",
+          "line": "Empty"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:classifier",
+      "type": "live-participant",
+      "position": {
+        "x": 268,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "classifier",
+        "words": {
+          "name": "Classifier",
+          "line": "None read today"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:alpha",
+      "type": "live-participant",
+      "position": {
+        "x": 378,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "alpha",
+        "words": {
+          "name": "Alpha Ceph",
+          "line": "Not started",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:hive",
+      "type": "live-participant",
+      "position": {
+        "x": 484,
+        "y": 388
+      },
+      "width": 72,
+      "height": 72,
+      "zIndex": 5,
+      "data": {
+        "name": "hive",
+        "words": {
+          "name": "Hive",
+          "line": "Nothing in flight",
+          "lit": true
+        },
+        "core": true,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "id": "p:limits",
+      "type": "live-participant",
+      "position": {
+        "x": 598,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "limits",
+        "words": {
+          "name": "Limits",
+          "line": "No budget"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:merge-queue",
+      "type": "live-participant",
+      "position": {
+        "x": 708,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "merge-queue",
+        "words": {
+          "name": "Merge queue",
+          "line": "Empty"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:main",
+      "type": "live-participant",
+      "position": {
+        "x": 819,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "main",
+        "words": {
+          "name": "main",
+          "line": "0 landed today"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:forge",
+      "type": "live-participant",
+      "position": {
+        "x": 929,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "forge",
+        "words": {
+          "name": "Forge",
+          "line": "No requests"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    }
+  ],
+  "edges": []
+}
