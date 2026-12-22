@@ -32,9 +32,9 @@ A spike answers its question in a written report and commits nothing, so it has 
 Every kind also takes these:
 
 - a **Title**, which also names the branch;
-- an optional **Done when**: how you will know it works. If Symbiote finds your project's check,
-  such as `npm run test`, `cargo test` or `pytest`, it says under the field that the merge runs it
-  too;
+- an optional **Done when**: how you will know it works. The line under the field names the commands
+  the merge will run too: the checks you set in **Settings**, or one Symbiote finds in the project,
+  such as `npm run test`, `cargo test` or `pytest`;
 - notes under **Where to look, out of scope, notes**;
 - files, such as screenshots, PDFs or samples: click **Attach Files…**, drop them on the page, or
   paste them. An agent takes up to 20 files, of 20 MB each.
@@ -230,8 +230,8 @@ review is left to look at.
 ## Merge
 
 After you approve a branch, the same panel has a **Merge into** button, and so has the workspace's
-page. The target is the branch the workspace is reviewed against: the one it
-started from, unless you picked another in **since**. You can pick another here too. Symbiote then:
+page. The target is the branch the workspace is reviewed against: the one it started from, unless you
+picked another in **Since …**. You can pick another here too. Symbiote then:
 
 1. merges the commit you approved, not any later one, in a worktree of its own, so neither your
    checkout nor the agent's worktree is used;
@@ -328,9 +328,10 @@ over it to see each part. A part that is not known is never counted as $0:
 | `cost ?` | No part is known. |
 
 The writer's spend comes from Claude Code's transcripts. Claude Code deletes them after 30 days,
-so Clean up keeps the spend in the workspace's record. A workspace cleaned up before this feature
-gets it on History's first read. If its transcripts are gone by then and Hive kept no count of
-it, the writer's part is not known. A Codex writer's part is never known: Codex counts no dollars.
+so **Clean Up** keeps the spend in the workspace's record. A workspace cleaned up by an older
+Symbiote gets it when History first reads it. If its transcripts are gone by then and Hive kept no
+count of it, the writer's part is not known. A Codex writer's part is never known: Codex counts no
+dollars.
 
 ## In Hive mode
 
