@@ -414,11 +414,13 @@ test('it fills the window: the canvas from the toolbar to the foot, the details 
     ];
     const details = width >= 2000 ? await box('.live .inspector') : null;
     // No gap, no margin: each begins where the last ends.
-    expect(head).toMatchObject({ y: 0, height: 52 });
+    expect(head.y).toBe(0);
+    // One line; two on a page too narrow for one (`ui/page.css`).
+    if (width > 1100) expect(head.height).toBe(52);
     expect(Math.abs(head.x - (side.x + side.width))).toBeLessThanOrEqual(1);
     expect(Math.abs(head.x + head.width - width)).toBeLessThanOrEqual(1);
     expect(Math.abs(pane.x - head.x)).toBeLessThanOrEqual(1);
-    expect(pane.y).toBe(52);
+    expect(pane.y).toBe(head.height);
     expect(pane.y + pane.height).toBe(height);
     expect(stage).toEqual(pane);
     const right = pane.x + pane.width;
