@@ -543,16 +543,16 @@ describe('Hive', () => {
       [undefined, '2026-11-14T13:01:36.995Z'],
       [undefined, '2026-11-14T13:01:41.880Z'],
     ]);
-    expect(rows(card, 'In flight').map((r) => [r.tone, r.words, r.end])).toEqual([
+    expect(rows(card, 'In progress').map((r) => [r.tone, r.words, r.end])).toEqual([
       ['info', 'dur CLI: exit with code 1 when any input cannot be parsed', 'Paused'],
     ]);
     expect(labels(card)).not.toContain('Stopped');
   });
 
-  it('in flight and forming apart, as the toolbar counts them (HV13b, 15:17:24; V112e)', () => {
+  it('in progress and forming apart, as the toolbar counts them (HV13b, 15:17:24; V112e)', () => {
     const card = cardAt('hv13b-151724', HIVE_PICK);
     expect(card.state).toBeUndefined();
-    expect(rows(card, 'In flight').map((r) => r.pick)).toEqual([{ kind: 'group', key: I13 }]);
+    expect(rows(card, 'In progress').map((r) => r.pick)).toEqual([{ kind: 'group', key: I13 }]);
     expect(rows(card, 'Forming').map((r) => [r.words, r.pick])).toEqual([
       ['#14 format() drops milliseconds', { kind: 'group', key: '#14' }],
     ]);
@@ -609,7 +609,7 @@ describe('Hive off (V112e, decision 1182)', () => {
         { kind: 'group', key: HV4 },
       ],
     ]);
-    expect(labels(card)).not.toContain('In flight');
+    expect(labels(card)).not.toContain('In progress');
   });
 
   it('Alpha Ceph is Nucleus again: its details and its page by that name', () => {

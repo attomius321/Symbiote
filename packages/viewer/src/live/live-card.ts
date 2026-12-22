@@ -874,11 +874,12 @@ function hiveCard(input: LiveCardInput): LiveCard {
     (w) => w.status.tone === 'you',
     (_, { live }) => (live?.since ? { since: live.since } : {}),
   );
-  // Forming apart from in flight, as the toolbar's line counts them (V112e).
+  // Forming apart, as the toolbar's line counts them (V112e). Not "In flight": the toolbar's "3 in
+  // flight" counts those that wait for you too.
   const flight = rows((w) => going(w) && w.look !== 'forming');
   const kinds: [string, Row[]][] = [
     ['Waits for you', yours],
-    ['In flight', flight],
+    ['In progress', flight],
     ['Forming', rows((w) => going(w) && w.look === 'forming')],
     [
       // Hive off (V112e, decision 1182): each group it paused, at its step.

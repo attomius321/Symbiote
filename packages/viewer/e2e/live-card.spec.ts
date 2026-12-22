@@ -78,7 +78,7 @@ test('a pick opens its details: a group, its step, a participant, Hive on the gr
   // mark: nothing is picked (V119).
   const title = details(page).getByRole('heading', { level: 2 });
   await expect(title).toHaveText('Hive');
-  await expect(section(page, 'In flight')).toBeVisible();
+  await expect(section(page, 'In progress')).toBeVisible();
   // Said once: by its section, not over it too (V119).
   await expect(details(page).locator('.live-picked-state')).toHaveCount(0);
   await expect(section(page, 'Forming')).toContainText('#14 format() drops milliseconds');
