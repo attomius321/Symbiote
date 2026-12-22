@@ -10,7 +10,7 @@ import { Reading } from '../ui/Nothing.js';
 import { tip } from '../ui/tip.js';
 import { followLog, type LogSource } from './log-stream.js';
 import { commandAt, logText, NO_TEXT, stepName, stepRuns, type LogState } from './merge-log.js';
-import { TERMINAL_FONT, TERMINAL_FONT_SIZE, TERMINAL_THEME } from './terminal.js';
+import { loadTerminalFont, TERMINAL_FONT, TERMINAL_FONT_SIZE, TERMINAL_THEME } from './terminal.js';
 
 export function LogPane({
   id,
@@ -99,8 +99,7 @@ export function LogPane({
         import('@xterm/xterm'),
         import('@xterm/addon-fit'),
         import('@xterm/xterm/css/xterm.css'),
-        // Its cell is measured from the font it is given: loaded first.
-        document.fonts.load(`${TERMINAL_FONT_SIZE}px ${TERMINAL_FONT}`),
+        loadTerminalFont(),
       ]);
       const element = box.current;
       if (gone || !element) return;

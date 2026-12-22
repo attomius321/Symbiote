@@ -11,6 +11,9 @@ import { WorkspaceMark } from '../workspaces/WorkspaceMark.js';
 import { MoreIcon, TagIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 
+/** A branch's or a tag's name this short stands whole in its row: `main`, `develop`, `v2.14.0`. */
+const SHORT_NAME = 12;
+
 export function CommitRow({
   row,
   commit,
@@ -97,7 +100,8 @@ export function CommitRow({
             {badges.map((badge) => (
               <span
                 key={`${badge.kind}:${badge.label}`}
-                className={`ref ref-${badge.kind}`}
+                // A short name (`main`) is never cut: the long ones beside it give way.
+                className={`ref ref-${badge.kind}${badge.label.length <= SHORT_NAME ? ' ref-short' : ''}`}
                 // A chip cut short (a narrow window, a long name) is named in full on hover.
                 {...tip(badge.title ?? badge.label)}
               >

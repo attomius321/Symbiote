@@ -328,8 +328,8 @@
   gap: 4px;
 }
 
-/* "+6": the others, named in its tip. */
-.commit-refs > .ref-more {
+/* "+6", the others, named in its tip; a short name. */
+.commit-refs > :is(.ref-more, .ref-short) {
   flex: none;
 }
 

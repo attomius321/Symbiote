@@ -370,6 +370,15 @@ export const TERMINAL_FONT = "'Geist Mono Variable', monospace";
 export const TERMINAL_FONT_SIZE = 14;
 
 /**
+ * Every file of the terminal's font, before xterm draws: it measures its cell from the font, or the
+ * columns the agent is told would be counted with the fallback's width; and a character once, at
+ * its first. The font's lines and boxes, accents and Cyrillic each have a file of their own, asked
+ * for only when drawn: measured before it came, Claude Code's long lines ended 5 % short (V119).
+ */
+export const loadTerminalFont = () =>
+  document.fonts.load(`${TERMINAL_FONT_SIZE}px ${TERMINAL_FONT}`, 'M─șăдѠ');
+
+/**
  * Dark in both of the page's themes: Claude Code keeps its own theme whatever the terminal's
  * background, and on white its marks vanished (V21 spike). Its ground is the pane's, `--term`
  * (`ui/base.css`), a step under the page: none is drawn here, and the colour a reversed cell takes is

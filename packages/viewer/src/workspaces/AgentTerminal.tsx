@@ -14,6 +14,7 @@ import {
   lineText,
   linkHint,
   linkTarget,
+  loadTerminalFont,
   MAX_IMAGE_BYTES,
   pastedImages,
   terminalLinks,
@@ -161,9 +162,7 @@ export function AgentTerminal({
         import('@xterm/xterm'),
         import('@xterm/addon-fit'),
         import('@xterm/xterm/css/xterm.css'),
-        // xterm measures its cell from the font it is given: loaded first, or the columns the
-        // agent is told would be counted with the fallback's width.
-        document.fonts.load(`${TERMINAL_FONT_SIZE}px ${TERMINAL_FONT}`),
+        loadTerminalFont(),
       ]);
       const element = box.current;
       const area = root.current;

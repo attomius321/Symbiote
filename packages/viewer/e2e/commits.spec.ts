@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -60,6 +61,27 @@ const symbol = (page: Page, name: string) =>
   page.locator('.react-flow__node-symbol', {
     has: page.locator('.symbol-name', { hasText: name }),
   });
+
+// The labels of a row take half of its line: the long ones give way, `main` stays `main` (V119).
+test('a short branch name is whole beside long ones', async ({ page }) => {
+  const names = ['fix/rounding', 'work/saved-carts', 'work/search-and-filters-of-the-catalog'];
+  const branch = (...args: string[]) =>
+    execFileSync('git', ['branch', ...args], { cwd: symbiote.repo });
+  for (const name of names) branch(name, 'main');
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${symbiote.url}git`);
+    const refs = row(page, 'Add half').locator('.ref');
+    await expect(refs).toHaveText(['main', 'work/search-and-filters-of-the-catalog', '+2']);
+    const cut = await refs
+      .locator('.ref-name')
+      .evaluateAll((all) => all.map((name) => name.scrollWidth - name.clientWidth));
+    expect(cut[0], 'main is whole').toBe(0);
+    expect(cut[1], 'the long one gives way').toBeGreaterThan(0);
+  } finally {
+    branch('-D', ...names);
+  }
+});
 
 test('lists every branch as a graph, the current branch on the left', async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
