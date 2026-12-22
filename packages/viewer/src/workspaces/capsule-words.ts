@@ -4,9 +4,8 @@
 import type { MergeEntry, ThreadEntry, WorkspaceSummary } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 import { liveWords } from './hive-live.js';
-import { checkProgress } from './merge-steps.js';
-import { mergeState } from './merges.js';
-import { mergeRowWords, rowWords, type RowTone } from './row-words.js';
+import { mergeCapsule } from './merge-capsule.js';
+import { rowWords } from './row-words.js';
 import { asksToDo } from './thread-items.js';
 import { hiveRowWords, type WorkspaceRow } from './workspace-groups.js';
 import { AGENT_NAMES, shortAge } from './workspaces.js';
@@ -135,40 +134,6 @@ function hiveCapsule(workspace: WorkspaceSummary, now: number): CapsuleModel | n
     word: word.replace(/ (\d+)\/(\d+)$/, ' $1 of $2'),
     detail: `round ${hive.round} of ${hive.rounds}`,
     ...(word === 'Writing' && activity?.since ? { since: activity.since } : {}),
-  };
-}
-
-const MERGE_TONES: Record<RowTone, CapsuleModel['tone']> = {
-  run: 'run',
-  you: 'you',
-  fail: 'error',
-  gone: 'error',
-  idle: 'idle',
-  ok: 'ok',
-};
-
-/** Its branch in the merge queue: how the merge goes, as its row in the sidebar says it. */
-function mergeCapsule(
-  entry: MergeEntry,
-  entries: readonly MergeEntry[],
-  now: number,
-): CapsuleModel {
-  const { tone, word, detail } = mergeRowWords(entry, undefined, now);
-  const progress = checkProgress(entry, entries, now);
-  const { check } = entry;
-  const checking = entry.state === 'checking';
-  const running = checking ? check?.commands[check.steps?.length ?? 0] : undefined;
-  const about = running ?? detail[0];
-  return {
-    tone: MERGE_TONES[tone],
-    word,
-    ...(about ? { detail: about } : {}),
-    ...(checking && check?.started ? { since: check.started } : {}),
-    ...(progress !== undefined ? { progress } : {}),
-    title: `Merging into ${entry.into}`,
-    says: mergeState(entry).text,
-    keys: [],
-    merge: true,
   };
 }
 
@@ -358,7 +323,8 @@ function reviewCapsule({ workspace, next }: WorkspaceRow): CapsuleModel {
 
 /** Its end counts seconds: what works, a wait's first minute. */
 export const capsuleTicks = ({ tone, since, at }: CapsuleModel, now: number): boolean =>
-  at !== undefined || (since !== undefined && (tone !== 'you' || now - Date.parse(since) < 60_000));
+  (at !== undefined && tone !== 'ok') ||
+  (since !== undefined && (tone !== 'you' || now - Date.parse(since) < 60_000));
 
 /**
  * How long, at the capsule's end: what works by the second; what waits by the second for its first

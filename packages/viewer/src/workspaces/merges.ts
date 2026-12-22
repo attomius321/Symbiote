@@ -25,7 +25,7 @@ export function duration(ms: number): string {
 }
 
 /** `a`, `a and b`, `a, b and c`. */
-const listed = (words: readonly string[]) =>
+export const listed = (words: readonly string[]) =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
 /** `its check failed (pnpm check)` for a check that failed; null otherwise. */
@@ -84,12 +84,12 @@ export function mergeState(entry: MergeEntry): { text: string; tone: MergeTone }
     case 'ready':
       return check?.ok
         ? {
-            text: `Checked in ${duration(check.ms ?? 0)}: ready to land${entry.message ? ` · ${entry.message}` : ''}`,
+            text: `Checked in ${duration(check.ms ?? 0)}: ready to land${entry.message ? `. ${entry.message}` : ''}`,
             tone: 'you',
           }
         : failed
           ? {
-              text: `Approved, ${failed}: ready to land${entry.message ? ` · ${entry.message}` : ''}`,
+              text: `Approved, ${failed}: ready to land${entry.message ? `. ${entry.message}` : ''}`,
               tone: 'you',
             }
           : {
@@ -108,13 +108,13 @@ export function mergeState(entry: MergeEntry): { text: string; tone: MergeTone }
         : fastForward
           ? `${entry.into} fast-forwarded to ${short(entry.merge)}`
           : `${entry.into} is at ${short(entry.merge)}`;
-      return { text: [`Landed: ${at}`, took, pushed].filter(Boolean).join(' · '), tone: 'done' };
+      return { text: [`Landed: ${at}`, took, pushed].filter(Boolean).join(', '), tone: 'done' };
     }
     case 'needs-you': {
       // A fast-forward its target can no longer take (V67): the person picks what next.
       if (fastForward && entry.behind) {
         return {
-          text: `Cannot fast-forward: ${entry.into} has ${plural(entry.behind, 'commit')} ${entry.branch} does not. ${OTHERWISE(entry.into)}`,
+          text: `Cannot fast-forward: ${entry.into} has ${plural(entry.behind, 'commit')} ${entry.branch} does not. ${fastForwardOr(entry.into)}`,
           tone: 'you',
         };
       }
@@ -128,9 +128,9 @@ export function mergeState(entry: MergeEntry): { text: string; tone: MergeTone }
           .filter(Boolean)
           .join(', ');
         const checked = failed
-          ? ` · ${failed}: review it`
+          ? `, ${failed}: review it`
           : check?.ok
-            ? ` · checked in ${duration(check.ms ?? 0)}: review it`
+            ? `, checked in ${duration(check.ms ?? 0)}: review it`
             : ': review it';
         return {
           text: `Resolved ${plural(regions.length, 'region')} (${by})${checked}`,
@@ -184,8 +184,8 @@ export type MergeAction =
   'land' | 'approve' | 'change' | 'recheck' | 'send' | 'merge-commit' | 'retry' | 'remove';
 
 /** What else can be done when `into` cannot fast-forward (V67, decision 486). */
-const OTHERWISE = (into: string) =>
-  `Merge with a merge commit, or bring ${into} into the branch and review it again`;
+export const fastForwardOr = (into: string) =>
+  `Make a merge commit, or bring ${into} into the branch and review it again`;
 
 /** A merge commit's subject; a fast-forward makes none and says where the target moves (V67). */
 export function mergeTitle(entry: MergeEntry): string {
@@ -201,7 +201,7 @@ export function fastForwardBlocked(
   into: string,
 ): string | null {
   if (targets.fastForward?.includes(into)) return null;
-  return `${into} has commits ${branch} does not: it cannot fast-forward. ${OTHERWISE(into)}.`;
+  return `${into} has commits ${branch} does not: it cannot fast-forward. ${fastForwardOr(into)}.`;
 }
 
 /** What Merge into ▾'s button does, as its tip says it. */
@@ -240,17 +240,25 @@ export function mergeActions(entry: MergeEntry, { send = false } = {}): MergeAct
 }
 
 /**
- * Where a merge's head draws its actions (V55): the frequent ones as buttons, Retry and Remove
- * under "⋯"; a landed merge's Remove, all it has left, as a button.
+ * Where a merge's page draws its actions (V55, V119): the next step as the toolbar's button; Approve
+ * and Request Changes on a resolution, or the answer to the merger agent, at its foot; the rest under
+ * "⋯".
  */
 export function mergeButtons(
   entry: MergeEntry,
   options: { send?: boolean } = {},
-): { buttons: MergeAction[]; more: MergeAction[] } {
+): { button?: MergeAction; foot?: 'review' | 'answer'; more: MergeAction[] } {
   const actions = mergeActions(entry, options);
-  if (entry.state === 'landed') return { buttons: actions, more: [] };
-  const rare = (action: MergeAction) => action === 'retry' || action === 'remove';
-  return { buttons: actions.filter((a) => !rare(a)), more: actions.filter(rare) };
+  if (toReview(entry)) {
+    return { foot: 'review', more: actions.filter((a) => a !== 'approve' && a !== 'change') };
+  }
+  if (entry.state === 'needs-you' && entry.resolution?.needsYou) {
+    return { foot: 'answer', more: actions };
+  }
+  // What it waits for, else again; a merge still in the queue has nothing to press.
+  const button =
+    actions.find((a) => a !== 'remove') ?? (entry.state === 'landed' ? 'remove' : undefined);
+  return { ...(button ? { button } : {}), more: actions.filter((a) => a !== button) };
 }
 
 /** Whether a merge's card offers Remove (V55): once it landed; any other from its own page. */
@@ -753,6 +761,14 @@ export function firstFile(
     files.find((f) => f.tone === 'new') ??
     files[0]
   );
+}
+
+/** A merge's conflicting files as its page lists them: the one to look at first (`firstFile`), then the
+ * rest in git's order. */
+export function conflictFiles(entry: MergeEntry): ResolutionFile[] {
+  const files = resolutionFiles(entry);
+  const first = firstFile(files, entry);
+  return first ? [first, ...files.filter((f) => f !== first)] : files;
 }
 
 /** A gutter of side names is as wide as the longest, at most this many characters. */

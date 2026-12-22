@@ -32,7 +32,8 @@ const TERMINAL_KEYS: CapsuleKey[] = [
   { keys: [MAC ? '⌘' : 'Ctrl', 'V'], what: 'pastes an image' },
 ];
 
-const SIGNS: Record<CapsuleModel['tone'], () => ReactNode> = {
+/** The sign of what the toolbar's middle says. */
+export const CAPSULE_SIGNS: Record<CapsuleModel['tone'], () => ReactNode> = {
   you: WaitingIcon,
   run: SpinIcon,
   error: FailedIcon,
@@ -94,7 +95,7 @@ export function AgentCapsule({
   if (stopping) {
     return <Capsule sign={<SpinIcon />} word="Stopping" detail="its agent" label="Its agent" />;
   }
-  const Sign = SIGNS[model.tone];
+  const Sign = CAPSULE_SIGNS[model.tone];
   const at = capsuleAt(model, now);
   const yours = model.tone === 'you';
   // What waits is the agent's prompt, not a merge or a review.

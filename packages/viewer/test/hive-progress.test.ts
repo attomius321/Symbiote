@@ -122,13 +122,15 @@ describe('hiveProgress', () => {
     expect(hiveEnded(detail({ step: 'checking' }))).toBeUndefined();
   });
 
-  it('held for usage: its step says paused', () => {
+  it('held for usage, or with Hive off: its step says so, and does not spin', () => {
     const held = detail({
       step: 'writing',
       round: 1,
       pause: { reason: 'usage', until: at(60) } as never,
     });
-    expect(rows(held, 0)[0]).toEqual(['Write', 'now', 'Paused']);
+    expect(rows(held, 0)[0]).toEqual(['Write', 'held', 'Paused']);
+    const off = detail({ step: 'checking', round: 1, on: false });
+    expect(rows(off, 1)[1]).toEqual(['Check', 'held', 'Hive is off']);
   });
 
   it('writing its first round: nothing reviewed yet, the reviewer not named', () => {

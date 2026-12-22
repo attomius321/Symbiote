@@ -321,16 +321,15 @@ describe('its merge, in the same place (V119)', () => {
     const checking = capsule(reviewed(), [], entry());
     expect(checking).toMatchObject({
       tone: 'run',
-      word: 'Checking',
+      word: 'Checking the merge',
       detail: 'pnpm check',
-      since: SINCE,
-      title: 'Merging into main',
-      says: 'Checking: pnpm check && pnpm build',
+      title: 'Checking the merge',
+      note: 'main moves only if it passes.',
       merge: true,
     });
     expect(capsuleTicks(checking, NOW)).toBe(true);
     expect(capsule(reviewed(), [], entry({ state: 'queued', check: undefined }))).toMatchObject({
-      tone: 'run',
+      tone: 'idle',
       word: 'Queued',
       detail: 'into main',
     });

@@ -20,7 +20,7 @@
 }
 
 /* xterm.css paints its viewport black, and is loaded after this sheet: three classes to its two. */
-:is(.agent-terminal-fit, .merge-terminal-fit) .xterm .xterm-viewport {
+:is(.agent-terminal-fit, .log-fit) .xterm .xterm-viewport {
   background: none;
 }
 

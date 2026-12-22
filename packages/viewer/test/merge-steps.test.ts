@@ -1,9 +1,15 @@
-// V93 (decisions 880, 881): a merge's page as proof 05-merge draws it — its pill, its steps
-// (Approved, Merge, Check, Land), the queue and the time, the check's commands against the last
-// passing check's.
+// A merge's page in words (V119, as drawn; V93's decisions 880, 881): its steps, where it is in the queue
+// or how it landed, its check's commands, and what the toolbar's middle says of it.
 import type { MergeEntry } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { checkProgress, expectedCheck, mergePage } from '../src/workspaces/merge-steps.js';
+import { mergeCapsule } from '../src/workspaces/merge-capsule.js';
+import {
+  checkProgress,
+  expectedCheck,
+  ifItFails,
+  mergePage,
+  type MergeStep,
+} from '../src/workspaces/merge-steps.js';
 
 // 3 November 2026, 12:50:14 local time.
 const OK = new Date(2026, 10, 3, 12, 50, 0).getTime();
@@ -28,67 +34,83 @@ const verdict = {
   summary: 'The rounding now matches the receipt. Ship it.',
 };
 
-describe('mergePage', () => {
-  it('checking: the pill, Approved and Merge done, Check now against the last pass, Land to come', () => {
-    const checking = entry({
-      state: 'checking',
-      base: '7017d22'.padEnd(40, '0'),
-      merge: '7aeb0ad'.padEnd(40, '0'),
-      mergeMs: 400,
-      check: {
-        commands: ['npm test'],
-        source: 'symbiote/config.json (merge.checks)',
-        started: iso(NOW - 12_000),
-        steps: [],
-      },
-    });
-    const page = mergePage(checking, {
-      queue: [checking],
+const checking = (over: Partial<MergeEntry> = {}) =>
+  entry({
+    state: 'checking',
+    base: '7017d22'.padEnd(40, '0'),
+    merge: '7aeb0ad'.padEnd(40, '0'),
+    mergeMs: 400,
+    check: {
+      commands: ['npm test'],
+      source: 'symbiote/config.json (merge.checks)',
+      started: iso(NOW - 12_000),
+      steps: [],
+    },
+    ...over,
+  });
+/** A step as its line reads: its name, its sign, what it did, its time, the words under it. */
+const lines = (steps: readonly MergeStep[]) =>
+  steps.map((s) => [s.name, s.state, s.words, s.at ?? '', ...(s.says ? [s.says] : [])]);
+
+describe("a merge's page (V119)", () => {
+  it('checking: approved and merged, the check against its last pass, what landing will do', () => {
+    const page = mergePage(checking(), {
+      queue: [checking()],
       verdict,
       expected: [20_000],
       push: true,
       now: NOW,
     });
-    expect(page.pill).toEqual({ word: 'Checking the merge', tone: 'run' });
     expect(page.title).toBe('Fix order total rounding');
-    expect(page.line).toEqual(['approved by you at 12:50', 'first in the queue']);
-    expect(page.steps.map((s) => [s.name, s.state, s.detail])).toEqual([
-      ['Approved', 'done', 'by you · 12:50'],
-      ['Merge', 'done', 'into main at 7017d22 · 0.4 s'],
-      ['Check', 'now', 'npm test · 0:12 of ~0:20'],
-      ['Land', 'todo', 'main fast-forwards, then push'],
+    expect(lines(page.steps)).toEqual([
+      [
+        'Approved',
+        'ok',
+        'By you, on the second review',
+        '12:50',
+        'The rounding now matches the receipt. Ship it.',
+      ],
+      ['Merge', 'ok', 'Into main at 7017d22, no conflicts', '0.4 s'],
+      ['Check', 'run', 'In a worktree of its own', '0:12 of ~0:20'],
+      ['Land', 'todo', 'main moves to 7aeb0ad, then it is pushed', ''],
     ]);
-    // The Steps card's Land: where the target goes, and that it is pushed.
-    expect(page.landWords).toBe('main to 7aeb0ad, then pushed');
-    expect(page.steps[2]?.progress).toBeCloseTo(0.6);
-    expect(page.queue).toEqual({ value: '1', of: 'of 1', words: 'nothing behind it' });
-    expect(page.time).toEqual({ value: '0:14', words: 'since your OK' });
-    expect(page.commands).toEqual([
-      { command: 'npm test', mark: 'running', time: '0:12', share: 0.6 },
-    ]);
-    expect(page.approval).toEqual({
-      words: 'your review, 2nd',
-      at: '12:50',
-      quote: 'The rounding now matches the receipt. Ship it.',
+    expect(page.commands).toEqual([{ command: 'npm test', mark: 'running', time: '0:12' }]);
+  });
+
+  it('says where it is in the queue', () => {
+    const first = checking();
+    const second = entry({ id: 'm2', queued: iso(OK + 5000) });
+    const at = (e: MergeEntry) => mergePage(e, { queue: [first, second], verdict, now: NOW }).facts;
+    expect(at(first)).toEqual({
+      title: 'Queue',
+      rows: [
+        { name: 'Place', value: '1 of 2' },
+        { name: 'Behind it', value: '1 merge' },
+        { name: 'Approved', value: '0:14 ago' },
+      ],
     });
-    expect(page.checkTime).toBe('0:12 of ~0:20');
+    expect(at(second).rows.slice(0, 2)).toEqual([
+      { name: 'Place', value: '2 of 2' },
+      { name: 'Behind it', value: 'Nothing' },
+    ]);
+    // Waiting for hours, its time is a clock of the day.
+    const later = mergePage(first, { queue: [first], verdict, now: OK + 2 * 3_600_000 });
+    expect(later.facts.rows[2]).toEqual({ name: 'Approved', value: 'at 12:50' });
   });
 
-  it('queued second: Merge and Check to come, two of two', () => {
-    const first = entry({ id: 'm0', branch: 'feature/a', state: 'checking', queued: iso(OK) });
-    const second = entry({ queued: iso(OK + 5000) });
-    const page = mergePage(second, { queue: [first, second], now: NOW });
-    expect(page.pill).toEqual({ word: 'Queued', tone: 'idle' });
-    expect(page.line).toEqual(['2nd in the queue']);
-    expect(page.queue).toEqual({ value: '2', of: 'of 2', words: 'nothing behind it' });
-    expect(page.steps.map((s) => s.state)).toEqual(['done', 'todo', 'todo', 'todo']);
-    expect(page.steps[0]?.detail).toBe('queued · 12:50');
-    // Not pushed (no merge.push), and no merge commit yet.
-    expect(page.steps[3]?.detail).toBe('main fast-forwards');
-    expect(page.landWords).toBe('main fast-forwards');
+  it('queued: nothing merged yet, not pushed unless it is set', () => {
+    const page = mergePage(entry(), { queue: [entry()], now: NOW });
+    expect(lines(page.steps)).toEqual([
+      // No review record: when it was queued.
+      ['Approved', 'ok', 'By you', '12:50'],
+      ['Merge', 'todo', 'Into main', ''],
+      ['Check', 'todo', 'In a worktree of its own', ''],
+      ['Land', 'todo', 'main moves once the check passes', ''],
+    ]);
+    expect(page.commands).toEqual([]);
   });
 
-  it('a check that failed: its command red, those after not run, the pill red', () => {
+  it('a check that failed: which command, those after it not run, main where it was', () => {
     const failed = entry({
       state: 'failed',
       merge: sha('e'),
@@ -97,6 +119,7 @@ describe('mergePage', () => {
         source: 's',
         started: iso(NOW - 60_000),
         ok: false,
+        ms: 46_000,
         failed: 'pnpm test',
         steps: [
           { command: 'pnpm install', ms: 5_000, ok: true },
@@ -105,59 +128,326 @@ describe('mergePage', () => {
       },
     });
     const page = mergePage(failed, { queue: [failed], now: NOW });
-    expect(page.pill).toEqual({ word: 'Check failed', tone: 'fail' });
-    expect(page.steps[2]).toMatchObject({ state: 'bad', detail: 'pnpm test failed' });
-    expect(page.commands.map((c) => [c.mark, c.time])).toEqual([
-      ['passed', '0:05'],
-      ['failed', '0:41'],
-      ['skipped', undefined],
+    expect(lines(page.steps).slice(2)).toEqual([
+      ['Check', 'fail', 'pnpm test failed', '0:46'],
+      ['Land', 'todo', 'main did not move', ''],
+    ]);
+    expect(page.commands).toEqual([
+      { command: 'pnpm install', mark: 'passed', time: '0:05' },
+      { command: 'pnpm test', mark: 'failed', time: '0:41' },
+      { command: 'pnpm build', mark: 'skipped' },
     ]);
   });
 
-  it('landed: every step done, when and where, the time from the OK to landed', () => {
+  it('landed: every step done; when, how long it took from the approval, the commit, the push', () => {
     const landed = entry({
       state: 'landed',
       base: sha('1'),
       merge: '7aeb0ad'.padEnd(40, '0'),
-      landed: iso(OK + 20_000),
+      landed: iso(OK + 80_000),
       pushed: { ok: true, remote: 'origin' },
       check: { commands: ['npm test'], source: 's', ok: true, ms: 18_000 },
     });
     const page = mergePage(landed, { queue: [landed], verdict, now: NOW + 60_000 });
-    expect(page.pill).toEqual({ word: 'Landed', tone: 'ok' });
-    expect(page.steps.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done']);
-    expect(page.steps[2]?.detail).toBe('passed in 0:18');
-    expect(page.steps[3]?.detail).toBe('main at 7aeb0ad · pushed to origin');
-    expect(page.queue).toEqual({ value: '—', of: '', words: 'landed at 12:50' });
-    expect(page.time).toEqual({ value: '0:20', words: 'from your OK to landed' });
+    expect(lines(page.steps).slice(2)).toEqual([
+      ['Check', 'ok', 'In a worktree of its own', '0:18'],
+      ['Land', 'ok', 'main is at 7aeb0ad, pushed to origin', '12:51'],
+    ]);
+    expect(page.facts).toEqual({
+      title: 'Landed',
+      rows: [
+        { name: 'At', value: '12:51' },
+        { name: 'Took', value: '1:20 from the approval' },
+        { name: 'Commit', value: '7aeb0ad' },
+        { name: 'Pushed', value: 'To origin' },
+      ],
+    });
     // A check from before V93 has no steps: its commands without their times.
     expect(page.commands).toEqual([{ command: 'npm test', mark: 'passed' }]);
   });
 
-  it('ready to land, conflicts for you, merging, resolving', () => {
-    expect(mergePage(entry({ state: 'ready' }), { queue: [], now: NOW }).pill).toEqual({
-      word: 'Ready to land',
-      tone: 'you',
+  it('landed and not pushed: said on its step, with why', () => {
+    const landed = entry({
+      state: 'landed',
+      merge: '7aeb0ad'.padEnd(40, '0'),
+      landed: iso(OK + 80_000),
+      pushed: { ok: false, remote: 'origin', error: 'rejected (non-fast-forward)' },
     });
+    const page = mergePage(landed, { queue: [landed], now: NOW + 60_000 });
+    expect(lines(page.steps).slice(2)).toEqual([
+      ['Check', 'todo', 'None is set', ''],
+      [
+        'Land',
+        'warning',
+        'main is at 7aeb0ad, not pushed to origin',
+        '12:51',
+        'rejected (non-fast-forward)',
+      ],
+    ]);
+    expect(page.facts.rows.at(-1)).toEqual({ name: 'Pushed', value: 'No' });
+  });
+
+  it('ready to land without a check: it is yours to land', () => {
+    const page = mergePage(entry({ state: 'ready', merge: '7aeb0ad'.padEnd(40, '0') }), {
+      queue: [],
+      now: NOW,
+    });
+    expect(lines(page.steps).slice(2)).toEqual([
+      ['Check', 'todo', 'None is set', ''],
+      ['Land', 'you', 'main moves to 7aeb0ad when you land it', ''],
+    ]);
+  });
+
+  it('conflicts nobody resolves, and a merge git refused, stop at Merge', () => {
     const conflicts = mergePage(entry({ state: 'needs-you', conflicts: ['a.ts', 'b.ts'] }), {
       queue: [],
       now: NOW,
     });
-    expect(conflicts.pill).toEqual({ word: 'Needs you', tone: 'you' });
-    expect(conflicts.steps[1]).toMatchObject({ state: 'bad', detail: '2 conflicts with main' });
-    expect(mergePage(entry({ state: 'merging' }), { queue: [], now: NOW }).steps[1]).toMatchObject({
-      state: 'now',
-      detail: 'into main',
-    });
-    expect(
-      mergePage(entry({ state: 'resolving', conflicts: ['a.ts'] }), { queue: [], now: NOW }).pill,
-    ).toEqual({ word: 'Resolving conflicts', tone: 'run' });
+    expect(lines(conflicts.steps).slice(1)).toEqual([
+      ['Merge', 'fail', 'Into main, 2 files conflict', ''],
+      ['Check', 'todo', 'Not run', ''],
+      ['Land', 'todo', 'main did not move', ''],
+    ]);
+    const refused = mergePage(
+      entry({ state: 'failed', message: 'fatal: bad object\nabc is not a commit' }),
+      { queue: [], now: NOW },
+    );
+    expect(lines(refused.steps)[1]).toEqual([
+      'Merge',
+      'fail',
+      'Into main',
+      '',
+      'fatal: bad object\nabc is not a commit',
+    ]);
   });
 
-  it("Hive's: approved by Hive", () => {
-    const page = mergePage(entry({ by: 'hive' }), { queue: [], verdict, now: NOW });
-    expect(page.steps[0]?.detail).toBe('by Hive · 12:50');
-    expect(page.line[0]).toBe('approved by Hive at 12:50');
+  it("the merger agent's answer is a step of its own, while it works and after", () => {
+    const region = { path: 'a.ts', line: 1, ours: ['a'], base: null, theirs: ['b'], text: 'c' };
+    const resolving = entry({
+      state: 'resolving',
+      base: '7017d22'.padEnd(40, '0'),
+      conflicts: ['a.ts'],
+      updated: iso(NOW - 32_000),
+    });
+    expect(lines(mergePage(resolving, { queue: [], now: NOW }).steps).slice(1)).toEqual([
+      ['Merge', 'warning', 'Into main at 7017d22, 1 file conflicts', ''],
+      ['Merger agent', 'run', 'Answers each region that conflicts', '0:32'],
+      ['Check', 'todo', 'In a worktree of its own', ''],
+      ['Land', 'todo', 'main moves once you approve what it wrote', ''],
+    ]);
+    const resolved = {
+      ...resolving,
+      state: 'needs-you' as const,
+      merge: '7aeb0ad'.padEnd(40, '0'),
+      resolution: {
+        agent: 'claude' as const,
+        model: 'sonnet',
+        regions: [region, region],
+        ms: 41_000,
+        usage: { input: 3000, output: 120 },
+      },
+      check: { commands: ['npm test'], source: 's', ok: true, ms: 18_000 },
+    };
+    expect(lines(mergePage(resolved, { queue: [], now: NOW }).steps).slice(1)).toEqual([
+      ['Merge', 'ok', 'Into main at 7017d22, 1 file conflicted', ''],
+      ['Merger agent', 'ok', 'Sonnet wrote 2 regions, with 3.1K tokens', '0:41'],
+      ['Check', 'ok', 'In a worktree of its own', '0:18'],
+      ['Land', 'you', 'main moves to 7aeb0ad once you approve', ''],
+    ]);
+  });
+
+  it("the merger agent's question is under its step", () => {
+    const asks = entry({
+      state: 'needs-you',
+      conflicts: ['a.ts'],
+      message: 'the merger agent: a: two values',
+      resolution: { agent: 'claude', regions: [], needsYou: 'a: two values', ms: 4_000 },
+    });
+    expect(lines(mergePage(asks, { queue: [], now: NOW }).steps).slice(1, 3)).toEqual([
+      ['Merge', 'warning', 'Into main, 1 file conflicts', ''],
+      ['Merger agent', 'you', 'Asks you', '4.0 s', 'a: two values'],
+    ]);
+  });
+
+  it('a fast-forward says so, and why its target can no longer take it', () => {
+    const forward = (over: Partial<MergeEntry>) =>
+      lines(
+        mergePage(entry({ strategy: 'fast-forward', ...over }), { queue: [], now: NOW }).steps,
+      )[1];
+    expect(forward({})).toEqual(['Merge', 'todo', 'Into main, by fast-forward', '']);
+    expect(forward({ state: 'landed', merge: sha('c'), mergeMs: 60 })).toEqual([
+      'Merge',
+      'ok',
+      'Into main, by fast-forward',
+      '0.1 s',
+    ]);
+    expect(forward({ state: 'needs-you', behind: 2 })).toEqual([
+      'Merge',
+      'fail',
+      'main has 2 commits the branch does not',
+      '',
+      'Make a merge commit, or bring main into the branch and review it again.',
+    ]);
+  });
+
+  it("Hive's: approved by its reviewer; what a failed check or a conflict does", () => {
+    const hive = mergePage(entry({ by: 'hive' }), { queue: [], verdict, now: NOW });
+    expect(lines(hive.steps)[0]?.slice(0, 3)).toEqual(['Approved', 'ok', "By Hive's reviewer"]);
+    expect(hive.steps[3]?.words).toBe('main moves once the check passes, then it is pushed');
+    expect(ifItFails(entry({ by: 'hive' }), false)).toBe(
+      "It goes back to Hive's writer, with the output. main does not move.",
+    );
+    expect(ifItFails(entry(), true)).toBe(
+      'The merge waits here for you, with the output, and you can send it to the agent. main does not move.',
+    );
+    expect(ifItFails(entry(), false)).toBe(
+      'The merge waits here for you, with the output. main does not move.',
+    );
+    // Said only while a check is still to come or runs.
+    expect(ifItFails(entry({ state: 'landed' }), false)).toBeNull();
+    expect(ifItFails(checking({ state: 'ready' }), false)).toBeNull();
+  });
+});
+
+describe("a merge in the toolbar's middle (V119)", () => {
+  const says = (e: MergeEntry, queue: MergeEntry[] = [e]) => mergeCapsule(e, queue, NOW);
+
+  it('checking: the command, its time of the last pass, how far it is, what it will do', () => {
+    const passed = entry({
+      id: 'm0',
+      state: 'landed',
+      check: {
+        commands: ['npm test'],
+        source: 's',
+        ok: true,
+        steps: [{ command: 'npm test', ms: 20_000, ok: true }],
+      },
+    });
+    const now = checking();
+    expect(says(now, [passed, now])).toEqual({
+      tone: 'run',
+      word: 'Checking the merge',
+      detail: 'npm test',
+      at: '0:12 of ~0:20',
+      progress: 0.6,
+      title: 'Checking the merge',
+      says: 'It runs npm test, for 0:12 of about 0:20.',
+      note: 'main moves only if it passes.',
+      keys: [],
+      merge: true,
+    });
+    // Nothing passed before to measure by: its clock alone.
+    expect(says(now)).toMatchObject({ at: '0:12', says: 'It runs npm test, for 0:12.' });
+    expect(says(now).progress).toBeUndefined();
+  });
+
+  it('waits its turn, merges, resolves', () => {
+    const behind = entry({ id: 'm2' });
+    expect(says(behind, [checking(), behind])).toMatchObject({
+      tone: 'idle',
+      word: 'Queued',
+      detail: 'second in the queue',
+      title: 'It waits its turn',
+      says: '1 merge goes first.',
+    });
+    expect(says(entry())).toMatchObject({ detail: 'into main', says: 'It starts in a moment.' });
+    expect(says(entry({ state: 'merging' }))).toMatchObject({
+      tone: 'run',
+      word: 'Merging',
+      detail: 'into main',
+    });
+    expect(says(entry({ state: 'resolving', conflicts: ['a.ts', 'b.ts'] }))).toMatchObject({
+      tone: 'run',
+      word: 'Resolving conflicts',
+      detail: '2 files',
+      says: 'The merger agent answers each region that conflicts in a.ts and b.ts.',
+      note: 'You review what it wrote before main moves.',
+    });
+  });
+
+  it('is yours: to review, to answer, to land', () => {
+    const region = { path: 'a.ts', line: 1, ours: ['a'], base: null, theirs: ['b'], text: 'c' };
+    const resolution = { agent: 'claude' as const, model: 'sonnet', regions: [region], ms: 4000 };
+    expect(
+      says(entry({ state: 'needs-you', merge: sha('e'), resolution, conflicts: ['a.ts'] })),
+    ).toMatchObject({
+      tone: 'you',
+      word: 'Review the resolution',
+      detail: '1 region',
+      says: 'Resolved 1 region (sonnet): review it',
+      note: 'main moves once you approve.',
+    });
+    expect(
+      says(
+        entry({
+          state: 'needs-you',
+          message: 'the merger agent: a: two values',
+          resolution: { ...resolution, regions: [], needsYou: 'a: two values' },
+        }),
+      ),
+    ).toMatchObject({
+      tone: 'you',
+      word: 'Asks you',
+      detail: 'a: two values',
+      title: 'The merger agent asks you',
+      says: 'a: two values',
+    });
+    expect(says(entry({ state: 'ready', merge: sha('e') }))).toMatchObject({
+      tone: 'you',
+      word: 'Ready to land',
+      detail: 'into main',
+      note: 'main moves when you land it.',
+    });
+    expect(says(entry({ state: 'needs-you', conflicts: ['a.ts', 'b.ts'] }))).toMatchObject({
+      tone: 'you',
+      word: 'Conflicts',
+      detail: 'with main in 2 files',
+      says: 'a.ts and b.ts',
+    });
+    expect(says(entry({ state: 'needs-you', strategy: 'fast-forward', behind: 2 }))).toMatchObject({
+      tone: 'you',
+      word: 'Cannot fast-forward',
+      detail: 'main has 2 more commits',
+    });
+  });
+
+  it('failed or landed: what, and where main is', () => {
+    const failed = entry({
+      state: 'failed',
+      check: {
+        commands: ['a', 'b', 'c'],
+        source: 's',
+        ok: false,
+        failed: 'b',
+        ms: 40_000,
+      },
+    });
+    expect(says(failed)).toMatchObject({
+      tone: 'error',
+      word: 'Check failed',
+      detail: 'b',
+      says: 'a passed; b failed after 40.0 s; c did not run',
+      note: 'main did not move.',
+    });
+    expect(says(entry({ state: 'failed', message: 'fatal: bad object\nabc' }))).toMatchObject({
+      tone: 'error',
+      word: 'Failed',
+      detail: 'fatal: bad object',
+      says: 'fatal: bad object\nabc',
+    });
+    const landed = entry({
+      state: 'landed',
+      merge: '7aeb0ad'.padEnd(40, '0'),
+      landed: iso(OK + 80_000),
+      pushed: { ok: true, remote: 'origin' },
+    });
+    expect(says(landed)).toMatchObject({
+      tone: 'ok',
+      word: 'Landed',
+      detail: 'in main',
+      at: '12:51',
+      says: 'main is at 7aeb0ad, pushed to origin',
+    });
   });
 });
 

@@ -194,7 +194,7 @@
   flex: none;
 }
 
-.step-list > li:is(.is-now, .is-you, .is-bad) > .step-name {
+.step-list > li:is(.is-now, .is-held, .is-you, .is-bad) > .step-name {
   font-weight: 600;
 }
 

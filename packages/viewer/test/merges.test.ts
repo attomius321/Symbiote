@@ -48,12 +48,12 @@ describe('mergeState (V26a)', () => {
     ).toEqual({ text: 'Merged, not checked: no check to run: set merge.checks', tone: 'you' });
     expect(
       mergeState(entry({ state: 'landed', merge: M, check: { ...check, ok: true, ms: 4_200 } })),
-    ).toEqual({ text: 'Landed: main is at mmmmmmm · checked in 4.2 s', tone: 'done' });
+    ).toEqual({ text: 'Landed: main is at mmmmmmm, checked in 4.2 s', tone: 'done' });
     expect(
       mergeState(
         entry({ state: 'landed', merge: M, pushed: { ok: false, remote: 'origin', error: 'no' } }),
       ).text,
-    ).toBe('Landed: main is at mmmmmmm · not pushed to origin: no');
+    ).toBe('Landed: main is at mmmmmmm, not pushed to origin: no');
     expect(
       mergeState(entry({ state: 'failed', check: { ...check, ok: false, failed: 'pnpm check' } })),
     ).toEqual({ text: 'The check failed: pnpm check', tone: 'bad' });
@@ -90,7 +90,7 @@ describe('a resolution to review (V26c)', () => {
         }),
       ),
     ).toEqual({
-      text: 'Resolved 1 region (sonnet, 3.2K tokens) · checked in 4.2 s: review it',
+      text: 'Resolved 1 region (sonnet, 3.2K tokens), checked in 4.2 s: review it',
       tone: 'you',
     });
     // A failed check is said, not taken for a wrong resolution: it is still the person's turn.
@@ -104,7 +104,7 @@ describe('a resolution to review (V26c)', () => {
         }),
       ),
     ).toEqual({
-      text: 'Resolved 1 region (sonnet) · its check failed (pnpm check): review it',
+      text: 'Resolved 1 region (sonnet), its check failed (pnpm check): review it',
       tone: 'you',
     });
     expect(
@@ -148,7 +148,10 @@ describe('a resolution to review (V26c)', () => {
       check: { ...check, ok: false, failed: 'x' },
     });
     expect(mergeActions(failed, { send: true })).toEqual(['send', 'retry', 'remove']);
-    expect(mergeButtons(failed, { send: true }).buttons).toEqual(['send']);
+    expect(mergeButtons(failed, { send: true })).toEqual({
+      button: 'send',
+      more: ['retry', 'remove'],
+    });
     // A resolution whose check failed: the agent may fix its branch, or Check again.
     const resolved = entry({
       state: 'needs-you',
@@ -196,11 +199,11 @@ describe('a resolution to review (V26c)', () => {
         }),
       ),
     ).toEqual({
-      text: 'Approved, its check failed (pnpm check): ready to land · main was not moved: local changes',
+      text: 'Approved, its check failed (pnpm check): ready to land. main was not moved: local changes',
       tone: 'you',
     });
     expect(mergeState(entry({ state: 'landed', merge: M, resolution, check: failed }))).toEqual({
-      text: 'Landed: main is at mmmmmmm · its check failed (pnpm check)',
+      text: 'Landed: main is at mmmmmmm, its check failed (pnpm check)',
       tone: 'done',
     });
   });
@@ -244,25 +247,32 @@ describe('mergeActions (V26a)', () => {
   });
 });
 
-describe('mergeButtons and removableOnCard (V55)', () => {
-  it("draws a landed merge's Remove in its head; Retry and Remove of any other under ⋯", () => {
-    expect(mergeButtons(entry({ state: 'landed' }))).toEqual({ buttons: ['remove'], more: [] });
-    expect(mergeButtons(entry({}))).toEqual({ buttons: [], more: ['remove'] });
-    expect(mergeButtons(entry({ state: 'ready' }))).toEqual({
-      buttons: ['land'],
+describe('mergeButtons and removableOnCard (V55, V119)', () => {
+  it('puts the next step on the toolbar, a review at the foot, the rest under ⋯', () => {
+    expect(mergeButtons(entry({ state: 'landed' }))).toEqual({ button: 'remove', more: [] });
+    expect(mergeButtons(entry({}))).toEqual({ more: ['remove'] });
+    expect(mergeButtons(entry({ state: 'checking' }))).toEqual({ more: [] });
+    expect(mergeButtons(entry({ state: 'ready' }))).toEqual({ button: 'land', more: ['remove'] });
+    expect(mergeButtons(entry({ state: 'failed' }))).toEqual({ button: 'retry', more: ['remove'] });
+    expect(mergeButtons(entry({ state: 'needs-you', conflicts: ['a.ts'] }))).toEqual({
+      button: 'retry',
       more: ['remove'],
-    });
-    expect(mergeButtons(entry({ state: 'failed' }))).toEqual({
-      buttons: [],
-      more: ['retry', 'remove'],
     });
     const region = { path: 'src/a.ts', line: 1, ours: ['a'], base: null, theirs: ['b'], text: 'c' };
     const resolution = { agent: 'claude' as const, model: 'sonnet', regions: [region], ms: 4000 };
     expect(mergeButtons(entry({ state: 'needs-you', merge: M, resolution }))).toEqual({
-      buttons: ['approve', 'change'],
+      foot: 'review',
       more: ['retry', 'remove'],
     });
-    expect(mergeButtons(entry({ state: 'checking' }))).toEqual({ buttons: [], more: [] });
+    // The merger agent asked: the foot takes the answer.
+    expect(
+      mergeButtons(
+        entry({
+          state: 'needs-you',
+          resolution: { ...resolution, regions: [], needsYou: 'a: two values' },
+        }),
+      ),
+    ).toEqual({ foot: 'answer', more: ['retry', 'remove'] });
   });
 
   it('offers Remove on a card only once its merge landed: any other is removed from its page', () => {
@@ -403,7 +413,7 @@ describe('a fast-forward (V67)', () => {
     );
     expect(
       mergeState(ff({ state: 'landed', merge: C, check: { ...check, ok: true, ms: 4200 } })),
-    ).toEqual({ text: 'Landed: main fast-forwarded to ccccccc · checked in 4.2 s', tone: 'done' });
+    ).toEqual({ text: 'Landed: main fast-forwarded to ccccccc, checked in 4.2 s', tone: 'done' });
     expect(mergeState(ff({ state: 'landed', message: 'already in main' })).text).toBe(
       'Landed: already in main',
     );
@@ -412,14 +422,11 @@ describe('a fast-forward (V67)', () => {
   it("is the person's turn when the target can no longer take it: Merge commit instead", () => {
     const waiting = ff({ state: 'needs-you', behind: 2, message: 'main has 2 commits…' });
     expect(mergeState(waiting)).toEqual({
-      text: 'Cannot fast-forward: main has 2 commits feature/csv does not. Merge with a merge commit, or bring main into the branch and review it again',
+      text: 'Cannot fast-forward: main has 2 commits feature/csv does not. Make a merge commit, or bring main into the branch and review it again',
       tone: 'you',
     });
     expect(mergeLabel(waiting)).toBe('Needs you');
-    expect(mergeButtons(waiting)).toEqual({
-      buttons: ['merge-commit'],
-      more: ['retry', 'remove'],
-    });
+    expect(mergeButtons(waiting)).toEqual({ button: 'merge-commit', more: ['retry', 'remove'] });
     // A merge commit waiting for the person is offered no other way.
     expect(mergeActions(entry({ state: 'needs-you' }))).not.toContain('merge-commit');
   });
@@ -441,7 +448,7 @@ describe('a fast-forward (V67)', () => {
     };
     expect(fastForwardBlocked(targets, 'feature/csv', 'develop')).toBeNull();
     expect(fastForwardBlocked(targets, 'feature/csv', 'main')).toBe(
-      'main has commits feature/csv does not: it cannot fast-forward. Merge with a merge commit, or bring main into the branch and review it again.',
+      'main has commits feature/csv does not: it cannot fast-forward. Make a merge commit, or bring main into the branch and review it again.',
     );
     expect(mergeTip(targets, 'main', 'merge')).toBe(
       "Merge ccccccc into main\nThe approved commit, in Symbiote's own worktree: checked, then landed",

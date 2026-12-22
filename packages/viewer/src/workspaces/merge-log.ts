@@ -1,5 +1,5 @@
-// A merge's log on its page (V46a): its steps, each with its mark and time, and the text its
-// read-only terminal is given. Pure.
+// A log of steps (V46a; Hive's runs since decision 700): its steps, each with its mark and time, the
+// text its read-only terminal is given, and the last lines of the step that runs. Pure.
 import type {
   HiveLogStep,
   LogLine,
@@ -206,7 +206,7 @@ export function logText(
   if ('run' in line) {
     const runs = state.runs + 1;
     return {
-      text: `${close}\n${BOLD}▸ Run ${runs} · ${line.run}${RESET}\n`,
+      text: `${close}\n${BOLD}▸ Run ${runs}: ${line.run}${RESET}\n`,
       state: { ...settled, open: false, any: true, runs },
     };
   }
@@ -258,4 +258,55 @@ function agentText(
   if ('tool' in event) return line(`${CYAN}●${RESET} ${event.tool} ${DIM}${event.input}${RESET}`);
   if ('result' in event) return line(`${DIM}  ⎿ ${event.result}${RESET}`);
   return line(`${DIM}${'start' in event ? event.start : event.note}${RESET}`);
+}
+
+/**
+ * The heading (`LogStep.index`) a log opens at for the check's command `command`, by its place among
+ * them, in the log's last run; none for its last heading's: that one opens at its end, where it runs
+ * or failed.
+ */
+export function commandAt(
+  lines: readonly LogLine<string>[],
+  state: LogState,
+  command: number | undefined,
+): number | undefined {
+  if (command === undefined) return undefined;
+  const steps = stepRuns(lines, state).at(-1)?.steps ?? [];
+  const at = steps.filter((s) => s.step === 'check')[command]?.index;
+  const last = steps.findLast((s) => s.index !== undefined)?.index;
+  return at === last ? undefined : at;
+}
+
+/** What the running step of a log wrote so far, as its terminal is given it. */
+export interface Tail {
+  text: string;
+  state: TextState;
+}
+
+export const NO_TAIL: Tail = { text: '', state: NO_TEXT };
+
+/** The characters of a step kept for its last lines. */
+const TAIL_KEPT = 8_000;
+
+/** The tail after a line: a step's or a run's start begins it again. */
+export function tailText(before: Tail, line: LogLine<string>): Tail {
+  if ('step' in line || 'run' in line) return NO_TAIL;
+  if ('end' in line) return before;
+  const { text, state } = logText(line, before.state);
+  return { text: (before.text + text).slice(-TAIL_KEPT), state };
+}
+
+// ESC [ … a letter: a log's colours and cursor moves, left out of its tail.
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
+
+/** The last `count` lines of what a command wrote: no colours, no blank ones, one written over itself
+ * as it reads last. */
+export function lastLines(text: string, count = 6): string[] {
+  return text
+    .replace(ANSI, '')
+    .split('\n')
+    .map((line) => (line.replace(/\r+$/, '').split('\r').at(-1) ?? '').trimEnd())
+    .filter((line) => line !== '')
+    .slice(-count);
 }

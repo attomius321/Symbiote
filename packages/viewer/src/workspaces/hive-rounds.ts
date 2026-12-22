@@ -145,12 +145,12 @@ export function landedLine(landing: HiveLanding | undefined, request?: HiveReque
     const sign = `${FORGES[request.forge].sign}${request.number}`;
     const pulled =
       request.pulled && !request.pulled.ok
-        ? ` · ${request.into} not brought up: ${request.pulled.error ?? 'not fetched'}`
+        ? `, ${request.into} not brought up: ${request.pulled.error ?? 'not fetched'}`
         : '';
-    return `Landed in ${landing.into} on ${FORGES[request.forge].name} · ${sign}${pulled}`;
+    return `Landed in ${landing.into} on ${FORGES[request.forge].name}, ${sign}${pulled}`;
   }
   const { pushed } = landing;
-  const push = !pushed ? '' : pushed.ok ? ' · pushed' : ` · not pushed: ${pushed.error}`;
+  const push = !pushed ? '' : pushed.ok ? ', pushed' : `, not pushed: ${pushed.error}`;
   return `Landed in ${landing.into}${push}`;
 }
 

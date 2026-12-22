@@ -73,8 +73,10 @@ export function hiveProgress(
     if (i < at) return row('done', done[step]?.());
     if (i > at) return row('todo', todo[step]?.());
     if (stopped || model.mark === 'bad') return row('bad', bad[step]?.());
-    // Held (Hive off, or for usage): the step says so, as hiveSteps does.
-    return row(model.mark, detail.pause ? 'Paused' : now[step]?.());
+    // Held: for usage, or Hive is off.
+    if (detail.pause) return row('held', 'Paused');
+    if (!detail.on) return row('held', 'Hive is off');
+    return row(model.mark, now[step]?.());
   });
 }
 

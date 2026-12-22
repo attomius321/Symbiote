@@ -1,46 +1,44 @@
-import { useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { MergeEntry, MergeList, WorkspaceList } from '@symbiote/core';
-import { useShell } from '../shell/shell-context.js';
 import { hrefOf } from '../shell/pages.js';
+import { useShell } from '../shell/shell-context.js';
+import { Capsule } from '../ui/Capsule.js';
 import { postJson } from '../ui/http.js';
-import { removeMerge } from './cleanup.js';
-import {
-  mergeButtons,
-  mergeLive,
-  mergeState,
-  mergeTitle,
-  resolutionFiles,
-  type MergeAction,
-} from './merges.js';
-import { MergeLog } from './MergeLog.js';
-import { AlertIcon, CloseIcon, FileIcon, SpinIcon, TerminalIcon } from '../ui/icons.js';
-import { Pipeline } from '../ui/Pipeline.js';
-import { StatusLabel } from '../ui/StatusLabel.js';
-import { useSecondsWhile } from './clock.js';
-import { FileRow, useChanges } from './ChangesPanel.js';
-import { expectedCheck, mergePage } from './merge-steps.js';
-import { PageHead } from '../ui/PageHead.js';
+import { useInspector, InspectorButton } from '../ui/Inspector.js';
+import { EditorIcon } from '../ui/icons.js';
 import { MoreActions, type MenuAction } from '../ui/MoreActions.js';
-import { reloadWorkspaces, useWorkspaces } from './useWorkspaces.js';
-import { replyMode } from './thread-items.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
+import { PageHead } from '../ui/PageHead.js';
 import { tip } from '../ui/tip.js';
-import { Loading } from '../ui/Loading.js';
-import { MergeFiles } from './MergeFiles.js';
-import { MergeStepsCard } from './MergeStepsCard.js';
+import { CAPSULE_SIGNS } from './AgentCapsule.js';
+import { useChanges } from './ChangesPanel.js';
+import { removeMerge } from './cleanup.js';
+import { useSecondsWhile } from './clock.js';
+import { mergeLog } from './log-stream.js';
+import { LogPane } from './LogPane.js';
+import { mergeCapsule } from './merge-capsule.js';
+import { expectedCheck, mergePage } from './merge-steps.js';
+import { MergeConflicts } from './MergeConflicts.js';
+import { MergeInspector } from './MergeInspector.js';
+import { conflictFiles, mergeButtons, mergeLive, type MergeAction } from './merges.js';
+import { MergeSteps } from './MergeSteps.js';
+import { replyMode } from './thread-items.js';
+import { openReview } from './review-open.js';
+import { reloadWorkspaces, useWorkspaces } from './useWorkspaces.js';
 
 const ACTION_NAMES: Record<MergeAction, string> = {
   land: 'Land',
   approve: 'Approve',
-  change: 'Request changes',
-  recheck: 'Check again',
-  send: 'Send to the agent',
-  'merge-commit': 'Merge commit instead',
-  retry: 'Retry',
+  change: 'Request Changes',
+  recheck: 'Check Again',
+  send: 'Send to the Agent',
+  'merge-commit': 'Merge Commit Instead',
+  retry: 'Try Again',
   remove: 'Remove',
 };
 
-/** The head's primary buttons; Remove is a button only once its merge landed (V55). */
-const PRIMARY: ReadonlySet<MergeAction> = new Set(['approve', 'land', 'merge-commit', 'remove']);
+type View = 'steps' | 'log' | 'conflicts';
+const VIEW_NAMES: Record<View, string> = { steps: 'Steps', log: 'Log', conflicts: 'Conflicts' };
 
 /** The queue's entry for a branch: the one still in progress, else its last. */
 export function mergeOf(merges: MergeList | null, branch: string): MergeEntry | undefined {
@@ -49,37 +47,39 @@ export function mergeOf(merges: MergeList | null, branch: string): MergeEntry | 
 }
 
 /**
- * A merge in Symbiote's queue (V26a), in the shell's main area (V29a; a row of the Workspaces
- * page's Merging section before): its branch, target and state, what a failed check ran, and Land,
- * Approve, Request changes or Check again, with Retry and Remove under "⋯"; when the merger agent
- * asked, the box to answer it (fix/merge-viewer-on-conflict). Below, its log (V46a: each step and
- * what it wrote, as it goes) and, when it conflicted, its files (V46c), each with its resolution
- * to review region by region, or the regions the agent asked about.
+ * A merge in Symbiote's queue (V26a, V29a, V93; V119): how it goes in the toolbar's middle; its steps, its
+ * log (V46a) and, when it conflicted, its files with what the merger agent wrote or asks (V46c), one of them
+ * at a time; beside it where it is in the queue and what it brings; at its foot a resolution to approve or a
+ * question to answer (fix/merge-viewer-on-conflict).
  */
 export function MergeView({ branch }: { branch: string }) {
   const { merges, list } = useWorkspaces();
-  if (!merges) return <Loading className="hint main-hint">Reading the merges…</Loading>;
   const entry = mergeOf(merges, branch);
-  if (!entry) {
+  if (!merges || !entry) {
     return (
-      <div className="main-empty">
-        <p>No merge of {branch} in Symbiote&apos;s queue.</p>
-      </div>
+      <section className="page merge" aria-label={`Merge of ${branch}`}>
+        <PageHead title="Merge" line={branch} />
+        <div className="panes">
+          <div className="pane">
+            {merges ? (
+              <Nothing title="No Merge">
+                <p>{branch} is not in Symbiote’s merge queue.</p>
+              </Nothing>
+            ) : (
+              <Reading>Reading the merges…</Reading>
+            )}
+          </div>
+        </div>
+      </section>
     );
   }
   return (
-    <div className="merge-view">
-      {merges.elsewhere && (
-        <p className="hint">
-          Another Symbiote in this repository merges these: it shows them as it goes.
-        </p>
-      )}
-      <MergeEntryView
-        key={entry.id}
-        entry={entry}
-        send={entry.by !== 'hive' && sendable(list, entry.branch)}
-      />
-    </div>
+    <MergeEntryView
+      key={entry.id}
+      entry={entry}
+      elsewhere={merges.elsewhere === true}
+      send={entry.by !== 'hive' && sendable(list, entry.branch)}
+    />
   );
 }
 
@@ -93,21 +93,30 @@ function sendable(list: WorkspaceList | null, branch: string): boolean {
   return replyMode(workspace.agent) !== 'none';
 }
 
-function MergeEntryView({ entry, send = false }: { entry: MergeEntry; send?: boolean }) {
+function MergeEntryView({
+  entry,
+  elsewhere,
+  send,
+}: {
+  entry: MergeEntry;
+  elsewhere: boolean;
+  send: boolean;
+}) {
   const shell = useShell();
   const { merges, list, reviews } = useWorkspaces();
+  const inspector = useInspector('symbiote.viewer.merge', 'changes');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [changing, setChanging] = useState(false);
-  const [comments, setComments] = useState('');
-  // Its log has the check's whole output (V46a): the entry's last lines only without one.
-  const [logged, setLogged] = useState(false);
-  // Log, Changes or Files (V46c, V93): the person's pick, else Files once a resolution is there.
-  const [picked, setPicked] = useState<Tab | null>(null);
+  const [words, setWords] = useState('');
+  // The person's pick, else the conflicts once there is a resolution to read or a question to answer.
+  const [picked, setPicked] = useState<View | null>(null);
+  /** The check's command its log is opened at. */
+  const [command, setCommand] = useState<number | undefined>(undefined);
+  const [file, setFile] = useState<{ path: string } | null>(null);
   const live = mergeLive([entry]);
-  const now = useSecondsWhile(live);
-  const workspace = list?.workspaces.find((w) => w.branch === entry.branch);
-  const review = reviews?.reviews.find((r) => r.branch === entry.branch);
+  const now = useSecondsWhile(live) || Date.now();
+  const { branch, into } = entry;
+  const workspace = list?.workspaces.find((w) => w.branch === branch);
+  const review = reviews?.reviews.find((r) => r.branch === branch);
   const verdict = review?.verdict?.event === 'approve' ? review.verdict : undefined;
   const queue = merges?.merges ?? [entry];
   const page = mergePage(entry, {
@@ -118,315 +127,255 @@ function MergeEntryView({ entry, send = false }: { entry: MergeEntry; send?: boo
     push: merges?.push === true,
     now,
   });
-  const changes = useChanges(entry.branch, entry.updated, 0, workspace !== undefined);
-  const post = (path: string, body: Record<string, string>) => {
+  const changes = useChanges(branch, entry.updated, 0, workspace !== undefined);
+  const files = useMemo(() => conflictFiles(entry), [entry]);
+  const { button, foot, more } = mergeButtons(entry, { send });
+  const views: View[] = files.length > 0 ? ['steps', 'conflicts', 'log'] : ['steps', 'log'];
+  const view =
+    picked && views.includes(picked) ? picked : foot && files.length > 0 ? 'conflicts' : 'steps';
+
+  const say = (text: string, error = false) => shell?.notify({ text, ...(error ? { error } : {}) });
+  const run = (work: Promise<unknown>) => {
     setBusy(true);
-    setError(null);
-    postJson(path, { id: entry.id, ...body })
-      .then(() => {
-        setChanging(false);
-        setComments('');
-        return reloadWorkspaces();
-      })
-      .catch((e: unknown) => setError((e as Error).message))
-      .finally(() => setBusy(false));
+    work.catch((e: unknown) => say((e as Error).message, true)).finally(() => setBusy(false));
   };
-  /**
-   * Removed, the merge's page gives way to the Overview (V91), the status bar saying so;
-   * `removeMerge` reads the list again (V57).
-   */
-  const remove = () => {
-    setBusy(true);
-    setError(null);
-    removeMerge(entry)
-      .then((notice) => {
-        shell?.notify(notice);
-        shell?.navigate({ page: 'overview' });
-      })
-      .catch((e: unknown) => setError((e as Error).message))
-      .finally(() => setBusy(false));
-  };
-  /**
-   * The failed check typed into the branch's agent (AR2, decision 742); the bar says so, and its
-   * workspace's page opens, where the agent answers (fix/failed-merge-hides-workspace).
-   */
-  const sendToAgent = () => {
-    setBusy(true);
-    setError(null);
-    postJson('/api/merges/send', { id: entry.id })
-      .then(() => {
-        shell?.notify({ text: `Sent the failed check to ${entry.branch}'s agent` });
-        shell?.navigate({ page: 'workspace', branch: entry.branch });
-        return reloadWorkspaces();
-      })
-      .catch((e: unknown) => setError((e as Error).message))
-      .finally(() => setBusy(false));
-  };
+  const post = (path: string, body: Record<string, string> = {}) =>
+    postJson(path, { id: entry.id, ...body }).then(() => {
+      setWords('');
+      return reloadWorkspaces();
+    });
   const act = (action: MergeAction) => {
-    if (action === 'change') setChanging((open) => !open);
-    else if (action === 'remove') remove();
-    else if (action === 'send') sendToAgent();
-    else post(`/api/merges/${action}`, {});
+    if (action === 'remove') {
+      // Removed, its page gives way to the Overview (V91); `removeMerge` reads the list again (V57).
+      run(
+        removeMerge(entry).then((notice) => {
+          shell?.notify(notice);
+          shell?.navigate({ page: 'overview' });
+        }),
+      );
+    } else if (action === 'send') {
+      // The failed check typed into the branch's agent (AR2, decision 742): its workspace opens, where it
+      // answers (fix/failed-merge-hides-workspace).
+      run(
+        postJson('/api/merges/send', { id: entry.id }).then(() => {
+          say(`Sent the failed check to ${branch}’s agent`);
+          shell?.navigate({ page: 'workspace', branch });
+          return reloadWorkspaces();
+        }),
+      );
+    } else {
+      run(post(`/api/merges/${action}`));
+    }
   };
-  // The frequent actions as buttons; Retry and Remove, rarer, in the "⋯" menu; a landed merge's
-  // Remove, its last, its primary button (V55). While it waits or runs, Remove is "Take out of the
-  // queue", a secondary button (V93, proof 05).
-  const { buttons, more: rarer } = mergeButtons(entry, { send });
-  const takeOut = live && rarer.includes('remove');
-  const shownActions = takeOut ? [...buttons, 'remove' as const] : buttons;
-  const more: MenuAction[] = rarer
-    .filter((a) => !(takeOut && a === 'remove'))
-    .map((a) => ({ label: ACTION_NAMES[a], disabled: busy, onSelect: () => act(a) }));
-  const files = resolutionFiles(entry);
-  // Files first once there is a resolution to read, or a question to answer.
-  const resolved = files.some((f) => f.regions.length > 0 || f.asked.length > 0) && !live;
-  const asking = entry.state === 'needs-you' && Boolean(entry.resolution?.needsYou);
-  const changed = changes !== null && typeof changes !== 'string' ? changes.files : null;
-  const tab: Tab =
-    picked === 'files' && files.length === 0
-      ? 'log'
-      : picked === 'changes' && !changed
-        ? 'log'
-        : (picked ?? (files.length > 0 && resolved ? 'files' : 'log'));
-  // Approve lands a resolution whatever its check said: the button says so when it failed.
-  const approveTitle =
+  const ask = (event: FormEvent) => {
+    event.preventDefault();
+    if (!busy && words.trim() !== '') run(post('/api/merges/request-changes', { comments: words }));
+  };
+  const showLog = (at: number | undefined) => {
+    setCommand(at);
+    setPicked('log');
+  };
+
+  const model = mergeCapsule(entry, queue, now);
+  const Sign = CAPSULE_SIGNS[model.tone];
+  const menu: (MenuAction | null)[] = [
+    ...(workspace
+      ? [
+          {
+            label: 'Open Workspace',
+            onSelect: () => shell?.navigate({ page: 'workspace', branch }),
+          },
+        ]
+      : []),
+    ...(review ? [{ label: 'Open Review', onSelect: () => run(openReview(branch)) }] : []),
+    null,
+    ...more.map((action) => ({
+      label: action === 'remove' && live ? 'Take Out of the Queue' : ACTION_NAMES[action],
+      disabled: busy,
+      onSelect: () => act(action),
+    })),
+  ];
+  // Approve lands a resolution whatever its check said: its button says so when it failed.
+  const though =
     entry.check?.ok === false
       ? `Land the merge, though its check failed (${entry.check.failed ?? ''})`
       : undefined;
   return (
     <section
-      className={`merge-row merge-page merge-tone-${mergeState(entry).tone}`}
-      aria-label={`Merge of ${entry.branch}`}
+      className={view === 'log' ? 'page merge' : 'page merge under'}
+      aria-label={`Merge of ${branch}`}
     >
-      {/* The page frame's head (V72; V93, proof 05): the title and where it goes, the branch, who
-          approved it and where it is in the queue; the state's pill and the actions. */}
       <PageHead
-        className="merge-row-head"
-        title={
-          <>
-            {page.title} <span className="merge-into">→ {entry.into}</span>
-          </>
-        }
+        title={page.title}
         line={
-          <span {...tip(`${mergeState(entry).text}\n${mergeTitle(entry)}`)}>
-            {/* Its state and its merge commit in full, for screen readers; the pill and the steps
-                show them. */}
-            <span className="merge-said">
-              <span className="merge-row-state">{mergeState(entry).text}</span> ·{' '}
-              <span className="merge-title">{mergeTitle(entry)}</span>
-            </span>
+          <>
             {/* Its workspace's page, while it has one (fix/failed-merge-hides-workspace). */}
             {workspace ? (
               <a
-                className="link merge-branch"
-                href={hrefOf({ page: 'workspace', branch: entry.branch })}
-                {...tip(`Open its workspace\n${workspace.title}`)}
+                className="ref-branch"
+                href={hrefOf({ page: 'workspace', branch })}
+                {...tip('Open its workspace')}
               >
-                {entry.branch}
+                {branch}
               </a>
             ) : (
-              <code className="merge-branch">{entry.branch}</code>
-            )}
-            {entry.strategy === 'fast-forward' && (
-              <>
-                {' · '}
-                <span className="merge-how">by fast-forward</span>
-              </>
-            )}
-            {page.line.map((part) => (
-              <span key={part}> · {part}</span>
-            ))}
-          </span>
+              <span className="ref-branch">{branch}</span>
+            )}{' '}
+            into {into}
+            {entry.strategy === 'fast-forward' && ', by fast-forward'}
+          </>
+        }
+        activity={
+          <Capsule
+            className="merge-capsule"
+            sign={<Sign />}
+            word={model.word}
+            label={model.title}
+            progress={model.progress}
+            {...(model.detail ? { detail: model.detail } : {})}
+            {...(model.at ? { at: model.at } : {})}
+          >
+            <h2>{model.title}</h2>
+            {model.says && <p>{model.says}</p>}
+            {model.note && <p className="muted">{model.note}</p>}
+          </Capsule>
         }
         actions={
           <>
-            <StatusLabel
-              tone={page.pill.tone === 'fail' ? 'error' : page.pill.tone}
-              {...(page.pill.tone === 'run' ? { icon: <SpinIcon /> } : {})}
-              className="merge-label"
-            >
-              {page.pill.word}
-            </StatusLabel>
-            {shownActions.map((action) => (
+            <div className="scopes" role="tablist" aria-label="Views">
+              {views.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  className={view === name ? 'scope active' : 'scope'}
+                  aria-selected={view === name}
+                  onClick={() => (name === 'log' ? showLog(undefined) : setPicked(name))}
+                >
+                  {VIEW_NAMES[name]}
+                </button>
+              ))}
+            </div>
+            <span className="tools">
+              {workspace?.worktree.exists && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Open in VS Code"
+                  {...tip('Open its worktree in VS Code', { side: 'bottom' })}
+                  onClick={() =>
+                    run(
+                      postJson('/api/workspaces/open', { branch }).then(() =>
+                        say('Opened in VS Code'),
+                      ),
+                    )
+                  }
+                >
+                  <EditorIcon />
+                </button>
+              )}
+              <MoreActions actions={menu} />
+            </span>
+            {button && (
               <button
-                key={action}
                 type="button"
-                className={
-                  action === 'remove' && takeOut
-                    ? 'button'
-                    : PRIMARY.has(action)
-                      ? 'button primary'
-                      : 'button'
-                }
-                {...tip(action === 'approve' ? approveTitle : undefined, { tone: 'warn' })}
+                className={button === 'remove' ? 'button secondary' : 'button'}
                 disabled={busy}
-                onClick={() => act(action)}
+                onClick={() => act(button)}
               >
-                {action === 'remove' && takeOut ? (
-                  <>
-                    <CloseIcon />
-                    Take out of the queue
-                  </>
-                ) : (
-                  ACTION_NAMES[action]
-                )}
+                {ACTION_NAMES[button]}
               </button>
-            ))}
-            {more.length > 0 && <MoreActions actions={more} />}
+            )}
           </>
         }
+        end={<InspectorButton state={inspector} />}
       />
-      {changing && (
-        <form
-          className="merge-change"
-          onSubmit={(event) => {
-            event.preventDefault();
-            post('/api/merges/request-changes', { comments });
-          }}
-        >
-          <textarea
-            aria-label="What to change in the resolution"
-            placeholder="What to change: the merger agent answers again with your words"
-            rows={2}
-            value={comments}
-            onChange={(event) => setComments(event.target.value)}
-          />
-          <button type="submit" className="button" disabled={busy || comments.trim() === ''}>
-            Ask again
-          </button>
-        </form>
-      )}
-      {asking && (
-        <form
-          className="merge-change"
-          onSubmit={(event) => {
-            event.preventDefault();
-            post('/api/merges/request-changes', { comments });
-          }}
-        >
-          <textarea
-            aria-label="Your answer to the merger agent"
-            placeholder="Your answer: the merger agent resolves the conflict again with it"
-            rows={2}
-            value={comments}
-            onChange={(event) => setComments(event.target.value)}
-          />
-          <button
-            type="submit"
-            className="button primary"
-            disabled={busy || comments.trim() === ''}
-          >
-            Answer
-          </button>
-        </form>
-      )}
-      {/* A fast-forward that cannot land says why in its state line (V67). */}
-      {entry.state === 'needs-you' &&
-        entry.message &&
-        !entry.resolution?.needsYou &&
-        !entry.behind && <p className="hint small">{entry.message}</p>}
-      {error && (
-        <p className="error small" role="alert">
-          {error}
-        </p>
-      )}
-      <Pipeline
-        label="Its steps"
-        steps={page.steps.map((step) => ({
-          name: step.name,
-          state: step.state,
-          detail: step.detail,
-          progress: step.progress,
-        }))}
-        cells={[
-          {
-            label: 'Queue',
-            value: (
-              <>
-                {page.queue.value} {page.queue.of && <small>{page.queue.of}</small>}
-              </>
-            ),
-            words: page.queue.words,
-          },
-          { label: 'Time', value: page.time.value, words: page.time.words },
-        ]}
-      />
-      <div className="merge-body">
-        <MergeStepsCard entry={entry} page={page} send={send} logged={logged} />
-        <section className="card merge-output-card" aria-label="Its output">
-          <div className="merge-tabs" role="tablist" aria-label="The merge">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'log'}
-              onClick={() => setPicked('log')}
-            >
-              <TerminalIcon />
-              Log
-            </button>
-            {changed && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'changes'}
-                onClick={() => setPicked('changes')}
-              >
-                <FileIcon />
-                Changes <span className="count">{changed.count}</span>
-              </button>
-            )}
-            {files.length > 0 && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'files'}
-                onClick={() => setPicked('files')}
-              >
-                <AlertIcon />
-                Conflicts <span className="count">{files.length}</span>
-              </button>
-            )}
-            {live && (
-              <span className="merge-live">
-                <SpinIcon />
-                live
-              </span>
-            )}
-          </div>
-          {files.length > 0 && <MergeFiles entry={entry} files={files} hidden={tab !== 'files'} />}
-          {changed && (
-            <ul
-              className="merge-changes changes-files"
-              hidden={tab !== 'changes'}
-              aria-label="Its changes"
-            >
-              {changed.listed.map((file) => (
-                <li key={file.path}>
-                  <FileRow
-                    file={file}
-                    label={file.path}
-                    hover={`${file.path}\nOpen its changes in VS Code`}
-                    onOpen={(f) =>
-                      void postJson('/api/workspaces/diff', {
-                        branch: entry.branch,
-                        file: f.path,
-                        ...(f.previousPath ? { previousPath: f.previousPath } : {}),
-                      }).then(
-                        () => shell?.notify({ text: `Opened the changes to ${f.path} in VS Code` }),
-                        (e: unknown) => shell?.notify({ text: (e as Error).message, error: true }),
-                      )
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+      <div className="panes">
+        <div className="pane merge-main">
+          {view === 'steps' && <MergeSteps entry={entry} page={page} onLog={showLog} />}
+          {view === 'conflicts' && <MergeConflicts entry={entry} files={files} at={file} />}
+          {view === 'log' && (
+            <LogPane
+              id={entry.id}
+              source={mergeLog(entry.id)}
+              label={`The log of ${branch}’s merge`}
+              at={command}
+              state={{
+                running: ['merging', 'resolving', 'checking'].includes(entry.state),
+                checking: entry.state === 'checking',
+                ...(entry.check ? { commands: entry.check.commands } : {}),
+              }}
+              {...(entry.state === 'queued'
+                ? {
+                    nothing: (
+                      <Nothing title="Nothing Written Yet">
+                        <p>Its log starts when it is its turn to merge.</p>
+                      </Nothing>
+                    ),
+                  }
+                : {})}
+            />
           )}
-          <MergeLog entry={entry} hidden={tab !== 'log'} onLogged={() => setLogged(true)} />
-        </section>
+          {foot && (
+            <form className="reply" onSubmit={ask}>
+              <textarea
+                aria-label={
+                  foot === 'answer'
+                    ? 'Your answer to the merger agent'
+                    : 'What to change in the resolution'
+                }
+                placeholder={
+                  foot === 'answer' ? 'Your answer to the merger agent' : 'What to change in it'
+                }
+                rows={1}
+                value={words}
+                onChange={(event) => setWords(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) ask(event);
+                }}
+              />
+              <button
+                type="submit"
+                className={foot === 'answer' ? 'button' : 'button secondary'}
+                disabled={busy || words.trim() === ''}
+                {...tip(
+                  foot === 'answer'
+                    ? 'It resolves the conflicts again, with your answer'
+                    : 'The merger agent answers again, with your words',
+                  { keys: 'Ctrl+Enter', side: 'top' },
+                )}
+              >
+                {foot === 'answer' ? 'Answer' : ACTION_NAMES.change}
+              </button>
+              {foot === 'review' && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy}
+                  {...tip(though, { tone: 'warn', side: 'top' })}
+                  onClick={() => act('approve')}
+                >
+                  Approve
+                </button>
+              )}
+            </form>
+          )}
+        </div>
+        <MergeInspector
+          state={inspector}
+          entry={entry}
+          page={page}
+          files={files}
+          changes={workspace ? changes : undefined}
+          send={send}
+          elsewhere={elsewhere}
+          onFile={(path) => {
+            setFile({ path });
+            setPicked('conflicts');
+          }}
+          onSaid={say}
+        />
       </div>
     </section>
   );
 }
-
-/** A merge's two views, when it had conflicts (V46c). */
-type Tab = 'files' | 'log' | 'changes';

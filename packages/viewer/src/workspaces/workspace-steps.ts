@@ -202,7 +202,7 @@ export function agentDot(agent: WorkspaceAgentState): 'you' | 'run' | null {
 /** A step in the inspector's Progress (V119): its sign's state and, at its end, a few words. */
 export interface ProgressRow {
   name: string;
-  state: 'done' | 'now' | 'you' | 'todo' | 'bad';
+  state: 'done' | 'now' | 'held' | 'you' | 'todo' | 'bad';
   /** When it was done, how much of it there is, or what it waits on. */
   end?: string;
 }

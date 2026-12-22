@@ -225,7 +225,7 @@ describe('a group', () => {
     expect(card.head.tone).toBe('ok');
     expect(said(card, /· the landing$/)).toEqual([
       { at: '15:17:30', words: 'Queued to land in main' },
-      { at: '15:17:35', words: 'Landed in main · pushed' },
+      { at: '15:17:35', words: 'Landed in main, pushed' },
     ]);
     const rounds = section(card, 'Rounds');
     expect(rounds.kind === 'rows' && rounds.rows).toEqual([

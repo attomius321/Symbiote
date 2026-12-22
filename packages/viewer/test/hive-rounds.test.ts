@@ -91,7 +91,7 @@ describe("a Hive workspace's Review tab (HV3)", () => {
       'Landing in main: checking the merge',
     );
     expect(stepWords(detail({ step: 'landed', landings: [landing({ outcome: 'landed' })] }))).toBe(
-      'Landed in main · pushed',
+      'Landed in main, pushed',
     );
     expect(stepWords(detail({ step: 'stuck', note: 'could not land in main 3 times: x' }))).toBe(
       'Stopped: could not land in main 3 times: x',
@@ -114,12 +114,12 @@ describe("a Hive workspace's Review tab (HV3)", () => {
     );
     // A landing that ended: the next one is not queued yet.
     expect(landingLine(landing({ outcome: 'conflict' }))).toBe('Hive: landing it');
-    expect(landedLine(landing({ outcome: 'landed' }))).toBe('Landed in main · pushed');
+    expect(landedLine(landing({ outcome: 'landed' }))).toBe('Landed in main, pushed');
     expect(
       landedLine(
         landing({ outcome: 'landed', pushed: { ok: false, remote: 'origin', error: 'no' } }),
       ),
-    ).toBe('Landed in main · not pushed: no');
+    ).toBe('Landed in main, not pushed: no');
     expect(landedLine(undefined)).toBe('Merged');
     expect(landingOutcome(landing({ outcome: 'conflict', files: ['a.ts', 'b.ts'] }))).toBe(
       'Conflicts with main: a.ts, b.ts',
@@ -160,7 +160,7 @@ describe('a pull or merge request (HV8)', () => {
     ).toBe('Merged on GitHub: main waits for your checkout');
     const landed = landing({ via: 'request', entry: '#12', outcome: 'landed' });
     expect(landedLine(landed, request({ state: 'merged', pulled: { at: '', ok: true } }))).toBe(
-      'Landed in main on GitHub · #12',
+      'Landed in main on GitHub, #12',
     );
     expect(
       landedLine(
@@ -171,7 +171,7 @@ describe('a pull or merge request (HV8)', () => {
         }),
       ),
     ).toBe(
-      'Landed in main on GitHub · #12 · main not brought up: main and origin/main have diverged',
+      'Landed in main on GitHub, #12, main not brought up: main and origin/main have diverged',
     );
     expect(
       landingOutcome(landing({ via: 'request', entry: '#12', outcome: 'closed' }), request()),

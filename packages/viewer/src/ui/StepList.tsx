@@ -1,13 +1,14 @@
 // A run's steps as a list, in the inspector (V119, decision 1257): each its sign, its name, and at the
 // line's end when it was done or what it waits on.
 import type { ReactNode } from 'react';
-import { DoneIcon, FailedIcon, IdleIcon, NowIcon, SpinIcon } from './icons.js';
+import { DoneIcon, FailedIcon, IdleIcon, NowIcon, PausedIcon, SpinIcon } from './icons.js';
 
-export type StepState = 'done' | 'now' | 'you' | 'todo' | 'bad';
+export type StepState = 'done' | 'now' | 'held' | 'you' | 'todo' | 'bad';
 
 const SIGNS: Record<StepState, () => ReactNode> = {
   done: DoneIcon,
   now: SpinIcon,
+  held: PausedIcon,
   you: NowIcon,
   todo: IdleIcon,
   bad: FailedIcon,
@@ -16,6 +17,7 @@ const SIGNS: Record<StepState, () => ReactNode> = {
 const STATE_WORDS: Record<StepState, string> = {
   done: 'done',
   now: 'now',
+  held: 'held',
   you: 'waits for you',
   todo: 'to come',
   bad: 'failed',

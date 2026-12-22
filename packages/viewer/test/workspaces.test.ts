@@ -916,7 +916,7 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
     });
     expect(next({ ...ready, merged: true, hive: landed })).toEqual({
       group: 'done',
-      text: 'Landed in main · pushed',
+      text: 'Landed in main, pushed',
       mark: '✓',
     });
     expect(next({ hive: hive({ step: 'answered' }) })).toEqual({
@@ -965,7 +965,7 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
     );
     expect(landed).toMatchObject({
       group: 'done',
-      text: 'Landed in main on GitHub · #12',
+      text: 'Landed in main on GitHub, #12',
       link: { href: request.url, text: '#12' },
     });
   });
