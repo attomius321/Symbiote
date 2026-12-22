@@ -499,8 +499,13 @@ test.describe('the window', () => {
     expect(await style(page, 'html', 'background-color')).toBe('rgba(0, 0, 0, 0)');
     expect(await style(page, 'body', 'background-color')).toBe('rgba(0, 0, 0, 0)');
     expect(await style(page, '.shell', 'background-image')).toContain('hills-dark.webp');
+    // Cut where they stand, not on the window as a whole, which the processor would draw twice
+    // (V119): the sidebar's two, the toolbar's and the last pane's.
     expect(await style(page, '.shell', 'border-radius')).toBe('12px');
-    expect(await style(page, '.shell', 'overflow')).toBe('clip');
+    expect(await style(page, '.shell', 'overflow')).not.toBe('clip');
+    expect(await style(page, '.sidenav', 'border-radius')).toBe('12px 0px 0px 12px');
+    expect(await style(page, '.page-head', 'border-top-right-radius')).toBe('12px');
+    expect(await style(page, '.panes > :last-child', 'border-bottom-right-radius')).toBe('12px');
 
     const bar = page.locator('.sidenav-top');
     await bar.getByRole('button', { name: 'Minimize', exact: true }).click();

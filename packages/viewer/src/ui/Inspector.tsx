@@ -143,6 +143,7 @@ export function Inspector({
   className,
   min = 260,
   max = 640,
+  room = 320,
   children,
 }: {
   state: InspectorState;
@@ -151,6 +152,8 @@ export function Inspector({
   className?: string;
   min?: number;
   max?: number;
+  /** What the page beside it keeps, however wide the person drags it. */
+  room?: number;
   children: ReactNode;
 }) {
   const { shown, floats, close } = state;
@@ -188,6 +191,7 @@ export function Inspector({
         variable="--inspector-width"
         min={min}
         max={max}
+        room={room}
         find={(handle) => ({
           panel: handle.parentElement,
           rest: handle.parentElement?.previousElementSibling ?? null,

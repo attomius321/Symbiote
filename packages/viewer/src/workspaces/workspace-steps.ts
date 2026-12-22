@@ -193,12 +193,6 @@ export function agentTabName(
   return hive ? { name: 'Writer', what: name } : { name };
 }
 
-/** The dot on the agent's tab: violet when it waits for the person, amber while it works. */
-export function agentDot(agent: WorkspaceAgentState): 'you' | 'run' | null {
-  if (agent.state === 'needs-you' || agent.state === 'plan-ready') return 'you';
-  return agent.state === 'working' ? 'run' : null;
-}
-
 /** A step in the inspector's Progress (V119): its sign's state and, at its end, a few words. */
 export interface ProgressRow {
   name: string;

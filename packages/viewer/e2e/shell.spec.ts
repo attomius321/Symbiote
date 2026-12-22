@@ -417,19 +417,27 @@ test('narrow: the sidebar is a drawer, closed once a workspace is picked', async
   await expect(sidenav(page)).toBeHidden();
 });
 
-test('narrow: a diff opens its sidenav from the strip at the top (V29b)', async ({ page }) => {
+test('narrow: a review opens its list from the toolbar, and w the workspaces', async ({ page }) => {
   const diff = await serveFixture('callers');
   running.push(diff);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(graphPage(diff.url));
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
-  await expect(sidenav(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
-  await expect(sidenav(page)).toBeVisible();
-  await expect(pages(page).getByRole('link', { name: 'Git' })).toBeVisible();
+  // Its list stands in the sidebar's place (V119): away here, over the page once asked for.
+  const list = page.getByRole('navigation', { name: 'Review' });
+  await expect(list).toBeHidden();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await expect(list).toBeVisible();
   // A click beside the drawer closes it.
   await page.locator('.shell-scrim').click({ position: { x: 370, y: 400 } });
+  await expect(list).toBeHidden();
+  // The pages and the workspaces are one key away, and Esc gives the page back.
+  await page.keyboard.press('w');
+  await expect(sidenav(page)).toBeVisible();
+  await expect(pages(page).getByRole('link', { name: 'Git' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(sidenav(page)).toBeHidden();
+  await expect(list).toBeHidden();
 });
 
 test('old addresses: a workspace to its address today, the rest to the Overview', async ({
@@ -451,7 +459,7 @@ test('old addresses: a workspace to its address today, the rest to the Overview'
   await expect(page.getByRole('combobox', { name: 'Commits of' })).toHaveValue('current');
 });
 
-test('a diff of symbiote view: the sidenav as a rail beside its canvas, [ opens it', async ({
+test("a review: its list in the sidebar's place, [ hides it, w shows the workspaces", async ({
   page,
 }) => {
   const diff = await serveFixture('callers');
@@ -460,19 +468,36 @@ test('a diff of symbiote view: the sidenav as a rail beside its canvas, [ opens 
   await wholeFirst(page);
   await page.goto(graphPage(diff.url));
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
-  await expect(sidenav(page)).toHaveClass(/rail/);
-  expect((await sidenav(page).boundingBox())?.width ?? 0).toBeLessThanOrEqual(56);
-  // The canvas keeps nearly all of its width: 1,140 px at 1440 without the rail (V29 spike); the
-  // cards' gutters take 24 (V61), 48 and the card's edge 2 since V72's 16 px margins (1,042); the
-  // review sidebar 40 more since fix/small-fixes (994).
-  expect((await page.locator('.react-flow').boundingBox())?.width ?? 0).toBeGreaterThan(990);
+  // One column at the left (V119): the pages' strip of icons and the review's own list until then.
+  // At the right what the change is (376 px); without it the canvas has 1,040 px of 1,440, 994
+  // before.
+  const list = page.getByRole('navigation', { name: 'Review' });
+  const canvas = async () =>
+    Math.round((await page.locator('.react-flow').boundingBox())?.width ?? 0);
+  await expect(list).toBeVisible();
+  await expect(sidenav(page)).toHaveCount(0);
+  expect(await canvas()).toBe(664);
+  await page.keyboard.press(']');
+  await expect.poll(canvas).toBe(1040);
 
-  await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } });
+  // Hidden, the canvas has the whole window.
   await page.keyboard.press('[');
-  await expect(sidenav(page)).not.toHaveClass(/rail/);
-  await page.reload();
-  await expect(sidenav(page)).not.toHaveClass(/rail/);
-  // A page picked here loads the shell.
+  await expect(list).toBeHidden();
+  await expect.poll(canvas).toBe(1440);
+  await page.keyboard.press('[');
+  await expect(list).toBeVisible();
+  await expect.poll(canvas).toBe(1040);
+
+  // The pages and the workspaces in its place while w asked for them: Esc gives it back.
+  await page.keyboard.press('w');
+  await expect(sidenav(page)).toBeVisible();
+  await expect(list).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeVisible();
+  await expect(sidenav(page)).toHaveCount(0);
+
+  // A page picked there loads the shell.
+  await page.keyboard.press('w');
   await pages(page).getByRole('link', { name: 'Git' }).click();
   await expect(page).toHaveURL(new URL('/git', diff.url).href);
   await expect(page.locator('.commit').first()).toBeVisible();

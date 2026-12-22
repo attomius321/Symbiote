@@ -17,7 +17,7 @@
 }
 
 /* macOS draws its buttons over the window's left: the bar that is there starts after them. */
-:root[data-app='darwin'] :is(.sidenav-top, .shell.folded .page-head, .app.alone > .page-head) {
+:root[data-app='darwin'] :is(.sidenav-top, .shell.folded .page-head) {
   padding-left: 78px;
 }
 
@@ -38,7 +38,7 @@
   --frame-radius: 12px;
 }
 
-:root[data-frame='own'][data-window='normal'] :is(.shell, .app.alone, .nexus) {
+:root[data-frame='own'][data-window='normal'] :is(.shell, .nexus) {
   border-radius: var(--frame-radius);
 }
 
@@ -60,23 +60,20 @@
   border-bottom-right-radius: var(--frame-radius);
 }
 
-:root[data-frame='own'][data-window='normal'] :is(.shell.folded, .app.alone, .nexus) .page-head,
+:root[data-frame='own'][data-window='normal'] :is(.shell.folded, .nexus) .page-head,
 :root[data-frame='own'][data-window='normal']
-  :is(.shell.folded, .app.alone, .nexus)
+  :is(.shell.folded, .nexus)
   .page.under
   > .page-head::before,
 :root[data-frame='own'][data-window='normal']
-  :is(.shell.folded, .app.alone, .nexus)
+  :is(.shell.folded, .nexus)
   .page.under
   > .panes
   > :first-child {
   border-top-left-radius: var(--frame-radius);
 }
 
-:root[data-frame='own'][data-window='normal']
-  :is(.shell.folded, .app.alone, .nexus)
-  .panes
-  > :first-child {
+:root[data-frame='own'][data-window='normal'] :is(.shell.folded, .nexus) .panes > :first-child {
   border-bottom-left-radius: var(--frame-radius);
 }
 

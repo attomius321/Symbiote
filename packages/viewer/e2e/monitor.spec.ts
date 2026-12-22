@@ -341,7 +341,13 @@ test('the toolbar: the title, what is counted under it, the views at the right',
   const box = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!;
   const main = await box(page.locator('.shell-main'));
   const title = await box(page.getByRole('heading', { name: 'Monitor', exact: true }));
-  const line = await box(counted(page));
+  // Its words: the line has 2 px around them for a focus ring.
+  const line = await counted(page).evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    const { x, y } = words.getBoundingClientRect();
+    return { x, y };
+  });
   const toggle = await box(page.getByRole('button', { name: 'Hide the numbers' }));
   const colour = await box(page.getByRole('group', { name: 'Colour' }));
   expect(Math.round(title.x - main.x)).toBe(16);

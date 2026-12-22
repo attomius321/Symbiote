@@ -165,12 +165,6 @@ select option {
 /* Counts in what they count's colour. */
 .chip-added,
 .chip-removed,
-.chip-modified {
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .chip-added {
   color: var(--added);
 }
@@ -181,14 +175,6 @@ select option {
 
 .chip-modified {
   color: var(--modified);
-}
-
-/* A state's word in its colour (decision 1257): no ground, no edge. */
-.badge {
-  color: var(--badge, var(--muted));
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 /* Drawn (V31): the <input> stays, for the keyboard, its label and screen readers. */

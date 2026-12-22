@@ -395,11 +395,13 @@ test('Plan first is a switch: on at first, Space turns it off, the draft keeps i
   await expect(plan).not.toBeChecked();
 });
 
-test("from a diff, the sidebar's New Workspace and n load /start", async ({ page }) => {
+test("from a review, the sidebar's New Workspace and n load /start", async ({ page }) => {
   const diff = await serveFixture('callers');
   running.push(diff);
   await page.goto(graphPage(diff.url));
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
+  // Its own list stands in the sidebar's place: w shows the pages and the workspaces (V119).
+  await page.keyboard.press('w');
   await startLink(page).click();
   await expect(page).toHaveURL(new URL('/start', diff.url).href);
   await expect(title(page)).toBeVisible();

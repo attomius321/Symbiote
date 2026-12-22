@@ -74,7 +74,7 @@ export function MergeInspector({
   // Hive's own conflicts go back to its writer: no merger agent (decision 769).
   const conflicts = entry.by !== 'hive' && ['queued', 'merging'].includes(entry.state);
   return (
-    <Inspector state={state} label="Inspector" className="merge-inspector">
+    <Inspector state={state} label="Inspector" className="merge-inspector" room={480}>
       <section className="inspector-section" aria-label={page.facts.title}>
         <h2 className="section-head">{page.facts.title}</h2>
         <dl className="fact-list">

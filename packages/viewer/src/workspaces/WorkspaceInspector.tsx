@@ -129,7 +129,8 @@ export function WorkspaceInspector({
         approval,
       });
   return (
-    <Inspector state={state} label="Inspector" className="workspace-inspector">
+    // The terminal beside it keeps 480 px, about 55 columns (V34).
+    <Inspector state={state} label="Inspector" className="workspace-inspector" room={480}>
       <section className="inspector-section" aria-label="Progress">
         <h2 className="section-head">
           Progress

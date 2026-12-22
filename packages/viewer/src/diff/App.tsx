@@ -46,7 +46,7 @@ import { useFirstView } from './useFirstView.js';
 import { useTrail } from './useTrail.js';
 
 /** Wide enough for a line of code in it, as wide as the person wants: the page keeps its room. */
-const WIDTHS = { min: 320, max: Infinity };
+const WIDTHS = { min: 320, max: Infinity, room: 240 };
 
 /** Whether each page's inspector shows, as this browser keeps it (`useInspector`). */
 const FACTS_KEY = 'symbiote.viewer.review.facts';

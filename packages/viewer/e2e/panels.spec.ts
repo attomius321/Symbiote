@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { graphPage, serveFixture, serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
-// V34: the shell's sidenav and a workspace's changes are as wide as the person drags them, by mouse
+// V34: the sidebar and a workspace's inspector are as wide as the person drags them, by mouse
 // or keyboard, within limits that leave the main area and the terminal room; the widths are kept
 // in the browser. The diff's own panels: resize.spec.ts.
 let running: { stop(): void }[] = [];
@@ -29,9 +29,9 @@ const sidenav = (page: Page) => page.getByRole('complementary', { name: 'Pages a
 const main = (page: Page) => page.locator('.shell-main');
 const sidenavHandle = (page: Page) => page.getByRole('separator', { name: 'Resize sidebar' });
 const workspace = (page: Page) => page.getByRole('region', { name: `Workspace ${BRANCH}` });
-const changes = (page: Page) => workspace(page).getByRole('complementary', { name: 'Changes' });
+const inspector = (page: Page) => workspace(page).getByRole('complementary', { name: 'Inspector' });
 const terminal = (page: Page) => workspace(page).locator('.workspace-main');
-const changesHandle = (page: Page) => page.getByRole('separator', { name: 'Resize changes panel' });
+const inspectorHandle = (page: Page) => page.getByRole('separator', { name: 'Resize inspector' });
 const history = async (page: Page, url: string) => {
   await page.goto(`${url}history`);
   await expect(page.locator('.commit').first()).toBeVisible();
@@ -43,7 +43,7 @@ const start = async (page: Page) => {
   await form.getByRole('textbox', { name: 'Goal' }).fill('Add a half function');
   await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
   await expect(form).toBeHidden();
-  await expect(changes(page)).toBeVisible();
+  await expect(inspector(page)).toBeVisible();
 };
 /** The size the fake agent last printed: its terminal's columns. */
 const columns = async (page: Page) => {
@@ -66,7 +66,9 @@ async function drag(page: Page, handle: Locator, dx: number): Promise<void> {
   await page.mouse.up();
 }
 
-test('drags the sidenav wider and narrower; kept across a reload and a fold', async ({ page }) => {
+test('drags the sidebar wider and narrower; kept across a reload and while it is hidden', async ({
+  page,
+}) => {
   const symbiote = await serve();
   await history(page, symbiote.url);
   // 400 px at first since fix/small-fixes (260 from V93): side-panels.spec.ts.
@@ -81,11 +83,12 @@ test('drags the sidenav wider and narrower; kept across a reload and a fold', as
   await expect(page.locator('.commit').first()).toBeVisible();
   expect(await width(sidenav(page))).toBe(460);
 
-  // Folded, a rail without a handle; opened, the width it had.
+  // Hidden, it is away, its handle with it, and the page takes its room (V119; a strip of icons
+  // before); shown again, the width it had.
   await page.keyboard.press('[');
-  await expect(sidenav(page)).toHaveClass(/rail/);
-  expect(await width(sidenav(page))).toBeLessThanOrEqual(56);
-  await expect(sidenavHandle(page)).toHaveCount(0);
+  await expect(sidenav(page)).toBeHidden();
+  await expect(sidenavHandle(page)).toBeHidden();
+  expect(await width(main(page))).toBe(wide + 400);
   await page.keyboard.press('[');
   await expect.poll(() => width(sidenav(page))).toBe(460);
 
@@ -97,7 +100,7 @@ test('drags the sidenav wider and narrower; kept across a reload and a fold', as
   expect(await width(sidenav(page))).toBe(400);
 });
 
-test('the sidenav stops at 180 and 480 px, and leaves the main area 480 px', async ({ page }) => {
+test('the sidebar stops at 180 and 480 px, and leaves the main area 480 px', async ({ page }) => {
   const symbiote = await serve();
   await history(page, symbiote.url);
   await drag(page, sidenavHandle(page), -500);
@@ -114,7 +117,7 @@ test('the sidenav stops at 180 and 480 px, and leaves the main area 480 px', asy
   expect(await width(sidenav(page))).toBe(440);
 });
 
-test('resizes the sidenav from the keyboard', async ({ page }) => {
+test('resizes the sidebar from the keyboard', async ({ page }) => {
   const symbiote = await serve();
   await history(page, symbiote.url);
   const handle = sidenavHandle(page);
@@ -138,13 +141,13 @@ test('resizes the sidenav from the keyboard', async ({ page }) => {
   await expect.poll(() => width(sidenav(page))).toBe(480);
 });
 
-test('narrow: the sidenav is a drawer, without a handle', async ({ page }) => {
+test('narrow: the sidebar is a drawer, without a handle', async ({ page }) => {
   const symbiote = await serve();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit').first()).toBeVisible();
   await expect(sidenavHandle(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
   await expect(sidenav(page)).toBeVisible();
   await expect(sidenavHandle(page)).toBeHidden();
 });
@@ -172,53 +175,56 @@ test("a review's list stands in the sidebar's place, as wide as the person made 
   expect(await width(sidenav(page))).toBe(460);
 });
 
-test("drags a workspace's changes wider and narrower; the terminal follows", async ({ page }) => {
+test("drags a workspace's inspector wider and narrower; the terminal follows", async ({ page }) => {
   const symbiote = await serve();
   await history(page, symbiote.url);
   await start(page);
   // 340 px at first since fix/small-fixes (300 since V93, decision 885; 256 from V89).
-  expect(await width(changes(page))).toBe(340);
+  expect(await width(inspector(page))).toBe(340);
   await expect.poll(() => columns(page), POLL).toBeGreaterThan(0);
   const before = await columns(page);
 
   // The panel is on the right: dragging its edge left widens it.
-  await drag(page, changesHandle(page), -144);
-  await expect.poll(() => width(changes(page))).toBe(484);
+  await drag(page, inspectorHandle(page), -144);
+  await expect.poll(() => width(inspector(page))).toBe(484);
   // 144 px is 18 cells of 8 px (Geist Mono at 14 px since V85; 16 of 9 px at V61's 15).
   await expect.poll(() => columns(page), POLL).toBe(before - 18);
 
   await page.reload();
-  await expect(changes(page)).toBeVisible();
-  expect(await width(changes(page))).toBe(484);
+  await expect(inspector(page)).toBeVisible();
+  expect(await width(inspector(page))).toBe(484);
 
   // Hidden and shown again, the width it had.
-  await workspace(page).getByRole('button', { name: 'Changes' }).click();
-  await expect(changes(page)).toBeHidden();
-  await expect(changesHandle(page)).toHaveCount(0);
-  await workspace(page).getByRole('button', { name: 'Changes' }).click();
-  await expect.poll(() => width(changes(page))).toBe(484);
+  await workspace(page).getByRole('button', { name: 'Hide the inspector' }).click();
+  await expect(inspector(page)).toBeHidden();
+  await expect(inspectorHandle(page)).toHaveCount(0);
+  await workspace(page).getByRole('button', { name: 'Show the inspector' }).click();
+  await expect.poll(() => width(inspector(page))).toBe(484);
 
-  await changesHandle(page).dblclick();
-  await expect.poll(() => width(changes(page))).toBe(340);
+  await inspectorHandle(page).dblclick();
+  await expect.poll(() => width(inspector(page))).toBe(340);
 });
 
-test("a workspace's changes stop at 200 px, and leave the terminal 480 px", async ({ page }) => {
+test("a workspace's inspector stops at 260 px, and leaves the terminal 480 px", async ({
+  page,
+}) => {
   const symbiote = await serve();
   await history(page, symbiote.url);
   await start(page);
-  await drag(page, changesHandle(page), 500);
-  await expect.poll(() => width(changes(page))).toBe(200);
-  await drag(page, changesHandle(page), -2000);
+  // 260 px at least since V119: each line is a name and what it says (200 before, a list of files).
+  await drag(page, inspectorHandle(page), 500);
+  await expect.poll(() => width(inspector(page))).toBe(260);
+  await drag(page, inspectorHandle(page), -2000);
   await expect.poll(() => width(terminal(page))).toBe(480);
 
   // From the keyboard: on the right, the left arrow widens it.
-  const handle = changesHandle(page);
+  const handle = inspectorHandle(page);
   await handle.focus();
   await page.keyboard.press('Home');
-  await expect.poll(() => width(changes(page))).toBe(200);
-  await expect(handle).toHaveAttribute('aria-valuenow', '200');
+  await expect.poll(() => width(inspector(page))).toBe(260);
+  await expect(handle).toHaveAttribute('aria-valuenow', '260');
   await page.keyboard.press('ArrowLeft');
-  await expect.poll(() => width(changes(page))).toBe(216);
+  await expect.poll(() => width(inspector(page))).toBe(276);
   await page.keyboard.press('End');
   await expect.poll(() => width(terminal(page))).toBe(480);
 });

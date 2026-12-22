@@ -108,13 +108,6 @@
   --faint: #ffffff;
 }
 
-/* An agent's mark (V53): filled in its vendor's colours, 14 px as in a dense row. */
-.agent-mark {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
 /* Symbiote's S (V61): an image cut round, on black, at the size its element gives. */
 .symbiote-mark {
   flex: none;

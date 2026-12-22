@@ -4,7 +4,6 @@ import mark from './mark.png';
 import markLarge from './mark-96.png';
 import markHive from './mark-hive.png';
 import markHiveLarge from './mark-hive-96.png';
-import { tip } from './tip.js';
 
 /**
  * Symbiote's icons (V119, decision 1257; V29's before): its own line drawings on a 20-unit grid, one
@@ -167,13 +166,6 @@ export const ForwardIcon = () => (
   </Icon>
 );
 
-/** Onward: Start Workspace’s (V93). */
-export const ArrowRightIcon = () => (
-  <Icon>
-    <path d="M3.8 10h12.4M11.2 5l5 5-5 5" />
-  </Icon>
-);
-
 /** The one before. */
 export const ArrowUpIcon = () => (
   <Icon>
@@ -284,13 +276,6 @@ export const TerminalIcon = () => (
   <Icon>
     <rect x="2.4" y="3.6" width="15.2" height="12.8" rx="3" />
     <path d="m5.6 7.4 2.5 2.1-2.5 2.1M9.7 12h3.4" />
-  </Icon>
-);
-
-/** The Thread: what was said. */
-export const ThreadIcon = () => (
-  <Icon>
-    <path d="M10 3.4c4.3 0 7.5 2.6 7.5 6.1s-3.2 6.1-7.5 6.1c-.8 0-1.6-.1-2.3-.3-1 .8-2.4 1.4-3.9 1.4.7-.8 1.1-1.7 1.2-2.6-1.6-1.1-2.5-2.7-2.5-4.6 0-3.5 3.2-6.1 7.5-6.1z" />
   </Icon>
 );
 
@@ -446,14 +431,6 @@ export const CopyIcon = () => (
   </Icon>
 );
 
-/** Save a skill (V64). */
-export const SaveIcon = () => (
-  <Icon>
-    <path d="M5 3h8.2L17 6.8V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-    <path d="M6.6 16.8V12h6.8v4.8M7 3.2v3.4h5" />
-  </Icon>
-);
-
 /** Back to what it was (V62). */
 export const ResetIcon = () => (
   <Icon>
@@ -530,26 +507,11 @@ export const ChecksIcon = () => (
   </Icon>
 );
 
-/** A group’s Check on Live. */
-export const ListChecksIcon = () => (
-  <Icon>
-    <path d="m3 5.2 1.4 1.4L7 3.8M3 12.8l1.4 1.4L7 11.4M10.4 5.4H17M10.4 13H17" />
-  </Icon>
-);
-
 /** Work to look at (V48). */
 export const ReviewIcon = () => (
   <Icon>
     <path d="M2.2 10S5 4.9 10 4.9 17.8 10 17.8 10 15 15.1 10 15.1 2.2 10 2.2 10z" />
     <circle cx="10" cy="10" r="2.4" />
-  </Icon>
-);
-
-/** Approved. */
-export const ApprovedIcon = () => (
-  <Icon>
-    <circle cx="10" cy="10" r="7.2" />
-    <path d="m6.9 10.3 2.2 2.2 4-4.9" />
   </Icon>
 );
 
@@ -673,42 +635,6 @@ export const GraphIcon = () => (
 
 // ---- New Workspace and Settings ----
 
-/** A Feature: something added. */
-export const SparkIcon = () => (
-  <Icon>
-    <rect x="3.2" y="3.2" width="13.6" height="13.6" rx="3.6" />
-    <path d="M10 6.8v6.4M6.8 10h6.4" />
-  </Icon>
-);
-
-/** A Fix. */
-export const FixIcon = () => (
-  <Icon>
-    <path d="M12.9 3.3a4.3 4.3 0 0 0-5 5.7l-4.6 4.6a2.2 2.2 0 0 0 3.1 3.1L11 12.1a4.3 4.3 0 0 0 5.7-5l-2.6 2.5-2.5-.6-.7-2.6z" />
-  </Icon>
-);
-
-/** A Refactor. */
-export const RefactorIcon = () => (
-  <Icon>
-    <path d="M7 5.6 2.8 10 7 14.4M13 5.6l4.2 4.4-4.2 4.4" />
-  </Icon>
-);
-
-/** A Chore. */
-export const ChoreIcon = () => (
-  <Icon>
-    <path d="m3 5.2 1.4 1.4L7 3.8M3 12.8l1.4 1.4L7 11.4M10.4 5.4H17M10.4 13H17" />
-  </Icon>
-);
-
-/** A Spike. */
-export const SpikeIcon = () => (
-  <Icon>
-    <path d="M11.4 2.8 4.8 11h4.4l-.8 6.2L15.2 9h-4.4z" />
-  </Icon>
-);
-
 /** The agent. */
 export const AgentIcon = () => (
   <Icon>
@@ -725,13 +651,6 @@ export const ModelIcon = () => (
     <rect x="5" y="5" width="10" height="10" rx="2.4" />
     <rect x="8" y="8" width="4" height="4" rx="1" />
     <path d="M8 2.8V5M12 2.8V5M8 15v2.2M12 15v2.2M2.8 8H5M2.8 12H5M15 8h2.2M15 12h2.2" />
-  </Icon>
-);
-
-/** The effort. */
-export const EffortIcon = () => (
-  <Icon>
-    <path d="M11.4 2.8 4.8 11h4.4l-.8 6.2L15.2 9h-4.4z" />
   </Icon>
 );
 
@@ -753,33 +672,10 @@ export const PlanIcon = () => (
   </Icon>
 );
 
-/** Plan without: no wait. */
-export const PlanWithoutIcon = () => (
-  <Icon>
-    <circle cx="10" cy="11" r="6.2" />
-    <path d="M8.2 2.6h3.6M10 11V7.8M3.4 3.4l13.2 13.2" />
-  </Icon>
-);
-
 /** Branch name back to the title’s. */
 export const ShuffleIcon = () => (
   <Icon>
     <path d="M3 14h1.6c1.2 0 2.2-.5 2.9-1.5l4.2-5.9A3.4 3.4 0 0 1 14.6 5H17M3 5h1.6c1 0 2 .4 2.7 1.2M17 14h-2.4c-1.1 0-2.1-.5-2.8-1.4M14.8 2.8 17 5l-2.2 2.2M14.8 11.8 17 14l-2.2 2.2" />
-  </Icon>
-);
-
-/** The brief’s advice. */
-export const AdviceIcon = () => (
-  <Icon>
-    <path d="M7.4 13.2c-.2-1-.8-1.7-1.4-2.4a5 5 0 1 1 8 0c-.6.7-1.2 1.4-1.4 2.4zM7.8 15.4h4.4M8.8 17.4h2.4" />
-  </Icon>
-);
-
-/** A subscription. */
-export const SubscriptionIcon = () => (
-  <Icon>
-    <rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2.4" />
-    <path d="M2.8 8.4h14.4M5.4 12.2h3" />
   </Icon>
 );
 
@@ -796,22 +692,6 @@ export const SparklesIcon = () => (
   <Icon>
     <path d="m4 13.4.8-3.2 7-7a1.7 1.7 0 0 1 2.4 2.4l-7 7z" />
     <path d="M4 16.8h12" />
-  </Icon>
-);
-
-/** Where the review is. */
-export const WhereIcon = () => (
-  <Icon>
-    <path d="M10 17.4c3.4-3.2 5.4-5.9 5.4-8.7a5.4 5.4 0 1 0-10.8 0c0 2.8 2 5.5 5.4 8.7z" />
-    <circle cx="10" cy="8.6" r="2" />
-  </Icon>
-);
-
-/** symbiote/AGENTS.md, what an agent reads on a review. */
-export const AgentsFileIcon = () => (
-  <Icon>
-    <path d="M5 3h6.3L15 6.7V15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
-    <path d="M11 3.2V7h3.8M7.8 10.2h4.4M7.8 13h2.4" />
   </Icon>
 );
 
@@ -835,14 +715,6 @@ export const KeyboardIcon = () => (
 export const HexagonIcon = () => (
   <Icon>
     <path d="M10 2.6 16.4 6.3v7.4L10 17.4l-6.4-3.7V6.3z" />
-  </Icon>
-);
-
-/** A danger ahead (V82). */
-export const DangerIcon = () => (
-  <Icon>
-    <path d="M8.7 3.9a1.5 1.5 0 0 1 2.6 0l5.9 10.6a1.5 1.5 0 0 1-1.3 2.2H4.1a1.5 1.5 0 0 1-1.3-2.2zM10 7.8v3.6" />
-    <circle cx="10" cy="14" r="0.95" fill="currentColor" stroke="none" />
   </Icon>
 );
 
@@ -878,15 +750,6 @@ function Sign({ name, children }: { name: string; children: ReactNode }) {
 export const WaitingIcon = () => (
   <Sign name="wait">
     <circle className="ground" cx="10" cy="10" r="4.6" />
-  </Sign>
-);
-
-/** Asks the person something: a question. */
-export const AskIcon = () => (
-  <Sign name="ask">
-    <circle className="ground" cx="10" cy="10" r="8" />
-    <path className="mark" d="M7.9 8a2.2 2.2 0 1 1 3.4 1.9c-.8.5-1.3.9-1.3 1.8" strokeWidth="1.7" />
-    <circle className="mark-dot" cx="10" cy="14.1" r="1.1" />
   </Sign>
 );
 
@@ -1021,35 +884,3 @@ export function SymbioteMark({ size = 32 }: { size?: 32 | 48 | 56 }) {
     />
   );
 }
-
-/**
- * The agents' marks (V53, decision 395): which agent works, before what it does. Filled, in their
- * vendors' colours in both themes, and named, unlike the icons above: the mark alone says it.
- * Claude's spark and OpenAI's blossom for Codex are Simple Icons' (CC0); the marks are their makers'.
- */
-export const ClaudeMark = () => (
-  <svg
-    className="agent-mark claude"
-    viewBox="0 0 24 24"
-    fill="#d97757"
-    role="img"
-    aria-label="Claude Code"
-    {...tip('Claude Code')}
-  >
-    <path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.682 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" />
-  </svg>
-);
-
-/** Codex's: OpenAI's blossom, in OpenAI's own colours, white on the dark theme, black on the light. */
-export const CodexMark = () => (
-  <svg
-    className="agent-mark codex"
-    viewBox="0 0 24 24"
-    fill="var(--openai)"
-    role="img"
-    aria-label="Codex"
-    {...tip('Codex')}
-  >
-    <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" />
-  </svg>
-);

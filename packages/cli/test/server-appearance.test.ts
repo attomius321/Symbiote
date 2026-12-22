@@ -7,11 +7,8 @@ import { startViewServer, type ViewServer } from '../src/server.js';
 import { serverKeys } from '../src/server-keys.js';
 
 const KEYS = serverKeys();
-const PAGE = {
-  'content-type': 'application/json',
-  'x-symbiote': '1',
-  'x-symbiote-key': KEYS.page,
-};
+const keyless = { 'content-type': 'application/json', 'x-symbiote': '1' };
+const PAGE = { ...keyless, 'x-symbiote-key': KEYS.page };
 const DEFAULTS = { background: 'hills', glass: 30, accent: 'blue', buttons: 'left' };
 
 let dir: string;
@@ -80,7 +77,6 @@ describe('the look, kept for this machine (V119, decision 1261)', () => {
   });
 
   it("is changed by Symbiote's own page only, and by what it has", async () => {
-    const { 'x-symbiote-key': _, ...keyless } = PAGE;
     expect((await post('/api/appearance', { glass: 1 }, keyless)).status).toBe(403);
     expect(
       (await post('/api/appearance', { glass: 1 }, { ...PAGE, origin: 'http://a.example' })).status,
@@ -107,7 +103,6 @@ describe('the look, kept for this machine (V119, decision 1261)', () => {
     expect((await get('/backgrounds/own-tile.webp')).status).toBe(200);
     expect(await (await get('/backgrounds/hills-dark.webp')).text()).toBe('hills');
     expect((await get('/backgrounds/../appearance.json')).status).toBe(404);
-    const { 'x-symbiote-key': _, ...keyless } = PAGE;
     expect((await post('/api/appearance/picture', OWN, keyless)).status).toBe(403);
     expect((await post('/api/appearance/picture', { dark: 'eA==' })).status).toBe(400);
   });

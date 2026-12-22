@@ -8,7 +8,6 @@ import type {
 import { describe, expect, it } from 'vitest';
 import { workspaceNext } from '../src/workspaces/workspace-next.js';
 import {
-  agentDot,
   agentTabName,
   hiveSteps,
   normalSteps,
@@ -287,15 +286,6 @@ describe("the agent's tab (V89, decision 827)", () => {
       name: 'Writer',
       what: 'Claude Code',
     });
-  });
-
-  it('has a violet dot when it waits for the person, amber while it works, none else', () => {
-    expect(agentDot({ state: 'needs-you', waitingFor: 'permission prompt' })).toBe('you');
-    expect(agentDot({ state: 'needs-you', interrupted: true })).toBe('you');
-    expect(agentDot({ state: 'plan-ready' })).toBe('you');
-    expect(agentDot({ state: 'working' })).toBe('run');
-    expect(agentDot({ state: 'stopped' })).toBeNull();
-    expect(agentDot({ state: 'ready' })).toBeNull();
   });
 });
 

@@ -16,7 +16,7 @@ import { useShell } from '../shell/shell-context.js';
 import { AGENT_NAMES as USAGE_AGENTS, shownWindows, usageTone } from '../shell/usage.js';
 import { useUsage } from '../shell/useUsage.js';
 import { timeOfDay } from '../ui/clock-words.js';
-import { Gauge } from '../ui/Figures.js';
+import { Gauge } from '../ui/Gauge.js';
 import { getJson } from '../ui/http.js';
 import { PausedIcon, StoppedIcon } from '../ui/icons.js';
 import { Inspector, InspectorButton, useInspector } from '../ui/Inspector.js';

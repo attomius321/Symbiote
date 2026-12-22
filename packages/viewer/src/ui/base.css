@@ -203,8 +203,6 @@
   --phase-web: #d4c84a;
   --phase-symbiote: #6ab7ff;
   --phase-wash: 16%;
-  /* OpenAI's blossom, Codex's mark: OpenAI's white on dark, black on light. */
-  --openai: #ffffff;
   /* Controls: a push button, its edge and shadow; a field, its edge. */
   --control: #48484c;
   --control-line: #ffffff00;
@@ -331,7 +329,6 @@
   --phase-web: #6f6a00;
   --phase-symbiote: #1769b5;
   --phase-wash: 12%;
-  --openai: #000000;
   --control: #ffffff;
   --control-line: #0000002b;
   --control-shadow: 0 0 0 0.5px var(--control-line), 0 0.5px 1.5px #00000033;

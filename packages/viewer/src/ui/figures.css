@@ -1,181 +1,17 @@
-/* ---- figures, tables, feeds and facts, shared by the pages that count (V91; V119) ------------ */
+/* ---- a table's head, feeds, facts and meters, shared by the pages that count (V91; V119) ---------- */
 
-/* Figures in a row, each its name and its number. */
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px 24px;
-  padding: 12px var(--pad);
-}
-
-.figure {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.figure-label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  white-space: nowrap;
-}
-
-.figure-label > .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
-.figure-value {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  font-size: var(--size-heading);
-  font-weight: 600;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.figure-value small {
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 400;
-}
-
-.figure.waiting-for-you .figure-number {
-  color: var(--you);
-}
-
-.figure-note {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A week's days, today the last. */
-.figure-bars {
-  display: flex;
-  flex: none;
-  align-self: center;
-  align-items: flex-end;
-  gap: 3px;
-  height: 26px;
-  margin-left: auto;
-}
-
-.figure-bars > i {
-  width: 6px;
-  min-height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--fill-3);
-}
-
-.figure-bars > i.today {
-  background: var(--accent-mark);
-}
-
-/* A table: a head of quiet names, rows with a hairline between; each table's columns are its own
-   (`grid-template-columns` on its rows). */
-.data-table {
-  display: grid;
-  min-width: 0;
-}
-
-.table-head,
-.table-row {
+/* Quiet names over a table's columns, which are each table's own (`grid-template-columns`). */
+.table-head {
   display: grid;
   align-items: center;
   column-gap: 16px;
   min-width: 0;
-  padding: 0 var(--pad);
-}
-
-.table-head {
   height: var(--height-control);
+  padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: var(--size-caption);
   font-weight: 500;
-}
-
-.table-row {
-  min-height: var(--height-toolbar);
-  padding-top: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-}
-
-.table-row:last-child {
-  border-bottom: 0;
-}
-
-.table-row.compact {
-  min-height: var(--height-tab);
-}
-
-.cell-2 {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.cell-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.cell-title,
-.cell-branch,
-.cell-sub {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cell-title {
-  font-weight: 500;
-}
-
-.cell-branch,
-.cell-sub {
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.cell-muted {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--size-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cell-num {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.cell-end {
-  justify-self: end;
-  text-align: right;
-}
-
-.cell-end.cell-muted,
-.cell-end.cell-num {
-  justify-self: stretch;
 }
 
 /* A feed of events: the time, a sign, what happened and what about. */
@@ -281,13 +117,4 @@
   width: 2px;
   border-radius: 2px;
   background: var(--text);
-}
-
-/* A review's findings by severity (V93, proof 01). */
-.figure-error {
-  color: var(--error);
-}
-
-.figure-warning {
-  color: var(--warning);
 }

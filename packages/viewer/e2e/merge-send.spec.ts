@@ -23,7 +23,7 @@ test.afterEach(() => {
 
 const POLL = { timeout: 15_000 };
 
-test("a failed merge check: Send to the agent types it into the branch's agent, as Symbiote's", async ({
+test("a failed merge check: Send to the Agent types it into the branch's agent, as Symbiote's", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces({ terminal: false });
@@ -59,11 +59,13 @@ test("a failed merge check: Send to the agent types it into the branch's agent, 
   await finishReview(page, 'Approve');
   await expect(page.locator('.finished')).toContainText('Approved', POLL);
   await page.goto(`${symbiote.url}${at}`);
-  await panel.getByRole('button', { name: 'Merge into', exact: true }).click();
+  await panel.getByRole('button', { name: 'Merge into main', exact: true }).click();
 
   await page.goto(`${symbiote.url}?merge=${encodeURIComponent(branch)}`);
   const entry = page.getByRole('region', { name: `Merge of ${branch}` });
-  await expect(entry.locator('.merge-row-state')).toContainText('test -f never-there.txt', POLL);
+  // Its state in the toolbar's capsule; the command that failed among its steps (V119).
+  await expect(entry.locator('.merge-capsule .capsule-says > b')).toHaveText('Check failed', POLL);
+  await expect(entry.getByRole('main').or(entry)).toContainText('test -f never-there.txt');
   // Failed, the workspace is its own card again beside its merge's row in Merging: its agent fixes
   // it (fix/failed-merge-hides-workspace; V93 showed it in Merging alone, failed too).
   await expect(page.locator(`.workspace-row[data-branch="${branch}"]`)).toBeVisible(POLL);
@@ -79,19 +81,19 @@ test("a failed merge check: Send to the agent types it into the branch's agent, 
   const shots = process.env.AR2_SHOTS;
   if (shots) {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await entry.getByRole('button', { name: 'Send to the agent' }).waitFor();
+    await entry.getByRole('button', { name: 'Send to the Agent' }).waitFor();
     await page.screenshot({ path: join(shots, 'merge-send-dark.png') });
     await page.evaluate(() => localStorage.setItem('symbiote.viewer.theme', 'light'));
     await page.reload();
-    await entry.getByRole('button', { name: 'Send to the agent' }).waitFor();
+    await entry.getByRole('button', { name: 'Send to the Agent' }).waitFor();
     await page.screenshot({ path: join(shots, 'merge-send-light.png') });
     await page.evaluate(() => localStorage.setItem('symbiote.viewer.theme', 'dark'));
     await page.reload();
   }
   const before = symbiote.calls().length;
-  await entry.getByRole('button', { name: 'Send to the agent' }).click();
-  await expect(page.getByRole('contentinfo', { name: 'Status bar' })).toContainText(
-    `Sent the failed check to ${branch}'s agent`,
+  await entry.getByRole('button', { name: 'Send to the Agent' }).click();
+  await expect(page.locator('.notices .notice-text')).toContainText(
+    `Sent the failed check to ${branch}’s agent`,
     POLL,
   );
   // Sent, its workspace's page opens: the agent answers there.

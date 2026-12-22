@@ -1,19 +1,8 @@
 // The kind of work on New Workspace (V24c; V119: a segmented control): a radio group (keys 1–5 and the
 // arrows), what each kind is for in its tip.
-import type { ReactNode } from 'react';
-import type { WorkKind, WorkKindSpec } from '@symbiote/core';
-import { ChoreIcon, SparkIcon, FixIcon, RefactorIcon, SpikeIcon } from '../ui/icons.js';
+import type { WorkKindSpec } from '@symbiote/core';
 import { KIND_ABOUT } from './brief.js';
 import { tip } from '../ui/tip.js';
-
-/** Each kind's icon, where a workspace's kind is drawn (V72). */
-export const KIND_ICONS: Record<WorkKind, ReactNode> = {
-  feature: <SparkIcon />,
-  fix: <FixIcon />,
-  refactor: <RefactorIcon />,
-  chore: <ChoreIcon />,
-  spike: <SpikeIcon />,
-};
 
 /** The kinds of work, `current` checked; `onPick` with the kind picked. */
 export function StartKinds({

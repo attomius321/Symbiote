@@ -45,10 +45,6 @@ export function stepName(step: Pick<LogStep, 'step' | 'title'>): string {
   }
 }
 
-/** Whether a step's name is a command, drawn as code. */
-export const isCommand = (step: Pick<LogStep, 'step'>) =>
-  step.step === 'check' || step.step === 'install';
-
 /** What a log's steps need besides its lines: whether it runs, and the check's commands. */
 export interface LogState {
   /** It runs now: a step without its end is running, not stopped. */

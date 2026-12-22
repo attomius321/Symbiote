@@ -170,7 +170,7 @@
 
 /* The picture, behind the whole window: the shell's, and a page of its own (`symbiote pr`, the
    projects window). Until it is read, and where it cannot be, its middle tone. */
-:root[data-glass] :is(.shell, .app.alone, .nexus) {
+:root[data-glass] :is(.shell, .nexus) {
   background: var(--wall) center / cover no-repeat var(--wall-tone);
 }
 

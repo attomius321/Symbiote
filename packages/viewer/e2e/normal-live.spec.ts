@@ -159,7 +159,7 @@ for (const name of NORMAL_MOMENTS) {
   });
 }
 
-test('09:41: a plan waits for you, one at work, one merging; Plan quiet when not planned (proof a-4)', async ({
+test('09:41: a plan waits for you, one at work, one merging; a Plan nobody asked for is left out (proof a-4)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -171,9 +171,13 @@ test('09:41: a plan waits for you, one at work, one merging; Plan quiet when not
   const fix = 'fix/card-moves-hidden-frame';
   await expect(station(page, fix, 'plan')).toHaveAttribute('data-state', 'off');
   await expect(station(page, fix, 'work')).toHaveAttribute('data-state', 'now');
-  // Quiet: a Plan nobody asked for is paler than a planned one.
-  await expect(station(page, fix, 'plan')).toHaveCSS('opacity', '0.5');
-  await expect(station(page, 'feature/history-hive-cost', 'plan')).toHaveCSS('opacity', '1');
+  // A Plan nobody asked for has a sign of its own, and says so (V119; half as strong before, which
+  // left its word at 2.3:1).
+  await expect(station(page, fix, 'plan')).toHaveAccessibleName('Plan, left out');
+  await expect(station(page, fix, 'plan').locator('.sign-out')).toBeVisible();
+  await expect(station(page, 'feature/history-hive-cost', 'plan').locator('.sign-out')).toHaveCount(
+    0,
+  );
   await expect(station(page, 'feature/history-hive-cost', 'merge')).toHaveAttribute(
     'data-state',
     'now',

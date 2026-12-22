@@ -5,7 +5,6 @@ import type { ActivityEvent, RawLine, ToolCall } from '../src/workspaces/activit
 import type { ActivityGroup } from '../src/workspaces/activity/group-parts.js';
 import {
   durationText,
-  elapsedText,
   eventWords,
   groupPhase,
   phaseOf,
@@ -32,20 +31,13 @@ const group = (over: Partial<ActivityGroup>): ActivityGroup => ({
   ...over,
 });
 
-describe('durationText and elapsedText (V73)', () => {
+describe('durationText (V73)', () => {
   it('says a duration briefly, in its scale', () => {
     expect(durationText(480)).toBe('480 ms');
     expect(durationText(4_210)).toBe('4.2 s');
     expect(durationText(42_400)).toBe('42 s');
     expect(durationText(132_000)).toBe('2m 12s');
     expect(durationText(3_725_000)).toBe('1h 2m');
-  });
-
-  it('says an elapsed time as a clock: minutes and seconds, hours when there are any', () => {
-    expect(elapsedText(42_000)).toBe('0:42');
-    expect(elapsedText(723_000)).toBe('12:03');
-    expect(elapsedText(3_723_000)).toBe('1:02:03');
-    expect(elapsedText(-5)).toBe('0:00');
   });
 });
 

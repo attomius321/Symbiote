@@ -194,7 +194,7 @@ describe('Diffs.findings (V93, decision 892)', () => {
     const { run, runs } = fakeRunner();
     const diffs = new Diffs(run);
     diffs.start(pair(1));
-    runs[0]?.resolve({ ...graphOf(pair(1)), findings: [] } as unknown as Graph);
+    runs[0]?.resolve({ ...graphOf(pair(1)), findings: [] });
     await settle();
     expect(diffs.findings()).toEqual([{ ...pair(1), errors: 0, warnings: 0 }]);
   });

@@ -44,13 +44,6 @@
   overflow: hidden;
 }
 
-/* A page under `symbiote view` that is a document of its own (a review): beside no sidebar. */
-.shell-main > .app {
-  flex: 1;
-  min-width: 0;
-  height: auto;
-}
-
 /* Away, it opens over the page: its own ground, the picture with it. */
 .shell.drawer-open > .sidenav:not([hidden]) {
   position: fixed;

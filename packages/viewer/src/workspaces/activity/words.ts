@@ -23,17 +23,6 @@ export function durationText(ms: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-const two = (n: number) => String(n).padStart(2, '0');
-
-/** An elapsed time as a clock: "0:42", "12:03", "1:02:03". */
-export function elapsedText(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const rest = seconds % 60;
-  return hours > 0 ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
-}
-
 /** An event's line: the agent's words or a verb, and a command, a pattern or a path beside them. */
 export interface EventWords {
   text?: string;

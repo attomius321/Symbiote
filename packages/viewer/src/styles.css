@@ -58,7 +58,6 @@
 @import './workspaces/AgentTerminal.css';
 @import './workspaces/LogPane.css';
 @import './workspaces/Merge.css';
-@import './workspaces/MergeControl.css';
 @import './workspaces/ChangesPanel.css';
 @import './workspaces/WorkspaceHistory.css';
 @import './settings/SettingsPage.css';
