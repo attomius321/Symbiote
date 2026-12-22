@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { CheckSetting } from '@symbiote/core';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { Help } from '../ui/Help.js';
@@ -71,21 +72,23 @@ export function ChecksPage({
   const canSave = edited && !problem && !busy && setting !== null;
   const at = picked !== null && picked < rows.length ? picked : null;
 
-  /** Picks the command at `index`, its text to type in, once it is drawn. */
-  const pick = (index: number) => {
-    setPicked(index);
-    requestAnimationFrame(() => list.current?.children[index]?.querySelector('input')?.focus());
+  /**
+   * Picks the command at `index`, its text to type in: of the `next` commands, drawn at once, so
+   * that what is typed on goes in it.
+   */
+  const pick = (index: number, next?: string[]) => {
+    flushSync(() => {
+      if (next) onDraft(next);
+      setPicked(index);
+    });
+    list.current?.children[index]?.querySelector('input')?.focus();
   };
   const change = (index: number, text: string) =>
     onDraft(rows.map((c, i) => (i === index ? text : c)));
-  const add = (index: number) => {
-    onDraft([...rows.slice(0, index), '', ...rows.slice(index)]);
-    pick(index);
-  };
+  const add = (index: number) => pick(index, [...rows.slice(0, index), '', ...rows.slice(index)]);
   const remove = (index: number) => {
     const next = rows.filter((_, i) => i !== index);
-    onDraft(next.length > 0 ? next : ['']);
-    pick(Math.max(0, Math.min(index, next.length - 1)));
+    pick(Math.max(0, Math.min(index, next.length - 1)), next.length > 0 ? next : ['']);
   };
   const move = (index: number, by: -1 | 1) => {
     onDraft(movedTo(rows, index, index + by));

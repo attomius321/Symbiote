@@ -112,7 +112,7 @@ function HiveOffQuestion({
           onCancel();
         }}
       >
-        <h2 id="hive-off-question">Turn off Hive mode?</h2>
+        <h2 id="hive-off-question">Turn off Hive Mode?</h2>
         {nucleus && (
           <p id={flight.length + queue.length > 0 ? undefined : 'hive-off-detail'}>
             <strong>{nucleus.text}</strong>: {nucleus.detail}. Hive cannot turn off until then.
@@ -140,16 +140,16 @@ function HiveOffQuestion({
           undone.
         </p>
         <div className="dialog-buttons">
+          <button type="button" className="button secondary" autoFocus onClick={onCancel}>
+            Cancel
+          </button>
           <button
             type="button"
             className="button danger"
             disabled={busy || nucleus !== null}
             onClick={onTurnOff}
           >
-            Turn off Hive mode
-          </button>
-          <button type="button" className="button secondary" autoFocus onClick={onCancel}>
-            Cancel
+            Turn Off Hive Mode
           </button>
         </div>
       </div>

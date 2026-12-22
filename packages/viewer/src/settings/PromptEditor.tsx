@@ -1,13 +1,13 @@
 // One prompt in Settings: its text to change, its placeholders, Save and Reset, and what the page
 // says after either.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PromptKey, PromptSetting } from '@symbiote/core';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { PlusIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { useHive } from '../shell/hive.js';
 import { agentName, draftProblem, insertAt, isEdited, promptLine, sizeOf } from './settings.js';
-import { Group, Row, SaveSaid, SettingsAlert, SettingsSection } from './SettingsSection.js';
+import { Group, Pair, Row, SaveSaid, SettingsAlert, SettingsSection } from './SettingsSection.js';
 
 /** What the page says after a save or a reset, under that prompt. */
 export interface Notice {
@@ -17,6 +17,15 @@ export interface Notice {
   /** The file changed since it was read (409): load it again, the drafts kept. */
   stale?: boolean;
 }
+
+/** Words with a path in them: it may break after a slash, not inside a name. */
+const withBreaks = (words: string) =>
+  words.split(/(?<=\/)(?=\S)/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
 
 /**
  * One prompt (V28b; V119): its text at the left, what is filled into it at the right, one over the
@@ -43,7 +52,7 @@ export function PromptEditor({
   draft: string | undefined;
   busy: boolean;
   notice: Notice | null;
-  /** Where the prompts are kept, under what is beside the text; the last prompt's of a section. */
+  /** Where the prompts are kept, under what is beside the text; once a section. */
   file?: ReactNode;
   onDraft: (text: string) => void;
   onDiscard: () => void;
@@ -59,10 +68,11 @@ export function PromptEditor({
   const [resetting, setResetting] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const canSave = edited && !problem && !busy;
-  // As tall as its text, wrapped lines too, up to its CSS max-height.
+  // As tall as its text, wrapped lines too, up to its CSS max-height; `field-sizing` does it, and
+  // follows the window, where the browser has it.
   useLayoutEffect(() => {
     const field = area.current;
-    if (!field) return;
+    if (!field || CSS.supports('field-sizing', 'content')) return;
     field.style.height = 'auto';
     field.style.height = `${field.scrollHeight}px`;
   }, [text]);
@@ -184,7 +194,7 @@ export function PromptEditor({
             >
               <code>{`{${p.name}}`}</code>
               <span className="settings-token-about">
-                {p.about}
+                {withBreaks(p.about)}
                 {p.required && ' (required)'}
               </span>
               <PlusIcon />
@@ -218,9 +228,9 @@ export function PromptEditor({
     </>
   );
   return part ? (
-    <section className="settings-prompt" aria-label={name}>
+    <Pair label={name} className="settings-prompt">
       {body}
-    </section>
+    </Pair>
   ) : (
     <SettingsSection
       label={`${group}: ${prompt.title}`}
@@ -228,7 +238,7 @@ export function PromptEditor({
       line={promptLine(prompt.group, prompt.changed)}
       actions={reset}
     >
-      <div className="settings-prompt">{body}</div>
+      <Pair className="settings-prompt">{body}</Pair>
     </SettingsSection>
   );
 }

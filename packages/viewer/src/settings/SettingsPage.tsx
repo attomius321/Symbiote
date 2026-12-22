@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CheckSetting, PromptKey, PromptSetting, PromptSettings } from '@symbiote/core';
 import { PageSidebar } from '../shell/PageSidebar.js';
 import { useHive } from '../shell/hive.js';
@@ -249,26 +249,22 @@ export function SettingsPage({
     .flatMap((s) => [...s.entries, ...s.folds.flatMap((f) => f.entries)])
     .find((e) => e.key === open);
   const prompts = current?.prompts ?? [];
-  const editor = (prompt: PromptSetting, name: string, part: boolean) => (
+  const file = settings && (
+    <Group title="This file">
+      <Row name="Kept in" about={keptNote(settings.git, 'the prompts')}>
+        <span className="settings-file">{settings.file}</span>
+      </Row>
+    </Group>
+  );
+  const editor = (prompt: PromptSetting, name: string, more: { part?: true; file?: ReactNode }) => (
     <PromptEditor
       key={prompt.key}
       prompt={prompt}
-      part={part}
       name={name}
+      {...more}
       draft={drafts[prompt.key]}
       busy={busy}
       notice={notice?.key === prompt.key ? notice : null}
-      // Once a section, after its last prompt.
-      file={
-        settings &&
-        prompt === prompts.at(-1) && (
-          <Group title="This file">
-            <Row name="Kept in" about={keptNote(settings.git, 'the prompts')}>
-              <span className="settings-file">{settings.file}</span>
-            </Row>
-          </Group>
-        )
-      }
       onDraft={(text) => setDrafts((all) => ({ ...all, [prompt.key]: text }))}
       onDiscard={() => setDrafts((all) => without(all, prompt.key))}
       onSave={(text) => void save(prompt, text)}
@@ -398,7 +394,7 @@ export function SettingsPage({
       case 'advisor':
         return (
           <AdvisorPage name={current.name} onSaved={reread}>
-            {prompts.map((prompt) => editor(prompt, 'Instructions', true))}
+            {prompts.map((prompt) => editor(prompt, 'Instructions', { part: true, file }))}
           </AdvisorPage>
         );
     }
@@ -409,6 +405,7 @@ export function SettingsPage({
           key={current.key}
           name={name}
           settings={agentSettings(current.agent, hive)}
+          file={file}
           onSaved={reread}
           {...(current.agent === 'Nucleus' ? { rows: <StartConfirm name={name} /> } : {})}
           {...(current.agent === 'Reviewer'
@@ -434,12 +431,14 @@ export function SettingsPage({
             : {})}
         >
           {prompts.map((prompt) =>
-            editor(prompt, prompt.key === 'hive.reviewer' ? 'Instructions' : prompt.title, true),
+            editor(prompt, prompt.key === 'hive.reviewer' ? 'Instructions' : prompt.title, {
+              part: true,
+            }),
           )}
         </AgentPage>
       );
     }
-    return prompts[0] && editor(prompts[0], current.name, false);
+    return prompts[0] && editor(prompts[0], current.name, { file });
   };
 
   return (

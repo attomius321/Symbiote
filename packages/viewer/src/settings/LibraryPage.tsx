@@ -26,14 +26,14 @@ const API = '/api/skills';
 const PROBE_MS = 250;
 
 const SOURCES = [
-  { value: false, label: 'A folder' },
-  { value: true, label: 'Clone a repository' },
+  { value: false, label: 'A Folder' },
+  { value: true, label: 'Clone a Repository' },
 ] as const;
 
 const COMMITS: readonly { value: LibraryCommits; label: string; note: string }[] = [
   {
     value: 'none',
-    label: 'Leave git to me',
+    label: 'Leave Git to Me',
     note: 'Symbiote writes the files; you commit them where the library is.',
   },
   {
@@ -43,7 +43,7 @@ const COMMITS: readonly { value: LibraryCommits; label: string; note: string }[]
   },
   {
     value: 'push',
-    label: 'Commit and push',
+    label: 'Commit and Push',
     note: 'The Skills page commits them, then pushes; it pulls too, fast-forward only.',
   },
 ];

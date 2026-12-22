@@ -11,6 +11,7 @@ import {
   Column,
   Columns,
   Group,
+  Pair,
   Row,
   SaveSaid,
   SettingsAlert,
@@ -28,6 +29,7 @@ export function AgentPage({
   onSaved,
   rows,
   levels,
+  file,
   children,
 }: {
   /** Its name: Nucleus's, Alpha Ceph while Hive mode is on (decision 682). */
@@ -38,21 +40,23 @@ export function AgentPage({
   rows?: ReactNode;
   /** In place of its Model and Effort: where they are set (the reviewer's, V92). */
   levels?: ReactNode;
+  /** Where all of it is kept, beside how it runs. */
+  file: ReactNode;
   children: ReactNode;
 }) {
+  const title = 'How it runs';
   return (
     <SettingsSection label={name}>
-      <Columns>
-        <Column>
-          {levels ? (
-            <Group>{levels}</Group>
-          ) : (
-            <AgentRows settings={settings} onSaved={onSaved}>
-              {rows}
-            </AgentRows>
-          )}
-        </Column>
-      </Columns>
+      <Pair>
+        {levels ? (
+          <Group title={title}>{levels}</Group>
+        ) : (
+          <AgentRows title={title} settings={settings} onSaved={onSaved}>
+            {rows}
+          </AgentRows>
+        )}
+        {file}
+      </Pair>
       {children}
     </SettingsSection>
   );
@@ -101,8 +105,8 @@ function AgentRows({
   onSaved,
   children,
 }: {
-  /** The group's name, where the section has one for each agent. */
-  title?: string;
+  /** The group's name. */
+  title: string;
   settings: AgentSettings;
   /** After a save: the config file changed. */
   onSaved: () => void;
@@ -136,16 +140,20 @@ function AgentRows({
   // Its agent: Nucleus's and Scribe's (`agent.kind`'s, else Claude Code), the merger's, the
   // advisor's on that agent.
   const agent = read?.agents[0];
-  const missing =
-    read && !agent
-      ? (settings.missing ??
-        `${settings.who} needs Claude Code or Codex: neither is installed here.`)
-      : null;
+  const absent = read !== null && !agent;
   return (
-    <Group {...(title ? { title } : {})}>
+    <Group title={title}>
       {error && <SettingsAlert error>{error}</SettingsAlert>}
-      {missing && <SettingsAlert>{missing}</SettingsAlert>}
-      {!missing && (
+      {absent &&
+        (settings.missing ? (
+          // One of the agents it can run on: without it, it runs on the other.
+          <Row name="Model and effort" about={settings.missing} />
+        ) : (
+          <SettingsAlert>
+            {settings.who} needs Claude Code or Codex: neither is installed here.
+          </SettingsAlert>
+        ))}
+      {!absent && (
         <>
           <AgentModel settings={settings} read={read} onSaved={saved} />
           <AgentEffort settings={settings} read={read} onSaved={saved} />

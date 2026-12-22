@@ -52,13 +52,7 @@ function IssueWatch() {
   const changed = setting !== null && typed !== '' && typed !== setting.label;
   return (
     <>
-      <Row
-        id="hive-issues-watch"
-        name="Label watch"
-        about={
-          !state ? READING : state.tone === 'error' ? <Warned>{state.help}</Warned> : state.help
-        }
-      >
+      <Row id="hive-issues-watch" name="Label watch" about={state ? state.help : READING}>
         {state && <StatusLabel tone={state.tone}>{state.value}</StatusLabel>}
         <Switch
           labelledBy="hive-issues-watch"

@@ -81,6 +81,30 @@ export const Column = ({ children }: { children: ReactNode }) => (
   <div className="settings-column">{children}</div>
 );
 
+/**
+ * What is set, and beside it what belongs to it: a prompt and what is filled into it, an agent and
+ * its file. One over the other where the window is narrow.
+ */
+export const Pair = ({
+  label,
+  className,
+  children,
+}: {
+  /** Its name, where it is a part of its section. */
+  label?: string | undefined;
+  className?: string;
+  children: ReactNode;
+}) => {
+  const classes = className ? `settings-pair ${className}` : 'settings-pair';
+  return label === undefined ? (
+    <div className={classes}>{children}</div>
+  ) : (
+    <section className={classes} aria-label={label}>
+      {children}
+    </section>
+  );
+};
+
 /** A group of rows: its name over it, what holds for all of it under it. */
 export function Group({
   title,
@@ -183,6 +207,7 @@ export function Choice<T extends string | boolean>({
           key={choice.label}
           type="button"
           className={value === choice.value ? 'scope active' : 'scope'}
+          data-words={choice.label}
           aria-pressed={value === choice.value}
           disabled={disabled}
           onClick={() => onPick(choice.value)}
