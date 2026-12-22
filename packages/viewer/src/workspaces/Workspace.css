@@ -66,26 +66,30 @@
   top: calc(100% + 9px);
   right: 0;
   z-index: 8;
-  display: grid;
-  gap: 8px;
   width: 320px;
   padding: 14px 16px;
+}
+
+/* A merge's branch and how it lands, in the pop-over and in the panel that finishes a review. */
+.merge-choices {
+  display: grid;
+  gap: 8px;
   font-size: var(--size-small);
 }
 
-.split-pop > label {
+.merge-choices > label {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
 }
 
-.split-pop > label > span {
+.merge-choices > label > span {
   color: var(--muted);
   text-align: right;
 }
 
-.split-pop p {
+.merge-choices > p {
   margin: 0;
   line-height: calc(var(--size-small) + 6px);
   overflow-wrap: anywhere;
