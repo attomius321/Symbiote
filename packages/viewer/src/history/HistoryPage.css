@@ -97,6 +97,7 @@
 }
 
 .commit-about {
+  container: commit-about / inline-size;
   display: flex;
   grid-area: 1 / 2;
   align-items: center;
@@ -286,7 +287,8 @@
 
 /* ---- a branch, a tag, a commit by name: a chip (the table, the menus, a workspace's head) ---- */
 
-.ref {
+.ref,
+.ref-rest {
   display: inline-block;
   min-width: 0;
   padding: 0 7px;
@@ -329,9 +331,39 @@
   gap: 4px;
 }
 
-/* "+6", the others, named in its tip; a short name. */
-.commit-refs > :is(.ref-more, .ref-short) {
+/* The long names give way first, then a short one that is not the first; `main` and "+6", the
+   others, named in its tip, never. */
+.commit-refs > .ref {
+  flex-shrink: 1000000;
+}
+
+.commit-refs > .ref-short {
+  flex-shrink: 1;
+}
+
+.commit-refs > :is(.ref-short:first-child, .ref-more, .ref-rest) {
   flex: none;
+}
+
+/* A narrow column leaves a second name a letter or two: the first name there, and how many more. */
+.commit-refs > .ref-rest {
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+
+@container commit-about (max-width: 18em) {
+  .commit-refs {
+    max-width: max(50%, 6em);
+  }
+
+  .commit-refs > .ref:not(:first-child) {
+    display: none;
+  }
+
+  .commit-refs > .ref-rest {
+    display: inline-flex;
+  }
 }
 
 .ref > .icon {

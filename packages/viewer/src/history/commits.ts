@@ -248,7 +248,29 @@ const MAX_BADGES = 3;
  * current commit stands out; the first few refs, then "+N" naming the others. `reviewed`: each
  * reviewed branch's mark, by ref name.
  */
-export function rowBadges(
+export function rowBadges(...names: Parameters<typeof allBadges>): Badge[] {
+  const badges = allBadges(...names);
+  if (badges.length <= MAX_BADGES) return badges;
+  return [...badges.slice(0, MAX_BADGES - 1), folded(badges.slice(MAX_BADGES - 1))];
+}
+
+/** "+N" after the first name alone, for a column with no room for a second (V119). */
+export function restBadge(...names: Parameters<typeof allBadges>): Badge | null {
+  const rest = allBadges(...names).slice(1);
+  return rest.length > 0 ? folded(rest) : null;
+}
+
+function folded(badges: readonly Badge[]): Badge {
+  const agent = foldedMark(badges);
+  return {
+    kind: 'more',
+    label: `+${badges.length}`,
+    title: badges.map((b) => b.label).join('\n'),
+    ...(agent ? { agent } : {}),
+  };
+}
+
+function allBadges(
   refs: readonly CommitRef[],
   branch: string | null,
   reviewed: ReadonlyMap<string, ReviewMark> = new Map(),
@@ -260,7 +282,7 @@ export function rowBadges(
     const agent = agents.get(name);
     return { ...(mark === undefined ? {} : { review: mark }), ...(agent ? { agent } : {}) };
   };
-  const badges: Badge[] = refs.flatMap((ref): Badge[] => {
+  return refs.flatMap((ref): Badge[] => {
     if (ref.kind === 'head') {
       return [
         branch && refs.some((r) => r.kind === 'branch' && r.name === branch)
@@ -276,18 +298,6 @@ export function rowBadges(
     if (head && ref.kind === 'branch' && ref.name === branch) return [];
     return [{ kind: ref.kind, label: ref.name, ...(ref.kind === 'tag' ? {} : review(ref.name)) }];
   });
-  if (badges.length <= MAX_BADGES) return badges;
-  const folded = badges.slice(MAX_BADGES - 1);
-  const agent = foldedMark(folded);
-  return [
-    ...badges.slice(0, MAX_BADGES - 1),
-    {
-      kind: 'more',
-      label: `+${folded.length}`,
-      title: folded.map((b) => b.label).join('\n'),
-      ...(agent ? { agent } : {}),
-    },
-  ];
 }
 
 /** Which workspace marks matter most: what needs the person, then what works, then what is done. */

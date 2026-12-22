@@ -83,6 +83,51 @@ test('a short branch name is whole beside long ones', async ({ page }) => {
   }
 });
 
+// Three short names are wider than half of a narrow column (V119): they lay under the title. There
+// the first name is shown, whole, and the others counted.
+test('in a narrow column a row shows its first name and counts the others, never over its title', async ({
+  page,
+}) => {
+  const names = ['hotfix', 'next', 'release/2.4', 'release/2.5'];
+  const branch = (...args: string[]) =>
+    execFileSync('git', ['branch', ...args], { cwd: symbiote.repo });
+  for (const name of names) branch(name, 'main');
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${symbiote.url}git`);
+    const about = row(page, 'Add half').locator('.commit-about');
+    const chips = about.locator('.commit-refs > :visible');
+    await expect(chips).toHaveText(['main', /^(hotfix|next|release)/, '+3']);
+    for (const width of [700, 720, 900, 1120, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+      const line = await about.evaluate((about) => {
+        const shown = [...about.querySelectorAll<HTMLElement>('.commit-refs > *')].filter(
+          (chip) => chip.offsetWidth > 0,
+        );
+        const name = shown[0]!.querySelector('.ref-name')!;
+        return {
+          texts: shown.map((chip) => chip.textContent),
+          chips: Math.max(...shown.map((chip) => chip.getBoundingClientRect().right)),
+          title: about.querySelector('.commit-subject')!.getBoundingClientRect().left,
+          cut: name.scrollWidth - name.clientWidth,
+        };
+      });
+      expect(line.chips, `at ${width} px the chips end before the title`).toBeLessThan(line.title);
+      expect(line.cut, `at ${width} px main is whole`).toBe(0);
+      // A second name is shown while there is room for some of it.
+      expect(line.texts, `at ${width} px`).toEqual(
+        width === 700 || width === 1280 ? ['main', expect.any(String), '+3'] : ['main', '+4'],
+      );
+    }
+    // Its tip names each of them.
+    await page.setViewportSize({ width: 720, height: 900 });
+    const tip = (await chips.last().getAttribute('data-tip')) ?? '';
+    expect(tip.split('\n').sort()).toEqual(names);
+  } finally {
+    branch('-D', ...names);
+  }
+});
+
 test('lists every branch as a graph, the current branch on the left', async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit-subject')).toHaveText([

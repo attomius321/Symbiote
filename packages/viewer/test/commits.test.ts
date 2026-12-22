@@ -8,6 +8,7 @@ import {
   parentRows,
   pick,
   relativeDate,
+  restBadge,
   rowBadges,
   tableDate,
   type Lines,
@@ -463,5 +464,24 @@ describe('rowBadges', () => {
       { kind: 'more', label: '+3', title: 't3\nt4\nt5' },
     ]);
     expect(rowBadges(tags.slice(0, 3), 'main')).toHaveLength(3);
+  });
+
+  // A narrow column has room for one name (V119): the others are counted, each once.
+  it('counts all but the first for a narrow column, and nothing beside a name alone', () => {
+    const refs = [
+      { kind: 'head' as const, name: 'HEAD' },
+      { kind: 'branch' as const, name: 'main' },
+      { kind: 'remote' as const, name: 'origin/main' },
+      { kind: 'tag' as const, name: 'v1' },
+      { kind: 'tag' as const, name: 'v2' },
+    ];
+    expect(restBadge(refs, 'main')).toEqual({
+      kind: 'more',
+      label: '+3',
+      title: 'origin/main\nv1\nv2',
+    });
+    expect(restBadge(refs.slice(0, 3), 'main')).toMatchObject({ label: '+1' });
+    expect(restBadge(refs.slice(0, 2), 'main')).toBeNull();
+    expect(restBadge([], 'main')).toBeNull();
   });
 });

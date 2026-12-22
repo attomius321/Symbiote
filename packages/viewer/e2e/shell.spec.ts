@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   graphPage,
   serveFixture,
@@ -215,6 +215,46 @@ test('Settings at the sidenav’s bottom, under the workspaces, when the list sc
   await atTheBottom();
   await settingsLink(page).click();
   await expect(page).toHaveURL(`${symbiote.url}settings`);
+});
+
+// A row cut under the words over it read as one word on another (V119): the list starts below them,
+// and a hairline is its edge while it is scrolled.
+test('a scrolled list of the sidebar ends at a hairline, clear of the words over it', async ({
+  page,
+}) => {
+  const symbiote = await serve();
+  await page.setViewportSize({ width: 1440, height: 560 });
+  await page.goto(`${symbiote.url}git`);
+  for (const what of ['Add a half function', 'Add clamp', 'Add a sum', 'Add a max'])
+    await start(page, what);
+  // Set at each look: the list brings the picked row into view by itself too.
+  const edge = (list: Locator, top: number) =>
+    list.evaluate(async (list, top) => {
+      list.scrollTop = top;
+      await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
+      return getComputedStyle(list, '::before').backgroundColor;
+    }, top);
+  const none = 'rgba(0, 0, 0, 0)';
+
+  const workspaces = sidenav(page).locator('.sidenav-list');
+  await expect(workspaces.locator('.workspace-row')).toHaveCount(4, POLL);
+  const words = await sidenav(page)
+    .getByRole('heading', { name: 'Workspaces' })
+    .evaluate((heading) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      return range.getBoundingClientRect().bottom;
+    });
+  expect((await workspaces.boundingBox())!.y).toBeGreaterThanOrEqual(words);
+  await expect.poll(() => edge(workspaces, 0)).toBe(none);
+  await expect.poll(() => edge(workspaces, 17)).not.toBe(none);
+
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await page.goto(`${symbiote.url}settings`);
+  const sections = page.locator('.page-sidebar-list');
+  await expect(sections.getByRole('button', { name: 'Appearance' })).toBeAttached();
+  await expect.poll(() => edge(sections, 0)).toBe(none);
+  await expect.poll(() => edge(sections, 17)).not.toBe(none);
 });
 
 test('a card keeps the focus when its workspace moves to another group', async ({ page }) => {

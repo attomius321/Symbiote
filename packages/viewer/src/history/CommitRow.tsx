@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Commit } from '@symbiote/core';
 import { reviewTip, type ReviewMark } from './branchReviews.js';
-import { rowBadges, shortSha, tableDate } from './commits.js';
+import { restBadge, rowBadges, shortSha, tableDate } from './commits.js';
 import { longDate } from '../ui/when-words.js';
 import { ROW_HEIGHT } from './GraphCell.js';
 import type { AgentChip } from '../workspaces/workspace-next.js';
@@ -72,6 +72,7 @@ export function CommitRow({
   }
   const head = commit.refs.some((ref) => ref.kind === 'head');
   const badges = rowBadges(commit.refs, branch, reviewed, agents);
+  const rest = restBadge(commit.refs, branch, reviewed, agents);
   return (
     <li
       className={classes('commit', { head, picked, cursor, on, flash, matched })}
@@ -118,6 +119,12 @@ export function CommitRow({
                 )}
               </span>
             ))}
+            {rest && (
+              <span className="ref-rest" {...tip(rest.title)}>
+                {rest.agent && <WorkspaceMark chip={rest.agent} />}
+                {rest.label}
+              </span>
+            )}
           </span>
         )}
         <span className="commit-subject" {...tip(commit.subject)}>

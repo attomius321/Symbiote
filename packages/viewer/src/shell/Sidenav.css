@@ -100,8 +100,27 @@
   padding: 0 10px 10px;
 }
 
+/* A list's edge under what stands over it: a hairline, there only while the list is scrolled, so that
+   no row is cut in the air. */
+:is(.page-sidebar-list, .sidenav-list)::before {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  height: 1px;
+  margin-bottom: -1px;
+  content: '';
+}
+
+@container scroll-state(scrollable: top) {
+  :is(.page-sidebar-list, .sidenav-list)::before {
+    background: var(--line);
+  }
+}
+
 /* Its rows' right inset is the scrollbar's gutter, as in the workspaces' list. */
 .page-sidebar-list {
+  container-type: scroll-state;
   flex: 1;
   min-height: 0;
   padding: 0 0 10px 10px;
@@ -215,10 +234,10 @@
 /* Positioned (V48): its rows' places are measured in it as they move (useCardMoves). Its scrollbar
    stands in the room beside the rows, under the pointer only. */
 .sidenav-list {
+  container-type: scroll-state;
   position: relative;
   flex: 1;
   min-height: 0;
-  margin-top: -6px;
   padding: 0 0 10px 10px;
   overflow: hidden auto;
   scrollbar-gutter: stable;
@@ -254,6 +273,11 @@
   margin-left: auto;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+/* The first stands close under the list's own name. */
+.sidenav-list > .workspace-group:first-child h3 {
+  margin-top: 4px;
 }
 
 /* One that folds: the whole line is the button. */
