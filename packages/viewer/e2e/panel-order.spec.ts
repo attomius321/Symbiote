@@ -69,6 +69,28 @@ test('the head ends where what stands under it does, however the details scroll 
   expect(await right('.panel-head > :last-child')).toBe(await right('.symbol-code'));
 });
 
+test('a line stands under the head only once its details scroll, and nothing keeps running (V119)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 400 });
+  await page.goto(graphPage(symbiote.url));
+  const panel = await pick(page, 'perimeter');
+  await expect(panel.locator('.symbol-code')).toBeVisible();
+  const line = () =>
+    panel.locator('.panel-head').evaluate((head) => {
+      const { content, height, backgroundColor } = getComputedStyle(head, '::after');
+      return content === 'none' ? null : { height, drawn: backgroundColor !== 'rgba(0, 0, 0, 0)' };
+    });
+  expect(await line()).toBeNull();
+  await panel.locator('.symbol-code').hover();
+  await page.mouse.wheel(0, 120);
+  await expect.poll(line).toEqual({ height: '1px', drawn: true });
+  // An animation tied to the scroll is never over: whoever waits for the page to settle waits for good.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(line).toBeNull();
+});
+
 test('the code comes first under the head, then the review, links and signature', async ({
   page,
 }) => {

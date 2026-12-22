@@ -137,6 +137,7 @@
   z-index: 1;
   align-items: baseline;
   gap: 10px;
+  container-type: scroll-state;
   /* As far from the right as its sections: the scrollbar's room is in it, where the pane keeps one. */
   padding: 12px calc(var(--pad) - var(--scrollbar, 0px)) 8px var(--pad);
   background: var(--inspector-ground);
@@ -152,21 +153,13 @@
   white-space: nowrap;
 }
 
-@supports (animation-timeline: scroll()) {
-  .panel-head {
-    animation: edge linear both;
-    animation-range: 0 8px;
-    animation-timeline: scroll();
-  }
-
-  @keyframes edge {
-    from {
-      box-shadow: 0 1px 0 transparent;
-    }
-
-    to {
-      box-shadow: 0 1px 0 var(--line);
-    }
+@container scroll-state(stuck: top) {
+  .panel-head::after {
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--line);
+    content: '';
   }
 }
 
