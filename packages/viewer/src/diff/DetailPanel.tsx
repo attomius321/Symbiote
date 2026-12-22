@@ -485,9 +485,9 @@ function SymbolDiff({ state, anchor, picked, onPick, onOpen, path }: SymbolDiffP
     >
       {rows.map((row, i) => {
         const pick = onPick && row.type !== 'same' ? () => onPick(row) : undefined;
-        const title = [pick && 'Comment on this line', onOpen && `${MOD}+click: open in VS Code`]
+        const title = [pick && 'Comment on this line', onOpen && `${MOD}+click opens it in VS Code`]
           .filter(Boolean)
-          .join(' · ');
+          .join('\n');
         const onClick = (event: MouseEvent) => {
           if (onOpen && (event.ctrlKey || event.metaKey)) onOpen(row);
           else pick?.();
