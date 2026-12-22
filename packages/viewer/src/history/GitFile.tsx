@@ -73,7 +73,7 @@ export function GitFile({
       <header className="card-head git-shown-head">
         <button
           type="button"
-          className="icon-button git-shown-back"
+          className="icon-button"
           aria-label="Back to the commits"
           {...tip('Back to the commits', { keys: 'Esc' })}
           onClick={onClose}

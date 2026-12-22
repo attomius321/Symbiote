@@ -68,7 +68,7 @@ export function CompareBar({
         </button>
         <button
           type="button"
-          className="button compare"
+          className="button"
           disabled={!current?.pair || starting}
           {...tip('Compare them', { keys: 'Enter' })}
           onClick={() => current?.pair && onCompare(current.pair)}

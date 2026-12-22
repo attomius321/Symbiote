@@ -117,11 +117,11 @@ export const BranchesPanel = memo(function BranchesPanel({
       {!refs && !failed ? (
         <Reading>Listing branches…</Reading>
       ) : !refs ? (
-        <div className="nothing branches-none">
+        <div className="nothing">
           <p>The branches are not listed</p>
         </div>
       ) : entries.length === 0 && shownStashes.length === 0 ? (
-        <div className="nothing branches-none">
+        <div className="nothing">
           <p>
             {needle ? `No branch or tag has “${filter.trim()}” in its name` : 'No branches yet'}
           </p>
@@ -231,7 +231,7 @@ function Stash({
   return (
     <button
       type="button"
-      className="list-row branches-stash"
+      className="list-row"
       aria-haspopup="menu"
       {...tip(
         `${stash.message}${stash.branch ? `\nMade on ${stash.branch}` : ''}\n${longDate(stash.date)}`,
@@ -241,7 +241,7 @@ function Stash({
     >
       <StashIcon />
       <span className="list-name branches-name">{stashWords(stash)}</span>
-      <span className="list-end branches-age">{shortAge(stash.date, Date.now())}</span>
+      <span className="list-end">{shortAge(stash.date, Date.now())}</span>
     </button>
   );
 }
@@ -286,7 +286,7 @@ function Entry({
     return (
       <button
         type="button"
-        className="list-row branches-tag"
+        className="list-row"
         {...tip(entry.name)}
         onClick={() => onGoTag(entry)}
         onDoubleClick={() => onCheckoutTag(entry)}
@@ -313,7 +313,7 @@ function Entry({
       >
         <FolderIcon />
         <span className="list-name branches-name">{entry.label}</span>
-        <span className="list-end branches-count">{entry.count}</span>
+        <span className="list-end">{entry.count}</span>
         <ChevronIcon open={entry.open} />
       </button>
     );
@@ -379,7 +379,7 @@ function Branch({
           {track.text}
         </span>
       )}
-      {says && <span className="list-end branches-says">{says}</span>}
+      {says && <span className="list-end">{says}</span>}
     </button>
   );
 }

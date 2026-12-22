@@ -504,7 +504,7 @@ function History({
   const below = place === 'below';
   return (
     <>
-      <div className={comparing ? 'page commits comparing' : 'page commits'}>
+      <div className="page commits">
         <GitHead
           first={first}
           sync={sync}

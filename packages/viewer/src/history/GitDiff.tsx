@@ -128,12 +128,7 @@ export function GitDiff({
               <span>
                 {lines.length} line{lines.length === 1 ? '' : 's'} picked
               </span>
-              <button
-                type="button"
-                className="button git-picks-button"
-                disabled={busy}
-                onClick={() => send(lines)}
-              >
+              <button type="button" className="button" disabled={busy} onClick={() => send(lines)}>
                 {busy ? (
                   <Loading inline>Working…</Loading>
                 ) : (

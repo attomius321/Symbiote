@@ -92,7 +92,7 @@ export function AskDialog({
         {!form && <SymbioteMark size={56} />}
         <h2 id="ask-dialog-title">{ask.title}</h2>
         <p className="dialog-note">{ask.note}</p>
-        {more && <p className="dialog-note git-ask-more">{more}</p>}
+        {more && <p className="dialog-note">{more}</p>}
         {ask.choices && (
           <fieldset className="git-ask-choices">
             <legend className="field-label">How</legend>

@@ -247,7 +247,7 @@ export function ChangesDetails({
     all: { label: string; run: () => Promise<WorkingChanges> },
     none: string,
   ) => (
-    <section className="git-side">
+    <section>
       <h3 className="section-head">
         {name} <span className="count">{files.length}</span>
         {files.length > 0 && (
@@ -333,9 +333,7 @@ export function ChangesDetails({
             </label>
             <button
               type="submit"
-              className={
-                operation ? 'button secondary git-commit-button' : 'button git-commit-button'
-              }
+              className={operation ? 'button secondary' : 'button'}
               disabled={!!problem || busy}
               {...tip(problem ?? (amend ? 'Amend the last commit' : 'Commit the staged files'), {
                 keys: 'Ctrl+Enter',
