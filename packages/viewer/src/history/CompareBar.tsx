@@ -124,7 +124,7 @@ function CompareLabel({
           {fork}
         </button>
         {current.label.slice(fork.length)}
-      </span>
+      </span>{' '}
       <span
         className="compare-diverged"
         {...tip(

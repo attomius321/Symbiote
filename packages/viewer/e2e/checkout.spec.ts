@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { serveCommits, type RunningCommits } from './symbiote.js';
+import { scopeOf } from './git-page.js';
 
 // Checking out from the commits page (V11). Each test gets its own repository: checkouts change
 // its working tree.
@@ -27,9 +28,9 @@ const row = (page: Page, subject: string) =>
   });
 const head = () =>
   execFileSync('git', ['rev-parse', 'HEAD'], { cwd: symbiote.repo, encoding: 'utf8' }).trim();
-/** The row menu's "Check out" entry, and the submenu it opens (V14). */
-const checkOut = (page: Page) => page.getByRole('menuitem', { name: 'Check out', exact: true });
-const targets = (page: Page) => page.getByRole('menu', { name: 'Check out' }).getByRole('menuitem');
+/** The row menu's "Check Out" entry, and the submenu it opens (V14). */
+const checkOut = (page: Page) => page.getByRole('menuitem', { name: 'Check Out', exact: true });
+const targets = (page: Page) => page.getByRole('menu', { name: 'Check Out' }).getByRole('menuitem');
 const menuOf = async (page: Page, subject: string) => {
   await row(page, subject).click({ button: 'right' });
   await checkOut(page).hover();
@@ -56,13 +57,13 @@ test("a row's menu opens without waiting for the branch reviews (fix/git-right-c
   });
   await row(page, 'Try a wobble').click({ button: 'right', position: { x: 120, y: 10 } });
   await expect(page.getByRole('menuitem')).toHaveText([
-    'Check out',
-    'Start a workspace here',
-    'New branch here…',
-    'New tag here…',
-    'Cherry-pick onto main…',
+    'Check Out',
+    'Start a Workspace Here',
+    'New Branch Here…',
+    'New Tag Here…',
+    'Cherry-Pick onto main…',
     'Revert…',
-    'Reset main to here…',
+    'Reset main to Here…',
     'Merge into main',
     'Rebase main onto',
   ]);
@@ -72,18 +73,18 @@ test("a row's menu opens without waiting for the branch reviews (fix/git-right-c
 
 test('offers what each row can check out, in a submenu', async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
-  // The menu holds "Check out"; targets open on hover. Near the row's left end, with room on the
+  // The menu holds "Check Out"; targets open on hover. Near the row's left end, with room on the
   // right for the submenu.
   await row(page, 'Try a wobble').click({ button: 'right', position: { x: 120, y: 10 } });
   await expect(page.getByRole('menuitem')).toHaveText([
-    'Check out',
-    'Start a workspace here',
-    'New branch here…',
-    'New tag here…',
+    'Check Out',
+    'Start a Workspace Here',
+    'New Branch Here…',
+    'New Tag Here…',
     // fix/git-page-feature-extend: onto the branch checked out; wip is merged or rebased onto.
-    'Cherry-pick onto main…',
+    'Cherry-Pick onto main…',
     'Revert…',
-    'Reset main to here…',
+    'Reset main to Here…',
     'Merge into main',
     'Rebase main onto',
   ]);
@@ -94,27 +95,23 @@ test('offers what each row can check out, in a submenu', async ({ page }) => {
   const menu = await page.locator('.checkout-menu').first().boundingBox();
   const submenu = await page.locator('.submenu').boundingBox();
   expect(submenu!.x).toBeGreaterThanOrEqual(menu!.x + menu!.width - 8);
-  // "Check out" fills the menu's width (its padding and border aside), its arrow at the edge.
+  // "Check Out" fills the menu's width (its padding and border aside), its arrow at the edge.
   const item = await checkOut(page).boundingBox();
   expect(item!.width).toBeCloseTo(menu!.width - 10, 0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
 
   const detached = 'Check out this commit (detached HEAD)';
-  const commit = /^[0-9a-f]{7} this commit · detached HEAD$/;
+  const commit = /^[0-9a-f]{7} this commit, detached HEAD$/;
   const cases: [string, string[], (string | RegExp)[]][] = [
     ['Add half', ['Check out branch main', detached], ['main branchchecked out', commit]],
     ['Try a wobble', ['Check out branch wip', detached], ['wip branch', commit]],
     [
       'Sketch a topic',
       ['Check out origin/topic as topic', detached],
-      ['origin/topic remote · creates branch topic', commit],
+      ['origin/topic remote, creates branch topic', commit],
     ],
-    [
-      'Add cube',
-      ['Check out tag v1 (detached HEAD)', detached],
-      ['v1 tag · detached HEAD', commit],
-    ],
+    ['Add cube', ['Check out tag v1 (detached HEAD)', detached], ['v1 tag, detached HEAD', commit]],
   ];
   for (const [subject, sentences, texts] of cases) {
     const entries = await menuOf(page, subject);
@@ -142,7 +139,7 @@ test('the submenu from the keyboard: c opens it, ← and → move between the me
   await page.keyboard.press('ArrowDown');
   await expect(targets(page).last()).toHaveClass(/active/);
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('menu', { name: 'Check out' })).toHaveCount(0);
+  await expect(page.getByRole('menu', { name: 'Check Out' })).toHaveCount(0);
   await expect(checkOut(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(checkOut(page)).toHaveClass(/active/);
   await page.keyboard.press('ArrowRight');
@@ -152,7 +149,7 @@ test('the submenu from the keyboard: c opens it, ← and → move between the me
   // From "⋯": the menu, then Enter opens the targets.
   await row(page, 'Try a wobble').locator('.commit-menu').click();
   await expect(checkOut(page)).toHaveClass(/active/);
-  await expect(page.getByRole('menu', { name: 'Check out' })).toHaveCount(0);
+  await expect(page.getByRole('menu', { name: 'Check Out' })).toHaveCount(0);
   await page.keyboard.press('Enter');
   await expect(targets(page).first()).toHaveClass(/active/);
   await page.keyboard.press('Enter');
@@ -168,25 +165,27 @@ test('keeps the submenu in the window: on the left near the right edge, up near 
   await expect(row(page, 'Try a wobble')).toBeVisible();
   await page.keyboard.press('d');
   const inWindow = async () => {
-    const box = (await page.locator('.submenu').boundingBox())!;
+    const submenu = page.locator('.submenu');
+    // Where it stands once it has unfolded (V119: from a little above).
+    await submenu.evaluate((menu) => Promise.all(menu.getAnimations().map((a) => a.finished)));
+    const box = (await submenu.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(8);
     expect(box.y).toBeGreaterThanOrEqual(8);
     expect(box.x + box.width).toBeLessThanOrEqual(900 - 8 + 0.5);
     expect(box.y + box.height).toBeLessThanOrEqual(300 - 8 + 0.5);
     return box;
   };
-  // "⋯" sits at the row's right end: the menu meets the right edge, the submenu goes left.
+  // "⋯" sits at the subject's end: the menu meets the right edge, the submenu goes left.
   await row(page, 'Try a wobble').click();
   await row(page, 'Try a wobble').locator('.commit-menu').click();
   await checkOut(page).hover();
   const menu = (await page.locator('.checkout-menu').first().boundingBox())!;
   expect((await inWindow()).x).toBeLessThan(menu.x);
   await page.keyboard.press('Escape');
-  // Near the bottom the menu opens above the pointer; the submenu, level with its entry or moved
-  // up when it is the taller (since V18 the menu has a third entry), stays in the window.
-  // Above the status bar (V29a), on the rows.
-  const rows = (await page.locator('.commit-list').boundingBox())!;
-  await page.mouse.click(rows.x + 120, 300 - 24 - 20, { button: 'right' });
+  // Near the bottom, on the last row, the menu opens above the pointer; the submenu, level with its
+  // entry or moved up when it is the taller (since V18 the menu has a third entry), stays in the
+  // window.
+  await row(page, 'base').click({ button: 'right', position: { x: 120, y: 10 } });
   await checkOut(page).hover();
   const low = (await page.locator('.checkout-menu').first().boundingBox())!;
   expect((await inWindow()).y).toBeLessThanOrEqual(low.y);
@@ -201,14 +200,15 @@ test('checks out a branch: HEAD, lane 0 and the cursor follow', async ({ page })
   // The name stands out: the row's badge, at the heading's size.
   await expect(dialog.getByRole('heading').locator('.ref-branch')).toHaveText('wip');
   await expect(dialog).toContainText(/Checks out the branch wip, at [0-9a-f]{7}\./);
-  await dialog.getByRole('button', { name: 'Check out' }).click();
+  await dialog.getByRole('button', { name: 'Check Out' }).click();
 
   await expect(page.getByRole('status')).toHaveText('Switched to branch wip');
-  await expect(row(page, 'Try a wobble').locator('.ref')).toHaveText(['HEAD → wip']);
+  await expect(row(page, 'Try a wobble').locator('.ref')).toHaveText(['wip']);
+  await expect(row(page, 'Try a wobble').locator('.ref-head')).toHaveCount(1);
   await expect(row(page, 'Try a wobble').locator('.commit-dot')).toHaveClass(/lane-0/);
   await expect(row(page, 'Add half').locator('.commit-dot')).not.toHaveClass(/lane-0/);
   await expect(page.locator('.commit.cursor .commit-subject')).toHaveText('Try a wobble');
-  await expect(page.getByRole('button', { name: 'This branch (wip)' })).toBeVisible();
+  await expect(scopeOf(page).locator('option')).toHaveText(['All Branches', 'This Branch (wip)']);
   expect(
     execFileSync('git', ['branch', '--show-current'], { cwd: symbiote.repo, encoding: 'utf8' }),
   ).toBe('wip\n');
@@ -236,27 +236,25 @@ test('checks out a remote branch as a local one from the keyboard, and a tag det
   await expect(page.getByRole('status')).toHaveText(
     'Created the branch topic, tracking origin/topic, and switched to it',
   );
-  await expect(row(page, 'Sketch a topic').locator('.ref')).toHaveText([
-    'HEAD → topic',
-    'origin/topic',
-  ]);
+  await expect(row(page, 'Sketch a topic').locator('.ref')).toHaveText(['topic', 'origin/topic']);
+  await expect(row(page, 'Sketch a topic').locator('.ref-head')).toHaveText('topic');
 
   await choose(page, 'Add cube', 'Check out tag v1 (detached HEAD)');
   await expect(page.getByRole('dialog')).toContainText(
     `Detaches HEAD at ${short(cube)} (tag v1): commits made there belong to no branch`,
   );
-  await page.getByRole('dialog').getByRole('button', { name: 'Check out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Check Out' }).click();
   await expect(page.getByRole('status')).toHaveText(`HEAD is now at ${short(cube)} (detached)`);
-  await expect(page.getByRole('button', { name: 'This branch', exact: true })).toBeVisible();
-  // Detached: HEAD's badge alone, and the title says where it is.
+  await expect(scopeOf(page).locator('option')).toHaveText(['All Branches', 'This Branch']);
+  // Detached: HEAD's chip alone, and the line under the title says where it is.
   await expect(row(page, 'Add cube').locator('.ref')).toHaveText(['HEAD', 'v1']);
   await expect(row(page, 'Add cube').locator('.ref-head')).toHaveAttribute(
     'data-tip',
     'HEAD, detached: no branch is checked out',
   );
-  await expect(
-    page.getByRole('button', { name: `HEAD → ${short(cube)} (detached)` }),
-  ).toBeVisible();
+  await expect(page.locator('.git-bar .page-line')).toHaveText(
+    `No branch checked out: HEAD is detached at ${short(cube)}`,
+  );
   expect(head()).toBe(cube);
 });
 
@@ -269,7 +267,7 @@ test("shows git's refusal and changes nothing", async ({ page }) => {
   await expect(dialog).toContainText(
     '1 file has uncommitted changes: it comes along, unless the target changes it too',
   );
-  await dialog.getByRole('button', { name: 'Check out' }).click();
+  await dialog.getByRole('button', { name: 'Check Out' }).click();
   await expect(dialog.locator('pre.error')).toContainText(
     'Your local changes to the following files would be overwritten by checkout',
   );
@@ -277,14 +275,14 @@ test("shows git's refusal and changes nothing", async ({ page }) => {
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(head()).toBe(half);
-  await expect(row(page, 'Add half').locator('.ref').first()).toHaveText('HEAD → main');
+  await expect(row(page, 'Add half').locator('.ref-head')).toHaveText('main');
 });
 
 test('shows a checkout made elsewhere when the page is back', async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
-  await expect(row(page, 'Add half').locator('.ref').first()).toHaveText('HEAD → main');
+  await expect(row(page, 'Add half').locator('.ref-head')).toHaveText('main');
   execFileSync('git', ['switch', '-q', 'wip'], { cwd: symbiote.repo });
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(row(page, 'Try a wobble').locator('.ref')).toHaveText(['HEAD → wip']);
+  await expect(row(page, 'Try a wobble').locator('.ref-head')).toHaveText('wip');
   await expect(page.locator('.commit.cursor .commit-subject')).toHaveText('Try a wobble');
 });

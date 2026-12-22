@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { serveBranches, type Running } from './symbiote.js';
+import { scopeOf } from './git-page.js';
 
 // V10b: the branches panel left of the commits; a click goes to a branch's tip row, wherever it
 // is in the history.
@@ -26,7 +27,7 @@ const entry = (page: Page, label: string) =>
   });
 const folder = (page: Page, label: string) =>
   panel(page).locator('.branches-folder', {
-    has: page.locator('.branches-name', { hasText: `${label}/` }),
+    has: page.locator('.branches-name', { hasText: new RegExp(`^${label}$`) }),
   });
 const cursorSubject = (page: Page) => page.locator('.commit.cursor .commit-subject');
 
@@ -35,25 +36,31 @@ async function open(page: Page, url = `${symbiote.url}git`) {
   await expect(panel(page).locator('.branches-branch').first()).toBeVisible();
 }
 
-test('lists local branches and remote ones by folder, folders closed', async ({ page }) => {
+test('lists local branches and each remote’s by folder, folders closed', async ({ page }) => {
   await open(page);
-  await expect(panel(page).locator('.branches-section')).toHaveText(['Local 4', 'Remotes 6']);
+  // A group each (V119), its count at its end; the branch checked out says so.
+  await expect(panel(page).locator('.branches-section')).toHaveText(['Local4', 'origin6']);
   await expect(panel(page).locator('.branches-folder, .branches-branch')).toHaveText([
-    '●main',
+    'mainChecked out',
     'a-branch-whose-name-runs-on-long-enough-to-crowd-its-row',
-    'oldgone',
+    'oldGone',
     'wip↑2 ↓1',
-    'origin/6',
-    'feature/1',
-    'fix/2',
+    'feature1',
+    'fix2',
     'a-branch-whose-name-runs-on-long-enough-to-crowd-its-row',
     'topic',
     'wip',
   ]);
-  // Folded but origin/ (V29b: chevrons, not ▸ and ▾).
-  await expect(panel(page).locator('.branches-folder[aria-expanded="true"]')).toHaveText([
-    'origin/6',
-  ]);
+  await expect(panel(page).locator('.branches-folder[aria-expanded="true"]')).toHaveCount(0);
+  // A group folds from its name, and its rows with it.
+  const local = panel(page).getByRole('button', { name: 'Local', exact: true });
+  await expect(local).toHaveAttribute('aria-expanded', 'true');
+  await local.click();
+  await expect(local).toHaveAttribute('aria-expanded', 'false');
+  await expect(entry(page, 'main')).toHaveCount(0);
+  await expect(entry(page, 'topic')).toBeVisible();
+  await local.click();
+  await expect(entry(page, 'main')).toBeVisible();
   await expect(entry(page, 'wip').first().locator('.branches-track')).toHaveAttribute(
     'data-tip',
     '2 commits not pushed to origin/wip, 1 not pulled',
@@ -79,19 +86,14 @@ test('opens folders, and filters on the whole name', async ({ page }) => {
 
   const filter = panel(page).getByRole('textbox', { name: 'Filter branches' });
   await filter.fill('DEEP');
-  await expect(panel(page).locator('.branches-section')).toHaveText(['Remotes 1']);
+  await expect(panel(page).locator('.branches-section')).toHaveText(['origin1']);
   await expect(panel(page).locator('.branches-folder, .branches-branch')).toHaveText([
-    'origin/1',
-    'feature/1',
+    'feature1',
     'deep',
   ]);
-  // Open folders, their chevrons down (V29b).
-  await expect(panel(page).locator('.branches-folder[aria-expanded="true"]')).toHaveText([
-    'origin/1',
-    'feature/1',
-  ]);
+  await expect(folder(page, 'feature')).toHaveAttribute('aria-expanded', 'true');
   await filter.fill('zzz');
-  await expect(panel(page)).toContainText('No branch matches');
+  await expect(panel(page)).toContainText('No branch or tag has “zzz” in its name');
   // Escape leaves the field and keeps the filter, as the change list's search does.
   await filter.press('Escape');
   await expect(filter).not.toBeFocused();
@@ -108,27 +110,24 @@ test("goes to a branch's tip anywhere in the history, and flashes it", async ({ 
   await expect(cursorSubject(page)).toHaveText('Deep feature');
   await expect(page.locator('.commit.cursor')).toBeInViewport();
   await expect(page.locator('.commit.cursor')).toHaveClass(/flash/);
-  // Its row is far below the first block of rows the page had (rows 22 px since V85).
+  // Its row is far below the first block of rows the page had (rows 28 px since V119).
   const top = await page.locator('.commit.cursor').evaluate((row) => parseInt(row.style.top));
-  expect(top / 22).toBeGreaterThan(200);
+  expect(top / 28).toBeGreaterThan(200);
   // c and r work on it as on any row.
   await page.keyboard.press('c');
   await expect(page.getByRole('menuitem', { name: /origin\/feature\/deep/ })).toBeVisible();
 });
 
-test('from "This branch", a branch it does not list: every branch, then its tip', async ({
+test('from "This Branch", a branch it does not list: every branch, then its tip', async ({
   page,
 }) => {
   await open(page);
-  await page.getByRole('button', { name: 'This branch (main)' }).click();
+  await scopeOf(page).selectOption({ label: 'This Branch (main)' });
   await expect(page).toHaveURL(`${symbiote.url}git?scope=current`);
   await entry(page, 'topic').click();
   await expect(page).toHaveURL(`${symbiote.url}git`);
   await expect(cursorSubject(page)).toHaveText('Topic work');
-  await expect(page.getByRole('button', { name: 'All branches' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(scopeOf(page)).toHaveValue('all');
 });
 
 test('/ finds a branch', async ({ page }) => {
@@ -178,47 +177,48 @@ test("long badges leave a row's subject readable at 1,440 px with the details pa
   await open(page);
   await entry(page, 'a-branch-whose-name-runs-on-long-enough-to-crowd-its-row').first().click();
   await expect(cursorSubject(page)).toHaveText('commit 298');
-  const details = page.getByRole('button', { name: /^Details/ });
-  if ((await details.getAttribute('aria-pressed')) !== 'true') await details.click();
-  await expect(details).toHaveAttribute('aria-pressed', 'true');
-  // The subject and each badge share the room 3 to 1 (their text, a badge's padding apart), HEAD's
-  // 1 to 1: a cut subject is 3 times a badge's text beside it, as wide as HEAD's. Badges at their
-  // whole width left "commit 298" none of the row.
+  await expect(page.locator('.git-details')).toBeVisible();
+  // The chips take at most half of the line, however many and however long (V119: they come before
+  // the subject), so a cut subject has the other half. At their whole width they left "commit 298"
+  // none of the row.
   const rows = await page.evaluate(() =>
     [...document.querySelectorAll('.commit:not(.loading)')]
       .filter((row) => row.querySelector('.ref'))
       .map((row) => {
         const subject = row.querySelector('.commit-subject')!;
+        const about = row.querySelector('.commit-about')!;
+        const { paddingLeft, paddingRight } = getComputedStyle(about);
+        const width = (el: Element) => el.getBoundingClientRect().width;
         return {
           text: subject.textContent,
-          shown: subject.getBoundingClientRect().width,
+          shown: width(subject),
           whole: subject.scrollWidth,
-          badges: [...row.querySelectorAll<HTMLElement>('.ref')].map((b) => {
-            const style = getComputedStyle(b);
-            const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-            const text = b.getBoundingClientRect().width - padding;
-            return { text, parts: b.classList.contains('ref-head') ? 1 : 3 };
-          }),
+          chips: width(row.querySelector('.commit-refs')!),
+          line: width(about) - parseFloat(paddingLeft) - parseFloat(paddingRight),
         };
       }),
   );
   const crowded = rows.find((r) => r.text === 'commit 298');
-  expect(crowded && crowded.shown + 1 < crowded.whole, 'commit 298 is cut').toBe(true);
+  expect(crowded!.chips, 'its chips are cut').toBeCloseTo(crowded!.line / 2, 0);
   for (const row of rows) {
+    expect(row.chips, row.text ?? '').toBeLessThanOrEqual(row.line / 2 + 1);
     // Its whole text (scrollWidth is rounded up): nothing cut.
     if (row.shown + 1 >= row.whole) continue;
-    for (const { text, parts } of row.badges) {
-      expect(row.shown, `${row.text} beside a badge of ${text} px`).toBeGreaterThanOrEqual(
-        parts * text - 1,
-      );
-    }
+    expect(row.shown, `${row.text} beside chips of ${row.chips} px`).toBeGreaterThanOrEqual(
+      row.line / 2 - 12,
+    );
   }
 });
 
-test('under 900 px, a button opens the panel over the rows', async ({ page }) => {
+test('where the page has no room for it beside the rows, a button opens the panel over them', async ({
+  page,
+}) => {
+  // The page's own width decides (V119): beside from 708 px of it, which leaves the rows 408.
   await page.setViewportSize({ width: 760, height: 720 });
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit').first()).toBeVisible();
+  await expect(panel(page)).toBeVisible();
+  await page.setViewportSize({ width: 700, height: 720 });
   await expect(panel(page)).toBeHidden();
   const toggle = page.getByRole('button', { name: 'Branches', exact: true });
   await toggle.click();
