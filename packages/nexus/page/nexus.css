@@ -44,6 +44,12 @@
   user-select: none;
 }
 
+/* macOS draws its buttons over the toolbar's left: the tabs start where they do beside Symbiote's
+   own. Windows' room, at the right, is the viewer's rule (shell/frame.css). */
+:root[data-app='darwin'] .nexus-bar {
+  padding-left: 90px;
+}
+
 /* The first dot 20 px from the window's edge, the tabs 18 after the last. */
 .nexus-bar > .window-buttons:first-child {
   margin: 0 10px 0 4px;

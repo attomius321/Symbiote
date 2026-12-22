@@ -114,6 +114,7 @@ function cells(
     now,
     starting,
   }: { words: string; home: string; now: Date; starting: ReadonlySet<string> },
+  group: Group['key'],
 ): Child[] {
   const tree = row.depth !== undefined;
   const path = shownPath(row.path, home);
@@ -137,8 +138,9 @@ function cells(
           ]
         : []),
       el('span', { class: 'nexus-row-name' }, ...marked(row.name, words)),
+      // Under Pinned the group says it.
       row.pinned &&
-        (tree || row.tab !== undefined) &&
+        group !== 'pinned' &&
         el('span', { class: 'nexus-row-pin', title: 'Pinned' }, icon(PIN)),
     ),
     !tree && cell('path', { title: path }, ...marked(path, words)),
@@ -188,8 +190,8 @@ export function listView(handlers: ListHandlers): ListView {
   const first = el('div');
   const rows = el('div', { class: 'nexus-rows' });
   const element = el(
-    'section',
-    { class: 'pane nexus-table', 'aria-label': 'Projects' },
+    'div',
+    { class: 'pane nexus-table' },
     el('div', { class: 'nexus-scroll' }, first, head, rows),
   );
 
@@ -261,7 +263,7 @@ export function listView(handlers: ListHandlers): ListView {
     ];
   }
 
-  function optionOf(row: Row, at: number, state: ListState): HTMLElement {
+  function optionOf(row: Row, at: number, state: ListState, group: Group['key']): HTMLElement {
     const picked = at === state.pick;
     return el(
       'div',
@@ -280,7 +282,7 @@ export function listView(handlers: ListHandlers): ListView {
               style: `--depth: ${row.depth}`,
             }),
       },
-      ...cells(row, state),
+      ...cells(row, state, group),
     );
   }
 
@@ -326,7 +328,7 @@ export function listView(handlers: ListHandlers): ListView {
     drawn = key;
     const { message, words } = state;
     let index = 0;
-    const optionsOf = (g: Group) => g.rows.map((row) => optionOf(row, index++, state));
+    const optionsOf = (g: Group) => g.rows.map((row) => optionOf(row, index++, state, g.key));
     const more = (g: Group) =>
       g.more > 0 &&
       el(
@@ -362,7 +364,6 @@ export function listView(handlers: ListHandlers): ListView {
     const homeShown = !state.path && (home !== undefined || (words === '' && !message));
     const tree =
       homeShown &&
-      (home !== undefined || state.scan === null) &&
       el(
         'div',
         { class: 'nexus-group' },
@@ -384,6 +385,10 @@ export function listView(handlers: ListHandlers): ListView {
             ...optionsOf(home),
           ),
         home && more(home),
+        !home &&
+          state.scan !== null &&
+          projects.length > 0 &&
+          el('p', { class: 'nexus-line' }, 'No folders to show.'),
       );
 
     head.hidden = index === 0;

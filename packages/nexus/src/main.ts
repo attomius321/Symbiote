@@ -73,8 +73,8 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h', default: false },
 } as const;
 
-/** The window's title and the taskbar's. */
-const TITLE = 'Symbiote nexus';
+/** The window's title and the taskbar's, until its page says its own: this one on Projects. */
+const TITLE = 'Projects — Symbiote';
 
 /** The page's own files, beside `dist` (or `src`, in the tests). */
 const PAGE_DIR = fileURLToPath(new URL('../page/', import.meta.url));
