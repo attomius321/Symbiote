@@ -28,8 +28,11 @@ export function PageHead({
   /** Under the title, muted, cut to one line. */
   line?: ReactNode;
   /** Out of what was opened from another page: where it goes, an address where that is a document of
-   * its own. */
-  back?: { label: string; onBack: () => void } | { label: string; href: string } | undefined;
+   * its own. `keys`: what does the same. */
+  back?:
+    | { label: string; onBack: () => void; keys?: string }
+    | { label: string; href: string }
+    | undefined;
   /** What goes on here, in the middle (`Capsule`); an agent's ask takes its place. */
   activity?: ReactNode;
   /** At the toolbar's right: views, then commands. */
@@ -59,7 +62,7 @@ export function PageHead({
             type="button"
             className="icon-button plain page-back"
             aria-label={back.label}
-            {...tip(back.label, { side: 'bottom' })}
+            {...tip(back.label, { side: 'bottom', keys: back.keys })}
             onClick={back.onBack}
           >
             <BackIcon />

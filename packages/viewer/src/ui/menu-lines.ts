@@ -4,7 +4,7 @@ export interface MenuAction {
   /** What it does, where its name cannot say it all. */
   title?: string | undefined;
   disabled?: boolean;
-  /** Its key, at the line's end: "⌘T". */
+  /** Its key, or what it counts, at the line's end: "⌘T". */
   keys?: string;
   /** On or off: a check mark before it. */
   checked?: boolean;

@@ -269,18 +269,18 @@
   color: var(--error);
 }
 
-/* A pop-up on the toolbar: what is shown, as wide as its words. */
-.page-head select {
+/* A pop-up on the toolbar: what is shown, as wide as its words; one of the system's, or a button over a
+   menu of checks (MoreActions.tsx). */
+.page-head :is(select, .pop-up-button:where(:not(.over *))) {
   height: var(--height-tall);
   padding: 0 28px 0 14px;
   border-radius: 15px;
-  background-color: var(--hover);
-  background-position: right 9px center;
+  background: var(--hover) var(--chevron) right 9px center / 14px no-repeat;
   box-shadow: none;
   field-sizing: content;
 }
 
-.page-head select:hover:not(:disabled) {
+.page-head :is(select, .pop-up-button:where(:not(.over *))):hover:not(:disabled) {
   background-color: var(--fill-2);
   filter: none;
 }

@@ -8,14 +8,18 @@ export type { MenuAction };
 
 /**
  * "⋯": what a page does more rarely, in a menu under the button (a workspace's, a merge's). A null
- * between two actions is a line between two groups.
+ * between two actions is a line between two groups. With `words` it is a pop-up button that says what
+ * is on now, over choices of which several may be (the Monitor's kinds of file).
  */
 export function MoreActions({
   actions,
   label = 'More actions',
+  words,
 }: {
   actions: readonly (MenuAction | null)[];
   label?: string;
+  /** In place of "⋯": what is on. The menu then stays open while its checks change. */
+  words?: string;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -41,14 +45,14 @@ export function MoreActions({
     <div className="more-actions" ref={box}>
       <button
         type="button"
-        className="icon-button"
-        aria-label={label}
+        className={words === undefined ? 'icon-button' : 'button secondary pop-up-button'}
+        aria-label={words === undefined ? label : `${label}: ${words}`}
         {...tip(label, { side: 'bottom' })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <MoreIcon />
+        {words ?? <MoreIcon />}
       </button>
       {open && (
         <div
@@ -89,7 +93,7 @@ export function MoreActions({
                 {...shared}
                 disabled={action.disabled}
                 onClick={() => {
-                  setOpen(false);
+                  if (words === undefined || action.checked === undefined) setOpen(false);
                   action.onSelect?.();
                 }}
               >
