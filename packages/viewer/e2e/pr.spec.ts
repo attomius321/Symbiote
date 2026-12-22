@@ -93,3 +93,23 @@ test('a summary typed just before a reload is kept: its save goes as the page go
     .poll(() => page.evaluate(() => fetch('./api/state/drafts').then((r) => r.text())))
     .toContain('"body":""');
 });
+
+// What opens unfolds from what was clicked (V119): the point it grows from is its button's middle.
+test('Finish Review and Show unfold from their buttons, at every text size', async ({ page }) => {
+  const panels = { 'Finish Review…': '.finish', Show: '.show-pop' };
+  for (const size of ['compact', 'default', 'large'])
+    for (const [name, panel] of Object.entries(panels)) {
+      await page.evaluate((s) => (document.documentElement.dataset.textSize = s), size);
+      const button = page.getByRole('button', { name, exact: true });
+      const from = await button.boundingBox();
+      await button.click();
+      const at = await page.locator(panel).evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished));
+        const { left } = element.getBoundingClientRect();
+        return left + parseFloat(getComputedStyle(element).transformOrigin);
+      });
+      expect(Math.abs(at - (from!.x + from!.width / 2)), `${name} in ${size} text`).toBeLessThan(2);
+      await page.keyboard.press('Escape');
+      await expect(page.locator(panel)).toHaveCount(0);
+    }
+});

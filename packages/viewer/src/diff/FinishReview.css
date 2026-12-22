@@ -16,6 +16,8 @@
   padding: 16px 18px 18px;
   overflow: auto;
   font-size: var(--size-small);
+  /* It unfolds from its button's middle (V119): half the button, which is as wide as its words. */
+  transform-origin: calc(100% + 3.5px - 4.25 * var(--size-body)) 0;
 }
 
 /* A toolbar in two lines (ui/page.css): its button is at the left there, so the panel hangs from the
@@ -29,6 +31,7 @@
     top: calc(100% + 8px);
     right: auto;
     left: 12px;
+    transform-origin: calc(225px + 10.25 * var(--size-body)) 0;
   }
 }
 

@@ -190,7 +190,8 @@
   padding: 6px;
   border-radius: 11px;
   font-size: var(--size-small);
-  transform-origin: 100% 100%;
+  /* Its button's middle (V119), as Finish Review's. */
+  transform-origin: calc(100% - 2.5 * var(--size-body)) 100%;
 }
 
 .toggle {
