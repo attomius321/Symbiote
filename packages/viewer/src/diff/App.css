@@ -9,6 +9,19 @@
   text-decoration: none;
 }
 
+/* The 2 px round a line that ends in "…" are for the ring of the link in it, as the toolbar's own
+   (ui/page.css): the line clips what stands round its words. */
+.review-page .page-name-line h1,
+.change-facts dd:has(> .link) {
+  margin: -2px;
+  padding: 2px;
+}
+
+:is(.request, .review-workspace, .change-facts dd > .link):focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
 .page-name-line :is(.request, .review-workspace):hover {
   text-decoration: underline;
   text-underline-offset: 3px;

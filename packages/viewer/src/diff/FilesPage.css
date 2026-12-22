@@ -116,6 +116,11 @@
   color: var(--text);
 }
 
+/* The ring inside: it goes from edge to edge of what scrolls. */
+.fold:focus-visible {
+  outline-offset: -3px;
+}
+
 .file-code > .fold {
   padding-left: 0;
   font: inherit;

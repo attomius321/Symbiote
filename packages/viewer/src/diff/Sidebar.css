@@ -31,7 +31,7 @@
 .search-end {
   display: flex;
   position: absolute;
-  right: 4px;
+  right: 2px;
   align-items: center;
   gap: 2px;
   color: var(--muted);
@@ -40,8 +40,8 @@
 }
 
 .search-clear {
-  min-width: 20px;
-  height: 20px;
+  min-width: 24px;
+  height: 24px;
   min-height: 0;
   padding: 0;
   border-radius: 50%;
@@ -152,6 +152,11 @@
 
 .file-fold:hover {
   color: var(--text);
+}
+
+/* A row's ring is inside it, as every list's (ui/lists.css): the list that scrolls would cut it. */
+:is(.file-fold, .finding-row, .draft-open, .list-project-toggle):focus-visible {
+  outline-offset: -3px;
 }
 
 /* ---- under a file: its findings, its comments ---- */
@@ -522,6 +527,12 @@
 :is(.since-note, .project-note) > .link {
   flex: none;
   margin-left: auto;
+}
+
+/* Two pixels are all there is over it at the list's top. */
+:is(.since-note, .project-note) > .link:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
 }
 
 .project-note strong {

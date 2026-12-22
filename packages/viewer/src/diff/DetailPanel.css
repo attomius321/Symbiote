@@ -77,6 +77,11 @@
   text-decoration: underline;
 }
 
+/* The ring inside: at the edge of what scrolls. */
+:is(.ln-open, .neighbour-open):focus-visible {
+  outline-offset: -3px;
+}
+
 /* A click on it writes a comment; the one a comment goes on, or the one asked for. */
 .row.pickable:hover > .mark {
   color: var(--text);
