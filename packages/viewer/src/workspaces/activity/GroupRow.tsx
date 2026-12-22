@@ -1,7 +1,7 @@
-// One phase or milestone of the Activity tab (V73): its time and how long, its tile on the rail
-// in its kind of work's colour (V74), its line (title, status, count) and its summary; open, every
-// event in it, each opening to what was recorded of it — the whole command, its output or error,
-// exit code, times.
+// One phase or milestone of the Thread (V73; one line since V119): its icon in its kind of work's
+// colour (V74), its title, its summary, how it went when that is news, how long and when; open, every
+// event in it, each opening to what was recorded of it — the whole command, its output or error, exit
+// code, times.
 import { Fragment, memo, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   AgentIcon,
@@ -114,11 +114,11 @@ const STATUS_TONES: Record<Tone, StatusTone> = {
 /** The class that colours an element in a kind of work's colour (`--phase`), when it has one. */
 export const phaseClass = (phase: Phase | null) => (phase ? ` phase-${phase}` : '');
 
-/** A group's kind on a tile, in its kind of work's colour (V74): on the rail and in the live strip. */
-export function PhaseTile({ kind }: { kind: GroupKind }) {
+/** A group's icon, in its kind of work's colour (V74): on its line and in the live strip. */
+export function PhaseIcon({ kind }: { kind: GroupKind }) {
   const Icon = ICONS[kind];
   return (
-    <span className={`activity-tile${phaseClass(groupPhase(kind))}`}>
+    <span className={`activity-icon${phaseClass(groupPhase(kind))}`} aria-hidden="true">
       <Icon />
     </span>
   );
@@ -357,13 +357,11 @@ function EventRow({
               <span className="chip-removed">−{call.removed ?? 0}</span>
             </span>
           )}
-          {call?.refused !== undefined && (
-            <span className="badge badge-error activity-exit">refused</span>
-          )}
+          {call?.refused !== undefined && <span className="activity-exit tone-error">refused</span>}
           {call?.exit !== undefined && call.exit !== 0 && (
-            <span className="badge badge-error activity-exit">exit {call.exit}</span>
+            <span className="activity-exit tone-error">exit {call.exit}</span>
           )}
-          {running && <span className="badge badge-info activity-exit">running</span>}
+          {running && <span className="activity-exit">running</span>}
           {call?.ms !== undefined && (
             <span className="activity-event-took">{durationText(call.ms)}</span>
           )}
@@ -395,13 +393,11 @@ function MilestoneDetail({ group, lexer }: { group: ActivityGroup; lexer: Lexer 
               <li key={i}>
                 <span>{q.question}</span>
                 {q.options.length > 0 && (
-                  <span className="activity-options">
+                  <ul className="activity-options">
                     {q.options.map((o, j) => (
-                      <span key={j} className="chip">
-                        {o}
-                      </span>
+                      <li key={j}>{o}</li>
                     ))}
-                  </span>
+                  </ul>
                 )}
               </li>
             ))}
@@ -417,7 +413,7 @@ function MilestoneDetail({ group, lexer }: { group: ActivityGroup; lexer: Lexer 
   }
   if (group.detail === undefined) return null;
   if ((group.kind === 'report' || group.kind === 'verdict') && lexer) {
-    return <div className="activity-detail markdown">{markdownNodes(lexer(group.detail))}</div>;
+    return <div className="activity-detail markdown doc">{markdownNodes(lexer(group.detail))}</div>;
   }
   return <div className="activity-detail plain">{group.detail}</div>;
 }
@@ -475,100 +471,96 @@ function GroupRowView({
   ]
     .filter((c) => c !== '')
     .join(' ');
+  const when = group.start && (
+    <time
+      className="activity-when"
+      dateTime={group.start}
+      {...tip(
+        group.end && group.end !== group.start
+          ? `${longDate(group.start)}, to ${timeOf(group.end, true)}`
+          : longDate(group.start),
+      )}
+    >
+      {timeOf(group.start)}
+    </time>
+  );
+  const facts = [
+    ...parts.map((part, i) => (
+      <span key={i} className={part.tone ? `tone-${part.tone}` : undefined}>
+        {part.lines ? (
+          <>
+            <span className="chip-added">{part.lines.added}</span>{' '}
+            <span className="chip-removed">{part.lines.removed}</span>
+          </>
+        ) : part.code ? (
+          <code>{part.text}</code>
+        ) : (
+          part.text
+        )}
+      </span>
+    )),
+    ...(group.failures > 0 && group.status !== 'failed' && group.kind !== 'test'
+      ? [
+          <span key="failed" className="tone-warning">
+            {group.failures} failed
+          </span>,
+        ]
+      : []),
+    ...(ends.length > 0
+      ? [
+          <span key="ends" className={endsFailed > 0 ? 'tone-error' : undefined}>
+            {ends.length === 1
+              ? 'a background task ended'
+              : `${ends.length} background tasks ended`}
+            {endsFailed > 0 && (ends.length === 1 ? ': failed' : `, ${endsFailed} failed`)}
+          </span>,
+        ]
+      : []),
+  ];
   const line = (
     <>
-      <span className="activity-head">
-        <span className="activity-title">{group.title}</span>
-        {group.sha && <code className="chip activity-sha">{group.sha.slice(0, 7)}</code>}
-        {group.tokens && (
-          <span className="activity-tokens">
-            {tokensText(group.tokens)}
-            {group.took !== undefined && ` · ${durationText(group.took)}`}
-          </span>
-        )}
-        <span className="activity-fill" />
-        {status && (
-          <StatusLabel
-            tone={STATUS_TONES[status.tone]}
-            className="activity-status"
-            {...(StatusIcon ? { icon: <StatusIcon /> } : {})}
-          >
-            {status.text}
-          </StatusLabel>
-        )}
-        {events.length > 1 && (
-          <span className="activity-count" {...tip(`${events.length} events`)}>
-            {events.length}
-          </span>
-        )}
-        {expandable && <ChevronIcon open={open} />}
-      </span>
-      {(parts.length > 0 || group.task || group.failures > 0 || ends.length > 0) && (
+      <PhaseIcon kind={group.kind} />
+      <span className="activity-title">{group.title}</span>
+      {group.sha && <code className="activity-sha">{group.sha.slice(0, 7)}</code>}
+      {(facts.length > 0 || group.task) && (
         <span className="activity-summary">
           {group.task && <span className="activity-task">{group.task}</span>}
-          {parts.map((part, i) => (
-            <span key={i} className={`activity-part${part.tone ? ` tone-${part.tone}` : ''}`}>
-              {i > 0 && <span className="activity-sep"> · </span>}
-              {part.lines ? (
-                <>
-                  <span className="chip-added">{part.lines.added}</span>{' '}
-                  <span className="chip-removed">{part.lines.removed}</span>
-                </>
-              ) : part.code ? (
-                <code>{part.text}</code>
-              ) : (
-                part.text
-              )}
-            </span>
+          {facts.map((fact, i) => (
+            <Fragment key={i}>
+              {(i > 0 || group.task) && ', '}
+              {fact}
+            </Fragment>
           ))}
-          {group.failures > 0 && group.status !== 'failed' && group.kind !== 'test' && (
-            <span className="activity-part tone-warning">
-              {parts.length > 0 && <span className="activity-sep"> · </span>}
-              {group.failures} failed
-            </span>
-          )}
-          {ends.length > 0 && (
-            <span className={`activity-part${endsFailed > 0 ? ' tone-error' : ''}`}>
-              {(parts.length > 0 || group.failures > 0) && (
-                <span className="activity-sep"> · </span>
-              )}
-              {ends.length === 1
-                ? 'a background task ended'
-                : `${ends.length} background tasks ended`}
-              {endsFailed > 0 && (ends.length === 1 ? ': failed' : `, ${endsFailed} failed`)}
-            </span>
-          )}
         </span>
       )}
+      {group.tokens && (
+        <span className="activity-tokens">
+          {tokensText(group.tokens)}
+          {group.took !== undefined && `, ${durationText(group.took)}`}
+        </span>
+      )}
+      {status && (
+        <StatusLabel
+          tone={STATUS_TONES[status.tone]}
+          className="activity-status"
+          {...(StatusIcon ? { icon: <StatusIcon /> } : {})}
+        >
+          {status.text}
+        </StatusLabel>
+      )}
+      {ms !== undefined && ms > 0 && !group.milestone && (
+        <span className="activity-took">{durationText(ms)}</span>
+      )}
+      {when}
+      {expandable && <ChevronIcon open={open} />}
     </>
   );
   return (
     <li className={classes} data-key={group.key}>
-      <span className="activity-when">
-        {group.start ? (
-          <time
-            dateTime={group.start}
-            {...tip(
-              group.end && group.end !== group.start
-                ? `${longDate(group.start)}, to ${timeOf(group.end, true)}`
-                : longDate(group.start),
-            )}
-          >
-            {timeOf(group.start)}
-          </time>
-        ) : (
-          <span {...tip('Codex gives no time for this')} />
-        )}
-        {ms !== undefined && ms > 0 && !group.milestone && (
-          <span className="activity-took">{durationText(ms)}</span>
-        )}
-      </span>
-      <span className="activity-rail" aria-hidden="true">
-        <PhaseTile kind={group.kind} />
-      </span>
       {expandable ? (
         <details className="activity-body" open={open}>
           <summary
+            className="activity-line"
             onClick={(e: MouseEvent) => {
               e.preventDefault();
               onToggle(group.key);
@@ -610,7 +602,7 @@ function GroupRowView({
           )}
         </details>
       ) : (
-        <div className="activity-body">{line}</div>
+        <div className="activity-line">{line}</div>
       )}
     </li>
   );

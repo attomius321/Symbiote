@@ -84,9 +84,7 @@ export function SpineList({
           if ('day' in line) {
             return (
               <li key={line.key} className="activity-day">
-                <span className="activity-when" />
-                <span className="activity-rail" aria-hidden="true" />
-                <span className="activity-day-text">{line.day}</span>
+                {line.day}
               </li>
             );
           }

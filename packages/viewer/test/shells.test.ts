@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkspaceShell } from '@symbiote/core';
 import {
-  closeQuestion,
+  closingEnds,
   shellAfter,
   shellName,
   shellOfUrl,
@@ -39,10 +39,8 @@ describe("a workspace's shells (V45)", () => {
   });
 
   it('asks before closing a shell only when a program runs in it, naming the program', () => {
-    expect(closeQuestion(shell(2))).toBeNull();
-    expect(closeQuestion(shell(2, 'node'))).toBe(
-      'node is running in Shell 2: closing the shell ends it.',
-    );
+    expect(closingEnds(shell(2))).toBeNull();
+    expect(closingEnds(shell(2, 'node'))).toBe('node runs in it: closing the shell ends it.');
   });
 
   it('shows the shell before the one that closed, else the one after, else none', () => {

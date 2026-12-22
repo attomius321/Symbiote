@@ -1,0 +1,87 @@
+import { describe, expect, it, vi } from 'vitest';
+import { menuLines } from '../src/ui/menu-lines.js';
+import { workspaceMenu, type MenuState } from '../src/workspaces/workspace-menu.js';
+
+// V119 (decision 1259): the tab strip's, the thread's bar's and the head's rarer buttons, in ⋯.
+const state = (over: Partial<MenuState> = {}): MenuState => ({
+  busy: false,
+  shells: 0,
+  terminal: true,
+  focus: false,
+  raw: false,
+  exportFrom: '/api/workspaces/activity/export?branch=b',
+  talk: null,
+  live: true,
+  merged: false,
+  ...over,
+});
+const on = {
+  newTerminal: vi.fn(),
+  insertImage: vi.fn(),
+  focus: vi.fn(),
+  raw: vi.fn(),
+  copyThread: vi.fn(),
+  talk: vi.fn(),
+  copyPrompt: vi.fn(),
+  stop: vi.fn(),
+  cleanUp: vi.fn(),
+};
+const lines = (over?: Partial<MenuState>) => menuLines(workspaceMenu(state(over), on));
+const labels = (over?: Partial<MenuState>) => lines(over).map((line) => line?.label ?? '—');
+
+describe('workspaceMenu', () => {
+  it('an agent at work in its terminal: no Clean Up until it stops', () => {
+    expect(labels()).toEqual([
+      'New Terminal',
+      'Insert Image…',
+      'Focus',
+      '—',
+      'Show Raw Events',
+      'Export Thread as Markdown',
+      'Export Thread as JSON Lines',
+      'Copy Thread as Markdown',
+      '—',
+      'Copy the Prompt',
+      'Stop the Agent',
+    ]);
+  });
+
+  it('stopped, with no terminal here: how to talk to it, and Clean Up last, in red', () => {
+    const shown = lines({
+      shells: null,
+      terminal: false,
+      live: false,
+      talk: { command: 'claude attach s1', why: 'claude attach s1' },
+    });
+    expect(shown.map((line) => line?.label ?? '—')).toEqual([
+      'Focus',
+      '—',
+      'Show Raw Events',
+      'Export Thread as Markdown',
+      'Export Thread as JSON Lines',
+      'Copy Thread as Markdown',
+      '—',
+      'Talk to the Agent',
+      'Copy the Prompt',
+      '—',
+      'Clean Up…',
+    ]);
+    expect(shown.at(-1)).toMatchObject({ danger: true });
+  });
+
+  it('merged: Clean Up is on the toolbar, not here', () => {
+    expect(labels({ live: false, merged: true })).not.toContain('Clean Up…');
+  });
+
+  it('says what is on, waits while something is done to it, and no ninth shell', () => {
+    const shown = lines({ busy: true, shells: 8, focus: true, raw: true });
+    const of = (label: string) => shown.find((line) => line?.label === label);
+    expect(of('Focus')?.checked).toBe(true);
+    expect(of('Show Raw Events')?.checked).toBe(true);
+    expect(of('New Terminal')?.disabled).toBe(true);
+    expect(of('Stop the Agent')?.disabled).toBe(true);
+    expect(of('Export Thread as JSON Lines')?.download).toBe(
+      '/api/workspaces/activity/export?branch=b&format=jsonl',
+    );
+  });
+});

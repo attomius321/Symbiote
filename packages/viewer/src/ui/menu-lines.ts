@@ -1,0 +1,30 @@
+/** A line of a menu ("⋯"). */
+export interface MenuAction {
+  label: string;
+  /** What it does, where its name cannot say it all. */
+  title?: string | undefined;
+  disabled?: boolean;
+  /** Its key, at the line's end: "⌘T". */
+  keys?: string;
+  /** On or off: a check mark before it. */
+  checked?: boolean;
+  /** It takes something away: red words, last in its menu. */
+  danger?: boolean;
+  /** A file it downloads, in place of `onSelect`. */
+  download?: string;
+  onSelect?: () => void;
+}
+
+/**
+ * A menu's lines, a null for the line between two groups: none at its ends and never two together, as
+ * the actions between them come and go with the state.
+ */
+export function menuLines(actions: readonly (MenuAction | null)[]): (MenuAction | null)[] {
+  const lines: (MenuAction | null)[] = [];
+  for (const action of actions) {
+    if (action !== null) lines.push(action);
+    else if (lines.length > 0 && lines.at(-1) !== null) lines.push(null);
+  }
+  if (lines.at(-1) === null) lines.pop();
+  return lines;
+}

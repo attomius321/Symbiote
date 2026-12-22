@@ -141,7 +141,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #050608;
+  background: var(--term);
 }
 
 /* What xterm opens in, its padding outside: the fit add-on counts the box's padding as rows

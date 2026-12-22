@@ -35,6 +35,7 @@
   --inspector: var(--glass-inspector);
   --menu: var(--glass-over);
   --term: var(--glass-term);
+  --strip: var(--veil);
   /* The page's own pixels, opaque: the picture where the page has it, under the page's tint; so the
      sidebar and the inspector open over a page and nothing of it shows through. */
   --ground:

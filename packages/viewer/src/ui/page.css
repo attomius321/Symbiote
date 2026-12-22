@@ -121,6 +121,21 @@
   font-weight: 400;
 }
 
+.inspector-section > p {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+.inspector-section > p.small {
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.inspector-words {
+  overflow-wrap: anywhere;
+}
+
 /* ---- the toolbar ------------------------------------------------------------------------------ */
 
 /* One line of 52 px on every page: back, the title and its line, what waits or happens in the

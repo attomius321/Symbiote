@@ -976,7 +976,7 @@ export const ChevronIcon = ({ open }: { open: boolean }) => (
  * not read there. On the questions, the projects window's start and an empty Symbiote; the window
  * itself has none, as a Mac app's (V119). Crimson while Hive mode is on (V82, decision 616).
  */
-export function SymbioteMark({ size = 32 }: { size?: 32 | 48 }) {
+export function SymbioteMark({ size = 32 }: { size?: 32 | 48 | 56 }) {
   const hive = useHive();
   return (
     <img
