@@ -75,7 +75,7 @@ describe('eventWords (V73)', () => {
       code: 'parseToken',
     });
     expect(eventWords(call({ tool: 'mcp__symbiote__review' }), W)).toEqual({
-      text: 'Used symbiote · review',
+      text: 'Used symbiote: review',
     });
     expect(eventWords(call({ tool: 'Mystery' }), W)).toEqual({ text: 'Used Mystery' });
   });

@@ -7,6 +7,8 @@
   --under-bar: 0px;
 
   position: relative;
+  /* Its own width says what its toolbar has room for. */
+  container: page / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -167,14 +169,20 @@
   inset: 0 0 auto;
 }
 
-/* The title gives way last: the middle shrinks (Capsule.css), and the line under the name is cut,
-   before the name is. */
+/* As the toolbar narrows, the line under the name is cut first, then the middle shrinks (Capsule.css),
+   then the name is cut. Room to spare goes to the line, then to both sides of the middle; without one,
+   before the commands. */
 .page-title {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1000000 1 min-content; /* the name's width: its line, which wraps anywhere, asks for none */
   flex-direction: column;
   justify-content: center;
   min-width: 120px;
+  max-width: max-content;
+}
+
+.page-title + * {
+  margin-left: auto;
 }
 
 .page-name-line {
@@ -196,13 +204,14 @@
 }
 
 .page-line {
-  contain: inline-size; /* as wide as the name and the room beside it, never what sets them */
+  display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
   font-size: var(--size-caption);
   line-height: calc(var(--size-caption) + 4px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
 }
 
 /* The "?" beside a title: no ground of its own, and the line stays as tall as its words. */
@@ -315,6 +324,89 @@
 .page-head .icon-button[aria-pressed='true'],
 .page-head .icon-button.active {
   color: var(--accent);
+}
+
+/* ---- a narrow toolbar: the page's own width decides ---- */
+
+/* "Merge into main" is Merge: its tooltip and what it opens say into what. Beside it, what the ⋯ menu has
+   too leaves the bar. */
+@container page (max-width: 1010px) {
+  .page-head .merge-into {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .page-actions:has(.merge-button) .in-menu-too {
+    display: none;
+  }
+}
+
+/* What the ⋯ menu has too leaves the bar to the rest; the middle says a sign and a word. */
+@container page (max-width: 860px) {
+  .page-head .in-menu-too {
+    display: none;
+  }
+
+  .page-head .capsule-box {
+    flex-basis: auto;
+    min-width: 34px;
+  }
+
+  .capsule-says > :is(.capsule-detail, .capsule-at) {
+    display: none;
+  }
+}
+
+/* Its sign alone, the word a screen reader's; what answers it is in what it opens. */
+@container page (max-width: 760px) {
+  .page-head .capsule-box {
+    flex: none;
+  }
+
+  .capsule-says {
+    padding: 0 10px;
+  }
+
+  .capsule-says > b {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .page-head .capsule > .button {
+    display: none;
+  }
+}
+
+/* Two lines: the title, what goes on and the inspector's button; the views and the commands, but one
+   alone. Nothing scrolls under it. */
+@container page (max-width: 740px) {
+  .page-head {
+    flex-wrap: wrap;
+    row-gap: 7px;
+    height: auto;
+    min-height: var(--height-toolbar);
+    padding-block: 7px;
+  }
+
+  .page.under > .page-head {
+    position: relative;
+  }
+
+  .page.under > * {
+    --under-bar: 0px;
+  }
+
+  .page-title {
+    flex: 1 1 0;
+    max-width: none;
+  }
+
+  .page-actions:has(> :nth-child(2)) {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    order: 1;
+    margin-left: 0;
+  }
 }
 
 /* A pane's own strip: its title or its views, and what it can do. */

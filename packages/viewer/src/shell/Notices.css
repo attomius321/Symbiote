@@ -31,7 +31,9 @@
   overflow-wrap: anywhere;
 }
 
-.notice .warning {
+/* What went wrong beside what was done: on a line of its own. */
+.notice-text > .warning {
+  display: block;
   color: var(--warning);
 }
 

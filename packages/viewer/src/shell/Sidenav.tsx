@@ -257,8 +257,8 @@ export function Sidenav({
         <a
           className="sidenav-brand"
           href={GIT_PAGE}
-          aria-label={repo ? `Symbiote · ${repo}` : 'Symbiote'}
-          {...tip(repo ? `Symbiote · ${repo}` : undefined, { side: 'bottom' })}
+          aria-label={repo ? `Symbiote, ${repo}` : 'Symbiote'}
+          {...tip(repo ? `Symbiote, ${repo}` : undefined, { side: 'bottom' })}
         >
           {/* The project's name alone (V88); Symbiote's only where there is no project. */}
           <span className="sidenav-label">{repo ?? 'Symbiote'}</span>

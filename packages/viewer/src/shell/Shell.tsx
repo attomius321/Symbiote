@@ -186,7 +186,7 @@ export function Shell({ repo }: { repo?: string | undefined }) {
       else if (event.key === 'h') go(WORKSPACE_HISTORY_PAGE);
       else if (event.key === 'l') go(LIVE_PAGE);
       else if (event.key === 'a') {
-        const box = document.querySelector<HTMLElement>('.nucleus-page textarea');
+        const box = document.querySelector<HTMLElement>('.page.nucleus textarea');
         if (box) box.focus();
         else go(NUCLEUS_PAGE);
       } else if (event.key === 'n') {

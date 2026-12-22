@@ -120,7 +120,7 @@ test("Nucleus's terminal fits its card at every height: its last row whole", asy
   symbiote = await serveWorkspaces();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${symbiote.url}nucleus`);
-  const terminal = page.locator('.nucleus-page .agent-terminal');
+  const terminal = page.locator('.page.nucleus .agent-terminal');
   await expect(terminal.locator('.xterm-rows')).toContainText('Fake Claude Code', POLL);
   await sweep(page, terminal);
 });
@@ -150,7 +150,7 @@ test('in Split, the agent and a shell each fit their own pane at every height', 
   await page.goto(`${symbiote.url}?branch=feature%2Fsplit`);
   const workspace = page.getByRole('region', { name: 'Workspace feature/split' });
   await workspace.getByRole('button', { name: 'Split' }).click();
-  const panes = workspace.locator('.term-pane');
+  const panes = workspace.locator('.term-half');
   await expect(panes).toHaveCount(2, POLL);
   const agent = panes.nth(0).locator('.agent-terminal');
   const shell = panes.nth(1).locator('.agent-terminal');

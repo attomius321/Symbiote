@@ -7,7 +7,9 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
   busy: false,
   shells: 0,
   terminal: true,
+  split: false,
   focus: false,
+  worktree: true,
   raw: false,
   exportFrom: '/api/workspaces/activity/export?branch=b',
   talk: null,
@@ -17,8 +19,10 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
 });
 const on = {
   newTerminal: vi.fn(),
+  split: vi.fn(),
   insertImage: vi.fn(),
   focus: vi.fn(),
+  openInCode: vi.fn(),
   raw: vi.fn(),
   copyThread: vi.fn(),
   talk: vi.fn(),
@@ -33,6 +37,7 @@ describe('workspaceMenu', () => {
   it('an agent at work in its terminal: no Clean Up until it stops', () => {
     expect(labels()).toEqual([
       'New Terminal',
+      'Split',
       'Insert Image…',
       'Focus',
       '—',
@@ -41,6 +46,7 @@ describe('workspaceMenu', () => {
       'Export Thread as JSON Lines',
       'Copy Thread as Markdown',
       '—',
+      'Open in VS Code',
       'Copy the Prompt',
       'Stop the Agent',
     ]);
@@ -49,7 +55,9 @@ describe('workspaceMenu', () => {
   it('stopped, with no terminal here: how to talk to it, and Clean Up last, in red', () => {
     const shown = lines({
       shells: null,
+      split: null,
       terminal: false,
+      worktree: false,
       live: false,
       talk: { command: 'claude attach s1', why: 'claude attach s1' },
     });
@@ -74,8 +82,9 @@ describe('workspaceMenu', () => {
   });
 
   it('says what is on, waits while something is done to it, and no ninth shell', () => {
-    const shown = lines({ busy: true, shells: 8, focus: true, raw: true });
+    const shown = lines({ busy: true, shells: 8, split: true, focus: true, raw: true });
     const of = (label: string) => shown.find((line) => line?.label === label);
+    expect(of('Split')?.checked).toBe(true);
     expect(of('Focus')?.checked).toBe(true);
     expect(of('Show Raw Events')?.checked).toBe(true);
     expect(of('New Terminal')?.disabled).toBe(true);

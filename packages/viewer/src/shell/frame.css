@@ -11,7 +11,7 @@
 /* What can be clicked does not move the window, nor what is open over it. */
 :root[data-app]
   :is(.sidenav-top, .page-head)
-  :is(a, button, input, select, label, summary, .scopes, .tools, .capsule-box, .toolbar-field),
+  :is(a, button, input, select, label, summary, .scopes, .tools, .capsule-box),
 :root[data-app] :is(.over, .dialog-backdrop, .shell-scrim, .notices) {
   -webkit-app-region: no-drag;
 }

@@ -1,9 +1,9 @@
 // A workspace's Thread tab (V18c; V111, decisions 1131–1137): its conversation and the work
 // between, in one tab — every message open as Markdown, whoever sent it; the work between two
-// messages folded to a line that opens to its phases (V73) and each call; a live strip on top
-// while the agent works or waits; the raw stream one switch away (`activity/ActivityTimeline.tsx`,
-// shared with Nucleus's Activity since NU2). Read with the list (every 5 s while its agent works
-// or waits) and when its files are written.
+// messages folded to a line that opens to its phases (V73) and each call; the raw stream in its place
+// when the page's ⋯ menu says so (`activity/ActivityTimeline.tsx`, shared with Nucleus's Activity
+// since NU2). Read with the list (every 5 s while its agent works or waits) and when its files are
+// written.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { WorkspaceHiveDetail, WorkspaceSummary, WorkspaceThread } from '@symbiote/core';
 import { useTouched } from '../shell/events.js';
@@ -13,8 +13,7 @@ import { useTools } from './activity/api.js';
 import { ActivityTimeline, type Mode } from './activity/ActivityTimeline.js';
 import { activityEvents, rawLines } from './activity/events.js';
 import { activityGroups } from './activity/groups.js';
-import { liveActivity } from './activity/live.js';
-import { reviewerLive, withReviewerLines, withReviewers } from './activity/reviewer.js';
+import { withReviewerLines, withReviewers } from './activity/reviewer.js';
 import { useReviewerLogs } from './useReviewerLogs.js';
 import { Reading } from '../ui/Nothing.js';
 
@@ -45,7 +44,7 @@ export function ThreadTab({
   thread,
   version,
   plan = false,
-  unrecorded = "Symbiote keeps an agent's messages from V18c on: Talk shows this one's.",
+  unrecorded = "Symbiote did not record this agent's messages: its terminal shows them.",
   hive,
   shows,
 }: {
@@ -59,8 +58,8 @@ export function ThreadTab({
   unrecorded?: string;
   /** Hive's record of it (V114): its running reviewer's words, thinking and calls beside. */
   hive?: WorkspaceHiveDetail | null;
-  /** The messages or the raw events, as the page's ⋯ menu picks (V119); its own bar without. */
-  shows?: Mode;
+  /** The messages or the raw events, as the page's ⋯ menu picks (V119). */
+  shows: Mode;
 }) {
   const changes = useChanges(workspace.branch, version);
   const commits = changes && typeof changes === 'object' ? changes.commits.listed : null;
@@ -83,13 +82,6 @@ export function ThreadTab({
       }),
     [events, workspace.agent, worktree, nucleusName, reviewing],
   );
-  // The writer's strip first; while Hive's running review runs, its own (V114).
-  const live = useMemo(
-    () =>
-      liveActivity(workspace.agent, worktree, events, groups) ??
-      (reviewing ? reviewerLive(events, groups, worktree, reviewing) : null),
-    [workspace.agent, worktree, events, groups, reviewing],
-  );
   if (!thread) return <Reading>Reading its messages…</Reading>;
   const said = !thread.recorded
     ? unrecorded
@@ -100,14 +92,12 @@ export function ThreadTab({
     <ActivityTimeline
       events={events}
       groups={groups}
-      live={live}
       raw={() => withReviewerLines(rawLines(workspace, thread, tools, commits), logs)}
       worktree={worktree}
       ready={read !== null}
       cut={read?.cut === true}
       plan={plan}
-      {...(shows ? { shows } : {})}
-      exportFrom={`/api/workspaces/activity/export?branch=${encodeURIComponent(workspace.branch)}`}
+      shows={shows}
       after={
         <>
           {said && <li className="activity-note-row hint">{said}</li>}

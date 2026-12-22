@@ -110,7 +110,7 @@ export function WorkspaceHead({
             {split !== null && (
               <button
                 type="button"
-                className="icon-button"
+                className="icon-button in-menu-too"
                 aria-label="Split"
                 aria-pressed={split}
                 {...tip(
@@ -127,7 +127,7 @@ export function WorkspaceHead({
             {workspace.worktree.exists && (
               <button
                 type="button"
-                className="icon-button"
+                className="icon-button in-menu-too"
                 aria-label="Open in VS Code"
                 disabled={busy}
                 {...tip('Open its worktree in VS Code', { side: 'bottom' })}

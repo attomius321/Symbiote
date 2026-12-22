@@ -96,7 +96,7 @@ describe('taskEnd', () => {
     });
     expect(
       taskEnd(notification('MCP task k1 (symbiote/start_workspace) failed.', { status: 'failed' })),
-    ).toMatchObject({ what: 'mcp', subject: 'symbiote · start_workspace', status: 'failed' });
+    ).toMatchObject({ what: 'mcp', subject: 'symbiote: start_workspace', status: 'failed' });
   });
 
   it('keeps any other summary whole, and reads no other text', () => {
@@ -158,7 +158,7 @@ describe('taskWords', () => {
     });
     expect(
       taskWords(taskEnd(notification('MCP task k1 (symbiote/start_workspace) completed.'))!),
-    ).toEqual({ text: 'MCP: symbiote · start_workspace' });
+    ).toEqual({ text: 'MCP: symbiote: start_workspace' });
     expect(taskWords(taskEnd('<task-notification></task-notification>')!)).toEqual({
       text: 'A background task ended',
     });

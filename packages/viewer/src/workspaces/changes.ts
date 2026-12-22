@@ -63,7 +63,7 @@ export function fileFacts(file: WorkspaceFileChange): string {
     path,
     WORDS[file.status],
     ...(lines === null ? [] : [lines === 'binary' ? lines : `${lines.added} ${lines.removed}`]),
-  ].join(' · ');
+  ].join(', ');
 }
 
 /** A file row's hover: its facts, what a click does. */

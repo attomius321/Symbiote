@@ -669,9 +669,7 @@ test("Nucleus's model: Claude Code's own list, saved as nucleus.model when picke
   await expect
     .poll(() => symbiote.calls().find((call) => call.args.includes('Nucleus'))?.args ?? [])
     .toEqual(expect.arrayContaining(['--model', 'claude-opus-4-6']));
-  await expect(nucleusPage.locator('.page-agent-about')).toContainText(
-    'with Claude Code on Opus 4.6',
-  );
+  await expect(nucleusPage.locator('.page-line')).toContainText('with Claude Code on Opus 4.6');
   // Back to the default: the key goes.
   await page.goto(`${symbiote.url}settings?prompt=nucleus`);
   await expect(modelSelect(page)).toHaveValue('claude-opus-4-6');

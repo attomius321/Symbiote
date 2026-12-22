@@ -6,6 +6,18 @@ import { AgentTerminal, type OpenedTerminal } from './AgentTerminal.js';
 import { Nothing } from '../ui/Nothing.js';
 import { TerminalIcon } from '../ui/icons.js';
 
+/** Under a terminal that ended: why, and what opens it again. */
+export function TerminalEnd({ why, onAgain }: { why: string; onAgain: () => void }) {
+  return (
+    <p className="term-foot" role="status">
+      The terminal {why === 'exited' ? 'ended' : 'lost its session'}.
+      <button type="button" className="button secondary" onClick={onAgain}>
+        Open Again
+      </button>
+    </p>
+  );
+}
+
 /** The terminals shown: the agent's, a shell's, or both. */
 export function TermPanes({
   branch,
@@ -72,14 +84,7 @@ export function TermPanes({
           ) : (
             <>
               <AgentTerminal key={attempt} branch={branch} onOpened={onOpened} onEnded={onEnded} />
-              {ended && (
-                <p className="term-foot" role="status">
-                  The terminal {ended === 'exited' ? 'ended' : 'lost its session'}.
-                  <button type="button" className="button secondary" onClick={onAgain}>
-                    Open Again
-                  </button>
-                </p>
-              )}
+              {ended && <TerminalEnd why={ended} onAgain={onAgain} />}
             </>
           ),
         )}

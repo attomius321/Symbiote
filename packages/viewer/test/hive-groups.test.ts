@@ -149,7 +149,7 @@ describe("a Hive row's second line (decision 869)", () => {
           }),
         }),
       ),
-    ).toEqual({ word: 'Checking 4/4', tone: 'run', detail: 'round 2 · 7:23' });
+    ).toEqual({ word: 'Checking 4/4', tone: 'run', detail: 'round 2, 7:23' });
     expect(
       words(
         summary('r', {

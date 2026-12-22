@@ -77,13 +77,7 @@ export function SuggestButton({
       )}
       onClick={onPress}
     >
-      {asking ? (
-        <Loading inline>Suggesting…</Loading>
-      ) : (
-        <span>
-          Suggest<span className="start-suggest-more"> Settings</span>
-        </span>
-      )}
+      {asking ? <Loading inline>Suggesting…</Loading> : <span>Suggest Settings</span>}
     </button>
   );
 }

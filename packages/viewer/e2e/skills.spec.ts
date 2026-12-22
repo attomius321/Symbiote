@@ -535,13 +535,13 @@ test('Scribe: its pane is its terminal, Claude Code opened writing skills only; 
   await expect.poll(() => scribeCalls().length, POLL).toBe(1);
   await expect(screen(page)).toContainText('Fake Claude Code · fake0', POLL);
   await expect(keys(page)).toBeFocused();
-  await expect(scribePane(page).getByRole('status')).toHaveText('Ready: ask in its terminal');
-  // No box, no Effort, no Agent, no Write: only New conversation.
+  await expect(page.locator('.page-head .agent-capsule')).toHaveCount(0);
+  // No box, no Effort, no Agent, no Write: only New Conversation.
   await expect(scribePane(page).getByRole('textbox', { name: /Ask Scribe/ })).toHaveCount(0);
   await expect(scribePane(page).getByRole('slider')).toHaveCount(0);
   await expect(scribePane(page).getByRole('combobox')).toHaveCount(0);
   await expect(scribePane(page).getByRole('button', { name: 'Write' })).toHaveCount(0);
-  await expect(scribePane(page).getByRole('button', { name: 'New conversation' })).toBeVisible();
+  await expect(scribePane(page).getByRole('button', { name: 'New Conversation' })).toBeVisible();
   const [call] = scribeCalls();
   expect(call?.cwd).toBe(symbiote.repo);
   const args = call?.args ?? [];
@@ -569,6 +569,11 @@ test('Scribe: its pane is its terminal, Claude Code opened writing skills only; 
   await page.keyboard.press('Enter');
   await expect(screen(page)).toContainText('got: A skill for adding a prompt to Settings');
   symbiote.setSession('fake0', { state: 'working', status: 'busy' });
+  // What it does stands in the page's toolbar, as Nucleus's on its page (V119).
+  await expect(page.locator('.page-head .agent-capsule .capsule-says > b')).toHaveText(
+    'Scribe is answering',
+    POLL,
+  );
 
   // While it works, what it writes shows in the list; the sidenav marks Skills elsewhere.
   mkdirSync(join(symbiote.repo, '.claude/skills/adding-prompts'), { recursive: true });
@@ -583,7 +588,7 @@ test('Scribe: its pane is its terminal, Claude Code opened writing skills only; 
     name: /Skills/,
   });
   await expect(skillsLink).toHaveAttribute('data-state', 'working', POLL);
-  // It asks the person (V59, decision 424): Skills is the amber band Nucleus's link is.
+  // It asks the person (V59, decision 424): Skills' row says it, as Nucleus's does.
   symbiote.setSession('fake0', {
     state: 'waiting',
     status: 'idle',
@@ -636,7 +641,7 @@ test("Effort: Scribe opens at the project's level, which reaches Claude Code; it
   await expect.poll(() => scribeCalls().length, POLL).toBe(1);
   const args = scribeCalls()[0]?.args ?? [];
   expect(args[args.indexOf('--effort') + 1]).toBe('medium');
-  await expect(scribePane(page).locator('.page-agent-about')).toContainText(
+  await expect(scribePane(page).locator('.scribe-about')).toContainText(
     'with Claude Code at medium effort',
   );
 });
@@ -683,8 +688,10 @@ test('without terminals, Scribe says it runs in a terminal and why none runs, st
 }) => {
   symbiote = await serveWorkspaces({ terminal: false });
   await page.goto(`${symbiote.url}skills?scribe`);
-  await expect(scribePane(page).locator('.page-agent-note')).toHaveText(
-    'Scribe runs in a terminal, and none runs here: terminals are turned off (SYMBIOTE_TERMINAL=off).',
+  const none = scribePane(page).locator('.nothing');
+  await expect(none.getByRole('heading')).toHaveText('Scribe runs in a terminal');
+  await expect(none).toContainText(
+    'None runs here: terminals are turned off (SYMBIOTE_TERMINAL=off).',
   );
   await expect(scribePane(page).getByRole('textbox')).toHaveCount(0);
   await expect(scribePane(page).getByRole('slider')).toHaveCount(0);

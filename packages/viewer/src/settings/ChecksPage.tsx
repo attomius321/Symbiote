@@ -154,7 +154,7 @@ export function ChecksPage({
                         <p>
                           <Warned>
                             None are set or found: a merge waits for you to land it
-                            {hive ? '' : ', and Hive Mode cannot turn on'}.
+                            {hive ? '' : ', and Hive mode cannot turn on'}.
                           </Warned>
                         </p>
                       ))}

@@ -93,7 +93,7 @@ export function taskEnd(text: string): TaskEnd | null {
     return {
       ...base,
       what: 'mcp',
-      subject: `${mcp[1] ?? ''} · ${mcp[2] ?? ''}`,
+      subject: `${mcp[1] ?? ''}: ${mcp[2] ?? ''}`,
       ...(given ? {} : { status: mcp[3] ?? '' }),
     };
   }

@@ -128,7 +128,7 @@
 }
 
 /* What opens over the terminal, dark in both themes: through a clear rim its black was a grimy edge. */
-:root[data-glass][data-theme='light']:has(.term-half, .merge-terminal) {
+:root[data-glass][data-theme='light']:has(.term-half, .log-screen) {
   --rim-tint: rgb(250 251 253 / 0.84);
 }
 

@@ -18,8 +18,9 @@ export interface CapsuleKey {
 }
 
 export interface CapsuleModel {
-  /** Its sign: the person's turn, the agent's, failed, stopped by Hive, done, paused, nobody's. */
-  tone: 'you' | 'run' | 'error' | 'stop' | 'ok' | 'info' | 'idle';
+  /** Its sign: the person's turn, the agent's, failed, stopped by Hive, done, paused, nobody's,
+   * something to know. */
+  tone: 'you' | 'run' | 'error' | 'stop' | 'ok' | 'info' | 'idle' | 'note';
   /** The state in a word or two: "Asks permission". */
   word: string;
   /** What about, after it: "npm install pg". */

@@ -237,7 +237,7 @@ export function hiveReadiness({
       !pacing || pacing.pauseAt === false ? 'no pause' : `pauses at ${pacing.pauseAt} %`,
       pacing?.budget != null ? `$${pacing.budget.toFixed(2)} a workspace` : 'no budget',
       plural(rounds, 'round'),
-    ].join(' · '),
+    ].join(', '),
   };
   const access: ReadyItem = {
     key: 'access',

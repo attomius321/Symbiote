@@ -114,7 +114,7 @@ function confirmGroup(
       said:
         skipped.why === 'orchestrator'
           ? {
-              text: `Alpha Ceph as orchestrator · ${GROUP_NAMES[skipped.group ?? 'agents']}`,
+              text: `Alpha Ceph as orchestrator, ${GROUP_NAMES[skipped.group ?? 'agents']}`,
               tone: 'muted',
             }
           : WITHOUT_CONFIRM[skipped.why],
@@ -222,7 +222,7 @@ function nucleusGroup(entry: NucleusOwn, base: Base, context: Context): Activity
         kind: 'session',
         milestone: true,
         title: `A conversation opened on ${agent}`,
-        ...(on.length > 0 ? { summary: on.join(' · ') } : {}),
+        ...(on.length > 0 ? { summary: on.join(', ') } : {}),
         status: 'done',
       };
     }
@@ -365,7 +365,7 @@ export function milestone(
         kind: 'asks',
         milestone: true,
         title: entry.questions ? `Asked: ${questionsOf(entry)}` : `Asked for p${asked.slice(1)}`,
-        ...(options.length > 0 ? { summary: options.join(' · ') } : {}),
+        ...(options.length > 0 ? { summary: options.join(', ') } : {}),
         status: waiting ? 'waiting' : 'done',
         sender: AGENT_NAMES[context.agent.kind ?? 'claude'],
         side: 'agent',

@@ -47,7 +47,7 @@ export function asksToDo(
 export function askedFor(entry: Extract<ThreadEntry, { kind: 'asks' }>, worktree?: string): string {
   if (entry.questions) {
     const asked = entry.questions.map((q) =>
-      q.options.length > 0 ? `${q.question} — ${q.options.join(' · ')}` : q.question,
+      q.options.length > 0 ? `${q.question} ${q.options.join(', ')}` : q.question,
     );
     return `Asks: ${asked.join('; ')}`;
   }

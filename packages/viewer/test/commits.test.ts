@@ -373,15 +373,14 @@ describe('graphLoaded', () => {
 
 describe('rowBadges', () => {
   it('puts the most urgent workspace mark of the badges it folds on "+N", a link to it (V18b, V29a)', () => {
-    const chip = (mark: string, tone: 'working' | 'waiting', branch: string) => ({
-      mark,
+    const chip = (tone: 'working' | 'waiting', branch: string) => ({
       tone,
       title: `Workspace: ${branch}`,
       href: `/?branch=${branch}`,
     });
     const agents = new Map([
-      ['feature/a', chip('⚙', 'working', 'feature/a')],
-      ['feature/b', chip('?', 'waiting', 'feature/b')],
+      ['feature/a', chip('working', 'feature/a')],
+      ['feature/b', chip('waiting', 'feature/b')],
     ]);
     const badges = rowBadges(
       [
@@ -400,7 +399,6 @@ describe('rowBadges', () => {
       label: '+2',
       title: 'feature/a\nfeature/b',
       agent: {
-        mark: '?',
         tone: 'waiting',
         title: 'Workspaces here: feature/a, feature/b — one needs you',
         href: '/?branch=feature/b',

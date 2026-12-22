@@ -323,7 +323,6 @@ function foldedMark(folded: readonly Badge[]): (AgentChip & { href: string }) | 
           ? 'working'
           : 'done';
   return {
-    mark: first.mark,
     tone: first.tone,
     title: `Workspaces here: ${marked.map((b) => b.label).join(', ')} — ${state}`,
     href: first.href,

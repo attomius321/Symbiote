@@ -88,7 +88,7 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
         key: 'limits',
         mark: 'ok',
         text: 'Limits',
-        detail: 'pauses at 90 % · $5.00 a workspace · 3 rounds',
+        detail: 'pauses at 90 %, $5.00 a workspace, 3 rounds',
       },
       {
         key: 'access',
@@ -170,7 +170,7 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
     expect(loose.items[0]?.detail).toBe(
       'npm install, npm run test, from package.json (scripts.test), after an install',
     );
-    expect(loose.items[2]?.detail).toBe('no pause · no budget · 3 rounds');
+    expect(loose.items[2]?.detail).toBe('no pause, no budget, 3 rounds');
     // Not read yet: nothing passes, nothing turns on.
     const reading = hiveReadiness({ state: null, pacing: null, rounds: 3 });
     expect(reading.ready).toBe(false);

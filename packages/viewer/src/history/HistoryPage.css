@@ -2,7 +2,7 @@
 
 /* The page's own width decides what has room beside the commits: the sidebar's counts. */
 .commits {
-  container: git-page / inline-size;
+  container: page git-page / inline-size;
 }
 
 /* The commits and a commit's details: beside each other, or the details under them (GitPage.css). */

@@ -358,7 +358,7 @@ test("fields and buttons take the page's font and spacing on every page", async 
 
   await page.goto(`${symbiote.url}nucleus`);
   // Its terminal (V50), drawn by xterm.js: its own look, not the page's.
-  await expect(page.locator('.nucleus-page .agent-terminal .xterm-rows')).toContainText(
+  await expect(page.locator('.page.nucleus .agent-terminal .xterm-rows')).toContainText(
     'Fake Claude Code',
     POLL,
   );

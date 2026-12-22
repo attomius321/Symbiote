@@ -250,7 +250,7 @@ export function WorkspaceRowItem({
       when={cleaning ? undefined : words.time}
       branch={workspace.branch}
       state={cleaning ? 'Cleaning up' : rowState(words)}
-      tipText={cleaning ? `${name}\nCleaning up · ${goesWith(workspace)}` : words.tip}
+      tipText={cleaning ? `${name}\nCleaning up, ${goesWith(workspace)}` : words.tip}
       picked={picked}
       flashed={flashed}
       busy={cleaning}
@@ -286,7 +286,7 @@ export function HiveRowItem({
       when={time}
       branch={workspace.branch}
       state={state}
-      tipText={`${name}\n${words.word} · ${words.detail}\n${workspace.branch}`}
+      tipText={`${name}\n${words.word}, ${words.detail}\n${workspace.branch}`}
       picked={picked}
       onOpen={onPick}
       data-branch={workspace.branch}
@@ -369,8 +369,8 @@ export function DoneRowItem({
       when={at ? hourMinute(at) : undefined}
       tipText={
         cleaning
-          ? `${name}\nCleaning up · ${goesWith(workspace)}`
-          : `${name}\n${how} · ${workspace.branch}`
+          ? `${name}\nCleaning up, ${goesWith(workspace)}`
+          : `${name}\n${how}\n${workspace.branch}`
       }
       picked={picked}
       busy={cleaning}
@@ -402,7 +402,7 @@ export function StartingRow({ start }: { start: StartUnderWay }) {
       title={start.name}
       branch={start.branch}
       state={start.agent ? `Starting ${start.agent}` : 'Starting'}
-      tipText={`${start.name}\n${start.kind ? `${start.kind} · ` : ''}${start.branch}\nIts branch and worktree${start.agent ? `, then ${start.agent}` : ''}`}
+      tipText={`${start.name}\n${start.kind ? `${start.kind}, ` : ''}${start.branch}\nIts branch and worktree${start.agent ? `, then ${start.agent}` : ''}`}
       busy
       data-branch={start.branch}
       data-tone="run"

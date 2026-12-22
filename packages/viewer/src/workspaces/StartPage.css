@@ -4,7 +4,7 @@
 .start-page {
   --start-run: clamp(372px, 22vw, 480px);
 
-  container: start / inline-size;
+  container: page start / inline-size;
 }
 
 /* ---- the brief ---- */
@@ -447,29 +447,6 @@
 }
 
 /* ---- a narrow page: how it runs under the brief, one scroller for both ---- */
-
-/* The toolbar's three commands and its title in a page of 500 px. */
-@container start (max-width: 560px) {
-  .start-page .page-title {
-    min-width: 0;
-  }
-
-  .start-page .page-actions > .button {
-    padding-inline: 9px;
-  }
-}
-
-/* A phone: the commands alone, as many letters of the title would say nothing. */
-@container start (max-width: 440px) {
-  .start-page .page-title,
-  .start-suggest-more {
-    display: none;
-  }
-
-  .start-page .page-actions {
-    margin-left: auto;
-  }
-}
 
 @container start (max-width: 760px) {
   .start-page > .panes {

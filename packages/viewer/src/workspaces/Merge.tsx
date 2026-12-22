@@ -10,6 +10,7 @@ import { MoreActions, type MenuAction } from '../ui/MoreActions.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
 import { tip } from '../ui/tip.js';
+import { Views } from '../ui/Views.js';
 import { CAPSULE_SIGNS } from './AgentCapsule.js';
 import { useChanges } from './ChangesPanel.js';
 import { removeMerge } from './cleanup.js';
@@ -177,6 +178,9 @@ function MergeEntryView({
     setPicked('log');
   };
 
+  const openInCode = () =>
+    run(postJson('/api/workspaces/open', { branch }).then(() => say('Opened in VS Code')));
+
   const model = mergeCapsule(entry, queue, now);
   const Sign = CAPSULE_SIGNS[model.tone];
   const menu: (MenuAction | null)[] = [
@@ -189,6 +193,7 @@ function MergeEntryView({
         ]
       : []),
     ...(review ? [{ label: 'Open Review', onSelect: () => run(openReview(branch)) }] : []),
+    ...(workspace?.worktree.exists ? [{ label: 'Open in VS Code', onSelect: openInCode }] : []),
     null,
     ...more.map((action) => ({
       label: action === 'remove' && live ? 'Take Out of the Queue' : ACTION_NAMES[action],
@@ -243,34 +248,20 @@ function MergeEntryView({
         }
         actions={
           <>
-            <div className="scopes" role="tablist" aria-label="Views">
-              {views.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  role="tab"
-                  className={view === name ? 'scope active' : 'scope'}
-                  aria-selected={view === name}
-                  onClick={() => (name === 'log' ? showLog(undefined) : setPicked(name))}
-                >
-                  {VIEW_NAMES[name]}
-                </button>
-              ))}
-            </div>
+            <Views
+              names={VIEW_NAMES}
+              views={views}
+              shown={view}
+              onShow={(name) => (name === 'log' ? showLog(undefined) : setPicked(name))}
+            />
             <span className="tools">
               {workspace?.worktree.exists && (
                 <button
                   type="button"
-                  className="icon-button"
+                  className="icon-button in-menu-too"
                   aria-label="Open in VS Code"
                   {...tip('Open its worktree in VS Code', { side: 'bottom' })}
-                  onClick={() =>
-                    run(
-                      postJson('/api/workspaces/open', { branch }).then(() =>
-                        say('Opened in VS Code'),
-                      ),
-                    )
-                  }
+                  onClick={openInCode}
                 >
                   <EditorIcon />
                 </button>

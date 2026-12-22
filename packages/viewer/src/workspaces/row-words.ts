@@ -60,11 +60,11 @@ function split(text: string): [string, string[]] {
   return at < 0 ? [text, []] : [text.slice(0, at), [text.slice(at + 2)]];
 }
 
-/** Its agent and what it runs on: "Claude Code · Opus 5.5 · xhigh effort". */
+/** Its agent and what it runs on: "Claude Code, Opus 5.5, xhigh effort". */
 function runsOn(workspace: WorkspaceRow['workspace']): string | undefined {
   const kind = workspace.agent.kind;
   const words = runsOnWords(workspace.agent)?.text;
-  return kind && words ? `${AGENT_NAMES[kind]} · ${words}` : words;
+  return kind && words ? `${AGENT_NAMES[kind]}, ${words}` : words;
 }
 
 /** The row's tip: what its two lines leave out. */
@@ -77,9 +77,9 @@ function tipOf(row: WorkspaceRow, merge: BranchMerge | null): string {
     workspaceName(workspace),
     next.doing ?? next.text,
     next.blocked,
-    [workspace.kind, workspace.branch].filter(Boolean).join(' · '),
+    [workspace.kind, workspace.branch].filter(Boolean).join(', '),
     runsOn(workspace),
-    facts.length > 0 && workspace.ahead > 0 ? facts.join(' · ') : undefined,
+    facts.length > 0 && workspace.ahead > 0 ? facts.join(', ') : undefined,
   ]
     .filter((line): line is string => !!line)
     .join('\n');

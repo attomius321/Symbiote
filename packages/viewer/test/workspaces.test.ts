@@ -303,7 +303,7 @@ describe('runsOnWords (V83)', () => {
 
   it('says what it runs on, read from its session, and as of when', () => {
     expect(runsOnWords(agent({ effort: 'xhigh', runsOn: opus }))).toEqual({
-      text: 'Opus 5.5 · xhigh effort',
+      text: 'Opus 5.5, xhigh effort',
       tip: `Claude Code runs on Opus 5.5 (claude-opus-5-5) at xhigh effort\nAs of its answer at ${clock}`,
     });
     expect(
@@ -315,7 +315,7 @@ describe('runsOnWords (V83)', () => {
         }),
       ),
     ).toEqual({
-      text: 'GPT-6-Luna · medium effort',
+      text: 'GPT-6-Luna, medium effort',
       tip: `Codex runs on GPT-6-Luna at medium effort\nAs its thread says at ${clock}`,
     });
   });
@@ -342,13 +342,13 @@ describe('runsOnWords (V83)', () => {
 
   it('before its first answer, says how it started, as that', () => {
     expect(runsOnWords(agent({ effort: 'xhigh' }))).toEqual({
-      text: 'Default model · xhigh effort',
+      text: 'Default model, xhigh effort',
       tip: 'Claude Code started on its default model at xhigh effort\nWhat it runs on shows once it answers',
     });
-    expect(runsOnWords(agent({ model: 'sonnet' }))?.text).toBe('Sonnet · default effort');
+    expect(runsOnWords(agent({ model: 'sonnet' }))?.text).toBe('Sonnet, default effort');
     // By exec nothing is read: nothing more is promised.
     expect(runsOnWords(agent({ kind: 'codex', model: 'gpt-5.6-luna' }))).toEqual({
-      text: 'GPT-5.6-Luna · default effort',
+      text: 'GPT-5.6-Luna, default effort',
       tip: 'Codex started on GPT-5.6-Luna at its default effort',
     });
   });
@@ -531,69 +531,73 @@ const verdict = (event: 'approve' | 'request-changes' | 'comment', head = TIP) =
 describe('workspaceNext', () => {
   const next = (f: Partial<WorkspaceSummary>, r?: Partial<BranchReviewSummary>) => {
     const { group, text, chip } = workspaceNext(summary(f), r ? review(r) : undefined);
-    return { group, text, mark: chip.mark };
+    return { group, text, tone: chip.tone };
   };
 
   it("says what each workspace needs from the person, by its agent's state", () => {
-    expect(next({})).toEqual({ group: 'working', text: 'Working', mark: '⚙' });
+    expect(next({})).toEqual({ group: 'working', text: 'Working', tone: 'working' });
     expect(
       next({ agent: { state: 'needs-you', kind: 'claude', waitingFor: 'permission prompt' } }),
-    ).toEqual({ group: 'waiting', text: 'Waiting: permission prompt', mark: '?' });
+    ).toEqual({ group: 'waiting', text: 'Waiting: permission prompt', tone: 'waiting' });
     expect(next({ agent: { state: 'needs-you', kind: 'claude', interrupted: true } })).toEqual({
       group: 'waiting',
       text: 'Interrupted: waiting for you',
-      mark: '?',
+      tone: 'waiting',
     });
     expect(next({ agent: { state: 'plan-ready', kind: 'claude' } })).toEqual({
       group: 'waiting',
       text: 'Plan ready: read it and answer',
-      mark: '?',
+      tone: 'waiting',
     });
     expect(next({ agent: { state: 'failed', kind: 'claude' } })).toEqual({
       group: 'stopped',
       text: 'Its agent failed',
-      mark: '!',
+      tone: 'failed',
     });
     // Codex's words, when the run said why (V20a).
     expect(
       next({ agent: { state: 'failed', kind: 'codex', error: 'unexpected status 401\nmore' } }),
-    ).toEqual({ group: 'stopped', text: 'Its agent failed: unexpected status 401', mark: '!' });
+    ).toEqual({
+      group: 'stopped',
+      text: 'Its agent failed: unexpected status 401',
+      tone: 'failed',
+    });
     expect(
       next({
         agent: { state: 'not-started', kind: 'claude', error: 'Workspace not trusted.\nMore' },
       }),
-    ).toEqual({ group: 'stopped', text: 'Not started: Workspace not trusted.', mark: '!' });
+    ).toEqual({ group: 'stopped', text: 'Not started: Workspace not trusted.', tone: 'failed' });
     expect(next({ agent: { state: 'no-agent' } })).toEqual({
       group: 'stopped',
       text: 'No agent: give it the prompt',
-      mark: '!',
+      tone: 'failed',
     });
     expect(next({ agent: { state: 'unknown', kind: 'claude', error: 'no list' } })).toEqual({
       group: 'stopped',
       text: "Its agent's state is unknown: no list",
-      mark: '·',
+      tone: 'idle',
     });
     // V48: finished without commits is work to look at, not a stop.
     expect(next({ agent: { state: 'done', kind: 'claude' }, planFirst: false })).toEqual({
       group: 'review',
       text: 'Finished without commits',
-      mark: '●',
+      tone: 'ready',
     });
     expect(next({ agent: { state: 'stopped', kind: 'claude' } })).toEqual({
       group: 'stopped',
       text: 'Stopped',
-      mark: '·',
+      tone: 'idle',
     });
     expect(next({ agent: { state: 'not-running', kind: 'claude' } })).toEqual({
       group: 'stopped',
       text: 'Not running',
-      mark: '·',
+      tone: 'idle',
     });
   });
 
   it('once it has commits, by its review', () => {
     const done = { agent: { state: 'ready' as const, kind: 'claude' as const }, ahead: 3 };
-    expect(next(done)).toEqual({ group: 'review', text: 'Ready for review', mark: '●' });
+    expect(next(done)).toEqual({ group: 'review', text: 'Ready for review', tone: 'ready' });
     expect(next(done, { verdict: verdict('request-changes') }).text).toBe(
       'Changes requested: send them to the agent',
     );
@@ -620,12 +624,12 @@ describe('workspaceNext', () => {
     expect(next({ ahead: 3, merged: true, agent: { state: 'ready', kind: 'claude' } })).toEqual({
       group: 'done',
       text: 'Merged',
-      mark: '✓',
+      tone: 'done',
     });
     expect(next({ tip: null, agent: { state: 'not-running', kind: 'claude' } })).toEqual({
       group: 'stopped',
       text: 'Its branch is gone',
-      mark: '!',
+      tone: 'failed',
     });
   });
 
@@ -673,7 +677,7 @@ describe('workspaceNext', () => {
             },
           },
         }),
-      ).toBe('Asks: Which store? — Redis · SQLite');
+      ).toBe('Asks: Which store? Redis, SQLite');
     });
 
     it('else its last message while it waits (Codex); a plan says only that it is ready', () => {
@@ -826,7 +830,7 @@ describe('cleanableOnCard (V55)', () => {
 describe('workspaceNext for a workspace Hive drives (HV2)', () => {
   const next = (f: Partial<WorkspaceSummary>, r?: Partial<BranchReviewSummary>) => {
     const { group, text, chip } = workspaceNext(summary(f), r ? review(r) : undefined);
-    return { group, text, mark: chip.mark };
+    return { group, text, tone: chip.tone };
   };
   const hive = (over: Partial<WorkspaceHive> = {}): WorkspaceHive => ({
     step: 'writing',
@@ -837,15 +841,14 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
   const ready = { agent: { state: 'ready' as const, kind: 'claude' as const }, ahead: 2 };
 
   it("in Hive mode every state is Hive's, in its group; nothing waits for the person (HV4)", () => {
-    // The writer at work: its agent's words and mark, in Hive's group.
-    expect(next({ hive: hive() })).toEqual({ group: 'hive', text: 'Writing', mark: '⚙' });
+    // The writer at work: its agent's words and tone, in Hive's group.
+    expect(next({ hive: hive() })).toEqual({ group: 'hive', text: 'Writing', tone: 'working' });
     expect(workspaceNext(summary({ hive: hive() })).hive).toBeUndefined();
-    expect(workspaceNext(summary({ hive: hive() })).chip.tone).toBe('working');
     // What would wait for the person, Hive answers.
     expect(next({ hive: hive(), agent: { state: 'plan-ready', kind: 'claude' } })).toEqual({
       group: 'hive',
       text: 'Hive: OKing its plan',
-      mark: '⚙',
+      tone: 'hive',
     });
     expect(next({ hive: hive(), agent: { state: 'needs-you', kind: 'claude' } }).text).toBe(
       'Hive: answering for you',
@@ -857,31 +860,32 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
     expect(next({ ...ready, hive: hive() })).toEqual({
       group: 'hive',
       text: 'Hive: reading its turn',
-      mark: '⚙',
+      tone: 'hive',
     });
     // The round is the card's fact (2/3), not its words.
     expect(next({ ...ready, hive: hive({ step: 'checking', round: 2 }) })).toEqual({
       group: 'hive',
       text: 'Hive: running the check',
-      mark: '⚙',
+      tone: 'hive',
     });
     expect(next({ ...ready, hive: hive({ step: 'reviewing', round: 2 }) })).toEqual({
       group: 'hive',
       text: 'Hive: reviewing',
-      mark: '⚙',
+      tone: 'hive',
     });
-    // Hive's words are Symbiote's: no agent's mark before them; their tone Hive's (decision 698).
+    // Hive's words are Symbiote's, not the agent's (decision 698).
     expect(workspaceNext(summary({ ...ready, hive: hive({ step: 'checking' }) })).hive).toBe(true);
-    expect(workspaceNext(summary({ ...ready, hive: hive({ step: 'checking' }) })).chip.tone).toBe(
-      'hive',
-    );
     // A stop is a stop, with why, in Hive's group.
     expect(
       next({
         ...ready,
         hive: hive({ step: 'stuck', round: 3, note: 'the check failed 3 times: pnpm check' }),
       }),
-    ).toEqual({ group: 'hive', text: 'Stopped: the check failed 3 times: pnpm check', mark: '!' });
+    ).toEqual({
+      group: 'hive',
+      text: 'Stopped: the check failed 3 times: pnpm check',
+      tone: 'failed',
+    });
   });
 
   it('says where its landing is, then landed in Done (HV4)', () => {
@@ -896,7 +900,7 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
     expect(next({ ...ready, hive: hive({ step: 'landing' }) })).toEqual({
       group: 'hive',
       text: 'Hive: landing it',
-      mark: '⚙',
+      tone: 'hive',
     });
     expect(
       next({ ...ready, hive: hive({ step: 'landing', landing: landing({ state: 'checking' }) }) })
@@ -917,12 +921,12 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
     expect(next({ ...ready, merged: true, hive: landed })).toEqual({
       group: 'done',
       text: 'Landed in main, pushed',
-      mark: '✓',
+      tone: 'done',
     });
     expect(next({ hive: hive({ step: 'answered' }) })).toEqual({
       group: 'done',
       text: 'Answered: read its report',
-      mark: '✓',
+      tone: 'done',
     });
   });
 
@@ -1014,7 +1018,7 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
     expect(next({ ...ready, hive: checked })).toEqual({
       group: 'review',
       text: 'Checked: review and land it',
-      mark: '●',
+      tone: 'ready',
     });
     expect(next({ ...ready, hive: checked }, { verdict: verdict('approve') }).text).toBe(
       'Approved: ask your agent to merge it',
@@ -1033,18 +1037,18 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
     ).toEqual({
       group: 'waiting',
       text: 'Hive stopped: the check failed 3 times: pnpm check',
-      mark: '?',
+      tone: 'waiting',
     });
     expect(next({ ...ready, hive: hive({ step: 'reviewing', paused: true, off: true }) })).toEqual({
       group: 'stopped',
       text: 'Hive off: paused before the review',
-      mark: '·',
+      tone: 'idle',
     });
     const stopped = { agent: { state: 'stopped' as const, kind: 'claude' as const } };
     expect(next({ ...stopped, hive: hive({ paused: true, off: true }) })).toEqual({
       group: 'stopped',
       text: 'Hive off: paused',
-      mark: '·',
+      tone: 'idle',
     });
     expect(next({ hive: hive({ paused: true, off: true }) }).text).toBe('Working');
   });
@@ -1147,7 +1151,6 @@ describe('workspaceChips', () => {
     );
     expect([...chips.keys()]).toEqual(['feature/csv', 'origin/feature/csv']);
     expect(chips.get('feature/csv')).toEqual({
-      mark: '⚙',
       tone: 'working',
       title: 'Workspace: Export a review as CSV — Working',
       href: '/?branch=feature%2Fcsv',

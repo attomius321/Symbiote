@@ -92,9 +92,7 @@
   height: 13px;
 }
 
-.issues-watch,
-.issues-decision-tip,
-.issues-hive-decision-tip {
+.issues-watch {
   display: inline-flex;
 }
 

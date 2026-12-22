@@ -220,7 +220,7 @@ export function HiveCard({
                 shell.navigate({ page: 'settings', prompt: 'hive-mode' });
               }}
             >
-              Settings, Hive mode
+              Settings, Hive Mode
             </a>
             : the classifier reads it with every issue.
           </p>

@@ -120,7 +120,7 @@ export interface HiveRowWords {
   detail: string;
 }
 
-/** What a Hive row says under its title, at `now`: "Checking 4/4 · round 2 · 7:23". */
+/** What a Hive row says under its title, at `now`: "Checking 4/4, round 2, 7:23". */
 export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): HiveRowWords {
   const hive = workspace.hive;
   if (workspace.tip === null)
@@ -137,7 +137,7 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
   if (hive.step === 'landed' || mergedForCard(workspace)) {
     const into = hive.landing?.into ?? workspace.from ?? 'its branch';
     const by =
-      hive.landing?.via === 'request' && hive.request ? ` · ${requestName(hive.request)}` : '';
+      hive.landing?.via === 'request' && hive.request ? `, ${requestName(hive.request)}` : '';
     return { word: 'Landed', tone: 'ok', detail: `into ${into}${by}` };
   }
   if (hive.step === 'answered') return { word: 'Answered', tone: 'ok', detail: 'read its report' };
@@ -150,7 +150,7 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
         : note;
     return { word: 'Stopped', tone: 'fail', detail };
   }
-  if (hive.off) return { word: 'Hive off', tone: 'idle', detail: `paused · ${round}` };
+  if (hive.off) return { word: 'Hive off', tone: 'idle', detail: `paused, ${round}` };
   if (hive.pause && workspace.agent.state !== 'working') {
     return {
       word: 'Paused',
@@ -164,10 +164,10 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
       hive.live.commands.length > 1
         ? `Checking ${hive.live.step + 1}/${hive.live.commands.length}`
         : 'Checking';
-    return { word, tone: 'run', detail: `${round} · ${since(hive.live.started)}` };
+    return { word, tone: 'run', detail: `${round}, ${since(hive.live.started)}` };
   }
   if (hive.live?.kind === 'review') {
-    return { word: 'Reviewing', tone: 'run', detail: `${round} · ${since(hive.live.started)}` };
+    return { word: 'Reviewing', tone: 'run', detail: `${round}, ${since(hive.live.started)}` };
   }
   switch (hive.step) {
     case 'checking':

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CloseIcon, DoneIcon, FailedIcon, WarningIcon } from '../ui/icons.js';
 import { glassRim } from '../ui/glass-rim.js';
+import { sentence } from '../workspaces/workspace-steps.js';
 import type { Notice } from './shell-context.js';
 
 /** How long a notice shows, unless the pointer or the focus is on it. */
@@ -47,7 +48,7 @@ function NoticeCard({ notice, onClose }: { notice: Notice; onClose: () => void }
       <Sign />
       <p className="notice-text" role={notice.error ? 'alert' : 'status'}>
         {notice.text}
-        {notice.warning && <span className="warning"> · {notice.warning}</span>}
+        {notice.warning && <span className="warning">{sentence(notice.warning)}</span>}
         {notice.href && (
           <>
             {' '}

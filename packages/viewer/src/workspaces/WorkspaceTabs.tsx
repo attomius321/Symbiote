@@ -6,6 +6,7 @@ import type { WorkspaceShell } from '@symbiote/core';
 import { CloseIcon, PlusIcon } from '../ui/icons.js';
 import { MAX_SHELLS, shellName } from './shells.js';
 import { tip } from '../ui/tip.js';
+import { Views } from '../ui/Views.js';
 
 export type View = 'terminal' | 'thread' | 'brief' | 'run' | 'shell';
 /** The agent's own views: a shell's is picked by its number. */
@@ -28,22 +29,13 @@ export function ViewSwitch({
   view: View;
   onShow: (view: AgentView) => void;
 }) {
-  const shown = view === 'shell' ? 'terminal' : view;
   return (
-    <div className="scopes" role="tablist" aria-label="Views">
-      {views.map((name) => (
-        <button
-          key={name}
-          type="button"
-          role="tab"
-          className={shown === name ? 'scope active' : 'scope'}
-          aria-selected={shown === name}
-          onClick={() => onShow(name)}
-        >
-          {VIEW_NAMES[name]}
-        </button>
-      ))}
-    </div>
+    <Views
+      names={VIEW_NAMES}
+      views={views}
+      shown={view === 'shell' ? 'terminal' : view}
+      onShow={onShow}
+    />
   );
 }
 

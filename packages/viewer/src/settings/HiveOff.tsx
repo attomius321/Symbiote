@@ -112,7 +112,7 @@ function HiveOffQuestion({
           onCancel();
         }}
       >
-        <h2 id="hive-off-question">Turn off Hive Mode?</h2>
+        <h2 id="hive-off-question">Turn off Hive mode?</h2>
         {nucleus && (
           <p id={flight.length + queue.length > 0 ? undefined : 'hive-off-detail'}>
             <strong>{nucleus.text}</strong>: {nucleus.detail}. Hive cannot turn off until then.

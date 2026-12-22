@@ -395,8 +395,10 @@ function WorkspacePanel({
     {
       busy,
       shells: shellsCan ? (shells?.length ?? 0) : null,
+      split: splitCan ? splitNumber !== null : null,
       terminal: showTerminal && opened !== null,
       focus,
+      worktree: workspace.worktree.exists,
       raw: threadShows === 'raw',
       exportFrom,
       talk: talk ? { command: talk, why: [talk, talkWhy].filter(Boolean).join('\n') } : null,
@@ -405,8 +407,10 @@ function WorkspacePanel({
     },
     {
       newTerminal: () => void openShell(showShell),
+      split: toggleSplit,
       insertImage: images.pick,
       focus: toggleFocus,
+      openInCode: actions.openInCode,
       raw: () => {
         setThreadShows((now) => (now === 'raw' ? 'timeline' : 'raw'));
         if (view !== 'thread') show('thread');

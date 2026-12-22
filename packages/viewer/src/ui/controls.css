@@ -9,7 +9,6 @@
 .skills-field input,
 .skills-field textarea,
 .reply textarea,
-.merge-change textarea,
 .git-field input,
 .git-field textarea,
 .git-commit-message {
@@ -42,7 +41,6 @@
 .skills-field input:focus-visible,
 .skills-field textarea:focus-visible,
 .reply textarea:focus-visible,
-.merge-change textarea:focus-visible,
 .git-field input:focus-visible,
 .git-field textarea:focus-visible,
 .git-commit-message:focus-visible,
@@ -61,7 +59,6 @@
 textarea.field,
 .reply textarea,
 .skills-field textarea,
-.merge-change textarea,
 .git-commit-message {
   padding: 8px 10px;
   font-size: var(--size-body);
@@ -340,10 +337,7 @@ input[type='checkbox'][role='switch']:checked::after {
 
 .button.secondary,
 .button.ghost,
-.button.danger,
-.workspace-actions .button:not(.primary, .hive),
-.merge-row-actions .button:not(.primary, .hive),
-.workspace-confirm .button {
+.button.danger {
   background: var(--control);
   box-shadow: var(--control-shadow);
   color: var(--text);
@@ -357,9 +351,6 @@ input[type='checkbox'][role='switch']:checked::after {
 .button.secondary:hover:not(:disabled),
 .button.ghost:hover:not(:disabled),
 .button.danger:hover:not(:disabled),
-.workspace-actions .button:not(.primary, .hive):hover:not(:disabled),
-.merge-row-actions .button:not(.primary, .hive):hover:not(:disabled),
-.workspace-confirm .button:hover:not(:disabled),
 :is(select, .pop-up-button):hover:not(:disabled) {
   background-color: var(--control);
   filter: brightness(1.08);

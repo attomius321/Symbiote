@@ -170,7 +170,7 @@ describe('the tab’s note (decisions 1107, 1112, 1115)', () => {
       'Hive mode is off: nothing is classified or started until it is on again.',
     );
     expect(queueNote({ ...ANSWER, watch: false, entries: [] })).toBe(
-      'The label watch is off: turn it on in Settings, Hive mode, for labelled issues to come in.',
+      'The label watch is off: turn it on in Settings, Hive Mode, for labelled issues to come in.',
     );
   });
 });

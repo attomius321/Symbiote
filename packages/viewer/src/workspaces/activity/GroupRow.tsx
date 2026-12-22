@@ -188,7 +188,7 @@ function CallFacts({ call, running }: { call: ToolCall; running: boolean }) {
                   </span>
                 )}
                 {page.bytes !== undefined && (
-                  <span className="tone-muted"> · {page.bytes.toLocaleString('en-US')} bytes</span>
+                  <span className="tone-muted">, {page.bytes.toLocaleString('en-US')} bytes</span>
                 )}
               </li>
             ))}

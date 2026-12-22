@@ -120,7 +120,7 @@ export function eventWords(event: ActivityEvent, worktree: string): EventWords {
       const symbiote = event.call.source === 'symbiote' ? tool : null;
       if (symbiote) return { text: 'Symbiote answered', code: symbiote };
       const mcp = /^mcp__(.+?)__(.+)$/.exec(tool);
-      return { text: mcp ? `Used ${mcp[1]} · ${mcp[2]}` : `Used ${tool}` };
+      return { text: mcp ? `Used ${mcp[1]}: ${mcp[2]}` : `Used ${tool}` };
     }
   }
 }
@@ -255,7 +255,7 @@ function tokenCount(n: number): string {
 }
 
 /**
- * A turn's tokens as its agent reported them (NU2): "12.4K in, 86 % cached · 1.1K out"; the
+ * A turn's tokens as its agent reported them (NU2): "12.4K in, 86 % cached, 1.1K out"; the
  * cache's share only when some was read from it.
  */
 export function tokensText(tokens: TurnTokens): string {
@@ -264,5 +264,5 @@ export function tokensText(tokens: TurnTokens): string {
     input > 0 && (tokens.cached ?? 0) > 0
       ? `, ${Math.round(((tokens.cached ?? 0) / input) * 100)} % cached`
       : '';
-  return `${tokenCount(input)} in${cached} · ${tokenCount(tokens.output)} out`;
+  return `${tokenCount(input)} in${cached}, ${tokenCount(tokens.output)} out`;
 }

@@ -621,16 +621,15 @@ describe('activityGroups (V73)', () => {
   });
 });
 
-// V74: `kind`, the running phase's, colours the strip as its group.
+// The capsule's detail on Nucleus's page (V119): its own word says the state, so this says no more.
 describe('liveActivity (V73)', () => {
   const prompt = [entry(2, { kind: 'prompt', text: 'Go' })];
   const live = (tools: ActivityEntry[], agent: WorkspaceAgentState, entries = prompt) => {
     const w = workspace({ agent });
-    const events = activityEvents(w, thread(entries), tools, []);
-    return liveActivity(w.agent, W, events, activityGroups(events, { agent, worktree: W }));
+    return liveActivity(w.agent, W, activityEvents(w, thread(entries), tools, []));
   };
 
-  it('while it works: the call running, in the agent’s words, its command short, since its start', () => {
+  it('while it works: the call running, in the agent’s words, since its start', () => {
     const tools = [
       ...call('r1', 3, 'Read', 'a.ts'),
       ...bash('t1', 5, `cd ${W} && pnpm check`, {
@@ -639,26 +638,17 @@ describe('liveActivity (V73)', () => {
       }),
     ];
     expect(live(tools, { state: 'working' })).toEqual({
-      state: 'working',
-      phase: 'Testing',
-      kind: 'test',
       text: 'Run the full check',
-      command: 'pnpm check',
       since: at(5),
     });
   });
 
   it('nothing running: thinking since the last call ended; Codex’s untimed items give no time', () => {
     expect(live(call('r1', 3, 'Read', 'a.ts'), { state: 'working' })).toEqual({
-      state: 'thinking',
       text: 'Thinking',
       since: new Date(Date.parse(at(3)) + 500).toISOString(),
     });
-    expect(live([], { state: 'working' })).toEqual({
-      state: 'thinking',
-      text: 'Thinking',
-      since: at(2),
-    });
+    expect(live([], { state: 'working' })).toEqual({ text: 'Thinking', since: at(2) });
     const untimed: ActivityEntry = {
       at: at(3),
       session: 't',
@@ -668,28 +658,21 @@ describe('liveActivity (V73)', () => {
       phase: 'start',
       untimed: true,
     };
-    expect(live([untimed], { state: 'working' })).toEqual({
-      state: 'working',
-      phase: 'Testing',
-      kind: 'test',
-      text: 'Running cargo test',
-      command: 'cargo test',
-    });
+    expect(live([untimed], { state: 'working' })).toEqual({ text: 'Running cargo test' });
   });
 
   it('a call left open in an earlier turn is not what runs now', () => {
     const tools = bash('old', 1, 'pnpm dev', { ms: null });
-    expect(live(tools, { state: 'working' })).toMatchObject({ state: 'thinking' });
+    expect(live(tools, { state: 'working' })?.text).toBe('Thinking');
   });
 
-  it('waiting: what it asks, with no animation; finished or stopped: nothing', () => {
+  it('waiting: what it asks, where that is known; finished or stopped: nothing', () => {
     const asks = entry(5, {
       kind: 'asks',
       tool: 'AskUserQuestion',
       questions: [{ question: 'Which store?', options: ['A'] }],
     });
     expect(live([], { state: 'needs-you' }, [...prompt, asks])).toEqual({
-      state: 'waiting',
       text: 'Asks: Which store?',
       since: at(5),
     });
@@ -700,11 +683,8 @@ describe('liveActivity (V73)', () => {
         asks,
         entry(8, { kind: 'report', text: 'Done' }),
       ]),
-    ).toEqual({ state: 'waiting', text: 'Waiting: input' });
-    expect(live([], { state: 'plan-ready' })).toEqual({
-      state: 'waiting',
-      text: 'Plan ready: read it and answer',
-    });
+    ).toBeNull();
+    expect(live([], { state: 'needs-you', interrupted: true })).toBeNull();
     expect(live([], { state: 'done' })).toBeNull();
     expect(live([], { state: 'stopped' })).toBeNull();
   });

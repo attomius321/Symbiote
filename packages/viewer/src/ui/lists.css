@@ -483,6 +483,16 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   margin-top: 12px;
 }
 
+/* A server's or an agent's own words, its line breaks kept. */
+.as-said {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.nothing > .as-said {
+  text-wrap: wrap;
+}
+
 /* Being read: the wheel in the middle, its words beside it, after the 150 ms a fast read takes. */
 .nothing.reading {
   padding-bottom: 84px;

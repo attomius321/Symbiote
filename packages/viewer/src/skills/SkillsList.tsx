@@ -2,7 +2,7 @@
 // each with what it is for, and the library with its own; what filters them at its foot.
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { LibraryState, PageAgentConversation, Skill, SkillsState } from '@symbiote/core';
-import { pageAgentStateText } from '../nucleus/page-agent.js';
+import { pageAgentCapsule } from '../nucleus/page-agent.js';
 import { Help } from '../ui/Help.js';
 import { FindField } from '../ui/Nothing.js';
 import { moveToRow } from '../ui/row-keys.js';
@@ -111,7 +111,7 @@ export function SkillsList({
                 about('Writes and improves skills with you')
               ),
               null,
-              scribe ? pageAgentStateText(scribe) : undefined,
+              pageAgentCapsule(scribe, 'Scribe')?.says,
             )}
           </ul>
         </section>

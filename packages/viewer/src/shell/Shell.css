@@ -30,8 +30,7 @@
   margin: 0 -4px 0 0;
 }
 
-.shell.resizing,
-.workspace-split.resizing {
+.shell.resizing {
   cursor: col-resize;
   user-select: none;
 }

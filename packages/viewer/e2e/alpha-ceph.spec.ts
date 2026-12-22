@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
-// Alpha Ceph (decisions 682–687): while Hive mode is on, Nucleus is called Alpha Ceph and its icon
-// is the Hive Mind; with it off, everything as before. A fake Claude Code, never a real one.
+// Alpha Ceph (decisions 682–687): while Hive mode is on, Nucleus is called Alpha Ceph; with it off,
+// everything as before. A fake Claude Code, never a real one.
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
 
@@ -61,15 +61,11 @@ const hive = async (page: Page, on: boolean) => {
   else await expect(page.locator('html')).not.toHaveAttribute('data-hive');
 };
 
-test('Hive on: Alpha Ceph in the sidenav (open and folded), its page, the title and Settings; the Hive Mind its icon', async ({
-  page,
-}) => {
+test('Hive on: Alpha Ceph in the sidebar, its page, the title and Settings', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
-  // Off: Nucleus, lucide's circle-dot, as before.
   await expect(link(page, 'Nucleus')).toBeVisible();
-  await expect(link(page, 'Nucleus').locator('.hive-mind-icon')).toHaveCount(0);
-  await expect(link(page, 'Nucleus').locator('circle')).toHaveCount(2);
+  const icon = await link(page, 'Nucleus').locator('.icon').first().innerHTML();
 
   await hive(page, true);
   const alpha = link(page, 'Alpha Ceph');
@@ -77,25 +73,15 @@ test('Hive on: Alpha Ceph in the sidenav (open and folded), its page, the title 
   await expect(link(page, 'Nucleus')).toHaveCount(0);
   await expect(alpha.locator('.sidenav-label')).toHaveText('Alpha Ceph');
   await expect(alpha).toHaveAttribute('data-tip', /^Alpha Ceph\n/);
-  // The Mind: 7 cells, the core's chamber white-hot.
-  await expect(alpha.locator('.hive-mind-icon .plate')).toHaveCount(7);
-  await expect(alpha.locator('.hive-mind-icon .chamber')).toHaveCount(7);
-  // The kits' 16 px page icons (V93; 18 px before).
-  await expect(alpha.locator('.hive-mind-icon')).toHaveCSS('width', '16px');
-  // Folded, the rail keeps it.
-  await page.getByRole('button', { name: 'Fold the sidenav' }).click();
-  await expect(page.locator('.shell')).toHaveClass(/folded/);
-  await expect(alpha.locator('.hive-mind-icon')).toBeVisible();
-  await page.getByRole('button', { name: 'Open the sidenav' }).first().click();
-  await expect(page.locator('.shell')).not.toHaveClass(/folded/);
+  // The same icon under either name (V119, decision 1266): the word Hive says the mode.
+  expect(await alpha.locator('.icon').first().innerHTML()).toBe(icon);
 
-  // Its page: the head, the tabs, the window's title; its agent told its name.
+  // Its page: its name, its views, the window's title; its agent told its name.
   await alpha.click();
   await expect(page).toHaveURL(`${symbiote.url}nucleus`);
   const own = region(page, 'Alpha Ceph');
   await expect(own.getByRole('heading', { name: 'Alpha Ceph' })).toBeVisible();
-  await expect(own.locator('.page-icon .hive-mind-icon')).toBeVisible();
-  await expect(own.getByRole('tablist', { name: 'Alpha Ceph' })).toBeVisible();
+  await expect(own.getByRole('tablist', { name: 'Views' })).toBeVisible();
   await expect(page).toHaveTitle(/^Alpha Ceph · /);
   await expect.poll(() => starts().length, POLL).toBe(1);
   expect(instructions(0)).toMatch(/^You are Alpha Ceph, /);
@@ -135,8 +121,8 @@ test('Alpha Ceph answering keeps Hive on, the dialog says why; a switch made els
   await link(page, 'Alpha Ceph').click();
   await expect.poll(() => starts().length, POLL).toBe(1);
   await expect.poll(recorded, POLL).toMatchObject({ name: 'Alpha Ceph' });
-  await expect(region(page, 'Alpha Ceph').getByRole('status')).toHaveText(
-    'Ready: ask in its terminal',
+  await expect(region(page, 'Alpha Ceph').locator('.agent-terminal .xterm-rows')).toContainText(
+    'Fake Claude Code',
     POLL,
   );
   // Answering: Hive does not turn off (decision 1152, amends 750), and says why.
@@ -167,10 +153,11 @@ test('Alpha Ceph answering keeps Hive on, the dialog says why; a switch made els
   await switchElsewhere(page, false);
   const nucleus = region(page, 'Nucleus');
   await expect(nucleus.getByRole('heading', { name: 'Nucleus' })).toBeVisible();
-  await expect(nucleus.locator('.hive-mind-icon')).toHaveCount(0);
-  await expect(nucleus.getByRole('note')).toHaveText(
-    'Started as Alpha Ceph: New conversation starts Nucleus.',
-  );
+  // What it does now comes first; at rest, what it was started as.
+  const former = nucleus.locator('.agent-capsule');
+  await expect(former.locator('.capsule-says > b')).toHaveText('Nucleus is answering', POLL);
+  symbiote.setSession('fake0', { state: 'done', status: 'idle' });
+  await expect(former.locator('.capsule-says > b')).toHaveText('Started as Alpha Ceph');
   await expect(page).toHaveTitle(/^Nucleus · /);
   // Its activity opens as before.
   await nucleus.getByRole('tab', { name: 'Activity' }).click();
@@ -181,15 +168,16 @@ test('Alpha Ceph answering keeps Hive on, the dialog says why; a switch made els
   await expect(nucleus.locator('.workspace-activity')).toBeVisible();
   await nucleus.getByRole('tab', { name: 'Terminal' }).click();
 
-  // Hive on again: the names agree, no note.
+  // Hive on again: the names agree, nothing to say.
   await switchElsewhere(page, true);
-  await expect(region(page, 'Alpha Ceph').getByRole('note')).toHaveCount(0);
+  await expect(region(page, 'Alpha Ceph').getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(region(page, 'Alpha Ceph').locator('.agent-capsule')).toHaveCount(0);
   await switchElsewhere(page, false);
 
-  // New conversation, Hive off: Nucleus, as before Alpha Ceph.
-  await region(page, 'Nucleus').getByRole('button', { name: 'New conversation' }).click();
+  // New Conversation, Hive off: Nucleus, as before Alpha Ceph.
+  await region(page, 'Nucleus').getByRole('button', { name: 'New Conversation' }).click();
   await expect.poll(() => starts().length, POLL).toBe(2);
-  await expect(region(page, 'Nucleus').getByRole('note')).toHaveCount(0, POLL);
+  await expect(former).toHaveCount(0, POLL);
   expect(instructions(1)).toMatch(/^You are Nucleus, /);
   // The new conversation's record, once written: no name, as before Alpha Ceph (the old one
   // had one).
@@ -243,7 +231,7 @@ test('turning Hive on, a conversation at rest ends and Alpha Ceph starts, told w
   await expect(
     region(page, 'Alpha Ceph').getByRole('heading', { name: 'Alpha Ceph' }),
   ).toBeVisible();
-  await expect(region(page, 'Alpha Ceph').getByRole('note')).toHaveCount(0);
+  await expect(region(page, 'Alpha Ceph').locator('.agent-capsule')).toHaveCount(0);
 
   // Off: Nucleus again, without Hive's text.
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
@@ -263,8 +251,8 @@ test('turning Hive on while Nucleus answers: the question says so and Turn on is
   symbiote = await serveWithCheck();
   await page.goto(`${symbiote.url}nucleus`);
   await expect.poll(() => starts().length, POLL).toBe(1);
-  await expect(region(page, 'Nucleus').getByRole('status')).toHaveText(
-    'Ready: ask in its terminal',
+  await expect(region(page, 'Nucleus').locator('.agent-terminal .xterm-rows')).toContainText(
+    'Fake Claude Code',
     POLL,
   );
   symbiote.setSession('fake0', { state: 'working', status: 'busy' });
@@ -307,151 +295,48 @@ test('turning Hive on while Nucleus answers: the question says so and Turn on is
   expect(instructions(1)).toMatch(/^You are Alpha Ceph, /);
 });
 
-// V86 (decisions 730–734): Nucleus becomes Alpha Ceph in the sidenav once Hive's arrival is still;
-// only in the window that turned Hive on, never at load, at once with reduced motion.
+// V119: Settings, where Hive is turned on, has its own list in the sidebar's place, so nothing plays
+// there (V86's change of the icon and the letters, decisions 730–734): the pages' next look has Alpha
+// Ceph, in this window as in any other.
 
-/** One moment of the sidenav's Nucleus link and of the arrival, as the page changed. */
-interface Moment {
-  hive: boolean;
-  arriving: boolean;
-  label: string;
-  mind: boolean;
-  becoming: boolean;
-}
-
-/** From the page's first script on, every change of the link or the arrival kept in order. */
-const watch = (page: Page) =>
-  page.addInitScript(() => {
-    const w = window as unknown as { moments: Moment[] };
-    w.moments = [];
-    const take = () => {
-      const link = document.querySelector('.sidenav-pages a[href="/nucleus"]');
-      if (!link) return;
-      const root = document.documentElement;
-      const moment: Moment = {
-        hive: root.dataset.hive === 'on',
-        arriving: 'hiveArriving' in root.dataset || 'hiveArrival' in root.dataset,
-        label: link.querySelector('.sidenav-label')?.textContent ?? '',
-        mind: !!link.querySelector('.hive-mind-icon'),
-        becoming: !!link.querySelector('.hive-mind-icon.becoming'),
-      };
-      const last = w.moments.at(-1);
-      if (!last || JSON.stringify(last) !== JSON.stringify(moment)) w.moments.push(moment);
-    };
-    new MutationObserver(take).observe(document, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ['data-hive', 'data-hive-arriving', 'class'],
-    });
-  });
-const moments = (page: Page) =>
-  page.evaluate(() => (window as unknown as { moments: Moment[] }).moments);
-const hiveEditor = (page: Page) => page.getByRole('region', { name: 'Hive mode' });
-/** Turns Hive on as the person does: Settings' button, then the question's. */
-const turnOn = async (page: Page) => {
-  await hiveEditor(page).getByRole('button', { name: 'Turn on Hive mode' }).click();
+test('turning Hive on, the sidebar has Alpha Ceph as soon as it is shown again, still; so has a new tab', async ({
+  page,
+}) => {
+  symbiote = await serveWithCheck();
+  await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
+  await page
+    .getByRole('region', { name: 'Hive mode' })
+    .getByRole('button', { name: 'Turn on Hive mode' })
+    .click();
   await page
     .getByRole('alertdialog', { name: 'Turn on Hive mode' })
     .getByRole('button', { name: 'Turn On Hive', exact: true })
     .click();
-};
-/** The sidenav's link, either name. */
-const nucleusLink = (page: Page) => pages(page).locator('a[href="/nucleus"]');
-/** Animations still running in the sidenav. */
-const moving = (page: Page) =>
-  page.evaluate(
-    () =>
-      document
-        .getAnimations()
-        .filter(
-          (animation) =>
-            animation.playState === 'running' &&
-            !!(animation.effect as KeyframeEffect | null)?.target?.closest('.sidenav'),
-        ).length,
-  );
-
-test('turning Hive on, Nucleus becomes Alpha Ceph in the sidenav once the arrival is still, open and folded; Hive off, Nucleus at once', async ({
-  page,
-}) => {
-  symbiote = await serveWithCheck();
-  await watch(page);
-  await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
-  await expect(link(page, 'Nucleus')).toBeVisible();
-
-  await turnOn(page);
-  const icon = nucleusLink(page).locator('.hive-mind-icon');
-  await expect(icon).toHaveClass(/becoming/, { timeout: 6_000 });
-  // While it plays, the link is Alpha Ceph's to a reader, and it stays usable.
-  await expect(link(page, 'Alpha Ceph')).toBeVisible();
-  await expect(icon).not.toHaveClass(/becoming/, { timeout: 3_000 });
-  await expect(link(page, 'Alpha Ceph').locator('.sidenav-label')).toHaveText('Alpha Ceph');
-  await expect(icon.locator('.plate')).toHaveCount(7);
-  await expect(icon.locator('.was-ring, .was-dot, .flare')).toHaveCount(0);
-  expect(await moving(page)).toBe(0);
-
-  const seen = await moments(page);
-  // Nucleus through the arrival, the look Hive's around it: held, not changed under the cover.
-  const swapped = seen.findIndex((moment) => moment.hive);
-  expect(swapped).toBeGreaterThan(-1);
-  expect(seen[swapped]).toMatchObject({ label: 'Nucleus', mind: false });
-  // It plays only once all is still, and never before.
-  const played = seen.findIndex((moment) => moment.becoming);
-  expect(played).toBeGreaterThan(swapped);
-  expect(seen.slice(swapped, played).every((moment) => moment.label === 'Nucleus')).toBe(true);
-  expect(seen.filter((moment) => moment.becoming).every((moment) => !moment.arriving)).toBe(true);
-  // The name changes over: other letters between the two names.
-  const during = seen.filter((moment) => moment.becoming).map((moment) => moment.label);
-  expect(during.some((label) => label !== 'Nucleus' && label !== 'Alpha Ceph')).toBe(true);
-  expect(seen.at(-1)).toMatchObject({ label: 'Alpha Ceph', mind: true, becoming: false });
-
-  // Off: Nucleus at once, nothing plays.
-  await hiveEditor(page).getByRole('button', { name: 'Turn Off Hive…', exact: true }).click();
-  await expect(link(page, 'Nucleus')).toBeVisible();
-  await expect(nucleusLink(page).locator('.hive-mind-icon')).toHaveCount(0);
-
-  // Folded: the icon plays on the rail.
-  await page.getByRole('button', { name: 'Fold the sidenav' }).click();
-  await expect(page.locator('.shell')).toHaveClass(/folded/);
-  await turnOn(page);
-  await expect(icon).toHaveClass(/becoming/, { timeout: 6_000 });
-  await expect(icon).toBeVisible();
-  await expect(icon).not.toHaveClass(/becoming/, { timeout: 3_000 });
-  await expect(link(page, 'Alpha Ceph')).toBeVisible();
-});
-
-test('with Hive already on, a reload and a new tab show Alpha Ceph still', async ({ page }) => {
-  symbiote = await serveWithCheck();
-  await watch(page);
-  await page.goto(`${symbiote.url}git`);
-  await hive(page, true);
-  await expect(link(page, 'Alpha Ceph').locator('.hive-mind-icon')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-hive', 'on', POLL);
+  // Settings' own list names it at once.
+  await expect(
+    page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'Alpha Ceph' }),
+  ).toBeVisible();
+  // Its arrival over, the keys are the page's again.
+  await expect(page.locator('html')).not.toHaveAttribute('data-hive-arrival', POLL);
+  await page.keyboard.press('g');
+  await expect(page).toHaveURL(`${symbiote.url}git`);
   const other = await page.context().newPage();
-  await watch(other);
-  await other.goto(`${symbiote.url}nucleus`);
-  await expect(link(other, 'Alpha Ceph').locator('.hive-mind-icon')).toBeVisible();
-  // Longer than an arrival and the play: nothing ever played.
-  await page.waitForTimeout(1_500);
+  await other.goto(`${symbiote.url}git`);
   for (const shown of [page, other]) {
-    const seen = await moments(shown);
-    expect(seen.some((moment) => moment.becoming || moment.label === 'Nucleus')).toBe(false);
-    expect(await moving(shown)).toBe(0);
+    await expect(link(shown, 'Alpha Ceph').locator('.sidenav-label')).toHaveText('Alpha Ceph');
+    await expect(link(shown, 'Nucleus')).toHaveCount(0);
+    const moving = await shown.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation.playState === 'running' &&
+              !!(animation.effect as KeyframeEffect | null)?.target?.closest('.sidenav-pages'),
+          ).length,
+    );
+    expect(moving).toBe(0);
   }
   await other.close();
-});
-
-test('with reduced motion, Nucleus is Alpha Ceph at once as Hive turns on', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  symbiote = await serveWithCheck();
-  await watch(page);
-  await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
-  await turnOn(page);
-  await expect(link(page, 'Alpha Ceph').locator('.hive-mind-icon')).toBeVisible();
-  await page.waitForTimeout(1_500);
-  const seen = await moments(page);
-  expect(seen.some((moment) => moment.becoming)).toBe(false);
-  // The name and the look changed together.
-  const swapped = seen.find((moment) => moment.hive);
-  expect(swapped).toMatchObject({ label: 'Alpha Ceph', mind: true });
 });

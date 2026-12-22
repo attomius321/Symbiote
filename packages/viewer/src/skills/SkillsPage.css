@@ -5,17 +5,6 @@
   min-width: 76px;
 }
 
-/* On a phone's width the line would be cut after three words: it leaves its room to the buttons. */
-@media (max-width: 479px) {
-  .skills-bar > .page-title {
-    min-width: 72px;
-  }
-
-  .skills-bar .page-line {
-    display: none;
-  }
-}
-
 /* The list, 320 px at first as drawn, 280 without room beside it; what is picked keeps 320. */
 .skills-list {
   width: min(var(--list-width, 320px), calc(100% - 320px));
@@ -316,13 +305,17 @@
   font-family: var(--mono);
 }
 
-/* ---- Scribe (V41b): Nucleus's conversation, its terminal to the pane's edges (decision 410) ---- */
+/* ---- Scribe (V41b): what it does where, in its strip; its terminal to the pane's edges ---- */
 
-.scribe-pane {
-  display: flex;
+.scribe-about {
   flex: 1;
-  flex-direction: column;
-  min-height: 0;
+  min-width: 0;
+  margin: 0 8px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---- the inspector ---- */

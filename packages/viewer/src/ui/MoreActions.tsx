@@ -69,7 +69,7 @@ export function MoreActions({
               ...(action.danger ? { className: 'danger' } : {}),
               ...tip(action.title, { side: 'right' }),
             };
-            const words = (
+            const line = (
               <>
                 {action.checked && <CheckIcon />}
                 <span className="more-menu-words">{action.label}</span>
@@ -84,7 +84,7 @@ export function MoreActions({
                 download
                 onClick={() => setOpen(false)}
               >
-                {words}
+                {line}
               </a>
             ) : (
               <button
@@ -97,7 +97,7 @@ export function MoreActions({
                   action.onSelect?.();
                 }}
               >
-                {words}
+                {line}
               </button>
             );
           })}

@@ -413,7 +413,7 @@ export function SettingsPage({
             ? {
                 // Its model and effort are set with Hive's limits (V92, decision 870).
                 levels: (
-                  <Row name="Model and effort" about="With the running reviewer, in Hive Mode">
+                  <Row name="Model and effort" about="With the running reviewer, in Hive mode">
                     <a
                       className="button secondary"
                       href={`?prompt=${HIVE}`}

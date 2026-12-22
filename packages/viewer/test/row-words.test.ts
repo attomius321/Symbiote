@@ -131,7 +131,7 @@ describe('rowWords', () => {
     );
     expect(words).toMatchObject({ word: 'Answered', time: '2m' });
     expect(words.detail).toEqual([]);
-    expect(words.tip).toContain('spike · spike/catalog-search');
+    expect(words.tip).toContain('spike, spike/catalog-search');
   });
 
   it('a review asked again, approved, changes requested', () => {
@@ -167,7 +167,7 @@ describe('rowWords', () => {
       ),
       NOW,
     );
-    // Its subject joins the verb, no dot between: "Editing list.ts · 7:40".
+    // Its subject joins the verb, no dot between: "Editing list.ts, 7:40".
     expect(editing).toMatchObject({
       tone: 'run',
       word: 'Editing',
@@ -255,9 +255,9 @@ describe('rowWords', () => {
     expect(words.tip.split('\n')).toEqual([
       'Save a cart for later',
       'Ready for review',
-      'feature · feature/saved-carts',
-      'Claude Code · Opus 5.5 · xhigh effort',
-      '3 commits · 2 files not committed yet',
+      'feature, feature/saved-carts',
+      'Claude Code, Opus 5.5, xhigh effort',
+      '3 commits, 2 files not committed yet',
     ]);
   });
 });

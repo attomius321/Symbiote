@@ -239,7 +239,7 @@ export function ranOn(agent: WorkspaceAgentState): { model: string; effort: stri
 
 /**
  * What a workspace's agent runs on (V83), for its head's chip and its card: the model by its name
- * and the level in words ("Opus 5.5 · xhigh effort"), and a tip that says whose, as of when, and
+ * and the level in words ("Opus 5.5, xhigh effort"), and a tip that says whose, as of when, and
  * how it started when that differs. Before its session said it (or for an agent Symbiote does not
  * read: Codex by exec), how it started, said as that. Null with no agent.
  */
@@ -252,7 +252,7 @@ export function runsOnWords(agent: WorkspaceAgentState): { text: string; tip: st
     `${agent.model ? model(agent.model) : 'its default model'} at ${agent.effort ? `${agent.effort} effort` : 'its default effort'}`;
   const read = agent.runsOn;
   if (!read?.model && !read?.effort) {
-    const text = `${agent.model ? modelName(agent.model) : 'Default model'} · ${agent.effort ? `${agent.effort} effort` : 'default effort'}`;
+    const text = `${agent.model ? modelName(agent.model) : 'Default model'}, ${agent.effort ? `${agent.effort} effort` : 'default effort'}`;
     const started = `${name} started on ${startedOn(modelWords)}`;
     const reads = kind === 'claude' || (kind === 'codex' && !!agent.remote);
     return { text, tip: reads ? `${started}\nWhat it runs on shows once it answers` : started };
@@ -260,7 +260,7 @@ export function runsOnWords(agent: WorkspaceAgentState): { text: string; tip: st
   const level = read.effort ? `${read.effort} effort` : null;
   const text = [read.model ? modelName(read.model) : 'Default model', level]
     .filter((part) => part !== null)
-    .join(' · ');
+    .join(', ');
   const runs = `${name} runs on ${read.model ? modelWords(read.model) : 'its default model'}${level ? ` at ${level}` : ''}`;
   const clock = read.at ? timeOfDay(read.at) : null;
   const when = !clock

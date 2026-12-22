@@ -87,7 +87,7 @@ export function HiveQuestion({
         <HiveJoining />
         <div className="hq-body">
           <div className="hq-title">
-            <h2 id="hive-question">Turn on Hive Mode?</h2>
+            <h2 id="hive-question">Turn on Hive mode?</h2>
             <span>for {repo ?? 'this repository'}</span>
           </div>
           <p id="hive-detail" className="hq-lede">

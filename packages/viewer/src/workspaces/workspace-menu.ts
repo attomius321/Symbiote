@@ -1,6 +1,6 @@
 // A workspace's ⋯ menu (V119, decision 1259): what its tab strip, its thread's bar and its head's rarer
-// buttons did, in groups: the terminal, the thread, the agent, then what ends it. Pure:
-// `test/workspace-menu.test.ts`.
+// buttons did, in groups: the terminal, the thread, the agent, then what ends it. Split and VS Code are
+// on the toolbar too, where it has the room. Pure: `test/workspace-menu.test.ts`.
 import type { MenuAction } from '../ui/menu-lines.js';
 import { MAX_SHELLS } from './shells.js';
 
@@ -10,9 +10,13 @@ export interface MenuState {
   busy: boolean;
   /** How many shells are open; null where none can be. */
   shells: number | null;
+  /** The agent's terminal and a shell side by side; null where that cannot be. */
+  split: boolean | null;
   /** The agent's terminal is open on the page: it takes images. */
   terminal: boolean;
   focus: boolean;
+  /** Its worktree is there to open. */
+  worktree: boolean;
   /** The thread shows every recorded event, as recorded. */
   raw: boolean;
   /** Its thread's export, without its format. */
@@ -26,8 +30,10 @@ export interface MenuState {
 
 export interface MenuActions {
   newTerminal: () => void;
+  split: () => void;
   insertImage: () => void;
   focus: () => void;
+  openInCode: () => void;
   raw: () => void;
   copyThread: () => void;
   talk: () => void;
@@ -50,6 +56,16 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
               : 'A shell in the worktree\nIt runs until you close it or Symbiote quits',
             disabled: full,
             onSelect: on.newTerminal,
+          },
+        ]),
+    ...(state.split === null
+      ? []
+      : [
+          {
+            label: 'Split',
+            title: 'The agent and a shell side by side\nA shell opens if none is',
+            checked: state.split,
+            onSelect: on.split,
           },
         ]),
     ...(state.terminal
@@ -78,6 +94,9 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
     { label: 'Export Thread as JSON Lines', download: `${state.exportFrom}&format=jsonl` },
     { label: 'Copy Thread as Markdown', onSelect: on.copyThread },
     null,
+    ...(state.worktree
+      ? [{ label: 'Open in VS Code', disabled: busy, onSelect: on.openInCode }]
+      : []),
     ...(talk ? [{ label: 'Talk to the Agent', title: talk.why, onSelect: on.talk }] : []),
     { label: 'Copy the Prompt', disabled: busy, onSelect: on.copyPrompt },
     ...(state.live ? [{ label: 'Stop the Agent', disabled: busy, onSelect: on.stop }] : []),

@@ -57,128 +57,6 @@
   container: activity / inline-size;
 }
 
-/* ---- its strip, where the page's toolbar has no menu for it: what it holds, Timeline or Raw Events */
-
-.activity-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: var(--height-bar);
-  padding: 4px var(--pad);
-  border-bottom: 1px solid var(--line);
-}
-
-/* Timeline and Raw Events keep one line each on a phone's width; the counts give way (NU2). */
-.activity-bar .scopes {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* Export (V84) before them; its menu under it, from its left edge. */
-.activity-bar-end {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-
-.activity-export-button {
-  padding: 0 10px;
-  white-space: nowrap;
-}
-
-.activity-export .more-menu {
-  right: auto;
-  left: 0;
-}
-
-/* On a phone's width, the icon alone; its word stays its name. */
-@media (max-width: 520px) {
-  .activity-export-button {
-    width: var(--height-control);
-    padding: 0;
-  }
-
-  .activity-export-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-.activity-counts {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* What runs now, in one line, where the toolbar does not say it (its middle does in a workspace). */
-.activity-live {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--height-bar);
-  padding: 0 var(--pad);
-  border-bottom: 1px solid var(--line);
-  font-size: var(--size-small);
-}
-
-.activity-live-words {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-/* Who works, when not the workspace's agent: Hive's running review (V114). */
-.activity-live-who {
-  flex: none;
-  color: var(--muted);
-}
-
-.activity-live-phase {
-  flex: none;
-  color: var(--text);
-  font-weight: 600;
-}
-
-.activity-live-text {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  text-overflow: ellipsis;
-}
-
-.activity-live-command {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font: var(--size-caption) var(--mono);
-  text-overflow: ellipsis;
-}
-
-.activity-live-elapsed {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---- the list ---------------------------------------------------------------------------------- */
 
 /* The part that scrolls, under the toolbar where the page has it so (`--under-bar`). */
@@ -197,11 +75,6 @@
 .activity::-webkit-scrollbar-track,
 .activity-scroll::-webkit-scrollbar-track {
   margin-top: var(--under-bar, 0px);
-}
-
-/* Under a strip of its own it does not reach the toolbar. */
-.activity-bar ~ :is(.activity, .activity-scroll) {
-  --under-bar: 0px;
 }
 
 /* Air between messages; lines that follow each other stand close. */
@@ -852,7 +725,6 @@ p.spine-text > code {
 @container activity (width < 560px) {
   .activity-took,
   .activity-event-time,
-  .activity-live-command,
   .task-what {
     display: none;
   }

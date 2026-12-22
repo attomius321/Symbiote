@@ -3,7 +3,7 @@
 import type { BranchReviewList, McpAsk, PromptSetting } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import { reviewMarks } from '../src/history/branchReviews.js';
-import { otherNameText } from '../src/nucleus/page-agent.js';
+import { pageAgentCapsule } from '../src/nucleus/page-agent.js';
 import { askedBy } from '../src/shell/asks.js';
 import { nucleusName } from '../src/shell/names.js';
 import { routeTitle } from '../src/shell/pages.js';
@@ -85,16 +85,29 @@ describe('the words that name Nucleus, both ways', () => {
 });
 
 describe('a conversation started under the other name (decision 686)', () => {
-  it('says so until New conversation; nothing when they agree', () => {
-    expect(otherNameText({ name: 'Alpha Ceph' }, 'Nucleus')).toBe(
-      'Started as Alpha Ceph: New conversation starts Nucleus.',
+  const said = (name: string | undefined, now: string) =>
+    pageAgentCapsule(
+      {
+        kind: 'claude',
+        started: '2026-10-22T09:00:00.000Z',
+        state: 'answered',
+        ...(name ? { name } : {}),
+      },
+      now,
     );
-    expect(otherNameText({}, 'Alpha Ceph')).toBe(
-      'Started as Nucleus: New conversation starts Alpha Ceph.',
-    );
-    expect(otherNameText({}, 'Nucleus')).toBeNull();
-    expect(otherNameText({ name: 'Alpha Ceph' }, 'Alpha Ceph')).toBeNull();
-    expect(otherNameText(null, 'Alpha Ceph')).toBeNull();
+  it('says so until New Conversation; nothing when they agree', () => {
+    expect(said('Alpha Ceph', 'Nucleus')).toEqual({
+      tone: 'note',
+      word: 'Started as Alpha Ceph',
+      says: 'A new conversation starts Nucleus.',
+      renew: true,
+    });
+    expect(said(undefined, 'Alpha Ceph')).toMatchObject({
+      word: 'Started as Nucleus',
+      says: 'A new conversation starts Alpha Ceph.',
+    });
+    expect(said(undefined, 'Nucleus')).toBeNull();
+    expect(said('Alpha Ceph', 'Alpha Ceph')).toBeNull();
   });
 });
 

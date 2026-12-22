@@ -104,7 +104,7 @@ export function todayWords(today: IssueQueueAnswer['today']): string {
 /** The Queue tab's note: what holds the whole queue, or how work starts from it. */
 export function queueNote(answer: IssueQueueAnswer): string {
   if (!answer.watch) {
-    return 'The label watch is off: turn it on in Settings, Hive mode, for labelled issues to come in.';
+    return 'The label watch is off: turn it on in Settings, Hive Mode, for labelled issues to come in.';
   }
   if (!answer.hive)
     return 'Hive mode is off: nothing is classified or started until it is on again.';

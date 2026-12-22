@@ -18,7 +18,6 @@ import { activityGroups } from '../src/workspaces/activity/groups.js';
 import { spineRows } from '../src/workspaces/activity/spine.js';
 import {
   reviewerEvents,
-  reviewerLive,
   reviewerLogs,
   reviewerSender,
   withReviewerLines,
@@ -153,10 +152,8 @@ describe("the reviewer's events from its log (V114)", () => {
   });
 
   it('who sends its messages: the running review and its round, the run past one (decision 1205)', () => {
-    expect(reviewerSender({ round: 2 })).toBe('Running review · round 2');
-    expect(reviewerSender({ round: 1, run: 2, runs: true })).toBe(
-      'Running review · run 2, round 1',
-    );
+    expect(reviewerSender({ round: 2 })).toBe('Running review, round 2');
+    expect(reviewerSender({ round: 1, run: 2, runs: true })).toBe('Running review, run 2, round 1');
   });
 
   it("the record's reviews and the logs read: one source a review, the live one last", () => {
@@ -263,7 +260,7 @@ describe('the reviewer in the Thread, beside the writer', () => {
       'message:report:Claude Code',
       'mark:reviewer:Running review of round 1 started',
       'work:2',
-      'message:message:Running review · round 1',
+      'message:message:Running review, round 1',
       'work:2',
       'mark:reviewer:Running review of round 1: 1 defect proven',
       'message:message:Hive',
@@ -294,42 +291,5 @@ describe('the reviewer in the Thread, beside the writer', () => {
       review,
     ]);
     expect(raw.filter((r) => r.source === 'reviewer')).toHaveLength(review.lines.length);
-  });
-});
-
-describe("the reviewer's live strip", () => {
-  const lines = [
-    line(0, { step: 'review', title: 'The reviewer' }),
-    line(1, { agent: { tool: 'Read', input: 'src/a.ts' } }),
-    line(2, { agent: { result: '40 lines' } }),
-    line(3, { agent: { tool: 'Bash', input: 'pnpm vitest run test/a.test.ts' } }),
-  ];
-  const strip = (shown: HiveLogLine[]) => {
-    const events = reviewerEvents({ log: 'L', round: 2, live: true, lines: shown });
-    const groups = activityGroups(events, {
-      agent: { state: 'done' },
-      worktree: W,
-      reviewing: 'L',
-    });
-    return reviewerLive(events, groups, W, 'L');
-  };
-
-  it('its open call: its phase, the command, since it started', () => {
-    expect(strip(lines)).toMatchObject({
-      state: 'working',
-      who: 'Running review · round 2',
-      // The phase its call is in, as the groups say.
-      phase: 'Exploration',
-      command: 'pnpm vitest run test/a.test.ts',
-      since: at(3),
-    });
-  });
-
-  it('none open: thinking since its last result', () => {
-    expect(strip(lines.slice(0, 3))).toMatchObject({
-      state: 'thinking',
-      who: 'Running review · round 2',
-      since: at(2),
-    });
   });
 });

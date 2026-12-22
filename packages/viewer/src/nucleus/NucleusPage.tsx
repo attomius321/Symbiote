@@ -1,42 +1,49 @@
 import { useState } from 'react';
+import { useNucleusName } from '../shell/names.js';
+import { useShell } from '../shell/shell-context.js';
 import { Help } from '../ui/Help.js';
+import { MoreActions } from '../ui/MoreActions.js';
 import { PageHead } from '../ui/PageHead.js';
+import { tip } from '../ui/tip.js';
+import { Views } from '../ui/Views.js';
+import type { Mode } from '../workspaces/activity/ActivityTimeline.js';
+import { copyFrom, exportAddress } from '../workspaces/activity/ExportMenu.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import {
   folderName,
-  PageAgentActions,
   PageAgentBody,
-  PageAgentError,
+  PageAgentCapsule,
+  RENEW_TIP,
   usePageAgent,
 } from './Conversation.js';
-import { tip } from '../ui/tip.js';
-import { formerText, otherNameText } from './page-agent.js';
-import { useNucleusName } from '../shell/names.js';
-import { NucleusActivity } from './NucleusActivity.js';
+import { NucleusActivity, useNucleusWork } from './NucleusActivity.js';
 
 /** Nucleus's two views (NU2): its terminal, and what it did. */
 type View = 'terminal' | 'activity';
+const VIEWS = { terminal: 'Terminal', activity: 'Activity' } as const;
 
-/** `?activity` opens the Activity tab (NU2), as a workspace's does. */
+/** `?activity` opens its Activity (NU2), as a workspace's address does its thread. */
 const viewOfUrl = (): View =>
   new URLSearchParams(window.location.search).has('activity') ? 'activity' : 'terminal';
 
 const API = '/api/nucleus';
+const EXPORT = `${API}/activity/export`;
 
 /**
  * Nucleus (V35; Scout until NU1): an agent in the checkout; since MC1 it carries workspaces from a
  * start to a merge through Symbiote's tools, asking the person to confirm what changes a branch's
- * fate; since NU1 it searches the web and reads pages. A conversation Scout started is read as
- * Nucleus's, without the web, and the page says so until New conversation (decision 591). Since V50
- * the page is its terminal: opened with no question, which the terminal takes. Since V78 nothing
- * on the page picks its agent, model or level (decision 569): Settings does, and its head says
- * what the conversation runs on; New conversation starts the next on Settings'. While Hive mode is
- * on it is Alpha Ceph (decision 682); a conversation keeps the name it started under, and the page
- * says so until New conversation (decision 686).
+ * fate; since NU1 it searches the web and reads pages. The page is its terminal (V50), opened with no
+ * question, which the terminal takes, and what it did (NU2). Nothing on it picks its agent, model or
+ * level (V78, decision 569): Settings does, and the line under its name says what the conversation
+ * runs on; New Conversation starts the next on Settings'. While Hive mode is on it is Alpha Ceph
+ * (decision 682). What it does, waits for, or was started as stands in the toolbar's middle (V119).
  */
 export function NucleusPage() {
   const { nucleus: read } = useWorkspaces();
+  const shell = useShell();
+  const name = useNucleusName();
   const [view, setView] = useState<View>(viewOfUrl);
+  const [shows, setShows] = useState<Mode>('timeline');
   const show = (next: View) => {
     setView(next);
     const url = new URL(window.location.href);
@@ -44,15 +51,18 @@ export function NucleusPage() {
     window.history.replaceState(window.history.state, '', url);
   };
   const agent = usePageAgent(API, read);
-  const name = useNucleusName();
-  const conversation = read?.conversation ?? null;
-  const former = formerText(conversation, name) ?? otherNameText(conversation, name);
+  const work = useNucleusWork(read, view === 'activity');
+  const copy = () =>
+    copyFrom(exportAddress(EXPORT, 'markdown')).then(
+      () => shell?.notify({ text: 'Copied the activity as Markdown' }),
+      (e: unknown) => shell?.notify({ text: (e as Error).message, error: true }),
+    );
   return (
-    <section className="nucleus-page" aria-labelledby="nucleus-title">
-      {/* The page frame's head (V72): what it reads and runs on its line; its state and New
-          conversation at the right. */}
+    <section
+      className={view === 'activity' ? 'page nucleus under' : 'page nucleus'}
+      aria-labelledby="nucleus-title"
+    >
       <PageHead
-        className="nucleus-head"
         title={name}
         titleId="nucleus-title"
         beside={
@@ -66,50 +76,83 @@ export function NucleusPage() {
             </p>
             <p>
               Ask in its terminal. Settings sets the model and effort each conversation starts on: a
-              running one keeps its own, and New conversation starts the next on Settings&apos;.
+              running one keeps its own, and New Conversation starts the next on Settings&apos;.
             </p>
           </Help>
         }
         line={
           read ? (
-            <span className="page-agent-about" {...tip(read.checkout, { code: true })}>
+            <span {...tip(read.checkout, { code: true, side: 'bottom' })}>
               In {folderName(read.checkout)}
               {agent.on ? `, ${agent.on}` : ''}
             </span>
           ) : undefined
         }
-        actions={agent.conversation ? <PageAgentActions agent={agent} /> : undefined}
+        activity={
+          <PageAgentCapsule
+            conversation={agent.conversation}
+            name={name}
+            live={work.live}
+            starting={agent.busy && agent.live}
+            {...(view === 'activity' ? { onTerminal: () => show('terminal') } : {})}
+            onRenew={agent.renew}
+          />
+        }
+        actions={
+          <>
+            <Views names={VIEWS} shown={view} onShow={show} />
+            <span className="tools">
+              <MoreActions
+                actions={[
+                  {
+                    label: 'Show Raw Events',
+                    title: 'In its activity, every line as Symbiote recorded it',
+                    checked: shows === 'raw',
+                    onSelect: () => {
+                      setShows(shows === 'raw' ? 'timeline' : 'raw');
+                      show('activity');
+                    },
+                  },
+                  null,
+                  {
+                    label: 'Export Activity as Markdown',
+                    download: exportAddress(EXPORT, 'markdown'),
+                  },
+                  {
+                    label: 'Export Activity as JSON Lines',
+                    download: exportAddress(EXPORT, 'jsonl'),
+                  },
+                  { label: 'Copy Activity as Markdown', onSelect: () => void copy() },
+                ]}
+              />
+            </span>
+            {agent.conversation && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={agent.busy}
+                {...tip(RENEW_TIP, { side: 'bottom' })}
+                onClick={agent.renew}
+              >
+                New Conversation
+              </button>
+            )}
+          </>
+        }
       />
-      <PageAgentError agent={agent} />
-      {former && (
-        <p className="nucleus-former" role="note">
-          {former}
-        </p>
-      )}
-      {/* The page's card (V61), in the page frame since V72: its terminal, and since NU2 what it
-          did, as line tabs on the card's head as a workspace's are. */}
-      <div className="nucleus-card">
-        <div className="card-head workspace-views" role="tablist" aria-label={name}>
-          {(['terminal', 'activity'] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={view === name}
-              className={view === name ? 'selected' : ''}
-              onClick={() => show(name)}
-            >
-              {name === 'terminal' ? 'Terminal' : 'Activity'}
-            </button>
-          ))}
+      <div className="panes">
+        <div className="pane">
+          {view === 'activity' ? (
+            <NucleusActivity
+              work={work}
+              worktree={read?.checkout ?? ''}
+              name={name}
+              shows={shows}
+            />
+          ) : (
+            <PageAgentBody name={name} api={API} agent={agent} />
+          )}
         </div>
-        {view === 'activity' ? (
-          <div className="workspace-activity">
-            <NucleusActivity read={read} />
-          </div>
-        ) : (
-          <PageAgentBody name={name} api={API} agent={agent} />
-        )}
       </div>
     </section>
   );

@@ -8,6 +8,7 @@ import {
   DoneIcon,
   FailedIcon,
   IdleIcon,
+  NoteIcon,
   PausedIcon,
   SpinIcon,
   StoppedIcon,
@@ -41,6 +42,7 @@ export const CAPSULE_SIGNS: Record<CapsuleModel['tone'], () => ReactNode> = {
   ok: DoneIcon,
   info: PausedIcon,
   idle: IdleIcon,
+  note: NoteIcon,
 };
 
 /** "Enter allows it. Esc says no and ends its turn." */

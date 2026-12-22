@@ -33,7 +33,9 @@ export function MergeButton({ branch, primary = false }: { branch: string; prima
           merge();
         }}
       >
-        Merge into {target}
+        <span>
+          Merge<span className="merge-into"> into {target}</span>
+        </span>
       </button>
       <button
         type="button"

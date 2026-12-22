@@ -3,9 +3,11 @@
 
 /* ---- the toolbar: the remotes (V66e), the field that finds a commit (V66f) ---- */
 
-/* The field gives way before the title does. */
-.git-bar .page-actions {
-  flex: 0 1 auto;
+/* In one line the field gives way before the title does (`ui/page.css` for two). */
+@container page (min-width: 741px) {
+  .git-bar .page-actions {
+    flex: 0 1 auto;
+  }
 }
 
 .git-sync {
@@ -37,44 +39,6 @@
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-}
-
-/* In a small window the field is its icon until it has the focus or words, which then take the pop-up's
-   room; the branch's line is the last to go. */
-@container git-page (max-width: 640px) {
-  .git-bar .page-title {
-    min-width: 40px;
-  }
-
-  .git-bar .find-field:not(:has(> input:is(:focus, :not(:placeholder-shown)))) {
-    flex: none;
-    width: 34px;
-    min-width: 0;
-  }
-
-  .git-bar .find-field > input:not(:focus):placeholder-shown {
-    padding: 0;
-    cursor: default;
-  }
-
-  .git-bar .find-field > input:not(:focus)::placeholder {
-    color: transparent;
-  }
-
-  .git-bar .find-field:has(> input:is(:focus, :not(:placeholder-shown))) {
-    flex: none;
-    width: 170px;
-  }
-
-  .git-bar:has(.git-find:is(:focus, :not(:placeholder-shown))) .git-scope {
-    display: none;
-  }
-}
-
-@container git-page (max-width: 560px) {
-  .git-bar .page-line {
-    display: none;
-  }
 }
 
 /* ---- the details: beside the commits, or under them (Settings, "Commit details") ---- */

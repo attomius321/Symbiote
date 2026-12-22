@@ -2,8 +2,8 @@
    with its two answers; its words in full, and a batch's rows, in the pop-over under it. */
 .asks {
   display: flex;
-  flex: 0 1 620px;
-  min-width: 0;
+  flex: 0 100000 620px;
+  min-width: 150px;
 }
 
 .asks .capsule-box {

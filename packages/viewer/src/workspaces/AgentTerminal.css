@@ -2,6 +2,14 @@
 
 /* Dark in both themes: Claude Code draws for a dark terminal (V21 spike), and so does Codex. Its
    ground is its pane's, `--term` (`ui/base.css`): xterm draws none (terminal.ts). */
+.agent-terminal {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .agent-terminal-screen {
   display: flex;
   flex: 1;
@@ -39,9 +47,6 @@
 /* An image dragged over the agent's terminal (V36): a frame and what a drop does, in the
    terminal's own colours, its screen being black in both themes. The drop is the terminal's: the
    frame takes no pointer. */
-.agent-terminal {
-  position: relative;
-}
 
 .terminal-drop {
   position: absolute;

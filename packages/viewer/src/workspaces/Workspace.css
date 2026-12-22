@@ -364,21 +364,3 @@
   color: var(--muted);
   font-size: var(--size-small);
 }
-
-/* ---- what Nucleus and Scribe still take from here ---------------------------------------------- */
-
-.workspace-terminal,
-.agent-terminal {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.workspace-terminal {
-  background: var(--term);
-}
-
-.workspace-views {
-  gap: 4px;
-}

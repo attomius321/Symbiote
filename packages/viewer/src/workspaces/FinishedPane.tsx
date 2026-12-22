@@ -13,6 +13,7 @@ import { Loading } from '../ui/Loading.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
+import { Views } from '../ui/Views.js';
 import type { Mode } from './activity/ActivityTimeline.js';
 import { ExportMenu } from './activity/ExportMenu.js';
 import { BriefTab } from './BriefTab.js';
@@ -133,20 +134,13 @@ export function FinishedPane({
           </span>
         </p>
         <div className="history-bar">
-          <div className="scopes" role="tablist" aria-label="What it did">
-            {HISTORY_VIEWS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                className={view === name ? 'scope active' : 'scope'}
-                aria-selected={view === name}
-                onClick={() => onView(name)}
-              >
-                {VIEW_NAMES[name]}
-              </button>
-            ))}
-          </div>
+          <Views
+            names={VIEW_NAMES}
+            views={HISTORY_VIEWS}
+            shown={view}
+            onShow={onView}
+            label="What it did"
+          />
           <div className="history-bar-end">
             {view === 'thread' && (
               <select

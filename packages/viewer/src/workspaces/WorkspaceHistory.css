@@ -80,6 +80,17 @@
   gap: 8px;
 }
 
+.history-bar .activity-export-button {
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+/* Its menu under it, from its left edge. */
+.history-bar .activity-export .more-menu {
+  right: auto;
+  left: 0;
+}
+
 .history-bar-end {
   display: flex;
   align-items: center;

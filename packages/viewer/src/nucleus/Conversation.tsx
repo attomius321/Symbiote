@@ -1,37 +1,30 @@
+// A page agent's conversation (Nucleus's page, V35; Scribe's pane on Skills, V41): opened by itself, its
+// terminal to the pane's edges, what it does or waits for in the toolbar's middle (V119).
 import { useEffect, useState, type ReactNode } from 'react';
-import type { PageAgentConversation, AgentLevels, PageAgentState } from '@symbiote/core';
-import { AgentTerminal, type OpenedTerminal } from '../workspaces/AgentTerminal.js';
-import { Help } from '../ui/Help.js';
+import type { AgentLevels, PageAgentConversation, PageAgentState } from '@symbiote/core';
+import { useShell } from '../shell/shell-context.js';
+import { Capsule } from '../ui/Capsule.js';
 import { getJson, postJson } from '../ui/http.js';
-import { runsOn, pageAgentStateText } from './page-agent.js';
-import { readWorkspacesAgain, reloadWorkspaces } from '../workspaces/useWorkspaces.js';
-import { tip } from '../ui/tip.js';
-import { Loading } from '../ui/Loading.js';
+import { SpinIcon, TerminalIcon } from '../ui/icons.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
+import type { LiveActivity } from '../workspaces/activity/live.js';
+import { CAPSULE_SIGNS } from '../workspaces/AgentCapsule.js';
+import { AgentTerminal, type OpenedTerminal } from '../workspaces/AgentTerminal.js';
+import { capsuleAt, capsuleTicks } from '../workspaces/capsule-words.js';
+import { useNow, useSecondsWhile } from '../workspaces/clock.js';
+import { TerminalEnd } from '../workspaces/TermPanes.js';
+import { readWorkspacesAgain } from '../workspaces/useWorkspaces.js';
+import { pageAgentCapsule, runsOn } from './page-agent.js';
 
 /** The last part of a folder's path: the checkout's name. */
 export const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
-/** The state's tone, as the workspaces' dots draw it. */
-export function toneOf(conversation: PageAgentConversation): string {
-  switch (conversation.state) {
-    case 'working':
-      return 'tone-working';
-    case 'needs-you':
-    case 'interrupted':
-      return 'tone-waiting';
-    case 'answered':
-    case 'ready':
-      return 'tone-done';
-    case 'failed':
-    case 'gone':
-      return 'tone-failed';
-    default:
-      return '';
-  }
-}
+/** New Conversation's tooltip. */
+export const RENEW_TIP =
+  "Ends this conversation and starts another on Settings' model and effort\nIts session is stopped and removed";
 
 /** How to reach the conversation from a terminal of one's own, where Symbiote runs none. */
-export const attachCommand = (conversation: PageAgentConversation) =>
+const attachCommand = (conversation: PageAgentConversation) =>
   conversation.kind === 'claude'
     ? `claude attach ${conversation.id ?? ''}`
     : `codex resume ${conversation.id ?? ''}`;
@@ -45,11 +38,13 @@ export interface PageAgent {
   terminals: boolean;
   /** Read, and neither Claude Code nor Codex installed. */
   none: boolean;
+  /** One is being opened, or ended for the next. */
   busy: boolean;
+  /** Why none opened; null while one runs. */
   error: string | null;
   /** What it runs on, in words: "with Claude Code on Sonnet 5.5 at high effort". */
   on: string;
-  /** New conversation: this one ends, the next opens. */
+  /** New Conversation: this one ends, the next opens. */
   renew: () => void;
   /** After a failed open: open again. */
   retry: () => void;
@@ -58,14 +53,15 @@ export interface PageAgent {
 /**
  * A page agent's conversation, Nucleus's page and Scribe's pane alike (V78, decision 569): with
  * terminals and no conversation (or a gone one), one is opened at once with nothing asked, on
- * Settings' model and level; New conversation ends it, and the next opens the same way. A failed
- * open says why, and is tried again only on Try again. Nothing on the page picks the agent, the
+ * Settings' model and level; New Conversation ends it, and the next opens the same way. A failed
+ * open says why, and is tried again only on Try Again. Nothing on the page picks the agent, the
  * model or the level: Settings does.
  */
 export function usePageAgent(api: string, read: PageAgentState | null): PageAgent {
+  const shell = useShell();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // An open was asked for while there is no conversation: asked once, until one runs or Try again.
+  const [failure, setFailure] = useState<{ of: 'open' | 'new'; why: string } | null>(null);
+  // An open was asked for while there is no conversation: asked once, until one runs or Try Again.
   const [opening, setOpening] = useState(false);
   // The agents' models, read for the name of the conversation's.
   const [efforts, setEfforts] = useState<AgentLevels | null>(null);
@@ -96,31 +92,38 @@ export function usePageAgent(api: string, read: PageAgentState | null): PageAgen
   }, [api, model]);
 
   useEffect(() => {
-    if (live) {
-      setOpening(false);
-      setError(null);
-    }
+    if (live) setOpening(false);
   }, [live]);
 
-  /** Runs a write, then reads the agent's state again before the page goes on. */
-  const act = (task: () => Promise<PageAgentState>) => {
+  // A conversation runs, whatever failed: that a New Conversation did not start is said once, and an
+  // open that failed is no news (another page opened it first: a 409).
+  useEffect(() => {
+    if (!failure || !live || busy) return;
+    if (failure.of === 'new') shell?.notify({ text: failure.why, error: true });
+    setFailure(null);
+  }, [failure, live, busy, shell]);
+
+  /** Opens one, or ends it for the next, then reads the agent's state before the page goes on. */
+  const act = async (of: 'open' | 'new') => {
     setBusy(true);
-    setError(null);
-    return task()
-      .then(() => readWorkspacesAgain())
-      .catch((e: unknown) => {
-        setError((e as Error).message);
-        void reloadWorkspaces();
-      })
-      .finally(() => setBusy(false));
+    setFailure(null);
+    let why: string | null = null;
+    try {
+      await postJson<PageAgentState>(`${api}/${of}`, {});
+    } catch (e) {
+      why = (e as Error).message;
+    }
+    await readWorkspacesAgain();
+    if (why !== null) setFailure({ of, why });
+    setBusy(false);
   };
 
   // With terminals and no conversation, one is opened at once, with no question.
-  const open = read !== null && terminals && !none && !live && !busy && !opening && !error;
+  const open = read !== null && terminals && !none && !live && !busy && !opening && !failure;
   useEffect(() => {
     if (!open) return;
     setOpening(true);
-    void act(() => postJson<PageAgentState>(`${api}/open`, {}));
+    void act('open');
   }, [open]);
 
   const models = efforts?.agents.find((a) => a.kind === kind)?.models;
@@ -131,61 +134,92 @@ export function usePageAgent(api: string, read: PageAgentState | null): PageAgen
     terminals,
     none,
     busy,
-    error,
+    error: live ? null : (failure?.why ?? null),
     on: kind ? runsOn(kind, live ? conversation : null, models) : '',
-    renew: () => void act(() => postJson<PageAgentState>(`${api}/new`, {})),
+    renew: () => void act('new'),
     retry: () => {
-      setError(null);
+      setFailure(null);
       setOpening(false);
     },
   };
 }
 
-/** A failed open or New conversation, in words; Try again where a terminal would open. */
-export function PageAgentError({ agent }: { agent: PageAgent }) {
-  if (!agent.error) return null;
-  return (
-    <p className="error page-agent-error" role="alert">
-      {agent.error}{' '}
-      {agent.terminals && !agent.live && (
-        <button type="button" className="button ghost" onClick={agent.retry}>
-          Try again
-        </button>
-      )}
-    </p>
+/**
+ * What a page agent does or waits for, in the toolbar's middle (V119, decision 1263); nothing while
+ * its terminal just takes the next question. `live`: what it does now, where its activity is read.
+ */
+export function PageAgentCapsule({
+  conversation,
+  name,
+  live,
+  starting = false,
+  onTerminal,
+  onRenew,
+}: {
+  conversation: PageAgentConversation | null;
+  name: string;
+  live?: LiveActivity | null;
+  /** New Conversation was pressed: the next one is on its way. */
+  starting?: boolean;
+  /** Shows its terminal, where something else is shown. */
+  onTerminal?: () => void;
+  onRenew?: () => void;
+}) {
+  // Its age moves with the page's clock, a clock of seconds each second.
+  useNow();
+  const now = Date.now();
+  const words = pageAgentCapsule(conversation, name, live);
+  useSecondsWhile(
+    !starting && words !== null && capsuleTicks({ ...words, title: '', keys: [] }, now),
   );
-}
-
-/** Its state, and New conversation: the next opens at once on Settings' (V78). */
-export function PageAgentActions({ agent }: { agent: PageAgent }) {
-  const { conversation } = agent;
-  if (!conversation) return null;
+  if (starting) {
+    return (
+      <Capsule sign={<SpinIcon />} word="Starting a new conversation" label="Its conversation" />
+    );
+  }
+  if (!words) return null;
+  const Sign = CAPSULE_SIGNS[words.tone];
+  const at = capsuleAt(words, now);
+  const show = words.terminal && onTerminal;
+  const renew = words.renew && onRenew;
   return (
-    <>
-      <span className="page-agent-state" role="status">
-        <span className={`state-dot ${toneOf(conversation)}`} aria-hidden="true" />
-        {pageAgentStateText(conversation)}
-      </span>
-      <button
-        type="button"
-        className="button secondary"
-        disabled={agent.busy}
-        {...tip(
-          "Ends this conversation and starts another on Settings' model and effort\nIts session is stopped and removed",
-        )}
-        onClick={agent.renew}
-      >
-        New conversation
-      </button>
-    </>
+    <Capsule
+      className="agent-capsule"
+      sign={<Sign />}
+      word={words.word}
+      label={words.word}
+      {...(words.detail ? { detail: words.detail } : {})}
+      {...(at ? { at } : {})}
+    >
+      {words.says && (
+        <>
+          <h2>{words.word}</h2>
+          <p className="as-said">{words.says}</p>
+          {(show || renew) && (
+            <div className="capsule-buttons">
+              {show && (
+                <button type="button" className="button secondary" onClick={show}>
+                  Show Its Terminal
+                </button>
+              )}
+              {renew && (
+                <button type="button" className="button secondary" onClick={renew}>
+                  New Conversation
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </Capsule>
   );
 }
 
 /**
- * What the card holds: the agent's terminal, "Starting…" while it opens, or why there is none.
- * A page agent runs in a terminal (V78, decision 572): where none can run, no box takes a
- * question; the page says why, and how to reach a running conversation from a terminal of one's
- * own. `typed` is put in the terminal's input, unsent, once it is open (Improve with Scribe).
+ * The agent's terminal, "Starting…" while it opens, or why there is none. A page agent runs in a
+ * terminal (V78, decision 572): where none can run, the page says why, and how to reach a running
+ * conversation from a terminal of one's own. `typed` is put in the terminal's input, unsent, once it
+ * is open (Improve with Scribe).
  */
 export function PageAgentBody({
   name,
@@ -197,33 +231,29 @@ export function PageAgentBody({
   name: string;
   api: string;
   agent: PageAgent;
-  typed?: string;
+  typed?: string | undefined;
   onTyped?: () => void;
-}) {
+}): ReactNode {
   const { read, conversation } = agent;
   if (agent.none) {
     return (
-      <div className="page-agent-body">
-        <p className="page-agent-note">
-          {name} needs Claude Code or Codex: neither is installed here.
-        </p>
-      </div>
+      <Nothing icon={<TerminalIcon />} title={`${name} needs Claude Code or Codex`}>
+        <p>Neither is installed here.</p>
+      </Nothing>
     );
   }
   if (read && !agent.terminals) {
-    const reason = read.terminal && !read.terminal.available ? `: ${read.terminal.reason}` : '';
+    const why = read.terminal && !read.terminal.available ? `: ${read.terminal.reason}` : '';
     return (
-      <div className="page-agent-body">
-        <p className="page-agent-note">
-          {name} runs in a terminal, and none runs here{reason}.
-        </p>
+      <Nothing icon={<TerminalIcon />} title={`${name} runs in a terminal`}>
+        <p>None runs here{why}.</p>
         {agent.live && conversation && (
-          <p className="page-agent-note">
+          <p>
             Its conversation is in its session: <code>{attachCommand(conversation)}</code> in a
             terminal of yours.
           </p>
         )}
-      </div>
+      </Nothing>
     );
   }
   if (agent.live && conversation) {
@@ -231,88 +261,46 @@ export function PageAgentBody({
       <ConversationTerminal
         key={conversation.id ?? conversation.started}
         api={api}
-        {...(typed === undefined ? {} : { typed })}
+        ending={agent.busy}
+        typed={typed}
         {...(onTyped ? { onTyped } : {})}
       />
     );
   }
-  return (
-    <div className="page-agent-body">
-      {!agent.error && read !== null && (
-        <Loading className="page-agent-starting">Starting {name}…</Loading>
-      )}
-    </div>
-  );
-}
-
-/** A page's agent besides Nucleus's own page: Scribe's pane (V41). */
-export interface ConversationAgent {
-  name: string;
-  /** Its API: `/api/scribe`. */
-  api: string;
-  /** Its state, read with the workspaces. */
-  state: PageAgentState | null;
-  /** The root's class (`scribe-pane`) and its heading's level. */
-  className: string;
-  heading: 'h1' | 'h2';
-  /** What it does where, before the checkout's name: "Writes skills in .claude/skills of". */
-  doing: string;
-  /** What it is, behind the "?" by its name. */
-  help: ReactNode;
-  /** A text to put in its terminal's input, unsent (Improve with Scribe, V78); then `onTyped`. */
-  typed?: string;
-  onTyped?: () => void;
+  if (agent.error) {
+    return (
+      <Nothing
+        icon={<TerminalIcon />}
+        title={`${name} did not start`}
+        action={
+          <button type="button" className="button" onClick={agent.retry}>
+            Try Again
+          </button>
+        }
+      >
+        <p className="as-said" role="alert">
+          {agent.error}
+        </p>
+      </Nothing>
+    );
+  }
+  return read && <Reading>Starting {name}…</Reading>;
 }
 
 /**
- * A page's agent in a pane (Scribe's, V41): a head strip — its name, what it does where and on
- * what, its state, New conversation — over its terminal, opened at once (V78).
+ * A page agent's terminal edge to edge (V35), opened on its session; Open Again when it ends, but
+ * while New Conversation ends it (`ending`). `typed` goes in its input once it is open, unsent;
+ * `onTyped` says it was handed over.
  */
-export function Conversation({ agent: own }: { agent: ConversationAgent }) {
-  const agent = usePageAgent(own.api, own.state);
-  const { read } = agent;
-  const Heading = own.heading;
-  const id = `${own.className}-title`;
-  return (
-    <section className={own.className} aria-labelledby={id}>
-      <header className="card-head page-agent-top">
-        <span className="page-agent-title">
-          <Heading id={id}>{own.name}</Heading>
-          <Help label={`About ${own.name}`}>{own.help}</Help>
-        </span>
-        {read && (
-          <p className="page-agent-about" {...tip(read.checkout, { code: true })}>
-            {own.doing} {folderName(read.checkout)}
-            {agent.on ? `, ${agent.on}` : ''}
-          </p>
-        )}
-        <div className="page-agent-actions">
-          <PageAgentActions agent={agent} />
-        </div>
-      </header>
-      <PageAgentError agent={agent} />
-      <PageAgentBody
-        name={own.name}
-        api={own.api}
-        agent={agent}
-        {...(own.typed === undefined ? {} : { typed: own.typed })}
-        {...(own.onTyped ? { onTyped: own.onTyped } : {})}
-      />
-    </section>
-  );
-}
-
-/**
- * A page agent's terminal edge to edge (V35), opened on its session; "Open again" when it ends.
- * `typed` goes in its input once it is open, unsent; `onTyped` says it was handed over.
- */
-export function ConversationTerminal({
+function ConversationTerminal({
   api,
+  ending,
   typed,
   onTyped,
 }: {
   api: string;
-  typed?: string;
+  ending: boolean;
+  typed: string | undefined;
   onTyped?: () => void;
 }) {
   const [ended, setEnded] = useState<string | null>(null);
@@ -324,28 +312,24 @@ export function ConversationTerminal({
     onTyped?.();
   }, [typed, opened]);
   return (
-    <div className="page-agent-terminal workspace-terminal">
-      <AgentTerminal
-        key={attempt}
-        url={`${api}/terminal`}
-        onOpened={setOpened}
-        onEnded={setEnded}
-      />
-      {ended && (
-        <p className="workspace-confirm">
-          The terminal {ended === 'exited' ? 'ended' : 'lost its session'}.{' '}
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
+    <div className="term-halves">
+      <div className="term-half">
+        <AgentTerminal
+          key={attempt}
+          url={`${api}/terminal`}
+          onOpened={setOpened}
+          onEnded={setEnded}
+        />
+        {ended && !ending && (
+          <TerminalEnd
+            why={ended}
+            onAgain={() => {
               setEnded(null);
               setAttempt((n) => n + 1);
             }}
-          >
-            Open again
-          </button>
-        </p>
-      )}
+          />
+        )}
+      </div>
     </div>
   );
 }

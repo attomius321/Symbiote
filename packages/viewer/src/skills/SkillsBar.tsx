@@ -43,6 +43,7 @@ export function SkillsBar({
   onlyText,
   shown,
   inspector,
+  activity,
   onNew,
   onDelete,
   onImprove,
@@ -69,6 +70,8 @@ export function SkillsBar({
   /** Both panes, or the one a narrow window shows. */
   shown: 'both' | 'list' | 'picked';
   inspector: InspectorState;
+  /** What Scribe does or waits for, in the middle. */
+  activity: ReactNode;
   onNew: () => void;
   onDelete: () => void;
   onImprove: () => void;
@@ -246,6 +249,7 @@ export function SkillsBar({
             ? { label: 'All skills', onBack }
             : undefined
       }
+      activity={activity}
       actions={actions}
       end={shown !== 'list' && <InspectorButton state={inspector} disabled={none || onlyText} />}
     />

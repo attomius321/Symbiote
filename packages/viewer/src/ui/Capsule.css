@@ -9,6 +9,11 @@
   min-width: 150px;
 }
 
+/* Between the page's title and its commands. */
+.page-title + :is(.capsule-box, .asks) {
+  margin-right: auto;
+}
+
 .capsule {
   position: relative;
   display: flex;
@@ -48,12 +53,18 @@
   height: 15px;
 }
 
+/* Whole while the line has room for it after its sign: sharing the shrink with its detail, it lost a
+   hundredth of a pixel and ended in "…". */
 .capsule-says > b {
   flex: none;
+  max-width: calc(100% - 23px);
+  overflow: hidden;
   font-weight: 500;
+  text-overflow: ellipsis;
 }
 
 .capsule-detail {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
@@ -92,11 +103,6 @@
   padding-right: 8px;
 }
 
-/* The space at its other side, as wide as the title's: it stands between the two. */
-.page-gap {
-  flex: 1 1 0;
-}
-
 .capsule-pop {
   position: absolute;
   top: calc(100% + 9px);
@@ -126,6 +132,7 @@
 .capsule-buttons {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
 }
@@ -152,15 +159,4 @@
 .page-head .capsule-pop .button:not(.secondary, .ghost, .danger) {
   background: var(--primary);
   font-weight: 500;
-}
-
-/* No room for its words: its sign and its state's word. */
-@media (max-width: 1180px) {
-  .capsule-box {
-    flex: 0 1 auto;
-  }
-
-  .capsule-says > :is(.capsule-detail, .capsule-at) {
-    display: none;
-  }
 }

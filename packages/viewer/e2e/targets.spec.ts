@@ -61,7 +61,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await page.keyboard.press('Escape');
 
     await visit(page, 'New Workspace', 'start', '.start-brief');
-    await visit(page, 'Nucleus', 'nucleus', '.nucleus-card');
+    await visit(page, 'Nucleus', 'nucleus', '.page.nucleus .agent-terminal');
     await visit(page, 'Skills', 'skills', '.skills-list');
     await visit(page, 'the Monitor', 'monitor', '.monitor-numbers');
     await visit(page, 'Issues', 'issues', '.issues-problem');

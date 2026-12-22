@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Skill, SkillChange } from '@symbiote/core';
-import { Conversation } from '../nucleus/Conversation.js';
+import { PageAgentCapsule } from '../nucleus/Conversation.js';
 import type { Route } from '../shell/pages.js';
 import { useShell } from '../shell/shell-context.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
@@ -24,7 +24,7 @@ import { folderOf, skillPlace } from './library.js';
 import { LibraryPane } from './LibraryPane.js';
 import { NewSkill, type NewSkillForm } from './NewSkill.js';
 import { addressOf, LIBRARY, namesOne, NEW, openOf, SCRIBE } from './open.js';
-import { scribeAgent } from './scribe-agent.js';
+import { ScribePane } from './ScribePane.js';
 import { SkillEditor } from './SkillEditor.js';
 import { SkillInspector } from './SkillInspector.js';
 import { deleteWords, isSkillEdited, newSkillProblems, skillGitNote } from './skills.js';
@@ -236,11 +236,7 @@ export function SkillsPage() {
 
   let pane: ReactNode = null;
   if (state && open === SCRIBE) {
-    pane = (
-      <div className="pane skills-pane skills-scribe">
-        <Conversation agent={scribeAgent(scribe, asking, () => setAsking(undefined))} />
-      </div>
-    );
+    pane = <ScribePane state={scribe} typed={asking} onTyped={() => setAsking(undefined)} />;
   } else if (state && open === LIBRARY && library) {
     pane = (
       <LibraryPane
@@ -310,6 +306,13 @@ export function SkillsPage() {
         onlyText={onlyText}
         shown={shown}
         inspector={inspector}
+        activity={
+          <PageAgentCapsule
+            conversation={scribe?.conversation ?? null}
+            name="Scribe"
+            {...(open === SCRIBE && shown !== 'list' ? {} : { onTerminal: () => show(SCRIBE) })}
+          />
+        }
         onNew={() => show(NEW)}
         onDelete={() => setDeleting(true)}
         onImprove={() => current && improve(current)}

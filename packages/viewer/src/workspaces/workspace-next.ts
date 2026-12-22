@@ -25,9 +25,8 @@ import { askedFor } from './thread-items.js';
 /** Where a workspace's card is listed (V48); Hive at work a group of its own (decision 698). */
 export type WorkspaceGroup = 'waiting' | 'review' | 'stopped' | 'hive' | 'working' | 'done';
 
-/** A workspace's mark on its branch's badges and in the workspaces view. */
+/** A workspace's state on its branch's badges: the sign by its tone, what is next in its title. */
 export interface AgentChip {
-  mark: string;
   tone: 'working' | 'hive' | 'waiting' | 'ready' | 'failed' | 'idle' | 'done';
   title: string;
 }
@@ -41,19 +40,13 @@ export interface WorkspaceNext {
   blocked?: string;
   /** While it works and its tools are recorded (V48f): "Running pnpm test", "Thinking". */
   doing?: string;
-  /** Hive's words (HV2): Symbiote's, so no agent's mark before them. */
+  /** Hive's words (HV2): Symbiote's, not the agent's. */
   hive?: true;
   /** A link at the end of `text` (HV8): the request Hive waits on, or landed through. */
   link?: { href: string; text: string };
   /** Hive holds its next start for usage (HV5): the status bar says when it pauses and goes on. */
   paused?: true;
 }
-
-const chip = (mark: string, tone: AgentChip['tone'], title: string): AgentChip => ({
-  mark,
-  tone,
-  title,
-});
 
 /**
  * Merged, as the pages count it: not while Hive's request, merged on its forge, waits for the
@@ -74,15 +67,13 @@ export function workspaceNext(
   review?: BranchReviewSummary,
   now = Date.now(),
 ): WorkspaceNext {
-  const next = (
-    group: WorkspaceGroup,
-    text: string,
-    c: AgentChip['mark'],
-    tone: AgentChip['tone'],
-  ): WorkspaceNext => ({ group, text, chip: chip(c, tone, text) });
-  const stopped = (text: string, c: AgentChip['mark'], tone: AgentChip['tone']) =>
-    next('stopped', text, c, tone);
-  if (workspace.tip === null) return stopped('Its branch is gone', '!', 'failed');
+  const next = (group: WorkspaceGroup, text: string, tone: AgentChip['tone']): WorkspaceNext => ({
+    group,
+    text,
+    chip: { tone, title: text },
+  });
+  const stopped = (text: string, tone: AgentChip['tone']) => next('stopped', text, tone);
+  if (workspace.tip === null) return stopped('Its branch is gone', 'failed');
   const { agent, activity, hive } = workspace;
   /** What the agent does now, in words (V48f): "Running pnpm test", "Thinking". */
   const doingWords = () => {
@@ -97,8 +88,8 @@ export function workspaceNext(
   // Hive mode (HV4, decision 774): every state of a workspace Hive drives is Hive's, in its group,
   // from its brief to landed; landed or answered, Done. Nothing waits for the person.
   if (hive && !hive.off) {
-    const said = (text: string, mark: string, tone: AgentChip['tone']): WorkspaceNext => ({
-      ...next('hive', text, mark, tone),
+    const said = (text: string, tone: AgentChip['tone']): WorkspaceNext => ({
+      ...next('hive', text, tone),
       hive: true,
     });
     // HV8: by a pull or merge request, its link at the end of the card's line.
@@ -108,71 +99,69 @@ export function workspaceNext(
     if (hive.step !== 'landed' && waitsForCheckout(hive.request)) {
       const waiting = hive.request;
       return {
-        ...said(checkoutLine(waiting), '⚙', 'hive'),
+        ...said(checkoutLine(waiting), 'hive'),
         link: { href: waiting.url, text: requestName(waiting) },
       };
     }
     if (mergedForCard(workspace) || hive.step === 'landed') {
-      const done = next('done', landedLine(hive.landing, request), '✓', 'done');
+      const done = next('done', landedLine(hive.landing, request), 'done');
       if (!request || hive.landing?.outcome !== 'landed') return done;
       return {
         ...done,
         link: { href: request.url, text: `${requestName(request).split(' ')[0]}` },
       };
     }
-    if (hive.step === 'answered') return next('done', 'Answered: read its report', '✓', 'done');
+    if (hive.step === 'answered') return next('done', 'Answered: read its report', 'done');
     if (hive.step === 'stuck')
-      return said(`Stopped: ${hive.note ?? 'Hive cannot go on'}`, '!', 'failed');
+      return said(`Stopped: ${hive.note ?? 'Hive cannot go on'}`, 'failed');
     // HV5: its next start held for usage, from its record; no agent at work, so no spinner.
     if (hive.pause && agent.state !== 'working') {
-      return { ...said(pauseWords(hive.pause, now), '·', 'idle'), paused: true };
+      return { ...said(pauseWords(hive.pause, now), 'idle'), paused: true };
     }
     if (hive.step === 'landing') {
       const text = landingLine(hive.landing, request);
-      const asked = said(text, '⚙', 'hive');
+      const asked = said(text, 'hive');
       if (!request || !text.endsWith(requestName(request))) return asked;
       return { ...asked, link: { href: request.url, text: requestName(request) } };
     }
-    if (hive.step === 'checking') return said('Hive: running the check', '⚙', 'hive');
-    if (hive.step === 'reviewing') return said('Hive: reviewing', '⚙', 'hive');
+    if (hive.step === 'checking') return said('Hive: running the check', 'hive');
+    if (hive.step === 'reviewing') return said('Hive: reviewing', 'hive');
     switch (agent.state) {
       case 'working': {
-        // The writer's words are its agent's: its mark before them.
+        // The writer's words are its agent's.
         const words = doingWords();
-        return { ...next('hive', 'Writing', '⚙', 'working'), ...(words ? { doing: words } : {}) };
+        return { ...next('hive', 'Writing', 'working'), ...(words ? { doing: words } : {}) };
       }
       case 'ready':
       case 'done':
-        return said('Hive: reading its turn', '⚙', 'hive');
+        return said('Hive: reading its turn', 'hive');
       case 'plan-ready':
-        return said('Hive: OKing its plan', '⚙', 'hive');
+        return said('Hive: OKing its plan', 'hive');
       case 'needs-you':
-        return said('Hive: answering for you', '⚙', 'hive');
+        return said('Hive: answering for you', 'hive');
       case 'failed':
       case 'not-started':
-        return said('Hive: starting its agent again', '⚙', 'hive');
+        return said('Hive: starting its agent again', 'hive');
       default:
-        return next('hive', 'Its agent is not running', '·', 'idle');
+        return next('hive', 'Its agent is not running', 'idle');
     }
   }
   // Hive off while its merged request waits for the person's checkout (HV8): not done yet.
   if (hive && waitsForCheckout(hive.request) && hive.step !== 'landed') {
-    return stopped(`Hive off: ${checkoutLine(hive.request)}`, '·', 'idle');
+    return stopped(`Hive off: ${checkoutLine(hive.request)}`, 'idle');
   }
-  if (workspace.merged) return next('done', 'Merged', '✓', 'done');
+  if (workspace.merged) return next('done', 'Merged', 'done');
   const waits = (text: string): WorkspaceNext => {
     const blocked = blockedOn(workspace);
-    return { ...next('waiting', text, '?', 'waiting'), ...(blocked ? { blocked } : {}) };
+    return { ...next('waiting', text, 'waiting'), ...(blocked ? { blocked } : {}) };
   };
   // Hive's steps (HV2): a turn that ended is Hive's to act on, not the person's to review; the
   // writer at work or waiting on the person reads as any workspace's.
   if (hive) {
     if (hive.paused && agent.state !== 'working') {
-      if (hive.step === 'checking')
-        return stopped('Hive off: paused before the check', '·', 'idle');
-      if (hive.step === 'reviewing')
-        return stopped('Hive off: paused before the review', '·', 'idle');
-      if (hive.step === 'writing') return stopped('Hive off: paused', '·', 'idle');
+      if (hive.step === 'checking') return stopped('Hive off: paused before the check', 'idle');
+      if (hive.step === 'reviewing') return stopped('Hive off: paused before the review', 'idle');
+      if (hive.step === 'writing') return stopped('Hive off: paused', 'idle');
     }
     if (hive.step === 'stuck' && agent.state !== 'working') {
       return waits(`Hive stopped: ${hive.note ?? 'it needs you'}`);
@@ -181,7 +170,7 @@ export function workspaceNext(
   switch (agent.state) {
     case 'working': {
       const words = doingWords();
-      return { ...next('working', 'Working', '⚙', 'working'), ...(words ? { doing: words } : {}) };
+      return { ...next('working', 'Working', 'working'), ...(words ? { doing: words } : {}) };
     }
     case 'needs-you':
       if (agent.interrupted) return waits('Interrupted: waiting for you');
@@ -190,26 +179,26 @@ export function workspaceNext(
       return waits('Plan ready: read it and answer');
     case 'failed': {
       const why = agent.error?.split('\n')[0];
-      return stopped(why ? `Its agent failed: ${why}` : 'Its agent failed', '!', 'failed');
+      return stopped(why ? `Its agent failed: ${why}` : 'Its agent failed', 'failed');
     }
     case 'not-started':
-      return stopped(`Not started: ${(agent.error ?? '').split('\n')[0] ?? ''}`, '!', 'failed');
+      return stopped(`Not started: ${(agent.error ?? '').split('\n')[0] ?? ''}`, 'failed');
     case 'no-agent':
-      return stopped('No agent: give it the prompt', '!', 'failed');
+      return stopped('No agent: give it the prompt', 'failed');
     case 'unknown':
-      return stopped(`Its agent's state is unknown: ${agent.error ?? ''}`, '·', 'idle');
+      return stopped(`Its agent's state is unknown: ${agent.error ?? ''}`, 'idle');
     default:
       break;
   }
   if (workspace.ahead === 0) {
     // Finished without commits: its report is the work to look at (V48).
     if (agent.state === 'done' || agent.state === 'ready') {
-      return next('review', 'Finished without commits', '●', 'ready');
+      return next('review', 'Finished without commits', 'ready');
     }
-    return stopped(agent.state === 'stopped' ? 'Stopped' : 'Not running', '·', 'idle');
+    return stopped(agent.state === 'stopped' ? 'Stopped' : 'Not running', 'idle');
   }
   // Commits to look at: the review says what is next.
-  const toReview = (text: string) => next('review', text, '●', 'ready');
+  const toReview = (text: string) => next('review', text, 'ready');
   const since = review?.refs.find((r) => r.name === workspace.branch)?.since ?? 0;
   if (since > 0) return toReview(`${plural(since, 'commit')} since your review: review again`);
   const verdict = review?.verdict?.head === workspace.tip ? review.verdict : undefined;

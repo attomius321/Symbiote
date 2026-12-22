@@ -40,7 +40,7 @@ describe('the words of what Hive runs now (decisions 697, 699)', () => {
       head: 'Checking 4/4',
       time: '4:12 of ~7 min',
       detail: 'pnpm test:e2e',
-      line: 'Checking 4/4: pnpm test:e2e · 4:12 of ~7 min',
+      line: 'Checking 4/4: pnpm test:e2e, 4:12 of ~7 min',
     });
   });
 
@@ -51,13 +51,13 @@ describe('the words of what Hive runs now (decisions 697, 699)', () => {
       head: 'Checking 2/4',
       time: '1:10',
       detail: 'pnpm check',
-      line: 'Checking 2/4: pnpm check · 1:10',
+      line: 'Checking 2/4: pnpm check, 1:10',
     });
   });
 
   it('a check of one command has no place among others', () => {
     const live = check({ commands: ['npm test'], step: 0, since: at(0), done: [] });
-    expect(liveWords({ live }, T0 + 42_000)?.line).toBe('Checking: npm test · 0:42');
+    expect(liveWords({ live }, T0 + 42_000)?.line).toBe('Checking: npm test, 0:42');
   });
 
   it('the running review: its time and what the reviewer runs now; no check found said', () => {
@@ -71,14 +71,14 @@ describe('the words of what Hive runs now (decisions 697, 699)', () => {
       head: 'Reviewing',
       time: '1:05',
       detail: 'Bash: pnpm vitest run x.test.ts',
-      line: 'Reviewing · 1:05 · Bash: pnpm vitest run x.test.ts',
+      line: 'Reviewing, 1:05, Bash: pnpm vitest run x.test.ts',
     });
     expect(
       liveWords(
         { live: { kind: 'review', started: at(0) }, note: 'no check is set or found: check it' },
         T0 + 35_000,
       )?.line,
-    ).toBe('Reviewing · 0:35 · no check found');
+    ).toBe('Reviewing, 0:35, no check found');
     expect(
       liveWords(
         { live: { kind: 'review', started: at(0), phase: 'install', title: 'pnpm install' } },

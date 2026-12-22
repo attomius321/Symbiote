@@ -76,12 +76,7 @@ export function PageHead({
         </div>
         {line !== undefined && <div className="page-line">{line}</div>}
       </div>
-      {middle && (
-        <>
-          {middle}
-          <span className="page-gap" />
-        </>
-      )}
+      {middle}
       {actions && <div className="page-actions">{actions}</div>}
       {end !== undefined && <div className="page-end">{end}</div>}
       {frame.trail}
