@@ -93,6 +93,24 @@ export function useGitMenus({
     entry: BranchEntry;
   } | null>(null);
   const [tagMenu, setTagMenu] = useState<{ at: { x: number; y: number }; tag: Tag } | null>(null);
+  const [stashMenu, setStashMenu] = useState<{
+    at: { x: number; y: number };
+    stash: StashEntry;
+  } | null>(null);
+  // Each opens at a point of the window. The same functions from render to render: the branches' pane
+  // is drawn again only when it changed, not on every step of a scroll (V119).
+  const openBranchMenu = useCallback(
+    (entry: BranchEntry, x: number, y: number) => setBranchMenu({ at: { x, y }, entry }),
+    [],
+  );
+  const openTagMenu = useCallback(
+    (tag: Tag, x: number, y: number) => setTagMenu({ at: { x, y }, tag }),
+    [],
+  );
+  const openStashMenu = useCallback(
+    (stash: StashEntry, x: number, y: number) => setStashMenu({ at: { x, y }, stash }),
+    [],
+  );
   // A git write asked first (decisions 636–645).
   const [question, setQuestion] = useState<Ask | null>(null);
 
@@ -404,10 +422,6 @@ export function useGitMenus({
       );
   };
   /** A stash's menu (decision 639): apply or pop it at once; drop it once asked. */
-  const [stashMenu, setStashMenu] = useState<{
-    at: { x: number; y: number };
-    stash: StashEntry;
-  } | null>(null);
   const stashItems = (entry: StashEntry): RowMenuItem[] => {
     const words = stashWords(entry);
     const apply = (action: 'apply' | 'pop') => () => {
@@ -467,12 +481,15 @@ export function useGitMenus({
     setRefAction,
     branchMenu,
     setBranchMenu,
+    openBranchMenu,
     branchMenuItems,
     tagMenu,
     setTagMenu,
+    openTagMenu,
     tagMenuItems,
     stashMenu,
     setStashMenu,
+    openStashMenu,
     stashItems,
     question,
     setQuestion,

@@ -305,9 +305,9 @@ function History({
     stashMenu,
     question,
     setQuestion,
-    setBranchMenu,
-    setTagMenu,
-    setStashMenu,
+    openBranchMenu,
+    openTagMenu,
+    openStashMenu,
     openMenu,
     checkoutBranch,
     checkoutTag,
@@ -404,6 +404,7 @@ function History({
     [scope, shell, jump],
   );
   goToTag.current = ({ name, sha }) => goToCommit(sha, name);
+  const onGoTag = useCallback((tag: { name: string; sha: string }) => goToTag.current(tag), []);
   /** A commit of a file's history or blame (decision 643): its row, the file open there. */
   const goToFile = useCallback(
     ({ sha, path }: { sha: string; path: string }) =>
@@ -541,12 +542,12 @@ function History({
             filterRef={filterRef}
             onGo={goToBranch}
             onCheckout={checkoutBranch}
-            onMenu={(entry, x, y) => setBranchMenu({ at: { x, y }, entry })}
-            onGoTag={goToTag.current}
+            onMenu={openBranchMenu}
+            onGoTag={onGoTag}
             onCheckoutTag={checkoutTag}
-            onTagMenu={(tag, x, y) => setTagMenu({ at: { x, y }, tag })}
+            onTagMenu={openTagMenu}
             stashes={stashes}
-            onStash={(stash, x, y) => setStashMenu({ at: { x, y }, stash })}
+            onStash={openStashMenu}
           />
           <div
             className={`commits-main${below ? ' below' : ''}${resizing ? ' resizing' : ''}`}

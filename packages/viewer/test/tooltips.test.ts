@@ -93,6 +93,11 @@ describe('longDate (V54)', () => {
   it('writes a date out, with the day, in the locale asked', () => {
     // Intl's own punctuation, which ICU versions differ on.
     expect(longDate('2026-10-25T17:02:16', 'en-GB')).toMatch(/^Sun,? 25 Oct 2026,? 17:02$/);
+    // 24 hours in every language, as each time of day in Symbiote (V119).
+    expect(longDate('2026-10-25T17:02:16', 'en-US')).toMatch(/^Sun,? Oct 25,? 2026,? 17:02$/);
+    expect(longDate('2026-10-25T00:05:00', 'en-US')).toMatch(/ 00:05$/);
+    // What is no date is said, as `toLocaleString` does: a format throws on it.
+    expect(longDate('no date')).toBe('Invalid Date');
   });
 });
 

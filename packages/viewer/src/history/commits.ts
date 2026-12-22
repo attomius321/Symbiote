@@ -359,8 +359,21 @@ function daysBefore(date: Date, now: number): number {
   return Math.round((midnight - day) / (24 * 60 * MINUTE));
 }
 
-const dayOf = (date: Date, locale?: string) =>
-  date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+/**
+ * A date in words, in the person's locale unless one is asked. Its format is made once a locale: one
+ * made for each date was a third of what a scroll of the commits ran (V119).
+ */
+const dateWords = (options: Intl.DateTimeFormatOptions) => {
+  const made = new Map<string | undefined, Intl.DateTimeFormat>();
+  return (date: Date, locale?: string): string => {
+    if (Number.isNaN(date.getTime())) return 'Invalid Date';
+    const format = made.get(locale) ?? new Intl.DateTimeFormat(locale, options);
+    made.set(locale, format);
+    return format.format(date);
+  };
+};
+
+const dayOf = dateWords({ day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * A date in the commits' table (V119): how long ago while it is today, Yesterday, a week's days,
@@ -385,19 +398,22 @@ export function dayAndTime(iso: string, now: number, locale?: string): string {
   return `${day} at ${timeOfDay(iso)}`;
 }
 
+const dayAndClock = dateWords({
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 /**
- * A date written out with its day and time (V54): a tooltip's "Sun, 25 Oct 2026, 17:02", in the
- * person's locale unless one is asked (the tests').
+ * A date written out with its day and time (V54), 24 hours in every language (V119): a tooltip's
+ * "Sun, 25 Oct 2026, 17:02", in the person's locale unless one is asked (the tests').
  */
 export function longDate(iso: string, locale?: string): string {
-  return new Date(iso).toLocaleString(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return dayAndClock(new Date(iso), locale);
 }
 
 /** What a diff page's `api/graph` said: the graph, or how its analysis is going. */
