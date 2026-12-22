@@ -1,0 +1,125 @@
+import { expect, test, type Page } from '@playwright/test';
+import { illegible } from './legible.js';
+import { manyRows, mockOverview, normalMocks } from './overview-data.js';
+import { serveCommits, serveWorkspaces, type Running } from './symbiote.js';
+
+// Every word can be read over every background (V119, decision 1260): 4.5:1, an icon 3:1, held
+// against the pixels really behind it. At the clearest glass, over the worst picture the band allows
+// (`BAND` in shell/background-picture.ts: what a white one becomes in the dark, a black one in the
+// light) and Symbiote's brightest; with a white or a black screen under the toolbar; and solid.
+// The tokens' own guard (test/tokens.test.ts) computes the same for the grounds it is told of.
+let symbiote: Running;
+const errors: string[] = [];
+
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on('pageerror', (error) => errors.push(error.message));
+});
+
+test.afterEach(() => {
+  symbiote.stop();
+  expect(errors).toEqual([]);
+});
+
+const POLL = { timeout: 15_000 };
+const THEMES = ['dark', 'light'] as const;
+type Theme = (typeof THEMES)[number];
+
+/** The band's end in each theme, as a flat picture. */
+const WORST: Record<Theme, number> = { dark: 170, light: 110 };
+
+/** Opens the app in a theme; the person's own picture is the worst one. */
+async function open(page: Page, theme: Theme): Promise<void> {
+  await page.addInitScript((theme) => {
+    localStorage.setItem('symbiote.viewer.theme', theme);
+  }, theme);
+  const end = WORST[theme];
+  await page.route('**/backgrounds/own-*.webp*', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50" fill="rgb(${end},${end},${end})"/></svg>`,
+    }),
+  );
+}
+
+/** Shows a background and a glass now, as Settings does, and waits for its picture. */
+const show = (page: Page, background: string, glass: number) =>
+  page.evaluate(
+    async ([background, glass]) => {
+      const look = window.symbioteLook!;
+      look.show({ ...look.appearance, background, glass, own: 1 });
+      const wall = /url\("(.*)"\)/.exec(document.documentElement.style.getPropertyValue('--wall'));
+      if (!wall) return;
+      const picture = new Image();
+      picture.src = wall[1]!;
+      await picture.decode();
+    },
+    [background, glass] as const,
+  );
+
+/** What is on the page now, over each ground: nothing under its contrast. */
+async function expectLegible(page: Page, name: string, theme: Theme): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  const hold = async (over: string, behind?: string) => {
+    const { low, read } = await illegible(page, behind ? { behind } : {});
+    expect.soft(low, `${name}, ${theme}, over ${over}: ${read} words and icons`).toEqual([]);
+    return read;
+  };
+  for (const [background, glass] of [
+    ['own', 0],
+    ['canyon', 0],
+    ['none', 30],
+  ] as const) {
+    await show(page, background, glass);
+    expect(await hold(`${background} at ${glass}`), `${name}: words read`).toBeGreaterThan(20);
+  }
+  await show(page, 'hills', 0);
+  const screen = theme === 'dark' ? '#ffffff' : '#000000';
+  await hold(`a ${screen} screen under the toolbar`, screen);
+}
+
+for (const theme of THEMES) {
+  test(`the pages, ${theme}`, async ({ page }) => {
+    symbiote = await serveWorkspaces({ terminal: false });
+    await open(page, theme);
+    for (const [name, path, ready] of [
+      ['New Workspace', 'start', '.start-form'],
+      ['Nucleus', 'nucleus', '.page.nucleus'],
+      ['Skills', 'skills', '.skills-list'],
+      ['the Monitor', 'monitor', '.monitor-place'],
+      ['Settings, Appearance', 'settings?prompt=appearance', '.wall-row'],
+      ['Settings, Hive', 'settings?prompt=hive', '.pane .group'],
+      ['Live', 'live', '.page.live'],
+      ['History', 'workspace-history', '.history-none'],
+    ] as const) {
+      await page.goto(`${symbiote.url}${path}`);
+      await expect(page.locator(ready).first()).toBeVisible(POLL);
+      await expectLegible(page, name, theme);
+    }
+  });
+
+  test(`Git, a commit picked and the menu open, ${theme}`, async ({ page }) => {
+    symbiote = await serveCommits();
+    await open(page, theme);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(`${symbiote.url}git`);
+    await page.locator('.commit', { hasText: 'Add square' }).click();
+    await expect(page.locator('.git-details .changes-added').first()).toBeVisible(POLL);
+    await expectLegible(page, 'Git', theme);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expectLegible(page, "Git's menu", theme);
+  });
+
+  test(`the Overview, what asks opened, and Find, ${theme}`, async ({ page }) => {
+    symbiote = await serveWorkspaces({ terminal: false });
+    await open(page, theme);
+    await mockOverview(page, manyRows(normalMocks()));
+    await page.goto(`${symbiote.url}overview`);
+    await expect(page.locator('.inbox-item').first()).toBeVisible(POLL);
+    await expectLegible(page, 'the Overview', theme);
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('dialog', { name: 'Find' })).toBeVisible();
+    await expectLegible(page, 'Find', theme);
+  });
+}
