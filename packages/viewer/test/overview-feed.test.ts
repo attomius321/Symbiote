@@ -213,7 +213,7 @@ describe("Hive's events", () => {
     ).toEqual([
       ['Check failed: pnpm test:e2e', 'Retry failed payment webhooks, round 2', 'fail', 'check'],
       ['Check passed', 'Retry failed payment webhooks, round 1', 'ok', 'check'],
-      ['Running review started', 'Retry failed payment webhooks, Opus 5.5', 'run', 'review'],
+      ['Review started', 'Retry failed payment webhooks, Opus 5.5', 'run', 'review'],
       [
         '2 defects proven by failing tests',
         'Retry failed payment webhooks, round 1',

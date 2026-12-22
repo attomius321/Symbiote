@@ -3,6 +3,7 @@
 import {
   checkoutLine,
   landingLine,
+  pauseShort,
   pauseWords,
   requestName,
   waitsForCheckout,
@@ -138,7 +139,7 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
     const into = hive.landing?.into ?? workspace.from ?? 'its branch';
     const by =
       hive.landing?.via === 'request' && hive.request ? `, ${requestName(hive.request)}` : '';
-    return { word: 'Landed', tone: 'ok', detail: `into ${into}${by}` };
+    return { word: 'Landed', tone: 'ok', detail: `in ${into}${by}` };
   }
   if (hive.step === 'answered') return { word: 'Answered', tone: 'ok', detail: 'read its report' };
   if (hive.step === 'stuck') {
@@ -204,7 +205,7 @@ export function hiveRowState(
   if (!hive || tone !== 'run') {
     // Under "Stopped", why it stopped; a pause, until when.
     if (word === 'Stopped') return { state: `${detail[0]?.toUpperCase() ?? ''}${detail.slice(1)}` };
-    return { state: word === 'Paused' ? `Paused, ${detail}` : word };
+    return { state: word === 'Paused' && hive?.pause ? pauseShort(hive.pause, now) : word };
   }
   const round = hive.round > 1 && word !== 'Landing' ? `, round ${hive.round}` : '';
   const since = hive.live?.started ?? (word === 'Writing' ? workspace.activity?.since : undefined);

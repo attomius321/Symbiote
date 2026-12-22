@@ -83,7 +83,7 @@ export function GitDiff({
     );
   if (loaded.diff.kind === 'binary')
     return (
-      <Nothing title="A binary file">
+      <Nothing title="A Binary File">
         <p>It has no lines to show.</p>
       </Nothing>
     );

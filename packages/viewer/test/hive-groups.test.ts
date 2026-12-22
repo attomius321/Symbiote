@@ -1,6 +1,6 @@
 // V92 (decisions 868, 869): the sidenav in Hive mode — In flight, Stopped, Landed today, Earlier —
 // and each row's second line.
-import type { HiveLanding, WorkspaceHive, WorkspaceSummary } from '@symbiote/core';
+import type { HiveLanding, HivePause, WorkspaceHive, WorkspaceSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import { hiveGroups, hiveRowState, hiveRowWords } from '../src/workspaces/workspace-groups.js';
 
@@ -237,7 +237,7 @@ describe("a Hive row's second line (decision 869)", () => {
           hive: hive({ step: 'landed', landing: landed(at(3, 12)) }),
         }),
       ),
-    ).toEqual({ word: 'Landed', tone: 'ok', detail: 'into main' });
+    ).toEqual({ word: 'Landed', tone: 'ok', detail: 'in main' });
   });
 
   it("says a request waiting for the person's merge in the person's violet (HV8)", () => {
@@ -308,5 +308,30 @@ describe("a Hive row's state beside its branch, and its clock (V119)", () => {
       }),
     ).toEqual({ state: 'Budget reached' });
     expect(said({ tip: null, hive: hive() })).toEqual({ state: 'Its branch is gone' });
+  });
+
+  it('says until when it is paused, or what holds it, short enough for the row', () => {
+    const paused = (over: Partial<HivePause>) =>
+      said({
+        agent: ready,
+        hive: hive({
+          pause: {
+            reason: 'usage',
+            minutes: 300,
+            percent: 92,
+            pauseAt: 90,
+            since: started,
+            ...over,
+          },
+        }),
+      });
+    expect(paused({ until: new Date(NOW + 60 * 60_000).toISOString() }).state).toMatch(
+      /^Paused, goes on (tomorrow )?at \d\d:\d\d$/,
+    );
+    expect(paused({})).toEqual({ state: 'Paused for usage' });
+    expect(paused({ reason: 'unknown' })).toEqual({ state: 'Paused, usage not known' });
+    expect(paused({ reason: 'trust', folder: '/tmp/loc' })).toEqual({
+      state: 'Paused, its folder is not trusted',
+    });
   });
 });

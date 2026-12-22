@@ -8,7 +8,6 @@ import { askedBy } from '../src/shell/asks.js';
 import { nucleusName } from '../src/shell/names.js';
 import { routeTitle } from '../src/shell/pages.js';
 import { agentName, promptGroups } from '../src/settings/settings.js';
-import { iconCells, Mind } from '../src/ui/hive-art.js';
 import { startedWith } from '../src/workspaces/run-choices.js';
 
 describe('nucleusName', () => {
@@ -108,34 +107,5 @@ describe('a conversation started under the other name (decision 686)', () => {
     });
     expect(said(undefined, 'Nucleus')).toBeNull();
     expect(said('Alpha Ceph', 'Alpha Ceph')).toBeNull();
-  });
-});
-
-describe("Alpha Ceph's icon (decision 684)", () => {
-  it("is the Mind's core and first ring, where the Mind puts them, inside lucide's grid", () => {
-    const cells = iconCells();
-    expect(cells).toHaveLength(7);
-    // The Mind whose cells these are: a neighbour's centre is √3 cell radii from the core's.
-    const out = cells.find((c) => !c.core);
-    const mind = new Mind(
-      12,
-      12,
-      Math.hypot((out?.x ?? 0) - 12, (out?.y ?? 0) - 12) / Math.sqrt(3),
-    );
-    for (const cell of cells) {
-      const at = mind.cells.find((c) => Math.hypot(c.x - cell.x, c.y - cell.y) < 1e-9);
-      expect(at?.ring).toBeLessThanOrEqual(1);
-      // Every corner of its plate on the 24-unit grid.
-      expect(cell.x - cell.plate).toBeGreaterThanOrEqual(0);
-      expect(cell.x + cell.plate).toBeLessThanOrEqual(24);
-      expect(cell.y - cell.plate).toBeGreaterThanOrEqual(0);
-      expect(cell.y + cell.plate).toBeLessThanOrEqual(24);
-    }
-    // One core, at the middle, its chamber the larger.
-    const cores = cells.filter((c) => c.core);
-    expect(cores).toHaveLength(1);
-    expect(cores[0]).toMatchObject({ x: 12, y: 12 });
-    const ring = cells.find((c) => !c.core);
-    expect(cores[0]?.chamber ?? 0).toBeGreaterThan(ring?.chamber ?? 0);
   });
 });

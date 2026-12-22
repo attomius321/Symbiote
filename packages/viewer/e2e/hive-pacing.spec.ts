@@ -70,9 +70,10 @@ test("over the threshold, a workspace's writer waits for the window's reset, sai
   await page.reload();
 
   // Held at its start: no session, and why, until when, in the viewer's time.
-  // Its row in the sidenav (V92): Paused, why and until when.
-  const said = /^Paused, usage 95 % of the 5-hour window, goes on (?:tomorrow )?at \d\d:\d\d$/;
+  // Its row in the sidebar (V92): Paused, until when; why, in its tip.
+  const said = /^Paused, goes on (?:tomorrow )?at \d\d:\d\d$/;
   await expect(card(page).locator('.ws-row-state')).toHaveText(said);
+  await expect(card(page)).toHaveAttribute('data-tip', /usage 95 % of the 5-hour window/);
   // V116: its branch between its title and its state, as in normal mode.
   await expect(card(page).locator('.ws-row-branch')).toHaveText(BRANCH);
   expect(starts()).toHaveLength(0);
@@ -239,8 +240,10 @@ test('a folder Claude Code does not trust: Hive on and Settings say it, the writ
   expect(on).toEqual({ on: true, untrusted: symbiote.repo });
   await startHalve(page);
   await page.reload();
-  await expect(card(page).locator('.ws-row-state')).toHaveText(
-    `Paused, Claude Code does not trust ${symbiote.repo}`,
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Paused, its folder is not trusted');
+  await expect(card(page)).toHaveAttribute(
+    'data-tip',
+    new RegExp(`Claude Code does not trust ${symbiote.repo}`),
   );
   expect(starts()).toHaveLength(0);
   // Settings' Hive page says it too.

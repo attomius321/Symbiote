@@ -10,6 +10,7 @@ import { Loading } from '../ui/Loading.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
+import { titleCase } from '../ui/title-case.js';
 import { listTime } from '../ui/when-words.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import type { WorkspaceRow } from '../workspaces/workspace-groups.js';
@@ -95,11 +96,11 @@ export function IssueRows({
   if (list.issues.length === 0) {
     const { state, search } = list.of;
     return search ? (
-      <Nothing title="Nothing found">
+      <Nothing title="Nothing Found">
         <p>{emptyWords(state, search)}</p>
       </Nothing>
     ) : (
-      <Nothing title={emptyWords(state, '').replace(/\.$/, '')} />
+      <Nothing title={titleCase(emptyWords(state, '').replace(/\.$/, ''))} />
     );
   }
   return (

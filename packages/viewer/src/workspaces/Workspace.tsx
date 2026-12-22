@@ -33,7 +33,7 @@ import { allRows, workspaceGroups, type WorkspaceRow } from './workspace-groups.
 import { mergedForCard } from './workspace-next.js';
 import { startedWith } from './run-choices.js';
 import { replyMode, verdictToSend } from './thread-items.js';
-import { GIT_PAGE } from '../shell/pages.js';
+import { GIT_PAGE, hrefOf } from '../shell/pages.js';
 import { useShell, type Notice } from '../shell/shell-context.js';
 import { shellName, shellOfUrl, shownTab } from './shells.js';
 import { readWorkspacesAgain, useWorkspaces } from './useWorkspaces.js';
@@ -454,11 +454,7 @@ function WorkspacePanel({
       <WorkspaceHead
         row={row}
         mark={mark}
-        back={
-          fromLiveHere
-            ? { label: 'Back to Live', onBack: () => shell?.navigate({ page: 'live' }) }
-            : undefined
-        }
+        back={fromLiveHere ? { label: 'Back to Live', href: hrefOf({ page: 'live' }) } : undefined}
         activity={
           <AgentCapsule
             row={row}

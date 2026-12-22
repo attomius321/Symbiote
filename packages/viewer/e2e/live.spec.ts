@@ -207,7 +207,7 @@ test('a wire told after the first paint pulses once; those drawn at it do not (1
     to: 'limits',
     tone: 'idle',
     icon: 'spend',
-    words: 'Spend read: $18.49 of $25',
+    words: 'Spent $18.49 of $25',
     at: m.at,
   };
   await sendChange(page, { hive: { ...m.hive, wires: [...m.hive.wires, told] } });
@@ -218,9 +218,9 @@ test('a wire told after the first paint pulses once; those drawn at it do not (1
   await page.clock.fastForward(5_000);
   await expect(pulse).toHaveCount(0);
   await sendChange(page, {
-    hive: { ...m.hive, wires: [...m.hive.wires, { ...told, words: 'Spend read' }] },
+    hive: { ...m.hive, wires: [...m.hive.wires, { ...told, words: 'Spent $18.49' }] },
   });
-  await expect(canvas(page).locator('.live-chip', { hasText: 'Spend read' })).toHaveCount(1);
+  await expect(canvas(page).locator('.live-chip', { hasText: 'Spent $18.49' })).toHaveCount(1);
   await expect(pulse).toHaveCount(0);
 });
 

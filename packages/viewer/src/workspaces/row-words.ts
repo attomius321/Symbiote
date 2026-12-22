@@ -228,7 +228,7 @@ export function mergeRowWords(
         ? words('fail', 'Check failed', check.failed ? [check.failed] : [])
         : words('fail', 'Failed', entry.message ? [entry.message.split('\n')[0] ?? ''] : []);
     case 'landed':
-      return words('ok', 'Landed', [`into ${entry.into}`]);
+      return words('ok', 'Landed', [`in ${entry.into}`]);
     case 'needs-you':
       return words('you', 'Needs you', entry.message ? [entry.message.split('\n')[0] ?? ''] : []);
     default:

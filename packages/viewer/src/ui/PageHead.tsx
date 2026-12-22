@@ -27,8 +27,8 @@ export function PageHead({
   beside?: ReactNode;
   /** Under the title, muted, cut to one line. */
   line?: ReactNode;
-  /** Out of what was opened from another page: where it goes, an address where that is a document of
-   * its own. `keys`: what does the same. */
+  /** Out of what was opened from another page: its address, or what goes back where the page has none
+   * for it. `keys`: what does the same. */
   back?:
     | { label: string; onBack: () => void; keys?: string }
     | { label: string; href: string }

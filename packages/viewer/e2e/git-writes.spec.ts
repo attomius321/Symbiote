@@ -279,7 +279,7 @@ test('no commit yet: the changes are picked, and the first commit is made from t
   const fresh = await serveNewRepository();
   cleanups.push(() => fresh.stop());
   await page.goto(`${fresh.url}git`);
-  await expect(page.getByRole('heading', { name: 'No commits yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No Commits Yet' })).toBeVisible();
   // There is nothing else to pick: the pane shows them, not "Select a commit".
   await expect(pane(page)).toHaveAttribute('aria-label', 'Uncommitted changes');
   await expect(page.locator('.commit.working')).toHaveClass(/cursor/);

@@ -390,7 +390,7 @@ test('normal mode: Live second in the sidebar, `l` opens its page; no workspace,
   await expect(page).toHaveURL(/\/live$/);
   await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.live-head h1')).toHaveText('Live');
-  await expect(page.locator('.live-nothing')).toContainText('No workspace open');
+  await expect(page.locator('.live-nothing')).toContainText('No Workspace Open');
   await expect(line(page)).toHaveText('No agent at work, nothing waits for you');
   await expect(
     page.locator('.live-head').getByRole('button', { name: 'New Workspace' }),

@@ -180,7 +180,7 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
       return {
         icon: 'review',
         tone: 'run',
-        what: 'Running review started',
+        what: 'Review started',
         ...(sha ? { detail: sha } : {}),
       };
     }
@@ -365,7 +365,7 @@ export function spendWords(spent: number, budget: number | null): HiveWords {
   return {
     icon: 'spend',
     tone: 'idle',
-    what: `Spend read: ${dollars(spent)}${budget ? ` of ${dollars(budget)}` : ''}`,
+    what: `Spent ${dollars(spent)}${budget ? ` of ${dollars(budget)}` : ''}`,
   };
 }
 

@@ -90,7 +90,7 @@ export function CommitList({
         />
       )}
       {rows === 0 ? (
-        <Nothing icon={<CommitIcon />} title="No commits yet">
+        <Nothing icon={<CommitIcon />} title="No Commits Yet">
           <p>The first one, on any branch, shows here.</p>
         </Nothing>
       ) : (

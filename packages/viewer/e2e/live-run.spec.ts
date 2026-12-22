@@ -71,7 +71,7 @@ test('a Hive workspace on the real stream: New Goal, its wires, Hive off and on,
   await hive(page, true);
   await page.goto(`${symbiote.url}live`);
   await expect(line(page)).toHaveText('Nothing in flight');
-  await expect(page.locator('.live-nothing')).toContainText('No Hive workspace open');
+  await expect(page.locator('.live-nothing')).toContainText('No Hive Workspace Open');
 
   // New Goal, from Live's toolbar.
   await page.getByRole('button', { name: 'New Goal' }).click();

@@ -372,7 +372,7 @@ test('History a pane at a time in a narrow window, and one kind of work (V119)',
   await rowOf(page, OLD).click();
   await expect(picked(page, OLD)).toBeVisible();
   await expect(list(page)).toBeHidden();
-  await page.getByRole('button', { name: 'All finished workspaces' }).click();
+  await page.getByRole('link', { name: 'All finished workspaces' }).click();
   await expect(rowOf(page, OLD)).toBeVisible();
   await expect(picked(page, OLD)).toHaveCount(0);
   await page.goBack();
@@ -387,6 +387,6 @@ test('History a pane at a time in a narrow window, and one kind of work (V119)',
 test('History with nothing finished says where workspaces come from', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}workspace-history`);
-  await expect(page.locator('.history-none')).toContainText('No finished workspaces yet');
+  await expect(page.locator('.history-none')).toContainText('No Finished Workspaces Yet');
   await expect(page.locator('.page-line')).toContainText('0 finished workspaces');
 });

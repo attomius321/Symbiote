@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { IssueFilter, IssueListAnswer } from '@symbiote/core';
 import { useHive } from '../shell/hive.js';
+import { hrefOf } from '../shell/pages.js';
 import { useShell } from '../shell/shell-context.js';
 import { Help } from '../ui/Help.js';
 import { getJson } from '../ui/http.js';
@@ -193,9 +194,7 @@ export function IssuesPage({
       }
       line={line && <span {...tip(forge && projectWords(forge))}>{line}</span>}
       back={
-        onePane && number
-          ? { label: 'All issues', onBack: () => shell?.navigate({ page: 'issues' }) }
-          : undefined
+        onePane && number ? { label: 'All issues', href: hrefOf({ page: 'issues' }) } : undefined
       }
       actions={
         <>
@@ -372,7 +371,7 @@ export function IssuesPage({
             />
           )}
           {!number && (onQueue ? queue.entries.length : list.issues.length) > 0 && (
-            <Nothing icon={<IssuesIcon />} title="No issue picked">
+            <Nothing icon={<IssuesIcon />} title="No Issue Picked">
               <p>Pick an issue to read it.</p>
             </Nothing>
           )}

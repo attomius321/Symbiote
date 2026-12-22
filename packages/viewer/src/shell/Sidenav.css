@@ -274,6 +274,10 @@
   background: var(--hover);
 }
 
+.sidenav .group-fold:focus-visible {
+  outline-offset: -3px;
+}
+
 .workspace-list {
   margin: 0;
   padding: 0;
@@ -494,11 +498,14 @@
 }
 
 /* The subscriptions' use: a line each. */
+/* The 4 px round it are for the ring of what is in it. */
 .usage-box {
   display: flex;
   align-items: center;
   gap: 9px;
   min-width: 0;
+  margin: -4px;
+  padding: 4px;
   overflow: hidden;
   color: var(--muted);
 }

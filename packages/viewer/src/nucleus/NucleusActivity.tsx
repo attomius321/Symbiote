@@ -80,7 +80,7 @@ export function NucleusActivity({
   if (!activity) return <Reading>Reading what {name} did…</Reading>;
   if (activity.lines.length === 0) {
     return (
-      <Nothing icon={<ActivityIcon />} title="Nothing recorded yet">
+      <Nothing icon={<ActivityIcon />} title="Nothing Recorded Yet">
         <p>
           What {name} does is recorded from its next conversation, or its session&apos;s next wake.
         </p>

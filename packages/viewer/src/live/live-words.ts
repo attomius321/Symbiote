@@ -4,7 +4,6 @@
 // fact, what goes on at its foot, its last steps. A participant on the spine: its name and a line
 // from the `hive`, `merges` and `nucleus` parts. A hand-off: Hive's words for it. Pure.
 import type {
-  HivePause,
   IssueQueueEntry,
   LiveEnd,
   LiveHive,
@@ -21,7 +20,7 @@ import { plural } from '../ui/plural.js';
 import { shownCommand } from '../workspaces/activity/classify.js';
 import {
   durationWords,
-  goesOnWords,
+  pauseShort,
   pauseWords,
   requestKind,
   waitsForCheckout,
@@ -148,13 +147,6 @@ function reviewingWords(live: Extract<WorkspaceHive['live'], { kind: 'review' }>
   return call ? activityText({ tool: call[1]!, subject: call[2]! }) : 'Reviewing the change';
 }
 
-/** A pause at a card's foot: until when, where that is known; the details have the rest. */
-function pausedFoot(pause: HivePause, now: number): string {
-  if (pause.reason === 'trust') return 'Paused, its folder is not trusted';
-  if (pause.reason === 'unknown') return 'Paused, usage not known';
-  return pause.until ? `Paused, goes on ${goesOnWords(pause.until, now)}` : 'Paused for usage';
-}
-
 /** Why a group stands still, whole: what its card's foot has the first of; the details'. */
 export function whyWords(workspace: WorkspaceSummary, now: number): string | undefined {
   const { note, off, pause, request, step } = workspace.hive ?? {};
@@ -204,7 +196,7 @@ function footOf(
     };
   }
   if (row.tone === 'info' && hive.pause) {
-    return { words: pausedFoot(hive.pause, now), tone: 'info' };
+    return { words: pauseShort(hive.pause, now), tone: 'info' };
   }
   if (hive.step === 'landing' && landing && !landing.outcome) {
     const said = landingWords(workspace, merges);
@@ -597,10 +589,7 @@ const SHORT: readonly (readonly [RegExp, string])[] = [
  * it: `Review passed`, `Pushed`.
  */
 export function wireSaid(wire: LiveWire): LiveWireIn<LiveEnd> {
-  const [what = '', detail] = wire.words
-    .replace(/^Running review/, 'Review')
-    .replace(/^Spend read:/, 'Spent')
-    .split(' · ');
+  const [what = '', detail] = wire.words.split(' · ');
   const verb = / (started|refused)$/.exec(what)?.[1];
   const words = !detail
     ? what

@@ -177,6 +177,11 @@
   opacity: 1;
 }
 
+/* As tall as its row, near enough: the list's first and last would lose a side of a ring outside. */
+.commit-menu:focus-visible {
+  outline-offset: -3px;
+}
+
 .commit:hover .commit-about,
 .commit:has(> .commit-menu:focus-visible) .commit-about {
   padding-right: 36px;

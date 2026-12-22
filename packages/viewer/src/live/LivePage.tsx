@@ -224,7 +224,7 @@ export function LivePage() {
       heard={hive !== null}
       hover={hover}
       nothing={
-        <Nothing title="No Hive workspace open">
+        <Nothing title="No Hive Workspace Open">
           {on && (
             <p>
               {watched

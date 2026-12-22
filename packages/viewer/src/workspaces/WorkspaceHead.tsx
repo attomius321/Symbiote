@@ -60,7 +60,7 @@ export function WorkspaceHead({
   row: WorkspaceRow;
   mark: ReviewMark | undefined;
   /** The way back to the page it was opened from (Live's, V112d). */
-  back: { label: string; onBack: () => void } | undefined;
+  back: { label: string; href: string } | undefined;
   /** What goes on, in the middle. */
   activity: ReactNode;
   views: AgentView[];

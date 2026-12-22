@@ -92,7 +92,7 @@ export function HiveRunTab({
   const { branch } = workspace;
   if (error) {
     return (
-      <Nothing title="Its Rounds Could Not Be Read">
+      <Nothing title="Its rounds could not be read">
         <p role="alert">{error}</p>
       </Nothing>
     );

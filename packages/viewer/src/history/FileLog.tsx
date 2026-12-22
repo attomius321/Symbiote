@@ -55,7 +55,7 @@ export function FileHistory({
     );
   if (loaded.value.length === 0)
     return (
-      <Nothing title="No history yet">
+      <Nothing title="No History Yet">
         <p>It was never committed.</p>
       </Nothing>
     );

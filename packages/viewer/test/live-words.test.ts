@@ -694,7 +694,7 @@ describe('what was said on a wire (V119)', () => {
   };
 
   it('its commit and its reason in a sentence, and on the line only what was said', () => {
-    expect(said('review-started', 'Running review started · 97ea058')).toEqual([
+    expect(said('review-started', 'Review started · 97ea058')).toEqual([
       'Review of 97ea058 started',
       'Review started',
     ]);
@@ -708,7 +708,7 @@ describe('what was said on a wire (V119)', () => {
       'Push refused',
     ]);
     expect(said('stuck', 'Stopped · 3 of 3 rounds')).toEqual(['Stopped, 3 of 3 rounds', 'Stopped']);
-    expect(said('spend', 'Spend read: $18.49 of $25.00')).toEqual([
+    expect(said('spend', 'Spent $18.49 of $25.00')).toEqual([
       'Spent $18.49 of $25.00',
       'Spent $18.49',
     ]);

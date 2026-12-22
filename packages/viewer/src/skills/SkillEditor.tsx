@@ -51,7 +51,7 @@ export function SkillEditor({
       {skill.tooLarge ? (
         <Nothing
           icon={<DocumentsIcon />}
-          title="Too large to edit here"
+          title="Too Large to Edit Here"
           action={
             <button type="button" className="button secondary" onClick={onCode}>
               Open in VS Code

@@ -13,6 +13,7 @@ import {
 import type { FinishedWorkspace, WorkKind, WorkspaceHistory as History } from '@symbiote/core';
 import { mergedRows, type MergedRow } from '../overview/normal-overview.js';
 import { useDay } from '../overview/useDay.js';
+import { hrefOf } from '../shell/pages.js';
 import { useShell } from '../shell/shell-context.js';
 import { getJson } from '../ui/http.js';
 import { HistoryIcon } from '../ui/icons.js';
@@ -155,7 +156,7 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
         onePane && branch
           ? {
               label: 'All finished workspaces',
-              onBack: () => shell?.navigate({ page: 'workspace-history' }),
+              href: hrefOf({ page: 'workspace-history' }),
             }
           : undefined
       }
@@ -206,7 +207,7 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
         <div className="panes">
           <section className="pane history-none" aria-label="Finished workspaces">
             {read ? (
-              <Nothing icon={<HistoryIcon />} title="No finished workspaces yet">
+              <Nothing icon={<HistoryIcon />} title="No Finished Workspaces Yet">
                 <p>
                   A workspace comes here when you clean it up, with its brief, its thread and what
                   its agent did.
@@ -250,7 +251,7 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
           onKeyDown={onKeyDown}
         >
           {rows.length === 0 ? (
-            <Nothing title="Nothing found">
+            <Nothing title="Nothing Found">
               <p>
                 No finished workspace matches{query.trim() ? ` “${query.trim()}”` : ''}
                 {kind ? ` among the ${kind === 'fix' ? 'fixes' : `${kind}s`}` : ''}.

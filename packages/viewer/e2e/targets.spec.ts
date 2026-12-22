@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { moment, serveMoment } from './live-data.js';
 import { normalMoment, serveNormalMoment } from './normal-live-data.js';
+import { cutRings } from './rings.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { collectTargets, crowded } from './targets.js';
 
@@ -36,6 +37,10 @@ async function expectTargets(page: Page, name: string) {
   );
   const failing = crowded(await page.evaluate(collectTargets));
   expect.soft(failing, `${name}: targets under 24 px and too near another`).toEqual([]);
+  // An open menu closes when the focus leaves it: its page's rings are read without it.
+  if (await page.getByRole('menu').first().isVisible()) return;
+  const cut = await page.evaluate(cutRings);
+  expect.soft(cut, `${name}: controls whose focus ring is missing or cut`).toEqual([]);
 }
 
 /** A page of the shell, opened and checked once `ready` shows. */

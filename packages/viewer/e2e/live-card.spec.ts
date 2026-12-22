@@ -289,7 +289,7 @@ test("the details' jumps: the terminal and the run with the way back, the issue;
   await expect(page).toHaveURL(/\?branch=fix%2F13-clock-of-a-negative-span&terminal&from=live$/);
   const workspace = page.getByRole('region', { name: `Workspace ${I13}` });
   await expect(workspace).toBeVisible();
-  const back = page.getByRole('button', { name: 'Back to Live' });
+  const back = page.getByRole('link', { name: 'Back to Live' });
   await expect(back).toBeVisible();
   await shoot(page, 'hv13b-151724-jumped');
   await back.click();
@@ -308,7 +308,7 @@ test("the details' jumps: the terminal and the run with the way back, the issue;
   await expect(tabs.getByRole('tab', { name: /^Run/ })).toHaveAttribute('aria-selected', 'true');
   await tabs.getByRole('tab', { name: /^Thread/ }).click();
   await expect(page).toHaveURL(/\?branch=fix%2F13-clock-of-a-negative-span&thread&from=live$/);
-  await expect(page.getByRole('button', { name: 'Back to Live' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to Live' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/live$/);
 
@@ -326,7 +326,7 @@ test("the details' jumps: the terminal and the run with the way back, the issue;
   // A workspace opened another way has no way back to Live.
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(I13)}&terminal`);
   await expect(page.getByRole('region', { name: `Workspace ${I13}` })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Back to Live' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Back to Live' })).toHaveCount(0);
 });
 
 test('waiting for your merge: the request acts, its jump opens it on GitHub (HV12, 13:02:40)', async ({

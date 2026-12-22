@@ -47,6 +47,16 @@
   background: var(--hover);
 }
 
+/* The ring around the capsule, which cuts what is round its parts. */
+.capsule-says:focus-visible {
+  outline: none;
+}
+
+.capsule:has(> .capsule-says:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
+}
+
 .capsule-says > .icon {
   flex: none;
   width: 15px;

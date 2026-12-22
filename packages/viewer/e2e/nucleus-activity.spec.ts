@@ -193,7 +193,7 @@ test('records a conversation and shows it on the Activity tab, live and after a 
 test('says nothing is recorded yet, and the terminal is one tab away', async ({ page }) => {
   symbiote = await serveWorkspaces({ terminal: false });
   await page.goto(`${symbiote.url}nucleus?activity`);
-  await expect(nucleusPage(page).locator('.nothing')).toContainText('Nothing recorded yet', POLL);
+  await expect(nucleusPage(page).locator('.nothing')).toContainText('Nothing Recorded Yet', POLL);
   await tab(page, 'Terminal').click();
   await expect(page).toHaveURL(/\/nucleus$/);
   await expect(nucleusPage(page).locator('.nothing')).toContainText('Nucleus runs in a terminal');

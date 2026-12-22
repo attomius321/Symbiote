@@ -73,7 +73,7 @@ test('Live is on l from any page; second in the sidenav in Hive mode (1178)', as
   await expect(line(page)).toHaveText('Nothing in flight');
   await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
   // Nothing in flight: over the spine, what starts a workspace.
-  await expect(page.locator('.live-nothing')).toContainText('No Hive workspace open');
+  await expect(page.locator('.live-nothing')).toContainText('No Hive Workspace Open');
   await expect(page.locator('.live-nothing')).toContainText('A new goal starts one here.');
   // The sidebar put away and brought back lists it still.
   await page.keyboard.press('[');

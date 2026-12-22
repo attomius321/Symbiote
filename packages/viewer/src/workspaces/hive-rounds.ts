@@ -230,6 +230,13 @@ export function pauseWords(pause: HivePause, now: number): string {
   return `Paused: ${used}${pause.until ? `, goes on ${goesOnWords(pause.until, now)}` : ''}`;
 }
 
+/** A pause in few words, for a row or a card's foot: until when, where that is known. */
+export function pauseShort(pause: HivePause, now: number): string {
+  if (pause.reason === 'trust') return 'Paused, its folder is not trusted';
+  if (pause.reason === 'unknown') return 'Paused, usage not known';
+  return pause.until ? `Paused, goes on ${goesOnWords(pause.until, now)}` : 'Paused for usage';
+}
+
 /**
  * What a workspace spent (HV5, decision 801): "Spent $47.20: the writer $29.18, 8 reviews
  * $18.02"; with a budget, "Spent $47.20 of a $60.00 budget: …".

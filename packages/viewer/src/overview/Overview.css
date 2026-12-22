@@ -58,8 +58,10 @@
   height: 16px;
 }
 
+/* Its margin and padding: room for its link's ring. */
 .inbox-item h3 {
-  margin: 0;
+  margin: -3px -4px;
+  padding: 3px 4px;
   overflow: hidden;
   font-size: calc(var(--size-body) + 1px);
   font-weight: 600;

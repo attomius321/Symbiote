@@ -73,6 +73,11 @@
   height: 17px;
 }
 
+/* A row's ring is inside it: the list that scrolls would cut one outside, at its right. */
+:is(.list-row, .changes-file, .commit-line, .conflict-row, .monitor-row):focus-visible {
+  outline-offset: -3px;
+}
+
 .list-row.tall {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
