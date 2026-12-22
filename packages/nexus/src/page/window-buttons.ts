@@ -88,15 +88,26 @@ export function paintTitleBar(): void {
   });
 }
 
-/** Marks the page while another window is in front, where it is Symbiote's window. */
+/**
+ * Marks the page while another window is in front, where it is Symbiote's window. With the focus in
+ * a Symbiote's frame no event says so to this page, only to the framed one: asked twice a second
+ * then.
+ */
 export function followFocus(): void {
   if (!desktop) return;
   const root = document.documentElement;
+  let asking: ReturnType<typeof setInterval> | undefined;
   const read = () => {
     if (document.hasFocus()) delete root.dataset.windowFocus;
     else root.dataset.windowFocus = 'away';
   };
-  read();
-  window.addEventListener('focus', read);
-  window.addEventListener('blur', read);
+  const follow = () => {
+    read();
+    clearInterval(asking);
+    asking =
+      document.activeElement instanceof HTMLIFrameElement ? setInterval(read, 500) : undefined;
+  };
+  follow();
+  window.addEventListener('focus', follow);
+  window.addEventListener('blur', follow);
 }

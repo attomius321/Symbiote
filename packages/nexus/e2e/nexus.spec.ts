@@ -378,4 +378,28 @@ test.describe('Symbiote nexus', () => {
     await expect(tab(page, /beta/)).toHaveAttribute('aria-selected', 'true');
     await expect(overviewOf(page, 'beta')).toBeVisible();
   });
+
+  test('is grey behind another window, a Symbiote in front in it too (V119)', async ({ page }) => {
+    const cache = cacheDir();
+    await symbiote('alpha', cache);
+    const served = await nexus(cache);
+    // Symbiote's window, as its preload tells the page of it.
+    await page.addInitScript(() => {
+      if (window.parent !== window) return;
+      const app = { platform: 'linux', frame: 'own', maximized: true, window: () => undefined };
+      Object.assign(window, { symbioteApp: app });
+    });
+    await page.goto(served.url);
+    await tab(page, /alpha/).click();
+    await overviewOf(page, 'alpha').click();
+    await expect(page.locator('iframe[title="alpha"]')).toBeFocused();
+    const html = page.locator('html');
+    await expect(html).not.toHaveAttribute('data-window-focus');
+    // Another window comes in front: with the focus in a frame, no event says so to this page.
+    await page.evaluate(() => (document.hasFocus = () => false));
+    await expect(html).toHaveAttribute('data-window-focus', 'away');
+    await expect(tab(page, /alpha/)).toHaveCSS('opacity', '0.62');
+    await page.evaluate(() => (document.hasFocus = () => true));
+    await expect(html).not.toHaveAttribute('data-window-focus');
+  });
 });
