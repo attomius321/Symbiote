@@ -284,32 +284,3 @@ export function ChangesSections({
     </>
   );
 }
-
-/** A finished workspace's changes (V77), in History: read here, and read only. */
-export function ChangesPanel({
-  branch,
-  version,
-  finished = false,
-  onSaid,
-}: {
-  branch: string;
-  /** The list as last read: the changes are read again with it. */
-  version: unknown;
-  finished?: boolean;
-  /** How opening a file went, in words. */
-  onSaid: (words: string) => void;
-}) {
-  const [picks, setPicks] = useState(0);
-  const changes = useChanges(branch, version, picks);
-  return (
-    <div className="changes" role="group" aria-label="Changes">
-      <ChangesSections
-        branch={branch}
-        changes={changes}
-        finished={finished}
-        onPicked={() => setPicks((n) => n + 1)}
-        onSaid={onSaid}
-      />
-    </div>
-  );
-}
