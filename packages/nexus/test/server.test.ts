@@ -3,6 +3,7 @@ import { request } from 'node:http';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tempDir } from '../../core/test/helpers/git-repo.js';
+import { appearanceIn, DEFAULT_APPEARANCE } from '../src/appearance.js';
 import type { FoldersAnswer } from '../src/folders.js';
 import type { Pin, PinAnswer, Pins } from '../src/pins.js';
 import type { RepositoriesAnswer, ScanSummary, Scanning, TreeAnswer } from '../src/repositories.js';
@@ -88,7 +89,10 @@ const scanning: Scanning = {
     return Promise.resolve(summary);
   },
 };
+/** This machine's look (V119), in a settings folder of the test's own. */
+const appearance = appearanceIn(join(dir, 'settings'));
 const nexusParts = {
+  appearance,
   // A frame's address (SC1): a running Symbiote's with a token; none at an address that runs none.
   frameAddress: (url: string) => Promise.resolve(url === ky.url ? `${url}#k=frame-token` : null),
   repositories: () => Promise.resolve(known),
@@ -122,11 +126,14 @@ beforeAll(async () => {
       '<link rel="stylesheet" crossorigin href="./assets/index-Dd9q.css">\n',
   );
   writeFileSync(join(viewerDir, 'assets', 'index-Dd9q.css'), ':root { --bg: #090b0e; }');
-  writeFileSync(join(viewerDir, 'assets', 'geist-latin-wght-normal-BgDa.woff2'), 'font');
+  writeFileSync(join(viewerDir, 'assets', 'inter-latin-wght-normal-BgDa.woff2'), 'font');
+  writeFileSync(join(viewerDir, 'look.js'), '// the look');
+  mkdirSync(join(viewerDir, 'backgrounds'));
+  writeFileSync(join(viewerDir, 'backgrounds', 'hills-dark.webp'), 'hills');
   mkdirSync(pageDir);
   writeFileSync(
     join(pageDir, 'index.html'),
-    '<link rel="preload" href="%GEIST%" /><link rel="stylesheet" href="%VIEWER_CSS%" />',
+    '<html lang="en"><link rel="preload" href="%SANS%" /><link rel="stylesheet" href="%VIEWER_CSS%" />',
   );
   writeFileSync(join(pageDir, 'nexus.css'), '.nexus {}');
   writeFileSync(join(pageDir, 'mark.png'), 'png');
@@ -208,8 +215,9 @@ describe('the nexus server', () => {
       type: 'text/html; charset=utf-8',
       cache: 'no-store',
     });
-    expect(page.body).toBe(
-      '<link rel="preload" href="/viewer/assets/geist-latin-wght-normal-BgDa.woff2" />' +
+    expect(page.body.replace(/ data-appearance="[^"]*"/, '')).toBe(
+      '<html lang="en">' +
+        '<link rel="preload" href="/viewer/assets/inter-latin-wght-normal-BgDa.woff2" />' +
         '<link rel="stylesheet" href="/viewer/assets/index-Dd9q.css" />',
     );
   });
@@ -220,7 +228,7 @@ describe('the nexus server', () => {
       type: 'text/css; charset=utf-8',
       body: ':root { --bg: #090b0e; }',
     });
-    expect(await get('/viewer/assets/geist-latin-wght-normal-BgDa.woff2')).toMatchObject({
+    expect(await get('/viewer/assets/inter-latin-wght-normal-BgDa.woff2')).toMatchObject({
       status: 200,
       type: 'font/woff2',
     });
@@ -306,6 +314,68 @@ describe('the nexus server', () => {
     expect((await post('/api/scanned', { path: '/home/me' })).status).toBe(405);
     expect((await get('/api/scan')).status).toBe(405);
     expect((await post('/api/repositories', {})).status).toBe(405);
+  });
+});
+
+// V119 (decisions 1253, 1259, 1261): the projects window has the look of every other window of this
+// machine's, from the viewer's own script and pictures and the same settings folder.
+describe("the nexus server: this machine's look (V119)", () => {
+  /** The look the page is sent with. */
+  const sent = async () =>
+    JSON.parse(
+      (/<html data-appearance="([^"]*)"/.exec((await get('/')).body)?.[1] ?? '').replaceAll(
+        '&quot;',
+        '"',
+      ),
+    ) as unknown;
+
+  it('serves the script that draws it, and the pictures behind the glass', async () => {
+    expect(await get('/viewer/look.js')).toMatchObject({
+      status: 200,
+      type: 'text/javascript; charset=utf-8',
+      cache: 'no-cache',
+      body: '// the look',
+    });
+    expect(await get('/viewer/backgrounds/hills-dark.webp')).toMatchObject({
+      status: 200,
+      type: 'image/webp',
+      body: 'hills',
+    });
+    for (const path of [
+      '/viewer/backgrounds/',
+      '/viewer/backgrounds/none-dark.webp',
+      '/viewer/backgrounds/own-dark.webp',
+      '/viewer/backgrounds/..%2Findex.html',
+      '/viewer/other.js',
+      '/look.js',
+    ]) {
+      expect((await get(path)).status, path).toBe(404);
+    }
+  });
+
+  it('answers the look, and writes it into each page as it is then', async () => {
+    expect(await get('/api/appearance')).toMatchObject({ status: 200, cache: 'no-store' });
+    expect(JSON.parse((await get('/api/appearance')).body)).toEqual(DEFAULT_APPEARANCE);
+    expect(await sent()).toEqual(DEFAULT_APPEARANCE);
+    // Changed in a Symbiote's Settings: the nexus started once, its next page has it.
+    await appearance.set({ background: 'sea', accent: 'purple' });
+    const changed = { ...DEFAULT_APPEARANCE, background: 'sea', accent: 'purple' };
+    expect(await sent()).toEqual(changed);
+    expect(JSON.parse((await get('/api/appearance')).body)).toEqual(changed);
+    // Only a Symbiote changes it.
+    expect((await post('/api/appearance', { glass: 0 })).status).toBe(405);
+  });
+
+  it("serves the person's own picture from the settings folder", async () => {
+    const webp = (text: string) => Buffer.from(`RIFF....WEBP${text}`);
+    await appearance.setPicture({ dark: webp('dark'), light: webp('light'), tile: webp('tile') });
+    expect(await get('/viewer/backgrounds/own-light.webp?v=1')).toMatchObject({
+      status: 200,
+      type: 'image/webp',
+      body: 'RIFF....WEBPlight',
+    });
+    expect(await sent()).toMatchObject({ background: 'own', own: 1 });
+    expect((await get('/viewer/backgrounds/own-other.webp')).status).toBe(404);
   });
 });
 

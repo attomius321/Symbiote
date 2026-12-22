@@ -5,6 +5,7 @@
 // follows one made in another window.
 import { useSyncExternalStore } from 'react';
 import { getJson, postJson } from '../ui/http.js';
+import type { TextSize } from './text-size.js';
 import type { Theme } from './theme.js';
 
 /** What this machine shows (`GET /api/appearance`; the server's `packages/nexus/src/appearance.ts`). */
@@ -51,6 +52,7 @@ export interface Look {
   show(appearance: Appearance): void;
   readonly theme: Theme;
   showTheme(theme: Theme): void;
+  showTextSize(size: TextSize): void;
 }
 
 declare global {
@@ -124,7 +126,12 @@ export function followAppearance(): () => void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  // In the projects window's frame: changed there, or in another of its frames.
+  window.addEventListener('symbiote-look', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('symbiote-look', listener);
+  };
 }
 
 /** The look shown, updated when it changes. */

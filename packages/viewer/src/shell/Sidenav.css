@@ -82,9 +82,19 @@
   min-height: 0;
 }
 
+.page-sidebar-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* What stays over the list while it scrolls. */
 .page-sidebar-head {
   display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 8px;
   padding: 0 10px 10px;
 }
 

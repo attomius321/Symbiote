@@ -1,5 +1,6 @@
 import type { McpAsk, McpAskItem, McpVia } from '@symbiote/core';
 import type { StatusTone } from '../ui/StatusLabel.js';
+import { timeOfDay } from '../ui/clock-words.js';
 
 /** The agents' MCP clients by the names they introduce themselves with. */
 const CLIENTS: Record<string, string> = {
@@ -110,6 +111,5 @@ export function lapsedWords(ask: McpAsk): string {
 /** When a lapsed ask was asked, as the page's clocks say it ("14:02"). */
 export const askedAt = (
   ask: McpAsk,
-  clock: (date: Date) => string = (date) =>
-    date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+  clock: (date: Date) => string = (date) => timeOfDay(date.getTime()),
 ): string => clock(new Date(ask.at));

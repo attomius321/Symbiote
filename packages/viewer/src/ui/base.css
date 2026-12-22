@@ -81,6 +81,7 @@
   --panel: transparent;
   --side: #28282b;
   --toolbar: #242427;
+  --strip: var(--toolbar);
   --inspector: #212124;
   --raised: #28282b;
   --menu: #313135;
@@ -226,6 +227,7 @@
   --panel: transparent;
   --side: #f0f0f3;
   --toolbar: #f8f8fa;
+  --strip: var(--toolbar);
   --inspector: #f8f8fa;
   --raised: #f5f5f7;
   --menu: #f9f9fb;

@@ -35,6 +35,7 @@
   --inspector: var(--glass-inspector);
   --menu: var(--glass-over);
   --term: var(--glass-term);
+  --strip: var(--veil);
   /* The page's own pixels, opaque: the picture where the page has it, under the page's tint; so the
      sidebar and the inspector open over a page and nothing of it shows through. */
   --ground:
@@ -195,7 +196,7 @@
 :root[data-glass] .page-head .find-field > input:not(:focus-visible),
 :root[data-glass] .page-head > .icon-button:not(.plain),
 :root[data-glass] .page-head :is(.page-actions, .page-end) > .icon-button:not(.plain),
-:root[data-glass] .page-head .button.secondary {
+:root[data-glass] .page-head .button.secondary:where(:not(.over *)) {
   box-shadow: var(--bar-control-shadow);
 }
 
