@@ -1,13 +1,15 @@
 import type { FileKind } from '@symbiote/monitor';
 import type { CodeNode } from './codemap.js';
 
-/** A frame's name band, in pixels. */
-export const BAND = 24;
-/** A frame's inner margin under its band, in pixels. */
-export const PAD = 2;
+/** The room over a frame's tiles for its name, in pixels (V119, as drawn). */
+export const BAND = 26;
+/** The room at a frame's other sides: sections stand apart by it. */
+export const PAD = 3;
+/** Half the gap between two tiles: each is drawn this much inside its place. */
+export const GAP = 1;
 /** The smallest tile drawn on its own, 24 × 16 px; smaller ones are one tile per folder (decision 327). */
 export const MIN_AREA = 24 * 16;
-/** A folder is drawn as a frame only with room for its band and some tiles. */
+/** A folder is drawn as a frame only with room for its name and some tiles. */
 const MIN_FRAME_W = 96;
 const MIN_FRAME_H = BAND + 48;
 /**
@@ -33,8 +35,8 @@ export interface Tile extends Rect {
   lines: number;
   files: number;
   /**
-   * `frame`: a folder with its own children inside, under a name band; `folder`: a folder drawn
-   * whole (no room, or `MAX_DEPTH`; click to go in); `file`; `more`: a folder's smaller files.
+   * `frame`: a folder with its own children inside, under its name; `folder`: a folder drawn whole
+   * (no room, or `MAX_DEPTH`; click to go in); `file`; `more`: a folder's smaller files.
    */
   type: 'frame' | 'folder' | 'file' | 'more';
   /** 1: a child of the folder in view; 2: inside one of its frames; and so on. */
@@ -149,13 +151,24 @@ function withSmallerMerged(folder: CodeNode, area: Rect): Item[] {
 }
 
 /**
- * What fits in a tile: a line is 16 px, the two 2 px apart, inside 4 px of padding and a 1 px
- * border — 44 px for the name and the lines, 26 for the name.
+ * What fits in a tile: a line is 18 px at the largest text, inside 4 px of padding and the gap — 46 px
+ * for the name and the lines, 28 for the name. In less than 56 px of width a name is two letters.
  */
 function labelOf(r: Rect): Tile['label'] {
-  if (r.w >= 56 && r.h >= 44) return 'full';
-  if (r.w >= 32 && r.h >= 26) return 'name';
-  return 'none';
+  if (r.w < 56 || r.h < 28) return 'none';
+  return r.h < 46 ? 'name' : 'full';
+}
+
+/**
+ * Where a tile is drawn in its place: right inside the folder in view, in line with the frames' tiles.
+ * Null for a sliver: thinner than 3 px it would read as a line between two folders.
+ */
+export function drawnAt(tile: Tile): Rect | null {
+  if (tile.type === 'frame') return tile;
+  const inset = tile.depth === 1 ? PAD + GAP : GAP;
+  const w = tile.w - 2 * inset;
+  const h = tile.h - 2 * inset;
+  return Math.min(w, h) < 3 ? null : { x: tile.x + inset, y: tile.y + inset, w, h };
 }
 
 /** A tile for `item` in `r`; at level 1 (no `section` given) it is its own section. */
@@ -193,8 +206,8 @@ function tileOf(item: Item, r: Rect, depth: number, section?: string, parent?: s
 
 /**
  * The picture of the folder in view (decision 324): its children fill the `width` × `height`
- * area by their lines; a folder with room is a frame whose own children fill it under its name
- * band, down to `MAX_DEPTH` levels, below which folders are drawn whole. Children too small to
+ * area by their lines; a folder with room is a frame whose own children fill it under its name,
+ * down to `MAX_DEPTH` levels, below which folders are drawn whole. Children too small to
  * draw are one tile per folder (decision 327). Frames come before their tiles. Pure and stable:
  * the same tree and size give the same tiles.
  */
