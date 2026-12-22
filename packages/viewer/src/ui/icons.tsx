@@ -912,6 +912,15 @@ export const WarningIcon = () => (
   </Sign>
 );
 
+/** A note: something to know, nothing to do: an "i" in a ring. */
+export const NoteIcon = () => (
+  <Sign name="note">
+    <circle className="ring" cx="10" cy="10" r="6.9" />
+    <circle className="dot" cx="10" cy="6.8" r="1" />
+    <path className="bars" d="M10 9.6v3.8" />
+  </Sign>
+);
+
 /** Paused, not running: two bars in a ring. */
 export const PausedIcon = () => (
   <Sign name="paused">
