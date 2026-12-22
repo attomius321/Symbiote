@@ -20,15 +20,22 @@ The *sidebar*, the column on the left, lists the pages above your workspaces. Ea
 | [History](workspaces.md#history) | `h` | The workspaces you cleaned up |
 | [Settings](#settings) | `s` | The check, the agents, the prompts and the look |
 
+**New Workspace** (`n`), the form that starts a workspace, and the page of a merge are in the
+[workspaces guide](workspaces.md).
+
 A page's commands are in its *toolbar*, the strip at its top. The ones you need less often are under
 **⋯** there. Most pages have an *inspector*, a pane at the right with the details of what you
 picked, or of what goes on. To hide it or show it again, press `]` or click the last button in the
 toolbar.
 
-Two terms come back on many pages. A *workspace* is one task for one agent, with a branch and a
-working folder of its own. In *Hive mode*, Symbiote drives the workspaces by itself, from the task
-to merged code. In *normal mode*, you decide each step. The
-[configuration reference](../reference/configuration.md#hive-mode) explains Hive mode.
+Three terms come back on many pages:
+
+- A *workspace* is one task for one agent, with a branch and a working folder of its own.
+- The *check* is your project's test command, such as `npm test`. Symbiote runs it on each merge. A
+  merge *lands* when the check has passed and the target branch has moved to it.
+- In *Hive mode*, Symbiote drives the workspaces by itself, from the task to merged code. In *normal
+  mode*, you decide each step. The [configuration
+  reference](../reference/configuration.md#hive-mode) explains Hive mode.
 
 ## Overview
 
@@ -59,28 +66,28 @@ not counted.
 
 ![The Overview: what waits for you, each with why and its buttons, and beside it the agents at work, what merged today and the day's events](../images/overview.png)
 
-**In Hive mode**, the page shows Hive's work. A workspace that Hive stopped comes first, with why;
-**Read Why** opens its **Run** view. Under it, **In flight** lists the workspaces Hive drives, each
-with its step, its round, its time and what it has spent. A *round* is one pass: the agent writes,
-your check runs, and a second agent reviews. **Landed today** follows. The inspector has the day's
-numbers, the limits Hive works within, and today's events. **Turn Off Hive…**, in the toolbar, asks
-before it does.
+**In Hive mode**, the page shows Hive's work. A workspace that Hive stopped comes first, with why.
+**Read Why** opens its **Run** view, the list of what Hive did in it. Under it, **In flight** lists
+the workspaces Hive drives, each with its step, its round, its time and what it has spent. A *round*
+is one pass: the agent writes, your check runs, and a second agent reviews. **Landed today**
+follows. The inspector has the day's numbers, the limits Hive works within, and today's events.
+**Turn Off Hive…**, in the toolbar, asks before it does.
 
-What Hive spent today is what the agents used, counted from Claude Code's session files, and the
-cost of each review.
+What Hive spent is in US dollars, at list prices: what the agents used, counted from Claude Code's
+session files, and the cost of each review.
 
 ## Live
 
 **Live** (`l`) shows who does what right now, as a graph. A line of discs crosses the middle of the
-page: Nucleus, you, the merge queue and `main`. Each open workspace is a card. When one of them
-hands something to another, such as a plan to you, a wire joins the two.
+page: Nucleus, you, the merge queue and `main`. Each open workspace is a card. When a card and a
+disc have something between them, such as a plan that waits for you, a wire joins the two.
 
 - **Where a card stands** says whose turn it is. A workspace that waits for you stands under the
   line, and your disc is filled in. Every other workspace stands over the line.
 - **A card** shows the workspace's four steps: Plan, Work, Review and Merge. Plan is pale if the
-  workspace did not plan first. The last row says what the agent does now, or what you can do next.
-  In a tall window (about 1,050 px or more), the card also lists the last three things that
-  happened, if there is room. Once the branch is merged, the card stays for 30 s.
+  workspace started without **Plan first**. The last row says what the agent does now, or what you
+  can do next. In a tall window (about 1,050 px or more), the card also lists the last three things
+  that happened, if there is room. Once the branch is merged, the card stays for 30 s.
 - **A wire** is a *hand-off*: Nucleus starts a workspace, you answer an agent, or the merge queue
   merges a branch. Words at the disc say what was handed over and how long ago, and the wire
   disappears after a minute. If something waits, such as a plan for you, its wire stays until you
@@ -92,22 +99,22 @@ file reads stand in place of the report. The buttons there open the workspace's 
 or its thread. With nothing picked, the inspector shows what waits for you and what is in progress.
 
 In a window 2,000 px wide or more, the inspector stands beside the graph. In a narrower window, it
-opens over the graph when you click something.
+opens over the graph when you click something, and `]` opens it with nothing picked.
 
 If the cards need more room than the page has, drag the graph to move it, or press `f` to see all of
 it. The **?** beside the title lists the page's keys and what each sign means. The keys are also in
 the [commands reference](../reference/commands.md#keys).
 
-**In Hive mode**, Live shows Hive's work instead. In normal mode it does so too, as long as a
-workspace that Hive drove is still open:
+**In Hive mode**, Live shows only the workspaces Hive drives. If you turn Hive off while some of
+them are open, Live goes on showing those, and your own workspaces come back once they are done.
+This is what differs:
 
 - **The steps** are Write, Check, Review and Land. If Hive opened a pull or merge request, a fifth
   step, Request, follows them.
-- **The discs** are what Hive's workspaces share. First come the [label
-  watch](../reference/configuration.md#watching-a-label), the issue queue and the
-  [classifier](../reference/configuration.md#classifying-an-issue). In the middle are Alpha Ceph
-  (Nucleus in Hive mode), Hive and its limits. Last come the merge queue, `main`, and GitHub or
-  GitLab.
+- **The discs** are what Hive's workspaces share. The first three bring in work from
+  [issues](#what-hive-decides-on-an-issue): the label watch, the issue queue and the classifier. In
+  the middle are Alpha Ceph (Nucleus in Hive mode), Hive and its limits. Last come the merge queue,
+  `main`, and GitHub or GitLab.
 - **An issue that is about to start** has a card before it has a branch.
 - **A workspace that Hive stopped** stands under the line. Its details say why.
 
@@ -118,16 +125,17 @@ Hive**, which goes on from there.
 
 **Git** (`g`) draws the repository's commits and branches as a graph.
 
-- **A commit.** Select one to see its message, author, parents and files in the details, beside the
-  commits or under them. **Review This Commit**, in the details, opens the commit's change as a
-  graph with its findings.
+- **A commit.** Select one to see its message, author, parents and files in the inspector, which
+  this page calls the details. They stand beside the commits or under them. **Review This Commit**,
+  in the details, opens the commit's change as a graph with its findings.
 - **A file.** Click a file in the details to see its diff in the commits' place. `j` and `k` step
   through the files, `o` opens the diff in VS Code, and Esc goes back to the commits. **History**
   lists the commits that changed the file, and **Blame** shows the commit behind each line. Click a
   commit in either to go to it.
 - **A commit's menu.** Right-click a commit to check it out (`c`) or start a workspace from it. The
   menu also makes a branch or a tag there, cherry-picks or reverts it, or resets your branch to it.
-  A reset keeps your changes on disk.
+  A reset loses nothing: your uncommitted changes and those of the commits your branch leaves stay
+  on disk.
 - **The branches.** The column on the left lists the local branches, each remote's branches, the
   tags and the stashes. Each branch says whether it is checked out, what its workspace's agent does,
   and what your review of it decided. Click a branch to go to its last commit, and double-click it
@@ -136,8 +144,8 @@ Hive**, which goes on from there.
   branch, type in **Filter branches** (`/`).
 - **Your uncommitted changes** are a row above the commits. Stage files, or only the lines you pick
   in a file's diff, write a message and commit them in the details. **Stash…** puts them aside.
-- **Conflicts.** When a merge, a rebase or a cherry-pick stops on conflicts, resolve and stage the
-  files, then click **Continue** or **Abort** in the details.
+- **Conflicts.** A merge, a rebase or a cherry-pick can stop on conflicts. To go on, resolve and
+  stage the files, then click **Continue** in the details. To give up and go back, click **Abort**.
 - **The toolbar** has **Fetch**, **Pull** (fast-forward only, merge or rebase) and **Push**. There
   you also choose to list the commits of **All Branches** or of **This Branch**, and search the
   messages, authors and SHAs with **Find a commit** (`f`).
@@ -161,12 +169,16 @@ docs. [What Symbiote writes and sends](../../README.md#what-symbiote-writes-and-
 what goes over the network, and [Nucleus on the web](#nucleus-on-the-web) gives the details.
 
 Nucleus can also act on your workspaces for you: start one, answer an agent, review, merge or clean
-up a branch. Before a start, it can have the model and effort suggested, as **Suggest Settings** on
-the New Workspace page does, and you choose what it starts with. Nucleus never edits files.
+up a branch. Before a start you ask for, it can have the model and effort suggested, as **Suggest
+Settings** on the New Workspace page does. It shows you the suggestion in its terminal, and starts
+with what you choose. Nucleus never edits files.
 
 - **What waits for your Confirm.** A start, a review's verdict, a merge and a clean-up each wait
   until you click **Confirm**. The request shows in the middle of the toolbar on every page, with
-  what it will do. Only a message to an agent goes without asking you.
+  what it will do.
+- **What does not wait.** Nucleus reads without asking you. It also sends messages to the agents,
+  and such a message can accept an agent's plan. It cannot give an agent a permission: that you
+  answer in the agent's terminal.
 - **Starting without a Confirm.** To let Nucleus start workspaces at once, turn on **Start
   workspaces without a Confirm** on Nucleus's page in **Settings**. It is on while Hive mode is on.
   See [Starting workspaces without a
@@ -175,13 +187,14 @@ the New Workspace page does, and you choose what it starts with. Nucleus never e
 - **The Activity view**, beside **Terminal** in the toolbar, shows what Nucleus did, across
   conversations. Your messages and its answers are written out, with the tokens they took. Between
   them, one line sums up its work. Click the line to see every command, file read, search and page
-  Nucleus asked for, and whether Symbiote allowed it. The calls of Symbiote's own tools are there
+  Nucleus asked for, and whether Symbiote allowed it. What it did through [Symbiote's
+  tools](../reference/commands.md#symbiotes-tools-for-your-own-agent), such as a start, is there
   too. Each **Confirm** stands on its own line, with your answer. **Export Activity as Markdown**,
   under **⋯**, saves it all as one file, as `symbiote activity --nucleus` prints it.
 
-While Hive mode is on, Nucleus is called *Alpha Ceph*, and Symbiote tells it what Hive does. Turning
-Hive on or off starts a new conversation. You cannot do so while Nucleus is answering or waits for
-you: the dialog that asks you to confirm says so.
+While Hive mode is on, Nucleus is called *Alpha Ceph*, and its instructions also explain Hive.
+Turning Hive on or off starts a new conversation. While Nucleus is answering, or waits for you, you
+cannot turn Hive on or off: the dialog that asks you to confirm says so.
 
 ### Nucleus on the web
 
@@ -205,8 +218,8 @@ task (`.claude/skills/<name>/SKILL.md`).
 
 - **Read and edit them.** Filter them by name or description. Read and edit one here, with line
   numbers or as a preview of its Markdown, or open it in VS Code. **Save** (Ctrl+S) writes it. As
-  you type, **Checks** in the inspector says what an agent would refuse, such as a missing name or
-  description.
+  you type, **Checks** in the inspector says why an agent would refuse the skill, such as a missing
+  name or description.
 - **Scribe**, an agent on the same page, writes a new skill or improves one. You ask in its
   terminal, and **Improve with Scribe** types the skill's path there for you. Scribe only writes
   skills and never commits.
@@ -233,19 +246,20 @@ to spot the files that have grown too large.
   files, and the files Symbiote sets aside, such as generated code. It shows each kind's lines.
 - **Folders.** Click a folder to go in. The back button, Backspace or Esc goes up a folder. The path
   under the map goes to any folder above.
-- **The numbers**, in the inspector, are the lines, the files and the share of the code of the tile
-  you point at. If you point at none, they are those of the file you picked, or of the folder.
-  **Open** shows a picked file in VS Code.
-- **The list** under them ranks the **Largest files**, or what is **In this folder**. A rule across
+- **The numbers**, in the inspector, are about the tile you point at: its lines, its files, and its
+  share of the folder you are in and of all the code. If you point at none, they are about the file
+  you picked, or the folder. **Open** shows a picked file in VS Code.
+- **The list** under them ranks the **Largest files**, or what is **In this folder**. A line across
   the list marks where half of the code is reached.
 
 ![The Monitor: the source folder as a map of files sized by their lines, grouped by folder](../images/monitor.png)
 
 ## Issues
 
-**Issues** (`u`) lists the issues of the GitHub or GitLab repository that `origin` points to. The
-page only reads them. Hive, when it works from an issue, also
-[comments on it and labels it](../reference/configuration.md#answering-the-issue).
+**Issues** (`u`) lists the issues of the GitHub or GitLab repository that `origin` points to. In
+normal mode, Symbiote only reads them. While Hive mode is on, Hive also
+[comments on an issue and labels it](../reference/configuration.md#answering-the-issue), under your
+account: when it works from the issue, refuses it or has a question about it.
 
 - **The list.** Each issue shows its title, when it was last updated, its number, author and labels.
   At its end is the number of comments, or the workspace started from the issue and how that goes.
@@ -258,15 +272,16 @@ page only reads them. Hive, when it works from an issue, also
 - **Start Workspace** opens the form of a new workspace with the issue as its brief: its title, its
   text and its address, for you to read and change before an agent has them. If you had begun
   another brief, Symbiote asks before it replaces that one. While a workspace from the issue is
-  open, the button is **Open Workspace**. In Hive mode, Hive starts the work instead (see
-  [Start an issue in Hive](#start-an-issue-in-hive)).
+  open, the button is **Open Workspace**. In Hive mode the button is not there, because Hive starts
+  the work (see [Start an issue in Hive](#start-an-issue-in-hive)). For an issue Hive refused, press
+  `n` and write the goal yourself.
 - **Untrusted text.** Anyone can open an issue on a public repository. Symbiote shows its text
   without its HTML: images are links, never loaded, and links open in the browser.
 - **Access tokens.** The page uses the same tokens as
   [`symbiote pr`](review-and-ci.md#review-a-pull-or-merge-request). Without one, it still reads
   public issues, and says which token to set. GitHub then allows 60 requests an hour, and GitLab
-  shows no comments. **Refresh** reads the list again. An answer that has not changed does not count
-  against GitHub's limit.
+  shows no comments. **Refresh** reads the list again. If nothing changed since the last read,
+  GitHub does not count it.
 
 If `origin` is missing, or is on neither GitHub nor GitLab, the page says so.
 
@@ -279,29 +294,31 @@ word. An issue never classified has none.
 
 | Word | Means |
 |---|---|
-| **Taken** | Hive may start work on it |
-| **Held** | Hive may start it, but only when you click **Start in Hive**. The group says why, for example because the work adds a dependency or the issue has hidden text |
-| **Asked** | The classifier has a question, which Hive posts on the issue for its author |
-| **Refused** | Hive does not work on it |
-| **Failed** | The classification failed |
+| **Taken** | The answer was *take*: Hive can work on it |
+| **Held** | The answer was *take* too, but Hive never starts this one by itself: you click **Start in Hive**. The issue says why, for example because the work adds a dependency or the text has hidden parts |
+| **Asked** | The classifier has a question. Hive posts it on the issue for its author |
+| **Refused** | Hive does not work on it. Hive says why on the issue |
+| **Failed** | The classification failed, so nothing starts from it |
 
 The issue itself gets a **Hive** group above its text. The group says the decision in a line, then
 the classifier's reasons, its question if it asks one, and its warnings. Under them stand the kind
 and size of the work, the model that would write it, what the classification cost, and what the
 classifier was given to read. **The brief it would start** unfolds the task as the agent would get
-it. If one of Symbiote's own rules refused the issue, the group says so, whatever the classifier
-decided.
+it. Symbiote has a few rules of its own that refuse an unsafe issue whatever the classifier decided.
+If one of them did, the group says so.
 
 While Hive is on, **Classify** runs the classifier on an issue it has not read. The answer takes 10
-to 20 seconds. If the issue or the classifier changed since, or if the last run failed, the group
-says so and offers **Classify Again**. The classifier needs your description of the project
-(`hive.issues.about`). Without it, the group asks you to write it in Settings first. With Hive off,
-the page shows past decisions and offers no **Classify**.
+to 20 seconds. If the answer is a question or a refusal, Hive posts it on the issue. If the issue or
+the classifier changed since, or if the last run failed, the group says so and offers
+**Classify Again**. The classifier needs your description of the project (`hive.issues.about`).
+Without it, the group asks you to write it in Settings first. With Hive off, the page shows past
+decisions and offers no **Classify**.
 
 **Right** and **Wrong**, at the end of the group, are your mark on the decision. Click a mark again
-to clear it. The marks decide whether Hive may start work from an issue without your click: it may
-once enough of its *take* decisions were right. This is the [precision
-bar](../reference/configuration.md#the-precision-bar), and Settings shows the count.
+to clear it. The marks count toward the [precision
+bar](../reference/configuration.md#the-precision-bar): at least 20 *take* decisions judged, and 95 %
+of them right. Until your repository meets the bar, Hive starts work from an issue only when you
+click **Start in Hive**. Settings shows the count.
 
 ### Start an issue in Hive
 
@@ -325,13 +342,15 @@ the label. A label set by a form, an outsider or a bot leaves the issue out. The
 issue's title says who set the label, their access, and when the watch decided. The page reads these
 decisions when it opens and on **Refresh**.
 
-An issue let in waits in the *issue queue*: Hive classifies it, then starts it, with no click of
-yours once the precision bar is met. While the label watch is on, or an issue waits, the menu in the
-toolbar has **Queue** too. It lists the issues let in, in the order their labels were set (see [The
-issue queue](../reference/configuration.md#the-issue-queue)). Each row shows its place, its state,
-when the label was set and by whom, and what the classifier spent on it. It also says why the issue
-waits, for example because enough workspaces from issues are open already, or because your Claude
-usage is near its limit. The foot of the list shows today's classifications and their cost.
+An issue let in waits in the *issue queue*, where Hive classifies it. If the answer is *take* and
+the precision bar is met, Hive also starts it, with no click of yours. If the bar is not met, the
+issue waits for your **Start in Hive**. Issues without the label never start by themselves. While
+the label watch is on, or an issue waits, the menu in the toolbar has **Queue** too. It lists the
+issues let in, in the order their labels were set (see
+[The issue queue](../reference/configuration.md#the-issue-queue)). Each row shows its place, its
+state, when the label was set and by whom, and what the classifier spent on it. It also says why the
+issue waits, for example because enough workspaces from issues are open already, or because your
+Claude usage is near its limit. The foot of the list shows today's classifications and their cost.
 
 ## Settings
 
@@ -340,10 +359,11 @@ button at the left of the toolbar, or press a page's key. To find an entry, type
 the top of the list: its name, an agent's prompt, or a config key such as `merge.checks`.
 
 - **This repository** has two entries:
-  - **Checks** holds the commands the merger runs before a merge lands. Hive runs the same ones on
-    every commit. They run in order until one fails. Add, remove or reorder them and save them as
-    `merge.checks`. If you set none, Symbiote runs the check it finds in the project, such as
-    `npm run test`, and this page shows it. **Reset…** goes back to that one.
+  - **Checks** holds the commands Symbiote runs before a merge lands. Hive runs the same ones each
+    time an agent stops. They run in order until one fails. Add, remove or reorder them and save
+    them as `merge.checks`. If you set none, Symbiote runs the check it finds in the project, such
+    as `npm run test`, and this page shows it. If it finds none, each merge waits until you click
+    **Land** on its page. **Reset…** goes back to the check Symbiote found.
   - **Hive Mode** has Hive's switch and its settings (see [Hive
     mode](../reference/configuration.md#hive-mode)). Its **Issues** group sets which label Hive
     watches, what the classifier reads about the project, and how many workspaces from issues may be
@@ -352,10 +372,11 @@ the top of the list: its name, an agent's prompt, or a config key such as `merge
 - **Agents** starts with **Workspace Agents**, which holds **Permissions**: Claude Code's permission
   mode for every workspace you start. It is saved as `agent.permissionMode`. The New Workspace page
   has it already picked, and Nucleus uses it for a start that names no mode. A mode you pick for one
-  start holds for that start only. Each other entry is one agent of Symbiote's own: Nucleus;
+  workspace holds for that workspace only. Each other entry is one agent of Symbiote's own: Nucleus;
   **Merger**, which resolves conflicts; **Scribe**, which writes skills; and **Suggest Settings**.
-  While Hive is on, Hive's reviewer is there too. An agent's page has its model, its effort and its
-  prompts. Nucleus's page also has **Start workspaces without a Confirm**.
+  While Hive is on, Hive's reviewer is there too. An agent's page has its model, its effort (how
+  long the model thinks before it answers) and its prompts. Nucleus's page also has
+  **Start workspaces without a Confirm**.
 - **Prompts** holds what Symbiote tells a workspace's agent, one prompt for each kind of work. It
   also has what Symbiote tells an agent about your review, and Hive's messages while Hive is on.
   Each group folds, and a folded group still shows **Not saved** or **Changed**. Change a prompt,
@@ -384,21 +405,24 @@ You can also change it from any page. Press Ctrl+K (⌘K on a Mac), type `backgr
 As you go through the list with ↑ and ↓, the window shows each background. Enter keeps the one you
 see, and Esc goes back to the one you had.
 
-Your picture never leaves the page. Symbiote softens it, so the words over it stay readable, and
-keeps three copies on this machine: a soft one for each theme, and a small one for the list. Every
-Symbiote on the machine has the same background, glass and accent colour, and so does the
-[projects window](#the-projects-window).
+Your picture stays on this machine. Symbiote softens it, so the words over it stay readable, and
+keeps three softened copies in `~/.config/symbiote/backgrounds/`: one for each theme, and a small
+one for the list. It keeps no copy of the file you chose. The next picture you choose replaces them.
 
 **Appearance** also sets:
 
 - the **Theme**: Light, Dark, or Auto for your system's;
 - the **Accent colour**, one of seven. It marks what is picked, the main button of a page and what
   waits for you;
-- the **Text size**: Compact, Default or Large. The rows keep their height. In a review, it also
-  sets how close the graph zooms to a symbol you pick;
+- the **Text size**: Compact, Default or Large. It changes the words, not the height of the rows. In
+  a review, it also sets how close the graph zooms to a symbol you pick;
 - the **Commit details** on Git: beside the commits, or below them;
 - the **Window buttons**: on the left, as on a Mac, or on the right. They show in Symbiote's own
   window on Linux and WSL. On a Mac, the system draws them.
+
+The background, the glass, the accent colour and the side of the window buttons are the same in
+every Symbiote on this machine, the [projects window](#the-projects-window) included. The theme, the
+text size and the commit details are kept by the browser you set them in, or by Symbiote's window.
 
 ![Settings, Appearance: seven backgrounds and None, the Glass slider, the theme, the accent colours, the text size, the commit details and the window buttons](../images/appearance.png)
 
@@ -422,11 +446,11 @@ anywhere:
 symbiote-nexus
 ```
 
-It opens like `symbiote view`: in Symbiote's window if that is set up, otherwise in your browser. It
-takes `--browser`, `--no-open` and `--port` too. It serves on port 7347, so its address stays the
-same: `http://127.0.0.1:7347/`. If the projects window already runs, the command opens that one and
-starts no second. If another program holds the port, the command says so. Choose another port with
-`--port`.
+It opens like `symbiote view`: in [Symbiote's window](../../README.md#symbiotes-window) if you
+installed it, otherwise in your browser. It takes `--browser`, `--no-open` and `--port` too. It
+serves on port 7347, so its address stays the same: `http://127.0.0.1:7347/`. If the projects window
+already runs, the command opens that one and starts no second. If another program holds the port,
+the command says so. Choose another port with `--port`.
 
 ### Its tabs
 
@@ -438,7 +462,7 @@ A Symbiote you opened stays loaded while you look at another, so switching back 
 `symbiote view` started in a terminal gets its tab within 2 seconds.
 
 The window and its tabs have one look. When you change the theme, the text size or the background in
-the **Settings** of one Symbiote, the whole window follows.
+one tab's **Settings**, the window and its other tabs follow.
 
 ### Find and open a project
 
@@ -491,8 +515,9 @@ If you open a plain folder, such as `notes`, the window asks first: "Make notes 
 adds a `.git` folder and nothing else. Symbiote then opens in it.
 
 `git init` makes no commit. Until you make the first one, on the **Git** page or in a terminal,
-**Monitor** has nothing to read and no workspace can start. A folder inside a repository opens that
-repository instead, with no question.
+**Monitor** has nothing to read and no workspace can start. If the folder is inside a repository,
+Symbiote opens that repository, with no question. A home that is itself a git repository is the
+exception: its folders do not open it.
 
 Some folders cannot become a repository. The inspector says why:
 

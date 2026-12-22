@@ -1,19 +1,24 @@
 # Review changes as a graph
 
 Symbiote shows a change in two ways: its files with their diffs, and a graph of the code it touched.
-The graph shows what the change does to the rest of the code before you read its lines. This guide
-covers both, the findings, reviewing a branch or a pull request, and running Symbiote in CI.
+The graph shows what the change does to the rest of the code. This guide covers both, the findings,
+reviewing a branch or a pull request, and running Symbiote in CI.
 
-Three words come back everywhere. A *symbol* is a named piece of code: a function, a class, a method
-or a type. A *finding* is a change that Symbiote thinks is risky. A *workspace* is a task you gave
-to an agent, on a branch of its own (see the [workspaces guide](workspaces.md)).
+Three words come back everywhere:
+
+- A *symbol* is a named piece of code: a function, a class, a method or a type.
+- A *finding* is a change that Symbiote thinks is risky. It is an *error*, most likely a bug; a
+  *warning*, which may be one; or a *note*, worth a look.
+- A *workspace* is a task you gave to a coding agent, such as Claude Code, on a branch of its own
+  (see the [workspaces guide](workspaces.md)).
 
 Symbiote reads TypeScript, JavaScript, CSS and SCSS. Other files show as diffs, without a graph.
 
 ## Open a change
 
 Start Symbiote in the repository with `symbiote view`, then pick the way that matches what you want
-to review. *Git* is the app's page of commits and branches: click it in the sidebar, or press `g`.
+to review. *Git* is the app's page of commits and branches: click it in the sidebar, or press `g`
+while no change is open.
 
 - **A workspace's branch**: open the workspace and click **Review** in its toolbar.
 - **Any other local branch**: on Git, right-click the branch in the column on the left and pick
@@ -31,14 +36,17 @@ change:
   commit is the base.
 
 Symbiote compares a branch with the commit where it left the other branch, as a pull request does.
-Each comparison has its own address in the app, so you can reload it or bookmark it.
+In a review, the other branch is the one the workspace started from, or the default branch if the
+branch has no workspace. Each comparison has its own address in the app, so you can reload it or
+bookmark it.
 
 A change opens on its page **Files**. To switch to its other page, **Graph**, and back, press `g` or
 use the switch in the toolbar, the strip at the top.
 
-At the left of both pages, where the sidebar was, stands the change's list. Its **Files** side lists
-the changed files, and its **Changes** side the changed symbols. Press `[` to hide the list, and
-again to show it. The arrow at the start of the toolbar goes back to the page you came from.
+At the left of both pages, where the sidebar was, stands the change's list. Two tabs at its top pick
+what it lists: **Files**, the changed files, or **Changes**, the changed symbols. Press `[` to hide
+the list, and again to show it. The arrow at the start of the toolbar goes back to the page you came
+from.
 
 ## Read the files
 
@@ -54,18 +62,19 @@ The riskiest files come first, and a change opens on the first one:
 3. tests;
 4. everything else, such as docs and configuration.
 
-In each group, files keep their path order. While Symbiote is still analyzing the change, the whole
-list is in path order. It changes to the order above when the analysis is done, and the file you
-have open stays open.
+In each group, files keep their path order. If you open a change that Symbiote has not analyzed yet,
+the list is in path order at first, and the first file by path is open. When the analysis is done,
+the list takes the order above, and the file you are reading stays open.
 
 Click a file, or press `j` and `k`, to see its diff, as git makes it. Unchanged lines are folded to
 three around each change. Click a fold to open it. To open the file in VS Code at its first change,
 press `o`. To open one line there, Ctrl+click it.
 
-In a review, click a line to write a comment under it, and press Ctrl+Enter to add it. A comment
-on a line inside a function, a class or another symbol is about that symbol: the **Graph** page
-shows it in the symbol's details. A comment on any other line, such as a line of a Markdown file, is
-about that line only.
+In a review, click a line to write a comment under it, and press Ctrl+Enter to add it. Until you
+finish the review, **Edit** and **Delete** beside the comment change it. A comment on a line inside
+a function, a class or another symbol is about that symbol: the **Graph** page shows it in the
+symbol's details. A comment on any other line, such as a line of a Markdown file, is about that line
+only.
 
 To go from a line to its symbol in the graph, click the line and press `g`. In a review the click
 opens a comment box, so press Esc first. **Graph** then opens with that symbol selected. To go from
@@ -97,40 +106,43 @@ The graph draws a box for each file, with a card for each symbol that matters. I
 symbols are its rules and variables.
 
 - **A card** gives a symbol's name and signature. A word says how the symbol changed: **Added**,
-  **Removed**, **Edited** or **Moved**. A card without a word has not changed. It is there because
-  it calls or uses a changed symbol, or because a changed symbol calls or uses it.
+  **Removed**, **Edited**, or **Moved** to another file. A card without a word has not changed. It
+  is there because it calls or uses a changed symbol, or because a changed symbol calls or uses it.
 - **A finding's sign** stands before the word: a red circle for an error, a yellow triangle for a
   warning, an "i" for a note. If the card has several findings, the sign is the worst one's, and a
   number counts them.
 - **A line** is a call or another use. Its arrow points at the symbol that is used. A green line is
   a use added in this branch, and a dashed red one is a use removed. A grey line was there before,
-  and a thick one goes from one project of a monorepo to another.
+  and a thick one goes from one app or library of the repository to another.
 - **A reviewed symbol** has a check on its card, and its words turn grey.
 
 **Show**, at the graph's bottom right, says what the lines mean and chooses what is drawn:
 
-- **Unchanged code** draws the symbols that did not change.
-- **Type uses** draws dotted lines where code only names a type, for example for a parameter. They
-  are hidden at first, except those of the selected symbol.
-- **Small map** draws the whole graph in a corner. Drag in it to move the view.
+- **Unchanged code**, on at first, draws the cards without a word.
+- **Type uses**, off at first, draws dotted lines where code only names a type, for example for a
+  parameter. The selected symbol's are drawn in any case.
+- **Small map**, off at first, draws the whole graph in a corner. Drag in it to move the view.
 
-Only the repository's own code is drawn. A symbol's details say which packages it calls, and how
-many of its calls Symbiote cannot trace, for example through an `any`.
+Only the repository's own code is drawn. The packages a symbol calls are named in its details.
 
 ### A symbol's details
 
-Click a symbol, or press `j` and `k` to go through the changes. Its details open beside the graph:
+Click a symbol, or press `j` and `k` to go through the changes. Its details open in the *inspector*,
+the pane at the right:
 
 1. what the symbol is, and its findings;
 2. its code, a diff of only that symbol, with **Show all** after 80 lines;
 3. in a review, the comment box and **Reviewed**;
 4. **What calls it** (for a type, **What uses it**) and **What it calls or uses**;
-5. its signature, and the package calls the branch added or dropped, such as "Now calls `rmSync`".
+5. its signature;
+6. the packages it calls, with the calls the branch added or dropped, such as "Now calls `rmSync`",
+   and how many calls Symbiote cannot trace, for example through an `any`.
 
 Click a symbol's name in the fourth part to go to that symbol. To come back, click **Back** at the
 top of the details, or press Alt+←. To open a use in VS Code, point at its row and click the arrow
 at the row's end. Rest the pointer on a name that is cut short to read it whole. A symbol the graph
-does not draw is marked "not drawn", or with a crossed-out eye.
+does not draw now is marked "not drawn", or with a crossed-out eye if the row has no room for the
+words.
 
 To open the selected symbol in VS Code, press `o`. To close the details, press Esc.
 
@@ -141,17 +153,18 @@ all of it.
 
 ### See one symbol, or the whole change
 
-If the change has an error or a warning, **Graph** opens on the worst one: its symbol is selected,
-its details are open, and only the symbols it links to are drawn. Otherwise it opens on the whole
-change.
+**Graph** has two first views. If the change has an error or a warning, it opens on the worst one:
+its symbol is selected, its details are open, and only the symbols it links to are drawn. Otherwise
+it opens on the whole change, with nothing selected.
 
-- To see the whole change, press `F` (Shift+F). To go back to the worst finding, press `F` again.
-  Your browser remembers which of the two you left, and the next change opens the same way.
-- To see only the links of any symbol you selected, press `f`, or tick **Only its links** in
-  **Show**. Press `f` again to see the others, with the symbol still selected.
+- **`F` (Shift+F)** goes to the whole change, and pressed again, to the worst finding. The next
+  change opens on the view you used last.
+- **`f`** keeps the selected symbol, and draws only the symbols it links to. Press it again to draw
+  the others too. **Only its links** in **Show** does the same. It is on when the graph opens on a
+  finding.
 
 When you select a symbol, the graph brings it into view. If its name would be too small to read, the
-graph also zooms in, until names are as large as your code.
+graph also zooms in, until names are as large as the text of the diffs.
 
 ### Large changes
 
@@ -163,9 +176,10 @@ Large changes stay readable in these ways:
   "IssuesPage.css, 62 rules, 62 added". So is a test file with two or more changed symbols. Click
   the card to show its symbols, and again to hide them. Under **Changes** such a file is one row,
   and it counts as one change to review. Its checkbox marks all its symbols reviewed.
-- **The map.** Zoomed out, the graph becomes a map of file names. Click a name to zoom in, or point
-  at a file to see its path. A file's name is red if its worst finding is an error, and yellow if it
-  is a warning. A number at a symbol's corner counts the symbol's findings.
+- **The names of files.** If you zoom out far enough, each symbol becomes a plain block, and each
+  file shows its name in large letters. Click a name to zoom in, or point at a file to see its path.
+  A file's name is red if its worst finding is an error, and yellow if it is a warning. A number at
+  a block's corner counts the findings of that symbol.
 - **Search.** Under **Changes**, press `/` and type. The list keeps the symbols whose path and name
   hold every word you type.
 
@@ -174,20 +188,19 @@ Code outside any function or class has a card too, named after its file: "main.t
 
 ### Several projects in one repository
 
-In a monorepo, if the change spans several apps or libraries, each one is drawn as a frame around
-its files. Press `p` and `P` to show one project at a time, with everything it links to.
+In a monorepo, each app or library is a *project*. If a change spans several, each one is drawn as a
+frame around its files. Press `p` to show only the first project, with everything it links to. Press
+`p` again for the next one, and `P` for the one before. After the last one, all of them show again.
 
-Symbiote finds the projects from your npm, Yarn or pnpm packages, from Nx, and from `angular.json`
-with the Angular plugin. If a repository declares none, each package and each folder with its own
-`tsconfig.json` is a project.
+Symbiote finds the projects from your npm, Yarn or pnpm workspaces, from Nx, and from `angular.json`
+with the [Angular plugin](#framework-plugins). If the repository has none of these, each folder with
+its own `tsconfig.json`, or with a `package.json` that has a name, is a project.
 
 ## Findings
 
-A *finding* is a change that Symbiote thinks is risky. Each one links to its symbol and to the
-symbols involved. Symbiote prefers to miss a finding rather than report a wrong one.
-
-A finding is an *error*, most likely a bug; a *warning*, which may be one; or a *note*, worth a
-look. The command line and CI call a note `info`.
+A *finding* is a change that Symbiote thinks is risky: an error, a warning or a note. Each one links
+to its symbol and to the symbols involved. Symbiote prefers to miss a finding rather than report a
+wrong one. The command line and CI call a note `info`.
 
 | Finding | What it means | What to do |
 |---|---|---|
@@ -207,13 +220,14 @@ What decides the level:
   that code, and the change did not update it. Tests do not count. Otherwise it is a note.
 - `exported-api-changed` is a warning.
 
-The *inspector*, the pane at the right, counts the change's findings: "1 warning", "4 notes". On
-**Graph** it shows this while no symbol is selected. On **Files**, press `]` to show it. Click a
-count to go to the first of those findings in the list.
+The inspector counts the change's findings: "1 warning", "4 notes". On **Graph** it shows this while
+no symbol is selected. On **Files**, press `]` to show it. Click a count to go to the first of those
+findings in the list.
 
-A changed signature with nothing left to update is not counted: every symbol that uses it still
-works, or the change updated it. The list folds these into one row per project, at its end, such as
-"61 signature changes, nothing left to update". Click the row to see them.
+The count leaves out the signature changes that need nothing from you: every symbol that uses the
+changed one still works, or the change updated it. The list of files folds these into one row per
+project, at its end, such as "61 signature changes, nothing left to update". Click the row to see
+them.
 
 Symbiote tells tests apart from product code by their path: `*.test.*`, `*.spec.*`, and files
 under `test/`, `tests/`, `e2e/`, `__tests__/` or `__mocks__/`.
@@ -221,25 +235,29 @@ under `test/`, `tests/`, `e2e/`, `__tests__/` or `__mocks__/`.
 ## Review a branch
 
 Open the branch with **Review**, from its workspace or on Git (see [Open a change](#open-a-change)).
-Then:
+Read it on **Files**, on **Graph**, or on both: the two pages share your marks and your comments.
 
-1. On **Files**, read each file's diff. Press `v` or tick **Viewed** to mark the file viewed. To
-   comment on a line, changed or not, click it.
-2. On **Graph**, select each symbol and read it. Press `r` to mark it reviewed, or `R` to mark
-   every changed symbol of its file. To comment on a symbol, select it and press `c`. To put the
-   comment on one line, click an added or removed line in the symbol's diff.
-3. Click **Finish Review…** in the toolbar, on either page. Write a summary if you like, and pick
-   **Comment**, **Approve** or **Request changes**. A line under the three says whether the branch
-   merges cleanly. Then click the button at the foot, named after what you picked.
+1. Read the change, and mark what you have read:
+   - On **Files**, read each file's diff. Press `v` or tick **Viewed** to mark the file.
+   - On **Graph**, select each symbol and read it. Press `r` to mark it reviewed, or `R` to mark
+     every changed symbol of its file.
+2. Comment where something is wrong. On **Files**, click a line, changed or not. On **Graph**,
+   select the symbol and press `c`. To put that comment on one line, click an added or removed line
+   in the symbol's diff first.
+3. Click **Finish Review…** in the toolbar, on either page. The review's panel opens. Write a
+   summary if you like, and pick **Comment**, **Approve** or **Request changes**. A line under the
+   three says whether the branch merges cleanly.
+4. Click the button at the panel's foot, which is named after what you picked.
 
 An approval merges nothing by itself. The panel then has the button **Merge into main**, or into the
-branch yours goes into. The [workspaces guide](workspaces.md#merge) says what it does. If you
-commented or requested changes, the panel has **Send to the Agent** for a workspace's branch. For an
-agent without a workspace, click **Copy for the Agent** and paste the text into its chat.
+branch the workspace started from. The [workspaces guide](workspaces.md#merge) says what it does. If
+you commented or requested changes, the panel has **Send to the Agent** for a workspace's branch.
+For an agent without a workspace, click **Copy for the Agent** and paste the text into its chat.
 
-**What is left to review.** A file you mark viewed has its changed symbols marked reviewed, and a
+**What is left to review.** The marks are for you, and you can finish without them. Press the same
+key again to take a mark back. A file you mark viewed has its changed symbols marked reviewed, and a
 file whose changed symbols you all reviewed is marked viewed. The foot of the list counts what you
-have done. To go to what is left, open **⋯** in the toolbar and pick **Next File Not Viewed** or
+have marked. To go to what is left, open **⋯** in the toolbar and pick **Next File Not Viewed** or
 **Next Change Not Reviewed**. After new commits, review the branch again: a file or a symbol that
 changed is no longer marked, and the others stay marked.
 
@@ -249,8 +267,8 @@ colleagues, add two lines at the end of that file: `!reviews/` and `!reviews/**`
 file, because Symbiote then writes it again. `symbiote/AGENTS.md` tells any agent how to act on a
 review.
 
-**On Git**, each branch you reviewed carries a badge: `✓` approved, `✗` changes requested, `+2` for
-two commits added since your review.
+**On Git**, each branch you reviewed carries a badge: `✓` approved, `✗` changes requested, `…` begun
+or only commented, `+2` for two commits added since your review.
 
 You can also review the default branch. Symbiote then shows its commits that are not pushed yet. If
 you approve, the review tells the agent that reads it that these commits may be pushed. Symbiote
@@ -262,7 +280,7 @@ does not push them itself.
 reads the forge (GitHub or GitLab) from the `origin` remote, fetches the change's head and target
 branch, and shows the same diff the forge shows.
 
-It needs a token:
+To read the request and to post your comments, it needs a token:
 
 - GitHub: `GITHUB_TOKEN` or `GH_TOKEN`. If neither is set, Symbiote asks `gh auth token`.
 - GitLab: `GITLAB_TOKEN`.
@@ -271,8 +289,8 @@ If your repository is on a server of your own, say which one, too. For GitHub En
 `GITHUB_API_URL` (`https://<host>/api/v3`) with `GITHUB_TOKEN`, or `GH_HOST` with
 `GH_ENTERPRISE_TOKEN`, or log in with `gh auth login --hostname <host>`. For self-managed GitLab,
 set `GITLAB_API_URL` or `GITLAB_HOST` with `GITLAB_TOKEN`. Without this, Symbiote sends no token
-there: a token from the environment goes only to github.com, to gitlab.com, to the server a CI job
-runs on, or to the address you set.
+there. A token from the environment goes only to github.com, to gitlab.com, to the address you set,
+or, in a CI job, to the GitHub or GitLab server that started the job.
 
 Comment on symbols and lines as in a branch review. On **Files**, only added and removed lines take
 a comment here. In **Finish Review…**, pick **Comment**, **Approve** or **Request changes**, and
@@ -284,28 +302,32 @@ Your marks and draft comments are kept for each pull request. After a push, run 
 again. Symbols you reviewed that did not change stay reviewed. Those that changed are marked with
 an orange dot under **Changes**, and drafts follow their code to its new lines.
 
-To see only what the last push changed, add `--since` with the last commit you reviewed. The pull
-request's page on GitHub or GitLab lists its pushes:
+To see what changed since you last looked, add `--since` with the last commit of the request you
+reviewed. The request's page on GitHub or GitLab lists its commits and pushes.
 
 ```sh
-symbiote pr 123 --since 3c2b1a0   # each changed symbol: new, updated, or the same as in 3c2b1a0
+symbiote pr 123 --since 3c2b1a0
 ```
 
-Symbiote greys the symbols that are the same as in that commit. After a rebase that changed nothing,
-every symbol is grey.
+Each symbol that changed since that commit then has a sign on its card. The others leave the list
+under **Changes**, and their words turn grey in the graph. After a rebase that changed nothing, that
+is every symbol. To list them all again, turn off **Only changes since 3c2b1a0** in **Show**.
 
 ## Run in CI
 
-In CI, `symbiote pr` comments on the pull or merge request instead of opening the app. Inside the
-request's job, it finds the number itself:
+In a CI job for a pull or merge request, `symbiote pr` finds the request's number itself. With
+either of these two options, it prints a summary and does not open the app:
 
 ```sh
 symbiote pr --post-findings warning --fail-on error
 ```
 
-`--post-findings` posts each finding of that level or above as a comment on its line, unless an
-earlier run posted it already. `--fail-on` makes the command, and so the job, fail if there is a
-finding of that level or above. The levels are `error`, `warning` and `info`.
+- `--post-findings` posts each finding of that level or above as a comment on its line, unless an
+  earlier run posted it already.
+- `--fail-on` makes the command, and so the job, fail if there is a finding of that level or above.
+
+The levels are `error`, `warning` and `info`. The two ready-made jobs below run this command for
+you.
 
 ### GitHub Action
 
@@ -331,7 +353,7 @@ jobs:
 | `post-findings` | `warning` | Posts new findings at or above this level. Empty: posts nothing. |
 | `fail-on` | `error` | Fails the job on a finding at or above this level. Empty: never fails. |
 | `plugins` | none | Framework plugins, separated by commas, besides those in `symbiote/config.json`. |
-| `project`, `depth` | | The same as `--project` and `--depth`. |
+| `project`, `depth` | `tsconfig.json`, `1` | The same as [`--project` and `--depth`](../reference/commands.md#options): the tsconfig to load, and how many steps of unchanged callers to show. |
 | `token` | `github.token` | Reads the pull request and posts comments. It needs `pull-requests: write`. |
 | `pull-request` | the event's | The pull request's number. |
 | `working-directory` | `.` | Where the repository is checked out. |
@@ -360,9 +382,10 @@ include:
   - remote: https://raw.githubusercontent.com/attomius321/Symbiote/main/ci/gitlab/symbiote.yml
 ```
 
-Its `symbiote` job runs on merge request pipelines. Without a token, the findings appear in the
-merge request's Code Quality widget. To also get them as comments on their lines, add a masked
-`GITLAB_TOKEN` variable with the `api` scope.
+Its `symbiote` job runs on merge request pipelines. The findings appear in the merge request's Code
+Quality widget, GitLab's own list of a request's code problems. To also get them as comments on
+their lines, add a masked `GITLAB_TOKEN` variable with the `api` scope. Without that variable, the
+job posts no comments and says so in its log.
 
 To change the job, override these variables in your own `symbiote:` job:
 
