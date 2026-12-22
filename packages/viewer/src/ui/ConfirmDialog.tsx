@@ -16,7 +16,7 @@ export function ConfirmDialog({
   detail: string;
   /** What the button that goes on says. */
   leave: string;
-  /** What the default button says, where nothing is left: "Cancel". */
+  /** What the default button says, where nothing is left: "Keep It". */
   stay?: string;
   onLeave: () => void;
   onStay: () => void;

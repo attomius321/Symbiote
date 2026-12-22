@@ -244,6 +244,12 @@
   background: var(--hive-primary);
 }
 
+/* With nothing to do it is grey: nothing picked, nothing to save. */
+.page-head .button:not(.secondary, .ghost, .danger):disabled {
+  background: var(--hover);
+  color: var(--text);
+}
+
 .page-head .button.danger {
   color: var(--error);
 }
