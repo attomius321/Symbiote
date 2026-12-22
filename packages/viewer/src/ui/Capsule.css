@@ -3,8 +3,10 @@
 .capsule-box {
   position: relative;
   display: flex;
-  flex: 0 1 380px;
-  min-width: 120px;
+  /* It gives way before the page's name does: at 1,000 times its size the name still lost 0.06 px of
+     148, and ended in "…". */
+  flex: 0 100000 380px;
+  min-width: 150px;
 }
 
 .capsule {

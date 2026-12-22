@@ -8,7 +8,7 @@ import { markdownLine, markdownNodes, type Lexer } from '../../ui/markdown.js';
 import { StatusLabel } from '../../ui/StatusLabel.js';
 import { tip } from '../../ui/tip.js';
 import { longDate } from '../../history/commits.js';
-import { askedFor } from '../thread-items.js';
+import { asksToDo } from '../thread-items.js';
 import type { ActivityEvent } from './events.js';
 import { timeOf } from './EventFacts.js';
 import type { ActivityGroup } from './group-parts.js';
@@ -51,7 +51,20 @@ const When = ({ at }: { at?: string | undefined }) =>
 function AskWords({ group, lexer }: { group: ActivityGroup; lexer: Lexer | null }) {
   const asks = group.events[0]?.kind === 'asks' ? group.events[0].entry : null;
   if (!asks) return null;
-  if (!asks.questions) return <div className="spine-text plain">{askedFor(asks)}</div>;
+  if (!asks.questions) {
+    const { verb, subject } = asksToDo(asks);
+    // A command is code, whole: a script of forty lines read as prose.
+    return verb === 'run' ? (
+      <>
+        <p className="spine-text">Permission to run</p>
+        <pre className="activity-output">{subject}</pre>
+      </>
+    ) : (
+      <p className="spine-text">
+        Permission to {verb} <code>{subject}</code>
+      </p>
+    );
+  }
   return (
     <ul className="spine-questions">
       {asks.questions.map((q, i) => (

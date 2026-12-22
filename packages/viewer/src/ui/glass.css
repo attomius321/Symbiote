@@ -127,6 +127,11 @@
     0 2px 5px rgb(20 40 60 / 0.08);
 }
 
+/* What opens over the terminal, dark in both themes: through a clear rim its black was a grimy edge. */
+:root[data-glass][data-theme='light']:has(.term-half, .merge-terminal) {
+  --rim-tint: rgb(250 251 253 / 0.84);
+}
+
 /* On a page, nearly white, a wash is dark as in the solid window: a row under the pointer, a
    segmented control's track, a search field. */
 :root[data-glass][data-theme='light'] .pane {

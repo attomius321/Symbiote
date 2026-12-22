@@ -46,9 +46,8 @@ import {
   durationText,
   eventWords,
   groupPhase,
+  lineWords,
   phaseOf,
-  statusWords,
-  summaryParts,
   tokensText,
   type Phase,
   type Tone,
@@ -447,8 +446,7 @@ function GroupRowView({
   const [all, setAll] = useState(false);
   if (open && !drawn) setDrawn(true);
   const ms = groupMs(group);
-  const status = statusWords(group);
-  const parts = summaryParts(group);
+  const { status, parts } = lineWords(group);
   // Its calls and commits, and the task ends and hand-backs at their times (V111).
   const events = group.events.filter(
     (e) => e.kind === 'call' || e.kind === 'commit' || e.kind === 'prompt',

@@ -10,6 +10,7 @@ import {
   groupPhase,
   phaseOf,
   rawPhase,
+  lineWords,
   statusWords,
   summaryParts,
 } from '../src/workspaces/activity/words.js';
@@ -133,6 +134,39 @@ describe('statusWords and summaryParts (V73)', () => {
       { text: '', lines: { added: '+40', removed: '−2' } },
     ]);
     expect(summaryParts(group({ kind: 'implement' }))).toEqual([]);
+  });
+
+  it('a line says how its tests went once: the count beside the sign, not "passed" and Passed (V119)', () => {
+    expect(lineWords(group({ summary: 'npm test · 24 passed' }))).toEqual({
+      status: { text: '24 passed', tone: 'ok' },
+      parts: [{ text: 'npm test', code: true }],
+    });
+    expect(lineWords(group({ summary: 'npx tsc · passed' }))).toEqual({
+      status: { text: 'Passed', tone: 'ok' },
+      parts: [{ text: 'npx tsc', code: true }],
+    });
+    // Failed: what failed beside the sign, what passed stays in the summary.
+    expect(
+      lineWords(group({ status: 'failed', summary: 'npm test · 1 failed · 41 passed' })),
+    ).toEqual({
+      status: { text: '1 failed', tone: 'error' },
+      parts: [
+        { text: 'npm test', code: true },
+        { text: '41 passed', tone: 'ok' },
+      ],
+    });
+    // Nothing to say it with, or not a test: as they are.
+    expect(lineWords(group({ status: 'running', summary: 'npm test · 3 passed' }))).toEqual({
+      status: { text: 'Running', tone: 'run' },
+      parts: [
+        { text: 'npm test', code: true },
+        { text: '3 passed', tone: 'ok' },
+      ],
+    });
+    expect(lineWords(group({ kind: 'implement', summary: '3 files' }))).toEqual({
+      status: null,
+      parts: [{ text: '3 files' }],
+    });
   });
 });
 

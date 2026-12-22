@@ -316,9 +316,11 @@ summary.activity-line:hover {
   content: none;
 }
 
+/* Never cut for its summary, which gives way: shrinking both by their sizes cut "Testing" to
+   "Testi…" by a fraction of a pixel. */
 .activity-title {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
   color: var(--text);
   text-overflow: ellipsis;
@@ -768,6 +770,21 @@ summary.activity-line:hover {
 
 .spine-text.plain {
   white-space: pre-wrap;
+}
+
+p.spine-text {
+  margin: 0;
+}
+
+p.spine-text > code {
+  font-family: var(--mono);
+  font-size: var(--size-code);
+}
+
+.spine-bubble > .activity-output {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 6px;
 }
 
 /* The brief (Symbiote's prompt), folded to its heading on one line; open, its words under it. */

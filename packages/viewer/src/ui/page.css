@@ -161,7 +161,8 @@
   inset: 0 0 auto;
 }
 
-/* The title gives way last: the middle shrinks, then goes (HeadActivity.css), before it is cut. */
+/* The title gives way last: the middle shrinks (Capsule.css), and the line under the name is cut,
+   before the name is. */
 .page-title {
   display: flex;
   flex: 1 1 auto;
@@ -189,6 +190,7 @@
 }
 
 .page-line {
+  contain: inline-size; /* as wide as the name and the room beside it, never what sets them */
   overflow: hidden;
   color: var(--muted);
   font-size: var(--size-caption);

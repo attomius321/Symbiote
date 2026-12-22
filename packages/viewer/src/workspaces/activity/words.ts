@@ -176,6 +176,28 @@ export function summaryParts(group: ActivityGroup): SummaryPart[] {
   });
 }
 
+/**
+ * A group's line: its status as news and its summary's parts, each thing said once (V119). A test
+ * run's count stands beside its sign ("24 passed"), not after its command with "Passed" again.
+ */
+export function lineWords(group: ActivityGroup): {
+  status: { text: string; tone: Tone } | null;
+  parts: SummaryPart[];
+} {
+  const status = statusWords(group);
+  const parts = summaryParts(group);
+  if (group.kind !== 'test' || (status?.tone !== 'ok' && status?.tone !== 'error')) {
+    return { status, parts };
+  }
+  const at = parts.findIndex((part) => part.tone === status.tone);
+  const said = parts[at]?.text;
+  if (said === undefined) return { status, parts };
+  return {
+    status: /^\d/.test(said) ? { ...status, text: said } : status,
+    parts: parts.filter((_, i) => i !== at),
+  };
+}
+
 /** A kind of work with a colour of its own (V74, decision 528): a `--phase-*` token. */
 export type Phase = WorkKind | 'debug';
 
