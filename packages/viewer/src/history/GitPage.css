@@ -788,10 +788,20 @@
   margin-top: 1px;
 }
 
-/* git's words, as it wrote them. */
+/* git refused: its words as it wrote them, in an alert wide enough for its lines. */
+.dialog.alert:has(> pre) {
+  width: min(420px, 100%);
+}
+
 .dialog.alert > pre {
   width: 100%;
-  margin: 4px 0 0;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--hover);
+  font: var(--size-caption) / 1.5 var(--mono);
+  overflow-wrap: anywhere;
+  tab-size: 2;
   text-align: left;
 }
 

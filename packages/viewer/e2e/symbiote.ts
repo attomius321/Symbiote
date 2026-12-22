@@ -440,6 +440,23 @@ export async function serveCommits(extraEnv: Record<string, string> = {}): Promi
   };
 }
 
+/** A repository no commit is in yet, one file in it: `symbiote view` without revisions (V119). */
+export async function serveNewRepository(): Promise<Running> {
+  const repo = mkdtempSync(join(tmpdir(), 'symbiote-e2e-'));
+  git(repo, 'init', '-q', '-b', 'main');
+  writeFileSync(join(repo, 'first.ts'), 'export const first = 1;\n');
+  const cache = mkdtempSync(join(tmpdir(), 'symbiote-e2e-cache-'));
+  const { url, child } = await startSymbiote(['view'], repo, { SYMBIOTE_CACHE_DIR: cache });
+  return {
+    url,
+    stop() {
+      child.kill('SIGINT');
+      rmSync(repo, { recursive: true, force: true });
+      rmSync(cache, { recursive: true, force: true });
+    },
+  };
+}
+
 /**
  * `rows` commits on `main` ("commit 1" the oldest) and `old`, one newer commit forked from
  * "commit 10": its line spans the whole history. Written with `git fast-import` (fast), served

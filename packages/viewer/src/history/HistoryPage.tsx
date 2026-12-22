@@ -411,10 +411,12 @@ function History({
     [goToCommit],
   );
 
-  // The uncommitted row gone (committed, or changed elsewhere): the cursor back on HEAD.
+  // The uncommitted row gone (committed, or changed elsewhere): the cursor back on HEAD. Before the
+  // first commit it is the one row there is (V119).
   useEffect(() => {
     if (cursor === WORKING && !working) setCursor(headRow ?? 0);
-  }, [cursor, working, headRow]);
+    else if (cursor !== WORKING && working && first && rows === 0) setCursor(WORKING);
+  }, [cursor, working, headRow, first, rows]);
 
   useHistoryKeys({
     menu,

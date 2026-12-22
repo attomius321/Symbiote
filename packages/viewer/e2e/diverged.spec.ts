@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { showGraph, serveDiverged, wholeFirst, type RunningDiverged } from './symbiote.js';
-import { startComparing } from './git-page.js';
+import { compareBar, startComparing } from './git-page.js';
 
 // V10c: two picks on lines that diverged are compared from their fork point, as a pull request
 // shows a branch: what head's side adds, never the other side's work as reverted.
@@ -74,6 +74,22 @@ test.describe('with main checked out', () => {
     await expect(symbol(page, 'cube').locator('.symbol')).toHaveClass(/tone-added/);
     await expect(symbol(page, 'half').locator('.symbol')).toHaveClass(/tone-added/);
     await expect(symbol(page, 'twice')).toHaveCount(0);
+  });
+
+  test('a narrow window puts the buttons under the words, on one line (V119)', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await pickBoth(page, `${symbiote.url}git`);
+    const label = (await page.locator('.compare-label').boundingBox())!;
+    const tops = await Promise.all(
+      ['Swap', 'Clear', 'Cancel', 'Compare'].map(async (name) => {
+        const button = compareBar(page).getByRole('button', { name, exact: true });
+        return (await button.boundingBox())!.y;
+      }),
+    );
+    expect(new Set(tops).size).toBe(1);
+    expect(tops[0]).toBeGreaterThanOrEqual(label.y + label.height);
+    // The commits compared on a line of their own, what is left out under them: three at most.
+    expect(label.height).toBeLessThan(64);
   });
 
   test('compares a commit and its ancestor as before: no fork point, no Swap', async ({ page }) => {

@@ -42,45 +42,48 @@ export function CompareBar({
         onJump={onJump}
       />
       {error && <span className="error">{error}</span>}
-      {current?.diverged && (
+      <span className="compare-buttons">
+        {current?.diverged && (
+          <button
+            type="button"
+            className="button secondary"
+            {...tip('Compare the other pick from the fork point')}
+            onClick={onSwap}
+          >
+            Swap
+          </button>
+        )}
+        {picked && (
+          <button type="button" className="button secondary" onClick={onClear}>
+            Clear
+          </button>
+        )}
         <button
           type="button"
           className="button secondary"
-          {...tip('Compare the other pick from the fork point')}
-          onClick={onSwap}
+          {...tip('Stop comparing', { keys: 'Esc' })}
+          onClick={onCancel}
         >
-          Swap
+          Cancel
         </button>
-      )}
-      {picked && (
-        <button type="button" className="button secondary" onClick={onClear}>
-          Clear
+        <button
+          type="button"
+          className="button compare"
+          disabled={!current?.pair || starting}
+          {...tip('Compare them', { keys: 'Enter' })}
+          onClick={() => current?.pair && onCompare(current.pair)}
+        >
+          {starting ? <Loading inline>Starting…</Loading> : 'Compare'}
         </button>
-      )}
-      <button
-        type="button"
-        className="button secondary"
-        {...tip('Stop comparing', { keys: 'Esc' })}
-        onClick={onCancel}
-      >
-        Cancel
-      </button>
-      <button
-        type="button"
-        className="button compare"
-        disabled={!current?.pair || starting}
-        {...tip('Compare them', { keys: 'Enter' })}
-        onClick={() => current?.pair && onCompare(current.pair)}
-      >
-        {starting ? <Loading inline>Starting…</Loading> : 'Compare'}
-      </button>
+      </span>
     </footer>
   );
 }
 
 /**
- * What Compare will analyze. Diverged picks (V10c): the fork point's SHA goes to its row, and a
- * note names the other pick, whose commits since the fork are not in the diff.
+ * What Compare will analyze: the SHAs as code, the words plain. Diverged picks (V10c): the fork
+ * point's SHA goes to its row, and a note names the other pick, whose commits since the fork are
+ * not in the diff.
  */
 function CompareLabel({
   current,
@@ -94,47 +97,59 @@ function CompareLabel({
   defaultBranch: string | null;
   onJump: (row: number) => void;
 }) {
-  const plain = (label: string, finding = false) => (
-    <span className="compare-label">
-      <span className="compare-pair">{finding ? <Loading inline>{label}</Loading> : label}</span>
-    </span>
-  );
-  if (!current) return plain('Pick two commits, or one to compare with its parent');
-  const { pair, diverged } = current;
-  if (!pair || !diverged) return plain(current.label, current.finding);
-  const fork = shortSha(pair.base);
-  const other = shortSha(diverged.other);
+  if (!current?.pair) {
+    const why = current?.label ?? 'Pick two commits, or one to compare with its parent';
+    return (
+      <span className="compare-label">
+        {current?.finding ? <Loading inline>{why}</Loading> : why}
+      </span>
+    );
+  }
+  const { pair, diverged, label } = current;
+  const base = shortSha(pair.base);
   const head = shortSha(pair.head);
-  const why = swapped
-    ? 'Swapped'
-    : {
-        default: `${other} is on ${defaultBranch ?? 'the default branch'}`,
-        head: `${other} is on the branch checked out`,
-        older: `${other} is the older pick`,
-      }[diverged.by];
+  const other = diverged && shortSha(diverged.other);
+  const why =
+    diverged &&
+    (swapped
+      ? 'Swapped'
+      : {
+          default: `${other} is on ${defaultBranch ?? 'the default branch'}`,
+          head: `${other} is on the branch checked out`,
+          older: `${other} is the older pick`,
+        }[diverged.by]);
   return (
     <span className="compare-label">
-      <span className="compare-pair">
-        <button
-          type="button"
-          className="link fork-sha"
-          {...tip('Their fork point\nGo to its row')}
-          onClick={() => onJump(diverged.forkRow)}
-        >
-          {fork}
-        </button>
-        {current.label.slice(fork.length)}
+      <span>
+        <span className="compare-pair">
+          {diverged ? (
+            <button
+              type="button"
+              className="link fork-sha"
+              {...tip('Their fork point\nGo to its row')}
+              onClick={() => onJump(diverged.forkRow)}
+            >
+              {base}
+            </button>
+          ) : (
+            base
+          )}{' '}
+          → {head}
+        </span>
+        {label.includes(',') && label.slice(label.indexOf(','))}
       </span>{' '}
-      <span
-        className="compare-diverged"
-        {...tip(
-          `${why}\nThis diff shows what ${head} adds since they forked at ${fork}. Swap compares ${other} instead.`,
-        )}
-      >
-        Diverged from {other}: its {diverged.otherCommits} commit
-        {diverged.otherCommits === 1 ? '' : 's'} since the fork{' '}
-        {diverged.otherCommits === 1 ? 'is' : 'are'} not in this diff
-      </span>
+      {diverged && (
+        <span
+          className="compare-diverged"
+          {...tip(
+            `${why}\nThis diff shows what ${head} adds since they forked at ${base}. Swap compares ${other} instead.`,
+          )}
+        >
+          Diverged from {other}: its {diverged.otherCommits} commit
+          {diverged.otherCommits === 1 ? '' : 's'} since the fork{' '}
+          {diverged.otherCommits === 1 ? 'is' : 'are'} not in this diff
+        </span>
+      )}
     </span>
   );
 }

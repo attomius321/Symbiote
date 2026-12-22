@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { serveCommits, type RunningCommits } from './symbiote.js';
+import { serveCommits, serveNewRepository, type RunningCommits } from './symbiote.js';
 import { notices } from './git-page.js';
 
 // More of git on Git's page (fix/git-page-feature-extend, decisions 636–645): cherry-pick, revert,
@@ -271,4 +271,21 @@ test('deletes a remote branch on its remote, and hides a branch from the graph t
   await hidden.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Show in the Graph' }).click();
   await expect(row(page, 'Try a wobble')).toHaveCount(1);
+});
+
+test('no commit yet: the changes are picked, and the first commit is made from them (V119)', async ({
+  page,
+}) => {
+  const fresh = await serveNewRepository();
+  cleanups.push(() => fresh.stop());
+  await page.goto(`${fresh.url}git`);
+  await expect(page.getByRole('heading', { name: 'No commits yet' })).toBeVisible();
+  // There is nothing else to pick: the pane shows them, not "Select a commit".
+  await expect(pane(page)).toHaveAttribute('aria-label', 'Uncommitted changes');
+  await expect(page.locator('.commit.working')).toHaveClass(/cursor/);
+  await pane(page).getByRole('button', { name: 'Stage All' }).click();
+  await pane(page).getByRole('textbox', { name: 'Commit message' }).fill('Start here');
+  await pane(page).getByRole('button', { name: 'Commit', exact: true }).click();
+  await expect(row(page, 'Start here')).toHaveCount(1);
+  await expect(pane(page).locator('.git-details-title')).toHaveText('Start here');
 });
