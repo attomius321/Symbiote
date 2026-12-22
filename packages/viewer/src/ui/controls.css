@@ -507,12 +507,20 @@ kbd {
   }
 }
 
-/* Menus: 26 px a line, the one under the pointer in the accent. */
+/* Menus: 26 px a line, the one under the pointer in the accent; an `hr` parts two groups of lines. */
 .checkout-menu,
 .more-menu {
   border-radius: 11px;
   padding: 5px;
   font-size: var(--size-small);
+}
+
+:is(.checkout-menu, .more-menu) > hr {
+  flex: none;
+  height: 1px;
+  margin: 5px 10px;
+  border: 0;
+  background: var(--line);
 }
 
 /* A <summary>'s marker: the chevron, turned down when open (V37: the browser's ▶). */
