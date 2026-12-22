@@ -454,6 +454,21 @@ kbd {
   font-weight: 500;
 }
 
+/* As wide not picked as picked, by its words in the picked weight under them, unseen: a pick moves
+   nothing beside it. */
+.scope[data-words] {
+  flex-direction: column;
+  gap: 0;
+}
+
+.scope[data-words]::after {
+  content: attr(data-words) / '';
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 500;
+}
+
 /* In a form, among its fields and its pop-ups: a box, as they are. */
 .scopes.box {
   height: var(--height-control);
