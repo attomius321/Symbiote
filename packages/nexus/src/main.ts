@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Log } from '@symbiote/log';
 import { findApp, openAppWindow, openUrl, type AppWindow } from './app-window.js';
+import { appearanceIn } from './appearance.js';
 import { checkoutsOf } from './checkouts.js';
 import { folders, repositoryRoot, windowsDrives } from './folders.js';
 import { opener } from './init.js';
@@ -159,6 +160,7 @@ export async function run(argv: string[], ctx: NexusContext): Promise<number> {
         start: (folder) => starting.start(folder),
       }),
       pins: kept,
+      appearance: appearanceIn(config),
       repositories: async () => {
         const [seen, scan, pinned] = await Promise.all([
           opened.read(),
