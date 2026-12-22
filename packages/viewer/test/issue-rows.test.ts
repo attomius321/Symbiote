@@ -271,6 +271,38 @@ describe("an issue's text in a brief (V119)", () => {
       ].join('\n'),
     );
   });
+
+  it('has its images as links and no tags, as the page shows it', () => {
+    expect(
+      shownMarkdown(
+        [
+          'One<br>two <b onclick="steal()">bold</b> <img src="https://x.example/p.png" alt="the cart">',
+          '',
+          '<details><summary>Logs</summary>',
+          '',
+          '```',
+          'Error: <b>boom</b>',
+          '```',
+          '</details>',
+          '',
+          'See <https://example.com/a?b=1> or `Array<string>`.',
+        ].join('\n'),
+      ),
+    ).toBe(
+      [
+        'One',
+        'two bold [the cart](https://x.example/p.png)',
+        '',
+        'Logs',
+        '',
+        '```',
+        'Error: <b>boom</b>',
+        '```',
+        '',
+        'See https://example.com/a?b=1 or `Array<string>`.',
+      ].join('\n'),
+    );
+  });
 });
 
 const summary: IssueSummary = issue;

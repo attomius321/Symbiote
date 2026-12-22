@@ -135,9 +135,10 @@ test('Start in Hive: the workspace on the card, the row and the sidenav, its wri
   await expect(opened.locator('.issues-hive-step')).toHaveText('Writing');
   await expect(hive.getByRole('button', { name: 'Start in Hive' })).toHaveCount(0);
 
-  // The row: the workspace's branch and Hive's step.
-  await expect(row(page).locator('.issues-row-branch')).toHaveText(branch);
-  await expect(row(page).locator('.issues-row-step')).toHaveText('Writing');
+  // The row: the workspace by its name and what Hive does; its branch in the tip.
+  const work = row(page).locator('.issues-row-workspace');
+  await expect(work).toHaveText(/ is at work$/);
+  await expect(work).toHaveAttribute('data-tip', branch);
 
   // Its sidenav card says #1 before its name.
   const side = page.locator(`.sidenav .ws-row[data-branch="${branch}"]`);
