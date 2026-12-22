@@ -1,6 +1,7 @@
 // A diff's canvas (V6, V8): the graph React Flow draws, the map below `MAP_ZOOM`, fewer edges while
 // the view moves, and the selection brought into view, readable (V99).
 import {
+  BaseEdge,
   MiniMap,
   Panel,
   ReactFlow,
@@ -9,6 +10,7 @@ import {
   useStore,
   useStoreApi,
   type Edge,
+  type EdgeProps,
   type Node,
   type NodeMouseHandler,
 } from '@xyflow/react';
@@ -33,6 +35,7 @@ import {
 } from '../graph/flow.js';
 import { MAP_ZOOM, mapZoomStyle, pickView, readingZoom, zoomPercent } from '../graph/mapzoom.js';
 import { ProjectNode } from '../graph/ProjectNode.js';
+import { placesOf, routeEdges } from '../graph/routes.js';
 import { StylesheetNode } from '../graph/StylesheetNode.js';
 import { SummaryNode } from '../graph/SummaryNode.js';
 import { SymbolNode } from '../graph/SymbolNode.js';
@@ -49,6 +52,12 @@ const nodeTypes = {
   stylesheet: StylesheetNode,
   project: ProjectNode,
 };
+
+/** A picked symbol's line that goes around the cards between (`routes.ts`). */
+const RoutedEdge = memo(function RoutedEdge({ data }: EdgeProps) {
+  return <BaseEdge path={(data as FlowEdge['data']).path ?? ''} interactionWidth={0} />;
+});
+const edgeTypes = { routed: RoutedEdge };
 
 interface CanvasProps {
   /** Decorated: reviewed marks and the selection. */
@@ -159,9 +168,11 @@ export function Canvas({
     stop.current = setTimeout(() => setMoving(false), MOVE_END_DELAY);
   }, []);
   useEffect(() => () => clearTimeout(stop.current), []);
+  const places = useMemo(() => placesOf(layoutNodes), [layoutNodes]);
   const drawn = useMemo(
-    () => edgesToDraw({ edges, fileEdges, hiddenEdges }, { map, moving, selected }),
-    [edges, fileEdges, hiddenEdges, map, moving, selected],
+    () =>
+      routeEdges(edgesToDraw({ edges, fileEdges, hiddenEdges }, { map, moving, selected }), places),
+    [edges, fileEdges, hiddenEdges, map, moving, selected, places],
   );
 
   // Stable, as React Flow hands them to every node: a new one re-renders thousands of them.
@@ -325,6 +336,7 @@ export function Canvas({
       nodes={nodes}
       edges={drawn}
       nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
       defaultEdgeOptions={EDGE_OPTIONS}
       onMove={move}
       onMoveEnd={moved}

@@ -12,6 +12,16 @@ let symbiote: Running;
 const errors: string[] = [];
 
 function manyEdges(): Graph {
+  const callers = ['src/a.ts#first', ...Array.from({ length: 20 }, (_, i) => `src/a.ts#a${i}`)];
+  const callees = Array.from({ length: 20 }, (_, i) => `src/b.ts#b${i}`);
+  return callsGraph([
+    ...callers.flatMap((from) => callees.map((to): [string, string] => [from, to])),
+    ['src/a.ts#first', 'src/c.ts#c'],
+  ]);
+}
+
+/** The symbols of those calls, all changed, and nothing else. */
+function callsGraph(pairs: [from: string, to: string][]): Graph {
   const base = JSON.parse(
     readFileSync(
       new URL('../../core/test/__snapshots__/graph-callers.json', import.meta.url),
@@ -30,13 +40,7 @@ function manyEdges(): Graph {
     base: null,
     head: null,
   });
-  const callers = ['src/a.ts#first', ...Array.from({ length: 20 }, (_, i) => `src/a.ts#a${i}`)];
-  const callees = Array.from({ length: 20 }, (_, i) => `src/b.ts#b${i}`);
-  const pairs = [
-    ...callers.flatMap((from) => callees.map((to) => [from, to])),
-    ['src/a.ts#first', 'src/c.ts#c'],
-  ];
-  const edges: GraphEdge[] = pairs.map(([from = '', to = ''], i) => ({
+  const edges: GraphEdge[] = pairs.map(([from, to], i) => ({
     id: `e${i}`,
     from,
     to,
@@ -47,7 +51,7 @@ function manyEdges(): Graph {
   }));
   return {
     ...base,
-    nodes: [...callers, ...callees, 'src/c.ts#c'].map(node),
+    nodes: [...new Set(pairs.flat())].map(node),
     edges,
     findings: [],
     warnings: [],
@@ -200,4 +204,48 @@ test("draws the picked symbol's calls above every node, the pointer passing thro
     return document.elementFromPoint(at.x, at.y)?.closest('.edge-raised') ? 'edge' : 'under';
   });
   expect(hit).toBe('under');
+});
+
+// V119: above every node, but around those between. `first` calls three symbols one behind the other.
+test("draws the picked symbol's calls around the nodes between, never through their words", async ({
+  page,
+}) => {
+  const chain = ['src/a.ts#first', 'src/b.ts#second', 'src/b.ts#third', 'src/c.ts#fourth'];
+  await open(
+    page,
+    callsGraph([
+      ...chain.slice(1).map((to, i): [string, string] => [chain[i]!, to]),
+      ['src/a.ts#first', 'src/b.ts#third'],
+      ['src/a.ts#first', 'src/c.ts#fourth'],
+    ]),
+  );
+  await pickFirst(page);
+  await expect(edges(page, '.edge-raised')).toHaveCount(3);
+  const lines = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.react-flow__node-symbol')].map((card) => ({
+      id: card.getAttribute('data-id')!,
+      box: card.getBoundingClientRect(),
+    }));
+    return [...document.querySelectorAll('.edge-raised')].map((edge) => {
+      const path = edge.querySelector<SVGPathElement>('path.react-flow__edge-path')!;
+      const matrix = path.getScreenCTM()!;
+      const length = path.getTotalLength();
+      const crossed = new Set<string>();
+      // Not at its ends: they stand on their cards' sides.
+      for (let at = 2; at < length - 2; at += 2) {
+        const { x, y } = path.getPointAtLength(at);
+        const point = new DOMPoint(x, y).matrixTransform(matrix);
+        for (const { id, box } of cards)
+          if (
+            point.x > box.left &&
+            point.x < box.right &&
+            point.y > box.top &&
+            point.y < box.bottom
+          )
+            crossed.add(id);
+      }
+      return { crossed: [...crossed], head: getComputedStyle(path).markerEnd !== 'none' };
+    });
+  });
+  expect(lines).toEqual(Array.from({ length: 3 }, () => ({ crossed: [], head: true })));
 });

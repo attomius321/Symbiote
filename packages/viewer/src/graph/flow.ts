@@ -214,12 +214,14 @@ export interface FlowEdge {
   className: string;
   /** The selected symbol's edges only (V90): drawn above every node. */
   zIndex?: number;
+  /** One of those with a way of its own around the cards between (`routes.ts`, V119). */
+  type?: 'routed';
   /**
    * The graph's edge; `null` for the edge between a summary and its symbol, and for a file
    * pair's edge or a stylesheet card's (V105), which have the `count` of symbol edges they stand
    * for.
    */
-  data: { edge: GraphEdge | null; count?: number };
+  data: { edge: GraphEdge | null; count?: number; path?: string };
 }
 
 /** What is drawn and where; reviewing (selection, marks) never changes it. */
@@ -278,7 +280,7 @@ export const SUMMARY_WIDTH = NODE_WIDTH.min;
 /** Above this many edges drawn, a moving view draws only the selected symbol's (V8c). */
 export const MOVING_EDGE_LIMIT = 400;
 /** A file's box: its path's line, then 10 px at the reading zoom around its cards. */
-const GROUP_PAD = { top: 32, side: 9, bottom: 9 };
+export const GROUP_PAD = { top: 32, side: 9, bottom: 9 };
 /** Room for a project's name band above its files; a frame of neighbours only has a smaller one. */
 const FRAME_PAD = { top: 40, side: 16, bottom: 16 };
 const LIGHT_FRAME_PAD = { top: 34, side: 14, bottom: 14 };
