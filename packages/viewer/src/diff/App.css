@@ -28,6 +28,13 @@
   height: 14px;
 }
 
+/* In the narrowest window the list and the keys (`j`, `k`) step; the last button stays whole. */
+@media (width < 760px) {
+  .page-head .steps-track {
+    display: none;
+  }
+}
+
 /* ---- the change's facts, in the inspector ---- */
 
 /* The commits compared, on two lines where one is too short. */

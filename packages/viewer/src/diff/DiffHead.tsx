@@ -72,7 +72,7 @@ export function Steps({ before, after }: { before: Step; after: Step }) {
     </button>
   );
   return (
-    <div className="tools">
+    <div className="tools steps-track">
       {button(before, <ArrowUpIcon />)}
       {button(after, <ArrowDownIcon />)}
     </div>
