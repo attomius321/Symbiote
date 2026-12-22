@@ -150,8 +150,11 @@
 
 .monitor-foot {
   flex: none;
+  justify-content: space-between;
   min-height: var(--height-foot);
+  padding: 8px 0;
   font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
 }
 
 .monitor-legend-step {
@@ -166,18 +169,22 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-/* The folders above the one in view, as Finder's path bar. */
+/* The folders above the one in view, as Finder's path bar; with no room beside the legend, under it. */
 .monitor-crumbs {
   flex-wrap: wrap;
-  margin-left: auto;
+  margin-left: -4px;
 }
 
 .monitor-crumbs > span {
   white-space: nowrap;
 }
 
+.monitor-crumbs :is(button, [aria-current='page']) {
+  min-height: var(--height-row);
+  padding: 0 4px;
+}
+
 .monitor-crumbs button {
-  padding: 2px 4px;
   border: 0;
   border-radius: 5px;
   background: none;
@@ -188,10 +195,6 @@
 .monitor-crumbs button:hover {
   background: var(--hover);
   color: var(--text);
-}
-
-.monitor-crumbs [aria-current='page'] {
-  padding: 2px 4px;
 }
 
 .monitor-crumbs .icon {
@@ -332,6 +335,7 @@
   margin: 3px 6px;
   color: var(--muted);
   font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
 }
 
 .monitor-half::before,

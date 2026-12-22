@@ -573,6 +573,7 @@ section.settings-prompt textarea {
   background: none;
   color: var(--muted);
   font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }
 
 .theme-picture {
