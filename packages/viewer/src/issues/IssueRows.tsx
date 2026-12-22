@@ -114,7 +114,7 @@ export function IssueRows({
               onClick={() => onPick(issue.number)}
             >
               <span className="list-line">
-                <span className="list-name issues-row-title" {...tip(issue.title)}>
+                <span className="list-name" {...tip(issue.title)}>
                   {issue.title}
                 </span>
                 <span
@@ -135,9 +135,7 @@ export function IssueRows({
                 <RowState work={work.get(issue.number)} comments={issue.comments} />
                 <span className="issues-row-ends">
                   {list.of.state === 'all' && issue.state === 'closed' && (
-                    <StatusLabel tone="ok" className="issues-row-closed">
-                      Closed
-                    </StatusLabel>
+                    <StatusLabel tone="ok">Closed</StatusLabel>
                   )}
                   <WatchChip verdict={watched.get(issue.number)} />
                   <DecisionChip

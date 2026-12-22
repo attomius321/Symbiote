@@ -153,11 +153,7 @@ export function IssueReading({
               </>
             )}
           </span>
-          {issue.state === 'closed' && (
-            <StatusLabel tone="ok" className="issues-state-word">
-              Closed
-            </StatusLabel>
-          )}
+          {issue.state === 'closed' && <StatusLabel tone="ok">Closed</StatusLabel>}
           <a className="link issues-open" href={issue.url} target="_blank" rel="noreferrer">
             Open on {FORGE_NAMES[issue.forge]}
             <ExternalIcon />

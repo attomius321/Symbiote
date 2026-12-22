@@ -335,7 +335,7 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
           onDrag={(on) => document.documentElement.classList.toggle('resizing-panes', on)}
         />
         <section
-          className="pane issues-issue"
+          className="pane"
           aria-label={number ? `Issue #${number}` : 'Issue'}
           hidden={onePane && number === undefined}
         >

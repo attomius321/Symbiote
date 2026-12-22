@@ -149,7 +149,6 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
   const line = read ? historyLine(all.length, week) : error ? undefined : '\u00a0';
   const head = (
     <PageHead
-      className="history-toolbar"
       title="History"
       line={line && <span {...tip(read ? line : undefined, { side: 'bottom' })}>{line}</span>}
       back={

@@ -76,7 +76,7 @@ export function QueueRows({
                     </span>
                     <span className="issues-queue-text">
                       <span className="list-line">
-                        <span className="list-name issues-row-title" {...tip(entry.title)}>
+                        <span className="list-name" {...tip(entry.title)}>
                           {entry.title ?? `Issue ${entry.number}`}
                         </span>
                         <StatusLabel tone={chip.tone} className="issues-queue-state">
