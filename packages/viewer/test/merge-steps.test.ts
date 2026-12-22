@@ -210,6 +210,16 @@ describe("a merge's page (V119)", () => {
       ['Check', 'todo', 'Not run', ''],
       ['Land', 'todo', 'main did not move', ''],
     ]);
+    // What to do about it, as the merger says it.
+    const says = 'merge main into agent, resolve it there, and review it again';
+    const asked = entry({ state: 'needs-you', conflicts: ['a.ts'], message: says });
+    expect(lines(mergePage(asked, { queue: [], now: NOW }).steps)[1]).toEqual([
+      'Merge',
+      'fail',
+      'Into main, 1 file conflicts',
+      '',
+      says,
+    ]);
     const refused = mergePage(
       entry({ state: 'failed', message: 'fatal: bad object\nabc is not a commit' }),
       { queue: [], now: NOW },

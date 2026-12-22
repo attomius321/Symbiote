@@ -9,7 +9,9 @@ import {
   nextMapZoom,
   pickView,
   readingZoom,
+  zoomPercent,
 } from '../src/graph/mapzoom.js';
+import { NODE_HEIGHT } from '../src/graph/flow.js';
 import { TEXT_SIZES } from '../src/shell/text-size.js';
 
 describe('nextMapZoom', () => {
@@ -83,11 +85,11 @@ function declared(file: string, selector: string, property: string): string | un
   return new RegExp(`${property}:\\s*([^;]+);`).exec(block)?.[1]?.trim();
 }
 
-describe('readingZoom (V99, decision 967)', () => {
-  it("puts a graph's name at the person's body size: 14, 15 or 16 px for its 12", () => {
-    expect(readingZoom('default')).toBe(1.25);
+describe('readingZoom (V99, decision 967; V119)', () => {
+  it("puts a graph's name at the size of code everywhere else: 14 px, 15 for large text", () => {
+    expect(readingZoom('default') * NAME_PX).toBeCloseTo(14, 9);
     expect(readingZoom('compact') * NAME_PX).toBeCloseTo(14, 9);
-    expect(readingZoom('large') * NAME_PX).toBeCloseTo(16, 9);
+    expect(readingZoom('large') * NAME_PX).toBeCloseTo(15, 9);
     // Never closer than React Flow lets the person zoom (its 2), never on the map.
     for (const size of TEXT_SIZES) {
       expect(readingZoom(size)).toBeLessThan(2);
@@ -101,14 +103,21 @@ describe('readingZoom (V99, decision 967)', () => {
       'var(--size-caption)',
     );
     expect(declared('ui/base.css', '.react-flow', '--size-caption')).toBe(`${NAME_PX}px`);
-    const body = {
-      compact: declared('ui/base.css', ":root[data-text-size='compact']", '--size-body'),
-      default: declared('ui/base.css', ':root', '--size-body'),
-      large: declared('ui/base.css', ":root[data-text-size='large']", '--size-body'),
+    const code = {
+      compact: declared('ui/base.css', ":root[data-text-size='compact']", '--size-code'),
+      default: declared('ui/base.css', ':root', '--size-code'),
+      large: declared('ui/base.css', ":root[data-text-size='large']", '--size-code'),
     };
     for (const size of TEXT_SIZES) {
-      expect(`${Math.round(readingZoom(size) * NAME_PX)}px`, size).toBe(body[size]);
+      expect(`${Math.round(readingZoom(size) * NAME_PX)}px`, size).toBe(code[size]);
     }
+  });
+
+  it('is what the zoom control calls 100 %, a card 58 px high there', () => {
+    const reading = readingZoom('default');
+    expect(zoomPercent(reading, reading)).toBe(100);
+    expect(zoomPercent(reading / 2, reading)).toBe(50);
+    expect(Math.round(NODE_HEIGHT * reading)).toBe(58);
   });
 });
 

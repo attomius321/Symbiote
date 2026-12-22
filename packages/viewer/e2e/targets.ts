@@ -52,9 +52,11 @@ export function crowded(targets: readonly Target[]): string[] {
  * disabled or off screen; a link inside a sentence (2.5.8's inline exception); the graph's canvas
  * and the Monitor's map, whose sizes are the content's and zoom (its essential exception); a
  * terminal, which draws its own. A field inside a label is the label: a click on it is the field's.
- * Two exceptions named: a line number's button is as tall as its code's line (2.5.8's inline
- * exception: "constrained by the line-height of non-target text"), and a sidenav card's name is the
- * card's own button (its equivalent exception: a click anywhere on the card does the same).
+ * Two exceptions named: a line of code that takes a comment or opens in the editor, and its number's
+ * button, are as tall as their code's line (2.5.8's inline exception: "constrained by the line-height
+ * of non-target text"),
+ * and a sidenav card's name is the card's own button (its equivalent exception: a click anywhere on
+ * the card does the same).
  */
 export function collectTargets(): Target[] {
   const SELECTOR = [
@@ -76,7 +78,7 @@ export function collectTargets(): Target[] {
     '[role="treeitem"]',
   ].join(', ');
   const SKIP = '.react-flow, .xterm, .monitor-map, [inert], [aria-hidden="true"]';
-  const EXCEPTED = '.ln-open, .workspace-row .workspace-about';
+  const EXCEPTED = '.code .row, .ln-open, .workspace-row .workspace-about';
   const seen = new Set<Element>();
   const found: Target[] = [];
   /** In a sentence: its parent has words of its own beside it. */

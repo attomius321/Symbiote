@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { approveBranch, queueMerge } from './approve.js';
 import { squareCorners } from './corners.js';
 import { hiveMocks, manyRows, mockOverview, normalMocks } from './overview-data.js';
-import { serveLongHistory, serveWorkspaces, type Running } from './symbiote.js';
+import { serveAgentBranch, serveLongHistory, serveWorkspaces, type Running } from './symbiote.js';
 
 // One frame for every page (V72, decision 507; V119, decisions 1254, 1255): the whole main area; one
 // toolbar, 52 px, its title at one x; under it panes that meet at a hairline and end at the window's
@@ -264,6 +264,21 @@ test('a workspace, its views and its merge: the same frame', async ({ page }) =>
   const merge = `?merge=${encodeURIComponent(branch)}`;
   await expectPage(page, 'its merge', merge, ['.merge-main', '.inspector']);
   await expectPage(page, "its merge's log", `${merge}&log`, ['.merge-main', '.inspector']);
+});
+
+test('a review, its files and its graph: the same frame, the way back before the title', async ({
+  page,
+}) => {
+  symbiote = await serveAgentBranch();
+  await expectPage(page, "a review's files", 'review/agent/', ['.file-view']);
+  // A finding's symbol is picked as it opens: its details beside the canvas.
+  await expectPage(page, "a review's graph", 'review/agent/?view=graph', [
+    '.canvas-pane',
+    '.panel',
+  ]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('complementary', { name: 'This change' })).toBeVisible(POLL);
+  expectFrame(await frame(page), "a review's facts", ['.canvas-pane', '.review-facts']);
 });
 
 // A table's head stands over the rows that scroll under it, and its columns are theirs.

@@ -1,5 +1,5 @@
 import type { Graph } from '@symbiote/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FlowLayout, LayoutOptions } from './flow.js';
 import { LayoutCache, layoutKey, workerLayouts, type LayoutRunner } from './layouts.js';
 
@@ -7,17 +7,39 @@ import { LayoutCache, layoutKey, workerLayouts, type LayoutRunner } from './layo
  * The layout to draw for a view, made in a worker (V8e). The last one drawn stays until the one
  * asked for arrives (`pending`); a view laid out before comes back at once. `options` must keep
  * its identity while the view is the same (a memo).
+ *
+ * `coming`: a graph is on its way, and the worker starts now (V119). One started with the graph
+ * waits for the page's first frame of it: a worker's start needs the main thread too.
  */
 export function useLayout(
   graph: Graph | undefined,
   options: LayoutOptions,
+  coming = false,
 ): { layout: FlowLayout | undefined; pending: boolean } {
   const key = layoutKey(options);
   const cache = useMemo(() => (graph ? new LayoutCache() : undefined), [graph]);
   const [runner, setRunner] = useState<{ graph: Graph; layouts: LayoutRunner }>();
+  /** Started, and no graph's yet. */
+  const spare = useRef<Worker | null>(null);
+  useEffect(() => {
+    if (!coming) return;
+    const worker = startWorker();
+    spare.current = worker;
+    const drop = () => {
+      if (spare.current === worker) spare.current = null;
+    };
+    // One that did not load is no graph's: the graph starts its own, whose failure is answered.
+    worker?.addEventListener('error', drop);
+    return () => {
+      if (spare.current === worker) worker?.terminate();
+      drop();
+    };
+  }, [coming]);
   useEffect(() => {
     if (!graph) return;
-    const layouts = workerLayouts(graph, startWorker());
+    const worker = spare.current ?? startWorker();
+    spare.current = null;
+    const layouts = workerLayouts(graph, worker);
     setRunner({ graph, layouts });
     return () => layouts.close();
   }, [graph]);

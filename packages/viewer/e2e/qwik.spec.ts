@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishReview, showSide } from './review-page.js';
 import { graphPage, servePullRequest, type RunningPullRequest } from './symbiote.js';
 
 // `symbiote pr 7 --plugin qwik` on the plugin's MDX fixture: an `.mdx` route is a template with its
@@ -28,13 +29,15 @@ test('reviews an MDX route like code, and comments on its lines', async ({ page 
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
 
   // The removed component an MDX route still renders.
-  await page.getByRole('tab', { name: /Findings/ }).click();
-  await expect(page.locator('.finding-row', { hasText: 'removed-still-referenced' })).toContainText(
-    'Chart was removed but is still used by 1 symbol: index.mdx',
-  );
+  await showSide(page, 'Files');
+  await expect(
+    page.locator('.finding-row', {
+      hasText: 'Chart was removed but is still used by 1 symbol: index.mdx',
+    }),
+  ).toHaveAttribute('data-tip', 'removed-still-referenced');
 
   // The blog page gained its first component: its diff, and what it renders.
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   const blog = page.locator('.list-file', { hasText: 'src/routes/blog' });
   await blog.locator('.list-link', { hasText: 'index.mdx' }).click();
   await expect(panel.locator('.panel-title')).toHaveText('index.mdx');
@@ -44,15 +47,12 @@ test('reviews an MDX route like code, and comments on its lines', async ({ page 
   await expect(panel).toContainText('Quote');
 
   await added.click();
-  await expect(panel.locator('.comment-actions')).toContainText(
-    'on line 7 of src/routes/blog/index.mdx',
-  );
+  await expect(panel.locator('.comment-on')).toHaveText('on line 7');
   await panel.getByLabel('Comment').fill('Cite the source too?');
   await panel.getByRole('button', { name: 'Add comment' }).click();
 
-  await page.getByRole('tab', { name: /Review/ }).click();
-  await page.getByRole('button', { name: 'Submit review to GitHub' }).click();
-  await expect(page.locator('.posted')).toContainText('Review posted.');
+  await finishReview(page, 'Comment');
+  await expect(page.locator('.posted')).toContainText('Review posted');
   const posted = symbiote.requests.filter((r) => r.method === 'POST');
   expect(posted[0]?.body).toMatchObject({
     comments: [

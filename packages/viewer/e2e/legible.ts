@@ -70,6 +70,9 @@ const wordsOf = (page: Page, { within, without }: Layer): Promise<Word[]> =>
       const take = (el: Element, whole: DOMRect, text: string, min: number, color?: string) => {
         if (el.closest(':disabled, [aria-disabled="true"], [inert]')) return;
         if (!el.closest(within) || (without && el.closest(without))) return;
+        // Not drawn: the slash between a path's folders, there to be copied.
+        const ink = color ?? getComputedStyle(el).color;
+        if (ink === 'rgba(0, 0, 0, 0)') return;
         const { left, top, right, bottom } = shown(el, whole);
         if (bottom - top < Math.max(6, whole.height - 1) || right - left < 3) return;
         if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight) return;
@@ -91,7 +94,7 @@ const wordsOf = (page: Page, { within, without }: Layer): Promise<Word[]> =>
         found.push({
           text: text.trim().slice(0, 40),
           where: `${name(el)} in ${el.parentElement ? name(el.parentElement) : '-'}`,
-          color: color ?? getComputedStyle(el).color,
+          color: ink,
           alpha,
           min,
           box: [left + 1, top + 2, right - left - 2, bottom - top - 4].map(

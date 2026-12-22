@@ -5,7 +5,7 @@ It shows a change as a graph of the functions, classes and types it touched, and
 parts. It runs Claude Code and Codex, each agent on a branch of its own, and tracks what each one
 needs from you. In Hive mode, it takes a task from your goal to merged code on its own.
 
-![A change in Symbiote: the findings on the left, and the graph of the changed functions, with a removed function that is still used marked in red](docs/images/review.png)
+![A review in Symbiote: the changed files with their findings on the left, the graph of the changed functions, and the details of a removed function that is still used](docs/images/review.png)
 
 Everything runs locally: a command, `symbiote`, and an app in a window of its own or your browser.
 
@@ -75,9 +75,9 @@ never run `claude` in this repository, run it there once and accept its trust pr
 2. Type a **Title**, such as "Add a discount code", and describe the **Goal**. Pick your agent
    under **Agent**, leave **Plan first and wait for my OK** on, and click **Start workspace**.
 3. When the plan is ready, read it in the **Thread** tab and click **Approve plan**.
-4. When the agent has finished, click **Review**. Read the changes, pick **Approve** in the
-   **Review** tab, and click **Finish review**. To ask for changes instead, pick **Request
-   changes**, then click **Send to the agent**.
+4. When the agent has finished, click **Review**. Read the changes, then click **Finish Review…**.
+   Pick **Approve** and click the **Approve** button. To ask for changes instead, pick **Request
+   changes**, click **Request Changes**, then **Send to the Agent**.
 5. Click **Merge into**. Symbiote merges your approved commit into the branch the workspace started
    from, such as `main`. It runs your project's tests, its *check*, on the merge. If they pass, it
    *lands* the merge: it moves that branch to the merge commit.
@@ -85,14 +85,16 @@ never run `claude` in this repository, run it there once and accept its trust pr
 
 ## Review a change as a graph
 
-Read a change by what it touched before you read its lines. A card above the graph says what the
-branch is for (its workspace's brief, its pull request's description, or its commits), what it
-touches, and what to check first. Symbiote reads the code on both sides of a change and draws each
-changed file as a box. In the box are the *symbols* that changed: functions, classes, methods and
-types, and for stylesheets, rules and variables. Each says in a word whether it was added,
-removed, edited or moved. Lines between symbols are calls and other uses. Symbols marked "not
-changed" call or are called by one that did. Click a symbol to see its code first, then its
-findings, what calls it and what it calls.
+Read a change by what it touched before you read its lines. Over the graph, Symbiote says what the
+branch is for, what it touches and what to check first. What it is for comes from its workspace's
+brief, its pull request's description or its commits.
+
+Symbiote reads the code on both sides of a change and draws each changed file as a box. In the box
+are the *symbols* that changed: functions, classes, methods and types, and for stylesheets, rules
+and variables. Each says in a word whether it was added, removed, edited or moved. A symbol without
+a word did not change: it calls or uses a changed symbol, or a changed symbol calls or uses it.
+Lines between symbols are these calls and uses. Click a symbol to see its findings, its code, what
+calls it and what it calls.
 
 *Findings* mark the changes that may break something:
 
@@ -105,7 +107,7 @@ findings, what calls it and what it calls.
 
 A finding is an error (most likely a bug), a warning or info. **Files** lists each changed file
 with its diff, and `g` switches to the **Graph**. Comment on a line or a symbol, then give your
-verdict in the **Review** tab. The [review guide](docs/guide/review-and-ci.md) explains the graph
+verdict in **Finish Review…**. The [review guide](docs/guide/review-and-ci.md) explains the graph
 and each finding.
 
 ### Pull and merge requests, and CI
@@ -137,8 +139,8 @@ so you keep working while they do. In *normal mode*, when Hive mode is off, you 
 - **See what needs you**: the sidenav, the column on the left, groups your workspaces by what each
   one needs from you. The **Overview** (`t`) lists what waits, the oldest first.
 - **Answer the agent** in its own terminal. The **Thread** tab shows the conversation.
-- **Review** the branch's change. After **Finish review**, **Send to the agent** types your
-  *verdict*, the decision and your comments, into the agent's terminal.
+- **Review** the branch's change. In **Finish Review…** you give your *verdict*, the decision and
+  your comments. **Send to the Agent** then types it into the agent's terminal.
 - **Merge**: Symbiote merges in a folder of its own and runs your project's *check*, the commands
   that test it. Symbiote finds them, or you set them in **Settings**. It lands the merge if the
   check passes. If the branch conflicts, an agent called the *merger* proposes a resolution for you

@@ -1,7 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { illegible } from './legible.js';
 import { manyRows, mockOverview, normalMocks } from './overview-data.js';
-import { serveCommits, serveWorkspaces, type Running } from './symbiote.js';
+import { finishPanel, showMenu, showSide } from './review-page.js';
+import {
+  graphPage,
+  serveCommits,
+  serveFixture,
+  servePullRequest,
+  serveWorkspaces,
+  showGraph,
+  wholeFirst,
+  type Running,
+} from './symbiote.js';
 
 // Every word can be read over every background (V119, decision 1260): 4.5:1, an icon 3:1, held
 // against the pixels really behind it. At the clearest glass, over the worst picture the band allows
@@ -109,6 +119,41 @@ for (const theme of THEMES) {
     await page.getByRole('button', { name: 'More actions' }).click();
     await expect(page.getByRole('menu')).toBeVisible();
     await expectLegible(page, "Git's menu", theme);
+  });
+
+  test(`a review, its files, its graph and what ends it, ${theme}`, async ({ page }) => {
+    symbiote = await servePullRequest('detectors');
+    await open(page, theme);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(symbiote.url);
+    await expect(page.locator('.file-code .row').first()).toBeVisible(POLL);
+    await expectLegible(page, "a review's files", theme);
+    await finishPanel(page);
+    await expectLegible(page, 'Finish Review', theme);
+    await page.keyboard.press('Escape');
+    await showGraph(page);
+    await showSide(page, 'Changes');
+    // Picked in the list and on the graph, its details beside it; reviewed, its card steps back.
+    await page.locator('.list-link', { hasText: 'perimeter' }).click();
+    await page.keyboard.press('r');
+    await expect(page.locator('.symbol.selected.reviewed')).toBeVisible();
+    await expectLegible(page, 'a symbol reviewed', theme);
+    await showMenu(page);
+    await expectLegible(page, "the graph's Show menu", theme);
+  });
+
+  test(`a graph of projects, ${theme}`, async ({ page }) => {
+    symbiote = await serveFixture('projects');
+    await open(page, theme);
+    await wholeFirst(page);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(graphPage(symbiote.url));
+    await expect(page.locator('.project-band').first()).toBeVisible(POLL);
+    await expectLegible(page, 'a graph of projects', theme);
+    await showSide(page, 'Changes');
+    await page.keyboard.press('j');
+    await expect(page.locator('.symbol-code')).toBeVisible();
+    await expectLegible(page, "a changed symbol's code", theme);
   });
 
   test(`the Overview, what asks opened, and Find, ${theme}`, async ({ page }) => {

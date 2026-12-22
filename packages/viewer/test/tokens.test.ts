@@ -170,20 +170,14 @@ const WORDS = [
   '--error',
   '--warning',
   '--run',
-  // The lines a change adds and takes away, counted.
+  // The lines a change adds and takes away, counted; "Edited" and "Moved" at a symbol's name.
   '--added',
   '--removed',
-];
-/** Told by shape and place: 3:1. */
-const MARKS = [
-  '--accent-mark',
-  '--focus',
-  '--faint',
   '--modified',
   '--moved',
-  '--context',
-  '--info',
 ];
+/** Told by shape and place: 3:1. */
+const MARKS = ['--accent-mark', '--focus', '--faint', '--context', '--info'];
 const LANES = ['--lane-1', '--lane-2', '--lane-3', '--lane-4', '--lane-5', '--lane-6'];
 /** The kinds of work, a colour each (V74, decisions 528, 530): an icon's, a raw event's source. */
 const PHASES = [

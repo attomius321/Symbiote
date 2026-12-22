@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Graph, GraphEdge, GraphNode } from '@symbiote/core';
+import { showSide } from './review-page.js';
 import { serveFixture, type Running } from './symbiote.js';
 
 // A large change, generated: a changed `hub` used by 40 symbols in 12 files, and 30 changed
@@ -65,6 +66,8 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message));
   const graph = largeGraph();
   await page.route('**/large-graph.json', (route) => route.fulfill({ json: graph }));
+  // The small map draws every node: shown, as the Show menu keeps it (V119).
+  await page.addInitScript(() => localStorage.setItem('symbiote.viewer.small-map', 'shown'));
   const url = new URL(symbiote.url);
   url.searchParams.set('graph', './large-graph.json');
   await page.goto(url.toString());
@@ -93,17 +96,22 @@ test('shows many users as one node that shows and hides them', async ({ page }) 
   await expect(summary(page)).toContainText('40 callers');
   await expect(summary(page)).toContainText('12 files');
   const collapsed = await drawn(page);
+  // The whole change is a map at this width, where a click picks a file: zoom into the hub's.
+  const intoHub = async () => {
+    await expect(page.locator('.react-flow.map')).toBeVisible();
+    await node(page, 'group:file:src/hub.ts').click({ position: { x: 2, y: 2 } });
+    await expect(page.locator('.react-flow.map')).toHaveCount(0);
+  };
+  await intoHub();
 
   // Open the hub's users: 40 symbols in 12 more boxes, and the canvas fits them.
   await summary(page).click();
-  await expect(summary(page)).toContainText('Hide');
+  await expect(summary(page).locator('.card-action')).toHaveText('Hide');
   await expect.poll(() => drawn(page)).toBe(collapsed + 40 + 12);
-  // Fitting them zooms out to the map, where a click picks a file: zoom into the hub's first.
-  await expect(page.locator('.react-flow.map')).toBeVisible();
-  await node(page, 'group:file:src/hub.ts').click({ position: { x: 2, y: 2 } });
-  await expect(page.locator('.react-flow.map')).toHaveCount(0);
+  // Fitting them zooms out to the map again.
+  await intoHub();
   await summary(page).click();
-  await expect(summary(page)).toContainText('Show all 40');
+  await expect(summary(page).locator('.card-action')).toHaveText('Show');
   await expect.poll(() => drawn(page)).toBe(collapsed);
 });
 
@@ -153,7 +161,7 @@ test('zoomed out, the canvas is a map of files, and a click zooms into one', asy
 });
 
 test('walking and marking never move a node, and the selection stays in view', async ({ page }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await page.locator('.list-link', { hasText: 'piece1x' }).click();
   await expect(page.locator('.panel-title')).toHaveText('piece1x');
   const before = await positions(page);
@@ -178,10 +186,10 @@ test('walking and marking never move a node, and the selection stays in view', a
 });
 
 test('a user picked in the detail panel is shown even when grouped', async ({ page }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await page.locator('.list-link', { hasText: 'hub' }).click();
   const collapsed = await drawn(page);
-  await page.locator('.panel .link', { hasText: 'caller7' }).click();
+  await page.locator('.panel .neighbour', { hasText: 'caller7' }).click();
   await expect(page.locator('.panel-title')).toHaveText('caller7');
   // Its group opens, and the canvas comes to it.
   await expect(node(page, 'src/users7.ts#caller7')).toBeVisible();
@@ -190,15 +198,13 @@ test('a user picked in the detail panel is shown even when grouped', async ({ pa
 
 test('the search narrows the change list, and j/k walk what it leaves', async ({ page }) => {
   const items = page.locator('.list-item');
-  await expect(page.getByRole('tab', { name: /Changes/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(items).toHaveCount(31);
-
-  // `/` puts the cursor in the search; typing doesn't walk the list.
+  // `/` puts the cursor in the search, on the list's other side (V119); typing doesn't walk the list.
   await page.keyboard.press('/');
   await expect(page.getByLabel('Search changes')).toBeFocused();
+  await expect(items).toHaveCount(31);
   await page.keyboard.type('PIECE1');
   await expect(items).toHaveCount(11); // piece1x and piece10x…piece19x
-  await expect(page.locator('.search .count')).toHaveText('11/31');
+  await expect(page.locator('.search-count')).toHaveText('11 of 31');
   await expect(page.locator('.panel-title')).toHaveCount(0);
 
   // Enter opens the first match; j walks on among the matches only, wrapping around.
@@ -215,7 +221,7 @@ test('the search narrows the change list, and j/k walk what it leaves', async ({
   await expect(items).toHaveCount(1);
   await page.getByLabel('Search changes').fill('nothing here');
   await expect(items).toHaveCount(0);
-  await expect(page.locator('.list')).toContainText('No changed file or symbol matches');
+  await expect(page.locator('.list-none')).toContainText('No changed file or symbol matches');
 
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(items).toHaveCount(31);

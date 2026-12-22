@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectProgress, finishPanel, finishReview, showFacts, showSide } from './review-page.js';
 import { showGraph, serveAgentBranch, type RunningAgent } from './symbiote.js';
 
 // Branch reviews (V15): review an agent's branch, then only what it changed since. Each test
@@ -59,18 +60,6 @@ const git = (...args: string[]) =>
       GIT_COMMITTER_EMAIL: 'agent@example.com',
     },
   }).trim();
-const changesTab = (page: Page) => page.getByRole('tab', { name: /Changes/ });
-const reviewTab = (page: Page) => page.getByRole('tab', { name: /Review/ });
-/**
- * The review: the Graph page's Review tab; on the Files page it is under the files (V90), nothing
- * to open.
- */
-const showReview = async (page: Page) => {
-  await page.locator('.files-side .review-tab, .sidebar [role="tab"]').first().waitFor();
-  if ((await page.locator('.files-side').count()) === 0) await reviewTab(page).click();
-};
-/** How far the review is, under the tabs (V90). */
-const progress = (page: Page) => page.locator('.review-progress');
 const originGit = (...args: string[]) => git('--git-dir', symbiote.origin, ...args);
 /** Reviews `branch` from Git's branches panel: its menu's Review (a commit's menu has none). */
 const review = async (page: Page, branch: string) => {
@@ -95,19 +84,21 @@ test('reviews a branch, then only what the agent changed since', async ({ page }
 
   // From where the branch left main to its tip.
   await expect(page).toHaveURL(/\/review\/agent\/$/);
-  // The head's title and its line (V72).
+  // The title and its line; what is compared is among the change's facts (V119).
   await expect(page.locator('.review-of')).toHaveText('Review of agent');
-  await expect(page.locator('.review-after')).toHaveText('first review');
-  await expect(page.locator('.revisions')).toHaveText(`${short(base)} → ${short(cube)}`);
+  await expect(page.locator('.diff-line')).toHaveText('agent into main, 2 commits');
+  const facts = await showFacts(page);
+  await expect(facts.locator('.review-after')).toHaveText('none yet');
+  await expect(facts.locator('.revisions')).toHaveText(`${short(base)} → ${short(cube)}`);
   await showGraph(page);
-  await changesTab(page).click();
-  await expect(progress(page)).toContainText('0 of 2');
+  await showSide(page, 'Changes');
+  await expectProgress(page, '0 of 1', '0 of 2');
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press('j');
     await page.keyboard.press('r');
   }
   // Every symbol of its one file: the line says it is done (V108).
-  await expect(progress(page)).toContainText('Done: 1 file viewed, 2 symbols reviewed');
+  await expect(page.locator('.review-progress')).toHaveText('1 file viewed, 2 changes reviewed');
 
   // In symbiote/reviews/, out of git, written mark by mark: read once both have landed.
   const read = () =>
@@ -148,22 +139,25 @@ test('reviews a branch, then only what the agent changed since', async ({ page }
   // Reviewing again: only square (changed) and half (new) are left.
   await review(page, 'agent');
   await expect(page.locator('.review-of')).toHaveText('Review of agent');
-  await expect(page.locator('.review-after')).toHaveText('1 commit since your last review');
-  await expect(page.locator('.revisions')).toHaveText(`${short(base)} → ${short(tip)}`);
+  await expect(page.locator('.diff-line')).toHaveText(
+    'agent into main, 3 commits, 1 since your last review',
+  );
+  const after = await showFacts(page);
+  await expect(after.locator('.review-after')).toHaveText('1 commit since');
+  await expect(after.locator('.revisions')).toHaveText(`${short(base)} → ${short(tip)}`);
   await showGraph(page);
-  await changesTab(page).click();
-  await expect(progress(page)).toContainText('1 of 3');
+  await showSide(page, 'Changes');
+  await expectProgress(page, '0 of 1', '1 of 3');
   await expect(page.locator('.stale-note')).toContainText('1 symbol changed since you reviewed it');
 
   // A new `symbiote view` (another port) finds the review in the repository.
   const url = await symbiote.restart();
   await page.goto(`${url}review/agent/`);
   await showGraph(page);
-  await changesTab(page).click();
-  await expect(progress(page)).toContainText('1 of 3');
+  await expectProgress(page, '0 of 1', '1 of 3');
 });
 
-test('keeps the verdict picked on the Graph page through g to Files: Finish review sends it (fix/hive-turn-end-flaky-tests-verdict)', async ({
+test('keeps the verdict picked on the Graph page through g to Files, where it is sent (fix/hive-turn-end-flaky-tests-verdict)', async ({
   page,
 }) => {
   const [, , cube] = symbiote.shas;
@@ -171,27 +165,32 @@ test('keeps the verdict picked on the Graph page through g to Files: Finish revi
   await review(page, 'agent');
   await expect(page).toHaveURL(/\/review\/agent\/$/);
   await showGraph(page);
-  await showReview(page);
-  await page.getByLabel('Review summary').fill('Return early for 0.');
-  await page.getByLabel('Request changes').check();
-  // `g` is a key of the page, not of the summary: out of the text box first.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const panel = await finishPanel(page);
+  const summary = panel.getByRole('textbox', { name: 'Review summary' });
+  const changes = panel.getByRole('radio', { name: 'Request changes' });
+  await summary.fill('Return early for 0.');
+  await changes.check();
+  // `g` is a key of the page, not of the summary: Escape closes the panel first.
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
   await page.keyboard.press('g');
   await expect(page.locator('.page-switch').getByRole('tab', { name: 'Files' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await showReview(page);
-  await expect(page.getByLabel('Review summary')).toHaveValue('Return early for 0.');
-  await expect(page.getByLabel('Request changes')).toBeChecked();
+  await finishPanel(page);
+  await expect(summary).toHaveValue('Return early for 0.');
+  await expect(changes).toBeChecked();
   // And back: still the verdict picked.
+  await page.keyboard.press('Escape');
   await page.keyboard.press('g');
-  await showReview(page);
-  await expect(page.getByLabel('Request changes')).toBeChecked();
+  await finishPanel(page);
+  await expect(changes).toBeChecked();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('g');
-  await showReview(page);
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  await expect(page.locator('.finished')).toContainText('Changes requested');
+  await finishPanel(page);
+  await panel.getByRole('button', { name: 'Request Changes' }).click();
+  await expect(panel.locator('.finished')).toContainText('Changes requested');
   const verdicts = (
     JSON.parse(readFileSync(reviewFile(), 'utf8')) as {
       verdicts: { event: string; head: string; summary: string }[];
@@ -203,7 +202,9 @@ test('keeps the verdict picked on the Graph page through g to Files: Finish revi
     summary: 'Return early for 0.',
   });
   // Finished: the next review starts at Comment again.
-  await expect(page.getByLabel('Comment', { exact: true })).toBeChecked();
+  await panel.getByRole('button', { name: 'Write another' }).click();
+  await expect(panel.getByRole('radio', { name: 'Comment' })).toBeChecked();
+  await expect(summary).toHaveValue('');
 });
 
 test('finishes a review: changes requested for the agent, then approved to merge (V16, V17)', async ({
@@ -217,7 +218,7 @@ test('finishes a review: changes requested for the agent, then approved to merge
 
   // A comment on square, then Request changes.
   await showGraph(page);
-  await changesTab(page).click();
+  await showSide(page, 'Changes');
   await page.locator('.list-link', { hasText: 'square' }).click();
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
   await expect(panel.locator('.row-add').first()).toBeVisible();
@@ -225,16 +226,19 @@ test('finishes a review: changes requested for the agent, then approved to merge
   await page.keyboard.type('Return early for 0.');
   await page.keyboard.press('Control+Enter');
   await expect(panel.locator('.draft-body')).toHaveText('Return early for 0.');
-  await showReview(page);
-  await expect(reviewTab(page)).toContainText('1');
-  await page.getByLabel('Review summary').fill('One thing.');
-  await page.getByLabel('Request changes').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  const finished = page.locator('.finished');
-  await expect(finished).toContainText(
-    'Changes requested: the agent finds them in symbiote/reviews/agent/',
+  // Among its file's rows (V119), and counted where the review is finished.
+  await showSide(page, 'Files');
+  await expect(page.getByRole('button', { name: 'Your comment on square' })).toHaveText(
+    'Return early for 0.',
   );
-  await expect(reviewTab(page)).toContainText('0');
+  await expect((await finishPanel(page)).locator('.finish-drafted')).toHaveText(
+    '1 comment drafted',
+  );
+  await finishReview(page, 'Request changes', 'One thing.');
+  const finished = page.locator('.finished');
+  await expect(finished.getByRole('heading')).toContainText('Changes requested');
+  await expect(finished).toContainText('The agent finds your review in symbiote/reviews/agent/.');
+  await expect(page.locator('.draft-row')).toHaveCount(0);
 
   // For a chat: the text on the clipboard.
   await page.getByRole('button', { name: 'Copy for the agent' }).click();
@@ -297,11 +301,11 @@ test('finishes a review: changes requested for the agent, then approved to merge
   // Reviewed again and approved (V17): metadata for the agent, the merge into main; no push.
   await review(page, 'agent');
   await expect(page.locator('.review-of')).toHaveText('Review of agent');
-  await expect(page.locator('.review-after')).toHaveText('1 commit since your last review');
-  await showReview(page);
-  await expect(page.locator('.merge-check')).toHaveText('Merges cleanly into main.');
-  await page.getByLabel('Approve').check();
-  // Where the verdict goes, behind the help beside Finish review (V37).
+  await expect(page.locator('.diff-line')).toContainText('1 since your last review');
+  const finish = await finishPanel(page);
+  await expect(finish.locator('.merge-check')).toHaveText('Merges cleanly into main.');
+  await finish.getByRole('radio', { name: 'Approve' }).check();
+  // Where the verdict goes, behind the help beside the panel's title (V37).
   await page.getByRole('button', { name: 'Where the verdict goes' }).hover();
   await expect(page.getByRole('tooltip')).toContainText(
     `Approve, then Merge: Symbiote merges ${short(fix)} into main (or a branch you pick), checks it and lands it.`,
@@ -309,10 +313,9 @@ test('finishes a review: changes requested for the agent, then approved to merge
   await page.mouse.move(0, 0);
   // Not approved yet: nothing to merge.
   await expect(page.getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  await expect(page.locator('.finished')).toContainText(
-    `Approved ${short(fix)}: Merge it into main or another branch below; Symbiote merges, checks and lands it.`,
-  );
+  await finish.getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(finished.getByRole('heading')).toContainText(`Approved ${short(fix)}`);
+  await expect(finished).toContainText('Symbiote merges it, checks it and lands it.');
   await page.getByRole('button', { name: 'Copy for the agent' }).click();
   await expect(page.locator('.finished')).toContainText('Copied.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -333,30 +336,28 @@ test('finishes a review: changes requested for the agent, then approved to merge
   const approved = row(page, 'Agent: square returns early').locator('.ref-review').first();
   await expect(approved).toHaveText('✓');
   await expect(approved).toHaveAttribute('data-tip', 'Approved');
-  // A filled chip in the verdict's colour, not a glyph in the badge's text colour.
+  // In the verdict's own colour, not the badge's text colour.
   await expect(approved).toHaveClass(/ref-review-approved/);
   const look = await approved.evaluate((el) => {
     const badge = el.parentElement!;
     return {
-      background: getComputedStyle(el).backgroundColor,
       color: getComputedStyle(el).color,
       badgeColor: getComputedStyle(badge).color,
       height: el.getBoundingClientRect().height,
       badgeHeight: badge.getBoundingClientRect().height,
     };
   });
-  expect(look.background).not.toBe('rgba(0, 0, 0, 0)');
   expect(look.color).not.toBe(look.badgeColor);
-  expect(look.height).toBeLessThan(look.badgeHeight);
+  expect(look.height).toBeLessThanOrEqual(look.badgeHeight);
 
-  // Symbiote merges the approved commit (V26a): Merge into ▾ on the review, preselected main.
+  // Symbiote merges the approved commit (V26a): what the panel holds from then on, main picked.
   await review(page, 'agent');
-  await showReview(page);
+  await finishPanel(page);
   const target = page.getByLabel('Branch to merge into');
   await expect(target).toHaveValue('main');
   await expect(target.locator('option')).toHaveText(['main']);
   const main = git('rev-parse', 'main');
-  await page.getByRole('button', { name: 'Merge into', exact: true }).click();
+  await page.getByRole('button', { name: 'Merge into main', exact: true }).click();
   // No check in this repository: merged in Symbiote's worktree, waiting for Land; main unchanged.
   await expect(page.locator('p.merge-control')).toHaveText(
     /^Merged, not checked: no check to run: set merge.checks in symbiote\/config.json/,
@@ -370,9 +371,10 @@ test('finishes a review: changes requested for the agent, then approved to merge
   ).toBeVisible();
   await page.goto(`${symbiote.url}?merge=agent`);
   const entry = page.getByRole('region', { name: 'Merge of agent' });
-  await expect(entry.locator('.merge-row-state')).toHaveText(/^Merged, not checked/);
+  const state = entry.locator('.merge-capsule .capsule-says');
+  await expect(state).toContainText('Ready to land');
   await entry.getByRole('button', { name: 'Land', exact: true }).click();
-  await expect(entry.locator('.merge-row-state')).toHaveText(/^Landed: main is at [0-9a-f]{7}$/);
+  await expect(state).toContainText('Landed');
   const merge = git('rev-parse', 'main');
   expect(git('log', '-1', '--format=%P%n%s', merge)).toBe(
     `${main} ${fix}\nMerge agent: Agent: square returns early for 0`,
@@ -382,10 +384,16 @@ test('finishes a review: changes requested for the agent, then approved to merge
   expect(readFileSync(math, 'utf8')).toContain('if (a === 0) return 0;');
   await expect(entry.getByRole('button', { name: 'Land', exact: true })).toHaveCount(0);
 
+  // The review says so too, and asks for no second merge into main (V119).
+  await page.goto(`${symbiote.url}review/agent/`);
+  await finishPanel(page);
+  await expect(page.locator('p.merge-control')).toHaveText(`Landed: main is at ${short(merge)}`);
+  await expect(page.getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
+
   await page.goto(`${symbiote.url}git`);
   await expect(
     row(page, 'Agent: square returns early').locator('.ref-review').first(),
-  ).toHaveAttribute('data-tip', 'Approved · merged into main');
+  ).toHaveAttribute('data-tip', 'Approved, merged into main');
 });
 
 test('says a branch will conflict with main; resolved on the branch, only its commit is new (V17)', async ({
@@ -401,34 +409,33 @@ test('says a branch will conflict with main; resolved on the branch, only its co
   git('commit', '-q', '-am', 'Main: add double');
   await page.goto(`${symbiote.url}git`);
   await review(page, 'agent');
-  await showReview(page);
-  // Each file on its line, its folder beside it, and a button that opens it in VS Code.
+  await finishPanel(page);
+  // Each file on its line, its folder beside it: a button that opens it in VS Code.
   const check = page.locator('.merge-check');
   await expect(check.locator('.merge-check-head')).toHaveText(
-    'Conflicts with main in 1 file: Merge into gives them to the merger agent, and you review its resolution before it lands:',
+    'Conflicts with main in 1 file. The merger agent gets them, and you review its resolution before it lands.',
   );
-  await expect(check.locator('li')).toHaveText(['math.tssrc/']);
+  await expect(check.locator('li')).toHaveText(['math.tssrc']);
   await check.getByRole('button', { name: 'Open src/math.ts in VS Code' }).click();
   await expect(check.getByRole('status')).toHaveText('Opened src/math.ts in VS Code');
   expect(opened()).toEqual([
     [symbiote.repo, '--goto', `${join(symbiote.repo, 'src', 'math.ts')}:1:1`],
   ]);
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Approve');
   await expect(page.locator('.finished')).toContainText(`Approved ${short(cube)}`);
   // Symbiote's merge stops at the conflict (V26a): nothing changes, the file is named.
   const main = git('rev-parse', 'main');
-  await page.getByRole('button', { name: 'Merge into', exact: true }).click();
+  await page.getByRole('button', { name: 'Merge into main', exact: true }).click();
   await expect(page.locator('p.merge-control')).toHaveText('Conflicts with main in 1 file');
   expect(git('rev-parse', 'main')).toBe(main);
   await page.goto(`${symbiote.url}?merge=agent`);
   const entry = page.getByRole('region', { name: 'Merge of agent' });
+  await expect(entry).toContainText('merge main into agent, resolve it there, and review it again');
   // Its file in its Files list (V46c), not resolved: no merger agent here.
   await entry.getByRole('tab', { name: /^Conflicts/ }).click();
   await expect(entry.getByRole('list', { name: 'Its files' }).getByRole('button')).toHaveText([
-    /^math\.ts src.*Not resolved$/,
+    /^math\.ts ?src.*Not resolved$/,
   ]);
-  await expect(entry).toContainText('merge main into agent, resolve it there, and review it again');
   await entry.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'Remove' }).click();
   await expect(page.getByRole('region', { name: 'Merging' })).toHaveCount(0);
@@ -453,7 +460,7 @@ test('says a branch will conflict with main; resolved on the branch, only its co
 
   // Reviewed again: the merge into main is clean now.
   await review(page, 'agent');
-  await showReview(page);
+  await finishPanel(page);
   await expect(page.locator('.merge-check')).toHaveText('Merges cleanly into main.');
 });
 
@@ -468,100 +475,64 @@ test("reviews the agent's commits on main itself; an approval says they may be p
   await review(page, 'main');
   await expect(page).toHaveURL(/\/review\/main\/$/);
   await expect(page.locator('.review-of')).toHaveText('Review of main');
-  await expect(page.locator('.review-after')).toHaveText('first review');
-  await showReview(page);
+  await expect((await showFacts(page)).locator('.review-after')).toHaveText('none yet');
   // Nothing to merge into: no merge check.
-  await expect(page.locator('.merge-check')).toHaveCount(0);
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  await expect(page.locator('.finished')).toContainText(
-    `Approved ${short(tip)}: the agent may push these commits when you ask it to act on this review.`,
+  await expect((await finishPanel(page)).locator('.merge-check')).toHaveCount(0);
+  await finishReview(page, 'Approve');
+  const finished = page.locator('.finished');
+  await expect(finished.getByRole('heading')).toContainText(`Approved ${short(tip)}`);
+  await expect(finished).toContainText(
+    'The agent may push these commits when you ask it to act on this review.',
   );
   expect(originGit('rev-parse', 'main')).not.toBe(tip);
 });
 
-test("the Review tab in sections at the sidebar's width; Merge into's dropdowns fit it (V76)", async ({
+test("Finish Review holds its merge, however long a branch's name is (V76, V119)", async ({
   page,
 }) => {
-  // A branch longer than the sidebar is wide: a select takes its longest option's width (423 px
-  // in a 298 px panel before V76).
-  git('branch', 'release/2026-10-long-lived-maintenance-for-customer');
-  // The sidebar dragged to 320 px, its default before fix/small-fixes (360 since): a 268 px
-  // section, under the 300 px from which the dropdowns stack (below).
-  await page.addInitScript(() => {
-    const key = 'symbiote.viewer.widths';
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ sidebar: 320 }));
-  });
+  // A branch longer than the panel is wide: a select takes its longest option's width.
+  git('branch', 'release/2026-10-long-lived-maintenance-for-customer-with-a-name-to-match');
   await page.goto(`${symbiote.url}review/agent/`);
-  await showGraph(page);
-  await changesTab(page).click();
-  await page.locator('.list-link', { hasText: 'square' }).click();
-  const panel = page.getByRole('complementary', { name: 'Symbol detail' });
-  await expect(panel.locator('.row-add').first()).toBeVisible();
-  await page.keyboard.press('c');
-  await page.keyboard.type('Return early for 0.');
-  await page.keyboard.press('Control+Enter');
-  await expect(panel.locator('.draft-body')).toHaveText('Return early for 0.');
+  await finishReview(page, 'Approve');
+  const panel = await finishPanel(page);
+  await expect(panel.locator('.finished')).toContainText('Approved');
 
-  // The Graph page's three tabs are wider than the sidebar: picking Review scrolls their strip,
-  // never the sidebar under it (it slid 26 px left).
-  await showReview(page);
-  const sidebar = page.getByRole('navigation', { name: 'Review' });
-  const tab = sidebar.locator('.review-tab');
-  await expect(tab).toBeVisible();
-  expect(await sidebar.evaluate((el) => el.scrollLeft)).toBe(0);
-
-  // Three sections, each with its head; the summary has a visible label.
-  await expect(tab.getByRole('heading')).toHaveText([/^Comments\s*1$/, 'Your review', 'Merge']);
-  const comments = tab.getByRole('region', { name: /^Comments/ });
-  const yours = tab.getByRole('region', { name: 'Your review' });
-  const merge = tab.getByRole('region', { name: 'Merge' });
-  await expect(comments.locator('.draft-body')).toHaveText('Return early for 0.');
-  await expect(yours.locator('label', { hasText: /^Summary$/ })).toBeVisible();
-  await expect(yours.getByRole('group', { name: 'Verdict' })).toBeVisible();
-  await expect(merge.locator('.merge-check')).toHaveText('Merges cleanly into main.');
-  // Finishing takes the comments: their card is measured before.
-  const card = (await comments.locator('.draft-row').boundingBox())!;
-
-  await yours.getByLabel('Approve').check();
-  await yours.getByRole('button', { name: 'Finish review' }).click();
-  await expect(yours.locator('.finished')).toContainText('Approved');
-
-  // Merge into as a sentence: the button and the branch on one line, how it lands under them;
-  // in this 268 px section across it, so "with a merge commit" is not cut.
-  const button = merge.getByRole('button', { name: 'Merge into', exact: true });
-  const target = merge.getByLabel('Branch to merge into');
-  const how = merge.getByLabel('How it lands');
+  // Where it goes and how it lands, a line each; then the button that names the branch.
+  const target = panel.getByLabel('Branch to merge into');
+  const how = panel.getByLabel('How it lands');
   await expect(target).toHaveValue('main');
+  const button = panel.getByRole('button', { name: 'Merge into main', exact: true });
   const box = async (locator: Locator) => (await locator.boundingBox())!;
-  const [area, b, t, h] = await Promise.all([box(tab), box(button), box(target), box(how)]);
-  expect(t.x).toBeGreaterThan(b.x + b.width);
-  expect(h.y).toBeGreaterThanOrEqual(t.y + t.height);
-  expect(h.x).toBeCloseTo(b.x, 0);
-  expect(h.x + h.width).toBeCloseTo(t.x + t.width, 0);
+  const inside = async () => {
+    const [area, title, t, h, b] = await Promise.all([
+      box(panel),
+      box(panel.getByRole('heading')),
+      box(target),
+      box(how),
+      box(button),
+    ]);
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    expect(h.x).toBeCloseTo(t.x, 0);
+    expect(h.width).toBeCloseTo(t.width, 0);
+    expect(h.y).toBeGreaterThanOrEqual(t.y + t.height);
+    expect(b.y).toBeGreaterThanOrEqual(h.y + h.height);
+    // They end where the title's line does, inside the panel; the panel inside the window.
+    for (const control of [t, h, b])
+      expect(control.x + control.width).toBeCloseTo(title.x + title.width, 0);
+    expect(title.x + title.width).toBeLessThan(area.x + area.width);
+    expect(area.x).toBeGreaterThanOrEqual(0);
+    expect(area.x + area.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  };
+  await inside();
 
-  // Nothing wider than the panel: the tab does not scroll sideways, the dropdowns end inside it.
-  const pad = await tab.evaluate((el) =>
-    parseFloat(getComputedStyle(el).getPropertyValue('--card-pad')),
-  );
-  expect(pad).toBe(12);
-  expect(await tab.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  for (const control of [t, h]) {
-    expect(control.x + control.width).toBeLessThanOrEqual(area.x + area.width - pad + 0.5);
-  }
-  // Every section's contents start the card's inset in.
-  const summary = await box(yours.getByLabel('Review summary'));
-  for (const left of [summary.x, card.x, b.x]) expect(left - area.x).toBeCloseTo(pad, 0);
+  // A branch with the long name picked: its name is cut in the button, never the panel wider.
+  await target.selectOption({ index: 1 });
+  await expect(target).toHaveValue(/^release/);
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await target.selectOption('main');
 
-  // A wider sidebar (300 px of section and more): both dropdowns stacked beside the button.
-  await page.evaluate(() =>
-    localStorage.setItem('symbiote.viewer.widths', JSON.stringify({ sidebar: 480 })),
-  );
-  await page.reload();
-  await showReview(page);
-  const [wb, wt, wh] = await Promise.all([box(button), box(target), box(how)]);
-  expect(wt.x).toBeGreaterThan(wb.x + wb.width);
-  expect(wh.x).toBeCloseTo(wt.x, 0);
-  expect(wh.width).toBeCloseTo(wt.width, 0);
-  expect(wh.y).toBeGreaterThanOrEqual(wt.y + wt.height);
+  // A narrow window: the panel in it whole.
+  await page.setViewportSize({ width: 720, height: 700 });
+  await expect.poll(async () => (await page.locator('.page-head').boundingBox())?.width).toBe(720);
+  await inside();
 });

@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
-// V100 (decisions 968–970): findings where the reviewer looks. The head counts what the Findings
-// tab lists, one pill per severity, and a pill opens the tab at its severity. Signature changes
-// with nothing left to update fold into one row. On the map, a symbol keeps its findings count,
-// scaled like the file names, and its file's name takes the worst severity's colour.
+// V100 (decisions 968–970): findings where the reviewer looks. The facts count what the list says
+// under its files, one line per severity, and a click on one goes to the first of them (V119; in
+// the head and a tab of their own until then). Signature changes with nothing left to update fold
+// into one row. On the map, a symbol keeps its findings count, scaled like the file names, and its
+// file's name takes the worst severity's colour.
 //
 // `callers`: `legacy` removed and still used (error), `triple` added and unused (warning), `add`
 // changed compatibly (info, settled), all in src/math.ts. `detectors`: an error, two warnings, an
@@ -29,17 +31,16 @@ test.beforeEach(({ page }) => {
 
 test.afterEach(() => expect(errors).toEqual([]));
 
-const pills = (page: Page) => page.locator('.bar .finding-pill');
-const findingsTab = (page: Page) => page.getByRole('tab', { name: /Findings/ });
+const facts = (page: Page) => page.getByRole('complementary', { name: 'This change' });
+const pills = (page: Page) => facts(page).locator('.finding-pill');
+const counted = (page: Page) => facts(page).locator('.change-findings .count');
 const rows = (page: Page, severity: string) => page.locator(`.finding-row.finding-${severity}`);
 
-test('on callers, the head and the Findings tab give the same numbers, by severity', async ({
-  page,
-}) => {
+test('on callers, the facts and the list give the same numbers, by severity', async ({ page }) => {
+  await wholeFirst(page);
   await page.goto(graphPage(callers.url));
   await expect(pills(page)).toHaveText(['1 error', '1 warning']);
-  await expect(findingsTab(page)).toHaveAttribute('aria-selected', 'true');
-  await expect(findingsTab(page).locator('.count')).toHaveText('2');
+  await expect(counted(page)).toHaveText('2');
   await expect(rows(page, 'error')).toHaveCount(1);
   await expect(rows(page, 'warning')).toHaveCount(1);
   await expect(rows(page, 'info')).toHaveCount(0);
@@ -54,49 +55,108 @@ test('on callers, the head and the Findings tab give the same numbers, by severi
   await expect(rows(page, 'info')).toHaveText([/add changed its signature compatibly/]);
   await rows(page, 'info').click();
   await expect(page.locator('.panel-title')).toHaveText('add');
-  // Opened, its findings still count in the fold, not in the head or the tab.
+  // Opened, its findings still count in the fold, not in the facts.
+  await page.keyboard.press('Escape');
   await expect(pills(page)).toHaveText(['1 error', '1 warning']);
-  await expect(findingsTab(page).locator('.count')).toHaveText('2');
+  await expect(counted(page)).toHaveText('2');
 });
 
-test('a pill opens the Findings tab at its severity, from the Files page too', async ({ page }) => {
+test('copies a path as it is, and code without what is said on its lines (V119)', async ({
+  page,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(detectors.url);
+  await expect(page.locator('.file-issue').first()).toBeVisible();
+  const copied = async () => {
+    await page.keyboard.press('Control+c');
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  await page.locator('.file-path').click({ clickCount: 3 });
+  expect((await copied()).trim()).toBe('src/shapes.ts');
+
+  const code = await page.evaluate(() => {
+    const row = document.querySelector('.file-issue')!.closest('.row')!;
+    const [from, to] = [row, row.nextElementSibling!].map((line) => line.querySelector('.text')!);
+    getSelection()!.setBaseAndExtent(from!, 0, to!, to!.childNodes.length);
+    return `${from!.textContent}\n${to!.textContent}`;
+  });
+  expect(await copied()).toBe(code);
+});
+
+test('says a finding on its line of the file too, in its severity, its sentence whole', async ({
+  page,
+}) => {
+  await page.goto(detectors.url);
+  const said = (severity: string) => page.locator(`.file-code .file-issue.issue-${severity}`);
+  await expect(said('error')).toHaveText(['Removed but still used by 1 symbol: render']);
+  await expect(said('warning')).toHaveText([
+    'New and nothing references it',
+    'New and nothing references it',
+  ]);
+  await expect(said('info')).toHaveText(['New public API; nothing in the repo uses it yet']);
+  // On the line of the symbol it is about, at its right end, the line's own words whole beside it.
+  const line = page.locator('.file-code .row', { has: page.locator('.issue-error') });
+  await expect(line).toContainText('clear(): void {}');
+  const [row, label] = [await line.boundingBox(), await said('error').boundingBox()];
+  expect(label!.x + label!.width).toBeCloseTo(row!.x + row!.width, 0);
+});
+
+test('a severity of the facts goes to the first of them, its row in focus, on Files too', async ({
+  page,
+}) => {
   await page.goto(detectors.url);
   await expect(page.locator('.file-view')).toBeVisible();
+  // On Files the facts wait to be asked for (V119).
+  await expect(facts(page)).toHaveCount(0);
+  await page.keyboard.press(']');
   await expect(pills(page)).toHaveText(['1 error', '2 warnings', '1 note']);
 
-  // The pill, not a Files row, whose name says its notes too since "note" is the one word (V118).
-  await page.locator('.bar').getByRole('button', { name: '1 note' }).click();
-  await expect(page).toHaveURL(/[?&]view=graph/);
-  await expect(findingsTab(page)).toHaveAttribute('aria-selected', 'true');
+  await pills(page).filter({ hasText: '1 note' }).click();
   const note = rows(page, 'info').first();
   await expect(note).toContainText('volume');
   await expect(note).toBeFocused();
   await expect(note).toBeInViewport();
+  await expect(page.locator('.file-code .row.anchored')).toContainText('volume');
 
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  await page.getByRole('button', { name: '2 warnings' }).click();
-  await expect(findingsTab(page)).toHaveAttribute('aria-selected', 'true');
-  await expect(rows(page, 'warning').first()).toBeFocused();
-  // The settled one is folded, not counted in the tab.
-  await expect(findingsTab(page).locator('.count')).toHaveText('4');
+  // On Graph, from the list's other side, and out of a file folded.
+  await page.keyboard.press('g');
+  await expect(page).toHaveURL(/[?&]view=graph/);
+  await expect(page.locator('.panel-title')).toHaveText('volume');
+  await page.keyboard.press('Escape');
+  const warning = rows(page, 'warning').first();
+  const file = page.locator('.files-item').filter({ has: warning });
+  await file.locator('.file-fold').click();
+  await expect(warning).toHaveCount(0);
+  await showSide(page, 'Changes');
+  await pills(page).filter({ hasText: '2 warnings' }).click();
+  await expect(warning).toBeFocused();
+  await expect(warning).toHaveClass(/current/);
+  // The settled one is folded, not counted.
+  await page.keyboard.press('Escape');
+  await expect(counted(page)).toHaveText('4');
   await expect(page.locator('.finding-fold')).toContainText('1 signature change');
 });
 
-for (const [name, fixture, tab] of [
-  ['callers', () => callers, '2'],
-  ['detectors', () => detectors, '4'],
+for (const [name, fixture, listed] of [
+  ['callers', () => callers, 2],
+  ['detectors', () => detectors, 4],
 ] as const) {
-  test(`on ${name}, the cards count what the Findings tab lists (V118, decision 1251)`, async ({
-    page,
-  }) => {
+  test(`on ${name}, the cards count what the list says (V118, decision 1251)`, async ({ page }) => {
     await wholeFirst(page);
     await page.goto(graphPage(fixture().url));
-    await expect(findingsTab(page).locator('.count')).toHaveText(tab);
-    // Every changed card is drawn in the whole change: the counts on them add up to the tab's,
-    // and the settled signature change carries none.
+    await expect(page.locator('.files-list .finding-row')).toHaveCount(listed);
+    // Every changed card is drawn in the whole change: the counts on them ("1 error") add up to
+    // the list's, and the settled signature change carries none.
     await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
-    const counts = await page.locator('.react-flow__node-symbol .symbol-count').allTextContents();
-    expect(counts.reduce((sum, count) => sum + Number(count), 0)).toBe(Number(tab));
+    const counts = await page
+      .locator('.react-flow__node-symbol .symbol-count')
+      .evaluateAll((signs) => signs.map((sign) => sign.getAttribute('aria-label') ?? ''));
+    expect(
+      counts
+        .join(' ')
+        .match(/\d+/g)
+        ?.reduce((sum, n) => sum + Number(n), 0),
+    ).toBe(listed);
     const settled = name === 'callers' ? 'src/math.ts#add' : undefined;
     if (settled) {
       await expect(

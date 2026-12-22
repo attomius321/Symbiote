@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { expectProgress, showSide } from './review-page.js';
 import { serveAgentBranch, showGraph, type RunningAgent } from './symbiote.js';
 
 // V108 (decisions 983–985): a file viewed on Files and its symbols reviewed on Graph meet, one
@@ -68,7 +69,7 @@ const stored = () =>
         (JSON.parse(readFileSync(reviewFile(), 'utf8')) as { marks: Record<string, string> }).marks,
       ).sort()
     : [];
-/** The review's progress line: the same on both pages (decision 984). */
+/** The review's progress line (decision 984): the shown side's count, both in its tooltip (V119). */
 const line = (page: Page) => page.locator('.review-progress');
 const showFiles = (page: Page) =>
   page.locator('.page-switch').getByRole('tab', { name: 'Files' }).click();
@@ -80,7 +81,12 @@ const fileState = (page: Page, path: string) =>
   page.locator('.files-item', { has: fileRow(page, path) }).locator('.files-state');
 const changes = async (page: Page) => {
   await showGraph(page);
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
+};
+/** Goes on to what is left (V108): in the toolbar's menu since V119. */
+const next = async (page: Page, what: 'Next File Not Viewed' | 'Next Change Not Reviewed') => {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: what }).click();
 };
 const SHAPE_IDS = ['src/shapes.ts#area', 'src/shapes.ts#diagonal', 'src/shapes.ts#perimeter'];
 
@@ -88,38 +94,37 @@ test('marks on Graph view the file on Files, and a file viewed on Files reviews 
   page,
 }) => {
   await page.goto(`${symbiote.url}review/agent/`);
-  await expect(line(page)).toContainText('0 of 3 files viewed');
-  await expect(line(page)).toContainText('0 of 5 symbols reviewed');
+  await expect(line(page)).toHaveText('0 of 3 files viewed');
+  await expectProgress(page, '0 of 3', '0 of 5');
 
   // Both of math.ts's symbols on Graph: the file reads viewed, with no mark of its own.
   await changes(page);
   await box(page, 'square').check();
   await box(page, 'cube').check();
-  await expect(line(page)).toContainText('1 of 3 files viewed');
-  await expect(line(page)).toContainText('2 of 5 symbols reviewed');
+  await expect(line(page)).toHaveText('2 of 5 changes reviewed');
+  await expectProgress(page, '1 of 3', '2 of 5');
   await showFiles(page);
+  await showSide(page, 'Files');
   await expect(fileState(page, 'src/math.ts')).toHaveClass(/viewed/);
-  await expect(line(page)).toContainText('1 of 3 files viewed');
-  await expect(line(page)).toContainText('2 of 5 symbols reviewed');
+  await expect(line(page)).toHaveText('1 of 3 files viewed');
+  await expectProgress(page, '1 of 3', '2 of 5');
   await expect.poll(stored).toEqual(['src/math.ts#cube', 'src/math.ts#square']);
 
   // shapes.ts viewed on Files: its three symbols read reviewed on Graph; one mark is stored.
   await fileRow(page, 'src/shapes.ts').click();
   await page.keyboard.press('v');
   await expect(fileState(page, 'src/shapes.ts')).toHaveClass(/viewed/);
-  await expect(line(page)).toContainText('2 of 3 files viewed');
-  await expect(line(page)).toContainText('5 of 5 symbols reviewed');
+  await expectProgress(page, '2 of 3', '5 of 5');
   await expect
     .poll(stored)
     .toEqual(['file:src/shapes.ts', 'src/math.ts#cube', 'src/math.ts#square']);
   await changes(page);
   for (const name of ['area', 'perimeter', 'diagonal']) await expect(box(page, name)).toBeChecked();
-  await expect(line(page)).toContainText('2 of 3 files viewed');
+  await expectProgress(page, '2 of 3', '5 of 5');
 
   // One of them unmarked on Graph: the file is no longer viewed, the other two stay reviewed.
   await box(page, 'perimeter').uncheck();
-  await expect(line(page)).toContainText('1 of 3 files viewed');
-  await expect(line(page)).toContainText('4 of 5 symbols reviewed');
+  await expectProgress(page, '1 of 3', '4 of 5');
   await expect(box(page, 'area')).toBeChecked();
   await expect
     .poll(stored)
@@ -130,32 +135,36 @@ test('marks on Graph view the file on Files, and a file viewed on Files reviews 
       'src/shapes.ts#diagonal',
     ]);
   await showFiles(page);
-  await expect(fileState(page, 'src/shapes.ts')).not.toHaveClass(/viewed/);
+  await showSide(page, 'Files');
+  await expect(fileState(page, 'src/shapes.ts')).toHaveCount(0);
 
   // Next: on Graph the symbol left; on Files the files left, after the one shown.
   await changes(page);
-  await page.getByRole('button', { name: 'Next symbol left' }).click();
+  await next(page, 'Next Change Not Reviewed');
   await expect(page.locator('.panel-title')).toHaveText('perimeter');
   await page.keyboard.press('Escape');
   await showFiles(page);
+  await showSide(page, 'Files');
   // The note is last in the order of risk (V102): Next wraps around to the first file left.
   await fileRow(page, 'docs/notes.md').click();
-  await page.getByRole('button', { name: 'Next file left' }).click();
+  await next(page, 'Next File Not Viewed');
   await expect(page.locator('.file-path')).toHaveText('src/shapes.ts');
-  await page.getByRole('button', { name: 'Next file left' }).click();
+  await next(page, 'Next File Not Viewed');
   await expect(page.locator('.file-path')).toHaveText('docs/notes.md');
   await page.keyboard.press('v');
-  await page.getByRole('button', { name: 'Next file left' }).click();
+  await next(page, 'Next File Not Viewed');
   await expect(page.locator('.file-path')).toHaveText('src/shapes.ts');
   await page.keyboard.press('v');
-  await expect(line(page)).toContainText('Done: 3 files viewed, 5 symbols reviewed');
-  await expect(page.getByRole('button', { name: 'Next file left' })).toHaveCount(0);
+  await expect(line(page)).toHaveText('3 files viewed, 5 changes reviewed');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Next File Not Viewed' })).toBeDisabled();
+  await page.keyboard.press('Escape');
 
   // Kept: a reload reads the same from the person's own marks.
   await page.reload();
-  await expect(line(page)).toContainText('Done: 3 files viewed, 5 symbols reviewed');
+  await expect(line(page)).toHaveText('3 files viewed, 5 changes reviewed');
   await changes(page);
-  await expect(line(page)).toContainText('Done: 3 files viewed, 5 symbols reviewed');
+  await expect(line(page)).toHaveText('3 files viewed, 5 changes reviewed');
 });
 
 test("R marks every changed symbol of the picked symbol's file, and again unmarks them", async ({
@@ -163,16 +172,16 @@ test("R marks every changed symbol of the picked symbol's file, and again unmark
 }) => {
   await page.goto(`${symbiote.url}review/agent/`);
   await changes(page);
-  await page.locator('.list-item', { hasText: 'perimeter' }).getByRole('button').click();
+  await page.locator('.list-item', { hasText: 'perimeter' }).locator('.list-link').click();
   await expect(page.locator('.panel-title')).toHaveText('perimeter');
   await page.keyboard.press('Shift+R');
   for (const name of ['area', 'perimeter', 'diagonal']) await expect(box(page, name)).toBeChecked();
   await expect(box(page, 'square')).not.toBeChecked();
-  await expect(line(page)).toContainText('1 of 3 files viewed');
-  await expect(line(page)).toContainText('3 of 5 symbols reviewed');
+  await expectProgress(page, '1 of 3', '3 of 5');
   // One write, a mark per symbol.
   await expect.poll(stored).toEqual(SHAPE_IDS);
   await showFiles(page);
+  await showSide(page, 'Files');
   await expect(fileState(page, 'src/shapes.ts')).toHaveClass(/viewed/);
 
   await changes(page);
@@ -180,7 +189,7 @@ test("R marks every changed symbol of the picked symbol's file, and again unmark
   for (const name of ['area', 'perimeter', 'diagonal']) {
     await expect(box(page, name)).not.toBeChecked();
   }
-  await expect(line(page)).toContainText('0 of 5 symbols reviewed');
+  await expectProgress(page, '0 of 3', '0 of 5');
   await expect.poll(stored).toEqual([]);
 });
 
@@ -188,9 +197,11 @@ test('a file changed since it was viewed shows unviewed, its symbols unreviewed'
   page,
 }) => {
   await page.goto(`${symbiote.url}review/agent/`);
+  // The files are listed while the change is analyzed; a mark waits for its end.
+  await expect(line(page)).toBeVisible();
   await fileRow(page, 'src/shapes.ts').click();
   await page.keyboard.press('v');
-  await expect(line(page)).toContainText('3 of 5 symbols reviewed');
+  await expectProgress(page, '1 of 3', '3 of 5');
   await expect.poll(stored).toEqual(['file:src/shapes.ts']);
 
   // The agent changes perimeter; the review is opened again at the new tip.
@@ -211,9 +222,9 @@ test('a file changed since it was viewed shows unviewed, its symbols unreviewed'
   });
   await page.goto(`${new URL(symbiote.url).origin}${path}`);
   await expect(page.locator('.analysis-state')).toHaveCount(0, { timeout: 60_000 });
-  await expect(line(page)).toContainText('0 of 3 files viewed');
-  await expect(line(page)).toContainText('0 of 5 symbols reviewed');
-  await expect(fileState(page, 'src/shapes.ts')).not.toHaveClass(/viewed/);
+  await expectProgress(page, '0 of 3', '0 of 5');
+  await expect(fileRow(page, 'src/shapes.ts')).toBeVisible();
+  await expect(fileState(page, 'src/shapes.ts')).toHaveCount(0);
   await changes(page);
   for (const name of ['area', 'perimeter', 'diagonal']) {
     await expect(box(page, name)).not.toBeChecked();
@@ -242,9 +253,9 @@ test('a file viewed before the saved review arrives stays viewed, and the saved 
   await showFiles(page);
   await fileRow(page, 'src/shapes.ts').click();
   await page.keyboard.press('v');
-  await expect(line(page)).toContainText('3 of 5 symbols reviewed');
+  await expectProgress(page, '1 of 3', '3 of 5');
   arrive();
-  await expect(line(page)).toContainText('4 of 5 symbols reviewed');
+  await expectProgress(page, '1 of 3', '4 of 5');
   await expect(fileState(page, 'src/shapes.ts')).toHaveClass(/viewed/);
   await expect.poll(stored).toEqual(['file:src/shapes.ts', 'src/math.ts#square']);
 });

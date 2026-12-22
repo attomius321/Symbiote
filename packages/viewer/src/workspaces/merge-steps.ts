@@ -169,7 +169,7 @@ function mergeStep(entry: MergeEntry): MergeStep {
     return step('warning', `${at}, ${files('conflicts', 'conflict')}`);
   }
   if (conflicts.length > 0 && state === 'needs-you') {
-    return step('fail', `${at}, ${files('conflicts', 'conflict')}`);
+    return step('fail', `${at}, ${files('conflicts', 'conflict')}`, entry.message);
   }
   if (state === 'failed' || state === 'needs-you') return step('fail', at, entry.message);
   return step(state === 'merging' ? 'run' : 'todo', at);

@@ -22,9 +22,9 @@ export function summaryWords({
 
 /** Many unchanged neighbours of one changed symbol, as one node; a click shows or hides them. */
 export function SummaryNode({ data }: NodeProps<Node<SummaryData, 'summary'>>) {
-  const { count, files, projects, expanded } = data;
+  const { files, projects, expanded } = data;
   const what = summaryWords(data);
-  const where = plural(files, 'file') + (projects ? ` · ${plural(projects, 'project')}` : '');
+  const where = plural(files, 'file') + (projects ? `, ${plural(projects, 'project')}` : '');
   return (
     <div
       className={`summary-node${expanded ? ' expanded' : ''}`}
@@ -32,9 +32,9 @@ export function SummaryNode({ data }: NodeProps<Node<SummaryData, 'summary'>>) {
     >
       <Handle type="target" position={Position.Left} />
       <div className="summary-count">{what}</div>
-      <div className="summary-where">
-        <span className="summary-in">{where}</span>
-        <span className="summary-action">{expanded ? 'Hide' : `Show all ${count}`}</span>
+      <div className="card-line">
+        <span className="card-what">in {where}</span>
+        <span className="card-action">{expanded ? 'Hide' : 'Show'}</span>
       </div>
       <Handle type="source" position={Position.Right} />
     </div>

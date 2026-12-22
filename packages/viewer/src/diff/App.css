@@ -1,174 +1,267 @@
-/* A diff's page (App.tsx): its bar, the canvas, the legend, a file dropped on it. */
+/* A review's page (App.tsx; V119, decision 1254): what its toolbar says, the Graph page's canvas in its
+   pane with what stands on it, and the change's facts in the inspector. */
 
-.app {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100%;
+/* ---- the toolbar ---- */
+
+/* The title: a link where there is a page behind it, in the title's own colour. */
+.page-name-line :is(.request, .review-workspace) {
+  color: inherit;
+  text-decoration: none;
 }
 
-/* A diff's head: the page frame's since V72 (`PageHead`), on the page's ground, its panels cards
-   under it (V61, the person's mockup). Its actions in the small size, as the toolbar's were. */
-.bar {
-  background: var(--bg);
+/* A line that ends in "…" clips what stands round its words: the title draws its link's ring itself. */
+.page-name-line :is(.request, .review-workspace):focus-visible {
+  outline: none;
 }
 
-.bar :is(.page-actions, .page-end) {
-  font-size: var(--size-small);
+.page-name-line h1:has(> :is(.request, .review-workspace):focus-visible) {
+  border-radius: 3px;
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
 }
 
-/* The findings' pills (V100, decision 968): each a button that opens the Findings tab at its
-   severity, 24 px around its 22 px label (WCAG 2.5.8), its wash a step stronger on hover. */
-.finding-pill-button {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 9999px;
-  background: none;
+.page-name-line :is(.request, .review-workspace):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.finding-pill-button:hover .finding-pill {
-  background: color-mix(in srgb, var(--tone) 20%, transparent);
+.diff-line .file-totals {
+  margin-left: 8px;
 }
 
-/* The change's chips on the head's second line, its 16 px (V85: the head two lines, 36 px). */
-.bar .page-line :is(.chip, .badge) {
-  line-height: calc(var(--size-caption) + 5px);
+/* Both as wide as the wider one picked, whose label is heavier: `g` moves nothing (V76c). */
+.page-switch > .scope {
+  min-width: calc(3em + 26px);
 }
 
-.bar .page-line .badge {
-  line-height: calc(var(--size-caption) + 3px);
+.page-switch > .scope > .icon {
+  width: 14px;
+  height: 14px;
 }
 
-/* The head's line: how it stands against the last review, then the commits compared and what
-   changed. */
-.diff-facts {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  white-space: nowrap;
+/* In the narrowest window the list and the keys (`j`, `k`) step, so the last button stays whole; but
+   for a toolbar in two lines (ui/page.css), which has the room. */
+@media (width < 760px) {
+  .page-head .steps-track {
+    display: none;
+  }
 }
 
-.summary {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  min-width: 0;
+@container page (max-width: 740px) {
+  .page-head .steps-track {
+    display: flex;
+  }
 }
 
-.revisions {
-  font-family: var(--mono);
+/* ---- the change's facts, in the inspector ---- */
+
+/* The 2 px round a fact are for the ring of the link in it, which its line would clip. */
+.change-facts dd:has(> .link) {
+  margin: -2px;
+  padding: 2px;
+}
+
+.change-facts dd > .link:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
+/* The commits compared, on two lines where one is too short. */
+.change-facts dd:has(> .revisions) {
+  white-space: normal;
+}
+
+.change-note {
+  margin: 0;
   color: var(--muted);
 }
 
-/* The commits compared as the head's title (V72): the title's colour. */
-.page-name-line .revisions {
+.change-facts > .change-note {
+  margin-top: 10px;
+}
+
+/* A severity's findings: a row that goes to the first of them. */
+.finding-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 16px);
+  height: var(--height-control);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   color: var(--text);
+  font-size: var(--size-small);
+  text-align: left;
+}
+
+.finding-pill:hover {
+  background: var(--hover);
+}
+
+/* ---- the canvas, in its pane, and what stands on it ---- */
+
+.canvas-pane {
+  position: relative;
+}
+
+.canvas-stage {
+  display: flex;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+/* The details open over the page, in a window with no room for them beside it: what is picked is
+   centred in what shows, its zoom and Show within reach. As wide as `.inspector.floats`. */
+.canvas-stage[data-makes-room] {
+  margin-right: min(var(--inspector-width, 376px), 100% - 60px);
+}
+
+.canvas-stage > .react-flow {
+  flex: 1;
+  min-height: 0;
+}
+
+/* A newer layout is made off the main thread; the one drawn stays usable. */
+.react-flow__panel.layout-pending {
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: var(--menu);
+  box-shadow: var(--shadow-floating);
+  color: var(--muted);
+  font: var(--size-small) var(--sans);
+}
+
+/* Closer, further, and how close: one small track. */
+.react-flow__panel.zoom {
+  display: flex;
+  margin: 14px;
+  padding: 1px;
+  border-radius: 15px;
+  background: var(--menu);
+  box-shadow:
+    0 0 0 0.5px var(--line-side),
+    0 2px 8px #00000033;
+}
+
+.zoom > .icon-button {
+  min-width: 34px;
+  height: var(--height-control);
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.zoom > .icon-button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.zoom > .icon-button > .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.zoom > .zoom-fit {
+  min-width: 58px;
+}
+
+/* What the canvas shows (V90, decision 838) and what its lines mean, in one menu (V119). */
+.show-box {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 5;
+}
+
+.show-button {
+  height: var(--height-control);
+  padding: 0 26px 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--menu) var(--chevron) right 6px center / 14px no-repeat;
+  box-shadow:
+    0 0 0 0.5px var(--line-side),
+    0 2px 8px #00000033;
+  color: var(--text);
+  font-size: var(--size-small);
+}
+
+.show-button:hover {
+  filter: brightness(1.08);
+}
+
+:root[data-theme='light'] .show-button:hover {
+  filter: brightness(0.97);
+}
+
+.show-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: 320px;
+  padding: 6px;
+  border-radius: 11px;
+  font-size: var(--size-small);
+  /* Its button's middle (V119), as Finish Review's. */
+  transform-origin: calc(100% - 2.5 * var(--size-body)) 100%;
 }
 
 .toggle {
   display: flex;
-  gap: 6px;
   align-items: center;
-  color: var(--muted);
-  cursor: pointer;
-  user-select: none;
+  gap: 9px;
+  height: var(--height-control);
+  padding: 0 10px;
+  border-radius: 6px;
 }
 
 .toggle:hover {
-  color: var(--text);
+  background: var(--hover);
 }
 
-.canvas {
-  position: relative;
-  min-height: 0;
-  display: flex;
-  padding: 0 0px 0px;
-}
-
-/* The canvas, a card (V61) with its legend at its foot (V72): what the panels leave, never under
-   240px (MIN_CANVAS in Resizer.tsx). The edge is the card's, not React Flow's: a border on React
-   Flow's container would move its origin a pixel from its box. */
-.canvas-card {
-  flex: 1 0 240px;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.canvas-card > .react-flow {
-  flex: 1;
-  min-height: 0;
-}
-
-/* Before the first layout arrives (V8e): where the canvas will be. */
-.canvas-card > .canvas-waiting {
-  flex: 1;
-  margin: 0;
-  padding: var(--pad);
-}
-
-/* A newer layout is being made off the main thread; the one drawn stays usable. */
-.react-flow__panel.layout-pending {
-  padding: 3px 10px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel);
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.dropzone {
-  max-width: 560px;
-  margin: 12vh auto;
-  padding: 32px;
-  border: 1px dashed var(--edge);
-  border-radius: 8px;
-  text-align: center;
-}
-
-.dropzone h1 {
-  font-size: var(--size-title);
-}
-
-.dropzone .button {
-  margin-top: 8px;
-}
-
-/* ---- legend ------------------------------------------------------------------------- */
-
-.legend {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 4px;
-  padding: 6px var(--pad);
-  border-top: 1px solid var(--line);
-  background: var(--panel);
+.toggle > kbd {
+  margin-left: auto;
+  background: none;
   color: var(--muted);
   font-size: var(--size-caption);
 }
 
+.show-pop > hr {
+  height: 1px;
+  margin: 6px 10px;
+  border: 0;
+  background: var(--line);
+}
+
+.legend {
+  display: grid;
+  gap: 4px;
+  padding: 3px 10px 5px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+/* A line as the canvas draws it, then what it means: its words under the boxes' words. */
 .legend-edge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 9px;
 }
 
 .legend-edge::before {
   content: '';
-  display: inline-block;
   width: 16px;
-  border-top: 2px solid color-mix(in srgb, var(--added) 75%, transparent);
+  border-top: 2px solid var(--added);
 }
 
 .legend-edge.edge-base::before {
@@ -179,71 +272,6 @@
   border-top: 3px solid var(--context);
 }
 
-/* The Type references toggle's line (V101): dotted, as canvas.css draws one. */
 .legend-edge.edge-type-reference::before {
   border-top: 2px dotted var(--context);
-}
-
-/* The view's toggles at the legend's end (V90, decision 838). */
-.legend-toggles {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-left: auto;
-}
-
-/* The head's line (V90, decision 839): its facts parted by middle dots. */
-.facts-sep {
-  color: var(--muted);
-}
-
-.summary-files {
-  color: var(--muted);
-}
-
-.summary .file-totals,
-.summary .chip-added,
-.summary .chip-removed,
-.summary .chip-modified {
-  font-variant-numeric: tabular-nums;
-}
-
-.request {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  max-width: 40vw;
-  color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.request:hover {
-  text-decoration: underline;
-}
-
-/* The head's title on a branch review: "Review of", the branch in the title's weight. */
-.review-of {
-  font-weight: 400;
-}
-
-.review-of strong {
-  font-weight: 600;
-}
-
-.review-after {
-  flex: none;
-}
-
-.review-workspace {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.review-workspace:hover {
-  color: var(--text);
-  text-decoration: underline;
 }

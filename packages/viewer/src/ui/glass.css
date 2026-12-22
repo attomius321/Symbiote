@@ -121,6 +121,7 @@
   --error-on: #bd0f1c;
   --added: #0b6a2b;
   --removed: #bd0f1c;
+  --moved: #086c7b;
   --accent: color-mix(in srgb, var(--accent-own) 78%, #000000);
   --accent-mark: color-mix(in srgb, var(--mark-own) 88%, #000000);
   --control-shadow:
@@ -154,6 +155,8 @@
   --warning: #f8d770;
   --added: var(--ok);
   --removed: var(--error);
+  --modified: #ffc68f;
+  --moved: #8fe0ef;
 }
 
 :root[data-glass][data-theme='light'] :is(.sidenav, .page-head, .inspector, .git-details, .over) {
@@ -161,6 +164,8 @@
   --error: #8a0a15;
   --error-on: #8a0a15;
   --warning: #573900;
+  --modified: #6f2e00;
+  --moved: #004c58;
 }
 
 /* The picture, behind the whole window: the shell's, and a page of its own (`symbiote pr`, the

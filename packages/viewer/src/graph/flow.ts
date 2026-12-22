@@ -1,4 +1,5 @@
 import dagre, { type Graph as DagreGraph } from '@dagrejs/dagre';
+import type { NodeHandle, Position } from '@xyflow/react';
 import type {
   Finding,
   Graph,
@@ -17,7 +18,8 @@ export interface SymbolData extends Record<string, unknown> {
   node: GraphNode;
   tone: Tone;
   label: string;
-  file: string;
+  /** Its second line (`cardSignature`). */
+  signature: string;
   /** `signature`, `body`, `moved` for modified symbols. */
   tags: string[];
   findings: Record<Severity, number>;
@@ -26,13 +28,19 @@ export interface SymbolData extends Record<string, unknown> {
   settled: boolean;
 }
 
-export interface SymbolFlowNode {
+/** A node's size and its edges' ends (`sized`): what React Flow would else measure in the page. */
+export interface Sized {
+  width: number;
+  height: number;
+  measured: { width: number; height: number };
+  handles: NodeHandle[];
+}
+
+export interface SymbolFlowNode extends Sized {
   id: string;
   type: 'symbol';
   position: { x: number; y: number };
   data: SymbolData;
-  width: number;
-  height: number;
   /** The file (or package) group it sits in; its position is relative to that group. */
   parentId: string;
   extent: 'parent';
@@ -55,13 +63,11 @@ export interface SummaryData extends Record<string, unknown> {
   expanded: boolean;
 }
 
-export interface SummaryFlowNode {
+export interface SummaryFlowNode extends Sized {
   id: string;
   type: 'summary';
   position: { x: number; y: number };
   data: SummaryData;
-  width: number;
-  height: number;
   /** The box of the symbol it summarizes neighbours of. */
   parentId: string;
   extent: 'parent';
@@ -103,14 +109,12 @@ export interface MapCount {
 }
 
 /** A box around the symbols of one file, package, or the dynamic calls. */
-export interface FileFlowNode {
+export interface FileFlowNode extends Sized {
   id: string;
   type: 'file';
   /** Relative to its project's frame, when it has one. */
   position: { x: number; y: number };
   data: FileData;
-  width: number;
-  height: number;
   selectable: false;
   parentId?: string;
   extent?: 'parent';
@@ -131,13 +135,11 @@ export interface ProjectData extends Record<string, unknown> {
 }
 
 /** A frame around the files of one app or library, when what is drawn spans two or more. */
-export interface ProjectFlowNode {
+export interface ProjectFlowNode extends Sized {
   id: string;
   type: 'project';
   position: { x: number; y: number };
   data: ProjectData;
-  width: number;
-  height: number;
   selectable: false;
 }
 
@@ -189,13 +191,11 @@ export function cardNoun(kind: CardKind, nodes: readonly GraphNode[]): Styleshee
   return kind === 'tests' ? 'test symbol' : stylesheetNoun(nodes);
 }
 
-export interface StylesheetFlowNode {
+export interface StylesheetFlowNode extends Sized {
   id: string;
   type: 'stylesheet';
   position: { x: number; y: number };
   data: StylesheetData;
-  width: number;
-  height: number;
   /** Its file's box. */
   parentId: string;
   extent: 'parent';
@@ -213,12 +213,14 @@ export interface FlowEdge {
   className: string;
   /** The selected symbol's edges only (V90): drawn above every node. */
   zIndex?: number;
+  /** One of those with a way of its own around the cards between (`routes.ts`, V119). */
+  type?: 'routed';
   /**
    * The graph's edge; `null` for the edge between a summary and its symbol, and for a file
    * pair's edge or a stylesheet card's (V105), which have the `count` of symbol edges they stand
    * for.
    */
-  data: { edge: GraphEdge | null; count?: number };
+  data: { edge: GraphEdge | null; count?: number; path?: string };
 }
 
 /** What is drawn and where; reviewing (selection, marks) never changes it. */
@@ -259,18 +261,28 @@ export interface DecorateOptions {
 
 export type FlowOptions = LayoutOptions & DecorateOptions;
 
-export const NODE_HEIGHT = 58;
+/**
+ * A card's two lines and the room around them (SymbolNode.css): 58 px at the reading zoom, where a
+ * name is drawn at 14 (V119).
+ */
+export const NODE_HEIGHT = 50;
+/** No card is narrower, so a column of short names reads as one; a longer name is cut with "…". */
+const NODE_WIDTH = { min: 208, max: 448 };
+/** A name's character (Geist Mono is 0.6 em wide, a name 12 px) and a card's edge and padding. */
+const NAME_CHAR = 7.2;
+const CARD_PAD = 22;
+/** At a name's end: "Removed", the widest kind of change, a finding's sign, and the gaps. */
+const WORD_ROOM = 72;
 /** More unchanged neighbours than this on one side of a changed symbol become one summary. */
 export const NEIGHBOUR_LIMIT = 8;
-export const SUMMARY_WIDTH = 190;
+export const SUMMARY_WIDTH = NODE_WIDTH.min;
 /** Above this many edges drawn, a moving view draws only the selected symbol's (V8c). */
 export const MOVING_EDGE_LIMIT = 400;
-/** A summary that also says across how many projects. */
-const SUMMARY_WIDE = 250;
-const GROUP_PAD = { top: 30, side: 12, bottom: 12 };
+/** A file's box: its path's line, then 10 px at the reading zoom around its cards. */
+export const GROUP_PAD = { top: 32, side: 9, bottom: 9 };
 /** Room for a project's name band above its files; a frame of neighbours only has a smaller one. */
-const FRAME_PAD = { top: 46, side: 20, bottom: 20 };
-const LIGHT_FRAME_PAD = { top: 34, side: 16, bottom: 16 };
+const FRAME_PAD = { top: 40, side: 16, bottom: 16 };
+const LIGHT_FRAME_PAD = { top: 34, side: 14, bottom: 14 };
 /** Symbols with no edge inside their box are stacked in columns of at most this many. */
 const WRAP_ROWS = 6;
 /**
@@ -406,9 +418,8 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
 
   const projects = graph.projects ?? [];
   const spans = summarySpans(summaries, byId, projects);
-  const summaryWidth = (id: string) => (spans.has(id) ? SUMMARY_WIDE : SUMMARY_WIDTH);
 
-  const { boxes, boxOf } = fileBoxes(nodes, summaries, byId, summaryWidth, width, boxGroup);
+  const { boxes, boxOf } = fileBoxes(nodes, summaries, byId, width, boxGroup);
 
   const summaryEdges = summaryEdgesOf(summaries, boxOf);
   const links = [
@@ -430,7 +441,7 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
   const projectNodes = projectNodesOf(frames, frameRects);
 
   const boxSeverity = worstByBox(nodes, boxOf, listed);
-  const boxCounts = mapCounts(nodes, boxOf, inner, findings, listed, width);
+  const boxCounts = mapCounts(nodes, boxOf, inner, findings, listed);
   const fileNodes: FileFlowNode[] = [...boxes].map(([id, box]) => {
     const size = boxSizes.get(id) ?? { width: 0, height: 0 };
     const frame = placedIn.get(id);
@@ -439,8 +450,7 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
       id,
       type: 'file',
       position: boxPositions.get(id) ?? { x: 0, y: 0 },
-      width: size.width,
-      height: size.height,
+      ...sized(size.width, size.height),
       selectable: false,
       ...(frame ? { parentId: frame, extent: 'parent' as const } : {}),
       data: {
@@ -469,9 +479,7 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
         type: 'summary',
         parentId: boxOf.get(s.id) ?? '',
         extent: 'parent',
-        position: inner.get(s.id) ?? { x: 0, y: 0 },
-        width: summaryWidth(s.id),
-        height: NODE_HEIGHT,
+        ...placeOf(inner, s.id),
         data: {
           of: s.of,
           side: s.side,
@@ -640,15 +648,15 @@ export function onCanvas(layout: Pick<FlowLayout, 'nodes' | 'members'>, pick: st
 }
 
 /**
- * Over React Flow's selected node (its depth over 1000, `elevateNodesOnSelect`): an edge's z-index
- * is this plus its nested nodes', so the selected symbol's calls are drawn above every node.
+ * The level of the selected symbol's edges: over the other edges' 0, under the nodes' 2 (`canvas.css`),
+ * so that a name they pass keeps its words (V119). React Flow adds nothing: `zIndexMode="manual"`.
  */
-export const RAISED_EDGE_Z = 1000;
+export const RAISED_EDGE_Z = 1;
 
 /**
  * Edges of the selected symbol stand out, so its users and uses can be followed: drawn above the
- * other nodes (V90, decision 836), taking no pointer there (`edge-raised`), so a node under one
- * still takes its click. Every other edge keeps its identity: only these are drawn again.
+ * other edges, taking no pointer (`edge-raised`), and around the cards (`routeEdges`), which hid them
+ * before (V90, decision 836). Every other edge keeps its identity: only these are drawn again.
  */
 export function decorateEdges(edges: readonly FlowEdge[], selected: string | null): FlowEdge[] {
   if (!selected) return [...edges];
@@ -743,10 +751,9 @@ function listedSeverities(findings: readonly Finding[]): Map<string, Severity> {
 function mapCounts(
   nodes: readonly GraphNode[],
   boxOf: ReadonlyMap<string, string>,
-  inner: ReadonlyMap<string, { x: number; y: number }>,
+  inner: ReadonlyMap<string, Place>,
   findings: ReadonlyMap<string, Record<Severity, number>>,
   listed: ReadonlyMap<string, Severity>,
-  width: (node: GraphNode) => number,
 ): Map<string, MapCount[]> {
   const counts = new Map<string, MapCount[]>();
   for (const node of nodes) {
@@ -758,7 +765,7 @@ function mapCounts(
       ...(counts.get(box) ?? []),
       {
         symbol: node.id,
-        x: at.x + width(node),
+        x: at.x + at.width,
         y: at.y,
         count: count.count,
         severity: count.severity,
@@ -920,7 +927,6 @@ function fileBoxes(
   nodes: readonly GraphNode[],
   summaries: readonly Summary[],
   byId: ReadonlyMap<string, GraphNode>,
-  summaryWidth: (id: string) => number,
   width: (node: GraphNode) => number,
   boxGroup: (node: GraphNode) => ReturnType<typeof groupOf>,
 ): { boxes: Map<string, Box>; boxOf: Map<string, string> } {
@@ -948,11 +954,7 @@ function fileBoxes(
   for (const summary of summaries) {
     const owner = byId.get(summary.of);
     if (!owner || !boxOf.has(summary.of)) continue;
-    join(
-      { id: summary.id, width: summaryWidth(summary.id), changed: false },
-      boxGroup(owner),
-      false,
-    );
+    join({ id: summary.id, width: SUMMARY_WIDTH, changed: false }, boxGroup(owner), false);
   }
   return { boxes, boxOf };
 }
@@ -999,9 +1001,21 @@ function cardNode(id: string, file: string): GraphNode {
   };
 }
 
-/** A card's width: its file's name in the name's monospace, or its counts' line. */
-function cardWidth(name: string): number {
-  return Math.min(380, Math.max(230, Math.round(name.length * 9.4 + 40)));
+/** How many of `nodes` changed each way. */
+function kindsOf(nodes: readonly GraphNode[]): Record<ChangeKind, number> {
+  const kinds: Record<ChangeKind, number> = { added: 0, modified: 0, removed: 0, moved: 0 };
+  for (const node of nodes) if (node.status !== 'unchanged') kinds[tone(node) as ChangeKind] += 1;
+  return kinds;
+}
+
+/**
+ * A stylesheet's or a test file's card: its file's name, and at its end the one way its symbols
+ * changed, or each way with its count ("6 added", some 6 px a character).
+ */
+function cardWidth(name: string, symbols: readonly GraphNode[]): number {
+  const ways = Object.entries(kindsOf(symbols)).filter(([, count]) => count > 0);
+  const words = ways.reduce((sum, [kind, count]) => sum + `${count} ${kind}`.length * 6 + 8, 0);
+  return clampWidth(name.length * NAME_CHAR + CARD_PAD + Math.max(WORD_ROOM, 28 + words));
 }
 
 /**
@@ -1044,7 +1058,7 @@ function foldStylesheets(
     cards.set(id, {
       file,
       group: groupOf(symbols[0] as GraphNode),
-      width: cardWidth(name),
+      width: cardWidth(name, symbols),
       symbols,
       expanded: open,
     });
@@ -1135,15 +1149,14 @@ function addCardFindings(
 function stylesheetNodesOf(
   cards: ReadonlyMap<string, Card>,
   boxOf: ReadonlyMap<string, string>,
-  inner: ReadonlyMap<string, { x: number; y: number }>,
+  inner: ReadonlyMap<string, Place>,
   findings: ReadonlyMap<string, Record<Severity, number>>,
 ): StylesheetFlowNode[] {
   return [...cards]
     .filter(([id]) => boxOf.has(id))
     .map(([id, card]) => {
       const changed = card.symbols.filter((n) => n.status !== 'unchanged');
-      const kinds: Record<ChangeKind, number> = { added: 0, modified: 0, removed: 0, moved: 0 };
-      for (const node of changed) kinds[tone(node) as ChangeKind] += 1;
+      const kinds = kindsOf(changed);
       const present = (Object.keys(kinds) as ChangeKind[]).filter((kind) => kinds[kind] > 0);
       const sum = { error: 0, warning: 0, info: 0 };
       for (const node of card.symbols) {
@@ -1155,9 +1168,7 @@ function stylesheetNodesOf(
         type: 'stylesheet',
         parentId: boxOf.get(id) ?? '',
         extent: 'parent',
-        position: inner.get(id) ?? { x: 0, y: 0 },
-        width: card.width,
-        height: NODE_HEIGHT,
+        ...placeOf(inner, id),
         data: {
           file: card.file,
           name: card.file.slice(card.file.lastIndexOf('/') + 1),
@@ -1178,25 +1189,60 @@ function stylesheetNodesOf(
     });
 }
 
+/** Where a card is in its box, and how wide: as wide as its column (V119). */
+interface Place {
+  x: number;
+  y: number;
+  width: number;
+}
+
+/** A card's place as React Flow takes it. */
+function placeOf(
+  inner: ReadonlyMap<string, Place>,
+  id: string,
+): { position: { x: number; y: number } } & Sized {
+  const { x, y, width } = inner.get(id) ?? { x: 0, y: 0, width: NODE_WIDTH.min };
+  return { position: { x, y }, ...sized(width, NODE_HEIGHT) };
+}
+
+/**
+ * A node's size, and the middle of its sides, where its edges end (V119). React Flow measures them in
+ * the page when a node does not say them, and again each time the node's object changes (a pick, a
+ * mark). When two changes came close together it did not: the pick stood without its edges, and no
+ * fit moved the view.
+ */
+export function sized(width: number, height: number): Sized {
+  const y = height / 2;
+  return {
+    width,
+    height,
+    measured: { width, height },
+    handles: [
+      { type: 'target', position: 'left' as Position, x: 0, y, width: 0, height: 0 },
+      { type: 'source', position: 'right' as Position, x: width, y, width: 0, height: 0 },
+    ],
+  };
+}
+
 /**
  * Inside each box: dagre for symbols linked inside it, columns for the rest. `inner`: each
- * member's position in its box, padding included; `boxSizes`: each box's size.
+ * member's place in its box, padding included; `boxSizes`: each box's size.
  */
 function layoutBoxes(
   boxes: ReadonlyMap<string, Box>,
   boxOf: ReadonlyMap<string, string>,
   links: readonly { from: string; to: string }[],
 ): {
-  inner: Map<string, { x: number; y: number }>;
+  inner: Map<string, Place>;
   boxSizes: Map<string, { width: number; height: number }>;
 } {
-  const inner = new Map<string, { x: number; y: number }>();
+  const inner = new Map<string, Place>();
   const boxSizes = new Map<string, { width: number; height: number }>();
   for (const [id, box] of boxes) {
     const internal = links.filter((l) => boxOf.get(l.from) === id && boxOf.get(l.to) === id);
     const placed = layoutBox(box.members, internal);
     for (const [member, at] of placed.positions) {
-      inner.set(member, { x: at.x + GROUP_PAD.side, y: at.y + GROUP_PAD.top });
+      inner.set(member, { ...at, x: at.x + GROUP_PAD.side, y: at.y + GROUP_PAD.top });
     }
     boxSizes.set(id, {
       width: placed.width + 2 * GROUP_PAD.side,
@@ -1309,7 +1355,7 @@ function placeBoxes(
       frameRects.set(id, {
         x: 0,
         y: 0,
-        width: Math.max(bandWidth(frame.project, light), packed.width + 2 * pad.side),
+        width: Math.max(bandWidth(frame.project), packed.width + 2 * pad.side),
         height: packed.height + pad.top + pad.bottom,
       });
     }
@@ -1339,8 +1385,9 @@ function projectNodesOf(
       id,
       type: 'project',
       position: { x: rect.x, y: rect.y },
-      width: rect.width,
-      height: rect.height,
+      // No edge ends at a frame.
+      ...sized(rect.width, rect.height),
+      handles: [],
       selectable: false,
       data: {
         name: project.name,
@@ -1356,7 +1403,7 @@ function projectNodesOf(
 function symbolNodesOf(
   nodes: readonly GraphNode[],
   boxOf: ReadonlyMap<string, string>,
-  inner: ReadonlyMap<string, { x: number; y: number }>,
+  inner: ReadonlyMap<string, Place>,
   findings: ReadonlyMap<string, Record<Severity, number>>,
 ): SymbolFlowNode[] {
   return nodes.map((node) => ({
@@ -1364,14 +1411,12 @@ function symbolNodesOf(
     type: 'symbol',
     parentId: boxOf.get(node.id) ?? '',
     extent: 'parent',
-    position: inner.get(node.id) ?? { x: 0, y: 0 },
-    width: nodeWidth(node),
-    height: NODE_HEIGHT,
+    ...placeOf(inner, node.id),
     data: {
       node,
       tone: tone(node),
       label: canvasLabel(node),
-      file: fileOf(node),
+      signature: cardSignature(node),
       tags: node.delta
         ? Object.entries(node.delta)
             .filter(([, on]) => on)
@@ -1448,14 +1493,15 @@ function fileEdgesOf(
 }
 
 /**
- * Positions inside a box (top-left corners, from 0): dagre, left to right, for members with an
- * edge inside the box; the others, changed ones first, in columns to the right.
+ * Places inside a box (top-left corners, from 0): dagre, left to right, for members with an edge
+ * inside the box; the others, changed ones first, in columns to the right. Every card of a column
+ * is as wide as the widest, which takes no room: dagre's own columns are that wide.
  */
 function layoutBox(
   members: readonly Member[],
   internal: readonly { from: string; to: string }[],
-): { positions: Map<string, { x: number; y: number }>; width: number; height: number } {
-  const positions = new Map<string, { x: number; y: number }>();
+): { positions: Map<string, Place>; width: number; height: number } {
+  const positions = new Map<string, Place>();
   const dense = internal.length > MAX_BOX_EDGES;
   const linked = new Set(dense ? [] : internal.flatMap((l) => [l.from, l.to]));
   let width = 0;
@@ -1470,13 +1516,18 @@ function layoutBox(
     for (const l of internal) local.setEdge(l.from, l.to);
     dagre.layout(local);
     const placed = layered.map((m) => ({ id: m.id, ...placement(local, m.id) }));
+    // Left to right, a rank's nodes share their centre's x.
+    const widest = new Map<number, number>();
+    const rank = (p: Placement) => Math.round(p.x);
+    for (const p of placed) widest.set(rank(p), Math.max(widest.get(rank(p)) ?? 0, p.width));
     const left = Math.min(...placed.map((p) => p.x - p.width / 2));
     const top = Math.min(...placed.map((p) => p.y - p.height / 2));
     for (const p of placed) {
-      const x = p.x - p.width / 2 - left;
+      const wide = widest.get(rank(p)) ?? p.width;
+      const x = p.x - wide / 2 - left;
       const y = p.y - p.height / 2 - top;
-      positions.set(p.id, { x, y });
-      width = Math.max(width, x + p.width);
+      positions.set(p.id, { x, y, width: wide });
+      width = Math.max(width, x + wide);
       height = Math.max(height, y + p.height);
     }
   }
@@ -1489,11 +1540,13 @@ function layoutBox(
   const rows = dense ? Math.max(WRAP_ROWS, Math.ceil(Math.sqrt(loose.length * 4))) : WRAP_ROWS;
   for (let start = 0; start < loose.length; start += rows) {
     const column = loose.slice(start, start + rows);
-    column.forEach((m, row) => positions.set(m.id, { x, y: row * (NODE_HEIGHT + WRAP_GAP.y) }));
-    const columnWidth = Math.max(...column.map((m) => m.width));
-    width = Math.max(width, x + columnWidth);
+    const wide = Math.max(...column.map((m) => m.width));
+    column.forEach((m, row) =>
+      positions.set(m.id, { x, y: row * (NODE_HEIGHT + WRAP_GAP.y), width: wide }),
+    );
+    width = Math.max(width, x + wide);
     height = Math.max(height, column.length * (NODE_HEIGHT + WRAP_GAP.y) - WRAP_GAP.y);
-    x += columnWidth + WRAP_GAP.x;
+    x += wide + WRAP_GAP.x;
   }
   return { positions, width, height };
 }
@@ -1646,10 +1699,9 @@ interface Size {
   height: number;
 }
 
-/** Wide enough for a frame's name band: the name and kind, the start of the folder, "12 changed".
- * */
-function bandWidth(project: Project, light: boolean): number {
-  return Math.round(project.name.length * (light ? 8 : 10) + (project.kind ? 44 : 0) + 190);
+/** Wide enough for a frame's name band: the name and kind, the start of the folder, "12 changed". */
+function bandWidth(project: Project): number {
+  return Math.round(project.name.length * 8 + (project.kind ? 36 : 0) + 190);
 }
 
 /** dagre's node labels are untyped; after layout they hold center and size. */
@@ -1711,18 +1763,50 @@ export function canvasLabel(node: GraphNode): string {
  * whole (a generated type's runs to thousands). */
 const SIGNATURE_CHARS = 80;
 
-/** Last line of a node: its signature (the file is the box around it). */
-export function fileOf(node: GraphNode): string {
+/** What a signature opens with that says what the symbol is: kept when its name is left out. */
+const DECLARES = /(?:^|\s)((?:abstract )?class|interface|enum|namespace|get|set)$/;
+
+/**
+ * A card's second line (V119): its signature without its name, which the first line says:
+ * "(order: Order): string[]", "= number", "class extends Tool"; its kind when it has no more to say.
+ * The file is the box around it.
+ */
+export function cardSignature(node: GraphNode): string {
   if (node.kind === 'unknown') return 'dynamic call';
   if (node.kind === 'external') return 'package export';
   if (node.kind === 'module') return 'code outside declarations';
-  return ((node.head ?? node.base)?.signature ?? '').slice(0, SIGNATURE_CHARS);
+  const signature = withoutName((node.head ?? node.base)?.signature ?? '', node.name);
+  // One of its name alone ("const carts") says what the symbol is.
+  return signature.slice(0, SIGNATURE_CHARS) || kindWord(node);
 }
 
-/** Wide enough for `KIND name` in monospace plus finding badges; signatures may truncate. */
+/** A symbol's kind in a word: a `const` is a constant, as a reviewer says it. */
+export function kindWord(node: GraphNode): string {
+  if (node.kind !== 'variable') return node.kind;
+  const signature = (node.head ?? node.base)?.signature ?? '';
+  return /^(?:export\s+)?(?:declare\s+)?const\b/.test(signature) ? 'constant' : 'variable';
+}
+
+function withoutName(signature: string, name: string): string {
+  for (let at = signature.indexOf(name); at >= 0; at = signature.indexOf(name, at + 1)) {
+    const [before, after] = [signature.slice(0, at), signature.slice(at + name.length)];
+    // Its own name comes after words only ("protected readonly"), and is not a part of another.
+    if (name === '' || !/^(?:[\w-]+ )*$/.test(before)) break;
+    if (/^[\w$]/.test(after)) continue;
+    const declares = DECLARES.exec(before.trimEnd())?.[1] ?? '';
+    return (declares ? declares + after : after.replace(/^[?!]?:? /, '')).trim();
+  }
+  return signature;
+}
+
+/** Wide enough for a name, its kind of change and a finding's sign; a signature may be cut. */
 function nodeWidth(node: GraphNode): number {
-  const text = canvasLabel(node).length * 9.4 + node.kind.length * 8.6 + 84;
-  return Math.min(380, Math.max(180, Math.round(text)));
+  const changed = node.status !== 'unchanged';
+  return clampWidth(canvasLabel(node).length * NAME_CHAR + CARD_PAD + (changed ? WORD_ROOM : 0));
+}
+
+function clampWidth(width: number): number {
+  return Math.min(NODE_WIDTH.max, Math.max(NODE_WIDTH.min, Math.ceil(width)));
 }
 
 /**

@@ -39,7 +39,7 @@ export function MapCounts({ counts }: { counts: readonly MapCount[] }) {
   return counts.map(({ symbol, x, y, count, severity }) => (
     <span
       key={symbol}
-      className={`symbol-count map-count count-${severity}`}
+      className={`map-count count-${severity}`}
       style={{ left: x, top: y }}
       data-symbol={symbol}
       aria-hidden="true"

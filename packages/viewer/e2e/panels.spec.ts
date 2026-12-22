@@ -149,20 +149,26 @@ test('narrow: the sidenav is a drawer, without a handle', async ({ page }) => {
   await expect(sidenavHandle(page)).toBeHidden();
 });
 
-test("a diff's sidenav, once opened, resizes too", async ({ page }) => {
+test("a review's list stands in the sidebar's place, as wide as the person made it (V119)", async ({
+  page,
+}) => {
   const diff = await serveFixture('callers');
   running.push(diff);
   await page.goto(graphPage(diff.url));
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
-  // A rail at first (decision 182): no handle.
-  await expect(sidenavHandle(page)).toHaveCount(0);
-  await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press('[');
-  await expect(sidenav(page)).not.toHaveClass(/rail/);
+  const list = page.getByRole('navigation', { name: 'Review' });
+  await expect(list).toBeVisible();
   await drag(page, sidenavHandle(page), 60);
-  await expect.poll(() => width(sidenav(page))).toBe(460);
+  await expect
+    .poll(() => main(page).evaluate((el) => Math.round(el.getBoundingClientRect().x)))
+    .toBe(460);
   await page.reload();
-  await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
+  await expect(list).toBeVisible();
+  expect(await main(page).evaluate((el) => Math.round(el.getBoundingClientRect().x))).toBe(460);
+
+  // One place, one width: the workspaces', on the next page.
+  await history(page, new URL('/', diff.url).toString());
+  await expect(sidenav(page)).toBeVisible();
   expect(await width(sidenav(page))).toBe(460);
 });
 

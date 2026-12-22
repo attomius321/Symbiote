@@ -1,10 +1,11 @@
 // Syntax colours for a diff's lines (V93, decision 889, supersedes 845; proofs 03 and 04): a small
 // tokenizer of our own, no dependency, for TypeScript and JavaScript (keywords, strings, comments,
-// called names, numbers) and HTML (tags, attributes, their values, comments). Line by line: a block
-// comment or a template string carries over to the next line. Pure: `test/syntax.test.ts`.
+// called names, types since V119, numbers) and HTML (tags, attributes, their values, comments). Line
+// by line: a block comment or a template string carries over to the next line. Pure:
+// `test/syntax.test.ts`.
 
 export type Language = 'ts' | 'html';
-export type TokenKind = 'kw' | 'str' | 'com' | 'call' | 'num' | 'tag' | 'attr';
+export type TokenKind = 'kw' | 'str' | 'com' | 'call' | 'type' | 'num' | 'tag' | 'attr';
 
 export interface Token {
   text: string;
@@ -28,6 +29,17 @@ const KEYWORDS = new Set(
     'undefined var void while with yield'
   ).split(' '),
 );
+
+/** A class, an interface, a type or a type parameter, by its capital; `DISCOUNTS` is a constant. */
+const TYPE_NAME = /^[A-Z](?:[\w$]*[a-z][\w$]*)?$/;
+const BUILT_IN = new Set('any bigint boolean never number object string symbol unknown'.split(' '));
+/** What stands before a type: a value may be called `string` too. */
+const BEFORE_TYPE =
+  /(?:[:|&<]|=>|\b(?:as|is|extends|keyof|readonly)|<[^<>()]*,|^\s*(?:export\s+)?(?:declare\s+)?type\s.*=)\s*$/;
+
+/** Whether the word at `at` in `line` names a type (V119). */
+const isType = (word: string, line: string, at: number): boolean =>
+  TYPE_NAME.test(word) || (BUILT_IN.has(word) && BEFORE_TYPE.test(line.slice(0, at)));
 
 /** What carries from one line to the next: inside a block comment or a template string. */
 type State = 'code' | 'comment' | 'template' | 'html-comment';
@@ -106,6 +118,7 @@ function codeLine(line: string, from: State): { tokens: Token[]; state: State } 
       const dotted = line[i - 1] === '.';
       if (!dotted && KEYWORDS.has(word)) push(word, 'kw');
       else if (after === '(') push(word, 'call');
+      else if (!dotted && isType(word, line, i)) push(word, 'type');
       else plain += word;
       i += word.length;
       continue;

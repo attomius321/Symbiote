@@ -1,27 +1,29 @@
-/* ---- symbol nodes ------------------------------------------------------------------- */
+/* ---- a card on the canvas: a symbol, changed or a neighbour (SymbolNode.tsx) ----------- */
 
-/* A neutral card (V90, decision 835; proof 03-review-graph, normal.css's `.node`): the kind of
-   change is a mark on its first line, never a tinted ground, a coloured name or a side bar. Three
-   lines in the layout's 58 px. `--tone` stays for the map, where a symbol is a block of its
+/* Two lines in the layout's 50 px, 58 at 100 % (V119, as drawn): how it changed is a word at its
+   name's end, never a tinted ground, a coloured name or a side bar. A large graph draws hundreds:
+   no blur, no soft shadow, no transition. `--tone` is the map's, where a symbol is a block of its
    colour. */
 .symbol {
   --tone: var(--context);
-  height: 100%;
-  overflow: hidden;
-  padding: 5px 9px 6px;
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    0 1px 2px rgb(0 0 0 / 25%);
 }
 
-/* Picked, in the accent's violet (V90, decision 836; replaces 280's outline): a ring that takes
-   no room, so the layout never moves. */
-.symbol.selected {
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+.symbol,
+.stylesheet-node,
+.summary-node {
+  height: 100%;
+  padding: 7px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--node);
+}
+
+/* Picked (V90, decision 836): the accent around its edge, which takes no room. */
+.symbol.selected,
+.stylesheet-node.selected {
+  border-color: var(--accent-mark);
+  box-shadow: 0 0 0 1px var(--accent-mark);
 }
 
 .tone-added {
@@ -40,161 +42,89 @@
   --tone: var(--moved);
 }
 
-.tone-context {
-  --tone: var(--context);
-}
-
+.tone-context,
 .tone-external,
 .tone-unknown {
   --tone: var(--context);
 }
 
-/* A neighbour the change did not touch: no ground, a hairline. */
-.symbol.tone-context,
-.symbol.tone-external,
-.symbol.tone-unknown {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--line);
+/* Not this repository's code: a dashed edge on its box's ground. */
+.symbol:is(.tone-external, .tone-unknown):not(.selected) {
+  border-style: dashed;
+  border-color: var(--line-2);
 }
 
-.symbol.tone-external,
-.symbol.tone-unknown {
-  box-shadow: none;
-  outline: 1px dashed var(--line-2);
-  outline-offset: -1px;
+.symbol:is(.tone-external, .tone-unknown) {
+  background: var(--node-file);
 }
 
-.symbol.tone-context.selected,
-.symbol.tone-external.selected,
-.symbol.tone-unknown.selected {
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
+/* The first line: its name, then its signs and its word at the end. */
 .symbol-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
-  height: 16px;
-  font-size: var(--size-caps);
-  line-height: 1.3;
-}
-
-.symbol-kind {
-  /* What follows it sits at the line's end. */
-  margin-right: auto;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-}
-
-.symbol-since,
-.symbol-unchanged {
-  color: var(--muted);
-}
-
-.symbol-since {
-  color: var(--moved);
-}
-
-/* The count of findings, round, in the worst severity's colour; then the mark, at the line's end. */
-.symbol-count,
-.symbol-mark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  height: 16px;
-  font-size: var(--size-caps);
-  font-weight: 600;
-  line-height: 1;
-}
-
-.symbol-count {
-  min-width: 16px;
-  padding: 0 4px;
-  border-radius: 9999px;
-  background: var(--error);
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-.symbol-count.count-warning {
-  background: var(--warning);
-  color: #1a1204;
-}
-
-.symbol-count.count-info {
-  background: var(--info);
-  color: #04161a;
-}
-
-:root[data-theme='light'] .symbol-count.count-warning,
-:root[data-theme='light'] .symbol-count.count-info {
-  color: #ffffff;
-}
-
-.symbol-mark {
-  width: 16px;
-  border-radius: 4px;
-  font-family: var(--mono);
-  color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
-}
-
-.symbol-mark svg {
-  width: 12px;
-  height: 12px;
-}
-
-/* On a card, the kind of change in a word (V118, decision 1248): no legend to look it up in. */
-.symbol-mark.mark-word {
-  width: auto;
-  padding: 0 5px;
-  font-family: var(--sans);
-  font-weight: 500;
 }
 
 .symbol-name {
-  margin-top: 2px;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: var(--text);
-  font: 600 var(--size-caption) / 1.3 var(--mono);
+  font: 500 var(--size-caption) / calc(var(--size-caption) + 5px) var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.symbol.tone-context .symbol-name,
-.symbol.tone-external .symbol-name,
-.symbol.tone-unknown .symbol-name {
-  color: var(--muted);
-  font-weight: 500;
 }
 
 .symbol.tone-removed .symbol-name {
   text-decoration: line-through;
-  text-decoration-color: var(--removed);
 }
 
-.symbol-file {
-  overflow: hidden;
+.symbol-head > .symbol-mark {
+  font-size: var(--size-caps);
+}
+
+.symbol-head > :is(.symbol-since, .check, .symbol-count) {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  align-items: center;
+  gap: 3px;
+  color: var(--text);
+  font-size: var(--size-caps);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.symbol-head .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.symbol-since > .icon {
+  margin-inline: -2px;
+}
+
+/* The second: its signature, or what a card of several holds. */
+.symbol-signature,
+.card-line {
   color: var(--muted);
-  font: var(--size-caps) / 1.3 var(--mono);
-  text-overflow: ellipsis;
+  font: var(--size-caps) / calc(var(--size-caption) + 5px) var(--mono);
   white-space: nowrap;
 }
 
-.symbol.reviewed {
-  opacity: 0.55;
+.symbol-signature {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.check {
-  display: inline-grid;
-  place-items: center;
-  color: var(--ok);
+/* Reviewed, or not changed since the review (V7): a step back, on its file's ground and in quiet
+   words. Never faded: its words are still read, and a line behind it stays behind it (V119). */
+:is(.symbol, .stylesheet-node):is(.reviewed, .settled) {
+  --text: var(--muted);
+
+  background: var(--node-file);
 }
 
-.check svg {
-  width: 13px;
-  height: 13px;
+:is(.symbol, .stylesheet-node):is(.reviewed, .settled) .symbol-mark {
+  color: var(--muted);
 }

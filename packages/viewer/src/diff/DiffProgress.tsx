@@ -1,10 +1,10 @@
-// A diff's page while its analysis runs, failed or was stopped (V9), and its way back (V25). Since
-// V90 (decision 846) the six steps as a timeline with their times, and beside them what needs no
-// graph: the files, and for a workspace's branch its agent's report, its commits and its brief.
+// A diff's page while its analysis runs, failed or was stopped (V9): how far it is in the toolbar's
+// middle with Stop beside it (V119, decision 1254); on the page the six steps with their times (V90,
+// decision 846) and, for a workspace's branch, what needs no graph: its agent's report, its commits
+// and its brief. The files are in the review's own list meanwhile.
 import { useEffect, useState, type ReactNode } from 'react';
 import type {
   BranchReviewInfo,
-  ReviewFile,
   WorkspaceChanges,
   WorkspaceCommit,
   WorkspaceThread,
@@ -12,23 +12,10 @@ import type {
 import { stopDiff } from '../history/api.js';
 import { shortSha, type Loaded, type Pair } from '../history/commits.js';
 import { backLink } from '../shell/pages.js';
-import {
-  AlertIcon,
-  BackIcon,
-  CheckIcon,
-  FailedIcon,
-  FileIcon,
-  IdleIcon,
-  ResetIcon,
-  SpinIcon,
-  StopIcon,
-  StoppedIcon,
-  ReviewIcon,
-  HistoryIcon,
-} from '../ui/icons.js';
+import { Capsule } from '../ui/Capsule.js';
+import { timeOfDay } from '../ui/clock-words.js';
+import { DoneIcon, FailedIcon, IdleIcon, SpinIcon, StoppedIcon } from '../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../ui/markdown.js';
-import { FileRow } from '../workspaces/ChangesPanel.js';
-import { fileFacts } from '../workspaces/changes.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { AGENT_NAMES } from '../workspaces/workspaces.js';
 import {
@@ -40,23 +27,6 @@ import {
   type Seen,
   type StepMark,
 } from './analysis-steps.js';
-
-/** "Back to Git" or "Back to Workspaces", on a diff's page: where it was opened from (V25). */
-export function BackLink({ className = 'back' }: { className?: string }) {
-  const { href, label } = backLink(document.referrer, window.location.origin);
-  return (
-    <a className={className} href={href} aria-label={`Back to ${label}`}>
-      <BackIcon /> {label}
-    </a>
-  );
-}
-
-/** What a branch review covers, after its branch: the review page's words (V15). */
-export function reviewSince(since: number | null): string {
-  if (since === null) return 'first review';
-  if (since === 0) return 'no commits since your last review';
-  return `${since} commit${since === 1 ? '' : 's'} since your last review`;
-}
 
 export const pairLabel = ({ base, head }: Pair) => `${shortSha(base)} → ${shortSha(head)}`;
 
@@ -71,31 +41,76 @@ export function stepsOf(loaded: Analyzing, seen: Seen, now: number): AnalysisSte
   return endedSteps(seen, loaded.kind === 'failed' ? 'failed' : 'stopped', pair);
 }
 
-/** The head's state while it is analyzed (V90): "Analyzing · step 4 of 6", Failed, Stopped. */
-export function analysisState(
-  loaded: Analyzing,
-  seen: Seen,
-): { tone: 'run' | 'error' | 'info'; words: string } {
-  const steps = stepsOf(loaded, seen, 0);
-  const at = steps.findIndex((step) => step.mark !== 'done');
-  const named = steps[at];
-  if (loaded.kind === 'progress') {
-    if (loaded.queued > 0) return { tone: 'run', words: 'Waiting to analyze' };
-    return { tone: 'run', words: `Analyzing · step ${at + 1} of ${steps.length}` };
-  }
-  if (loaded.kind === 'failed') {
-    return { tone: 'error', words: named ? `Failed at ${named.name}` : 'Failed' };
-  }
-  return { tone: 'info', words: named ? `Stopped at ${named.name}` : 'Stopped' };
-}
-
-const MARK_ICONS: Record<StepMark, () => ReactNode> = {
-  done: CheckIcon,
+/** A step's sign. */
+const SIGNS: Record<StepMark, () => ReactNode> = {
+  done: DoneIcon,
   running: SpinIcon,
   next: IdleIcon,
   failed: FailedIcon,
   stopped: StoppedIcon,
 };
+
+/** The analysis in the toolbar's middle (V90; V119): which step runs, or where it ended. */
+export function AnalysisActivity({ loaded, seen }: { loaded: Analyzing; seen: Seen }) {
+  const steps = stepsOf(loaded, seen, 0);
+  const at = steps.findIndex((step) => step.mark !== 'done');
+  const ended = steps[at];
+  const waits = loaded.kind === 'progress' && loaded.queued > 0;
+  const [mark, word, detail] =
+    loaded.kind === 'progress'
+      ? waits
+        ? (['next', 'Waiting to analyze', undefined] as const)
+        : (['running', 'Analyzing', `step ${at + 1} of ${steps.length}`] as const)
+      : loaded.kind === 'failed'
+        ? (['failed', ended ? `Failed at ${ended.name}` : 'Failed', undefined] as const)
+        : (['stopped', ended ? `Stopped at ${ended.name}` : 'Stopped', undefined] as const);
+  const Sign = SIGNS[mark];
+  return (
+    <Capsule
+      className={`analysis-state mark-${mark}`}
+      label="The analysis"
+      sign={<Sign />}
+      word={word}
+      detail={detail}
+      progress={mark === 'running' ? at / steps.length : undefined}
+    />
+  );
+}
+
+/** Stop while it runs; once it ended, Analyze Again. */
+export function AnalysisCommands({
+  loaded,
+  pair,
+  onRetry,
+}: {
+  loaded: Analyzing;
+  pair: Pair;
+  onRetry: (pair: Pair) => void;
+}) {
+  const [stopping, setStopping] = useState(false);
+  if (loaded.kind !== 'progress') {
+    return (
+      <button type="button" className="button" onClick={() => onRetry(pair)}>
+        Analyze Again
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="button secondary"
+      disabled={stopping}
+      onClick={() => {
+        setStopping(true);
+        void stopDiff(pair).finally(() =>
+          window.location.assign(backLink(document.referrer, window.location.origin).href),
+        );
+      }}
+    >
+      Stop
+    </button>
+  );
+}
 
 /** A workspace's branch: what it records that needs no graph (V90, decision 847). */
 interface FromWorkspace {
@@ -141,52 +156,46 @@ function useFromWorkspace(review: BranchReviewInfo | undefined): FromWorkspace |
   };
 }
 
-const timeOf = (at: string) =>
-  new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+/** "The files, the commits and the agent's report". */
+function named(things: readonly string[]): string {
+  const last = things.at(-1) ?? '';
+  return things.length > 1 ? `${things.slice(0, -1).join(', ')} and ${last}` : last;
+}
 
 /**
- * A diff being analyzed, failed or stopped (V90): the steps with their times, Stop or Analyze
- * again; the agent's report and commits; ready now, the files (Read the files opens the Files
- * page), the brief and what waits for the graph.
+ * A diff being analyzed, failed or stopped (V90; V119): what runs and since when, the steps with their
+ * times, what can be read meanwhile, and a workspace's report, commits and brief.
  */
 export function DiffProgress({
   loaded,
   seen,
   review,
   files,
-  onRetry,
   onReadFiles,
 }: {
   loaded: Analyzing;
   seen: Seen;
   /** A branch review's page (V15). */
   review?: BranchReviewInfo | undefined;
-  /** The pair's files, git's (`./api/files`); empty while they are read or where none is served. */
-  files: readonly ReviewFile[];
-  onRetry: (pair: Pair) => void;
-  /** Opens the Files page, at a file or the first. */
-  onReadFiles: (path?: string) => void;
+  /** How many files are listed meanwhile; none while they are read or where none is served. */
+  files: number;
+  /** Opens the Files page. */
+  onReadFiles: () => void;
 }) {
-  const [stopping, setStopping] = useState(false);
   const from = useFromWorkspace(review);
-  const lexer = useMarkdown();
-  const pair = loaded.pair;
-  if (!pair) return null;
   const running = loaded.kind === 'progress';
   const steps = stepsOf(loaded, seen, performance.now());
   const now = steps.find((step) => step.mark === 'running');
-  const done = steps.filter((step) => step.mark === 'done').length;
-  const toCome = steps.filter((step) => step.mark === 'next').length;
-  const waits = [
-    files.length > 0 && 'The files',
-    from?.commits && 'the commits',
-    from?.report && "the agent's report",
-  ].filter(Boolean);
-
+  const count = (mark: StepMark) => steps.filter((step) => step.mark === mark).length;
+  const meanwhile = [
+    ...(files > 0 ? ['the files'] : []),
+    ...(from?.commits ? ['the commits'] : []),
+    ...(from?.report ? ["the agent's report"] : []),
+  ];
   return (
-    <section className={`opening ${running ? 'running' : 'ended'}`} aria-labelledby="opening-title">
-      <div className="opening-main">
-        <article className="opening-card opening-progress">
+    <section className={`pane opening${running ? ' running' : ''}`} aria-labelledby="opening-title">
+      <div className="opening-scroll">
+        <div className="opening-column">
           <header className="opening-head">
             <h2 id="opening-title">
               {running
@@ -196,205 +205,114 @@ export function DiffProgress({
                   : 'The analysis was stopped'}
             </h2>
             {running && (
-              <span className="opening-why">
-                so the graph can show what changed, who uses it and what is risky
-              </span>
-            )}
-            {running && (
               <span className="opening-clock" aria-label="Time so far">
                 {clockTime(loaded.elapsedMs)}
               </span>
             )}
           </header>
-          {steps.length > 0 && (
-            <div className="opening-bar" aria-hidden="true">
-              {steps.map((step) => (
-                <span key={step.key} className={`opening-segment mark-${step.mark}`} />
-              ))}
-            </div>
-          )}
-          <div className="opening-now">
-            {/* The live region: the running step and how far it is; the clock stays out of it. */}
-            <span {...(running ? { role: 'status' } : {})}>
-              {now ? (
-                <>
-                  <strong>{now.name}</strong>
-                  {now.key !== 'queue' && ` · ${done} done, ${toCome} to come`}
-                </>
-              ) : loaded.kind === 'failed' ? (
-                'It ended with an error: analyze it again, or go back.'
-              ) : (
-                'Its analysis was stopped.'
-              )}
-            </span>
-            <span className="opening-actions">
-              {running ? (
-                <button
-                  type="button"
-                  className="button secondary small"
-                  disabled={stopping}
-                  onClick={() => {
-                    setStopping(true);
-                    void stopDiff(pair).finally(() =>
-                      window.location.assign(
-                        backLink(document.referrer, window.location.origin).href,
-                      ),
-                    );
-                  }}
-                >
-                  <StopIcon /> Stop
-                </button>
-              ) : (
-                <>
-                  <BackLink className="button ghost small" />
-                  <button type="button" className="button small" onClick={() => onRetry(pair)}>
-                    <ResetIcon /> Analyze again
-                  </button>
-                </>
-              )}
-            </span>
-          </div>
-          {steps.length > 0 && (
-            <ol className="opening-steps">
-              {steps.map((step) => {
-                const Icon = MARK_ICONS[step.mark];
-                return (
-                  <li
-                    key={step.key}
-                    className={`opening-step mark-${step.mark}`}
-                    {...(step.mark === 'running' ? { 'aria-current': 'step' as const } : {})}
-                  >
-                    <span className="opening-dot" aria-hidden="true">
-                      <Icon />
-                    </span>
-                    <span className="opening-step-name">{step.name}</span>
-                    <span className="opening-step-detail">{step.detail}</span>
-                    <span className="opening-step-time">
-                      {step.ms === undefined
-                        ? ''
-                        : step.mark === 'running'
-                          ? clockTime(step.ms)
-                          : stepTime(step.ms)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+          {/* The live region: the running step and how far it is; the clock stays out of it. */}
+          <p className="opening-now" {...(running ? { role: 'status' } : {})}>
+            {now
+              ? now.key === 'queue'
+                ? now.name
+                : `${now.name}, ${count('done')} done, ${count('next')} to come`
+              : loaded.kind === 'failed'
+                ? 'It ended with an error. Analyze it again, or go back.'
+                : 'The graph was not built yet. Analyze it again, or go back.'}
+          </p>
+          {steps.length > 0 && <Steps steps={steps} />}
           {loaded.kind === 'failed' && <pre className="opening-error">{loaded.error}</pre>}
           {running && (
-            <p className="opening-note">
-              <HistoryIcon />
-              <span>
-                Both sides are read as whole TypeScript programs, so a larger repository takes
-                longer.
-                {waits.length > 0 &&
-                  ` ${waits.join(', ').replace(/, ([^,]*)$/, ' and $1')} do not wait for it: start with them.`}
-              </span>
+            <p className="group-note opening-note">
+              The graph and the findings wait for it. Both sides are read as whole TypeScript
+              programs, so a larger repository takes longer.
+              {meanwhile.length > 0 &&
+                ` ${named(meanwhile).replace(/^./, (c) => c.toUpperCase())} do not wait for it.`}
             </p>
           )}
-        </article>
-        {from && (from.report || from.commits) && (
-          <article className="opening-card opening-agent" aria-labelledby="opening-agent">
-            <header className="card-head opening-agent-head">
-              <h2 id="opening-agent">From the agent</h2>
-              {from.agent && (
-                <span className="opening-faint">
-                  {from.agent}
-                  {from.report && ` · ${timeOf(from.report.at)}`}
-                </span>
-              )}
-            </header>
-            {from.report && (
-              <section className="opening-section">
-                <h3 className="opening-label">Its report</h3>
-                <div className="markdown opening-report">
-                  {lexer ? markdownNodes(lexer(from.report.text)) : <p>{from.report.text}</p>}
-                </div>
-              </section>
-            )}
-            {from.commits && (
-              <section className="opening-section">
-                <h3 className="opening-label">
-                  Its commits <span className="count">{from.commits.count}</span>
-                </h3>
-                <ul className="opening-commits">
-                  {from.commits.listed.map((commit) => (
-                    <li key={commit.sha}>
-                      <code>{commit.sha.slice(0, 7)}</code>
-                      <span className="opening-commit-subject">{commit.subject}</span>
-                      <span className="opening-faint">{timeOf(commit.date)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </article>
-        )}
-      </div>
-      <aside className="opening-card opening-ready" aria-labelledby="opening-ready">
-        <header className="opening-ready-head">
-          <h2 id="opening-ready">
-            <CheckIcon /> Ready now
-          </h2>
-          <p>Start with these while the graph is built.</p>
-        </header>
-        {files.length > 0 && (
-          <section className="opening-section">
-            <h3 className="opening-label">
-              Files <span className="count">{files.length}</span>
-              <FileTotals files={files} />
-            </h3>
-            <ul className="changes-list opening-files">
-              {files.map((file) => (
-                <li key={file.path}>
-                  <FileRow
-                    file={file}
-                    label={`Read the changes to ${file.path}`}
-                    hover={fileFacts(file)}
-                    onOpen={() => onReadFiles(file.path)}
-                  />
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="button opening-read" onClick={() => onReadFiles()}>
-              <FileIcon /> Read the files
+          {files > 0 && (
+            // Once it ended, the filled button is the toolbar's: Analyze Again.
+            <button
+              type="button"
+              className={`button${running ? '' : ' secondary'} opening-read`}
+              onClick={onReadFiles}
+            >
+              Read the Files
             </button>
-          </section>
-        )}
-        {from?.brief && (
-          <section className="opening-section">
-            <h3 className="opening-label">The brief</h3>
-            <div className="markdown opening-brief">
-              {lexer ? markdownNodes(lexer(from.brief)) : <p>{from.brief}</p>}
-            </div>
-          </section>
-        )}
-        <section className="opening-section">
-          <h3 className="opening-label">Waits for the graph</h3>
-          <ul className="opening-waits">
-            <li>
-              <AlertIcon /> Findings
-            </li>
-            <li>
-              <ReviewIcon /> The graph, and who uses what changed
-            </li>
-          </ul>
-        </section>
-      </aside>
+          )}
+          {from && <FromTheAgent from={from} />}
+        </div>
+      </div>
     </section>
   );
 }
 
-/** The files' lines in all, git's: "+47 −2". */
-export function FileTotals({ files }: { files: readonly ReviewFile[] }) {
-  const added = files.reduce((n, f) => n + (f.added ?? 0), 0);
-  const removed = files.reduce((n, f) => n + (f.removed ?? 0), 0);
-  if (!files.some((f) => f.added !== undefined)) return null;
+function Steps({ steps }: { steps: readonly AnalysisStep[] }) {
   return (
-    <span className="file-totals">
-      <span className="lines-added">+{added}</span>{' '}
-      <span className="lines-removed">−{removed}</span>
-    </span>
+    <ol className="group opening-steps" aria-label="Its steps">
+      {steps.map((step) => {
+        const Sign = SIGNS[step.mark];
+        return (
+          <li
+            key={step.key}
+            className={`opening-step mark-${step.mark}`}
+            {...(step.mark === 'running' ? { 'aria-current': 'step' as const } : {})}
+          >
+            <Sign />
+            <span className="opening-step-name">{step.name}</span>
+            <span className="opening-step-detail">{step.detail}</span>
+            <span className="opening-step-time">
+              {step.ms === undefined
+                ? ''
+                : step.mark === 'running'
+                  ? clockTime(step.ms)
+                  : stepTime(step.ms)}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** What a workspace records that needs no graph: its report, its commits, its brief. */
+function FromTheAgent({ from }: { from: FromWorkspace }) {
+  const lexer = useMarkdown();
+  const text = (words: string) => (lexer ? markdownNodes(lexer(words)) : <p>{words}</p>);
+  const { report, commits, brief, agent } = from;
+  return (
+    <>
+      {report && (
+        <section className="opening-agent">
+          <h2 className="opening-section-head">
+            The agent’s report
+            <span className="end">{[agent, timeOfDay(report.at)].filter(Boolean).join(', ')}</span>
+          </h2>
+          <div className="markdown doc opening-report">{text(report.text)}</div>
+        </section>
+      )}
+      {commits && commits.count > 0 && (
+        <section className="opening-commits">
+          <h2 className="opening-section-head">
+            Commits <span className="count">{commits.count}</span>
+          </h2>
+          <ul>
+            {commits.listed.map((commit) => (
+              <li key={commit.sha} className="commit-line">
+                <code>{commit.sha.slice(0, 7)}</code>
+                <span className="commit-line-subject">{commit.subject}</span>
+                <time dateTime={commit.date}>{timeOfDay(commit.date)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {brief && (
+        <section>
+          <h2 className="opening-section-head">The brief</h2>
+          <div className="markdown doc opening-brief">{text(brief)}</div>
+        </section>
+      )}
+    </>
   );
 }

@@ -164,7 +164,12 @@ export function describeDraft(draft: Draft): string {
 
 export function describeAnchor(anchor: Anchor | null): string {
   if (!anchor) return 'in the review summary (no changed line)';
-  return `on ${anchor.side === 'base' ? 'removed ' : ''}line ${anchor.line} of ${anchor.path}`;
+  return `${anchorLine(anchor)} of ${anchor.path}`;
+}
+
+/** The same where the file is already named: "on removed line 15". */
+export function anchorLine(anchor: Anchor): string {
+  return `on ${anchor.side === 'base' ? 'removed ' : ''}line ${anchor.line}`;
 }
 
 /**

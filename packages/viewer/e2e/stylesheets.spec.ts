@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectProgress, finishReview, showSide } from './review-page.js';
 import { graphPage, servePullRequest, wholeFirst, type RunningPullRequest } from './symbiote.js';
 
 // `symbiote pr 7` on core's markup fixture (L1–L2): a rule and a token are symbols with their own
@@ -38,18 +39,18 @@ test('reviews rules and tokens like code, with the markup that uses them', async
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
 
   // The removed rule whose class a component still renders.
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await showSide(page, 'Files');
   await expect(page.locator('.finding-row', { hasText: '.badge-new' })).toContainText(
     '.badge-new was removed but is still used by 1 symbol: Row',
   );
 
   // A rule: its own diff, and the components rendering its class. Its stylesheet's row shows it.
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   const controls = page.locator('.list-file', { hasText: 'src/ui/controls.css' });
   await controls.getByRole('button', { name: 'Show the rules of controls.css' }).click();
   await controls.locator('.list-link', { hasText: /^\.row$/ }).click();
   await expect(panel.locator('.panel-title')).toHaveText('.row');
-  await expect(panel.locator('.panel-kind')).toContainText('rule');
+  await expect(panel.locator('.panel-kind')).toContainText('Rule');
   const added = panel.locator('.row-add', { hasText: 'gap: 4px;' });
   await expect(added).toBeVisible();
   await expect(panel).toContainText('Row');
@@ -66,13 +67,12 @@ test('reviews rules and tokens like code, with the markup that uses them', async
   // A comment on the rule's added line goes to the stylesheet's line.
   await controls.locator('.list-link', { hasText: /^\.row$/ }).click();
   await panel.locator('.row-add', { hasText: 'gap: 4px;' }).click();
-  await expect(panel.locator('.comment-actions')).toContainText('on line 3 of src/ui/controls.css');
+  await expect(panel.locator('.comment-on')).toHaveText('on line 3');
   await panel.getByLabel('Comment').fill('A token for the gap?');
   await panel.getByRole('button', { name: 'Add comment' }).click();
 
-  await page.getByRole('tab', { name: /Review/ }).click();
-  await page.getByRole('button', { name: 'Submit review to GitHub' }).click();
-  await expect(page.locator('.posted')).toContainText('Review posted.');
+  await finishReview(page, 'Comment');
+  await expect(page.locator('.posted')).toContainText('Review posted');
   const posted = symbiote.requests.filter((r) => r.method === 'POST');
   expect(posted[0]?.body).toMatchObject({
     comments: [
@@ -102,20 +102,19 @@ test('draws a stylesheet of changed rules as one card, which opens and closes in
 
   await card(page, 'controls.css').click();
   await expect(symbol(page, '.row')).toHaveCount(0);
-  await expect(card(page, 'controls.css')).toContainText('Show all');
+  await expect(card(page, 'controls.css')).toContainText('Show');
 });
 
 test("marks a stylesheet's rules with one mark, and counts it as one change (V105)", async ({
   page,
 }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  const progress = page.locator('.review-progress');
-  await expect(progress).toContainText('0 of 4 changes reviewed');
+  await showSide(page, 'Changes');
+  await expectProgress(page, '0 of 4', '0 of 4');
   await expect(page.getByRole('tab', { name: /Changes/ })).toContainText('4');
 
   const controls = page.locator('.list-file', { hasText: 'src/ui/controls.css' });
   await controls.getByRole('checkbox', { name: 'Mark controls.css reviewed' }).check();
-  await expect(progress).toContainText('1 of 4 changes reviewed');
+  await expectProgress(page, '1 of 4', '1 of 4');
   await expect(card(page, 'controls.css').locator('.stylesheet-node')).toHaveClass(/reviewed/);
   await controls.getByRole('button', { name: 'Show the rules of controls.css' }).click();
   await expect(controls.locator('.list-item.list-part.done')).toHaveCount(3);
@@ -124,16 +123,16 @@ test("marks a stylesheet's rules with one mark, and counts it as one change (V10
   await controls.locator('.list-link', { hasText: /^\.row$/ }).click();
   await expect(card(page, 'controls.css').locator('.stylesheet-node')).toHaveClass(/selected/);
   await expect(symbol(page, '.row')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Reviewed', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Reviewed', exact: true })).toBeChecked();
 
   // r on any of its rules unmarks them all.
   await page.keyboard.press('r');
-  await expect(progress).toContainText('0 of 4 changes reviewed');
+  await expectProgress(page, '0 of 4', '0 of 4');
   await expect(controls.locator('.list-item.list-part.done')).toHaveCount(0);
 });
 
 test('j and k step over a stylesheet as one change, on its first rule (V105)', async ({ page }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   const title = page.getByRole('complementary', { name: 'Symbol detail' }).locator('.panel-title');
   // Card.module.css's rule, Other, controls.css, tokens.css, in the list's order.
   for (const [key, shown] of [

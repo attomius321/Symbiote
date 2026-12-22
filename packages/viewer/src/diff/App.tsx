@@ -1,54 +1,60 @@
 import { ReactFlowProvider } from '@xyflow/react';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type DragEvent,
-} from 'react';
-import type { Graph, Severity } from '@symbiote/core';
-import { BackLink, DiffProgress, analysisState, pairLabel } from './DiffProgress.js';
-import { StatusLabel } from '../ui/StatusLabel.js';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import type { BranchReviewInfo, Finding, Graph } from '@symbiote/core';
+import { AnalysisActivity, AnalysisCommands, DiffProgress, pairLabel } from './DiffProgress.js';
 import { useDiffGraph } from './useDiffGraph.js';
 import { useReview } from './useReview.js';
-import {
-  diffTitle,
-  diffView,
-  revisionsLabel,
-  withDiffView,
-  type DiffView,
-} from '../shell/pages.js';
+import { backLink, diffTitle, diffView, withDiffView, type DiffView } from '../shell/pages.js';
 import { DiffShell } from './DiffShell.js';
+import { PageSidebar } from '../shell/PageSidebar.js';
 import { Shell } from '../shell/Shell.js';
+import { AloneFrame } from '../shell/WindowFrame.js';
 import { DetailPanel } from './DetailPanel.js';
-import { FilesKeys, FilesPage, useReviewFiles } from './FilesPage.js';
+import { FilesKeys, FileView, useReviewFiles } from './FilesPage.js';
 import { symbolAt, type Anchor, type Draft } from './comments.js';
 import { anchorKey, symbolFocus, type FileFocus } from './file-diff.js';
-import { decorate, onCanvas } from '../graph/flow.js';
+import { decorate, label, onCanvas } from '../graph/flow.js';
 import {
   changeList,
+  fileSymbols,
   filterChanges,
   foldFindings,
   layoutView,
+  leftAfter,
   onlyProject,
+  progressLine,
+  reviewItems,
   reviewStatus,
+  stepChange,
+  viewedIn,
   withoutCollapsed,
 } from './review.js';
-import { Resizer } from '../ui/Resizer.js';
-import { DiffKeys, Sidebar, type SidebarTab } from './Sidebar.js';
+import { DiffKeys, FilesOnly, Sidebar, type SidebarTab } from './Sidebar.js';
+import { ChangeFacts } from './ChangeFacts.js';
+import { FinishReview } from './FinishReview.js';
 import { Help } from '../ui/Help.js';
+import { Inspector, InspectorButton, useInspector } from '../ui/Inspector.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
 import { browserStore } from './store.js';
 import { useLayout } from '../graph/useLayout.js';
-import { loadWidths, saveWidth, withWidth, type Widths } from '../ui/widths.js';
-import { Loading } from '../ui/Loading.js';
-import { DiffName, FindingPills, HeadFacts, PageSwitch } from './DiffHead.js';
+import { DiffLine, DiffName, OpenAndMore, PageSwitch, RequestState, Steps } from './DiffHead.js';
 import { CanvasCard, DropZone } from './CanvasCard.js';
+import { useAbout } from './useAbout.js';
 import { useDiffKeys } from './useDiffKeys.js';
 import { useFirstView } from './useFirstView.js';
 import { useTrail } from './useTrail.js';
+
+/** Wide enough for a line of code in it, as wide as the person wants: the page keeps its room. */
+const WIDTHS = { min: 320, max: Infinity };
+
+/** Whether each page's inspector shows, as this browser keeps it (`useInspector`). */
+const FACTS_KEY = 'symbiote.viewer.review.facts';
+const SYMBOL_KEY = 'symbiote.viewer.review.symbol';
+
+/** Whether the branch's last verdict approves the tip reviewed. */
+const approves = ({ verdict, head }: BranchReviewInfo) =>
+  verdict?.event === 'approve' && verdict.head === head;
 
 export function App() {
   const { state, setState, inView, retry } = useDiffGraph();
@@ -60,10 +66,15 @@ export function App() {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   /** With `--since`: only what changed since the earlier version. */
   const [sinceOnly, setSinceOnly] = useState(true);
-  /** The sidebar tab picked; until then, the findings if any is listed (not folded, V100). */
-  const [tab, setTab] = useState<SidebarTab | null>(null);
-  /** A head's pill clicked (V100): the Findings tab shows the first finding of its severity. */
-  const [findingAt, setFindingAt] = useState<{ severity: Severity } | null>(null);
+  /** The list's side, the same on both pages (V119). */
+  const [tab, setTab] = useState<SidebarTab>('files');
+  /** A finding the facts asked for: its row in the list is to take the focus. */
+  const [rowAsked, setRowAsked] = useState<Finding | null>(null);
+  const rowShown = useCallback(() => setRowAsked(null), []);
+  /** `/` pressed: the list's find field takes the focus. */
+  const [find, setFind] = useState(0);
+  /** Finish Review is open. */
+  const [finishing, setFinishing] = useState(false);
   /** Words the change list is narrowed to. */
   const [search, setSearch] = useState('');
   /** The one project (by folder) the list and the canvas show; null for all. */
@@ -80,13 +91,8 @@ export function App() {
    * file is shown.
    */
   const [fileLine, setFileLine] = useState<Anchor | null>(null);
-  const [widths, setWidths] = useState<Widths>(loadWidths);
-  /** A panel is being resized: the canvas waits for the drop to centre the selection again. */
-  const [resizing, setResizing] = useState(false);
-  const resize = useCallback((panel: 'sidebar' | 'panel', width: number | null) => {
-    setWidths((current) => withWidth(current, panel, width));
-    saveWidth(panel, width);
-  }, []);
+  /** Opens in VS Code what the page shows: the file's pane or the symbol's gives it. */
+  const opener = useRef<(() => void) | null>(null);
 
   const graph = state.status === 'ready' ? state.graph : undefined;
   const forge = state.status === 'ready' ? state.forge : null;
@@ -128,16 +134,6 @@ export function App() {
   }, []);
   /** The findings listed and the settled signature changes folded (V100, decisions 968–969). */
   const findings = useMemo(() => foldFindings(graph?.findings ?? [], graph?.projects), [graph]);
-  // A pill, on either page: the Graph page's Findings tab at its severity.
-  const showFindings = useCallback(
-    (severity: Severity) => {
-      setTab('findings');
-      showPage('graph');
-      setFindingAt({ severity });
-    },
-    [showPage],
-  );
-  const findingShown = useCallback(() => setFindingAt(null), []);
   // The Graph page's first view (V109, decision 986): with an error or a warning, its riskiest
   // finding's symbol, focused; F between it and the whole change, the choice kept.
   const framing = useFirstView({
@@ -149,6 +145,8 @@ export function App() {
     setFocus,
   });
   const onlySince = sinceOnly && !!graph?.since;
+  /** The whole change, as the progress counts it on both pages (V108). */
+  const whole = useMemo(() => (graph ? changeList(graph) : []), [graph]);
   const changes = useMemo(
     () => (graph ? changeList(graph, { sinceOnly: onlySince }) : []),
     [graph, onlySince],
@@ -217,6 +215,41 @@ export function App() {
     },
     [page, files, showPage],
   );
+  /**
+   * A finding or a changed symbol picked in the list: on Graph its card, on Files its first changed
+   * line, the symbol kept for `g` (V104).
+   */
+  const showSymbol = useCallback(
+    (id: string) => {
+      setSelected(id);
+      if (page === 'graph') return;
+      const node = graph?.nodes.find((n) => n.id === id);
+      const at = node && symbolFocus(node, files);
+      if (!at) return;
+      setFileLine(null);
+      setOpenFile(at.path);
+      setFileFocus(at);
+    },
+    [page, graph, files],
+  );
+  /** A file picked in the list: on Graph its first changed symbol; one without is read on Files. */
+  const showFile = useCallback(
+    (path: string) => {
+      const first = page === 'graph' && graph && fileSymbols(graph, files).get(path)?.[0];
+      if (first) return setSelected(first.id);
+      openTheFile(path);
+      if (page !== 'files') showPage('files');
+    },
+    [page, graph, files, openTheFile, showPage],
+  );
+  const showFinding = useCallback(
+    (finding: Finding) => {
+      setTab('files');
+      setRowAsked(finding);
+      showSymbol(finding.symbol);
+    },
+    [showSymbol],
+  );
   /** Where the picked symbol's lines are on Files (V104): its file and its lines there. */
   const pickedLines = useMemo(() => {
     const node = selected === null ? undefined : graph?.nodes.find((n) => n.id === selected);
@@ -252,6 +285,11 @@ export function App() {
     });
   }, []);
 
+  const findChange = useCallback(() => {
+    setTab('changes');
+    setFind((n) => n + 1);
+  }, []);
+
   const trail = useTrail(selected, setSelected);
   useDiffKeys({
     state,
@@ -264,7 +302,7 @@ export function App() {
     forge,
     openFile,
     toggleViewed,
-    setTab,
+    findChange,
     walked,
     setSelected,
     selected,
@@ -315,7 +353,7 @@ export function App() {
     [graph, changes, typeReferences, context, expanded, focusOn, project],
   );
   // Made in a worker: the last layout stays drawn until the one for this view arrives.
-  const { layout, pending } = useLayout(graph, view);
+  const { layout, pending } = useLayout(graph, view, inView !== undefined);
   const flowNodes = useMemo(
     () =>
       layout ? decorate(layout.nodes, { reviewed, sinceOnly: onlySince, selected }) : undefined,
@@ -355,321 +393,421 @@ export function App() {
     [expanded, layout],
   );
 
+  const line = useMemo(
+    () => progressLine(files, whole, reviewed, findings.shown),
+    [files, whole, reviewed, findings.shown],
+  );
+  const about = useAbout(graph);
+  // Files reads without its facts (V119): they wait to be asked for. On Graph the picked symbol's
+  // details, or the facts, are beside the canvas unless the person hid them. One width for both.
+  const factsState = useInspector(FACTS_KEY, 'panel', {
+    off: !graph || page !== 'files',
+    away: true,
+  });
+  const symbolState = useInspector(SYMBOL_KEY, 'panel', { off: !graph || page !== 'graph' });
+  const inspector = {
+    ...(page === 'files' ? factsState : symbolState),
+    resize: (width: number | null) => {
+      factsState.resize(width);
+      symbolState.resize(width);
+    },
+  };
+  // No room beside the canvas: a pick opens its details over it, and they go with it.
+  const { ask, close } = symbolState;
+  useEffect(() => {
+    if (page !== 'graph') return;
+    if (selected === null) close();
+    else ask();
+  }, [selected, page, ask, close]);
+
   if (state.status === 'shell') return <Shell repo={state.repo} />;
-  // The review to post or finish, in the sidebar's tab on either page.
+  // Which window it stands in is not known yet: `symbiote view`'s, or one of its own.
+  if (inView === undefined) return null;
+  const ready = state.status === 'ready' ? state : undefined;
+  const branchReview = ready?.branchReview ?? analyzing?.branchReview;
+  // The review to post or finish, on either page.
   const reviewProps =
-    forge && state.status === 'ready'
+    forge && ready
       ? {
           forge,
           draft,
           onBody: (body: string) => updateDraft((d) => ({ ...d, body }), 300),
           verdict,
           onVerdict: setVerdict,
-          onRemove: removeDraft,
           onSending: () => store?.cancel('drafts'),
           onPosted: () => {
             updateDraft(() => ({ drafts: [], body: '' }));
             setVerdict('comment');
           },
-          ...(state.branchReview
+          ...(ready.branchReview
             ? {
                 local: {
-                  branch: state.branchReview.branch,
-                  head: state.branchReview.head,
-                  ...(state.branchReview.into ? { into: state.branchReview.into } : {}),
+                  branch: ready.branchReview.branch,
+                  head: ready.branchReview.head,
+                  ...(ready.branchReview.into ? { into: ready.branchReview.into } : {}),
+                  ...(approves(ready.branchReview) ? { approved: true as const } : {}),
                 },
               }
             : {}),
         }
       : undefined;
-  const widthStyle = {
-    '--sidebar-width': widths.sidebar ? `${widths.sidebar}px` : undefined,
-    '--panel-width': widths.panel ? `${widths.panel}px` : undefined,
-  } as CSSProperties;
-  const sidebarHandle = (
-    <Resizer
-      gutter
-      label="Resize review sidebar"
-      side="before"
-      variable="--sidebar-width"
-      onResize={(width) => resize('sidebar', width)}
-      onDrag={setResizing}
+
+  const shownFile = files.find((file) => file.path === openFile) ?? files[0];
+  const at = shownFile ? files.indexOf(shownFile) : -1;
+  const back = backLink(document.referrer, window.location.origin);
+  const picked = selected === null ? undefined : graph?.nodes.find((n) => n.id === selected);
+  /** What the toolbar's arrow goes to: the file, or the change, `by` rows away; none past the end. */
+  const step = (by: 1 | -1) => {
+    if (page === 'files') {
+      const next = files[at + by];
+      return next && (() => openTheFile(next.path));
+    }
+    const next = stepChange(walked, selected, by);
+    return next === null ? undefined : () => setSelected(next);
+  };
+  const nextFile = leftAfter(
+    files.map((f) => f.path),
+    line.filesLeft,
+    shownFile?.path ?? null,
+  );
+  const items = reviewItems(whole);
+  const nextChange = leftAfter(
+    items.map((item) => item[0] ?? ''),
+    line.itemsLeft,
+    items.find((item) => selected !== null && item.includes(selected))?.[0] ?? null,
+  );
+  const fileView = shownFile && (
+    <FileView
+      key={shownFile.path}
+      graph={graph}
+      head={
+        graph ? (graph.revisions.head.sha ?? graph.revisions.head.ref) : (analyzedPair?.head ?? '')
+      }
+      file={shownFile}
+      position={{ at: at + 1, of: files.length }}
+      viewed={viewedIn(marks, shownFile.path)}
+      onToggleViewed={reviewProps && (() => toggleViewed(shownFile))}
+      served={served}
+      canOpen={!!ready?.open}
+      opener={opener}
+      findings={findings.shown}
+      comments={
+        reviewProps && {
+          drafts: draft.drafts,
+          unchanged: forge === 'local',
+          onAdd: addLineDraft,
+          onEdit: editDraft,
+          onRemove: removeDraft,
+        }
+      }
+      focus={fileFocus?.path === shownFile.path ? fileFocus : null}
+      line={fileLine}
+      onLine={graph && setFileLine}
     />
   );
-  // The head's title; while it is analyzed the review's branch or the pair (V90), else
-  // Symbiote's window with its name, as the bar had it.
-  const title =
-    state.status === 'ready' ? (
-      <DiffName graph={state.graph} review={state.branchReview} />
-    ) : analyzing?.branchReview ? (
-      <span className="review-of">
-        Review of <strong>{analyzing.branchReview.branch}</strong>
-      </span>
-    ) : analyzedPair ? (
-      <span className="revisions">{pairLabel(analyzedPair)}</span>
-    ) : inView ? (
-      'Review'
-    ) : (
-      'Symbiote'
-    );
-  const opening =
-    analyzing && analyzing.loaded.pair ? analysisState(analyzing.loaded, analyzing.seen) : null;
+  const facts = ready && (
+    <ChangeFacts
+      graph={ready.graph}
+      review={ready.branchReview}
+      commits={about?.commits}
+      files={files}
+      shown={findings.shown}
+      onFinding={showFinding}
+    />
+  );
+
   const content = (
-    <div
-      className={inView ? 'app' : 'app alone'}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={onDrop}
-    >
-      {/* The page frame's head (V72, decision 511): what is reviewed the title, its facts the
-          line, the way back and the page's toggles its actions, Files and Graph its end (V76c).
-          With no shell (symbiote pr) it is the window's title bar, Symbiote's S its icon (N1d). */}
+    <div className="page review-page" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <PageHead
         className="bar"
-        title={title}
+        back={
+          (analyzing && inView) || ready?.commits
+            ? { label: `Back to ${back.label}`, href: back.href }
+            : undefined
+        }
+        title={
+          graph || branchReview ? (
+            <DiffName graph={graph} review={branchReview} />
+          ) : analyzedPair ? (
+            <span className="revisions">{pairLabel(analyzedPair)}</span>
+          ) : (
+            'Review'
+          )
+        }
+        beside={
+          ready && (
+            <>
+              <RequestState graph={ready.graph} />
+              <Help label="This page's keys">
+                {page === 'files' ? (
+                  <>
+                    <FilesKeys review={Boolean(forge)} canOpen={ready.open} />
+                    <p>
+                      Click a line{forge ? ' to comment on it' : ''}, then <kbd>g</kbd> for its
+                      symbol on the graph.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <DiffKeys
+                      grouped={changes.some((file) => file.project)}
+                      review={Boolean(forge)}
+                      canOpen={ready.open}
+                      files
+                    />
+                    <p>
+                      Click a symbol for its details, a group to show its symbols. The page opens on
+                      the worst finding, or on the whole change if you left it there.
+                    </p>
+                  </>
+                )}
+              </Help>
+            </>
+          )
+        }
         line={
-          analyzing && analyzedPair ? (
-            <HeadFacts
-              review={analyzing.branchReview}
-              revisions={analyzing.branchReview ? pairLabel(analyzedPair) : undefined}
-              files={files}
-            />
-          ) : state.status === 'ready' ? (
-            // The commits compared, unless they are the title.
-            <HeadFacts
-              review={state.branchReview}
-              revisions={
-                (state.branchReview ?? state.graph.changeRequest)
-                  ? revisionsLabel(state.graph)
-                  : undefined
-              }
-              files={files}
-              graph={state.graph}
-            />
+          graph || analyzedPair ? (
+            <DiffLine graph={graph} review={branchReview} commits={about?.commits} files={files} />
           ) : undefined
         }
+        activity={analyzing && <AnalysisActivity loaded={analyzing.loaded} seen={analyzing.seen} />}
         actions={
           <>
-            {opening && (
-              <StatusLabel tone={opening.tone} className="analysis-state">
-                {opening.words}
-              </StatusLabel>
+            {(ready || (analyzing && served)) && (
+              <PageSwitch
+                page={page}
+                onPage={follow}
+                building={analyzing?.loaded.kind === 'progress'}
+              />
             )}
-            {state.status === 'ready' && (
-              <FindingPills shown={findings.shown} onPick={showFindings} />
+            {(ready || (analyzing && page === 'files')) && (
+              <Steps
+                before={{
+                  label: page === 'files' ? 'The file before' : 'The change before',
+                  keys: 'k',
+                  onStep: step(-1),
+                }}
+                after={{
+                  label: page === 'files' ? 'The file after' : 'The change after',
+                  keys: 'j',
+                  onStep: step(1),
+                }}
+              />
             )}
-            {analyzing && inView && <BackLink />}
-            {state.status === 'ready' && state.commits && <BackLink />}
-            {state.status === 'ready' && page === 'files' && (
-              <Help label="This page's keys">
-                <FilesKeys review={Boolean(forge)} canOpen={state.open} />
-                <p>
-                  Click a file for its changes
-                  {forge ? ', a line of them to comment on it' : ''}; folded lines open on a click.{' '}
-                  <kbd>g</kbd> picks the symbol of the line clicked on the graph.
-                </p>
-              </Help>
+            {ready && (
+              <OpenAndMore
+                open={
+                  ready.open
+                    ? page === 'files'
+                      ? {
+                          what: `Open ${shownFile?.path ?? 'a file'} in VS Code at its first change`,
+                          onOpen: shownFile && (() => opener.current?.()),
+                        }
+                      : {
+                          what: picked
+                            ? `Open ${label(picked)} in VS Code`
+                            : 'Pick a symbol to open it in VS Code',
+                          onOpen: picked && (() => opener.current?.()),
+                        }
+                    : undefined
+                }
+                actions={[
+                  page === 'files'
+                    ? {
+                        label: 'Next File Not Viewed',
+                        disabled: nextFile === null,
+                        onSelect: () => nextFile !== null && openTheFile(nextFile),
+                      }
+                    : {
+                        label: 'Next Change Not Reviewed',
+                        disabled: nextChange === null,
+                        onSelect: () => setSelected(nextChange),
+                      },
+                ]}
+              />
             )}
-            {state.status === 'ready' && page === 'graph' && (
-              <>
-                <Help label="This page's keys">
-                  <DiffKeys
-                    grouped={changes.some((file) => file.project)}
-                    review={Boolean(forge)}
-                    canOpen={state.open}
-                    files
-                  />
-                  <p>
-                    Click a symbol for its details, a group to show its symbols. With one picked,{' '}
-                    <kbd>g</kbd> shows its lines on Files.
-                  </p>
-                  <p>
-                    A change with an error or a warning opens on the worst one. <kbd>F</kbd> shows
-                    the whole change, and the worst again; the page opens next time on the one you
-                    left.
-                  </p>
-                </Help>
-              </>
+            {analyzing && analyzedPair && (
+              <AnalysisCommands loaded={analyzing.loaded} pair={analyzedPair} onRetry={retry} />
+            )}
+            {ready && reviewProps && (
+              <FinishReview
+                graph={ready.graph}
+                review={reviewProps}
+                canOpen={ready.open}
+                open={finishing}
+                onOpen={setFinishing}
+              />
             )}
           </>
         }
         end={
-          // Files and Graph at the head's end (V76c, decision 568): the actions before it change
-          // with the page; it stays put.
-          state.status === 'ready' || (analyzing && served) ? (
-            <>
-              {(state.status === 'ready' || (analyzing && served)) && (
-                <PageSwitch page={page} onPage={follow} building={!!analyzing} />
-              )}
-            </>
-          ) : undefined
+          ready && (
+            <InspectorButton
+              state={inspector}
+              what={page === 'graph' && selected ? 'its details' : "this change's facts"}
+            />
+          )
         }
       />
-      {analyzing && analyzedPair && page === 'files' ? (
-        <main className={`files-main${resizing ? ' resizing' : ''}`} style={widthStyle}>
-          <FilesPage
-            graph={undefined}
-            head={analyzedPair.head}
-            files={files}
-            open={openFile}
-            onOpenFile={openTheFile}
-            served={served}
-            canOpen={false}
-            marks={marks}
-            onOpenDraft={openDraft}
-            focus={null}
-            handle={sidebarHandle}
-          />
-        </main>
-      ) : state.status === 'ready' && page === 'files' ? (
-        <main className={`files-main${resizing ? ' resizing' : ''}`} style={widthStyle}>
-          <FilesPage
-            graph={state.graph}
-            head={state.graph.revisions.head.sha ?? state.graph.revisions.head.ref}
-            files={files}
-            open={openFile}
-            onOpenFile={openTheFile}
-            served={served}
-            canOpen={state.open}
-            marks={marks}
-            onToggleViewed={reviewProps ? toggleViewed : undefined}
-            review={reviewProps}
-            comments={
-              reviewProps
-                ? {
-                    drafts: draft.drafts,
-                    unchanged: forge === 'local',
-                    onAdd: addLineDraft,
-                    onEdit: editDraft,
-                    onRemove: removeDraft,
-                  }
-                : undefined
-            }
-            onOpenDraft={openDraft}
-            focus={fileFocus}
-            line={fileLine}
-            onLine={setFileLine}
-            handle={sidebarHandle}
-          />
-        </main>
-      ) : (
-        <main className={`canvas${resizing ? ' resizing' : ''}`} style={widthStyle}>
-          {state.status === 'loading' && <Loading className="hint">Loading graph…</Loading>}
-          {state.status === 'empty' && (
-            <DropZone error={state.error} onFile={(file) => void load(file)} />
-          )}
-          {state.status === 'analyzing' && (
-            <DiffProgress
-              loaded={state.loaded}
-              seen={state.seen}
-              review={state.branchReview}
-              files={files}
-              onRetry={retry}
-              onReadFiles={(path) => {
-                if (path) openTheFile(path);
-                showPage('files');
-              }}
-            />
-          )}
-          {state.status === 'ready' && (
-            <ReactFlowProvider>
-              <Sidebar
-                graph={state.graph}
-                findings={findings}
-                findingAt={findingAt}
-                onFindingShown={findingShown}
-                changes={changes}
-                shown={shown}
-                search={search}
-                onSearch={setSearch}
-                tab={tab ?? (findings.shown.length > 0 ? 'findings' : 'changes')}
-                onTab={setTab}
-                reviewed={reviewed}
-                stale={stale}
-                selected={selected}
-                onSelect={setSelected}
-                onToggleReviewed={toggleReviewed}
-                project={project}
-                onProject={setProject}
-                collapsed={collapsed}
-                onCollapse={toggleCollapsed}
-                canOpen={state.open}
-                review={reviewProps}
-                onOpenDraft={openDraft}
-              />
-              {sidebarHandle}
-              <CanvasCard
-                state={state}
-                layout={layout}
-                flowNodes={flowNodes}
-                pending={pending}
-                selected={selected}
-                setSelected={setSelected}
-                focus={focus}
-                setFocus={setFocus}
-                project={project}
-                resizing={resizing}
-                toggleSummary={toggleSummary}
-                reveal={reveal}
-                framing={framing}
-                sinceOnly={sinceOnly}
-                setSinceOnly={setSinceOnly}
-                context={context}
-                setContext={setContext}
-                typeReferences={typeReferences}
-                setTypeReferences={setTypeReferences}
-                findings={findings}
-                onPick={setSelected}
-              />
-              {selected && (
-                <Resizer
-                  gutter
-                  label="Resize detail panel"
-                  side="after"
-                  variable="--panel-width"
-                  onResize={(width) => resize('panel', width)}
-                  onDrag={setResizing}
-                />
-              )}
-              {selected && (
-                <DetailPanel
-                  key={selected}
-                  graph={state.graph}
-                  id={selected}
-                  {...(changes.some((f) => f.project) && state.graph.projects
-                    ? { projects: state.graph.projects }
-                    : {})}
-                  sources={state.sources}
-                  canOpen={state.open}
-                  reviewed={reviewed.has(selected)}
-                  stale={stale.has(selected)}
-                  onToggleReviewed={() => toggleReviewed(selected)}
-                  onSelect={trail.followLink}
-                  {...(trail.previous !== null
-                    ? { back: { to: trail.previous, go: trail.back } }
-                    : {})}
-                  onClose={() => setSelected(null)}
-                  // Its lines on Files (V104, decision 978): where its file's diff is served.
-                  {...(pickedLines && served ? { onShowLines: () => follow('files') } : {})}
-                  // Focus draws every neighbour, but unchanged ones while Context is off.
-                  canvas={shownOnCanvas && { shown: shownOnCanvas, focusShows: !focus && context }}
-                  comments={
-                    forge
-                      ? {
-                          drafts: draft.drafts.filter((d) => d.symbol === selected),
-                          onAdd: (anchor, body) => addDraft(selected, anchor, body),
-                          onRemove: removeDraft,
-                        }
-                      : undefined
-                  }
-                />
-              )}
-            </ReactFlowProvider>
-          )}
-        </main>
+      {ready && (
+        <Sidebar
+          graph={ready.graph}
+          files={files}
+          shownFile={page === 'files' ? (shownFile?.path ?? '') : null}
+          marks={marks}
+          findings={findings}
+          line={line}
+          changes={changes}
+          shown={shown}
+          search={search}
+          onSearch={setSearch}
+          find={find}
+          tab={tab}
+          onTab={setTab}
+          asked={rowAsked}
+          onAsked={rowShown}
+          reviewed={reviewed}
+          stale={stale}
+          selected={selected}
+          onToggleReviewed={toggleReviewed}
+          since={onlySince ? (ready.graph.since?.sha ?? null) : null}
+          onEverything={() => setSinceOnly(false)}
+          project={project}
+          onProject={setProject}
+          collapsed={collapsed}
+          onCollapse={toggleCollapsed}
+          drafts={reviewProps && draft.drafts}
+          onOpenDraft={openDraft}
+          onRemoveDraft={removeDraft}
+          onFile={showFile}
+          onSymbol={showSymbol}
+        />
       )}
+      {/* Its place taken from the start: the window's own list does not come and go. */}
+      {state.status === 'loading' && <PageSidebar label="Review">{null}</PageSidebar>}
+      {analyzing && served && (
+        <FilesOnly
+          files={files}
+          shownFile={page === 'files' ? (shownFile?.path ?? null) : null}
+          waits={analyzing.loaded.kind === 'progress'}
+          onFile={(path) => {
+            openTheFile(path);
+            showPage('files');
+          }}
+        />
+      )}
+      <main className="panes">
+        {state.status === 'loading' && (
+          <section className="pane">
+            <Reading>Reading the change…</Reading>
+          </section>
+        )}
+        {state.status === 'empty' && (
+          <section className="pane">
+            <DropZone error={state.error} onFile={(file) => void load(file)} />
+          </section>
+        )}
+        {(ready || analyzing) &&
+          page === 'files' &&
+          (fileView ?? (
+            <section className="pane">
+              <Nothing title="No file changed" />
+            </section>
+          ))}
+        {analyzing && page === 'graph' && (
+          <DiffProgress
+            loaded={analyzing.loaded}
+            seen={analyzing.seen}
+            review={analyzing.branchReview}
+            files={files.length}
+            onReadFiles={() => showPage('files')}
+          />
+        )}
+        {ready && page === 'graph' && (
+          <ReactFlowProvider>
+            <CanvasCard
+              state={ready}
+              about={about}
+              layout={layout}
+              flowNodes={flowNodes}
+              pending={pending}
+              selected={selected}
+              setSelected={setSelected}
+              focus={focus}
+              setFocus={setFocus}
+              project={project}
+              toggleSummary={toggleSummary}
+              reveal={reveal}
+              framing={framing}
+              sinceOnly={sinceOnly}
+              setSinceOnly={setSinceOnly}
+              context={context}
+              setContext={setContext}
+              typeReferences={typeReferences}
+              setTypeReferences={setTypeReferences}
+              findings={findings}
+              onPick={setSelected}
+              under={inspector.shown && inspector.floats ? inspector : null}
+            />
+          </ReactFlowProvider>
+        )}
+        {ready && page === 'files' && (
+          <Inspector state={inspector} label="This change" className="review-facts" {...WIDTHS}>
+            {facts}
+          </Inspector>
+        )}
+        {ready && page === 'graph' && (
+          <Inspector
+            state={inspector}
+            label={selected ? 'Symbol detail' : 'This change'}
+            className={selected ? 'panel' : 'review-facts'}
+            {...WIDTHS}
+          >
+            {selected ? (
+              <DetailPanel
+                key={selected}
+                graph={ready.graph}
+                id={selected}
+                {...(changes.some((f) => f.project) && ready.graph.projects
+                  ? { projects: ready.graph.projects }
+                  : {})}
+                sources={ready.sources}
+                canOpen={ready.open}
+                opener={opener}
+                reviewed={reviewed.has(selected)}
+                stale={stale.has(selected)}
+                onToggleReviewed={() => toggleReviewed(selected)}
+                onSelect={trail.followLink}
+                {...(trail.previous !== null
+                  ? { back: { to: trail.previous, go: trail.back } }
+                  : {})}
+                // Its lines on Files (V104, decision 978): where its file's diff is served.
+                {...(pickedLines && served ? { onShowLines: () => follow('files') } : {})}
+                // Focus draws every neighbour, but unchanged ones while Context is off.
+                canvas={shownOnCanvas && { shown: shownOnCanvas, focusShows: !focus && context }}
+                comments={
+                  forge
+                    ? {
+                        drafts: draft.drafts.filter((d) => d.symbol === selected),
+                        onAdd: (anchor, body) => addDraft(selected, anchor, body),
+                        onRemove: removeDraft,
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              facts
+            )}
+          </Inspector>
+        )}
+      </main>
     </div>
   );
-  // Only a diff: the shell's own pages are drawn by Shell, and while loading it is not known yet.
-  const diff = state.status === 'ready' || state.status === 'analyzing';
-  return inView && diff ? <DiffShell repo={inView.repo}>{content}</DiffShell> : content;
+  return inView ? (
+    <DiffShell repo={inView.repo}>{content}</DiffShell>
+  ) : (
+    <AloneFrame>
+      <div className="shell-main">{content}</div>
+    </AloneFrame>
+  );
 }

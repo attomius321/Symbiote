@@ -1,75 +1,5 @@
-/* ---- review sidebar ----------------------------------------------------------------- */
-
-.sidebar {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  /* 360 px at first since fix/small-fixes (320 from V93, proof 03; 300 before). */
-  width: var(--sidebar-width, 360px);
-  min-width: 240px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-/* Line tabs as a workspace's (V61, decision 445, the person's mockup; a segmented control from
-   V42): the picked one in the text's colour on a lifted ground, the primary's line under it. A
-   card's head since V72: `--card-head` high with its hairline, the tabs on it, the first tab's
-   words `--card-pad` in (a tab is 12 px wider than its words each side). */
-.tabs {
-  align-items: flex-end;
-  gap: 2px;
-  padding: 0 calc(var(--pad) - 12px);
-  border-bottom: 1px solid var(--line);
-}
-
-/* Tabs wider than the sidebar (the Graph page's three take 325 px of its 300) scroll their strip,
-   never the sidebar: focusing Review scrolled the sidebar, `overflow: hidden` though it is, and
-   every row under the tabs lost 26 px at its left (V76). */
-.sidebar .tabs {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tabs button {
-  flex: none;
-  height: var(--height-tab);
-  padding: 0 12px;
-  white-space: nowrap;
-  border: 0;
-  border-radius: 8px 8px 0 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--size-body);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    color 150ms;
-}
-
-.tabs button:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.tabs button[aria-selected='true'] {
-  position: relative;
-  background: var(--selected);
-  color: var(--text);
-}
-
-.tabs button[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  bottom: 0;
-  left: 8px;
-  height: 3px;
-  border-radius: 4px 4px 0 0;
-  background: var(--primary);
-}
+/* A review's own list, in the sidebar's place (Sidebar.tsx; V119, decision 1254): Files or Changes, the
+   files with their findings and comments under them, the changes by file, how far the review is. */
 
 .count {
   margin-left: 4px;
@@ -77,365 +7,639 @@
   font-weight: 400;
 }
 
+/* ---- its head: which side, what finds in it ---- */
+
+.list-switch > .scope {
+  flex: 1;
+}
+
+.list-switch .count {
+  margin-left: -2px;
+  color: inherit;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
 .search {
   display: flex;
+}
+
+.search-input:not(:placeholder-shown) {
+  padding-right: 92px;
+}
+
+.search-end {
+  display: flex;
+  position: absolute;
+  right: 2px;
   align-items: center;
-  gap: 6px;
-  padding: 8px 8px 2px 12px;
-}
-
-.search-input {
-  flex: 1;
-  min-width: 0;
-  height: var(--height-row);
-  padding: 0 10px;
-  font-size: var(--size-small);
-}
-
-.search .count {
-  margin: 0;
-  font-size: var(--size-small);
-  white-space: nowrap;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
 }
 
 .search-clear {
-  display: inline-flex;
-  padding: 2px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
+  min-width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
   color: var(--muted);
-  cursor: pointer;
 }
 
-.search-clear:hover {
+.search-clear > .icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---- the files ---- */
+
+.files-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files-item {
+  position: relative;
+}
+
+/* A file's row (ui/lists.css), its icon after the column of the chevrons. */
+.files-item > .changes-file {
+  gap: 7px;
+  min-height: var(--height-tab);
+  padding: 0 10px 0 25px;
+  border-radius: 8px;
+}
+
+.files-item > .changes-file > .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.files-item > .changes-file > .changes-folder {
+  margin-left: -3px;
+}
+
+.files-item > .changes-file > .changes-lines {
+  padding-left: 1px;
+}
+
+.files-item > .changes-file:hover,
+.finding-row:hover,
+.draft-row:hover,
+.list-item:hover {
+  background: var(--hover);
+}
+
+/* A picked row's wash takes contrast from a state's colour: there it goes a step toward the words'
+   (V119, decision 1260). Mixed here, from its pane's own colours; a row cannot mix one with itself. */
+.page-sidebar-list {
+  --added-on: color-mix(in srgb, var(--added) 75%, var(--text));
+  --removed-on: color-mix(in srgb, var(--removed) 75%, var(--text));
+  --modified-on: color-mix(in srgb, var(--modified) 75%, var(--text));
+  --moved-on: color-mix(in srgb, var(--moved) 75%, var(--text));
+}
+
+:is(.files-item > .changes-file, .finding-row, .list-item)[aria-current] {
+  --muted: var(--muted-on);
+  --added: var(--added-on);
+  --removed: var(--removed-on);
+  --modified: var(--modified-on);
+  --moved: var(--moved-on);
+
+  background: var(--selected);
+}
+
+/* Viewed: the check in the file's icon's place, its name quiet. */
+.files-item.viewed > .changes-file > .changes-name {
+  color: var(--muted);
+}
+
+.files-state {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  color: var(--ok);
+}
+
+.files-state > .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* What is folded under it. */
+.files-findings {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Over the row's first 25 px, a button of its own. */
+.file-fold {
+  display: grid;
+  position: absolute;
+  top: 0;
+  left: 0;
+  place-items: center;
+  width: 24px;
+  height: var(--height-tab);
+  padding: 0 5px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+}
+
+.file-fold > .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.file-fold:hover {
   color: var(--text);
 }
 
-.list {
+/* A row's ring is inside it, as every list's (ui/lists.css): the list that scrolls would cut it. */
+:is(.file-fold, .finding-row, .draft-open, .list-project-toggle):focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---- under a file: its findings, its comments ---- */
+
+.finding-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.finding-icon > .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* A row's sign, then its sentence, whole: the words under a file's name. */
+.finding-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  padding: 5px 10px 6px 42px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 7px);
+  text-align: left;
+}
+
+.finding-row > .finding-icon {
+  margin-top: 2px;
+}
+
+.finding-row-message {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* A name in a sentence: mono, a little smaller than the words beside it, and never a taller line. */
+:is(.finding-row-message, .finding-message, .file-issue-words, .summary-check) code {
+  font: 0.93em / 1 var(--mono);
+}
+
+.draft-row {
+  display: flex;
+  position: relative;
+  align-items: flex-start;
+  border-radius: 8px;
+}
+
+.draft-open {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
   flex: 1;
-  overflow: auto;
-  padding: 6px 0;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 38px 6px 42px; /* at its end the button that deletes it */
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 7px);
+  text-align: left;
+}
+
+.draft-open > .icon {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+/* Two lines of it: the whole is where it stands. */
+.draft-open > .draft-body {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  cursor: inherit;
+}
+
+/* There while the pointer or the keyboard is on the row. */
+.draft-remove {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  min-width: var(--height-row);
+  height: var(--height-row);
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.draft-remove:hover:not(:disabled) {
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.draft-remove > .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.draft-row:is(:hover, :focus-within) > .draft-remove {
+  opacity: 1;
+}
+
+.list-apart {
+  margin-top: 10px;
+}
+
+.list-apart > .list-group {
+  margin-top: 0;
+}
+
+/* Signature changes with nothing left to update (V100, decision 969): a line to open, its chevron
+   and its words under the files'. */
+.finding-fold {
+  grid-template-columns: 11px minmax(0, 1fr);
+  gap: 34px;
+  padding-left: 4px;
+  color: var(--muted);
+}
+
+.finding-fold > .icon {
+  width: 11px;
+  height: 11px;
+  margin-top: 5px;
+}
+
+/* ---- the changes ---- */
+
+.list-file + .list-file {
+  margin-top: 8px;
 }
 
 .list-file-name {
-  padding: 8px 12px 2px;
-  color: var(--muted);
-  font: var(--size-code) var(--mono);
+  height: var(--height-row);
+  padding: 0 10px;
   overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: var(--height-row);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* A changed symbol: its box, its name, its kind of change at the end. */
 .list-item {
   display: flex;
   align-items: center;
+  gap: 8px;
+  min-height: var(--height-control);
+  padding: 0 10px;
+  border-radius: 8px;
+}
+
+/* Under its stylesheet's or its test file's row: no box, its words under theirs. */
+.list-part {
+  padding-left: 34px;
+}
+
+.list-link {
+  flex: 1;
+  min-width: 0;
+  height: var(--height-control);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: var(--size-small) var(--mono);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-sheet > .list-link {
+  flex: 0 1 auto;
+  font-family: var(--sans);
+}
+
+.list-item.done > .list-link {
+  color: var(--muted);
+}
+
+/* The kind of change, as its word in its colour (ChangeWord.tsx). */
+.symbol-mark {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.mark-added {
+  color: var(--added);
+}
+
+.mark-removed {
+  color: var(--removed);
+}
+
+.mark-modified {
+  color: var(--modified);
+}
+
+.mark-moved {
+  color: var(--moved);
+}
+
+.commented {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
   gap: 4px;
-  padding: 1px 8px 1px 12px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---- the change list by project, when the change spans several ------------------------ */
+.commented > .icon {
+  width: 14px;
+  height: 14px;
+}
 
+.list-sheet-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+}
+
+.list-sheet-toggle:hover {
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.list-sheet-toggle > .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.list-sheet-marks {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.list-sheet-mark {
+  display: inline-flex;
+  align-items: center;
+}
+
+.list-sheet-mark > .icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 1px;
+}
+
+/* A project (V13), where the change spans two or more: its name leads, its files under it. */
 .list-project + .list-project {
-  border-top: 1px solid var(--line);
+  margin-top: 14px;
 }
 
-/* The project's header stays in view while its files scroll by. */
 .list-project-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px 4px 6px;
-  background: var(--panel);
+  gap: 10px;
+  height: var(--height-tab);
+  padding: 0 10px 0 0;
 }
 
 .list-project-toggle {
   display: flex;
   flex: 1;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 2px;
+  height: 100%;
+  padding: 0 0 0 6px;
   border: 0;
+  border-radius: 8px;
   background: none;
   color: var(--text);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
-.list-project-caret {
+.list-project-toggle > .icon {
   flex: none;
-  display: inline-flex;
-  align-self: center;
+  width: 11px;
+  height: 11px;
   color: var(--muted);
 }
 
 .list-project-name {
-  min-width: 0;
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
 }
 
+.project-kind,
 .list-project-progress {
   flex: none;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
 
+/* There while the row is under the pointer, or it narrows the list. */
 .list-project-only {
-  flex: none;
-  padding: 1px 6px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: none;
-  color: var(--muted);
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--fill-2);
+  color: var(--text);
   font-size: var(--size-caption);
-  cursor: pointer;
+  opacity: 0;
 }
 
-.list-project-only:hover {
-  color: var(--text);
+.list-project-head:is(:hover, :focus-within) > .list-project-only,
+.list-project-only[aria-pressed='true'] {
+  opacity: 1;
 }
 
 .list-project-only[aria-pressed='true'] {
-  border-color: var(--selected-line);
-  background: var(--selected);
-  color: var(--text);
+  background: var(--primary);
+  color: var(--primary-text);
 }
 
-.list-project .list-file-name,
-.list-project .list-item {
-  padding-left: 24px;
-}
-
-.project-note {
+/* What holds for the whole list: what changed since it was reviewed, only what changed since an
+   earlier head, the one project shown. */
+.page-sidebar-list > :is(.stale-note, .since-note, .project-note),
+.list-none {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: 8px;
   margin: 0;
-  padding: 6px 12px 8px;
+  padding: 2px 10px 10px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+:is(.since-note, .project-note) > .link {
+  flex: none;
+  margin-left: auto;
+}
+
+/* Two pixels are all there is over it at the list's top. */
+:is(.since-note, .project-note) > .link:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
 }
 
 .project-note strong {
   color: var(--text);
+  font-weight: 500;
 }
 
-.list-item.current {
-  background: var(--selected);
-  box-shadow: inset 0 0 0 1px var(--selected-line);
+.stale-note > .icon,
+.stale-mark > .icon {
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  color: var(--modified);
 }
 
-.list-item.done .list-link {
-  color: var(--muted);
-}
-
-/* ---- a stylesheet as one row (V105, decision 980) -------------------------------------- */
-
-/* Its caret shows its rules under it; 24 px, the targets' size. */
-.list-sheet-toggle {
+.stale-mark {
   display: inline-grid;
   flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  cursor: pointer;
 }
 
-.list-sheet-toggle:hover {
-  background: var(--hover);
+/* ---- how far the review is, at the list's foot (V108, decision 984) ---- */
+
+.review-progress {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
 }
 
-/* How many changed each way: a node's mark for the kind (SymbolNode.css), with its count. */
-.list-sheet-mark {
+.review-progress-words {
   display: inline-flex;
   flex: none;
   align-items: center;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 4px;
-  color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
-  font: 600 var(--size-caps) / 1 var(--mono);
-}
-
-.list-sheet-mark svg {
-  width: 12px;
-  height: 12px;
-}
-
-/* Its rules, shown: under its caret, with no box of their own (the stylesheet's marks them). */
-.list-item.list-part {
-  padding-left: 40px;
-}
-
-.list-project .list-item.list-part {
-  padding-left: 52px;
-}
-
-.list-link {
-  display: flex;
-  align-items: center;
   gap: 6px;
-  min-width: 0;
-  padding: 3px 0;
-  border: 0;
-  background: none;
+}
+
+.review-progress.done {
   color: var(--text);
-  font: var(--size-code) var(--mono);
-  text-align: left;
-  cursor: pointer;
+}
+
+.review-progress-words > .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ok);
+}
+
+.review-progress > .progress {
+  flex: 1;
+  height: 4px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-radius: 3px;
+  background: var(--fill-2);
 }
 
-/* A finding as a card (V90, decision 840; proof 03's `.finding-card`): its severity's icon, its
-   message, the rule quiet in mono under it; the picked one in the selection's violet. */
-.finding-row {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 4px 8px;
-  width: calc(100% - 20px);
-  margin: 0 10px 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+.review-progress > .progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--muted);
 }
 
-.finding-row:hover {
-  background: var(--hover);
-}
-
-.finding-row.current {
-  border-color: var(--selected-line);
-  background: var(--selected);
-}
-
-.finding-icon {
-  display: inline-grid;
-  place-items: center;
-  align-self: start;
-  height: calc(var(--size-small) * 1.45);
-}
-
-.finding-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-.finding-icon.severity-error {
-  color: var(--error);
-}
-
-.finding-icon.severity-warning {
-  color: var(--warning);
-}
-
-.finding-icon.severity-info {
-  color: var(--info);
-}
-
-.finding-row-rule {
-  grid-column: 2;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--muted);
-  font: var(--size-caps) / 1.4 var(--mono);
-}
-
-.finding-row-project {
-  margin-left: 8px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 400;
-}
-
-.finding-row-message {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--size-small);
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-/* Settled signature changes, a row per project under the rest (V100, decision 969): quieter
-   than a finding, its caret where a finding's icon is. */
-.finding-fold {
-  border-style: dashed;
-}
-
-.finding-fold .finding-row-message {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.finding-fold .finding-icon {
-  color: var(--muted);
-}
-
-/* The foot (V90): the comments drafted and Finish review, which opens the Review tab. */
-.sidebar-foot {
+/* While the change is analyzed: what waits for it, where the progress will be. */
+.files-waiting {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: auto;
-  padding: 10px var(--pad);
-  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: var(--size-caption);
 }
 
-.sidebar-foot > svg {
-  width: 14px;
-  height: 14px;
-}
-
-.sidebar-finish {
-  flex: none;
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-/* A diff's keys, in its bar's help (V37). */
-.keys {
+/* The page's keys, in its help. */
+.page-keys {
+  display: grid;
+  gap: 5px;
   margin: 0;
-  color: var(--muted);
-  line-height: 1.9;
 }
 
-.key-entry {
-  white-space: nowrap;
+.page-keys > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
 }
 
-.pad {
-  padding: 8px 12px;
+.page-keys dt {
+  display: flex;
+  gap: 4px;
 }
 
-.commented {
-  flex: none;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--size-caption);
+.page-keys dd {
+  margin: 0;
 }

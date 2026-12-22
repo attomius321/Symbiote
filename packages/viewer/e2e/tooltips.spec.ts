@@ -133,7 +133,7 @@ test('a cut path shows its whole text in its own font; a path that fits shows no
   const symbiote = await serveFixture('callers');
   running.push(symbiote);
   await page.goto(graphPage(symbiote.url));
-  // The page opens on its findings: the changes list the files.
+  // The changes, under their files' paths.
   await page.getByRole('tab', { name: /^Changes/ }).click();
   const name = page.locator('.list-file-name').first();
   await expect(name).toBeVisible();
@@ -147,8 +147,8 @@ test('a cut path shows its whole text in its own font; a path that fits shows no
   await page.addStyleTag({ content: '.list-file-name { max-width: 48px; }' });
   await name.hover();
   await expect(tooltip(page)).toHaveText(path);
-  const font = await tooltip(page).evaluate((tip) => getComputedStyle(tip).fontFamily);
-  expect(font).toContain('Geist Mono');
+  const font = (element: Locator) => element.evaluate((e) => getComputedStyle(e).fontFamily);
+  expect(await font(tooltip(page))).toBe(await font(name));
   // Its letters start where the cut ones do.
   const [cut, tip] = [await box(name), await box(tooltip(page))];
   const inset = (locator: Locator) =>
@@ -163,10 +163,12 @@ test('a symbol’s tip is its id, in mono; the canvas moving hides it', async ({
   await page.goto(graphPage(symbiote.url));
   const symbol = page.locator('.react-flow__node-symbol .symbol').first();
   await expect(symbol).toBeVisible();
-  const id = (await symbol.getAttribute('data-tip'))!;
+  // Its id, then what it is and how it changes, which its card has no room for (V119).
+  const [id, what] = (await symbol.getAttribute('data-tip'))!.split('\n');
   expect(id).toContain('#');
+  expect(what).toBeTruthy();
   await symbol.hover();
-  await expect(tooltip(page)).toHaveText(id);
+  await expect(tooltip(page)).toHaveText(`${id}${what}`);
   const font = await tooltip(page).evaluate((tip) => getComputedStyle(tip).fontFamily);
   expect(font).toContain('Geist Mono');
   // In the tip's colours: a global `.code` (the diff's) once painted it the page's black.

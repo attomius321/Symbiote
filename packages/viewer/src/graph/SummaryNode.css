@@ -1,53 +1,41 @@
-/* ---- summary nodes: many neighbours of one changed symbol ---------------------------- */
+/* ---- a card of several: many neighbours of one changed symbol (SummaryNode.tsx) -------- */
 
-/* As a neighbour's node (V90): no ground, a dashed hairline. Its two lines centred in the
-   layout's height (V106: at the caption's size they no longer fill it). */
-.summary-node {
+/* What the card holds, and what a click does. */
+.card-line {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  padding: 6px 10px;
-  background: transparent;
-  border: 1px dashed var(--line-2);
-  border-radius: 8px;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--sans);
+}
+
+.card-what {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-action {
+  flex: none;
+  color: var(--text);
+}
+
+/* A dashed edge on its box's ground: no symbol of its own. */
+.summary-node {
+  border-style: dashed;
+  border-color: var(--line-2);
+  background: var(--node-file);
 }
 
 .summary-node:hover {
   border-color: var(--edge);
 }
 
-/* Shown: a step back, its words still 4.5:1 (V106: the muted count at 0.8 was 4.08:1 in light). */
-.summary-node.expanded {
-  opacity: 0.9;
-}
-
-/* The context is quieter than the change (V106, decision 981): the count is drawn as an unchanged
-   symbol's name, and no text of the card is larger or bolder than a changed symbol's name
-   (`e2e/context.spec.ts`). The card's width is the layout's, not its text's. */
+/* The context is no louder than the change (V106, decision 981): the count is drawn as an unchanged
+   symbol's name (`e2e/context.spec.ts`). */
 .summary-count {
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-}
-
-.summary-where {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  white-space: nowrap;
-}
-
-.summary-in {
-  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summary-action {
   color: var(--text);
+  font: 500 var(--size-caption) / calc(var(--size-caption) + 5px) var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

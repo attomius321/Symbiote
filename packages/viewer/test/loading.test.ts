@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { AnalysisActivity } from '../src/diff/DiffProgress.js';
 import { SpinIcon } from '../src/ui/icons.js';
 import { Loading } from '../src/ui/Loading.js';
 import { StatusLabel } from '../src/ui/StatusLabel.js';
@@ -115,11 +116,14 @@ describe('a loading line', () => {
 });
 
 describe('what else waits', () => {
-  it('the review page’s bar: its running step sweeps, still without motion', () => {
-    expect(moves('.opening-segment.mark-running::after')).toEqual({
-      moves: true,
-      stillWithoutMotion: true,
-    });
+  it('a review’s analysis: its sign in the toolbar is the turning arc, still once it ended', () => {
+    const sign = (loaded: Parameters<typeof AnalysisActivity>[0]['loaded']) =>
+      renderToStaticMarkup(createElement(AnalysisActivity, { loaded, seen: {} }));
+    const pair = { base: 'a'.repeat(40), head: 'b'.repeat(40) };
+    expect(sign({ kind: 'progress', phase: 'loadBase', queued: 0, elapsedMs: 0, pair })).toContain(
+      '<svg class="icon wheel spin"',
+    );
+    expect(sign({ kind: 'failed', error: 'No.', pair })).not.toContain('spin');
   });
 
   it('the workspaces’ first read and Git’s rows not read yet: their outlines pulse', () => {

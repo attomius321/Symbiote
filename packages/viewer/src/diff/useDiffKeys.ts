@@ -1,11 +1,9 @@
 // A diff's keys (V6, V60): j/k, r, R, f, p, c, o, /, Esc, g and Alt+←, on the Graph page and on Files.
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
-import { flushSync } from 'react-dom';
 import type { ReviewFile } from '@symbiote/core';
 import type { DiffView } from '../shell/pages.js';
 import { stepFile, type FileFocus } from './file-diff.js';
 import { nextProject, stepChange, type FileChanges } from './review.js';
-import type { SidebarTab } from './Sidebar.js';
 import type { State } from './useDiffGraph.js';
 import type { useReview } from './useReview.js';
 
@@ -28,7 +26,7 @@ export function useDiffKeys({
   forge,
   openFile,
   toggleViewed,
-  setTab,
+  findChange,
   walked,
   setSelected,
   selected,
@@ -50,7 +48,8 @@ export function useDiffKeys({
   forge: Extract<State, { status: 'ready' }>['forge'] | null;
   openFile: string | null;
   toggleViewed: Review['toggleViewed'];
-  setTab: Dispatch<SetStateAction<SidebarTab | null>>;
+  /** The list's Changes, its find field focused (`/`, on both pages since V119). */
+  findChange: () => void;
   /** What j/k walk: the list, without the projects folded in it. */
   walked: FileChanges[];
   setSelected: Dispatch<SetStateAction<string | null>>;
@@ -87,6 +86,9 @@ export function useDiffKeys({
         (state.status === 'ready' || (state.status === 'analyzing' && served))
       ) {
         follow(page === 'files' ? 'graph' : 'files');
+      } else if (event.key === '/' && state.status === 'ready') {
+        event.preventDefault();
+        findChange();
       } else if (page === 'files') {
         if (event.key === 'j' || event.key === 'k') {
           setOpenFile((path) =>
@@ -114,10 +116,6 @@ export function useDiffKeys({
         document.getElementById('comment-input')?.focus();
       } else if (event.key === 'o') {
         document.getElementById('open-in-editor')?.click();
-      } else if (event.key === '/') {
-        event.preventDefault();
-        flushSync(() => setTab('changes'));
-        document.getElementById('change-search')?.focus();
       } else if (event.key === 'j') setSelected((id) => stepChange(walked, id, 1));
       else if (event.key === 'k') setSelected((id) => stepChange(walked, id, -1));
       else if (event.key === 'r' && selected) toggleReviewed(selected);
@@ -143,6 +141,7 @@ export function useDiffKeys({
     served,
     forge,
     openFile,
+    findChange,
     back,
   ]);
 }

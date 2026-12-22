@@ -1,253 +1,226 @@
-/* The Files page (V60, FilesPage.tsx): the files at the left in the graph page's sidebar, each a
-   workspace's changes row; the open file's diff beside them, its comments under their lines. */
+/* The Files page (FilesPage.tsx; V60, V119): one file's strip, and its diff on the pane's own ground,
+   edge to edge, with its findings and comments on their lines. */
 
-.files-main {
-  position: relative;
-  min-height: 0;
-  display: flex;
-  padding: 0 0px 0px;
-}
+/* ---- the strip: where the file is, what changed in it, viewed or not ---- */
 
-/* The page switch in the bar (V60): Files and Graph, a segmented control as History's scopes. */
-.page-switch {
-  flex: none;
-}
-
-/* One card since V90 (decision 842): the files, then the review under them, one scroll. */
-.files-scroll {
-  padding: 6px 0 0;
-}
-
-.files-list {
-  margin: 0 0 6px;
-  font-size: var(--size-small);
-}
-
-/* A file's row: its viewed state (✓, or the eye on the one open), then a workspace's row. */
-.files-item {
-  display: flex;
-  align-items: center;
-  padding-left: 8px;
-}
-
-.files-item > .changes-file {
-  flex: 1;
-  min-width: 0;
-}
-
-.files-state {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 18px;
-  color: var(--muted);
-}
-
-.files-state svg {
-  width: 14px;
-  height: 14px;
-}
-
-.files-state.viewed {
-  color: var(--ok);
-}
-
-/* The file being reviewed: the person's turn, their violet. */
-.files-state.reviewing {
-  color: var(--you);
-}
-
-.files-scroll > .review-tab {
-  border-top: 1px solid var(--line);
-}
-
-.files-side .changes-file[aria-current='true'] {
-  background: var(--selected);
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
-
-/* A file's comments: a small mark and their count, after its lines. */
-.files-commented {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.files-commented .icon {
-  width: 12px;
-  height: 12px;
-}
-
-.files-none {
-  flex: 1 0 240px;
-  margin: 0;
-}
-
-/* What the list leaves, never under 240 px (MIN_CANVAS in Resizer.tsx); scrolls on its own. */
-.file-view {
-  flex: 1 0 240px;
-  min-width: 0;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-/* The file's path and what changed in it, over its diff while it scrolls. */
 .file-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  /* The card's head (V72): 48 px with its hairline, its words `--card-pad` in. */
-  padding: 4px var(--pad);
-  background: var(--panel);
+  gap: 7px;
+  padding: 0 14px 0 var(--pad);
   font-size: var(--size-small);
 }
 
-.file-path {
-  margin: 0;
+/* The path is one text, its slashes drawn as arrows. A long one loses its start, not its file's name:
+   right to left, around words that go left to right. */
+.file-head > .file-path {
   min-width: 0;
-  font: 600 var(--size-body) var(--mono);
-  overflow-wrap: anywhere;
-}
-
-.file-words {
+  margin-right: 6px;
+  overflow: hidden;
   color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
 }
 
-.file-head .kind-pill {
-  margin-left: 0;
-}
-
-.file-position {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-.icon-button.boxed {
-  border: 1px solid var(--line-2);
-}
-
-.icon-button.boxed:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.icon-button.boxed svg {
-  width: 14px;
-  height: 14px;
-}
-
-.file-viewed svg {
-  width: 14px;
-  height: 14px;
-}
-
-.file-viewed.viewed {
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--line-2));
-  color: var(--ok);
-}
-
-.file-head .open-note {
-  margin: 0;
-}
-
-.file-view > .hint {
-  margin: 0;
-}
-
-/* The diff: the rows of a symbol's (DetailPanel.css), as wide as the view, long lines wrapped so
-   a comment under its line stays in view. */
-.file-code {
-  margin: 12px 16px 24px;
-}
-
-.file-code .row {
-  grid-template-columns: 3.6em 3.6em 1.4em minmax(0, 1fr);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* Unchanged lines folded away: the line between two runs of rows, opened on a click. */
-.fold {
-  display: block;
-  width: 100%;
-  padding: 2px 0 2px 8.6em;
-  border: 0;
-  border-block: 1px solid var(--line);
-  background: var(--raised);
-  color: var(--muted);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.fold:first-child {
-  border-top: 0;
-}
-
-.fold:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-/* A line's comments and the one being written, under it, in the page's own type: each a card on
-   the diff (V90, decision 844; proof 04's `.comment`). */
-.file-comments {
-  padding: 6px 12px 8px 8.6em;
-  font-family: var(--sans);
-  white-space: normal;
-}
-
-.file-draft {
-  padding: 10px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
-}
-
-.draft-who {
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.draft-who strong {
+.file-path b {
   color: var(--text);
   font-weight: 600;
 }
 
-.draft-actions {
-  display: flex;
-  gap: 12px;
+.file-sep {
+  display: inline-block;
+  width: 24px;
+  background: var(--faint);
+  color: transparent;
+  mask: var(--chevron-right) center / 11px no-repeat;
 }
 
-.file-comments .draft:last-child {
-  margin-bottom: 0;
+.file-words,
+.file-position {
+  flex: none;
+  color: var(--muted);
 }
 
-.file-comment-form .comment-input {
-  font-family: var(--sans);
+.file-position {
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
 }
 
-.file-comment-buttons {
+.file-head > .end {
+  flex: none;
+  gap: 14px;
+}
+
+.file-viewed {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 7px;
 }
 
-/* A diff's syntax colours (V93, decision 889; proofs 03, 04): on every diff's code, the Files
-   page's and a symbol's. Comments muted (faint is for marks, decision 765); numbers as the text. */
-.code .tok-kw,
-.code .tok-tag {
+.file-viewed:has(:disabled) {
+  color: var(--muted);
+}
+
+/* ---- the diff ---- */
+
+.file-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  will-change: scroll-position;
+}
+
+/* A number's column: as many digits as the longest, and its room. Long lines wrap, so a comment or a
+   finding on one stays in view. */
+.file-code {
+  --number: calc(var(--digits, 4) * 1ch + 14px);
+
+  padding: 6px 0 40px;
+  overflow: visible;
+}
+
+.file-code .row {
+  grid-template-columns: var(--number) var(--number) 22px minmax(0, 1fr) fit-content(46%);
+}
+
+.file-code .ln {
+  padding-right: 12px;
+}
+
+.file-code .text {
+  padding-right: 16px;
+}
+
+/* Unchanged lines folded away: how many, where they would start; a click opens them. Taller than a
+   line of code: a button of its own is 24 px at least (decision 766). */
+.fold {
+  display: block;
+  width: 100%;
+  padding: 2px 0 2px calc(6.8em + 22px);
+  border: 0;
+  background: var(--hover);
+  color: var(--muted);
+  font: var(--size-caption) / var(--code-line) var(--sans);
+  text-align: left;
+}
+
+.fold:hover {
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+/* The ring inside: it goes from edge to edge of what scrolls. */
+.fold:focus-visible {
+  outline-offset: -3px;
+}
+
+.file-code > .fold {
+  padding-left: 0;
+  font: inherit;
+}
+
+.file-code > .fold > span {
+  margin-left: calc(var(--number) * 2 + 22px);
+  font-family: var(--sans);
+  font-size: var(--size-caption);
+}
+
+/* A finding on its line (V119): a flag at the line's end, in its severity's own ground. */
+.file-issue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: var(--code-line);
+  padding: 0 12px 0 8px;
+  overflow: hidden;
+  border-radius: 5px 0 0 5px;
+  font: 500 var(--size-caption) / var(--code-line) var(--sans);
+  white-space: nowrap;
+  user-select: none; /* the code is what is copied */
+}
+
+.file-issue-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-issue-more {
+  flex: none;
+  font-weight: 400;
+}
+
+.issue-error {
+  background: var(--error-line);
+  color: #ffffff;
+}
+
+.issue-warning {
+  background: var(--warning-fill);
+  color: var(--warning-ink);
+}
+
+.issue-info {
+  background: var(--fill-3);
+  color: var(--text);
+}
+
+.issue-error .ground {
+  fill: #ffffff40;
+}
+
+.issue-warning .ground {
+  fill: #00000026;
+}
+
+/* ---- a line's comments, under it (V60; V90, decision 844) ---- */
+
+.file-comments {
+  display: grid;
+  gap: 12px;
+  padding: 10px 16px 12px calc(var(--number) * 2 + 22px);
+  border-block: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.file-comments > * {
+  max-width: 720px;
+  font: var(--size-small) / calc(var(--size-small) + 6px) var(--sans);
+}
+
+.file-comments + .row > .file-issue {
+  margin-top: 0;
+}
+
+.draft-where {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.draft-where > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.draft-where strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.draft-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: auto;
+}
+
+/* A diff's syntax colours (V93, decision 889): on every diff's code, a file's and a symbol's. */
+.code :is(.tok-kw, .tok-tag) {
   color: var(--syntax-keyword);
 }
 
@@ -255,12 +228,18 @@
   color: var(--syntax-string);
 }
 
-.code .tok-call,
-.code .tok-attr {
+.code :is(.tok-call, .tok-attr) {
   color: var(--syntax-call);
 }
 
+.code .tok-num {
+  color: var(--syntax-number);
+}
+
+.code .tok-type {
+  color: var(--syntax-type);
+}
+
 .code .tok-com {
-  color: var(--muted);
-  font-style: italic;
+  color: var(--syntax-comment);
 }
