@@ -552,10 +552,13 @@
   transform-origin: 0 0;
 }
 
-.live-over-body {
-  min-height: 0;
-  overflow: hidden auto;
+/* It scrolls as the inspector does, inside the card's corners, its thumb clear of them. */
+.live-over > .inspector-body {
   border-radius: inherit;
+}
+
+.live-over > .inspector-body::-webkit-scrollbar-track {
+  margin: 10px 0;
 }
 
 /* ---- the details ----------------------------------------------------------------------------- */
@@ -622,7 +625,7 @@
   overflow-wrap: anywhere;
 }
 
-/* A step or a row: picked with a click, as wide as the pane's words and 8 px more. */
+/* A step or a row: picked with a click, as wide as the pane's words and 6 px more. */
 .live-steps > li {
   display: block;
   height: auto;
@@ -640,10 +643,10 @@
   align-items: center;
   gap: 9px;
   box-sizing: border-box;
-  width: calc(100% + 16px);
+  width: calc(100% + 12px);
   min-height: var(--height-control);
-  margin: 0 -8px;
-  padding: 0 8px;
+  margin: 0 -6px;
+  padding: 0 6px;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -655,6 +658,11 @@
 
 :is(.live-step, button.live-row):hover {
   background: var(--hover);
+}
+
+/* The ring inside: what scrolls would cut one outside, at its right. */
+:is(.live-step, button.live-row, .live-picked-head > .icon-button):focus-visible {
+  outline-offset: -3px;
 }
 
 :is(.live-step, .live-row) > .icon {

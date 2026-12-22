@@ -432,6 +432,58 @@ test('it fills the window: the canvas from the toolbar to the foot, the details 
   }
 });
 
+// A pane keeps its scrollbar's room as part of its right inset (`--scrollbar`, `ui/page.css`): over the
+// canvas the details stood 6 px from the right and 16 from the left, and 16 once they scrolled.
+test('the details’ words stand as far from the right as from the left, beside the canvas and over it, long or short (V119)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const measure = () =>
+    details(page).evaluate(async (card) => {
+      // Once it stands: over the canvas it grows as it opens.
+      await Promise.all(card.getAnimations().map((each) => each.finished));
+      const body = card.querySelector('.inspector-section')!.parentElement!;
+      const { left, right } = card.getBoundingClientRect();
+      const { borderLeftWidth, borderRightWidth } = getComputedStyle(card);
+      const [from, to] = [left + parseFloat(borderLeftWidth), right - parseFloat(borderRightWidth)];
+      // What a scroll cuts: past its body's own width, its scrollbar's room is not in it.
+      const start = body.getBoundingClientRect().left;
+      const end = start + body.clientWidth;
+      return {
+        scrolls: body.scrollHeight > body.clientHeight,
+        insets: [...body.querySelectorAll('.inspector-section')].map((section) => {
+          const box = section.getBoundingClientRect();
+          const { paddingLeft, paddingRight } = getComputedStyle(section);
+          return [
+            Math.round(box.left + parseFloat(paddingLeft) - from),
+            Math.round(to - (box.right - parseFloat(paddingRight))),
+          ];
+        }),
+        cut: [...body.querySelectorAll('.live-step, .live-row, button, a')]
+          .filter((each) => {
+            const box = each.getBoundingClientRect();
+            return box.left < start - 0.5 || box.right > end + 0.5;
+          })
+          .map((each) => each.textContent || each.getAttribute('aria-label')),
+      };
+    });
+  for (const width of [2560, 1440]) {
+    await open(page, 'hv13b-151724', width, 600);
+    // A group's are longer than this window, a participant's a few lines.
+    for (const [picked, scrolls] of [
+      [group(page, I13).locator('.live-group-title'), true],
+      [canvas(page).locator('.live-participant[data-participant="alpha"]'), false],
+    ] as const) {
+      await picked.click();
+      await expect(details(page).locator('.inspector-section').nth(1)).toBeVisible();
+      const seen = await measure();
+      expect(seen.scrolls, `${width}: it scrolls`).toBe(scrolls);
+      expect.soft(seen.insets, `${width}: its insets`).toEqual(seen.insets.map(() => [16, 16]));
+      expect.soft(seen.cut, `${width}: cut at its edge`).toEqual([]);
+    }
+  }
+});
+
 test('light: each state drawn in the light theme’s tokens', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.addInitScript(() => localStorage.setItem('symbiote.viewer.theme', 'light'));

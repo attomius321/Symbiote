@@ -236,7 +236,7 @@ export function LiveOver({ side, children }: { side: 'left' | 'right'; children:
   const box = useRef<HTMLElement>(null);
   return (
     <aside ref={useRimmed(box)} className="live-over over" aria-label="Details" data-side={side}>
-      <div className="live-over-body">{children}</div>
+      <div className="inspector-body">{children}</div>
     </aside>
   );
 }
