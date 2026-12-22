@@ -119,7 +119,8 @@ export function InspectorButton({
 
 /**
  * The inspector itself: the last of a page's `.panes`, its content in `.inspector-section`s. Its left
- * edge resizes it; over the page, Escape and a click beside it close it.
+ * edge resizes it; over the page, Escape and a click beside it close it, but one on what made room for
+ * it (`data-makes-room`): that is not under it, and would move from under the pointer.
  */
 export function Inspector({
   state,
@@ -145,8 +146,8 @@ export function Inspector({
       if (event.key === 'Escape') close();
     };
     const onDown = (event: PointerEvent) => {
-      if (event.target instanceof Element && event.target.closest('.panes > :not(.inspector)'))
-        close();
+      const on = event.target instanceof Element ? event.target : null;
+      if (on?.closest('.panes > :not(.inspector)') && !on.closest('[data-makes-room]')) close();
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onDown);
