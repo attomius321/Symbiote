@@ -140,7 +140,7 @@ export function useGitMenus({
       .slice(0, 1)
       .map((f) => f.branch);
 
-  /** "Check Out ▸" (V14) and "Start a Workspace Here" (V18), then a branch or a tag there. */
+  /** "Check Out ▸" (V14) and "New Workspace Here" (V18), then a branch or a tag there. */
   const menuItems = ({ sha, checkout, status }: NonNullable<typeof menu>): RowMenuItem[] => [
     {
       label: 'Check Out',
@@ -161,7 +161,7 @@ export function useGitMenus({
           : window.location.assign(workspaceHref(branch)),
     })),
     {
-      label: 'Start a Workspace Here',
+      label: 'New Workspace Here',
       onSelect: () => {
         setMenu(null);
         openWorkspace(sha);
@@ -331,7 +331,7 @@ export function useGitMenus({
       { label: 'Check Out…', onSelect: close(() => checkoutTag(tag)) },
       { label: 'Go to Its Commit', onSelect: close(() => goToTag.current(tag)) },
       null,
-      { label: 'Start a Workspace Here', onSelect: close(() => openWorkspace(tag.sha)) },
+      { label: 'New Workspace Here', onSelect: close(() => openWorkspace(tag.sha)) },
       {
         label: 'New Branch Here…',
         onSelect: close(() => setRefAction({ kind: 'new-branch', at: tag.sha })),

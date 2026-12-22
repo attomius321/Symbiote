@@ -164,12 +164,12 @@ test('n starts one too; a name in use is refused before Start; Escape cancels', 
   expect(symbiote.calls()[0]?.args).toEqual(expect.arrayContaining(['--permission-mode', 'auto']));
 });
 
-test("Start a workspace here: the row's commit is where it starts", async ({ page }) => {
+test("New Workspace Here: the row's commit is where it starts", async ({ page }) => {
   symbiote = await serveWorkspaces();
   const [base] = symbiote.shas;
   await page.goto(`${symbiote.url}git`);
   await row(page, 'base').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Start a workspace here' }).click();
+  await page.getByRole('menuitem', { name: 'New Workspace Here' }).click();
   await expect(startPage(page)).toContainText(`Will be created from the commit ${short(base)}`);
   await fillWork(page, 'Fix from the base');
   await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();

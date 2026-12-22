@@ -58,7 +58,7 @@ test("a row's menu opens without waiting for the branch reviews (fix/git-right-c
   await row(page, 'Try a wobble').click({ button: 'right', position: { x: 120, y: 10 } });
   await expect(page.getByRole('menuitem')).toHaveText([
     'Check Out',
-    'Start a Workspace Here',
+    'New Workspace Here',
     'New Branch Here…',
     'New Tag Here…',
     'Cherry-Pick onto main…',
@@ -78,7 +78,7 @@ test('offers what each row can check out, in a submenu', async ({ page }) => {
   await row(page, 'Try a wobble').click({ button: 'right', position: { x: 120, y: 10 } });
   await expect(page.getByRole('menuitem')).toHaveText([
     'Check Out',
-    'Start a Workspace Here',
+    'New Workspace Here',
     'New Branch Here…',
     'New Tag Here…',
     // fix/git-page-feature-extend: onto the branch checked out; wip is merged or rebased onto.

@@ -728,7 +728,7 @@ test("Start from a History row: the row's commit first, a branch instead when pi
   await page
     .locator('.commit', { has: page.locator('.commit-subject').getByText('base', { exact: true }) })
     .click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Start a workspace here' }).click();
+  await page.getByRole('menuitem', { name: 'New Workspace Here' }).click();
   await expect(from(page)).toHaveText(`The commit ${short(base)}`);
   await expect(start(page)).toContainText(`Will be created from the commit ${short(base)}`);
   await from(page).click();
