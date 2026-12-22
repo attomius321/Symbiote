@@ -126,7 +126,7 @@ export function HiveOverview() {
             <button
               type="button"
               className="button hive"
-              {...tip('Start a workspace: Hive drives it', { keys: 'n' })}
+              {...tip('Give Hive a goal: it drives the workspace to landed', { keys: 'n' })}
               onClick={() => shell?.startWorkspace()}
             >
               New Goal

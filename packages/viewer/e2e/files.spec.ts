@@ -190,6 +190,22 @@ test("a comment in a function names it, and the Graph page shows it in the symbo
   await expect(page.locator('.file-path')).toBeVisible();
 });
 
+test('in a review, Esc closes the box a clicked line opened, and g shows its symbol', async ({
+  page,
+}) => {
+  await page.goto(`${symbiote.url}review/agent/`);
+  await line(page, 'return a * a;').first().click();
+  await expect(page.locator('.file-comment-form textarea')).toBeFocused();
+  // The box takes the keys: a g is a letter there.
+  await page.keyboard.press('g');
+  await expect(page.locator('.file-comment-form textarea')).toHaveValue('g');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.file-comment-form')).toHaveCount(0);
+  await page.keyboard.press('g');
+  await expect(page.locator('.page-switch .scope.active')).toHaveText('Graph');
+  await expect(page.locator('.panel-title')).toHaveText('square');
+});
+
 test('under symbiote pr, only changed lines take a comment, posted on the forge', async ({
   page,
 }) => {

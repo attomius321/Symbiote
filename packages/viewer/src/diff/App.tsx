@@ -542,9 +542,15 @@ export function App() {
                 {page === 'files' ? (
                   <>
                     <FilesKeys review={Boolean(forge)} canOpen={ready.open} />
+                    {/* In a review a click opens the comment's box, which takes the keys. */}
                     <p>
-                      Click a line{forge ? ' to comment on it' : ''}, then <kbd>g</kbd> for its
-                      symbol on the graph.
+                      Click a line{forge ? ' to comment on it' : ''}.{' '}
+                      {forge && (
+                        <>
+                          <kbd>Esc</kbd>, then{' '}
+                        </>
+                      )}
+                      <kbd>g</kbd> shows its symbol on the graph.
                     </p>
                   </>
                 ) : (

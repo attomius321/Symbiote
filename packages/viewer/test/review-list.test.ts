@@ -204,7 +204,7 @@ describe('onItsLine', () => {
       'No longer exported from the package entry',
     );
     expect(said("total was removed from the package's public API")).toBe(
-      "Removed from the package's public API",
+      'Removed from the package’s public API',
     );
   });
 

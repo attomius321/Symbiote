@@ -7,17 +7,19 @@ needs from you. In Hive mode, it takes a task from your goal to merged code on i
 
 ![A review in Symbiote: the changed files with their findings on the left, the graph of the changed functions, and the details of a removed function that is still used](docs/images/review.png)
 
-Everything runs locally: a command, `symbiote`, and an app in a window of its own or your browser.
+Symbiote has no server of its own. You run a command, `symbiote`, and the app opens in a window of
+its own or in your browser. [What it sends over the network](#what-symbiote-writes-and-sends) is
+listed below.
 
 [Install](#install) · [Try it](#try-it) · [Review](#review-a-change-as-a-graph) ·
 [Workspaces](#run-agents-in-workspaces) · [Hive mode](#hive-mode) · [Nucleus](#nucleus) ·
-[Other pages](#the-other-pages) · [Files and network](#what-symbiote-writes-and-sends) ·
-[Docs](#documentation)
+[Live](#live) · [Other pages](#the-other-pages) · [Background](#change-the-background) ·
+[Files and network](#what-symbiote-writes-and-sends) · [Docs](#documentation)
 
 ## What you need
 
 - Linux, or Windows through WSL. macOS runs the same code but is not tested yet.
-- git, and Node 22.12 or newer. The install gets pnpm itself, and no compiler is needed.
+- git, and Node 22.12 or newer. You need neither pnpm nor a compiler.
 - For workspaces: Claude Code or Codex, installed and logged in. Their work counts against your own
   subscription or API key. Reviewing needs no agent.
 
@@ -34,23 +36,25 @@ The install takes about 30 seconds on a fast connection. It builds Symbiote and 
 line to add to your shell's profile. It also sets up Symbiote's window, which downloads Electron
 (about 100 MB). To skip the window and use your browser, run `./install.sh --no-app` (about 10 s).
 
-Run `symbiote --help` to check the install. To update Symbiote, run `git pull && ./install.sh` in
-its folder. If an older install left an alias for `symbiote` in `~/.bashrc` or `~/.zshrc`, the
-install says so, and you can remove it.
+To check the install, run `symbiote --help`: it lists the commands. To update Symbiote, run
+`git pull && ./install.sh` in its folder. If an older install left an alias for `symbiote` in
+`~/.bashrc` or `~/.zshrc`, the install says so, and you can remove it.
 
 ### Symbiote's window
 
-If you installed the window, `symbiote view` opens in it. Otherwise it opens your browser. To use a
-browser tab instead of the window, add `--browser`. Closing the window stops `symbiote view`, but
-agents keep running. To start Symbiote without a terminal, pick **Symbiote** in your desktop's app
-list.
+`symbiote view` starts Symbiote in the repository you are in, and runs until you close it. If you
+installed the window, the app opens in it, and closing the window stops `symbiote view`. Otherwise
+the app opens in your browser, and Ctrl+C in the terminal stops it. To use the browser although you
+have the window, add `--browser`. Agents you started keep running either way: you find them again
+when you next run `symbiote view`. To start Symbiote without a terminal, pick **Symbiote** in your
+desktop's app list.
 
 Two limits apply to the window:
 
 - On Ubuntu 24.04 and later, AppArmor can refuse the sandbox that Electron needs. Symbiote then says
   so and opens your browser instead.
-- On WSL, files dragged from Windows never reach the window. Use the **Add files** and **Attach
-  images** buttons instead. Windows' files are under `/mnt/c`.
+- On WSL, you cannot drag files from Windows into the window. Use the page's button instead, such as
+  **Attach Files…** or **Choose Picture…**. Windows' files are under `/mnt/c`.
 
 ## Try it
 
@@ -62,47 +66,51 @@ You need a git repository with a branch checked out that changes some TypeScript
    changed file and its diff.
 2. Press `g` to switch to the **Graph**. Each box is a changed file, with the functions, classes and
    types that changed in it.
-3. Click one to see its diff and the code that uses it.
+3. Click a function to see its diff and the code that uses it.
 
 To print the same comparison in your terminal, run `symbiote diff main`.
 
 ### Start your first workspace
 
-You need Claude Code or Codex. Claude Code starts only in a repository you have trusted. If you have
-never run `claude` in this repository, run it there once and accept its trust prompt.
+A *workspace* is one task for one agent, on a branch of its own. You need Claude Code or Codex.
+Claude Code starts only in a repository you have trusted. If you have never run `claude` in this
+repository, run it there once and accept its trust prompt.
 
 1. In the repository, run `symbiote view`, then press `n`. The **New Workspace** page opens.
 2. Type a **Title**, such as "Add a discount code", and describe the **Goal**. Pick your agent
    under **Agent**, leave **Plan first** on, and click **Start Workspace**.
-3. When the plan is ready, read it in the **Thread** view and click **Approve Plan**.
+3. The workspace's page opens on the agent's terminal. When the plan is ready, the middle of the
+   toolbar says so. Click **Thread**, the conversation with the agent. Read the plan there and click
+   **Approve Plan** under it.
 4. When the agent has finished, click **Review**. Read the changes, then click **Finish Review…**.
-   Pick **Approve** and click the **Approve** button. To ask for changes instead, pick **Request
-   changes**, click **Request Changes**, then **Send to the Agent**.
-5. Click **Merge into**. Symbiote merges your approved commit into the branch the workspace started
-   from, such as `main`. It runs your project's tests, its *check*, on the merge. If they pass, it
-   *lands* the merge: it moves that branch to the merge commit.
+   Pick **Approve** and click the button at the foot. To ask for changes instead, pick **Request
+   changes**, click the button at the foot, then click **Send to the Agent**.
+5. Click **Merge into main**, or into the branch the workspace started from. Symbiote merges the
+   commit you approved and runs your project's tests, its *check*, on the result. If they pass, it
+   *lands* the merge: it moves `main` to the merge commit. If they fail, `main` stays as it was.
 6. Click **Clean Up** to remove the workspace's folder and branch.
 
 ## Review a change as a graph
 
-Read a change by what it touched before you read its lines. Over the graph, Symbiote says what the
-branch is for, what it touches and what to check first. What it is for comes from its workspace's
-brief, its pull request's description or its commits.
+Read a change by what it touched before you read its lines. Above the graph, Symbiote says what the
+branch is for, what it touches and what to check first. It takes what the branch is for from the
+task you gave the agent, from the pull request's description, or from the commits.
 
-Symbiote reads the code on both sides of a change and draws each changed file as a box. In the box
-are the *symbols* that changed: functions, classes, methods and types, and for stylesheets, rules
-and variables. Each says in a word whether it was added, removed, edited or moved. A symbol without
-a word did not change: it calls or uses a changed symbol, or a changed symbol calls or uses it.
-Lines between symbols are these calls and uses. Click a symbol to see its findings, its code, what
-calls it and what it calls.
+Symbiote reads the code on both sides of a change and draws each file as a box. In the box are the
+file's *symbols*: functions, classes, methods and types, and for stylesheets, rules and variables. A
+symbol that changed says how in a word: added, removed, edited or moved. A symbol without a word did
+not change. It is there because it calls or uses a changed symbol, or because a changed symbol calls
+or uses it. Lines between symbols are these calls and uses. Click a symbol to see its findings, its
+code, what calls it and what it calls.
 
-*Findings* mark the changes that may break something:
+*Findings* mark the changes to look at first, because they may break something or leave something
+unfinished:
 
 | Finding | What it means | What to do |
 |---|---|---|
 | `removed-still-referenced` | A removed symbol is still used. | Update the code that uses it, or keep the symbol. |
-| `orphan-added` | Nothing uses a new symbol. | Call it where it should be called, or remove it. |
-| `signature-changed` | A used symbol's parameters or return type changed. | Check its users, above all those the change did not update. |
+| `orphan-added` | A new symbol is used nowhere. | Call it where it should be called, or remove it. |
+| `signature-changed` | The parameters or the return type of a used symbol changed. | Check the code that uses it, above all what the change did not update. |
 | `exported-api-changed` | A published package's export was removed or broke. | Treat it as a breaking change for the package's users. |
 
 A finding is an error (most likely a bug), a warning or info. **Files** lists each changed file
@@ -116,9 +124,9 @@ and each finding.
 comments to it as one review. It needs a token, such as `GITHUB_TOKEN` or `GITLAB_TOKEN`.
 
 To check every pull request, add Symbiote's GitHub Action or its GitLab CI template to your
-repository. They post the findings on the lines they are about, and fail the job on an error. The
-Action uses the job's own `GITHUB_TOKEN`. On GitLab, comments need a `GITLAB_TOKEN` variable. The
-[review guide](docs/guide/review-and-ci.md#run-in-ci) has the workflow to copy.
+repository. Either one comments each finding on its line, and fails the job if a finding is an
+error. The Action uses the job's own `GITHUB_TOKEN`. On GitLab, comments need a `GITLAB_TOKEN`
+variable. The [review guide](docs/guide/review-and-ci.md#run-in-ci) has the workflow to copy.
 
 ### Frameworks and stylesheets
 
@@ -130,22 +138,24 @@ uses it is a finding. See [framework plugins](docs/guide/review-and-ci.md#framew
 
 ## Run agents in workspaces
 
-Run several agents at once. A *workspace* is one task for one agent, with its own branch and its
-own *worktree*: a second working folder of your repository. Agents never work in your own checkout,
-so you keep working while they do. In *normal mode*, when Hive mode is off, you decide each step:
+Run several agents at once. Each workspace has its own branch and its own *worktree*: a second
+working folder of your repository. Agents never work in your own checkout, so you keep working while
+they do. In *normal mode*, when Hive mode is off, you decide each step:
 
-- **Start**: press `n`, pick the kind of work (Feature, Fix, Refactor, Chore or Spike) and answer
-  its question. Your answers become the agent's *brief*, the task in words.
+- **Start**: press `n` and pick the kind of work: Feature, Fix, Refactor, Chore (upkeep, such as
+  docs or dependencies) or Spike (a question to answer). Each kind asks its own question. Your
+  answers become the agent's *brief*, the task in words.
 - **See what needs you**: the sidebar groups your workspaces by what each one needs from you. The
   **Overview** (`t`) lists what waits, the oldest first.
 - **Answer the agent** in its own terminal. The **Thread** view shows the conversation.
-- **Review** the branch's change. In **Finish Review…** you give your *verdict*, the decision and
-  your comments. **Send to the Agent** then types it into the agent's terminal.
-- **Merge**: Symbiote merges in a folder of its own and runs your project's *check*, the commands
-  that test it. Symbiote finds them, or you set them in **Settings**. It lands the merge if the
-  check passes. If the branch conflicts, an agent called the *merger* proposes a resolution for you
-  to approve.
-- **Clean up** removes the worktree and the branch. The workspace stays readable in **History**
+- **Review** the branch's change. In **Finish Review…** you decide: comment, approve or request
+  changes. **Send to the Agent** then types the decision, with your comments, into the agent's
+  terminal.
+- **Merge**: Symbiote merges in a folder of its own and runs your project's check, the commands that
+  test it. Symbiote finds them, or you set them in **Settings**. It lands the merge if the check
+  passes. If the branch conflicts, an agent called the *merger* proposes a resolution for you to
+  approve.
+- **Clean Up** removes the worktree and the branch. The workspace stays readable in **History**
   (`h`).
 
 ![A workspace waiting for you: the agent's plan in the Thread view, with Approve Plan under it](docs/images/plan.png)
@@ -154,19 +164,23 @@ The [workspaces guide](docs/guide/workspaces.md) covers every step and choice.
 
 ## Hive mode
 
-Hand a goal over completely. In Hive mode, Symbiote drives each workspace from its brief to
-landed, and no step waits for you. Turn it on per repository, in **Settings**, **Hive Mode**.
+Hand a goal over completely. In Hive mode, Symbiote takes each workspace from its brief to merged
+code, and no step waits for you. *Hive* is the part of Symbiote that does this. Turn it on for one
+repository at a time, in **Settings**, **Hive Mode**.
 
-1. The agent works the brief, and Hive answers its questions.
-2. Symbiote runs your check after each of the agent's turns, and sends the agent what fails.
+1. The agent works on the brief, and Hive answers its questions.
+2. Each time the agent stops, Hive runs your check, and sends the agent what fails.
 3. A second agent reviews the change. It reports only bugs it proves with a failing test.
 4. Once the check passes and the review finds nothing, Hive lands the work and pushes it. If you
    choose so in **Settings**, it opens a pull or merge request instead, for you to merge.
 
-Hive stops after 3 rounds of fixes. It pauses while your Claude subscription's usage is at 90 % of
-its limit or more. It stops a workspace once it has spent the budget in dollars that you set in
-**Settings**. Turn it on once you trust your tests, because what passes them lands without you. Hive
-drives Claude Code only, and its reviews run on Linux only.
+Hive has limits. It stops a workspace after 3 rounds of fixes, or once the workspace has spent the
+budget you set in **Settings**, in dollars. There is no budget until you set one. It pauses all its
+work while 90 % or more of your Claude subscription's limit is used. The **Overview** lists what
+Hive stopped, and why.
+
+Before you turn Hive on, be sure of your tests, because what passes them lands without you. Hive
+drives Claude Code only, and its reviews need Linux or WSL.
 
 ![A workspace Hive landed: its Run view with the landing, round 2's check and review, and round 1's proven defect](docs/images/hive.png)
 
@@ -179,10 +193,10 @@ each step and its settings.
 where something is decided, why code works the way it does, or what waits for you. It reads your
 checkout and the workspaces' worktrees, and it searches the web.
 
-Nucleus can also start a workspace, answer an agent, or review or merge a branch. It never edits
-files. It may send a message to an agent without asking you, but a start, a verdict, a merge or a
-clean-up waits for your **Confirm**. In Hive mode, Nucleus is called Alpha Ceph: the same agent,
-told what Hive does. It then starts workspaces without asking.
+Nucleus can also act for you: start a workspace, answer an agent, and review, merge or clean up a
+branch. It never edits files. It may send a message to an agent without asking you. Before anything
+else, it waits for your **Confirm**. In Hive mode, Nucleus is called Alpha Ceph. It then starts
+workspaces without asking, and everything else still waits for your **Confirm**.
 
 ![Nucleus's page: asked what waits for you, it lists six workspaces in the order it would take them](docs/images/nucleus.png)
 
@@ -213,26 +227,29 @@ reference](docs/reference/commands.md#keys) lists their keys.
 
 ### Find anything by its name
 
-Press Ctrl+K (⌘K on macOS), or click the magnifier at the top of the sidebar, and type a part of a
-name. The list has workspaces, issues, pages, commands and settings. In a terminal, press
-Ctrl+Shift+K, because Ctrl+K is the shell's own key.
+Press Ctrl+K (⌘K on macOS), or click the magnifier at the top of the sidebar. Type a part of a name,
+then press Enter to open the first result, or pick another with ↑ and ↓. The list has workspaces,
+issues, pages, commands and settings. When you are typing in a terminal of Symbiote's, press
+Ctrl+Shift+K instead: there, Ctrl+K belongs to the shell.
 
 ![The list Ctrl+K opens, over a workspace: "cart" typed, a workspace and a finished one found](docs/images/find.png)
 
 ### Change the background
 
 Symbiote's panes are glass over a picture. To change the picture, open **Settings**, **Appearance**
-and click another one, or choose a picture of your own. **Glass** sets how much of it you see, and
-**None** makes the panes solid. See
-[the background and the look](docs/guide/pages.md#change-the-background-and-the-look).
+and click another one, or click **Choose Picture…** to use one of your own. To see less of it, drag
+the **Glass** slider toward **Tinted**. To have no picture and solid panes, click **None**. From any
+page, Ctrl+K and `background` do the same. See [the background and the
+look](docs/guide/pages.md#change-the-background-and-the-look).
 
 ![Settings, Appearance: seven backgrounds and a picture of your own, the Glass slider, and the accent colours](docs/images/appearance.png)
 
 ## Several Symbiotes in one window
 
-Each `symbiote view` serves one repository. Run `symbiote-nexus` to see every running one as a tab
-of one window, and to open Symbiote in any other repository on your computer. Closing that window
-stops no Symbiote. See [the projects window](docs/guide/pages.md#the-projects-window).
+Each `symbiote view` serves one repository. To see every running one as a tab of one window, run
+`symbiote-nexus`. It opens the *projects window*, where you can also start Symbiote in any other
+repository on your computer. Closing the projects window stops no Symbiote. See [the projects
+window](docs/guide/pages.md#the-projects-window).
 
 ![The projects window: a tab for each running Symbiote, the table of projects, and the picked one's facts beside it](docs/images/nexus.png)
 
@@ -245,25 +262,31 @@ Grafana, run `pnpm logs:up` in Symbiote's folder (it needs Docker). See
 ## What Symbiote writes and sends
 
 Symbiote keeps its files in your repository's `symbiote/` folder: the workspace records, your
-reviews and the agents' threads. Its `symbiote/.gitignore` keeps them out of git, except your
-settings in `config.json` and your rules for the merger in `merge.md`. Commit those two to share
-them. Outside the repository, it
-writes the worktrees in `../<repo>.worktrees/`, a cache in `~/.cache/symbiote` and settings in
-`~/.config/symbiote`. [Files Symbiote keeps](docs/reference/configuration.md#files-symbiote-keeps)
-lists everything.
+reviews and what the agents did. Its `symbiote/.gitignore` keeps them out of git, except two files:
+the project's settings, `config.json`, and your rules for the merger, `merge.md`. Commit those two
+to share them. Whether Hive mode is on is kept elsewhere, so sharing the settings turns Hive on for
+nobody.
 
-Symbiote itself sends three things over the network:
+Outside the repository, Symbiote writes the worktrees in `../<repo>.worktrees/`, a cache in
+`~/.cache/symbiote`, and your own choices, such as the background, in `~/.config/symbiote`. [Files
+Symbiote keeps](docs/reference/configuration.md#files-symbiote-keeps) lists everything.
 
-- **Your Claude usage**, read from `api.anthropic.com` at most every 5 minutes. Set
-  `SYMBIOTE_USAGE=off` to read none.
-- **Pull and merge requests**: `symbiote pr`, CI and Hive call the GitHub or GitLab API.
-- **Pushes**: when Hive lands a workspace, or when you set `merge.push` in `symbiote/config.json`.
-  Otherwise Symbiote pushes nothing.
+Symbiote itself uses the network for three things:
 
-The agents talk to their own services, as they do when you run them. Nucleus searches the
-web, unless you set `nucleus.web` to `false` in the same file (see [Nucleus on the
-web](docs/guide/pages.md#nucleus-on-the-web)). Symbiote's fonts and pages are served by `symbiote
-view` itself.
+- **Your Claude usage.** It asks `api.anthropic.com` at most every 5 minutes, with the token Claude
+  Code stored. To ask nothing, set `SYMBIOTE_USAGE=off`. Hive then cannot pause by usage.
+- **GitHub or GitLab.** The Issues page, `symbiote pr`, CI and Hive call its API. They read issues
+  and requests, and post the reviews you submit. In CI, they post the findings. Hive also comments
+  on the issues it works from, and opens requests if you choose so.
+- **git's own fetches and pushes.** Git's page fetches, pulls and pushes when you click.
+  `symbiote pr` fetches the request's commits. Hive pushes what it lands. A merge of yours is pushed
+  only if you set `merge.push` in `symbiote/config.json`, and your skill library only if you choose
+  so in **Settings**.
+
+The agents talk to their own services, as they do when you run them. Nucleus searches the web,
+unless you set `nucleus.web` to `false` in `symbiote/config.json` (see [Nucleus on the
+web](docs/guide/pages.md#nucleus-on-the-web)). The app loads its pages, fonts and backgrounds from
+`symbiote view` on your machine, and nothing from another site.
 
 ## Limits
 
@@ -287,7 +310,7 @@ view` itself.
 
 ## Development
 
-`./install.sh` is all a checkout needs. To work on Symbiote itself:
+`./install.sh` is all you need to use Symbiote. To work on Symbiote itself, you also need pnpm 12:
 
 ```sh
 pnpm install
