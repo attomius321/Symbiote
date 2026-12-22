@@ -197,8 +197,9 @@
   overflow: auto;
 }
 
-.skills-preview {
-  outline: none;
+/* Its keys scroll it: the ring inside, as its pane would cut one outside. */
+.skills-preview:focus-visible {
+  outline-offset: -3px;
 }
 
 :is(.skills-preview, .skills-new, .skills-library) > h2 {

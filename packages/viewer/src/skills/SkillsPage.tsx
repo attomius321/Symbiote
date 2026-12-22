@@ -60,7 +60,11 @@ export function SkillsPage() {
   const [asking, setAsking] = useState<string | undefined>(undefined);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   /** A save refused because the file changed since it was read; until it is read again. */
-  const [stale, setStale] = useState<{ at: string; version: string; text: string } | null>(null);
+  const [stale, setStale] = useState<{
+    at: string;
+    version: string;
+    how: 'changed' | 'gone';
+  } | null>(null);
   /** A new skill's form, kept while something else is open; why the server did not make it. */
   const [form, setForm] = useState(NOT_MADE);
   const [refused, setRefused] = useState<string | null>(null);
@@ -122,8 +126,8 @@ export function SkillsPage() {
     const { path, version } = current;
     const next = await change({ action: 'save', path, text, version });
     if ('problem' in next) {
-      if (next.problem.includes('since you opened it'))
-        setStale({ at: path, version, text: next.problem });
+      const how = /(gone|changed) since you opened it/.exec(next.problem)?.[1];
+      if (how === 'gone' || how === 'changed') setStale({ at: path, version, how });
       else say(next.problem, true);
       return;
     }
@@ -277,7 +281,7 @@ export function SkillsPage() {
         text={text}
         area={area}
         preview={preview}
-        stale={stale?.at === current.path && stale.version === current.version ? stale.text : null}
+        stale={stale?.at === current.path && stale.version === current.version ? stale.how : null}
         onText={(next) => setDrafts((all) => ({ ...all, [current.path]: next }))}
         onLoad={() => void load()}
         onCode={() => void openCode(current)}

@@ -4,7 +4,6 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { LibraryState, PageAgentConversation, Skill, SkillsState } from '@symbiote/core';
 import { pageAgentStateText } from '../nucleus/page-agent.js';
 import { Help } from '../ui/Help.js';
-import { WarningIcon } from '../ui/icons.js';
 import { FindField } from '../ui/Nothing.js';
 import { moveToRow } from '../ui/row-keys.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
@@ -130,10 +129,11 @@ export function SkillsList({
               {row(
                 LIBRARY,
                 libraryName(library),
-                <>
-                  {!library.exists && <WarningIcon />}
-                  {about(libraryWords(library))}
-                </>,
+                library.exists ? (
+                  about(libraryWords(library))
+                ) : (
+                  <StatusLabel tone="warning">{libraryWords(library)}</StatusLabel>
+                ),
                 null,
                 libraryTip(library),
               )}

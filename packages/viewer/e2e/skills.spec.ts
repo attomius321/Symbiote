@@ -119,7 +119,7 @@ test('lists the skills, checks one as it is typed, saves it, and refuses a save 
   await text(page, 'style').fill(`${changed}Here.\n`);
   await command(page, 'Save').click();
   await expect(editor(page).getByRole('alert')).toContainText(
-    '.claude/skills/style/SKILL.md changed since you opened it',
+    'SKILL.md changed since you opened it. What you typed is kept.',
   );
   await editor(page).getByRole('button', { name: 'Read It Again' }).click();
   await expect(editor(page).getByRole('alert')).toHaveCount(0);

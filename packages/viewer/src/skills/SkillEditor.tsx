@@ -24,8 +24,8 @@ export function SkillEditor({
   area: RefObject<HTMLTextAreaElement | null>;
   /** As it reads, not as it is written. */
   preview: boolean;
-  /** Why it was not saved: its file changed since it was read. */
-  stale: string | null;
+  /** Why it was not saved: its file changed, or went, since it was read. */
+  stale: 'changed' | 'gone' | null;
   onText: (text: string) => void;
   /** Reads the skills again, what is typed kept. */
   onLoad: () => void;
@@ -37,7 +37,10 @@ export function SkillEditor({
       {stale && (
         <div className="card-head skills-stale" role="alert">
           <WarningIcon />
-          <span>{stale}. What you typed here is kept.</span>
+          <span>
+            SKILL.md {stale === 'gone' ? 'is gone' : 'changed'} since you opened it. What you typed
+            is kept.
+          </span>
           <span className="end">
             <button type="button" className="button secondary" onClick={onLoad}>
               Read It Again

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { LibraryChange, LibraryState } from '@symbiote/core';
 import { Help } from '../ui/Help.js';
-import { FileIcon, WarningIcon } from '../ui/icons.js';
+import { FileIcon, FolderIcon } from '../ui/icons.js';
 import { Nothing } from '../ui/Nothing.js';
 import { commitMessage, libraryGitText, libraryName, librarySync } from './library.js';
 
@@ -44,8 +44,10 @@ export function LibraryPane({
   }, [suggested, typed]);
   const pushes = library.commits === 'push';
   const sync = git ? librarySync(git) : '';
-  /** Symbiote commits here: the message, and Commit, Push and Pull. */
+  /** Symbiote commits here: Pull and Push, and with something to commit, its message and Commit. */
   const commits = git && library.commits !== 'none' ? git : null;
+  const pulls = pushes && commits?.upstream !== undefined;
+  const ahead = pushes && (commits?.ahead ?? 0) > 0;
 
   const settings = (kind: 'link' | 'button secondary') => (
     <button type="button" className={kind} onClick={onSettings}>
@@ -56,7 +58,7 @@ export function LibraryPane({
     return (
       <section className="pane skills-pane skills-library" aria-label="Skill library">
         <Nothing
-          icon={<WarningIcon />}
+          icon={<FolderIcon />}
           title="The library’s folder is not there"
           action={settings('button secondary')}
         >
@@ -103,13 +105,13 @@ export function LibraryPane({
           )}
         </>
       )}
-      {commits && (
+      {commits && changes.length > 0 && (
         <form
           id="library-commit"
           aria-label="Commit"
           onSubmit={(event) => {
             event.preventDefault();
-            if (busy || changes.length === 0 || message.trim() === '') return;
+            if (busy || message.trim() === '') return;
             onCommit(message.trim());
             setTyped(false);
           }}
@@ -143,26 +145,28 @@ export function LibraryPane({
           </button>
         </p>
       )}
-      {commits && (
+      {commits && (pulls || ahead || changes.length > 0) && (
         <div className="skills-actions">
-          {pushes && commits.upstream && (
+          {pulls && (
             <button type="button" className="button secondary" disabled={busy} onClick={onPull}>
               Pull
             </button>
           )}
-          {pushes && commits.ahead > 0 && (
+          {ahead && (
             <button type="button" className="button secondary" disabled={busy} onClick={onPush}>
               Push
             </button>
           )}
-          <button
-            type="submit"
-            form="library-commit"
-            className="button"
-            disabled={busy || changes.length === 0 || message.trim() === '' || !commits.branch}
-          >
-            {pushes ? 'Commit and Push' : 'Commit'}
-          </button>
+          {changes.length > 0 && (
+            <button
+              type="submit"
+              form="library-commit"
+              className="button"
+              disabled={busy || message.trim() === '' || !commits.branch}
+            >
+              {pushes ? 'Commit and Push' : 'Commit'}
+            </button>
+          )}
         </div>
       )}
     </section>
