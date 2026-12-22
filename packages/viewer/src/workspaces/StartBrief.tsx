@@ -1,11 +1,11 @@
 // The brief on New Workspace (V18, V24c; V119: a form): what the server makes the agent's brief of, its
 // main part growing with the window, shown as Markdown when asked (V63).
 import { useState, type ReactNode } from 'react';
-import type { BriefPart, CheckGuess, WorkKindSpec, WorkspaceOptions } from '@symbiote/core';
+import type { BriefPart, StartCheck, WorkKindSpec, WorkspaceOptions } from '@symbiote/core';
 import { HINTS, checkFile, morePartsOf, nearLimit, type BriefForm } from './brief.js';
 import { ChevronIcon, FailedIcon, MarkdownIcon } from '../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../ui/markdown.js';
-import { HiveCheckLine, HiveTrustLine, type useHiveStart } from './StartHive.js';
+import { CommandWords, HiveCheckLine, HiveTrustLine, type useHiveStart } from './StartHive.js';
 import { tip } from '../ui/tip.js';
 
 /** The goal (or a kind's main part) as Markdown, as the agent's brief will be drawn (V63). */
@@ -35,7 +35,7 @@ export function StartBrief({
   heading,
   length,
   tooLong,
-  guess,
+  merge,
   hive,
   hiveCheck,
   untrusted,
@@ -51,7 +51,8 @@ export function StartBrief({
   heading: (part: string) => string;
   length: number;
   tooLong: boolean;
-  guess: CheckGuess | null;
+  /** What a merge of it runs, once read; nothing when the project has no check. */
+  merge: StartCheck['merge'];
   hive: boolean;
   hiveCheck: ReturnType<typeof useHiveStart>['check'];
   /** The folder Claude Code does not trust (HV7a): said under Hive's check. */
@@ -158,10 +159,11 @@ export function StartBrief({
             <HiveTrustLine folder={untrusted} />
           </>
         ) : (
-          guess && (
+          merge && (
             <p className="start-said">
               <span>
-                The merge also runs <code>{guess.command}</code>, from {checkFile(guess.source)}.
+                The merge also runs <CommandWords commands={merge.commands} />, from{' '}
+                {checkFile(merge.source)}.
               </span>
             </p>
           )

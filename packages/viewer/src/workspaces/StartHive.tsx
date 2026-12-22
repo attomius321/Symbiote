@@ -57,6 +57,16 @@ export function HiveTrustLine({ folder }: { folder: string | undefined }) {
   );
 }
 
+/** A check's commands in a sentence: "`npm ci`, `npm run lint` and `npm test`". */
+export function CommandWords({ commands }: { commands: readonly string[] }) {
+  return commands.map((command, i) => (
+    <Fragment key={command}>
+      {i > 0 && (i === commands.length - 1 ? ' and ' : ', ')}
+      <code>{command}</code>
+    </Fragment>
+  ));
+}
+
 /** Hive's check, under Done when: its commands and where from; none, said with the warning's sign. */
 export function HiveCheckLine({ check }: { check: HiveState['check'] | null | undefined }) {
   if (check === undefined) return null;
@@ -71,18 +81,11 @@ export function HiveCheckLine({ check }: { check: HiveState['check'] | null | un
       </p>
     );
   }
-  const { commands } = check;
   return (
     <p className="start-said" role="note" aria-label="Hive’s check">
       <span>
-        Hive runs{' '}
-        {commands.map((command, i) => (
-          <Fragment key={command}>
-            {i > 0 && (i === commands.length - 1 ? ' and ' : ', ')}
-            <code>{command}</code>
-          </Fragment>
-        ))}{' '}
-        on each commit, from {checkFile(check.source)}.
+        Hive runs <CommandWords commands={check.commands} /> on each commit, from{' '}
+        {checkFile(check.source)}.
       </span>
     </p>
   );

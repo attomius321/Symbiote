@@ -1927,7 +1927,7 @@ test('Done when names the check guessed at the start commit; switching kinds kee
   // A Feature has no Done when of its own; the merge's check is under it (V93, V119).
   await expect(doneWhen(page)).toHaveValue('');
   await expect(startPage(page)).toContainText(
-    'The merge also runs npm run check, from package.json.',
+    'The merge also runs npm install and npm run check, from package.json.',
   );
 
   await kind(page, 'Fix').click();
@@ -1973,6 +1973,17 @@ test('Done when names the check guessed at the start commit; switching kinds kee
       '## Done when',
       'The table test passes.',
     ].join('\n'),
+  );
+
+  // The checks set in Settings are what a merge runs, whatever package.json has (V119).
+  mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
+  writeFileSync(
+    join(symbiote.repo, 'symbiote/config.json'),
+    JSON.stringify({ merge: { checks: ['npm ci', 'npm run lint', 'npm test'] } }),
+  );
+  await page.goto(`${symbiote.url}start`);
+  await expect(startPage(page)).toContainText(
+    'The merge also runs npm ci, npm run lint and npm test, from symbiote/config.json.',
   );
 });
 

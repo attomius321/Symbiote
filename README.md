@@ -71,17 +71,17 @@ To print the same comparison in your terminal, run `symbiote diff main`.
 You need Claude Code or Codex. Claude Code starts only in a repository you have trusted. If you have
 never run `claude` in this repository, run it there once and accept its trust prompt.
 
-1. In the repository, run `symbiote view`, then press `n`. The **Start a workspace** page opens.
+1. In the repository, run `symbiote view`, then press `n`. The **New Workspace** page opens.
 2. Type a **Title**, such as "Add a discount code", and describe the **Goal**. Pick your agent
-   under **Agent**, leave **Plan first and wait for my OK** on, and click **Start workspace**.
-3. When the plan is ready, read it in the **Thread** tab and click **Approve plan**.
+   under **Agent**, leave **Plan first** on, and click **Start Workspace**.
+3. When the plan is ready, read it in the **Thread** view and click **Approve Plan**.
 4. When the agent has finished, click **Review**. Read the changes, then click **Finish Review…**.
    Pick **Approve** and click the **Approve** button. To ask for changes instead, pick **Request
    changes**, click **Request Changes**, then **Send to the Agent**.
 5. Click **Merge into**. Symbiote merges your approved commit into the branch the workspace started
    from, such as `main`. It runs your project's tests, its *check*, on the merge. If they pass, it
    *lands* the merge: it moves that branch to the merge commit.
-6. Click **Clean up** to remove the workspace's folder and branch.
+6. Click **Clean Up** to remove the workspace's folder and branch.
 
 ## Review a change as a graph
 
@@ -136,9 +136,9 @@ so you keep working while they do. In *normal mode*, when Hive mode is off, you 
 
 - **Start**: press `n`, pick the kind of work (Feature, Fix, Refactor, Chore or Spike) and answer
   its question. Your answers become the agent's *brief*, the task in words.
-- **See what needs you**: the sidenav, the column on the left, groups your workspaces by what each
-  one needs from you. The **Overview** (`t`) lists what waits, the oldest first.
-- **Answer the agent** in its own terminal. The **Thread** tab shows the conversation.
+- **See what needs you**: the sidebar groups your workspaces by what each one needs from you. The
+  **Overview** (`t`) lists what waits, the oldest first.
+- **Answer the agent** in its own terminal. The **Thread** view shows the conversation.
 - **Review** the branch's change. In **Finish Review…** you give your *verdict*, the decision and
   your comments. **Send to the Agent** then types it into the agent's terminal.
 - **Merge**: Symbiote merges in a folder of its own and runs your project's *check*, the commands
@@ -148,7 +148,7 @@ so you keep working while they do. In *normal mode*, when Hive mode is off, you 
 - **Clean up** removes the worktree and the branch. The workspace stays readable in **History**
   (`h`).
 
-![A workspace waiting for you: the agent's plan in the Thread tab, with Approve plan under it](docs/images/workspace.png)
+![A workspace waiting for you: the agent's plan in the Thread view, with Approve Plan in the toolbar](docs/images/plan.png)
 
 The [workspaces guide](docs/guide/workspaces.md) covers every step and choice.
 
@@ -168,7 +168,7 @@ its limit or more. It stops a workspace once it has spent the budget in dollars 
 **Settings**. Turn it on once you trust your tests, because what passes them lands without you. Hive
 drives Claude Code only, and its reviews run on Linux only.
 
-![A workspace Hive landed: its Run tab with the landing, round 2's check and review, and round 1's proven defect](docs/images/hive.png)
+![A workspace Hive landed: its Run view with the landing, round 2's check and review, and round 1's proven defect](docs/images/hive.png)
 
 [Hive mode](docs/reference/configuration.md#hive-mode) in the configuration reference explains
 each step and its settings.
@@ -184,7 +184,7 @@ files. It may send a message to an agent without asking you, but a start, a verd
 clean-up waits for your **Confirm**. In Hive mode, Nucleus is called Alpha Ceph: the same agent,
 told what Hive does. It then starts workspaces without asking.
 
-![Nucleus's page: its terminal, ready for a question, and its Activity tab beside it](docs/images/nucleus.png)
+![Nucleus's page: its answer to a question in its terminal, and what you can ask it beside it](docs/images/nucleus.png)
 
 See [Nucleus](docs/guide/pages.md#nucleus), and [Symbiote's tools for your own
 agent](docs/reference/commands.md#symbiotes-tools-for-your-own-agent).
@@ -210,6 +210,21 @@ reference](docs/reference/commands.md#keys) lists their keys.
 - **Issues** (`u`) lists and reads the GitHub or GitLab issues of the repository. In Hive mode, Hive
   can start work from an issue.
 - **Settings** (`s`) holds the check, Hive mode, the agents' models and prompts, and the look.
+
+### Find anything by its name
+
+Press Ctrl+K (⌘K on macOS), or click the magnifier at the top of the sidebar, and type a part of a
+name. The list has workspaces, issues, pages, commands and settings. In a terminal, press
+Ctrl+Shift+K, because Ctrl+K is the shell's own key.
+
+### Change the background
+
+Symbiote's panes are glass over a picture. To change the picture, open **Settings**, **Appearance**
+and click another one, or choose a picture of your own. **Glass** sets how much of it you see, and
+**None** makes the panes solid. See
+[the background and the look](docs/guide/pages.md#change-the-background-and-the-look).
+
+![Settings, Appearance: seven backgrounds and a picture of your own, the Glass slider, and the accent colours](docs/images/appearance.png)
 
 ## Several Symbiotes in one window
 

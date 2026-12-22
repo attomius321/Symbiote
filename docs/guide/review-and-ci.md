@@ -12,10 +12,11 @@ Pick the way that matches what you want to review:
 
 - **Your branch against another**: run `symbiote view main` in the repository. To print the same
   comparison in the terminal, run `symbiote diff main`.
-- **Any branch**: on **Git**, select one of the branch's commits, press `r`, and pick the
-  branch (a commit can be on several). Symbiote compares the branch's newest commit with the
-  commit where the branch left the default branch.
-- **Two commits**: on **Git**, press `x`, click two commits, then click **Compare**. The older
+- **Any local branch**: on **Git**, right-click the branch in the column on the left and pick
+  **Review**. Symbiote compares the branch's newest commit with the commit where the branch left the
+  default branch.
+- **One commit**: on **Git**, select the commit and click **Review This Commit** in its details.
+- **Two commits**: on **Git**, press `x`, click the two commits, then click **Compare**. The older
   commit is the base.
 - **A pull request or a merge request**: run `symbiote pr <number>`. See
   [Review a pull or merge request](#review-a-pull-or-merge-request).

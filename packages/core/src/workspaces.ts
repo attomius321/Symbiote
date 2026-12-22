@@ -53,6 +53,12 @@ export interface CheckGuess {
   source: string;
 }
 
+/** What the start page asks of a commit: its check, guessed, and what a merge runs (V119). */
+export interface StartCheck extends Partial<CheckGuess> {
+  /** `merge.checks`, else the guess after its install; absent when neither. */
+  merge?: { commands: string[]; source: string };
+}
+
 /**
  * The forge issue a Hive workspace was started from (HV10, decision 1013): the classifier took it
  * on the snapshot `hash` names. Set only by the start from an issue (decision 1061).

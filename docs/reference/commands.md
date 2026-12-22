@@ -200,10 +200,10 @@ The other keys work when the focus is not in a text box. Git also lists its keys
 | Esc | Back to the commits from a file shown; stop comparing | Close the comment box | Close the detail panel |
 | Alt+← | | | Back to the symbol you came from by a name in the detail panel; without one, the browser's Back |
 | [ | | Hide the change's list, or show it again | The same |
-| ] | | Show or hide the change's facts | Show or hide the selected symbol's details; with nothing selected, the change's facts |
+| ] | | Hide the inspector, or show it again. It has what the change is: its commits, its findings, its workspace | The same. With a symbol selected, it has the symbol's details |
 
 These keys work on the Overview, Live, Git, Nucleus, Skills, Monitor, Issues, History, Settings
-and a workspace's page. In a change, only n and [ work.
+and a workspace's page. In a change, n, w, [ and ] work too.
 
 | Key | What it does |
 |---|---|
@@ -218,7 +218,7 @@ and a workspace's page. In a change, only n and [ work.
 | h | History: the cleaned-up workspaces. ↑ and ↓ move between them in its list. |
 | w | Move to the workspaces in the sidebar. ↑ and ↓ move between them, and Enter opens one. |
 | [ | Hide the sidebar, or show it again |
-| ] | Hide or show the inspector, the pane at the right |
+| ] | Hide the inspector, the pane at the right, or show it again |
 
 On **Live**, these keys pick something in the graph and open what is picked. The tooltip of a button
 in the details names its key, and the **?** beside the page's title lists every key.
@@ -234,7 +234,7 @@ in the details names its key, and the **?** beside the page's title lists every 
 | y | Pick the next thing that waits for you | The same |
 | f | Show the whole graph | The same |
 | +, − | Zoom in or out | The same |
-| ] | Hide or show the details | The same |
+| ] | Hide the inspector, which has the details, or show it again | The same |
 | Esc | Pick nothing: the details show what waits for you and which agents work | Pick nothing: the details show what is in flight and how Hive is set |
 | ? | Show every key | The same |
 

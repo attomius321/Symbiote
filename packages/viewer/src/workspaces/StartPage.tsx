@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type {
   CheckGuess,
+  StartCheck,
   PermissionMode,
   RefList,
   WorkKindSpec,
@@ -196,6 +197,7 @@ function StartForm({
     () => readDraft(draft, kinds, null) ?? newForm(specOf('feature'), null),
   );
   const [guess, setGuess] = useState<CheckGuess | null>(null);
+  const [merge, setMerge] = useState<StartCheck['merge']>();
   // The one file picker of the page: Attach Files….
   const picker = useRef<HTMLInputElement>(null);
   // The run's choices as the draft kept them (V30b); else the agents installed, the default first
@@ -242,12 +244,15 @@ function StartForm({
   const [dropping, setDropping] = useState(false);
   const spec = specOf(form.kind);
 
-  // The check command, guessed at the commit it starts from (V24b); words until it comes.
+  // The check command, guessed at the commit it starts from (V24b); words until it comes. With it,
+  // what the merge runs: the checks set in Settings, whatever the commit has (V119).
   useEffect(() => {
     let current = true;
-    getJson<Partial<CheckGuess>>(`/api/workspaces/check?at=${base.sha}`)
+    getJson<StartCheck>(`/api/workspaces/check?at=${base.sha}`)
       .then((found) => {
-        if (!current || !found.command || !found.source) return;
+        if (!current) return;
+        setMerge(found.merge);
+        if (!found.command || !found.source) return;
         const next = { command: found.command, source: found.source };
         setGuess(next);
         setForm((f) => withCheck(f, specOf(f.kind), null, next));
@@ -506,7 +511,7 @@ function StartForm({
               heading={heading}
               length={length}
               tooLong={tooLong}
-              guess={guess}
+              merge={merge}
               hive={hive}
               hiveCheck={hiveCheck}
               untrusted={untrusted}

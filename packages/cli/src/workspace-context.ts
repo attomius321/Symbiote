@@ -5,6 +5,7 @@ import type {
   AgentKind,
   BranchMerge,
   CheckGuess,
+  StartCheck,
   WorkspaceAgainst,
   WorkspaceChanges,
   WorkspaceDocument,
@@ -107,6 +108,11 @@ export interface Workspaces {
    * (V24b), for the start page's Done when; null when none is found.
    */
   check(at: string): Promise<CheckGuess | null>;
+  /**
+   * What a merge of a workspace started at the commit runs (V119): `merge.checks`, else the command
+   * guessed there after its install; null when neither. The start page says it under Done when.
+   */
+  mergeCheck(at: string): Promise<StartCheck['merge'] | null>;
   /**
    * The start page's draft (V24c, decision 128): kept in Symbiote's cache for the repository, so a
    * new `symbiote view` (another port, other browser storage) has it; `{}` when none.
