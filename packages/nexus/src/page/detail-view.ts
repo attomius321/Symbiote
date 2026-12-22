@@ -1,34 +1,14 @@
-// The picked repository's card (NX5, decisions 908, 913, 914, 916): its head (its state, its name,
-// its status, what can be done with it), then why it did not open or what it waits for, its path
-// as crumbs, its facts, its checkouts, the folder it is in; a folder's card its own folders and
-// (NX6, decision 929) Open Symbiote, which asks, then `git init`s it. What it shows is `main.ts`'s
-// to read; this draws it, again only when it changed.
+// The picked project (NX5, decisions 908, 913, 914, 916; V119), in the inspector: what can be done
+// with it, why it did not open or what it waits for, its facts, its other checkouts, what lies beside
+// it; a folder's (NX6, decision 929) the folders in it, and Open, which asks, then `git init`s it.
+// What it shows is `home.ts`'s to read; this draws it, again only when it changed.
 import type { Folder } from '../folders.js';
 import type { Found } from '../scan.js';
-import {
-  ARROW_UP_RIGHT,
-  CHECK,
-  CIRCLE_CHECK,
-  CIRCLE_DOT,
-  CIRCLE_X,
-  COPY,
-  el,
-  FOLDER,
-  FOLDER_OPEN,
-  HOUSE,
-  icon,
-  loading,
-  pinButton,
-  SEARCH,
-  SPIN,
-  STOP,
-  TERMINAL,
-  type Child,
-} from './dom.js';
-import { rowLead, rowParts } from './list-view.js';
+import { el, failedSign, FOLDER, icon, loading, type Child } from './dom.js';
+import { moreActions, type MoreActions } from './more-actions.js';
 import type { CardKind } from './pick.js';
 import { shownPath, type Row } from './search.js';
-import { changesText, checkoutText, sinceText, timeText } from './tabs.js';
+import { changesText, checkoutText, momentText, timeText } from './tabs.js';
 
 export interface CardState {
   kind: CardKind;
@@ -37,18 +17,16 @@ export interface CardState {
   now: Date;
   /** The repository's checkouts; undefined while they are read. */
   checkouts: Found[] | null | undefined;
-  /** The folder's own entries (a folder's card) or the folder it is in (a repository's). */
+  /** The folder's own entries (a folder's) or those of the folder it is in (a repository's). */
   listing: Folder[] | null | undefined;
   /** Why it did not open. */
   failed: string | null;
-  /** A folder's Symbiote starting (after `git init`). */
+  /** Its Symbiote is starting (a folder's too, after `git init`). */
   starting: boolean;
   /** Why the folder cannot be made a repository (home, the top, a drive); null when it can. */
   refused: string | null;
   /** The path just copied. */
   copied: boolean;
-  /** Rows of the card's lists as the list would draw them (their Symbiote, their pin). */
-  rowOf: (folder: Folder) => Row;
 }
 
 export interface CardHandlers {
@@ -57,455 +35,336 @@ export interface CardHandlers {
   stop: (row: Row, from: HTMLElement) => void;
   pin: (row: Row, pinned: boolean) => void;
   copy: (row: Row) => void;
-  /** Types a path into the list's field: a crumb, a folder or repository in the card. */
+  /** Types a path into the field: a part of the path, a folder or a repository listed. */
   type: (text: string) => void;
   /** Shows a folder's folders: in home's tree, else typed into the field. */
   goIn: (row: Row) => void;
 }
 
-const status = (tone: string | null, paths: string, words: string, spin = false) => {
-  const mark = icon(paths, true);
-  if (spin) mark.classList.add('spin');
-  return el('span', { class: 'status-label', ...(tone ? { 'data-tone': tone } : {}) }, mark, words);
-};
+/** A file's or a folder's name and where it is, in a section of the inspector. */
+interface Listed {
+  name: string;
+  path: string;
+  repository: boolean;
+  /** At its row's end: the branch it has. */
+  end?: string;
+}
 
 export function detailView(handlers: CardHandlers): {
   element: HTMLElement;
   draw(state: CardState): void;
 } {
-  const element = el('section', { class: 'nexus-card nexus-detail', 'aria-label': 'The pick' });
+  const body = el('div', { class: 'inspector-body' });
+  const element = el('aside', { class: 'inspector nexus-detail' }, body);
   let drawn = '';
+  let more: MoreActions | null = null;
+  /** The path shown, and a drawing put off while its menu is open: it would close it. */
+  let shown: string | null = null;
+  let held: CardState | null = null;
 
-  const button = (
-    words: Child[],
+  /** A button; `name`, for a screen reader: whose it is. */
+  function button(
+    words: Child,
     onClick: (from: HTMLElement) => void,
     {
       kind = '',
-      label,
+      name,
       disabled = false,
-    }: { kind?: string; label?: string; disabled?: boolean } = {},
-  ) => {
-    const b = el(
+    }: { kind?: string; name?: string; disabled?: boolean } = {},
+  ) {
+    const node = el(
       'button',
       {
         type: 'button',
         class: kind ? `button ${kind}` : 'button',
-        ...(label ? { 'aria-label': label } : {}),
+        ...(name ? { 'aria-label': name } : {}),
         disabled,
       },
-      ...words,
+      words,
     );
-    b.addEventListener('click', () => onClick(b));
-    return b;
-  };
+    node.addEventListener('click', () => onClick(node));
+    return node;
+  }
 
-  /** A path as crumbs from home (or the top): each a button that lists it, the last the one shown. */
-  function crumbs(path: string, home: string, folder: boolean): HTMLElement {
+  const starting = () => button(loading('Starting…'), () => undefined, { disabled: true });
+
+  /** A path from home (or the top), each folder of it a button that lists it in the table. */
+  function crumbs(path: string, home: string): HTMLElement {
     const inHome = path === home || path.startsWith(`${home}/`);
     const start = inHome ? home : '/';
     const parts = path.slice(start.length).split('/').filter(Boolean);
-    const items: Child[] = [];
-    const crumb = (at: string, label: Child, name: string, last: boolean) => {
-      if (last) {
-        return el(
-          'span',
-          { class: 'nexus-crumb', 'aria-current': 'page' },
-          label,
-          folder ? '/' : '',
-        );
-      }
-      const b = el('button', { type: 'button', class: 'nexus-crumb', 'aria-label': name }, label);
-      b.addEventListener('click', () =>
-        handlers.type(`${shownPath(at, home)}/`.replace(/^\/\/$/, '/')),
+    const crumb = (at: string, words: string, name: string, last: boolean): Child => {
+      if (last) return words;
+      const node = el(
+        'button',
+        { type: 'button', class: 'nexus-crumb', 'aria-label': name, title: `List ${name}` },
+        words,
       );
-      return b;
+      const typed = shownPath(at, home);
+      node.addEventListener('click', () => handlers.type(typed === '/' ? '/' : `${typed}/`));
+      return node;
     };
-    items.push(
-      crumb(
-        start,
-        inHome ? icon(HOUSE, true) : '/',
-        inHome ? 'Home' : 'The top',
-        parts.length === 0,
-      ),
-    );
-    let at = start === '/' ? '' : start;
+    const items: Child[] = [
+      inHome
+        ? crumb(home, '~', 'your home folder', parts.length === 0)
+        : crumb('/', '/', 'the top folder', parts.length === 0),
+    ];
+    let at = inHome ? home : '';
     parts.forEach((name, n) => {
       at = `${at}/${name}`;
-      items.push(el('span', { class: 'nexus-crumb-sep', 'aria-hidden': 'true' }, '/'));
+      if (inHome || n > 0) items.push('/');
       items.push(crumb(at, name, name, n === parts.length - 1));
     });
-    return el('nav', { class: 'nexus-crumbs', 'aria-label': 'Its path' }, ...items);
+    return el('span', { class: 'nexus-crumbs' }, ...items);
   }
 
-  /** A list inside the card: rows that type their path into the field. */
-  function subCard(
-    name: Child | Child[],
-    label: string,
-    end: string,
-    rows: Row[],
-    state: CardState,
-    current?: string,
-  ) {
-    return el(
-      'div',
-      { class: 'nexus-sub', role: 'group', 'aria-label': label },
-      el(
-        'div',
-        { class: 'nexus-sub-head' },
-        el('span', { class: 'nexus-sub-name' }, ...(Array.isArray(name) ? name : [name])),
-        el('span', { class: 'count' }, String(rows.length)),
-        el('span', { class: 'nexus-sub-end' }, end),
-      ),
-      el(
-        'div',
-        { class: 'nexus-sub-rows' },
-        ...rows.map((row) => {
-          const b = el(
-            'button',
-            {
-              type: 'button',
-              class: row.path === current ? 'nexus-row picked' : 'nexus-row',
-              'data-path': row.path,
-            },
-            ...rowParts(row, { home: state.home, now: state.now }),
-          );
-          b.addEventListener('click', () =>
-            handlers.type(
-              row.repository
-                ? shownPath(row.path, state.home)
-                : `${shownPath(row.path, state.home)}/`,
-            ),
-          );
-          return b;
-        }),
-      ),
-    );
-  }
-
-  function facts(pairs: [string, Child][]): HTMLElement {
-    return el(
+  const facts = (pairs: [string, Child][]) =>
+    el(
       'dl',
-      { class: 'nexus-facts' },
+      { class: 'fact-list' },
       ...pairs.flatMap(([name, value]) => [el('dt', {}, name), el('dd', {}, value)]),
     );
+
+  const note = (...words: Child[]) => el('p', { class: 'nexus-note' }, ...words);
+
+  const problem = (words: string) =>
+    el('p', { class: 'nexus-note failed', role: 'alert' }, failedSign(), el('span', {}, words));
+
+  /** The first section: the name, what can be done, what to know first, the facts. */
+  function about(
+    row: Row,
+    state: CardState,
+    actions: Child[],
+    notes: Child[],
+    pairs: [string, Child][],
+  ): HTMLElement {
+    more = moreActions(
+      [
+        // A pin whose folder is gone has Unpin as its button.
+        ...(row.missing
+          ? []
+          : [
+              {
+                label: row.pinned ? 'Unpin' : 'Pin',
+                onSelect: () => handlers.pin(row, !row.pinned),
+              },
+            ]),
+        { label: 'Copy Path', onSelect: () => handlers.copy(row) },
+      ],
+      { name: row.name, done: state.copied ? 'Copied' : null, closed },
+    );
+    return el(
+      'section',
+      { class: 'inspector-section' },
+      el('div', { class: 'nexus-detail-head' }, el('h2', {}, row.name), more.element),
+      el('div', { class: 'nexus-detail-actions' }, ...actions),
+      ...notes,
+      facts([['Folder', crumbs(row.path, state.home)], ...pairs]),
+    );
   }
 
-  const notice = (paths: string, words: Child[], tone = '') =>
-    el(
-      'div',
-      {
-        class: tone ? `nexus-notice ${tone}` : 'nexus-notice',
-        ...(tone === 'error' ? { role: 'alert' } : {}),
-      },
-      icon(paths, true),
-      el('span', {}, ...words),
+  /** A section of names: each types its path into the field, which lists the folder it is in. */
+  function names(
+    kind: 'checkouts' | 'beside' | 'in',
+    title: string,
+    items: readonly Listed[],
+    home: string,
+    current?: string,
+  ) {
+    const id = `nexus-names-${kind}`;
+    return el(
+      'section',
+      { class: 'inspector-section', role: 'group', 'aria-labelledby': id },
+      el('h3', { class: 'section-head', id }, title),
+      ...items.map((item) => {
+        const path = shownPath(item.path, home);
+        const node = el(
+          'button',
+          {
+            type: 'button',
+            class: 'nexus-file',
+            title: path,
+            ...(item.path === current ? { 'aria-current': 'true' } : {}),
+          },
+          icon(FOLDER),
+          el('span', { class: 'nexus-row-name' }, item.name),
+          item.end && el('span', { class: 'nexus-file-end' }, item.end),
+        );
+        node.addEventListener('click', () => handlers.type(item.repository ? path : `${path}/`));
+        return node;
+      }),
     );
-
-  function copyButton(row: Row, copied: boolean) {
-    const b = el(
-      'button',
-      {
-        type: 'button',
-        class: 'icon-button nexus-copy',
-        'aria-label': copied ? 'Copied' : `Copy ${row.name}'s path`,
-      },
-      icon(copied ? CHECK : COPY, true),
-    );
-    b.addEventListener('click', () => handlers.copy(row));
-    return b;
   }
 
   function repositoryCard(row: Row, state: CardState): Child[] {
     const { kind, now, home } = state;
-    const lead = kind === 'starting' ? rowLead(row, true) : rowLead(row, false);
-    const label =
-      kind === 'running'
-        ? status('ok', CIRCLE_CHECK, 'Running')
-        : kind === 'starting'
-          ? status('run', SPIN, 'Starting', true)
-          : kind === 'failed'
-            ? status('error', CIRCLE_X, 'Did not open')
-            : status(null, CIRCLE_DOT, 'Not running');
-    const actions: Child[] = [
-      copyButton(row, state.copied),
-      pinButton('nexus-detail-pin', { name: row.name, path: row.path, pinned: !!row.pinned }, () =>
-        handlers.pin(row, !row.pinned),
-      ),
-    ];
-    if (kind === 'running') {
-      actions.push(
-        button([icon(STOP, true), 'Stop'], (from) => handlers.stop(row, from), {
-          kind: 'danger',
-          label: `Stop ${row.name}`,
-        }),
-        button(['Show', icon(ARROW_UP_RIGHT, true)], () => handlers.show(row), {
-          label: `Show ${row.name}`,
-        }),
-      );
-    } else if (kind === 'starting') {
-      actions.push(button([loading('Starting…')], () => undefined, { disabled: true }));
-    } else {
-      actions.push(
-        button([kind === 'failed' ? 'Try again' : 'Open Symbiote'], () => handlers.open(row)),
-      );
-    }
-    const body: Child[] = [];
-    if (kind === 'starting') {
-      body.push(
-        notice(
-          SPIN,
-          [
-            el('code', {}, 'symbiote view'),
-            ` is starting in ${shownPath(row.path, home)}. Its tab opens once it serves.`,
-          ],
-          'run',
-        ),
-      );
-    }
-    if (kind === 'failed' && state.failed) {
-      body.push(notice(CIRCLE_X, [`${row.name} did not open: ${state.failed}`], 'error'));
-    }
-    body.push(crumbs(row.path, home, false));
-    const checkout =
-      row.branch !== undefined
-        ? row.branch
-        : row.detached !== undefined
-          ? checkoutText({ branch: null, head: row.detached })
-          : 'no commits';
-    const tab = row.tab;
-    body.push(
-      facts(
-        tab
-          ? [
-              ['Branch', el('code', {}, checkoutText(tab))],
-              ['Changes', changesText(tab.changed)],
-              ['Running', sinceText(tab.started, now)],
-              ['Serves at', el('code', {}, tab.url.replace(/^http:\/\/|\/$/g, ''))],
-            ]
-          : [
-              ['Branch', el('code', {}, checkout)],
-              ['Opened before', row.opened ? timeText(row.opened, now) : 'Not with this nexus'],
-              ...(row.pinned
-                ? [['Pinned', 'Kept in Symbiote’s settings'] as [string, Child]]
-                : row.found
-                  ? [['Found', 'In home, by the scan'] as [string, Child]]
-                  : []),
-            ],
-      ),
-    );
+    const { tab } = row;
+    const actions: Child[] = tab
+      ? [
+          button('Show', () => handlers.show(row), { name: `Show ${row.name}` }),
+          button('Stop', (from) => handlers.stop(row, from), {
+            kind: 'secondary',
+            name: `Stop ${row.name}`,
+          }),
+        ]
+      : [
+          kind === 'starting'
+            ? starting()
+            : button(kind === 'failed' ? 'Try Again' : 'Open', () => handlers.open(row), {
+                name: `${kind === 'failed' ? 'Try Again: ' : 'Open '}${row.name}`,
+              }),
+        ];
+    const pairs: [string, Child][] = tab
+      ? [
+          ['Branch', checkoutText(tab)],
+          ['Changes', changesText(tab.changed)],
+          ['Running', momentText('since', tab.started, now)],
+          ['Serves at', tab.url.replace(/^http:\/\/|\/$/g, '')],
+        ]
+      : [
+          ['Branch', checkoutText({ branch: row.branch ?? null, head: row.detached ?? null })],
+          ...(row.opened ? [['Opened', timeText(row.opened, now)] as [string, Child]] : []),
+        ];
     const checkouts = state.checkouts ?? [];
-    if (checkouts.length > 1) {
-      body.push(
-        subCard(
+    const parent = row.path.slice(0, row.path.lastIndexOf('/')) || '/';
+    const own = new Set([row.path, ...checkouts.map((found) => found.path)]);
+    const beside = (state.listing ?? []).filter((entry) => !own.has(entry.path));
+    return [
+      about(
+        row,
+        state,
+        actions,
+        [
+          kind === 'starting' && note('Its tab opens as soon as it answers.'),
+          kind === 'failed' &&
+            state.failed !== null &&
+            problem(`${row.name} did not open: ${state.failed}`),
+        ],
+        pairs,
+      ),
+      checkouts.length > 1 &&
+        names(
+          'checkouts',
           'Checkouts of this repository',
-          'Checkouts of this repository',
-          'the folder and its worktrees',
-          checkouts.map((found) => state.rowOf({ ...found, repository: true })),
-          state,
+          checkouts.map((found) => ({
+            name: found.name,
+            path: found.path,
+            repository: true,
+            end: checkoutText({ branch: found.branch ?? null, head: found.detached ?? null }),
+          })),
+          home,
           row.path,
         ),
-      );
-    }
-    const parent = row.path.slice(0, row.path.lastIndexOf('/')) || '/';
-    const skip = new Set([row.path, ...checkouts.map((c) => c.path)]);
-    if (state.listing) {
-      body.push(
-        subCard(
-          [icon(FOLDER_OPEN, true), `${shownPath(parent, home)}/`],
-          'The folder it is in',
-          'the folder it is in',
-          state.listing.filter((entry) => !skip.has(entry.path)).map(state.rowOf),
-          state,
-        ),
-      );
-    }
-    return [
-      head(lead, row.name, label, actions),
-      el('div', { class: 'nexus-detail-body' }, ...body),
+      beside.length > 0 && names('beside', `Beside it in ${shownPath(parent, home)}`, beside, home),
     ];
   }
 
   function folderCard(row: Row, state: CardState): Child[] {
     const where = shownPath(row.path, state.home);
-    const label = state.starting
-      ? status('run', SPIN, 'Starting', true)
-      : state.failed
-        ? status('error', CIRCLE_X, 'Did not open')
-        : status(null, FOLDER, row.pinned ? 'Pinned folder' : 'Folder');
-    const go = button(['Go in'], () => handlers.goIn(row), {
-      kind: 'secondary',
-      label: `Go into ${row.name}`,
-    });
     const actions: Child[] = [
-      copyButton(row, state.copied),
-      pinButton('nexus-detail-pin', { name: row.name, path: row.path, pinned: !!row.pinned }, () =>
-        handlers.pin(row, !row.pinned),
-      ),
-      go,
+      state.starting
+        ? starting()
+        : state.refused === null &&
+          button(state.failed ? 'Try Again' : 'Open', () => handlers.open(row), {
+            name: `${state.failed ? 'Try Again: ' : 'Open '}${row.name}`,
+          }),
+      button('Go In', () => handlers.goIn(row), {
+        kind: 'secondary',
+        name: `Go In: ${row.name}`,
+      }),
     ];
-    if (state.starting) {
-      actions.push(button([loading('Starting…')], () => undefined, { disabled: true }));
-    } else if (state.refused === null) {
-      actions.push(
-        button([state.failed ? 'Try again' : 'Open Symbiote'], () => handlers.open(row), {
-          label: `Open Symbiote in ${row.name}`,
+    const notes: Child[] = state.failed
+      ? [problem(`${row.name} did not open: ${state.failed}`)]
+      : state.starting
+        ? [note('Its tab opens as soon as it answers.')]
+        : state.refused !== null
+          ? [note(state.refused)]
+          : [
+              note(
+                'No git repository here. Open asks first, then runs ',
+                el('code', {}, 'git init'),
+                ': it adds a .git folder and nothing else.',
+              ),
+            ];
+    return [
+      about(row, state, actions, notes, []),
+      state.listing === undefined
+        ? el('section', { class: 'inspector-section' }, loading(`Reading ${where}…`, 'p'))
+        : state.listing === null
+          ? el('section', { class: 'inspector-section' }, note(`${where} could not be read.`))
+          : state.listing.length > 0 && names('in', `In ${where}`, state.listing, state.home),
+    ];
+  }
+
+  const goneCard = (row: Row, state: CardState): Child[] => [
+    about(
+      row,
+      state,
+      [
+        button('Unpin', () => handlers.pin(row, false), {
+          kind: 'secondary',
+          name: `Unpin ${row.name}`,
         }),
-      );
-    }
-    const body: Child[] = [];
-    if (state.failed) {
-      body.push(notice(CIRCLE_X, [`${row.name} did not open: ${state.failed}`], 'error'));
-    } else if (state.refused !== null) {
-      body.push(notice(FOLDER, [state.refused]));
-    } else if (state.starting) {
-      body.push(
-        notice(
-          SPIN,
-          [
-            el('code', {}, 'symbiote view'),
-            ` is starting in ${where}. Its tab opens once it serves.`,
-          ],
-          'run',
-        ),
-      );
-    } else {
-      body.push(
-        notice(TERMINAL, [
-          'No git repository here. Open Symbiote asks first, then runs ',
-          el('code', {}, 'git init'),
-          ` in ${where}: a .git folder is added, nothing else, and no commit is made.`,
-        ]),
-      );
-    }
-    body.push(crumbs(row.path, state.home, true));
-    if (state.listing === undefined)
-      body.push(el('p', { class: 'nexus-card-note' }, loading(`Reading ${where}…`)));
-    else if (state.listing === null)
-      body.push(el('p', { class: 'nexus-card-note' }, `${where} could not be read.`));
-    else {
-      body.push(
-        subCard(
-          [icon(FOLDER_OPEN, true), `${where}/`],
-          `In ${where}`,
-          'its folders, read as it is picked',
-          state.listing.map(state.rowOf),
-          state,
-        ),
-      );
-    }
-    return [
-      head(rowLead(row, state.starting), `${row.name}/`, label, actions),
-      el('div', { class: 'nexus-detail-body' }, ...body),
-    ];
-  }
-
-  function goneCard(row: Row, state: CardState): Child[] {
-    const unpin = button(['Unpin'], () => handlers.pin(row, false), {
-      kind: 'secondary',
-      label: `Unpin ${row.name}`,
-    });
-    return [
-      head(rowLead(row, false), row.name, status('error', CIRCLE_X, 'Folder gone'), [
-        copyButton(row, state.copied),
-        unpin,
-      ]),
-      el(
-        'div',
-        { class: 'nexus-detail-body' },
-        notice(FOLDER, [
+      ],
+      [
+        note(
           `${shownPath(row.path, state.home)} is no longer there: moved, renamed or deleted. It stays pinned until you unpin it, in case it comes back.`,
-        ]),
-      ),
-    ];
-  }
-
-  function noneCard(): Child[] {
-    return [
-      el(
-        'div',
-        { class: 'nexus-detail-none' },
-        el('h2', {}, 'Nothing picked'),
-        el('p', {}, 'Pick a repository in the list to see it here.'),
-        el(
-          'div',
-          { class: 'nexus-tips' },
-          el('p', {}, icon(SEARCH, true), 'Type any part of a name or path'),
-          el(
-            'p',
-            {},
-            icon(FOLDER, true),
-            'Start with ',
-            el('code', {}, '~/'),
-            ' or ',
-            el('code', {}, '/'),
-            ' to type a path, Tab completing it',
-          ),
-          el(
-            'p',
-            {},
-            icon(TERMINAL, true),
-            'Or run ',
-            el('code', {}, 'symbiote view'),
-            ' in a repository',
-          ),
         ),
-      ),
-    ];
+      ],
+      [],
+    ),
+  ];
+
+  function closed(): void {
+    const next = held;
+    held = null;
+    if (next) draw(next);
   }
 
-  function head(lead: Element, name: string, label: Element, actions: Child[]): HTMLElement {
-    return el(
-      'header',
-      { class: 'nexus-detail-head' },
-      el('span', { class: 'nexus-detail-lead' }, lead),
-      el('h2', {}, name),
-      label,
-      el('div', { class: 'nexus-detail-actions' }, ...actions),
+  function draw(state: CardState): void {
+    const { row } = state;
+    if (more?.isOpen() && row?.path === shown) {
+      held = state;
+      return;
+    }
+    const key = JSON.stringify([
+      state.kind,
+      row,
+      state.home,
+      state.checkouts,
+      state.listing,
+      state.failed,
+      state.starting,
+      state.refused,
+      state.copied,
+      state.now.toDateString(),
+    ]);
+    if (key === drawn) return;
+    drawn = key;
+    // The focus stays on what had it: the button of the same name, or the menu's.
+    const active = document.activeElement;
+    const focused = element.contains(active) ? active : null;
+    const inMenu = more?.element.contains(focused) === true;
+    const label = focused?.getAttribute('aria-label') ?? focused?.textContent;
+    more = null;
+    if (row?.path !== shown) body.scrollTop = 0;
+    shown = row?.path ?? null;
+    element.setAttribute('aria-label', row ? row.name : 'No project picked');
+    const parts: Child[] =
+      row === null || state.kind === 'none'
+        ? [el('p', { class: 'nexus-none' }, 'No project picked')]
+        : state.kind === 'gone'
+          ? goneCard(row, state)
+          : state.kind === 'folder'
+            ? folderCard(row, state)
+            : repositoryCard(row, state);
+    body.replaceChildren(...parts.filter((part): part is Node | string => !!part));
+    const again = [...body.querySelectorAll('button')].find(
+      (node) => (node.getAttribute('aria-label') ?? node.textContent) === label,
     );
+    if (inMenu) (more as MoreActions | null)?.button.focus();
+    else if (focused) again?.focus();
   }
 
-  return {
-    element,
-    draw(state) {
-      const key = JSON.stringify([
-        state.kind,
-        state.row,
-        state.checkouts,
-        state.listing,
-        state.failed,
-        state.starting,
-        state.refused,
-        state.copied,
-        state.now.toDateString(),
-        state.now.getHours(),
-        state.now.getMinutes(),
-      ]);
-      if (key === drawn) return;
-      drawn = key;
-      // The focus stays on what had it in the card: a button of the same name, or the pin's
-      // (its name turns from Pin to Unpin).
-      const active = document.activeElement as HTMLElement | null;
-      const inCard = active !== null && element.contains(active);
-      const focused = inCard ? (active.getAttribute('aria-label') ?? active.textContent) : null;
-      const pinFocused = inCard && active.classList.contains('nexus-detail-pin');
-      const row = state.row;
-      element.setAttribute('aria-label', row ? row.name : 'Nothing picked');
-      const parts: Child[] =
-        row === null || state.kind === 'none'
-          ? noneCard()
-          : state.kind === 'gone'
-            ? goneCard(row, state)
-            : state.kind === 'folder'
-              ? folderCard(row, state)
-              : repositoryCard(row, state);
-      element.replaceChildren(...parts.filter((part): part is Node | string => !!part));
-      if (focused) {
-        (
-          [...element.querySelectorAll<HTMLElement>('button')].find(
-            (b) => (b.getAttribute('aria-label') ?? b.textContent) === focused,
-          ) ?? (pinFocused ? element.querySelector<HTMLElement>('.nexus-detail-pin') : null)
-        )?.focus();
-      }
-    },
-  };
+  return { element, draw };
 }

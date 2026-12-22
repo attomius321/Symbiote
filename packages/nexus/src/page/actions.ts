@@ -94,7 +94,7 @@ export function nexusActions(
   /** Stops a Symbiote, after a question (decision 542): its tab, if opened, is then stopped. */
   async function stopSymbiote(tab: Tab, from: HTMLElement): Promise<void> {
     const stop = await confirmStop(tab.name);
-    // Back to what asked; the card may have been drawn again meanwhile: its button of that name.
+    // Back to what asked; it may have been drawn again meanwhile: the button of that name.
     const label = from.getAttribute('aria-label');
     const again = from.isConnected
       ? from
@@ -137,12 +137,12 @@ export function nexusActions(
     state.starting.delete(row.path);
     if (why === INIT) why = `${row.name} is no git repository`;
     if (why !== null) state.failures.set(row.path, why);
-    // Its tab is open: back on Symbiotes the whole list shows again.
+    // Its tab is open: back on Projects the whole table shows again.
     if (why === null) setQuery('');
     else render();
   }
 
-  /** What Enter, a double click or the card's main button does with a row (decisions 913, 927). */
+  /** What Enter, a double click or the inspector's first button does with a row (913, 927). */
   function act(row: Row): void {
     if (row.tab) {
       const root = row.tab.root;
@@ -153,7 +153,7 @@ export function nexusActions(
     } else if (row.repository || refusedFor(state, row.path) === null) {
       void openSymbiote(row);
     }
-    // Else a folder the nexus never makes a repository (home, the top, a drive): its card says why,
+    // Else a folder that is never made a repository (home, the top, a drive): the inspector says why,
     // and nothing is asked.
   }
 
@@ -173,18 +173,21 @@ export function nexusActions(
     render();
   }
 
-  /** Scans home again: the foot's button, the one way but the start (decision 925). */
+  /** Scans home again: the button of its group, the one way but the start (decision 925). */
   async function rescan(): Promise<void> {
     state.problem = null;
+    state.scanning = true;
+    render();
     try {
       await post('/api/scan', {});
     } catch (error) {
-      state.problem = `Home was not scanned: ${(error as Error).message}`;
+      state.problem = `Your home folder was not scanned: ${(error as Error).message}`;
     }
+    state.scanning = false;
     await readKnown();
   }
 
-  /** Copies a row's path: the button says so for a moment. */
+  /** Copies a row's path: its menu's button says so for a moment. */
   function copyPath(row: Row): void {
     navigator.clipboard.writeText(row.path).then(
       () => {

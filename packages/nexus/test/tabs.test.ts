@@ -4,9 +4,9 @@ import {
   checkoutText,
   closeTab,
   hashOf,
+  momentText,
   nextTabs,
   selectedFrom,
-  sinceText,
   timeText,
   titleOf,
   type Tab,
@@ -102,9 +102,9 @@ describe('the address', () => {
 
 describe('words', () => {
   it('names the window by the open Symbiote and its checkout', () => {
-    expect(titleOf(undefined)).toBe('Symbiote nexus');
-    expect(titleOf(tab(listed('ky')))).toBe('ky · main — Symbiote nexus');
-    expect(titleOf(tab(listed('ky'), null))).toBe('ky, stopped — Symbiote nexus');
+    expect(titleOf(undefined)).toBe('Projects — Symbiote');
+    expect(titleOf(tab(listed('ky')))).toBe('ky · main — Symbiote');
+    expect(titleOf(tab(listed('ky'), null))).toBe('ky, stopped — Symbiote');
   });
 
   it('says the checkout: its branch, a detached commit, or none yet', () => {
@@ -114,24 +114,32 @@ describe('words', () => {
   });
 
   it('counts the files changed and not committed', () => {
-    expect(changesText(0)).toBe('no changes');
-    expect(changesText(1)).toBe('1 file changed');
-    expect(changesText(12)).toBe('12 files changed');
+    expect(changesText(0)).toBe('None');
+    expect(changesText(1)).toBe('1 file');
+    expect(changesText(12)).toBe('12 files');
   });
 
-  it('says since when it runs: the time today, else the day', () => {
-    const now = new Date(2026, 9, 28, 20, 15);
-    expect(sinceText(new Date(2026, 9, 28, 9, 5).toISOString(), now)).toBe('since 09:05');
-    expect(sinceText(new Date(2026, 9, 27, 23, 59).toISOString(), now)).toBe('since Oct 27');
-    expect(sinceText(new Date(2025, 11, 31, 8, 0).toISOString(), now)).toBe('since Dec 31, 2025');
-    expect(sinceText('', now)).toBe('');
-  });
-
-  it('says a moment as the list does: the time today, the day this year, else the date', () => {
+  it('says a moment as the table does: the time today, yesterday, the day this year, the date', () => {
     const now = new Date(2026, 10, 4, 11, 20);
     expect(timeText(new Date(2026, 10, 4, 8, 12).toISOString(), now)).toBe('08:12');
-    expect(timeText(new Date(2026, 10, 2, 14, 30).toISOString(), now)).toBe('Nov 2');
-    expect(timeText(new Date(2025, 0, 9).toISOString(), now)).toBe('Jan 9, 2025');
+    expect(timeText(new Date(2026, 10, 3, 23, 59).toISOString(), now)).toBe('Yesterday');
+    expect(timeText(new Date(2026, 10, 2, 14, 30).toISOString(), now)).toBe('2 Nov');
+    expect(timeText(new Date(2025, 0, 9).toISOString(), now)).toBe('9 Jan 2025');
     expect(timeText('nonsense', now)).toBe('');
+    // Over a year's end, yesterday is still yesterday.
+    const newYear = new Date(2027, 0, 1, 9, 0);
+    expect(timeText(new Date(2026, 11, 31, 22, 0).toISOString(), newYear)).toBe('Yesterday');
+  });
+
+  it('says a moment in a sentence: since when it runs, when home was read', () => {
+    const now = new Date(2026, 9, 28, 20, 15);
+    const at = (date: Date, word: 'since' | 'read') => momentText(word, date.toISOString(), now);
+    expect(at(new Date(2026, 9, 28, 9, 5), 'since')).toBe('since 09:05');
+    expect(at(new Date(2026, 9, 27, 23, 59), 'since')).toBe('since yesterday');
+    expect(at(new Date(2026, 9, 2, 8, 0), 'since')).toBe('since 2 Oct');
+    expect(at(new Date(2026, 9, 28, 9, 5), 'read')).toBe('read at 09:05');
+    expect(at(new Date(2026, 9, 27, 9, 5), 'read')).toBe('read yesterday');
+    expect(at(new Date(2025, 11, 31, 8, 0), 'read')).toBe('read on 31 Dec 2025');
+    expect(momentText('since', '', now)).toBe('');
   });
 });

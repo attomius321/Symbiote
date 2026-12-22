@@ -26,6 +26,9 @@ export function nexusReads(
     list: ReturnType<typeof listView>;
   },
 ) {
+  /** What the last read could not have, said until one can. */
+  let unread: string | null = null;
+
   /** Reads what the nexus knows besides the running Symbiotes (NX5): pins, history, the scan. */
   function readKnown(): Promise<void> {
     state.readingKnown ??= (async () => {
@@ -33,13 +36,15 @@ export function nexusReads(
         const res = await fetch('/api/repositories', { cache: 'no-store' });
         if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
         state.known = (await res.json()) as RepositoriesAnswer;
+        if (state.problem === unread) state.problem = null;
         if (state.known.scan && state.known.scan.at !== state.tree?.at) await readTree();
         if (state.asked !== null) {
           setQuery(folderName(state.asked, state.known.home));
           state.asked = null;
         }
       } catch (error) {
-        state.problem = `What the nexus knows could not be read: ${(error as Error).message}`;
+        unread = `Your projects could not be read: ${(error as Error).message}`;
+        state.problem = unread;
       }
       render();
     })().finally(() => {
@@ -58,7 +63,7 @@ export function nexusReads(
       const answer = (await res.json()) as { tree: TreeAnswer | null };
       state.tree = answer.tree ? treeOf(answer.tree) : null;
     } catch (error) {
-      state.problem = `Home's folders could not be read: ${(error as Error).message}`;
+      state.problem = `The folders of your home could not be read: ${(error as Error).message}`;
     }
   }
 
@@ -73,7 +78,8 @@ export function nexusReads(
         .map((s) => s.root)
         .sort()
         .join('\n');
-      if (key !== state.runningKey) {
+      // Read again when the running ones change, and until it was read once.
+      if (key !== state.runningKey || !state.known) {
         state.runningKey = key;
         void readKnown();
       }
@@ -87,7 +93,7 @@ export function nexusReads(
       if (first && state.selected !== null) state.frames.get(state.selected)?.focus();
       else if (first) list.field.focus();
     } catch (error) {
-      state.failure = `The running Symbiotes could not be read: ${(error as Error).message}`;
+      state.failure = `The running projects could not be read: ${(error as Error).message}`;
       render();
     }
   }

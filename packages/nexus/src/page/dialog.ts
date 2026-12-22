@@ -1,4 +1,5 @@
-// The nexus page's questions in the viewer's dialog (decisions 542, 928): Stop's and `git init`'s.
+// The projects window's questions, in the viewer's dialog (decisions 542, 928): Stop's and `git
+// init`'s.
 import { el, type Child } from './dom.js';
 import { shownPath, type Row } from './search.js';
 import type { PageState } from './state.js';
@@ -11,9 +12,9 @@ export function confirmStop(name: string): Promise<boolean> {
   return ask({
     question: `Stop ${name}?`,
     detail: [
-      'Its symbiote view ends, with its terminals and any agent working in them. Open it again from Symbiotes.',
+      'Its terminals end, and any agent working in them. You can open it again from Projects.',
     ],
-    stay: 'Keep it running',
+    stay: 'Keep Running',
     go: 'Stop',
   });
 }
@@ -29,10 +30,10 @@ export function confirmInit(row: Row, state: { known: PageState['known'] }): Pro
     detail: [
       'Symbiote runs ',
       el('code', {}, 'git init'),
-      ` in ${where}: a .git folder is added, nothing else. No commit is made: commit from its Git page to start workspaces. Then its Symbiote opens.`,
+      ` in ${where}: it adds a .git folder and nothing else. No commit is made: commit from its Git page to start workspaces. Then it opens.`,
     ],
     stay: 'Cancel',
-    go: 'Make it a repository',
+    go: 'Make a Repository',
   });
 }
 
@@ -54,7 +55,7 @@ function ask({
     const box = el(
       'div',
       {
-        class: 'dialog',
+        class: 'dialog over',
         role: 'alertdialog',
         'aria-modal': 'true',
         'aria-labelledby': 'nexus-ask-question',

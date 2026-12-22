@@ -1,222 +1,179 @@
-/* Symbiote nexus (NX1): its own layout, after the viewer's built stylesheet (decision 523), whose
-   tokens, type and controls it uses. Its tabs are the viewer's line tabs (`.workspace-views`), its
-   list's head the viewer's page head (`.page-head`), a stopped tab's × a shell tab's
-   (`.shell-tab`, `.shell-close`). Text sizes are the viewer's `--size-*` tokens, never a px value. */
+/* The projects window (NX1; V119): its own layout, after the viewer's built stylesheet (decision
+   523), whose tokens and parts it uses: the toolbar (`.page-head`), the panes and the inspector, the
+   fields, buttons, menus and questions, the picture behind the glass (`.nexus`, ui/glass.css). Text
+   sizes are the viewer's `--size-*` tokens, never a px value. */
 
 .nexus {
   display: flex;
   flex-direction: column;
   height: 100%;
-}
-
-/* The row: the tabs, the window's buttons where Symbiote draws them. The tabs are the viewer's
-   session tabs (`.workspace-tabs`, `.stab`, V89): a card's head high (`--card-head`), on the row's
-   hairline, the first tab's words `--page-pad` in, as the page's under it. */
-.nexus-bar {
-  flex: none;
-  display: flex;
-  align-items: stretch;
-  min-width: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--side);
-  user-select: none;
-}
-
-.nexus-bar .nexus-tabs {
-  flex: 1 1 auto;
-  height: var(--card-head);
-}
-
-.nexus-bar .window-buttons {
-  align-self: center;
-}
-
-.nexus-tabs .count {
-  margin-left: 0;
-}
-
-.nexus-tab-where {
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 400;
-}
-
-.nexus-tab-stopped .nexus-tab-name {
-  color: var(--muted);
-}
-
-/* The nexus's own pages, then the viewer's line (`.views-divider`), then the Symbiotes (NX3,
-   decision 551). The own pages stay at the strip's left while many Symbiotes scroll it sideways
-   under them; the strip's 2 px before the first tab are theirs, so no scrolled tab shows past
-   them. */
-.nexus-own {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  padding-left: 2px;
-  background: var(--side);
-}
-
-/* A running Symbiote's dot (`.state-dot`, V48): the green of a Running status (NX5; the diff's
-   added green before, olive in light); a stopped one is the viewer's empty ring (`.tone-idle`). */
-.state-dot.nexus-live {
-  --dot: var(--ok);
-}
-
-/* In Symbiote's window (N1c): the row moves the window; what can be clicked does not. The system's
-   buttons lie over its right end (Windows) or its left (macOS), as over the viewer's title bar. */
-:root[data-app] .nexus-bar {
-  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
-  -webkit-app-region: drag;
-}
-
-:root[data-app] .nexus-bar :is(button, a) {
-  -webkit-app-region: no-drag;
-}
-
-:root[data-app='darwin'] .nexus-bar {
-  padding-left: 76px;
-}
-
-/* Symbiote's frame on Linux (N1d): the row takes the window's top corners, the frames' box its
-   bottom ones. */
-:root[data-frame='own'][data-window='normal'] .nexus-bar {
-  border-radius: 10px 10px 0 0;
-}
-
-:root[data-frame='own'][data-window='normal'] .nexus-main {
-  border-radius: 0 0 10px 10px;
-  overflow: hidden;
+  background: var(--bg);
 }
 
 .nexus-main {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1;
   min-height: 0;
-  background: var(--bg);
 }
 
-/* Each opened Symbiote in a frame of its own, the hidden ones kept loaded (decision 521). */
-.nexus-frame {
+.nexus-main > :is(section, .nexus-frames) {
   position: absolute;
   inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: var(--bg);
 }
 
-.nexus-frame[hidden],
-.nexus-home[hidden],
-.nexus-stopped[hidden] {
+.nexus-home {
+  display: flex;
+  flex-direction: column;
+}
+
+.nexus-main > [hidden],
+.nexus-frame[hidden] {
   display: none;
 }
 
-/* Symbiotes (NX5, decision 908): the page's head, then the list of every repository the nexus
-   knows and the picked one's card beside it, as the viewer's pages (V72's frame, V93's kits):
-   cards on the ground, 12 px from the area's edges and 8 apart, 10 px radius, a hairline. */
-.nexus-home {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+/* ---- the toolbar: the window's buttons, the tabs, the field, Open… ----------------------------- */
+
+.nexus-bar {
+  gap: 4px;
+  padding-left: 12px;
+  user-select: none;
 }
 
-.nexus-failure {
-  margin: 0 var(--page-pad) var(--page-gap);
+/* The first dot 20 px from the window's edge, the tabs 18 after the last. */
+.nexus-bar > .window-buttons:first-child {
+  margin: 0 10px 0 4px;
+}
+
+.nexus-bar > .window-buttons:last-child {
+  margin: 0 -4px 0 6px;
+}
+
+/* The tabs share the room; many scroll sideways. As tall as the toolbar, and 4 px more to each side,
+   so a focus ring is not cut. */
+.nexus-tabs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow: auto hidden;
+  scroll-padding: 0 4px;
+}
+
+.nexus-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nexus-tab,
+.nexus-tab-box {
+  flex: 0 1 210px;
+  min-width: 104px;
+}
+
+.nexus-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--height-tall);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: var(--muted);
   font-size: var(--size-small);
 }
 
-.nexus-split {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 560px minmax(0, 1fr);
-  gap: var(--page-gap);
-  padding: 0 var(--page-pad) var(--page-pad);
+.nexus-tab:hover {
+  background: var(--hover);
 }
 
-/* Under 960 px the list stands over the card (decision 915); the page scrolls as one column. */
-@media (max-width: 959px) {
-  .nexus-home {
-    overflow: auto;
-  }
-
-  .nexus-split {
-    flex: none;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 440px auto;
-  }
+.nexus-tab[aria-selected='true'] {
+  background: var(--fill-2);
+  color: var(--text);
+  font-weight: 500;
 }
 
-.nexus-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+.nexus-tab-name {
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow-lift);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* The field (decision 910): the list's head, the search icon in it, what Tab would add drawn after
-   the text typed, the count or the key at its end. */
-.nexus-find {
+.nexus-tab .nexus-dot {
+  width: 7px;
+  height: 7px;
+}
+
+/* A stopped one: a ring, its word, and its × at the tab's end. */
+.nexus-tab-box {
+  display: flex;
+  position: relative;
+}
+
+.nexus-tab-box > .nexus-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 0 28px 0 12px;
+}
+
+.nexus-tab-state {
   flex: none;
-  padding: 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.nexus-field-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.nexus-field-box > .icon {
-  position: absolute;
-  left: 12px;
-  z-index: 1;
-  width: 16px;
-  height: 16px;
   color: var(--faint);
-  pointer-events: none;
 }
 
-.nexus-field-text {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  border-radius: 8px;
-}
-
-.search-input.nexus-field {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 38px;
-  padding: 0 116px 0 37px;
-  font-size: var(--size-body);
-}
-
-/* The ghost lies over the field's text: the typed part unseen, the rest faint. 38 px: the field's
-   border (1) and its text's start (37). */
-.nexus-ghost {
+.nexus-bar .nexus-tab-close {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 38px;
+  top: 5px;
+  right: 6px;
+  min-width: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.nexus-tab-close > .icon:not(.chevron) {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+:root[data-window-focus='away'] .nexus-tab {
+  opacity: 0.62;
+}
+
+/* Runs: a green dot. */
+.nexus-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok-fill);
+}
+
+.nexus-dot.stopped {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+
+.nexus-find {
+  margin: 0 6px 0 4px;
+}
+
+/* What Tab would add, after the text typed (unseen here, the field shows it), faint. */
+.nexus-ghost {
   display: flex;
+  position: absolute;
+  inset: 0 12px 0 31px;
   align-items: center;
-  font-size: var(--size-body);
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--size-small);
   white-space: pre;
   pointer-events: none;
 }
@@ -225,631 +182,452 @@
   visibility: hidden;
 }
 
-.nexus-ghost-rest {
-  color: var(--faint);
-}
+/* ---- Projects: the table and the inspector ------------------------------------------------------ */
 
-.nexus-field-hint {
-  position: absolute;
-  right: 10px;
+/* What went wrong with something asked, over the panes. */
+.nexus-problem {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--faint);
-  font-size: var(--size-caption);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-/* The rows (decision 909): groups with their headings kept in sight while the list scrolls. */
-.nexus-list .nexus-rows {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 0 6px 6px;
-}
-
-.nexus-group + .nexus-group {
-  margin-top: 4px;
-  border-top: 1px solid var(--line);
-}
-
-.nexus-group-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 8px;
-  background: var(--panel);
+  min-height: var(--height-bar);
+  margin: 0;
+  padding: 6px 16px 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--page);
+  font-size: var(--size-small);
+}
+
+.nexus-problem[hidden] {
+  display: none;
+}
+
+.nexus-panes > .inspector {
+  width: 400px;
+}
+
+.nexus-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  scroll-padding: 62px 0 8px;
+}
+
+.nexus-rows {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-bottom: 16px;
+}
+
+/* One set of columns for the head and every row: the state, the name, the folder, the branch, the
+   changes, when. */
+.nexus-head,
+.nexus-row {
+  display: grid;
+  flex: none;
+  grid-template-columns: 34px 24% 27% minmax(0, 1fr) 90px 100px;
+  align-items: center;
+}
+
+/* The head stays while the rows scroll under it: its ground is the page's own pixels. */
+.nexus-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--height-control);
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
   color: var(--muted);
   font-size: var(--size-caption);
   font-weight: 500;
 }
 
-.nexus-group-head > .icon {
-  width: 14px;
-  height: 14px;
+.nexus-head[hidden] {
+  display: none;
 }
 
-.nexus-group-order {
-  margin-left: auto;
-  color: var(--faint);
-  font-weight: 400;
+.nexus-head > span {
+  overflow: hidden;
+  padding: 0 10px;
+  line-height: 14px;
 }
 
-/* A row (V93's sidenav rows): the lead, then the name over the path, what it has checked out and
-   when; files changed at its end. 8 px controls, a hover apart from the pick. */
-.nexus-row {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  column-gap: 10px;
+.nexus-head > span + span {
+  border-left: 1px solid var(--line);
+  padding-left: 9px;
+}
+
+/* A group's name, over its rows' names, in sight while they are. */
+.nexus-group-head {
+  display: flex;
+  position: sticky;
+  top: var(--height-control);
+  z-index: 1;
   align-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 50px;
-  padding: 6px 10px 7px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
+  gap: 8px;
+  height: 34px;
+  padding: 4px 10px 0 44px;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.nexus-group-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nexus-group-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.nexus-group-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.nexus-scan {
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A row. */
+.nexus-row {
+  height: var(--height-tab);
+  font-size: var(--size-small);
+}
+
+.nexus-row > span {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nexus-row:hover {
   background: var(--hover);
 }
 
-.nexus-row.picked {
-  background: var(--selected);
+.nexus-row > .nexus-lead {
+  display: grid;
+  place-items: center;
+  padding: 0 0 0 6px;
 }
 
-.nexus-row-lead {
-  display: flex;
-  justify-content: center;
-  color: var(--faint);
+.nexus-lead > .icon:not(.sign, .wheel) {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
 }
 
-.nexus-row-lead .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.nexus-row-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.nexus-row-line {
+.nexus-row > .nexus-name {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-  line-height: calc(var(--size-body) + 5px);
+  gap: 8px;
+  overflow: visible;
 }
 
 .nexus-row-name {
+  min-width: 0;
   overflow: hidden;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.nexus-row.folder .nexus-row-name {
+  font-weight: 400;
+}
+
+.nexus-row :is(.nexus-path, .none) {
+  color: var(--muted);
+}
+
+.nexus-row :is(.nexus-changes, .nexus-when) {
+  font-variant-numeric: tabular-nums;
+}
+
+.nexus-row .nexus-when {
+  color: var(--muted);
 }
 
 .nexus-row-pin {
-  display: inline-flex;
-  color: var(--faint);
-}
-
-.nexus-row-pin .icon {
-  width: 12px;
-  height: 12px;
-}
-
-.nexus-row-meta {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--faint);
-  font-size: var(--size-caption);
-  line-height: calc(var(--size-caption) + 5px);
-  white-space: nowrap;
-}
-
-/* The branch gives way before the path (four times faster), then the path, at its end. */
-.nexus-row-path {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nexus-row-sep {
   flex: none;
-  color: var(--line-2);
+  color: var(--muted);
 }
 
-.nexus-row-branch {
-  flex: 0 4 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.nexus-row-branch .icon {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-
-.nexus-row-branch code {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--size-caption);
-}
-
-.nexus-row-side {
-  color: var(--faint);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.nexus-row-side b {
-  color: var(--modified);
-  font-weight: 500;
-}
-
-/* Home's tree (decision 926): a folder a line, 16 px in for each level, its chevron before its
-   lead; a repository's branch and when after its name. */
-.nexus-row.nexus-tree-row {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 8px;
-  min-height: 32px;
-  padding: 4px 10px 4px calc(4px + var(--depth, 0) * 16px);
-}
-
-.nexus-tree-lead {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.nexus-tree-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 24px;
-  border-radius: 4px;
-  color: var(--faint);
-}
-
-.nexus-tree-toggle[data-toggle]:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.nexus-tree-toggle .icon {
+.nexus-row-pin > .icon {
   width: 14px;
   height: 14px;
 }
 
-.nexus-tree-lead .nexus-row-lead {
-  width: 16px;
-}
-
-.nexus-tree-main {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  line-height: calc(var(--size-body) + 5px);
-}
-
-.nexus-tree-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--faint);
-  font-size: var(--size-caption);
-  white-space: nowrap;
-}
-
-.nexus-tree-when {
-  flex: none;
-}
-
-/* A match (decision 910): the words typed, washed in the accent and written heavier. */
-.nexus-row mark {
-  margin: 0 -1px;
-  padding: 0 1px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.nexus-more,
-.nexus-message {
-  margin: 12px 10px;
+/* Home as a tree (decision 926): 20 px in for each level, a folder's icon under the names above, its
+   chevron before it. */
+.nexus-name > .icon {
+  width: 17px;
+  height: 17px;
+  margin-left: calc(var(--depth, 0) * 20px);
   color: var(--muted);
-  font-size: var(--size-small);
 }
 
-/* A first run's word, over home's folders. */
-.nexus-welcome {
+.nexus-toggle {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  column-gap: 14px;
-  margin: 8px 2px 6px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: var(--raised);
-}
-
-.nexus-welcome-icon {
-  display: grid;
+  flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--accent);
+  align-self: stretch;
+  width: 20px;
+  margin: 0 -8px 0 calc(var(--depth, 0) * 20px - 20px);
+  color: var(--muted);
 }
 
-.nexus-welcome h3 {
-  margin: 0 0 3px;
-  font-size: var(--size-body);
+.nexus-toggle + .icon {
+  margin-left: 0;
+}
+
+/* Where the words typed are (decision 910): heavier, in the accent. */
+.nexus-row mark {
+  background: none;
+  color: var(--accent);
   font-weight: 600;
 }
 
-.nexus-welcome p {
+/* The one picked (decision 913): in the accent while the keyboard is on the table or in its field;
+   grey while it is in the inspector, or the window is behind another. */
+.nexus-row.picked {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
+}
+
+:root:not([data-window-focus='away'])
+  .nexus-panes:not(:has(> .inspector:focus-within))
+  .nexus-row.picked {
+  --muted: var(--primary-text);
+  --accent: var(--primary-text);
+  --error: var(--primary-text);
+  --ok-fill: var(--primary-text);
+
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.nexus-row.picked mark {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A line of words where a row's name would be. */
+.nexus-line {
   margin: 0;
+  padding: 11px 16px 5px 44px;
   color: var(--muted);
   font-size: var(--size-small);
 }
 
-/* The list's foot: home's last scan (decision 925) and Scan again. */
-.nexus-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  padding: 0 8px 0 12px;
-  border-top: 1px solid var(--line);
-  color: var(--faint);
-  font-size: var(--size-caption);
+/* A first run's words, over home's tree. */
+.nexus-welcome {
+  max-width: 720px;
+  padding: 22px 16px 20px 44px;
 }
 
-.nexus-foot-what {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.nexus-foot-what > .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
-.nexus-foot-what b {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-/* The picked repository's card (decisions 908, 913, 914, 916). */
-.nexus-detail-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 0 12px 0 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.nexus-detail-lead {
-  display: flex;
-  color: var(--faint);
-}
-
-.nexus-detail-lead .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.nexus-detail-head h2 {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
+.nexus-welcome > h2 {
+  margin: 0 0 6px;
   font-size: var(--size-title);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.nexus-welcome > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-body);
+  line-height: 1.45;
+}
+
+/* ---- the inspector: the project picked ---------------------------------------------------------- */
+
+.nexus-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.nexus-detail-head > h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--size-title);
+  font-weight: 600;
+  line-height: calc(var(--size-title) + 7px);
+  overflow-wrap: anywhere;
 }
 
 .nexus-detail-actions {
   display: flex;
-  align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin: 8px 0 14px;
 }
 
-.nexus-detail-actions .button .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.nexus-detail-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 14px 16px 16px;
-}
-
-.nexus-detail-body > * {
-  flex: none;
-}
-
-.nexus-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--raised);
-  color: var(--muted);
+.nexus-detail .fact-list {
+  margin-bottom: 14px;
   font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }
 
-.nexus-notice > .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  color: var(--faint);
+.nexus-detail .fact-list dd {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
-.nexus-notice.run > .icon {
-  color: var(--run);
-}
-
-.nexus-notice.error {
-  background: color-mix(in srgb, var(--error) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 26%, transparent);
-  color: var(--text);
-}
-
-.nexus-notice.error > .icon {
-  color: var(--error);
-}
-
-.nexus-crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  font-size: var(--size-small);
-}
-
+/* The path: each folder of it lists it in the table. */
 .nexus-crumb {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 4px;
+  display: inline;
+  padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 3px;
   background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.nexus-crumb:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nexus-note {
+  margin: 0 0 14px;
   color: var(--muted);
   font-size: var(--size-small);
-}
-
-button.nexus-crumb:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.nexus-crumb[aria-current='page'] {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.nexus-crumb .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.nexus-crumb-sep {
-  color: var(--faint);
-}
-
-.nexus-facts {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  row-gap: 10px;
-  margin: 0;
-  font-size: var(--size-small);
-}
-
-.nexus-facts dt {
-  color: var(--faint);
-}
-
-.nexus-facts dd {
-  min-width: 0;
-  margin: 0;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-.nexus-facts code {
-  font-size: var(--size-caption);
+.nexus-note.failed {
+  display: flex;
+  gap: 8px;
+  color: var(--text);
+  text-align: left;
 }
 
-.nexus-sub {
-  border: 1px solid var(--line);
-  border-radius: 10px;
+.nexus-note.failed > .icon {
+  margin-top: 2px;
 }
 
-.nexus-sub-head {
+/* A name in a section: what lies beside the project, its checkouts, a folder's folders. */
+.nexus-file {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line);
+  width: calc(100% + 16px);
+  height: var(--height-control);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
   font-size: var(--size-small);
-  font-weight: 600;
+  text-align: left;
 }
 
-.nexus-sub-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.nexus-file:hover {
+  background: var(--hover);
 }
 
-.nexus-sub-name .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
+.nexus-file[aria-current] {
+  background: var(--selected);
 }
 
-.nexus-sub-end {
-  margin-left: auto;
-  color: var(--faint);
-  font-size: var(--size-caption);
+.nexus-file > .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+
+.nexus-file > .nexus-row-name {
   font-weight: 400;
 }
 
-.nexus-sub-rows {
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
+.nexus-file-end {
+  flex: 0 2 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.nexus-card-note {
+.nexus-none {
   margin: 0;
+  padding: 24px 16px;
   color: var(--muted);
   font-size: var(--size-small);
-}
-
-/* Nothing picked: what the card is for. */
-.nexus-detail-none {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 28px 32px;
-}
-
-.nexus-detail-none h2 {
-  margin: 0;
-  font-size: var(--size-title);
-  font-weight: 600;
-}
-
-.nexus-detail-none p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.nexus-tips {
-  display: grid;
-  gap: 8px;
-}
-
-.nexus-tips p {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--raised);
-  color: var(--text);
-  font-size: var(--size-small);
-}
-
-.nexus-tips .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--accent);
-}
-
-/* A pin (NX4, decision 620): filled in the accent once pinned. */
-.nexus-pinned {
-  color: var(--accent);
-}
-
-.nexus-pinned .icon {
-  fill: currentColor;
-}
-
-/* An empty state (the style's recipe): a 28 px icon in --faint, a line, the text, the action. */
-.nexus-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 48px var(--card-pad);
   text-align: center;
 }
 
-.nexus-empty > .icon {
-  width: 28px;
-  height: 28px;
-  margin-bottom: 8px;
-  color: var(--faint);
+/* ---- a Symbiote's tab ------------------------------------------------------------------------------ */
+
+/* Each opened Symbiote in a frame of its own, the hidden ones kept loaded (decision 521). No ground:
+   the window's picture shows through a framed page's glass (V119). Unseen until its page is there. */
+.nexus-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
 }
 
-.nexus-empty-title {
-  margin: 0;
-  font-size: var(--size-small);
-  font-weight: 500;
+.nexus-frame[data-loading] {
+  opacity: 0;
 }
 
-.nexus-empty-text {
-  max-width: 560px;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.nexus-empty .button {
-  margin-top: 12px;
-}
-
-.nexus-empty-actions {
+/* A stopped one's two buttons. */
+.nexus-nothing-actions {
   display: flex;
   gap: 8px;
   margin-top: 12px;
 }
 
-.nexus-empty-actions .button {
-  margin-top: 0;
+/* ---- narrower windows ------------------------------------------------------------------------------ */
+
+@media (max-width: 1199px) {
+  .nexus-panes > .inspector {
+    width: 340px;
+  }
 }
 
-/* A stopped Symbiote's tab: what happened, in the middle of the frames' place. */
-.nexus-stopped {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Under 960 px the table stands over the inspector (decision 915), each scrolling on its own. */
+@media (max-width: 959px) {
+  .nexus-panes {
+    flex-direction: column;
+  }
+
+  .nexus-panes > .pane {
+    flex: 3;
+  }
+
+  .nexus-panes > .inspector {
+    flex: 2;
+    width: auto;
+    max-width: none;
+    border-top: 1px solid var(--line-side);
+    border-left: 0;
+  }
 }

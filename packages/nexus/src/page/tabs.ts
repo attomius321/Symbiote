@@ -68,11 +68,11 @@ export function selectedFrom(hash: string): string | null {
   }
 }
 
-/** The window's title: the open Symbiote and its checkout, then the nexus. */
+/** The window's title: the open Symbiote and its checkout, or Projects. */
 export function titleOf(tab: Tab | undefined): string {
-  if (!tab) return 'Symbiote nexus';
-  if (tab.url === null) return `${tab.name}, stopped — Symbiote nexus`;
-  return `${tab.name} · ${checkoutText(tab)} — Symbiote nexus`;
+  if (!tab) return 'Projects — Symbiote';
+  if (tab.url === null) return `${tab.name}, stopped — Symbiote`;
+  return `${tab.name} · ${checkoutText(tab)} — Symbiote`;
 }
 
 /** What is checked out: the branch, the commit of a detached HEAD, or no commit yet. */
@@ -83,25 +83,32 @@ export function checkoutText(tab: Pick<Tab, 'branch' | 'head'>): string {
 
 /** The tracked files changed and not committed, as git counts them. */
 export function changesText(changed: number): string {
-  if (changed === 0) return 'no changes';
-  return `${changed} ${changed === 1 ? 'file' : 'files'} changed`;
+  if (changed === 0) return 'None';
+  return `${changed} ${changed === 1 ? 'file' : 'files'}`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** A moment as the list says it: the time today, the day this year, else the date; '' for none. */
+/**
+ * A moment as the table says it: the time today, "Yesterday", the day this year, else the date;
+ * '' for none.
+ */
 export function timeText(when: string, now: Date): string {
   const date = new Date(when);
   if (when === '' || Number.isNaN(date.getTime())) return '';
-  const day = `${MONTHS[date.getMonth()] ?? ''} ${date.getDate()}`;
-  if (date.getFullYear() !== now.getFullYear()) return `${day}, ${date.getFullYear()}`;
-  if (date.getMonth() !== now.getMonth() || date.getDate() !== now.getDate()) return day;
-  return `${two(date.getHours())}:${two(date.getMinutes())}`;
+  const isDay = (day: Date) => date.toDateString() === day.toDateString();
+  if (isDay(now)) return `${two(date.getHours())}:${two(date.getMinutes())}`;
+  if (isDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
+  const day = `${date.getDate()} ${MONTHS[date.getMonth()] ?? ''}`;
+  return date.getFullYear() === now.getFullYear() ? day : `${day} ${date.getFullYear()}`;
 }
 
-/** Since when a Symbiote runs: the time today, the day this year, else the date. */
-export function sinceText(started: string, now: Date): string {
-  const text = timeText(started, now);
-  return text === '' ? '' : `since ${text}`;
+/** A moment in a sentence: "since 10:05", "read yesterday", "read on 2 Nov"; '' for none. */
+export function momentText(word: 'since' | 'read', when: string, now: Date): string {
+  const text = timeText(when, now);
+  if (text === '') return '';
+  if (text === 'Yesterday') return `${word} yesterday`;
+  if (word === 'since') return `since ${text}`;
+  return `read ${text.includes(':') ? 'at' : 'on'} ${text}`;
 }

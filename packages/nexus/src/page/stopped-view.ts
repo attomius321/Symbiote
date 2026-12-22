@@ -1,5 +1,6 @@
-// A stopped Symbiote's panel on the nexus page: Start again, Close tab (NX2).
-import { el, icon, loading, STOPPED } from './dom.js';
+// The tab of a Symbiote that stopped (NX2): start it again, or close the tab.
+import { el, failedSign, loading, nothing, POWER } from './dom.js';
+import { shownPath } from './search.js';
 import type { Tab } from './tabs.js';
 import type { PageState } from './state.js';
 
@@ -14,52 +15,51 @@ export function stoppedView(
     closeStopped: (root: string) => void;
   },
 ) {
-  const stopped = el('section', { class: 'nexus-stopped', role: 'tabpanel', hidden: true });
+  const element = el('section', { class: 'nexus-stopped pane', role: 'tabpanel', hidden: true });
 
   /** What the panel last drew: drawn again only when what it shows changed. */
-  const drawn = { stopped: '' };
+  let drawn = '';
 
-  function drawStopped(tab: Tab): void {
+  function draw(tab: Tab): void {
     const busy = state.restarting.has(tab.root);
     const why = state.restartFailure?.root === tab.root ? state.restartFailure.why : null;
-    const key = JSON.stringify([tab.root, tab.name, busy, why]);
-    if (key === drawn.stopped) return;
-    drawn.stopped = key;
+    const where = shownPath(tab.root, state.known?.home ?? '');
+    const key = JSON.stringify([tab.root, tab.name, where, busy, why]);
+    if (key === drawn) return;
+    drawn = key;
     const again = el(
       'button',
       { type: 'button', class: 'button', disabled: busy },
-      busy ? loading('Starting…') : 'Start again',
+      busy ? loading('Starting…') : 'Start Again',
     );
     again.addEventListener('click', () => void startAgain(tab.root));
-    const close = el('button', { type: 'button', class: 'button secondary' }, 'Close tab');
+    const close = el('button', { type: 'button', class: 'button secondary' }, 'Close Tab');
     close.addEventListener('click', () => closeStopped(tab.root));
-    stopped.replaceChildren(
-      el(
-        'div',
-        { class: 'nexus-empty' },
-        icon(STOPPED),
-        el('p', { class: 'nexus-empty-title' }, `${tab.name} stopped`),
+    element.setAttribute('aria-label', `${tab.name}, stopped`);
+    element.replaceChildren(
+      nothing(
+        POWER,
+        `${tab.name} stopped`,
         el(
           'p',
-          { class: 'nexus-empty-text' },
-          'Its ',
+          {},
+          'Start it again here, or run ',
           el('code', {}, 'symbiote view'),
-          ' ended: start it again here, or run it again in its folder, and this tab takes it back.',
+          ` in ${where}: this tab shows it as soon as it answers.`,
         ),
-        el('p', { class: 'nexus-empty-text' }, el('code', {}, tab.root)),
-        why ? el('p', { class: 'nexus-empty-text error', role: 'alert' }, why) : null,
-        el('div', { class: 'nexus-empty-actions' }, again, close),
+        why &&
+          el('p', { class: 'nexus-note failed', role: 'alert' }, failedSign(), el('span', {}, why)),
+        el('div', { class: 'nexus-nothing-actions' }, close, again),
       ),
     );
   }
 
   /** Empties the panel, once, when no stopped tab is open. */
   function clear(): void {
-    if (drawn.stopped !== '') {
-      drawn.stopped = '';
-      stopped.replaceChildren();
-    }
+    if (drawn === '') return;
+    drawn = '';
+    element.replaceChildren();
   }
 
-  return { element: stopped, draw: drawStopped, clear };
+  return { element, draw, clear };
 }

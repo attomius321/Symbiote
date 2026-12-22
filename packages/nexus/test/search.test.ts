@@ -197,7 +197,6 @@ describe('groupsOf (decisions 909, 926)', () => {
 
   it(`flat, for a search: home's folders by path, none shown above, ${HOME_LIMIT} at most`, () => {
     const home = all[3];
-    expect(home?.order).toBe('by path');
     expect(home?.rows.map((row) => shownPath(row.path, HOME))).toEqual([
       '~/code',
       '~/code/blog',
