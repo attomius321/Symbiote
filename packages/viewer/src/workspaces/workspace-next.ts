@@ -186,7 +186,7 @@ export function workspaceNext(
     case 'no-agent':
       return stopped('No agent: give it the prompt', 'failed');
     case 'unknown':
-      return stopped(`Its agent's state is unknown: ${agent.error ?? ''}`, 'idle');
+      return stopped(`Its agent’s state is unknown: ${agent.error ?? ''}`, 'idle');
     default:
       break;
   }

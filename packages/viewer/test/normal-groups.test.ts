@@ -467,7 +467,7 @@ describe('the toolbar’s line and the participants (decision 1242)', () => {
     expect(normalParticipants(asked).nucleus.line).toBe('Asks you to confirm');
   });
 
-  it("the merge queue, main and the merger's agent", () => {
+  it('the merge queue, main and the merger’s agent', () => {
     const several = normalParticipants(at('several'));
     // Nothing kept from that day: never "empty", which it may not have been (decision 1225); the
     // spine says nothing, the details why.

@@ -210,7 +210,7 @@ test('the queue: classified in the order of the labels, why each waits; the pers
 
   // The card: its place, why it waits, and the person's mark.
   await second.click();
-  const card = page.getByRole('region', { name: "Hive's decision on #1" });
+  const card = page.getByRole('region', { name: 'Hive’s decision on #1' });
   await expect(card.locator('.issues-hive-queued')).toHaveText(
     '2nd in the queue. Waits for your Start in Hive: the precision bar is not met (0 of 20 takes judged, 20 more right needed).',
   );

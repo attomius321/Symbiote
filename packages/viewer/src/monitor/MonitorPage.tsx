@@ -261,7 +261,7 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
                 <p role="alert">{error}</p>
               </Nothing>
             ) : (
-              <Reading>Reading the commit&apos;s files…</Reading>
+              <Reading>Reading the commit’s files…</Reading>
             )}
           </div>
         )}
@@ -273,8 +273,8 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
 const MonitorHelp = () => (
   <Help label="About the Monitor">
     <p>
-      Where this checkout&apos;s code is: every file of the commit checked out, its area in the
-      picture its lines of code, the ones that are not blank and not only a comment.
+      Where this checkout’s code is: every file of the commit checked out, its area in the picture
+      its lines of code, the ones that are not blank and not only a comment.
     </p>
     <p>
       Click a folder to go in; Back, Backspace or Escape goes up a folder, the path at the foot to

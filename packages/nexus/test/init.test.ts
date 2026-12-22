@@ -105,14 +105,14 @@ describe('opener (NX6, decisions 927, 928)', () => {
       ['/', 'The top folder (/) cannot be made a repository'],
       [home, 'Your home folder cannot be made a repository: pick a folder in it'],
       [drive, `The drive ${drive} cannot be made a repository: pick a folder on it`],
-      [cache, `Symbiote's cache folder cannot be made a repository: ${cache}`],
+      [cache, `Symbiote’s cache folder cannot be made a repository: ${cache}`],
       [
         join(cache, 'worktrees', 'head-0'),
-        `Symbiote's cache folder cannot be made a repository: ${join(cache, 'worktrees', 'head-0')}`,
+        `Symbiote’s cache folder cannot be made a repository: ${join(cache, 'worktrees', 'head-0')}`,
       ],
       [
         join(config, 'more'),
-        `Symbiote's settings folder cannot be made a repository: ${join(config, 'more')}`,
+        `Symbiote’s settings folder cannot be made a repository: ${join(config, 'more')}`,
       ],
       [
         join(dir, 'etc'),

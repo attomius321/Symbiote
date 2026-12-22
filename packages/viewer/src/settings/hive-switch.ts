@@ -121,9 +121,9 @@ export function pauseAtWords(setting: Pick<HivePacingSetting, 'pauseAt' | 'read'
     return 'Symbiote reads no usage here (SYMBIOTE_USAGE=off): Hive does not pause for it.';
   }
   if (setting.pauseAt === false) {
-    return "Hive starts agents whatever your subscription's usage says.";
+    return 'Hive starts agents whatever your subscription’s usage says.';
   }
-  return `While any window of your Claude subscription (the 5-hour session, the week, a model's week) is at ${setting.pauseAt} % or more, Hive starts no agent for any workspace until it resets, then goes on by itself. A turn or review already running finishes. Usage that cannot be read for 15 minutes pauses Hive too.`;
+  return `While any window of your Claude subscription (the 5-hour session, the week, a model’s week) is at ${setting.pauseAt} % or more, Hive starts no agent for any workspace until it resets, then goes on by itself. A turn or review already running finishes. Usage that cannot be read for 15 minutes pauses Hive too.`;
 }
 
 /** The budget as typed (HV5): dollars above 0, or empty for none; else why not. */
@@ -139,7 +139,7 @@ export function budgetOf(text: string): { value: number | null } | { problem: st
 /** What the budget does (HV5, decision 801). */
 export function budgetWords(budget: number | null): string {
   if (budget === null) return 'No budget: a workspace spends what its rounds take.';
-  return `A workspace that has spent $${budget.toFixed(2)} (its writer's sessions and its running reviews, by Claude Code's own count) stops, with why. A turn or review already running finishes first.`;
+  return `A workspace that has spent $${budget.toFixed(2)} (its writer’s sessions and its running reviews, by Claude Code’s own count) stops, with why. A turn or review already running finishes first.`;
 }
 
 /**

@@ -255,7 +255,7 @@ describe('the reviewer in the Thread, beside the writer', () => {
     );
     expect(shown).toEqual([
       'mark:made:Workspace made from main at abcdef1',
-      "message:prompt:Symbiote's prompt",
+      'message:prompt:Symbiote’s prompt',
       'work:1',
       'message:report:Claude Code',
       'mark:reviewer:Running review of round 1 started',

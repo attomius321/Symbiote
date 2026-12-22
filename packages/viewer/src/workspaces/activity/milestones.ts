@@ -303,11 +303,11 @@ export function milestone(
           ...base,
           kind: 'prompt',
           milestone: true,
-          title: "Symbiote's prompt",
+          title: 'Symbiote’s prompt',
           summary: headingOf(entry.text),
           detail: entry.text,
           status: 'done',
-          sender: "Symbiote's prompt",
+          sender: 'Symbiote’s prompt',
           side: 'brief',
           text: entry.text,
         };

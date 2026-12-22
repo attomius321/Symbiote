@@ -415,7 +415,7 @@ test("from a review, the sidebar's New Workspace and n load /start", async ({ pa
 
 // The agent's effort (V30b): its own default, or a level it lists, for the session it starts; a pop-up
 // since V119 (segments since V93).
-test("Effort: the agent's default or a level it lists; a level reaches Claude Code, and the Brief tab says it", async ({
+test('Effort: the agent’s default or a level it lists; a level reaches Claude Code, and the Brief tab says it', async ({
   page,
 }) => {
   const symbiote = await serve();
@@ -459,7 +459,7 @@ test("Effort: the agent's default or a level it lists; a level reaches Claude Co
   expect(symbiote.calls().at(-1)?.args).not.toContain('--effort');
 });
 
-test("Effort for Codex on its app server: its model's levels and its default; the level on its first turn", async ({
+test('Effort for Codex on its app server: its model’s levels and its default; the level on its first turn', async ({
   page,
 }) => {
   const symbiote = await serve({ codex: true, appServer: true });
@@ -488,7 +488,7 @@ test("Effort for Codex on its app server: its model's levels and its default; th
 // The agent's model (V47): its default, or one from the agent's own list; the levels follow it.
 const model = (page: Page) => start(page).getByLabel('Model', { exact: true });
 
-test("Model: Claude Code's own list after its default; the levels follow the model; a pick reaches it as --model", async ({
+test('Model: Claude Code’s own list after its default; the levels follow the model; a pick reaches it as --model', async ({
   page,
 }) => {
   const symbiote = await serve();

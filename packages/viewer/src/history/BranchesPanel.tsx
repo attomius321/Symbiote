@@ -345,7 +345,7 @@ function Branch({
   const hint = entry.hidden
     ? `${entry.name}\nHidden from the graph: right-click to show it again`
     : unlisted
-      ? `${entry.name}\nIts commits are not in this clone's history`
+      ? `${entry.name}\nIts commits are not in this clone’s history`
       : acted
         ? `${entry.name}\nLast agent action ${relativeDate(acted, Date.now())}, ${longDate(acted)}`
         : entry.name;

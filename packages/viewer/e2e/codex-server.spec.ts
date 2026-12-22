@@ -81,7 +81,7 @@ test('Codex on its app server, without terminals: its thread from there, a turn 
   // Its page: Symbiote's prompt, read from the server; Talk joins the same thread there.
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(BRANCH)}`);
   const here = panel(page);
-  await expect(here.getByText("Symbiote's prompt")).toBeVisible(POLL);
+  await expect(here.getByText('Symbiote’s prompt')).toBeVisible(POLL);
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
   await here.getByRole('button', { name: 'More actions' }).click();
   const talk = here.getByRole('menuitem', { name: 'Talk to the Agent' });
@@ -194,7 +194,7 @@ test("Codex's own terminal on its page: the trust it asks for, a turn typed ther
   await page.keyboard.press('Escape');
   await capsule(page).locator('.capsule-says').click();
   await expect(capsule(page).getByRole('dialog')).toContainText(
-    "? in an empty prompt lists Codex's keys",
+    '? in an empty prompt lists Codex’s keys',
   );
   await page.keyboard.press('Escape');
   // Codex asks to trust the worktree first: the page says so, and the answer is the person's.

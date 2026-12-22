@@ -304,10 +304,10 @@ describe("a merge's page (V119)", () => {
 
   it("Hive's: approved by its reviewer; what a failed check or a conflict does", () => {
     const hive = mergePage(entry({ by: 'hive' }), { queue: [], verdict, now: NOW });
-    expect(lines(hive.steps)[0]?.slice(0, 3)).toEqual(['Approved', 'ok', "By Hive's reviewer"]);
+    expect(lines(hive.steps)[0]?.slice(0, 3)).toEqual(['Approved', 'ok', 'By Hive’s reviewer']);
     expect(hive.steps[3]?.words).toBe('main moves once the check passes, then it is pushed');
     expect(ifItFails(entry({ by: 'hive' }), false)).toBe(
-      "It goes back to Hive's writer, with the output. main does not move.",
+      'It goes back to Hive’s writer, with the output. main does not move.',
     );
     expect(ifItFails(entry(), true)).toBe(
       'The merge waits here for you, with the output, and you can send it to the agent. main does not move.',

@@ -129,7 +129,7 @@ export function ChecksPage({
                     <p>
                       The merger runs them on the merged result before a merge lands, and Hive on
                       every commit of a Hive workspace: one check for both modes. They run in order
-                      in the workspace&apos;s worktree; the first that fails stops it.
+                      in the workspace’s worktree; the first that fails stops it.
                     </p>
                     <p>
                       Saved in {setting.file} as <code>merge.checks</code>. Put an install first if
@@ -308,7 +308,7 @@ export function ChecksPage({
               type="button"
               className="button"
               disabled={!canSave}
-              {...tip("Save them in the project's config", { keys: 'Ctrl+S' })}
+              {...tip('Save them in the project’s config', { keys: 'Ctrl+S' })}
               onClick={save}
             >
               Save

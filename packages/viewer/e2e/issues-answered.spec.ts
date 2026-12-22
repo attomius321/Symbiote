@@ -118,7 +118,7 @@ async function startFromIssue(page: Page, running: RunningWorkspaces) {
   await page.goto(`${running.url}git`);
   await hiveOn(page);
   await page.goto(`${running.url}issues?number=1`);
-  const card = page.getByRole('region', { name: "Hive's decision on #1" });
+  const card = page.getByRole('region', { name: 'Hive’s decision on #1' });
   await card.getByRole('button', { name: 'Classify', exact: true }).click();
   await expect(card.locator('.issues-hive-decision')).toHaveText('Taken', { timeout: 30_000 });
   await card.getByRole('button', { name: 'Start in Hive' }).click();

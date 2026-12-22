@@ -134,7 +134,7 @@ export function HiveCard({
   const flags = [...new Set([...(answer?.flags ?? []), ...(record?.snapshot?.flags ?? [])])];
 
   return (
-    <section className="group issues-hive" aria-label={`Hive's decision on #${number}`}>
+    <section className="group issues-hive" aria-label={`Hive’s decision on #${number}`}>
       <div className="group-row issues-hive-head">
         <HexagonIcon />
         <h3>Hive</h3>
@@ -282,7 +282,7 @@ export function HiveCard({
                 {modelWords(record.classifier.model, record.classifier.effort)},{' '}
                 {costWords(record.run.cost)}, {timeWords(record.run.ms)}
                 {record.run.tries > 1 &&
-                  `; asked twice${record.run.retried ? `, its first answer's ${record.run.retried} did not fit` : ''}`}
+                  `; asked twice${record.run.retried ? `, its first answer’s ${record.run.retried} did not fit` : ''}`}
               </dd>
               {record.snapshot && (
                 <>

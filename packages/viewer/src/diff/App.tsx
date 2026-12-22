@@ -538,7 +538,7 @@ export function App() {
           ready && (
             <>
               <RequestState graph={ready.graph} />
-              <Help label="This page's keys">
+              <Help label="This page’s keys">
                 {page === 'files' ? (
                   <>
                     <FilesKeys review={Boolean(forge)} canOpen={ready.open} />
@@ -644,7 +644,7 @@ export function App() {
           ready && (
             <InspectorButton
               state={inspector}
-              what={page === 'graph' && selected ? 'its details' : "this change's facts"}
+              what={page === 'graph' && selected ? 'its details' : 'this change’s facts'}
             />
           )
         }

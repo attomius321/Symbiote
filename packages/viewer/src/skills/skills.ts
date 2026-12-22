@@ -93,7 +93,7 @@ function valueOf(rest: string, more: string[], line: number): FieldValue {
   if (head === '&' || head === '*' || head === '!') {
     return { kind: 'unknown', why: 'an anchor, an alias or a tag', line };
   }
-  if ('@`%'.includes(head)) return invalid(`YAML keeps ${head} for itself at a value's start`);
+  if ('@`%'.includes(head)) return invalid(`YAML keeps ${head} for itself at a value’s start`);
   if (rest === '-' || rest.startsWith('- ') || rest.startsWith('? ') || rest.startsWith(': ')) {
     return invalid('a plain value cannot start with "- ", "? " or ": "');
   }
@@ -288,7 +288,7 @@ export function skillChecks(
   if (!name) {
     checks.push({
       level: 'warning',
-      text: `No name: Claude Code takes the folder's (${skill.name}); Codex and the standard need one.`,
+      text: `No name: Claude Code takes the folder’s (${skill.name}); Codex and the standard need one.`,
     });
   } else if (name.kind === 'text') {
     const problem = skillNameProblem(name.value);
@@ -302,7 +302,7 @@ export function skillChecks(
     if (/claude|anthropic/.test(name.value)) {
       checks.push({
         level: 'warning',
-        text: 'A name holding "claude" or "anthropic" is refused by Anthropic\'s API and claude.ai; Claude Code and Codex take it.',
+        text: 'A name holding "claude" or "anthropic" is refused by Anthropic’s API and claude.ai; Claude Code and Codex take it.',
       });
     }
   }
@@ -316,7 +316,7 @@ export function skillChecks(
       checks.push({
         level: 'warning',
         text:
-          "No description: it is how an agent picks the skill. Claude Code uses the body's first " +
+          'No description: it is how an agent picks the skill. Claude Code uses the body’s first ' +
           'line; Codex and the standard need one.',
       });
     }
@@ -337,7 +337,7 @@ export function skillChecks(
     if (/[<>]/.test(description)) {
       checks.push({
         level: 'warning',
-        text: "The description holds < or >: Anthropic's API and claude.ai refuse it; Claude Code and Codex take it.",
+        text: 'The description holds < or >: Anthropic’s API and claude.ai refuse it; Claude Code and Codex take it.',
       });
     }
   }

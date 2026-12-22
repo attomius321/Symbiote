@@ -459,7 +459,7 @@ test('help texts wait behind a "?": a tooltip on hover, inside the window', asyn
   await expect(page.locator('.react-flow__node').first()).toBeVisible(POLL);
   await expect(page.getByText('next/previous')).toBeHidden();
   await expect(page.getByText('a group to show its symbols')).toBeHidden();
-  const keys = page.getByRole('button', { name: "This page's keys" });
+  const keys = page.getByRole('button', { name: 'This page’s keys' });
   await keys.hover();
   await expect(tip).toBeVisible();
   await expect(tip).toContainText('next/previous');

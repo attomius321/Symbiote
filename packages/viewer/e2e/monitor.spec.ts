@@ -366,7 +366,7 @@ test('keeps its toolbar while the files are read and when they cannot be', async
   });
   await page.goto(`${symbiote.url}monitor`);
   const title = page.getByRole('heading', { name: 'Monitor', exact: true, level: 1 });
-  await expect(page.getByText("Reading the commit's files…")).toBeVisible();
+  await expect(page.getByText('Reading the commit’s files…')).toBeVisible();
   await expect(title).toBeVisible();
   answer();
   await expect(page.getByRole('heading', { name: 'The files cannot be read' })).toBeVisible();

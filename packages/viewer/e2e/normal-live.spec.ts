@@ -197,7 +197,7 @@ test('09:41: a plan waits for you, one at work, one merging; a Plan nobody asked
   await expect(canvas(page).locator('.live-chip')).toHaveCount(0);
 });
 
-test("12:36: the merger's agent on the spine while its resolution is fresh, a merge queued 2nd (proof a-5)", async ({
+test('12:36: the merger’s agent on the spine while its resolution is fresh, a merge queued 2nd (proof a-5)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();

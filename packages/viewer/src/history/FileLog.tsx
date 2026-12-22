@@ -110,10 +110,10 @@ export function FileBlameView({
     () => (loaded.status === 'ready' ? blameStarts(loaded.value.lines) : new Set<number>()),
     [loaded],
   );
-  if (loaded.status === 'loading') return <Reading>Reading each line&apos;s commit…</Reading>;
+  if (loaded.status === 'loading') return <Reading>Reading each line’s commit…</Reading>;
   if (loaded.status === 'failed')
     return (
-      <Nothing title="Its lines' commits cannot be read">
+      <Nothing title="Its lines’ commits cannot be read">
         <p className="error">{loaded.error}</p>
       </Nothing>
     );

@@ -68,7 +68,7 @@ export function StartDocuments({
         type="button"
         className="button secondary"
         {...tip(
-          `Files for the agent: screenshots, PDFs, notes, samples\nAt the start they go beside the workspace's record, in ${folder}, and its first prompt names each one. Up to ${options.maxFiles} files, ${documentSize(options.maxBytes)} each, ${documentSize(options.maxTotal)} in all; drop or paste them anywhere on the page. Clean up removes them.`,
+          `Files for the agent: screenshots, PDFs, notes, samples\nAt the start they go beside the workspace’s record, in ${folder}, and its first prompt names each one. Up to ${options.maxFiles} files, ${documentSize(options.maxBytes)} each, ${documentSize(options.maxTotal)} in all; drop or paste them anywhere on the page. Clean up removes them.`,
         )}
         onClick={() => input.current?.click()}
       >

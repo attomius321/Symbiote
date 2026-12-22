@@ -451,10 +451,10 @@ describe('a fast-forward (V67)', () => {
       'main has commits feature/csv does not: it cannot fast-forward. Make a merge commit, or bring main into the branch and review it again.',
     );
     expect(mergeTip(targets, 'main', 'merge')).toBe(
-      "Merge ccccccc into main\nThe approved commit, in Symbiote's own worktree: checked, then landed",
+      'Merge ccccccc into main\nThe approved commit, in Symbiote’s own worktree: checked, then landed',
     );
     expect(mergeTip(targets, 'develop', 'fast-forward')).toBe(
-      "Fast-forward develop to ccccccc\nNo merge commit: develop moves to the approved commit itself, once its check passes in Symbiote's own worktree",
+      'Fast-forward develop to ccccccc\nNo merge commit: develop moves to the approved commit itself, once its check passes in Symbiote’s own worktree',
     );
   });
 });

@@ -268,7 +268,7 @@ test("shows a workspace's report, commits and brief while its review is analyzed
   await expect(page.locator('.opening-commits li')).toContainText('Add square');
   await expect(page.locator('.opening-brief strong')).toHaveText('discount code');
   await expect(page.locator('.opening-note')).toContainText(
-    "The files, the commits and the agent's report do not wait for it",
+    'The files, the commits and the agent’s report do not wait for it',
   );
 });
 

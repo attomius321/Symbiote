@@ -108,7 +108,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
   await entry(page, 'Fix').click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=start.fix`);
   await expect(title(page)).toHaveText('Fix');
-  await expect(line(page)).toHaveText("A workspace's prompt, as Symbiote wrote it");
+  await expect(line(page)).toHaveText('A workspace’s prompt, as Symbiote wrote it');
   await expect(text(page, 'Fix')).toHaveValue(/Reproduce it first, with a failing test/);
   // What git has of the file, on the file's own row (V119).
   await expect(keptIn(page)).toContainText('symbiote/config.json');
@@ -138,7 +138,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
       'everyone who uses this repository.',
   );
   await expect(entry(page, 'Fix')).toContainText('Changed');
-  await expect(line(page)).toHaveText("A workspace's prompt, changed in this project");
+  await expect(line(page)).toHaveText('A workspace’s prompt, changed in this project');
   // Kept as lines, without the blank end.
   expect(prompts()).toEqual({
     start: {
@@ -163,7 +163,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
   // Reset: Symbiote's text again, and nothing left in the file.
   await page.goto(`${symbiote.url}settings?prompt=start.fix`);
   await reset(page, 'Reset “Fix”?');
-  await expect(editor(page).getByRole('status')).toContainText("Symbiote's text again.");
+  await expect(editor(page).getByRole('status')).toContainText('Symbiote’s text again.');
   await expect(text(page, 'Fix')).toHaveValue(/Reproduce it first/);
   expect(prompts()).toBeUndefined();
 });
@@ -223,7 +223,7 @@ test('keeps drafts across prompts, asks before leaving with one, and refuses a s
 // A prebuilt agent (fix/scout-merger-scribe-settings): one entry by its name under Prebuilt
 // agents, and one page for its settings: its Model, its Effort when Settings sets one, then its
 // Instructions.
-test("the merger's page: its Model, Effort and Instructions; its answer format, which a project cannot change, and no placeholders", async ({
+test('the merger’s page: its Model, Effort and Instructions; its answer format, which a project cannot change, and no placeholders', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -502,7 +502,7 @@ test('Appearance: the accent and the window buttons, kept for this machine; refu
 
 // Nucleus's effort (fix/scout-effort-level): `scout.effort` in the project's config, the level each
 // conversation starts at, set on a stepper of Nucleus's agent's levels and saved when let go.
-test("Nucleus's page: its Model, Effort and Instructions; the effort a stepper of Claude Code's levels, saved in symbiote/config.json when let go", async ({
+test('Nucleus’s page: its Model, Effort and Instructions; the effort a stepper of Claude Code’s levels, saved in symbiote/config.json when let go', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -528,7 +528,7 @@ test("Nucleus's page: its Model, Effort and Instructions; the effort a stepper o
   ]);
   await expect(part(page, 'Model')).toBeVisible();
   const effort = part(page, 'Effort').getByRole('slider', { name: 'Effort' });
-  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(effort).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
   await expect(stops(effort)).toHaveText(['Default', 'Low', 'Medium', 'High', 'xHigh', 'Max']);
   await dragTo(page, effort, 3);
   await expect(effort).toHaveAttribute('aria-valuetext', 'high');
@@ -560,7 +560,7 @@ test("Nucleus's page: its Model, Effort and Instructions; the effort a stepper o
 
 // The merger's effort (V46d): `merge.effort`, the level each merger agent's run is asked at, on
 // the same stepper as Nucleus's, on the merger's page.
-test("the merger's effort: a stepper of its agent's levels, saved as merge.effort when let go", async ({
+test('the merger’s effort: a stepper of its agent’s levels, saved as merge.effort when let go', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -579,12 +579,12 @@ test("the merger's effort: a stepper of its agent's levels, saved as merge.effor
   await agents(page).getByRole('button', { name: 'Merger' }).click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=merger`);
   const effort = part(page, 'Effort').getByRole('slider', { name: 'Effort' });
-  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(effort).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
   await expect(stops(effort)).toHaveText(['Default', 'Low', 'Medium', 'High', 'xHigh', 'Max']);
   await dragTo(page, effort, 3);
   await expect(effort).toHaveAttribute('aria-valuetext', 'high');
   await expect(part(page, 'Effort').getByRole('status')).toHaveText(
-    "Saved. The merger agent's next run is asked at high.",
+    'Saved. The merger agent’s next run is asked at high.',
   );
   // Beside the merge's other settings, which stay.
   await expect.poll(merge).toEqual({ checks: ['pnpm check'], effort: 'high' });
@@ -600,7 +600,7 @@ test("the merger's effort: a stepper of its agent's levels, saved as merge.effor
   );
 });
 
-test("Nucleus's effort: a level its agent does not list is said, and Nucleus starts at the agent's default", async ({
+test('Nucleus’s effort: a level its agent does not list is said, and Nucleus starts at the agent’s default', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -612,7 +612,7 @@ test("Nucleus's effort: a level its agent does not list is said, and Nucleus sta
   );
   await expect(part(page, 'Effort').getByRole('slider', { name: 'Effort' })).toHaveAttribute(
     'aria-valuetext',
-    "Claude Code's default",
+    'Claude Code’s default',
   );
 });
 
@@ -630,7 +630,7 @@ const section =
   };
 const modelSelect = (page: Page) => part(page, 'Model').getByRole('combobox', { name: 'Model' });
 
-test("Nucleus's model: Claude Code's own list, saved as nucleus.model when picked; the Effort beside it and the next conversation follow it", async ({
+test('Nucleus’s model: Claude Code’s own list, saved as nucleus.model when picked; the Effort beside it and the next conversation follow it', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -639,7 +639,7 @@ test("Nucleus's model: Claude Code's own list, saved as nucleus.model when picke
   await agents(page).getByRole('button', { name: 'Nucleus' }).click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=nucleus`);
   await expect(modelSelect(page).locator('option')).toHaveText([
-    "Claude Code's default",
+    'Claude Code’s default',
     'Opus 5.5',
     'Sonnet 5.5',
     'Haiku 4.5',
@@ -651,7 +651,7 @@ test("Nucleus's model: Claude Code's own list, saved as nucleus.model when picke
   await expect.poll(nucleus).toEqual({ effort: 'xhigh' });
   await modelSelect(page).selectOption({ label: 'Opus 4.6' });
   await expect(part(page, 'Model').getByRole('status')).toHaveText(
-    "Saved. Nucleus's next conversation starts on Opus 4.6.",
+    'Saved. Nucleus’s next conversation starts on Opus 4.6.',
   );
   await expect.poll(nucleus).toEqual({ effort: 'xhigh', model: 'claude-opus-4-6' });
   await expect(part(page, 'Model').locator('.group-about')).toHaveText(
@@ -659,7 +659,7 @@ test("Nucleus's model: Claude Code's own list, saved as nucleus.model when picke
   );
   // The Effort beside it follows at once: Opus 4.6 has no xhigh, so Nucleus starts at the default.
   await expect(stops(effort)).toHaveText(['Default', 'Low', 'Medium', 'High', 'Max']);
-  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(effort).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
   await expect(part(page, 'Effort').getByRole('alert')).toHaveText(
     'nucleus.effort is xhigh, which Claude Code does not list: Nucleus starts it at its default.',
   );
@@ -673,11 +673,11 @@ test("Nucleus's model: Claude Code's own list, saved as nucleus.model when picke
   // Back to the default: the key goes.
   await page.goto(`${symbiote.url}settings?prompt=nucleus`);
   await expect(modelSelect(page)).toHaveValue('claude-opus-4-6');
-  await modelSelect(page).selectOption({ label: "Claude Code's default" });
+  await modelSelect(page).selectOption({ label: 'Claude Code’s default' });
   await expect.poll(nucleus).toEqual({ effort: 'xhigh' });
 });
 
-test("the merger's model: Symbiote's sonnet named as its default; merge.model saved, one written by hand said", async ({
+test('the merger’s model: Symbiote’s sonnet named as its default; merge.model saved, one written by hand said', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -686,11 +686,11 @@ test("the merger's model: Symbiote's sonnet named as its default; merge.model sa
   const merge = section<Record<string, unknown>>('merge');
   await page.goto(`${symbiote.url}settings?prompt=merger`);
   await expect(modelSelect(page).locator('option').first()).toHaveText(
-    "Symbiote's default (Sonnet 5.5)",
+    'Symbiote’s default (Sonnet 5.5)',
   );
   await modelSelect(page).selectOption({ label: 'Opus 5.5' });
   await expect(part(page, 'Model').getByRole('status')).toHaveText(
-    "Saved. The merger agent's next run is asked on Opus 5.5.",
+    'Saved. The merger agent’s next run is asked on Opus 5.5.',
   );
   await expect.poll(merge).toEqual({ checks: ['pnpm check'], model: 'opus' });
   // A full name Claude Code takes but does not list: passed as written (decision 343), and said.
@@ -703,7 +703,7 @@ test("the merger's model: Symbiote's sonnet named as its default; merge.model sa
 
 // Scribe's effort (fix/scribe-effort-level): `scribe.effort`, the level each of its conversations
 // starts at, as Nucleus's.
-test("Scribe's page: its Model, Effort and Instructions; saved as scribe.model and scribe.effort", async ({
+test('Scribe’s page: its Model, Effort and Instructions; saved as scribe.model and scribe.effort', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -724,11 +724,11 @@ test("Scribe's page: its Model, Effort and Instructions; saved as scribe.model a
   await modelSelect(page).selectOption({ label: 'Sonnet 5.5' });
   await expect.poll(scribe).toEqual({ model: 'sonnet' });
   const effort = part(page, 'Effort').getByRole('slider', { name: 'Effort' });
-  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(effort).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
   await expect(stops(effort)).toHaveText(['Default', 'Low', 'Medium', 'High', 'xHigh', 'Max']);
   await dragTo(page, effort, 3);
   await expect(part(page, 'Effort').getByRole('status')).toHaveText(
-    "Saved. Scribe's next conversation starts at high.",
+    'Saved. Scribe’s next conversation starts at high.',
   );
   await expect.poll(scribe).toEqual({ model: 'sonnet', effort: 'high' });
   // Nucleus's is not Scribe's.
@@ -744,7 +744,7 @@ test("Scribe's page: its Model, Effort and Instructions; saved as scribe.model a
   await expect(part(page, 'Effort').getByRole('alert')).toHaveText(
     'scribe.effort is ultra, which Claude Code does not list: Scribe starts it at its default.',
   );
-  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(effort).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
 });
 
 // The advisor's model and level on each agent (V75c, decision 556): Suggest Settings' page, a
@@ -772,15 +772,15 @@ test("Suggest Settings' page: a Model and an Effort for each agent, saved as adv
   const effort = (agent: Locator) => agent.getByRole('slider', { name: 'Effort' });
   // Codex lists its small model: Symbiote's default, at Symbiote's low.
   await expect(model(codex).locator('option')).toHaveText([
-    "Symbiote's default (GPT-6-Luna)",
+    'Symbiote’s default (GPT-6-Luna)',
     'GPT-6-Luna',
     'GPT-5.6-Terra',
     'GPT-5.6-Luna',
   ]);
-  await expect(effort(codex)).toHaveAttribute('aria-valuetext', "Symbiote's default (low)");
+  await expect(effort(codex)).toHaveAttribute('aria-valuetext', 'Symbiote’s default (low)');
   // This Claude Code lists no Haiku 5.5: the advisor asks on its default model.
-  await expect(model(claude).locator('option').first()).toHaveText("Claude Code's default");
-  await expect(effort(claude)).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(model(claude).locator('option').first()).toHaveText('Claude Code’s default');
+  await expect(effort(claude)).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
 
   await model(claude).selectOption({ label: 'Sonnet 5.5' });
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
@@ -788,7 +788,7 @@ test("Suggest Settings' page: a Model and an Effort for each agent, saved as adv
   );
   await expect.poll(advisor).toEqual({ claude: { model: 'sonnet' } });
   // On Sonnet 5.5, Symbiote's low is the default level.
-  await expect(effort(claude)).toHaveAttribute('aria-valuetext', "Symbiote's default (low)");
+  await expect(effort(claude)).toHaveAttribute('aria-valuetext', 'Symbiote’s default (low)');
   await dragTo(page, effort(claude), 2);
   await expect(claude.getByRole('region', { name: 'Effort' }).getByRole('status')).toHaveText(
     'Saved. With Claude Code picked, Suggest Settings asks at medium.',
@@ -832,9 +832,9 @@ test("Suggest Settings' page: a Model and an Effort for each agent, saved as adv
 
   // Back to Symbiote's: the keys go. A model written by hand that Claude Code does not list is said.
   await page.goto(`${symbiote.url}settings?prompt=advisor`);
-  await model(claude).selectOption({ label: "Claude Code's default" });
+  await model(claude).selectOption({ label: 'Claude Code’s default' });
   await effort(claude).press('Home');
-  await model(codex).selectOption({ label: "Symbiote's default (GPT-6-Luna)" });
+  await model(codex).selectOption({ label: 'Symbiote’s default (GPT-6-Luna)' });
   await expect.poll(advisor).toBeUndefined();
   writeFileSync(config(), '{ "advisor": { "claude": { "model": "gpt-6-luna" } } }\n');
   await page.reload();
@@ -869,17 +869,17 @@ test("an agent's Effort keeps the focus when its model's save is answered: a key
     await route.fulfill({ response });
   });
   await claude.getByRole('combobox', { name: 'Model' }).selectOption({
-    label: "Claude Code's default",
+    label: 'Claude Code’s default',
   });
   await effort.focus();
   answer();
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
-    "Saved. With Claude Code picked, Suggest Settings asks Claude Code's default.",
+    'Saved. With Claude Code picked, Suggest Settings asks Claude Code’s default.',
   );
   await expect(effort).toBeFocused();
   await page.keyboard.press('Home');
   await expect.poll(advisor).toBeUndefined();
-  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(effort).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
 });
 
 // fix/flaky-e2e-specs: a model's save, answered after the person had moved the Effort, put the
@@ -916,17 +916,17 @@ test("an agent's Effort keeps the level just picked when an older model's answer
     await route.fulfill({ response });
   });
   await claude.getByRole('combobox', { name: 'Model' }).selectOption({
-    label: "Claude Code's default",
+    label: 'Claude Code’s default',
   });
   await expect.poll(() => reached).toEqual(['model']);
   await effort.press('Home');
   await expect.poll(() => reached).toEqual(['model', 'effort']);
   answers.model?.();
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
-    "Saved. With Claude Code picked, Suggest Settings asks Claude Code's default.",
+    'Saved. With Claude Code picked, Suggest Settings asks Claude Code’s default.',
   );
   answers.effort?.();
-  await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
+  await expect(effort).toHaveAttribute('aria-valuetext', 'Claude Code’s default');
   // Left, the stepper saves nothing more.
   await page.locator('body').click({ position: { x: 600, y: 1 } });
   await expect.poll(advisor).toBeUndefined();
@@ -1089,7 +1089,7 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'true');
   await prompts.getByRole('button', { name: 'Check Failed' }).click();
   await expect(title(page)).toHaveText('Check Failed');
-  await expect(line(page)).toHaveText("Hive's prompt, as Symbiote wrote it");
+  await expect(line(page)).toHaveText('Hive’s prompt, as Symbiote wrote it');
   // The fold is kept: open after a reload.
   await page.reload();
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'true');

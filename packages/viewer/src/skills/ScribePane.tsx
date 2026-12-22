@@ -11,7 +11,7 @@ const HELP = (
   <Help label="About Scribe">
     <p>
       Scribe writes a new skill, or changes one, in .claude/skills, from what you ask. It reads this
-      checkout&apos;s files and git&apos;s history, and writes nothing else.
+      checkout’s files and git’s history, and writes nothing else.
     </p>
     <p>
       Ask in its terminal. Claude Code asks you before each write into .claude, there too. Scribe
@@ -19,7 +19,7 @@ const HELP = (
     </p>
     <p>
       Settings sets the model and effort each conversation starts on: a running one keeps its own,
-      and New Conversation starts the next on Settings&apos;.
+      and New Conversation starts the next on Settings’.
     </p>
   </Help>
 );

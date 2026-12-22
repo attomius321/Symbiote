@@ -95,7 +95,7 @@ async function sweep(page: Page, terminal: Locator, also?: (at: string) => Promi
   }
 }
 
-test("Scribe's terminal fits its pane at every height: no scrollbar comes and goes", async ({
+test('Scribe’s terminal fits its pane at every height: no scrollbar comes and goes', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();

@@ -821,7 +821,7 @@ test.describe('from the launcher', () => {
       process.kill(Number(server(app)), 'SIGKILL');
       await expect(page.getByRole('heading', { name: `${basename(late)} stopped` })).toBeVisible();
       await expect(page.getByRole('status')).toHaveText(
-        "Its server was ended (SIGKILL). Its last lines are in Symbiote's log.",
+        'Its server was ended (SIGKILL). Its last lines are in Symbiote’s log.',
       );
       // It is among the recent ones by now, by its folder.
       const recent = page.getByRole('complementary', { name: 'Recent repositories' });

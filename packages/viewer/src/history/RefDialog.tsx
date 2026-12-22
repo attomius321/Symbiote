@@ -166,7 +166,7 @@ export function RefDialog({
           </p>
         )}
         {action.kind === 'delete-tag' && (
-          <p className="dialog-note">Here only: a remote&apos;s copy of the tag stays.</p>
+          <p className="dialog-note">Here only: a remote’s copy of the tag stays.</p>
         )}
         {error && <pre className="error">{error}</pre>}
         <div className={deleting ? 'alert-buttons' : 'dialog-buttons'}>

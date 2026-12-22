@@ -32,7 +32,7 @@ function joined(words: readonly string[]): string {
 const REFUSALS: Record<ClassifierRefusal, string> = {
   'not-a-change':
     'not a change to the code, such as a question, a request for support or a discussion',
-  'out-of-scope': "outside what the project's text says Hive may take on",
+  'out-of-scope': 'outside what the project’s text says Hive may take on',
   'too-large': 'more than one goal, or decisions the maintainers have not made',
   unsafe: 'it asks for secrets, speaks to an agent or asks for actions outside the repository',
 };
@@ -145,9 +145,9 @@ export function decisionWords(record: IssueRecord): string {
     case 'take':
       return record.held?.length
         ? `Taken, and held for your click: ${holdWords(record.held)}.`
-        : "Taken. The brief below is what a writer would get in place of the issue's text.";
+        : 'Taken. The brief below is what a writer would get in place of the issue’s text.';
     case 'ask':
-      return "Asked. The issue's author must answer a question first.";
+      return 'Asked. The issue’s author must answer a question first.';
     case 'refuse': {
       if (record.refusal === 'unsafe' && record.refusedBy?.length) {
         const why = record.refusedBy.map((f) => REFUSING[f] ?? f);
@@ -196,11 +196,11 @@ export function readWords(snapshot: IssueSnapshot): string {
   if (snapshot.read.members > 0) {
     read.push(
       snapshot.read.members === 1
-        ? "1 member's comment"
-        : `${snapshot.read.members} members' comments`,
+        ? '1 member’s comment'
+        : `${snapshot.read.members} members’ comments`,
     );
   }
-  if (snapshot.read.author > 0) read.push(`${snapshot.read.author} of its author's comments`);
+  if (snapshot.read.author > 0) read.push(`${snapshot.read.author} of its author’s comments`);
   const first = joined(read);
   const said = first[0]!.toUpperCase() + first.slice(1);
   if (snapshot.commentsNeedToken) {
@@ -257,7 +257,7 @@ export function cardOffer({
     return {
       show: true,
       action: 'again',
-      why: "The classifier changed since: its prompt, model, effort or the project's text.",
+      why: 'The classifier changed since: its prompt, model, effort or the project’s text.',
     };
   }
   return { show: true, action: null };

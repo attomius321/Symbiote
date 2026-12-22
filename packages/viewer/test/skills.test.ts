@@ -383,11 +383,11 @@ describe('the list and the editor', () => {
   it('splits a check into its lead, up to the first ": ", and the rest (V64)', () => {
     expect(
       checkParts(
-        "The description holds < or >: Anthropic's API and claude.ai refuse it; Claude Code and Codex take it.",
+        'The description holds < or >: Anthropic’s API and claude.ai refuse it; Claude Code and Codex take it.',
       ),
     ).toEqual([
       'The description holds < or >:',
-      "Anthropic's API and claude.ai refuse it; Claude Code and Codex take it.",
+      'Anthropic’s API and claude.ai refuse it; Claude Code and Codex take it.',
     ]);
     expect(checkParts('Links to a.md, which is not in the skill’s folder.')).toEqual([
       'Links to a.md, which is not in the skill’s folder.',

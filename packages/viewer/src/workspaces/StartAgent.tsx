@@ -86,7 +86,7 @@ export function StartAgent({
     );
   }
   // Its own default says no name: the row over it does ("Default", "Default (GPT-6)").
-  const own = (label: string) => label.replace(`${AGENT_NAMES[agent.kind]}'s default`, 'Default');
+  const own = (label: string) => label.replace(`${AGENT_NAMES[agent.kind]}’s default`, 'Default');
   const described = models.find((m) => m.value === (model ?? ''))?.description;
   return (
     <Group
@@ -146,7 +146,7 @@ export function StartAgent({
             value={model ?? ''}
             {...tip(
               described ??
-                `The model its session starts on, from ${AGENT_NAMES[agent.kind]}'s own list; change it later in its terminal (/model)`,
+                `The model its session starts on, from ${AGENT_NAMES[agent.kind]}’s own list; change it later in its terminal (/model)`,
             )}
             onChange={(event) => {
               const next = event.target.value || undefined;
@@ -204,7 +204,7 @@ export function StartAgent({
             <span
               className="start-value"
               {...tip(
-                "Codex's workspace-write sandbox: it writes in its worktree and may commit on its branch; nothing else in git.",
+                'Codex’s workspace-write sandbox: it writes in its worktree and may commit on its branch; nothing else in git.',
               )}
             >
               Its worktree and branch

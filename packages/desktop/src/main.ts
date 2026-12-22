@@ -205,7 +205,7 @@ function openRepo(repo: string, into?: BrowserWindow): void {
       log.error({ repo, code, signal, stderr: tail }, 'server ended');
       const how = code === null ? `was ended (${signal})` : `ended with code ${code}`;
       showStart(window, {
-        ended: `Its server ${how}. Its last lines are in Symbiote's log.`,
+        ended: `Its server ${how}. Its last lines are in Symbiote’s log.`,
         repo,
       });
     });

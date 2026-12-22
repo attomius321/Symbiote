@@ -283,13 +283,13 @@ export function sizeOf(prompt: PromptSetting, text: string): string {
 
 /** Whose prompt it is, by its group. */
 const OF_GROUP: Record<string, string> = {
-  Workspaces: "A workspace's prompt",
-  Reviews: "A review's prompt",
+  Workspaces: 'A workspace’s prompt',
+  Reviews: 'A review’s prompt',
 };
 
 /** What a prompt's page says under its name (V119): whose it is, and whose words they are. */
 export const promptLine = (group: string, changed: boolean): string =>
-  `${OF_GROUP[group] ?? `${group}'s prompt`}, ${
+  `${OF_GROUP[group] ?? `${group}’s prompt`}, ${
     changed ? 'changed in this project' : 'as Symbiote wrote it'
   }`;
 
@@ -313,7 +313,7 @@ export function keptNote(git: PromptSettings['git'], what: string): string {
 export function gitNote({ file, git }: PromptSettings): string {
   switch (git) {
     case 'none':
-      return "No prompt changed: every agent is told Symbiote's text.";
+      return 'No prompt changed: every agent is told Symbiote’s text.';
     case 'new':
       return (
         `Saved in ${file}, not committed: commit it to share the prompts with everyone who uses ` +

@@ -190,7 +190,7 @@ export function DiffProgress({
   const meanwhile = [
     ...(files > 0 ? ['the files'] : []),
     ...(from?.commits ? ['the commits'] : []),
-    ...(from?.report ? ["the agent's report"] : []),
+    ...(from?.report ? ['the agent’s report'] : []),
   ];
   return (
     <section className={`pane opening${running ? ' running' : ''}`} aria-labelledby="opening-title">

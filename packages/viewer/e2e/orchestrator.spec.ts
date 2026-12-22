@@ -171,7 +171,7 @@ test('Settings → Hive sets each group of Alpha Ceph as orchestrator, kept out 
   const group = page.getByRole('group', { name: /Alpha Ceph as orchestrator/ });
   await expect(group).toBeVisible();
   // No conversation yet: its calls cannot be proven, and the row says what holds meanwhile.
-  await expect(group.getByRole('group', { name: "Alpha Ceph's calls" })).toContainText(
+  await expect(group.getByRole('group', { name: 'Alpha Ceph’s calls' })).toContainText(
     'Not proven now: Nucleus has no conversation. Its actions ask for your Confirm until they are.',
   );
   const file = join(symbiote.repo, 'symbiote', 'orchestrator.json');

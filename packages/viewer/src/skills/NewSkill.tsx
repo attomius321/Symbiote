@@ -81,9 +81,9 @@ export function NewSkill({
         <span className="field-label">
           <label htmlFor="skill-name">Name</label>
           <Help label="About the name">
-            Lowercase letters, digits and hyphens, 64 at most: the folder&apos;s name in
-            .claude/skills or the library, and the /command in Claude Code. Say the activity:
-            release-notes, reviewing-migrations.
+            Lowercase letters, digits and hyphens, 64 at most: the folder’s name in .claude/skills
+            or the library, and the /command in Claude Code. Say the activity: release-notes,
+            reviewing-migrations.
           </Help>
         </span>
         <input

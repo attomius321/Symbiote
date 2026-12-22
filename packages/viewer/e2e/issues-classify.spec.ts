@@ -127,7 +127,7 @@ const config = () =>
   };
 
 const card = (page: Page, n: number) =>
-  page.getByRole('region', { name: `Hive's decision on #${n}` });
+  page.getByRole('region', { name: `Hive’s decision on #${n}` });
 const row = (page: Page, n: number) =>
   page
     .locator('.issues-row')
@@ -180,7 +180,7 @@ test('Classify: each decision on the card and its row, then Classify again after
   await first.getByRole('button', { name: 'Classify', exact: true }).click();
   await expect(first.locator('.issues-hive-decision')).toHaveText('Taken');
   await expect(first).toContainText(
-    "Taken. The brief below is what a writer would get in place of the issue's text.",
+    'Taken. The brief below is what a writer would get in place of the issue’s text.',
   );
   await expect(first.getByRole('list', { name: 'Its reasons' })).toHaveText(
     'A clear bug with a reproduction.',

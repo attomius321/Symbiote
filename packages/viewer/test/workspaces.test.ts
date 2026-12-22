@@ -57,16 +57,16 @@ describe('effortChoices and keptEffort (V30b)', () => {
     efforts: { levels: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], default: 'medium' },
   };
 
-  it("offers the agent's default first, named with its level when the agent says it, then its levels", () => {
+  it('offers the agent’s default first, named with its level when the agent says it, then its levels', () => {
     expect(effortChoices(claude)).toEqual([
-      { value: '', label: "Claude Code's default" },
+      { value: '', label: 'Claude Code’s default' },
       { value: 'low', label: 'low' },
       { value: 'medium', label: 'medium' },
       { value: 'high', label: 'high' },
       { value: 'xhigh', label: 'xhigh' },
       { value: 'max', label: 'max' },
     ]);
-    expect(effortChoices(codex)[0]).toEqual({ value: '', label: "Codex's default (medium)" });
+    expect(effortChoices(codex)[0]).toEqual({ value: '', label: 'Codex’s default (medium)' });
     expect(effortChoices(codex).at(-1)).toEqual({ value: 'ultra', label: 'ultra' });
     // No levels read: no choice.
     expect(effortChoices({ kind: 'codex' })).toEqual([]);
@@ -78,11 +78,11 @@ describe('effortChoices and keptEffort (V30b)', () => {
       efforts: { levels: ['none', 'low'], default: 'low' },
     };
     expect(effortChoices({ ...advisor, efforts: { ...advisor.efforts, by: 'symbiote' } })).toEqual([
-      { value: '', label: "Symbiote's default (low)" },
+      { value: '', label: 'Symbiote’s default (low)' },
       { value: 'none', label: 'none' },
       { value: 'low', label: 'low' },
     ]);
-    expect(effortChoices(advisor)[0]).toEqual({ value: '', label: "Codex's default (low)" });
+    expect(effortChoices(advisor)[0]).toEqual({ value: '', label: 'Codex’s default (low)' });
   });
 
   it('keeps a level the other agent takes when the agent changes, else its default', () => {
@@ -134,25 +134,25 @@ describe('modelChoices, keptModel and the levels on a model (V47)', () => {
     defaultModel: { id: 'gpt-6-luna', by: 'agent' },
   };
 
-  it("offers the agent's default first, named when Symbiote knows it, then its models by name", () => {
+  it('offers the agent’s default first, named when Symbiote knows it, then its models by name', () => {
     expect(modelChoices(claude)).toEqual([
-      { value: '', label: "Claude Code's default" },
+      { value: '', label: 'Claude Code’s default' },
       { value: 'opus', label: 'Opus 5.5', description: 'For complex work' },
       { value: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5', description: 'Fastest' },
       { value: 'claude-opus-4-6', label: 'Opus 4.6' },
     ]);
     expect(modelChoices(codex)[0]).toEqual({
       value: '',
-      label: "Codex's default (GPT-6-Luna)",
+      label: 'Codex’s default (GPT-6-Luna)',
       description: 'Fast and affordable model for easier tasks.',
     });
     // The project's (`agent.model`), and the merger's Symbiote picks; an ID not listed as is.
     expect(
       modelChoices({ ...claude, defaultModel: { id: 'claude-opus-4-6', by: 'project' } })[0],
-    ).toEqual({ value: '', label: "The project's (Opus 4.6)" });
+    ).toEqual({ value: '', label: 'The project’s (Opus 4.6)' });
     expect(modelChoices({ ...claude, defaultModel: { id: 'sonnet', by: 'symbiote' } })[0]).toEqual({
       value: '',
-      label: "Symbiote's default (sonnet)",
+      label: 'Symbiote’s default (sonnet)',
     });
     // No models read: no choice.
     expect(modelChoices({ kind: 'codex' })).toEqual([]);
@@ -165,7 +165,7 @@ describe('modelChoices, keptModel and the levels on a model (V47)', () => {
     expect(keptModel('opus', {})).toBeUndefined();
   });
 
-  it("offers the picked model's levels: none for a model that takes none", () => {
+  it('offers the picked model’s levels: none for a model that takes none', () => {
     expect(effortChoices(claude, 'claude-opus-4-6').map((c) => c.value)).toEqual([
       '',
       'low',
@@ -176,7 +176,7 @@ describe('modelChoices, keptModel and the levels on a model (V47)', () => {
     expect(effortChoices(claude, 'claude-haiku-4-5-20251001')).toEqual([]);
     expect(effortChoices(codex, 'gpt-5.6-terra')[0]).toEqual({
       value: '',
-      label: "Codex's default (high)",
+      label: 'Codex’s default (high)',
     });
     expect(effortChoices(codex, 'gpt-5.6-terra').at(-1)?.value).toBe('ultra');
     // The default model, or one not listed: the agent's levels, as before.
@@ -573,7 +573,7 @@ describe('workspaceNext', () => {
     });
     expect(next({ agent: { state: 'unknown', kind: 'claude', error: 'no list' } })).toEqual({
       group: 'stopped',
-      text: "Its agent's state is unknown: no list",
+      text: 'Its agent’s state is unknown: no list',
       tone: 'idle',
     });
     // V48: finished without commits is work to look at, not a stop.

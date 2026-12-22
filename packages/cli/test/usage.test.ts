@@ -255,7 +255,7 @@ describe('readClaudeUsage', () => {
     const read = await claude(server.fetch, {}, NOW + 4 * HOUR);
     expect(server.asked).toEqual([]);
     expect(readFileSync(credentials, 'utf8')).toBe(before);
-    const note = "Claude Code's token has expired (Symbiote never renews it)";
+    const note = 'Claude Code’s token has expired (Symbiote never renews it)';
     expect(read).toEqual({
       subscription: { ...live.subscription, windows: [live.subscription?.windows[1]], note },
       failed: note,
@@ -268,15 +268,15 @@ describe('readClaudeUsage', () => {
     const first = await claude(fakeFetch(() => json({}, 429)).fetch);
     expect(first).toEqual({
       subscription: null,
-      failed: "Claude's usage asked to wait (429)",
+      failed: 'Claude’s usage asked to wait (429)',
       backoff: true,
     });
     const live = await claude(fakeFetch(() => json(CLAUDE_ANSWER)).fetch);
     expect(live.subscription?.source).toBe('live');
     const failed = await claude(fakeFetch(() => json({ error: 'x' }, 500)).fetch);
     expect(failed).toEqual({
-      subscription: { ...live.subscription, note: "Claude's usage answered 500" },
-      failed: "Claude's usage answered 500",
+      subscription: { ...live.subscription, note: 'Claude’s usage answered 500' },
+      failed: 'Claude’s usage answered 500',
     });
     const limited = await claude(fakeFetch(() => json({}, 429)).fetch);
     expect(limited.backoff).toBe(true);
@@ -284,7 +284,7 @@ describe('readClaudeUsage', () => {
     const offline = await claude(
       fakeFetch(() => Promise.reject(new TypeError('fetch failed'))).fetch,
     );
-    expect(offline.subscription?.note).toBe("Claude's usage did not answer: fetch failed");
+    expect(offline.subscription?.note).toBe('Claude’s usage did not answer: fetch failed');
   });
 
   it('keeps its last read in its cache, for the account it was read for', async () => {
@@ -298,7 +298,7 @@ describe('readClaudeUsage', () => {
     expect(readFileSync(lastFile(), 'utf8')).not.toMatch(/stored-(access|refresh)-token/);
     claudeFiles({ accountUuid: 'account-b' });
     const other = await claude(fakeFetch(() => json({}, 500)).fetch);
-    expect(other).toEqual({ subscription: null, failed: "Claude's usage answered 500" });
+    expect(other).toEqual({ subscription: null, failed: 'Claude’s usage answered 500' });
   });
 
   it('lists nothing when Claude Code is not installed or not signed in to a subscription', async () => {
@@ -432,7 +432,7 @@ describe('readCodexUsage', () => {
       windows: [{ minutes: 43_200, usedPercent: 3, resetsAt: '2026-11-17T14:34:52.000Z' }],
       at: '2026-10-18T14:40:00.000Z',
       source: 'cached',
-      note: "Codex's app server did not answer: the numbers of its last session",
+      note: 'Codex’s app server did not answer: the numbers of its last session',
     });
     // Signed in with an API key: none.
     expect(await codexUsage(fakeCodex(null, 'an API key'))).toEqual({ subscription: null });
@@ -553,8 +553,8 @@ describe('usageService', () => {
     let now = NOW;
     const claude = reader(
       { subscription: live(30, NOW) },
-      { subscription: copy("Claude's usage asked to wait (429)"), backoff: true },
-      { subscription: copy("Claude's usage answered 500") },
+      { subscription: copy('Claude’s usage asked to wait (429)'), backoff: true },
+      { subscription: copy('Claude’s usage answered 500') },
       { subscription: live(35, NOW + 16 * MIN) },
     );
     const codex = reader({ subscription: null });
@@ -567,10 +567,10 @@ describe('usageService', () => {
     await usage.report();
     now += 5 * MIN + 1_000;
     expect(await shown()).toEqual([
-      { ...live(30, NOW), note: "Claude's usage asked to wait (429)" },
+      { ...live(30, NOW), note: 'Claude’s usage asked to wait (429)' },
     ]);
     now += 5 * MIN;
-    expect(await shown()).toEqual([{ ...live(30, NOW), note: "Claude's usage answered 500" }]);
+    expect(await shown()).toEqual([{ ...live(30, NOW), note: 'Claude’s usage answered 500' }]);
     now += 5 * MIN;
     expect(await shown()).toEqual([live(35, NOW + 16 * MIN)]);
     expect(claude.reads()).toBe(4);
@@ -580,9 +580,9 @@ describe('usageService', () => {
     let now = NOW;
     const claude = reader(
       { subscription: live(30, NOW, NOW + 4 * MIN) },
-      { subscription: copy("Claude's usage answered 500") },
+      { subscription: copy('Claude’s usage answered 500') },
       // /usage opened in Claude Code since: its copy is the newest.
-      { subscription: copy("Claude's usage answered 500", NOW + 8 * MIN) },
+      { subscription: copy('Claude’s usage answered 500', NOW + 8 * MIN) },
     );
     const codex = reader({ subscription: null });
     const usage = usageService({ claude: claude.read, codex: codex.read }, { now: () => now });
@@ -595,14 +595,14 @@ describe('usageService', () => {
       {
         ...live(30, NOW),
         windows: [live(30, NOW).windows[1]],
-        note: "Claude's usage answered 500",
+        note: 'Claude’s usage answered 500',
       },
     ]);
     now += 5 * MIN;
     await usage.report();
     await usage.settled();
     expect((await usage.report()).subscriptions).toEqual([
-      copy("Claude's usage answered 500", NOW + 8 * MIN),
+      copy('Claude’s usage answered 500', NOW + 8 * MIN),
     ]);
   });
 
@@ -610,7 +610,7 @@ describe('usageService', () => {
     let now = NOW;
     const claude = reader(
       { subscription: live(30, NOW) },
-      { subscription: null, failed: "Claude's usage answered 500" },
+      { subscription: null, failed: 'Claude’s usage answered 500' },
     );
     const codex = reader({ subscription: null });
     const usage = usageService({ claude: claude.read, codex: codex.read }, { now: () => now });
@@ -619,7 +619,7 @@ describe('usageService', () => {
     await usage.report();
     await usage.settled();
     expect((await usage.report()).subscriptions).toEqual([
-      { ...live(30, NOW), note: "Claude's usage answered 500" },
+      { ...live(30, NOW), note: 'Claude’s usage answered 500' },
     ]);
   });
 
@@ -657,15 +657,15 @@ describe('usageService', () => {
       let now = NOW;
       const claude = reader(
         { subscription: sub('claude', 10) },
-        { subscription: null, failed: "Claude's usage answered 500" },
+        { subscription: null, failed: 'Claude’s usage answered 500' },
         new Error('socket closed'),
       );
       const usage = usageService({ claude: claude.read, codex: claude.read }, { now: () => now });
       expect(await usage.claude(5 * MIN)).toEqual({ subscription: sub('claude', 10) });
       now += 5 * MIN;
       expect(await usage.claude(5 * MIN)).toEqual({
-        subscription: { ...sub('claude', 10), note: "Claude's usage answered 500" },
-        failed: "Claude's usage answered 500",
+        subscription: { ...sub('claude', 10), note: 'Claude’s usage answered 500' },
+        failed: 'Claude’s usage answered 500',
       });
       now += 5 * MIN;
       expect(await usage.claude(5 * MIN)).toMatchObject({

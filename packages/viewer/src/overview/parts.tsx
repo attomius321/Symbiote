@@ -68,7 +68,7 @@ export function Feed({
   if (!read) return <Loading inline>Reading the day</Loading>;
   if (items.length === 0) return <p className="muted">Nothing yet today.</p>;
   return (
-    <ol className="side-lines" aria-label="Today's events">
+    <ol className="side-lines" aria-label="Today’s events">
       {items.map((item) => (
         <SideLine
           key={item.key}

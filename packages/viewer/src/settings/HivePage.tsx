@@ -115,8 +115,8 @@ export function HivePage({
       {error && <SettingsAlert error>{error}</SettingsAlert>}
       {state?.untrusted && (
         <SettingsAlert role="note" className="hive-untrusted">
-          Claude Code does not trust <code>{state.untrusted}</code>: Hive&apos;s writers wait until
-          it does. Run <code>claude</code> there once and accept; Hive starts them then.
+          Claude Code does not trust <code>{state.untrusted}</code>: Hive’s writers wait until it
+          does. Run <code>claude</code> there once and accept; Hive starts them then.
         </SettingsAlert>
       )}
       <Columns>
@@ -139,7 +139,7 @@ export function HivePage({
           </HiveGroup>
           <HiveGroup
             title="Alpha Ceph as orchestrator"
-            note="What it does without your Confirm while Hive is on, within Hive's limits."
+            note="What it does without your Confirm while Hive is on, within Hive’s limits."
             {...says}
           >
             <Orchestrator />
@@ -325,7 +325,7 @@ function Landing({
 function Pacing() {
   const { setting, busy, save } = useHiveSetting<HivePacingSetting>('/api/hive/pacing');
   const [draft, setDraft] = useState<string | null>(null);
-  const what = "Hive's limits";
+  const what = 'Hive’s limits';
   const kept = setting?.budget ?? null;
   const budget = draft ?? kept?.toFixed(2) ?? '';
   const typed = budgetOf(budget);
@@ -481,7 +481,7 @@ function Orchestrator() {
         </Row>
       ))}
       <Row
-        name="Alpha Ceph's calls"
+        name="Alpha Ceph’s calls"
         about={setting ? proofWords(setting.proof) : <Loading inline>Reading…</Loading>}
       >
         {setting && (

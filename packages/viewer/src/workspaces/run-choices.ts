@@ -29,10 +29,10 @@ export const PERMISSION_LABELS: Record<PermissionMode, string> = {
  */
 export const PERMISSION_WORDS: Record<PermissionMode, string> = {
   default:
-    "Claude Code's Manual mode: it asks you before each edit and each command your Claude Code settings do not allow",
+    'Claude Code’s Manual mode: it asks you before each edit and each command your Claude Code settings do not allow',
   acceptEdits:
     'It edits files and runs mkdir, touch, rm, rmdir, mv, cp and sed without asking; it asks you before other commands',
-  auto: "Claude Code's classifier runs what it judges low-risk and blocks the rest: it rarely asks you",
+  auto: 'Claude Code’s classifier runs what it judges low-risk and blocks the rest: it rarely asks you',
 };
 
 /** A Model choice (V47): a model's ID (`''` for the agent's default), its name, its words. */
@@ -56,12 +56,12 @@ export function modelChoices(
   const listed = known ? agent.models.find((m) => m.id === known.id) : undefined;
   const name = listed?.name ?? known?.id;
   const label = !known
-    ? `${AGENT_NAMES[agent.kind]}'s default`
+    ? `${AGENT_NAMES[agent.kind]}’s default`
     : known.by === 'agent'
-      ? `${AGENT_NAMES[agent.kind]}'s default (${name})`
+      ? `${AGENT_NAMES[agent.kind]}’s default (${name})`
       : known.by === 'project'
-        ? `The project's (${name})`
-        : `Symbiote's default (${name})`;
+        ? `The project’s (${name})`
+        : `Symbiote’s default (${name})`;
   return [
     { value: '', label, ...(listed?.description ? { description: listed.description } : {}) },
     ...agent.models.map((m) => ({
@@ -107,7 +107,7 @@ export function effortChoices(
   const own = efforts.default ? ` (${efforts.default})` : '';
   const whose = efforts.by === 'symbiote' ? 'Symbiote' : AGENT_NAMES[agent.kind];
   return [
-    { value: '', label: `${whose}'s default${own}` },
+    { value: '', label: `${whose}’s default${own}` },
     ...efforts.levels.map((level) => ({ value: level, label: level })),
   ];
 }

@@ -51,7 +51,7 @@ test("the Thread: the reviewer's messages, its work folded apart, its end, in or
   // three more reads (the Hive detail, then each review's log). Read once as the first row showed,
   // they were missing in 2 of 24 runs under load.
   await expect(list.locator('.spine-sender')).toHaveText([
-    "Symbiote's prompt",
+    'Symbiote’s prompt',
     'Claude Code',
     'Running review, round 1',
     'Running review, round 1',

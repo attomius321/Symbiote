@@ -35,9 +35,8 @@ export function SkillInspector({
             Checks
             <span className="end">
               <Help label="About the checks">
-                The checks are the open standard&apos;s (agentskills.io) and what Claude Code, Codex
-                and Anthropic&apos;s API refuse or cut. Whether it says the right thing is yours to
-                read.
+                The checks are the open standard’s (agentskills.io) and what Claude Code, Codex and
+                Anthropic’s API refuse or cut. Whether it says the right thing is yours to read.
               </Help>
             </span>
           </h2>

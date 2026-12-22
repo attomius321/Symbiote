@@ -78,7 +78,7 @@ test('starts a workspace from the header: its branch, its worktree, the agent th
   // Permissions: Ask, the project's default, and what it does in its tip.
   const permissions = startPage(page).getByLabel('Permissions');
   await expect(permissions.locator('option:checked')).toHaveText('Ask');
-  expect(await permissions.getAttribute('data-tip')).toContain("Claude Code's Manual mode");
+  expect(await permissions.getAttribute('data-tip')).toContain('Claude Code’s Manual mode');
   await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
 
   // The new workspace opens (V29a), and the status bar says where the agent works.
@@ -929,7 +929,7 @@ test("the panel: the agent's plan, a reply that continues its session, its next 
   expect(symbiote.calls()[0]?.args).toEqual(
     expect.arrayContaining(['--settings', join(symbiote.repo, 'symbiote/claude-settings.json')]),
   );
-  await expect(here.getByText("Symbiote's prompt")).toBeVisible(POLL);
+  await expect(here.getByText('Symbiote’s prompt')).toBeVisible(POLL);
 
   // It plans and stops: Claude Code says blocked; the thread has its report.
   // A plan longer than the thread's box (as real plans are).
@@ -1056,7 +1056,7 @@ test('a workspace started before its messages were kept: a note, and the box sti
   symbiote.session(branch, { state: 'done' });
   await page.reload();
   await expect(panel(page, branch)).toContainText(
-    "Symbiote did not record this agent's messages: its terminal shows them.",
+    'Symbiote did not record this agent’s messages: its terminal shows them.',
   );
   // Claude Code's sessions are read at most every 2 s: wait for the page's next look.
   await expect(workspaceRow(page, branch)).toContainText('Plan ready', POLL);

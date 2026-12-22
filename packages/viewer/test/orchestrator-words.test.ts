@@ -14,7 +14,7 @@ describe('Alpha Ceph as orchestrator, in words', () => {
     ]);
   });
 
-  it("says whether Alpha Ceph's calls are proven its own, and what holds when not", () => {
+  it('says whether Alpha Ceph’s calls are proven its own, and what holds when not', () => {
     expect(proofWords({ proven: true, pid: 4242, session: 's' })).toBe(
       'Proven: its calls come from its own Claude Code process (pid 4242).',
     );

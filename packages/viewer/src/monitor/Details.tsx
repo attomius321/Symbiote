@@ -41,7 +41,7 @@ export const ALL_FILES = 'All files';
 /** Why a file is set aside, in words. */
 const ASIDE: Record<NonNullable<CodeFile['aside']>, string> = {
   binary: 'not text',
-  lockfile: "a package manager's lockfile",
+  lockfile: 'a package manager’s lockfile',
   generated: 'linguist-generated in .gitattributes',
   vendored: 'linguist-vendored in .gitattributes',
   ignored: 'left out by .symbioteignore or its defaults',

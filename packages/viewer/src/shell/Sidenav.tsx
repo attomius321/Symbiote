@@ -300,7 +300,7 @@ export function Sidenav({
           name="Overview"
           about={
             hiveMode
-              ? "Hive's work: in flight, stopped, landed today, its limits"
+              ? 'Hive’s work: in flight, stopped, landed today, its limits'
               : 'What waits for you, the agents at work, the merges and the day'
           }
           keys="t"
@@ -314,7 +314,7 @@ export function Sidenav({
           name="Live"
           about={
             liveListed(hiveMode, list?.workspaces ?? [])
-              ? "Hive's working groups: who talks to whom now"
+              ? 'Hive’s working groups: who talks to whom now'
               : 'Your workspaces: who acts now, and the hand-offs'
           }
           keys="l"
@@ -342,7 +342,7 @@ export function Sidenav({
           href={GIT_PAGE}
           icon={<GitIcon />}
           name="Git"
-          about="Every branch's commits, your changes and the remotes"
+          about="Every branch’s commits, your changes and the remotes"
           keys="g"
           current={on('git')}
         />
@@ -368,7 +368,7 @@ export function Sidenav({
           href={MONITOR_PAGE}
           icon={<MonitorIcon />}
           name="Monitor"
-          about="Where this checkout's code is"
+          about="Where this checkout’s code is"
           keys="m"
           current={on('monitor')}
         />
@@ -376,7 +376,7 @@ export function Sidenav({
           href={ISSUES_PAGE}
           icon={<IssuesIcon />}
           name="Issues"
-          about="The issues of origin's GitHub or GitLab"
+          about="The issues of origin’s GitHub or GitLab"
           keys="u"
           current={on('issues')}
         />
@@ -542,7 +542,7 @@ export function Sidenav({
           className="icon-button"
           href={SETTINGS_PAGE}
           aria-label="Settings"
-          {...tip("Settings\nThe look, the agents and every agent's prompts", { keys: 's' })}
+          {...tip('Settings\nThe look, the agents and every agent’s prompts', { keys: 's' })}
           aria-current={on('settings') ? 'page' : undefined}
         >
           <SettingsIcon />

@@ -362,7 +362,7 @@ test('Hive will not turn on while a workspace is in normal mode; off asks while 
   await expect(page.locator('html')).not.toHaveAttribute('data-hive');
 });
 
-test("Settings lists Hive's prompts only while Hive is on", async ({ page }) => {
+test('Settings lists Hive’s prompts only while Hive is on', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}settings`);
   const list = page.getByRole('navigation', { name: 'Settings' });

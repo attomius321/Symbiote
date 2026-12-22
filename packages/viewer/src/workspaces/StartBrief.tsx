@@ -72,7 +72,7 @@ export function StartBrief({
         <label
           htmlFor="start-name"
           {...tip(
-            `The workspace's name in Symbiote; its branch is named after it (${options.branchPrefixes[form.kind]}…) until you type another`,
+            `The workspace’s name in Symbiote; its branch is named after it (${options.branchPrefixes[form.kind]}…) until you type another`,
           )}
         >
           Title
@@ -100,7 +100,7 @@ export function StartBrief({
             {mainHeading}
           </label>
           {nearLimit(length, options.maxBrief) && (
-            <span className="start-count" {...tip("The brief's length: the title and every part")}>
+            <span className="start-count" {...tip('The brief’s length: the title and every part')}>
               {length.toLocaleString('en')} of {most} characters
             </span>
           )}

@@ -75,7 +75,7 @@ export function usageTitle(subscription: UsageSubscription, now: number): string
   lines.push(
     source === 'live'
       ? `Read ${age}${note ? `, not since: ${note}` : ''}`
-      : `${PROGRAMS[agent]}'s copy, ${age}${note ? `: ${note}` : ''}`,
+      : `${PROGRAMS[agent]}’s copy, ${age}${note ? `: ${note}` : ''}`,
   );
   return lines.join('\n');
 }

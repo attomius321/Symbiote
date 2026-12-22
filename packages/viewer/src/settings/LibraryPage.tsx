@@ -39,7 +39,7 @@ const COMMITS: readonly { value: LibraryCommits; label: string; note: string }[]
   {
     value: 'commit',
     label: 'Commit',
-    note: "The Skills page commits the library's changes, and only those, with your message.",
+    note: 'The Skills page commits the library’s changes, and only those, with your message.',
   },
   {
     value: 'push',
@@ -153,14 +153,14 @@ export function LibraryPage({ name }: { /** The section's name in the list. */ n
       beside={
         <Help label="About the skill library">
           A plain folder, or one in a git repository: each skill a folder with its SKILL.md. Kept in
-          Symbiote&apos;s settings on this machine, not in the project. No agent reads the library
-          from there: it is where you keep and write them.
+          Symbiote’s settings on this machine, not in the project. No agent reads the library from
+          there: it is where you keep and write them.
         </Help>
       }
     >
       <Columns>
         <Column>
-          <Group note="One folder of skills outside this repository, for every repository you open on this machine: the Skills page lists them beside the checkout's, and Scribe writes them.">
+          <Group note="One folder of skills outside this repository, for every repository you open on this machine: the Skills page lists them beside the checkout’s, and Scribe writes them.">
             <Row name="Source" region>
               <Choice label="Source" choices={SOURCES} value={clone} onPick={setClone} />
             </Row>

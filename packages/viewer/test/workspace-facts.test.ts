@@ -63,7 +63,7 @@ describe('agentFacts', () => {
   });
 });
 
-describe("a Hive workspace's", () => {
+describe('a Hive workspace’s', () => {
   const detail = (over: Partial<WorkspaceHiveDetail>): WorkspaceHiveDetail => ({
     branch: 'fix/x',
     step: 'checking',

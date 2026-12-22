@@ -148,7 +148,7 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   expect(sent()).toHaveLength(1);
 });
 
-test("Settings: the running reviewer's model and effort on the Hive mode page, Opus at high by default; its prompt on its page", async ({
+test('Settings: the running reviewer’s model and effort on the Hive mode page, Opus at high by default; its prompt on its page', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();

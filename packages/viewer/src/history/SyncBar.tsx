@@ -19,9 +19,9 @@ const MODES: { mode: PullMode; label: string; about: string }[] = [
   {
     mode: 'merge',
     label: 'Merge',
-    about: "Merges the upstream's commits in: a merge commit if needed",
+    about: 'Merges the upstream’s commits in: a merge commit if needed',
   },
-  { mode: 'rebase', label: 'Rebase', about: "Replays the branch's own commits on its upstream" },
+  { mode: 'rebase', label: 'Rebase', about: 'Replays the branch’s own commits on its upstream' },
 ];
 
 /** A run's button: its icon, or the wheel while it runs, its name then saying so. */

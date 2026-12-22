@@ -98,7 +98,7 @@ async function serve() {
   return symbiote;
 }
 
-const card = (page: Page) => page.getByRole('region', { name: "Hive's decision on #1" });
+const card = (page: Page) => page.getByRole('region', { name: 'Hive’s decision on #1' });
 const row = (page: Page) =>
   page
     .locator('.issues-row')
@@ -206,11 +206,11 @@ test("Settings: an issue's landing, a request by default, and its writer's netwo
     };
   expect(config().hive.issues.lands).toBe('queue');
 
-  const network = page.getByRole('group', { name: "The writer's network" });
+  const network = page.getByRole('group', { name: 'The writer’s network' });
   await expect(network.getByRole('list', { name: 'Hosts in force' })).toContainText('In force:');
   await network.getByRole('textbox').fill('npm.corp.example\n*.mirror.example');
   await network.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('status')).toContainText("Saved. An issue's writer reaches");
+  await expect(page.getByRole('status')).toContainText('Saved. An issue’s writer reaches');
   expect(config().hive.sandbox?.allowedDomains).toEqual(['npm.corp.example', '*.mirror.example']);
   await expect(network.getByRole('list', { name: 'Hosts in force' })).toContainText(
     'npm.corp.example',

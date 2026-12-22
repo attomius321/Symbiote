@@ -81,7 +81,7 @@ export function AdvisorPage({
     <SettingsSection
       label="Workspaces: Suggest Settings"
       title={name}
-      line="Reads a new workspace's brief and suggests its model, its effort and plan first"
+      line="Reads a new workspace’s brief and suggests its model, its effort and plan first"
     >
       <Columns>
         {ADVISING.map((kind) => (
@@ -213,7 +213,7 @@ function AgentEffort({
     saving.current = saving.current.then(async () => {
       try {
         onSaved(await postJson<AgentLevels>(`${settings.api}/effort`, { effort: next || null }));
-        setNotice({ text: setting.saved(next || (choices[0]?.label ?? `${name}'s default`)) });
+        setNotice({ text: setting.saved(next || (choices[0]?.label ?? `${name}’s default`)) });
       } catch (failed) {
         setNotice({ text: (failed as Error).message, error: true });
       }
@@ -229,8 +229,8 @@ function AgentEffort({
         <Help label={`About ${settings.whose} effort`}>
           <p>
             {setting.about}
-            {name ? `, from ${name}'s levels` : ''}.{' '}
-            {setting.byDefault ?? "Default passes none: the agent's own setting decides."}
+            {name ? `, from ${name}’s levels` : ''}.{' '}
+            {setting.byDefault ?? 'Default passes none: the agent’s own setting decides.'}
           </p>
           <p>
             {setting.also} Saved in {read?.file ?? 'symbiote/config.json'} (
@@ -242,7 +242,7 @@ function AgentEffort({
         <>
           {agent && !agent.efforts && (
             <SettingsAlert>
-              Symbiote cannot read {name}&apos;s effort levels: {setting.atDefault}.
+              Symbiote cannot read {name}’s effort levels: {setting.atDefault}.
             </SettingsAlert>
           )}
           {unlisted && (
@@ -315,12 +315,12 @@ function AgentModel({
         <Help label={`About ${settings.whose} model`}>
           <p>
             {setting.about}
-            {name ? `, from ${name}'s own list` : ''}.{' '}
+            {name ? `, from ${name}’s own list` : ''}.{' '}
             {setting.byDefault ??
-              "Default passes none of Settings': the first entry says which it is."}
+              'Default passes none of Settings’: the first entry says which it is.'}
           </p>
           <p>
-            The Effort below follows it: its levels are this model&apos;s. Saved in{' '}
+            The Effort below follows it: its levels are this model’s. Saved in{' '}
             {read?.file ?? 'symbiote/config.json'} (<code>{setting.key}</code>) when you pick one.
           </p>
         </Help>
@@ -330,7 +330,7 @@ function AgentModel({
         <>
           {agent && !agent.models && (
             <SettingsAlert>
-              Symbiote cannot read {name}&apos;s models: none can be picked here.
+              Symbiote cannot read {name}’s models: none can be picked here.
             </SettingsAlert>
           )}
           {unlisted && (

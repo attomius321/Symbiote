@@ -51,7 +51,7 @@ test('a page in the sidenav: its tip beside it after a rest, with its key; the n
   await expect(tooltip(page)).toBeVisible();
   await expect(tooltip(page)).toHaveAttribute('role', 'tooltip');
   await expect(tooltip(page)).toContainText('Git');
-  await expect(tooltip(page)).toContainText("Every branch's commits");
+  await expect(tooltip(page)).toContainText('Every branch’s commits');
   await expect(tooltip(page).locator('kbd')).toHaveText(['g']);
   // To the right of the item, its middle at the item's; its description for screen readers.
   const [link, tip] = [await box(history), await box(tooltip(page))];

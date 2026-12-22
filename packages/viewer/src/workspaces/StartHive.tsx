@@ -62,7 +62,7 @@ export function HiveCheckLine({ check }: { check: HiveState['check'] | null | un
   if (check === undefined) return null;
   if (check === null) {
     return (
-      <p className="start-said warned" role="note" aria-label="Hive's check">
+      <p className="start-said warned" role="note" aria-label="Hive’s check">
         <WarningIcon />
         <span>
           No check is set: Hive reviews each commit without one. Set <code>merge.checks</code> in{' '}
@@ -73,7 +73,7 @@ export function HiveCheckLine({ check }: { check: HiveState['check'] | null | un
   }
   const { commands } = check;
   return (
-    <p className="start-said" role="note" aria-label="Hive's check">
+    <p className="start-said" role="note" aria-label="Hive’s check">
       <span>
         Hive runs{' '}
         {commands.map((command, i) => (

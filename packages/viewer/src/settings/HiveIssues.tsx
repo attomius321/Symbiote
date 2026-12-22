@@ -94,7 +94,7 @@ function IssueWatch() {
       <Row
         id="hive-watch-every"
         name="Read every"
-        about="One read of the labelled issues; one that finds nothing new costs nothing of GitHub's limit."
+        about="One read of the labelled issues; one that finds nothing new costs nothing of GitHub’s limit."
       >
         <select
           aria-labelledby="hive-watch-every"
@@ -328,8 +328,8 @@ function WriterNetwork() {
   return (
     <Row
       id="hive-hosts-name"
-      name={<label htmlFor="hive-hosts">The writer&apos;s network</label>}
-      about="An issue's writer runs in Claude Code's sandbox, without the forge's credentials or the web. Its commands reach the registries of the ecosystems found here, and the hosts you add: a private registry, a git dependency. A host it is refused stops the workspace."
+      name={<label htmlFor="hive-hosts">The writer’s network</label>}
+      about="An issue’s writer runs in Claude Code’s sandbox, without the forge’s credentials or the web. Its commands reach the registries of the ecosystems found here, and the hosts you add: a private registry, a git dependency. A host it is refused stops the workspace."
       under={
         <>
           {setting && (
@@ -340,7 +340,7 @@ function WriterNetwork() {
                 </li>
               ))}
               {setting.ecosystems.length === 0 && (
-                <li>No ecosystem found at the repository&apos;s root.</li>
+                <li>No ecosystem found at the repository’s root.</li>
               )}
               {setting.allowedDomains.length > 0 && (
                 <li>
@@ -357,7 +357,7 @@ function WriterNetwork() {
               if (!changed) return;
               void save(
                 { allowedDomains },
-                (now) => `Saved. An issue's writer reaches ${plural(now.hosts.length, 'host')}.`,
+                (now) => `Saved. An issue’s writer reaches ${plural(now.hosts.length, 'host')}.`,
               ).then((answer) => answer && setDraft(null));
             }}
           >

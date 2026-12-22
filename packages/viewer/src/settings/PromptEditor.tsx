@@ -94,7 +94,7 @@ export function PromptEditor({
       type="button"
       className="button secondary"
       disabled={busy}
-      {...tip("Back to Symbiote's text", { side: 'bottom' })}
+      {...tip('Back to Symbiote’s text', { side: 'bottom' })}
       onClick={() => setResetting(true)}
     >
       Reset…
@@ -153,7 +153,7 @@ export function PromptEditor({
               type="button"
               className="button"
               disabled={!canSave}
-              {...tip("Save it in the project's config", { keys: 'Ctrl+S' })}
+              {...tip('Save it in the project’s config', { keys: 'Ctrl+S' })}
               onClick={() => onSave(text)}
             >
               Save
@@ -211,7 +211,7 @@ export function PromptEditor({
         </Group>
         {prompt.changed && (
           <details className="settings-default">
-            <summary>Symbiote&apos;s text</summary>
+            <summary>Symbiote’s text</summary>
             <pre>{prompt.default}</pre>
           </details>
         )}
@@ -220,7 +220,7 @@ export function PromptEditor({
       {resetting && (
         <ConfirmDialog
           question={`Reset “${part ? name : prompt.title}”?`}
-          detail="This project's text goes, and the agent is told Symbiote's again."
+          detail="This project’s text goes, and the agent is told Symbiote’s again."
           leave="Reset"
           stay="Cancel"
           onLeave={() => {

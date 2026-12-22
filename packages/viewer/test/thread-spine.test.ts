@@ -125,7 +125,7 @@ describe('the spine: every message, whoever sent it (decision 1133)', () => {
     const rows = spineRows(groupsOf(entries));
     const messages = rows.flatMap((r) => (r.kind === 'message' ? [r.group] : []));
     expect(messages.map((g) => [g.sender, g.side])).toEqual([
-      ["Symbiote's prompt", 'brief'],
+      ['Symbiote’s prompt', 'brief'],
       ['Claude Code', 'agent'],
       ['You', 'person'],
       ['Hive', 'symbiote'],
@@ -237,7 +237,7 @@ describe('the spine: the work between two messages folds (decision 1134)', () =>
     expect(rows.map(said_)).toEqual([
       'mark Workspace made from main at abcdef1',
       'mark Claude Code started',
-      "message Symbiote's prompt",
+      'message Symbiote’s prompt',
       'message You',
       'work Explored 2 files · edited 2 files · ran tests 2× · (1 failed) · 1 commit',
       'message Claude Code',

@@ -259,7 +259,7 @@ test('Export: the activity saved as Markdown or JSON Lines, or its Markdown copi
   const text = readFileSync(await markdown.path(), 'utf8');
   expect(text).toMatch(/^---\nsymbiote-activity: 1\nof: workspace\n/);
   expect(text).toContain('branch: "feature/add-a-half-function"');
-  expect(text).toContain("Symbiote's prompt");
+  expect(text).toContain('Symbiote’s prompt');
   expect(text).toContain('Bash · `ls -la` · 12 ms — List files');
   await expect(page.getByRole('menu')).toHaveCount(0);
 
@@ -483,7 +483,7 @@ test('every message open as Markdown, the brief folded to its heading (V111, dec
   await expect(report.locator('h4')).toHaveText('Done', POLL);
   await expect(report.locator('strong')).toHaveText('floor');
   // The brief: Symbiote's prompt on one line, its heading; opened, Markdown.
-  const brief = messageOf(page, "Symbiote's prompt");
+  const brief = messageOf(page, 'Symbiote’s prompt');
   await expect(brief.locator('.spine-heading')).toContainText('Add a half function');
   await expect(brief.locator('.spine-text')).toHaveCount(0);
   await brief.locator('summary').click();

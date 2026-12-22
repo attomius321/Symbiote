@@ -485,7 +485,7 @@ test('Checks: each check its lead and the rest', async ({ page }) => {
   const checks = inspector(page).getByRole('region', { name: 'Checks' });
   await expect(checks.getByRole('heading', { name: 'Checks' })).toBeVisible();
   await expect(checks.locator('li.warning')).toHaveText(
-    "The description holds < or >: Anthropic's API and claude.ai refuse it; Claude Code and Codex take it.",
+    'The description holds < or >: Anthropic’s API and claude.ai refuse it; Claude Code and Codex take it.',
   );
   await expect(checks.locator('li.warning strong')).toHaveText('The description holds < or >:');
 });
@@ -605,7 +605,7 @@ test('Scribe: its pane is its terminal, Claude Code opened writing skills only; 
 });
 
 // V56 (decision 410): Scribe's terminal edge to edge in the pane, as Nucleus's and a workspace's.
-test("Scribe's terminal fills the pane: to the main area's right and bottom edges", async ({
+test('Scribe’s terminal fills the pane: to the main area’s right and bottom edges', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();

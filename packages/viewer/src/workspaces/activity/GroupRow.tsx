@@ -157,7 +157,7 @@ function CallFacts({ call, running }: { call: ToolCall; running: boolean }) {
         </Fact>
       )}
       {command === undefined && call.subject && <Fact label="On">{call.subject}</Fact>}
-      {call.about && <Fact label="The agent's words">{call.about}</Fact>}
+      {call.about && <Fact label="The agent’s words">{call.about}</Fact>}
       {call.gate && <GateFact gate={call.gate} />}
       {call.refused && call.gate?.decision !== 'deny' && (
         <Fact label="Refused">By its agent: {call.refused}</Fact>
@@ -209,7 +209,7 @@ function CallFacts({ call, running }: { call: ToolCall; running: boolean }) {
         </Fact>
       )}
       {call.symbiote && (
-        <Fact label="Symbiote's answer">
+        <Fact label="Symbiote’s answer">
           {call.symbiote.output !== undefined ? (
             <pre className={call.symbiote.failed ? 'activity-output failed' : 'activity-output'}>
               {call.symbiote.output}
@@ -224,7 +224,7 @@ function CallFacts({ call, running }: { call: ToolCall; running: boolean }) {
       )}
       {call.exit !== undefined && <Fact label="Exit code">{call.exit}</Fact>}
       {call.interrupted && <Fact label="Stopped">By you, before it ended</Fact>}
-      {call.background && <Fact label="Ran">In the background: its end is not the command's</Fact>}
+      {call.background && <Fact label="Ran">In the background: its end is not the command’s</Fact>}
       {(call.added !== undefined || call.removed !== undefined) && (
         <Fact label="Lines">
           <span className="chip-added">+{call.added ?? 0}</span>{' '}
@@ -255,12 +255,12 @@ function GateFact({ gate }: { gate: NonNullable<ToolCall['gate']> }) {
   const name = useNucleusName();
   const said =
     gate.decision === 'allow'
-      ? `Allowed${gate.reason ? `: ${gate.reason}` : ": one of git's read commands"}`
+      ? `Allowed${gate.reason ? `: ${gate.reason}` : ': one of git’s read commands'}`
       : gate.decision === 'deny'
         ? `Refused: ${gate.reason ?? 'no reason given'}`
-        : "Left to Claude Code's own rules";
+        : 'Left to Claude Code’s own rules';
   return (
-    <Fact label={`${name}'s gate`}>
+    <Fact label={`${name}’s gate`}>
       <span className={gate.decision === 'deny' ? 'tone-error' : ''}>{said}</span>
     </Fact>
   );

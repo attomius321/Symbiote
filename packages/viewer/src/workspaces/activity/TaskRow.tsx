@@ -112,7 +112,7 @@ function TaskEndRow({ event }: { event: PromptEvent }) {
             <Fact label={task.what === 'agent' ? 'Its task' : 'On'}>{task.subject}</Fact>
           )}
           {call?.about && task.what === 'command' && (
-            <Fact label="The agent's words">{call.about}</Fact>
+            <Fact label="The agent’s words">{call.about}</Fact>
           )}
           {task.event !== undefined && (
             <Fact label="Event">

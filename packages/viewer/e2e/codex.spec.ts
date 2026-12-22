@@ -101,7 +101,7 @@ test('a workspace with Codex: picked when it starts, its plan in the thread, a r
   // Its page: Symbiote's prompt in the thread, recorded by the runner; no terminal, Talk instead.
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(BRANCH)}`);
   const here = panel(page);
-  await expect(here.getByText("Symbiote's prompt")).toBeVisible(POLL);
+  await expect(here.getByText('Symbiote’s prompt')).toBeVisible(POLL);
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
   await expect(here.getByRole('tab', { name: 'Terminal' })).toHaveCount(0);
   // A shell in its worktree all the same (V45): shells need no agent's session.
@@ -179,7 +179,7 @@ test("Codex: Stop while it works, a failure in Codex's words, Start again, Clean
   await startWithCodex(page);
   const here = panel(page);
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
-  await expect(here.getByText("Symbiote's prompt")).toBeVisible(POLL);
+  await expect(here.getByText('Symbiote’s prompt')).toBeVisible(POLL);
 
   // Stop: the run ends (its process group), the thread says so.
   await more(page, 'Stop the Agent');

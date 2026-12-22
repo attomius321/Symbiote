@@ -71,39 +71,37 @@ const AGENTS: Record<Exclude<PrebuiltAgent, 'Nucleus'>, AgentSettings> = {
   Merger: {
     api: '/api/merges',
     who: 'The merger',
-    whose: "the merger's",
+    whose: 'the merger’s',
     model: {
       key: 'merge.model',
-      about: "The model each of the merger agent's runs is asked on",
-      saved: (model) => `Saved. The merger agent's next run is asked on ${model}.`,
+      about: 'The model each of the merger agent’s runs is asked on',
+      saved: (model) => `Saved. The merger agent’s next run is asked on ${model}.`,
       unlisted: 'the merger asks on it as written',
     },
     effort: {
       key: 'merge.effort',
-      about: "The level each of the merger agent's runs is asked at",
-      also: (
-        <>Its log says the level each run was asked at, or why it was not (the merge&apos;s Log).</>
-      ),
+      about: 'The level each of the merger agent’s runs is asked at',
+      also: <>Its log says the level each run was asked at, or why it was not (the merge’s Log).</>,
       atDefault: 'the merger runs it at its default',
-      saved: (level) => `Saved. The merger agent's next run is asked at ${level}.`,
+      saved: (level) => `Saved. The merger agent’s next run is asked at ${level}.`,
     },
   },
   Reviewer: {
     api: '/api/hive/reviewer',
     who: 'The running reviewer',
-    whose: "the running reviewer's",
+    whose: 'the running reviewer’s',
     missing: 'The running reviewer needs Claude Code: it is not installed here.',
     model: {
       key: 'hive.reviewer.model',
       about: 'The model each running review of a Hive workspace is asked on',
-      byDefault: "Default is Symbiote's pick, Opus.",
+      byDefault: 'Default is Symbiote’s pick, Opus.',
       saved: (model) => `Saved. The next running review is asked on ${model}.`,
       unlisted: 'the reviewer asks on it as written',
     },
     effort: {
       key: 'hive.reviewer.effort',
       about: 'The level each running review is asked at',
-      byDefault: "Default is Symbiote's high.",
+      byDefault: 'Default is Symbiote’s high.',
       atDefault: 'the reviewer is asked at high',
       saved: (level) => `Saved. The next running review is asked at ${level}.`,
     },
@@ -111,24 +109,24 @@ const AGENTS: Record<Exclude<PrebuiltAgent, 'Nucleus'>, AgentSettings> = {
   Scribe: {
     api: '/api/scribe',
     who: 'Scribe',
-    whose: "Scribe's",
+    whose: 'Scribe’s',
     model: {
       key: 'scribe.model',
-      about: "The model each of Scribe's conversations starts on",
-      saved: (model) => `Saved. Scribe's next conversation starts on ${model}.`,
+      about: 'The model each of Scribe’s conversations starts on',
+      saved: (model) => `Saved. Scribe’s next conversation starts on ${model}.`,
       unlisted: 'Scribe starts on the default',
     },
     effort: {
       key: 'scribe.effort',
-      about: "The level each of Scribe's conversations starts at",
+      about: 'The level each of Scribe’s conversations starts at',
       also: (
         <>
-          A running conversation keeps its own: New conversation in Scribe&apos;s pane starts the
-          next on this level, and <code>/effort</code> in its terminal changes a running one.
+          A running conversation keeps its own: New conversation in Scribe’s pane starts the next on
+          this level, and <code>/effort</code> in its terminal changes a running one.
         </>
       ),
       atDefault: 'Scribe starts it at its default',
-      saved: (level) => `Saved. Scribe's next conversation starts at ${level}.`,
+      saved: (level) => `Saved. Scribe’s next conversation starts at ${level}.`,
     },
   },
 };
@@ -137,24 +135,24 @@ const AGENTS: Record<Exclude<PrebuiltAgent, 'Nucleus'>, AgentSettings> = {
 const nucleusSettings = (name: string): AgentSettings => ({
   api: '/api/nucleus',
   who: name,
-  whose: `${name}'s`,
+  whose: `${name}’s`,
   model: {
     key: 'nucleus.model',
-    about: `The model each of ${name}'s conversations starts on`,
-    saved: (model) => `Saved. ${name}'s next conversation starts on ${model}.`,
+    about: `The model each of ${name}’s conversations starts on`,
+    saved: (model) => `Saved. ${name}’s next conversation starts on ${model}.`,
     unlisted: `${name} starts on the default`,
   },
   effort: {
     key: 'nucleus.effort',
-    about: `The level each of ${name}'s conversations starts at`,
+    about: `The level each of ${name}’s conversations starts at`,
     also: (
       <>
-        A running conversation keeps its own: New conversation on {name}&apos;s page starts the next
-        on this level, and <code>/effort</code> in its terminal changes a running one.
+        A running conversation keeps its own: New conversation on {name}’s page starts the next on
+        this level, and <code>/effort</code> in its terminal changes a running one.
       </>
     ),
     atDefault: `${name} starts it at its default`,
-    saved: (level) => `Saved. ${name}'s next conversation starts at ${level}.`,
+    saved: (level) => `Saved. ${name}’s next conversation starts at ${level}.`,
   },
 });
 
@@ -171,20 +169,20 @@ function advisorSettings(kind: Advising): AgentSettings {
   return {
     api: `/api/workspaces/advisor/${kind}`,
     who: name,
-    whose: `${name}'s`,
+    whose: `${name}’s`,
     missing: `${name} is not installed here.`,
     model: {
       key: `advisor.${kind}.model`,
       about: `The model that reads the brief when you press Suggest Settings with ${name} picked`,
       byDefault:
-        "Default is Symbiote's pick, the agent's small model, when the agent lists it: the first entry says which it is.",
+        'Default is Symbiote’s pick, the agent’s small model, when the agent lists it: the first entry says which it is.',
       saved: (model) => `Saved. With ${name} picked, Suggest Settings asks ${model}.`,
       unlisted: 'Suggest Settings asks on the default',
     },
     effort: {
       key: `advisor.${kind}.effort`,
       about: 'The level that model reads it at',
-      byDefault: "Default is Symbiote's low when the model takes it, else the agent's own.",
+      byDefault: 'Default is Symbiote’s low when the model takes it, else the agent’s own.',
       atDefault: 'Suggest Settings asks at the default',
       saved: (level) => `Saved. With ${name} picked, Suggest Settings asks at ${level}.`,
     },

@@ -57,7 +57,7 @@ describe('gitAsks', () => {
       ],
     });
     expect(ask.note).toBe(
-      "main moves to abcdef0. The changes of the commits it leaves stay on disk, and the commits stay in git's reflog: nothing is lost.",
+      'main moves to abcdef0. The changes of the commits it leaves stay on disk, and the commits stay in git’s reflog: nothing is lost.',
     );
     expect(await ask.more?.()).toBe('3 commits leave main.');
     expect(await asks.askReset(`0${SHA.slice(1)}`).more?.()).toBe('No commit leaves main.');
@@ -72,7 +72,7 @@ describe('gitAsks', () => {
   it('asks before a branch is merged in, rebased onto or deleted from its remote', async () => {
     expect(asks.askMerge('feature/x')).toMatchObject({
       title: 'Merge feature/x into main?',
-      note: `git's merge: a fast-forward when main has no commit of its own, else a merge commit. ${STOPS}`,
+      note: `git’s merge: a fast-forward when main has no commit of its own, else a merge commit. ${STOPS}`,
       verb: 'Merge',
       after: 'afresh',
     });
@@ -84,7 +84,7 @@ describe('gitAsks', () => {
     const gone = asks.askDeleteRemote('origin/feature/x', 'origin');
     expect(gone).toMatchObject({
       title: 'Delete origin/feature/x from origin?',
-      note: "The branch goes from origin, for everyone who fetches it; local branches stay. origin's default branch is refused.",
+      note: 'The branch goes from origin, for everyone who fetches it; local branches stay. origin’s default branch is refused.',
       verb: 'Delete',
       danger: true,
       after: 'here',

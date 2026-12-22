@@ -84,13 +84,13 @@ describe('shownWindows and usageTitle', () => {
       windows: [{ minutes: 10_080, usedPercent: 22 }],
       at: new Date(NOW - 17 * 60 * MIN).toISOString(),
       source: 'cached',
-      note: "Claude Code's token has expired",
+      note: 'Claude Code’s token has expired',
     };
     expect(usageTitle(copy, NOW)).toBe(
       [
         'Claude Pro',
         'week: 22 % used',
-        "Claude Code's copy, 17 hours ago: Claude Code's token has expired",
+        'Claude Code’s copy, 17 hours ago: Claude Code’s token has expired',
       ].join('\n'),
     );
     expect(showsAge(copy)).toBe(true);
@@ -100,10 +100,10 @@ describe('shownWindows and usageTitle', () => {
     const kept: UsageSubscription = {
       ...claude,
       at: new Date(NOW - 4 * MIN).toISOString(),
-      note: "Claude's usage asked to wait (429)",
+      note: 'Claude’s usage asked to wait (429)',
     };
     expect(usageTitle(kept, NOW).split('\n').at(-1)).toBe(
-      "Read 4 minutes ago, not since: Claude's usage asked to wait (429)",
+      'Read 4 minutes ago, not since: Claude’s usage asked to wait (429)',
     );
     expect(showsAge(kept)).toBe(true);
     expect(showsAge(claude)).toBe(false);

@@ -311,7 +311,7 @@ export function mergePage(
         state: 'ok',
         words:
           entry.by === 'hive'
-            ? "By Hive's reviewer"
+            ? 'By Hive’s reviewer'
             : verdict?.number
               ? `By you, on the ${ordinal(verdict.number)} review`
               : 'By you',
@@ -387,6 +387,6 @@ function landedFacts(entry: MergeEntry, approved: string, now: number): MergePag
 export function ifItFails(entry: MergeEntry, send: boolean): string | null {
   if (!['queued', 'merging', 'resolving', 'checking'].includes(entry.state)) return null;
   const stays = `${entry.into} does not move.`;
-  if (entry.by === 'hive') return `It goes back to Hive's writer, with the output. ${stays}`;
+  if (entry.by === 'hive') return `It goes back to Hive’s writer, with the output. ${stays}`;
   return `The merge waits here for you, with the output${send ? ', and you can send it to the agent' : ''}. ${stays}`;
 }

@@ -533,7 +533,7 @@ describe('activityGroups (V73)', () => {
       ],
     );
     expect(groups.slice(1).map((g) => [g.kind, g.milestone, g.title])).toEqual([
-      ['prompt', true, "Symbiote's prompt"],
+      ['prompt', true, 'Symbiote’s prompt'],
       ['message', true, 'Hive: Symbiote ran the check on feature/x'],
       ['message', true, 'Nucleus: Rebase it.'],
       ['message', true, 'The verdict: Approved the branch feature/x'],

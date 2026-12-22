@@ -159,7 +159,7 @@ export function foldParts(groups: readonly ActivityGroup[]): FoldPart[] {
   if (web > 0) parts.push({ text: `used the web ${web.toLocaleString('en-US')}×` });
   const symbiote = of('symbiote').length;
   if (symbiote > 0) {
-    parts.push({ text: `used Symbiote's tools ${symbiote.toLocaleString('en-US')}×` });
+    parts.push({ text: `used Symbiote’s tools ${symbiote.toLocaleString('en-US')}×` });
   }
   const commits = events.filter((e) => e.kind === 'commit').length;
   if (commits > 0) parts.push({ text: plural(commits, 'commit', 'commits') });

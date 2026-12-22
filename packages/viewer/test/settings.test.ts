@@ -91,7 +91,7 @@ describe('promptGroups', () => {
   });
 });
 
-describe("promptGroups and Hive's prompts (HV2)", () => {
+describe('promptGroups and Hive’s prompts (HV2)', () => {
   const prompts = [
     prompt({ key: 'start.fix' }),
     prompt({ key: 'scribe', group: 'Scribe', title: 'Instructions' }),
@@ -183,7 +183,7 @@ describe('settingsNav (fix/settings-page)', () => {
     ]);
   });
 
-  it("in Hive mode: the same places, Alpha Ceph and the running reviewer among the agents, Hive's prompts the first group", () => {
+  it('in Hive mode: the same places, Alpha Ceph and the running reviewer among the agents, Hive’s prompts the first group', () => {
     expect(shape(settingsNav(prompts, { hive: true }))).toEqual([
       ['This repository', ['checks Checks', 'hive-mode Hive Mode'], []],
       [
@@ -227,7 +227,7 @@ describe('settingsNav (fix/settings-page)', () => {
     ]);
   });
 
-  it("filters by a name, a group, an agent's prompt or a setting's config key; nothing else listed", () => {
+  it('filters by a name, a group, an agent’s prompt or a setting’s config key; nothing else listed', () => {
     const all = settingsNav(prompts, { hive: true });
     expect(filterNav(all, '')).toEqual(all);
     // What is on a setting's page finds it too: the accent and the window's buttons (V119).
@@ -282,9 +282,9 @@ describe('settingsNav (fix/settings-page)', () => {
   });
 
   it("says under a prompt's name whose it is and whose words they are (V119)", () => {
-    expect(promptLine('Workspaces', false)).toBe("A workspace's prompt, as Symbiote wrote it");
-    expect(promptLine('Reviews', true)).toBe("A review's prompt, changed in this project");
-    expect(promptLine('Hive', false)).toBe("Hive's prompt, as Symbiote wrote it");
+    expect(promptLine('Workspaces', false)).toBe('A workspace’s prompt, as Symbiote wrote it');
+    expect(promptLine('Reviews', true)).toBe('A review’s prompt, changed in this project');
+    expect(promptLine('Hive', false)).toBe('Hive’s prompt, as Symbiote wrote it');
   });
 
   it('opens a fold that holds the entry open, else as it was left; every fold while filtering', () => {
@@ -393,7 +393,7 @@ describe('gitNote', () => {
   it("says whether the file is shared, for each of git's states", () => {
     const of = (git: PromptSettings['git']) =>
       gitNote({ file: 'symbiote/config.json', version: 'v', git, prompts: [] });
-    expect(of('none')).toBe("No prompt changed: every agent is told Symbiote's text.");
+    expect(of('none')).toBe('No prompt changed: every agent is told Symbiote’s text.');
     expect(of('new')).toBe(
       'Saved in symbiote/config.json, not committed: commit it to share the prompts with everyone ' +
         'who uses this repository.',

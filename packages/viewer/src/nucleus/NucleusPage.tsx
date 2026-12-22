@@ -70,14 +70,14 @@ export function NucleusPage() {
           <Help label={`About ${name}`}>
             <p>
               Where something is decided, why it works this way, what touches it; and your
-              workspaces from a start to a merge: what waits for you, a plan to answer, a
-              branch&apos;s review, its merge. {name} reads this checkout&apos;s files and history,
-              searches the web and reads pages, and changes no file; it acts through Symbiote, and
-              asks you to confirm a start, a verdict, a merge or a clean-up first.
+              workspaces from a start to a merge: what waits for you, a plan to answer, a branch’s
+              review, its merge. {name} reads this checkout’s files and history, searches the web
+              and reads pages, and changes no file; it acts through Symbiote, and asks you to
+              confirm a start, a verdict, a merge or a clean-up first.
             </p>
             <p>
               Ask in its terminal. Settings sets the model and effort each conversation starts on: a
-              running one keeps its own, and New Conversation starts the next on Settings&apos;.
+              running one keeps its own, and New Conversation starts the next on Settings’.
             </p>
           </Help>
         }

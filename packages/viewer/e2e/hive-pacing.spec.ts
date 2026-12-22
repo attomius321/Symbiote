@@ -133,7 +133,7 @@ test("Settings' Hive page: the threshold, Hive's pause now, and the budget, in s
   // Never: no pause said, and the setting written as false.
   await pauseAt.selectOption('off');
   await expect(part).not.toContainText('Hive is paused now');
-  await expect(part).toContainText("Hive starts agents whatever your subscription's usage says.");
+  await expect(part).toContainText('Hive starts agents whatever your subscription’s usage says.');
   expect(JSON.parse(readFileSync(config(), 'utf8'))).toMatchObject({
     hive: { usage: { pauseAt: false } },
   });

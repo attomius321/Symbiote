@@ -18,7 +18,7 @@ type FileView = 'diff' | 'history' | 'blame';
 const VIEWS: { view: FileView; label: string; says: string }[] = [
   { view: 'diff', label: 'Diff', says: 'What this commit changed' },
   { view: 'history', label: 'History', says: 'The commits that changed it, renames followed' },
-  { view: 'blame', label: 'Blame', says: "Each line's commit" },
+  { view: 'blame', label: 'Blame', says: 'Each line’s commit' },
 ];
 
 export function GitFile({
@@ -121,7 +121,7 @@ export function GitFile({
             type="button"
             className="icon-button"
             aria-label="Open in VS Code"
-            {...tip("Open in VS Code\nIts diff, in VS Code's diff editor", { keys: 'o' })}
+            {...tip('Open in VS Code\nIts diff, in VS Code’s diff editor', { keys: 'o' })}
             onClick={open}
           >
             <EditorIcon />

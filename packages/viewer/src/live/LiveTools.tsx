@@ -66,7 +66,7 @@ const SIGNS: { tone: StatusTone; words: string }[] = [
 /** The "?" beside the title. */
 export function LiveHelp({ spec }: { spec: LiveSpec }) {
   return (
-    <Help label="Live's keys">
+    <Help label="Live’s keys">
       <dl className="live-keys">
         {spec.everyKey.map(([keys, words]) => (
           <div key={keys}>

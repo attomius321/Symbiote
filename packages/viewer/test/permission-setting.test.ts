@@ -35,7 +35,7 @@ describe("the permission mode's choices (V110)", () => {
   it("says nothing more by default; Hive's Auto while it is on; a mode the file sets that starts do not use", () => {
     expect(permissionNotes({ file: F, permissionMode: 'default' }, false)).toEqual([]);
     expect(permissionNotes({ file: F, permissionMode: 'acceptEdits' }, true)).toEqual([
-      "Hive mode is on: its workspaces' agents run in Auto whatever this says.",
+      'Hive mode is on: its workspaces’ agents run in Auto whatever this says.',
     ]);
     expect(
       permissionNotes({ file: F, permissionMode: 'default', unlisted: 'plan' }, false),

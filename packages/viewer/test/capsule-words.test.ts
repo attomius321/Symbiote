@@ -236,7 +236,7 @@ describe("the toolbar's middle in a workspace (V119)", () => {
       word: 'Writing',
       detail: 'round 2 of 3',
       title: 'Hive drives this writer',
-      says: "It answers the writer's questions and sends it what the check and the reviewer found.",
+      says: 'It answers the writer’s questions and sends it what the check and the reviewer found.',
       note: 'What you type reaches the writer too, recorded as yours.',
       keys: [],
     });
@@ -405,7 +405,7 @@ describe('promptKey', () => {
     });
     expect(promptKey('codex')).toEqual({
       keys: ['?'],
-      what: "in an empty prompt lists Codex's keys",
+      what: 'in an empty prompt lists Codex’s keys',
     });
   });
 });

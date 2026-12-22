@@ -265,7 +265,7 @@ export function stepWords(detail: WorkspaceHiveDetail, now = Date.now()): string
   if (detail.pause) return `${pauseWords(detail.pause, now)} (${round})`;
   switch (detail.step) {
     case 'writing':
-      return `The writer's turn, ${round}`;
+      return `The writer’s turn, ${round}`;
     case 'checking':
       return `Running the check, ${round}`;
     case 'reviewing':

@@ -44,7 +44,7 @@ export function ThreadTab({
   thread,
   version,
   plan = false,
-  unrecorded = "Symbiote did not record this agent's messages: its terminal shows them.",
+  unrecorded = 'Symbiote did not record this agent’s messages: its terminal shows them.',
   hive,
   shows,
 }: {

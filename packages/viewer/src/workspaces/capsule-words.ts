@@ -63,7 +63,7 @@ const PERMISSION_KEYS: CapsuleKey[] = [
 /** What an agent's own terminal does with a key in its empty prompt: its other sessions, or its keys. */
 export const promptKey = (kind: AgentKind | undefined): CapsuleKey =>
   kind === 'codex'
-    ? { keys: ['?'], what: "in an empty prompt lists Codex's keys" }
+    ? { keys: ['?'], what: 'in an empty prompt lists Codex’s keys' }
     : { keys: ['←'], what: 'in an empty prompt lists all your agents' };
 
 const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
@@ -118,7 +118,7 @@ function hiveCapsule(workspace: WorkspaceSummary, now: number): CapsuleModel | n
   const drives = {
     tone: 'run' as const,
     title: 'Hive drives this writer',
-    says: "It answers the writer's questions and sends it what the check and the reviewer found.",
+    says: 'It answers the writer’s questions and sends it what the check and the reviewer found.',
     note: 'What you type reaches the writer too, recorded as yours.',
     keys: [],
     terminalKeys: true as const,

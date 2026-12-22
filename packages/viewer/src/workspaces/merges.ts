@@ -208,8 +208,8 @@ export function fastForwardBlocked(
 export function mergeTip(targets: MergeTargets, into: string, strategy: MergeStrategy): string {
   const head = short(targets.head ?? '');
   return strategy === 'fast-forward'
-    ? `Fast-forward ${into} to ${head}\nNo merge commit: ${into} moves to the approved commit itself, once its check passes in Symbiote's own worktree`
-    : `Merge ${head} into ${into}\nThe approved commit, in Symbiote's own worktree: checked, then landed`;
+    ? `Fast-forward ${into} to ${head}\nNo merge commit: ${into} moves to the approved commit itself, once its check passes in Symbiote’s own worktree`
+    : `Merge ${head} into ${into}\nThe approved commit, in Symbiote’s own worktree: checked, then landed`;
 }
 
 /** Whether a merge waits for the person's review of the merger agent's resolution (V26c). */

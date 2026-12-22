@@ -78,14 +78,13 @@ export function WorkspaceAgentsPage({
             beside={
               <Help label="About the permission mode">
                 <p>
-                  Claude Code&apos;s permission mode for every workspace you start: the Start
-                  page&apos;s first choice, and Nucleus&apos;s when it names none. A start&apos;s
-                  own choice holds for that start only; an agent started again keeps the mode it
-                  started in.
+                  Claude Code’s permission mode for every workspace you start: the Start page’s
+                  first choice, and Nucleus’s when it names none. A start’s own choice holds for
+                  that start only; an agent started again keeps the mode it started in.
                 </p>
                 <p>
-                  Claude Code&apos;s only: Codex runs in its workspace-write sandbox. While Hive
-                  mode is on, its workspaces&apos; agents run in Auto. Saved in {file} (
+                  Claude Code’s only: Codex runs in its workspace-write sandbox. While Hive mode is
+                  on, its workspaces’ agents run in Auto. Saved in {file} (
                   <code>agent.permissionMode</code>) when you pick one.
                 </p>
               </Help>

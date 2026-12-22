@@ -285,7 +285,7 @@ test('Start in Hive mode: a new goal, the check Hive will run, how Hive runs it'
   await expect(start.getByRole('heading', { level: 1 })).toHaveText('New Goal');
   await expect(start.getByRole('button', { name: 'Start Goal' })).toHaveClass(/\bhive\b/);
   await expect(start.getByLabel('Plan first')).toHaveCount(0);
-  const check = start.getByRole('note', { name: "Hive's check" });
+  const check = start.getByRole('note', { name: 'Hive’s check' });
   await expect(check).toHaveText(
     'Hive runs pnpm install --frozen-lockfile and pnpm test on each commit, from symbiote/config.json.',
   );

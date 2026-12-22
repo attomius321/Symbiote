@@ -102,9 +102,9 @@ test("opens as Nucleus's terminal, from the sidenav and by its key: started in t
   });
 
   // The first question is typed there; its answer comes there.
-  await page.keyboard.type("Where is the merger's prompt defined?");
+  await page.keyboard.type('Where is the merger’s prompt defined?');
   await page.keyboard.press('Enter');
-  await expect(screen(page)).toContainText("got: Where is the merger's prompt defined?");
+  await expect(screen(page)).toContainText('got: Where is the merger’s prompt defined?');
   symbiote.setSession('fake1', {
     state: 'done',
     status: 'idle',

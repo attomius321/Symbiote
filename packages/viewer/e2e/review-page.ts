@@ -42,7 +42,7 @@ async function closeMenu(page: Page, menu: Locator): Promise<void> {
 export async function showFacts(page: Page): Promise<Locator> {
   const facts = page.getByRole('complementary', { name: 'This change' });
   if (!(await facts.isVisible()))
-    await page.getByRole('button', { name: "Show this change's facts" }).click();
+    await page.getByRole('button', { name: 'Show this change’s facts' }).click();
   await expect(facts).toBeVisible();
   return facts;
 }

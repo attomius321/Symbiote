@@ -214,7 +214,7 @@ export function SettingsPage({
       setDrafts((all) => without(all, prompt.key));
       setNotice({
         key: prompt.key,
-        text: `${text === null ? "Symbiote's text again." : 'Saved.'} ${gitNote(next)}`,
+        text: `${text === null ? 'Symbiote’s text again.' : 'Saved.'} ${gitNote(next)}`,
       });
       void loadChecks();
     } catch (failed) {
@@ -243,7 +243,7 @@ export function SettingsPage({
             ? next.found
               ? `Reset. Symbiote runs the checks it finds in ${next.found.source}.`
               : 'Reset. None are found, so a merge waits for you to land it.'
-            : `Saved. The next merge${hive ? " and Hive's next check run" : ' runs'} ${
+            : `Saved. The next merge${hive ? ' and Hive’s next check run' : ' runs'} ${
                 commands.length === 1 ? 'it' : `these ${commands.length} commands`
               }.`,
       });

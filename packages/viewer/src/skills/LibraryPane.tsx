@@ -78,8 +78,7 @@ export function LibraryPane({
       </p>
       {library.checkout && (
         <p className="skills-where">
-          This is the checkout&apos;s own {library.checkout}: its skills are listed with the
-          checkout&apos;s.
+          This is the checkout’s own {library.checkout}: its skills are listed with the checkout’s.
         </p>
       )}
       {!library.checkout && skills === 0 && (
@@ -120,8 +119,8 @@ export function LibraryPane({
             <span className="field-label">
               <label htmlFor="library-message">Message</label>
               <Help label="About the commit">
-                Commits only the library&apos;s folder, on {commits.branch ?? 'no branch'}: anything
-                else staged in that repository stays staged.
+                Commits only the library’s folder, on {commits.branch ?? 'no branch'}: anything else
+                staged in that repository stays staged.
                 {pushes && ' Then pushes to its upstream, else to origin.'}
               </Help>
             </span>

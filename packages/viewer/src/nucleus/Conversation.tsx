@@ -21,7 +21,7 @@ export const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).
 
 /** New Conversation's tooltip. */
 export const RENEW_TIP =
-  "Ends this conversation and starts another on Settings' model and effort\nIts session is stopped and removed";
+  'Ends this conversation and starts another on Settings’ model and effort\nIts session is stopped and removed';
 
 /** How to reach the conversation from a terminal of one's own, where Symbiote runs none. */
 const attachCommand = (conversation: PageAgentConversation) =>
