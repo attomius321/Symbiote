@@ -328,7 +328,7 @@ function WriterNetwork() {
   return (
     <Row
       id="hive-hosts-name"
-      name={<label htmlFor="hive-hosts">The writer’s network</label>}
+      name={<label htmlFor="hive-hosts">The writer&apos;s network</label>}
       about="An issue's writer runs in Claude Code's sandbox, without the forge's credentials or the web. Its commands reach the registries of the ecosystems found here, and the hosts you add: a private registry, a git dependency. A host it is refused stops the workspace."
       under={
         <>

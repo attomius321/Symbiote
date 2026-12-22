@@ -126,7 +126,7 @@ export function AppearancePage() {
             </Row>
             <Row
               name="Window buttons"
-              about="Close, minimize and zoom, where Symbiote draws the window’s frame"
+              about="Close, minimize and zoom, where Symbiote draws the window's frame"
               region
             >
               <Choice

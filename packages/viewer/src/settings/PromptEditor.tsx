@@ -3,7 +3,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PromptKey, PromptSetting } from '@symbiote/core';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
-import { PlusIcon } from '../ui/icons.js';
+import { FailedIcon, PlusIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { useHive } from '../shell/hive.js';
 import { agentName, draftProblem, insertAt, isEdited, promptLine, sizeOf } from './settings.js';
@@ -132,9 +132,14 @@ export function PromptEditor({
           />
           <p className="group-note">{prompt.about}</p>
           <div className="settings-actions">
-            <span className={`settings-size${problem ? ' error' : ''}`}>
-              {problem ?? sizeOf(prompt, text)}
-            </span>
+            {problem ? (
+              <span className="settings-notice error">
+                <FailedIcon />
+                <span>{problem}</span>
+              </span>
+            ) : (
+              <span className="settings-size">{sizeOf(prompt, text)}</span>
+            )}
             {part && reset}
             <button
               type="button"

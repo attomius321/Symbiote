@@ -120,6 +120,11 @@
     max-width: 100%;
     margin-left: 0;
   }
+
+  .settings-form .scopes {
+    flex-wrap: wrap;
+    height: auto;
+  }
 }
 
 /* A save takes a moment: what it holds still is not dimmed for so short a time. */
@@ -308,6 +313,12 @@
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
+}
+
+@container settings (max-width: 520px) {
+  .settings-actions > :is(.settings-size, .settings-notice) {
+    flex-basis: 100%;
+  }
 }
 
 /* ---- a pair: a prompt and what is filled into it, an agent and its file ----------------------- */
@@ -541,11 +552,14 @@ section.settings-prompt textarea {
 }
 
 .settings-themes > .group-end {
+  flex: 0 1 380px;
   align-items: flex-start;
+  max-width: 100%;
 }
 
 .theme-choice {
   display: grid;
+  flex: 1;
   gap: 8px;
   justify-items: center;
   padding: 0;
@@ -557,7 +571,7 @@ section.settings-prompt textarea {
 
 .theme-picture {
   position: relative;
-  width: 120px;
+  width: 100%;
   height: 76px;
   overflow: hidden;
   border-radius: 8px;
@@ -575,8 +589,8 @@ section.settings-prompt textarea {
 .theme-picture > b {
   position: absolute;
   top: 12px;
+  right: 22px;
   left: 44px;
-  width: 54px;
   height: 6px;
   border-radius: 3px;
   background: var(--primary);
