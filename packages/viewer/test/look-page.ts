@@ -19,6 +19,9 @@ export interface PageGiven {
   platform?: string;
   /** The script's own address. */
   src?: string;
+  /** `window.name`, as what framed the page named its frame; `framed`: it is in a frame. */
+  name?: string;
+  framed?: boolean;
 }
 
 export interface Page {
@@ -31,6 +34,14 @@ export interface Page {
   images: string[];
   /** The system's settings changed while the page is open. */
   system(change: { light?: boolean; solid?: boolean }): void;
+  /** `window.name` now: the next page of the same frame has it. */
+  name(): string;
+  /** What the page said to the window it is framed in. */
+  said: unknown[];
+  /** A message to the page: from the window it is framed in, or another. */
+  message(data: unknown, from?: 'parent' | 'other'): void;
+  /** How often the page's code was told that its look is another. */
+  told(): number;
 }
 
 export function runLook(given: PageGiven = {}): Page {
@@ -65,9 +76,29 @@ export function runLook(given: PageGiven = {}): Page {
   };
   const light = query(given.light ?? false);
   const solid = query(given.solid ?? false);
-  const window: { symbioteApp?: PageGiven['app']; symbioteLook?: Look } = given.app
-    ? { symbioteApp: given.app }
-    : {};
+  const said: unknown[] = [];
+  const onMessage: ((event: { source: unknown; data: unknown }) => void)[] = [];
+  let told = 0;
+  const parent = { postMessage: (data: unknown) => said.push(structuredClone(data)) };
+  const window: {
+    symbioteApp?: PageGiven['app'];
+    symbioteLook?: Look;
+    name: string;
+    parent?: unknown;
+    addEventListener: (type: string, l: (typeof onMessage)[number]) => void;
+    dispatchEvent: (event: { type: string }) => void;
+  } = {
+    ...(given.app ? { symbioteApp: given.app } : {}),
+    name: given.name ?? '',
+    addEventListener: (type, l) => {
+      if (type === 'message') onMessage.push(l);
+    },
+    dispatchEvent: ({ type }) => {
+      if (type === 'symbiote-look') told += 1;
+    },
+  };
+  // A page in no frame is its own parent.
+  window.parent = given.framed ? parent : window;
   const scope = {
     document: {
       documentElement: root,
@@ -108,5 +139,12 @@ export function runLook(given: PageGiven = {}): Page {
         for (const listener of mql.listeners) listener();
       }
     },
+    name: () => window.name,
+    said,
+    message: (data, from = 'parent') => {
+      const source = from === 'parent' ? window.parent : {};
+      for (const listener of onMessage) listener({ source, data });
+    },
+    told: () => told,
   };
 }
