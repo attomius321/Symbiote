@@ -40,4 +40,5 @@
         ${sec('Earlier today', `<ul class="lines evs">${ev('14:13', 'Asked you a question', 'Charge tax on shipping')}${ev('14:12', 'Answered with a report', 'Which search library fits the catalog?')}${ev('14:12', 'Queued to merge into main', 'Fix order total rounding')}${ev('14:10', 'Plan ready', 'Save a cart for later')}</ul>`)}
       </aside></div>`,
     );
+  SCREENS.overview.under = true;
 })();

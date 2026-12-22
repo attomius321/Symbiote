@@ -20,15 +20,17 @@
 .narrow .bar .ttl { flex: 1 1 0; } .narrow .bar .act { flex: none; min-width: 0; } .narrow .act :is(.cut, .at), .narrow .commits :is(col, th, td):nth-child(4) { display: none; } .narrow .bar .sp { display: none; } .narrow .bar .tb[data-toggle='insp'], .noinsp .bar .tb[data-toggle='insp'] { color: var(--text); }
 
 .termpane { background: var(--term); color: var(--term-text); }
-.term { padding: 10px 14px; } .term pre { margin: 0; font: 400 14px/18px var(--mono); white-space: pre; user-select: text; letter-spacing: -.4px; text-rendering: geometricPrecision; } .term i { display: inline-block; width: 8px; height: 18px; vertical-align: top; font-style: normal; letter-spacing: 0; } .tbox { display: block; width: 601px; margin: 8px 0 8px 4px; border: 1px solid #afafff; border-radius: 5px; padding: 9px 11px; }
+.termpane { padding: 10px 0 0; overflow: hidden; } .term { height: 100%; padding: 0 14px 10px; overflow: hidden auto; scrollbar-width: none; } .term pre { margin: 0; font: 400 14px/18px var(--mono); white-space: pre; user-select: text; letter-spacing: -.4px; text-rendering: geometricPrecision; } .term i { display: inline-block; width: 8px; height: 18px; vertical-align: top; font-style: normal; letter-spacing: 0; } .tbox { display: block; width: 601px; margin: 8px 0 8px 4px; border: 1px solid #afafff; border-radius: 5px; padding: 9px 11px; }
+/* At a fractional scale, the row above would show as a hairline. */
+.term { outline: 2px solid var(--term); outline-offset: -1px; }
 .term b { font-weight: 700; } .td { color: var(--term-dim); } .tg { color: #87d787; } .to { color: #ffaf5f; } .tb1 { color: #afafff; }
-.ta { background: #005f00; color: #fff; } .tu { background: #3a3a3a; color: #fff; } .cur { background: var(--term-text); }
+.ta { background: #005f00; color: #fff; } .tr { background: #5f0000; color: #fff; } .tu { background: #3a3a3a; color: #fff; } .cur { background: var(--term-text); }
 .morebox { position: relative; display: inline-flex; } .morepop { display: none; position: absolute; right: 0; top: 37px; z-index: 6; width: 232px; } .menued .morepop { display: block; } .menu .bad { color: var(--red); }
 .steps li { display: flex; align-items: center; gap: 9px; height: 28px; font-size: var(--t-control); } .steps .r { margin-left: auto; color: var(--text2); font-size: var(--t-small); }
 .say { font-size: var(--t-control); line-height: 20px; }
 .pop.small { height: 22px; font-size: var(--t-small); padding-left: 6px; margin-right: -6px; }
 .isec > h3 .r .pop { color: var(--text2); font-weight: 400; }
-.tabbed { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+.tabbed { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; } .halves .term pre { white-space: pre-wrap; overflow-wrap: anywhere; } .halves .tbox { width: auto; } /* a terminal wraps at its own width */
 .tabs { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px; background: var(--toolbar); border-bottom: 1px solid var(--sep); }
 .tabs button[role] { flex: 1; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; font-size: var(--t-control); color: var(--text2); }
 .tabs .on { background: var(--fill-2); color: var(--text) !important; } .tabs .tx { position: absolute; left: 7px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 9px; color: var(--text2); }
@@ -184,3 +186,20 @@ code { font: 400 13.5px/20px var(--mono); }
 .kitrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; } .kitrow + .kitrow { margin-top: 14px; } .kittype { display: grid; gap: 6px; } .kittype div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; } .kittype em { font-style: normal; color: var(--text2); font-size: var(--t-small); }
 .sws { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; } .sws div { font-size: var(--t-caption); line-height: 16px; color: var(--text2); } .sws i { display: block; height: 40px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--sep); margin-bottom: 5px; }
 .kitsel { border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--sep); } .kitsel .sl { background: var(--side); padding: 8px; } .kitsel .grey tr.on td { background: var(--fill-2) !important; color: var(--text); } .kitsel .grey tr.on .dim { color: var(--text2); }
+
+/* ⌘K, over whatever is open (find.js). */
+.win:has(> .cmdk) { position: relative; }
+.cmdk { position: absolute; left: calc(50% - 340px); top: 13%; width: 680px; z-index: 8; border-radius: 20px; }
+.cmdk-in { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; } .cmdk-in .i { color: var(--text2); flex: none; }
+.cmdk-in input { flex: 1; font: 400 19px/28px var(--ui); color: var(--text); background: none; border: 0; outline: 0; padding: 0; user-select: text; caret-color: var(--accent-dot); } .cmdk-in input::placeholder { color: var(--text3); opacity: 1; }
+.cmdk-list { max-height: 430px; overflow: hidden auto; scrollbar-width: none; padding: 4px 10px 12px; border-top: 1px solid var(--sep); }
+.cmdk-list h3 { font-size: var(--t-small); font-weight: 600; color: var(--text2); padding: 10px 10px 4px; } .cmdk-none { padding: 14px 10px 8px; }
+.cmdk-row { display: flex; align-items: center; gap: 11px; width: 100%; height: 34px; padding: 0 12px 0 10px; border-radius: 10px; text-align: left; } .cmdk-sign { width: 20px; display: grid; place-items: center; flex: none; color: var(--text2); } .cmdk-row .dim { margin-left: auto; padding-left: 20px; white-space: nowrap; font-size: var(--t-control); }
+.cmdk-row:hover { background: var(--fill); } .cmdk-row.on { background: var(--accent); color: #fff; } .cmdk-row.on :is(.dim, .cmdk-sign) { color: #fff; } .cmdk-row.on .st { --accent-dot: #fff; }
+
+/* What opens comes out of the control it belongs to. No fade on the glass itself: a faded element has nothing behind it to blur. */
+@keyframes out { from { transform: scale(.94, .82) translateY(-6px); } } @keyframes in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .opening :is(.askpop, .morepop, .cmdk) { transform-origin: 50% 0; animation: out .24s cubic-bezier(.2, 1.25, .4, 1); } .opening .morepop { transform-origin: 80% 0; }
+  .opening :is(.askpop, .morepop, .cmdk) > * { animation: in .18s ease-out; }
+}

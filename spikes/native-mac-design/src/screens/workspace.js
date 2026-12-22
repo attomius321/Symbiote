@@ -6,19 +6,65 @@
   const add = (n, s) => `      ${t('td', n)} <span class="ta">+ ${esc(s)}</span>`;
   /** A line inside Claude's box, from a line with ╭ to one with ╰: `term` draws the frame. */
   const box = (s = '') => s;
+  const del = (n, s) => `      ${t('td', n)} <span class="tr">- ${esc(s)}</span>`;
+  const same = (n, s) => `      ${t('td', n)}   ${esc(s)}`;
+  const line = (n, s) => `      ${t('td', String(n).padStart(2))} ${esc(s)}`;
+  const did = (what, on, said) => [`${t('tg', '●')} <b>${what}</b>(${on})`, t('td', `  ⎿  ${said}`), ''];
+  // What scrolled away before it: the plan, and the first edits.
+  const BEFORE = [
+    `<span class="tu">&gt; A signed-in customer can save the cart and find it again. Plan first. </span>`,
+    '',
+    '● I’ll look at the cart, at accounts, and at how an order is stored.',
+    '',
+    ...did('Read', 'src/cart/cart.ts', 'Read 88 lines'),
+    ...did('Read', 'src/accounts/session.ts', 'Read 54 lines'),
+    ...did('Search', 'pattern: "requireSession", path: "src"', 'Found 4 files'),
+    ...did('Read', 'src/catalog/products.ts', 'Read 61 lines'),
+    '● <b>Save a cart for later</b>',
+    '',
+    '  A cart lives only in memory: it is lost when the page closes.',
+    '',
+    `  1. ${t('tb1', 'src/cart/saved.ts')} (new): saveCart and loadCart, one cart an account`,
+    `  2. ${t('tb1', 'src/api/carts.ts')} (new): PUT /carts/:account saves, GET loads`,
+    `  3. ${t('tb1', 'src/ui/cart-view.ts')}: a Save for later button, shown when signed in`,
+    '  4. Tests: a saved cart loads the same; a product removed since is dropped',
+    '',
+    '  Prices are not stored: a loaded cart is priced again from the catalog.',
+    '',
+  ];
   const LINES = [
+    ...BEFORE,
     `<span class="tu">&gt; Your plan is approved. Build it as planned, and commit in small steps. </span>`,
     '',
     '● I’ll start with where the cart is stored.',
     '',
+    `${t('tg', '●')} <b>Update</b>(src/accounts/session.ts)`,
+    t('td', '  ⎿  Updated src/accounts/session.ts with 2 additions and 1 removal'),
+    same('11', 'export interface Session {'),
+    del('12', '  account: string;'),
+    add('12', '  /** Whose cart, and whose orders. */'),
+    add('13', '  accountId: string;'),
+    same('14', '}'),
+    '',
     `${t('tg', '●')} <b>Write</b>(src/cart/saved.ts)`,
     t('td', '  ⎿  Wrote 38 lines to src/cart/saved.ts'),
+    line(1, "import type { Cart } from './cart';"),
+    line(2, ''),
+    line(3, '/** Where carts are kept: Postgres, or a map in the tests. */'),
+    line(4, 'export interface CartStore {'),
+    line(5, '  put(account: string, cart: string): Promise<void>;'),
+    line(6, '  get(account: string): Promise<string | undefined>;'),
+    line(7, '}'),
+    line(8, ''),
+    line(9, '/** Saves an account’s cart over the one before it. */'),
+    line(10, 'export function saveCart(store: CartStore, account: string, cart: Cart) {'),
+    t('td', '     … +28 lines (ctrl+r to expand)'),
     '',
     `${t('tg', '●')} <b>Update</b>(src/api/carts.ts)`,
     t('td', '  ⎿  Updated src/api/carts.ts with 14 additions'),
     add('10', "import { loadCart, saveCart } from '../cart/saved';"),
     add('24', "router.put('/carts/:account', requireSession, async (req, res) => {"),
-    add('25', '  await saveCart(req.params.account, req.body);'),
+    add('25', '  await saveCart(store, req.params.account, req.body);'),
     add('26', '  res.status(204).end();'),
     '',
     `${t('tg', '●')} <b>Bash</b>(npm test -- saved)`,
@@ -95,6 +141,8 @@
   });
   const asking = () => side('workspace').replace('Plan ready', 'Asks permission');
   SCREENS.workspace = () => win(asking(), `${head('workspace', asks)}<div class="panes with-insp"><div class="pane termpane">${term([...LINES, '<span class="cur"> </span>'])}</div>${building}</div>`);
+
+  SCREENS.workspace.under = true; // In glass, what scrolls goes under the toolbar.
 
   // A second terminal: only then a tab bar, as in Terminal.
   const tabs = (items, on) => `<div class="tabs" role="tablist">${items.map(([i, l], n) => `<button role="tab" class="${n === on ? 'on' : ''}">${n === on ? `<span class="tx" title="Close  ⌘W">${icon('x', 11)}</span>` : ''}${i}<span>${l}</span></button>`).join('')}<button class="tb plain add" title="New terminal  ⌘T">${icon('plus', 15)}</button></div>`;

@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(process.env.PW ?? join(here, '../../packages/viewer/package.json'))('@playwright/test');
 const OUT = process.env.OUT ?? join(here, '../../coverage/native-mac-design');
 mkdirSync(OUT, { recursive: true });
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 const server = createServer((req, res) => {
   try {
     const path = new URL(req.url, 'http://x').pathname;
@@ -22,9 +22,10 @@ const base = `http://127.0.0.1:${server.address().port}/index.html`;
 const { shots } = await import('./shots.mjs');
 const { measurePage } = await import('./measure-page.mjs');
 const want = process.argv.slice(2);
-// SIZE=1180x760: every screen once, dark, in a window of that size.
+// SIZE=1180x760: every screen once, dark, in a window of that size. MORE='&glass=30&theme=light' adds to each address.
+const more = process.env.MORE ?? '';
 const size = process.env.SIZE?.split('x').map(Number);
-const list = size ? [...new Map(shots.map(([n, q]) => [/screen=(\w+)/.exec(q)[1], n])).keys()].map((s) => [`${s}-${size.join('x')}`, `screen=${s}`, size]) : shots;
+const list = size ? [...new Map(shots.map(([n, q]) => [/screen=(\w+)/.exec(q)[1], n])).keys()].map((s) => [`${s}-${size.join('x')}${more.replace(/\W+/g, '-')}`, `screen=${s}${more}`, size]) : shots;
 const todo = list.filter(([n]) => !want.length || want.some((w) => n.includes(w)));
 // HINT=1: letters on whole pixels, as a Linux window draws them; without it as a Mac or Windows does.
 const browser = await chromium.launch({ args: ['--disable-gpu', ...(process.env.HINT ? [] : ['--font-render-hinting=none'])] });
@@ -67,7 +68,7 @@ const one = async () => {
     if (process.env.MEASURE) {
       const m = await page.evaluate(measurePage);
       // What the terminal would hold: its pane, less the padding, in cells of 8 x 18 px as xterm.js draws them today.
-      m.terminal = await page.evaluate(() => { const p = document.querySelector('.termpane'); if (!p) return null; const r = p.getBoundingClientRect(); const t = getComputedStyle(p.querySelector('.term')); return { firstRowTop: r.top + parseFloat(t.paddingTop), rows: Math.floor((r.height - 2 * parseFloat(t.paddingTop)) / 18), cols: Math.floor((r.width - 2 * parseFloat(t.paddingLeft)) / 8) }; });
+      m.terminal = await page.evaluate(() => { const p = document.querySelector('.termpane'); if (!p) return null; const r = p.getBoundingClientRect(); const t = getComputedStyle(p.querySelector('.term')); const top = parseFloat(getComputedStyle(p).paddingTop); return { firstRowTop: r.top + top, rows: Math.floor((r.height - top - parseFloat(t.paddingBottom)) / 18), cols: Math.floor((r.width - 2 * parseFloat(t.paddingLeft)) / 8) }; });
       writeFileSync(join(OUT, `${name}.json`), JSON.stringify(m, null, 1));
     }
     await page.screenshot({ path: join(OUT, `${name}.png`) });
