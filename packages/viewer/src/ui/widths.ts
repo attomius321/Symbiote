@@ -2,7 +2,7 @@
  * Widths the person gave the panels; unset, the stylesheet's. The diff's review sidebar and
  * detail panel, the shell's sidenav and a workspace's changes (V34); the Monitor's list (RM1);
  * the Issues page's list (IS1);
- * Git's details pane (V66b).
+ * Git's details pane (V66b); Live's details (V119).
  */
 export interface Widths {
   sidebar?: number;
@@ -14,6 +14,8 @@ export interface Widths {
   issues?: number;
   /** Git's details pane, on the right (V66b). */
   details?: number;
+  /** Live's details, on the right (V119). */
+  live?: number;
 }
 
 export type Panel = keyof Widths;
@@ -26,6 +28,7 @@ const PANELS: readonly Panel[] = [
   'monitor',
   'issues',
   'details',
+  'live',
 ];
 
 export const WIDTHS_KEY = 'symbiote.viewer.widths';
