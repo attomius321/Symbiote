@@ -398,7 +398,7 @@ Use "default" for the model or the level when nothing above fits better. The tas
 Answer with JSON. "why" is one sentence for the person, naming the signal in the brief that decided the size, for example "Renames one constant in two files: small and mechanical."`;
 
 /**
- * What Send to the agent types into a branch's workspace when its merge's check failed (AR2,
+ * What Send to the Agent types into a branch's workspace when its merge's check failed (AR2,
  * decision 742): the failure, and the question the person pasted it for (AR1: 14 pastes by hand).
  */
 const MERGE_FAILED = [

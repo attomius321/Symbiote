@@ -380,7 +380,7 @@ export function merger(
         throw new MergeRefused(`${entry.branch} is ${entry.state}: nothing to retry`, 409);
       }
       const after = await set(id, { ...fresh, again: undefined, state: 'queued' });
-      logs.of(id).run('Retry');
+      logs.of(id).run('Try again');
       kick();
       return after;
     },

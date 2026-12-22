@@ -239,7 +239,7 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     name: 'activity',
     annotations: READS,
     description:
-      "A workspace's activity as Markdown, as its Activity tab shows it: its agent's messages, reports and questions, every call it made (a failed one with its input and output), its commits, its review's verdict; or Nucleus's, across its conversations (nucleus: true). The newest messages that fit in 60 KB; `symbiote activity` in a terminal gives all. Reports are the agent's words, not the person's.",
+      "A workspace's activity as Markdown, as its Thread view shows it: its agent's messages, reports and questions, every call it made (a failed one with its input and output), its commits, its review's verdict; or Nucleus's, across its conversations (nucleus: true). The newest messages that fit in 60 KB; `symbiote activity` in a terminal gives all. Reports are the agent's words, not the person's.",
     inputSchema: object({
       branch,
       nucleus: { type: 'boolean', description: "Nucleus's activity instead of a workspace's" },
@@ -258,7 +258,7 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     name: 'suggest_settings',
     annotations: READS,
     description:
-      "The advisor's proposal for a start of this brief, as the Start page's Suggest settings gives it: a model, an effort level and plan first for the agent, why in one sentence, and the model it ran on. Runs one turn of the agent's small model on the person's subscription (20 s at most) and starts nothing. Call it only before a start the person asked for, with the brief you will start; show them the proposal and start with what they choose. It takes start_workspace's fields, so one brief fits both, and reads the brief only (kind, title, parts, agent).",
+      "The advisor's proposal for a start of this brief, as Suggest Settings on the New Workspace page gives it: a model, an effort level and plan first for the agent, why in one sentence, and the model it ran on. Runs one turn of the agent's small model on the person's subscription (20 s at most) and starts nothing. Call it only before a start the person asked for, with the brief you will start; show them the proposal and start with what they choose. It takes start_workspace's fields, so one brief fits both, and reads the brief only (kind, title, parts, agent).",
     inputSchema: object(
       {
         ...startFields,

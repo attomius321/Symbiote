@@ -125,7 +125,7 @@ test("one's own picture: a file, one dropped, one pasted; soft, and dark enough 
   await part(page)
     .locator('input[type=file]')
     .setInputFiles({ name: 'white.png', mimeType: 'image/png', buffer: white });
-  await expect(tile(page, 'Your picture')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(page, 'Your Picture')).toHaveAttribute('aria-pressed', 'true');
   expect(await wall(page)).toBe('own-dark.webp?v=1');
   // White as it was, it would leave the sidebar's words at 2:1: its copy for the dark theme is dark.
   const lightest = await page.evaluate(async () => {
@@ -171,10 +171,10 @@ test("one's own picture: a file, one dropped, one pasted; soft, and dark enough 
 
   // Another chosen for a while: the person's own is still there to come back to.
   await tile(page, 'Dunes').click();
-  await tile(page, 'Your picture').click();
+  await tile(page, 'Your Picture').click();
   expect(await wall(page)).toBe('own-dark.webp?v=3');
   await page.reload();
-  await expect(tile(page, 'Your picture')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(page, 'Your Picture')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('what is no picture is refused in words, and the background stays', async ({ page }) => {

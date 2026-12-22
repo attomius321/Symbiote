@@ -63,8 +63,8 @@ export function AgentPage({
 }
 
 /**
- * Suggest settings' section (V75c, decision 556): the advisor's Model and Effort on Claude Code and
- * on Codex, a group each, since it runs on the agent picked on the Start page; then its
+ * Suggest Settings' section (V75c, decision 556): the advisor's Model and Effort on Claude Code and
+ * on Codex, a group each, since it runs on the agent picked on New Workspace; then its
  * instructions (`children`).
  */
 export function AdvisorPage({
@@ -79,7 +79,7 @@ export function AdvisorPage({
 }) {
   return (
     <SettingsSection
-      label="Workspaces: Suggest settings"
+      label="Workspaces: Suggest Settings"
       title={name}
       line="Reads a new workspace's brief and suggests its model, its effort and plan first"
     >

@@ -197,8 +197,8 @@ describe("a merge's log in its terminal (V46a)", () => {
   });
 
   it('numbers each run after the first, with why', () => {
-    expect(textOf([step('check', 'x'), end(false, 1), run('Retry')])).toContain(
-      '\n\x1b[1m▸ Run 2: Retry\x1b[0m\n',
+    expect(textOf([step('check', 'x'), end(false, 1), run('Try again')])).toContain(
+      '\n\x1b[1m▸ Run 2: Try again\x1b[0m\n',
     );
   });
 

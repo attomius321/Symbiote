@@ -1,11 +1,11 @@
-// What a prebuilt agent's page sets (V47, V51) and Suggest settings' (V75c): the config keys of
+// What a prebuilt agent's page sets (V47, V51) and Suggest Settings' (V75c): the config keys of
 // its model and level, and the page's words for them; Nucleus's in the name Hive mode gives it.
 import type { ReactNode } from 'react';
 import type { PrebuiltAgent } from './settings.js';
 import { nucleusName } from '../shell/names.js';
 import { AGENT_NAMES } from '../workspaces/workspaces.js';
 
-/** The agents the advisor runs on (V75c), each its model and level on Suggest settings' page. */
+/** The agents the advisor runs on (V75c), each its model and level on Suggest Settings' page. */
 export const ADVISING = ['claude', 'codex'] as const;
 
 type Advising = (typeof ADVISING)[number];
@@ -164,7 +164,7 @@ export const agentSettings = (agent: PrebuiltAgent, hive: boolean): AgentSetting
 
 /**
  * The advisor's model and level on `kind` (V75c, decision 556): read and set where Nucleus's are,
- * per agent, since the advisor runs on the agent picked on the Start page.
+ * per agent, since the advisor runs on the agent picked on New Workspace.
  */
 function advisorSettings(kind: Advising): AgentSettings {
   const name = AGENT_NAMES[kind];
@@ -175,18 +175,18 @@ function advisorSettings(kind: Advising): AgentSettings {
     missing: `${name} is not installed here.`,
     model: {
       key: `advisor.${kind}.model`,
-      about: `The model that reads the brief when you press Suggest settings with ${name} picked`,
+      about: `The model that reads the brief when you press Suggest Settings with ${name} picked`,
       byDefault:
         "Default is Symbiote's pick, the agent's small model, when the agent lists it: the first entry says which it is.",
-      saved: (model) => `Saved. With ${name} picked, Suggest settings asks ${model}.`,
-      unlisted: 'Suggest settings asks on the default',
+      saved: (model) => `Saved. With ${name} picked, Suggest Settings asks ${model}.`,
+      unlisted: 'Suggest Settings asks on the default',
     },
     effort: {
       key: `advisor.${kind}.effort`,
       about: 'The level that model reads it at',
       byDefault: "Default is Symbiote's low when the model takes it, else the agent's own.",
-      atDefault: 'Suggest settings asks at the default',
-      saved: (level) => `Saved. With ${name} picked, Suggest settings asks at ${level}.`,
+      atDefault: 'Suggest Settings asks at the default',
+      saved: (level) => `Saved. With ${name} picked, Suggest Settings asks at ${level}.`,
     },
   };
 }

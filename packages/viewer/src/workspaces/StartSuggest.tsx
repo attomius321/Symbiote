@@ -115,7 +115,7 @@ export function Suggestion({
             Your settings change only if you press Use These Settings.
           </p>
           <p>
-            Settings, under Workspaces: Suggest settings, holds its model, its effort and its
+            Suggest Settings, among the agents in Settings, holds its model, its effort and its
             instructions for each agent.
           </p>
         </Help>

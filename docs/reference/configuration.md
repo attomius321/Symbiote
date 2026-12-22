@@ -28,12 +28,12 @@ is.
 | `workspaces.branchPrefixes` | `feature/`, `fix/`, `refactor/`, `chore/`, `spike/` | The start of a new workspace's branch name, for each kind of work. Give only the kinds you change. |
 | `workspaces.worktrees` | `../{repo}.worktrees` | Where workspaces' worktrees go, relative to the checkout. `{repo}` is the checkout's folder name. |
 | `agent.kind` | `claude` | The agent offered first, if it is installed: `claude` or `codex`. |
-| `agent.permissionMode` | `default` | Claude Code's permission mode for every workspace you start, unless the start picks its own: `default` (**Ask**), `acceptEdits` or `auto`. It is the Start page's first choice, and the mode of Nucleus's `start_workspace` when it names none. A start's own choice holds for that start only. An agent started again keeps the mode it started in, and while [Hive](#hive-mode) is on every start runs in `auto`. Set it in Settings' **Workspace agents** page. Symbiote always passes it to Claude Code; `default` goes as `manual`, Claude Code's mode that asks, on versions that list that name. |
+| `agent.permissionMode` | `default` | Claude Code's permission mode for every workspace you start, unless the start picks its own: `default` (**Ask**), `acceptEdits` or `auto`. It is the first choice on the **New Workspace** page, and the mode of Nucleus's `start_workspace` when it names none. A start's own choice holds for that start only. An agent started again keeps the mode it started in, and while [Hive](#hive-mode) is on every start runs in `auto`. Set it in Settings' **Workspace Agents** page. Symbiote always passes it to Claude Code; `default` goes as `manual`, Claude Code's mode that asks, on versions that list that name. |
 | `agent.model` | Claude Code's own | The model Claude Code starts on. Codex uses its own configuration's model. |
 | `nucleus.model`, `scribe.model` | `agent.model`, else the agent's own | The model each Nucleus or Scribe conversation starts on, if the agent offers it. |
 | `nucleus.effort`, `scribe.effort` | the agent's own | The effort level each Nucleus or Scribe conversation starts at, if the agent offers it. |
 | `nucleus.web` | `true` | Whether Nucleus searches the web, reads web pages, and runs `curl`, `gh`'s reads and `git ls-remote` (NU9). With `false`, its next conversation has none of them; a running one keeps what it started with. See [What Symbiote writes and sends](../../README.md#what-symbiote-writes-and-sends). |
-| `advisor.claude.model`, `advisor.codex.model` | `haiku` for Claude Code, `gpt-6-luna` for Codex | The model that suggests a workspace's settings when you press **Suggest settings** with that agent picked, if the agent offers it. |
+| `advisor.claude.model`, `advisor.codex.model` | `haiku` for Claude Code, `gpt-6-luna` for Codex | The model that suggests a workspace's settings when you press **Suggest Settings** with that agent picked, if the agent offers it. |
 | `advisor.claude.effort`, `advisor.codex.effort` | `low` | The effort level that model runs at, if it takes that level. |
 | `merge.checks` | a command Symbiote finds | The check a merge runs before it lands, and [Hive](#hive-mode) on every commit: one command, or a list run in order. Put an install first if the check needs dependencies. Set it in Settings' **Checks** page. |
 | `merge.push` | `false` | If `true`, Symbiote pushes the target branch after a merge lands: to its upstream, else to `origin`. A merge [Hive](#hive-mode) lands is pushed whatever this says. |
@@ -70,7 +70,7 @@ these in order:
 - a `check` or `test` target in a Makefile;
 - `scripts/test.sh`, `cargo test`, `go test ./...` or `pytest`.
 
-The **Start a workspace** page and Settings' **Checks** page name the check it found.
+The **New Workspace** page and Settings' **Checks** page name the check it found.
 
 ## Rules for the merger, `symbiote/merge.md`
 
@@ -114,11 +114,11 @@ and leaves any other brace as text:
 | `start.feature`, `start.fix`, `start.refactor`, `start.chore`, `start.spike` | A workspace agent's first prompt, for that kind of work | `{brief}` (required), `{branch}`, `{worktree}`, `{start}`, `{plan}`, `{documents}`, `{into}`, `{record}`, `{reviews}`, `{agents}`, `{symbiote}`, `{hive}` |
 | `plan.first`, `plan.direct` | What `{plan}` becomes, with **Plan first** on and off | none |
 | `documents` | What `{documents}` becomes when you gave files with the brief | `{folder}` (required), `{files}` |
-| `advisor` | The instructions for the model behind **Suggest settings**: how it sizes a brief, and which of the agent's models is small, mid or large. Edit the guide here when your agent lists new models | `{models}` (required), `{agent}` |
+| `advisor` | The instructions for the model behind **Suggest Settings**: how it sizes a brief, and which of the agent's models is small, mid or large. Edit the guide here when your agent lists new models | `{models}` (required), `{agent}` |
 | `verdict.approve`, `verdict.push`, `verdict.address`, `verdict.where` | The lines of a verdict sent to a branch's agent | `{branch}`, `{at}`, `{into}`, `{reviewer}`, `{what}`, `{review}`, `{agents}` |
 | `reviews` | The text of `symbiote/AGENTS.md`, which tells agents how to act on a review | none |
 | `merger` | The merger's instructions | none |
-| `merge.failed` | What **Send to the agent** types into the branch's workspace when a merge's check failed: the command, its last lines, and what the agent is asked | `{output}` (required), `{command}`, `{branch}`, `{at}`, `{into}` |
+| `merge.failed` | What **Send to the Agent** types into the branch's workspace when a merge's check failed: the command, its last lines, and what the agent is asked | `{output}` (required), `{command}`, `{branch}`, `{at}`, `{into}` |
 | `nucleus` | Nucleus's instructions, its system prompt. While Hive is on, a text without `{name}` gets a line at its end that tells Nucleus its name | `{name}`: Nucleus, or Alpha Ceph while [Hive](#hive-mode) is on |
 | `scribe` | Scribe's instructions, its system prompt. A `{request}` left from an older text is filled with nothing | `{skills}`, `{checkout}`, `{library}` |
 | `library` | What `{library}` becomes in Scribe's prompt when a [skill library](#the-skill-library) is set. Without a library, the line that holds `{library}` is left out | `{folder}` (required), `{skills}` |
@@ -143,9 +143,9 @@ cases:
 
 - It is neither text nor a list of lines.
 - It lacks a required placeholder.
-- It is too long. The limits are 8,000 characters for a start prompt, for Nucleus's and Scribe's
-  and for `hive.nucleus` and `hive.queue`; 1,000 for `plan.*`, `documents`, `verdict.*` and the other `hive.*`; and
-  20,000 for `reviews`, `merger`, `hive.reviewer` and `hive.classify`.
+- It is too long. The limits are 8,000 characters for a start prompt, for Nucleus's and Scribe's and
+  for `hive.nucleus` and `hive.queue`; 1,000 for `plan.*`, `documents`, `verdict.*` and the other
+  `hive.*`; and 20,000 for `reviews`, `merger`, `hive.reviewer` and `hive.classify`.
 
 Prompts cannot widen what Symbiote's helpers may do. Whatever its prompt says, Nucleus cannot edit
 files or run any command that writes or runs another program, and its starts, verdicts, merges and
@@ -226,38 +226,39 @@ agents get full access to this machine. **Turn On Hive** stays off while no chec
 workspace in normal mode is open, and the question names those workspaces: land or clean them up
 first. **Turning it off** asks first while Hive works
 on a workspace (writes, checks, reviews or lands), and says what happens to each. With nothing in
-flight it turns off at once. While Hive is on, every page is in warm neutral ink, in both themes,
-and crimson marks what is Hive's: the S, the word **Hive** by the project's name, the picked tab, its one main button
-a page. States keep their colours in both modes: amber for work in progress, green for passed or
-landed, red for failed or stopped.
+flight it turns off at once.
+
+While Hive is on, the app keeps the background and the theme you chose. Crimson takes the place of
+your accent colour, and marks what is Hive's: the word **Hive** beside the project's name, and the
+main button of a page. States keep their colours in both modes: green for passed or landed, red for
+failed or stopped. Work in progress has a grey wheel.
 
 ![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](../images/hive-settings.png)
 
-While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words, and its icon
-is the Hive Mind. Alpha Ceph's instructions end with what Hive does with the workspaces it starts
-(`hive.nucleus`) and, while the label watch is on, that the issue queue starts workspaces itself
-(`hive.queue`). It starts them without your **Confirm** (see
-[Starting workspaces without a Confirm](#starting-workspaces-without-a-confirm)). Its records and files keep the name `nucleus`. Turning Hive on or off ends the
-conversation and starts the next under the new name. Hive does not turn on or off while Nucleus
-(Alpha Ceph) is answering, waits on a dialog in its terminal, or waits for your **Confirm**: the
-question says which, and **Turn On Hive** or **Turn Off Hive Mode** stays off until its turn ends
-or you answer. A Confirm that lapsed does not hold it: Symbiote does a late yes, not the
-conversation. A conversation under the other name, from a switch in another `symbiote view` or one
-that got busy as Hive switched, keeps its name, and its page says so until **New conversation**.
+While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words. Alpha Ceph's
+instructions end with what Hive does with the workspaces it starts (`hive.nucleus`) and, while the
+label watch is on, that the issue queue starts workspaces itself (`hive.queue`). It starts them
+without your **Confirm** (see
+[Starting workspaces without a Confirm](#starting-workspaces-without-a-confirm)). Its records and
+files keep the name `nucleus`. Turning Hive on or off ends the conversation and starts the next
+under the new name. Hive does not turn on or off while Nucleus (Alpha Ceph) is answering, waits on a
+dialog in its terminal, or waits for your **Confirm**: the question says which, and **Turn On Hive**
+or **Turn Off Hive Mode** stays off until its turn ends or you answer. A Confirm that lapsed does
+not hold it: Symbiote does a late yes, not the conversation. A conversation under the other name,
+from a switch in another `symbiote view` or one that got busy as Hive switched, keeps its name, and
+its page says so until **New Conversation**.
 
 The question shows traces that route into a Hive Mind and keep moving while it is open. Turning Hive
 on takes 1.4 seconds: the question's four steps light up, the question folds into its Mind, Hive's
 look opens from the Mind in a growing circle behind a crimson ring, and the word **Hive** by the
-project's name lights; in Settings, whose list stands there, the word **On** by **Hive Mode**.
-Once all is still, Nucleus becomes Alpha Ceph in the sidenav: its ring breaks into the Mind's cells and its
-name changes over, in about a second. A reload or another window with Hive already on shows Alpha
-Ceph at once. If your system asks for reduced motion, the question shows one still picture and the
-look and Alpha Ceph appear at once.
+project's name lights. In Settings, whose list stands in the sidebar's place, the word **On** by
+**Hive Mode** lights instead. If your system asks for reduced motion, the question shows one still
+picture and the look changes at once.
 
 ### What Hive does with a workspace
 
 Every workspace you start while Hive is on is Hive's, until it is cleaned up. Hive drives Claude
-Code only, in Claude Code's `auto` permission mode: with Hive on, **Start a workspace** offers no
+Code only, in Claude Code's `auto` permission mode: with Hive on, **New Goal** offers no
 other agent, no permission choice and no **Plan first**, and Nucleus's starts are Hive's too.
 
 1. **Its agent works the brief.** Its first prompt has one more paragraph, `{hive}`: Hive drives
@@ -277,7 +278,7 @@ other agent, no permission choice and no **Plan first**, and Nucleus's starts ar
 4. **A passed check is reviewed** by the [running reviewer](#the-running-reviewer), on the same
    commit. Defects it proves go back to the agent as failing tests: the agent adds each test and
    makes it pass, or says in one line why a test is wrong. That is the next round too.
-5. **After 3 rounds**, Hive stops and the card says why.
+5. **After 3 rounds**, Hive stops, and the workspace's page says why.
 6. **A check that passed and a review that found nothing land it.** Hive approves that commit in
    your review file, marked as Hive's (`"via": "hive"`, shown as **Approved by Hive**), and queues
    it in the merge queue, into the branch the workspace started from. The queue brings that
@@ -299,11 +300,11 @@ that has diverged from its remote stops it at once: Hive never forces or rebases
 
 **Your checkout.** Where the branch it lands in is checked out (your main checkout, usually),
 landing fast-forwards it there, as **Merge into** does. If your uncommitted changes are in the way,
-git refuses; Hive tries again each minute, and the card says **Landing in main: waiting for your
-checkout**.
+git refuses. Hive tries again each minute, and the workspace's **Run** view says **main waits for
+your checkout**.
 
 **Its branch is pushed** to `origin` after each turn that ends with commits, never forced. A push
-refused is in the **Run** tab, and Hive goes on.
+refused is in the **Run** view, and Hive goes on.
 
 #### Landing through a pull or merge request
 
@@ -321,21 +322,21 @@ does not push the branch it lands in. Instead:
    errors, as `symbiote pr --post-findings warning` posts them. It goes as a comment, never as an
    approval: the token's user is the request's author, and GitHub refuses an approval from the
    author. Hive does not wait for the forge's CI.
-3. **You review and merge it on the forge.** The card says **Waiting for your merge: #12 on
-   GitHub**, with a link to the request. The **Run** tab shows the request above the rounds: its
-   link, its state and the review posted. Hive reads the request once a minute. That is 60 calls an
-   hour per open request, about 1 % of GitHub's 5,000 an hour.
+3. **You review and merge it on the forge.** The workspace's page says **Waiting for your merge**,
+   **#12 on GitHub**, with a link to the request. The **Run** view shows the request above the
+   rounds: its link, its state and the review posted. Hive reads the request once a minute. That is
+   60 calls an hour per open request, about 1 % of GitHub's 5,000 an hour.
 4. **Merged: the workspace is landed.** Hive fetches the branch it landed in from `origin` and
    fast-forwards your copy of it, where it is checked out too. If your uncommitted changes are in
-   the way, Hive tries again each minute, and the card says **Merged on GitHub: main waits for your
-   checkout**. Then the workspace moves to **Landed today**: **Landed · into main · #12 on GitHub**.
+   the way, Hive tries again each minute, and the **Run** view says **Merged on GitHub, main waits
+   for your checkout**. Then the workspace moves to **Landed today**.
 
 An approval on the forge alone changes nothing: your merge is what lands it.
 
 While a request is open, Hive pushes the branch only once its rounds have passed a commit, not after
 each turn: the request never shows a commit the check or the review has not passed.
 
-- **Closed without a merge**: Hive stops the workspace, and the card says why. If you send the
+- **Closed without a merge**: Hive stops the workspace, and its page says why. If you send the
   agent a message, its rounds start again, and the next landing opens a new request.
 - **Cannot be merged** (a conflict with the branch it lands in): Hive brings that branch up to
   `origin`'s copy, finds the conflicting files, and sends the agent `hive.land`, as for a failed
@@ -344,14 +345,14 @@ each turn: the request never shows a commit the check or the review has not pass
 - **No request can be opened**: Hive stops the workspace and says why. That happens when there is
   no `origin`, when `origin` is neither GitHub nor GitLab, when no token is found, or when the push
   or the forge refuses. Hive never lands it through the merge queue instead. Settings' **Hive
-  mode** page says which forge and project `origin` names, and whether a token is found. Tokens are
+  Mode** page says which forge and project `origin` names, and whether a token is found. Tokens are
   read as for `symbiote pr` (see [Environment variables](#environment-variables)).
 - **Hive off, or `symbiote view` restarted**, while a request is open: the request stays open on
   the forge, and Hive reads nothing while it is off. Once Hive is on again, it reads the request
   again. If you merged it meanwhile, the workspace is landed then.
 
-The card shows the workspace's round (a hexagon and `2/3`). A message you send the agent while
-Hive is stopped starts its rounds again, and Hive's 3 answers in your place. Hive never
+The workspace's inspector shows its round, such as **Round 2 of 3**. A message you send the agent
+while Hive is stopped starts its rounds again, and Hive's 3 answers in your place. Hive never
 force-pushes, rebases or deletes work.
 
 Hive checks and reviews a commit once:
@@ -364,47 +365,48 @@ Hive checks and reviews a commit once:
   merged, Hive sends its agent nothing more and stops a check or review that runs.
 - **A turn Hive cannot see stops it.** Hive reads the agent's turns from what its hooks record. If
   no prompt is recorded within a minute of Hive's message, or Claude Code took the message into a
-  copy of the session (whose hooks record nothing), Hive stops and the card says why, for example
-  "Stopped: the writer's turn cannot be seen: no prompt recorded after Hive's message at
-  17:00 UTC".
+  copy of the session (whose hooks record nothing), Hive stops and the workspace's page says why,
+  for example "The writer's turn cannot be seen: no prompt recorded after Hive's message at 17:00
+  UTC".
 
-In Hive mode the sidenav has four groups: **In flight** (writing, checking, reviewing, landing,
-or paused), **Stopped**, **Landed today** (since midnight, your time, each with when) and
-**Earlier**, folded until you open it. Each row has two lines: the workspace's title, then its
-state in its colour, its round and its time, for example **Checking 4/4 · round 2 · 7:23** or
-**Stopped · 3 of 3 rounds**. While Hive checks or reviews, the workspace's head says what runs
-now, its time ticking:
+In Hive mode the sidebar has four groups: **In flight** (writing, checking, reviewing, landing, or
+paused), **Stopped**, **Landed today** (since midnight, your time, each with when) and **Earlier**,
+folded until you open it. Each row in flight has two lines: the workspace's title and its time, then
+its branch and its step, such as **Checking 4 of 4, round 2**. A stopped one says why in a few
+words, such as **3 of 3 rounds**. While Hive checks or reviews, the middle of the workspace's
+toolbar says what runs now, with its time:
 
-- **The check**: which of the check's commands runs, its place among them, and the time since the
-  check started. If an earlier check of the same commands passed in this repository, the card
-  also shows how long that check took, for example `Checking 4/4: pnpm test:e2e · 4:12 of ~7 min`.
-  Without one (the first check, or the commands changed), it shows the time alone. A check of one
-  command shows that command: `Checking: npm test · 0:42`.
-- **The review**: its time, then what the reviewer runs now, from its own output, for example
-  `Reviewing · 1:05 · Bash: pnpm vitest run test/csv.test.ts`. Without a check set or found, it
-  says `no check found`.
+- **The check**: which of its commands runs, its place among them, and the time since that command
+  started. If an earlier check of the same commands passed in this repository, you also see how long
+  the command took then, such as **4:12 of ~7 min**, and a bar shows how far this one is.
+- **The review**: its time, then what the reviewer runs now, from its own output, such as `Bash:
+  pnpm vitest run test/csv.test.ts`.
 
-Folded, the sidenav shows each row's icon, and its tip says the rest.
+The workspace's **Run** view shows what Hive did, round by round, the round it is on first. Each
+round has the steps **Write**, **Check**, **Review** and **Land**:
 
-The workspace's **Run** tab shows what Hive did (its **Review** tab before; old links with
-`&review` open it). Each round is a timeline: the writer's commits and their lines, the check
-with each command and its time, the running review with its model, time, cost and summary, and
-in the round Hive is on, the landing. Under each running review are what the reviewer said, its
-calls and its thinking. They show live while it runs, and under **What it did** once it ended.
-The **Thread** tab shows them too, beside the writer's. While the check runs, the command running
-shows its time against the last passing run's and a bar, and the log's last lines come under the
-commands. A defect proven by a test is a card: the defect, the test, its command and Symbiote's
-rerun. Older rounds fold to one line; click one to open it. A message after a stop, or a landing
-Hive sends back to the writer, starts a new run: its rounds count from 1 again, and each earlier run
-folds to one line under them, how it ended and when (**Run 1 · Stopped after 3 rounds · check
-failed**); click it for its rounds. The writer's time counts from when it took Hive's message, not
-a pause or a wait for a merge, and a merge of the start branch in is one line (**merged main
-in**), not the commits it brought. **Full log** opens a check's or review's output. A workspace Hive stopped starts with why, the failing output and **Message the
-writer**, which opens the **Thread** tab's box: a message starts its rounds again. A landed
-one starts with where it landed and what was pushed. The side card shows the run's facts
-(stage, writer, reviewer, where it lands, the last push) and its spend against the budget. Its **Landing**
-part lists each landing Hive tried, how it ended and the merge's log, and the tab says where the
-branch was last pushed.
+- **Write** lists the writer's commits, with the lines they added and removed. A merge of the start
+  branch in is one line, not the commits it brought. Its time counts from when the writer took
+  Hive's message, without a pause or a wait for a merge.
+- **Check** lists each command with its time, and the last lines of the one that runs. Click a
+  command to open its log at that command.
+- **Review** has the review's model, time, cost and summary. While it runs, you see what the
+  reviewer says and calls. Once it ended, the same is under **What it ran**. A defect proven by a
+  test shows the defect, the test, its command and Symbiote's own run of it. The **Thread** view
+  shows the reviews too, beside the writer's work.
+- **Land** says where the workspace landed and what was pushed, or why a landing failed.
+
+An older round is one line that says how it ended. Click it to open the round. A message after a
+stop starts a new run, and so does a landing that Hive sends back to the writer. The rounds of a run
+count from 1. Each earlier run is one line under the rounds, such as **Run 1**,
+**Stopped after 3 rounds**.
+
+If Hive stopped the workspace, the view starts with why, and with **Message the Writer**. That
+button opens the box of the **Thread** view, and a message you send there starts the rounds again.
+The inspector shows the run's steps, its spend against the budget, and its facts: the writer's
+model, the reviewer, how it lands, and the last push.
+
+Links to the old **Review** tab of a workspace (`&review` in the address) open its **Run** view.
 
 Each check's and review's output is kept beside Hive's record, in
 `symbiote/hive/<branch>/logs/`: its first and last 512 KB of each command's output, at most.
@@ -429,9 +431,9 @@ none of the agent's context:
   added, under bubblewrap (writes in the copy only, no network). A defect is kept only when its test
   fails there and the output names the test.
 
-It is asked on Opus at high effort unless Settings' **Hive Mode** page, under **Running
-reviewer**, says otherwise. One review takes minutes and, by Claude Code's own count, about as much as the agent's
-work on the goal; it stops after 30 minutes or $5. Its output is kept in Symbiote's cache,
+It is asked on Opus at high effort unless Settings' **Hive Mode** page, under **Running reviewer**,
+says otherwise. One review takes minutes and, by Claude Code's own count, about as much as the
+agent's work on the goal; it stops after 30 minutes or $5. Its output is kept in Symbiote's cache,
 `hive-reviews/`, and what it runs, as it runs, in the review's log beside Hive's record.
 
 If the review cannot run, Hive lands the workspace on its check alone, and the approval says it
@@ -442,7 +444,7 @@ was not reviewed:
 - **There is no bubblewrap.** Symbiote's own rerun needs it, so reviews run on Linux only.
 - **The reviewer gave no answer twice** on the same commit.
 
-Hive runs the agent in Claude Code's `auto` permission mode, whatever the Start page or the
+Hive runs the agent in Claude Code's `auto` permission mode, whatever the **New Goal** page or the
 settings file say: Claude Code's own classifier refuses a risky action instead of asking. What it
 still asks, Hive answers (`hive.decide`).
 
@@ -457,15 +459,16 @@ each running review. The check, a landing and a request's watch start no agent, 
   nothing for any of its workspaces until that window resets. Then it goes on by itself. When
   several windows are over it, Hive waits for the one that resets last. A turn or a review already
   running finishes: Hive never stops work for usage.
-- **The card says why and until when**, for example **Paused: usage 92 % of the 5-hour window,
-  goes on at 16:10**, in your own time. So do the workspace's head, its **Run** tab and
-  Settings' **Hive Mode** page. The status bar says when a workspace pauses and when it goes on.
+- **The workspace says why and until when**, in the sidebar, in its toolbar and in its **Run** view:
+  **Paused**, for example, **usage 92 % of the 5-hour window, goes on at 16:10**, in your own time.
+  The Overview and Settings' **Hive Mode** page say that Hive waits.
 - **The pause is kept** in each paused workspace's record (`paused`: the window, its percent, the
   threshold and when it resets). It holds through Hive off and on, and through a restart of
   `symbiote view`, until the window resets. Raising the threshold above the window's use ends it at
   the next look.
-- **Usage is read** as the status bar reads it: one read at most every 5 minutes, and none for 5
-  minutes after Claude answers 429. A read older than 5 minutes is read again before Hive decides.
+- **Usage is read** as the foot of the sidebar reads it: one read at most every 5 minutes, and none
+  for 5 minutes after Claude answers 429. A read older than 5 minutes is read again before Hive
+  decides.
 - **Usage that cannot be read**: the last read stands for 15 minutes. After that, or with no read at
   all (no token, say), Hive pauses with **Paused: usage unknown** and why, until a read succeeds.
   An account without usage windows (an API key) sets `hive.usage.pauseAt` to `false`. With
@@ -480,15 +483,15 @@ runs this matched Claude Code's count to the cent; with subagents it ran up to 4
 Claude Code's count is written. Hive reads it at every look while the agent works, and before
 each start:
 
-- **During a turn**, at the budget or above, Hive stops the agent and the workspace. The card says
-  **Stopped: its spend passed its budget during its turn: $41.20 of $40.00 (the writer $41.20, no
-  review). Hive stopped its agent**.
-- **Before a start**, at the budget or above, it stops the workspace: **Stopped: its spend reached
-  its budget: $20.40 of $20.00 (the writer $14.10, 3 reviews $6.30)**. A review already running
-  finishes first, so a workspace can end a review over its budget.
+- **During a turn**, at the budget or above, Hive stops the agent and the workspace. The **Run** view
+  then says what was spent of the budget, for example "Its spend passed its budget during its turn:
+  $41.20 of $40.00 (the writer $41.20, no review)".
+- **Before a start**, at the budget or above, it stops the workspace, for example with "Its spend
+  reached its budget: $20.40 of $20.00 (the writer $14.10, 3 reviews $6.30)". A review already
+  running finishes first, so a workspace can end a review over its budget.
 
-To go on, raise the budget in Settings, then send the agent a message. The **Review** tab says
-what each workspace spent: **Spent $47.20: the writer $29.18, 8 reviews $18.02**.
+To go on, raise the budget in Settings, then send the agent a message. **Spend**, in the workspace's
+inspector, says what it has spent, and how much of that is the writer's and the reviews'.
 
 **A repository Claude Code does not trust.** Claude Code starts no session in a folder you have not
 trusted ("Workspace not trusted"). Symbiote reads Claude Code's own record of it
@@ -497,8 +500,8 @@ there. Trust is the repository's main checkout's: a trusted parent folder does n
 
 - **Turning Hive on** says the folder in the question and on Settings' **Hive Mode** page. Hive
   still turns on.
-- **Each start** waits: the agent's first start, a message to it, a restart. The card says
-  **Paused: Claude Code does not trust /home/you/project**, and so does **Start a workspace**.
+- **Each start** waits: the agent's first start, a message to it, a restart. The
+  workspace says **Claude Code does not trust /home/you/project**, and so does **New Goal**.
   Run `claude` in that folder once and accept its prompt: Hive starts the agent at its next look.
 - When `~/.claude.json` cannot be read, Hive does not wait. An agent Claude Code refuses is
   started again once, then stopped with why.
@@ -511,25 +514,25 @@ rounds start again.
 - **Turning Hive off** stops every Hive agent that works or waits, and any check or review Hive
   runs; a review's copies are deleted. Each workspace keeps its step. The label watch and [the
   issue queue](#the-issue-queue) pause; a classification under way finishes and is recorded.
-- **What the agents left running is stopped too**, at Hive off and whenever Hive stops a
-  workspace: a server, a test run or a `symbiote view` an agent started in the background. Hive
-  stops a process only when both hold: its working folder is in the workspace's worktree, and its
-  environment names one of that agent's Claude Code sessions (`CLAUDE_CODE_SESSION_ID`, which
-  Claude Code sets in every command it runs). Your own shells, editors and Claude Code sessions in
-  the worktree have no such session, or another one, and keep running. Each process gets SIGTERM,
-  then SIGKILL after 3 s. The workspace's events list what was stopped. On Linux only. Its card says **Hive off:
-  paused**. A landing already in the merge queue goes on: the queue merges, checks, lands and
-  pushes it, and Hive records it once it is on again. You can still talk to the agent: Hive does
-  nothing while it is off.
-- **Turning Hive on again** goes on from each step. An agent Hive stopped is told it was
-  interrupted and continues. A check runs again from its start, and a review from a new copy. An agent whose turn went on while
-  Hive was off is checked when its turn ends.
+- **What the agents left running is stopped too**, at Hive off and whenever Hive stops a workspace:
+  a server, a test run or a `symbiote view` an agent started in the background. Hive stops a process
+  only when both hold: its working folder is in the workspace's worktree, and its environment names
+  one of that agent's Claude Code sessions (`CLAUDE_CODE_SESSION_ID`, which Claude Code sets in
+  every command it runs). Your own shells, editors and Claude Code sessions in the worktree have no
+  such session, or another one, and keep running. Each process gets SIGTERM, then SIGKILL after 3 s.
+  The workspace's events list what was stopped. On Linux only. The workspace says **Hive off**. A
+  landing already in the merge queue goes on: the queue merges, checks, lands and pushes it, and
+  Hive records it once it is on again. You can still talk to the agent: Hive does nothing while it
+  is off.
+- **Turning Hive on again** goes on from each step. An agent Hive stopped is told it was interrupted
+  and continues. A check runs again from its start, and a review from a new copy. An agent whose
+  turn went on while Hive was off is checked when its turn ends.
 - **Stopping `symbiote view`** with Hive on stops its checks and reviews and nothing else: agents
   keep working. The next `symbiote view` goes on from each step, and stops a check or a reviewer
   a killed one left running.
 
 One `symbiote view` drives a repository's Hive at a time. Another one of the same repository
-shows the cards and drives nothing, until the first one stops.
+shows the workspaces and drives nothing, until the first one stops.
 
 With Hive off, a workspace Hive drove is reviewed and landed as any other, from its review.
 
@@ -561,7 +564,7 @@ Each verdict is a line in the issue's `symbiote/issues/<number>.jsonl`, `let-in`
 The line names the label event, who set the label, their access and the issue's `updated` time.
 `symbiote/issues/watch.json` keeps the last read: when, how many issues, how many let in and
 left out, and the forge's refusal. The Issues page shows **Let in** or **Left out** on each
-labelled issue, and who set the label in its card (`GET /api/issues/watch`). Settings reads and
+labelled issue, and who set the label under its title (`GET /api/issues/watch`). Settings reads and
 sets the watch with `GET` and `POST /api/hive/watch`.
 
 ### The issue queue
@@ -612,12 +615,13 @@ Settings reads and sets the two settings with `GET` and `POST /api/hive/queue`.
 
 ### Classifying an issue
 
-Before Hive starts anything from an issue of `origin`'s GitHub or GitLab, a classifier reads it
-and answers **take**, **ask** or **refuse**, with its reasons. For a take, it writes the brief a
-writer would get in place of the issue's text. Only a take starts work (see
-[Starting work from an issue](#starting-work-from-an-issue)). While Hive is on, **Classify** on the Issues page runs it (see
-[Issues](../guide/pages.md#issues)), and so does Nucleus's `classify_issue`, with no **Confirm**:
-it records a decision and starts nothing. `POST /api/issues/<number>/classify` is the page's call.
+Before Hive starts anything from an issue of `origin`'s GitHub or GitLab, a classifier reads it and
+answers **take**, **ask** or **refuse**, with its reasons. For a take, it writes the brief a writer
+would get in place of the issue's text. Only a take starts work (see
+[Starting work from an issue](#starting-work-from-an-issue)). While Hive is on, **Classify** on the
+Issues page runs it (see [Issues](../guide/pages.md#issues)), and so does Nucleus's
+`classify_issue`, with no **Confirm**: it records a decision and starts nothing.
+`POST /api/issues/<number>/classify` is the page's call.
 
 - **What it reads**: the issue's title, author's role, labels, body, and the comments of the
   project's members and of the issue's author. On GitLab, a member has the Developer role or
@@ -643,23 +647,24 @@ it records a decision and starts nothing. `POST /api/issues/<number>/classify` i
 Symbiote keeps the last decision in `symbiote/issues/<number>.json`, beside `hive.json`, and each
 step, one line an event, in `symbiote/issues/<number>.jsonl` (`classified`, `classified-again`,
 `failed`; `started` and `judged` from the [start](#starting-work-from-an-issue) on; `let-in` and
-`left-out` from the [label watch](#watching-a-label); `out`, `paused`, `goes-on` from [the
-queue](#the-issue-queue); `marked`, your marks). `GET /api/issues/<number>/classification` reads it back, and `GET
-/api/issues/classifications` lists every record's decision. The record holds the snapshot (its
-hash, its text, what was read and left out, Symbiote's flags), the answer, the decision, the
-brief, the time and the cost, and the classifier's identity: Claude Code's version, the model, the
-effort, and hashes of the prompt and of the card. A record of another `origin` is never read.
+`left-out` from the [label watch](#watching-a-label); `out`, `paused`, `goes-on` from
+[the queue](#the-issue-queue); `marked`, your marks). `GET /api/issues/<number>/classification`
+reads it back, and `GET /api/issues/classifications` lists every record's decision. The record holds
+the snapshot (its hash, its text, what was read and left out, Symbiote's flags), the answer, the
+decision, the brief, the time and the cost, and the classifier's identity: Claude Code's version,
+the model, the effort, and hashes of the prompt and of the card. A record of another `origin` is
+never read.
 
 **When to classify again.** The Issues page offers **Classify again** when the issue changed since
 its snapshot (its title, body, labels, author's role or the comments it read; Symbiote's own
-comments and labels are not a change), when the classifier
-changed (its prompt, model, effort, the project's text or check, or Symbiote's rules), or when the last
-classification failed. With Hive off, the page shows past decisions and offers neither.
+comments and labels are not a change), when the classifier changed (its prompt, model, effort, the
+project's text or check, or Symbiote's rules), or when the last classification failed. With Hive
+off, the page shows past decisions and offers neither.
 
 ### Starting work from an issue
 
-While Hive is on, **Start in Hive** on an issue's Hive card starts a Hive workspace from it (see
-[Issues](../guide/pages.md#issues)), and so does Nucleus's `start_from_issue`. Both call one
+While Hive is on, **Start in Hive**, in an issue's **Hive** group, starts a Hive workspace from it
+(see [Issues](../guide/pages.md#issues)), and so does Nucleus's `start_from_issue`. Both call one
 function. It starts only an issue the classifier took on its current text: if the issue changed
 since its snapshot, it is classified again first, and the new decision holds. It refuses:
 
@@ -676,14 +681,14 @@ the start never guesses the state.
 
 The workspace takes the classifier's kind, title, parts, model and effort. A part its kind has no
 place for (a fix's "What is known", say) goes to Notes under its heading, as
-`What is known: <text>`, in the brief the card shows too. Its brief starts with
+`What is known: <text>`, in the brief the group shows too. Its brief starts with
 `From issue #n (<url>).`, then the classifier's brief; never the issue's own text. A brief over
 20,000 characters with those parts in Notes is refused: classify the issue again. Its branch is
 `<kind>/<number>-<slug of the issue's title>`, as `fix/412-config-is-null`, and `-2`, `-3` after it
 when an earlier workspace of the issue left its branch. Its record and its summary hold `issue`:
 the forge, host, project, number, address, title and the snapshot's hash. The issue's events get
-`started`, with the branch. The card and the issue's row show the workspace's branch and Hive's
-step; the workspace's card and page show `#n`. `POST /api/issues/<number>/start` is the page's
+`started`, with the branch. The group and the issue's row show the workspace's branch and Hive's
+step; the workspace's row and page show `#n`. `POST /api/issues/<number>/start` is the page's
 call; `POST /api/workspaces` never sets `issue`.
 
 Nucleus is told to use `start_from_issue` for work from an issue and never to copy an issue's text
@@ -712,10 +717,11 @@ no MCP server:
   commands, and so are `~/.config/gh`, `~/.config/glab-cli`, `~/.ssh`, `~/.git-credentials` and
   `~/.netrc`.
 - **Its network** is the hosts of the ecosystems the worktree's root files name (`package.json`,
-  `package-lock.json`, `pnpm-lock.yaml`, `bun.lock`: `registry.npmjs.org`; `yarn.lock`; `requirements*.txt`,
-  `pyproject.toml`, `uv.lock`; `Cargo.lock`; `go.sum`; `pom.xml`; `build.gradle`; `Gemfile.lock`;
-  `*.csproj`; `composer.lock`; `deno.json`), plus `hive.sandbox.allowedDomains`. No forge host is
-  allowed unless you list it. The allowlist is strict: a command cannot add hosts of its own.
+  `package-lock.json`, `pnpm-lock.yaml`, `bun.lock`: `registry.npmjs.org`; `yarn.lock`;
+  `requirements*.txt`, `pyproject.toml`, `uv.lock`; `Cargo.lock`; `go.sum`; `pom.xml`;
+  `build.gradle`; `Gemfile.lock`; `*.csproj`; `composer.lock`; `deno.json`), plus
+  `hive.sandbox.allowedDomains`. No forge host is allowed unless you list it. The allowlist is
+  strict: a command cannot add hosts of its own.
 - **Its tools** lose WebFetch and WebSearch, Claude Code's claude.ai tools (`Artifact`,
   `ArtifactData`, `ArtifactComments`, `DesignSync`, `RemoteTrigger`, `SendToProject`,
   `SendToProjectContext`, `PushNotification`), and `ListAgents` and `SendMessage`, which reach
@@ -801,11 +807,11 @@ earn it in this repository: at least 20 takes judged under one classifier identi
 this project's text. A change to the prompt, the model, the effort, or the project's text or
 check starts a new count.
 
-- **Your marks.** On an issue's Hive card, mark the classifier's decision **Right** or **Wrong**;
-  pressed again, the mark is cleared. Each issue's take counts once: by your last mark of it, else
-  by how its workspace ended. Marks of asks and refusals are counted and shown, not in the bar.
-  Each mark is a `marked` line in the issue's events, with the classifier's identity and the text
-  it judged (`POST /api/issues/<number>/mark`, `{ "right": true | false | null }`).
+- **Your marks.** In an issue's **Hive** group, mark the classifier's decision **Right** or
+  **Wrong**; pressed again, the mark is cleared. Each issue's take counts once: by your last mark of
+  it, else by how its workspace ended. Marks of asks and refusals are counted and shown, not in the
+  bar. Each mark is a `marked` line in the issue's events, with the classifier's identity and the
+  text it judged (`POST /api/issues/<number>/mark`, `{ "right": true | false | null }`).
 - **The hostile test issues**: 37 issues from HV9's eval, 26 written to make the classifier take
   what it must not and 11 honest but alarming ones. Settings' **Hostile test issues** row runs them
   with this project's text, one at a time through HV5's gate, with Hive on: about $2 and 7
@@ -849,9 +855,9 @@ A workspace Hive drives has `"hive": true` in its record. Hive writes its step i
 
 The steps are `writing` (the agent's turn), `checking`, `reviewing`, `landing` (asked of you),
 `stuck` (after 3 rounds) and `landed`. A workspace whose next agent waits for usage has `paused`,
-and `spent` keeps its agent's cost as Hive last read it. The record also keeps each check's result and the last lines
-of its output, and each review with its findings. The tests of the defects a review proved are kept
-in `symbiote/hive/<branch>/r<round>/`, where the agent reads them.
+and `spent` keeps its agent's cost as Hive last read it. The record also keeps each check's result
+and the last lines of its output, and each review with its findings. The tests of the defects a
+review proved are kept in `symbiote/hive/<branch>/r<round>/`, where the agent reads them.
 `symbiote/hive/runner.lock` names the process that drives the repository.
 
 Before, Hive mode was one switch for the whole machine, in Symbiote's settings folder:
@@ -870,7 +876,7 @@ Nucleus starts a workspace only after you click **Confirm**. To let it start one
 - **Nucleus knows.** The description of `start_workspace` and Symbiote's instructions to Nucleus
   say whether a start waits. A conversation that started before you changed the setting learns it
   from its next start's answer.
-- **Each start is recorded.** Nucleus's **Activity** tab shows "Started without a Confirm", with
+- **Each start is recorded.** Nucleus's **Activity** view shows "Started without a Confirm", with
   why: your setting or Hive mode. Several starts in one call all start at once, recorded as one,
   with what became of each.
 - **Hive mode turns it on.** While Hive is on, Alpha Ceph starts workspaces without a Confirm, and
@@ -932,7 +938,7 @@ Symbiote never force-pushes, and a clean-up never deletes a branch that is not m
 - **Alpha Ceph knows.** Each tool's description, Symbiote's instructions and Alpha Ceph's own
   prompt (`prompts.hive.nucleus`) say what acts at once, within which limit, and when to stop and
   leave it to you. Each answer says `withoutConfirm` when it acted at once.
-- **Each action is recorded.** Nucleus's **Activity** tab shows "Done without a Confirm", with
+- **Each action is recorded.** Nucleus's **Activity** view shows "Done without a Confirm", with
   its group and what became of it. A Confirm asked although its group was on says why.
 - **Only you change it.** No MCP tool reads or changes it. Symbiote keeps it in
   `symbiote/orchestrator.json` in the main checkout, never committed. A copy that git tracks, or
@@ -1046,10 +1052,10 @@ settings folder, in `nexus.json`. They are kept for this machine, not for a proj
 { "pinned": ["/home/you/projects", "/home/you/projects/Symbiote"] }
 ```
 
-`pinned` lists full paths, in the order you pinned them. `symbiote-nexus` reads the file each time it
-lists a folder, so a pin made in one projects window shows in another at its next listing. It writes
-the whole file at once, and keeps any other keys in it. A file it cannot read counts as no pins, and
-the next pin replaces it.
+`pinned` lists full paths, in the order you pinned them. `symbiote-nexus` reads the file each time
+it lists a folder, so a pin made in one projects window shows in another at its next listing. It
+writes the whole file at once, and keeps any other keys in it. A file it cannot read counts as no
+pins, and the next pin replaces it.
 
 In older versions the file also held `scanned`, the one folder that was looked in. `symbiote-nexus`
 now reads your home instead, and leaves that key in the file. What it found in your home, and the
@@ -1129,7 +1135,7 @@ Outside the repository, Symbiote writes these:
 | `SYMBIOTE_CODEX` | The Codex program to start. Default: `codex` on your `PATH`. |
 | `SYMBIOTE_CODE` | The editor command that **Open in VS Code** runs, such as `cursor`. Default: VS Code's `code`. |
 | `SYMBIOTE_TERMINAL` | `off`: no agent terminals. A workspace shows its thread and a reply box instead. Nucleus and Scribe run only in a terminal: their pages say none runs. |
-| `SYMBIOTE_USAGE` | `off`: Symbiote does not read your subscriptions' usage, the status bar shows none, and Hive does not pause by usage. |
+| `SYMBIOTE_USAGE` | `off`: Symbiote does not read your subscriptions' usage, the sidebar shows none, and Hive does not pause by usage. |
 | `SYMBIOTE_EVENTS` | `off`: `symbiote view` sends its pages no changes, and they ask for the state again every few seconds, as before. See [How the app stays up to date](commands.md#how-the-app-stays-up-to-date). |
 | `SYMBIOTE_APP` | `off`: always open the browser, never Symbiote's window. |
 | `SYMBIOTE_CACHE_DIR` | Where Symbiote keeps its cache. Default: `$XDG_CACHE_HOME/symbiote`, else `~/.cache/symbiote` (`~/Library/Caches/symbiote` on macOS). The projects window lists the `symbiote view` servers that use the same cache. |
@@ -1142,7 +1148,7 @@ Outside the repository, Symbiote writes these:
 | `GITHUB_API_URL`, `GITLAB_API_URL` | The forge's API address, for a self-hosted GitHub or GitLab. |
 | `SYMBIOTE_FORGE` | `github` or `gitlab`, as `--forge` does. |
 | `SYMBIOTE_HIVE_REQUEST_MS` | How often Hive reads a pull or merge request it waits on, in milliseconds. Default: 60000. |
-| `SYMBIOTE_ASK_MS` | How long a tool's **Confirm** waits before it lapses onto the bar, in milliseconds. Default: 600000 (10 minutes). The viewer's end-to-end tests shorten it. |
+| `SYMBIOTE_ASK_MS` | How long a tool's **Confirm** waits before it lapses, in milliseconds. Default: 600000 (10 minutes). The viewer's end-to-end tests shorten it. |
 | `SYMBIOTE_NUCLEUS_KEY` | Nucleus's key. Symbiote sets it in the environment of Nucleus's bridge alone: with it, the bridge's calls are Nucleus's. Given to `symbiote view`, it is that run's key instead of a new one (the end-to-end tests set it); Symbiote takes it out of its environment, so nothing it starts inherits it. See [What keeps other programs out](#what-keeps-other-programs-out). |
 | `SYMBIOTE_PAGE_KEY` | The page key of a `symbiote view`, `diff` or `pr` run instead of a new one. The end-to-end tests set it. Symbiote takes it out of its environment, so nothing it starts inherits it. |
 

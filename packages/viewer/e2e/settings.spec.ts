@@ -128,7 +128,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
   // Without the brief it cannot be saved.
   await text(page, 'Fix').fill('Fix it on {branch}.');
   await expect(editor(page).locator('.settings-notice')).toHaveText(
-    "{brief} is missing: the agent would not be given the person's brief, as the start page made it.",
+    "{brief} is missing: the agent would not be given the person's brief, as the New Workspace page made it.",
   );
   await expect(save(page)).toBeDisabled();
   await text(page, 'Fix').fill(FIX);
@@ -747,7 +747,7 @@ test("Scribe's page: its Model, Effort and Instructions; saved as scribe.model a
   await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
 });
 
-// The advisor's model and level on each agent (V75c, decision 556): Suggest settings' page, a
+// The advisor's model and level on each agent (V75c, decision 556): Suggest Settings' page, a
 // section for Claude Code and one for Codex above its instructions, saved as advisor.<agent>; the
 // next suggestion runs on them.
 test("Suggest Settings' page: a Model and an Effort for each agent, saved as advisor.<agent>; the next suggestion asks on them", async ({
@@ -784,14 +784,14 @@ test("Suggest Settings' page: a Model and an Effort for each agent, saved as adv
 
   await model(claude).selectOption({ label: 'Sonnet 5.5' });
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
-    'Saved. With Claude Code picked, Suggest settings asks Sonnet 5.5.',
+    'Saved. With Claude Code picked, Suggest Settings asks Sonnet 5.5.',
   );
   await expect.poll(advisor).toEqual({ claude: { model: 'sonnet' } });
   // On Sonnet 5.5, Symbiote's low is the default level.
   await expect(effort(claude)).toHaveAttribute('aria-valuetext', "Symbiote's default (low)");
   await dragTo(page, effort(claude), 2);
   await expect(claude.getByRole('region', { name: 'Effort' }).getByRole('status')).toHaveText(
-    'Saved. With Claude Code picked, Suggest settings asks at medium.',
+    'Saved. With Claude Code picked, Suggest Settings asks at medium.',
   );
   await expect.poll(advisor).toEqual({ claude: { model: 'sonnet', effort: 'medium' } });
   await model(codex).selectOption({ label: 'GPT-5.6-Terra' });
@@ -839,7 +839,7 @@ test("Suggest Settings' page: a Model and an Effort for each agent, saved as adv
   writeFileSync(config(), '{ "advisor": { "claude": { "model": "gpt-6-luna" } } }\n');
   await page.reload();
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('alert')).toHaveText(
-    'advisor.claude.model is gpt-6-luna, which Claude Code does not list: Suggest settings asks on the default.',
+    'advisor.claude.model is gpt-6-luna, which Claude Code does not list: Suggest Settings asks on the default.',
   );
 });
 
@@ -874,7 +874,7 @@ test("an agent's Effort keeps the focus when its model's save is answered: a key
   await effort.focus();
   answer();
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
-    "Saved. With Claude Code picked, Suggest settings asks Claude Code's default.",
+    "Saved. With Claude Code picked, Suggest Settings asks Claude Code's default.",
   );
   await expect(effort).toBeFocused();
   await page.keyboard.press('Home');
@@ -923,7 +923,7 @@ test("an agent's Effort keeps the level just picked when an older model's answer
   await expect.poll(() => reached).toEqual(['model', 'effort']);
   answers.model?.();
   await expect(claude.getByRole('region', { name: 'Model' }).getByRole('status')).toHaveText(
-    "Saved. With Claude Code picked, Suggest settings asks Claude Code's default.",
+    "Saved. With Claude Code picked, Suggest Settings asks Claude Code's default.",
   );
   answers.effort?.();
   await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
@@ -1169,7 +1169,7 @@ test("Workspace Agents: the permission mode saved as agent.permissionMode, every
   };
   await begin('Add a half function');
   await expect(permissions.locator('option:checked')).toHaveText('Auto');
-  expect(await permissions.getAttribute('data-tip')).toContain('Settings, Workspace agents');
+  expect(await permissions.getAttribute('data-tip')).toContain('Settings, Workspace Agents');
   await start.getByRole('button', { name: 'Start Workspace' }).click();
   await expect(start).toBeHidden();
   expect(symbiote.calls()[0]?.args).toEqual(expect.arrayContaining(['--permission-mode', 'auto']));

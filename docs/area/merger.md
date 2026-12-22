@@ -32,11 +32,11 @@ Terms used below:
 
 1. A person approves a branch in its Review tab. The verdict records the approved commit and the
    branch to merge into (see [Reviews](reviews.md)). Nothing is merged yet.
-2. The person presses **Merge into `<target>`**, or runs `symbiote merge <branch>`. Symbiote queues an
-   *entry*: the branch, the approved commit, the target and the strategy. Through Symbiote's MCP,
-   an approval queues it in the same Confirm, and `queue_merge` on a branch nobody approved
-   approves its tip first (MC3, decisions 991, 992; see [Reviews](reviews.md)). In Hive mode, Hive
-   approves the commit it checked and reviewed and queues the entry itself, with no press (see
+2. The person presses **Merge into `<target>`**, or runs `symbiote merge <branch>`. Symbiote queues
+   an *entry*: the branch, the approved commit, the target and the strategy. Through Symbiote's MCP,
+   an approval queues it in the same Confirm, and `queue_merge` on a branch nobody approved approves
+   its tip first (MC3, decisions 991, 992; see [Reviews](reviews.md)). In Hive mode, Hive approves
+   the commit it checked and reviewed and queues the entry itself, with no press (see
    [Hive's merges](#hives-merges)).
 3. The merger takes one entry at a time per repository. It resets its merge worktree to the
    target's tip and merges the approved commit with `--no-ff`. The commit's subject is
@@ -151,8 +151,8 @@ long the merge step took (`mergeMs`). A command's expected time is derived in th
 last passing check of the same commands; nothing the merger does depends on these fields.
 
 If no check is set or found, a clean merge waits at `ready` for **Land**, and a resolved one at
-`needs-you`. A clean merge whose check fails is `failed`. The person can then **Retry**, **Send
-to the Agent** (Symbiote types the `merge.failed` prompt into the branch's workspace), or
+`needs-you`. A clean merge whose check fails is `failed`. The person can then **Try Again**,
+**Send to the Agent** (Symbiote types the `merge.failed` prompt into the branch's workspace), or
 **Remove** it.
 
 ## Conflicts and the merger agent
@@ -177,20 +177,19 @@ picks one of these:
 ## Strategies
 
 A merge lands with a merge commit unless the person picks a fast-forward under the arrow beside
-**Merge into `<target>`**, or sets `merge.strategy`. A fast-forward moves the target to the approved commit itself, with no new
-commit. It is possible only if the approved commit already contains the target's tip. The check
-still runs, on the approved commit. If the target
-has commits the approved commit lacks, the entry waits at `needs-you`, saying how far the target
-moved. **Merge Commit Instead** queues it again as a merge. Squash and rebase are not
-offered.
+**Merge into `<target>`**, or sets `merge.strategy`. A fast-forward moves the target to the approved
+commit itself, with no new commit. It is possible only if the approved commit already contains the
+target's tip. The check still runs, on the approved commit. If the target has commits the approved
+commit lacks, the entry waits at `needs-you`, saying how far the target moved.
+**Merge Commit Instead** queues it again as a merge. Squash and rebase are not offered.
 
 ## Order between merges
 
-A merge into a branch waits while any other merge into that branch is in a state other than
-`queued` or `landed`. It starts once that merge lands, is removed, or is queued again (**Retry**,
+A merge into a branch waits while any other merge into that branch is in a state other than `queued`
+or `landed`. It starts once that merge lands, is removed, or is queued again (**Try Again**,
 **Request Changes**, **Check Again**). The wait matters because the held merge may still land and
-move the target. A merge made on the old tip would then have to be merged again. If Symbiote
-stops during a merge, the entry is merged again from the start when Symbiote runs next.
+move the target. A merge made on the old tip would then have to be merged again. If Symbiote stops
+during a merge, the entry is merged again from the start when Symbiote runs next.
 
 ## Where things are
 

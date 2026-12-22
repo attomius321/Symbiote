@@ -17,7 +17,7 @@ const START_PLACEHOLDERS: PromptPlaceholder[] = [
   { name: 'branch', about: "the workspace's branch" },
   { name: 'worktree', about: "the workspace's worktree, the folder its agent starts in" },
   { name: 'start', about: 'where it starts: "main at abc1234", or "the commit abc1234"' },
-  { name: 'brief', about: "the person's brief, as the start page made it", required: true },
+  { name: 'brief', about: "the person's brief, as the New Workspace page made it", required: true },
   { name: 'plan', about: 'Plan first or Plan without, as the person chose' },
   {
     name: 'documents',
@@ -159,7 +159,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Merger',
     title: 'Check failed',
     about:
-      "What Send to the agent types into a branch's workspace when its merge's check failed: " +
+      "What Send to the Agent types into a branch's workspace when its merge's check failed: " +
       'the command, its last lines, and what the agent is asked.',
     placeholders: [
       { name: 'output', about: "the last lines of the check's output", required: true },
@@ -212,8 +212,8 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Workspaces',
     title: 'Suggest settings',
     about:
-      "What the advisor is told when Suggest settings is pressed on the Start page: Claude Code's " +
-      "system prompt, Codex's instructions. The brief follows as its message. Its answer's shape " +
+      'What the advisor is told when Suggest Settings is pressed on the New Workspace page: Claude ' +
+      "Code's system prompt, Codex's instructions. The brief follows as its message. Its answer's shape " +
       "is Symbiote's: one of the agent's models, a level, plan first and why.",
     placeholders: [
       { name: 'models', about: "the agent's models, each with its levels", required: true },

@@ -99,12 +99,12 @@ import {
 const VIEW_HELP = `Usage: symbiote view [<base> [head]] [options]
 
 Serves the graph viewer on localhost until Ctrl+C, in Symbiote's own window once the
-desktop app is set up (pnpm app:setup), else in the browser. It opens on Git (g): every
-branch, local and remote, as a graph. Its sidenav lists the workspaces: each a branch
-with its own worktree and agent, started from the page. In Compare mode (x), pick two commits to
-compare them (the older is the base), or one against its parent; each pair is analyzed
-when picked. With <base>, analyzes like \`symbiote diff\` first and opens that
-comparison.
+desktop app is set up (pnpm app:setup), else in the browser. It opens on the Overview:
+what waits for you. Its sidebar lists the workspaces: each a branch with its own worktree
+and agent, started from the page. Git (g) has every branch, local and remote, as a graph.
+There, x compares two commits (the older is the base), or one against its parent; each
+pair is analyzed when picked. With <base>, analyzes like \`symbiote diff\` first and
+opens that comparison.
 
 Options:
   --port <n>           Port to listen on (default: any free port)

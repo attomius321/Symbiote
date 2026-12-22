@@ -130,7 +130,7 @@ export function BackgroundPart({
 
   const tiles = [
     ...BACKGROUNDS,
-    ...(own === undefined ? [] : [{ id: 'own', name: 'Your picture' }]),
+    ...(own === undefined ? [] : [{ id: 'own', name: 'Your Picture' }]),
     { id: 'none', name: 'None' },
   ];
   return (
