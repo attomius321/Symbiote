@@ -11,7 +11,6 @@ import {
   BugIcon,
   CheckIcon,
   ChevronIcon,
-  CloseIcon,
   CodeIcon,
   CollapseIcon,
   CommentIcon,
@@ -30,8 +29,6 @@ import {
   StopIcon,
   StoppedIcon,
   TerminalIcon,
-  WaitingIcon,
-  RunningIcon,
   WrenchIcon,
 } from '../../ui/icons.js';
 import { markdownNodes, type Lexer } from '../../ui/markdown.js';
@@ -88,16 +85,6 @@ const ICONS: Record<GroupKind, () => ReactNode> = {
   error: AlertIcon,
   interrupted: StoppedIcon,
   reviewer: ReviewIcon,
-};
-
-/** A status's mark in its badge (V74): passed a check, failed a cross, running, waiting, stopped. */
-const STATUS_ICONS: Partial<Record<ActivityGroup['status'], () => ReactNode>> = {
-  running: RunningIcon,
-  failed: CloseIcon,
-  recovered: CheckIcon,
-  done: CheckIcon,
-  waiting: WaitingIcon,
-  cancelled: StoppedIcon,
 };
 
 /** A status's tone as the shared label draws it (V88). */
@@ -454,7 +441,6 @@ function GroupRowView({
   const ends = taskEnds(group.events);
   const endsFailed = ends.filter((t) => taskOutcome(t) === 'failed').length;
   const shown = all ? events : events.slice(0, SHOWN);
-  const StatusIcon = status ? STATUS_ICONS[group.status] : undefined;
   const phase = groupPhase(group.kind);
   const expandable = opens(group);
   const classes = [
@@ -541,7 +527,7 @@ function GroupRowView({
         <StatusLabel
           tone={STATUS_TONES[status.tone]}
           className="activity-status"
-          {...(StatusIcon ? { icon: <StatusIcon /> } : {})}
+          {...(group.status === 'cancelled' ? { icon: <StoppedIcon /> } : {})}
         >
           {status.text}
         </StatusLabel>

@@ -85,14 +85,17 @@ export function collectTargets(): Target[] {
     [...(element.parentElement?.childNodes ?? [])].some(
       (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length > 0,
     );
-  // A row that takes a click has no role (Git's commits are elements with a handler): the pointer
-  // it shows says so. The outermost of a chain of them is the target.
-  const pointer = (element: Element) => getComputedStyle(element).cursor === 'pointer';
-  const clickable = [...document.body.querySelectorAll('*')].filter(
-    (element) =>
-      !element.matches(SELECTOR) &&
-      pointer(element) &&
-      !(element.parentElement && pointer(element.parentElement)),
+  // A row that takes a click has no role (Git's commits are elements with a handler), and no hand
+  // (V119: only a link has one): React keeps its handler beside its element. The innermost of a chain
+  // of them is the target; around it, what listens for a click anywhere in it.
+  const handled = [...document.body.querySelectorAll('*')].filter((element) => {
+    if (element.matches(SELECTOR)) return false;
+    const key = Object.keys(element).find((name) => name.startsWith('__reactProps$'));
+    const props = key && (element as unknown as Record<string, { onClick?: unknown }>)[key];
+    return !!props && typeof props.onClick === 'function';
+  });
+  const clickable = handled.filter(
+    (element) => !handled.some((other) => other !== element && element.contains(other)),
   );
   for (const element of [...document.querySelectorAll(SELECTOR), ...clickable]) {
     if (element.closest(SKIP) || element.matches(EXCEPTED) || inline(element)) continue;

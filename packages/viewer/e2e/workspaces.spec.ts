@@ -279,16 +279,6 @@ const more = async (page: Page, branch: string, name: string) => {
   await panel(page, branch).getByRole('button', { name: 'More actions' }).click();
   await panel(page, branch).getByRole('menuitem', { name, exact: true }).click();
 };
-/**
- * Hovers `target` until its tip says `text` (V83): a head or a card drawn again under a pointer
- * that does not move gets no hover, so no tip; the pointer leaves and comes back.
- */
-const expectTip = async (page: Page, target: Locator, text: string) =>
-  expect(async () => {
-    await page.mouse.move(0, 0);
-    await target.hover();
-    await expect(page.getByRole('tooltip')).toContainText(text, { timeout: 1500 });
-  }).toPass(POLL);
 const startFrom = async (page: Page, what: string) => {
   await page.getByRole('link', { name: 'New Workspace' }).click();
   await fillWork(page, what);
@@ -1447,7 +1437,6 @@ test('Send the verdict types one line into the terminal, without Enter', async (
   await expect(screen(page, branch)).not.toContainText('got:');
   // From the panel, in a terminal opened anew.
   await page.goto(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
-  const here = panel(page, branch);
   await expect(screen(page, branch)).toContainText('Fake Claude Code', POLL);
   await expect(screen(page, branch)).not.toContainText('Address this review');
   await capsule(page, branch).locator('.capsule-says').click();

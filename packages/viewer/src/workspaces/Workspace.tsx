@@ -45,6 +45,22 @@ const sendOfUrl = (): string | null => new URLSearchParams(window.location.searc
 /** The tab the address picks (`tab-address.ts`; `&run`, and `&review` before V92). */
 const viewOfUrl = (): View | null => viewOfSearch(window.location.search);
 
+/** Whether the person pressed a key or the pointer while `waiting`: what opens then leaves the focus. */
+function usePressedWhile(waiting: boolean): boolean {
+  const [pressed, setPressed] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const onPerson = () => setPressed(true);
+    window.addEventListener('pointerdown', onPerson, true);
+    window.addEventListener('keydown', onPerson, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPerson, true);
+      window.removeEventListener('keydown', onPerson, true);
+    };
+  }, [waiting]);
+  return pressed;
+}
+
 /**
  * A workspace in the shell's main area (V29a; the Workspaces page's panel before it): its state
  * and actions, then its terminal, its thread or its brief. The address names it (`/?branch=`).
@@ -60,6 +76,7 @@ export function WorkspaceView({ branch }: { branch: string }) {
   const row = allRows(groups).find((r) => r.workspace.branch === branch);
   const notify = useCallback((notice: Notice | null) => shell?.notify(notice), [shell]);
   const onGone = useCallback(() => shell?.navigate({ page: 'overview' }), [shell]);
+  const pressed = usePressedWhile(!list);
   if (!list) {
     return (
       <Alone branch={branch}>
@@ -77,6 +94,7 @@ export function WorkspaceView({ branch }: { branch: string }) {
       version={list}
       terminal={list.terminal}
       fillVerdict={send === 'verdict'}
+      pressed={pressed}
       onNotice={notify}
       onGone={onGone}
     />
@@ -164,6 +182,7 @@ function WorkspacePanel({
   version,
   terminal,
   fillVerdict,
+  pressed,
   onNotice,
   onGone,
 }: {
@@ -177,6 +196,8 @@ function WorkspacePanel({
   terminal: TerminalAvailability | undefined;
   /** Fill the box with the review's verdict once it is read (`?send=verdict`). */
   fillVerdict: boolean;
+  /** A key or the pointer was pressed while the page was read: the terminal leaves the focus. */
+  pressed: boolean;
   onNotice: (notice: Notice | null) => void;
   /** It was cleaned up: the main area shows something else. */
   onGone: () => void;
@@ -184,6 +205,8 @@ function WorkspacePanel({
   const shell = useShell();
   const nucleusName = useNucleusName();
   const { merges } = useWorkspaces();
+  // The first terminal the page opens by itself; one the person opens takes the keys.
+  const [leavesKeys, setLeavesKeys] = useState(pressed);
   const { workspace } = row;
   const { branch, agent } = workspace;
   const [thread, reloadThread] = useThread(branch, version);
@@ -509,7 +532,11 @@ function WorkspacePanel({
               });
             }}
             attempt={attempt}
-            onOpened={setOpened}
+            leavesKeys={leavesKeys}
+            onOpened={(terminal) => {
+              setOpened(terminal);
+              setLeavesKeys(false);
+            }}
             onEnded={setEnded}
             onShellEnded={forgetShell}
             onQuiet={() => setShellsQuiet((n) => n + 1)}

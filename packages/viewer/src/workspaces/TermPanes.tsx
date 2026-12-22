@@ -28,6 +28,7 @@ export function TermPanes({
   ended,
   onAgain,
   attempt,
+  leavesKeys,
   onOpened,
   onEnded,
   onShellEnded,
@@ -47,6 +48,8 @@ export function TermPanes({
   onAgain: () => void;
   /** Bumped to open the agent's terminal again. */
   attempt: number;
+  /** The agent's takes no focus as it opens. */
+  leavesKeys: boolean;
   onOpened: (opened: OpenedTerminal | null) => void;
   onEnded: (why: string) => void;
   onShellEnded: (id: string) => void;
@@ -83,7 +86,13 @@ export function TermPanes({
             </Nothing>
           ) : (
             <>
-              <AgentTerminal key={attempt} branch={branch} onOpened={onOpened} onEnded={onEnded} />
+              <AgentTerminal
+                key={attempt}
+                branch={branch}
+                leavesKeys={leavesKeys}
+                onOpened={onOpened}
+                onEnded={onEnded}
+              />
               {ended && <TerminalEnd why={ended} onAgain={onAgain} />}
             </>
           ),

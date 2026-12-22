@@ -59,7 +59,7 @@
   border-radius: var(--frame-radius);
 }
 
-:root[data-frame='own'][data-window='normal'] .shell.drawer-open > .sidenav {
+:root[data-frame='own'][data-window='normal'] .shell.drawer-open > .sidenav:not([hidden]) {
   border-radius: var(--frame-radius) 0 0 var(--frame-radius);
 }
 

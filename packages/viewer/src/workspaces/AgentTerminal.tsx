@@ -100,6 +100,7 @@ export function AgentTerminal({
   branch,
   url = '/api/workspaces/terminal',
   id: kept,
+  leavesKeys = false,
   onOpened = () => {},
   onEnded,
   onQuiet,
@@ -107,6 +108,8 @@ export function AgentTerminal({
   branch?: string;
   url?: string;
   id?: string;
+  /** Takes no focus as it opens: the person put it elsewhere before this was drawn. */
+  leavesKeys?: boolean;
   onOpened?: (opened: OpenedTerminal | null) => void;
   onEnded: (why: string) => void;
   /**
@@ -122,8 +125,8 @@ export function AgentTerminal({
   const [dropping, setDropping] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
   // The latest callbacks, without opening the terminal again when they change.
-  const told = useRef({ onOpened, onEnded, onQuiet });
-  told.current = { onOpened, onEnded, onQuiet };
+  const told = useRef({ leavesKeys, onOpened, onEnded, onQuiet });
+  told.current = { leavesKeys, onOpened, onEnded, onQuiet };
 
   useEffect(() => {
     const release = kept === undefined ? holdReads() : () => {};
@@ -143,7 +146,7 @@ export function AgentTerminal({
     };
     // A click or a key of the person's while it opens keeps the focus where they put it: taken at
     // the end however late, the terminal took their next key (fix/flaky-e2e-specs).
-    let moved = false;
+    let moved = told.current.leavesKeys;
     const onPerson = () => {
       moved = true;
     };

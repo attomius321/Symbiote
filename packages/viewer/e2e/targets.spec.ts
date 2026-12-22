@@ -59,9 +59,13 @@ for (const size of ['default', 'compact', 'large'] as const) {
     }, size);
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    await visit(page, 'the Overview', 'overview', '.overview-card.inbox');
+    await visit(page, 'the Overview', 'overview', '.page.overview .nothing');
     await visit(page, 'Git', 'git', '.commit');
-    await page.locator('.commit').nth(1).click();
+    // The check knows a row by what it takes, not by a cursor (V119).
+    const rows = (await page.evaluate(collectTargets)).filter((t) => t.name.includes('.commit'));
+    expect(rows.length).toBeGreaterThan(0);
+    // On its words: at the large text the row's middle is its ⋯ button.
+    await page.locator('.commit-subject').nth(1).click();
     await expect(page.locator('.git-details')).toBeVisible(POLL);
     await expectTargets(page, 'Git, a commit picked');
     await page.locator('.commit').nth(1).click({ button: 'right' });
@@ -70,7 +74,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await page.keyboard.press('Escape');
 
     await visit(page, 'New Workspace', 'start', '.start-brief');
-    await visit(page, 'Nucleus', 'nucleus', '.page.nucleus .agent-terminal');
+    await visit(page, 'Nucleus', 'nucleus', '.page.nucleus .nothing');
     await visit(page, 'Skills', 'skills', '.skills-list');
     await visit(page, 'the Monitor', 'monitor', '.monitor-numbers');
     await visit(page, 'Issues', 'issues', '.issues-problem');
@@ -107,8 +111,8 @@ for (const size of ['default', 'compact', 'large'] as const) {
     const card = page.locator(`.workspace-row[data-branch="${branch}"]`);
     await expect(card).toContainText('Ready for review', POLL);
     // The Overview with a row to review: its action in the inbox (V91).
-    await visit(page, 'the Overview, a review waiting', 'overview', '.inbox .table-row');
-    await visit(page, 'A workspace', `?branch=${encodeURIComponent(branch)}`, '.workspace-main');
+    await visit(page, 'the Overview, a review waiting', 'overview', '.inbox > .inbox-item');
+    await visit(page, 'A workspace', `?branch=${encodeURIComponent(branch)}`, '.agent-capsule');
     const panel = page.getByRole('region', { name: `Workspace ${branch}` });
     await panel.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.locator('.file-view')).toBeVisible(POLL);
@@ -166,8 +170,8 @@ for (const size of ['default', 'compact', 'large'] as const) {
   });
 }
 
-// V89: the terminal view's new parts (the session tabs, Split, Focus, the bar under the terminal,
-// a pane's head), with terminals, at the default and the large text.
+// V89, V119: the terminal view's own parts (Split, the terminals' tabs, Focus, the foot under the
+// terminal), with terminals, at the default and the large text.
 for (const size of ['default', 'large'] as const) {
   test(`the terminal view's targets are 24 px or spaced, the text ${size}`, async ({ page }) => {
     symbiote = await serveWorkspaces();
@@ -196,9 +200,12 @@ for (const size of ['default', 'large'] as const) {
     });
     await visit(page, 'The terminal view', '?branch=feature%2Ftargets', '.agent-terminal');
     await page.getByRole('button', { name: 'Split' }).click();
-    await expect(page.locator('.term-pane-head')).toHaveCount(2, POLL);
+    await expect(page.locator('.term-half')).toHaveCount(2, POLL);
     await expectTargets(page, 'Split');
-    await page.getByRole('button', { name: 'Focus' }).click();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expectTargets(page, "The terminal view's menu");
+    await page.getByRole('menuitemcheckbox', { name: 'Focus' }).click();
+    await expect(page.locator('.inspector')).toHaveCount(0);
     await expectTargets(page, 'Split in Focus');
   });
 }

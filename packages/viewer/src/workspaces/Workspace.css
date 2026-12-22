@@ -173,11 +173,11 @@
 
 .terminal-tab-close {
   position: absolute;
-  top: 5px;
-  left: 7px;
+  top: 2px;
+  left: 4px;
   display: grid;
-  width: 18px;
-  height: 18px;
+  width: var(--height-row);
+  height: var(--height-row);
   padding: 0;
   place-items: center;
   border: 0;
