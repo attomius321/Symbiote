@@ -27,7 +27,6 @@ import {
   commentsWords,
   FORGE_NAMES,
   issueAddress,
-  listTime,
   roleWord,
   whenWords,
 } from './issues.js';
@@ -69,6 +68,9 @@ export function useIssue(
   }, [number, round, fresh]);
   return answer?.number === number ? answer : null;
 }
+
+/** "Yesterday." for a time that ends a sentence of its own. */
+const sentence = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}.`;
 
 /** The issue picked (IS1): its title, who opened it and when, Hive's part, its text, its comments. */
 export function IssueReading({
@@ -164,8 +166,10 @@ export function IssueReading({
         {issue.labels.length > 0 && <Labels labels={issue.labels} />}
         {watched && (
           <p className="issues-watched">
-            <StatusLabel tone={verdictChip(watched).tone}>{verdictLine(watched)}</StatusLabel>
-            <span {...tip(longDate(watched.at))}>{listTime(watched.at, now)}</span>
+            <StatusLabel tone={verdictChip(watched).tone}>
+              {verdictLine(watched)}{' '}
+              <span {...tip(longDate(watched.at))}>{sentence(whenWords(watched.at, now))}</span>
+            </StatusLabel>
           </p>
         )}
         {hive || record

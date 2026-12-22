@@ -233,13 +233,6 @@
   text-underline-offset: 3px;
 }
 
-.issues-watched {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 14px;
-}
-
 /* The sign says the state; the words are the line's. */
 .issues-article > :is(.issues-work, .issues-watched) > .status-label {
   --tone: var(--muted);
@@ -312,6 +305,7 @@
 }
 
 .issues-comments + .issues-comments-end {
+  margin-top: 0;
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
