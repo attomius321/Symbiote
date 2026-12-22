@@ -195,7 +195,7 @@ and a workspace's page. In a change, only n and [ work.
 | Key | What it does |
 |---|---|
 | t | The Overview: what waits for you and the day; Hive's day in Hive mode |
-| l | Live: who acts now and the hand-offs, as a graph; Hive's working groups in Hive mode |
+| l | Live: who acts now and the hand-offs, as a graph; Hive's workspaces in Hive mode |
 | n | Open **Start a workspace** |
 | g, s | Git, Settings |
 | a | Nucleus |
@@ -207,21 +207,22 @@ and a workspace's page. In a change, only n and [ work.
 | [ | Fold the sidenav to a row of icons, or open it again |
 | ] | In a workspace: hide or show the side card |
 
-On **Live**, these keys pick on the canvas and open what is picked. The details card names the key
-of each of its buttons, and **?** in the canvas's foot lists them all.
+On **Live**, these keys pick something in the graph and open what is picked. The tooltip of a button
+in the details names its key, and the **?** beside the page's title lists every key.
 
 | Key | What it does on Live | In Hive mode |
 |---|---|---|
-| j, k | Pick the next or previous group, in the order of their places | The same |
-| →, ← | Walk the picked group's stations, then the shared line; ← from the line's start goes back to the group | The same |
-| Enter | Open the picked group's workspace, its terminal | The same |
+| j, k | Pick the next or previous workspace, row by row from the top | The same |
+| →, ← | Go through the steps of the picked workspace, then the discs; ← from the first disc goes back to the workspace | The same |
+| Enter | Open the picked workspace's terminal | The same |
 | r | Open its review | Open its Run tab |
 | o | Open its thread: its plan or its last report | Open its issue on the Issues page |
-| Shift+O | | Open its pull or merge request, else its issue, on GitHub or GitLab |
+| Shift+O | | Open its pull or merge request, or else its issue, on GitHub or GitLab |
 | y | Pick the next thing that waits for you | The same |
-| f | Show both rows of groups and the line again | The same |
+| f | Show the whole graph | The same |
 | +, − | Zoom in or out | The same |
-| Esc | Pick yourself again: your card shows what waits for you and who works | Pick Hive again: its card shows what waits for you and what is in flight |
+| ] | Hide or show the details | The same |
+| Esc | Pick nothing: the details show what waits for you and which agents work | Pick nothing: the details show what is in flight and how Hive is set |
 | ? | Show every key | The same |
 
 In a workspace's terminal, every key is the agent's or the shell's. The bar under the terminal

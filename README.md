@@ -189,10 +189,9 @@ agent](docs/reference/commands.md#symbiotes-tools-for-your-own-agent).
 
 ## Live
 
-**Live** (`l`) shows who does what right now, as a graph. Each open workspace is a group of
-stations: plan, work, review and merge. A wire lights up when something is handed over, such as a
-plan that waits for you. In Hive mode, Live shows Hive's work. See
-[Live](docs/guide/pages.md#live).
+**Live** (`l`) shows who does what right now, as a graph. Each open workspace is a card with its
+steps: plan, work, review and merge. A wire joins the card to you when it waits for you, for example
+with a plan. In Hive mode, Live shows Hive's work. See [Live](docs/guide/pages.md#live).
 
 ## The other pages
 

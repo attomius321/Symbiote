@@ -34,8 +34,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
-| `live/` | Live (V112), Hive's working groups as a graph, in two parts (V117a). **The engine** draws whatever a mode's `LiveSpec` passes (`live-spec.ts`, its type and the shapes it draws from): where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), the chips' rows (`live-chips.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), what each key picks (`live-keys.ts`), all pure; the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`, `useLiveKeys.ts`, `useSecond.ts`), the hover card (`LiveHover.tsx`) and a said line (`LiveSaid.tsx`). **Hive's**: its spec (`hive-live-spec.tsx`), which groups (`live-groups.ts`), the nodes' words (`live-words.ts`), the details card's and the hover card's words (`live-card.ts`, `live-hover.ts`), the head's figures and line (`live-figures.ts`), all pure; the details card (`LiveDetails.tsx`), the `hive` part (`useLive.ts`) and the page (`LivePage.tsx`, `/live`, key `l`, second in the sidenav); `LiveRoute.tsx` picks Hive's page or normal mode's (V117c) |
-| `normal-live/` | Live in normal mode (V117c): its spec (`normal-live-spec.ts`), the groups, stations, lines, participants and figures (`normal-groups.ts`), the wires' and hover's words (`normal-live-words.ts`), the details card's words (`normal-card.ts`), all pure; the card (`NormalLiveDetails.tsx`), the `normal` part (`useNormalLive.ts`), the page (`NormalLivePage.tsx`) and its look (`NormalLive.css`) |
+| `live/` | Live (V112, V119), the workspaces at work as a graph, in two parts (V117a). **The engine** draws whatever a mode's `LiveSpec` passes (`live-spec.ts`, its type and the shapes it draws from): where everything goes (`live-layout.ts`), a wire's age (`live-age.ts`), what is said on the lines (`live-chips.ts`), the layout as React Flow's nodes and edges (`live-flow.ts`), the first view and `kept` (`live-view.ts`), what a click picks and the marks (`live-pick.ts`), what each key picks (`live-keys.ts`), and both modes' words for a card's last steps and calls (`live-last.ts`), the hand-offs (`live-hand-offs.ts`) and the merge queue (`live-shared-words.ts`), all pure; the page around the canvas (`LiveFrame.tsx`: the toolbar, the pane, the details beside it or over it), the toolbar's zoom and "?" (`LiveTools.tsx`), the canvas (`LiveCanvas.tsx`, `LiveNodes.tsx`, `LiveWire.tsx`, `useLiveKeys.ts`, `useSecond.ts`, `usePhaseNow.ts`), the hover card (`LiveHover.tsx`), the details as drawn (`LivePicked.tsx`) and a said line (`LiveSaid.tsx`). **Hive's**: its spec (`hive-live-spec.ts`), which groups (`live-groups.ts`), the nodes' words (`live-words.ts`), the details' and the hover card's (`live-card.ts`, `live-hover.ts`), the toolbar's line and how Hive is set (`live-figures.ts`), all pure; what the details read (`LiveDetails.tsx`), the `hive` part (`useLive.ts`) and the page (`LivePage.tsx`, `/live`, key `l`, second in the sidenav); `LiveRoute.tsx` picks Hive's page or normal mode's (V117c) |
+| `normal-live/` | Live in normal mode (V117c): its spec (`normal-live-spec.ts`), the groups, stations, lines, participants and the toolbar's line (`normal-groups.ts`), the wires' and hover's words (`normal-live-words.ts`), the details' words (`normal-card.ts`), all pure; what the details read (`NormalLiveDetails.tsx`), the `normal` part (`useNormalLive.ts`) and the page (`NormalLivePage.tsx`). Its look is the engine's, `live/Live.css` |
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
@@ -205,81 +205,96 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   repositories, so it runs on the main thread (unlike the graph's), again on resize, never on
   hover, selection or colour (those are classes). The component is `TreemapView.tsx`: never
   `Treemap.tsx` beside `treemap.ts` (one name on macOS; `test/files.test.ts`).
-- `src/live/` — Live's layout (V112b, decisions 1159–1164): `liveLayout(spec, input, kept)` places the
-  spine, each group's slot, stations and arc, and one route for each pair of ends that talk (a
-  station and a participant, or two participants), each in a lane of its own, corners cut at 45°.
-  Nothing it drew moves when a group or a wire comes or goes: slots, ports, lanes and arrivals are
-  kept by key in `kept`, which the next call takes back (a forming group's `#<issue>` hands its
-  slot and lanes to its workspace). A full channel drops the oldest route that holds nothing
-  (`left`, `no-room`). Its input never holds a pick or a hover. It runs on the main thread: under
-  1 ms with `kept`, 2.5–8 ms from nothing for nine busy groups. Tested in `test/live-layout.test.ts`
-  against `cons.js`'s numbers and V112a's real records (`test/fixtures/live/`, written by
+- `src/live/` — Live's layout (V112b, decisions 1159–1161; the drawing's since V119):
+  `liveLayout(spec, input, kept)` places the spine across the middle, a card for each group, its
+  stations, and one route for each pair of ends that talk (a card and a participant, or two
+  participants), its corners rounded. **The map fills the canvas**: the width gives the columns (four
+  from 1,300 px), the height the spine's place and whether a card has its last steps (from 1,000 px,
+  where every row fits with them); it is larger, and pans, where the cards need more. **What waits
+  for the person stands under the spine, all else over it** (`LiveGroupIn.waits`; a stop waits too),
+  a row's room kept on each side. Nothing drawn moves when a group or a wire comes or goes: places,
+  ports and lines are kept by key in `kept`, which the next call takes back (a forming group's
+  `#<issue>` hands its place and ports to its workspace). A card changes sides when its turn does:
+  it glides there and its line comes in after (`.live-glides`, `.live-wire-came`). A side's lines to
+  one participant are one line there, drawn once (`ownPath`: over itself it is heavier than the
+  others). The layout's input never holds a pick or a hover. It runs on the main thread. Its lines'
+  heights are `Live.css`'s: change one with the other. Tested in `test/live-layout.test.ts` against
+  the drawing's numbers and V112a's real records (`test/fixtures/live/`, written by
   `packages/cli/test/live-wires-real.test.ts`); `test/live-groups.test.ts`.
   The canvas (V112c, decisions 1165–1172) is React Flow at those positions: groups as parent nodes
-  and their stations children, the participants, a node for the bus under the wires and one for
-  the region labels over them, and one `live-wire` edge drawing each route's own path. Its
-  modifiers are **data attributes** (`data-state`, `data-tone`, `data-phase`): class names are
-  global, and `.check`, `.review`, `.hive`, `.main` are other pages'. `.live-flow` inherits the
-  page's type scale back from `.react-flow`'s (438): the chips' widths (`live-chips.ts`) are
-  Geist's advances measured at the page's caption sizes. A wire is bright 30 s, faded to 60 s, gone
-  after unless it holds, by the page's clock (a timer at the next phase; only the ages and running
-  clocks tick each second, in their own components); a wire told after the first paint pulses
-  once (`stroke-dashoffset`, none under reduced motion). The first view is 100 % (scaled, the
-  letters set unevenly). The page lays out only once its parts are read: a layout of no group gives
-  the tab's kept slots away. e2e: `e2e/live.spec.ts` over `e2e/live-data.ts`'s six real moments,
-  served by a stand-in `EventSource` (a routed `/api/events` ends, and the sidenav says the stream
-  was lost).
-  V112d (decisions 1173–1177): a click picks a group, a station, a participant, or Hive on the
+  and their stations children, the participants, a node for the line through them, and one
+  `live-wire` edge drawing each route's own path. Its modifiers are **data attributes**
+  (`data-state`, `data-tone`, `data-phase`): class names are global, and `.check`, `.review`,
+  `.hive`, `.main` are other pages'. `.live-flow` inherits the page's type scale back from
+  `.react-flow`'s (438). A wire is bright 30 s, faded to 60 s, gone after unless it holds, by the
+  page's clock (a timer at the next phase; only the ages and running clocks tick each second, in
+  their own components); a wire told after the first paint pulses once (`stroke-dashoffset`, none
+  under reduced motion). **What was just said stands at its participant** (V119, refining 1167), in
+  one row for each side of the spine and one between two participants: the newest's words and age, no
+  pill, no icon (`live-chips.ts`, whose widths are Inter's advances measured at the page's caption
+  sizes). A line over the discs goes over that row (`OVER`), so no words stand on others' words
+  (`test/live-golden.test.ts`, at two canvases); words that do not fit fold to an icon, the faded
+  first, and alone in their row they are whole or not there. What holds says nothing on its line:
+  its card does. The first view is 100 % (scaled, the letters set unevenly). The page lays out only
+  once its parts are read: a layout of no group gives the tab's kept places away. **Nothing on the
+  canvas is blurred, shaded or fading** (its `box-shadow`s are rings), and the turning wheel steps:
+  idle, it draws 11 frames a second.
+  e2e: `e2e/live.spec.ts` over `e2e/live-data.ts`'s real moments, served by a stand-in `EventSource`
+  (a routed `/api/events` ends, and the sidenav says the stream was lost).
+  V112d (decisions 1173–1177): a click picks a group, a station, a participant, or the core on the
   ground; the pick and the view are kept in the tab's session (`live-pick.ts`). A pick and a hover
   change only the picked nodes' and the lit edge's objects (`decorateLive`; the lit mark rides in
-  the edge's data too, its chip being outside the edge's element) and lay nothing out: the canvas's
-  box counts its layouts (`data-layouts`), since Playwright's clock fakes `performance`. The chips'
-  layer is at z-index 3, over every edge: React Flow draws a lit route that ends at a station at 3,
-  and a chip under its own lit trace lost the pointer, its card coming and going (fix/small-fixes).
-  The details card (`LiveDetails.tsx`) is beside the canvas in a window 2000 px or wider, over it
-  narrower; a group's card reads its activity (`useTools`' `on`), Hive's detail and its review's log
-  (`useReviewLines` in `RunLog.tsx`) while it shows, mounted afresh per group. A hover reads
-  nothing. The jumps open a workspace with `from=live` (`tab-address.ts`), kept across its tabs, and
-  its head then shows "← Live". e2e: `e2e/live-card.spec.ts`, the card's reads answered from
-  `test/fixtures/live/records/` cut at the moment (`test/live-records.ts`); the stand-in stream
-  serves the review logs too. Its clock is pinned once the canvas is drawn: a wire aging out lays
+  the edge's data too, its words being outside the edge's element) and lay nothing out: the canvas's
+  box counts its layouts (`data-layouts` on `.live-stage`), since Playwright's clock fakes
+  `performance`. The words' layer is over every edge: React Flow draws a lit route that ends at a
+  station at z-index 3, and words under their own lit line lost the pointer, their card coming and
+  going (fix/small-fixes).
+  **The details** (`LiveFrame.tsx`, V119) are the page's inspector: beside the canvas in a window
+  2,000 px or wider until the person hides them (`]`), else over it for a pick, on the side the pick
+  is not (`pickSide`); beside or over, the canvas keeps its size at a pick. With nothing picked they
+  are the core's, and the core has no mark. A group's read its activity (`useTools`' `on`), Hive's
+  detail and its review's log (`useReviewLines` in `RunLog.tsx`), or its thread in normal mode, while
+  they show, mounted afresh per group. A hover reads nothing. The jumps open a workspace with
+  `from=live` (`tab-address.ts`), kept across its tabs, and its head then has "Back to Live". e2e:
+  `e2e/live-card.spec.ts`, the details' reads answered from `test/fixtures/live/records/` cut at the
+  moment (`test/live-records.ts`); the stand-in stream serves the review logs too, and keeps in the
+  tab what `sendChange` sent it. Its clock is pinned once the canvas is drawn: a wire aging out lays
   the canvas out (1165), and d3 swallows the click after a pan until a 0 ms timer runs.
   V112e (decisions 1178–1184): Live is second in the sidenav (in both modes since V117c;
   `liveListed`, Hive mode or a Hive workspace open, picks Hive's page) and on `l`; its own keys
-  (`useLiveKeys.ts`, never Tab: the browser's) pick, pan to what they pick and open the card's
-  jumps, each of which shows its key. The head's figures are
-  `hiveFigures` over the Overview's day read, by `liveFigures`'s rule. A group's look is
+  (`useLiveKeys.ts`, never Tab: the browser's) pick, pan to what they pick and open the details'
+  jumps, each of which shows its key; `?` opens the list behind the "?" by the title. The toolbar's
+  line is `hiveLine` over `hiveFigures` (the Overview's day read), or `normalLine`. A group's look is
   `data-look` (forming, landed, stopped, you, off), nothing laid out; a landed group leaves at its
-  30 s by the page's clock (`nextChangeIn`). Hive off keeps the page: a strip on the canvas's card,
-  the spine quiet, Turn on Hive (`settings/TurnOnHive.tsx`, Settings' too). A canvas narrower than
-  the frame starts at its left; the head and the foot shed by container queries. **Every node
-  carries `measured`**: a node object without it loses its handles in React Flow until measured
-  again, its edges are mounted anew and a running pulse starts over (found by a real Hive run, up
-  to six times a pulse). e2e: `e2e/live-page.spec.ts` (stand-in moments, including the idle and
-  Hive-off ones), `e2e/live-run.spec.ts` (the fake agent on the real stream).
+  30 s by the page's clock (`nextChangeIn`). Hive off keeps the page: the toolbar's line says so, the
+  discs are quiet, and its button is Turn On Hive (`settings/TurnOnHive.tsx`, Settings' too). **Every
+  node carries `measured`**: a node object without it loses its handles in React Flow until measured
+  again, its edges are mounted anew and a running pulse starts over (found by a real Hive run, up to
+  six times a pulse). e2e: `e2e/live-page.spec.ts` (stand-in moments, including the idle and Hive-off
+  ones), `e2e/live-run.spec.ts` (the fake agent on the real stream).
   V117a (decisions 1226–1229): **the engine and Hive's Live are apart.** The engine's files take a
-  mode's `LiveSpec` (`live-spec.ts`): the spine's three regions (one to three participants each,
-  spread evenly), the stations and the one drawn only when asked, the core (the larger disc, the
-  pick when nothing is), the tether, the round's arc, the participants drawn only while wired
-  (hidden in their kept place), the names, icons and keys. Its functions take the spec first,
-  generic in the participant, station and core names; the nodes and the hover card read it from
-  `LiveSpecContext`; the hover card's words are the page's `hover` prop. Hive's values are
-  `hive-live-spec.tsx` (`HIVE_LIVE`), which also exports the engine bound to them under the names
-  Hive's modules and tests call (`liveLayout`, `pickOfNode`, `HIVE_PICK`, Hive's `LivePick`…). The
-  core's pick is `{ kind: 'core' }` in memory and the spec's `storedCore` in the tab (Hive's
-  `hive`, as since V112d). `test/live-modes.test.ts` lists every file of `src/live/` as the
-  engine's or Hive's, and fails on an engine file that imports a Hive module (types included) or
-  holds a Hive name (core's `LIVE_SHARED`, `LIVE_STATIONS`) as a string literal: a new file joins a
-  list. `test/live-golden.test.ts` pins Hive's layout, nodes and edges at V112a's 8 moments
-  (`test/__snapshots__/live/`); `test/live-spec.test.ts` the switches Hive does not use.
+  mode's `LiveSpec` (`live-spec.ts`): the spine's participants, each at its share of the map, the
+  stations and the one drawn only when asked, the core (the larger disc, the pick when nothing is),
+  the tether, the participants drawn only while wired (hidden in their kept place), the names, icons
+  and keys. Its functions take the spec first, generic in the participant, station and core names;
+  the nodes and the hover card read it from `LiveSpecContext`; the hover card's words are the page's
+  `hover` prop. Hive's values are `hive-live-spec.ts` (`HIVE_LIVE`), which also exports the engine
+  bound to them under the names Hive's modules and tests call (`liveLayout`, `pickOfNode`,
+  `HIVE_PICK`, Hive's `LivePick`…). The core's pick is `{ kind: 'core' }` in memory and the spec's
+  `storedCore` in the tab (Hive's `hive`, as since V112d). `test/live-modes.test.ts` lists every file
+  of `src/live/` as the engine's or Hive's, and fails on an engine file that imports a Hive module
+  (types included) or holds a Hive name (core's `LIVE_SHARED`, `LIVE_STATIONS`) as a string literal:
+  a new file joins a list. `test/live-golden.test.ts` pins Hive's layout, nodes and edges at V112a's
+  8 moments (`test/__snapshots__/live/`); `test/live-spec.test.ts` the switches Hive does not use.
   V117c (decisions 1238–1246): **Live in normal mode**, take A, `src/normal-live/`. `/live` is
   `live/LiveRoute.tsx`: Hive's `LivePage` in Hive mode (the page's or the `hive` part's) or while
   a Hive workspace is open (`liveListed`, 1178), else `NormalLivePage`; nothing until the list and
   the `hive` part are read (Hive's e2e moments run in normal page mode with the part on). The spec
   says the tab's keys (`stored`): Hive's `symbiote-live-view` and `symbiote-live-kept` as they
-  were, normal mode's `symbiote-normal-live-*`. The page reads V117b's `normal` part, writes its
-  words, and draws a report wait whose agent is `done` as no wait (1243). Plan dashed is the
-  engine's `off` state, restyled under `.normal-live`; You's larger disc is `NormalLive.css`'s.
+  were, normal mode's `symbiote-normal-live-*`. The page reads V117b's `normal` part and writes its
+  words; a report without commits waits for the person as in the sidenav and on the Overview (V119,
+  replacing 1243), and an agent the list says works is at work though its turn is quiet (V119,
+  refining 1233). A step not taken, Plan without plan first, is the engine's `off` state, pale.
   `r` is the page's own key: a review (`/review/<branch>/`) loads outside the shell, whose `open`
   would draw the Overview. `test/live-modes.test.ts` also fails on a `src/normal-live/` file that
   imports from `src/live/` anything but the engine's files, or anything `hive…`, and on a file of
