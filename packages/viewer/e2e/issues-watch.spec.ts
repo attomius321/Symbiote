@@ -85,7 +85,7 @@ test('Settings: the watch on, its label and how often; Hive off pauses it', asyn
   const running = await serve('github');
   await page.goto(`${running.url}settings?prompt=hive-mode`);
   const watch = watchGroup(page);
-  await expect(watch.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(watch.getByRole('switch', { name: 'Label watch' })).not.toBeChecked();
   await expect(watch).toContainText(
     'Off: an issue comes in only through Start in Hive or Nucleus.',
   );
@@ -98,7 +98,7 @@ test('Settings: the watch on, its label and how often; Hive off pauses it', asyn
     .getByRole('group', { name: 'Read every', exact: true })
     .getByRole('combobox')
     .selectOption({ label: '5 min' });
-  await watch.getByRole('button', { name: 'On' }).click();
+  await watch.getByRole('switch', { name: 'Label watch' }).click();
   await expect(page.getByRole('status')).toContainText(
     'Saved. Hive reads issues labelled hive every 5 min once it is on.',
   );

@@ -59,9 +59,9 @@ const hivePage = (page: Page) => page.goto(`${symbiote!.url}settings?prompt=hive
 const html = (page: Page) => page.locator('html');
 const editor = (page: Page) => page.getByRole('region', { name: 'Hive mode' });
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
-/** The question's own button (V92): Turn on Hive. */
+/** The question's own button (V92): Turn On Hive. */
 const confirm = (page: Page) =>
-  question(page).getByRole('button', { name: 'Turn on Hive', exact: true });
+  question(page).getByRole('button', { name: 'Turn On Hive', exact: true });
 const turnOn = (page: Page) => editor(page).getByRole('button', { name: 'Turn on Hive mode' });
 /** The honeycomb V85 laid behind the page while Hive was on: gone since V88 (decision 815). */
 const comb = (page: Page) => page.locator('svg.hive-comb');
@@ -92,12 +92,15 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
     'aria-current',
     'true',
   );
-  await expect(editor(page).getByRole('heading', { level: 2 })).toContainText('Hive mode Off');
+  await expect(editor(page).getByRole('heading', { level: 1 })).toHaveText('Hive Mode');
+  await expect(editor(page).locator('.page-line')).toHaveText(/^Off for /);
   await expect(editor(page).getByRole('note')).toContainText(
     'Hive drives every workspace you start, from its brief to landed.',
   );
   await expect(turnOn(page)).toHaveClass(/\bhive\b/);
-  await expect(editor(page)).toContainText('symbiote/hive.json, never committed.');
+  await expect(editor(page).getByRole('group', { name: 'On or off' })).toHaveText(
+    /Never committed.*symbiote\/hive\.json/,
+  );
 
   // Escape and a click beside the question cancel; Cancel is where the focus is.
   await turnOn(page).click();
@@ -120,7 +123,7 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   await expect(question(page)).toBeHidden();
   await expect(html(page)).toHaveAttribute('data-hive', 'on');
   expect(await colour(page, 'body', 'backgroundColor')).toBe('rgb(9, 9, 11)');
-  await expect(editor(page).getByRole('heading', { level: 2 })).toContainText('Hive mode On');
+  await expect(editor(page).locator('.page-line')).toHaveText(/^On for .+ since /);
   // On, its entry stays under This repository, after the check (fix/settings-page).
   await expect(repository.getByRole('button', { name: 'Hive mode, on' })).toBeVisible();
   await expect(page.locator('.sidenav canvas')).toHaveCount(0);
@@ -170,7 +173,7 @@ test("light: the kit's warm grey ground, the sidenav light; the question is ink 
   await turnOn(page).click();
   // The question in Hive's dark ink though Hive is off and the theme light.
   await expect(question(page)).toBeVisible();
-  expect(await colour(page, '[role="alertdialog"]', 'color')).toBe('rgb(243, 242, 245)');
+  expect(await colour(page, '[role="alertdialog"]', 'color')).toBe('rgb(236, 236, 238)');
   await confirm(page).click();
   await expect(html(page)).toHaveAttribute('data-hive', 'on');
   // V88 (decision 812): Hive Control's light set, no red in it.
