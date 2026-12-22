@@ -40,7 +40,44 @@
 
 :root[data-frame='own'][data-window='normal'] :is(.shell, .app.alone, .nexus) {
   border-radius: var(--frame-radius);
-  overflow: clip;
+}
+
+/* What stands in a corner of the window has that corner: the sidebar at the left, the toolbar at the
+   top right, the last pane under it; with no sidebar the toolbar and the first pane at the left. The
+   window is not clipped as a whole: drawn by the processor, a terminal that scrolls took 70 % of a
+   core that way, and takes 31 (e2e/corners.ts looks at the corners' pixels on every page). */
+:root[data-frame='own'][data-window='normal'] .sidenav {
+  border-radius: var(--frame-radius) 0 0 var(--frame-radius);
+}
+
+:root[data-frame='own'][data-window='normal'] .page-head,
+:root[data-frame='own'][data-window='normal'] .page.under > .page-head::before,
+:root[data-frame='own'][data-window='normal'] .page.under > .panes > :last-child {
+  border-top-right-radius: var(--frame-radius);
+}
+
+:root[data-frame='own'][data-window='normal'] .panes > :last-child {
+  border-bottom-right-radius: var(--frame-radius);
+}
+
+:root[data-frame='own'][data-window='normal'] :is(.shell.folded, .app.alone, .nexus) .page-head,
+:root[data-frame='own'][data-window='normal']
+  :is(.shell.folded, .app.alone, .nexus)
+  .page.under
+  > .page-head::before,
+:root[data-frame='own'][data-window='normal']
+  :is(.shell.folded, .app.alone, .nexus)
+  .page.under
+  > .panes
+  > :first-child {
+  border-top-left-radius: var(--frame-radius);
+}
+
+:root[data-frame='own'][data-window='normal']
+  :is(.shell.folded, .app.alone, .nexus)
+  .panes
+  > :first-child {
+  border-bottom-left-radius: var(--frame-radius);
 }
 
 /* The window's edge, a hairline over everything, never in the pointer's way. */
@@ -57,10 +94,6 @@
 /* What is fixed over the whole window takes its corners. */
 :root[data-frame='own'][data-window='normal'] :is(.dialog-backdrop, .shell-scrim) {
   border-radius: var(--frame-radius);
-}
-
-:root[data-frame='own'][data-window='normal'] .shell.drawer-open > .sidenav:not([hidden]) {
-  border-radius: var(--frame-radius) 0 0 var(--frame-radius);
 }
 
 /* Behind another window, what is active in this one is not: no accent on its toolbar. */

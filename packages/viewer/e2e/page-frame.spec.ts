@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { approveBranch, queueMerge } from './approve.js';
+import { squareCorners } from './corners.js';
 import { hiveMocks, manyRows, mockOverview, normalMocks } from './overview-data.js';
 import { serveLongHistory, serveWorkspaces, type Running } from './symbiote.js';
 
@@ -151,7 +152,19 @@ function expectFrame(f: Frame, page: string, panes: readonly string[]) {
   }
 }
 
-/** A page of the shell, at each size: its frame. */
+/** Symbiote's window floating: its corners are round, whatever stands in them. */
+async function expectCorners(page: Page, name: string) {
+  expect.soft(await squareCorners(page), `${name}: its corners`).toEqual([]);
+  await page.getByRole('button', { name: 'Hide the sidebar' }).click();
+  const inspector = page.getByRole('button', { name: 'Hide the inspector' });
+  const hides = (await inspector.count()) > 0 && (await inspector.isEnabled());
+  if (hides) await inspector.click();
+  expect.soft(await squareCorners(page), `${name}, its panes alone: its corners`).toEqual([]);
+  if (hides) await page.getByRole('button', { name: 'Show the inspector' }).click();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+}
+
+/** A page of the shell, at each size: its frame; its corners at the first. */
 async function expectPage(page: Page, name: string, path: string, panes: readonly string[]) {
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
@@ -159,6 +172,7 @@ async function expectPage(page: Page, name: string, path: string, panes: readonl
     await expect(page.locator(panes[0]!).first()).toBeVisible(POLL);
     await page.evaluate(() => document.fonts.ready);
     expectFrame(await frame(page), `${name} at ${width}`, panes);
+    if (width === SIZES[0][0]) await expectCorners(page, name);
   }
 }
 

@@ -688,6 +688,12 @@
   opacity: 0;
 }
 
+/* Under the toolbar, in the window's lower corners (shell/frame.css). A frame's page cannot know
+   where it stands: the frame itself is cut round. */
+:root[data-frame='own'][data-window='normal'] :is(.nexus-frame, .nexus-stopped) {
+  border-radius: 0 0 var(--frame-radius) var(--frame-radius);
+}
+
 /* A stopped one's two buttons. */
 .nexus-nothing-actions {
   display: flex;

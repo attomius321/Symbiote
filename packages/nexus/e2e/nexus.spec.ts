@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { squareCorners } from '../../viewer/e2e/corners.js';
 import {
   cacheFolder,
   homeFolder,
@@ -379,6 +380,23 @@ test.describe('Symbiote nexus', () => {
     await field(page).press('Enter');
     await expect(tab(page, /beta/)).toHaveAttribute('aria-selected', 'true');
     await expect(overviewOf(page, 'beta')).toBeVisible();
+  });
+
+  test('has round corners when it floats: Projects, a Symbiote, one that stopped (V119)', async ({
+    page,
+  }) => {
+    const cache = cacheDir();
+    const alpha = await symbiote('alpha', cache);
+    const served = await nexus(cache);
+    await page.goto(served.url);
+    await expect(rows(page)).toHaveCount(1);
+    expect(await squareCorners(page)).toEqual([]);
+    await tab(page, /alpha/).click();
+    await expect(overviewOf(page, 'alpha')).toBeVisible();
+    expect(await squareCorners(page)).toEqual([]);
+    await alpha.stop();
+    await expect(page.locator('.nexus-stopped')).toBeVisible();
+    expect(await squareCorners(page)).toEqual([]);
   });
 
   test('is grey behind another window, a Symbiote in front in it too (V119)', async ({ page }) => {

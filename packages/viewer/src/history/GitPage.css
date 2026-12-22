@@ -58,6 +58,8 @@
   min-height: 0;
   overflow: hidden;
   border-left: 1px solid var(--line-side);
+  /* In the window's corner, as the pane it is in. */
+  border-bottom-right-radius: inherit;
   background: var(--inspector);
   container: git-details / inline-size;
 }
