@@ -161,6 +161,11 @@
   inset: 0 0 auto;
 }
 
+/* What it opens is over a notification that stays (Notices.css): "Could not push" says to pull. */
+.page-head:has(.over) {
+  z-index: 41;
+}
+
 /* The title gives way last: the middle shrinks, then goes (HeadActivity.css), before it is cut. */
 .page-title {
   display: flex;
