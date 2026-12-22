@@ -1,5 +1,5 @@
-// A prebuilt agent's page in Settings (V51): its Model and Effort as rows, then its prompts; Suggest
-// settings' page (V75c), the advisor's on each agent.
+// A prebuilt agent's section in Settings (V51): its Model and Effort as rows, then its prompts;
+// Suggest settings' (V75c), the advisor's on each agent.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AgentLevels } from '@symbiote/core';
 import { EffortStepper } from '../workspaces/EffortStepper.js';
@@ -7,18 +7,25 @@ import { Help } from '../ui/Help.js';
 import { getJson, postJson } from '../ui/http.js';
 import { AGENT_NAMES } from '../workspaces/workspaces.js';
 import { effortChoices, keptEffort, keptModel, modelChoices } from '../workspaces/run-choices.js';
-import { SettingsCard } from './SettingsCard.js';
+import {
+  Column,
+  Columns,
+  Group,
+  Row,
+  SaveSaid,
+  SettingsAlert,
+  SettingsSection,
+} from './SettingsSection.js';
 import { ADVISING, ADVISOR, type AgentSettings } from './agent-settings.js';
 
 /**
- * A prebuilt agent's page (fix/scout-merger-scribe-settings): its Model and its Effort as rows
- * (V51), then its prompts (`children`), a section each, in one card (V62).
+ * A prebuilt agent's section (fix/scout-merger-scribe-settings): its Model and its Effort as rows
+ * (V51), then its prompts (`children`), each its text and what is filled into it.
  */
 export function AgentPage({
   name,
   settings,
   onSaved,
-  onBack,
   rows,
   levels,
   children,
@@ -27,7 +34,6 @@ export function AgentPage({
   name: string;
   settings: AgentSettings;
   onSaved: () => void;
-  onBack: () => void;
   /** Its own rows under the Model and Effort: Nucleus's start without a Confirm (NU8). */
   rows?: ReactNode;
   /** In place of its Model and Effort: where they are set (the reviewer's, V92). */
@@ -35,59 +41,73 @@ export function AgentPage({
   children: ReactNode;
 }) {
   return (
-    <SettingsCard label={name} title={name} onBack={onBack}>
-      {levels ?? <AgentRows settings={settings} onSaved={onSaved} />}
-      {rows}
+    <SettingsSection label={name}>
+      <Columns>
+        <Column>
+          {levels ? (
+            <Group>{levels}</Group>
+          ) : (
+            <AgentRows settings={settings} onSaved={onSaved}>
+              {rows}
+            </AgentRows>
+          )}
+        </Column>
+      </Columns>
       {children}
-    </SettingsCard>
+    </SettingsSection>
   );
 }
 
 /**
- * Suggest settings' page (V75c, decision 556): the advisor's Model and Effort on Claude Code and
- * on Codex, a section each, since it runs on the agent picked on the Start page; then its
+ * Suggest settings' section (V75c, decision 556): the advisor's Model and Effort on Claude Code and
+ * on Codex, a group each, since it runs on the agent picked on the Start page; then its
  * instructions (`children`).
  */
 export function AdvisorPage({
+  name,
   onSaved,
-  onBack,
   children,
 }: {
+  /** The section's name in the list. */
+  name: string;
   onSaved: () => void;
-  onBack: () => void;
   children: ReactNode;
 }) {
   return (
-    <SettingsCard
+    <SettingsSection
       label="Workspaces: Suggest settings"
-      title="Workspaces: Suggest settings"
-      onBack={onBack}
+      title={name}
+      line="Reads a new workspace's brief and suggests its model, its effort and plan first"
     >
-      {ADVISING.map((kind) => (
-        <section key={kind} className="settings-advisor" aria-label={AGENT_NAMES[kind]}>
-          <h3>{AGENT_NAMES[kind]}</h3>
-          <AgentRows settings={ADVISOR[kind]} heading="h4" onSaved={onSaved} />
-        </section>
-      ))}
+      <Columns>
+        {ADVISING.map((kind) => (
+          <Column key={kind}>
+            <AgentRows title={AGENT_NAMES[kind]} settings={ADVISOR[kind]} onSaved={onSaved} />
+          </Column>
+        ))}
+      </Columns>
       {children}
-    </SettingsCard>
+    </SettingsSection>
   );
 }
 
 /**
- * An agent's Model and Effort as rows (V51). Its models and levels are read once for both: a model
- * saved answers with its own levels, and the Effort follows it.
+ * An agent's Model and Effort as a group's rows (V51). Its models and levels are read once for both:
+ * a model saved answers with its own levels, and the Effort follows it.
  */
 function AgentRows({
+  title,
   settings,
-  heading = 'h3',
   onSaved,
+  children,
 }: {
+  /** The group's name, where the section has one for each agent. */
+  title?: string;
   settings: AgentSettings;
-  /** The rows' names: headings under the card's, or under an agent's on Suggest settings'. */
-  heading?: 'h3' | 'h4';
   /** After a save: the config file changed. */
   onSaved: () => void;
+  /** The agent's own rows, after these two. */
+  children?: ReactNode;
 }) {
   const [read, setRead] = useState<AgentLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -116,26 +136,23 @@ function AgentRows({
   // Its agent: Nucleus's and Scribe's (`agent.kind`'s, else Claude Code), the merger's, the
   // advisor's on that agent.
   const agent = read?.agents[0];
+  const missing =
+    read && !agent
+      ? (settings.missing ??
+        `${settings.who} needs Claude Code or Codex: neither is installed here.`)
+      : null;
   return (
-    <>
-      {error && (
-        <p className="settings-warning" role="alert">
-          {error}
-        </p>
+    <Group {...(title ? { title } : {})}>
+      {error && <SettingsAlert error>{error}</SettingsAlert>}
+      {missing && <SettingsAlert>{missing}</SettingsAlert>}
+      {!missing && (
+        <>
+          <AgentModel settings={settings} read={read} onSaved={saved} />
+          <AgentEffort settings={settings} read={read} onSaved={saved} />
+        </>
       )}
-      {read && !agent && (
-        <p className="settings-warning" role="alert">
-          {settings.missing ??
-            `${settings.who} needs Claude Code or Codex: neither is installed here.`}
-        </p>
-      )}
-      {(!read || agent) && (
-        <div className="settings-rows">
-          <AgentModel settings={settings} heading={heading} read={read} onSaved={saved} />
-          <AgentEffort settings={settings} heading={heading} read={read} onSaved={saved} />
-        </div>
-      )}
-    </>
+      {children}
+    </Group>
   );
 }
 
@@ -147,12 +164,10 @@ function AgentRows({
  */
 function AgentEffort({
   settings,
-  heading: Heading,
   read,
   onSaved,
 }: {
   settings: AgentSettings;
-  heading: 'h3' | 'h4';
   /** The agent's models and levels, null while they are read. */
   read: AgentLevels | null;
   onSaved: (answer: AgentLevels) => void;
@@ -198,9 +213,11 @@ function AgentEffort({
   };
 
   return (
-    <section className="settings-part settings-effort" aria-label="Effort">
-      <Heading>
-        Effort
+    <Row
+      name="Effort"
+      region
+      className="settings-effort"
+      beside={
         <Help label={`About ${settings.whose} effort`}>
           <p>
             {setting.about}
@@ -212,17 +229,23 @@ function AgentEffort({
             <code>{setting.key}</code>) when you let go.
           </p>
         </Help>
-      </Heading>
-      {agent && !agent.efforts && (
-        <p className="settings-warning" role="alert">
-          Symbiote cannot read {name}&apos;s effort levels: {setting.atDefault}.
-        </p>
-      )}
-      {unlisted && (
-        <p className="settings-warning" role="alert">
-          {setting.key} is {unlisted}, which {name} does not list: {setting.atDefault}.
-        </p>
-      )}
+      }
+      under={
+        <>
+          {agent && !agent.efforts && (
+            <SettingsAlert>
+              Symbiote cannot read {name}&apos;s effort levels: {setting.atDefault}.
+            </SettingsAlert>
+          )}
+          {unlisted && (
+            <SettingsAlert>
+              {setting.key} is {unlisted}, which {name} does not list: {setting.atDefault}.
+            </SettingsAlert>
+          )}
+          {notice && <SaveSaid text={notice.text} error={notice.error} />}
+        </>
+      }
+    >
       {choices.length > 0 && (
         <EffortStepper
           label="Effort"
@@ -232,12 +255,7 @@ function AgentEffort({
           onCommit={commit}
         />
       )}
-      {notice && (
-        <p className={`settings-notice${notice.error ? ' error' : ''}`} role="status">
-          {notice.text}
-        </p>
-      )}
-    </section>
+    </Row>
   );
 }
 
@@ -247,12 +265,10 @@ function AgentEffort({
  */
 function AgentModel({
   settings,
-  heading: Heading,
   read,
   onSaved,
 }: {
   settings: AgentSettings;
-  heading: 'h3' | 'h4';
   /** The agent's models and levels, null while they are read. */
   read: AgentLevels | null;
   onSaved: (answer: AgentLevels) => void;
@@ -284,9 +300,10 @@ function AgentModel({
   };
 
   return (
-    <section className="settings-part" aria-label="Model">
-      <Heading>
-        Model
+    <Row
+      name="Model"
+      region
+      beside={
         <Help label={`About ${settings.whose} model`}>
           <p>
             {setting.about}
@@ -299,8 +316,24 @@ function AgentModel({
             {read?.file ?? 'symbiote/config.json'} (<code>{setting.key}</code>) when you pick one.
           </p>
         </Help>
-      </Heading>
-      {/* A row (V51): the select beside the name, what it says under it. */}
+      }
+      about={picked?.description}
+      under={
+        <>
+          {agent && !agent.models && (
+            <SettingsAlert>
+              Symbiote cannot read {name}&apos;s models: none can be picked here.
+            </SettingsAlert>
+          )}
+          {unlisted && (
+            <SettingsAlert>
+              {setting.key} is {unlisted}, which {name} does not list: {setting.unlisted}.
+            </SettingsAlert>
+          )}
+          {notice && <SaveSaid text={notice.text} error={notice.error} />}
+        </>
+      }
+    >
       {choices.length > 0 && (
         <select
           aria-label="Model"
@@ -315,22 +348,6 @@ function AgentModel({
           ))}
         </select>
       )}
-      {picked?.description && <p className="settings-row-note">{picked.description}</p>}
-      {agent && !agent.models && (
-        <p className="settings-warning" role="alert">
-          Symbiote cannot read {name}&apos;s models: none can be picked here.
-        </p>
-      )}
-      {unlisted && (
-        <p className="settings-warning" role="alert">
-          {setting.key} is {unlisted}, which {name} does not list: {setting.unlisted}.
-        </p>
-      )}
-      {notice && (
-        <p className={`settings-notice${notice.error ? ' error' : ''}`} role="status">
-          {notice.text}
-        </p>
-      )}
-    </section>
+    </Row>
   );
 }

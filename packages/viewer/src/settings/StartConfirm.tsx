@@ -1,7 +1,8 @@
 // Settings' switch on Nucleus's page (NU8, decision 786): its start_workspace without the person's
 // Confirm. Only the person sets it, here; on and fixed while Hive mode is on (decision 783).
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { getJson, postJson } from '../ui/http.js';
+import { Row, SaveSaid, Switch } from './SettingsSection.js';
 import { startConfirmNote, type StartConfirmState } from './start-confirm.js';
 
 const API = '/api/nucleus/start-confirm';
@@ -11,6 +12,7 @@ export function StartConfirm({ name }: { name: string }) {
   const [state, setState] = useState<StartConfirmState | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const id = useId();
   useEffect(() => {
     let current = true;
     getJson<StartConfirmState>(API)
@@ -36,26 +38,19 @@ export function StartConfirm({ name }: { name: string }) {
   };
 
   return (
-    <div className="settings-rows">
-      <section className="settings-part settings-start-confirm" aria-label="Starting">
-        <h3>Starting</h3>
-        <label className="settings-switch">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={state.withoutConfirm}
-            disabled={state.hive || saving}
-            onChange={(event) => void turn(event.target.checked)}
-          />
-          Start workspaces without a Confirm
-        </label>
-        <p className="settings-row-note">{startConfirmNote(state, name)}</p>
-        {error && (
-          <p className="settings-notice error" role="status">
-            {error}
-          </p>
-        )}
-      </section>
-    </div>
+    <Row
+      id={id}
+      className="settings-start-confirm"
+      name="Start workspaces without a Confirm"
+      about={startConfirmNote(state, name)}
+      under={error && <SaveSaid text={error} error />}
+    >
+      <Switch
+        labelledBy={id}
+        on={state.withoutConfirm}
+        disabled={state.hive || saving}
+        onTurn={(on) => void turn(on)}
+      />
+    </Row>
   );
 }

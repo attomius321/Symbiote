@@ -117,9 +117,9 @@ export function Shell({ repo }: { repo?: string | undefined }) {
     (sha?: string) => navigate({ page: 'start', ...(sha ? { at: sha } : {}) }),
     [navigate],
   );
-  // Leaving the start page: back to the page of Symbiote's it was opened from, else the
+  // Leaving the start page or Settings: back to the page of Symbiote's it was opened from, else the
   // Overview, the page `/` opens (V91; Git before).
-  const leaveStart = useCallback(() => {
+  const goBack = useCallback(() => {
     const here = window.navigation?.currentEntry;
     const before = here ? window.navigation?.entries()[here.index - 1] : undefined;
     if (before?.url && new URL(before.url).origin === window.location.origin) window.history.back();
@@ -234,11 +234,11 @@ export function Shell({ repo }: { repo?: string | undefined }) {
           {route.page === 'issues' && <IssuesPage number={route.number} />}
           {route.page === 'live' && <LiveRoute />}
           {route.page === 'workspace-history' && <WorkspaceHistory branch={route.branch} />}
-          {route.page === 'settings' && <SettingsPage />}
+          {route.page === 'settings' && <SettingsPage onBack={goBack} />}
           {route.page === 'workspace' && <WorkspaceView key={route.branch} branch={route.branch} />}
           {route.page === 'merge' && <MergeView key={route.branch} branch={route.branch} />}
           {route.page === 'start' && (
-            <StartPage at={route.at} onStarted={started} onLeave={leaveStart} />
+            <StartPage at={route.at} onStarted={started} onLeave={goBack} />
           )}
         </main>
         <WindowTitle route={route} repo={repo} />

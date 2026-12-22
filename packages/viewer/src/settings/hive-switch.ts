@@ -4,12 +4,24 @@
 import type { HiveLandsBy, HivePacingSetting, HiveState, HiveStep } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** When Hive was turned on, as Settings says it: "2 Nov, 09:02". */
+export function sinceWords(iso: string): string {
+  const at = new Date(iso);
+  return `${at.getDate()} ${MONTHS[at.getMonth()]}, ${two(at.getHours())}:${two(at.getMinutes())}`;
+}
+
+/** A forge by its name. */
+export const FORGE_NAMES = { github: 'GitHub', gitlab: 'GitLab' } as const;
+
 /** A workspace as the questions name it: its title, else its branch. */
 export const nameOf = (w: { branch: string; title?: string }) => w.title ?? w.branch;
 
 const FORGES = {
-  github: { name: 'GitHub', request: 'pull request', sign: '#' },
-  gitlab: { name: 'GitLab', request: 'merge request', sign: '!' },
+  github: { name: FORGE_NAMES.github, request: 'pull request', sign: '#' },
+  gitlab: { name: FORGE_NAMES.gitlab, request: 'merge request', sign: '!' },
 } as const;
 
 /**
@@ -82,10 +94,10 @@ export function offHead(flight: number, queue: Queue): string {
   return `Hive is at work on ${work}, and ${plural(issues, 'issue')} ${issues === 1 ? 'is' : 'are'} in its queue. Turning it off:`;
 }
 
-/** How Hive lands, the two choices of Settings' Hive page (HV8, decision 788). */
-export const LANDS_BY: { by: HiveLandsBy; label: string }[] = [
-  { by: 'queue', label: 'Merge queue' },
-  { by: 'request', label: 'Pull request' },
+/** How Hive lands, the two choices of Hive Mode's section (HV8, decision 788). */
+export const LANDS_BY: readonly { value: HiveLandsBy; label: string }[] = [
+  { value: 'queue', label: 'Merge Queue' },
+  { value: 'request', label: 'Pull Request' },
 ];
 
 /** The thresholds Settings offers (HV5, decision 797); 90 % is the default. */
@@ -98,7 +110,7 @@ export function pauseChoices(current: number | false): { value: string; label: s
       ? PAUSE_AT
       : [...PAUSE_AT, current].sort((a, b) => a - b);
   return [
-    { value: 'off', label: 'Never: Hive does not pause by usage' },
+    { value: 'off', label: 'Never' },
     ...listed.map((n) => ({ value: String(n), label: n === 90 ? '90 % (default)' : `${n} %` })),
   ];
 }
