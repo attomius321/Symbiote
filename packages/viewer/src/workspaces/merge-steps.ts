@@ -45,7 +45,8 @@ export interface MergeVerdict {
 }
 
 const short = (sha: string) => sha.slice(0, 7);
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
 
@@ -254,7 +255,7 @@ function landStep(entry: MergeEntry, push: boolean, now: number): MergeStep {
       name,
       state: pushed?.ok === false ? 'warning' : 'ok',
       words: !pushed ? at : `${at}, ${pushed.ok ? 'pushed' : 'not pushed'} to ${pushed.remote}`,
-      ...(entry.landed ? { at: whenLanded(entry.landed, now) } : {}),
+      ...(entry.landed ? { at: dayAndClock(entry.landed, now) } : {}),
       ...(pushed?.ok === false ? { says: pushed.error } : {}),
     };
   }
@@ -275,7 +276,7 @@ function landStep(entry: MergeEntry, push: boolean, now: number): MergeStep {
 const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 /** When it landed, at its step's end: "14:15"; another day's with its date. */
-const whenLanded = (at: string, now: number) => capital(whenAt(at, now).replace(/^(on|at) /, ''));
+const dayAndClock = (at: string, now: number) => capital(whenAt(at, now).replace(/^(on|at) /, ''));
 
 /** What a merge's page says of it at `now`. */
 export function mergePage(
@@ -314,7 +315,7 @@ export function mergePage(
             : verdict?.number
               ? `By you, on the ${ordinal(verdict.number)} review`
               : 'By you',
-        at: whenLanded(approved, now),
+        at: dayAndClock(approved, now),
         ...(verdict?.summary ? { says: verdict.summary } : {}),
       },
       mergeStep(entry),
@@ -351,7 +352,12 @@ function queueFacts(
         : []),
       {
         name: 'Approved',
-        value: since < HOUR ? `${clockWords(since)} ago` : whenAt(approved, now),
+        value:
+          since < MINUTE
+            ? `${clockWords(since)} ago`
+            : since < HOUR
+              ? `${Math.floor(since / MINUTE)} min ago`
+              : dayAndClock(approved, now),
       },
     ],
   };
@@ -364,7 +370,7 @@ function landedFacts(entry: MergeEntry, approved: string, now: number): MergePag
     rows: [
       ...(landed
         ? [
-            { name: 'At', value: whenLanded(landed, now) },
+            { name: 'At', value: dayAndClock(landed, now) },
             {
               name: 'Took',
               value: `${clockWords(Date.parse(landed) - Date.parse(approved))} from the approval`,

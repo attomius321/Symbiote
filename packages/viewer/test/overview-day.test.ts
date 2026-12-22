@@ -3,7 +3,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DAYS,
-  clockOf,
   dayStart,
   dayStarts,
   isToday,
@@ -83,11 +82,6 @@ describe('in Bucharest (UTC+2, +3 until 25 October 2026)', () => {
       expect(new Date(nextMidnight(ms('2026-11-02T22:00:00.000Z'))).toISOString()).toBe(
         '2026-11-03T22:00:00.000Z',
       );
-    });
-
-    it('says a time of day in local hours and minutes', () => {
-      expect(clockOf('2026-11-03T07:41:00.000Z')).toBe('09:41');
-      expect(clockOf(ms('2026-11-02T22:05:00.000Z'))).toBe('00:05');
     });
   });
 });

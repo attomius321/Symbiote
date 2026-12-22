@@ -1,19 +1,10 @@
-// A workspace's page in words: its newest merge, when it started, its brief's first words.
+// A workspace's page in words: its newest merge, its brief's first words.
 import type { MergeEntry } from '@symbiote/core';
-import { timeOfDay } from '../ui/clock-words.js';
 
 /** The workspace's newest entry in the merge queue, if any. */
 export function mergeOf(entries: readonly MergeEntry[], branch: string): { merge?: MergeEntry } {
   const merge = entries.filter((entry) => entry.branch === branch).at(-1);
   return merge ? { merge } : {};
-}
-
-/** When it started: the time today, else the day. */
-export function startedAt(iso: string): string {
-  const date = new Date(iso);
-  return date.toDateString() === new Date().toDateString()
-    ? timeOfDay(iso)
-    : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 /** A brief's first words for the side card (V93): its goal's first paragraph, no Markdown marks. */

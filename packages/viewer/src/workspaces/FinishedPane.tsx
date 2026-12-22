@@ -3,7 +3,7 @@
 // Brief and Changes. No terminal, no reply, no Clean up.
 import { useEffect, useState } from 'react';
 import type { FinishedWorkspace, WorkspaceSummary } from '@symbiote/core';
-import { longDate } from '../history/commits.js';
+import { longDate } from '../ui/when-words.js';
 import { startDiff } from '../history/api.js';
 import type { MergedRow } from '../overview/normal-overview.js';
 import { useNucleusName } from '../shell/names.js';

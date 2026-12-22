@@ -93,9 +93,11 @@ describe("a merge's page (V119)", () => {
       { name: 'Place', value: '2 of 2' },
       { name: 'Behind it', value: 'Nothing' },
     ]);
-    // Waiting for hours, its time is a clock of the day.
-    const later = mergePage(first, { queue: [first], verdict, now: OK + 2 * 3_600_000 });
-    expect(later.facts.rows[2]).toEqual({ name: 'Approved', value: 'at 12:50' });
+    // On a clock while it is fresh, then in minutes; waiting for hours, the time of day.
+    const said = (ms: number) =>
+      mergePage(first, { queue: [first], verdict, now: OK + ms }).facts.rows[2]?.value;
+    expect(said(9 * 60_000 + 5000)).toBe('9 min ago');
+    expect(said(2 * 3_600_000)).toBe('12:50');
   });
 
   it('queued: nothing merged yet, not pushed unless it is set', () => {

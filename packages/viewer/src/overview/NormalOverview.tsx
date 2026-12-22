@@ -15,6 +15,7 @@ import {
   WaitingIcon,
   WarningIcon,
 } from '../ui/icons.js';
+import { timeOfDay } from '../ui/clock-words.js';
 import { InlineWords } from '../ui/InlineWords.js';
 import { Inspector, InspectorButton, useInspector } from '../ui/Inspector.js';
 import { Loading } from '../ui/Loading.js';
@@ -34,7 +35,7 @@ import { useFindings } from '../workspaces/useFindings.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { workspaceGroups, type WorkspaceRow } from '../workspaces/workspace-groups.js';
 import { AGENT_NAMES, shortAge, workspaceName } from '../workspaces/workspaces.js';
-import { clockOf, isToday } from './day.js';
+import { isToday } from './day.js';
 import { normalFeed } from './feed.js';
 import { findingLines } from './finding-words.js';
 import { findingsOf, inbox, mergedRows, type InboxRow, type MergedRow } from './normal-overview.js';
@@ -159,7 +160,7 @@ export function NormalOverview() {
                       sign={<DoneIcon />}
                       title={row.title}
                       words={landed(row)}
-                      at={clockOf(row.at)}
+                      at={timeOfDay(row.at)}
                     />
                   ))}
                 </ul>

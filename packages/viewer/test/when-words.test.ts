@@ -1,6 +1,6 @@
 // When something was, in words (V119): a list's end, inside a sentence, with its time of day.
 import { describe, expect, it } from 'vitest';
-import { listTime, whenAt, whenWords } from '../src/ui/when-words.js';
+import { dayHeading, longDate, listTime, whenAt, whenWords } from '../src/ui/when-words.js';
 
 const at = (local: string) => new Date(local).toISOString();
 const NOW = new Date('2026-12-16T15:00:00').getTime();
@@ -29,5 +29,17 @@ describe('when-words (V119)', () => {
     expect(whenAt(at('2026-12-15T09:05:00'), NOW)).toBe('yesterday at 09:05');
     expect(whenAt(at('2026-12-11T16:40:00'), NOW)).toBe('on Friday at 16:40');
     expect(whenAt(at('2025-12-31T16:40:00'), NOW)).toBe('on 31 Dec 2025 at 16:40');
+  });
+
+  it('heads the rows of a day', () => {
+    expect(dayHeading(at('2026-12-16T00:00:00'), NOW)).toBe('Today');
+    expect(dayHeading(at('2026-12-15T23:59:00'), NOW)).toBe('Yesterday');
+    expect(dayHeading(at('2026-12-11T08:00:00'), NOW)).toBe('Friday 11 December');
+    expect(dayHeading(at('2025-12-31T08:00:00'), NOW)).toBe('Wednesday 31 December 2025');
+  });
+
+  it("writes a date out for a tooltip, the day first in every browser's language", () => {
+    expect(longDate(at('2026-10-25T17:02:00'))).toBe('Sun, 25 Oct 2026, 17:02');
+    expect(longDate('never')).toBe('Invalid Date');
   });
 });

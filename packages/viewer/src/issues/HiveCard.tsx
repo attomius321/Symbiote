@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { IssueDecision, IssueRecord } from '@symbiote/core';
-import { longDate } from '../history/commits.js';
 import { useShell } from '../shell/shell-context.js';
 import {
   DoneIcon,
@@ -14,7 +13,7 @@ import {
 import { Loading } from '../ui/Loading.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
-import { whenWords } from '../ui/when-words.js';
+import { longDate, whenWords } from '../ui/when-words.js';
 import {
   cardOffer,
   costWords,

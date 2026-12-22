@@ -10,13 +10,14 @@ import type {
 import { Inspector, type InspectorState } from '../ui/Inspector.js';
 import { StepList } from '../ui/StepList.js';
 import { tip } from '../ui/tip.js';
+import { listTime } from '../ui/when-words.js';
 import { ChangesSections } from './ChangesPanel.js';
 import { useSecondsWhile } from './clock.js';
 import { hiveEnded, hiveProgress } from './hive-progress.js';
 import { agentFacts, hiveFacts, spendWords, type Fact } from './workspace-facts.js';
 import type { WorkspaceRow } from './workspace-groups.js';
 import { planTimes, progressRows, type StepsModel } from './workspace-steps.js';
-import { briefFirst, startedAt } from './workspace-words.js';
+import { briefFirst } from './workspace-words.js';
 
 function Facts({ facts }: { facts: readonly Fact[] }) {
   return (
@@ -120,8 +121,8 @@ export function WorkspaceInspector({
     : progressRows(steps, {
         into,
         commits: workspace.ahead,
-        planned: times.planned && startedAt(times.planned),
-        answered: times.answered && startedAt(times.answered),
+        planned: times.planned && listTime(times.planned, Date.now()),
+        answered: times.answered && listTime(times.answered, Date.now()),
       });
   return (
     <Inspector state={state} label="Inspector" className="workspace-inspector">

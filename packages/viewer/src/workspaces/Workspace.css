@@ -227,8 +227,9 @@
   background: var(--term);
 }
 
+/* The seam on the terminal's own ground, dark in both themes. */
 .term-half + .term-half {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid color-mix(in srgb, var(--term-text) 14%, transparent);
 }
 
 /* A question in place of a terminal is the page's to ask: on the page's ground. */

@@ -1,6 +1,7 @@
 import type { Commit, CommitRef, Graph } from '@symbiote/core';
 import type { ReviewMark } from './branchReviews.js';
 import { timeOfDay } from '../ui/clock-words.js';
+import { datedDay } from '../ui/when-words.js';
 import type { AgentChip } from '../workspaces/workspace-next.js';
 
 /** Two commits compared directly, by full SHA. */
@@ -359,26 +360,10 @@ function daysBefore(date: Date, now: number): number {
 }
 
 /**
- * A date in words, in the person's locale unless one is asked. Its format is made once a locale: one
- * made for each date was a third of what a scroll of the commits ran (V119).
- */
-const dateWords = (options: Intl.DateTimeFormatOptions) => {
-  const made = new Map<string | undefined, Intl.DateTimeFormat>();
-  return (date: Date, locale?: string): string => {
-    if (Number.isNaN(date.getTime())) return 'Invalid Date';
-    const format = made.get(locale) ?? new Intl.DateTimeFormat(locale, options);
-    made.set(locale, format);
-    return format.format(date);
-  };
-};
-
-const dayOf = dateWords({ day: 'numeric', month: 'short', year: 'numeric' });
-
-/**
  * A date in the commits' table (V119): how long ago while it is today, Yesterday, a week's days,
  * then the day itself.
  */
-export function tableDate(iso: string, now: number, locale?: string): string {
+export function tableDate(iso: string, now: number): string {
   const date = new Date(iso);
   const minutes = Math.floor((now - date.getTime()) / MINUTE);
   if (minutes < 1) return 'Just now';
@@ -386,33 +371,15 @@ export function tableDate(iso: string, now: number, locale?: string): string {
   const days = daysBefore(date, now);
   if (days === 0) return `${Math.floor(minutes / 60)} h ago`;
   if (days === 1) return 'Yesterday';
-  return days < 7 ? `${days} days ago` : dayOf(date, locale);
+  return days < 7 ? `${days} days ago` : datedDay(date);
 }
 
 /** A date in a sentence (V119): "yesterday at 09:12". */
-export function dayAndTime(iso: string, now: number, locale?: string): string {
+export function dayAndTime(iso: string, now: number): string {
   const date = new Date(iso);
   const days = daysBefore(date, now);
-  const day = days === 0 ? 'today' : days === 1 ? 'yesterday' : dayOf(date, locale);
+  const day = days === 0 ? 'today' : days === 1 ? 'yesterday' : datedDay(date);
   return `${day} at ${timeOfDay(iso)}`;
-}
-
-const dayAndClock = dateWords({
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-/**
- * A date written out with its day and time (V54), 24 hours in every language (V119): a tooltip's
- * "Sun, 25 Oct 2026, 17:02", in the person's locale unless one is asked (the tests').
- */
-export function longDate(iso: string, locale?: string): string {
-  return dayAndClock(new Date(iso), locale);
 }
 
 /** What a diff page's `api/graph` said: the graph, or how its analysis is going. */

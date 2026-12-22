@@ -133,9 +133,10 @@
 }
 
 /* On a page, nearly white, a wash is dark as in the solid window: a row under the pointer, a
-   segmented control's track, a search field. */
+   segmented control's track, a search field, what is set apart from the page. */
 :root[data-glass][data-theme='light'] .pane {
   --hover: rgb(20 40 60 / 0.06);
+  --raised: rgb(20 40 60 / 0.045);
 }
 
 /* A state's word on the glass itself: a step further from a ground that is never quite even. On a

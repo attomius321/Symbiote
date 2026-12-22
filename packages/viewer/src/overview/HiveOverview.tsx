@@ -15,6 +15,7 @@ import { runHref } from '../workspaces/tab-address.js';
 import { useShell } from '../shell/shell-context.js';
 import { AGENT_NAMES as USAGE_AGENTS, shownWindows, usageTone } from '../shell/usage.js';
 import { useUsage } from '../shell/useUsage.js';
+import { timeOfDay } from '../ui/clock-words.js';
 import { Gauge } from '../ui/Figures.js';
 import { getJson } from '../ui/http.js';
 import { PausedIcon, StoppedIcon } from '../ui/icons.js';
@@ -32,7 +33,7 @@ import { hiveSteps } from '../workspaces/workspace-steps.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { activityText } from '../workspaces/workspace-next.js';
 import { modelName } from '../workspaces/run-choices.js';
-import { clockOf, isToday } from './day.js';
+import { isToday } from './day.js';
 import { hiveFeed } from './feed.js';
 import {
   flightRows,
@@ -345,7 +346,7 @@ function Landed({ rows, read }: { rows: readonly LandedRow[]; read: boolean }) {
                   {row.merge && <code>{row.merge.slice(0, 7)}</code>} {sentOf(row)}
                 </td>
                 <td className="num">{dollars(row.spend)}</td>
-                <td className="num muted">{clockOf(row.at)}</td>
+                <td className="num muted">{timeOfDay(row.at)}</td>
               </tr>
             ))}
           </tbody>

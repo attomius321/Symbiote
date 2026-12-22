@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FileBlame, FileCommit } from '@symbiote/core';
 import { blameStarts } from './actions.js';
 import { fetchBlame, fetchFileHistory } from './git-api.js';
-import { longDate, shortSha, tableDate } from './commits.js';
+import { shortSha, tableDate } from './commits.js';
+import { longDate } from '../ui/when-words.js';
 import { tip } from '../ui/tip.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 

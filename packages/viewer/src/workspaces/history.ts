@@ -7,7 +7,7 @@ import { dayStarts, median } from '../overview/day.js';
 import type { MergedRow } from '../overview/normal-overview.js';
 import { timeOfDay } from '../ui/clock-words.js';
 import { plural } from '../ui/plural.js';
-import { dateWords, whenAt } from '../ui/when-words.js';
+import { dateWords, dayHeading, whenAt } from '../ui/when-words.js';
 
 /** The kinds in the start page's order (core's `WORK_KINDS`, which the viewer cannot import). */
 const KINDS: readonly WorkKind[] = ['feature', 'fix', 'refactor', 'chore', 'spike'];
@@ -190,34 +190,14 @@ export interface HistoryDay {
 
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
-/**
- * The rows by the local day they finished, in their order (the newest first): "Today",
- * "Yesterday", then the date, with its year when not `now`'s.
- */
+/** The rows by the local day they finished, in their order (the newest first), each under its name. */
 export function byDay(rows: readonly FinishedWorkspace[], now: Date): HistoryDay[] {
-  const today = dayKey(now);
-  const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
   const days: HistoryDay[] = [];
   for (const row of rows) {
-    const at = new Date(row.finished);
-    const key = dayKey(at);
+    const key = dayKey(new Date(row.finished));
     const last = days.at(-1);
-    if (last?.key === key) {
-      last.rows.push(row);
-      continue;
-    }
-    const label =
-      key === today
-        ? 'Today'
-        : key === yesterday
-          ? 'Yesterday'
-          : at.toLocaleDateString('en-GB', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              ...(at.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}),
-            });
-    days.push({ key, label, rows: [row] });
+    if (last?.key === key) last.rows.push(row);
+    else days.push({ key, label: dayHeading(row.finished, now.getTime()), rows: [row] });
   }
   return days;
 }

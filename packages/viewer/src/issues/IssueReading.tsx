@@ -7,7 +7,6 @@ import type {
   IssueRecord,
   IssueWatchVerdict,
 } from '@symbiote/core';
-import { longDate } from '../history/commits.js';
 import { useHive } from '../shell/hive.js';
 import { useShell } from '../shell/shell-context.js';
 import { getJson } from '../ui/http.js';
@@ -16,7 +15,7 @@ import { markdownNodes, useMarkdown } from '../ui/markdown.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
-import { whenWords } from '../ui/when-words.js';
+import { longDate, whenWords } from '../ui/when-words.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { startOffer } from './classification.js';
 import { HiveCard } from './HiveCard.js';

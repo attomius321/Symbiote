@@ -65,10 +65,3 @@ export function median(values: readonly number[]): number | null {
     ? (sorted[middle] ?? 0)
     : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }
-
-/** A time of day as the feed and tables say it: "09:41", local. */
-export function clockOf(at: string | number): string {
-  const day = new Date(time(at));
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${two(day.getHours())}:${two(day.getMinutes())}`;
-}

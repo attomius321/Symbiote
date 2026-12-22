@@ -317,7 +317,7 @@ describe('tableDate', () => {
     // Another machine's clock, ahead of this one.
     [at(13, 10, 5), 'Just now'],
   ])('%s is %s', (date, words) => {
-    expect(tableDate(date, now, 'en-GB')).toBe(words);
+    expect(tableDate(date, now)).toBe(words);
   });
 
   it('counts minutes over midnight, not a day', () => {
@@ -334,7 +334,7 @@ describe('dayAndTime', () => {
     [new Date(2026, 9, 12, 9, 12), 'yesterday at 09:12'],
     [new Date(2026, 9, 2, 17, 5), '2 Oct 2026 at 17:05'],
   ])('%s is %s', (date, words) => {
-    expect(dayAndTime(date.toISOString(), now, 'en-GB')).toBe(words);
+    expect(dayAndTime(date.toISOString(), now)).toBe(words);
   });
 });
 

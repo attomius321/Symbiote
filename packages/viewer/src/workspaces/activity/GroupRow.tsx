@@ -33,7 +33,7 @@ import {
 } from '../../ui/icons.js';
 import { markdownNodes, type Lexer } from '../../ui/markdown.js';
 import { tip } from '../../ui/tip.js';
-import { longDate } from '../../history/commits.js';
+import { longDate } from '../../ui/when-words.js';
 import { askedFor } from '../thread-items.js';
 import { useNucleusName } from '../../shell/names.js';
 import { callKind, COMMAND_TOOLS, IMAGE } from './classify.js';

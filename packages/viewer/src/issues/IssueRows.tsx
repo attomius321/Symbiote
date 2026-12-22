@@ -5,13 +5,12 @@ import type {
   IssueSummary,
   IssueWatchVerdict,
 } from '@symbiote/core';
-import { longDate } from '../history/commits.js';
 import { Loading } from '../ui/Loading.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
 import { titleCase } from '../ui/title-case.js';
-import { listTime } from '../ui/when-words.js';
+import { listTime, longDate } from '../ui/when-words.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import type { WorkspaceRow } from '../workspaces/workspace-groups.js';
 import { DecisionChip } from './HiveCard.js';

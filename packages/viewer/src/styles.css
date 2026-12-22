@@ -62,7 +62,6 @@
 @import './workspaces/Merge.css';
 @import './workspaces/MergeControl.css';
 @import './workspaces/ChangesPanel.css';
-/* After ChangesPanel.css: History's Changes tab makes the panel's card its content. */
 @import './workspaces/WorkspaceHistory.css';
 @import './settings/SettingsPage.css';
 @import './skills/SkillsPage.css';

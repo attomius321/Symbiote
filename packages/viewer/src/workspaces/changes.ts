@@ -1,5 +1,6 @@
 // A workspace's changes panel (V29d): the words of its rows, pure.
 import type { WorkspaceAgainst, WorkspaceCommit, WorkspaceFileChange } from '@symbiote/core';
+import { longDate } from '../ui/when-words.js';
 
 type Status = WorkspaceFileChange['status'];
 
@@ -99,9 +100,5 @@ export const moreText = (count: number, listed: number): string | null =>
 
 /** A commit row's hover: its short SHA and subject, its author and date. */
 export function commitTitle(commit: WorkspaceCommit): string {
-  const date = new Date(commit.date).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-  return `${commit.sha.slice(0, 7)} ${commit.subject}\n${commit.author}, ${date}`;
+  return `${commit.sha.slice(0, 7)} ${commit.subject}\n${commit.author}, ${longDate(commit.date)}`;
 }

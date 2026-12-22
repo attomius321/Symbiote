@@ -7,7 +7,7 @@ import { ActivityIcon, ChevronIcon, SpinIcon } from '../../ui/icons.js';
 import { markdownLine, markdownNodes, type Lexer } from '../../ui/markdown.js';
 import { StatusLabel } from '../../ui/StatusLabel.js';
 import { tip } from '../../ui/tip.js';
-import { longDate } from '../../history/commits.js';
+import { longDate } from '../../ui/when-words.js';
 import { asksToDo } from '../thread-items.js';
 import type { ActivityEvent } from './events.js';
 import { timeOf } from './EventFacts.js';

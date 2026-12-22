@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import type { Commit } from '@symbiote/core';
 import { reviewTip, type ReviewMark } from './branchReviews.js';
-import { longDate, rowBadges, shortSha, tableDate } from './commits.js';
+import { rowBadges, shortSha, tableDate } from './commits.js';
+import { longDate } from '../ui/when-words.js';
 import { ROW_HEIGHT } from './GraphCell.js';
 import type { AgentChip } from '../workspaces/workspace-next.js';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark.js';

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { IssueQueueAnswer } from '@symbiote/core';
-import { longDate } from '../history/commits.js';
+import { longDate } from '../ui/when-words.js';
 import { dayStart } from '../overview/day.js';
 import { getJson } from '../ui/http.js';
 import { Nothing } from '../ui/Nothing.js';

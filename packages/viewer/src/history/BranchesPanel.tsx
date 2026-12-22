@@ -3,7 +3,8 @@ import type { HistoryRefs, HistoryScope, RefList, StashEntry } from '@symbiote/c
 import { stashWords } from './actions.js';
 import { branchTree, type PanelEntry } from './branches.js';
 import { reviewTip, type ReviewMark } from './branchReviews.js';
-import { longDate, relativeDate } from './commits.js';
+import { relativeDate } from './commits.js';
+import { longDate } from '../ui/when-words.js';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark.js';
 import { shortAge } from '../workspaces/workspaces.js';
 import type { FirstBranch } from '../workspaces/workspace-groups.js';

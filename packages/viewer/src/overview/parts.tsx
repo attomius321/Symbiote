@@ -24,9 +24,9 @@ import {
   StoppedIcon,
   WaitingIcon,
 } from '../ui/icons.js';
-import { clockOf } from './day.js';
 import type { FeedIcon, FeedItem } from './feed.js';
 import { SideLine } from './SideLine.js';
+import { timeOfDay } from '../ui/clock-words.js';
 import { Loading } from '../ui/Loading.js';
 
 /** Hive's icons by name (decision 1147): the feed's, and Live's chips' (V112c). */
@@ -74,7 +74,7 @@ export function Feed({
           key={item.key}
           sign={
             <time className="side-when" dateTime={item.at}>
-              {clockOf(item.at)}
+              {timeOfDay(item.at)}
             </time>
           }
           title={item.what}

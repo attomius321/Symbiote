@@ -5,7 +5,7 @@ import { createContext, useContext, useState, type MouseEvent, type ReactNode } 
 import { AgentIcon, BellIcon, DoneIcon, FailedIcon, StoppedIcon } from '../../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../../ui/markdown.js';
 import { tip } from '../../ui/tip.js';
-import { longDate } from '../../history/commits.js';
+import { longDate } from '../../ui/when-words.js';
 import type { ActivityEvent, ToolCall } from './events.js';
 import { CopyButton, Fact, timeOf } from './EventFacts.js';
 import { taskEnd, taskOutcome, taskWords } from './task-end.js';

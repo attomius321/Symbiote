@@ -8,12 +8,12 @@ import type {
   WorkspaceSummary,
 } from '@symbiote/core';
 import { clockWords } from '../ui/clock-words.js';
+import { listTime } from '../ui/when-words.js';
 import { plural } from '../ui/plural.js';
 import { costWords, requestKind } from './hive-rounds.js';
 import { modelName, ranOn, runsOnWords, viaName } from './run-choices.js';
 import { hm, short } from './run-words.js';
 import { shellName } from './shells.js';
-import { startedAt } from './workspace-words.js';
 import { sentence } from './workspace-steps.js';
 import { AGENT_NAMES } from './workspaces.js';
 
@@ -37,7 +37,7 @@ export function agentFacts(
   const runs = ranOn(agent);
   const tip = runsOnWords(agent)?.tip;
   const started = [
-    startedAt(workspace.created),
+    listTime(workspace.created, Date.now()),
     workspace.planFirst ? 'plan first' : null,
     via ? `by ${viaName(via, nucleus)}` : null,
   ].filter((part) => part !== null);
