@@ -67,6 +67,9 @@ interface Props {
   stale: ReadonlySet<string>;
   selected: string | null;
   onToggleReviewed: (id: string) => void;
+  /** With `--since`: the earlier head, while only what changed since it is listed. */
+  since: string | null;
+  onEverything: () => void;
   project: string | null;
   onProject: (folder: string | null) => void;
   collapsed: ReadonlySet<string>;
@@ -100,6 +103,8 @@ export function Sidebar({
   stale,
   selected,
   onToggleReviewed,
+  since,
+  onEverything,
   project,
   onProject,
   collapsed,
@@ -189,6 +194,8 @@ export function Sidebar({
           // On Files, the pick only while its file is the one shown.
           selected={onGraph || pickedFile === shownFile ? selected : null}
           commented={commented}
+          since={since}
+          onEverything={onEverything}
           project={project}
           onProject={onProject}
           collapsed={collapsed}

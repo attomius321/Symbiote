@@ -500,8 +500,9 @@
   color: var(--primary-text);
 }
 
-/* What holds for the whole list: what changed since it was reviewed, the one project shown. */
-.page-sidebar-list > :is(.stale-note, .project-note),
+/* What holds for the whole list: what changed since it was reviewed, only what changed since an
+   earlier head, the one project shown. */
+.page-sidebar-list > :is(.stale-note, .since-note, .project-note),
 .list-none {
   display: flex;
   align-items: baseline;
@@ -513,7 +514,7 @@
   line-height: calc(var(--size-caption) + 5px);
 }
 
-.project-note > .link {
+:is(.since-note, .project-note) > .link {
   flex: none;
   margin-left: auto;
 }

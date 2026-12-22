@@ -60,3 +60,14 @@ export async function finishReview(
   await panel.locator('.finish-foot .button:not(.secondary)').click();
   return panel;
 }
+
+/**
+ * How far the review is, at the list's foot: both counts in its tooltip, on both pages; its words are
+ * the shown side's own. `('1 of 3', '2 of 5')`: files viewed, changes reviewed.
+ */
+export async function expectProgress(page: Page, files: string, changes: string): Promise<void> {
+  await expect(page.locator('.review-progress')).toHaveAttribute(
+    'data-tip',
+    new RegExp(`^${files} files viewed, ${changes} changes reviewed`),
+  );
+}

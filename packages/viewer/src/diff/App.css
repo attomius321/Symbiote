@@ -18,6 +18,11 @@
   margin-left: 8px;
 }
 
+/* Both as wide as the wider one picked, whose label is heavier: `g` moves nothing (V76c). */
+.page-switch > .scope {
+  min-width: calc(3em + 26px);
+}
+
 .page-switch > .scope > .icon {
   width: 14px;
   height: 14px;

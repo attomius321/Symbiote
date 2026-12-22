@@ -32,7 +32,7 @@ const listed = (page: Page) =>
     buttons.map((b) => /^Show the changes to (\S+)/.exec(b.getAttribute('aria-label') ?? '')?.[1]),
   );
 
-test('opens on the file of the worst findings, its count on its row; j and k walk the order', async ({
+test('opens on the file of the worst findings, each under it; j and k walk the order', async ({
   page,
 }) => {
   await page.goto(symbiote.url);
@@ -45,27 +45,21 @@ test('opens on the file of the worst findings, its count on its row; j and k wal
   await expect(page.locator('.file-path')).toHaveText('src/zoo.ts');
   await expect(page.locator('.file-position')).toHaveText('1 of 5');
 
-  // Its row counts its findings in the worst one's colour, as a graph card does; the rows
-  // without findings count none.
-  const count = row(page, 'src/zoo.ts').locator('.files-findings');
-  await expect(count).toHaveText('2');
-  await expect(count).toHaveClass(/count-warning/);
-  await expect(count).toHaveAttribute('data-tip', '2 warnings');
+  // Its findings are under it (V119), and in its row's name; the other files have none.
+  const zoo = page.locator('.files-item', { has: row(page, 'src/zoo.ts') });
+  await expect(zoo.locator('.finding-row.finding-warning')).toHaveCount(2);
+  await expect(page.locator('.finding-row')).toHaveCount(2);
   await expect(row(page, 'src/zoo.ts')).toHaveAccessibleName(
     'Show the changes to src/zoo.ts (2 warnings)',
   );
-  await expect(page.locator('.files-findings')).toHaveCount(1);
-  const colours = await count.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const warning = getComputedStyle(document.documentElement).getPropertyValue('--warning');
-    const probe = document.createElement('span');
-    probe.style.color = warning;
-    document.body.append(probe);
-    const expected = getComputedStyle(probe).color;
-    probe.remove();
-    return { background: style.backgroundColor, expected };
-  });
-  expect(colours.background).toBe(colours.expected);
+  // Folded, its row counts them with the worst one's sign.
+  await expect(page.locator('.files-findings')).toHaveCount(0);
+  await zoo.getByRole('button', { name: 'Hide what is under zoo.ts' }).click();
+  await expect(zoo.locator('.finding-row')).toHaveCount(0);
+  await expect(zoo.locator('.files-findings')).toHaveText('2');
+  await expect(zoo.locator('.files-findings svg')).toHaveClass(/sign-warn/);
+  await zoo.getByRole('button', { name: 'Show what is under zoo.ts' }).click();
+  await expect(zoo.locator('.finding-row')).toHaveCount(2);
 
   // j and k walk the list as it is drawn.
   for (const path of RISK_ORDER.slice(1)) {
@@ -75,7 +69,7 @@ test('opens on the file of the worst findings, its count on its row; j and k wal
   }
   await page.keyboard.press('k');
   await expect(page.locator('.file-path')).toHaveText('README.md');
-  // The arrows in the file's head too.
+  // The toolbar's arrows too.
   await page.getByRole('button', { name: 'The file before' }).click();
   await expect(page.locator('.file-path')).toHaveText('src/area.test.ts');
   await expect(page.locator('.file-position')).toHaveText('3 of 5');
@@ -106,18 +100,17 @@ async function openAnalyzing(page: Page): Promise<() => Promise<void>> {
   return () => page.unroute('**/api/graph');
 }
 
-/** The graph has arrived: its findings are counted on their row. */
-const graphShown = (page: Page) =>
-  expect(row(page, 'src/zoo.ts').locator('.files-findings')).toHaveText('2');
+/** The graph has arrived: its findings are under their file. */
+const graphShown = (page: Page) => expect(page.locator('.finding-row')).toHaveCount(2);
 
 test("keeps git's order while the change is analyzed, and the file picked open when it reorders", async ({
   page,
 }) => {
   const release = await openAnalyzing(page);
-  // Git's order meanwhile (decision 847), its first file open; no count yet.
+  // Git's order meanwhile (decision 847), its first file open; no finding yet.
   expect(await listed(page)).toEqual(GIT_ORDER);
   await expect(page.locator('.file-path')).toHaveText('README.md');
-  await expect(page.locator('.files-findings')).toHaveCount(0);
+  await expect(page.locator('.finding-row')).toHaveCount(0);
   await row(page, 'src/area.test.ts').click();
   await expect(page.locator('.file-path')).toHaveText('src/area.test.ts');
 

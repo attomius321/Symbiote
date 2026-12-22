@@ -666,6 +666,8 @@ export function App() {
           stale={stale}
           selected={selected}
           onToggleReviewed={toggleReviewed}
+          since={onlySince ? (ready.graph.since?.sha ?? null) : null}
+          onEverything={() => setSinceOnly(false)}
           project={project}
           onProject={setProject}
           collapsed={collapsed}

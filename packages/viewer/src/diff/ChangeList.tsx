@@ -173,6 +173,8 @@ export function ChangeList({
   stale,
   selected,
   commented,
+  since,
+  onEverything,
   project,
   onProject,
   collapsed,
@@ -190,6 +192,9 @@ export function ChangeList({
   selected: string | null;
   /** How many comments each symbol has. */
   commented: ReadonlyMap<string, number>;
+  /** The earlier head only the changes since which are listed (`--since`), or null for all. */
+  since: string | null;
+  onEverything: () => void;
   /** The one project shown (by folder), or null for all. */
   project: string | null;
   onProject: (folder: string | null) => void;
@@ -284,6 +289,14 @@ export function ChangeList({
             {plural(stale.size, 'symbol')} changed since you reviewed{' '}
             {stale.size === 1 ? 'it' : 'them'}
           </span>
+        </p>
+      )}
+      {since !== null && (
+        <p className="since-note">
+          <span>Only what changed since {since.slice(0, 7)}</span>{' '}
+          <button type="button" className="link" onClick={onEverything}>
+            Show everything
+          </button>
         </p>
       )}
       {only && (
