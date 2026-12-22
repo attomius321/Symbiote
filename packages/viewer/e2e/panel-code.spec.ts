@@ -128,6 +128,9 @@ test('a changed signature shows once, the removed parameter struck', async ({ pa
   await expect(signature.locator('del')).toHaveText([', verbose: boolean']);
   await expect(signature.locator('ins')).toHaveCount(0);
   await expect(signature.locator('del')).toHaveCSS('text-decoration-line', 'line-through');
+  // The text beam over what is read and copied, where the window's pointer is the arrow (V119).
+  await expect(signature).toHaveCSS('cursor', 'auto');
+  await expect(panel.locator('.symbol-code .text').first()).toHaveCSS('cursor', 'auto');
 });
 
 test('a long signature folds to the words around its change, and shows whole on a click', async ({

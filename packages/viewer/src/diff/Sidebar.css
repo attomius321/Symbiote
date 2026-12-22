@@ -240,6 +240,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
+  cursor: inherit;
 }
 
 /* Over the words' end while the pointer or the keyboard is on the row. */

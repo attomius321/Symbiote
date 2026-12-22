@@ -215,6 +215,7 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  cursor: auto;
 }
 
 /* A diff's syntax colours (V93, decision 889): on every diff's code, a file's and a symbol's. */

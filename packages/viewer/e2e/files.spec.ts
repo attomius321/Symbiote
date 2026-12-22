@@ -97,6 +97,9 @@ test('opens a review on its files; a comment on a line of a note is recorded wit
   await page.keyboard.press('Control+Enter');
   await expect(page.locator('.file-comments .draft-body')).toHaveText('When?');
   await expect(page.locator('.file-comments .draft-where')).toContainText('You on this line');
+  // The text beam over what is read and copied, where the window's pointer is the arrow (V119).
+  await expect(page.locator('.file-comments .draft-body')).toHaveCSS('cursor', 'auto');
+  await expect(diff(page).locator('.text').first()).toHaveCSS('cursor', 'auto');
 
   // The list has it under its file, by its place (V119); Finish Review counts it and records it.
   const row = fileItem(page, 'docs/notes.md').locator('.draft-row');

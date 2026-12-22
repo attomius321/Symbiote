@@ -25,6 +25,7 @@
   min-width: 0;
   padding-left: var(--hang, 0);
   text-indent: calc(-1 * var(--hang, 0));
+  cursor: auto;
 }
 
 .row-add {
@@ -485,6 +486,7 @@
   font: var(--size-caption) / 1.55 var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  cursor: auto;
 }
 
 .sig + .sig {
