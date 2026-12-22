@@ -9,15 +9,12 @@
 .workspace-field input,
 .skills-field input,
 .skills-field textarea,
-.checks-command,
+.settings-field,
 .reply textarea,
-.settings-editor textarea,
 .merge-change textarea,
 .git-field input,
 .git-field textarea,
 .git-commit-message,
-.hive-about textarea,
-.hive-budget input,
 .start-from-field {
   min-height: var(--height-control);
   padding: 0 9px;
@@ -50,15 +47,12 @@
 .workspace-field input:focus-visible,
 .skills-field input:focus-visible,
 .skills-field textarea:focus-visible,
-.checks-command:focus-visible,
+.settings-field:focus-visible,
 .reply textarea:focus-visible,
-.settings-editor textarea:focus-visible,
 .merge-change textarea:focus-visible,
 .git-field input:focus-visible,
 .git-field textarea:focus-visible,
 .git-commit-message:focus-visible,
-.hive-about textarea:focus-visible,
-.hive-budget input:focus-visible,
 .start-from-field:focus-visible,
 .search-input:focus-visible,
 .branches-filter:focus-visible,
@@ -76,11 +70,10 @@
 .comment-input,
 .workspace-field textarea,
 .reply textarea,
-.settings-editor textarea,
+textarea.settings-field,
 .skills-field textarea,
 .merge-change textarea,
-.git-commit-message,
-.hive-about textarea {
+.git-commit-message {
   padding: 8px 10px;
   font-size: var(--size-body);
   line-height: 1.4;
