@@ -603,7 +603,7 @@ What the label watch lets in waits in a queue, and goes on with no click while H
   labelled meanwhile come in the order of their labels. Hive off's question lists the waiting
   issues.
 
-Each classification's cost is in its `classified` line. The Issues page's **Queue** tab shows each
+Each classification's cost is in its `classified` line. The Issues page's **Queue** shows each
 issue's place, why it waits, when it was labelled and by whom, what the classifier spent on it,
 and today's classifications and their cost (`GET /api/issues/queue?since=<local midnight>`).
 `symbiote/issues/queue.json` keeps the queue's last look: each issue's state and why it waits.

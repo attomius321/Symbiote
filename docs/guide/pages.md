@@ -178,13 +178,18 @@ to spot the files that have grown too large.
 **Issues** (`u`) lists the issues of the GitHub or GitLab repository that `origin` points to. It
 only reads them: nothing is written to the forge.
 
-- **The list.** Each issue shows its number, title, labels, author, when it was last updated and
-  its comments. **Open** is the default; **Closed** and **All** are beside it. The search finds
-  words in titles, on the forge, so it covers every issue, not only the ones shown. The list shows
-  30 issues at a time: **Load more** reads the next 30.
+- **The list.** Each issue shows its title, when it was last updated, its number, author and labels,
+  then its comments, or the workspace started from it and how that goes. The menu in the toolbar
+  shows the **Open** issues, the **Closed** ones or **All**. The search under the list finds words in
+  titles, on the forge, so it covers every issue, not only the ones shown. The list shows 30 issues
+  at a time: **Load more** reads the next 30.
 - **One issue.** Pick one to read its text and its first 100 comments, with each author's role in
   the project (owner, member, contributor). **Open on GitHub** (or GitLab) opens it in the
   browser. The issue stays in the address (`/issues?number=12`).
+- **Start Workspace** opens the form of a new workspace with the issue as its brief: its title, its
+  text and its address, for you to read and change before an agent has them. If you had begun another
+  brief, Symbiote asks before it replaces that one. While a workspace from the issue is open, the
+  button is **Open Workspace**. In Hive mode, Hive starts the work instead: see below.
 - **Untrusted text.** Anyone can open an issue on a public repository. Symbiote shows its text
   without its HTML: images are links, never loaded, and links open in the browser.
 - **Tokens.** The page uses the tokens of [`symbiote pr`](review-and-ci.md#review-a-pull-or-merge-request).
@@ -198,7 +203,7 @@ If `origin` is missing, or is on neither GitHub nor GitLab, the page says so.
 (see [Classifying an issue](../reference/configuration.md#classifying-an-issue)). Its decision
 shows in two places:
 
-- **A row** carries a chip: **Taken**, **Held** (taken, but waiting for your click: it adds a
+- **A row** says it in a word: **Taken**, **Held** (taken, but waiting for your click: it adds a
   dependency, weakens a check, held hidden text, was cut, or its brief names your email or a folder
   of this machine), **Asked**, **Refused** or **Failed**.
   An issue never classified has none.
@@ -223,13 +228,13 @@ issue here. While the workspace is open, the issue offers no second start. A clo
 none either, landed or not: the card says to reopen it, and once reopened it is offered again.
 
 **The label watch.** With the [label watch](../reference/configuration.md#watching-a-label) on,
-each issue it judged carries **Let in** or **Left out** in its row; the chip's tip says who set
-the label. The issue's card says who set it, their access, and when the watch decided. An issue
+each issue it judged says **Let in** or **Left out** in its row; hover over it to see who set the
+label. Under its title, the issue says who set it, their access, and when the watch decided. An issue
 is let in only when someone with write access set the label: one set by a form, an outsider or a
 bot is left out. The page reads the verdicts when it opens and on **Refresh**.
 
-**The queue.** While the label watch is on, or an issue waits, the list has a **Queue** tab: the
-issues let in, in the order their labels were set (see [The issue
+**The queue.** While the label watch is on, or an issue waits, the menu in the toolbar has **Queue**
+too: the issues let in, in the order their labels were set (see [The issue
 queue](../reference/configuration.md#the-issue-queue)). Each row shows its place, its state and
 why it waits (a place among `hive.issues.atOnce`, a usage pause and when it ends, the precision
 bar, another issue's turn, Hive off), when it was labelled and by whom, and what the classifier

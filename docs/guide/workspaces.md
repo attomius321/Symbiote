@@ -291,19 +291,20 @@ not clean up a workspace while its worktree has changes that are not committed.
 
 A cleaned-up workspace goes to **History** (`h`, under Monitor in the sidenav). History lists
 them newest first, by the day they were cleaned up. Search them by title, branch or brief, or
-show one kind of work.
+show one kind of work. The line under the page's title says how many branches were merged this week
+and how long after its start a workspace typically was merged.
 
 ![History: three finished workspaces, the newest open with its activity from the first prompt to its commit](../images/history.png)
 
 Pick one to read it: its **Thread**, **Brief** and **Changes**, as its page showed
 them, with nothing to answer or run. Its commits are still shown after its branch is deleted:
-Symbiote finds them from the commit you approved, which the merge keeps. **Open the change** shows
+Symbiote finds them from the commit you approved, which the merge keeps. **Open the Change** shows
 those commits' files and graph, as comparing two commits in Git does. A workspace's old link
 (`/?branch=…`) opens it in History.
 
 A workspace Hive drove shows what it cost, in US dollars at list prices: its writer plus its
-reviews. The cost is on its row, where the agent's name is on other rows, and in its card's
-facts. Hover over it to see each part. A part that is not known is never counted as $0:
+reviews. The cost is at the end of its row, and in the line under its title when you pick it. Hover
+over it to see each part. A part that is not known is never counted as $0:
 
 | Shown | Means |
 |---|---|

@@ -199,7 +199,7 @@ and a workspace's page. In a change, only n and [ work.
 | n | Open **Start a workspace** |
 | g, s | Git, Settings |
 | a | Nucleus |
-| i | Skills |
+| i | Skills. ↑ and ↓ move between them in its list, and Ctrl+S saves the open one. |
 | m | Monitor |
 | u | Issues: the issues of `origin`'s GitHub or GitLab |
 | h | History: the cleaned-up workspaces. ↑ and ↓ move between them in its list. |
