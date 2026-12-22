@@ -425,9 +425,10 @@ one for the list. It keeps no copy of the file you chose. The next picture you c
 
 The background, the glass, the accent colour and the side of the window buttons are the same in
 every Symbiote on this machine, the [projects window](#the-projects-window) included. Symbiote's
-window keeps the theme, the text size and the commit details for every project you open in it. A
-browser keeps those three for one address. To have them again at the next start, give
-`symbiote view` the same `--port` each time.
+window keeps the theme, the text size and the commit details for every project you open in it. It
+also keeps which sidebars and inspectors you hid, and how wide you made them. A browser keeps all of
+these for one address. To have them again at the next start, give `symbiote view` the same `--port`
+each time.
 
 ![Settings, Appearance: seven backgrounds and None, the Glass slider, the theme, the accent colours, the text size, the commit details and the window buttons](../images/appearance.png)
 

@@ -1,17 +1,35 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, posix, win32 } from 'node:path';
 
-/** The viewer's own choices, kept in the page's storage, that the app keeps across runs. */
+/**
+ * The viewer's own choices, kept in the page's storage, that the app keeps across runs: what each page
+ * shows. A list's folds and Focus are a moment's (decision 941) and stay out; `state.test.ts` reads
+ * the viewer's source for a choice that is in neither list.
+ */
 export const CHOICES = [
+  // Settings: the theme, the text size (V87c), Git's commit details beside the commits or under them.
   'symbiote.viewer.theme',
-  // V87c: Settings' text size.
   'symbiote.viewer.text-size',
-  // Settings' Commit details: beside Git's commits or under them.
   'symbiote.viewer.details',
+  // The sidebar shown or hidden, a review's list too.
   'symbiote.viewer.sidenav',
   'symbiote.viewer.sidenav.diff',
+  // Each page's inspector shown or hidden (V119), and how wide the panes are.
+  'symbiote.viewer.overview',
   'symbiote.viewer.changes',
+  'symbiote.viewer.merge',
+  'symbiote.viewer.git-details',
+  'symbiote.viewer.live-details',
+  'symbiote.viewer.monitor-details',
+  'symbiote.viewer.skill',
+  'symbiote.viewer.review.facts',
+  'symbiote.viewer.review.symbol',
   'symbiote.viewer.widths',
+  // What a review's graph and a skill open on.
+  'symbiote.viewer.first-view',
+  'symbiote.viewer.summary-card',
+  'symbiote.viewer.small-map',
+  'symbiote.viewer.skills-view',
 ] as const;
 
 /** How many recent repositories are kept. */

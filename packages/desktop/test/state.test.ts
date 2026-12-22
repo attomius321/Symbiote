@@ -1,6 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CHOICES, configDir, placeWindow, readState, writeState, type Area } from '../src/state.js';
 
@@ -76,16 +77,29 @@ describe('readState and writeState', () => {
     });
   });
 
-  it("names the viewer's seven choices", () => {
-    expect([...CHOICES].sort()).toEqual([
-      'symbiote.viewer.changes',
-      'symbiote.viewer.details',
-      'symbiote.viewer.sidenav',
-      'symbiote.viewer.sidenav.diff',
-      'symbiote.viewer.text-size',
-      'symbiote.viewer.theme',
-      'symbiote.viewer.widths',
-    ]);
+  // Each run has a port of its own, so a page's storage starts empty: a choice not named in CHOICES
+  // is forgotten at each start (V119: an inspector hidden, where Git shows a commit's details).
+  it('keeps every choice the viewer keeps, but for a moment’s and the page’s key', () => {
+    const viewer = fileURLToPath(new URL('../../viewer/', import.meta.url));
+    const files = ['src', 'public'].flatMap((folder) =>
+      readdirSync(join(viewer, folder), { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.(tsx?|js)$/.test(file))
+        .map((file) => join(viewer, folder, file)),
+    );
+    const named = files.flatMap(
+      (file) => readFileSync(file, 'utf8').match(/symbiote\.viewer\.[a-z.-]*[a-z]/g) ?? [],
+    );
+    const left = [
+      // Good for one run.
+      'symbiote.viewer.key',
+      // A moment's work (decision 941).
+      'symbiote.viewer.focus',
+      'symbiote.viewer.done',
+      'symbiote.viewer.done-earlier',
+      'symbiote.viewer.hive-earlier',
+      'symbiote.viewer.settings-folds',
+    ];
+    expect([...CHOICES, ...left].sort()).toEqual([...new Set(named)].sort());
   });
 });
 

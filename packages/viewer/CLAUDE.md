@@ -384,6 +384,10 @@ Bitwarden's graph after any font change.
   else of a page moves or hides for it (`e2e/title-bar.spec.ts` compares the two page by page). What can be
   pressed there needs `-webkit-app-region: no-drag`, and what opens over it too: a drag region ignores
   the z-order.
+- **A choice kept in the browser is named for the window too** (V119). Each run has a port of its own, so
+  its storage starts empty, and the app puts back only the keys in `CHOICES`
+  (`packages/desktop/src/state.ts`): what a page shows, not a list's folds or Focus (decision 941).
+  `packages/desktop/test/state.test.ts` reads this package for a key that is in neither list.
 - **Every page fills the main area** (V72, decision 507): no `max-width` or centring of a page,
   nothing added above it on a tall window. A text that would read too wide fills its pane.
 - **A page in parts** (refactor/viewer-pages, decisions 955–957): the page's component keeps the

@@ -286,6 +286,9 @@ test('back and forward with Alt+arrows, zoom with Ctrl+= and Ctrl+0', async () =
 test('remembers the window, the zoom and the page’s choices for the next run', async () => {
   const first = await launch();
   await first.page.evaluate(() => window.localStorage.setItem('symbiote.viewer.theme', 'light'));
+  // Git's inspector hidden (V119): the window kept only the choices it knew by name.
+  await first.page.goto(new URL('/git', first.page.url()).href);
+  await first.page.getByRole('button', { name: 'Hide the inspector' }).click();
   await press(first.app, '=', ['control']);
   await expect.poll(() => zoomLevel(first.app)).toBe(1);
   await first.app.evaluate(({ BrowserWindow }) =>
@@ -299,14 +302,14 @@ test('remembers the window, the zoom and the page’s choices for the next run',
   expect(state).toMatchObject({
     window: { x: 40, y: 30, width: 1000, height: 700, maximized: false },
     zoom: 1,
-    choices: { 'symbiote.viewer.theme': 'light' },
+    choices: { 'symbiote.viewer.theme': 'light', 'symbiote.viewer.git-details': 'hidden' },
   });
 
   // Another server is another origin, with empty storage: the choices come back before the
   // page's own scripts read them.
   const other = await serveCommits();
   try {
-    const second = await launch(await addressOf(other));
+    const second = await launch(await addressOf(other, 'git'));
     expect(await second.page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
     expect(await zoomLevel(second.app)).toBe(1);
     expect(
@@ -314,6 +317,12 @@ test('remembers the window, the zoom and the page’s choices for the next run',
         BrowserWindow.getAllWindows()[0]?.getBounds(),
       ),
     ).toEqual({ x: 40, y: 30, width: 1000, height: 700 });
+    // Wide enough, zoomed, for the inspector to stand beside the page: it stays hidden.
+    await second.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]?.setBounds({ x: 0, y: 0, width: 1800, height: 1000 }),
+    );
+    await second.page.waitForFunction(() => window.innerWidth === 1500);
+    await expect(second.page.getByRole('button', { name: 'Show the inspector' })).toBeVisible();
   } finally {
     other.stop();
   }

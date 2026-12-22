@@ -213,8 +213,8 @@ while App renders, so the worker lays out the focused view first. A pick carried
 around the pick when the whole fit would draw its name under 11 px (`unreadablePick` in
 `Canvas.tsx`). `F` (Shift+f) goes to the whole change from any pick, fitted as the first layout is
 (`framing`), and from the whole change back to the riskiest finding; the choice is kept in the
-browser (`first-view` in `stored.ts`), and the page opens on it next time. A change with only
-infos, or none, opens as before, and `F` does nothing there.
+browser and by Symbiote's window (`FIRST_VIEW_KEY`), and the page opens on it next time. A change
+with only infos, or none, opens as before, and `F` does nothing there.
 
 Since V100 the page counts what its list says: a line per severity, infos as "notes" (968, amending
 839), since V119 among the change's facts. Each is a button: on either page it goes to the first

@@ -24,13 +24,13 @@ change"). The design is drawn and measured in `spikes/native-mac-design` (branch
 The terminal's first row starts 159 px down, under a title bar, a page head and a tab strip, and two
 bars stand under it: 37 rows at 1440 × 900, 62 at 2560 × 1360. Drawn: 62 px, 46 and 71 rows.
 
-**Goal**: the app looks as the glass drawings do, on every page and state, in both modes, both themes
-and in the projects window: one full-height sidebar, one toolbar, panes that meet at a hairline, an
-inspector that hides. The background behind the glass is the person's: a set of pictures, one of
-their own, or none, changed in Settings in one click and kept on this machine. What must not change:
-what each page can do, its addresses, its keys, its names for a screen reader, 15 px text with its
-three sizes (V87), pages that fill the window (507, 512), 24 px targets (V87), and that no button
-answers the agent for the person (828).
+**Goal**: the app looks as the glass drawings do, on every page and state, in both modes, both
+themes and in the projects window: one full-height sidebar, one toolbar, panes that meet at a
+hairline, an inspector that hides. The background behind the glass is the person's: a set of
+pictures, one of their own, or none, changed in Settings in one click and kept on this machine. What
+must not change: what each page can do, its addresses, its keys, its names for a screen reader, 15
+px text with its three sizes (V87), pages that fill the window (507, 512), 24 px targets (V87), and
+that no button answers the agent for the person (828).
 
 ## The material
 
@@ -42,12 +42,12 @@ answers the agent for the person (828).
 - **Glass only for what floats**: the sidebar, the toolbar, the inspector, and what opens. Never
   glass on glass. The terminal and the pages keep a nearly solid ground.
 - **The blur is made ahead of time.** The picture behind the window is already soft, so the sidebar
-  and the inspector cost no blur. Only the toolbar over scrolling content, and what opens, blur live.
-  Measured on the drawings in Symbiote's Electron, in software at 2560 × 1360: a terminal that prints
-  30 times a second takes 59 % of a core against 30 % solid, at 60 frames a second; all live takes
-  110 % and drops to 56.
-- **A rim that bends** what lies behind a pop-over or a menu: an SVG displacement filter, made once a
-  size. Chromium alone draws it; elsewhere it is plain frost.
+  and the inspector cost no blur. Only the toolbar over scrolling content, and what opens, blur
+  live. Measured on the drawings in Symbiote's Electron, in software at 2560 × 1360: a terminal that
+  prints 30 times a second takes 59 % of a core against 30 % solid, at 60 frames a second; all live
+  takes 110 % and drops to 56.
+- **A rim that bends** what lies behind a pop-over or a menu: an SVG displacement filter, made once
+  a size. Chromium alone draws it; elsewhere it is plain frost.
 - **Type**: Inter in place of Geist, the system's own font on a Mac. The stack is chosen by platform
   before the first paint, because a family Linux lacks costs 283–900 ms (V29a).
 
@@ -58,8 +58,8 @@ answers the agent for the person (828).
   paste one. None gives the solid look. Under the tiles, the slider from clear to tinted, and the
   accent. ⌘K has "Background" too: the arrows show each, Return keeps it, Esc puts the old one back.
 - **The pictures** are Symbiote's own, made by `scripts/viewer/backgrounds.py` (from the spike's
-  `wall.py`), each for dark and for light: a soft copy (480 px, about 5 KB) and a small sharp one for
-  its tile.
+  `wall.py`), each for dark and for light: a soft copy (480 px, about 5 KB) and a small sharp one
+  for its tile.
 - **One's own picture** is made ready in the page: a canvas draws it at 480 px, blurs it, and keeps
   its light in a band, one copy a theme, so words stay readable over any picture, a white one or a
   black one too. Only those copies and a small sharp one are sent to Symbiote's own server and kept;
@@ -79,8 +79,8 @@ answers the agent for the person (828).
   line, what is going on in the middle, views, commands. The title bar and the status bar go.
 - **The middle says what waits or what happens**: the terminal bar's words (V89), and Nucleus's
   Confirm on every page (361). A click opens the words in full, the keys that answer, and the way to
-  the next that waits. Confirm and Decline stand in it; for the agent's own question there is still no
-  button (828).
+  the next that waits. Confirm and Decline stand in it; for the agent's own question there is still
+  no button (828).
 - **Notices** (the status bar's line) come as a notification at the top right, gone after 6 seconds,
   an error until it is closed.
 - **The window's buttons** stand at the left on Linux too, or at the right: a setting.
@@ -101,10 +101,11 @@ Hive mode, a batch of asks, Git's uncommitted changes, a review's comments) take
 2. **Nothing lost**: every spec that is about what a page does passes, its selectors changed only
    where the element moved. Each control of "Where each thing goes" is found by a test at its new
    place.
-3. **Legibility**: the spike's pixel check run on the app itself: each word against the pixels behind
-   it, every page, both themes, every background and a white and a black picture of one's own.
-4. **Looked at**: every page and state at 1×, dark and light, 1440 × 900 and 2560 × 1360, against the
-   drawings.
+3. **Legibility**: the spike's pixel check run on the app itself: each word against the pixels
+   behind it, every page, both themes, every background and a white and a black picture of one's
+   own.
+4. **Looked at**: every page and state at 1×, dark and light, 1440 × 900 and 2560 × 1360, against
+   the drawings.
 5. **Cost**: a terminal that prints and one that scrolls, in software, against `main`; the first
    paint against today's.
 
@@ -190,69 +191,75 @@ whole window, which the spike proposed and did not draw.
 What differs from the plan above, and why. Where nothing is said, the page is as drawn.
 
 **The material**
-- **The blur was not the whole cost.** A glass pane has no solid ground, so Chromium drew it again at
-  every scrolled frame: 72 % of a core for a page that scrolls. Each pane that scrolls is a layer of
-  its own now (1274), and `page-frame.spec.ts` fails for one that is not.
-- **Round corners are cut where they stand.** On Linux a floating window is transparent. Clipping it as
-  a whole to round corners made the processor draw everything twice. Whatever stands in a corner has the
-  corner instead, and `e2e/corners.ts` reads the pixels of all four on every page.
-- **Light glass needed its own values.** A white wash on a nearly white page is no ground, so a pane has
-  dark washes there. State colours have values of their own in the panes, and there is a colour for
-  words on a picked row (`--text-on`, `--muted-on`, `--error-on`).
-- **Scrollbars keep their room.** Playwright hides scrollbars, so no test had seen that nine panes moved
-  their content 10 px as they began to scroll. The room is part of a pane's right inset now, and the
-  browser tests show scrollbars.
-- **Rows under the terminal's toolbar are left out** (1271): the plan said so if they cost, and they do.
-  The terminal is as cheap as before because of it.
+- **The blur was not the whole cost.** A glass pane has no solid ground, so Chromium drew it again
+  at every scrolled frame: 72 % of a core for a page that scrolls. Each pane that scrolls is a layer
+  of its own now (1274), and `page-frame.spec.ts` fails for one that is not.
+- **Round corners are cut where they stand.** On Linux a floating window is transparent. Clipping it
+  as a whole to round corners made the processor draw everything twice. Whatever stands in a corner
+  has the corner instead, and `e2e/corners.ts` reads the pixels of all four on every page.
+- **Light glass needed its own values.** A white wash on a nearly white page is no ground, so a pane
+  has dark washes there. State colours have values of their own in the panes, and there is a colour
+  for words on a picked row (`--text-on`, `--muted-on`, `--error-on`).
+- **Scrollbars keep their room.** Playwright hides scrollbars, so no test had seen that nine panes
+  moved their content 10 px as they began to scroll. The room is part of a pane's right inset now,
+  and the browser tests show scrollbars.
+- **Rows under the terminal's toolbar are left out** (1271): the plan said so if they cost, and they
+  do. The terminal is as cheap as before because of it.
 
 **The background**
-- It is as planned. Your system's setting for less transparency gives the solid look, and Settings says
-  why. One's own picture is kept as three small copies of 0.8 to 5 KB.
+- It is as planned. Your system's setting for less transparency gives the solid look, and Settings
+  says why. One's own picture is kept as three small copies of 0.8 to 5 KB.
 
 **The window**
-- **The toolbar follows its page's width** (1273), not the window's. A workspace's toolbar has its next
-  step alone; what else it can do is in the ⋯ menu and in ⌘K.
-- **Under 900 px** the sidebar opens over the page.
+- **The toolbar follows its page's width** (1273), not the window's. A workspace's toolbar has its
+  next step alone; what else it can do is in the ⋯ menu and in ⌘K.
+- **Under 900 px** the sidebar opens over the page. Its list ends at a hairline once it is scrolled.
 - **What opens** unfolds from the button pressed (1272), and no tooltip covers an open menu.
-- **⌘K** has more than was drawn: a magnifier in the sidebar (1270), Theme and Accent beside Background,
-  the sections of Settings, finished workspaces, and a search of the forge's issues. "Next Waiting" is
-  left out: the first thing that waits is already what Return opens.
+- **It remembers what each page shows.** The app kept six choices by name, so every inspector hidden
+  came back at the next start. It keeps 19 now: the inspectors, Commit details, and what a review
+  and a skill open on. A list's folds and Focus stay a moment's, as V97's decision 941 has it.
+- **⌘K** has more than was drawn: a magnifier in the sidebar (1270), Theme and Accent beside
+  Background, the sections of Settings, finished workspaces, and a search of the forge's issues.
+  "Next Waiting" is left out: the first thing that waits is already what Return opens.
 
 **A workspace and a merge**
-- An approved workspace says "not merged yet". It said "ask your agent to merge it" beside its own Merge
-  button.
-- A merge is three views, **Steps**, **Conflicts** (once it conflicted) and **Log**. The spike drew the
-  steps only. Every conflicting file stands in one list, the one to look at first at the top.
+- An approved workspace says "not merged yet". It said "ask your agent to merge it" beside its own
+  Merge button.
+- A merge is three views, **Steps**, **Conflicts** (once it conflicted) and **Log**. The spike drew
+  the steps only. Every conflicting file stands in one list, the one to look at first at the top.
 - In Hive's Run view an older round is the one step it came to; its heading opens it.
 
 **A review**
 - One list stands on both of its pages, and the round ends in **Finish Review…** (1284, 1285).
-- The picked symbol's lines go around the cards (1286). The drawing had no change large enough to need it.
+- The picked symbol's lines go around the cards (1286). The drawing had no change large enough to
+  need it.
 - "Check first" stays in the band over the graph (1247), where the drawing had none.
 
 **The other pages**
-- **Live** was drawn once. Built, it says whose turn it is by where a group stands (1279). It has 5,800
-  lines fewer, its tests counted.
-- **Git** keeps every command: comparing two commits, going to HEAD and the keys' help are in the ⋯ menu.
+- **Live** was drawn once. Built, it says whose turn it is by where a group stands (1279). It has
+  5,800 lines fewer, its tests counted.
+- **Git** keeps every command: comparing two commits, going to HEAD and the keys' help are in the ⋯
+  menu. Names that do not fit on a commit's row fold into a count.
 - **Issues**: Start Workspace, new on this page, opens the form with the issue as its brief. It asks
   before it replaces a brief already begun.
 - **The Monitor** has no "Changed in 9 commits": its data does not say it.
-- **Nucleus and Scribe** say nothing while their terminal takes the next question. What goes on stands in
-  the toolbar's middle.
+- **Nucleus and Scribe** say nothing while their terminal takes the next question. What goes on
+  stands in the toolbar's middle.
 - **Nucleus becoming Alpha Ceph** letter by letter (V86) is gone (1278).
 
-**Hive** has no ground of its own: red is its accent, and the word Hive stands by the project (1266).
+**Hive** has no ground of its own: red is its accent, and the word Hive stands by the project
+(1266).
 
-**Words**: `findingMessage` turns a finding into the page's sentence, and `apostrophes.test.ts` reads
-every string of the viewer (1276).
+**Words**: `findingMessage` turns a finding into the page's sentence, and `apostrophes.test.ts`
+reads every string of the viewer (1276).
 
-**Gone because nothing used it**: 26 icons, the vendors' marks and those of the five kinds of work among
-them; the figures and their bars; the tables' and the badges' styles.
+**Gone because nothing used it**: 26 icons, the vendors' marks and those of the five kinds of work
+among them; the figures and their bars; the tables' and the badges' styles.
 
 ### Results
 
-**What a page is made of**, counted by the spike's function on the built app in the solid look, as the
-drawings were (1440 × 900, dark, the same project). Today → drawn → built:
+**What a page is made of**, counted by the spike's function on the built app in the solid look, as
+the drawings were (1440 × 900, dark, the same project). Today → drawn → built:
 
 | Page | Boxes | State pills | Texts cut short |
 |---|---|---|---|
@@ -269,20 +276,20 @@ drawings were (1440 × 900, dark, the same project). Today → drawn → built:
 | Hive, Overview | 8 → 2 → 3 | 6 → 0 → 0 | 17 → 0 → 0 |
 | Hive, a run | 6 → 2 → 2 | 7 → 0 → 1 | 3 → 3 → 3 |
 
-The one pill left on a page is a control: the toolbar's middle, a switch, the zoom's track. Live's cut
-texts are real titles longer than their card. The graph's boxes are its cards.
+The one pill left on a page is a control: the toolbar's middle, a switch, the zoom's track. Live's
+cut texts are real titles longer than their card. The graph's boxes are its cards.
 
-**The terminal**: 46 rows at 1440 × 900 and 71 at 2560 × 1360, from 37 and 62; two fewer with a second
-terminal open. 126 columns without the inspector, 84 with it, from 119 and 80.
+**The terminal**: 46 rows at 1440 × 900 and 71 at 2560 × 1360, from 37 and 62; two fewer with a
+second terminal open. 126 columns without the inspector, 84 with it, from 119 and 80.
 
-**Every word can be read.** The spike's pixel check ran on the app itself, 85 pages in both themes. It
-read them over 14 looks at 1440 × 900 and 8 at 2560 × 1360, a white and a black picture of one's own
-among them. It read 16 pages more in the other six accents. That is about 562,000 words and icons. The
-first run found 2,859 under their contrast (4.5:1 for words, 3:1 for icons), the last none.
-`legible.spec.ts` keeps 26 of those states, in both themes.
+**Every word can be read.** The spike's pixel check ran on the app itself, 85 pages in both themes.
+It read them over 14 looks at 1440 × 900 and 8 at 2560 × 1360, a white and a black picture of one's
+own among them. It read 16 pages more in the other six accents. That is about 562,000 words and
+icons. The first run found 2,859 under their contrast (4.5:1 for words, 3:1 for icons), the last
+none. `legible.spec.ts` keeps 26 of those states, in both themes.
 
-**The cost**, on Symbiote's own Electron window with the processor drawing, as on WSL. Share of one core,
-medians of 3 runs, `main` → V119; 60 frames a second in all of them:
+**The cost**, on Symbiote's own Electron window with the processor drawing, as on WSL. Share of one
+core, medians of 3 runs, `main` → V119; 60 frames a second in all of them:
 
 | | Maximized, 2560 × 1360 | Floating, 1440 × 900 |
 |---|---|---|
@@ -291,16 +298,17 @@ medians of 3 runs, `main` → V119; 60 frames a second in all of them:
 | A terminal scrolls | 27.3 → 24.4 % | 24.4 → 25.9 % |
 | A page scrolls | 40.3 → 56.5 % | 24.4 → 36 % |
 
-A page that scrolls costs more: its toolbar blurs what passes under it. In the solid look it costs 28 %.
-The window's first paint: 72 → 80–88 ms.
+A page that scrolls costs more: its toolbar blurs what passes under it. In the solid look it costs
+28 %. The window's first paint: 72 → 80–88 ms.
 
 **A large review** (Bitwarden, 1,288 symbols): select 85 → 85 ms, mark reviewed 34 → 34 ms, pan 62
-frames a second in both. First paint 213 → 227 ms; about 8 ms of it is lost before the graph arrives, and
-I did not trace why. Opening the pick with the most lines, 452: 796 → 895 ms.
+frames a second in both. First paint 213 → 227 ms; about 8 ms of it is lost before the graph
+arrives, and I did not trace why. Opening the pick with the most lines, 452: 796 → 895 ms.
 
-**Live**, main-thread time a second: idle 9.6 → 4.9 ms, in Hive mode 9.3 → 5.3; with a hand-off every 2 s
-37.4 → 37.8, in Hive mode 62.5 → 35.7.
+**Live**, main-thread time a second: idle 9.6 → 4.9 ms, in Hive mode 9.3 → 5.3; with a hand-off
+every 2 s 37.4 → 37.8, in Hive mode 62.5 → 35.7.
 
-**Size**: stylesheets 23,046 → 16,668 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The seven
-pictures are 148 KB in 28 files, and a page loads one of about 5 KB. `@fontsource-variable/inter` took
-the place of `@fontsource-variable/geist` (OFL-1.1): 48 KB of Latin instead of 29.
+**Size**: stylesheets 23,046 → 16,668 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The
+seven pictures are 148 KB in 28 files, and a page loads one of about 5 KB.
+`@fontsource-variable/inter` took the place of `@fontsource-variable/geist` (OFL-1.1): 48 KB of
+Latin instead of 29.

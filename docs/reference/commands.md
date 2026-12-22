@@ -256,8 +256,8 @@ which finds anything by its name, and the keys of your browser or of the window.
 - **To paste an image**, press Ctrl+V (on macOS, Cmd+V).
 
 **Split**, in the toolbar, shows the agent and a shell side by side, and stays on through a reload.
-**Focus**, under **⋯**, shows the page alone, with no sidebar and no inspector. Symbiote remembers
-it in this browser for every workspace. Neither has a key.
+**Focus**, under **⋯**, shows the page alone, with no sidebar and no inspector, in every workspace.
+Neither has a key.
 
 The projects window (`symbiote-nexus`) has keys of its own:
 

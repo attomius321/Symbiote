@@ -101,7 +101,7 @@ Above the graph, a summary says what the change is for and where to start:
 - **Check first**, the worst error or warning. Click it to select its symbol. If there is neither,
   one line counts the notes.
 
-The arrow at the summary's end folds it to one line. Your browser remembers the choice.
+The arrow at the summary's end folds it to one line. Symbiote remembers the choice.
 
 ### The cards and the lines
 
