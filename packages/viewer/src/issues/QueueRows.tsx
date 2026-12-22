@@ -104,10 +104,10 @@ export function QueueRows({
           </ol>
         </div>
       )}
-      <div className="issues-note issues-queue-note" role="note">
+      <div className="list-note issues-queue-note" role="note">
         {queueNote(queue)}
       </div>
-      {queue.problem && <p className="issues-note error">{queue.problem}</p>}
+      {queue.problem && <p className="list-note error">{queue.problem}</p>}
     </>
   );
 }

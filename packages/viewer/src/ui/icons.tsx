@@ -263,6 +263,14 @@ export const HelpIcon = () => (
   </Icon>
 );
 
+/** As it reads, not as it is written (V119): a skill's preview. */
+export const EyeIcon = () => (
+  <Icon>
+    <path d="M2.2 10S5 4.9 10 4.9 17.8 10 17.8 10 15 15.1 10 15.1 2.2 10 2.2 10z" />
+    <circle cx="10" cy="10" r="2.4" />
+  </Icon>
+);
+
 /** Not on the canvas (V107). */
 export const EyeOffIcon = () => (
   <Icon>

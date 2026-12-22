@@ -97,10 +97,13 @@ export function useInspector(
 export function InspectorButton({
   state,
   what = 'the inspector',
+  disabled = false,
 }: {
   state: InspectorState;
   /** What it holds, where that has a name of its own: "the details". */
   what?: string;
+  /** What is picked has nothing to show in it: the button keeps its place, grey. */
+  disabled?: boolean;
 }) {
   const label = `${state.shown ? 'Hide' : 'Show'} ${what}`;
   return (
@@ -108,7 +111,8 @@ export function InspectorButton({
       type="button"
       className="icon-button inspector-toggle"
       aria-label={label}
-      aria-pressed={state.shown}
+      aria-pressed={state.shown && !disabled}
+      disabled={disabled}
       {...tip(label, { keys: ']', side: 'bottom' })}
       onClick={state.toggle}
     >

@@ -43,15 +43,6 @@
   min-height: 0;
 }
 
-.history-note {
-  flex: none;
-  margin: 0;
-  padding: 10px 22px;
-  border-top: 1px solid var(--line);
-  font-size: var(--size-caption);
-  line-height: 1.4;
-}
-
 /* ---- the one picked: its name, a line in words, its views ---- */
 
 .history-workspace {

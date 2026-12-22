@@ -285,7 +285,7 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
             </div>
           )}
           {error && (
-            <p className="history-note error" role="alert">
+            <p className="list-note error" role="alert">
               Not read again: {error}
             </p>
           )}

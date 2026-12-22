@@ -294,7 +294,7 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
             />
           )}
           {!onQueue && note && (
-            <p className="issues-note" role="note">
+            <p className="list-note" role="note">
               {note}
             </p>
           )}

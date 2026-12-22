@@ -116,21 +116,6 @@
   min-height: 0;
 }
 
-/* What holds for the whole list: read without a token, what holds the queue. */
-.issues-note {
-  flex: none;
-  margin: 0;
-  padding: 10px 22px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: 1.4;
-}
-
-.issues-note.error {
-  color: var(--error);
-}
-
 /* ---- the queue (HV13b, decision 1115): each issue's place, and why it waits, whole ---- */
 
 .issues-queue-rows .issues-row {
