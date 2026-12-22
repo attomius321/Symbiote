@@ -9,9 +9,9 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { finishReview } from './review-page.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { textAt } from './terminal.js';
+import { finishReview } from './review-page.js';
 
 // Starting a workspace from the commits page (V18a): a branch, its worktree beside the repository,
 // the record, and the agent started there — a fake Claude Code, never a real one.
@@ -2134,7 +2134,10 @@ test('Merge on an approved workspace: Symbiote merges it in its own worktree, La
   await expect(panel(page, branch).getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
 
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  await finishReview(page, 'Approve');
+  // The review is under the files on the Files page (V90): nothing to open.
+  await expect(page.locator('.files-side .review-tab')).toBeVisible();
+  await page.getByLabel('Approve').check();
+  await page.getByRole('button', { name: 'Finish review' }).click();
   await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(branch)}`);
 
@@ -2229,7 +2232,10 @@ test('Merge into merges into the branch picked in its dropdown, not main', async
   symbiote.report(branch, 'Done: half() in src/half.ts.');
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  await finishReview(page, 'Approve');
+  // The review is under the files on the Files page (V90): nothing to open.
+  await expect(page.locator('.files-side .review-tab')).toBeVisible();
+  await page.getByLabel('Approve').check();
+  await page.getByRole('button', { name: 'Finish review' }).click();
   await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
   const main = git('rev-parse', 'main');
   git('branch', 'release', main);
@@ -2271,7 +2277,10 @@ async function approvedWorkspace(page: Page) {
   symbiote.report(branch, 'Done: half() in src/half.ts.');
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  await finishReview(page, 'Approve');
+  // The review is under the files on the Files page (V90): nothing to open.
+  await expect(page.locator('.files-side .review-tab')).toBeVisible();
+  await page.getByLabel('Approve').check();
+  await page.getByRole('button', { name: 'Finish review' }).click();
   await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
   return { branch, tip };
 }

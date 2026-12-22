@@ -371,9 +371,10 @@ test('finishes a review: changes requested for the agent, then approved to merge
   ).toBeVisible();
   await page.goto(`${symbiote.url}?merge=agent`);
   const entry = page.getByRole('region', { name: 'Merge of agent' });
-  await expect(entry.locator('.merge-row-state')).toHaveText(/^Merged, not checked/);
+  const state = entry.locator('.merge-capsule .capsule-says');
+  await expect(state).toContainText('Ready to land');
   await entry.getByRole('button', { name: 'Land', exact: true }).click();
-  await expect(entry.locator('.merge-row-state')).toHaveText(/^Landed: main is at [0-9a-f]{7}$/);
+  await expect(state).toContainText('Landed');
   const merge = git('rev-parse', 'main');
   expect(git('log', '-1', '--format=%P%n%s', merge)).toBe(
     `${main} ${fix}\nMerge agent: Agent: square returns early for 0`,
@@ -392,7 +393,7 @@ test('finishes a review: changes requested for the agent, then approved to merge
   await page.goto(`${symbiote.url}git`);
   await expect(
     row(page, 'Agent: square returns early').locator('.ref-review').first(),
-  ).toHaveAttribute('data-tip', 'Approved · merged into main');
+  ).toHaveAttribute('data-tip', 'Approved, merged into main');
 });
 
 test('says a branch will conflict with main; resolved on the branch, only its commit is new (V17)', async ({
