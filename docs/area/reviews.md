@@ -125,7 +125,8 @@ both of its sides, **Files** and **Graph** (key `g`; `?view=graph` keeps it on r
 - **The toolbar** (`PageHead`): back, the title (the workspace's or the request's, else the
   commits compared), the branch and what it goes into, the switch, previous and next, **Open in VS
   Code**, **⋯** (the next file not viewed, the next change not reviewed), **Finish Review…**, the
-  inspector's button (`]`). Under 760 px previous and next give way.
+  inspector's button (`]`). Under 740 px the toolbar takes two lines, and Finish Review hangs from
+  the toolbar, not from its button.
 - **The list** stands in the sidebar's place (`PageSidebar`), the same on both pages: **Files**,
   with each file's findings and comments under it, and **Changes**, with the search. `[` hides it.
   At its foot is how far the review is.
