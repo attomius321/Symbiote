@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { ACCENTS as KEPT_ACCENTS, BACKGROUNDS as KEPT } from '../../nexus/src/appearance.js';
 import { describe, expect, it } from 'vitest';
 import { ACCENTS, BACKGROUNDS } from '../src/shell/appearance.js';
-import { runLook } from './look-page.js';
+import { runLook, type PageGiven } from './look-page.js';
 
 const HILLS = { background: 'hills', glass: 30, accent: 'blue', buttons: 'left' } as const;
 const served = (look: object) => JSON.stringify({ ...HILLS, ...look });
@@ -74,6 +74,81 @@ describe('the look before the first paint (V119, decisions 1253, 1259)', () => {
     expect(runLook({ platform: 'MacIntel' }).marks.platform).toBe('mac');
     expect(runLook({ platform: 'Win32' }).marks.platform).toBe('windows');
     expect(runLook({ app: { platform: 'darwin' }, platform: 'x' }).marks.platform).toBe('mac');
+  });
+});
+
+// The projects window (packages/nexus) shows each Symbiote in a frame of its own: one window to the
+// person, so one look. It names its frames; the name is there before the page's first paint.
+describe("in the projects window's frame (V119, decision 1259)", () => {
+  const NAME = 'symbiote-projects ';
+  const framed = (look: object, given: PageGiven = {}) =>
+    runLook({ ...given, framed: true, name: NAME + JSON.stringify(look) });
+
+  it("is marked, in the window's theme and text size, whatever this address kept", () => {
+    const page = framed(
+      { theme: 'light', textSize: 'large' },
+      { stored: { 'symbiote.viewer.theme': 'dark', 'symbiote.viewer.text-size': 'compact' } },
+    );
+    expect(page.marks).toMatchObject({ framed: '', theme: 'light', textSize: 'large' });
+    expect(page.style['--wall']).toContain('hills-light');
+    expect(framed({ theme: 'system' }, { light: true }).look.theme).toBe('system');
+    // Nothing to say yet: the window has this look.
+    expect(page.said).toEqual([]);
+  });
+
+  it('is not in a frame of another page, nor in a window that has the name', () => {
+    expect(runLook({ framed: true }).marks.framed).toBeUndefined();
+    expect(runLook({ framed: true, name: 'preview' }).marks.framed).toBeUndefined();
+    const alone = runLook({ name: `${NAME}{"theme":"light"}` });
+    expect(alone.marks).toMatchObject({ theme: 'dark' });
+    expect(alone.marks.framed).toBeUndefined();
+    alone.look.showTheme('light');
+    expect(alone.said).toEqual([]);
+    // A name cut short is still the window's: the defaults.
+    expect(runLook({ framed: true, name: `${NAME}{"the` }).marks).toMatchObject({
+      framed: '',
+      theme: 'dark',
+    });
+  });
+
+  it('says a change made here to the window, and its next page starts with it', () => {
+    const page = framed({ theme: 'dark' });
+    page.look.showTheme('light');
+    expect(page.said).toEqual([{ symbiote: 'look', theme: 'light', appearance: HILLS }]);
+    page.look.showTextSize('large');
+    page.look.show({ ...HILLS, background: 'sea' });
+    expect(page.said.at(-1)).toEqual({
+      symbiote: 'look',
+      theme: 'light',
+      textSize: 'large',
+      appearance: { ...HILLS, background: 'sea' },
+    });
+    const next = runLook({ framed: true, name: page.name() });
+    expect(next.marks).toMatchObject({ theme: 'light', textSize: 'large' });
+  });
+
+  it("follows the window's, without saying it back", () => {
+    const page = framed({ theme: 'dark', textSize: 'large' });
+    page.message({ symbiote: 'look', theme: 'light', appearance: { ...HILLS, accent: 'green' } });
+    expect(page.marks).toMatchObject({ theme: 'light', accent: 'green' });
+    expect(page.marks.textSize).toBeUndefined();
+    expect(page.look.appearance.accent).toBe('green');
+    expect(page.said).toEqual([]);
+    // The page's own code hears of it: Settings shows the choice.
+    expect(page.told()).toBe(1);
+    expect(runLook({ framed: true, name: page.name() }).marks.theme).toBe('light');
+  });
+
+  it('follows nobody else', () => {
+    const light = { symbiote: 'look', theme: 'light', appearance: HILLS };
+    const page = framed({ theme: 'dark' });
+    page.message(light, 'other');
+    page.message({ type: 'webpackOk' });
+    page.message(null);
+    expect(page.marks.theme).toBe('dark');
+    const alone = runLook();
+    alone.message(light, 'other');
+    expect(alone.marks.theme).toBe('dark');
   });
 });
 

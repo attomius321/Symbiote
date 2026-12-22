@@ -19,16 +19,13 @@ export function promptFrom(
 const EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 /**
- * What an ask is for, in words (V48): a question and its options, or the permission to run a
- * command, to edit a file (inside the worktree, by its path there) or to use a tool.
+ * What a permission is for: to run a command, to edit a file (inside the worktree, by its path
+ * there) or to use a tool.
  */
-export function askedFor(entry: Extract<ThreadEntry, { kind: 'asks' }>, worktree?: string): string {
-  if (entry.questions) {
-    const asked = entry.questions.map((q) =>
-      q.options.length > 0 ? `${q.question} — ${q.options.join(' · ')}` : q.question,
-    );
-    return `Asks: ${asked.join('; ')}`;
-  }
+export function asksToDo(
+  entry: Extract<ThreadEntry, { kind: 'asks' }>,
+  worktree?: string,
+): { verb: 'run' | 'edit' | 'use'; subject: string } {
   let input: { command?: unknown; file_path?: unknown } = {};
   try {
     input = (JSON.parse(entry.input ?? '') as typeof input | null) ?? {};
@@ -36,14 +33,26 @@ export function askedFor(entry: Extract<ThreadEntry, { kind: 'asks' }>, worktree
     // Cut at 4 KB, or not JSON: only the tool is shown.
   }
   if (entry.tool === 'Bash' && typeof input.command === 'string') {
-    return `Permission to run ${input.command}`;
+    return { verb: 'run', subject: input.command };
   }
   if (EDITS.has(entry.tool) && typeof input.file_path === 'string') {
     const path = input.file_path;
     const inside = worktree && [`${worktree}/`, `${worktree}\\`].find((p) => path.startsWith(p));
-    return `Permission to edit ${inside ? path.slice(inside.length) : path}`;
+    return { verb: 'edit', subject: inside ? path.slice(inside.length) : path };
   }
-  return `Permission to use ${entry.tool}`;
+  return { verb: 'use', subject: entry.tool };
+}
+
+/** What an ask is for, in words (V48): a question and its options, or the permission it asks. */
+export function askedFor(entry: Extract<ThreadEntry, { kind: 'asks' }>, worktree?: string): string {
+  if (entry.questions) {
+    const asked = entry.questions.map((q) =>
+      q.options.length > 0 ? `${q.question} — ${q.options.join(' · ')}` : q.question,
+    );
+    return `Asks: ${asked.join('; ')}`;
+  }
+  const { verb, subject } = asksToDo(entry, worktree);
+  return `Permission to ${verb} ${subject}`;
 }
 
 /**

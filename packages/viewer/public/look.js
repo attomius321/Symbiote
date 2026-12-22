@@ -21,6 +21,27 @@
     }
   };
 
+  // In the projects window's frame a page is one window with it (decision 1259): that window's
+  // picture shows through (`data-framed`, ui/glass.css), and what is chosen in one is the other's. It
+  // names its frames, with the theme and the text size, which are kept for its address and not for
+  // this one; a frame's name stays from page to page.
+  const FRAME = 'symbiote-projects ';
+  const framed = window.parent !== window && window.name.startsWith(FRAME);
+  /** What this browser keeps, or the window around it has: the theme, the text size. */
+  const kept = () => {
+    if (!framed) {
+      return {
+        theme: stored('symbiote.viewer.theme'),
+        textSize: stored('symbiote.viewer.text-size'),
+      };
+    }
+    try {
+      return JSON.parse(window.name.slice(FRAME.length));
+    } catch {
+      return {};
+    }
+  };
+
   /** What this machine shows, as the server wrote it; the defaults where nothing did. */
   let shown = { background: 'hills', glass: 30, accent: 'blue', buttons: 'left' };
   try {
@@ -41,6 +62,29 @@
     // Asked for now: the page that shows it is not drawn yet.
     new Image().src = folder + name;
   };
+  const drawTheme = () => {
+    root.dataset.theme = choice === 'system' ? (light.matches ? 'light' : 'dark') : choice;
+    wall();
+  };
+  const drawAppearance = () => {
+    root.toggleAttribute('data-glass', shown.background !== 'none' && !solid.matches);
+    root.style.setProperty('--g', String(shown.glass / 100));
+    root.dataset.accent = shown.accent;
+    root.dataset.buttons = shown.buttons;
+    wall();
+  };
+
+  /** While the page starts, and while it follows the window it is framed in. */
+  let quiet = true;
+  /** A framed page's look for its next page and, chosen here, for the window: a look, no more. */
+  const changed = () => {
+    if (!framed) return;
+    const { textSize } = root.dataset;
+    window.name = FRAME + JSON.stringify({ theme: choice, textSize });
+    if (quiet) return;
+    const message = { symbiote: 'look', theme: choice, textSize, appearance: shown };
+    window.parent.postMessage(message, '*');
+  };
 
   const look = {
     folder,
@@ -50,11 +94,8 @@
     /** Shows `appearance` now. */
     show(appearance) {
       shown = appearance;
-      root.toggleAttribute('data-glass', shown.background !== 'none' && !solid.matches);
-      root.style.setProperty('--g', String(shown.glass / 100));
-      root.dataset.accent = shown.accent;
-      root.dataset.buttons = shown.buttons;
-      wall();
+      drawAppearance();
+      changed();
     },
     get theme() {
       return choice;
@@ -62,8 +103,14 @@
     /** Shows a theme now; `system` follows the system's scheme from here on. */
     showTheme(theme) {
       choice = theme === 'light' || theme === 'system' ? theme : 'dark';
-      root.dataset.theme = choice === 'system' ? (light.matches ? 'light' : 'dark') : choice;
-      wall();
+      drawTheme();
+      changed();
+    },
+    /** Shows a text size now (V87c): a step smaller or larger; the default is no mark. */
+    showTextSize(size) {
+      if (size === 'compact' || size === 'large') root.dataset.textSize = size;
+      else delete root.dataset.textSize;
+      changed();
     },
   };
   window.symbioteLook = look;
@@ -82,13 +129,26 @@
     root.dataset.frame = 'own';
     root.dataset.window = app.maximized ? 'maximized' : 'normal';
   }
+  if (framed) root.dataset.framed = '';
 
-  // The text size (V87c): a step smaller or larger than the default, as Appearance kept it.
-  const size = stored('symbiote.viewer.text-size');
-  if (size === 'compact' || size === 'large') root.dataset.textSize = size;
-
-  look.showTheme(stored('symbiote.viewer.theme'));
+  const { theme, textSize } = kept();
+  look.showTextSize(textSize);
+  look.showTheme(theme);
   look.show(shown);
-  light.addEventListener('change', () => look.showTheme(choice));
-  solid.addEventListener('change', () => look.show(shown));
+  quiet = false;
+  light.addEventListener('change', drawTheme);
+  solid.addEventListener('change', drawAppearance);
+
+  // The window's look, changed there or in another of its frames. The page's own code hears of it
+  // (`symbiote-look`): Settings shows the choice, a graph its colours.
+  if (!framed) return;
+  window.addEventListener('message', ({ source, data }) => {
+    if (source !== window.parent || data?.symbiote !== 'look') return;
+    quiet = true;
+    look.showTextSize(data.textSize);
+    look.showTheme(data.theme);
+    look.show({ ...shown, ...data.appearance });
+    quiet = false;
+    window.dispatchEvent(new Event('symbiote-look'));
+  });
 })();

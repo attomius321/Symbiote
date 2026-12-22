@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, isAbsolute, join } from 'node:path';
 import type { Logger } from '@symbiote/log';
+import { withAppearance, type AppearanceService } from './appearance.js';
 import type { FoldersAnswer } from './folders.js';
 import type { Pins } from './pins.js';
 import type { RepositoriesAnswer, Scanning } from './repositories.js';
@@ -30,6 +31,11 @@ export interface NexusServerOptions {
   open: Opener;
   /** The person's pinned folders (NX4): answered with each listing, written by the page. */
   pins: Pins;
+  /**
+   * This machine's look (V119, decision 1261), as every `symbiote view` has it: written into the
+   * page, read again as the window gets the focus. Changed in a Symbiote's Settings only.
+   */
+  appearance: Pick<AppearanceService, 'read' | 'picture'>;
   /**
    * The repositories the nexus knows besides the running ones (NX5): seen running before, found in
    * the folder chosen; with the pins and the scan's facts.
@@ -125,9 +131,12 @@ export async function startNexusServer(options: NexusServerOptions): Promise<Nex
     const path = url.pathname;
     if (req.method === 'POST' && WRITES.has(path)) return write(req, res, path);
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'not allowed');
-    if (path === '/') return send(res, 200, page, TYPES['.html']);
+    if (path === '/') {
+      return send(res, 200, withAppearance(page, await options.appearance.read()), TYPES['.html']);
+    }
     // What a second `symbiote-nexus` asks before it opens this one (decision 924).
     if (path === '/api/nexus') return sendJson(res, 200, { nexus: true, pid: process.pid });
+    if (path === '/api/appearance') return sendJson(res, 200, await options.appearance.read());
     if (path === '/api/folders') return listFolders(res, url.searchParams.get('path'));
     if (path === '/api/repositories') return sendJson(res, 200, await options.repositories());
     if (path === '/api/tree') return sendJson(res, 200, { tree: await options.scanning.tree() });
@@ -161,6 +170,17 @@ export async function startNexusServer(options: NexusServerOptions): Promise<Nex
     const asset = /^\/viewer\/assets\/([^/]+)$/.exec(path)?.[1];
     if (asset && FILE_NAME.test(asset)) {
       return sendFile(res, join(options.viewerDir, 'assets', asset), 'max-age=31536000, immutable');
+    }
+    // The look's script and its pictures, built with the viewer; the person's own picture is kept
+    // beside the choice.
+    if (path === '/viewer/look.js') {
+      return sendFile(res, join(options.viewerDir, 'look.js'), 'no-cache');
+    }
+    const picture = /^\/viewer\/backgrounds\/([^/]+\.webp)$/.exec(path)?.[1];
+    if (picture && FILE_NAME.test(picture)) {
+      const own = await options.appearance.picture(picture);
+      if (own) return send(res, 200, own, TYPES['.webp'], 'no-cache');
+      return sendFile(res, join(options.viewerDir, 'backgrounds', picture), 'no-cache');
     }
     if (WRITES.has(path)) return send(res, 405, 'not allowed');
     return send(res, 404, 'not found');
@@ -265,7 +285,7 @@ export async function startNexusServer(options: NexusServerOptions): Promise<Nex
 }
 
 /**
- * The page with the viewer's built stylesheet and its sans font (Geist, preloaded as the viewer
+ * The page with the viewer's built stylesheet and its sans font (Inter, preloaded as the viewer
  * does), found from the viewer's `index.html`: their names change with every build.
  */
 function renderPage(pageDir: string, viewerDir: string): string {
@@ -280,13 +300,13 @@ function renderPage(pageDir: string, viewerDir: string): string {
   )?.[1];
   if (!css) throw new Error(`the viewer is not built (${viewerDir}); run pnpm build`);
   const font = assetNames(viewerDir).find((name) =>
-    /^geist-latin-wght-normal-[\w-]+\.woff2$/.test(name),
+    /^inter-latin-wght-normal-[\w-]+\.woff2$/.test(name),
   );
   const template = readFileSync(join(pageDir, 'index.html'), 'utf8');
   return (
     font
-      ? template.replaceAll('%GEIST%', `/viewer/assets/${font}`)
-      : template.replace(/<link\b[^>]*%GEIST%[^>]*>\n?/g, '')
+      ? template.replaceAll('%SANS%', `/viewer/assets/${font}`)
+      : template.replace(/<link\b[^>]*%SANS%[^>]*>\n?/g, '')
   ).replaceAll('%VIEWER_CSS%', `/viewer/assets/${css}`);
 }
 

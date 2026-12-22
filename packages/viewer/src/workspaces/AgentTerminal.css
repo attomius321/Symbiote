@@ -1,21 +1,13 @@
 /* An agent's terminal (AgentTerminal.tsx, V21), in a workspace and in Nucleus. */
 
-/* What Codex asks before its terminal goes on (V27b): above the screen, read before answering. */
-.agent-terminal .terminal-trust {
-  color: var(--muted);
-}
-
-/* Black in both themes, as the reference's: Claude Code draws for a dark terminal (V21 spike), and
-   so does Codex. Edge to edge, down to the status bar. A step under the canvas since V61: the
-   theme's background (terminal.ts). */
+/* Dark in both themes: Claude Code draws for a dark terminal (V21 spike), and so does Codex. Its
+   ground is its pane's, `--term` (`ui/base.css`): xterm draws none (terminal.ts). */
 .agent-terminal-screen {
-  flex: 1;
-  min-height: 200px;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  /* Its words `--card-pad` in, as a card's (V72; 12 px before). */
-  padding: 8px 0 0 var(--pad);
-  background: #050608;
+  min-height: 0;
+  padding: 10px 0 10px 14px;
 }
 
 /* What xterm opens in: the screen's content box, its padding outside (fix/scribe-terminal-problem).
@@ -27,15 +19,21 @@
   min-height: 0;
 }
 
-.workspace-terminal {
-  background: #050608;
+/* xterm.css paints its viewport black, and is loaded after this sheet: three classes to its two. */
+:is(.agent-terminal-fit, .merge-terminal-fit) .xterm .xterm-viewport {
+  background: none;
 }
 
-.workspace-terminal > .workspace-confirm,
-.agent-terminal > .error,
-.agent-terminal > .terminal-trust {
+/* What it says over its screen: on its own dark ground. */
+.agent-terminal > :is(.error, .terminal-trust, .hint) {
   margin: 0;
-  padding: 8px 16px;
+  padding: 8px 14px;
+  color: #b4b4ba;
+  font-size: var(--size-small);
+}
+
+.agent-terminal > .error {
+  color: #ff8d86;
 }
 
 /* An image dragged over the agent's terminal (V36): a frame and what a drop does, in the
@@ -53,10 +51,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px dashed rgb(230 233 239 / 45%);
-  border-radius: 10px;
-  background: rgb(5 6 8 / 72%);
-  color: #e6e9ef;
+  border: 1px dashed rgb(233 233 236 / 45%);
+  border-radius: 12px;
+  background: rgb(22 22 24 / 78%);
+  color: #e9e9ec;
   font-size: var(--size-body);
   font-weight: 500;
   pointer-events: none;

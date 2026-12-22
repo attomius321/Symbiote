@@ -25,6 +25,11 @@ export interface InspectorState {
   floats: boolean;
   toggle: () => void;
   close: () => void;
+  /**
+   * What it shows was just picked on the page: over the page it opens. Beside the page the person's
+   * choice holds.
+   */
+  ask: () => void;
   panel: Panel;
   width: number | undefined;
   resize: (width: number | null) => void;
@@ -38,9 +43,20 @@ export interface InspectorState {
 export function useInspector(
   keptAs: string,
   panel: Panel,
-  { off = false }: { /** The page has none now: no key. */ off?: boolean } = {},
+  {
+    off = false,
+    away = false,
+  }: {
+    /** The page has none now: no key. */
+    off?: boolean;
+    /** Away until the person shows it: the page reads without it. */
+    away?: boolean;
+  } = {},
 ): InspectorState {
-  const [kept, setKept] = useState(() => readStored(keptAs) !== 'hidden');
+  const [kept, setKept] = useState(() => {
+    const stored = readStored(keptAs);
+    return stored === null ? !away : stored !== 'hidden';
+  });
   const [asked, setAsked] = useState(false);
   const [width, setWidth] = useState(() => loadWidths()[panel]);
   const floats = useMedia(NO_ROOM);
@@ -53,6 +69,9 @@ export function useInspector(
     });
   }, [floats, keptAs]);
   const close = useCallback(() => setAsked(false), []);
+  const ask = useCallback(() => {
+    if (floats) setAsked(true);
+  }, [floats]);
   const resize = useCallback(
     (next: number | null) => {
       setWidth(next ?? undefined);
@@ -71,7 +90,7 @@ export function useInspector(
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [off, toggle]);
-  return { shown, floats, toggle, close, panel, width, resize };
+  return { shown, floats, toggle, close, ask, panel, width, resize };
 }
 
 /** The toolbar's last button (`PageHead`'s `end`): hides the inspector and shows it. */

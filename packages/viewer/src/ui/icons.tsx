@@ -920,6 +920,15 @@ export const WarningIcon = () => (
   </Sign>
 );
 
+/** A note: something to know, nothing to do: an "i" in a ring. */
+export const NoteIcon = () => (
+  <Sign name="note">
+    <circle className="ring" cx="10" cy="10" r="6.9" />
+    <circle className="dot" cx="10" cy="6.8" r="1" />
+    <path className="bars" d="M10 9.6v3.8" />
+  </Sign>
+);
+
 /** Paused, not running: two bars in a ring. */
 export const PausedIcon = () => (
   <Sign name="paused">
@@ -984,7 +993,7 @@ export const ChevronIcon = ({ open }: { open: boolean }) => (
  * not read there. On the questions, the projects window's start and an empty Symbiote; the window
  * itself has none, as a Mac app's (V119). Crimson while Hive mode is on (V82, decision 616).
  */
-export function SymbioteMark({ size = 32 }: { size?: 32 | 48 }) {
+export function SymbioteMark({ size = 32 }: { size?: 32 | 48 | 56 }) {
   const hive = useHive();
   return (
     <img

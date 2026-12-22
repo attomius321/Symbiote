@@ -35,6 +35,7 @@
   --inspector: var(--glass-inspector);
   --menu: var(--glass-over);
   --term: var(--glass-term);
+  --strip: var(--veil);
   /* The page's own pixels, opaque: the picture where the page has it, under the page's tint; so the
      sidebar and the inspector open over a page and nothing of it shows through. */
   --ground:
@@ -126,6 +127,12 @@
     0 2px 5px rgb(20 40 60 / 0.08);
 }
 
+/* On a page, nearly white, a wash is dark as in the solid window: a row under the pointer, a
+   segmented control's track, a search field. */
+:root[data-glass][data-theme='light'] .pane {
+  --hover: rgb(20 40 60 / 0.06);
+}
+
 /* A state's word on the glass itself: a step further from a ground that is never quite even. On a
    page, nearly solid, the colours are the solid ones. */
 :root[data-glass] :is(.sidenav, .page-head, .inspector, .over) {
@@ -189,7 +196,7 @@
 :root[data-glass] .page-head .find-field > input:not(:focus-visible),
 :root[data-glass] .page-head > .icon-button:not(.plain),
 :root[data-glass] .page-head :is(.page-actions, .page-end) > .icon-button:not(.plain),
-:root[data-glass] .page-head .button.secondary {
+:root[data-glass] .page-head .button.secondary:where(:not(.over *)) {
   box-shadow: var(--bar-control-shadow);
 }
 
