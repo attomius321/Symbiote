@@ -7,9 +7,9 @@ needs from you. In Hive mode, it takes a task from your goal to merged code on i
 
 ![A review in Symbiote: the changed files with their findings on the left, the graph of the changed functions, and the details of a removed function that is still used](docs/images/review.png)
 
-Symbiote has no server of its own. You run a command, `symbiote`, and the app opens in a window of
-its own or in your browser. [What it sends over the network](#what-symbiote-writes-and-sends) is
-listed below.
+Symbiote runs on your own machine: there is no account and no cloud service. You run a command,
+`symbiote`, and the app opens in a window of its own or in your browser. The end of this page lists
+[what it sends over the network](#what-symbiote-writes-and-sends).
 
 [Install](#install) · [Try it](#try-it) · [Review](#review-a-change-as-a-graph) ·
 [Workspaces](#run-agents-in-workspaces) · [Hive mode](#hive-mode) · [Nucleus](#nucleus) ·
@@ -278,7 +278,7 @@ Symbiote itself uses the network for three things:
 - **GitHub or GitLab.** The Issues page, `symbiote pr`, CI and Hive call its API. They read issues
   and requests, and post the reviews you submit. In CI, they post the findings. Hive also comments
   on the issues it works from, and opens requests if you choose so.
-- **git's own fetches and pushes.** Git's page fetches, pulls and pushes when you click.
+- **git's own fetches and pushes.** The Git page fetches, pulls and pushes when you click.
   `symbiote pr` fetches the request's commits. Hive pushes what it lands. A merge of yours is pushed
   only if you set `merge.push` in `symbiote/config.json`, and your skill library only if you choose
   so in **Settings**.

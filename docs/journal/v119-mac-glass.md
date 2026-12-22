@@ -71,6 +71,17 @@ finds anything. Decisions 1253–1290. What was built and its results are in the
   half a pane empty.
 - **ICU puts a comma after the weekday only when the year is in the date**: "Wednesday 31 December", but
   "Wednesday, 31 December 2025". A test of the one says nothing of the other.
+- **A page's own help can be wrong for years.** Files said "click a line, then `g`" for its symbol. In a
+  review the click opens a comment's box, which takes the `g`. It says Esc first now, with a test.
+
+**Learned**, about the guides:
+- **Readers find what a check of facts does not.** Fresh agents read each guide alone and answered
+  questions from it. Every sentence was true, and still they could not say how to reach Git, which
+  openings of a change take comments, whether an approval merges, or what a failed check asks of them.
+- **An old page is no source.** The README's list of what goes over the network left out the Issues page,
+  Hive's comments and Git's own push. The review guide said to delete `symbiote/.gitignore` to share
+  reviews, and Symbiote writes that file again. Both were wrong on `main` too. The file's own first line
+  still says to delete it: a fix of its own, not made here.
 
 **Verification**: tests first for each part, red for the right reason. The spike's pixel check on the
 app itself, 562,000 words and icons, none under its contrast at the end. Every page and state looked at

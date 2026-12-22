@@ -48,14 +48,16 @@ browser if it opened the browser at the start, and prints it otherwise. See
 
 ## How the app stays up to date
 
-`symbiote view` tells its pages what changed as it changes: an agent's state, a commit, a review,
-an ask, a merge's steps, and who talks to whom: in Hive mode each message between Hive, its agents
-and the queues; in normal mode your messages, Nucleus's starts and Confirms, what waits for you and
-the merge queue's steps. Each browser gets one stream of these changes, `GET /api/events`
-(server-sent events). Its first event is the whole state, then only what changed. Of the asks it
-says only that they changed: the page reads them with its key. One tab of the
-browser holds the stream and passes it to the other tabs, terminals' output included. Chrome
-gives a site 6 connections, and one stream per tab would take them all.
+`symbiote view` tells its pages at once when something changes: an agent's state, a commit, a
+review, an ask or a merge's step. It also tells them who talks to whom. In Hive mode, those are the
+messages between Hive, its agents and the queues. In normal mode, they are your messages, what
+Nucleus starts and asks, what waits for you, and the merge queue's steps.
+
+Each browser gets one stream of these changes, `GET /api/events` (server-sent events). Its first
+event is the whole state, then only what changed. Of the asks it says only that they changed: the
+page reads them with its key. One tab of the browser holds the stream and passes it to the other
+tabs, terminals' output included. Chrome gives a site 6 connections, and one stream per tab would
+take them all.
 
 Symbiote learns of a change from:
 
@@ -113,10 +115,10 @@ Nucleus. The file holds the whole record, not only the newest megabyte that the 
 of your environment variables named like secrets, and tokens by their shape, are replaced with
 `[redacted]`.
 
-The Markdown file starts with front matter: the branch, the agent, its model and effort, the
-first and last times, the time zone, the counts (messages, calls, failed calls, commits), and
-`complete: false` with a `missing` list when part of the activity could not be read, for
-example calls made before Symbiote recorded them. The brief follows, then the timeline, a
+The Markdown file starts with front matter: the branch, the agent, its model and effort, the first
+and last times, the time zone, and the counts (messages, calls, failed calls, commits). If part of
+the activity could not be read, for example calls made before Symbiote recorded them, the front
+matter also has `complete: false` and a `missing` list. The brief follows, then the timeline, with a
 heading for each day:
 
 - Symbiote's prompt, your messages, the agent's reports and questions, and the review's verdict
@@ -238,12 +240,18 @@ in the details names its key, and the **?** beside the page's title lists every 
 | Esc | Pick nothing: the details show what waits for you and which agents work | Pick nothing: the details show what is in flight and how Hive is set |
 | ? | Show every key | The same |
 
-In a workspace's terminal, every key is the agent's or the shell's. Click the middle of the toolbar
-to see the keys that answer what the agent waits for: Enter allows a permission Claude Code asks
-for, and Esc says no and ends its turn. Ctrl+click opens a path the agent printed in VS Code, and
-Ctrl+V pastes an image (on macOS, Cmd+click and Cmd+V). **Split**, in the toolbar, shows the agent
-and a shell side by side, and stays on through a reload. **Focus**, under **⋯**, shows the page
-alone, with no sidebar and no inspector. Symbiote remembers it in this browser for every workspace.
+In a workspace's terminal, every key is the agent's or the shell's. The exceptions are Ctrl+Shift+K,
+which finds anything by its name, and the keys of your browser or of the window.
+
+- **To answer the agent**, click the middle of the toolbar when it waits for you: its panel names
+  the keys. When Claude Code asks for a permission, for example, Enter allows it, and Esc says no
+  and ends the agent's turn.
+- **To open a path** the agent printed in VS Code, Ctrl+click it (on macOS, Cmd+click).
+- **To paste an image**, press Ctrl+V (on macOS, Cmd+V).
+
+**Split**, in the toolbar, shows the agent and a shell side by side, and stays on through a reload.
+**Focus**, under **⋯**, shows the page alone, with no sidebar and no inspector. Symbiote remembers
+it in this browser for every workspace.
 
 The projects window (`symbiote-nexus`) has keys of its own:
 

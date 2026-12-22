@@ -245,8 +245,9 @@ changed is no longer marked, and the others stay marked.
 
 **Where the review is.** Symbiote writes it to `symbiote/reviews/<branch>/<your git email>.json`, in
 your checkout, and `symbiote/.gitignore` keeps it out of git. To commit reviews and share them with
-colleagues, empty that `.gitignore` file. Do not delete it, because Symbiote then writes it again.
-`symbiote/AGENTS.md` tells any agent how to act on a review.
+colleagues, add two lines at the end of that file: `!reviews/` and `!reviews/**`. Do not delete the
+file, because Symbiote then writes it again. `symbiote/AGENTS.md` tells any agent how to act on a
+review.
 
 **On Git**, each branch you reviewed carries a badge: `✓` approved, `✗` changes requested, `+2` for
 two commits added since your review.
