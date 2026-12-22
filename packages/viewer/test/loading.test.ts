@@ -104,8 +104,8 @@ describe('a loading line', () => {
             if (/^(\/\/|\*|\/\*|\{\/\*)/.test(line)) return false;
             // Given to what draws it: Live's frame in a Reading, the refresh button's turning sign.
             if (/\breading: '$/.test(text.slice(0, match.index))) return false;
-            // `Reading` is a pane's Loading, in its middle (V119).
-            return ['Loading', 'Reading'].every(
+            // `Reading` is a pane's Loading, in its middle (V119); `LiveReading` the page around one.
+            return ['Loading', 'Reading', 'LiveReading'].every(
               (tag) =>
                 text.lastIndexOf(`<${tag}`, match.index) <=
                 text.lastIndexOf(`</${tag}>`, match.index),
