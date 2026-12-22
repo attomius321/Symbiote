@@ -14,15 +14,15 @@ export type NormalPick = LivePick<Exclude<NormalShared, 'you'>, NormalStation>;
 /** Every key, behind the toolbar's "?" (and `?`). */
 const EVERY_KEY: [string, string][] = [
   ['j k', 'the next or previous workspace'],
-  ['← →', "the picked workspace's steps, then the line across"],
-  ['↵', "the picked workspace's terminal"],
+  ['← →', 'its steps, then the discs'],
+  ['↵', 'its terminal'],
   ['r', 'its review'],
   ['o', 'its thread: its plan or report'],
   ['y', 'the next thing that waits for you'],
-  ['f', 'everything in view'],
+  ['f', 'all of the map in view'],
   ['+ −', 'zoom'],
-  [']', 'the details beside the map, or away'],
-  ['Esc', 'You picked again'],
+  [']', 'shows the details, or hides them'],
+  ['Esc', 'nothing picked'],
   ['l', 'Live, from any page'],
   ['?', 'this list'],
 ];
