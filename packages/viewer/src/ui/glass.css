@@ -126,6 +126,12 @@
     0 2px 5px rgb(20 40 60 / 0.08);
 }
 
+/* On a page, nearly white, a wash is dark as in the solid window: a row under the pointer, a
+   segmented control's track, a search field. */
+:root[data-glass][data-theme='light'] .pane {
+  --hover: rgb(20 40 60 / 0.06);
+}
+
 /* A state's word on the glass itself: a step further from a ground that is never quite even. On a
    page, nearly solid, the colours are the solid ones. */
 :root[data-glass] :is(.sidenav, .page-head, .inspector, .over) {
