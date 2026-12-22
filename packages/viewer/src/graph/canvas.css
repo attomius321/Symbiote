@@ -12,6 +12,13 @@
   cursor: default;
 }
 
+/* A line runs under the boxes, their names whole (V119): React Flow puts it on the level of the cards
+   it joins, over their boxes. Every node stands on that level here, and after the lines; the picked
+   symbol's stay above (`RAISED_EDGE_Z`), and go around names (routes.ts). */
+.canvas-pane .react-flow__node {
+  z-index: 2 !important;
+}
+
 /* An edge starts and ends at its cards' edges: nothing marks the place. */
 .react-flow__handle {
   width: 0;

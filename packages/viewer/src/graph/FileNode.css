@@ -1,12 +1,13 @@
 /* ---- a file's box around its symbols (FileNode.tsx) ------------------------------------ */
 
 /* Its path quiet at the top (V90, decision 837). A changed file is told by its symbols' words, not a
-   coloured edge. */
+   coloured edge. The lines are under it (canvas.css): its ground is a wash that comes out as
+   `--node-file` on the canvas, and its name has that ground whole. */
 .file-box {
   height: 100%;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: var(--node-file);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 
 .file-label {
@@ -19,4 +20,10 @@
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.file-label > span {
+  margin: 0 -4px;
+  padding: 2px 4px;
+  background: var(--node-file);
 }

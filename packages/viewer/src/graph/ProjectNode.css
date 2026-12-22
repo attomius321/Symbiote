@@ -29,6 +29,13 @@
   pointer-events: auto;
 }
 
+/* A line runs under a word, not through it (canvas.css): each a little wider than it is, over the next. */
+.react-flow:not(.map) .project-band > * {
+  margin: -2px -5px;
+  padding: 2px 5px;
+  background: var(--canvas);
+}
+
 .project-name {
   /* The frame is made wide enough for it; the folder gives way first. */
   flex: none;
@@ -47,7 +54,7 @@
   text-overflow: ellipsis;
 }
 
-.project-changed {
+.react-flow:not(.map) .project-changed {
   margin-left: auto;
 }
 

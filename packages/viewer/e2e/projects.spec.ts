@@ -63,6 +63,37 @@ test('draws each project as a frame around its files', async ({ page }) => {
   await expect(legend).not.toContainText('app or library');
 });
 
+/** How far a picture is from one plain colour: the most by which its red, green or blue differs. */
+const unevenness = (page: Page, png: Buffer) =>
+  page.evaluate(async (data) => {
+    const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
+    const picture = await createImageBitmap(blob);
+    const context = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!;
+    context.drawImage(picture, 0, 0);
+    const { data: levels } = context.getImageData(0, 0, picture.width, picture.height);
+    return levels.reduce((most, level, i) => Math.max(most, Math.abs(level - levels[i % 4]!)), 0);
+  }, png.toString('base64'));
+
+test("a line runs under a box's name, never through its words (V119)", async ({ page }) => {
+  // Both apps' calls to the library cross its frame's band and its file's name.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await settledBox(frame(page, 'libs/ui'));
+  // Its words unseen, a name's place is its ground alone.
+  await page.addStyleTag({
+    content: '.project-band > *, .file-label > span { color: transparent !important; }',
+  });
+  const crossed: string[] = [];
+  const names = await page.locator('.project-band > *, .file-label > span').all();
+  for (const name of names) {
+    const { x, y, width, height } = (await name.boundingBox())!;
+    const clip = { x: x + 1, y: y + 1, width: width - 2, height: height - 2 };
+    if ((await unevenness(page, await page.screenshot({ clip }))) > 4)
+      crossed.push(await name.innerText());
+  }
+  expect(names.length).toBeGreaterThan(10);
+  expect(crossed).toEqual([]);
+});
+
 test('a click inside a frame is a click on the canvas', async ({ page }) => {
   await node(page, 'apps/admin/src/page.ts#page').click();
   await expect(page.locator('.panel-title')).toHaveText('page');
