@@ -22,3 +22,61 @@ with one function (`spikes/native-mac-design/measure-page.mjs`).
 lowest 4.56:1; the command field by keyboard, 28 of 28 checks.
 
 Not verified: a real Mac; the cost in WSLg's own window.
+
+## V119 — one Mac window in glass, on every page (2026-12-22, branch `milestone/v119-mac-glass`)
+
+The spike's glass drawings built in the whole app: every page in both modes and both themes, the desktop
+window, the projects window and the app's start page. The background is the person's to choose, and ⌘K
+finds anything. Decisions 1253–1290. What was built and its results are in the
+[plan](../plan/v119-mac-glass.md#as-built-v119).
+
+**Learned**, about glass:
+- **The live blur was the smaller cost.** A page that scrolls took 72 % of a core where it took 40
+  before. Half of the difference was not the blur: a pane without a solid ground is not a layer to
+  Chromium, so it drew the whole pane at every frame. `will-change: scroll-position` on what scrolls
+  brought it to 56 %.
+- **Never clip a transparent window as a whole.** `overflow: clip` with round corners on the window made
+  a terminal that scrolls cost 69 % of a core instead of 26.
+- **An ancestor that fades breaks the glass.** While a parent has an opacity or a transform, the backdrop
+  behind its child is empty. What opens animates itself, never its parent.
+- **`:is(.a, .b::before)` drops the pseudo-element without a word.** The rule was there, the blur was not.
+- **A layered ground is not a colour.** In glass `--side-ground` is several layers. A wash before it
+  without a comma made the whole `background` invalid, and nothing said so.
+- **A token that names another takes its value where it is written.** `--a: var(--b)` on the root keeps
+  the root's `--b`, whatever a pane sets later.
+- **A colour is only true against its pixels.** The first check of the app found 2,859 of 312,858 words
+  and icons too faint. The worst were line counts on light glass (2.9:1) and words on a picked row.
+
+**Learned**, about measuring:
+- **A terminal's cost depends on how full it is.** Two builds compared on different screens of text gave
+  the wrong winner. Fill it first, and turn the order of the builds round each time.
+- **Playwright hides scrollbars.** Nine panes jumped 10 px as they began to scroll, and every test passed.
+- **A box read while it unfolds is a scaled box.** Measure what opens after its animation.
+- **xterm measures a character once.** Geist Mono's box-drawing file loads only when one is drawn, so `─`
+  kept the fallback's width and long lines ended 5 % short, on `main` too. The terminal asks for every
+  file of its font before it opens.
+- **One name finds more than six.** The inspector's button had six names, so the frame test hid it on the
+  pages it knew by name. With one name it hid it everywhere, and found a square corner on Git at once.
+
+**Learned**, about pages:
+- **A page's first moment hides bugs.** A key pressed before the app knew whether the page was a review
+  was lost: nothing of the page is drawn until that is known. A terminal that opened took the focus from
+  what the person had just pressed: a press meanwhile is remembered, and the focus stays. After an
+  approval the merge's choices arrived late and moved the button under the pointer: what follows an
+  approval waits for them. A slow machine finds these; a test alone does not.
+- **Rewriting a test shows what was lost.** Bringing the old specs to the new frame found an agent's own
+  prompt key missing, and the terminal's least width of 480 px (V34) at 240.
+- **`content-visibility: auto` cuts what stands out of a row**, a focus ring or a sign.
+- **`repeat(auto-fit, …)` keeps its empty tracks** when a child spans `1 / -1`: a group of settings kept
+  half a pane empty.
+- **ICU puts a comma after the weekday only when the year is in the date**: "Wednesday 31 December", but
+  "Wednesday, 31 December 2025". A test of the one says nothing of the other.
+
+**Verification**: tests first for each part, red for the right reason. The spike's pixel check on the
+app itself, 562,000 words and icons, none under its contrast at the end. Every page and state looked at
+at 1×, in both themes, at 1440 × 900 and 2560 × 1360, against the drawings. The toolbar in 17 states at
+11 widths, 720 to 1,920 px: nothing past the edge, no name cut. 26 kinds of panel on 15 pages: each
+unfolds within 1 px of its button's middle, "What counts" from its chevron. A floating window's four
+corners are round on 99 pages and states at 1,440 px and 83 at 860, the sidebar and the inspector shown
+and hidden. The cost on the real window, against `main`'s build, is in the plan.
+

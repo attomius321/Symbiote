@@ -177,7 +177,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `useDay.ts` reads `/api/workspaces/day?since=` (local midnight six days back) on mount, when the
   list's read shows something moved, and at midnight, never on a timer of its own. An item's button is
   the existing one: `respondTo`, `openReview` (`workspaces/review-open.ts`, the toolbar's too),
-  `MergeControl`; Approve Plan is pressed on the workspace's page, which opens. The usage is one
+  `MergeButton`; Approve Plan is pressed on the workspace's page, which opens. The usage is one
   reader for the page and the sidebar's foot (`shell/useUsage.ts`). `e2e/overview-data.ts` holds the
   proofs' records for `page.route` (`manyRows`: more than a window holds), used by
   `overview.spec.ts`, `page-frame.spec.ts` and `legible.spec.ts`.
@@ -430,7 +430,9 @@ Bitwarden's graph after any font change.
   band, and not at all on the map (V8b): there its name may be over a file's, and files must get
   their clicks; a canvas click inside a frame zooms into it (`projectAt`). On the map a frame's
   node is above its files' (z-index 2001 over 2000), so it draws their findings counts, above its
-  name (V96, decision 998); a box in no frame draws its own. Frames are placed in
+  name (V96, decision 998); a box in no frame draws its own. Where a file's name, as large at every
+  zoom, would run past a count's card, the count stands under the name (V119, decision 1290):
+  `clearOfName` in `map-labels.ts` says from which zoom, map.css moves it by transform. Frames are placed in
   rows in dagre's rank order (`packFrames`): dagre's own columns ran 3–8× wider than high. A
   box in no project is drawn in the frame it has most links with (`placedInFrames`; packages and
   the dynamic calls box were, until V118 stopped drawing them: decision 1249): beside the frames,
@@ -474,7 +476,11 @@ Bitwarden's graph after any font change.
   `comments.test.ts`, `file-diff.test.ts`, `commits.test.ts` (vitest from the repo root). `test/`
   stays one folder; a test imports its module from `../src/<folder>/`. The stylesheet's guards:
   `tokens.test.ts` (contrast, radii, sizes, fonts) and `styles.test.ts` (every part in
-  `styles.css`'s list).
+  `styles.css`'s list). `apostrophes.test.ts` reads every word the viewer says: "’", never "'" (V119).
+- What holds the look in a browser (V119): `page-frame.spec.ts` (each page's toolbar, panes, insets
+  and scrollers, and a floating window's corners, wide and narrow), `legible.spec.ts` (each word
+  against the pixels behind it, over the worst picture), `targets.spec.ts` (24 px, whole focus
+  rings), `unfold.spec.ts` (what opens comes from its button). A new page or panel goes into them.
 - E2E: `e2e/*.spec.ts` (Playwright, after `pnpm build`). `e2e/symbiote.ts` turns a fixture's base/head
   into a repo and serves `symbiote view` (`serveFixture`, which opens `/diff/<pair>/`: its Files
   page; a spec of the graph opens `?view=graph`), a fake forge pull request (`servePullRequest`),

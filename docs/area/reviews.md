@@ -225,7 +225,13 @@ list folds the settled ones into one row per project, below the files, opened on
 takes the colour of its worst listed finding, and its box draws its symbols' counts at their
 cards' top-right corners (`.map-count`), scaled like the names (970). The box draws them because
 the map draws a box and its name above its cards. In a project's frame, the frame draws them
-instead, above its name (998, V96, amending 970): the map draws a frame above its files.
+instead, above its name (998, V96, amending 970): the map draws a frame above its files. Since V119
+a count never hides its file's name (1290): where the name, as large at every zoom, would run past
+that card, the count stands just under it (`clearOfName` in `graph/map-labels.ts`).
+
+A finding's sentence is the page's, not core's (V119, 1276): "was removed but is still used by
+render", where the graph JSON, `symbiote diff` and a posted review say "is still used by 1 symbol:
+render" (`findingMessage` in `diff/finding-message.ts`).
 
 Since V102 the list is in order of risk (973, amending 431's first file), and the page opens on
 its first file. Files with listed findings come first: the worst severity first, then the most
@@ -272,28 +278,27 @@ diff is served. A row asked for past the 2,000 rows drawn draws every row.
 Since V118 the Graph page says what a change is for (1247–1252). A band above the canvas, a card
 until V119 (`SummaryCard.tsx`, its words in `diff/summary.ts`), gives what the branch does (a
 workspace's brief as the review page reads it, else `symbiote pr`'s pull request description, else
-the commits' subjects; both from a relative `./api/about`), what it touches (counted from the
-graph, its tests apart), and what to check first (the list's first error or warning, a click
-picking it; else the notes in one line). It folds to one line, kept in the browser
-(`symbiote.viewer.summary-card`).
-The canvas draws only the repository's own code: an untraced call (`unknown`) or a package export
-(`external`) is never a card, whatever **Unchanged code** says; the panel says the package calls
-the branch added or dropped and counts the untraced ones (`outsideCode` in `diff/detail.ts`). A
-test file with two or more changed symbols is one card, `tests:<file>`, with its top-level code,
-folded as a stylesheet is (`cardFiles`, `cardId` in `graph/flow.ts`); one row, one item, one mark.
-A card counts what the list says: a settled change only in the list's fold. The words are the
-human-review-graph spike's glossary: "12 callers" or "12 places use it", "It calls or uses 92",
-**What calls it** (a type: **What uses it**), **What it calls or uses**, a link's verb on its row,
-the kind of change a word on its card, toggles **Only its links**, **Unchanged code**, **Type
-uses**, a legend of the three kinds of line only. A card is its name with its sign and word, and
-its signature under it (V119): 50 units high, 208 to 448 wide, its kind and "not changed" in the
+the commits' subjects; both from a relative `./api/about`), what it touches (counted from the graph,
+its tests apart), and what to check first (the list's first error or warning, a click picking it;
+else the notes in one line). It folds to one line, kept in the browser
+(`symbiote.viewer.summary-card`). The canvas draws only the repository's own code: an untraced call
+(`unknown`) or a package export (`external`) is never a card, whatever **Unchanged code** says; the
+panel says the package calls the branch added or dropped and counts the untraced ones (`outsideCode`
+in `diff/detail.ts`). A test file with two or more changed symbols is one card, `tests:<file>`, with
+its top-level code, folded as a stylesheet is (`cardFiles`, `cardId` in `graph/flow.ts`); one row,
+one item, one mark. A card counts what the list says: a settled change only in the list's fold. The
+words are the human-review-graph spike's glossary: "12 callers" or "12 places use it", "It calls or
+uses 92", **What calls it** (a type: **What uses it**), **What it calls or uses**, a link's verb on
+its row, the kind of change a word on its card, toggles **Only its links**, **Unchanged code**,
+**Type uses**, a legend of the three kinds of line only. A card is its name with its sign and word,
+and its signature under it (V119): 50 units high, 208 to 448 wide, its kind and "not changed" in the
 tooltip. `nodeWidth` estimates it from characters, so a size or a padding in `SymbolNode.css`
 changes with its number in `flow.ts`. A card reviewed, or not changed since the review, steps back:
-its box's ground and quiet words, never faded (V119), so its words are still 4.5:1 and a line
-behind it stays behind it; on the map, where a block has no words, it fades. The detail panel shows a symbol's code first (1252,
-superseding 841): the head, its findings one line each in it (V119, in place of 1252's line to
-them), its code (80 rows before **Show all**; with none drawn, its signature and members), the
-comment box and **Reviewed**, its links, its signature and members.
+its box's ground and quiet words, never faded (V119), so its words are still 4.5:1 and a line behind
+it stays behind it; on the map, where a block has no words, it fades. The detail panel shows a
+symbol's code first (1252, superseding 841): the head, its findings one line each in it (V119, in
+place of 1252's line to them), its code (80 rows before **Show all**; with none drawn, its signature
+and members), the comment box and **Reviewed**, its links, its signature and members.
 
 ## Opening a review
 
@@ -316,7 +321,7 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | Where a review starts | `packages/cli/src/review-base.ts` |
 | The text of `AGENTS.md` | the `reviews` prompt, `DEFAULT_PROMPTS.reviews` in the CLI's `prompt-text.ts` |
 | The page: its toolbar, the list, the inspector, both sides | `packages/viewer/src/diff/App.tsx`, `DiffHead.tsx` (the title, the switch, the tracks), `ChangeFacts.tsx` |
-| The list: the files with their findings and comments, the changes, the search, the progress | `packages/viewer/src/diff/Sidebar.tsx`, `FileList.tsx`, `ChangeList.tsx`; what stands under a file and a finding's sentence, `review-list.ts` |
+| The list: the files with their findings and comments, the changes, the search, the progress | `packages/viewer/src/diff/Sidebar.tsx`, `FileList.tsx`, `ChangeList.tsx`; what stands under a file, `review-list.ts`; a finding's sentence, `finding-message.ts` and `FindingWords.tsx` |
 | Finish Review: the verdict, what comes after it, the merge | `packages/viewer/src/diff/FinishReview.tsx`, `ReviewMerge.tsx` (`MergeChoices` is `workspaces/`'s) |
 | The marks, the drafts and the verdict picked, for both pages | `packages/viewer/src/diff/useReview.ts` |
 | The marks and drafts saved to `symbiote view`: one write at a time, and what is not written when the page goes goes with it, kept alive | `serverStore` in `packages/viewer/src/diff/store.ts` over `packages/viewer/src/ui/saves.ts`; `/api/state` in `packages/cli/src/server-sites.ts`, its requests in the order they came (`turns` in `server-http.ts`) |
@@ -324,7 +329,7 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | The Graph page's first view: the riskiest finding, `F`, the kept choice | `riskiest`, `viewAfterF` in `packages/viewer/src/diff/first-view.ts`; `useFirstView.ts`; `framing` and `unreadablePick` in `Canvas.tsx` |
 | Graph and Files following the pick: `g`, the page switch, **Show in the file** | `follow` and `pickedLines` in `packages/viewer/src/diff/App.tsx`; `symbolFocus`, `firstChangedRow`, `anchorKey`, `foldsDrawn` in `diff/file-diff.ts`; the button in `DetailPanel.tsx` |
 | The Files page's order and each file's findings | `riskOrder`, `fileFindings`, `fileKind` in `packages/viewer/src/diff/file-order.ts`; applied in `useReviewFiles` (`FilesPage.tsx`) |
-| The findings by severity in the facts; the settled ones' fold | `packages/viewer/src/diff/ChangeFacts.tsx`; `foldFindings`, `findingPills` in `diff/review.ts`; `FileList.tsx` |
+| The findings by severity in the facts; the settled ones' fold | `packages/viewer/src/diff/ChangeFacts.tsx`; `foldFindings`, `findingCounts` in `diff/review.ts`; `FileList.tsx` |
 | The picked symbol's lines, around the cards | `packages/viewer/src/graph/routes.ts`, drawn by `RoutedEdge` in `diff/Canvas.tsx` |
 | Findings on the map: a file name's colour, the counts | `layoutFlow` in `packages/viewer/src/graph/flow.ts` (`FileData.severity`, `counts`), `FileNode.tsx`, `map.css`; in a frame, `mapLabels` in `graph/map-labels.ts` and `ProjectNode.tsx` |
 | The marks both pages read (a file viewed and its symbols), `R`, the progress line | `derivedMarks`, `fileSymbols`, `viewedIn`, `toggleMark`, `toggleFileViewed`, `toggleFileSymbols`, `progressLine`, `leftAfter` in `packages/viewer/src/diff/review.ts`; `useReview.ts`; `readChangeFiles` in `diff/change-files.ts`; `ReviewProgress` in `Sidebar.tsx` |
@@ -384,6 +389,9 @@ when a later decision or a fix changed it.
 | 1251 | A card counts what the list says: a settled signature change only in its fold (amends 835's count) | V118 |
 | 1252 | The detail panel: head with its findings (a line to them until V119), code (or signature and members when none is drawn), comments and Reviewed, links, signature, members; 80 rows before Show all (supersedes 841) | V118 |
 | 1254–1255, 1257 | A review on the window's frame: one toolbar, its list in the sidebar's place, panes that meet at a hairline, facts and details in an inspector; a state as a sign and a word | [V119](../plan/v119-mac-glass.md) |
+| 1284–1285 | The list stands in the sidebar's place on both pages, `[` hides it; what the change is, in the inspector. A round ends in **Finish Review…**, a panel from the toolbar: the summary, the verdict, then the merge (supersedes 557, 560, 568, 842) | V119 |
+| 1286–1289 | The picked symbol's lines go around cards and under names (amends 836); a reviewed card goes quiet, never faded; 100 % is the zoom at which code is as large as on Files (amends 967); findings stand in the head of a symbol's details and under their file, the small map is off until asked for (amends 968, 974, 1252) | V119 |
+| 1276, 1290 | A finding in the page's own words; on the map a count stands clear of its file's name (amends 970) | V119 |
 | 977–978 | `g` follows the pick: from Graph, the symbol's first changed row on Files (its removed rows, in the file it left, for a removed or moved symbol); from Files, the symbol holding the line last clicked or commented, picked; the panel's **Show in the file** does the same | [V104](../plan/v104-graph-files-follow.md) |
 
 These no longer hold:

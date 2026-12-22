@@ -2,8 +2,8 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v119-mac-glass.md)
 
-**Status:** planned (2026-12-22), on branch `milestone/v119-mac-glass` from `main` at `12595c6f`;
-building.
+**Status:** built (2026-12-22), on branch `milestone/v119-mac-glass` from `main` at `12595c6f`; not
+merged. What differs from this plan is in [As built](#as-built-v119).
 
 **Problem** (asked: "I want to change the design of the entire application. It looks now like an AI
 slop. I want to look like a native mac application"; then, of the glass drawings: "Let's do directly
@@ -147,7 +147,7 @@ parallel, each its own branch into this one; then ⌘K, the last polish, the che
 | 1260 | Can any picture stand behind words? | **Yes: its light is kept in a band, one soft copy for dark and one for light, made in the page; only the copies are kept** | Words stay at 4.5:1 or more over white and over black |
 | 1261 | How is it changed? | **Settings › Appearance: tiles, one's own by file, drop or paste, a slider clear to tinted; ⌘K's Background shows each as the arrows pass it** | One click, and seen before it is kept |
 | 1262 | Where are the window's buttons? | **At the left, Symbiote's own on Linux too; a setting puts them at the right** | The person took it with the glass; the rest of a Windows desktop has them at the right |
-| 1263 | Where does what waits stand? | **In the toolbar's middle, on every page: the agent's prompt with the keys that answer, Nucleus's Confirm with its buttons, the next that waits** (supersedes 361, 422; replaces V89's bar) | One place on every page; two bars fewer under the terminal |
+| 1263 | Where does what waits stand? | **In the toolbar's middle, on every page: the agent's prompt with the keys that answer, Nucleus's Confirm with its buttons, the next that waits** (supersedes 422; amends 361; replaces V89's bar) | One place on every page; two bars fewer under the terminal |
 | 1264 | Where do notices go? | **A notification at the top right: 6 seconds, an error until closed** (replaces 204's line) | The status bar is gone |
 | 1265 | How is anything found? | **⌘K (Ctrl+K): workspaces, pages, issues, commands; empty, it lists what waits** | Nothing like it today |
 | 1266 | What marks Hive? | **The word Hive by the project, in red; red is its accent, its progress and page icons grey** (supersedes 616, 822) | Red then means Hive or an error |
@@ -155,5 +155,152 @@ parallel, each its own branch into this one; then ⌘K, the last polish, the che
 | 1268 | What does an item that waits say on the Overview? | **What it takes to decide it there: the report's or the plan's first words, the question with its answers, the command a permission is for, a change's first errors; its button is still the workspace's own, and Approve Plan is pressed on the workspace's page, which opens** (keeps 834, 854) | "Plan ready, 4m" sends the person to the workspace to learn what the plan is; every one of 231 recorded reports starts with words that say it |
 | 1269 | How is New Workspace laid out? | **A form: the brief in a pane, its goal as tall as the window lets it; how it runs beside it, in groups of rows, each choice a pop-up; what happens next in two sentences under Plan first** (supersedes 883; replaces 871's layout) | At 1440×900: boxes 6 → 3, the goal's field 210 → 409 px high; the same choices, one kind of control |
 
+**Decided while building**:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1270 | How is ⌘K reached from a terminal, and who tells the person it exists? | **Ctrl+Shift+K in a terminal, where Ctrl+K stays the shell's; a magnifier at the sidebar's top opens it with a click** (refines 1265) | In a shell Ctrl+K cuts to the end of the line; a key alone shows nobody that it is there |
+| 1271 | Do rows scroll under the terminal's toolbar? | **No: a terminal stands below its toolbar. A page that scrolls goes under its own** | With rows blurred under it, a terminal that prints took 59 % of a core instead of 30, one that scrolls 71 instead of 36; at the glass as drawn the rows can hardly be told |
+| 1272 | Where does what opens come from? | **From the middle of its button; a row's menu, from the pointer** | A share of the panel's width missed the button by up to 168 px |
+| 1273 | How does the toolbar give way? | **By its page's own width, in four steps: to 1,010 px the merge button drops its branch; to 860 px what the ⋯ menu has too leaves the bar; to 760 px the middle is its sign alone; to 740 px the toolbar takes two lines** (refines 1254) | A page beside the sidebar is narrower than its window; at 390 px a toolbar ran 581 px past the edge |
+| 1274 | What keeps glass cheap where the processor draws it? | **Each pane that scrolls is one layer (`will-change: scroll-position`); a floating window's round corners are cut on the parts that stand in them, never on the whole window** | A page that scrolls: 72 → 56 % of a core. A terminal that scrolls in a floating window: 69 → 26 % |
+| 1275 | How are dates written? | **One way in every browser: the day before the month, 24 hours** | Half the pages followed the browser's language, half did not |
+| 1276 | How do the app's words read? | **A finding in the page's own sentence ("still used by render"), commas in place of middots, typographic apostrophes, and one name for a thing: the pane at the right is the inspector on every page** | "Still used by 1 symbol: render"; 202 straight apostrophes beside 51 typographic ones; the inspector's button had six names. The graph JSON, `symbiote diff` and posted reviews keep core's words |
+| 1277 | Where do the desktop window and the projects window get their look? | **From the viewer: `packages/desktop` depends on `@symbiote/viewer` for its stylesheet, `look.js` and the pictures, as `packages/nexus` does** | The start page would otherwise keep a copy of the tokens, and copies drift |
+| 1278 | Does Nucleus still become Alpha Ceph letter by letter? | **No: the name changes at once, and both have one icon** (supersedes 730, 731, 732, 733, 734) | It played in the sidebar, 1.2 s. Hive is turned on in Settings, where the sidebar shows Settings' own list |
+| 1279 | Which side of Live is a group on? | **Above the line while its agent works, below it while it waits for the person or was stopped; it crosses in about 0.3 s** (amends 1160, 1241) | Whose turn it is, is what the person looks for first |
+| 1280 | What stands beside a hand-off on Live? | **Its words, for a minute, beside the one who spoke; no pill, no icon** (supersedes 1167) | Pills on Live: 23 → 0 |
+| 1281 | A report without commits, on Live? | **It waits for the person, as the sidebar and the Overview say** (supersedes 1243) | The three pages said two things |
+| 1282 | An agent whose turn has been quiet for 20 minutes? | **At work, if the agent's own list says it is** (amends 1233) | A long test run is work |
+| 1283 | What does a step that was left out look like? | **A sign of its own, a ring with a dash in it, and the words "left out"** (refines 1257) | It was a step not yet reached at half its strength: the same sign, at 2.3:1 |
+| 1284 | Where is a review's list? | **In the sidebar's place, the same on Files and Graph, a file's findings and comments under it; `[` hides it. What the change is stands in the inspector** (supersedes 842) | The canvas at 1,440 px: 994 px at most before, 1,440 now |
+| 1285 | Where does a review end? | **In Finish Review…, a panel from the toolbar on both pages: the summary, the verdict, then the merge** (supersedes 557, 560, 568) | The Review tab stood on one page and hid the list |
+| 1286 | How do the picked symbol's lines run? | **Around the cards between, and under every name** (amends 836) | They crossed cards and words. Of 990 lines on Bitwarden's change, 9 find no way around |
+| 1287 | What does a reviewed card look like? | **Quiet: the same size, its box's ground, quiet words, a check. Not faded** | Faded words fell under 4.5:1 |
+| 1288 | What is 100 % on the graph? | **The zoom at which its code is as large as on Files** (amends 967) | One size for code in one review |
+| 1289 | Where are findings and the small map? | **Findings in the head of the symbol's details and under their file in the list; the small map is off until the person asks for it** (amends 968, 974, 1252) | A finding was named in the head and said further down |
+| 1290 | A finding's count and its file's name on the map? | **Never one over the other: where the name would run past the card, the count stands just under it** (amends 970) | The count hid the middle of the name whenever a file's first symbol had a finding |
+
 **Not in V119 (later)**: the desktop showing through on a Mac (`vibrancy` or an add-on for the new
-glass); the Mac's own accent; ⌘K over the content of files.
+glass); the Mac's own accent; ⌘K over the content of files; Live and the review's graph taking the
+whole window, which the spike proposed and did not draw.
+
+## As built (V119)
+
+What differs from the plan above, and why. Where nothing is said, the page is as drawn.
+
+**The material**
+- **The blur was not the whole cost.** A glass pane has no solid ground, so Chromium drew it again at
+  every scrolled frame: 72 % of a core for a page that scrolls. Each pane that scrolls is a layer of
+  its own now (1274), and `page-frame.spec.ts` fails for one that is not.
+- **Round corners are cut where they stand.** On Linux a floating window is transparent. Clipping it as
+  a whole to round corners made the processor draw everything twice. Whatever stands in a corner has the
+  corner instead, and `e2e/corners.ts` reads the pixels of all four on every page.
+- **Light glass needed its own values.** A white wash on a nearly white page is no ground, so a pane has
+  dark washes there. State colours have values of their own in the panes, and there is a colour for
+  words on a picked row (`--text-on`, `--muted-on`, `--error-on`).
+- **Scrollbars keep their room.** Playwright hides scrollbars, so no test had seen that nine panes moved
+  their content 10 px as they began to scroll. The room is part of a pane's right inset now, and the
+  browser tests show scrollbars.
+- **Rows under the terminal's toolbar are left out** (1271): the plan said so if they cost, and they do.
+  The terminal is as cheap as before because of it.
+
+**The background**
+- It is as planned. Your system's setting for less transparency gives the solid look, and Settings says
+  why. One's own picture is kept as three small copies of 0.8 to 5 KB.
+
+**The window**
+- **The toolbar follows its page's width** (1273), not the window's. A workspace's toolbar has its next
+  step alone; what else it can do is in the ⋯ menu and in ⌘K.
+- **Under 900 px** the sidebar opens over the page.
+- **What opens** unfolds from the button pressed (1272), and no tooltip covers an open menu.
+- **⌘K** has more than was drawn: a magnifier in the sidebar (1270), Theme and Accent beside Background,
+  the sections of Settings, finished workspaces, and a search of the forge's issues. "Next Waiting" is
+  left out: the first thing that waits is already what Return opens.
+
+**A workspace and a merge**
+- An approved workspace says "not merged yet". It said "ask your agent to merge it" beside its own Merge
+  button.
+- A merge is three views, **Steps**, **Conflicts** (once it conflicted) and **Log**. The spike drew the
+  steps only. Every conflicting file stands in one list, the one to look at first at the top.
+- In Hive's Run view an older round is the one step it came to; its heading opens it.
+
+**A review**
+- One list stands on both of its pages, and the round ends in **Finish Review…** (1284, 1285).
+- The picked symbol's lines go around the cards (1286). The drawing had no change large enough to need it.
+- "Check first" stays in the band over the graph (1247), where the drawing had none.
+
+**The other pages**
+- **Live** was drawn once. Built, it says whose turn it is by where a group stands (1279). It has 5,800
+  lines fewer, its tests counted.
+- **Git** keeps every command: comparing two commits, going to HEAD and the keys' help are in the ⋯ menu.
+- **Issues**: Start Workspace, new on this page, opens the form with the issue as its brief. It asks
+  before it replaces a brief already begun.
+- **The Monitor** has no "Changed in 9 commits": its data does not say it.
+- **Nucleus and Scribe** say nothing while their terminal takes the next question. What goes on stands in
+  the toolbar's middle.
+- **Nucleus becoming Alpha Ceph** letter by letter (V86) is gone (1278).
+
+**Hive** has no ground of its own: red is its accent, and the word Hive stands by the project (1266).
+
+**Words**: `findingMessage` turns a finding into the page's sentence, and `apostrophes.test.ts` reads
+every string of the viewer (1276).
+
+**Gone because nothing used it**: 26 icons, the vendors' marks and those of the five kinds of work among
+them; the figures and their bars; the tables' and the badges' styles.
+
+### Results
+
+**What a page is made of**, counted by the spike's function on the built app in the solid look, as the
+drawings were (1440 × 900, dark, the same project). Today → drawn → built:
+
+| Page | Boxes | State pills | Texts cut short |
+|---|---|---|---|
+| Overview | 8 → 5 → 4 | 8 → 0 → 0 | 16 → 0 → 0 |
+| Terminal | 4 → 1 → 1 | 5 → 0 → 1 | 2 → 0 → 0 |
+| Plan (Thread) | 8 → 3 → 3 | 7 → 0 → 1 | 0 → 0 → 0 |
+| Review, files | 9 → 0 → 1 | 1 → 0 → 0 | 0 → 0 → 0 |
+| Review, graph | 21 → 5 → 11 | 4 → 1 → 1 | 2 → 0 → 1 |
+| Git | 10 → 1 → 1 | 3 → 0 → 0 | 5 → 0 → 0 |
+| Live | 4 → 10 → 6 | 23 → 0 → 0 | 10 → 0 → 6 |
+| New Workspace | 15 → 13 → 14 | 3 → 0 → 0 | 0 → 0 → 0 |
+| Settings, Checks | 7 → 4 → 5 | 4 → 0 → 0 | 0 → 0 → 0 |
+| Monitor | 30 → 13 → 12 | 3 → 0 → 1 | 0 → 0 → 0 |
+| Hive, Overview | 8 → 2 → 3 | 6 → 0 → 0 | 17 → 0 → 0 |
+| Hive, a run | 6 → 2 → 2 | 7 → 0 → 1 | 3 → 3 → 3 |
+
+The one pill left on a page is a control: the toolbar's middle, a switch, the zoom's track. Live's cut
+texts are real titles longer than their card. The graph's boxes are its cards.
+
+**The terminal**: 46 rows at 1440 × 900 and 71 at 2560 × 1360, from 37 and 62; two fewer with a second
+terminal open. 126 columns without the inspector, 84 with it, from 119 and 80.
+
+**Every word can be read.** The spike's pixel check ran on the app itself, 85 pages in both themes. It
+read them over 14 looks at 1440 × 900 and 8 at 2560 × 1360, a white and a black picture of one's own
+among them. It read 16 pages more in the other six accents. That is about 562,000 words and icons. The
+first run found 2,859 under their contrast (4.5:1 for words, 3:1 for icons), the last none.
+`legible.spec.ts` keeps 26 of those states, in both themes.
+
+**The cost**, on Symbiote's own Electron window with the processor drawing, as on WSL. Share of one core,
+medians of 3 runs, `main` → V119; 60 frames a second in all of them:
+
+| | Maximized, 2560 × 1360 | Floating, 1440 × 900 |
+|---|---|---|
+| Idle | 7.6 → 5.6 % | 6.8 → 5.6 % |
+| A terminal prints 30 lines a second | 32.7 → 30.3 % | 29 → 31.4 % |
+| A terminal scrolls | 27.3 → 24.4 % | 24.4 → 25.9 % |
+| A page scrolls | 40.3 → 56.5 % | 24.4 → 36 % |
+
+A page that scrolls costs more: its toolbar blurs what passes under it. In the solid look it costs 28 %.
+The window's first paint: 72 → 80–88 ms.
+
+**A large review** (Bitwarden, 1,288 symbols): select 85 → 85 ms, mark reviewed 34 → 34 ms, pan 62
+frames a second in both. First paint 213 → 227 ms; about 8 ms of it is lost before the graph arrives, and
+I did not trace why. Opening the pick with the most lines, 452: 796 → 895 ms.
+
+**Live**, main-thread time a second: idle 9.6 → 4.9 ms, in Hive mode 9.3 → 5.3; with a hand-off every 2 s
+37.4 → 37.8, in Hive mode 62.5 → 35.7.
+
+**Size**: stylesheets 23,046 → 16,668 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The seven
+pictures are 148 KB in 28 files, and a page loads one of about 5 KB. `@fontsource-variable/inter` took
+the place of `@fontsource-variable/geist` (OFL-1.1): 48 KB of Latin instead of 29.
