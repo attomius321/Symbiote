@@ -174,7 +174,7 @@ toolbar.
 | Key | On Git | A change's Files page | A change's Graph page |
 |---|---|---|---|
 | j, k | Next or previous commit (above the first: your uncommitted changes); with a file shown, its next or previous file | Next or previous file | Next or previous changed symbol; a stylesheet shown as one card is one stop, at its first rule |
-| / | Find a branch | | Search the change list |
+| / | Find a branch | Search the changed symbols | Search the changed symbols |
 | c | Check out the commit or one of its branches (asks first) | Comment on the file's first change | Comment on the selected symbol |
 | r | | | Mark the selected symbol reviewed; a rule of a stylesheet shown as one card marks all its rules |
 | R | | | Mark every changed symbol of the selected symbol's file reviewed; again, unmark them |
@@ -186,8 +186,10 @@ toolbar.
 | p, P | | | Next or previous project, in a monorepo |
 | o | Open the file shown as a diff in VS Code | Open the file in VS Code at its first change | Open the selected symbol in VS Code |
 | g | | The Graph page, the symbol of the line you last clicked selected | The Files page, at the selected symbol's first changed line |
-| Esc | Back to the commits from a file shown; leave compare mode | Close the comment box | Close the detail panel |
-| Alt+← | | | Back to the symbol you came from by a name in the detail panel; without one, the browser's Back |
+| [ | | Hide the change's list, or show it again | The same |
+| ] | | Show or hide the change's facts | Show or hide the selected symbol's details; with nothing selected, the change's facts |
+| Esc | Back to the commits from a file shown; leave compare mode | Close the comment box | Clear the selection: the change's facts take the place of the symbol's details |
+| Alt+← | | | Back to the symbol you came from by a name in its details; without one, the browser's Back |
 
 These keys work on the Overview, Live, Git, Nucleus, Skills, Monitor, Issues, History, Settings
 and a workspace's page. In a change, only n and [ work.
