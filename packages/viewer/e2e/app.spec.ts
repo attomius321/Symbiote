@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import type { Readable } from 'node:stream';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { serveCommits, serveWorkspaces, type Opens, type RunningCommits } from './symbiote.js';
@@ -174,6 +174,40 @@ const style = (page: Page, selector: string, property: string) =>
     .locator(selector)
     .first()
     .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
+
+/** Writes to the server as its own page does, with the page key the window keeps (SC1). */
+const post = (page: Page, path: string, body: unknown) =>
+  page.evaluate(
+    async ([path, body]) => {
+      const response = await fetch(path, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-symbiote': '1',
+          'x-symbiote-key': localStorage.getItem('symbiote.viewer.key') ?? '',
+        },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(await response.text());
+    },
+    [path, body] as const,
+  );
+
+/** A workspace started in the window, and shown; the form that starts one is start.spec.ts's. */
+async function startWorkspace(page: Page, branch: string, title: string): Promise<void> {
+  const parts = { goal: `${title}.` };
+  await post(page, '/api/workspaces', { kind: 'feature', title, parts, branch, planFirst: false });
+  await page.goto(new URL(`/?branch=${encodeURIComponent(branch)}`, page.url()).href);
+  await expect(page.getByRole('region', { name: `Workspace ${branch}` })).toBeVisible();
+}
+
+/** The window's own buttons (N1d), where Symbiote draws them, and their names in order. */
+const windowButtons = (page: Page, on: string) =>
+  page.locator(on).getByRole('group', { name: 'Window', exact: true });
+const names = (group: ReturnType<typeof windowButtons>) =>
+  group
+    .getByRole('button')
+    .evaluateAll((all) => all.map((button) => button.getAttribute('aria-label')));
 
 test('opens the server in a window of its own: no menu bar, the page’s title', async () => {
   const { app, page } = await launch();
@@ -369,18 +403,17 @@ test('symbiote view opens its window, and ends when the window closes', async ()
   }
 });
 
-// Symbiote's own title bar (N1c): no system frame, the OS's buttons over Symbiote's colour. Under
-// it, the page as a browser shows it (title-bar.spec.ts compares the two).
-test.describe('the title bar', () => {
-  test('back and forward, the page’s title, the OS’s buttons; the page’s own parts under it', async () => {
-    // On Git, whose branches are the page's own parts.
+// Symbiote's own window (N1c, N1d; V119, decisions 1254, 1262): no system frame and no title bar. The
+// toolbar and the sidebar's top move it, and its buttons stand on them. All else is the page a browser
+// shows (title-bar.spec.ts compares the two).
+test.describe('the window', () => {
+  test('the toolbar and the sidebar’s top are its title bar: they move it, its buttons stand on them', async () => {
     const { page } = await launch(await addressOf(symbiote, 'git'));
-    const bar = page.locator('.titlebar');
-    await expect(bar).toBeVisible();
-    await expect(bar.locator('.titlebar-title')).toHaveText(/^Git · .+ — Symbiote$/);
-    expect(
-      await bar.evaluate((el) => getComputedStyle(el).getPropertyValue('-webkit-app-region')),
-    ).toBe('drag');
+    for (const bar of ['.sidenav-top', '.shell-main .page-head']) {
+      expect(await style(page, bar, '-webkit-app-region'), bar).toBe('drag');
+      expect(await style(page, bar, 'height'), bar).toBe('52px');
+      expect(await style(page, `${bar} button`, '-webkit-app-region'), bar).toBe('no-drag');
+    }
     // On Linux the window's buttons are Symbiote's (N1d): no overlay of the system's over the page.
     expect(
       await page.evaluate(
@@ -389,31 +422,25 @@ test.describe('the title bar', () => {
             .windowControlsOverlay.visible,
       ),
     ).toBe(false);
-    for (const name of ['Minimize', 'Maximize', 'Close']) {
-      await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
-    }
-    // The repository's name (V88: Symbiote's no longer beside it), the fold and History's
-    // branches: the page's, as in a browser.
+    // A Mac's three, before the project's name (V88: Symbiote's no longer beside it).
+    expect(await names(windowButtons(page, '.sidenav-top'))).toEqual([
+      'Close',
+      'Minimize',
+      'Maximize',
+    ]);
+    await expect(windowButtons(page, '.page-head')).toHaveCount(0);
     await expect(page.locator('.sidenav-brand')).toHaveAccessibleName(/^Symbiote · .+/);
-    await expect(bar.getByRole('button', { name: 'All branches' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'All branches' })).toBeVisible();
 
-    const back = bar.getByRole('button', { name: 'Back' });
-    const forward = bar.getByRole('button', { name: 'Forward' });
-    await expect(back).toBeDisabled();
-    await page.keyboard.press('s');
-    await expect(page).toHaveURL(/\/settings$/);
-    await expect(bar.locator('.titlebar-title')).toHaveText(/^Settings · .+ — Symbiote$/);
-    await back.click();
-    await expect(page).toHaveURL(/\/git$/);
-    await forward.click();
-    await expect(page).toHaveURL(/\/settings$/);
-
-    await page.getByRole('button', { name: 'Fold the sidenav' }).click();
+    // The sidebar away, they stand on the toolbar, before the button that brings it back.
+    await page.getByRole('button', { name: 'Hide the sidebar' }).click();
     await expect(page.locator('.shell')).toHaveClass(/folded/);
+    await expect(windowButtons(page, '.page-head')).toBeVisible();
+    await page.getByRole('button', { name: 'Show the sidebar' }).click();
+    await expect(windowButtons(page, '.sidenav-top')).toBeVisible();
+    await expect(windowButtons(page, '.page-head')).toHaveCount(0);
   });
 
-  test('the window’s buttons take the theme’s colour: drawn by Symbiote on Linux, no overlay', async () => {
+  test('follows the look: the theme, the side its buttons stand on; no overlay of the system’s', async () => {
     const { app, page } = await launch();
     await app.evaluate(({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows()[0];
@@ -426,20 +453,40 @@ test.describe('the title bar', () => {
         set(options);
       };
     });
-    const close = page.locator('.titlebar').getByRole('button', { name: 'Close', exact: true });
-    const colour = () => close.evaluate((el) => getComputedStyle(el).color);
-    await page.keyboard.press('s');
-    // V51: the theme is in Settings' Appearance.
-    await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-    await page.getByRole('button', { name: 'Light', exact: true }).click();
-    // The text's colour, Symbiote's style since V31, in the koi's colours since V42.
-    await expect.poll(colour).toBe('rgb(15, 19, 32)');
-    await page.getByRole('button', { name: 'Dark', exact: true }).click();
-    await expect.poll(colour).toBe('rgb(238, 240, 245)');
+    // As Settings' Appearance does it (look.spec.ts).
+    const showTheme = (theme: string) =>
+      page.evaluate(
+        (chosen) =>
+          (
+            window as unknown as { symbioteLook: { showTheme(theme: string): void } }
+          ).symbioteLook.showTheme(chosen),
+        theme,
+      );
+    const title = page.locator('.page-head h1').first();
+    await showTheme('light');
+    await expect(title).toHaveCSS('color', 'rgb(21, 23, 26)');
+    await showTheme('dark');
+    await expect(title).toHaveCSS('color', 'rgb(244, 245, 248)');
     // The overlay is the system's buttons' on Windows: none on Linux.
     expect(await app.evaluate(() => (globalThis as { overlay?: unknown[] }).overlay?.length)).toBe(
       0,
     );
+
+    // At the right, in the order a desktop there has them: this machine's choice (decision 1262),
+    // made in another window and read as this one comes to the front.
+    try {
+      await post(page, '/api/appearance', { buttons: 'right' });
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await expect(windowButtons(page, '.page-head')).toBeVisible();
+      expect(await names(windowButtons(page, '.page-head'))).toEqual([
+        'Minimize',
+        'Maximize',
+        'Close',
+      ]);
+      await expect(windowButtons(page, '.sidenav-top')).toHaveCount(0);
+    } finally {
+      await post(page, '/api/appearance', { buttons: 'left' });
+    }
   });
 
   test('on Linux the corners are Symbiote’s: round until maximized; its buttons ask the window (N1d)', async () => {
@@ -450,17 +497,19 @@ test.describe('the title bar', () => {
     await expect(html).toHaveAttribute('data-window', 'normal');
     // The page carries the window's background and corners; around it, the window is clear.
     expect(await style(page, 'html', 'background-color')).toBe('rgba(0, 0, 0, 0)');
-    expect(await style(page, '#root', 'background-color')).toBe('rgb(9, 10, 13)');
-    expect(await style(page, '#root', 'border-radius')).toBe('10px');
+    expect(await style(page, 'body', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(await style(page, '.shell', 'background-image')).toContain('hills-dark.webp');
+    expect(await style(page, '.shell', 'border-radius')).toBe('12px');
+    expect(await style(page, '.shell', 'overflow')).toBe('clip');
 
-    const bar = page.locator('.titlebar');
+    const bar = page.locator('.sidenav-top');
     await bar.getByRole('button', { name: 'Minimize', exact: true }).click();
     await bar.getByRole('button', { name: 'Maximize', exact: true }).click();
     await expect.poll(() => calls(app)).toEqual(['minimize', 'maximize']);
     // The window says it is maximized (the display has no window manager to do it): square.
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.emit('maximize'));
     await expect(html).toHaveAttribute('data-window', 'maximized');
-    expect(await style(page, '#root', 'border-radius')).toBe('0px');
+    expect(await style(page, '.shell', 'border-radius')).toBe('0px');
     await bar.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect.poll(() => calls(app)).toEqual(['minimize', 'maximize', 'unmaximize']);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.emit('unmaximize'));
@@ -480,32 +529,24 @@ test.describe('the title bar', () => {
     await expect.poll(() => calls(app)).toEqual(['minimize', 'maximize', 'unmaximize', 'close']);
   });
 
-  test('a workspace: its tabs in their card, Changes in its head, as in a browser', async () => {
+  test('a workspace: the page a browser shows, its shell a real one', async () => {
     const served = await serveWorkspaces();
     try {
       const { page } = await launch(await addressOf(served));
-      // A workspace started opens in the main area.
-      await page.getByRole('link', { name: 'Start a workspace' }).click();
-      const starting = page.getByRole('region', { name: 'Start a workspace' });
-      await starting.getByRole('textbox', { name: 'Title' }).fill('Add clamp');
-      await starting.getByRole('textbox', { name: 'Goal' }).fill('Add clamp');
-      await starting.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
-      await expect(starting).toBeHidden();
-      await expect(page.locator('.titlebar').getByRole('tab')).toHaveCount(0);
-      const card = page.locator('.workspace-main');
-      await expect(card.getByRole('tab', { name: 'Thread' })).toBeVisible();
-      await expect(
-        page.locator('.workspace-top').getByRole('button', { name: 'Changes' }),
-      ).toBeVisible();
-      await card.getByRole('tab', { name: 'Brief' }).click();
+      await startWorkspace(page, 'feature/add-clamp', 'Add clamp');
+      const here = page.getByRole('region', { name: 'Workspace feature/add-clamp' });
+      await expect(here.getByRole('tab', { name: 'Thread' })).toBeVisible();
+      await here.getByRole('tab', { name: 'Brief' }).click();
       await expect(page.locator('.workspace-brief')).toBeVisible();
-      // Its shells too (V45): their tabs and + in the card.
-      await card.getByRole('button', { name: 'New shell' }).click();
-      await expect(card.getByRole('tab', { name: 'Shell 1' })).toHaveAttribute(
+      // A shell of the person's own (V45), from its menu: the terminals then have tabs of their own.
+      await here.getByRole('button', { name: 'More actions' }).click();
+      await here.getByRole('menuitem', { name: 'New Terminal' }).click();
+      const terminals = here.getByRole('tablist', { name: 'Terminals' });
+      await expect(terminals.getByRole('tab', { name: 'Shell 1' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
-      await expect(page.locator('.agent-terminal .xterm-rows')).toContainText('shell$');
+      await expect(page.locator('.agent-terminal .xterm-rows').last()).toContainText('shell$');
     } finally {
       served.stop();
     }
@@ -545,8 +586,8 @@ test.describe('the title bar', () => {
 });
 
 // What waits for the person, on the window's icon (N2), as X11 has it for the taskbar (read with
-// xprop): an amber dot at its top-right while an agent waits; a blink, X11's urgency hint, from
-// when more waits while the person is in another window until they come back.
+// xprop): a dot in the accent at its top-right while an agent waits; a blink, X11's urgency hint,
+// from when more waits while the person is in another window until they come back.
 test.describe('what waits for you, on the taskbar (N2)', () => {
   const xprop = (() => {
     try {
@@ -558,8 +599,8 @@ test.describe('what waits for you, on the taskbar (N2)', () => {
   })();
   test.skip(!xprop, "reads the window's icon from X11: xprop");
 
-  // V88 (decision 821): the person's violet, as Waiting for you.
-  const VIOLET = 'ff9886ff';
+  // V119 (decisions 1256, 1257): what waits for the person is in the accent, blue at first.
+  const ACCENT = 'ff2e8bff';
   /** A property of the window, as numbers (xprop's `format`: `32c`, `32i`); none when unset. */
   const property = (id: string, name: string, format: string) => {
     const text = execFileSync(
@@ -588,7 +629,7 @@ test.describe('what waits for you, on the taskbar (N2)', () => {
   /** Whether the window asks for the person: WM_HINTS' urgency bit (256). */
   const urgent = (id: string) => ((property(id, 'WM_HINTS', '32i')[0] ?? 0) & 256) > 0;
 
-  test('an amber dot while an agent waits; a blink until its window has the focus', async () => {
+  test('a dot while an agent waits; a blink until its window has the focus', async () => {
     const served = await serveWorkspaces();
     try {
       const { app, page } = await launch(await addressOf(served));
@@ -600,15 +641,10 @@ test.describe('what waits for you, on the taskbar (N2)', () => {
       expect(
         await app.evaluate(({ app }) => app.commandLine.getSwitchValue('disable-features')),
       ).toContain('IntensiveWakeUpThrottling');
-      // The S: opaque, not amber, where the dot goes.
+      // The S: opaque, not the accent, where the dot goes.
       expect(dot(id)).toMatch(/^ff/);
-      expect(dot(id)).not.toBe(VIOLET);
-      await page.getByRole('link', { name: 'Start a workspace' }).click();
-      const starting = page.getByRole('region', { name: 'Start a workspace' });
-      await starting.getByRole('textbox', { name: 'Title' }).fill('Add clamp');
-      await starting.getByRole('textbox', { name: 'Goal' }).fill('Add clamp');
-      await starting.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
-      await expect(starting).toBeHidden();
+      expect(dot(id)).not.toBe(ACCENT);
+      await startWorkspace(page, 'feature/add-clamp', 'Add clamp');
 
       // The person is in another window when its agent asks.
       await app.evaluate(async ({ BrowserWindow }) => {
@@ -618,7 +654,7 @@ test.describe('what waits for you, on the taskbar (N2)', () => {
         elsewhere.focus();
       });
       served.session('feature/add-clamp', { state: 'blocked', waitingFor: 'permission prompt' });
-      await expect.poll(() => dot(id), { timeout: 15_000 }).toBe(VIOLET);
+      await expect.poll(() => dot(id), { timeout: 15_000 }).toBe(ACCENT);
       expect(urgent(id)).toBe(true);
 
       // Back in Symbiote's window: no more blink; the dot stays while it waits.
@@ -629,11 +665,11 @@ test.describe('what waits for you, on the taskbar (N2)', () => {
           ?.focus();
       });
       await expect.poll(() => urgent(id)).toBe(false);
-      expect(dot(id)).toBe(VIOLET);
+      expect(dot(id)).toBe(ACCENT);
 
       // Answered: the plain S again.
       served.session('feature/add-clamp', { state: 'working' });
-      await expect.poll(() => dot(id), { timeout: 15_000 }).not.toBe(VIOLET);
+      await expect.poll(() => dot(id), { timeout: 15_000 }).not.toBe(ACCENT);
     } finally {
       served.stop();
     }
@@ -679,6 +715,10 @@ test.describe('from the launcher', () => {
     return { app, page };
   }
 
+  /** Until the repository's own page is there, on a server of the app's: the root, moved to it. */
+  const served = (page: Page) =>
+    expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:\d+\/overview$/, { timeout: 20_000 });
+
   /** The `symbiote view` the app started: its process ID. */
   const server = (app: ElectronApplication) => {
     try {
@@ -703,9 +743,7 @@ test.describe('from the launcher', () => {
   test('opens the last repository on a server of its own, stopped with the window', async () => {
     installed([symbiote.repo]);
     const { app, page } = await fromLauncher();
-    await expect(page.locator('.page-head').first()).toBeVisible({ timeout: 20_000 });
-    // The root, moved to the Overview (V91; Git before).
-    await expect.poll(() => page.url()).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/overview$/);
+    await served(page);
     await expect.poll(() => server(app)).toMatch(/^\d+$/);
     const pid = Number(server(app));
 
@@ -718,7 +756,7 @@ test.describe('from the launcher', () => {
   test('its server ends with the app, even a killed one', async () => {
     installed([symbiote.repo]);
     const { app, page } = await fromLauncher();
-    await expect(page.locator('.page-head').first()).toBeVisible({ timeout: 20_000 });
+    await served(page);
     await expect.poll(() => server(app)).toMatch(/^\d+$/);
     const pid = Number(server(app));
     app.process().kill('SIGKILL');
@@ -740,10 +778,13 @@ test.describe('from the launcher', () => {
         },
         [notes, symbiote.repo],
       );
-      await page.getByRole('button', { name: /Open a repository/ }).click();
-      await expect(page.getByRole('status')).toContainText('not inside a git working tree');
-      await page.getByRole('button', { name: /Open a repository/ }).click();
-      await expect(page.locator('.page-head').first()).toBeVisible({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Open a Repository…' }).click();
+      await expect(
+        page.getByRole('heading', { name: `${basename(notes)} did not open` }),
+      ).toBeVisible();
+      await expect(page.getByRole('status')).toHaveText(`Not inside a git working tree: ${notes}`);
+      await page.getByRole('button', { name: 'Open a Repository…' }).click();
+      await served(page);
       const state = JSON.parse(
         readFileSync(join(config, 'symbiote', 'app', 'state.json'), 'utf8'),
       ) as {
@@ -755,14 +796,84 @@ test.describe('from the launcher', () => {
     }
   });
 
-  test('the start page draws the frame and the window’s buttons too, on Linux (N1d)', async () => {
+  test('the start page opens one that did not open, or stopped, again (V119)', async () => {
+    const late = mkdtempSync(join(tmpdir(), 'symbiote-late-'));
     installed();
     const { app, page } = await fromLauncher();
+    try {
+      await app.evaluate(({ dialog }, folder) => {
+        dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] });
+      }, late);
+      // Ctrl+O, as its button's tooltip says.
+      await expect(page.getByRole('heading', { name: 'No repository is open' })).toBeVisible();
+      await page.keyboard.press('Control+o');
+      await expect(page.getByRole('heading', { name: / did not open$/ })).toBeVisible();
+      execFileSync('git', ['init', '-q'], { cwd: late });
+      await page.getByRole('button', { name: 'Try Again' }).click();
+      await served(page);
+
+      await expect.poll(() => server(app)).toMatch(/^\d+$/);
+      process.kill(Number(server(app)), 'SIGKILL');
+      await expect(page.getByRole('heading', { name: `${basename(late)} stopped` })).toBeVisible();
+      await expect(page.getByRole('status')).toHaveText(
+        "Its server was ended (SIGKILL). Its last lines are in Symbiote's log.",
+      );
+      // It is among the recent ones by now, by its folder.
+      const recent = page.getByRole('complementary', { name: 'Recent repositories' });
+      await expect(recent.getByRole('listitem')).toHaveText([new RegExp(basename(late))]);
+      await page.getByRole('button', { name: 'Open Again' }).click();
+      await served(page);
+    } finally {
+      rmSync(late, { recursive: true, force: true });
+    }
+  });
+
+  test('the start page is the window it becomes: its frame, its buttons, its look (N1d, V119)', async () => {
+    installed();
+    // This machine's look, and what the viewer keeps: the theme, the sidebar's width.
+    writeFileSync(
+      join(config, 'symbiote', 'appearance.json'),
+      JSON.stringify({ background: 'sea', glass: 40, accent: 'green', buttons: 'left' }),
+    );
+    writeFileSync(
+      join(config, 'symbiote', 'app', 'state.json'),
+      JSON.stringify({
+        choices: {
+          'symbiote.viewer.theme': 'light',
+          'symbiote.viewer.widths': '{"sidenav":320}',
+        },
+        recent: ['/nowhere/storefront'],
+      }),
+    );
+    const { app, page } = await fromLauncher();
+    // What the page may not load, its policy says on the console.
+    const refused: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') refused.push(message.text());
+    });
+    await page.reload();
     await expect(page.getByRole('heading', { name: 'Symbiote', exact: true })).toBeVisible();
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await expect(html).toHaveAttribute('data-accent', 'green');
+    expect(await style(page, '.shell', 'background-image')).toMatch(
+      /^url\("file:\/\/.+\/viewer\/public\/backgrounds\/sea-light\.webp"\)$/,
+    );
+    expect(await page.evaluate(() => document.fonts.check('15px "Inter Variable"'))).toBe(true);
+    expect((await page.locator('.sidenav').boundingBox())?.width).toBe(320);
+    // A folder that is gone is not offered.
+    await expect(page.getByRole('listitem')).toHaveCount(0);
+    expect(refused).toEqual([]);
+
     await recordWindow(app);
-    await expect(page.locator('html')).toHaveAttribute('data-frame', 'own');
-    expect(await style(page, '#root', 'border-radius')).toBe('10px');
-    const bar = page.locator('.start-bar');
+    await expect(html).toHaveAttribute('data-frame', 'own');
+    expect(await style(page, '.shell', 'border-radius')).toBe('12px');
+    expect(await names(windowButtons(page, '.sidenav-top'))).toEqual([
+      'Close',
+      'Minimize',
+      'Maximize',
+    ]);
+    const bar = page.locator('.sidenav-top');
     await bar.getByRole('button', { name: 'Maximize', exact: true }).click();
     await bar.getByRole('button', { name: 'Close', exact: true }).click();
     await expect.poll(() => calls(app)).toEqual(['maximize', 'close']);
@@ -771,7 +882,7 @@ test.describe('from the launcher', () => {
   test('launched again, the running app takes it: one window', async () => {
     installed([symbiote.repo]);
     const { app, page } = await fromLauncher();
-    await expect(page.locator('.page-head').first()).toBeVisible({ timeout: 20_000 });
+    await served(page);
     const again = spawn(electron as string, [desktop], { env: launcherEnv() });
     expect(await new Promise((resolve) => again.once('exit', resolve))).toBe(0);
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1);

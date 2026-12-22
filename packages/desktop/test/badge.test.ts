@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DOT, onWaiting, readWaiting, withDot } from '../src/badge.js';
+import { ACCENTS } from '../../nexus/src/appearance.js';
+import { DOT, dotColor, onWaiting, readWaiting, withDot } from '../src/badge.js';
 
 /** A `side`×`side` image, premultiplied BGRA: opaque blue, its top-right `clear`×`clear` clear. */
 function icon(side: number, clear = 0): Uint8Array {
@@ -17,9 +19,9 @@ const at = (pixels: Uint8Array, side: number, x: number, y: number) => {
   const i = (y * side + x) * 4;
   return [...pixels.slice(i, i + 4)];
 };
+const ACCENT = [0x98, 0x86, 0xff] as const;
 // BGRA, as Electron's bitmaps are.
-// V88 (decision 821): the person's violet, as the viewer's Waiting for you.
-const VIOLET = [0xff, 0x86, 0x98, 255];
+const DOTTED = [0xff, 0x86, 0x98, 255];
 const RING = [0x0d, 0x0a, 0x09, 255];
 const BLUE = [255, 0, 0, 255];
 
@@ -28,9 +30,24 @@ describe("the taskbar icon's dot (N2)", () => {
   const cx = DOT.x * side;
   const cy = DOT.y * side;
 
-  it('is violet at its centre, in a dark ring, at the top-right', () => {
-    const dotted = withDot(icon(side), side, side);
-    expect(at(dotted, side, Math.floor(cx), Math.floor(cy))).toEqual(VIOLET);
+  // V119 (decisions 1256, 1257): what waits for the person is in the accent, the one they picked.
+  it("is the accent's mark, as the viewer draws what waits in the dark", () => {
+    const css = readFileSync(new URL('../../viewer/src/ui/base.css', import.meta.url), 'utf8');
+    const mark = (accent: string) => {
+      const of = accent === 'blue' ? "theme='dark'" : `accent='${accent}'`;
+      const rules = new RegExp(`\\n:root\\[data-${of}\\][^{]*\\{([^}]*)\\}`).exec(css)?.[1];
+      return / --mark-own: (#[0-9a-f]{6});/.exec(rules ?? '')?.[1];
+    };
+    for (const accent of ACCENTS) {
+      const hex = dotColor(accent).map((part) => part.toString(16).padStart(2, '0'));
+      expect(`#${hex.join('')}`, accent).toBe(mark(accent));
+    }
+    expect(dotColor('mauve')).toEqual(dotColor('blue'));
+  });
+
+  it('has its colour at its centre, in a dark ring, at the top-right', () => {
+    const dotted = withDot(icon(side), side, side, ACCENT);
+    expect(at(dotted, side, Math.floor(cx), Math.floor(cy))).toEqual(DOTTED);
     // Between the dot's edge and the ring's.
     const ring = Math.floor(cy - (DOT.radius + DOT.ring / 2) * side);
     expect(at(dotted, side, Math.floor(cx), ring)).toEqual(RING);
@@ -40,7 +57,7 @@ describe("the taskbar icon's dot (N2)", () => {
 
   it('leaves the rest of the icon as it was, and the icon given untouched', () => {
     const plain = icon(side, 10);
-    const dotted = withDot(plain, side, side);
+    const dotted = withDot(plain, side, side, ACCENT);
     const outer = (DOT.radius + DOT.ring) * side;
     let changed = 0;
     for (let y = 0; y < side; y++) {
@@ -58,17 +75,17 @@ describe("the taskbar icon's dot (N2)", () => {
   });
 
   it('is opaque where the icon was clear', () => {
-    const dotted = withDot(icon(side, 40), side, side);
-    expect(at(dotted, side, Math.floor(cx), Math.floor(cy))).toEqual(VIOLET);
+    const dotted = withDot(icon(side, 40), side, side, ACCENT);
+    expect(at(dotted, side, Math.floor(cx), Math.floor(cy))).toEqual(DOTTED);
   });
 
-  it('has smooth edges: between violet and its ring only on the dot’s rim', () => {
-    const dotted = withDot(icon(side), side, side);
+  it('has smooth edges: between its colour and its ring only on the dot’s rim', () => {
+    const dotted = withDot(icon(side), side, side, ACCENT);
     let blended = 0;
     for (let y = 0; y < side; y++) {
       for (let x = 0; x < side; x++) {
         const red = at(dotted, side, x, y)[2] as number;
-        if (red <= RING[2]! || red >= VIOLET[2]!) continue;
+        if (red <= RING[2]! || red >= DOTTED[2]!) continue;
         blended++;
         const off = Math.abs(Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - DOT.radius * side);
         expect(off).toBeLessThan(1);

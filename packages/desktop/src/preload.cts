@@ -7,9 +7,11 @@ const { contextBridge, ipcRenderer } = electron;
 const mac = process.platform === 'darwin';
 
 // The viewer's choices (theme, folded sidenav…): each run's server is a new origin with empty
-// storage, so the app gives them back here and keeps them when the page is left.
+// storage, so the app gives them back here and keeps them when the page is left. The start page,
+// always the same file, keeps none: what was given up since is given up there too.
 try {
   const choices = ipcRenderer.sendSync('symbiote:choices') as Record<string, string>;
+  if (window.location.protocol === 'file:') window.localStorage.clear();
   for (const [key, value] of Object.entries(choices)) window.localStorage.setItem(key, value);
 } catch {
   // Storage blocked: the page starts with its defaults.
@@ -72,8 +74,9 @@ ipcRenderer.on('symbiote:window-state', (_event, state: WindowState) => {
   document.documentElement.dataset.window = state.maximized ? 'maximized' : 'normal';
   for (const listener of stateListeners) listener({ maximized: state.maximized });
 });
-/** What both kinds of page get of the window, where Symbiote draws its frame. */
+/** What both kinds of page get of the window: the system, and what the page does of its frame. */
 const ownFrame = {
+  platform: process.platform,
   frame: framed.frame,
   maximized: framed.maximized,
   window: (action: 'minimize' | 'maximize' | 'restore' | 'close') =>
@@ -89,7 +92,6 @@ const ownFrame = {
 // what waits for the person (N2).
 if (window.location.protocol === 'http:') {
   contextBridge.exposeInMainWorld('symbioteApp', {
-    platform: process.platform,
     titleBar: (colors: { color: string; symbol: string }) =>
       ipcRenderer.send('symbiote:title-bar', colors),
     // How many things wait for the person (N2): the dot on the window's icon, a blink.
@@ -98,10 +100,11 @@ if (window.location.protocol === 'http:') {
   });
 }
 
-// The start page (N1b), a file of the app's own: what it may ask the app. Server pages get
-// none of it.
+// The start page (N1b), a file of the app's own: what it may ask the app, and the machine's look for
+// it (V119: `appearance`, `pictures`, as `look.js` reads them). Server pages get none of it.
 if (window.location.protocol === 'file:') {
   contextBridge.exposeInMainWorld('symbioteStart', {
+    ...(ipcRenderer.sendSync('symbiote:start:look') as object),
     recent: (): unknown => ipcRenderer.sendSync('symbiote:start:recent'),
     forget: (repo: string): unknown => ipcRenderer.sendSync('symbiote:start:forget', repo),
     open: (repo: string) => ipcRenderer.send('symbiote:start:open', repo),

@@ -1,340 +1,104 @@
-/* The app's start page (N1b): the viewer's tokens (Symbiote's style, V31; the mockup's colours,
-   V61) and type, on one column. Sizes on the viewer's scale (V32, V61): 15 px body, nothing
-   under 13 px; the title as it was. */
+/* The app's start page (N1b; V119): the window as Symbiote's pages have it, drawn by the viewer's
+   stylesheet, which is read before this one. Here: its font, which the viewer's build adds, and what
+   no page of the viewer has, a list of repositories in the sidebar. */
 
 @font-face {
-  font-family: 'Geist Variable';
+  font-family: 'Inter Variable';
   font-style: normal;
   font-weight: 100 900;
-  src: url('../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
     format('woff2-variations');
 }
 
-:root,
-:root[data-theme='dark'] {
-  --bg: #090a0d;
-  --side: #0d0f13;
-  --panel: #0e1015;
-  --line: #23262e;
-  --text: #eef0f5;
-  --muted: #a3aabb;
-  --focus: #9886ff;
-  --error: #ff6166;
-  --hover: color-mix(in srgb, var(--text) 5%, transparent);
-  --primary: #7c68fc;
-  --primary-hover: #8a78fd;
-  --primary-text: #0b0a1a;
-  --primary-shine: inset 0 1px 0 rgb(255 255 255 / 22%);
-  --edge-line: rgb(220 226 238 / 12%);
-  color-scheme: dark;
+[hidden] {
+  display: none !important;
 }
 
-:root[data-theme='light'] {
-  --bg: #f3f4f7;
-  --side: #f9fafc;
-  --panel: #ffffff;
-  --line: #dadee7;
-  --text: #0f1320;
-  --muted: #525c71;
-  --focus: #5b3fd9;
-  --error: #cf2330;
-  --hover: color-mix(in srgb, var(--text) 5%, transparent);
-  --primary: #5b3fd9;
-  --primary-hover: #4e33c6;
-  --primary-text: #ffffff;
-  --primary-shine: inset 0 1px 0 rgb(255 255 255 / 18%);
-  --edge-line: rgb(11 18 32 / 13%);
-  color-scheme: light;
+/* ---- the repositories opened before: under the window's buttons, as the pages stand there ---- */
+
+#recent {
+  padding-top: 2px;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  height: 100%;
-  margin: 0;
-}
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font:
-    15px / 1.5 'Geist Variable',
-    monospace;
-  -webkit-font-smoothing: antialiased;
-}
-
-#root {
-  display: grid;
-  place-items: center;
-  height: 100%;
-}
-
-.start-bar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  height: 38px;
-  border-bottom: 1px solid var(--line);
-  background: var(--side);
-  -webkit-app-region: drag;
-}
-
-/* Symbiote's frame, on Linux (N1d): as the viewer's. The window is clear around the root, which
-   carries the background and the corners, square while the window fills the screen. */
-:root[data-frame='own'],
-:root[data-frame='own'] body {
-  background: transparent;
-}
-
-:root[data-frame='own'] #root {
-  background: var(--bg);
-}
-
-:root[data-frame='own'][data-window='normal'] #root {
-  overflow: hidden;
-  border-radius: 10px;
-}
-
-:root[data-frame='own'][data-window='normal'] .start-bar {
-  border-radius: 10px 10px 0 0;
-}
-
-:root[data-frame='own'][data-window='normal'] #root::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--edge-line);
-  pointer-events: none;
-}
-
-.window-buttons {
-  display: flex;
-  gap: 2px;
-  padding: 0 6px;
-  -webkit-app-region: no-drag;
-}
-
-.window-buttons[hidden] {
-  display: none;
-}
-
-.window-buttons button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-}
-
-.window-buttons button:hover {
-  background: var(--hover);
-}
-
-.window-buttons .close:hover {
-  background: color-mix(in srgb, var(--error) 85%, transparent);
-  color: #ffffff;
-}
-
-.window-buttons svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#window-maximize .restore,
-#window-maximize.restore .maximize {
-  display: none;
-}
-
-#window-maximize.restore .restore {
-  display: block;
-}
-
-.start {
-  width: min(480px, 100% - 32px);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.mark {
-  display: block;
-  width: 40px;
-  height: 40px;
-  user-select: none;
-}
-
-h1 {
-  margin: 4px 0 0;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.lede,
-.muted {
-  margin: 0;
-  color: var(--muted);
-}
-
-.status {
-  width: 100%;
-  margin: 4px 0 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  overflow-wrap: anywhere;
-}
-
-.status.error {
-  border-color: color-mix(in srgb, var(--error) 25%, transparent);
-  color: var(--text);
-}
-
-.status.error::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: var(--error);
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  height: 32px;
-  margin-top: 8px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--primary);
-  box-shadow: var(--primary-shine);
-  color: var(--primary-text);
-  font-weight: 500;
-}
-
-.primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.primary:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-kbd {
-  font:
-    13px 'Geist Variable',
-    monospace;
-  opacity: 0.7;
-}
-
-.recent {
-  width: 100%;
-  margin-top: 16px;
-}
-
-h2 {
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-ul {
+.start-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.repo-row {
-  display: flex;
-  align-items: center;
-  border-radius: 8px;
+.start-note {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: var(--size-small);
 }
 
-.repo-row:hover,
-.repo-row:focus-within {
-  background: var(--hover);
+.start-row {
+  position: relative;
 }
 
-.repo {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 6px 8px;
-  border: 0;
-  background: none;
-  text-align: left;
+/* As a workspace's row stands in the sidebar: its words under the list's name, no hairlines. */
+#recent .list-row {
+  padding: 6px 10px 7px;
 }
 
-.repo-name {
-  font-weight: 600;
+#recent .start-row > .list-row::before {
+  content: none;
 }
 
-.repo-path {
-  max-width: 100%;
+.start-path {
   overflow: hidden;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.forget {
-  width: 28px;
-  height: 28px;
-  margin-right: 4px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
+/* Under the pointer, or with the focus in it, a row makes room for its cross. */
+#recent .start-row:is(:hover, :focus-within) > .list-row {
+  padding-right: 42px;
+}
+
+.start-row:hover > .list-row {
+  background: var(--hover);
+}
+
+.start-remove {
+  position: absolute;
+  top: calc(50% - var(--height-row) / 2);
+  right: 9px;
   color: var(--muted);
-  font-size: 16px;
-  line-height: 1;
-  visibility: hidden;
+  opacity: 0;
 }
 
-.repo-row:hover .forget,
-.forget:focus-visible {
-  visibility: visible;
+.start-row:hover > .start-remove,
+.start-row:focus-within > .start-remove {
+  opacity: 1;
 }
 
-.forget:hover {
-  color: var(--text);
+/* ---- the page ---- */
+
+.start-icon {
+  display: block;
+  margin-bottom: 4px;
+  user-select: none;
 }
 
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+.nothing > .sign {
+  width: 40px;
+  height: 40px;
+}
+
+/* Why it did not open: a path in it breaks where it must. */
+.nothing > .start-why {
+  max-width: 560px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.start-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
 }
