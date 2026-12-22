@@ -146,6 +146,7 @@ export function StepLog({
       const element = box.current;
       if (gone || !element) return;
       const term = new Terminal({
+        allowTransparency: true,
         theme: TERMINAL_THEME,
         fontFamily: TERMINAL_FONT,
         fontSize: TERMINAL_FONT_SIZE,

@@ -11,18 +11,22 @@ export function frameOf(platform: string): Frame {
   return platform === 'linux' ? 'own' : 'system';
 }
 
-/** The window's background before the page paints: the viewer's `--bg`, in its theme (V31, V61). */
-const BACKGROUND = { dark: '#090a0d', light: '#f3f4f7' };
+/** The window's background before the page paints: the viewer's `--page`, in its theme (V119). */
+const BACKGROUND = { dark: '#1c1c1e', light: '#ffffff' };
 
 /**
- * The title bar (N1c): Symbiote draws it, 38 px, in the viewer's `--side`; on Windows the system's
- * buttons lie over its right end in that colour, `--text` for their symbols.
+ * The title bar: the viewer's toolbar, 52 px (V119, decision 1254). On Windows the system's buttons
+ * lie over its right end, in its `--toolbar` until the page says what its look makes of it
+ * (`paintTitleBar`), `--text` for their symbols.
  */
 export const TITLE_BAR = {
-  height: 38,
-  dark: { color: '#0d0f13', symbolColor: '#eef0f5' },
-  light: { color: '#f9fafc', symbolColor: '#0f1320' },
+  height: 52,
+  dark: { color: '#242427', symbolColor: '#ececee' },
+  light: { color: '#f8f8fa', symbolColor: '#1d1d1f' },
 };
+
+/** Where macOS draws its buttons: in the middle of the toolbar's height, as in Apple's windows. */
+const TRAFFIC_LIGHTS = { x: 20, y: 20 };
 
 type FrameOptions = Pick<
   BrowserWindowConstructorOptions,
@@ -37,7 +41,7 @@ export function frameOptions(platform: string, light: boolean): FrameOptions {
   }
   const backgroundColor = light ? BACKGROUND.light : BACKGROUND.dark;
   if (platform === 'darwin') {
-    return { titleBarStyle: 'hidden', backgroundColor, trafficLightPosition: { x: 14, y: 12 } };
+    return { titleBarStyle: 'hidden', backgroundColor, trafficLightPosition: TRAFFIC_LIGHTS };
   }
   return {
     titleBarStyle: 'hidden',

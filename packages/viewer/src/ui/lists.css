@@ -243,6 +243,114 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   border-radius: 15px;
 }
 
+/* ---- a changed file's row (workspaces/FileRow.tsx): Git's, a review's, the inspector's ---- */
+
+.changes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--height-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-small);
+  text-align: left;
+}
+
+.changes-file > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.changes-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The folder gives way first, from its end: the file's name stays readable. */
+.changes-folder {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: -4px;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.changes-lines {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.changes-added {
+  color: var(--added);
+}
+
+.changes-removed {
+  color: var(--removed);
+}
+
+/* In the inspector its wash reaches past its words, which keep the section's edge. */
+.inspector-section :is(.changes-file, .commit-line) {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+
+.inspector-section .changes-file:hover {
+  background: var(--hover);
+}
+
+/* A commit's line: its id, its subject, when. */
+.commit-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--height-control);
+  font-size: var(--size-small);
+}
+
+.commit-line > code {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--size-caption);
+}
+
+.commit-line-subject {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-line > time {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- a group of settings or facts on a page: rows on a raised ground (Settings, New Workspace) ---- */
 
 .group {
@@ -308,6 +416,14 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
 
 .group-title:first-child {
   margin-top: 0;
+}
+
+/* What holds for all of it, under it. */
+.group-note {
+  margin: 8px 14px 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
 }
 
 /* ---- nothing to show: why, and what to do (`Nothing`) ---- */

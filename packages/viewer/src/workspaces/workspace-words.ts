@@ -1,5 +1,6 @@
 // A workspace's page in words: its newest merge, when it started, its brief's first words.
 import type { MergeEntry } from '@symbiote/core';
+import { timeOfDay } from '../ui/clock-words.js';
 
 /** The workspace's newest entry in the merge queue, if any. */
 export function mergeOf(entries: readonly MergeEntry[], branch: string): { merge?: MergeEntry } {
@@ -11,7 +12,7 @@ export function mergeOf(entries: readonly MergeEntry[], branch: string): { merge
 export function startedAt(iso: string): string {
   const date = new Date(iso);
   return date.toDateString() === new Date().toDateString()
-    ? date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    ? timeOfDay(iso)
     : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 

@@ -27,8 +27,9 @@ export function PageHead({
   beside?: ReactNode;
   /** Under the title, muted, cut to one line. */
   line?: ReactNode;
-  /** Out of what was opened from another page: where it goes. */
-  back?: { label: string; onBack: () => void } | undefined;
+  /** Out of what was opened from another page: where it goes, an address where that is a document of
+   * its own. */
+  back?: { label: string; onBack: () => void } | { label: string; href: string } | undefined;
   /** What goes on here, in the middle (`Capsule`); an agent's ask takes its place. */
   activity?: ReactNode;
   /** At the toolbar's right: views, then commands. */
@@ -43,16 +44,27 @@ export function PageHead({
   return (
     <header className={className ? `page-head ${className}` : 'page-head'}>
       {frame.lead}
-      {back && (
-        <button
-          type="button"
+      {back && 'href' in back ? (
+        <a
           className="icon-button plain page-back"
+          href={back.href}
           aria-label={back.label}
           {...tip(back.label, { side: 'bottom' })}
-          onClick={back.onBack}
         >
           <BackIcon />
-        </button>
+        </a>
+      ) : (
+        back && (
+          <button
+            type="button"
+            className="icon-button plain page-back"
+            aria-label={back.label}
+            {...tip(back.label, { side: 'bottom' })}
+            onClick={back.onBack}
+          >
+            <BackIcon />
+          </button>
+        )
       )}
       <div className="page-title">
         <div className="page-name-line">

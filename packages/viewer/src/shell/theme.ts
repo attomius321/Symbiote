@@ -34,9 +34,12 @@ function subscribe(listener: () => void): () => void {
     listener();
   };
   window.addEventListener('storage', onStorage);
+  // In the projects window's frame: chosen there, or in another of its frames.
+  window.addEventListener('symbiote-look', listener);
   return () => {
     listeners.delete(listener);
     window.removeEventListener('storage', onStorage);
+    window.removeEventListener('symbiote-look', listener);
   };
 }
 

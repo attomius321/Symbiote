@@ -1,5 +1,5 @@
 // The Activity tab's raw stream (V73): every line Symbiote recorded for it, in time order, each
-// opening to its JSON as recorded — what the timeline groups, unchanged. A tool line's chip in its
+// opening to its JSON as recorded — what the timeline groups, unchanged. A tool line's source in its
 // call's colour; its start or end beside the tool's name, quiet (V74).
 import { memo, useState, type MouseEvent } from 'react';
 import { shownCommand } from './classify.js';
@@ -52,9 +52,9 @@ const RawRow = memo(function RawRow({ line, worktree }: { line: RawLine; worktre
           {line.at ? (
             <time dateTime={line.at}>{timeOf(line.at, true)}</time>
           ) : (
-            <span className="activity-raw-untimed">—</span>
+            <span className="activity-raw-untimed" />
           )}
-          <span className={`chip${phaseClass(rawPhase(line))}`}>{line.source}</span>
+          <span className={`activity-raw-source${phaseClass(rawPhase(line))}`}>{line.source}</span>
           <What what={line.what} tool={line.source === 'tool'} />
           <span className="activity-raw-gist">{gist(line, worktree)}</span>
         </summary>

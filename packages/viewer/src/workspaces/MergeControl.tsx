@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react';
-import type { MergeEntry, MergeStrategy, MergeTargets } from '@symbiote/core';
-import { getJson, postJson } from '../ui/http.js';
-import { fastForwardBlocked, mergeState, mergeTip } from './merges.js';
-import { reloadWorkspaces, useWorkspaces } from './useWorkspaces.js';
+import type { MergeStrategy } from '@symbiote/core';
+import { mergeState, mergeTip } from './merges.js';
+import { useMergeInto } from './useMergeInto.js';
 import { AlertIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 
@@ -11,31 +9,12 @@ import { tip } from '../ui/tip.js';
  * is the approved commit; the target preselected (the branch it is reviewed against, V65; its
  * `from`, the verdict's `into`, the default branch) and any other branch to pick; how it lands,
  * with a merge commit or by fast-forward (V67, `merge.strategy` preselected), a fast-forward the
- * target cannot take said and not offered. Once queued, the entry's state instead. A row in a
- * workspace's head; in a review's Merge section (V76) the button beside the two dropdowns stacked.
+ * target cannot take said and not offered. Once queued, the entry's state instead. In a review's
+ * Merge section (V76) the button beside the two dropdowns stacked; on a workspace's toolbar and the
+ * Overview, `MergeButton`.
  */
 export function MergeControl({ branch }: { branch: string }) {
-  const { merges } = useWorkspaces();
-  const [targets, setTargets] = useState<MergeTargets | null>(null);
-  const [into, setInto] = useState<string | null>(null);
-  const [how, setHow] = useState<MergeStrategy | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const queued: MergeEntry | undefined = merges?.merges.find(
-    (e) => e.branch === branch && e.state !== 'landed',
-  );
-  // Read again when the queue changes: a landed or removed entry offers Merge again.
-  const version = merges?.merges.map((e) => `${e.id}:${e.state}`).join() ?? '';
-  useEffect(() => {
-    let live = true;
-    getJson<MergeTargets>(`/api/merges/targets?branch=${encodeURIComponent(branch)}`)
-      .then((found) => live && setTargets(found))
-      .catch(() => live && setTargets(null));
-    return () => {
-      live = false;
-    };
-  }, [branch, version]);
-
+  const { queued, into } = useMergeInto(branch);
   if (queued) {
     const { text, tone } = mergeState(queued);
     return (
@@ -44,18 +23,8 @@ export function MergeControl({ branch }: { branch: string }) {
       </p>
     );
   }
-  if (!targets || targets.blocked || !targets.head || targets.branches.length === 0) return null;
-  const target = into ?? targets.into ?? targets.branches[0] ?? '';
-  const strategy = how ?? targets.strategy;
-  const cannot = strategy === 'fast-forward' ? fastForwardBlocked(targets, branch, target) : null;
-  const merge = () => {
-    setBusy(true);
-    setError(null);
-    postJson<MergeEntry>('/api/merges', { branch, into: target, strategy })
-      .then(() => reloadWorkspaces())
-      .catch((e: unknown) => setError((e as Error).message))
-      .finally(() => setBusy(false));
-  };
+  if (!into) return null;
+  const { targets, target, strategy, cannot, busy, error, pickTarget, pickStrategy, merge } = into;
   return (
     <div className="merge-control">
       <button
@@ -72,7 +41,7 @@ export function MergeControl({ branch }: { branch: string }) {
         aria-label="Branch to merge into"
         value={target}
         disabled={busy}
-        onChange={(event) => setInto(event.target.value)}
+        onChange={(event) => pickTarget(event.target.value)}
       >
         {targets.branches.map((name) => (
           <option key={name} value={name}>
@@ -85,7 +54,7 @@ export function MergeControl({ branch }: { branch: string }) {
         aria-label="How it lands"
         value={strategy}
         disabled={busy}
-        onChange={(event) => setHow(event.target.value as MergeStrategy)}
+        onChange={(event) => pickStrategy(event.target.value as MergeStrategy)}
       >
         <option value="merge">with a merge commit</option>
         <option value="fast-forward">by fast-forward</option>

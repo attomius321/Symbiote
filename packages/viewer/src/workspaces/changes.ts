@@ -3,18 +3,6 @@ import type { WorkspaceAgainst, WorkspaceCommit, WorkspaceFileChange } from '@sy
 
 type Status = WorkspaceFileChange['status'];
 
-/** The letter VS Code's source control gives each status. */
-const LETTERS: Record<Status, string> = {
-  added: 'A',
-  modified: 'M',
-  deleted: 'D',
-  renamed: 'R',
-  copied: 'C',
-  'type-changed': 'T',
-  untracked: 'U',
-  conflicted: '!',
-};
-
 const WORDS: Record<Status, string> = {
   added: 'added',
   modified: 'modified',
@@ -25,8 +13,6 @@ const WORDS: Record<Status, string> = {
   untracked: 'new, not tracked by git yet',
   conflicted: 'in conflict',
 };
-
-export const statusLetter = (status: Status): string => LETTERS[status];
 
 /** A status in words ("modified", "in conflict"). */
 export const statusWords = (status: Status): string => WORDS[status];
@@ -48,6 +34,27 @@ export function linesOf(
   return { added: `+${file.added}`, removed: `−${file.removed}` };
 }
 
+/**
+ * What stands at the end of a file's row (V119): its lines, or a word where they are not known or do
+ * not say it: "New", "Deleted", "In conflict".
+ */
+export function fileEnd(
+  file: WorkspaceFileChange,
+): { added: number; removed: number } | { word: string; tone?: 'added' | 'removed' } {
+  if (file.status === 'untracked') return { word: 'New', tone: 'added' };
+  if (file.status === 'deleted') return { word: 'Deleted', tone: 'removed' };
+  if (file.status === 'conflicted') return { word: 'In conflict', tone: 'removed' };
+  if (file.binary) return { word: 'Binary' };
+  const { added, removed } = file;
+  const counted = added !== undefined && removed !== undefined;
+  if (counted && added + removed > 0) return { added, removed };
+  if (file.status === 'modified') return counted ? { added, removed } : { word: 'Modified' };
+  const word = WORDS[file.status];
+  return file.status === 'added'
+    ? { word: 'New', tone: 'added' }
+    : { word: `${word.charAt(0).toUpperCase()}${word.slice(1)}` };
+}
+
 /** A file's facts: its path (both, for a rename), its status and lines. */
 export function fileFacts(file: WorkspaceFileChange): string {
   const path = file.previousPath ? `${file.previousPath} → ${file.path}` : file.path;
@@ -65,7 +72,7 @@ export const fileTitle = (file: WorkspaceFileChange): string =>
 
 /** Where the commits start: a branch's fork point, else where the workspace started. */
 export const sinceText = (since: string | undefined): string =>
-  since ? `since ${since}` : 'since it started';
+  since ? `Since ${since}` : 'Since it started';
 
 /**
  * What a workspace can be reviewed against (V65): where it started (`''`), then every branch; a

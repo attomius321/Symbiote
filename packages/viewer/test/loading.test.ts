@@ -101,9 +101,10 @@ describe('a loading line', () => {
           .filter((match) => {
             const line = text.slice(text.lastIndexOf('\n', match.index) + 1, match.index).trim();
             if (/^(\/\/|\*|\/\*|\{\/\*)/.test(line)) return false;
-            return !['Loading', 'Reading'].some(
+            // `Reading` is a pane's Loading, in its middle (V119).
+            return ['Loading', 'Reading'].every(
               (tag) =>
-                text.lastIndexOf(`<${tag}`, match.index) >
+                text.lastIndexOf(`<${tag}`, match.index) <=
                 text.lastIndexOf(`</${tag}>`, match.index),
             );
           })

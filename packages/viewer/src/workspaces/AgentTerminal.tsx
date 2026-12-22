@@ -24,7 +24,6 @@ import {
 } from './terminal.js';
 import { holdReads } from './useWorkspaces.js';
 import { terminalOutput } from '../shell/events.js';
-import { tip } from '../ui/tip.js';
 
 /** Where ⌘V pastes and Ctrl+V stays the agent's (V36). */
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -91,7 +90,7 @@ export const lastTerminalSize = (): { cols: number; rows: number } => lastSize;
  * closing this hangs up only the client. While it is open the list is read every 5 s, since what
  * is typed here may start a turn. `onOpened` gives the open terminal (to type into it), `onEnded`
  * says it ended. `url`: where it is opened — a workspace's (`branch`), or Nucleus's (V35). An image
- * pasted (Ctrl+V too, off macOS), dropped or given to `attach` (`AttachImages`) is saved by the
+ * pasted (Ctrl+V too, off macOS), dropped or given to `attach` (`useImagePicker`) is saved by the
  * server and its path pasted, which the agent attaches to the message being typed (V36). A path it prints to a file in its folder, a web
  * address and its own links (OSC 8) are links: Ctrl+click (⌘ on macOS) opens the file in VS Code
  * at the line printed, or the address in a new tab (V38). `id`: a terminal already open, read and
@@ -168,6 +167,8 @@ export function AgentTerminal({
       const area = root.current;
       if (gone || !element || !area) return;
       term = new Terminal({
+        // Its ground is the pane's (`--term`), which glass lets the picture through.
+        allowTransparency: true,
         theme: TERMINAL_THEME,
         fontFamily: TERMINAL_FONT,
         fontSize: TERMINAL_FONT_SIZE,
@@ -543,27 +544,21 @@ export function AgentTerminal({
 }
 
 /**
- * Images for an open terminal's agent from the system's file picker, as a drop gives them. On WSL
- * no drop from Windows reaches Symbiote's window (WSLg has no drag and drop, microsoft/wslg#84),
- * and no file copied there: the picker reaches Windows' files under `/mnt`.
+ * Images for an open terminal's agent from the system's file picker, as a drop gives them: the field
+ * that picks them, to stand anywhere on the page, and what opens it. On WSL no drop from Windows
+ * reaches Symbiote's window (WSLg has no drag and drop, microsoft/wslg#84), and no file copied there:
+ * the picker reaches Windows' files under `/mnt`.
  */
-export function AttachImages({ into }: { into: OpenedTerminal }) {
+export function useImagePicker(into: OpenedTerminal | null) {
   const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button
-        type="button"
-        className="icon-button"
-        aria-label="Attach images"
-        {...tip('Attach images to the message\nPNG, JPEG, GIF or WebP')}
-        onClick={() => input.current?.click()}
-      >
-        <ImageIcon />
-      </button>
+  return {
+    pick: () => input.current?.click(),
+    field: into && (
       <input
         ref={input}
         type="file"
         accept={IMAGE_ACCEPT}
+        aria-label="Images to attach"
         multiple
         hidden
         onChange={(event) => {
@@ -573,6 +568,6 @@ export function AttachImages({ into }: { into: OpenedTerminal }) {
           event.target.value = '';
         }}
       />
-    </>
-  );
+    ),
+  };
 }
