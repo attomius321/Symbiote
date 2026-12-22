@@ -98,11 +98,12 @@
   padding-right: 16px;
 }
 
-/* Unchanged lines folded away: how many, where they would start; a click opens them. */
+/* Unchanged lines folded away: how many, where they would start; a click opens them. Taller than a
+   line of code: a button of its own is 24 px at least (decision 766). */
 .fold {
   display: block;
   width: 100%;
-  padding: 0 0 0 calc(6.8em + 22px);
+  padding: 2px 0 2px calc(6.8em + 22px);
   border: 0;
   background: var(--hover);
   color: var(--muted);

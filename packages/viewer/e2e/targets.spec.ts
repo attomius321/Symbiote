@@ -112,6 +112,14 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await page.locator('.finding-row').first().click();
     await expect(page.getByRole('button', { name: 'Show in the file' })).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, a symbol picked");
+    // What opens over it (V119).
+    await page.getByRole('button', { name: 'Show', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Small map' })).toBeVisible();
+    await expectTargets(page, "A workspace's review, what the graph shows");
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Finish Review…' }).click();
+    await expect(page.getByRole('radio', { name: 'Approve' })).toBeVisible();
+    await expectTargets(page, 'Finish Review');
   });
 }
 

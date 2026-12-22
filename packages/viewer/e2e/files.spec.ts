@@ -151,6 +151,8 @@ test("a comment in a function names it, and the Graph page shows it in the symbo
 
   // The function before the change is folded but its last three lines; a click opens the rest.
   const fold = diff(page).getByRole('button', { name: '4 unchanged lines' });
+  // A button of its own among the lines: 24 px at least to press (decision 766).
+  expect((await fold.boundingBox())?.height).toBeGreaterThanOrEqual(24);
   await expect(fold).toBeVisible();
   await expect(diff(page).getByRole('row')).toHaveCount(11);
   await fold.click();
