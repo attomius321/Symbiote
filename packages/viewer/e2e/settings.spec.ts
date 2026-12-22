@@ -993,11 +993,8 @@ test('the check: set from Settings as merge.checks, kept, shown on the Hive page
   // Hive Mode's section shows it, from merge.checks, and opens this one.
   await entry(page, 'Hive Mode').click();
   const row = editor(page).getByRole('group', { name: 'The check' });
-  await expect(row.locator('code')).toHaveText([
-    'merge.checks',
-    'test -f README.md',
-    'git diff --check',
-  ]);
+  await expect(row).toContainText('from merge.checks');
+  await expect(row.locator('code')).toHaveText(['test -f README.md', 'git diff --check']);
   await row.getByRole('link', { name: 'Open Checks' }).click();
   await expect(page).toHaveURL(/\?prompt=checks$/);
   await expect(title(page)).toHaveText('Checks');

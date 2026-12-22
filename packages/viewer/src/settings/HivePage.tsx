@@ -278,9 +278,7 @@ function Landing({
           !checkRead ? (
             <Loading inline>Reading…</Loading>
           ) : check ? (
-            <>
-              What Hive runs on every commit, from <code>{checkSource(check.source)}</code>
-            </>
+            `What Hive runs on every commit, from ${checkSource(check.source)}`
           ) : (
             <Warned>None is set or found: Hive turns on only with one.</Warned>
           )
