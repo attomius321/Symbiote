@@ -33,26 +33,35 @@ const group = async (page: Page, name: string) => {
   await expect(head).toHaveAttribute('aria-expanded', 'true');
   return fold;
 };
+/** The section open: its toolbar and its groups (V119). */
 const editor = (page: Page) => page.locator('.settings-editor');
-/** The open page's name in its card's head (V62): a prompt's with its chip. */
-const title = (page: Page) => editor(page).getByRole('heading', { level: 2 });
-/** A part of a prebuilt agent's page: its Model, Effort or Instructions. */
+/** The section's name, the toolbar's title (V119). */
+const title = (page: Page) => editor(page).getByRole('heading', { level: 1 });
+/** Under it, a prompt's: whose it is, and whose words they are. */
+const line = (page: Page) => editor(page).locator('.page-line');
+/** A part of an agent's page: its Model, Effort or Instructions. */
 const part = (page: Page, name: string) => editor(page).getByRole('region', { name });
+/** The row with the file it is kept in, and what git has of it. */
+const keptIn = (page: Page) => editor(page).getByRole('group', { name: 'Kept in' });
 const text = (page: Page, title: string) =>
   editor(page).getByRole('textbox', { name: `${title} prompt` });
-const save = (page: Page) =>
-  editor(page).getByRole('button', { name: 'Save changes', exact: true });
+const save = (page: Page) => editor(page).getByRole('button', { name: 'Save', exact: true });
+const revert = (page: Page) => editor(page).getByRole('button', { name: 'Revert', exact: true });
+/** "Reset…" on the toolbar, then Reset in the question it asks. */
+const reset = async (page: Page, question: string) => {
+  await editor(page).getByRole('button', { name: 'Reset…', exact: true }).click();
+  const asking = page.getByRole('alertdialog', { name: question });
+  await asking.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(asking).toBeHidden();
+};
+/** Where an element's words start: its box may start before them. */
+const wordsAt = (words: Locator) =>
+  words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().x;
+  });
 const config = () => join(symbiote.repo, 'symbiote', 'config.json');
-/** A CSS colour as the page computes it, `var(--accent)` or a mix. */
-const colour = (page: Page, value: string) =>
-  page.evaluate((value) => {
-    const probe = document.createElement('span');
-    probe.style.color = value;
-    document.body.append(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
-    return color;
-  }, value);
 const prompts = () =>
   (JSON.parse(readFileSync(config(), 'utf8')) as { prompts?: Record<string, unknown> }).prompts;
 
@@ -66,10 +75,9 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
   await page.keyboard.press('s');
   await expect(page).toHaveURL(`${symbiote.url}settings`);
-  await expect(page.getByRole('link', { name: 'Settings' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  // Its list stands in the sidebar's place (V119): the pages come back with the page before it.
+  await expect(list(page)).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Pages' })).toHaveCount(0);
   // By what is set (fix/settings-page): this repository's check and Hive mode, the agents (each
   // one page of its settings; the workspaces' agents first, V110), the prompts in two folded
   // groups, the Skill library (SK1) and Appearance (V51): 11 rows, where 20 were all open before.
@@ -79,43 +87,35 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
     'Agents',
     'Prompts',
     'This machine',
-    'This browser',
   ]);
   await expect(agents(page).getByRole('button')).toHaveText([
-    'Workspace agents',
+    'Workspace Agents',
     'Nucleus',
     'Merger',
     'Scribe',
-    'Suggest settings',
+    'Suggest Settings',
   ]);
   // The first is open: the check.
   await expect(entry(page, /^Checks/)).toHaveAttribute('aria-current', 'true');
   await expect(list(page).locator('.settings-fold-head')).toHaveText(['Workspaces8', 'Reviews5']);
-  // An entry's icon under its section's heading's words (V93, proofs 04 and 11: 15 px into the
-  // card; V81 put a tile in line with them), its wash further out.
-  const heading = await list(page).getByRole('heading', { name: 'This repository' }).boundingBox();
-  const tile = await entry(page, /^Checks/)
-    .locator('.settings-tile')
-    .boundingBox();
-  const first = await entry(page, /^Checks/).boundingBox();
-  const card = await list(page).boundingBox();
-  expect(Math.abs((tile?.x ?? 0) - (heading?.x ?? 0) - 8)).toBeLessThanOrEqual(1);
-  expect(Math.abs((tile?.x ?? 0) - (card?.x ?? 0) - 15)).toBeLessThanOrEqual(1);
-  expect(first?.x).toBeLessThan(tile?.x ?? 0);
+  // An entry's name under its group's, as the sidebar's rows stand.
+  const heading = await wordsAt(list(page).getByRole('heading', { name: 'This repository' }));
+  const first = await wordsAt(entry(page, /^Checks/).locator('.list-name'));
+  expect(Math.abs(first - heading)).toBeLessThanOrEqual(1);
 
   await group(page, 'Workspaces');
   await expect(entry(page, 'Documents')).toBeVisible();
   await entry(page, 'Fix').click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=start.fix`);
-  await expect(title(page)).toHaveText("Workspaces: FixSymbiote's");
+  await expect(title(page)).toHaveText('Fix');
+  await expect(line(page)).toHaveText("A workspace's prompt, as Symbiote wrote it");
   await expect(text(page, 'Fix')).toHaveValue(/Reproduce it first, with a failing test/);
-  // Beside Save since V62 (the head has the mockup's line).
-  await expect(editor(page).locator('.settings-git')).toHaveText(
-    "No prompt changed: every agent is told Symbiote's text.",
-  );
+  // What git has of the file, on the file's own row (V119).
+  await expect(keptIn(page)).toContainText('symbiote/config.json');
+  await expect(keptIn(page)).toContainText('Written by a save; commit it to share the prompts');
 
   await text(page, 'Fix').fill(FIX);
-  await expect(entry(page, 'Fix')).toContainText('not saved');
+  await expect(entry(page, 'Fix')).toContainText('Not saved');
   // A placeholder goes in at the cursor.
   await text(page, 'Fix').press('Control+Home');
   await editor(page).getByRole('button', { name: '{plan}' }).click();
@@ -127,7 +127,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
     .toBe('{plan}'.length);
   // Without the brief it cannot be saved.
   await text(page, 'Fix').fill('Fix it on {branch}.');
-  await expect(editor(page).locator('.settings-size')).toHaveText(
+  await expect(editor(page).locator('.settings-notice')).toHaveText(
     "{brief} is missing: the agent would not be given the person's brief, as the start page made it.",
   );
   await expect(save(page)).toBeDisabled();
@@ -137,8 +137,8 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
     'Saved. Saved in symbiote/config.json, not committed: commit it to share the prompts with ' +
       'everyone who uses this repository.',
   );
-  await expect(entry(page, 'Fix')).toContainText('changed');
-  await expect(title(page)).toHaveText("Workspaces: FixThe project's");
+  await expect(entry(page, 'Fix')).toContainText('Changed');
+  await expect(line(page)).toHaveText("A workspace's prompt, changed in this project");
   // Kept as lines, without the blank end.
   expect(prompts()).toEqual({
     start: {
@@ -162,8 +162,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
 
   // Reset: Symbiote's text again, and nothing left in the file.
   await page.goto(`${symbiote.url}settings?prompt=start.fix`);
-  await editor(page).getByRole('button', { name: 'Reset to default' }).click();
-  await editor(page).getByRole('button', { name: 'Reset', exact: true }).click();
+  await reset(page, 'Reset “Fix”?');
   await expect(editor(page).getByRole('status')).toContainText("Symbiote's text again.");
   await expect(text(page, 'Fix')).toHaveValue(/Reproduce it first/);
   expect(prompts()).toBeUndefined();
@@ -179,15 +178,21 @@ test('keeps drafts across prompts, asks before leaving with one, and refuses a s
   await expect(text(page, 'Chore')).toHaveValue(/Keep to what is asked/);
   await entry(page, 'Spike').click();
   await expect(text(page, 'Spike')).toHaveValue(/Commit it under spikes\/\.$/);
-  await expect(entry(page, 'Spike')).toContainText('not saved');
+  await expect(entry(page, 'Spike')).toContainText('Not saved');
 
   // Leaving with it asks first; staying keeps it. In the shell (V29a) the page is not unloaded:
-  // the shell asks, in a dialog of Symbiote's own (N1c), not the browser's.
-  await page.getByRole('link', { name: 'Git' }).click();
+  // the shell asks, in a dialog of Symbiote's own (N1c), not the browser's. By Back, which is the
+  // way out since V119, and by a page's key.
   const asking = page.getByRole('alertdialog', { name: 'Leave Settings?' });
-  await expect(asking).toContainText('A change is not saved.');
-  await asking.getByRole('button', { name: 'Stay' }).click();
-  await expect(asking).toBeHidden();
+  for (const leave of [
+    () => editor(page).getByRole('button', { name: 'Back', exact: true }).click(),
+    () => page.keyboard.press('g'),
+  ]) {
+    await leave();
+    await expect(asking).toContainText('A change is not saved.');
+    await asking.getByRole('button', { name: 'Stay' }).click();
+    await expect(asking).toBeHidden();
+  }
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=start.spike`);
   await expect(text(page, 'Spike')).toHaveValue(/Commit it under spikes\/\.$/);
 
@@ -199,7 +204,7 @@ test('keeps drafts across prompts, asks before leaving with one, and refuses a s
     'symbiote/config.json changed since you opened it',
   );
   await editor(page).getByRole('button', { name: 'Read it again' }).click();
-  await expect(entry(page, 'Plan without')).toContainText('changed');
+  await expect(entry(page, 'Plan Without')).toContainText('Changed');
   await expect(text(page, 'Spike')).toHaveValue(/Commit it under spikes\/\.$/);
   await save(page).click();
   await expect(editor(page).getByRole('status')).toContainText('Saved.');
@@ -208,11 +213,11 @@ test('keeps drafts across prompts, asks before leaving with one, and refuses a s
     start: { spike: expect.arrayContaining(['Commit it under spikes/.']) as unknown },
   });
 
-  // Discard: the text in use again, nothing marked.
+  // Revert: the text in use again, nothing marked as not saved.
   await text(page, 'Spike').fill('Something else: {brief}');
-  await editor(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await revert(page).click();
   await expect(text(page, 'Spike')).toHaveValue(/Commit it under spikes\/\.$/);
-  await expect(entry(page, 'Spike')).toContainText('changed');
+  await expect(entry(page, 'Spike')).toContainText('Changed');
 });
 
 // A prebuilt agent (fix/scout-merger-scribe-settings): one entry by its name under Prebuilt
@@ -229,14 +234,18 @@ test("the merger's page: its Model, Effort and Instructions; its answer format, 
   );
   await expect(editor(page).getByRole('heading')).toHaveText([
     'Merger',
-    'Model',
-    'Effort',
-    "InstructionsSymbiote's",
+    'How it runs',
+    'This file',
+    'InstructionsAs Symbiote wrote it',
+    'Added after it',
+    'Placeholders',
     // AR2 (decision 742): what Send to the agent types when a merge's check failed, and its
     // placeholders; the instructions have none.
-    "Check failedSymbiote's",
+    'Check failedAs Symbiote wrote it',
     'Placeholders',
   ]);
+  await expect(part(page, 'Model')).toBeVisible();
+  await expect(part(page, 'Effort')).toBeVisible();
   await expect(text(page, 'Instructions')).toHaveValue(
     /^You resolve merge conflicts for Symbiote\./,
   );
@@ -244,259 +253,187 @@ test("the merger's page: its Model, Effort and Instructions; its answer format, 
   await expect(part(page, 'Instructions').locator('.settings-fixed pre')).toContainText(
     'Answer with one JSON object and nothing else:',
   );
-  await expect(part(page, 'Instructions')).toContainText(
-    'No placeholders: the agent is given it as written.',
+  await expect(part(page, 'Instructions').getByRole('group', { name: 'None' })).toContainText(
+    'The agent is given the text as it is written.',
   );
 });
 
-test('on a phone, the list first; a prompt or an agent takes the page, and comes back to the list', async ({
+// V119: in a narrow window the list waits behind the toolbar's first button, as the sidebar does.
+test('on a phone, the list opens over the section; a prompt or an agent picked closes it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}settings`);
-  await expect(list(page)).toBeVisible();
-  await expect(editor(page)).toBeHidden();
+  await expect(title(page)).toHaveText('Checks');
+  const open = page.getByRole('button', { name: 'Show the sidebar' });
+  await expect(list(page)).not.toBeInViewport();
+  await open.click();
+  await expect(list(page)).toBeInViewport();
   await group(page, 'Reviews');
   await entry(page, 'symbiote/AGENTS.md').click();
-  await expect(list(page)).toBeHidden();
+  await expect(list(page)).not.toBeInViewport();
   await expect(text(page, 'symbiote/AGENTS.md')).toHaveValue(/^# Symbiote reviews/);
-  await editor(page).getByRole('button', { name: 'All settings' }).click();
-  await expect(list(page)).toBeVisible();
-  await expect(page).toHaveURL(`${symbiote.url}settings`);
   // An agent's page, its parts one under another.
+  await open.click();
   await entry(page, 'Nucleus').click();
-  await expect(list(page)).toBeHidden();
+  await expect(list(page)).not.toBeInViewport();
   await expect(part(page, 'Effort').getByRole('slider', { name: 'Effort' })).toBeVisible();
   // Its system prompt since V50: the person asks in its terminal. Its name a placeholder since
   // Alpha Ceph (decision 685): Nucleus, or Alpha Ceph while Hive mode is on.
   await expect(text(page, 'Instructions')).toHaveValue(/^You are \{name\}/);
   // Nothing wider than the screen.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await editor(page).getByRole('button', { name: 'All settings' }).click();
-  await expect(list(page)).toBeVisible();
 });
 
-// V62: the person's mockup. The list and the page are two cards filling the main area to its
-// bottom (its entries' icons since V81, below); the page is one card, its head over sections that
-// say what they are.
-test("the mockup: two cards to the main area's bottom, the page a head over its sections", async ({
+// V119 (decisions 1254, 1255): one window. The list in the sidebar's place to the window's bottom,
+// the section's toolbar over its groups; what is set at the left, what belongs to it at the right.
+test("the window: the list in the sidebar's place, a prompt beside what is filled into it", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   const near = (actual: number, expected: number) =>
     expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
-  const boxes = async () => {
-    const area = await page.locator('.shell-main').boundingBox();
-    const l = await list(page).boundingBox();
-    const e = await editor(page).boundingBox();
-    if (!area || !l || !e) throw new Error('no box');
-    return { area, l, e };
+  const box = async (of: Locator) => {
+    const found = await of.boundingBox();
+    if (!found) throw new Error('no box');
+    return found;
   };
-  // The mockup's size, and a smaller window.
-  for (const [width, height] of [
-    [1700, 925],
-    [1440, 900],
+  const prompt = editor(page).locator('.settings-column').first();
+  const filled = editor(page).locator('.settings-column').nth(1);
+  // The person's window, a laptop's, and one with room for a column only.
+  for (const [width, height, columns] of [
+    [2560, 1360, 2],
+    [1440, 900, 2],
+    [1100, 800, 1],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(`${symbiote.url}settings?prompt=start.feature`);
     await expect(text(page, 'Feature')).toBeVisible();
-    const { area, l, e } = await boxes();
-    // The page frame since V72 (decision 508): 12 px from the area's edges, 8 apart since V85
-    // (16 and 16 before); the list 310 px since fix/small-fixes (270 from V93, proof 11; 300 from
-    // V81).
-    near(l.width, 310);
-    near(l.x - area.x, 12);
-    near(e.x - (l.x + l.width), 8);
-    near(area.x + area.width - (e.x + e.width), 12);
-    near(l.y, e.y);
-    near(area.y + area.height - (l.y + l.height), 12);
-    near(area.y + area.height - (e.y + e.height), 12);
+    const sidebar = await box(page.locator('.page-sidebar'));
+    const pane = await box(editor(page).locator('.pane'));
+    near(sidebar.x, 0);
+    near(sidebar.height, height);
+    near(pane.x, sidebar.width);
+    near(pane.x + pane.width, width);
+    near(pane.y + pane.height, height);
+    // The groups 28 px from the pane's sides, whatever its width: nothing is centred. At the right
+    // the scrollbar's 10 px are part of them; the browser of these tests draws none.
+    const bar = await editor(page)
+      .locator('.settings-form')
+      .evaluate((form: HTMLElement) => form.offsetWidth - form.clientWidth);
+    const [left, right] = [await box(prompt), await box(filled)];
+    const end = pane.x + pane.width - 18 - bar;
+    near(left.x, pane.x + 28);
+    if (columns === 2) {
+      near(left.y, right.y);
+      near(right.x, left.x + left.width + 36);
+      near(right.x + right.width, end);
+    } else {
+      near(left.x + left.width, end);
+      near(right.x, left.x);
+      expect(right.y).toBeGreaterThan(left.y + left.height);
+    }
   }
-  // The list scrolls on its own when taller than its card: the open entry is scrolled to.
+  // The list scrolls on its own when it is taller than the window: the entry open is scrolled to.
+  await page.setViewportSize({ width: 1440, height: 500 });
   await page.goto(`${symbiote.url}settings?prompt=appearance`);
   await expect(entry(page, 'Appearance')).toHaveAttribute('aria-current', 'true');
   await expect(entry(page, 'Appearance')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${symbiote.url}settings?prompt=start.feature`);
   await expect(text(page, 'Feature')).toBeVisible();
-  // Cards, the style's 10 px.
-  await expect(list(page)).toHaveCSS('border-top-left-radius', '10px');
-  await expect(editor(page)).toHaveCSS('border-top-left-radius', '10px');
-  // The open entry's words in the text's colour, the rest muted (V93, proof 11; the accent's
-  // before).
-  await expect(entry(page, 'Feature')).toHaveCSS('color', await colour(page, 'var(--text)'));
-  await expect(entry(page, 'Fix')).toHaveCSS('color', await colour(page, 'var(--muted)'));
+  // The open entry on a wash, the others on none.
+  await expect(entry(page, 'Fix')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(entry(page, 'Feature')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
-  // The head: the page's icon, its title and the mockup's line.
-  const head = page.locator('.settings-bar');
-  await expect(head.locator('.page-icon svg')).toBeVisible();
-  await expect(head).toContainText(
-    'How this repository is checked, and what Symbiote tells its agents',
-  );
-
-  // The page's head: its name and chip; its sections, each with a line of what it is.
-  await expect(title(page)).toHaveText("Workspaces: FeatureSymbiote's");
-  await expect(editor(page).getByRole('heading', { level: 3 })).toHaveText([
+  // The section's groups, each with a line of what it is.
+  await expect(title(page)).toHaveText('Feature');
+  await expect(editor(page).getByRole('heading', { level: 2 })).toHaveText([
     'Prompt',
     'Placeholders',
+    'This file',
   ]);
   await expect(
     editor(page).getByText("What a Feature workspace's agent is told when it starts"),
   ).toBeVisible();
-  await expect(editor(page).getByText('click one to insert it at the cursor')).toBeVisible();
-  // The placeholders in two columns.
-  const chips = await editor(page).locator('.settings-placeholders li .link').all();
-  const columns = new Set<number>();
-  for (const chip of chips) columns.add(Math.round((await chip.boundingBox())?.x ?? 0));
-  expect(columns.size).toBe(2);
+  await expect(editor(page).getByText('A click puts one at the cursor')).toBeVisible();
 
-  // Cancel and Save changes at the card's bottom right, the git note at their left.
-  await expect(editor(page).locator('.settings-git')).toHaveText(
-    "No prompt changed: every agent is told Symbiote's text.",
-  );
+  // Revert and Save under the text's end, its count at their left.
   await text(page, 'Feature').fill('A feature on {branch}.\n\n{brief}');
-  const cancel = await editor(page)
-    .getByRole('button', { name: 'Cancel', exact: true })
-    .boundingBox();
-  const saving = await save(page).boundingBox();
-  const card = await editor(page).boundingBox();
-  const note = await editor(page).locator('.settings-git').boundingBox();
-  if (!cancel || !saving || !card || !note) throw new Error('no box');
-  expect(saving.x).toBeGreaterThan(cancel.x + cancel.width);
-  expect(cancel.x).toBeGreaterThan(note.x + note.width);
-  expect(card.x + card.width - (saving.x + saving.width)).toBeLessThanOrEqual(40);
-  await editor(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+  const area = await box(text(page, 'Feature'));
+  const count = await box(editor(page).locator('.settings-size'));
+  const [undo, saving] = [await box(revert(page)), await box(save(page))];
+  expect(saving.y).toBeGreaterThan(area.y + area.height);
+  near(saving.x + saving.width, area.x + area.width);
+  near(undo.y, saving.y);
+  expect(undo.x + undo.width).toBeLessThan(saving.x);
+  expect(count.x + count.width).toBeLessThan(undo.x);
+  await revert(page).click();
 
-  // Wider windows: the whole main area (V72, decision 507: centred at 1,400 px before), the head
-  // over the list's edge.
-  for (const [width, height] of [
-    [1920, 1080],
-    [2560, 1440],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await expect(text(page, 'Feature')).toBeVisible();
-    const { area, l, e } = await boxes();
-    near(l.x - area.x, 12);
-    near(area.x + area.width - (e.x + e.width), 12);
-    // The head 2 px further in than the cards (V93, the kits' `.head`).
-    const icon = await head.locator('.page-icon').boundingBox();
-    near(icon?.x ?? 0, l.x + 2);
-  }
-
-  // An agent's page: one card, its name in the head; Model and Effort rows, then its Instructions.
+  // An agent's page: Model and Effort rows, each control at its row's end; then its Instructions.
   await agents(page).getByRole('button', { name: 'Nucleus' }).click();
   await expect(title(page)).toHaveText('Nucleus');
-  const name = await part(page, 'Model').getByRole('heading', { name: 'Model' }).boundingBox();
-  const field = await modelSelect(page).boundingBox();
-  if (!name || !field) throw new Error('no box');
+  // The control first: until its agent's models are read the row is its name alone.
+  const field = await box(modelSelect(page));
+  const name = await box(part(page, 'Model').locator('.group-name'));
+  const row = await box(part(page, 'Model'));
   expect(field.x).toBeGreaterThan(name.x + name.width);
-  expect(Math.abs(field.y + field.height / 2 - (name.y + name.height / 2))).toBeLessThanOrEqual(4);
+  // As far in from the row's end as the name is from its start.
+  near(row.x + row.width - (field.x + field.width), name.x - row.x);
+  expect(Math.abs(field.y + field.height / 2 - (row.y + row.height / 2))).toBeLessThanOrEqual(2);
   await expect(part(page, 'Instructions').getByText("Nucleus's system prompt")).toBeVisible();
 });
 
-// V81 (decisions 600–602): every entry its lucide icon (a path of its drawing) on a tile tinted
-// by its group; decorative, so the row's name is still its name. The open entry's icon in the
-// accent, drawn bolder: the sidenav's recipe.
-const ICONS: [group: string, name: string, drawing: string, tint: string][] = [
-  ['Workspaces', 'Feature', 'M11.017 2.814', '--phase-implement'],
-  ['Workspaces', 'Fix', 'M14.7 6.3', '--phase-implement'],
-  ['Workspaces', 'Refactor', 'm18 16 4-4-4-4', '--phase-implement'],
-  ['Workspaces', 'Chore', 'm3 17 2 2 4-4', '--phase-implement'],
-  ['Workspaces', 'Spike', 'M4 14a1', '--phase-implement'],
-  ['Workspaces', 'Plan first', 'M12 6v6l4 2', '--phase-implement'],
-  ['Workspaces', 'Plan without', 'M4.6 11a8', '--phase-implement'],
-  ['Workspaces', 'Documents', 'M14 2v4', '--phase-implement'],
-  ['Reviews', 'Approved', 'm16 9-5.5 5.5', '--phase-test'],
-  ['Reviews', 'Approved to push', 'M4 14.899', '--phase-test'],
-  ['Reviews', 'Changes or comments', 'M22 17a2', '--phase-test'],
-  ['Reviews', 'Where the review is', 'M20 10c0 4.993', '--phase-test'],
-  ['Reviews', 'symbiote/AGENTS.md', 'M19 17V5', '--phase-test'],
-  // V110: the agents a workspace starts, the Start page's Agent icon (lucide's bot).
-  ['Agents', 'Workspace agents', 'M12 8V4H8', '--phase-visual'],
-  ['Agents', 'Nucleus', '<circle cx="12" cy="12" r="2.5">', '--phase-visual'],
-  ['Agents', 'Merger', 'M6 21V9a9 9 0 0 0 9 9', '--phase-visual'],
-  ['Agents', 'Scribe', 'M9.937 15.5', '--phase-visual'],
-  ['Agents', 'Suggest settings', 'M9 18h6', '--phase-implement'],
-  ['This machine', 'Skill library', 'M20 20a2 2 0 0 0 2-2V8', '--phase-docs'],
-  // V82: Hive mode's tile, the only one not its group's; this repository's (decision 623). Hive's
-  // crimson since V88 (decision 814; the error's red before), its icon in Hive's words' colour.
-  ['This repository', 'Hive mode', 'M21 16V8a2 2 0 0 0-1-1.73', '--hive'],
-  // fix/settings-page: the check, a shield with its tick (the merger's Check failed's before).
-  ['This repository', 'Checks', 'm9 12 2 2 4-4', '--hive'],
-  ['This browser', 'Appearance', 'M12 22a1 1 0 0 1 0-20', '--phase-explore'],
-];
-
-test('every entry its icon, plain and muted; the open one in the accent (V81, V93)', async ({
+// V119: the entries are the sidebar's rows, without V81's icons, as drawn: a name, and what there is
+// to say of it at the row's end.
+test('every entry a row of one height; its mark at its end, its name whole for screen readers', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
-  await page.setViewportSize({ width: 1700, height: 925 });
   await page.goto(`${symbiote.url}settings?prompt=start.feature`);
   await expect(text(page, 'Feature')).toBeVisible();
   await group(page, 'Reviews');
-  // Every entry, and the two groups' heads.
-  await expect(list(page).getByRole('button')).toHaveCount(ICONS.length + 2);
-  for (const [section, name, drawing] of ICONS) {
-    const row = list(page)
-      .getByRole('region', { name: section, exact: true })
-      // The check's entry carries its mark ("none" here) in its name.
-      .getByRole('button', name === 'Checks' ? { name: /^Checks/ } : { name, exact: true });
-    const tile = row.locator('.settings-tile');
-    await expect(tile).toHaveAttribute('aria-hidden', 'true');
-    await expect(tile.locator('svg')).toHaveCount(1);
-    expect(await tile.innerHTML(), name).toContain(drawing);
-    // Proof 11 (decision 891): no tile, the icon 16 px, muted but the open one's.
-    await expect(tile).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    if (name !== 'Feature') {
-      await expect(tile.locator('svg')).toHaveCSS('color', await colour(page, 'var(--muted)'));
-    }
-    const box = await tile.boundingBox();
-    expect([box?.width, box?.height]).toEqual([16, 16]);
-  }
-  const open = entry(page, 'Feature').locator('.settings-tile svg');
-  await expect(open).toHaveCSS('color', await colour(page, 'var(--accent)'));
-  // Each entry a 30 px row.
-  expect((await entry(page, 'Fix').boundingBox())?.height).toBe(30);
-
-  // The name after the icon, a mark after the name.
-  await entry(page, 'Changes or comments').click();
-  await text(page, 'Changes or comments').fill('Address the review.');
-  const row = list(page).getByRole('button', { name: /^Changes or comments/ });
-  await expect(row.locator('.settings-mark')).toHaveText('not saved');
-  const [icon, name, mark] = await Promise.all(
-    ['.settings-tile', '.settings-name', '.settings-mark'].map((at) =>
-      row.locator(at).boundingBox(),
-    ),
+  const rows = list(page).getByRole('button');
+  // 9 settings, the two groups' heads, 8 prompts of workspaces and 5 of reviews.
+  await expect(rows).toHaveCount(24);
+  const heights = await rows.evaluateAll((all) =>
+    all.map((row) => Math.round(row.getBoundingClientRect().height)),
   );
-  if (!icon || !name || !mark) throw new Error('no box');
-  expect(name.x).toBeGreaterThanOrEqual(icon.x + icon.width);
-  expect(mark.x).toBeGreaterThan(name.x + name.width);
-  // Beside its mark the long name may be cut in the proof's 270 px list (V93): its name stays
-  // whole for screen readers.
-  await expect(row).toHaveAccessibleName(/^Changes or comments/);
+  expect(new Set(heights)).toEqual(new Set([32]));
+
+  await entry(page, 'Changes or Comments').click();
+  await text(page, 'Changes or comments').fill('Address the review.');
+  const row = list(page).getByRole('button', { name: /^Changes or Comments/ });
+  const mark = row.locator('.settings-mark');
+  await expect(mark).toHaveText('Not saved');
+  await expect(row).toHaveAccessibleName(/^Changes or Comments/);
+  const [name, end, whole] = await Promise.all(
+    [row.locator('.list-name'), mark, row].map((at) => at.boundingBox()),
+  );
+  if (!name || !end || !whole) throw new Error('no box');
+  expect(end.x).toBeGreaterThanOrEqual(name.x + name.width);
+  expect(whole.x + whole.width - (end.x + end.width)).toBeLessThanOrEqual(12);
 });
 
-// V51 (decision 388): the theme under an entry of its own; the head keeps only its title. No intro
-// since decision 1157.
+// V51 (decision 388): the theme under an entry of its own. No intro since decision 1157.
 test('Appearance is an entry of its own: the theme, no intro; listed when the prompts cannot be read', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}settings`);
-  await expect(title(page)).toHaveText(/^Checks/);
-  const head = page.locator('.settings-bar');
-  // The proofs' head: its line, no button (V93).
-  await expect(head.getByRole('button')).toHaveCount(0);
+  await expect(title(page)).toHaveText('Checks');
   await list(page)
-    .getByRole('region', { name: 'This browser' })
+    .getByRole('region', { name: 'This machine' })
     .getByRole('button', { name: 'Appearance' })
     .click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=appearance`);
+  await expect(title(page)).toHaveText('Appearance');
   const theme = editor(page).getByRole('group', { name: 'Theme' });
+  await expect(theme.getByRole('button')).toHaveText(['Light', 'Dark', 'Auto']);
   await expect(theme.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
   await theme.getByRole('button', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(editor(page).getByRole('region', { name: 'Intro' })).toHaveCount(0);
   await expect(editor(page).getByRole('button', { name: 'Play the intro' })).toHaveCount(0);
 
   // Without the prompts, the settings that are not prompts are still listed (the check first,
@@ -511,14 +448,56 @@ test('Appearance is an entry of its own: the theme, no intro; listed when the pr
     // The agents' permission mode is no prompt (V110).
     'Agents',
     'This machine',
-    'This browser',
   ]);
-  await expect(title(page)).toHaveText(/^Checks/);
+  await expect(title(page)).toHaveText('Checks');
   await entry(page, 'Appearance').click();
   await expect(theme.getByRole('button', { name: 'Light' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+});
+
+// V119 (decisions 1258, 1259): the accent and the side of the window's buttons are this machine's,
+// kept by the server for its other windows; shown at once, and taken back when they cannot be kept.
+test('Appearance: the accent and the window buttons, kept for this machine; refused, the look before', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}settings?prompt=appearance`);
+  const accents = editor(page).getByRole('group', { name: 'Accent colour' });
+  await expect(accents.getByRole('button')).toHaveCount(7);
+  const accent = (name: string) => accents.getByRole('button', { name, exact: true });
+  await expect(accent('Blue')).toHaveAttribute('aria-pressed', 'true');
+  const primary = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary'));
+  const blue = await primary();
+  await accent('Green').click();
+  await expect(accent('Green')).toHaveAttribute('aria-pressed', 'true');
+  await expect(accent('Blue')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'green');
+  expect(await primary()).not.toBe(blue);
+  const buttons = editor(page).getByRole('group', { name: 'Window buttons' });
+  await buttons.getByRole('button', { name: 'Right' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-buttons', 'right');
+
+  // The server has them: another visit opens with them, before a line of the page has run.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'green');
+  await expect(accent('Green')).toHaveAttribute('aria-pressed', 'true');
+  await expect(buttons.getByRole('button', { name: 'Right' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.route('**/api/appearance', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+      : route.fallback(),
+  );
+  await accent('Purple').click();
+  await expect(page.getByRole('alert')).toHaveText('It could not be kept: the disk is full');
+  await expect(accent('Green')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'green');
 });
 
 // Nucleus's effort (fix/scout-effort-level): `scout.effort` in the project's config, the level each
@@ -541,12 +520,13 @@ test("Nucleus's page: its Model, Effort and Instructions; the effort a stepper o
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=nucleus`);
   await expect(editor(page).getByRole('heading')).toHaveText([
     'Nucleus',
-    'Model',
-    'Effort',
-    "InstructionsSymbiote's",
+    'How it runs',
+    'This file',
+    'InstructionsAs Symbiote wrote it',
     // {name} since Alpha Ceph (decision 685).
     'Placeholders',
   ]);
+  await expect(part(page, 'Model')).toBeVisible();
   const effort = part(page, 'Effort').getByRole('slider', { name: 'Effort' });
   await expect(effort).toHaveAttribute('aria-valuetext', "Claude Code's default");
   await expect(stops(effort)).toHaveText(['Default', 'Low', 'Medium', 'High', 'xHigh', 'Max']);
@@ -567,7 +547,7 @@ test("Nucleus's page: its Model, Effort and Instructions; the effort a stepper o
   await save(page).click();
   await expect(part(page, 'Instructions').getByRole('status')).toContainText('Saved.');
   expect(prompts()).toEqual({ nucleus: 'Answer briefly.' });
-  await expect(agents(page).getByRole('button', { name: 'Nucleus' })).toContainText('changed');
+  await expect(agents(page).getByRole('button', { name: 'Nucleus' })).toContainText('Changed');
   // Its address opens it, as saved.
   await page.reload();
   await expect(effort).toHaveAttribute('aria-valuetext', 'medium');
@@ -674,7 +654,7 @@ test("Nucleus's model: Claude Code's own list, saved as nucleus.model when picke
     "Saved. Nucleus's next conversation starts on Opus 4.6.",
   );
   await expect.poll(nucleus).toEqual({ effort: 'xhigh', model: 'claude-opus-4-6' });
-  await expect(part(page, 'Model').locator('.settings-row-note')).toHaveText(
+  await expect(part(page, 'Model').locator('.group-about')).toHaveText(
     'Best for everyday, complex tasks',
   );
   // The Effort beside it follows at once: Opus 4.6 has no xhigh, so Nucleus starts at the default.
@@ -735,12 +715,12 @@ test("Scribe's page: its Model, Effort and Instructions; saved as scribe.model a
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=scribe`);
   await expect(editor(page).getByRole('heading')).toHaveText([
     'Scribe',
-    'Model',
-    'Effort',
-    "InstructionsSymbiote's",
+    'How it runs',
+    'This file',
+    'InstructionsAs Symbiote wrote it',
     'Placeholders',
     // What its {library} becomes when a skill library is set (SK1).
-    "LibrarySymbiote's",
+    'LibraryAs Symbiote wrote it',
     'Placeholders',
   ]);
   await modelSelect(page).selectOption({ label: 'Sonnet 5.5' });
@@ -772,24 +752,21 @@ test("Scribe's page: its Model, Effort and Instructions; saved as scribe.model a
 // The advisor's model and level on each agent (V75c, decision 556): Suggest settings' page, a
 // section for Claude Code and one for Codex above its instructions, saved as advisor.<agent>; the
 // next suggestion runs on them.
-test("Suggest settings' page: a Model and an Effort for each agent, saved as advisor.<agent>; the next suggestion asks on them", async ({
+test("Suggest Settings' page: a Model and an Effort for each agent, saved as advisor.<agent>; the next suggestion asks on them", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces({ codex: true, appServer: true });
   const advisor = section<Record<string, unknown>>('advisor');
   await page.goto(`${symbiote.url}settings`);
-  await entry(page, 'Suggest settings').click();
+  await entry(page, 'Suggest Settings').click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=advisor`);
   await expect(editor(page).getByRole('heading')).toHaveText([
-    'Workspaces: Suggest settings',
+    'Suggest Settings',
     'Claude Code',
-    'Model',
-    'Effort',
     'Codex',
-    'Model',
-    'Effort',
-    "InstructionsSymbiote's",
+    'InstructionsAs Symbiote wrote it',
     'Placeholders',
+    'This file',
   ]);
   const claude = editor(page).getByRole('region', { name: 'Claude Code' });
   const codex = editor(page).getByRole('region', { name: 'Codex' });
@@ -979,20 +956,25 @@ test('the check: set from Settings as merge.checks, kept, shown on the Hive page
   await page.goto(`${symbiote.url}settings`);
   // This repository first, the check its first entry: opened by default.
   const repository = list(page).getByRole('region', { name: 'This repository' });
-  await expect(repository.getByRole('button')).toHaveText([/^Checks/, /^Hive mode/]);
+  await expect(repository.getByRole('button')).toHaveText([/^Checks/, /^Hive Mode/]);
   await expect(entry(page, /^Checks/)).toHaveAttribute('aria-current', 'true');
   // The callers fixture has no check to find: none, said in the list and on the page.
-  await expect(entry(page, /^Checks/)).toContainText('none');
-  await expect(title(page)).toHaveText('ChecksNone');
-  await expect(editor(page)).toContainText('None is set or found');
+  await expect(entry(page, /^Checks/)).toContainText('None');
+  await expect(title(page)).toHaveText('Checks');
+  await expect(editor(page)).toContainText('None are set or found');
+  await expect(editor(page).getByRole('button', { name: 'Reset…' })).toHaveCount(0);
   await expect(save(page)).toBeDisabled();
 
   await command(page, 1).fill('git diff --check');
-  // Enter adds a command after it.
+  // Enter adds a command after it, and what is typed right on is that one's (V119: the focus moved
+  // a frame later, and the first letters went to the command before it).
   await command(page, 1).press('Enter');
+  await page.keyboard.type('test -f README.md');
+  await expect(command(page, 1)).toHaveValue('git diff --check');
+  await expect(command(page, 2)).toHaveValue('test -f README.md');
   await expect(command(page, 2)).toBeFocused();
-  await command(page, 2).fill('test -f README.md');
-  await expect(entry(page, /^Checks/)).toContainText('not saved');
+  await expect(entry(page, /^Checks/)).toContainText('Not saved');
+  // The buttons under the list act on the command picked.
   await editor(page).getByRole('button', { name: 'Move command 2 up' }).click();
   await expect(command(page, 1)).toHaveValue('test -f README.md');
   await expect(command(page, 2)).toHaveValue('git diff --check');
@@ -1001,38 +983,78 @@ test('the check: set from Settings as merge.checks, kept, shown on the Hive page
     'Saved. The next merge runs these 2 commands.',
   );
   expect(merge()).toEqual({ checks: ['test -f README.md', 'git diff --check'] });
-  await expect(title(page)).toHaveText("ChecksThe project's");
-  await expect(entry(page, /^Checks/)).not.toContainText('not saved');
+  // The project's own: what Reset takes away.
+  await expect(editor(page).getByRole('button', { name: 'Reset…' })).toBeEnabled();
+  await expect(entry(page, /^Checks/)).not.toContainText('Not saved');
 
   // Kept: read again on a reload.
   await page.reload();
   await expect(command(page, 1)).toHaveValue('test -f README.md');
-  // The Hive mode page shows it, from merge.checks, and its Change opens the Checks page.
-  await entry(page, 'Hive mode').click();
+  // Hive Mode's section shows it, from merge.checks, and opens this one.
+  await entry(page, 'Hive Mode').click();
   const row = editor(page).getByRole('group', { name: 'The check' });
   await expect(row.locator('code')).toHaveText([
     'merge.checks',
     'test -f README.md',
     'git diff --check',
   ]);
-  await row.getByRole('link', { name: 'Change' }).click();
+  await row.getByRole('link', { name: 'Open Checks' }).click();
   await expect(page).toHaveURL(/\?prompt=checks$/);
-  await expect(title(page)).toHaveText("ChecksThe project's");
+  await expect(title(page)).toHaveText('Checks');
 
-  // A command removed, then the change cancelled: nothing saved.
+  // A command removed, then the change taken back: nothing saved.
+  await command(page, 2).click();
   await editor(page).getByRole('button', { name: 'Remove command 2' }).click();
   await expect(command(page, 2)).toHaveCount(0);
-  await editor(page).getByRole('button', { name: 'Cancel' }).click();
+  await revert(page).click();
   await expect(command(page, 2)).toHaveValue('git diff --check');
 
   // Reset asks first; then merge.checks leaves the file, and none is found again.
-  await editor(page).getByRole('button', { name: 'Reset to found' }).click();
-  await editor(page).getByRole('button', { name: 'Reset', exact: true }).click();
+  await reset(page, 'Reset the checks?');
   await expect(editor(page).getByRole('status')).toHaveText(
-    'merge.checks removed: none is found, so a merge waits for you to land it.',
+    'Reset. None are found, so a merge waits for you to land it.',
   );
   expect(merge()).toBeUndefined();
-  await expect(title(page)).toHaveText('ChecksNone');
+  await expect(entry(page, /^Checks/)).toContainText('None');
+});
+
+// V119's list box: one command is picked, by a click on its row, the arrows or the focus, and the
+// buttons under the list add after it, take it out and move it.
+test('the checks: the arrows pick a command, the buttons under the list act on it', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
+  writeFileSync(config(), '{ "merge": { "checks": ["one", "two", "three"] } }\n');
+  await page.goto(`${symbiote.url}settings?prompt=checks`);
+  const commands = () =>
+    editor(page)
+      .locator('.checks-command')
+      .evaluateAll((all) => all.map((field) => (field as HTMLInputElement).value));
+  const button = (name: string) => editor(page).getByRole('button', { name, exact: true });
+  await expect.poll(commands).toEqual(['one', 'two', 'three']);
+  // Nothing picked: there is nothing to take out or to move.
+  await expect(button('Remove the command')).toBeDisabled();
+  await expect(button('Move the command up')).toBeDisabled();
+
+  // A click on the row's number picks it, as one on its text does.
+  await editor(page).locator('.checks-step').first().click();
+  await expect(command(page, 1)).toBeFocused();
+  await expect(button('Move command 1 up')).toBeDisabled();
+  await page.keyboard.press('ArrowDown');
+  await expect(command(page, 2)).toBeFocused();
+  await button('Move command 2 down').click();
+  expect(await commands()).toEqual(['one', 'three', 'two']);
+  // Still the one picked, where it went.
+  await expect(button('Move command 3 down')).toBeDisabled();
+  await button('Remove command 3').click();
+  expect(await commands()).toEqual(['one', 'three']);
+  await expect(command(page, 2)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(command(page, 1)).toBeFocused();
+  await button('Add a command').click();
+  await page.keyboard.type('between');
+  expect(await commands()).toEqual(['one', 'between', 'three']);
 });
 
 test('in Hive mode, the same list: the check under This repository, Alpha Ceph and the reviewer among the agents, prompts in groups that fold', async ({
@@ -1051,18 +1073,17 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
     'Agents',
     'Prompts',
     'This machine',
-    'This browser',
   ]);
   await expect(
     list(page).getByRole('region', { name: 'This repository' }).getByRole('button'),
-  ).toHaveText([/^Checks/, /^Hive modeOn/]);
+  ).toHaveText([/^Checks/, /^Hive ModeOn/]);
   await expect(list(page).getByRole('region', { name: 'Agents' }).getByRole('button')).toHaveText([
-    'Workspace agents',
+    'Workspace Agents',
     'Alpha Ceph',
     'Merger',
     'Scribe',
     'Reviewer',
-    'Suggest settings',
+    'Suggest Settings',
   ]);
   // The prompts' groups folded, Hive's first; the open entry's group opens with it.
   const prompts = list(page).getByRole('region', { name: 'Prompts' });
@@ -1071,22 +1092,23 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'false');
   await heads.first().click();
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'true');
-  await prompts.getByRole('button', { name: 'Check failed' }).click();
-  await expect(title(page)).toHaveText(/^Hive: Check failed/);
+  await prompts.getByRole('button', { name: 'Check Failed' }).click();
+  await expect(title(page)).toHaveText('Check Failed');
+  await expect(line(page)).toHaveText("Hive's prompt, as Symbiote wrote it");
   // The fold is kept: open after a reload.
   await page.reload();
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'true');
 
   // The page says Hive runs it on every commit.
   await entry(page, /^Checks/).click();
-  await expect(editor(page)).toContainText('What Hive runs on every commit, and the merger');
+  await expect(editor(page)).toContainText('Hive runs them in this order on every commit');
 
   // The filter: a setting's config key, a theme, nothing.
   const find = list(page).getByRole('searchbox', { name: 'Find a setting' });
   await find.fill('theme');
   await expect(list(page).getByRole('button')).toHaveText(['Appearance']);
   await find.fill('check');
-  await expect(list(page).locator('li button')).toHaveText([/^Checks/, 'Merger', 'Check failed']);
+  await expect(list(page).locator('li button')).toHaveText([/^Checks/, 'Merger', 'Check Failed']);
   await find.fill('zzz');
   await expect(list(page).getByRole('status')).toHaveText('No setting matches “zzz”.');
   await find.press('Escape');
@@ -1096,7 +1118,7 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
 
 // V110 (decisions 1090, 1091): the agents' permission mode, `agent.permissionMode`, the first
 // choice of every start; a start's own pick holds for that start only.
-test("Workspace agents: the permission mode saved as agent.permissionMode, every start's first choice; a draft's own pick for that start only", async ({
+test("Workspace Agents: the permission mode saved as agent.permissionMode, every start's first choice; a draft's own pick for that start only", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -1110,9 +1132,9 @@ test("Workspace agents: the permission mode saved as agent.permissionMode, every
     }
   };
   await page.goto(`${symbiote.url}settings`);
-  await agents(page).getByRole('button', { name: 'Workspace agents' }).click();
+  await agents(page).getByRole('button', { name: 'Workspace Agents' }).click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=workspace-agents`);
-  await expect(editor(page).getByRole('heading')).toHaveText(['Workspace agents', 'Permissions']);
+  await expect(editor(page).getByRole('heading')).toHaveText(['Workspace Agents', 'Permissions']);
   const modes = editor(page).getByRole('radiogroup', { name: 'Permissions' });
   const mode = (name: string) => modes.getByRole('radio', { name, exact: true });
   // Ask with no key (no file here); each mode's sentence beside it, as its description.

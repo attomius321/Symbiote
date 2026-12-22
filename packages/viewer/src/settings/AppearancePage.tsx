@@ -60,7 +60,7 @@ export function AppearancePage() {
       <Columns>
         <Column>
           <Group>
-            <Row name="Theme" about="Auto follows the system" region className="settings-themes">
+            <Row name="Theme" about="Auto follows the system" className="settings-themes">
               {THEMES.map((choice) => (
                 <button
                   key={choice.theme}
