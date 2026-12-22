@@ -3,6 +3,7 @@ import type { Graph } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
   layoutFlow,
+  sized,
   type FileFlowNode,
   type FlowLayout,
   type FlowNode,
@@ -38,8 +39,7 @@ const frame = (
   id,
   type: 'project',
   position: { x: at.x, y: at.y },
-  width: at.width,
-  height: at.height,
+  ...sized(at.width, at.height),
   selectable: false,
   data: { name, folder: id.replace('project:', ''), changed },
 });
@@ -53,8 +53,7 @@ const file = (
   id,
   type: 'file',
   position: { x: at.x, y: at.y },
-  width: at.width,
-  height: at.height,
+  ...sized(at.width, at.height),
   selectable: false,
   ...(parentId ? { parentId, extent: 'parent' as const } : {}),
   data: { label: id.replace('group:file:', ''), changed: true, ...data },

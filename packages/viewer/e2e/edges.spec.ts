@@ -249,3 +249,32 @@ test("draws the picked symbol's calls around the nodes between, never through th
   });
   expect(lines).toEqual(Array.from({ length: 3 }, () => ({ crossed: [], head: true })));
 });
+
+// V119: React Flow measured a card again each time its object changed (a pick, a mark), and when two
+// changes came close together it did not: the pick stood without its lines, and no fit moved the view.
+test('the picked symbol keeps its lines, and the view its fits, with its card measured once', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const seen = new WeakSet<Element>();
+    window.ResizeObserver = class extends ResizeObserver {
+      override observe(target: Element, options?: ResizeObserverOptions) {
+        if (target.classList.contains('react-flow__node')) {
+          if (seen.has(target)) return;
+          seen.add(target);
+        }
+        super.observe(target, options);
+      }
+    };
+  });
+  await open(page, manyEdges());
+  await pickFirst(page);
+  await expect(edges(page, '.edge-raised')).not.toHaveCount(0);
+  await page.keyboard.press('r');
+  await expect(page.locator('.symbol.selected.reviewed')).toBeVisible();
+  await expect(edges(page, '.edge-raised')).not.toHaveCount(0);
+
+  // The whole change is a map again.
+  await page.locator('.react-flow__controls-fitview').click();
+  await expect(page.locator('.react-flow.map')).toBeVisible();
+});

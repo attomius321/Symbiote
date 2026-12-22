@@ -1,4 +1,5 @@
 import dagre, { type Graph as DagreGraph } from '@dagrejs/dagre';
+import type { NodeHandle, Position } from '@xyflow/react';
 import type {
   Finding,
   Graph,
@@ -27,13 +28,19 @@ export interface SymbolData extends Record<string, unknown> {
   settled: boolean;
 }
 
-export interface SymbolFlowNode {
+/** A node's size and its edges' ends (`sized`): what React Flow would else measure in the page. */
+export interface Sized {
+  width: number;
+  height: number;
+  measured: { width: number; height: number };
+  handles: NodeHandle[];
+}
+
+export interface SymbolFlowNode extends Sized {
   id: string;
   type: 'symbol';
   position: { x: number; y: number };
   data: SymbolData;
-  width: number;
-  height: number;
   /** The file (or package) group it sits in; its position is relative to that group. */
   parentId: string;
   extent: 'parent';
@@ -56,13 +63,11 @@ export interface SummaryData extends Record<string, unknown> {
   expanded: boolean;
 }
 
-export interface SummaryFlowNode {
+export interface SummaryFlowNode extends Sized {
   id: string;
   type: 'summary';
   position: { x: number; y: number };
   data: SummaryData;
-  width: number;
-  height: number;
   /** The box of the symbol it summarizes neighbours of. */
   parentId: string;
   extent: 'parent';
@@ -104,14 +109,12 @@ export interface MapCount {
 }
 
 /** A box around the symbols of one file, package, or the dynamic calls. */
-export interface FileFlowNode {
+export interface FileFlowNode extends Sized {
   id: string;
   type: 'file';
   /** Relative to its project's frame, when it has one. */
   position: { x: number; y: number };
   data: FileData;
-  width: number;
-  height: number;
   selectable: false;
   parentId?: string;
   extent?: 'parent';
@@ -132,13 +135,11 @@ export interface ProjectData extends Record<string, unknown> {
 }
 
 /** A frame around the files of one app or library, when what is drawn spans two or more. */
-export interface ProjectFlowNode {
+export interface ProjectFlowNode extends Sized {
   id: string;
   type: 'project';
   position: { x: number; y: number };
   data: ProjectData;
-  width: number;
-  height: number;
   selectable: false;
 }
 
@@ -190,13 +191,11 @@ export function cardNoun(kind: CardKind, nodes: readonly GraphNode[]): Styleshee
   return kind === 'tests' ? 'test symbol' : stylesheetNoun(nodes);
 }
 
-export interface StylesheetFlowNode {
+export interface StylesheetFlowNode extends Sized {
   id: string;
   type: 'stylesheet';
   position: { x: number; y: number };
   data: StylesheetData;
-  width: number;
-  height: number;
   /** Its file's box. */
   parentId: string;
   extent: 'parent';
@@ -451,8 +450,7 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
       id,
       type: 'file',
       position: boxPositions.get(id) ?? { x: 0, y: 0 },
-      width: size.width,
-      height: size.height,
+      ...sized(size.width, size.height),
       selectable: false,
       ...(frame ? { parentId: frame, extent: 'parent' as const } : {}),
       data: {
@@ -482,7 +480,6 @@ export function layoutFlow(graph: Graph, options: LayoutOptions = {}): FlowLayou
         parentId: boxOf.get(s.id) ?? '',
         extent: 'parent',
         ...placeOf(inner, s.id),
-        height: NODE_HEIGHT,
         data: {
           of: s.of,
           side: s.side,
@@ -1172,7 +1169,6 @@ function stylesheetNodesOf(
         parentId: boxOf.get(id) ?? '',
         extent: 'parent',
         ...placeOf(inner, id),
-        height: NODE_HEIGHT,
         data: {
           file: card.file,
           name: card.file.slice(card.file.lastIndexOf('/') + 1),
@@ -1204,9 +1200,28 @@ interface Place {
 function placeOf(
   inner: ReadonlyMap<string, Place>,
   id: string,
-): { position: { x: number; y: number }; width: number } {
+): { position: { x: number; y: number } } & Sized {
   const { x, y, width } = inner.get(id) ?? { x: 0, y: 0, width: NODE_WIDTH.min };
-  return { position: { x, y }, width };
+  return { position: { x, y }, ...sized(width, NODE_HEIGHT) };
+}
+
+/**
+ * A node's size, and the middle of its sides, where its edges end (V119). React Flow measures them in
+ * the page when a node does not say them, and again each time the node's object changes (a pick, a
+ * mark). When two changes came close together it did not: the pick stood without its edges, and no
+ * fit moved the view.
+ */
+export function sized(width: number, height: number): Sized {
+  const y = height / 2;
+  return {
+    width,
+    height,
+    measured: { width, height },
+    handles: [
+      { type: 'target', position: 'left' as Position, x: 0, y, width: 0, height: 0 },
+      { type: 'source', position: 'right' as Position, x: width, y, width: 0, height: 0 },
+    ],
+  };
 }
 
 /**
@@ -1370,8 +1385,9 @@ function projectNodesOf(
       id,
       type: 'project',
       position: { x: rect.x, y: rect.y },
-      width: rect.width,
-      height: rect.height,
+      // No edge ends at a frame.
+      ...sized(rect.width, rect.height),
+      handles: [],
       selectable: false,
       data: {
         name: project.name,
@@ -1396,7 +1412,6 @@ function symbolNodesOf(
     parentId: boxOf.get(node.id) ?? '',
     extent: 'parent',
     ...placeOf(inner, node.id),
-    height: NODE_HEIGHT,
     data: {
       node,
       tone: tone(node),

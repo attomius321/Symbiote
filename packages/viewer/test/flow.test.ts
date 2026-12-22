@@ -635,6 +635,26 @@ describe('decorate', () => {
   });
 });
 
+describe('what React Flow would measure of a node (V119)', () => {
+  it('is said by the node: its size, and the middle of its sides, where its edges end', () => {
+    const drawn = [golden('projects'), sheetGraph(golden('callers')), hubGraph()].flatMap(
+      (graph) => layoutFlow(graph, {}).nodes,
+    );
+    expect(new Set(drawn.map((node) => node.type)).size).toBe(5);
+    for (const { type, width, height, measured, handles } of drawn) {
+      expect(measured).toEqual({ width, height });
+      expect(handles.map((h) => [h.type, h.position, h.x, h.y])).toEqual(
+        type === 'project'
+          ? []
+          : [
+              ['target', 'left', 0, height / 2],
+              ['source', 'right', width, height / 2],
+            ],
+      );
+    }
+  });
+});
+
 describe("a node's marks (V90, decision 835)", () => {
   it('marks the kind of change: +, −, ~, moved; nothing on context', () => {
     expect(kindMark('added')).toEqual({ kind: 'added', glyph: '+' });
@@ -1179,14 +1199,17 @@ describe('a change with no stylesheet (V105)', () => {
       }
     }
     // A symbol's graph node and an edge's graph edge by their ids: the graph's, not the layout's.
+    // What a node says of its own size again (V119) is left out.
     const text = JSON.stringify(
       layouts,
       (key, value: unknown) =>
         value instanceof Map
           ? [...value]
-          : (key === 'node' || key === 'edge') && value
-            ? (value as { id: string }).id
-            : value,
+          : key === 'measured' || key === 'handles'
+            ? undefined
+            : (key === 'node' || key === 'edge') && value
+              ? (value as { id: string }).id
+              : value,
       1,
     );
     await expect(`${text}\n`).toMatchFileSnapshot('__snapshots__/layouts-without-stylesheets.json');

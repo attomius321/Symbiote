@@ -447,6 +447,11 @@ These no longer hold:
   1,769 nodes some 17 times a line: 775 ms for a pick with 452 lines. `placesOf` sorts the cards
   once for a layout, a line looks only at the stretch it crosses, and the ways found are kept: 79 ms
   the first time, 0.2 ms after it (V119).
+- **React Flow forgets the size it measured of a card when the card's object changes.** A pick, a
+  mark or a settled change gives it a new one, and React Flow measures the card again, later. When
+  two such changes came close together it did not: the pick stood without its lines, and the fit
+  button did nothing (seen once in 26 loads). The layout now says each node's size and where its
+  lines end (`sized` in `graph/flow.ts`), so nothing waits for a measure (V119).
 - **Headless Chromium hides scrollbars.** The list's rows then seem to run into the pane's edge,
   where the page has 10 px for the bar. Screenshots need `ignoreDefaultArgs: ['--hide-scrollbars']`
   (V119).
