@@ -365,26 +365,9 @@
   font-size: var(--size-small);
 }
 
-/* ---- what History and Nucleus still take from here -------------------------------------------- */
+/* ---- what Nucleus and Scribe still take from here ---------------------------------------------- */
 
-.kind-tag {
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.workspace-said {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.workspace-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-:is(.workspace-terminal, .workspace-thread),
+.workspace-terminal,
 .agent-terminal {
   display: flex;
   flex: 1;
