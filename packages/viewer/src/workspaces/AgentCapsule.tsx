@@ -21,6 +21,7 @@ import {
   capsuleAt,
   capsuleOf,
   capsuleTicks,
+  promptKey,
   type CapsuleKey,
   type CapsuleModel,
 } from './capsule-words.js';
@@ -136,7 +137,7 @@ export function AgentCapsule({
       )}
       {symbiotes && (
         <p className="muted">
-          In the terminal, <Keys keys={TERMINAL_KEYS} />
+          In the terminal, <Keys keys={[...TERMINAL_KEYS, promptKey(row.workspace.agent.kind)]} />
         </p>
       )}
       <div className="capsule-buttons">

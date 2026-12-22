@@ -1,7 +1,7 @@
 // The toolbar's middle in a workspace (V119, decision 1263; the bar under its terminal from V89,
 // decisions 828, 829): in one line what waits or what goes on; opened, the agent's own words, and only
 // keys measured to answer them. Never a button that answers the agent's prompt for the person. Pure.
-import type { MergeEntry, ThreadEntry, WorkspaceSummary } from '@symbiote/core';
+import type { AgentKind, MergeEntry, ThreadEntry, WorkspaceSummary } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 import { liveWords } from './hive-live.js';
 import { mergeCapsule } from './merge-capsule.js';
@@ -59,6 +59,12 @@ const PERMISSION_KEYS: CapsuleKey[] = [
   { keys: ['Enter'], what: 'allows it' },
   { keys: ['Esc'], what: 'says no and ends its turn' },
 ];
+
+/** What an agent's own terminal does with a key in its empty prompt: its other sessions, or its keys. */
+export const promptKey = (kind: AgentKind | undefined): CapsuleKey =>
+  kind === 'codex'
+    ? { keys: ['?'], what: "in an empty prompt lists Codex's keys" }
+    : { keys: ['←'], what: 'in an empty prompt lists all your agents' };
 
 const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const firstLine = (text: string | undefined) => text?.split('\n')[0]?.trim() || undefined;

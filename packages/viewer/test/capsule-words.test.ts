@@ -1,6 +1,6 @@
 import type { MergeEntry, ThreadEntry, WorkspaceSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { capsuleAt, capsuleOf, capsuleTicks } from '../src/workspaces/capsule-words.js';
+import { capsuleAt, capsuleOf, capsuleTicks, promptKey } from '../src/workspaces/capsule-words.js';
 import { workspaceNext } from '../src/workspaces/workspace-next.js';
 
 // V89 (decisions 828, 829), in the toolbar's middle since V119 (decision 1263): what waits, in the
@@ -394,5 +394,18 @@ describe('how long, at its end', () => {
       '4:14 of ~7 min',
     );
     expect(capsuleAt({ tone: 'ok' }, NOW)).toBeUndefined();
+  });
+});
+
+describe('promptKey', () => {
+  it("names each agent's own way on from its empty prompt", () => {
+    expect(promptKey('claude')).toEqual({
+      keys: ['←'],
+      what: 'in an empty prompt lists all your agents',
+    });
+    expect(promptKey('codex')).toEqual({
+      keys: ['?'],
+      what: "in an empty prompt lists Codex's keys",
+    });
   });
 });

@@ -15,7 +15,6 @@ import {
   workspaceName,
   shortAge,
   talkCommand,
-  terminalHint,
   asksBeforeOpening,
   opensTerminal,
 } from '../src/workspaces/workspaces.js';
@@ -1295,10 +1294,5 @@ describe("the agent's terminal in its panel (V21, V27b)", () => {
     expect(asksBeforeOpening(claude)).toBe(false);
     // Joining a stopped Codex thread starts nothing.
     expect(asksBeforeOpening({ ...codex, state: 'stopped' })).toBe(false);
-  });
-
-  it("says each agent's own way around its terminal", () => {
-    expect(terminalHint(claude)).toBe('← in an empty prompt lists all your agents');
-    expect(terminalHint(codex)).toBe("? in an empty prompt lists Codex's keys");
   });
 });

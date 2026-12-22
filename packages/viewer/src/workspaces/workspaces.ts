@@ -51,13 +51,6 @@ export function asksBeforeOpening(agent: WorkspaceAgentState): boolean {
   return agent.kind === 'claude' && agent.state === 'stopped';
 }
 
-/** The line under an agent's terminal: its way to its other sessions, or to its keys. */
-export function terminalHint(agent: WorkspaceAgentState): string {
-  return agent.kind === 'codex'
-    ? "? in an empty prompt lists Codex's keys"
-    : '← in an empty prompt lists all your agents';
-}
-
 /**
  * A workspace's name: its title (V24), else its brief's first line, else its branch; a finished
  * one's too (V77).

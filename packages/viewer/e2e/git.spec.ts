@@ -93,8 +93,9 @@ test('the details on the right, or below the commits from Settings → Appearanc
   expect(details!.x).toBeGreaterThanOrEqual(rows!.x + rows!.width);
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Appearance' }).click();
-  await page.getByRole('button', { name: 'Below the commits' }).click();
-  await expect(page.getByRole('button', { name: 'Below the commits' })).toHaveAttribute(
+  const place = page.getByRole('group', { name: 'Commit details' });
+  await place.getByRole('button', { name: 'Below' }).click();
+  await expect(place.getByRole('button', { name: 'Below' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

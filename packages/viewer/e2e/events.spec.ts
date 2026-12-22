@@ -434,7 +434,7 @@ test('the server stopped, then restarted on its port: what changed meanwhile sho
   expect(seen - resumed).toBeLessThan(1_500);
 
   // Down 2 s, back on its port: the page says it is not updated, then reads the whole state again.
-  const stale = page.locator('.sidenav .workspaces-stale');
+  const stale = page.locator('.sidenav .sidenav-note.stale');
   const restarting = symbiote.restart({ samePort: true, downMs: 2_000 });
   await expect(stale).toContainText(/^Not updated since .+: Symbiote does not answer/, POLL);
   // What changed while it was down: the agent committed and finished.

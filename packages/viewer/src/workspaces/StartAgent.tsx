@@ -186,7 +186,7 @@ export function StartAgent({
               id="start-permission"
               value={mode}
               {...tip(
-                `${PERMISSION_WORDS[mode]}. Its first choice is set in Settings, Workspace agents`,
+                `${PERMISSION_WORDS[mode]}. Its first choice is set in Settings, Workspace Agents`,
               )}
               onChange={(event) =>
                 onChoose({ ...run, permissionMode: event.target.value as PermissionMode })

@@ -108,6 +108,9 @@ test("the toolbar's middle: what waits in the agent's words, the keys that answe
   // Working: what it does; opened, Symbiote's own keys.
   await expect(capsule(page).locator('.capsule-says > b')).toHaveText('Thinking', POLL);
   await expect(await says(page)).toContainText('opens a path');
+  await expect(capsule(page).getByRole('dialog')).toContainText(
+    '← in an empty prompt lists all your agents.',
+  );
   await page.keyboard.press('Escape');
   await expect(capsule(page).getByRole('dialog')).toHaveCount(0);
 

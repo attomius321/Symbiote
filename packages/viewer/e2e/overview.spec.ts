@@ -353,7 +353,8 @@ test('the page fits its window: each pane scrolls, what waits under the toolbar;
           return {
             root: [root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth],
             over: pane.scrollWidth - pane.clientWidth,
-            top: pane.getBoundingClientRect().top - bar.top,
+            // A toolbar of two lines is over nothing: the pane begins under it.
+            top: pane.getBoundingClientRect().top - (bar.height > 60 ? bar.bottom : bar.top),
             clear: first.top - bar.bottom,
             scrolled: pane.scrollTop,
             columns: new Set(rows.slice(0, 2).map((r) => Math.round(r.x))).size,
@@ -364,7 +365,7 @@ test('the page fits its window: each pane scrolls, what waits under the toolbar;
       );
       expect.soft(read.root, `${at}: the window does not scroll`).toEqual([0, 0]);
       expect.soft(read.over, `${at}: nothing stands out at the side`).toBeLessThanOrEqual(0);
-      expect.soft(read.top, `${at}: its scroller begins at the toolbar's top`).toBeLessThan(1);
+      expect.soft(read.top, `${at}: its scroller begins at the toolbar's top`).toBeCloseTo(0, 0);
       expect.soft(read.clear, `${at}: its first words are clear of the toolbar`).toBeGreaterThan(8);
       expect.soft(read.scrolled, `${at}: the pane scrolls`).toBeGreaterThan(0);
       if (mode !== 'normal mode') continue;

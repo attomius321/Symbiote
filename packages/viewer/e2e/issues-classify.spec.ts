@@ -305,7 +305,7 @@ test('Hive off: past decisions show, Classify is not offered; no hive.issues.abo
   writeFileSync(join(running.repo, 'symbiote', 'config.json'), '{}\n');
   await page.reload();
   await expect(card(page, 6)).toContainText(
-    'Write what the project is and what Hive may take on first, in Settings, Hive mode: the classifier reads it with every issue.',
+    'Write what the project is and what Hive may take on first, in Settings, Hive Mode: the classifier reads it with every issue.',
   );
   await expect(card(page, 6).getByRole('button', { name: /Classify/ })).toHaveCount(0);
   // The server refuses it too, in the same words.

@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // A workspace's changes (V29d): its branch's commits and files, and what its worktree has not
-// committed, in a panel at the right of its terminal.
+// committed, in the inspector at the right of its terminal.
 let running: { stop(): void }[] = [];
 const errors: string[] = [];
 const serve = async (): Promise<RunningWorkspaces> => {
@@ -29,8 +29,10 @@ const POLL = { timeout: 12_000 };
 const BRANCH = 'feature/add-a-half-function';
 const sidenav = (page: Page) => page.getByRole('complementary', { name: 'Pages and workspaces' });
 const workspace = (page: Page) => page.getByRole('region', { name: `Workspace ${BRANCH}` });
-const panel = (page: Page) => workspace(page).getByRole('complementary', { name: 'Changes' });
-const toggle = (page: Page) => workspace(page).getByRole('button', { name: 'Changes' });
+const panel = (page: Page) => workspace(page).getByRole('complementary', { name: 'Inspector' });
+const toggle = (page: Page) =>
+  workspace(page).getByRole('button', { name: /^(Hide|Show) the inspector$/ });
+const said = (page: Page) => page.locator('.notices .notice-text');
 const start = async (page: Page) => {
   await sidenav(page).getByRole('link', { name: 'New Workspace' }).click();
   const dialog = page.getByRole('region', { name: 'New Workspace' });
@@ -56,8 +58,8 @@ test("lists the branch's commits and files and what is not committed; a file ope
   const commits = panel(page).getByRole('region', { name: 'Commits' });
   const files = panel(page).getByRole('region', { name: 'Files' });
   const loose = panel(page).getByRole('region', { name: 'Not committed' });
-  await expect(commits).toContainText('No commits yet');
-  await expect(commits).toContainText('since main');
+  await expect(commits).toContainText('None yet');
+  await expect(commits).toContainText('Since main');
 
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (n: number) => n / 2;\n', 'Add half');
   symbiote.commit(
@@ -80,29 +82,23 @@ test("lists the branch's commits and files and what is not committed; a file ope
   ).toContainText('+2');
   await expect(
     loose.getByRole('button', { name: 'Open the changes to notes.md in VS Code' }),
-  ).toContainText('U');
+  ).toContainText('New');
 
   await half.click();
-  await expect(workspace(page).getByRole('status')).toHaveText(
-    'Opened the changes to half.ts in VS Code',
-  );
+  await expect(said(page)).toHaveText('Opened the changes to half.ts in VS Code');
   // A new file: nothing to compare it with, so the worktree's file alone, as it is.
   const folder = symbiote.folder(BRANCH);
   expect(symbiote.opened()).toEqual([[folder, join(folder, 'half.ts')]]);
 
-  // Beside it the terminal keeps about a third of the window (decision 186 said half): 34.7 % and
-  // 80 columns since fix/small-fixes (the sidenav 400 px, the changes 340); 42.3 % and 89
-  // columns of 9 px since V89's bar under the terminal (37 px: what waits and its keys); 44.6 %
-  // since V79's 300 px sidenav; 47 % and 94 since V72 (the page frame's 16 px margins and
-  // gutter, its two-line head); 49 % and 97 since V61 (the cards' gutters, a 264 px sidenav, its
-  // 15 px type); 56 % and 110 before.
+  // Beside it the terminal keeps 43 % of the window, 84 columns of 8.4 px (V119: a toolbar in place of
+  // the head, the tabs and the bar under it; 34.7 % and 80 columns before). Decision 186 said half.
   await expect.poll(async () => (await lastSize(page)).columns, POLL).toBeGreaterThan(0);
   const box = await workspace(page).locator('.xterm-screen').boundingBox();
-  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.34);
-  expect((await lastSize(page)).columns).toBeGreaterThanOrEqual(80);
+  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.42);
+  expect((await lastSize(page)).columns).toBeGreaterThanOrEqual(82);
 });
 
-test("] and the head's button hide it, kept across a reload; shown only where there is room", async ({
+test("] and the toolbar's button hide it, kept across a reload; over the page where there is no room", async ({
   page,
 }) => {
   const symbiote = await serve();
@@ -113,9 +109,8 @@ test("] and the head's button hide it, kept across a reload; shown only where th
   await toggle(page).click();
   await expect(panel(page)).toBeHidden();
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
-  // The terminal takes the room back: 119 columns of 9 px since V79's 300 px sidenav (124 since
-  // V72's 16 px margins, 127 since V61, 140 of 8 px before).
-  await expect.poll(async () => (await lastSize(page)).columns, POLL).toBeGreaterThanOrEqual(118);
+  // The terminal takes the room back.
+  await expect.poll(async () => (await lastSize(page)).columns, POLL).toBeGreaterThanOrEqual(124);
 
   await page.reload();
   await expect(workspace(page)).toBeVisible();
@@ -129,12 +124,17 @@ test("] and the head's button hide it, kept across a reload; shown only where th
   await page.keyboard.press(']');
   await expect(panel(page)).toBeVisible();
 
-  // 1280 with the sidenav: no room; with the rail, room again.
-  await page.setViewportSize({ width: 1280, height: 720 });
+  // Under 1,280 px it goes, and opens over the page when asked for: the terminal keeps its width.
+  await page.setViewportSize({ width: 1200, height: 720 });
   await expect(panel(page)).toBeHidden();
-  await expect(toggle(page)).toBeHidden();
-  await sidenav(page).getByRole('button', { name: 'Fold the sidenav' }).click();
+  const width = async () => (await workspace(page).locator('.xterm-screen').boundingBox())?.width;
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  const before = await width();
+  await toggle(page).click();
   await expect(panel(page)).toBeVisible();
+  expect(await width()).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toBeHidden();
 });
 
 test('a file opens as its diff: the fork point against the worktree, a deleted file too, what is not committed against HEAD (V43)', async ({
@@ -145,7 +145,6 @@ test('a file opens as its diff: the fork point against the worktree, a deleted f
   await start(page);
   const files = panel(page).getByRole('region', { name: 'Files' });
   const loose = panel(page).getByRole('region', { name: 'Not committed' });
-  const status = workspace(page).getByRole('status');
   const folder = symbiote.folder(BRANCH);
   const inFolder = (...args: string[]) =>
     execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8' }).trim();
@@ -165,18 +164,18 @@ test('a file opens as its diff: the fork point against the worktree, a deleted f
   const tip = inFolder('rev-parse', 'HEAD');
   const math = files.getByRole('button', { name: 'Open the changes to src/math.ts in VS Code' });
   const app = files.getByRole('button', { name: 'Open the changes to src/app.ts in VS Code' });
-  await expect(app).toContainText('D', POLL);
+  await expect(app).toContainText('Deleted', POLL);
 
   // The fork point's file against the worktree's own.
   await math.click();
-  await expect(status).toHaveText('Opened the changes to src/math.ts in VS Code');
+  await expect(said(page)).toHaveText('Opened the changes to src/math.ts in VS Code');
   expect(last().args.slice(0, 2)).toEqual([folder, '--diff']);
   expect(last().args[2]).toMatch(copy(fork, 'src/math.ts'));
   expect(last().left).toBe(`${before}\n`);
   expect(last().args[3]).toBe(join(folder, 'src', 'math.ts'));
   // Deleted: a button too, against an empty side.
   await app.click();
-  await expect(status).toHaveText('Opened the changes to src/app.ts in VS Code');
+  await expect(said(page)).toHaveText('Opened the changes to src/app.ts in VS Code');
   expect(last().args[2]).toMatch(copy(fork, 'src/app.ts'));
   expect(last().args[3]).toMatch(copy('empty', 'src/app.ts'));
   expect(readFileSync(last().args[3] ?? '', 'utf8')).toBe('');
@@ -190,7 +189,7 @@ test('a file opens as its diff: the fork point against the worktree, a deleted f
   const changed = loose.getByRole('button', {
     name: 'Open the changes to src/math.ts in VS Code',
   });
-  await expect(changed).toContainText('M', POLL);
+  await expect(changed).toContainText('+1 −1', POLL);
   await changed.click();
   await expect.poll(() => last().args[2]).toMatch(copy(tip, 'src/math.ts'));
   expect(last().left).toBe(`${before}\nexport const two = 2;\n`);
@@ -221,7 +220,7 @@ test('reviews the workspace against a branch picked in its changes, or where it 
   await against.selectOption('older');
   await expect(commits.getByRole('listitem')).toHaveCount(2);
   await expect(against).toHaveValue('older');
-  await expect(workspace(page).locator('.head-steps')).toContainText('Commits2', POLL);
+  await expect(commits.getByRole('heading')).toContainText('Commits2');
 
   // Review opens from older's fork point.
   await workspace(page).getByRole('button', { name: 'Review', exact: true }).click();

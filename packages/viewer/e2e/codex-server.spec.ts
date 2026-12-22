@@ -28,6 +28,15 @@ const working = (row: Locator) => row;
 const workspaceRow = (page: Page) => page.locator(`.workspace-row[data-branch="${BRANCH}"]`);
 const box = (page: Page) => panel(page).getByRole('textbox', { name: 'Reply to the agent' });
 const screen = (page: Page) => panel(page).locator('.agent-terminal .xterm-rows');
+const view = (page: Page, name: 'Terminal' | 'Thread') =>
+  panel(page).getByRole('tablist', { name: 'Views' }).getByRole('tab', { name });
+const capsule = (page: Page) => panel(page).locator('.agent-capsule');
+/** Something its ⋯ menu does. */
+const more = async (page: Page, name: string) => {
+  await panel(page).getByRole('button', { name: 'More actions' }).click();
+  await panel(page).getByRole('menuitem', { name, exact: true }).click();
+};
+const said = (page: Page) => page.locator('.notices .notice-text');
 
 /** Starts a workspace with Codex (the only agent installed), from the page open. */
 const start = async (page: Page) => {
@@ -47,9 +56,7 @@ test('Codex on its app server, without terminals: its thread from there, a turn 
   await page.goto(symbiote.url);
   await start(page);
   const folder = symbiote.folder(BRANCH);
-  await expect(page.getByRole('status')).toHaveText(
-    `Started ${BRANCH}: Codex is working in ${folder}.`,
-  );
+  await expect(said(page)).toHaveText(`Started ${BRANCH}: Codex is working in ${folder}.`);
 
   // On the server, not through Symbiote's runner: a thread in the worktree, named after the branch,
   // the branch's git folders writable.
@@ -71,13 +78,13 @@ test('Codex on its app server, without terminals: its thread from there, a turn 
   });
   const id = thread!.id;
 
-  // Its panel: Symbiote's prompt, read from the server; Talk joins the same thread there.
+  // Its page: Symbiote's prompt, read from the server; Talk joins the same thread there.
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(BRANCH)}`);
   const here = panel(page);
   await expect(here.getByText("Symbiote's prompt")).toBeVisible(POLL);
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
   await here.getByRole('button', { name: 'More actions' }).click();
-  const talk = here.getByRole('menuitem', { name: 'Talk' });
+  const talk = here.getByRole('menuitem', { name: 'Talk to the Agent' });
   await expect(talk).not.toHaveAttribute('data-tip', /not recorded/);
   await talk.click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -114,10 +121,10 @@ test('Codex on its app server, without terminals: its thread from there, a turn 
 
   // It asks for an approval: "needs you", and what it said in the thread.
   server.ask(id, 'May I run pnpm install with the network?', 'pnpm install');
-  // Its card says what it asked (V48); the pipeline card that it waits on you (V93: on the Thread
-  // tab the reply box answers it, no bar under it).
+  // Its row says what it asked (V48); its steps and the toolbar's middle that it waits on you.
   await expect(workspaceRow(page)).toContainText('May I run pnpm install with the network?', POLL);
-  await expect(here.getByRole('region', { name: 'Its steps' })).toContainText('asks you');
+  await expect(here.getByRole('list', { name: 'Its steps' })).toContainText('Asks you');
+  await expect(capsule(page).locator('.sign-wait')).toBeVisible();
   await expect(here.locator('.spine-message.side-agent').last()).toContainText(
     'May I run pnpm install with the network?',
     POLL,
@@ -143,12 +150,11 @@ test('Codex on its app server: Stop interrupts its turn, Start again makes a new
   const here = panel(page);
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
 
-  await here.getByRole('button', { name: 'More actions' }).click();
-  await here.getByRole('menuitem', { name: 'Stop the agent' }).click();
+  await more(page, 'Stop the Agent');
   await expect(workspaceRow(page)).toContainText('Stopped', POLL);
   expect(server.threads[0]?.turns.at(-1)?.status).toBe('interrupted');
 
-  await here.getByRole('button', { name: 'Start the agent' }).click();
+  await here.getByRole('button', { name: 'Start the Agent' }).click();
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
   expect(server.threads).toHaveLength(2);
   server.fail(server.threads[1]!.id, 'unexpected status 401 Unauthorized');
@@ -157,16 +163,18 @@ test('Codex on its app server: Stop interrupts its turn, Start again makes a new
     POLL,
   );
 
-  await here.getByRole('button', { name: 'More actions' }).click();
-  await here.getByRole('menuitem', { name: 'Clean up…' }).click();
-  await here.getByRole('button', { name: 'Clean up anyway' }).click();
+  await more(page, 'Clean Up…');
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Clean Up', exact: true })
+    .click();
   await expect(workspaceRow(page)).toHaveCount(0, POLL);
   expect(server.threads.map((t) => t.archived)).toEqual([true, true]);
   expect(symbiote.codexArchived()).toEqual([]);
   expect(existsSync(symbiote.folder(BRANCH))).toBe(false);
 });
 
-test("Codex's own terminal in its panel: the trust it asks for, a turn typed there followed, Stop ending its commands (V27b)", async ({
+test("Codex's own terminal on its page: the trust it asks for, a turn typed there followed, Stop ending its commands (V27b)", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces({ agent: false, codex: true, appServer: true });
@@ -177,15 +185,19 @@ test("Codex's own terminal in its panel: the trust it asks for, a turn typed the
   const folder = symbiote.folder(BRANCH);
   const id = server.threads[0]!.id;
 
-  // The panel opens on Codex's terminal, its thread joined; no box, no Talk.
-  await expect(here.getByRole('tab', { name: 'Codex' })).toHaveAttribute('aria-selected', 'true');
+  // The page opens on Codex's terminal, its thread joined; no box, no Talk.
+  await expect(view(page, 'Terminal')).toHaveAttribute('aria-selected', 'true');
   await expect(box(page)).toBeHidden();
-  await expect(here.getByRole('menuitem', { name: 'Talk' })).toHaveCount(0);
-  await expect(here.getByRole('tab', { name: 'Codex' })).toHaveAttribute(
-    'data-tip',
-    /\? in an empty prompt lists Codex's keys/,
+  await here.getByRole('button', { name: 'More actions' }).click();
+  await expect(here.getByRole('menuitem', { name: 'Stop the Agent' })).toBeVisible();
+  await expect(here.getByRole('menuitem', { name: 'Talk to the Agent' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await capsule(page).locator('.capsule-says').click();
+  await expect(capsule(page).getByRole('dialog')).toContainText(
+    "? in an empty prompt lists Codex's keys",
   );
-  // Codex asks to trust the worktree first: the panel says so, and the answer is the person's.
+  await page.keyboard.press('Escape');
+  // Codex asks to trust the worktree first: the page says so, and the answer is the person's.
   await expect(screen(page)).toContainText('Trust this folder?', POLL);
   await expect(here.locator('.terminal-trust')).toContainText(
     'Codex asks first whether you trust this worktree',
@@ -193,6 +205,7 @@ test("Codex's own terminal in its panel: the trust it asks for, a turn typed the
   expect(symbiote.codexResumes()).toEqual([
     { args: ['resume', id, '--remote', server.address, '-C', folder], cwd: realpathSync(folder) },
   ]);
+  await here.locator('.xterm-helper-textarea').focus();
   await page.keyboard.press('Enter');
   await expect(screen(page)).toContainText(`Fake Codex · ${id}`, POLL);
   expect(server.trusted[realpathSync(folder)]).toBe('trusted');
@@ -209,7 +222,7 @@ test("Codex's own terminal in its panel: the trust it asks for, a turn typed the
   await expect(working(workspaceRow(page))).toHaveAttribute('data-tone', 'run', POLL);
 
   // The thread, read only, has it; leaving the terminal hangs it up, the thread goes on.
-  await here.getByRole('tab', { name: 'Thread' }).click();
+  await view(page, 'Thread').click();
   await expect(here.locator('.spine-message.side-person').last()).toContainText('Go ahead.', POLL);
   await expect(box(page)).toBeHidden();
   await expect.poll(() => symbiote.codexHangups()).toEqual([id]);
@@ -222,8 +235,7 @@ test("Codex's own terminal in its panel: the trust it asks for, a turn typed the
 
   // Stop ends the turn and the command it left running.
   server.command(id, 'pnpm dev');
-  await here.getByRole('button', { name: 'More actions' }).click();
-  await here.getByRole('menuitem', { name: 'Stop the agent' }).click();
+  await more(page, 'Stop the Agent');
   await expect(workspaceRow(page)).toContainText('Stopped', POLL);
   expect(server.thread(id).terminals).toEqual([]);
 });

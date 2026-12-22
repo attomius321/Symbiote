@@ -429,7 +429,7 @@ test.describe('the window', () => {
       'Maximize',
     ]);
     await expect(windowButtons(page, '.page-head')).toHaveCount(0);
-    await expect(page.locator('.sidenav-brand')).toHaveAccessibleName(/^Symbiote · .+/);
+    await expect(page.locator('.sidenav-brand')).toHaveAccessibleName(/^Symbiote, .+/);
 
     // The sidebar away, they stand on the toolbar, before the button that brings it back.
     await page.getByRole('button', { name: 'Hide the sidebar' }).click();
