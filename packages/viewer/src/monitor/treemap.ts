@@ -6,7 +6,9 @@ export const BAND = 26;
 /** The room at a frame's other sides: sections stand apart by it. */
 export const PAD = 3;
 /** Half the gap between two tiles: each is drawn this much inside its place. */
-export const GAP = 1;
+const GAP = 1;
+/** A tile is not drawn thinner than this to be in line with the frames beside it. */
+const MIN_SIDE = 8;
 /** The smallest tile drawn on its own, 24 × 16 px; smaller ones are one tile per folder (decision 327). */
 export const MIN_AREA = 24 * 16;
 /** A folder is drawn as a frame only with room for its name and some tiles. */
@@ -45,6 +47,8 @@ export interface Tile extends Rect {
   parent?: string;
   /** The level-1 tile holding it, its own id at level 1: a section of the picture (RM2). */
   section: string;
+  /** Where it is drawn in its place; null for a sliver, which would read as a line between folders. */
+  at: Rect | null;
   /** A file's kind: its colour. */
   kind?: FileKind;
   /** What fits: the name and the lines, the name, or nothing. */
@@ -151,28 +155,45 @@ function withSmallerMerged(folder: CodeNode, area: Rect): Item[] {
 }
 
 /**
- * What fits in a tile: a line is 18 px at the largest text, inside 4 px of padding and the gap — 46 px
- * for the name and the lines, 28 for the name. In less than 56 px of width a name is two letters.
+ * What fits in a tile drawn in `r`: a line is 18 px at the largest text, inside 4 px of padding — 44 px
+ * for the name and the lines, 26 for the name. In less than 54 px of width a name is two letters.
  */
 function labelOf(r: Rect): Tile['label'] {
-  if (r.w < 56 || r.h < 28) return 'none';
-  return r.h < 46 ? 'name' : 'full';
+  if (r.w < 54 || r.h < 26) return 'none';
+  return r.h < 44 ? 'name' : 'full';
 }
 
 /**
- * Where a tile is drawn in its place: right inside the folder in view, in line with the frames' tiles.
- * Null for a sliver: thinner than 3 px it would read as a line between two folders.
+ * Draws tiles inside their places in `area`, beside its `frames`: an edge on a line where a frame stands
+ * is as far in as the frame's own tiles are, so that all of them are in line; any other, half a gap.
  */
-export function drawnAt(tile: Tile): Rect | null {
-  if (tile.type === 'frame') return tile;
-  const inset = tile.depth === 1 ? PAD + GAP : GAP;
-  const w = tile.w - 2 * inset;
-  const h = tile.h - 2 * inset;
-  return Math.min(w, h) < 3 ? null : { x: tile.x + inset, y: tile.y + inset, w, h };
+function inside(area: Rect, frames: readonly Rect[]): (place: Rect) => Rect | null {
+  const lined = frames.length > 0 ? [area, ...frames] : [];
+  const xs = new Set(lined.flatMap((r) => [r.x, r.x + r.w]));
+  const ys = new Set(lined.flatMap((r) => [r.y, r.y + r.h]));
+  const side = (lines: ReadonlySet<number>, start: number, length: number) => {
+    const before = lines.has(start) ? PAD + GAP : GAP;
+    const after = lines.has(start + length) ? PAD + GAP : GAP;
+    return length - before - after < MIN_SIDE
+      ? ([start + GAP, length - 2 * GAP] as const)
+      : ([start + before, length - before - after] as const);
+  };
+  return (place) => {
+    const [x, w] = side(xs, place.x, place.w);
+    const [y, h] = side(ys, place.y, place.h);
+    return Math.min(w, h) < 3 ? null : { x, y, w, h };
+  };
 }
 
 /** A tile for `item` in `r`; at level 1 (no `section` given) it is its own section. */
-function tileOf(item: Item, r: Rect, depth: number, section?: string, parent?: string): Tile {
+function tileOf(
+  item: Item,
+  r: Rect,
+  at: Rect | null,
+  depth: number,
+  section?: string,
+  parent?: string,
+): Tile {
   const { node, more } = item;
   const id = more ? (more.path ? `${more.path}/…` : '…') : node.path;
   const base = {
@@ -180,7 +201,8 @@ function tileOf(item: Item, r: Rect, depth: number, section?: string, parent?: s
     id,
     depth,
     section: section ?? id,
-    label: labelOf(r),
+    at,
+    label: at ? labelOf(at) : 'none',
     ...(parent ? { parent } : {}),
   };
   if (more) {
@@ -236,17 +258,25 @@ function fill(
     items.map((item) => item.more?.lines ?? item.node.lines),
     area,
   ).map(snap);
+  const isFrame = items.map(({ node, more }, i) => {
+    const r = rects[i]!;
+    return (
+      !more && !!node.children && depth < MAX_DEPTH && r.w >= MIN_FRAME_W && r.h >= MIN_FRAME_H
+    );
+  });
+  const drawn = inside(
+    area,
+    rects.filter((_, i) => isFrame[i]),
+  );
   items.forEach((item, i) => {
     const r = rects[i]!;
-    const tile = tileOf(item, r, depth, section, parent);
-    const node = item.node;
-    const room = r.w >= MIN_FRAME_W && r.h >= MIN_FRAME_H;
-    if (item.more || !node.children || !room || depth >= MAX_DEPTH) {
+    const tile = tileOf(item, r, isFrame[i] ? r : drawn(r), depth, section, parent);
+    if (!isFrame[i]) {
       tiles.push(tile);
       return;
     }
-    tiles.push({ ...tile, type: 'frame', label: r.w >= 40 ? 'name' : 'none' });
+    tiles.push({ ...tile, type: 'frame', label: 'name' });
     const inner = { x: r.x + PAD, y: r.y + BAND, w: r.w - 2 * PAD, h: r.h - BAND - PAD };
-    fill(node, inner, depth + 1, node.path, tile.section, tiles);
+    fill(item.node, inner, depth + 1, item.node.path, tile.section, tiles);
   });
 }

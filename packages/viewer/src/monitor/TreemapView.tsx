@@ -2,10 +2,10 @@ import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'rea
 import { FolderIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { count, heatOf, type CodeNode, type Colour } from './codemap.js';
-import { drawnAt, layoutTreemap, type Tile } from './treemap.js';
+import { layoutTreemap, type Tile } from './treemap.js';
 
 /** A folder drawn whole has its icon from this width: under it, only its name. */
-const ICON_ROOM = 84;
+const ICON_ROOM = 82;
 
 /**
  * The folder in view as a squarified treemap (RM1, decision 324): area is lines of code, colour a
@@ -67,10 +67,10 @@ export function TreemapView({
       }}
     >
       {tiles.map((tile) => {
+        const { at } = tile;
+        if (!at) return null;
         const frame = tile.type === 'frame';
         const heat = tile.kind && colour === 'lines' ? heatOf(tile.lines) : 0;
-        const at = drawnAt(tile);
-        if (!at) return null;
         return (
           <div
             key={tile.id}
@@ -92,7 +92,7 @@ export function TreemapView({
           >
             {tile.label !== 'none' && (
               <span className="monitor-tile-name">
-                {tile.type === 'folder' && tile.w >= ICON_ROOM && <FolderIcon />}
+                {tile.type === 'folder' && at.w >= ICON_ROOM && <FolderIcon />}
                 {tile.name}
               </span>
             )}

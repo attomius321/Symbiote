@@ -3,7 +3,6 @@ import type { CodeFile, FileKind } from '@symbiote/monitor';
 import { codeTree } from '../src/monitor/codemap.js';
 import {
   BAND,
-  drawnAt,
   layoutTreemap,
   MAX_DEPTH,
   MIN_AREA,
@@ -191,31 +190,79 @@ describe('layoutTreemap', () => {
     expect(deep.find((t) => t.id === levels[MAX_DEPTH - 2])?.type).toBe('frame');
   });
 
-  // V119: 2 px between two tiles, and a file right inside the folder in view as far in as the tiles of
-  // the folders beside it. A sliver is not drawn: it read as a line between two folders.
-  it('draws a tile inside its place, in line with its neighbours', () => {
-    const x = byId.get('x.ts')!;
-    expect(drawnAt(x)).toEqual({ x: x.x + 4, y: x.y + 4, w: x.w - 8, h: x.h - 8 });
-    const a = byId.get('app/a.ts')!;
-    expect(drawnAt(a)).toEqual({ x: a.x + 1, y: a.y + 1, w: a.w - 2, h: a.h - 2 });
-    expect(a.x).toBe(byId.get('app')!.x + PAD);
-    expect(drawnAt({ ...a, w: 5 })).toMatchObject({ w: 3 });
-    expect(drawnAt({ ...a, w: 4 })).toBeNull();
-    const app = byId.get('app')!;
-    expect(drawnAt(app)).toMatchObject({ x: app.x, y: app.y, w: app.w, h: app.h });
+  // V119: 2 px between two tiles, 8 px between a tile and a folder drawn as a frame: an edge on a line
+  // where a frame stands is as far in as the frame's own tiles are, so that all of them are in line.
+  it('draws a tile inside its place, in line with the tiles of the frames beside it', () => {
+    const files = [file('app/x.ts', 600), file('a.ts', 200), file('b.ts', 200)];
+    const [app, x, a, b] = layoutTreemap(codeTree(files, SOURCE), 400, 300);
+    expect(app).toMatchObject({ type: 'frame', w: 240, at: { x: 0, y: 0, w: 240, h: 300 } });
+    // `app`'s tile ends 4 px over its foot; right of it `a.ts` over `b.ts`, 2 px between them.
+    expect(x!.at).toEqual({ x: 4, y: BAND + 1, w: 232, h: 269 });
+    expect(a!.at).toEqual({ x: 244, y: 4, w: 152, h: 145 });
+    expect(b!.at).toEqual({ x: 244, y: 151, w: 152, h: 145 });
+  });
+
+  it('draws a thin tile as wide as its place lets it, not thinner for the sake of the line', () => {
+    const files = [file('app/x.ts', 1000), file('a.ts', 30)];
+    const thin = layoutTreemap(codeTree(files, SOURCE), 400, 300).at(-1)!;
+    expect([thin.x, thin.w]).toEqual([388, 12]);
+    expect(thin.at).toEqual({ x: 389, y: 4, w: 10, h: 292 });
+  });
+
+  it('draws tiles on one line equally far from it, whatever stands on it', () => {
+    for (let w = 300; w <= 1500; w += 60) {
+      const byLine = new Map<string, Set<number>>();
+      const add = (key: string, by: number) =>
+        byLine.set(key, (byLine.get(key) ?? new Set()).add(by));
+      for (const t of layoutTreemap(tree, w, Math.round(w * 0.6))) {
+        if (t.type === 'frame' || !t.at) continue;
+        const folder = `${w} ${t.parent ?? ''}`;
+        // Under 16 px a side is a thin tile's: it keeps half a gap.
+        if (t.w >= 16) {
+          add(`${folder} x ${t.x}`, t.at.x - t.x);
+          add(`${folder} x ${t.x + t.w}`, t.x + t.w - (t.at.x + t.at.w));
+        }
+        if (t.h >= 16) {
+          add(`${folder} y ${t.y}`, t.at.y - t.y);
+          add(`${folder} y ${t.y + t.h}`, t.y + t.h - (t.at.y + t.at.h));
+        }
+      }
+      for (const [line, far] of byLine) expect([...far], line).toHaveLength(1);
+    }
+  });
+
+  it('a folder of files alone: 2 px between two of them, as inside a frame', () => {
+    const flat = layoutTreemap(codeTree([file('a.ts', 300), file('b.ts', 200)], SOURCE), 400, 300);
+    const [a, b] = flat.map((t) => t.at!);
+    expect([a!.x, a!.y, b!.y]).toEqual([1, 1, 1]);
+    expect(b!.x - (a!.x + a!.w)).toBe(2);
+  });
+
+  it('draws no sliver: thinner than 3 px it read as a line between two folders', () => {
+    const drawn = [1200, 900, 600, 300].flatMap((w) => layoutTreemap(tree, w, 40));
+    for (const t of drawn)
+      expect(t.at === null, `${t.id} ${t.w} × ${t.h}`).toBe(
+        t.type !== 'frame' && Math.min(t.w, t.h) < 5,
+      );
+    const thin = layoutTreemap(codeTree([file('a.ts', 1000), file('b.ts', 9)], SOURCE), 400, 200);
+    expect(thin.map((t) => [t.id, t.w, t.at === null])).toEqual([
+      ['a.ts', 396, false],
+      ['b.ts', 4, true],
+    ]);
   });
 
   it('labels only what fits: the name and lines, the name, or nothing', () => {
     expect(byId.get('app/a.ts')!.label).toBe('full');
-    // Two lines need 46 px, one 28 (V119: 18 px a line at the largest text, 4 px over and under them,
-    // 1 px of gap around): a shorter tile would cut its words.
-    for (const t of tiles) {
-      if (t.label === 'full') expect(t.h, t.id).toBeGreaterThanOrEqual(46);
-      if (t.label === 'name') expect(t.h, t.id).toBeGreaterThanOrEqual(28);
-    }
-    // A name has room for some letters: 8 px of padding at each side leave 38 of 56.
-    for (const t of tiles)
-      if (t.label !== 'none' && t.type !== 'frame') expect(t.w, t.id).toBeGreaterThanOrEqual(56);
+    // Two lines need 44 px, one 26 (V119: 18 px a line at the largest text, 4 px over and under them):
+    // a shorter tile would cut its words. A name has room for some letters: 8 px of padding at each
+    // side leave 38 of 54.
+    for (let w = 300; w <= 900; w += 40)
+      for (const t of layoutTreemap(tree, w, Math.round(w * 0.6))) {
+        if (t.type === 'frame' || t.label === 'none') continue;
+        const at = t.at!;
+        expect(at.h, `${t.id} at ${w}`).toBeGreaterThanOrEqual(t.label === 'full' ? 44 : 26);
+        expect(at.w, `${t.id} at ${w}`).toBeGreaterThanOrEqual(54);
+      }
     const small = layoutTreemap(codeTree([file('a.ts', 1000), file('b.ts', 3)], SOURCE), 400, 300);
     expect(small.find((t) => t.id === 'b.ts')?.label ?? 'merged').not.toBe('full');
   });
