@@ -76,7 +76,7 @@ function IssueWatch() {
         >
           <input
             id="hive-watch-label"
-            className="settings-field"
+            className="field"
             aria-labelledby="hive-watch-label-name"
             value={label}
             maxLength={50}
@@ -209,7 +209,7 @@ function IssuesClassifier() {
           >
             <textarea
               id="hive-about"
-              className="settings-field"
+              className="field"
               value={about}
               rows={4}
               disabled={!setting || busy}
@@ -363,7 +363,7 @@ function WriterNetwork() {
           >
             <textarea
               id="hive-hosts"
-              className="settings-field"
+              className="field"
               value={typed}
               rows={3}
               disabled={!setting || busy}

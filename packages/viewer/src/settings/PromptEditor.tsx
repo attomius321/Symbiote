@@ -115,7 +115,7 @@ export function PromptEditor({
           {prompt.warning && <SettingsAlert>{prompt.warning}</SettingsAlert>}
           <textarea
             ref={area}
-            className="settings-field"
+            className="field"
             aria-label={`${prompt.title} prompt`}
             value={text}
             spellCheck={false}

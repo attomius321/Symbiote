@@ -173,7 +173,7 @@ export function LibraryPage({ name }: { /** The section's name in the list. */ n
               >
                 <input
                   id="library-url"
-                  className="settings-field"
+                  className="field"
                   value={url}
                   autoComplete="off"
                   spellCheck={false}
@@ -194,7 +194,7 @@ export function LibraryPage({ name }: { /** The section's name in the list. */ n
             >
               <input
                 id="library-folder"
-                className="settings-field"
+                className="field"
                 value={folder}
                 autoComplete="off"
                 spellCheck={false}

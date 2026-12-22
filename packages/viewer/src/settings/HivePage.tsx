@@ -397,7 +397,7 @@ function Pacing() {
           <span aria-hidden="true">$</span>
           <input
             id="hive-budget"
-            className="settings-field settings-amount"
+            className="field settings-amount"
             aria-labelledby="hive-budget-name"
             inputMode="decimal"
             placeholder="None"
