@@ -7,6 +7,7 @@
       "@symbiote/forge": ["../forge/src/index.ts"],
       "@symbiote/log": ["../log/src/index.ts"],
       "@symbiote/monitor": ["../monitor/src/index.ts"],
+      "@symbiote/nexus/appearance": ["../nexus/src/appearance.ts"],
       "@symbiote/nexus/registry": ["../nexus/src/registry.ts"]
     }
   },

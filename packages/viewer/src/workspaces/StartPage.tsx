@@ -33,7 +33,7 @@ import {
 } from './run-choices.js';
 import { fileBase64, getJson, postJson } from '../ui/http.js';
 import { saves } from '../ui/saves.js';
-import { ArrowRightIcon, PlusIcon, HexagonIcon } from '../ui/icons.js';
+import { ArrowRightIcon, HexagonIcon } from '../ui/icons.js';
 import { PageHead } from '../ui/PageHead.js';
 import { reloadWorkspaces } from './useWorkspaces.js';
 import { beginStart, endStart } from './starting.js';
@@ -176,7 +176,6 @@ function StartHead({
     return (
       <PageHead
         className="start-top"
-        icon={<HexagonIcon />}
         title="New goal"
         titleId="start-title"
         line={`Hive drives it from the brief to landed${from ? ` in ${from}` : ''}, and no step waits for you`}
@@ -188,7 +187,6 @@ function StartHead({
   return (
     <PageHead
       className="start-top"
-      icon={<PlusIcon />}
       title="Start a workspace"
       titleId="start-title"
       line="An agent works on a branch of its own; you review it before it merges"

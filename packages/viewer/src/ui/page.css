@@ -1,58 +1,124 @@
-/* ---- the page frame (V72, decisions 507–509) -------------------------------------------- */
+/* ---- a page: its toolbar and its panes (V119, decisions 1254, 1255) ------------------------- */
 
-/* A page's head (`PageHead`; V93: the kits' `.head`): 64 px, its icon on a 30 px tile, its title
-   and the line under it centred in it, its actions at the right; 2 px further in than the cards
-   (`--page-pad` and the kits' 2), and `--page-gap` over them. On every page the title stands at
-   x 56 and the cards start at y 72 (52 and 64 from V87 to V92; 50 and 60 in V85, 60 and 76
-   before). The actions go under the title when the title would have less than 200 px. */
-.page-head {
-  flex: none;
+/* What every page is: `.page` holds its toolbar (`PageHead`) and its panes, edge to edge, a hairline
+   where two meet. `.under`: what scrolls first scrolls under the toolbar, so its scroller takes the
+   toolbar's height as padding (`--under-bar`). */
+.page {
+  --under-bar: 0px;
+
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  box-sizing: border-box;
-  min-height: calc(var(--height-head) + var(--page-gap));
-  margin: 0;
-  padding: 0 calc(var(--page-pad) + 2px) var(--page-gap);
-}
-
-/* With an end (V76c) the icon, title and actions are in `.page-head-main`. */
-/* Its icon on a tile (V88, decision 820; the kits' `.head .tile`): raised, a hairline drawn inside,
-   the icon in the accent (the S's violet; Hive's crimson words in Hive). 30 px, the kits' (V93; 28
-   before). */
-:is(.page-head, .page-head-main) > .page-icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--height-tall);
-  height: var(--height-tall);
-  border-radius: 8px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--accent);
-}
-
-:is(.page-head, .page-head-main) > .page-icon .icon {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.75;
-}
-
-/* An image in its place (Symbiote's S on Start a workspace): the tile's size, no tile. */
-:is(.page-head, .page-head-main) > .page-icon:has(> img) {
-  background: none;
-  box-shadow: none;
-}
-
-.page-title {
-  flex: 1 1 200px;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
-  min-height: var(--page-head);
+  min-height: 0;
+}
+
+.page.under {
+  --under-bar: var(--height-toolbar);
+}
+
+/* The panes: a row; the inspector, where there is one, is the last. */
+.panes {
   display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.pane + .pane {
+  border-left: 1px solid var(--line);
+}
+
+/* The inspector: what the page is about, in sections; the toolbar's last button hides it. */
+.inspector {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 340px;
+  min-height: 0;
+  padding-top: var(--under-bar);
+  overflow: hidden auto;
+  border-left: 1px solid var(--line-side);
+  background: var(--inspector);
+  scrollbar-gutter: auto;
+}
+
+.inspector-section {
+  padding: 12px 16px 14px;
+}
+
+.inspector-section + .inspector-section {
+  border-top: 1px solid var(--line);
+}
+
+/* A section's name, and what stands at its line's end. */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  margin: 0 0 6px;
+  font-size: var(--size-caption);
+  font-weight: 600;
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.section-head > .count {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-head > .end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-weight: 400;
+}
+
+/* ---- the toolbar ------------------------------------------------------------------------------ */
+
+/* One line of 52 px on every page: back, the title and its line, what waits or happens in the
+   middle, the views, the commands. It moves the window where Symbiote's app shows it. */
+.page-head {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: var(--height-toolbar);
+  margin: 0;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line-side);
+  background: var(--toolbar);
+}
+
+.page.under > .page-head {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* The title gives way last: the middle shrinks, then goes (HeadActivity.css), before it is cut. */
+.page-title {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   justify-content: center;
+  min-width: 120px;
 }
 
 .page-name-line {
@@ -60,82 +126,122 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: calc(var(--size-title) + 4px);
 }
 
 .page-name-line h1 {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--size-title);
+  font-size: var(--size-body);
   font-weight: 600;
-  line-height: calc(var(--size-title) + 4px);
+  line-height: calc(var(--size-body) + 4px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .page-line {
-  margin: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 4px);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 4px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 12px;
-  margin-left: auto;
-}
-
-/* A head with an end (V76c, decision 568): what must not move between pages (a diff's Files and
-   Graph). The icon, title and actions wrap as any head's, in a box of their own; the end stays at
-   the right of the title's line at every width, whatever the actions before it are. */
-.page-head-end {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  /* Its title's line centred in the 64 px head as every page's (V93: it stood at the top). */
-  padding-top: calc((var(--height-head) - var(--page-head)) / 2);
-}
-
-.page-head-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
+.page-actions,
 .page-end {
-  flex: none;
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 12px;
-  min-height: var(--page-head);
+  gap: 8px;
 }
 
-/* A card's head: its tabs, or its title and actions, `--card-head` high with the hairline under
-   it. Every card's head takes it (V88, decision 820), with its own class for what differs: its
-   title 15 px at 600 (the kits' `.card-head h2`), its actions at the end. */
-.card-head {
+/* A command on the toolbar: round, on a wash; the one next step filled. */
+.page-head .button,
+.page-head .icon-button {
+  min-width: 34px;
+  height: var(--height-control);
+  min-height: 0;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--hover);
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.page-head .icon-button {
+  padding: 0 8px;
+}
+
+.page-head .button.ghost {
+  background: none;
+}
+
+.page-head :is(.button, .icon-button):hover:not(:disabled) {
+  background: var(--fill-2);
+  filter: none;
+}
+
+.page-head .button:not(.secondary, .ghost, .danger) {
+  height: var(--height-tall);
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-weight: 500;
+}
+
+.page-head .button:not(.secondary, .ghost, .danger):hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.page-head .button.hive:not(.secondary, .ghost, .danger) {
+  background: var(--hive-primary);
+}
+
+.page-head .button.danger {
+  color: var(--error);
+}
+
+/* Commands that belong together, in one track. */
+.tools {
+  display: inline-flex;
   flex: none;
-  display: flex;
   align-items: center;
-  gap: 8px 12px;
-  min-height: var(--card-head);
-  padding: 0 var(--card-pad);
+  gap: 2px;
+  padding: 1px;
+  border-radius: 15px;
+  background: var(--hover);
+}
+
+.page-head .tools .icon-button {
+  background: none;
+}
+
+.page-head .tools .icon-button:hover:not(:disabled) {
+  background: var(--fill-2);
+}
+
+.page-head .icon-button[aria-pressed='true'],
+.page-head .icon-button.active {
+  color: var(--accent);
+}
+
+/* A pane's own strip: its title or its views, and what it can do. */
+.card-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--height-bar);
+  padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
 }
 
 .card-head h2 {
   margin: 0;
-  font-size: var(--size-body);
+  font-size: var(--size-caption);
   font-weight: 600;
 }
 

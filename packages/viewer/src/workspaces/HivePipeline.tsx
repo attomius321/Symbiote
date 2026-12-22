@@ -1,9 +1,8 @@
 // A Hive workspace's pipeline card (V93, decision 884; spikes/hive-redesign's proofs 02, 03, 07):
 // `hive-pipeline.ts`'s words on the shared card, a mark a round under Round and the spend against
 // its budget under Spend; it ticks only while Hive checks or reviews.
-import type { ReactNode } from 'react';
 import type { WorkspaceHiveDetail } from '@symbiote/core';
-import { Pipeline, type PipelineState } from '../ui/Pipeline.js';
+import { Pipeline } from '../ui/Pipeline.js';
 import { useSecondsWhile } from './clock.js';
 import { Since } from './HeadSteps.js';
 import { hivePipeline, type RoundMark } from './hive-pipeline.js';
@@ -27,7 +26,6 @@ export function HivePipeline({
   push,
   created,
   landed,
-  icon,
 }: {
   model: StepsModel;
   detail: WorkspaceHiveDetail;
@@ -36,7 +34,6 @@ export function HivePipeline({
   push: boolean;
   created: string;
   landed: string | undefined;
-  icon: (name: string, state: PipelineState) => ReactNode;
 }) {
   const tick = useSecondsWhile(detail.live !== undefined);
   const words = hivePipeline(model, detail, { into, commits, push, now: tick || Date.now() });
@@ -49,7 +46,6 @@ export function HivePipeline({
         name: step.name,
         state: step.state,
         detail: step.detail,
-        icon: icon(step.name, step.state),
         progress: step.progress,
       }))}
       cells={[

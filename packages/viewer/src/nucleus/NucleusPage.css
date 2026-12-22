@@ -15,7 +15,7 @@
   align-items: center;
   column-gap: 12px;
   box-sizing: border-box;
-  padding: 4px var(--card-pad);
+  padding: 4px var(--pad);
 }
 
 .page-agent-top h1 {
@@ -77,13 +77,13 @@
 }
 
 .page-agent-error {
-  margin: 0 var(--page-pad) 12px;
+  margin: 0 0px 12px;
   white-space: pre-wrap;
 }
 
 /* A conversation started as Scout (NU1): said on the ground, under the head, as an error is. */
 .nucleus-former {
-  margin: 0 var(--page-pad) 12px;
+  margin: 0 0px 12px;
   color: var(--muted);
   font-size: var(--size-small);
 }
@@ -94,7 +94,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  margin: 0 var(--page-pad) var(--page-pad);
+  margin: 0 0px 0px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -105,7 +105,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: var(--card-pad);
+  padding: var(--pad);
 }
 
 .page-agent-note {
@@ -134,5 +134,5 @@
 /* NU2: its Activity tab before anything is recorded, or while it is read: a note in the card. */
 .nucleus-card .activity-empty {
   margin: 0;
-  padding: var(--card-pad);
+  padding: var(--pad);
 }

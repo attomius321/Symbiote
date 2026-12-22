@@ -61,7 +61,7 @@ function moves(selector: string) {
 
 describe('the loader arc', () => {
   it('turns wherever it is drawn, not only in a sidenav row', () => {
-    expect(renderToStaticMarkup(createElement(SpinIcon))).toMatch(/^<svg class="icon lucide spin"/);
+    expect(renderToStaticMarkup(createElement(SpinIcon))).toMatch(/^<svg class="icon wheel spin"/);
     expect(moves('.icon.spin')).toEqual({ moves: true, stillWithoutMotion: true });
   });
 
@@ -69,7 +69,7 @@ describe('the loader arc', () => {
     const html = renderToStaticMarkup(
       createElement(StatusLabel, { tone: 'run', children: 'Analyzing' }),
     );
-    expect(html).toContain('<svg class="icon lucide spin"');
+    expect(html).toContain('<svg class="icon wheel spin"');
   });
 });
 
@@ -77,16 +77,16 @@ describe('a loading line', () => {
   it('is the turning arc and its words, a live region only when asked', () => {
     expect(
       renderToStaticMarkup(createElement(Loading, { className: 'hint', children: 'Reading…' })),
-    ).toMatch(/^<p class="loading hint"><svg class="icon lucide spin"[^]*<\/svg>Reading…<\/p>$/);
+    ).toMatch(/^<p class="loading hint"><svg class="icon wheel spin"[^]*<\/svg>Reading…<\/p>$/);
     expect(
       renderToStaticMarkup(createElement(Loading, { status: true, children: 'Laying out…' })),
-    ).toMatch(/^<p class="loading" role="status"><svg class="icon lucide spin"/);
+    ).toMatch(/^<p class="loading" role="status"><svg class="icon wheel spin"/);
   });
 
   it('inline, in a busy button or a list’s empty place: a span', () => {
     expect(
       renderToStaticMarkup(createElement(Loading, { inline: true, children: 'Working…' })),
-    ).toMatch(/^<span class="loading"><svg class="icon lucide spin"[^]*<\/svg>Working…<\/span>$/);
+    ).toMatch(/^<span class="loading"><svg class="icon wheel spin"[^]*<\/svg>Working…<\/span>$/);
   });
 
   // A phrase of something under way: "Reading the diff…", "Starting {name}…", "Working…".
@@ -121,7 +121,7 @@ describe('what else waits', () => {
   });
 
   it('the workspaces’ first read and Git’s rows not read yet: their outlines pulse', () => {
-    expect(moves('.skeleton-card span')).toEqual({ moves: true, stillWithoutMotion: true });
+    expect(moves('.skeleton-row span')).toEqual({ moves: true, stillWithoutMotion: true });
     expect(moves('.loading-bar')).toEqual({ moves: true, stillWithoutMotion: true });
   });
 });

@@ -8,7 +8,7 @@
   max-height: 40%;
   container-type: inline-size;
   overflow: auto;
-  padding: 10px var(--card-pad) 12px;
+  padding: 10px var(--pad) 12px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
   font-size: var(--size-small);

@@ -898,9 +898,9 @@
         ],
         "chip": {
           "key": "feature/hive-pull-requests review hive",
-          "x": 415,
+          "x": 415.5,
           "y": 283,
-          "width": 264,
+          "width": 265,
           "folded": false,
           "words": "2 defects proven by failing tests",
           "icon": "bug",
@@ -946,9 +946,9 @@
         ],
         "chip": {
           "key": "feature/hive-pull-requests write hive",
-          "x": 163,
+          "x": 165.5,
           "y": 283,
-          "width": 222,
+          "width": 227,
           "folded": false,
           "words": "Sent the review's defects",
           "icon": "send",

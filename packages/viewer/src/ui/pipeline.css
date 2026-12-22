@@ -1,137 +1,63 @@
-/* The pipeline card (V93, decisions 880, 884; the kits' `run.css`): steps as hexagons on a line,
-   their wires, the cells at its right end. */
-
-.card.pipeline {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow-lift, none);
-  overflow: hidden;
+/* The steps of a merge or a run in a strip (V93; V119, decision 1257): a sign and a word each, in
+   order, then the figures at its end. No line between them: the order says it. */
+.pipeline {
   display: flex;
   flex: none;
-  flex-direction: row;
   align-items: stretch;
   min-width: 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .pipeline-steps {
   display: flex;
   flex: 1;
-  align-items: flex-start;
+  align-items: center;
+  gap: 28px;
   min-width: 0;
   margin: 0;
-  padding: 16px 18px 14px;
+  padding: 12px var(--pad);
   list-style: none;
 }
 
 .pipeline-step {
   display: flex;
-  flex: 1;
-  align-items: flex-start;
+  align-items: center;
+  gap: 9px;
   min-width: 0;
 }
 
-.pipeline-step:last-child {
-  flex: none;
-  width: 200px;
-}
-
-.pipeline-node {
-  position: relative;
+.pipeline-sign {
   display: grid;
   flex: none;
   place-items: center;
-  width: 26px;
-  height: var(--height-control);
-}
-
-/* The kits' 26 × 28 hexagon: 28 is `--height-control`. */
-.pipeline-hex {
-  position: absolute;
-  inset: 0;
-  width: 26px;
-  height: var(--height-control);
-}
-
-.pipeline-hex polygon {
-  fill: var(--raised);
-  stroke: var(--line-2);
-  stroke-width: 1.5;
-}
-
-.pipeline-step.is-done .pipeline-hex polygon {
-  fill: color-mix(in srgb, var(--ok) 16%, var(--panel));
-  stroke: color-mix(in srgb, var(--ok) 70%, transparent);
-}
-
-.pipeline-step.is-now .pipeline-hex polygon {
-  fill: color-mix(in srgb, var(--run) 16%, var(--panel));
-  stroke: var(--run);
-  stroke-width: 2;
-}
-
-.pipeline-step.is-you .pipeline-hex polygon {
-  fill: color-mix(in srgb, var(--you) 16%, var(--panel));
-  stroke: var(--you);
-  stroke-width: 2;
-}
-
-.pipeline-step.is-bad .pipeline-hex polygon {
-  fill: color-mix(in srgb, var(--error) 16%, var(--panel));
-  stroke: var(--error);
-}
-
-.pipeline-node .icon {
-  position: relative;
-  width: 13px;
-  height: 13px;
-  color: var(--faint);
-  stroke-width: 2.25;
-}
-
-.pipeline-step.is-done .pipeline-node .icon {
-  color: var(--ok);
-}
-
-.pipeline-step.is-now .pipeline-node .icon {
-  color: var(--run);
-}
-
-.pipeline-step.is-you .pipeline-node .icon {
-  color: var(--you);
-}
-
-.pipeline-step.is-bad .pipeline-node .icon {
-  color: var(--error);
+  width: 18px;
+  height: 18px;
 }
 
 .pipeline-words {
   display: flex;
-  flex: none;
   flex-direction: column;
-  gap: 1px;
   min-width: 0;
-  max-width: 260px;
-  padding: 3px 12px 0 10px;
 }
 
 .pipeline-name {
-  font-size: var(--size-body);
-  font-weight: 600;
+  font-size: var(--size-small);
+  font-weight: 500;
+  line-height: calc(var(--size-small) + 5px);
   white-space: nowrap;
 }
 
 .pipeline-step.is-todo .pipeline-name {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 400;
 }
 
-/* Muted, not the kits' faint: faint is for marks (V87, decision 765). */
 .pipeline-detail {
   overflow: hidden;
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
+  line-height: calc(var(--size-caption) + 4px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -140,61 +66,38 @@
   color: var(--you);
 }
 
+.pipeline-step.is-bad .pipeline-detail {
+  color: var(--error);
+}
+
 .pipeline-progress {
   display: block;
   width: 140px;
   height: 3px;
-  margin-top: 6px;
+  margin-top: 4px;
   overflow: hidden;
-  border-radius: 4px;
-  background: var(--raised);
+  border-radius: 3px;
+  background: var(--fill-3);
 }
 
 .pipeline-progress > i {
   display: block;
   height: 100%;
-  background: var(--run);
-}
-
-.pipeline-wire {
-  flex: 1;
-  min-width: 24px;
-  height: 2px;
-  margin: 13px 10px 0 0;
-  border-radius: 4px;
-  background: var(--line-2);
-}
-
-.pipeline-step.is-done .pipeline-wire {
-  background: color-mix(in srgb, var(--ok) 50%, transparent);
-}
-
-.pipeline-step.is-now .pipeline-wire {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--run) 60%, transparent),
-    var(--line-2)
-  );
+  background: var(--progress);
 }
 
 .pipeline-cells {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 28px;
   margin: 0;
-  border-left: 1px solid var(--line);
+  padding: 0 var(--pad);
 }
 
 .pipeline-cell {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
-  min-width: 112px;
-  padding: 0 18px;
-}
-
-.pipeline-cell + .pipeline-cell {
-  border-left: 1px solid var(--line);
 }
 
 .pipeline-cell dt,
@@ -202,14 +105,15 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 4px);
 }
 
 .pipeline-value {
   margin: 0;
-  font-size: var(--size-title);
-  font-weight: 600;
+  font-size: var(--size-small);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: calc(var(--size-small) + 5px);
   white-space: nowrap;
 }
 
@@ -220,69 +124,63 @@
 .pipeline-value small {
   color: var(--muted);
   font-size: var(--size-caption);
-  font-weight: 500;
+  font-weight: 400;
 }
 
-/* A narrow window: the steps wrap under each other, the cells under them. */
-@media (max-width: 1100px) {
-  .card.pipeline {
-    flex-direction: column;
-  }
-
-  .pipeline-steps {
-    flex-wrap: wrap;
-    gap: 10px 0;
-  }
-
-  .pipeline-cells {
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .pipeline-cell {
-    padding: 10px 18px;
-  }
-}
-
-/* A Hive run's rounds, one mark each (V93, proofs 02, 03, 07: run.css's `.pips`). */
+/* A Hive run's rounds, one mark each; the spend against its budget. */
 .pipeline-rounds {
   display: flex;
-  gap: 4px;
-  margin-top: 3px;
+  gap: 3px;
+  margin-top: 4px;
 }
 
 .pipeline-rounds > i {
-  width: 18px;
-  height: 4px;
-  border-radius: 4px;
-  background: var(--raised);
+  width: 17px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--fill-3);
 }
 
 .pipeline-rounds > i.is-fail {
-  background: var(--error);
+  background: var(--error-fill);
 }
 
 .pipeline-rounds > i.is-run {
-  background: var(--run);
+  background: var(--progress);
 }
 
 .pipeline-rounds > i.is-ok {
-  background: var(--ok);
+  background: var(--ok-fill);
 }
 
-/* The spend against its budget. */
 .pipeline-bar {
   display: block;
   width: 84px;
   height: 3px;
   margin-top: 5px;
   overflow: hidden;
-  border-radius: 4px;
-  background: var(--raised);
+  border-radius: 3px;
+  background: var(--fill-3);
 }
 
 .pipeline-bar > i {
   display: block;
   height: 100%;
   background: var(--muted);
+}
+
+/* A narrow window: the steps wrap, the figures under them. */
+@media (max-width: 1100px) {
+  .pipeline {
+    flex-direction: column;
+  }
+
+  .pipeline-steps {
+    flex-wrap: wrap;
+    gap: 10px 24px;
+  }
+
+  .pipeline-cells {
+    padding-bottom: 12px;
+  }
 }

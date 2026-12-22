@@ -108,7 +108,7 @@
 /* The composer (V93, proof 02): one card, the text without a frame of its own, Attach at the
    left of its foot, the words and the buttons at the right. */
 .reply {
-  margin: 12px var(--card-pad) var(--card-pad);
+  margin: 12px var(--pad) var(--pad);
   border: 1px solid var(--line-2);
   border-radius: 10px;
   background: var(--raised);
@@ -174,7 +174,7 @@
    sideways when many; attaching images, Split and Focus stay at the strip's end. */
 .workspace-views {
   gap: 4px;
-  padding: 0 calc(var(--card-pad) - 10px);
+  padding: 0 calc(var(--pad) - 10px);
   background: var(--panel);
 }
 
@@ -348,7 +348,7 @@
 }
 
 .workspace-body > .workspace-brief {
-  margin: var(--card-pad);
+  margin: var(--pad);
 }
 
 .workspace-terminal,
@@ -371,7 +371,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 var(--card-pad) var(--card-pad);
+  margin: 0 var(--pad) var(--pad);
   padding: 8px 12px 8px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -404,14 +404,14 @@
 
 /* The pipeline card (V93, decision 884): the page's margins, `--page-gap` over the tabs' card. */
 .workspace > .card.pipeline {
-  margin: 0 var(--page-pad) var(--page-gap);
+  margin: 0 0px 0px;
 }
 
 .workspace-split {
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
 }
 
 .workspace-main {
@@ -840,8 +840,8 @@
 }
 
 .workspace > .workspace-confirm {
-  margin: 0 var(--page-pad) var(--page-gap);
-  padding: 8px var(--card-pad);
+  margin: 0 0px 0px;
+  padding: 8px var(--pad);
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);

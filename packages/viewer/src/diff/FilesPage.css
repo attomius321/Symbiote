@@ -5,7 +5,7 @@
   position: relative;
   min-height: 0;
   display: flex;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
 }
 
 /* The page switch in the bar (V60): Files and Graph, a segmented control as History's scopes. */
@@ -105,7 +105,7 @@
   align-items: center;
   gap: 6px 12px;
   /* The card's head (V72): 48 px with its hairline, its words `--card-pad` in. */
-  padding: 4px var(--card-pad);
+  padding: 4px var(--pad);
   background: var(--panel);
   font-size: var(--size-small);
 }

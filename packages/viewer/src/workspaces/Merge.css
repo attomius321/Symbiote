@@ -419,7 +419,7 @@
   flex-direction: column;
   min-width: 0;
   overflow: auto;
-  padding: 0 0 var(--page-pad);
+  padding: 0 0 0px;
 }
 
 .merge-view .hint {
@@ -427,14 +427,14 @@
 }
 
 .merge-view > .hint {
-  margin: 12px var(--page-pad) 0;
+  margin: 12px 0px 0;
 }
 
 .merge-view .merge-row {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  padding: 0 var(--page-pad);
+  padding: 0 0px;
   border: 0;
 }
 
@@ -443,7 +443,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  margin: 0 calc(-1 * var(--page-pad));
+  margin: 0 calc(-1 * 0px);
   background: var(--panel);
 }
 
@@ -489,7 +489,7 @@
 
 .merge-tabs button[aria-selected='true'] {
   position: relative;
-  background: var(--tab-picked);
+  background: var(--selected);
   color: var(--text);
 }
 
@@ -629,12 +629,12 @@
 /* ---- The Merge page (V93, decision 880; proof 05-merge) ------------------------------------ */
 
 .merge-view .merge-page {
-  gap: var(--page-gap);
+  gap: 0px;
 }
 
 /* The head's own bottom padding is the gap under it, as on every page (page-frame.spec). */
 .merge-view .merge-page > .merge-row-head {
-  margin-bottom: calc(-1 * var(--page-gap));
+  margin-bottom: calc(-1 * 0px);
 }
 
 /* The title's target, light (the proof's "→ main"). */
@@ -660,7 +660,7 @@
   display: grid;
   flex: 1 0 380px;
   grid-template-columns: 400px minmax(0, 1fr);
-  gap: var(--page-gap);
+  gap: 0px;
   min-height: 0;
 }
 
@@ -750,9 +750,9 @@
 .merge-output-card .merge-tabs {
   flex: none;
   align-items: stretch;
-  min-height: var(--card-head);
+  min-height: var(--height-bar);
   margin: 0;
-  padding: 0 var(--card-pad);
+  padding: 0 var(--pad);
 }
 
 .merge-output-card .merge-tabs button {

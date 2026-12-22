@@ -27,6 +27,5 @@ describe("Codex's mark", () => {
     expect(svg).toContain('fill="var(--openai)"');
     expect(token(":root,\n:root[data-theme='dark'],\n.hive-ink", '--openai')).toBe('#ffffff');
     expect(token(":root[data-theme='light']", '--openai')).toBe('#000000');
-    expect(token("  :root[data-theme='system']", '--openai')).toBe('#000000');
   });
 });

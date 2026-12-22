@@ -17,7 +17,7 @@
 .settings > .commits-error,
 .settings > .hint {
   flex: none;
-  margin: 0 var(--page-pad) 12px;
+  margin: 0 0px 12px;
   padding: 0;
 }
 
@@ -39,8 +39,8 @@
      before each name, the longest name ("Changes or comments") still whole. */
   grid-template-columns: 310px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--page-gap);
-  padding: 0 var(--page-pad) var(--page-pad);
+  gap: 0px;
+  padding: 0 0px 0px;
 }
 
 /* The list (decision 448; V93, decision 891: proof 11): a card, its groups a muted heading over
@@ -328,7 +328,7 @@
   align-items: center;
   gap: 8px 12px;
   /* The proofs' head: 56 px, its title 16 px in (V93). */
-  padding: 12px calc(var(--card-pad) + 4px);
+  padding: 12px calc(var(--pad) + 4px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -352,7 +352,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: var(--card-pad);
+  padding: var(--pad);
 }
 
 .settings-page > :first-child {
@@ -757,7 +757,7 @@ p.settings-section.settings-about {
   .settings-back {
     display: inline-flex;
     align-self: flex-start;
-    margin: 8px 0 0 var(--card-pad);
+    margin: 8px 0 0 var(--pad);
   }
 
   .settings-head {

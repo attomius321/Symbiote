@@ -7,6 +7,7 @@ import {
   usageTitle,
   usageTone,
   windowLabel,
+  windowTitle,
 } from '../src/shell/usage.js';
 
 // The status bar's usage (V29c): each window by its length, its tone, and what a hover says.
@@ -21,6 +22,7 @@ describe('windowLabel', () => {
     expect(windowLabel(1_440)).toBe('1d');
     expect(windowLabel(120)).toBe('2h');
     expect(windowLabel(90)).toBe('90m');
+    expect([300, 10_080, 43_200].map(windowTitle)).toEqual(['5 h', 'Week', '30 d']);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import type { MergeEntry, MergeList, WorkspaceList } from '@symbiote/core';
 import { useShell } from '../shell/shell-context.js';
 import { hrefOf } from '../shell/pages.js';
@@ -13,23 +13,12 @@ import {
   type MergeAction,
 } from './merges.js';
 import { MergeLog } from './MergeLog.js';
-import {
-  AlertIcon,
-  CheckIcon,
-  ChecksIcon,
-  CloseIcon,
-  FileIcon,
-  MergeIcon,
-  MergingIcon,
-  PushIcon,
-  SpinIcon,
-  TerminalIcon,
-} from '../ui/icons.js';
+import { AlertIcon, CloseIcon, FileIcon, SpinIcon, TerminalIcon } from '../ui/icons.js';
 import { Pipeline } from '../ui/Pipeline.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { useSecondsWhile } from './clock.js';
 import { FileRow, useChanges } from './ChangesPanel.js';
-import { expectedCheck, mergePage, type MergeStep, type MergeStepState } from './merge-steps.js';
+import { expectedCheck, mergePage } from './merge-steps.js';
 import { PageHead } from '../ui/PageHead.js';
 import { MoreActions, type MenuAction } from '../ui/MoreActions.js';
 import { reloadWorkspaces, useWorkspaces } from './useWorkspaces.js';
@@ -213,7 +202,6 @@ function MergeEntryView({ entry, send = false }: { entry: MergeEntry; send?: boo
           approved it and where it is in the queue; the state's pill and the actions. */}
       <PageHead
         className="merge-row-head"
-        icon={<MergingIcon />}
         title={
           <>
             {page.title} <span className="merge-into">→ {entry.into}</span>
@@ -348,7 +336,6 @@ function MergeEntryView({ entry, send = false }: { entry: MergeEntry; send?: boo
           name: step.name,
           state: step.state,
           detail: step.detail,
-          icon: STEP_ICONS[step.name](step.state),
           progress: step.progress,
         }))}
         cells={[
@@ -440,24 +427,6 @@ function MergeEntryView({ entry, send = false }: { entry: MergeEntry; send?: boo
     </section>
   );
 }
-
-/** Each step's mark in its hexagon (the proof's: a check once done, a spinner while it runs). */
-const STEP_ICONS: Record<MergeStep['name'], (state: MergeStepState) => ReactElement> = {
-  Approved: () => <CheckIcon />,
-  Merge: (state) =>
-    state === 'done' ? <CheckIcon /> : state === 'now' ? <SpinIcon /> : <MergeIcon />,
-  Check: (state) =>
-    state === 'done' ? (
-      <CheckIcon />
-    ) : state === 'now' ? (
-      <SpinIcon />
-    ) : state === 'bad' ? (
-      <CloseIcon />
-    ) : (
-      <ChecksIcon />
-    ),
-  Land: (state) => (state === 'done' ? <CheckIcon /> : <PushIcon />),
-};
 
 /** A merge's two views, when it had conflicts (V46c). */
 type Tab = 'files' | 'log' | 'changes';

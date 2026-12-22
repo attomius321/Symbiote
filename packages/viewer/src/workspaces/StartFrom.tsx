@@ -3,6 +3,7 @@ import type { StartBranch } from '@symbiote/core';
 import { shortSha } from '../history/commits.js';
 import { BranchIcon, CheckIcon, SearchIcon } from '../ui/icons.js';
 import { markedParts, startChoices, type StartChoice } from './start-from.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /**
  * Start from (V68, decisions 490–493): the branch picked (or a History row's commit, `value`
@@ -150,7 +151,8 @@ export function StartFrom({
       </button>
       {open && (
         <div
-          className="start-from-popover"
+          ref={glassRim}
+          className="start-from-popover over"
           // A press in it keeps the focus in the search, a scrollbar's too.
           onMouseDown={(event) => {
             if (!(event.target instanceof HTMLInputElement)) event.preventDefault();

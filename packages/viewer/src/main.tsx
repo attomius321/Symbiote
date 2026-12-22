@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-// The bundled fonts (V29b, decision 180): served by Symbiote, fetched per script as the page uses
-// it.
-import '@fontsource-variable/geist';
+// The bundled fonts (V29b; Inter since V119, decision 1258): served by Symbiote, fetched per script
+// as the page uses it. On a Mac the page's text is in the system's own, and Inter is never fetched.
+import '@fontsource-variable/inter';
 import '@fontsource-variable/geist-mono';
 import '@xyflow/react/dist/style.css';
 import './styles.css';
@@ -27,12 +27,14 @@ const reportError = new URLSearchParams(window.location.search).has('graph')
 
 /**
  * The page draws once its fonts' Latin faces are in (from Symbiote's own server, in milliseconds),
- * or after `FONT_WAIT_MS`: its first frame is in Geist, not the browser's default font for a
+ * or after `FONT_WAIT_MS`: its first frame is in Inter, not the browser's default font for a
  * moment.
  */
 const FONT_WAIT_MS = 1_000;
 const fonts = Promise.all([
-  document.fonts.load("13px 'Geist Variable'"),
+  ...(document.documentElement.dataset.platform === 'mac'
+    ? []
+    : [document.fonts.load("13px 'Inter Variable'")]),
   document.fonts.load("13px 'Geist Mono Variable'"),
 ]).catch(() => undefined);
 

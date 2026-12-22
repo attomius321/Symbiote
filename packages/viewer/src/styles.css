@@ -22,7 +22,7 @@
 @import './ui/Tooltip.css';
 @import './ui/KeyNotice.css';
 @import './ui/MoreActions.css';
-@import './ui/ground.css';
+@import './ui/Capsule.css';
 @import './graph/SymbolNode.css';
 @import './graph/SummaryNode.css';
 @import './graph/StylesheetNode.css';
@@ -72,11 +72,13 @@
 @import './live/Live.css';
 @import './normal-live/NormalLive.css';
 @import './shell/Sidenav.css';
-/* After Sidenav.css: under 900 px the shell hides the sidenav, a flex column otherwise. */
+/* After Sidenav.css: the shell hides the sidebar, a flex column otherwise. */
 @import './shell/Shell.css';
-@import './shell/StatusBar.css';
-@import './shell/AskBar.css';
-@import './shell/TitleBar.css';
+@import './shell/WindowButtons.css';
+@import './shell/AskCapsule.css';
+@import './shell/Notices.css';
 @import './shell/frame.css';
 /* Hive mode's look (V82): after every part it tints, at their specificity. */
 @import './ui/hive.css';
+/* The glass material (V119, decision 1256): over everything it is laid on. */
+@import './ui/glass.css';

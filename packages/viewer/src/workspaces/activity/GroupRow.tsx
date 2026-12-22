@@ -31,7 +31,7 @@ import {
   StoppedIcon,
   TerminalIcon,
   WaitingIcon,
-  WorkingIcon,
+  RunningIcon,
   WrenchIcon,
 } from '../../ui/icons.js';
 import { markdownNodes, type Lexer } from '../../ui/markdown.js';
@@ -93,7 +93,7 @@ const ICONS: Record<GroupKind, () => ReactNode> = {
 
 /** A status's mark in its badge (V74): passed a check, failed a cross, running, waiting, stopped. */
 const STATUS_ICONS: Partial<Record<ActivityGroup['status'], () => ReactNode>> = {
-  running: WorkingIcon,
+  running: RunningIcon,
   failed: CloseIcon,
   recovered: CheckIcon,
   done: CheckIcon,

@@ -107,26 +107,26 @@ const story = file(
 const nodes: FlowNode[] = [desktop, storybook, first, below, right, story];
 
 describe("a project's name on the map (V96, decision 938)", () => {
-  it("measures a name in Geist's widths: never narrower than Chromium draws it", () => {
+  it("measures a name in Inter's widths: never narrower than Chromium draws it", () => {
     // Chromium's widths in px on Linux (whole pixels a glyph), at 28 px weight 600 and at 14 px
-    // weight 500 (V96 journal).
+    // weight 500 (V96 journal; Inter's since V119).
     const drawn: Record<string, [number, number]> = {
-      web: [57, 29],
-      desktop: [112, 56],
+      web: [58, 29],
+      desktop: [109, 55],
       '@bitwarden/common': [292, 143],
-      storybook: [138, 70],
-      '@bitwarden/components': [344, 169],
+      storybook: [136, 67],
+      '@bitwarden/components': [343, 169],
       '@acme/admin': [195, 96],
-      'qwik-monorepo': [213, 105],
-      '@bitwarden/key-management': [413, 204],
+      'qwik-monorepo': [213, 104],
+      '@bitwarden/key-management': [412, 202],
     };
     for (const [name, [big, small]] of Object.entries(drawn)) {
       expect(nameWidth(name, false), name).toBeGreaterThanOrEqual(big);
-      expect(nameWidth(name, false), name).toBeLessThanOrEqual(big * 1.05);
+      expect(nameWidth(name, false), name).toBeLessThanOrEqual(big * 1.06);
       expect(nameWidth(name, true), name).toBeGreaterThanOrEqual(small);
       expect(nameWidth(name, true), name).toBeLessThanOrEqual(small * 1.09);
     }
-    // Past Geist's table: an em a character.
+    // Past Inter's table: an em a character.
     expect(nameWidth('日本', false)).toBe(56);
   });
 

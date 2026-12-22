@@ -7,14 +7,14 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
-  gap: var(--page-gap);
+  gap: 0px;
   overflow: auto;
 }
 
 .opening-main {
   display: flex;
   flex-direction: column;
-  gap: var(--page-gap);
+  gap: 0px;
   min-width: 0;
 }
 
@@ -433,7 +433,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px var(--card-pad);
+  margin: 8px var(--pad);
   color: var(--muted);
   font-size: var(--size-caption);
 }

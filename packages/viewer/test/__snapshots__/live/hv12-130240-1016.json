@@ -1682,9 +1682,9 @@
         ],
         "chip": {
           "key": "feature/2-support-days-d-in-parse request forge",
-          "x": 578.34,
+          "x": 577.34,
           "y": 261,
-          "width": 186,
+          "width": 188,
           "folded": false,
           "words": "Opened its request",
           "icon": "request",
@@ -1803,9 +1803,9 @@
         ],
         "chip": {
           "key": "fix/8-dur-exits-0-when-an write limits",
-          "x": 793.33,
+          "x": 793.83,
           "y": 261,
-          "width": 176,
+          "width": 177,
           "folded": false,
           "words": "Paused for usage",
           "icon": "pause",

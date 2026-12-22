@@ -20,6 +20,7 @@ import type {
 import type { Review } from '@symbiote/forge';
 import type { Log } from '@symbiote/log';
 import type { CodeMap } from '@symbiote/monitor';
+import type { AppearanceService } from '@symbiote/nexus/appearance';
 import type { Diffs, Pair } from './diffs.js';
 import type { Side } from './server-requests.js';
 import type { OpenRequest, OpenResult } from './editor.js';
@@ -198,6 +199,8 @@ export interface ViewServerOptions {
    * the branch reviewed is checked out in another worktree (V18b).
    */
   open?: (request: OpenRequest, worktree?: string) => Promise<OpenResult>;
+  /** Enables `/api/appearance` (V119): this machine's look, in every page it sends. */
+  appearance?: AppearanceService;
   /** Enables `/api/hive` (V82): Hive mode, on every page from its first paint. */
   hive?: HiveRecord;
   /**

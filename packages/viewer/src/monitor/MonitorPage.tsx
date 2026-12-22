@@ -11,7 +11,7 @@ import type { CodeFile, CodeMap, FileKind } from '@symbiote/monitor';
 import { Help } from '../ui/Help.js';
 import { PageHead } from '../ui/PageHead.js';
 import { getJson, postJson, serverWords } from '../ui/http.js';
-import { BackIcon, MonitorIcon } from '../ui/icons.js';
+import { BackIcon } from '../ui/icons.js';
 import { keyIsTaken } from '../ui/keys.js';
 import { Resizer } from '../ui/Resizer.js';
 import { loadWidths, saveWidth } from '../ui/widths.js';
@@ -216,7 +216,6 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
           actions. */}
       <PageHead
         className="monitor-bar"
-        icon={<MonitorIcon />}
         title="Monitor"
         beside={
           <Help label="About the Monitor">

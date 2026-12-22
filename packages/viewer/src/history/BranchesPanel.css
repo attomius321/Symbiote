@@ -163,10 +163,10 @@
   .branches.open {
     display: flex;
     position: absolute;
-    inset: 0 auto var(--page-pad) var(--page-pad);
+    inset: 0 auto 0px 0px;
     z-index: 5;
     max-width: calc(100% - 32px);
-    box-shadow: 4px 0 16px var(--shadow);
+    box-shadow: 4px 0 16px var(--shadow-floating);
   }
 
   .branches-toggle {
@@ -182,10 +182,10 @@
   .branches.open {
     display: flex;
     position: absolute;
-    inset: 0 auto var(--page-pad) var(--page-pad);
+    inset: 0 auto 0px 0px;
     z-index: 5;
     max-width: calc(100% - 32px);
-    box-shadow: 4px 0 16px var(--shadow);
+    box-shadow: 4px 0 16px var(--shadow-floating);
   }
 
   .branches-toggle {

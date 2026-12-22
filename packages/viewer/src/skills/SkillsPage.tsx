@@ -9,7 +9,6 @@ import {
   FolderIcon,
   PlusIcon,
   SearchIcon,
-  SkillsIcon,
   SparklesIcon,
 } from '../ui/icons.js';
 import { useShell } from '../shell/shell-context.js';
@@ -310,7 +309,6 @@ export function SkillsPage() {
       {/* Settings' head (V64, decision 458): the page's icon, its title and a line under it. */}
       <PageHead
         className="skills-bar"
-        icon={<SkillsIcon />}
         title="Skills"
         beside={
           <Help label="About Skills">

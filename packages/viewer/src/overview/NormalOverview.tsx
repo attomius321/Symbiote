@@ -15,7 +15,6 @@ import {
   MergeIcon,
   ModelIcon,
   NucleusIcon,
-  OverviewIcon,
   PlusIcon,
   QuestionIcon,
   ReviewIcon,
@@ -99,7 +98,6 @@ export function NormalOverview() {
     <div className="overview" data-mode="normal">
       <PageHead
         className="overview-head"
-        icon={<OverviewIcon />}
         title="Overview"
         line={line.join(' · ')}
         actions={

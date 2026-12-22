@@ -1,0 +1,164 @@
+/* The toolbar's middle (Capsule.tsx): one round line that says what waits or what goes on; its words
+   in full under it. */
+.capsule-box {
+  position: relative;
+  display: flex;
+  flex: 0 1 380px;
+  min-width: 120px;
+}
+
+.capsule {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--height-tall);
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--hover);
+}
+
+.capsule-says {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-small);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.capsule-says:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.capsule-says > .icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.capsule-says > b {
+  flex: none;
+  font-weight: 500;
+}
+
+.capsule-detail {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+.capsule-at {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How far, along its foot. */
+.capsule-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--progress);
+}
+
+/* What answers it in one click: inside its end. */
+.page-head .capsule.with-buttons .button {
+  flex: none;
+  height: var(--height-row);
+  margin-right: 3px;
+  padding: 0 11px;
+  border-radius: 12px;
+  font-size: var(--size-caption);
+}
+
+.capsule.with-buttons .capsule-says {
+  padding-right: 8px;
+}
+
+/* The space at its other side, as wide as the title's: it stands between the two. */
+.page-gap {
+  flex: 1 1 0;
+}
+
+.capsule-pop {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  z-index: 8;
+  width: 400px;
+  max-width: calc(100vw - 24px);
+  padding: 15px 18px 16px;
+  font-size: var(--size-small);
+  line-height: 1.45;
+  translate: -50%;
+}
+
+.capsule-pop h2 {
+  margin: 0 0 4px;
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.capsule-pop p {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.capsule-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.capsule-buttons > .muted {
+  margin-right: auto;
+  font-size: var(--size-caption);
+}
+
+/* The toolbar's own round buttons are for the bar: in a pop-over a push button is a push button. */
+.page-head .capsule-pop .button {
+  height: auto;
+  min-height: var(--height-control);
+  padding: 0 14px;
+  border-radius: 7px;
+  font-weight: 400;
+}
+
+.page-head .capsule-pop .button:is(.secondary, .ghost) {
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+}
+
+.page-head .capsule-pop .button:not(.secondary, .ghost, .danger) {
+  background: var(--primary);
+  font-weight: 500;
+}
+
+/* No room for its words: its sign and its state's word. */
+@media (max-width: 1180px) {
+  .capsule-box {
+    flex: 0 1 auto;
+  }
+
+  .capsule-says > :is(.capsule-detail, .capsule-at) {
+    display: none;
+  }
+}

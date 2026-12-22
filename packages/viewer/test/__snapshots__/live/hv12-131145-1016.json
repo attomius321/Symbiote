@@ -2530,7 +2530,7 @@
           "key": "hive merge-queue",
           "x": 619.56,
           "y": 324,
-          "width": 209,
+          "width": 208,
           "folded": false,
           "words": "Landing failed: conflict",
           "icon": "merge",

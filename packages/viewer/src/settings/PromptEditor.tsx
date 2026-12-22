@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PromptKey, PromptSetting } from '@symbiote/core';
 import { draftProblem, insertAt, isEdited, sizeOf, agentName } from './settings.js';
-import { useAlphaCeph } from '../shell/names.js';
+import { useHive } from '../shell/hive.js';
 import { tip } from '../ui/tip.js';
 import { ResetIcon } from '../ui/icons.js';
 import { SettingsCard } from './SettingsCard.js';
@@ -54,7 +54,7 @@ export function PromptEditor({
   onBack: () => void;
 }) {
   // Nucleus's group by its name: Alpha Ceph's while Hive mode is on (decision 682).
-  const group = agentName(prompt.group, useAlphaCeph());
+  const group = agentName(prompt.group, useHive());
   const text = draft ?? prompt.text;
   const edited = isEdited(prompt, draft);
   const problem = draftProblem(prompt, text);

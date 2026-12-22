@@ -1,6 +1,5 @@
 // A workspace's steps card (V93, decision 884; proofs 02, 03, 07): Hive's pipeline or the normal
 // one, its steps' marks and its cells.
-import type { ReactNode } from 'react';
 import { changedFiles, useChanges } from './ChangesPanel.js';
 import { Since } from './HeadSteps.js';
 import { pipelineSteps } from './workspace-steps.js';
@@ -12,17 +11,6 @@ import { startedAt } from './workspace-words.js';
 
 import type { WorkspaceHiveDetail } from '@symbiote/core';
 import type { StepsModel } from './workspace-steps.js';
-import {
-  BellIcon,
-  CheckIcon,
-  ChoreIcon,
-  CloseIcon,
-  MergeIcon,
-  PencilIcon,
-  ReviewIcon,
-  SpinIcon,
-} from '../ui/icons.js';
-import type { PipelineState } from '../ui/Pipeline.js';
 
 /** Whose turn it is, the pipeline card's Turn (proof 02). */
 export const TURN_WORDS: Record<StepsModel['tone'], string> = {
@@ -33,26 +21,6 @@ export const TURN_WORDS: Record<StepsModel['tone'], string> = {
   info: 'Paused',
   idle: 'Nobody',
 };
-
-/** A pipeline step's mark (V93): done a check, at work the arc, failed a cross, else its own. */
-export function stepIcon(name: string, state: PipelineState): ReactNode {
-  if (state === 'done') return <CheckIcon />;
-  if (state === 'now') return <SpinIcon />;
-  if (state === 'bad') return <CloseIcon />;
-  switch (name) {
-    case 'Your OK':
-      return <BellIcon />;
-    case 'Review':
-      return <ReviewIcon />;
-    case 'Merge':
-    case 'Land':
-      return <MergeIcon />;
-    case 'Check':
-      return <ChoreIcon />;
-    default:
-      return <PencilIcon />;
-  }
-}
 
 /** The steps card outside the terminal view: Hive's pipeline once its record is read, else the steps. */
 export function WorkspacePipeline({
@@ -86,7 +54,6 @@ export function WorkspacePipeline({
           push={merges?.push === true}
           created={workspace.created}
           landed={landed}
-          icon={stepIcon}
         />
       )}
       {showPipeline && !(hiveDrives && workspace.hive && hive.detail) && (
@@ -100,7 +67,6 @@ export function WorkspacePipeline({
             state: step.state,
             // At work, what its agent does now (V48f: "Thinking", "Editing src/a.ts").
             detail: step.state === 'now' && row.next.doing ? row.next.doing : step.detail,
-            icon: stepIcon(step.name, step.state),
           }))}
           cells={
             hiveDrives && workspace.hive

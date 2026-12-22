@@ -1,0 +1,90 @@
+/* An agent's ask through Symbiote's MCP (MC1, AskCapsule.tsx), in the toolbar's middle: who asks and what,
+   with its two answers; its words in full, and a batch's rows, in the pop-over under it. */
+.asks {
+  display: flex;
+  flex: 0 1 620px;
+  min-width: 0;
+}
+
+.asks .capsule-box {
+  flex: 1;
+}
+
+.ask-capsule .capsule-pop {
+  width: 440px;
+}
+
+.ask-capsule.batch .capsule-pop {
+  width: 560px;
+}
+
+/* A row an item: its tick (or, once confirmed, its state), its branch and its words in columns, a
+   reason under them. Ten rows show; more scroll. */
+.ask-items {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  column-gap: 10px;
+  max-height: calc(10 * var(--height-control));
+  margin: 8px -8px 6px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.ask-item {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: var(--height-control);
+  padding: 0 8px;
+  border-radius: 7px;
+}
+
+.ask-item:hover {
+  background: var(--hover);
+}
+
+.ask-item > label {
+  display: contents;
+}
+
+.ask-item input {
+  justify-self: start;
+}
+
+.ask-item-state {
+  min-width: 96px;
+}
+
+.ask-item-branch {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ask-item-words {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Unticked: declined when the person confirms; can't: never done, its reason under it. */
+.ask-item.out .ask-item-branch {
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.ask-item.cant .ask-item-branch {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.ask-item-why {
+  grid-column: 2 / -1;
+  padding-bottom: 5px;
+  color: var(--error);
+  overflow-wrap: anywhere;
+}

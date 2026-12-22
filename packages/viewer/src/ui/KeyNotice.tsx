@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { pageHeaders, write } from './http.js';
 import { CloseIcon, ShieldIcon } from './icons.js';
 import { KEY_REFUSED_EVENT } from './page-key.js';
+import { glassRim } from './glass-rim.js';
 
 /** What "Open again" did, in words. */
 type Asked = 'idle' | 'asked' | 'soon' | 'none';
@@ -49,7 +50,7 @@ export function KeyNotice() {
     setAsked(res?.status === 204 ? 'asked' : res?.status === 429 ? 'soon' : 'none');
   };
   return (
-    <div className="key-notice" role="alert">
+    <div ref={glassRim} className="key-notice over" role="alert">
       <ShieldIcon />
       <div className="key-notice-text">
         <strong>Open from Symbiote</strong>

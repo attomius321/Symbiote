@@ -1,14 +1,15 @@
-/* A row's menu (RowMenu.tsx; V11, V14); its glass is the menus' (controls.css). */
+/* A row's menu (RowMenu.tsx; V11, V14): a Mac's, 26 px a line, the one under the pointer in the
+   accent; its ground is what opens' (`.over`, controls.css). */
 
 .checkout-menu {
   position: fixed;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  min-width: 160px;
+  min-width: 200px;
   max-width: 480px;
-  padding: 4px;
   outline: none;
+  transform-origin: 0 0;
 }
 
 .menu-item {
@@ -16,30 +17,34 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: var(--height-row);
-  padding: 4px 8px;
+  min-height: 26px;
+  padding: 3px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: none;
   color: var(--text);
   font-size: var(--size-small);
-  font-weight: 450;
-  line-height: calc(var(--size-small) + 3px);
+  line-height: calc(var(--size-small) + 6px);
   text-align: left;
-  cursor: pointer;
 }
 
 .menu-item.active {
-  background: var(--menu-hover);
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.menu-item.active :is(.menu-note, .menu-kind) {
+  color: inherit;
 }
 
 .menu-item:disabled {
   color: var(--muted);
-  cursor: default;
 }
 
 .menu-note {
+  color: var(--muted);
   font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
 }
 
 /* V14: "Check out ▸" and its submenu of targets, each named by the row's badge. */
@@ -62,17 +67,24 @@
   flex: none;
   width: 14px;
   height: 14px;
-  background: var(--muted);
+  margin-right: -4px;
+  background: currentcolor;
   mask: var(--chevron-right) center / contain no-repeat;
 }
 
 .menu-item.has-submenu[aria-expanded='true']:not(.active) {
-  background: color-mix(in srgb, var(--menu-hover) 60%, transparent);
+  background: var(--selected);
 }
 
 .submenu {
   min-width: 240px;
-  max-height: calc(100vh - 16px);
+}
+
+/* What scrolls is inside: the glass is a layer of the menu, and stays. */
+.submenu-list {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 28px);
   overflow-y: auto;
 }
 
@@ -89,6 +101,11 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.menu-item.active .menu-target .ref {
+  background: none;
+  color: inherit;
 }
 
 .menu-kind {

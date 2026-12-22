@@ -64,8 +64,8 @@ function mindOf(art: HTMLCanvasElement, rect: DOMRect, x: number, y: number): HT
 /**
  * Hive's look arrives from the question (`.hq`): `swap` changes the look inside the transition;
  * `close` takes the question away once all is still. Folded, the live question and its dim are
- * not drawn (`ui/hive.css`, `data-hive-arriving`): the transition's layers end at 1.18 s, the pill's
- * light at 1.54 s. Without the question, View Transitions or motion: swaps and closes at once.
+ * not drawn (`ui/hive.css`, `data-hive-arriving`): the transition's layers end at 1.18 s, the light
+ * of the word Hive at 1.54 s. Without the question, View Transitions or motion: swaps and closes at once.
  */
 export async function arrive(swap: () => void, close: () => void): Promise<void> {
   const root = document.documentElement;
@@ -104,11 +104,11 @@ export async function arrive(swap: () => void, close: () => void): Promise<void>
   try {
     await transition.ready;
     root.dataset.hiveArriving = '';
-    // The pill lights after the circle (1.16–1.54 s): its animation, then the transition's.
-    const pill = [...document.querySelectorAll<HTMLElement>('.hive-pill')].flatMap((p) =>
-      p.getAnimations({ subtree: true }),
+    // The word Hive lights after the circle (1.16–1.54 s): its animation, then the transition's.
+    const word = [...document.querySelectorAll<HTMLElement>('.hive-word')].flatMap((w) =>
+      w.getAnimations(),
     );
-    await Promise.all([transition.finished, ...pill.map((a) => a.finished.catch(() => {}))]);
+    await Promise.all([transition.finished, ...word.map((a) => a.finished.catch(() => {}))]);
   } catch {
     // Skipped (the page hidden, another transition): the look has changed all the same.
   } finally {

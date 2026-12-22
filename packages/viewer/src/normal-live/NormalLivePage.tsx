@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { NormalShared, NormalStation, WorkspaceSummary } from '@symbiote/core';
 import { useShell } from '../shell/shell-context.js';
-import { OrbitIcon, PlusIcon } from '../ui/icons.js';
+import { PlusIcon } from '../ui/icons.js';
 import { keyIsTaken } from '../ui/keys.js';
 import { Loading } from '../ui/Loading.js';
 import { PageHead } from '../ui/PageHead.js';
@@ -217,7 +217,6 @@ export function NormalLivePage() {
     <div className="live normal-live">
       <PageHead
         className="live-head"
-        icon={<OrbitIcon />}
         title="Live"
         line={
           <span className="live-head-line">

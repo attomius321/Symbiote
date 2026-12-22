@@ -18,7 +18,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
-  margin: 0 var(--page-pad) 12px;
+  margin: 0 0px 12px;
   color: var(--muted);
   font-size: var(--size-small);
 }
@@ -28,7 +28,7 @@
 }
 
 .skills > .hint {
-  margin: 0 var(--page-pad);
+  margin: 0 0px;
   padding: 0;
 }
 
@@ -39,8 +39,8 @@
   /* The list 320 px (280 before fix/small-fixes). */
   grid-template-columns: 320px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--page-gap);
-  padding: 0 var(--page-pad) var(--page-pad);
+  gap: 0px;
+  padding: 0 0px 0px;
 }
 
 /* The list (decision 459): a card with its own scroll; the search, then the groups, their entries'
@@ -48,7 +48,7 @@
 .skills-list {
   min-height: 0;
   overflow: auto;
-  padding: var(--card-pad) 8px;
+  padding: var(--pad) 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
@@ -188,7 +188,7 @@
 .skills-library {
   display: flex;
   flex-direction: column;
-  padding: var(--card-pad);
+  padding: var(--pad);
 }
 
 /* A pane's head (`PaneHead`): the icon in a raised square, the title and its chip, where it is
@@ -300,7 +300,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: var(--page-gap);
+  gap: 0px;
 }
 
 .skills-side {
@@ -311,7 +311,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   align-items: start;
-  gap: var(--page-gap);
+  gap: 0px;
 }
 
 /* The checks 340 px beside the skill (300 before fix/small-fixes). */
@@ -539,7 +539,7 @@
 /* The checks and other files (decision 462): cards on the main area's ground. */
 .skills-side-card {
   min-width: 0;
-  padding: var(--card-pad);
+  padding: var(--pad);
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
@@ -674,7 +674,7 @@
 
 .skills.expanded .skills-body {
   grid-template-columns: minmax(0, 1fr);
-  padding-top: var(--page-pad);
+  padding-top: 0px;
 }
 
 .skills.expanded .skills-skill {

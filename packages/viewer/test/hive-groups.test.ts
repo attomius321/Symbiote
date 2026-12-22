@@ -2,7 +2,7 @@
 // and each row's second line.
 import type { HiveLanding, WorkspaceHive, WorkspaceSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { hiveGroups, hiveRowWords } from '../src/workspaces/workspace-groups.js';
+import { hiveGroups, hiveRowState, hiveRowWords } from '../src/workspaces/workspace-groups.js';
 
 const TIP = 'c'.repeat(40);
 const summary = (branch: string, over: Partial<WorkspaceSummary> = {}): WorkspaceSummary => ({
@@ -261,5 +261,52 @@ describe("a Hive row's second line (decision 869)", () => {
         }),
       ),
     ).toEqual({ word: 'Waiting for your merge', tone: 'you', detail: '#12 on GitHub' });
+  });
+});
+
+describe("a Hive row's state beside its branch, and its clock (V119)", () => {
+  const ready = { state: 'ready', kind: 'claude' } as const;
+  const said = (over: Partial<WorkspaceSummary>) => hiveRowState(summary('w', over), NOW);
+  const started = new Date(NOW - (7 * 60 + 23) * 1000).toISOString();
+
+  it('says what runs in few words, its round from the second on, and how long', () => {
+    expect(said({ hive: hive({ round: 1 }) })).toEqual({ state: 'Writing' });
+    expect(said({ hive: hive({ round: 2 }), activity: { since: started } })).toEqual({
+      state: 'Writing, round 2',
+      time: '7:23',
+    });
+    expect(
+      said({
+        agent: ready,
+        hive: hive({
+          step: 'checking',
+          round: 2,
+          live: {
+            kind: 'check',
+            started,
+            commands: ['a', 'b', 'c', 'd'],
+            step: 3,
+            since: started,
+            done: [],
+          },
+        }),
+      }),
+    ).toEqual({ state: 'Checking 4 of 4, round 2', time: '7:23' });
+    expect(said({ agent: ready, hive: hive({ step: 'reviewing' }) })).toEqual({
+      state: 'Reviewing',
+    });
+  });
+
+  it('says why it stopped, and that it waits for the person', () => {
+    expect(
+      said({ agent: ready, hive: hive({ step: 'stuck', round: 3, note: 'the check failed' }) }),
+    ).toEqual({ state: '3 of 3 rounds' });
+    expect(
+      said({
+        agent: ready,
+        hive: hive({ step: 'stuck', note: 'its spend reached its budget: $5.02 of $5.00' }),
+      }),
+    ).toEqual({ state: 'Budget reached' });
+    expect(said({ tip: null, hive: hive() })).toEqual({ state: 'Its branch is gone' });
   });
 });

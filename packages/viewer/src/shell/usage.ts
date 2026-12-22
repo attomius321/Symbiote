@@ -1,4 +1,4 @@
-// Subscription usage in the status bar (V29c), kept pure: a window's label from its length, its
+// Subscription usage at the sidebar's foot (V29c), kept pure: a window's label from its length, its
 // tone, and what a hover says. The numbers come from `symbiote view` (`GET /api/usage`).
 import type { UsageSubscription, UsageWindow } from '@symbiote/core';
 import { relativeDate } from '../history/commits.js';
@@ -26,6 +26,12 @@ export function windowLabel(minutes: number): string {
   return `${minutes}m`;
 }
 
+/** The same where it stands as a word of its own, at the sidebar's foot: "5 h", "Week". */
+export const windowTitle = (minutes: number): string =>
+  windowLabel(minutes)
+    .replace(/^(\d+)([a-z])$/, '$1 $2')
+    .replace(/^week$/, 'Week');
+
 export type UsageTone = 'ok' | 'high' | 'full';
 
 /**
@@ -50,7 +56,7 @@ export function resetText(resetsAt: string, now: number): string {
   return `resets in ${minutes} min`;
 }
 
-/** The plan's own windows, in the bar; a model's own (`scope`) is shown on hover only. */
+/** The plan's own windows, shown; a model's own (`scope`) is on hover only. */
 export const shownWindows = (subscription: UsageSubscription): UsageWindow[] =>
   subscription.windows.filter((w) => !w.scope);
 
@@ -74,6 +80,6 @@ export function usageTitle(subscription: UsageSubscription, now: number): string
   return lines.join('\n');
 }
 
-/** The numbers are not from the last read, a copy or the last ones kept: the bar says how old. */
+/** The numbers are not from the last read, a copy or the last ones kept: it says how old. */
 export const showsAge = (subscription: UsageSubscription): boolean =>
   subscription.source === 'cached' || subscription.note !== undefined;

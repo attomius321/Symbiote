@@ -1,88 +1,74 @@
-/* The controls every page draws (the symbiote-style skill's components.md): fields, selects,
-   chips and badges, checkboxes, buttons, links, key caps, the segmented control, menus' glass,
-   dialogs. */
+/* The controls every page draws (V119, decision 1255; the symbiote-style skill's components.md), as
+   a Mac's: fields, pop-up buttons, boxes to tick, switches, push buttons, segmented controls, keys,
+   menus, dialogs. One filled button a view, never a destructive one. */
 
-/* Text fields and selects (V37, decision 246): a quiet edge at rest, the 3:1 `--edge` on hover,
-   the focus colour and a soft ring on focus; 32 px, 28 in a toolbar or a row of 28 px buttons. */
-.search-input,
+/* Text fields: a hairline inside, no edge under the pointer; the accent and its ring with the focus.
+   28 px high in a row, a line's 21 px in a text area. */
 .comment-input,
-.branches-filter,
 .workspace-field textarea,
 .workspace-field input,
 .skills-field input,
-.skills-search input,
-.settings-find input,
+.skills-field textarea,
 .checks-command,
-.history-search input,
 .reply textarea,
 .settings-editor textarea,
-.skills-field textarea,
 .merge-change textarea,
 .git-field input,
 .git-field textarea,
 .git-commit-message,
 .hive-about textarea,
 .hive-budget input,
-select,
 .start-from-field {
-  border: 1px solid var(--field-line);
-  border-radius: 8px;
-  background-color: var(--input-bg);
-  box-shadow: var(--shadow-lift);
+  min-height: var(--height-control);
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--input-bg);
+  box-shadow: inset 0 0 0 1px var(--field-line);
   color: var(--text);
-  transition:
-    border-color 150ms,
-    box-shadow 150ms;
+  font-size: var(--size-small);
+  cursor: text;
 }
 
-.search-input:hover:not(:focus, :disabled),
-.comment-input:hover:not(:focus, :disabled),
-.branches-filter:hover:not(:focus, :disabled),
-.workspace-field textarea:hover:not(:focus, :disabled),
-.workspace-field input:hover:not(:focus, :disabled),
-.skills-field input:hover:not(:focus, :disabled),
-.skills-search input:hover:not(:focus, :disabled),
-.settings-find input:hover:not(:focus, :disabled),
-.checks-command:hover:not(:focus, :disabled),
-.history-search input:hover:not(:focus, :disabled),
-.reply textarea:hover:not(:focus, :disabled),
-.settings-editor textarea:hover:not(:focus, :disabled),
-.skills-field textarea:hover:not(:focus, :disabled),
-.merge-change textarea:hover:not(:focus, :disabled),
-.git-field input:hover:not(:focus, :disabled),
-.git-field textarea:hover:not(:focus, :disabled),
-.git-commit-message:hover:not(:focus, :disabled),
-.hive-about textarea:hover:not(:focus, :disabled),
-.hive-budget input:hover:not(:focus, :disabled),
-select:hover:not(:focus, :disabled),
-.start-from-field:hover:not(:focus, [aria-expanded='true']) {
-  border-color: var(--edge);
+/* What finds: round, on a wash. */
+.search-input,
+.branches-filter,
+.skills-search input,
+.settings-find input,
+.history-search input {
+  height: var(--height-control);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hover);
+  color: var(--text);
+  font-size: var(--size-small);
 }
 
-.search-input:focus-visible,
 .comment-input:focus-visible,
-.branches-filter:focus-visible,
 .workspace-field textarea:focus-visible,
 .workspace-field input:focus-visible,
 .skills-field input:focus-visible,
-.skills-search input:focus-visible,
-.settings-find input:focus-visible,
+.skills-field textarea:focus-visible,
 .checks-command:focus-visible,
-.history-search input:focus-visible,
 .reply textarea:focus-visible,
 .settings-editor textarea:focus-visible,
-.skills-field textarea:focus-visible,
 .merge-change textarea:focus-visible,
 .git-field input:focus-visible,
 .git-field textarea:focus-visible,
 .git-commit-message:focus-visible,
 .hive-about textarea:focus-visible,
 .hive-budget input:focus-visible,
-select:focus-visible,
-.start-from-field:focus-visible {
+.start-from-field:focus-visible,
+.search-input:focus-visible,
+.branches-filter:focus-visible,
+.skills-search input:focus-visible,
+.settings-find input:focus-visible,
+.history-search input:focus-visible {
   outline: none;
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px var(--ring);
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 3px var(--ring);
 }
 
 /* No grip: a textarea grows with its text from the height of its rows (which `field-sizing`
@@ -96,51 +82,49 @@ select:focus-visible,
 .git-commit-message,
 .hive-about textarea {
   padding: 8px 10px;
-  line-height: 1.45;
+  font-size: var(--size-body);
+  line-height: 1.4;
   field-sizing: content;
-  min-height: calc(3lh + 18px);
+  min-height: calc(3lh + 16px);
   max-height: 50vh;
   resize: none;
 }
 
 textarea[rows='2'] {
-  min-height: calc(2lh + 18px);
+  min-height: calc(2lh + 16px);
 }
 
 textarea[rows='4'] {
-  min-height: calc(4lh + 18px);
+  min-height: calc(4lh + 16px);
 }
 
 textarea[rows='7'] {
-  min-height: calc(7lh + 18px);
+  min-height: calc(7lh + 16px);
 }
 
-/* Selects (V31c): a field with a drawn chevron; Start from's field (V68) as one. */
-select,
-.start-from-field {
+/* A pop-up button: a push button with the two arrows of what opens over it. */
+select {
   appearance: none;
   height: var(--height-control);
-  padding: 0 28px 0 10px;
-  background-image: var(--chevron);
-  background-position: right 8px center;
-  background-repeat: no-repeat;
-  background-size: 14px;
-  cursor: pointer;
-}
-
-select:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Beside a 28 px button. */
-.merge-control select {
-  height: var(--height-row);
-}
-
-select option {
-  background: var(--panel);
+  padding: 0 26px 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--control) var(--chevron) right 6px center / 14px no-repeat;
+  box-shadow: var(--control-shadow);
   color: var(--text);
+  font-size: var(--size-small);
+  text-overflow: ellipsis;
+}
+
+select:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 0;
+}
+
+/* The list the system opens: its own window, never glass. */
+select option {
+  background: var(--tip-bg);
+  color: var(--tip-text);
 }
 
 ::placeholder {
@@ -148,30 +132,31 @@ select option {
   opacity: 1;
 }
 
+:is(select, input, textarea):disabled {
+  opacity: 0.5;
+}
+
+/* Metadata: small, on a wash. */
 .chip,
-.badge,
 .tag {
-  border-radius: 4px;
-  padding: 0 6px;
-  font-size: var(--size-caption);
-  font-weight: 500;
-  line-height: calc(var(--size-caption) + 7px);
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--fill-2);
+  color: var(--text);
+  font-size: var(--size-caps);
+  line-height: calc(var(--size-caps) + 7px);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Metadata (V31): raised, muted, no border. */
-.chip {
-  background: var(--raised);
-  color: var(--muted);
-}
-
-/* Counts in their state's colour, unboxed (V31): a state's text is not set on a chip's grey. */
+/* Counts in what they count's colour. */
 .chip-added,
 .chip-removed,
 .chip-modified {
-  padding: 0 2px;
-  background: none;
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .chip-added {
@@ -186,15 +171,12 @@ select option {
   color: var(--modified);
 }
 
-/* A state, tinted in its colour, the words in it (V29b: white on amber read at 2.4:1); round, a
-   10 % fill and a 25 % edge (V31). */
+/* A state's word in its colour (decision 1257): no ground, no edge. */
 .badge {
-  padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--badge) 25%, transparent);
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--badge) 10%, transparent);
-  color: var(--badge);
-  line-height: calc(1em + 5px);
+  color: var(--badge, var(--muted));
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .badge-error {
@@ -219,14 +201,10 @@ input[type='radio'] {
   width: 16px;
   height: 16px;
   margin: 0;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--input-bg);
-  box-shadow: var(--shadow-lift);
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    border-color 150ms;
+  border: 0;
+  border-radius: 5px;
+  background: var(--fill-2);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
 input[type='radio'] {
@@ -239,12 +217,12 @@ input[type='radio']::after {
   width: 12px;
   height: 12px;
   background: var(--primary-text);
-  transform: scale(0);
+  opacity: 0;
 }
 
 /* lucide's "check" (ISC). */
 input[type='checkbox']::after {
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
 
@@ -256,51 +234,38 @@ input[type='radio']::after {
 
 input[type='checkbox']:checked,
 input[type='radio']:checked {
-  border-color: var(--primary);
   background: var(--primary);
+  box-shadow: none;
 }
 
 input[type='checkbox']:checked::after,
 input[type='radio']:checked::after {
-  transform: scale(1);
+  opacity: 1;
 }
 
-input[type='checkbox']:disabled,
-input[type='radio']:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Focused, as a text field is (V37): the ring, not an outline. */
-input[type='checkbox']:focus-visible,
-input[type='radio']:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-}
-
-/* A switch (V49): an on/off setting, the checkbox drawn as a track and its thumb; on, the
-   checkbox's primary. */
+/* A switch (V49): the checkbox drawn as a track and its thumb. */
 input[type='checkbox'][role='switch'] {
   place-content: center start;
-  width: 36px;
-  height: 20px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--muted) 30%, transparent);
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--fill-3);
+  box-shadow: inset 0 0 0 1px var(--field-line);
 }
 
 input[type='checkbox'][role='switch']::after {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   margin-left: 2px;
-  border-radius: 9999px;
+  border-radius: 50%;
+  background: #ffffff;
   mask: none;
-  box-shadow: var(--shadow-lift);
-  transform: none;
-  transition: translate 150ms;
+  box-shadow: 0 1px 2px #0000004d;
+  opacity: 1;
+  transition: translate 160ms;
 }
 
 input[type='checkbox'][role='switch']:checked {
-  border-color: var(--primary);
   background: var(--primary);
 }
 
@@ -308,21 +273,14 @@ input[type='checkbox'][role='switch']:checked::after {
   translate: 16px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  input[type='checkbox'][role='switch']::after {
-    transition: none;
-  }
-}
-
 .hint {
   padding: 24px;
   color: var(--muted);
 }
 
-/* Buttons (V29b; V88, decision 819, the kits'): one constructive primary a page in the primary
-   colour (violet with dark words; crimson with white words in Hive), its top edge lit; a secondary
-   raised with a stronger hairline; a ghost; a destructive action a secondary with red words, never
-   a fill. Turn on Hive is Hive's crimson in both modes (`.hive`). */
+/* Push buttons: `.button` is the one filled (the view's next step), in the accent; `.secondary` and
+   `.ghost` (backing out) stand on the control's own ground; `.danger` has red words, never a fill.
+   Turn on Hive is Hive's red in both modes (`.hive`, decision 814). */
 .button {
   display: inline-flex;
   align-items: center;
@@ -330,21 +288,16 @@ input[type='checkbox'][role='switch']:checked::after {
   gap: 6px;
   min-height: var(--height-control);
   padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 7px;
   background: var(--primary);
-  box-shadow:
-    var(--primary-shine),
-    0 1px 2px rgb(0 0 0 / 24%);
+  box-shadow: var(--primary-shadow);
   color: var(--primary-text);
   font-size: var(--size-small);
   font-weight: 500;
   text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    border-color 150ms,
-    color 150ms;
+  white-space: nowrap;
+  cursor: default;
 }
 
 .button:hover:not(:disabled) {
@@ -352,60 +305,51 @@ input[type='checkbox'][role='switch']:checked::after {
 }
 
 .button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  opacity: 0.45;
 }
 
-/* Turning Hive on: its crimson, white words, whatever the mode (the kits' 09 and 11). */
 .button.hive {
   background: var(--hive-primary);
-  color: #ffffff;
 }
 
 .button.hive:hover:not(:disabled) {
   background: var(--hive-primary-hover);
 }
 
-/* Backing out stays quiet (Cancel, Clear, Discard, Keep it): a ghost button, no colour. */
-.button.ghost {
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-}
-
-.button.ghost:hover:not(:disabled) {
-  background: var(--hover);
-  color: var(--text);
-}
-
 .button.secondary,
+.button.ghost,
 .button.danger,
 .workspace-actions .button:not(.primary, .hive),
 .merge-row-actions .button:not(.primary, .hive),
 .workspace-confirm .button {
-  border-color: var(--line-2);
-  background: var(--raised);
-  box-shadow: var(--shadow-lift);
+  background: var(--control);
+  box-shadow: var(--control-shadow);
   color: var(--text);
+  font-weight: 400;
 }
 
-.button.secondary:hover:not(:disabled),
-.workspace-actions .button:not(.primary, .hive):hover:not(:disabled),
-.merge-row-actions .button:not(.primary, .hive):hover:not(:disabled),
-.workspace-confirm .button:hover:not(:disabled) {
-  border-color: var(--edge);
-  background: color-mix(in srgb, var(--text) 4%, var(--raised));
-}
-
-/* Losing data (Git's deletes), turning Hive off: a secondary with the error's words (V88; a red
-   fill before). */
 .button.danger {
   color: var(--error);
 }
 
-.button.danger:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--error) 45%, var(--line-2));
-  background: color-mix(in srgb, var(--error) 8%, var(--raised));
+.button.secondary:hover:not(:disabled),
+.button.ghost:hover:not(:disabled),
+.button.danger:hover:not(:disabled),
+.workspace-actions .button:not(.primary, .hive):hover:not(:disabled),
+.merge-row-actions .button:not(.primary, .hive):hover:not(:disabled),
+.workspace-confirm .button:hover:not(:disabled),
+select:hover:not(:disabled) {
+  background-color: var(--control);
+  filter: brightness(1.08);
+}
+
+:root[data-theme='light']
+  :is(.button.secondary, .button.ghost, .button.danger, select):hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.button:active:not(:disabled) {
+  filter: brightness(0.9);
 }
 
 .error {
@@ -416,37 +360,34 @@ input[type='checkbox'][role='switch']:checked::after {
   color: var(--muted);
 }
 
+/* A word that acts, in the accent as a link is. */
 .link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--text);
+  color: var(--accent);
+  text-decoration: none;
   text-underline-offset: 3px;
   font: inherit;
-  cursor: pointer;
 }
 
 .link:hover:not(:disabled) {
-  color: var(--accent);
   text-decoration: underline;
 }
 
 .link:disabled {
   color: var(--muted);
-  cursor: default;
 }
 
-/* A key, as a key cap. */
+/* A key: as a menu writes it, on a wash where it stands in a sentence. */
 kbd {
   display: inline-block;
-  min-width: 16px;
-  padding: 0 4px;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--raised) 70%, transparent);
-  box-shadow: var(--shadow-lift);
-  color: var(--muted);
-  font: 500 var(--size-caption) / calc(var(--size-caption) + 5px) var(--sans);
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--fill-2);
+  color: var(--text);
+  font: 400 var(--size-caps) / calc(var(--size-caps) + 6px) var(--sans);
   text-align: center;
 }
 
@@ -454,67 +395,69 @@ kbd {
   font-size: var(--size-small);
 }
 
-/* A segmented control: a raised track, the one on lifted out of it (V31). */
+/* A segmented control: a round track, the one on lifted out of it. */
 .scopes {
   display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--raised);
+  align-items: center;
+  height: var(--height-tall);
+  padding: 2px;
+  border-radius: 15px;
+  background: var(--hover);
   font-size: var(--size-small);
 }
 
 .scope {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 26px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 13px;
   background: none;
-  color: var(--muted);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.scope:hover {
   color: var(--text);
+  white-space: nowrap;
 }
 
 .scope > svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .scope.active {
-  border-color: color-mix(in srgb, var(--text) 15%, transparent);
   background: var(--lifted);
   box-shadow: var(--shadow-lift);
+  font-weight: 500;
+}
+
+/* What opens over the page (`.over`): a menu, a pop-over, a question. In glass its ground is
+   glass.css's; here a solid one. It comes out of what was clicked, a quarter of a second; its words
+   fade in, never the ground: a faded element has nothing behind it to blur. */
+.over {
+  border: 0;
+  border-radius: 14px;
+  background: var(--menu);
+  box-shadow: var(--shadow-floating);
   color: var(--text);
+  transform-origin: 50% 0;
+  animation: unfold 240ms cubic-bezier(0.2, 1.25, 0.4, 1);
 }
 
-/* Menus (V31c): a blurred glass over the page, faded in. The glass is a layer behind
-   the items: a backdrop-filter on the menu itself would make it the containing block of its
-   fixed submenu, which then opened off screen. */
-.checkout-menu,
-.more-menu {
-  isolation: isolate;
-  border: 1px solid var(--menu-line);
-  border-radius: 11px;
-  box-shadow: var(--menu-shadow);
-  animation: float-in 150ms ease-out;
+.over > * {
+  animation: float-in 180ms ease-out;
 }
 
-.checkout-menu::before,
-.more-menu::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--menu-bg);
-  backdrop-filter: blur(40px);
+/* There from the start, not opened by a click (a menu whose submenu the key opened). */
+.over.still,
+.over.still > * {
+  animation: none;
+}
+
+@keyframes unfold {
+  from {
+    transform: scale(0.94, 0.82) translateY(-6px);
+  }
 }
 
 @keyframes float-in {
@@ -523,21 +466,20 @@ kbd {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .checkout-menu,
-  .more-menu,
-  .dialog {
-    animation: none;
-  }
+/* Menus: 26 px a line, the one under the pointer in the accent. */
+.checkout-menu,
+.more-menu {
+  border-radius: 11px;
+  padding: 5px;
+  font-size: var(--size-small);
 }
 
 /* A <summary>'s marker: the chevron, turned down when open (V37: the browser's ▶). */
 summary {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   list-style: none;
-  cursor: pointer;
 }
 
 summary::-webkit-details-marker {
@@ -549,7 +491,7 @@ summary::before {
   flex: none;
   width: 14px;
   height: 14px;
-  background: currentColor;
+  background: var(--muted);
   mask: var(--chevron-right) center / contain no-repeat;
   transition: transform 150ms;
 }
@@ -566,27 +508,27 @@ details[open] > summary::before {
   place-items: center;
   padding: 16px;
   background: var(--overlay);
-  backdrop-filter: blur(2px);
 }
 
-/* A dialog (V31c): glass, an edge and a shadow, faded in; its words `--card-pad` in, as a card's
-   (V72). */
+/* A dialog: the question, what it means, its buttons at the end, the filled one last. */
 .dialog {
-  width: min(520px, 100%);
-  padding: var(--card-pad);
-  background: var(--dialog-bg);
-  border: 1px solid var(--menu-line);
-  border-radius: 10px;
-  backdrop-filter: blur(40px);
-  box-shadow: var(--dialog-shadow);
-  animation: float-in 200ms ease-out;
+  position: relative;
+  width: min(480px, 100%);
+  padding: 20px;
 }
 
 .dialog h2 {
   margin: 0 0 8px;
-  font-size: var(--size-title);
+  font-size: var(--size-body);
   font-weight: 600;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.dialog p {
+  margin: 0 0 8px;
+  font-size: var(--size-small);
+  line-height: 1.45;
 }
 
 .dialog pre {
@@ -605,7 +547,6 @@ details[open] > summary::before {
   align-items: center;
   gap: 8px;
   margin-top: var(--field-gap);
-  font-size: var(--size-body);
 }
 
 /* A field's name and its help, in a row above the field. */
@@ -613,10 +554,21 @@ details[open] > summary::before {
   display: flex;
   align-items: center;
   gap: 4px;
+  font-weight: 500;
 }
 
 .field-optional {
   color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: normal;
+  font-size: var(--size-caption);
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .over,
+  .over > *,
+  input[type='checkbox'][role='switch']::after,
+  summary::before {
+    animation: none;
+    transition: none;
+  }
 }

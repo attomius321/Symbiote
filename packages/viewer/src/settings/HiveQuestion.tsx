@@ -20,6 +20,7 @@ import {
 } from '../ui/icons.js';
 import { hiveReadiness, type ReadyItem } from './hive-switch.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /** Hive's four steps, as the question says them. */
 const STEPS: { name: string; icon: () => ReactNode; words: string }[] = [
@@ -71,7 +72,8 @@ export function HiveQuestion({
       }}
     >
       <div
-        className="dialog hive-ink hq"
+        ref={glassRim}
+        className="dialog hive-ink hq over"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="hive-question"

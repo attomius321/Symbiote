@@ -9,7 +9,7 @@ import type {
   WorkspaceHistory as History,
   WorkspaceSummary,
 } from '@symbiote/core';
-import { BranchIcon, HistoryIcon, SearchIcon } from '../ui/icons.js';
+import { BranchIcon, SearchIcon } from '../ui/icons.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { PageHead } from '../ui/PageHead.js';
 import { getJson } from '../ui/http.js';
@@ -156,7 +156,6 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
     <div className="history">
       <PageHead
         className="history-head"
-        icon={<HistoryIcon />}
         title="History"
         line={
           count === null

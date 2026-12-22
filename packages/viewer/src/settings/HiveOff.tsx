@@ -8,6 +8,7 @@ import { setHive } from '../shell/hive.js';
 import { getJson } from '../ui/http.js';
 import { PowerIcon } from '../ui/icons.js';
 import { nameOf, nucleusBusyWords, offHead, offWords, queueOffItems } from './hive-switch.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /**
  * Turn off Hive: a secondary with red words (V88). While Hive's work is in flight it asks first;
@@ -98,7 +99,8 @@ function HiveOffQuestion({
       }}
     >
       <div
-        className="dialog hive-off-question"
+        ref={glassRim}
+        className="dialog hive-off-question over"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="hive-off-question"

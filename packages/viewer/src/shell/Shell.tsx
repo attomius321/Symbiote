@@ -30,18 +30,13 @@ import { IssuesPage } from '../issues/IssuesPage.js';
 import { StartPage } from '../workspaces/StartPage.js';
 import { WorkspaceHistory } from '../workspaces/WorkspaceHistory.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
-import { readStored, writeStored } from '../ui/stored.js';
-import { desktop } from './desktop.js';
 import {
   ShellContext,
   type LeaveGuard,
   type Notice,
   type Shell as ShellApi,
 } from './shell-context.js';
-import { CARD_NAMES, DrawerStrip, Sidenav, useSidenavWidth } from './Sidenav.js';
-import { StatusBar } from './StatusBar.js';
-import { AskBar } from './AskBar.js';
-import { TitleBar } from './TitleBar.js';
+import { WindowFrame } from './WindowFrame.js';
 import { WorkspaceView } from '../workspaces/Workspace.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { useTellApp, useWaiting } from './useWaiting.js';
@@ -50,19 +45,6 @@ import { transitionNotice } from '../workspaces/transitions.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { allRows, workspaceGroups, type WorkspaceRow } from '../workspaces/workspace-groups.js';
 import { startedNotice } from '../workspaces/start-branch.js';
-
-const FOLD_KEY = 'symbiote.viewer.sidenav';
-/** Under this width the sidenav is a drawer over the page (styles.css says the same). */
-const NARROW = '(max-width: 899px)';
-
-/** Whether the person folded the sidenav to a rail, kept in this browser. */
-function loadFolded(): boolean {
-  return readStored(FOLD_KEY) === 'rail';
-}
-
-function saveFolded(folded: boolean): void {
-  writeStored(FOLD_KEY, folded ? 'rail' : 'open');
-}
 
 /** The route at the address, an old or bare one shown as today's (without a new entry). */
 function routeHere(): Route {
@@ -75,10 +57,9 @@ function routeHere(): Route {
 const sameRoute = (a: Route, b: Route) => hrefOf(a) === hrefOf(b);
 
 /**
- * `symbiote view`'s window (V29a): the sidenav (the pages, then the workspaces), the main area with
- * what is picked — History, Nucleus, Settings, a workspace, a merge or Start a workspace —, and the status
- * bar. Going from
- * one to another happens in place: the address changes, the page does not load again.
+ * `symbiote view`'s window (V29a): the sidebar (the pages, then the workspaces) and what is picked in
+ * it — a page, a workspace, a merge or Start a workspace. Going from one to another happens in
+ * place: the address changes, the page does not load again.
  */
 export function Shell({ repo }: { repo?: string | undefined }) {
   const [route, setRoute] = useState<Route>(routeHere);
@@ -86,13 +67,8 @@ export function Shell({ repo }: { repo?: string | undefined }) {
   const [visit, setVisit] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [flashed, setFlashed] = useState<string | null>(null);
-  const [folded, setFolded] = useState(loadFolded);
-  // A workspace's Focus (V89, decision 830): the sidenav as its rail while it is on, the
-  // person's own fold kept as it was.
   const [focused, setFocused] = useState(false);
-  const railed = folded || focused;
-  const sidenav = useSidenavWidth(railed);
-  const [drawer, setDrawer] = useState(false);
+  const unfocus = useCallback(() => setFocused(false), []);
   // A page's question before it is left (Settings with unsaved prompts), and the address shown.
   const guard = useRef<LeaveGuard | null>(null);
   const shownAt = useRef(window.location.href);
@@ -108,7 +84,6 @@ export function Shell({ repo }: { repo?: string | undefined }) {
     const { route: next, moved } = routeOf(url.pathname, url.search);
     const shown = moved ?? `${url.pathname}${url.search}${url.hash}`;
     const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    setDrawer(false);
     // The address shown already: nothing to do (h on History lists nothing anew).
     if (shown === here && !replace) return;
     if (guard.current) {
@@ -127,14 +102,7 @@ export function Shell({ repo }: { repo?: string | undefined }) {
     [go],
   );
   const notify = useCallback((next: Notice | null) => setNotice(next), []);
-  const fold = useCallback(
-    () =>
-      setFolded((current) => {
-        saveFolded(!current);
-        return !current;
-      }),
-    [],
-  );
+  const unsay = useCallback(() => setNotice(null), []);
 
   // A start takes the start page's place in the history: Back goes to the page before it (V30a).
   const started = useCallback(
@@ -203,10 +171,9 @@ export function Shell({ repo }: { repo?: string | undefined }) {
   // t to the Overview (V91: "today"; the one letter no page binds), g (Git; h until V66) and s go
   // to the pages, a to Nucleus (V35; on its page, to its question or its terminal), i to
   // Skills (V41), m to the Monitor (RM1), u to Issues (IS1), h to History (V77), l to Live
-  // (V112e, in either mode, listed in the sidenav or not), w to
-  // the workspaces (the arrows between them), n starts one (on its page, back to its title), [
-  // folds the sidenav. Attached before the first paint, as History's keys are: a key pressed as
-  // soon as the page shows is not lost.
+  // (V112e, in either mode, listed in the sidenav or not), n starts a workspace (on its page, back
+  // to its title); the frame has the sidebar's own keys. Attached before the first paint, as
+  // History's keys are: a key pressed as soon as the page shows is not lost.
   useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (keyIsTaken(event)) return;
@@ -226,18 +193,12 @@ export function Shell({ repo }: { repo?: string | undefined }) {
         const title = document.querySelector<HTMLElement>('.start-page input[name="title"]');
         if (title) title.focus();
         else startWorkspace();
-      } else if (event.key === '[') fold();
-      else if (event.key === 'w') {
-        const card = document.querySelector<HTMLElement>(`.sidenav ${CARD_NAMES}`);
-        if (!card) return;
-        if (window.matchMedia(NARROW).matches) setDrawer(true);
-        requestAnimationFrame(() => card.focus());
       } else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, fold, startWorkspace]);
+  }, [go, startWorkspace]);
 
   const shell = useMemo<ShellApi>(
     () => ({
@@ -255,14 +216,15 @@ export function Shell({ repo }: { repo?: string | undefined }) {
 
   return (
     <ShellContext.Provider value={shell}>
-      <div
-        className={`shell${railed ? ' folded' : ''}${drawer ? ' drawer-open' : ''}${sidenav.resizing ? ' resizing' : ''}`}
-        style={sidenav.style}
+      <WindowFrame
+        repo={repo}
+        keptAs="symbiote.viewer.sidenav"
+        focused={focused}
+        onUnfocus={unfocus}
+        flashed={flashed}
+        notice={notice}
+        onUnsay={unsay}
       >
-        {desktop && <TitleBar />}
-        <DrawerStrip open={drawer} onToggle={() => setDrawer((open) => !open)} />
-        <Sidenav repo={repo} folded={railed} onFold={fold} flashed={flashed} />
-        {sidenav.handle}
         <main className="shell-main">
           {route.page === 'overview' && <OverviewPage />}
           {route.page === 'git' && <HistoryPage key={visit} />}
@@ -279,8 +241,6 @@ export function Shell({ repo }: { repo?: string | undefined }) {
             <StartPage at={route.at} onStarted={started} onLeave={leaveStart} />
           )}
         </main>
-        <StatusBar notice={notice} />
-        <AskBar />
         <WindowTitle route={route} repo={repo} />
         <TransitionNotices route={route} notify={notify} />
         {asking && (
@@ -298,14 +258,14 @@ export function Shell({ repo }: { repo?: string | undefined }) {
             }}
           />
         )}
-      </div>
+      </WindowFrame>
     </ShellContext.Provider>
   );
 }
 
 /**
- * The status bar's line when an agent moves on while the person looks elsewhere (V48): newly
- * waiting, finished or failed, with a link to it; never a dialog. Its own component: a read of
+ * The notification when an agent moves on while the person looks elsewhere (V48): newly waiting,
+ * finished or failed, with a link to it; never a dialog. Its own component: a read of
  * the workspaces renders it alone.
  */
 function TransitionNotices({

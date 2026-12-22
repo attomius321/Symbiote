@@ -1,94 +1,6 @@
-/* The sidenav (Sidenav.tsx): the pages, the workspaces' cards, Settings at the bottom, the rail
-   it folds to. */
-
-/* What the list says of where workspaces are kept (V25), under the title. */
-.workspaces-note {
-  padding: 0 24px 8px;
-}
-
-/* ---- workspaces (V18b) ------------------------------------------------------------------ */
-
-.workspace-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.workspace-row.flash {
-  animation: commit-flash 1.2s ease-out;
-}
-
-.workspace-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.workspace-head .workspace-mark {
-  margin-right: 0;
-}
-
-.workspace-head a.ref {
-  text-decoration: none;
-}
-
-.workspace-head a.ref:hover {
-  text-decoration: underline;
-}
-
-.workspace-about {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-branch {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin-top: 4px;
-}
-
-.workspace-branch .ref {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-branch a.ref:hover {
-  text-decoration: underline;
-}
-
-button.workspace-about {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.workspace-state {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--size-body);
-}
-
-.workspace-state strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
+/* The window's sidebar (Sidenav.tsx; V119, decision 1254): full height, on its own material; the
+   window's buttons and the project's name at its top, the pages, the workspaces, the plan's use and
+   Settings at its foot. Its rows start 20 px from the window's edge, where the name does. */
 .sidenav {
   grid-area: side;
   display: flex;
@@ -96,75 +8,36 @@ button.workspace-about {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  padding: 0 8px 8px;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--line-side);
   background: var(--side);
 }
 
-/* The mark and the repository, the fold at the right (V93, decision 878: the kits' `.nav-top`, a
-   52 px row). */
 .sidenav-top {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--height-nav-top);
   flex: none;
-  padding: 0 8px 0 6px;
+  align-items: center;
+  gap: 8px;
+  height: var(--height-toolbar);
+  padding: 0 10px 0 20px;
+}
+
+/* The first of them 20 px from the edge: each stands in the middle of its 20 px. */
+.sidenav-top > .window-buttons {
+  margin: 0 6px 0 -4px;
 }
 
 .sidenav-brand {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
-  gap: 10px;
-  overflow: hidden;
+  gap: 7px;
+  min-width: 0;
+  margin-right: auto;
   color: var(--text);
-  font-size: var(--size-body);
+  font-size: var(--size-small);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-}
-
-.sidenav-brand .symbiote-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--line-2);
-}
-
-/* The fold and Start a workspace: bare icon buttons, muted (the kits' `.icon-button`). */
-.sidenav-fold,
-.sidenav-heading .icon-button {
-  width: 26px;
-  height: 26px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-}
-
-/* Open is the fold's rest: no wash (the icon buttons' open state is a menu's). */
-.sidenav-fold[aria-expanded='true']:not(:hover) {
-  background: none;
-  color: var(--muted);
-}
-
-.sidenav-fold:hover,
-.sidenav-heading .icon-button:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-/* Refresh (V115): the arc while it reads; then passed or failed in their colours, never colour
-   alone (a check, an alert, and the words in its tip and under the heading). */
-.sidenav-refresh[data-state='done'],
-.sidenav-refresh[data-state='done']:hover {
-  color: var(--ok);
-}
-
-.sidenav-refresh[data-state='failed'],
-.sidenav-refresh[data-state='failed']:hover {
-  color: var(--error);
 }
 
 .sidenav-brand .sidenav-label {
@@ -172,175 +45,111 @@ button.workspace-about {
   text-overflow: ellipsis;
 }
 
-/* The pages (the kits' `.nav-list`): 30 px rows, 1 px apart. */
-.sidenav-pages {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+/* Hive, by the project's name: the one red word of the window at rest. */
+.hive-word {
   flex: none;
-}
-
-/* Settings, under the workspaces at the bottom: a page's row, over a hairline the list scrolls
-   under. */
-.sidenav-foot {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-:is(.sidenav-pages, .sidenav-foot) a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--height-tall);
-  padding: 0 10px;
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: var(--size-body);
-  font-weight: 500;
-  text-decoration: none;
-  transition:
-    background-color 150ms,
-    color 150ms;
-}
-
-:is(.sidenav-pages, .sidenav-foot) a .icon {
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-  stroke-width: 1.75;
-}
-
-:is(.sidenav-pages, .sidenav-foot) a:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-:is(.sidenav-pages, .sidenav-foot) a[aria-current='page'] {
-  background: var(--selected);
-  color: var(--text);
-}
-
-/* The current page's icon in the accent (V42). */
-:is(.sidenav-pages, .sidenav-foot) a[aria-current='page'] .icon {
   color: var(--accent);
 }
 
-/* Nucleus's mark (V35): after its name; in the rail, on its icon's corner. */
-.sidenav-pages a .state-dot {
-  margin-left: auto;
+.sidenav-hide,
+.sidenav-heading .icon-button,
+.sidenav-foot > .icon-button {
+  width: var(--height-control);
+  height: var(--height-control);
+  border-radius: 14px;
 }
 
-.sidenav-pages a .state-dot + kbd {
-  margin-left: 0;
+.sidenav-hide > .icon,
+.sidenav-foot > .icon-button > .icon {
+  width: 18px;
+  height: 18px;
 }
 
-/* Nucleus or Scribe waiting on the person (V59): the whole link is Waiting for you's band (V48) —
-   its wash in the person's violet (V88; amber before), its edge a ring drawn as a shadow so
-   nothing moves —, the icon violet, the words at full strength, "Waits" for the dot. One flash
-   as it starts to wait, then still: the link stays across the shell's pages, so it flashes once
-   a document. */
-.sidenav-pages a[data-state='waiting'] {
-  background: color-mix(in srgb, var(--you) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--you) 32%, transparent);
+/* ---- the pages ---- */
+
+.sidenav-pages {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: 2px 10px 0;
+}
+
+.sidenav-pages a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: var(--height-tab);
+  padding: 0 10px;
+  border-radius: 8px;
   color: var(--text);
+  text-decoration: none;
+}
+
+.sidenav-pages a > .icon:first-child {
+  width: 19px;
+  height: 19px;
+  color: var(--page-icon);
+}
+
+.sidenav-pages .sidenav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidenav-pages a:hover {
+  background: var(--hover);
+}
+
+.sidenav-pages a[aria-current='page'],
+.sidenav .workspace-row.picked {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
+}
+
+/* Its agent waits for the person (V59): the row in the accent, "Waits" and the dot at its end; one
+   flash as it starts to wait. */
+.sidenav-pages a[data-state='waiting'] {
+  color: var(--accent);
+  font-weight: 500;
   animation: wait-flash 1.2s ease-out;
 }
 
-.sidenav-pages a[data-state='waiting']:hover {
-  background: color-mix(in srgb, var(--you) 15%, transparent);
-}
-
-.sidenav-pages a[data-state='waiting'] .icon {
-  color: var(--you);
-  stroke-width: 1.8;
-}
-
-/* On its own page: the current page's wash and icon, the ring and "Waits" with them. */
-.sidenav-pages a[data-state='waiting'][aria-current='page'] {
-  background: var(--selected);
-}
-
-.sidenav-pages a[data-state='waiting'][aria-current='page'] .icon {
-  color: var(--accent);
+.sidenav-waits {
+  font-size: var(--size-caption);
+  font-weight: 400;
 }
 
 @keyframes wait-flash {
   from {
-    background: color-mix(in srgb, var(--you) 32%, transparent);
+    background: var(--accent-soft);
   }
 }
 
-/* Its word, round in the person's violet as the count by Workspaces; its dot is the rail's. */
-.sidenav-waits {
-  margin-left: auto;
-  padding: 0 8px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--you) 16%, transparent);
-  color: var(--you);
-  font-size: var(--size-caption);
-  font-weight: 600;
-  line-height: calc(var(--size-caption) + 7px);
-}
-
-.sidenav-pages a .sidenav-waits + .state-dot {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidenav-pages a[data-state='waiting'] {
-    animation: none;
-  }
-}
-
-/* In the text's font: a monospace stack here made the first paint wait for font matching (850 ms
-   on Linux before anything showed, V29a). */
-:is(.sidenav-pages, .sidenav-foot) kbd {
-  margin-left: auto;
-  opacity: 0;
-  transition: opacity 150ms;
-}
-
-:is(.sidenav-pages, .sidenav-foot) a:hover kbd,
-:is(.sidenav-pages, .sidenav-foot) a:focus-visible kbd {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  :is(.sidenav-pages, .sidenav-foot) kbd {
-    opacity: 1;
-  }
-}
+/* ---- the workspaces ---- */
 
 .sidenav-workspaces {
-  flex: 1;
-  min-height: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-height: 0;
 }
 
-/* The hairline between the pages and the workspaces (the kits' `.nav-sep`). */
-.sidenav-workspaces::before {
-  content: '';
-  flex: none;
-  height: 1px;
-  margin: 10px 6px;
-  background: var(--line);
-}
-
-/* Workspaces and its + (the kits' `.nav-head`): 28 px, 14 px 600. */
+/* Under a hairline: the bar's name and its two commands. */
 .sidenav-heading {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--height-control);
   flex: none;
-  margin: 0;
-  padding: 0 4px 0 10px;
-  color: var(--text);
-  font-size: var(--size-small);
+  align-items: center;
+  gap: 2px;
+  height: calc(var(--height-control) + 9px);
+  margin: 10px 10px 0;
+  padding: 8px 0 0 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--size-body);
   font-weight: 600;
 }
 
@@ -348,33 +157,259 @@ button.workspace-about {
   flex: 1;
 }
 
-.sidenav .workspaces-empty,
-.sidenav .workspaces-note,
-.sidenav-hint {
-  margin: 4px 16px;
-  padding: 0;
-  font-size: var(--size-small);
+/* Refresh (V115), as it ends: its sign, never its colour alone. */
+.sidenav-refresh[data-state='failed'] {
+  color: var(--error);
 }
 
-/* None yet: one line, what to do behind its help (V37). */
-.sidenav .workspaces-empty {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Positioned (V48): its cards' places are measured in it as they move (useCardMoves). */
+/* Positioned (V48): its rows' places are measured in it as they move (useCardMoves). Its scrollbar
+   stands in the room beside the rows, under the pointer only. */
 .sidenav-list {
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  padding: 0 0 8px;
+  margin-top: -6px;
+  padding: 0 0 10px 10px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
 }
 
-/* Before the first read (V48): three cards' outlines, after 150 ms so a fast read draws none. */
+.sidenav-list:not(:hover)::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+
+.sidenav-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 20px;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+.sidenav-note.stale {
+  color: var(--warning);
+}
+
+/* A group's name and how many. */
+.sidenav .workspace-group h3 {
+  display: flex;
+  align-items: center;
+  height: var(--height-control);
+  margin: 10px 0 0;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 600;
+}
+
+.sidenav .group-count {
+  margin-left: auto;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One that folds: the whole line is the button. */
+.sidenav .workspace-group h3:has(.group-fold) {
+  margin-top: 6px;
+  padding: 0;
+}
+
+.sidenav .group-fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.sidenav .group-fold:hover {
+  background: var(--hover);
+}
+
+.workspace-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: the sign on the title's line; the title and how long; the branch and the state. */
+.sidenav .workspace-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 9px;
+  padding: 6px 10px 7px;
+  border-radius: 8px;
+}
+
+.sidenav .workspace-row:not(.picked, .busy):hover {
+  background: var(--hover);
+}
+
+.sidenav .workspace-row.flash {
+  animation: commit-flash 1.2s ease-out;
+}
+
+.sidenav .ws-row-icon {
+  display: inline-flex;
+  align-self: center;
+  justify-self: center;
+}
+
+.sidenav .ws-row-head,
+.sidenav .ws-row-line {
+  display: flex;
+  grid-column: 2;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  line-height: calc(var(--size-body) + 5px);
+}
+
+.sidenav .ws-row-line {
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.sidenav .ws-row-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  text-align: left;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* HV10b: a workspace from an issue, its number before its name. */
+.sidenav .ws-row-issue {
+  margin-right: 6px;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidenav .ws-row-when {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The branch gives way to the state, which is cut only past three fifths of the line. */
+.sidenav .ws-row-branch {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidenav .ws-row-state {
+  flex: none;
+  max-width: 62%;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Done: one line. */
+.sidenav .workspace-row.small {
+  align-items: center;
+  height: var(--height-control);
+  padding: 0 10px;
+}
+
+.sidenav .workspace-row.small .ws-row-title {
+  color: var(--muted);
+  font-size: var(--size-small);
+  font-weight: 400;
+}
+
+.sidenav .workspace-row.small .ws-row-icon > .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* The row's words whole, for screen readers: its tip says them to the pointer; a refresh's end
+   (V115), its icon says it to the eye. */
+.sidenav :is(.ws-row-said, .refresh-said) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sidenav-none {
+  padding: 4px 10px 4px 37px;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+/* A row's title holds the focus: the whole row shows it (V48). */
+.sidenav .workspace-row:has(.workspace-about:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.sidenav .workspace-about:focus-visible {
+  outline: none;
+}
+
+/* Being made, cleaned up or removed (V57): its words at half, no wash under the pointer. */
+.sidenav .workspace-row.busy .ws-row-title {
+  opacity: 0.5;
+}
+
+/* A done workspace's or a landed merge's bin (V55): over the row's end, where its time was, under
+   the pointer or the focus. Transparent, not hidden: it keeps its place in the Tab order. */
+.sidenav .card-remove {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  translate: 0 -50%;
+}
+
+.sidenav .removable:is(:hover, :has(:focus-visible)) .ws-row-when {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .sidenav .removable:not(:hover, :has(:focus-visible)) .card-remove {
+    opacity: 0;
+  }
+}
+
+@media (hover: none) {
+  .sidenav .removable .ws-row-when {
+    visibility: hidden;
+  }
+}
+
+/* Before the first read (V48): three rows' outlines, after 150 ms so a fast read draws none. */
 .workspace-skeleton {
-  padding: 12px 8px 0;
+  display: grid;
+  gap: 18px;
+  padding: 16px 20px 0 47px;
   opacity: 0;
   animation: skeleton-in 150ms ease-out 150ms forwards;
 }
@@ -385,571 +420,88 @@ button.workspace-about {
   }
 }
 
-.skeleton-card {
+.skeleton-row {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
 }
 
-.skeleton-card span {
+.skeleton-row span {
+  width: 60%;
   height: 10px;
-  border-radius: 4px;
-  background: var(--raised);
+  border-radius: 5px;
+  background: var(--fill-2);
   animation: outline-pulse 1.4s ease-in-out infinite;
 }
 
-.skeleton-card span:first-child {
-  width: 70%;
+.skeleton-row span:last-child {
+  width: 85%;
 }
 
-.skeleton-card span:nth-child(2) {
-  width: 90%;
+/* ---- the foot ---- */
+
+.sidenav-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: var(--height-foot);
+  padding: 0 10px 0 20px;
+  border-top: 1px solid var(--line);
 }
 
-.skeleton-card span:nth-child(3) {
-  width: 35%;
+.sidenav-foot > .icon-button {
+  margin-left: auto;
 }
 
-.skeleton-card span:last-child {
-  width: 60%;
-}
-
-/* What was read stays, said to be old (V48). */
-.sidenav .workspaces-stale {
-  margin: 4px 16px;
-  padding: 0;
-  color: var(--warning);
-  font-size: var(--size-small);
-}
-
-/* A group's heading (V93, decision 877; the kits' `.nav-group`): its name and a count pill, no
-   icon; 26 px, 6 px under the group before it. Muted, not the kits' faint: faint is for marks
-   (V87, decision 765). */
-.sidenav .workspace-group h3 {
+/* The subscriptions' use: a line each. */
+.usage-box {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  margin: 6px 0 0;
-  padding: 0 10px;
+  gap: 9px;
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
 }
 
-/* A group that folds (Done today, Earlier): its heading a button, its chevron first. */
-.sidenav .workspace-group h3 .group-fold {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  margin-left: -4px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.sidenav .workspace-group h3 .group-fold:hover {
-  color: var(--text);
-}
-
-.sidenav .workspace-group h3 .group-fold .icon.chevron {
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-/* How many (the kits' `.count`): a pill, 18 px. */
-.sidenav .workspace-group .branches-count {
-  display: inline-grid;
-  margin-left: 0;
-  place-items: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 9999px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.sidenav .workspace-group .workspace-list {
-  display: flex;
-  flex-direction: column;
-}
-
-/* A row (V93, decision 876; the kits' `.ws`): its state's icon, its title; under it its branch
-   (V116), then its state's word, its facts and time. Both modes. */
-.sidenav .workspace-row.ws-row {
-  position: relative;
+.usage {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 10px;
-  padding: 6px 10px 7px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-
-.sidenav .workspace-row.ws-row:hover {
-  background: var(--hover);
-}
-
-.sidenav .workspace-row.ws-row.picked {
-  background: var(--selected);
-}
-
-.sidenav .ws-row-icon {
-  display: inline-flex;
-  margin-top: 3px;
-  color: var(--row-tone, var(--muted));
-}
-
-.sidenav .ws-row-icon .icon {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.75;
-}
-
-.sidenav .ws-row[data-tone='run'] {
-  --row-tone: var(--run);
-}
-
-.sidenav .ws-row[data-tone='you'] {
-  --row-tone: var(--you);
-}
-
-.sidenav .ws-row[data-tone='fail'] {
-  --row-tone: var(--error);
-}
-
-.sidenav .ws-row[data-tone='gone'] {
-  --row-tone: var(--warning);
-}
-
-.sidenav .ws-row[data-tone='ok'] {
-  --row-tone: var(--ok);
-}
-
-/* Answered, idle: a faint mark (the kits' `faint` speech bubble). */
-.sidenav .ws-row[data-tone='idle'] {
-  --row-tone: var(--faint);
-}
-
-.sidenav .ws-row[data-tone='info'] {
-  --row-tone: var(--info);
-}
-
-/* At work: its arc turns as everywhere (`.icon.spin`, ui/loading.css). */
-
-.sidenav .ws-row .workspace-about.ws-row-title,
-.sidenav .ws-row .ws-row-title {
-  display: block;
-  grid-column: 2 / -1;
   min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  font-size: var(--size-small);
-  font-weight: 500;
-  line-height: calc(var(--size-small) + 7px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* HV10b: a workspace from an issue, its number before its name. */
-.sidenav .ws-row-issue {
-  margin-right: 6px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Its branch (V116, the person's ask), between the title and the state: the name Git and the
-   merges use, in mono, muted, one line cut at its end. */
-.sidenav .ws-row-branch {
-  grid-column: 2 / -1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--size-caption);
-  line-height: calc(var(--size-caption) + 5px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The state's line (the kits' `.m`): the word in 500, the rest after it; one line, cut at its end. */
-.sidenav .ws-row-state {
-  grid-column: 2 / -1;
+.usage-subscription {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+  gap: 12px;
   overflow: hidden;
-  color: var(--muted);
+  border-radius: 5px;
   font-size: var(--size-caption);
   line-height: calc(var(--size-caption) + 5px);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.sidenav .ws-row-state b {
-  flex: none;
-  color: var(--muted);
+.usage-name {
+  min-width: 42px;
+}
+
+.usage-window b {
+  color: var(--text);
   font-weight: 500;
 }
 
-.sidenav .ws-row-state > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.usage-window.tone-high b {
+  color: var(--warning);
 }
 
-/* Done today's row (the kits' `.ws.small`): one line, the check 14 px, the title muted, when. */
-.sidenav .workspace-row.ws-row.small {
-  align-items: center;
-  padding: 4px 10px;
+.usage-window.tone-full b {
+  color: var(--error);
 }
 
-.sidenav .ws-row.small .ws-row-icon {
-  margin-top: 0;
-}
-
-.sidenav .ws-row.small .ws-row-icon .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.sidenav .ws-row.small .ws-row-title {
-  grid-column: 2;
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.sidenav .ws-row-when {
-  grid-column: 3;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The row's words whole, for screen readers: its tip says them to the pointer; a refresh's end
-   (V115), its icon says it to the eye. */
-.sidenav .ws-row-said,
-.sidenav .refresh-said {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.sidenav .hive-none {
-  padding: 4px 10px 4px 36px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.sidenav a.workspace-about {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* A workspace's state (V29b): the colour of its group and its mark; its shape (V48) tells the
-   states apart beyond their colour. */
-.state-dot {
-  position: relative;
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--dot, var(--faint));
-  transition:
-    background-color 150ms,
-    box-shadow 150ms;
-}
-
-/* Working and starting (V53), a merge at work — queued, merging, resolving, checking
-   (fix/merging-status) —, and a card being cleaned up or removed (V57): a spinner, a comet — a
-   2 px ring whose tail fades in to a round head — a turn a second, the head leading. 11 px drawn
-   around the dot's place, past its 7 px box: every state keeps the box, so a card does not move as
-   its state changes. Only its transform moves: the compositor turns it, nothing is laid out
-   again. */
-.state-dot.tone-working,
-.state-dot.tone-starting,
-.state-dot.tone-hive {
-  --dot: var(--run);
-}
-
-.state-dot.tone-hive,
-.state-dot.tone-working,
-.state-dot.tone-starting,
-.state-dot.tone-cleaning,
-.state-dot.merge-tone-wait {
-  background: transparent;
-}
-
-.state-dot.tone-hive::after,
-.state-dot.tone-working::after,
-.state-dot.tone-starting::after,
-.state-dot.tone-cleaning::after,
-.state-dot.merge-tone-wait::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  /* A round head at the ring's top; behind it the tail, full for 140°, then fading out. */
-  background:
-    radial-gradient(circle at 50% 1px, var(--dot) 0.95px, transparent 1.25px),
-    conic-gradient(
-      transparent,
-      color-mix(in srgb, var(--dot) 15%, transparent) 30deg,
-      var(--dot) 220deg
-    );
-  /* The ring: the 2 px inside its edge, its own edges soft by half a pixel. */
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2.25px), #000 calc(100% - 1.75px));
-  animation: state-spin 1s linear infinite;
-}
-
-@keyframes state-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Waiting (V48): a steady halo, seen without motion, in the person's violet (V88). */
-.state-dot.tone-waiting {
-  --dot: var(--you);
-
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--you) 32%, transparent);
-}
-
-/* Commits to review need the person as a question does: Needs you's violet, now To review's.
-   Green is Done's (as fix/needs-you-workspaces-fix draws it). */
-.state-dot.tone-ready {
-  --dot: var(--you);
-}
-
-.state-dot.tone-done {
-  --dot: var(--ok);
-}
-
-.state-dot.tone-failed {
-  --dot: var(--error);
-}
-
-/* Not running (V48): an empty ring. */
-.state-dot.tone-idle {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--dot, var(--faint));
-}
-
-/* Without motion, the spinner holds still: a comet, its own shape beside waiting's halo and
-   stopped's ring; its head at the top right, as Loader2's gap, not a "C" beside the name. */
 @media (prefers-reduced-motion: reduce) {
-  .state-dot.tone-hive::after,
-  .state-dot.tone-working::after,
-  .state-dot.tone-starting::after,
-  .state-dot.tone-cleaning::after,
-  .state-dot.merge-tone-wait::after {
+  .sidenav-pages a[data-state='waiting'],
+  .skeleton-row span {
     animation: none;
-    transform: rotate(45deg);
-  }
-
-  .workspace-skeleton {
-    animation-duration: 1ms;
-  }
-
-  .skeleton-card span {
-    animation: none;
-  }
-}
-
-/* A row's button holds the focus: the whole row shows it (V48). */
-.sidenav .workspace-row:has(.workspace-about:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.sidenav .workspace-row .workspace-about:focus-visible {
-  outline: none;
-}
-
-.sidenav .workspace-row.starting {
-  cursor: default;
-}
-
-/* A done workspace's or a landed merge's bin (V55): over the row's end, its time giving way while
-   it shows. */
-.sidenav .card-remove {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  width: 24px;
-  height: 24px;
-  transform: translateY(-50%);
-}
-
-.sidenav .ws-row.merge-card.removable {
-  padding-right: 32px;
-}
-
-/* Without hover (a touch screen) the bin always shows: the time gives way for good. */
-.sidenav .removable .ws-row-when {
-  visibility: hidden;
-}
-
-/* With hover, on the row's hover or its keyboard focus only: transparent, not hidden, so it keeps
-   its name for screen readers and its place in the Tab order. */
-@media (hover: hover) {
-  .sidenav .removable:not(:hover, :has(:focus-visible)) .card-remove {
-    opacity: 0;
-  }
-
-  .sidenav .removable:not(:hover, :has(:focus-visible)) .ws-row-when {
-    visibility: visible;
-  }
-}
-
-/* A row being cleaned up or its merge removed (V57), until the list drops it: disabled, its words
-   at half; no hover. */
-.sidenav .workspace-row.removing {
-  cursor: default;
-}
-
-.sidenav .workspace-row.removing:not(.picked):hover {
-  background: transparent;
-}
-
-.sidenav .removing .ws-row-title {
-  opacity: 0.5;
-}
-
-/* Hive's pill by the project's name (V92, decision 869; the kits' `.mode-pill`): Hive's crimson
-   as its identity, lit as the arrival ends. */
-.sidenav .hive-pill {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 20px;
-  padding: 0 8px 0 7px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--hive) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hive) 40%, transparent);
-  color: var(--hive-text);
-  font-size: var(--size-caps);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.sidenav .hive-pill svg {
-  width: 10px;
-  height: 10px;
-  fill: var(--hive);
-}
-
-/* Folded (wide windows only): a rail of icons, each workspace its state's icon. */
-@media (min-width: 900px) {
-  .sidenav.rail {
-    padding: 0 6px 8px;
-  }
-
-  .sidenav.rail .sidenav-label,
-  .sidenav.rail kbd,
-  .sidenav.rail .sidenav-waits,
-  .sidenav.rail .branches-count,
-  .sidenav.rail .ws-row-state,
-  .sidenav.rail .ws-row-branch,
-  .sidenav.rail .ws-row-when,
-  .sidenav.rail .workspaces-empty,
-  .sidenav.rail .workspaces-note,
-  .sidenav.rail .sidenav-hint,
-  .sidenav.rail .hive-none,
-  .sidenav.rail .card-remove {
-    display: none;
-  }
-
-  .sidenav.rail .sidenav-top,
-  .sidenav.rail .sidenav-heading {
-    flex-direction: column;
-    height: auto;
-    padding: 6px 0;
-  }
-
-  /* The proofs' rail (V93): its mark 12 px down, its icons 32 px and 4 apart. */
-  .sidenav.rail .sidenav-top {
-    padding: 12px 0 6px;
-  }
-
-  .sidenav.rail .sidenav-pages {
-    gap: 4px;
-  }
-
-  .sidenav.rail :is(.sidenav-pages, .sidenav-foot) a {
-    height: var(--height-tab);
-  }
-
-  .sidenav.rail .sidenav-brand {
-    flex: none;
-  }
-
-  .sidenav.rail :is(.sidenav-pages, .sidenav-foot) a {
-    position: relative;
-    justify-content: center;
-    padding: 0;
-  }
-
-  .sidenav.rail .sidenav-pages a .state-dot {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-  }
-
-  /* A waiting agent's dot: on the rail, where its word does not fit (V59). */
-  .sidenav.rail .sidenav-pages a .sidenav-waits + .state-dot {
-    display: block;
-  }
-
-  /* A group's heading is a hairline between its icons. */
-  .sidenav.rail .workspace-group h3 {
-    height: 1px;
-    margin: 8px 6px;
-    padding: 0;
-    overflow: hidden;
-    background: var(--line);
-  }
-
-  .sidenav.rail .workspace-group h3 > * {
-    display: none;
-  }
-
-  /* Its title stays for screen readers and the keyboard; the icon is what shows. */
-  .sidenav.rail .workspace-about,
-  .sidenav.rail .ws-row-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .sidenav.rail .workspace-row.ws-row {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    padding: 8px 0;
-  }
-
-  .sidenav.rail .ws-row-icon {
-    margin-top: 0;
   }
 }

@@ -192,7 +192,7 @@
 .monitor-headline {
   margin: 0;
   /* Under the folder's name, past Back (28 px and the head's 8 px gap). */
-  padding: 12px var(--card-pad) 0 calc(var(--card-pad) + 36px);
+  padding: 12px var(--pad) 0 calc(var(--pad) + 36px);
   color: var(--muted);
 }
 
@@ -205,7 +205,7 @@
   flex: 1;
   display: flex;
   min-height: 0;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
 }
 
 /* The map's card (V72), as the list's beside it; the list's handle is the gutter between them. */
@@ -227,7 +227,7 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  margin: 12px var(--card-pad) var(--card-pad);
+  margin: 12px var(--pad) var(--pad);
   overflow: hidden;
 }
 
@@ -532,7 +532,7 @@
 @media (max-width: 900px) {
   .monitor-body {
     flex-direction: column;
-    gap: var(--page-gap);
+    gap: 0px;
     overflow: auto;
   }
 

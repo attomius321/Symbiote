@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoreIcon } from './icons.js';
 import { tip } from './tip.js';
+import { glassRim } from './glass-rim.js';
 
 /** An entry of the "⋯" menu. */
 export interface MenuAction {
@@ -44,7 +45,7 @@ export function MoreActions({ actions }: { actions: MenuAction[] }) {
         <MoreIcon />
       </button>
       {open && (
-        <div className="more-menu" role="menu" aria-label="More actions">
+        <div ref={glassRim} className="more-menu over" role="menu" aria-label="More actions">
           {actions.map((action) => (
             <button
               key={action.label}

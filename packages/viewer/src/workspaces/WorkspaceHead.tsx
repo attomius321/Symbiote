@@ -5,11 +5,10 @@ import type { WorkspaceStart, TerminalAvailability, WorkspaceHiveDetail } from '
 import type { ReviewMark } from '../history/branchReviews.js';
 import { changedFiles, useChanges } from './ChangesPanel.js';
 import { HeadSteps } from './HeadSteps.js';
-import { BackIcon, BranchIcon, ChangesIcon, EditorIcon } from '../ui/icons.js';
+import { BackIcon, ChangesIcon, EditorIcon } from '../ui/icons.js';
 import { hivePipeline } from './hive-pipeline.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { PageHead } from '../ui/PageHead.js';
-import { KIND_ICONS } from './StartKinds.js';
 import { MoreActions, type MenuAction } from '../ui/MoreActions.js';
 import { MergeControl } from './MergeControl.js';
 import { openReview } from './review-open.js';
@@ -190,7 +189,6 @@ export function WorkspaceHead({
       (V89, decision 823). */}
       <PageHead
         className={`workspace-top tone-${row.next.chip.tone}`}
-        icon={(workspace.kind && KIND_ICONS[workspace.kind]) ?? <BranchIcon />}
         title={
           <>
             {/* HV10b: the issue it was started from, on the Issues page. */}

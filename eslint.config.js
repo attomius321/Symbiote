@@ -31,9 +31,9 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
   },
-  // The desktop app's start page: a classic script in its window.
+  // Classic scripts in a page: the desktop app's start page, the look before the first paint (V119).
   {
-    files: ['packages/desktop/start/**/*.js'],
+    files: ['packages/desktop/start/**/*.js', 'packages/viewer/public/*.js'],
     languageOptions: { globals: globals.browser, sourceType: 'script' },
   },
 );

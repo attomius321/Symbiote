@@ -13,7 +13,7 @@
 }
 
 .history-note {
-  margin: 0 var(--page-pad) 12px;
+  margin: 0 0px 12px;
   color: var(--muted);
   font-size: var(--size-small);
 }
@@ -28,8 +28,8 @@
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--page-gap);
-  padding: 0 var(--page-pad) var(--page-pad);
+  gap: 0px;
+  padding: 0 0px 0px;
 }
 
 .history-body.empty {
@@ -46,7 +46,7 @@
 
 /* Nothing to list or nothing picked: the card's words 16 px in, as every card's. */
 .history-none {
-  padding: var(--card-pad);
+  padding: var(--pad);
 }
 
 .history-none p {
@@ -61,7 +61,7 @@
 .history-list {
   min-height: 0;
   overflow: auto;
-  padding: var(--card-pad) 8px;
+  padding: var(--pad) 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
@@ -240,7 +240,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: var(--card-pad) var(--card-pad) 8px;
+  padding: var(--pad) var(--pad) 8px;
   background: var(--panel);
 }
 
@@ -330,11 +330,11 @@
 }
 
 .history-reading {
-  margin: var(--card-pad);
+  margin: var(--pad);
 }
 
 .history-workspace .workspace-body > .history-note {
-  margin: var(--card-pad);
+  margin: var(--pad);
 }
 
 /* Its changes fill the tab: the changes panel's card made the tab's content. */

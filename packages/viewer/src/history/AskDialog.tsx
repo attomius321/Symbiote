@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Notice } from '../shell/shell-context.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /**
  * What the page lists after the write: afresh, the cursor on HEAD (HEAD moved); in place (remote
@@ -69,7 +70,8 @@ export function AskDialog({
   return (
     <div className="dialog-backdrop">
       <form
-        className="dialog"
+        ref={glassRim}
+        className="dialog over"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ask-dialog-title"

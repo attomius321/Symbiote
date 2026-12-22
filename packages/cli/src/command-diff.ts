@@ -3,6 +3,7 @@
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   analyzeGit,
@@ -25,7 +26,9 @@ import {
   type Severity,
   type TsPlugin,
 } from '@symbiote/core';
+import { appearanceIn } from '@symbiote/nexus/appearance';
 import { codeQualityReport } from './codequality.js';
+import { symbioteConfigDir } from './config-dir.js';
 import { formatAnalysis } from './format.js';
 import { frameworkHints, loadPlugins } from './plugins.js';
 import { startViewServer } from './server.js';
@@ -245,6 +248,7 @@ export async function serve(
     ...(review ? { review } : {}),
     ...(pullRequest ? { pullRequest } : {}),
     open: vsCodeOpener(repo, ctx.env),
+    appearance: appearanceIn(symbioteConfigDir(ctx.env, process.platform, homedir())),
     hive: repositoryHive(repo, defaultCacheDir(ctx.env)),
     ...(ctx.log ? { log: ctx.log } : {}),
   });

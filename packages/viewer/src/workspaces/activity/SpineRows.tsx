@@ -15,7 +15,7 @@ import {
   NucleusIcon,
   QuestionIcon,
   ReviewIcon,
-  WorkingIcon,
+  SpinIcon,
 } from '../../ui/icons.js';
 import { markdownLine, markdownNodes, type Lexer } from '../../ui/markdown.js';
 import { StatusLabel } from '../../ui/StatusLabel.js';
@@ -228,7 +228,7 @@ export function FoldRow({
       <When {...(row.start ? { at: row.start } : {})} {...(ms !== undefined ? { took: ms } : {})} />
       <span className="activity-rail" aria-hidden="true">
         <span className="activity-tile spine-fold-tile">
-          {row.running ? <WorkingIcon /> : <ActivityIcon />}
+          {row.running ? <SpinIcon /> : <ActivityIcon />}
         </span>
       </span>
       <button

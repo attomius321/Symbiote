@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, DownloadIcon } from '../../ui/icons.js';
 import { tip } from '../../ui/tip.js';
+import { glassRim } from '../../ui/glass-rim.js';
 
 /** How long "Copied" stays on the button. */
 const SAID_MS = 2500;
@@ -82,7 +83,7 @@ export function ExportMenu({ from }: { from: string }) {
         </span>
       </button>
       {open && (
-        <div className="more-menu" role="menu" aria-label="Export">
+        <div ref={glassRim} className="more-menu over" role="menu" aria-label="Export">
           <a
             role="menuitem"
             href={exportAddress(from, 'markdown')}

@@ -6,6 +6,7 @@ import { syncWords } from './details.js';
 import { ChevronIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 export type SyncRun = 'fetch' | 'pull' | 'push';
 
@@ -86,7 +87,12 @@ export function SyncBar({
           <ChevronIcon open />
         </button>
         {open && (
-          <span className="more-menu git-pull-menu" role="menu" aria-label="Pull">
+          <span
+            ref={glassRim}
+            className="more-menu git-pull-menu over"
+            role="menu"
+            aria-label="Pull"
+          >
             {MODES.map(({ mode, label, about }) => (
               <button
                 key={mode}

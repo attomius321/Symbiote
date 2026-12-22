@@ -70,7 +70,7 @@
   justify-content: space-between;
   gap: 12px;
   min-height: var(--height-bar);
-  padding: 4px var(--card-pad);
+  padding: 4px var(--pad);
   border-bottom: 1px solid var(--line);
 }
 
@@ -132,7 +132,7 @@
   align-items: center;
   gap: 10px;
   min-height: var(--height-tab);
-  margin: 12px var(--card-pad) 0;
+  margin: 12px var(--pad) 0;
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -206,7 +206,7 @@
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 12px var(--card-pad) 24px;
+  padding: 12px var(--pad) 24px;
   overflow: auto;
   list-style: none;
   interpolate-size: allow-keywords;

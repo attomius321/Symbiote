@@ -18,7 +18,7 @@
   flex: 1;
   display: flex;
   min-height: 0;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
 }
 
 /* The canvas's card: its edge an outline, so React Flow's origin stays on the card's (V61). */
@@ -87,7 +87,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  height: var(--height-top);
+  height: var(--height-toolbar);
   padding: 0 12px 0 16px;
   border-top: 1px solid var(--line);
   background: var(--panel);
@@ -967,7 +967,7 @@
 
 .live-body {
   position: relative;
-  gap: var(--page-gap);
+  gap: 0px;
 }
 
 .live-details {
@@ -989,8 +989,8 @@
   position: absolute;
   z-index: 5;
   top: 12px;
-  right: calc(var(--page-pad) + 12px);
-  bottom: calc(var(--page-pad) + var(--height-top) + 12px);
+  right: calc(0px + 12px);
+  bottom: calc(0px + var(--height-toolbar) + 12px);
   width: min(440px, 45%);
   box-shadow: var(--shadow-floating);
 }
@@ -1000,8 +1000,8 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: var(--card-head);
-  padding: 0 8px 0 var(--card-pad);
+  height: var(--height-bar);
+  padding: 0 8px 0 var(--pad);
   border-bottom: 1px solid var(--line);
   font-size: var(--size-small);
   white-space: nowrap;
@@ -1026,7 +1026,7 @@
 
 .live-details-top,
 .live-details-section {
-  padding: 14px var(--card-pad);
+  padding: 14px var(--pad);
   border-bottom: 1px solid var(--line);
 }
 
@@ -1403,7 +1403,7 @@ button.live-row:hover {
   width: max-content;
   max-width: 420px;
   padding: 10px 12px;
-  border: 1px solid var(--menu-line);
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
   box-shadow: var(--shadow-floating);
@@ -1524,7 +1524,7 @@ button.live-row:hover {
 }
 
 .live-error {
-  margin: 0 var(--page-pad) var(--page-gap);
+  margin: 0 0px 0px;
 }
 
 /* How a group's state looks (decision 1181): an edge, a ground, never its size or place. */
@@ -1672,8 +1672,8 @@ button.live-row:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--height-top);
-  padding: 0 var(--card-pad);
+  height: var(--height-toolbar);
+  padding: 0 var(--pad);
   overflow: hidden;
   border-bottom: 1px solid var(--line);
   background: var(--panel);

@@ -25,7 +25,7 @@ import { useHive } from '../shell/hive.js';
 import { useShell } from '../shell/shell-context.js';
 import { getJson } from '../ui/http.js';
 import { PageHead } from '../ui/PageHead.js';
-import { OrbitIcon, PlusIcon, PowerIcon } from '../ui/icons.js';
+import { PlusIcon, PowerIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { liveWiresAt, nextChangeIn } from './live-age.js';
@@ -289,7 +289,6 @@ export function LivePage() {
     <div className="live">
       <PageHead
         className="live-head"
-        icon={<OrbitIcon />}
         title="Live"
         line={
           <span className="live-head-line">

@@ -191,6 +191,29 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
   }
 }
 
+/**
+ * The same in a sidenav row (V119): the state beside its branch, in few words, its round from the
+ * second on; and how long what Hive runs now has taken, or its writer's turn.
+ */
+export function hiveRowState(
+  workspace: WorkspaceSummary,
+  now = Date.now(),
+): { state: string; time?: string } {
+  const { word, tone, detail } = hiveRowWords(workspace, now);
+  const hive = workspace.hive;
+  if (!hive || tone !== 'run') {
+    // Under "Stopped", why it stopped; a pause, until when.
+    if (word === 'Stopped') return { state: `${detail[0]?.toUpperCase() ?? ''}${detail.slice(1)}` };
+    return { state: word === 'Paused' ? `Paused, ${detail}` : word };
+  }
+  const round = hive.round > 1 && word !== 'Landing' ? `, round ${hive.round}` : '';
+  const since = hive.live?.started ?? (word === 'Writing' ? workspace.activity?.since : undefined);
+  return {
+    state: `${word.replace(/ (\d+)\/(\d+)$/, ' $1 of $2')}${round}`,
+    ...(since ? { time: clockWords(now - Date.parse(since)) } : {}),
+  };
+}
+
 /** Whether a workspace's card offers Clean up (V55): once it is merged, the Done group's. */
 export const cleanableOnCard = (row: WorkspaceRow): boolean => row.next.group === 'done';
 

@@ -35,7 +35,7 @@
 
 .start-error {
   margin: 0 0 12px;
-  padding: 0 var(--page-pad);
+  padding: 0 0px;
   white-space: pre-wrap;
 }
 
@@ -45,14 +45,14 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
 }
 
 .start-columns {
   flex: 1 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--page-gap);
+  gap: 0px;
 }
 
 /* Wide, the proof's two columns: the brief, then the run at 380 px. */
@@ -87,7 +87,7 @@
 .start-run {
   display: flex;
   flex-direction: column;
-  gap: var(--page-gap);
+  gap: 0px;
   min-width: 0;
 }
 
@@ -101,7 +101,7 @@
 }
 
 .start-card .card-head {
-  min-height: var(--card-head);
+  min-height: var(--height-bar);
 }
 
 .start-card-control {
@@ -381,7 +381,7 @@
   position: relative;
   flex: none;
   align-items: stretch;
-  min-height: var(--card-head);
+  min-height: var(--height-bar);
   padding: 0 8px;
   border-bottom: 1px solid var(--line);
 }
@@ -624,7 +624,7 @@
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--card-head);
+  min-height: var(--height-bar);
   padding: 0 12px;
   border: 0;
   border-radius: 8px;
@@ -680,7 +680,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: var(--card-head);
+  min-height: var(--height-bar);
   padding: 0 8px 0 12px;
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px var(--line-2);

@@ -28,9 +28,9 @@
 .commits-body {
   flex: 1;
   display: flex;
-  gap: var(--page-gap);
+  gap: 0px;
   min-height: 0;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
   position: relative;
 }
 
@@ -66,7 +66,7 @@
   align-items: center;
   gap: 6px 12px;
   margin: 0;
-  padding: 4px var(--card-pad);
+  padding: 4px var(--pad);
   background: var(--panel);
   font-size: var(--size-body);
   font-weight: normal;

@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="./src/shell/favicon.png" />
     <link
       rel="preload"
-      href="./node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"
+      href="./node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -20,32 +20,8 @@
       type="font/woff2"
       crossorigin
     />
-    <script>
-      // The theme before the first paint (V29b): what Settings' Appearance kept, else dark.
-      (function () {
-        var theme = null;
-        try {
-          theme = localStorage.getItem('symbiote.viewer.theme');
-        } catch (e) {}
-        document.documentElement.dataset.theme =
-          theme === 'light' || theme === 'system' ? theme : 'dark';
-        // The text size (V87c): a step smaller or larger than the default, as Appearance kept it.
-        var size = null;
-        try {
-          size = localStorage.getItem('symbiote.viewer.text-size');
-        } catch (e) {}
-        if (size === 'compact' || size === 'large')
-          document.documentElement.dataset.textSize = size;
-        // In Symbiote's window (N1c), its title bar is the page's: marked before the first paint. On
-        // Linux its frame is too (N1d): rounded corners, square while the window fills the screen.
-        var app = window.symbioteApp;
-        if (app) document.documentElement.dataset.app = app.platform;
-        if (app && app.frame === 'own') {
-          document.documentElement.dataset.frame = 'own';
-          document.documentElement.dataset.window = app.maximized ? 'maximized' : 'normal';
-        }
-      })();
-    </script>
+    <!-- The look before the first paint (V119): theme, text size, background, accent, frame. -->
+    <script src="/look.js"></script>
   </head>
   <body>
     <div id="root"></div>

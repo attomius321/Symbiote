@@ -48,7 +48,7 @@
 
 .commits-main.below {
   flex-direction: column;
-  gap: var(--page-gap);
+  gap: 0px;
 }
 
 .git-details {
@@ -82,7 +82,7 @@
 @container git-body (max-width: 1120px) {
   .commits-main {
     flex-direction: column;
-    gap: var(--page-gap);
+    gap: 0px;
   }
 
   .commits-main > .commits-card {
@@ -104,7 +104,7 @@
 .git-details-head {
   align-items: center;
   gap: 8px 12px;
-  padding: 4px 8px 4px var(--card-pad);
+  padding: 4px 8px 4px var(--pad);
   background: var(--panel);
 }
 
@@ -274,7 +274,7 @@
 .git-shown-head {
   align-items: center;
   gap: 12px;
-  padding: 4px 8px 4px var(--card-pad);
+  padding: 4px 8px 4px var(--pad);
   background: var(--panel);
   font-size: var(--size-small);
 }

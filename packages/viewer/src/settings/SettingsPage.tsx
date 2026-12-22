@@ -6,7 +6,6 @@ import { useShell } from '../shell/shell-context.js';
 import { LibraryPage } from './LibraryPage.js';
 import { HivePage } from './HivePage.js';
 import { StartConfirm } from './StartConfirm.js';
-import { useHive } from '../shell/hive.js';
 import {
   APPEARANCE,
   CHECKS,
@@ -27,7 +26,7 @@ import {
 } from './settings.js';
 import { checksEdited } from './checks.js';
 import { ChecksPage, type ChecksNotice } from './ChecksPage.js';
-import { useAlphaCeph } from '../shell/names.js';
+import { useHive } from '../shell/hive.js';
 import {
   AdviceIcon,
   AgentIcon,
@@ -55,7 +54,6 @@ import {
   PushIcon,
   RefactorIcon,
   SearchIcon,
-  SettingsIcon,
   SparklesIcon,
   SpikeIcon,
   WaitingIcon,
@@ -186,7 +184,6 @@ export function SettingsPage() {
   const [folds, setFolds] = useState(readFolds);
   const hive = useHive();
   // Nucleus's name: Alpha Ceph's once the sidenav plays its change (V86, decision 731).
-  const alpha = useAlphaCeph();
 
   const loadChecks = useCallback(async () => {
     try {
@@ -222,8 +219,8 @@ export function SettingsPage() {
   }, [load]);
 
   const sections = useMemo(
-    () => settingsNav(settings?.prompts ?? null, { hive, alpha }),
-    [settings, hive, alpha],
+    () => settingsNav(settings?.prompts ?? null, { hive, alpha: hive }),
+    [settings, hive],
   );
   const shown = useMemo(() => filterNav(sections, query), [sections, query]);
   // The list scrolls on its own when it is taller than its card (V62): the entry open, from the
@@ -423,7 +420,6 @@ export function SettingsPage() {
       {/* The person's mockup (V62): the page's icon, its title and a line under it. */}
       <PageHead
         className="settings-bar"
-        icon={<SettingsIcon />}
         title="Settings"
         // The proofs' line, by mode (V93, proofs 04 and 11).
         line={
@@ -512,12 +508,12 @@ export function SettingsPage() {
             // would be refused as changed since.
             <AgentPage
               key={current.key}
-              name={agentName(current.agent, alpha)}
-              settings={agentSettings(current.agent, alpha)}
+              name={agentName(current.agent, hive)}
+              settings={agentSettings(current.agent, hive)}
               onSaved={() => void load()}
               onBack={back}
               {...(current.agent === 'Nucleus'
-                ? { rows: <StartConfirm name={agentName(current.agent, alpha)} /> }
+                ? { rows: <StartConfirm name={agentName(current.agent, hive)} /> }
                 : {})}
               {...(current.agent === 'Reviewer'
                 ? {

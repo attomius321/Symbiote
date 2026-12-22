@@ -11,6 +11,7 @@ import {
 } from './git-api.js';
 import { shortSha } from './commits.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /** What the dialog does: at a commit, or to a branch or tag by name. */
 export type RefAction =
@@ -97,7 +98,8 @@ export function RefDialog({
   return (
     <div className="dialog-backdrop">
       <form
-        className="dialog"
+        ref={glassRim}
+        className="dialog over"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ref-dialog-title"

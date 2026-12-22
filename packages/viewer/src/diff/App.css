@@ -85,7 +85,7 @@
   position: relative;
   min-height: 0;
   display: flex;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
 }
 
 /* The canvas, a card (V61) with its legend at its foot (V72): what the panels leave, never under
@@ -112,7 +112,7 @@
 .canvas-card > .canvas-waiting {
   flex: 1;
   margin: 0;
-  padding: var(--card-pad);
+  padding: var(--pad);
 }
 
 /* A newer layout is being made off the main thread; the one drawn stays usable. */
@@ -151,7 +151,7 @@
   align-items: center;
   column-gap: 16px;
   row-gap: 4px;
-  padding: 6px var(--card-pad);
+  padding: 6px var(--pad);
   border-top: 1px solid var(--line);
   background: var(--panel);
   color: var(--muted);

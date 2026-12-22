@@ -40,9 +40,7 @@ import { Resizer } from '../ui/Resizer.js';
 import { DiffKeys, Sidebar, type SidebarTab } from './Sidebar.js';
 import { Help } from '../ui/Help.js';
 import { PageHead } from '../ui/PageHead.js';
-import { ReviewIcon, SymbioteMark } from '../ui/icons.js';
 import { browserStore } from './store.js';
-import { WindowButtons } from '../shell/TitleBar.js';
 import { useLayout } from '../graph/useLayout.js';
 import { loadWidths, saveWidth, withWidth, type Widths } from '../ui/widths.js';
 import { Loading } from '../ui/Loading.js';
@@ -427,7 +425,6 @@ export function App() {
           With no shell (symbiote pr) it is the window's title bar, Symbiote's S its icon (N1d). */}
       <PageHead
         className="bar"
-        icon={inView ? <ReviewIcon /> : <SymbioteMark />}
         title={title}
         line={
           analyzing && analyzedPair ? (
@@ -497,14 +494,12 @@ export function App() {
         }
         end={
           // Files and Graph at the head's end (V76c, decision 568): the actions before it change
-          // with the page, and wrap under the title on their own; it stays put. The window's
-          // buttons stay last.
-          state.status === 'ready' || !inView || (analyzing && served) ? (
+          // with the page; it stays put.
+          state.status === 'ready' || (analyzing && served) ? (
             <>
               {(state.status === 'ready' || (analyzing && served)) && (
                 <PageSwitch page={page} onPage={follow} building={!!analyzing} />
               )}
-              {!inView && <WindowButtons />}
             </>
           ) : undefined
         }

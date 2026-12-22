@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Help } from '../ui/Help.js';
 import { PageHead } from '../ui/PageHead.js';
-import { NucleusIcon } from '../ui/icons.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import {
   folderName,
@@ -54,7 +53,6 @@ export function NucleusPage() {
           conversation at the right. */}
       <PageHead
         className="nucleus-head"
-        icon={<NucleusIcon />}
         title={name}
         titleId="nucleus-title"
         beside={

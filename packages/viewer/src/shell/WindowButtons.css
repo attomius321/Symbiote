@@ -1,0 +1,57 @@
+/* The window's buttons (WindowButtons.tsx): 12 px, 20 apart, each a target the height of the bar's
+   controls; their signs under the pointer; grey while another window is in front. */
+.window-buttons {
+  display: flex;
+  flex: none;
+}
+
+.window-buttons button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: var(--height-control);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.window-buttons svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+}
+
+.window-buttons circle {
+  fill: var(--dot);
+  stroke: rgb(0 0 0 / 0.24);
+  stroke-width: 0.5;
+}
+
+.window-buttons path {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.62);
+  stroke-linecap: round;
+  stroke-width: 1.2;
+  opacity: 0;
+}
+
+.window-buttons:is(:hover, :focus-within) path {
+  opacity: 1;
+}
+
+.window-close {
+  --dot: #ff5f57;
+}
+
+.window-minimize {
+  --dot: #febc2e;
+}
+
+.window-zoom {
+  --dot: #28c840;
+}
+
+:root[data-window-focus='away'] .window-buttons:not(:hover) button {
+  --dot: var(--fill-3);
+}

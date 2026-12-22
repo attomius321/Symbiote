@@ -1,57 +1,43 @@
-/* The "⋯" menu of a page's rare actions (MoreActions.tsx); its glass is the menus'
+/* The "⋯" menu of a page's rarer actions (MoreActions.tsx); its ground and its lines are the menus'
    (controls.css). */
-
 .more-actions {
   position: relative;
 }
 
 .more-menu {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 7px);
   right: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  min-width: 180px;
-  padding: 4px;
+  min-width: 200px;
+  transform-origin: 80% 0;
 }
 
-.more-menu button {
-  height: var(--height-row);
-  padding: 0 8px;
+.more-menu :is(button, a) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: none;
   color: var(--text);
   font-size: var(--size-small);
-  font-weight: 450;
   text-align: left;
-  cursor: pointer;
-}
-
-/* A link in a menu (V84: a download) is drawn as its buttons are. */
-.more-menu a {
-  display: flex;
-  align-items: center;
-  height: var(--height-row);
-  padding: 0 8px;
-  border-radius: 8px;
-  color: var(--text);
-  font-size: var(--size-small);
-  font-weight: 450;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.more-menu button:hover,
-.more-menu button:focus-visible,
-.more-menu a:hover,
-.more-menu a:focus-visible {
+.more-menu :is(button, a):is(:hover, :focus-visible):not(:disabled) {
   outline: none;
-  background: var(--menu-hover);
+  background: var(--primary);
+  color: var(--primary-text);
 }
 
 .more-menu button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  color: var(--faint);
 }

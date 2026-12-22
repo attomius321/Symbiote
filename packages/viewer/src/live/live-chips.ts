@@ -4,7 +4,7 @@
 // chip goes as near its port as the others let it, in the ports' order, `CHIP_APART` apart, inside
 // its row. When they do not fit, chips fold to their icon (their words in a tooltip): the faded
 // first, then the oldest, holds last; the newest keeps its words, cut to the room left as a last
-// resort. Pure: the words' widths come from Geist's advances as Chromium lays them out (whole
+// resort. Pure: the words' widths come from Inter's advances as Chromium lays them out (whole
 // pixels on Linux), measured at the three caption sizes Settings' text size gives.
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -54,37 +54,37 @@ const AGE_GAP = 6;
 const LEAST_WORDS = 40;
 
 /**
- * Geist's advances in whole pixels for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at
+ * Inter's advances in whole pixels for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at
  * weight 500 (a chip's words), as Chromium lays them out on Linux at the caption's 12, 13 and 14
- * px. Measured with a span of 20 of each character (V112c journal); a string's width is their sum
+ * px. Measured with a span of 20 of each character (V112c and V119 journals); a string's width is their sum
  * within a pixel or two.
  */
 const EXTRA = ['·', '’', '…', '→', '−', ' ', '—', '–'];
 const ADVANCES: Record<number, readonly number[]> = {
   12: [
-    3, 3, 4, 6, 8, 10, 8, 2, 3, 3, 5, 7, 3, 5, 3, 5, 8, 5, 8, 8, 8, 8, 7, 6, 7, 7, 4, 4, 7, 7, 7, 7,
-    11, 8, 8, 9, 8, 7, 7, 9, 9, 3, 7, 8, 7, 11, 9, 9, 8, 9, 8, 8, 7, 8, 8, 12, 8, 7, 7, 4, 5, 4, 5,
-    7, 3, 7, 7, 7, 7, 7, 4, 7, 7, 3, 3, 6, 3, 11, 7, 7, 7, 7, 5, 6, 5, 7, 7, 10, 6, 7, 7, 5, 3, 5,
-    6, 3, 3, 7, 7, 6, 3, 11, 7,
+    3, 4, 6, 8, 8, 12, 8, 4, 4, 4, 6, 8, 4, 6, 4, 4, 8, 5, 7, 8, 8, 7, 8, 7, 8, 8, 4, 4, 8, 8, 8, 6,
+    12, 9, 8, 9, 9, 7, 7, 9, 9, 3, 7, 8, 7, 11, 9, 9, 8, 9, 8, 8, 8, 9, 9, 12, 8, 8, 8, 4, 3, 4, 6,
+    6, 4, 7, 7, 7, 7, 7, 5, 7, 7, 3, 3, 7, 3, 11, 7, 7, 7, 7, 5, 6, 4, 7, 7, 10, 7, 7, 7, 5, 4, 5,
+    8, 4, 3, 11, 7, 8, 3, 12, 6,
   ],
   13: [
-    3, 3, 5, 7, 8, 11, 8, 2, 4, 4, 6, 7, 3, 5, 3, 5, 9, 4, 8, 8, 8, 8, 8, 7, 8, 8, 4, 4, 7, 7, 7, 7,
-    12, 9, 9, 9, 9, 8, 8, 9, 9, 4, 8, 9, 8, 12, 10, 10, 9, 10, 9, 9, 7, 9, 9, 13, 8, 8, 7, 5, 5, 5,
-    6, 7, 3, 7, 8, 7, 8, 7, 4, 8, 8, 3, 4, 7, 4, 12, 8, 8, 8, 8, 5, 7, 5, 8, 7, 11, 7, 7, 7, 5, 4,
-    5, 7, 3, 3, 8, 8, 7, 3, 12, 8,
+    3, 4, 6, 8, 8, 13, 9, 4, 5, 5, 7, 9, 4, 6, 4, 5, 8, 5, 8, 8, 9, 8, 8, 7, 8, 8, 4, 4, 9, 9, 9, 7,
+    13, 9, 9, 10, 9, 8, 8, 10, 10, 4, 7, 9, 7, 12, 10, 10, 8, 10, 8, 8, 8, 10, 9, 13, 9, 9, 8, 5, 4,
+    5, 6, 6, 4, 7, 8, 8, 8, 8, 4, 8, 8, 3, 3, 7, 3, 12, 8, 8, 8, 8, 5, 7, 4, 8, 7, 11, 7, 7, 7, 6,
+    5, 6, 9, 4, 4, 12, 8, 9, 3, 13, 7,
   ],
   14: [
-    3, 3, 5, 7, 9, 11, 9, 3, 4, 4, 6, 8, 3, 6, 3, 5, 9, 5, 9, 9, 9, 9, 8, 7, 9, 8, 4, 4, 8, 8, 8, 8,
-    13, 10, 10, 10, 10, 9, 8, 10, 10, 4, 9, 9, 8, 12, 10, 11, 9, 10, 10, 9, 8, 10, 10, 14, 9, 8, 8,
-    5, 5, 5, 6, 8, 4, 8, 9, 8, 9, 8, 5, 9, 8, 4, 4, 8, 4, 12, 8, 8, 9, 9, 5, 8, 5, 8, 8, 12, 8, 8,
-    8, 6, 4, 6, 7, 3, 3, 9, 8, 7, 3, 13, 8,
+    4, 4, 7, 9, 9, 14, 9, 4, 5, 5, 7, 9, 4, 6, 4, 5, 9, 6, 9, 9, 9, 8, 9, 8, 9, 9, 4, 4, 9, 9, 9, 7,
+    14, 10, 9, 10, 10, 8, 8, 10, 10, 4, 8, 10, 8, 13, 11, 11, 9, 11, 9, 9, 9, 10, 10, 14, 10, 10, 9,
+    5, 4, 5, 7, 6, 5, 8, 9, 8, 9, 8, 4, 9, 8, 4, 4, 8, 4, 12, 8, 8, 9, 9, 5, 8, 5, 8, 8, 12, 8, 8,
+    8, 6, 5, 6, 9, 4, 4, 13, 8, 9, 4, 14, 7,
   ],
 };
 /** An age's characters at weight 400 with tabular figures: a digit, the space, ':', 's'. */
 const AGE: Record<number, { digit: number; space: number; colon: number; s: number }> = {
-  12: { digit: 7, space: 3, colon: 4, s: 6 },
-  13: { digit: 8, space: 3, colon: 4, s: 7 },
-  14: { digit: 8, space: 4, colon: 4, s: 7 },
+  12: { digit: 8, space: 3, colon: 3, s: 6 },
+  13: { digit: 8, space: 3, colon: 3, s: 7 },
+  14: { digit: 9, space: 4, colon: 4, s: 7 },
 };
 
 const sizeOf = (size: number) => (size <= 12 ? 12 : size >= 14 ? 14 : 13);

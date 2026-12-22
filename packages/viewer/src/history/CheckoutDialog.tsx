@@ -2,6 +2,7 @@ import type { WorkingState } from '@symbiote/core';
 import { changesNote, type CheckoutChoice } from './checkout.js';
 import { RefBadge } from './RowMenu.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /** How the confirmation names a target's kind. */
 const KINDS: Record<CheckoutChoice['ref']['kind'], string> = {
@@ -35,7 +36,8 @@ export function CheckoutDialog({
   return (
     <div className="dialog-backdrop">
       <div
-        className="dialog"
+        ref={glassRim}
+        className="dialog over"
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"

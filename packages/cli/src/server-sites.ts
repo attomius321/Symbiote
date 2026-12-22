@@ -43,6 +43,7 @@ import {
   type ServerHttp,
 } from './server-http.js';
 import type { ServerHive } from './server-hive.js';
+import type { ServerAppearance } from './server-appearance.js';
 
 /** Most a file's diff may weigh on the Files page (V60, decision 436): more would stall it. */
 const MAX_FILE_DIFF_BYTES = 5 * 2 ** 20;
@@ -102,7 +103,11 @@ export function serverSites(
     writable,
     refused,
     hiveOn,
-  }: Pick<ServerHttp, 'writable' | 'refused'> & Pick<ServerHive, 'hiveOn'>,
+    withLook,
+    ownPicture,
+  }: Pick<ServerHttp, 'writable' | 'refused'> &
+    Pick<ServerHive, 'hiveOn'> &
+    Pick<ServerAppearance, 'withLook' | 'ownPicture'>,
 ) {
   const { options, repository, viewerFiles, pairSites, opened, reviewSites, sites } = ctx;
   /** The viewer and its API for one graph (or none: the commits page). */
@@ -207,8 +212,9 @@ export function serverSites(
   }
 
   /**
-   * Static viewer files, as the server started with them: nothing outside the viewer folder. The
-   * page marked for Hive mode's look while it is on (decision 612).
+   * Static viewer files, as the server started with them: nothing outside the viewer folder, but
+   * the person's own background. The page marked for Hive mode's look while it is on (decision
+   * 612), and with this machine's look (V119).
    */
   async function serveFile(res: ServerResponse, pathname: string): Promise<void> {
     let decoded: string;
@@ -220,10 +226,14 @@ export function serverSites(
     const relative = normalize(decoded).replace(/^[/\\]+/, '') || 'index.html';
     const path = join(options.viewerDir, relative);
     const body = viewerFiles.get(path);
-    if (!body) return send(res, 404, 'not found');
+    if (!body) {
+      if (await ownPicture(res, relative.replaceAll('\\', '/'))) return;
+      return send(res, 404, 'not found');
+    }
     const type = TYPES[extname(path)] ?? 'application/octet-stream';
-    if (relative === 'index.html' && (await hiveOn())) {
-      return send(res, 200, withHive(body.toString('utf8')), type);
+    if (relative === 'index.html') {
+      const page = await withLook(body.toString('utf8'));
+      return send(res, 200, (await hiveOn()) ? withHive(page) : page, type);
     }
     return send(res, 200, body, type);
   }

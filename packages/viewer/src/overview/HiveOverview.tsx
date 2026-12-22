@@ -24,7 +24,6 @@ import {
   CoinsIcon,
   DoneIcon,
   ForwardIcon,
-  HexagonIcon,
   MergeIcon,
   PlusIcon,
   RunningIcon,
@@ -133,7 +132,6 @@ export function HiveOverview() {
     <div className="overview" data-mode="hive">
       <PageHead
         className="overview-head"
-        icon={<HexagonIcon />}
         title="Overview"
         line={
           <>

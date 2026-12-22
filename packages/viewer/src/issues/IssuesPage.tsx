@@ -173,7 +173,6 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
     >
       <PageHead
         className="issues-head"
-        icon={<IssuesIcon />}
         title="Issues"
         beside={
           <Help label="About Issues">

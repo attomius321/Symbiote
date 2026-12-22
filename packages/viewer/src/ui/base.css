@@ -1,65 +1,59 @@
-/* The look (V29b): after the reference — dark by default, dense, flat, hairline lines — in one
-   font pair served by Symbiote. Font names cost on Linux, where Chromium asks fontconfig (V29a: 850–
-   900 ms before History's first rows): no system family is named, and not sans-serif after
-   Geist either (matched as a name, 283 ms a time, four times before the first paint). monospace
-   matches in a millisecond, and its font here (DejaVu Sans Mono) has what Geist lacks (✓ ⚙ ↻):
-   a glyph found nowhere in the stack is a search of every font (~100 ms; marking reviewed took
-   250 ms instead of 33). */
+/* The look (V119, spikes/native-mac-design): one Mac window. Neutral greys, one accent, words for
+   states; panes that meet at a hairline. These are the solid values; `glass.css` lays the glass over
+   them. A role keeps its name in both (test/tokens.test.ts holds every pair of colours). */
+
+/* What both themes share. Font names cost on Linux, where Chromium asks fontconfig (V29a: 850–900 ms
+   before History's first rows): no system family is named, and not sans-serif after Inter either
+   (matched as a name, 283 ms a time). monospace matches in a millisecond, and its font here (DejaVu
+   Sans Mono) has what Inter lacks (⚙ ↻): a glyph found nowhere in the stack is a search of every
+   font (~100 ms). */
 :root {
-  --sans: 'Geist Variable', monospace;
+  --sans: 'Inter Variable', monospace;
   --mono: 'Geist Mono Variable', monospace;
-  /* The type scale (V32): one step above V29b's dense 13 px body, which was too small to read; V61 a
-     pixel more each. V85 (decisions 708, 709) took VS Code's 13 px; too small again on the
-     person's 27-inch 1440p screen at 100 %, where a px is 0.233 mm. V87 (decision 760): their design
-     B, 15 px body and nothing under Windows' 12 px; code 14 beside it. Every text is sized from it
-     (test/tokens.test.ts) and every line follows its size; hierarchy is by weight and colour more
-     than size. Settings' text size (V87c) moves it a step; the graph keeps V32's (`.react-flow`). */
-  --size-caps: 12px; /* uppercase labels (a symbol's kind), one-glyph marks */
-  --size-caption: 13px; /* captions, chips, badges, counts, key caps, category labels */
-  --size-small: 14px; /* secondary: buttons, menu items, paths, the status bar */
-  --size-body: 15px; /* rows, nav, tabs, body text, editors */
-  --size-title: 18px; /* titles: a page's, a dialog's, a symbol's in its panel */
+  /* The type scale: the person's design B (V87, decision 760), nothing under 12 px. Every text is
+     sized from it and every line follows its size. Settings' text size (V87c) moves it a step; the
+     graph keeps V32's (`.react-flow`). */
+  --size-caps: 12px; /* captions of captions, one-glyph marks */
+  --size-caption: 13px; /* secondary: a subtitle, a time, a count, a section's name */
+  --size-small: 14px; /* controls, tables, a file's row */
+  --size-body: 15px; /* rows, names, body text, editors, the toolbar's title */
+  --size-title: 17px; /* a dialog's title, a picked thing's name */
+  --size-heading: 22px; /* the heading of a page's own text */
   --size-code: 14px; /* code: a diff's lines, a file, a commit's message in mono */
-  --size-figure: 26px; /* a figure's number (V91, the kits' `--size-metric`): the Overviews' */
-  /* The page frame (V72, decisions 507–509): every page the whole main area, its head
-     (`ui/page.css`) and its cards the same distance from the area's edges, from each other and
-     from their contents on every page; one form rhythm. One value for both themes. V85 (decision
-     713): VS Code's tighter spacing. */
-  --page-pad: 12px; /* the main area's edges to its cards and the head's contents */
-  --page-gap: 8px; /* between two cards; a resizer lies in it */
-  --page-head: 40px; /* the head's two lines: the title and the line under it */
-  --card-pad: 12px; /* a card's edge to its contents, its head's and its body's */
-  --card-head: 40px; /* a card's head: its tabs, or a title and actions (V93: the kits' 40; 37 from V85) */
-  --field-label-gap: 4px; /* a label to its field */
-  --field-gap: 14px; /* a field to the next label */
-  /* Heights (V85, decisions 710–712): VS Code's density, each a step below V72's. V87 (decision
-     761): rows and small controls 24 px, WCAG 2.2's target size (2.5.8); the rest a step for 15 px
-     text. Every control, row and bar takes one; a height of 28 to 56 px in px is refused
-     (test/tokens.test.ts). */
-  --height-row: 24px; /* a list's row, a small control, an icon button (22 in V85, 28 before) */
-  --height-control: 28px; /* buttons, inputs, selects, a list's taller row (26; 32) */
-  --height-tall: 30px; /* a tall control: a page's actions, a sidenav entry (28; 36) */
-  --height-tab: 32px; /* tabs and kinds in a head, a tile (30; 40) */
-  --height-bar: 36px; /* a bar over a card (34; 44) */
-  --height-top: 40px; /* the Monitor's bar (52 before V85) */
-  --height-nav-top: 52px; /* the sidenav's top: the kits' `.nav-top` (V93) */
-  --height-head: 64px; /* a page's head: the kits' `.head` (V93) */
-  --height-table-row: 54px; /* a table's row of two lines (V91, the kits' `.tr`) */
-  --height-table-line: 40px; /* a table's row of one line (V91, the kits' `.tr.compact`) */
+  /* Heights: every control, row and bar takes one (test/tokens.test.ts); 24 px is WCAG 2.2's target
+     size (V87, decision 761). */
+  --height-row: 24px; /* a small control, an icon button in a row */
+  --height-control: 28px; /* buttons, fields, a list's row */
+  --height-tall: 30px; /* the toolbar's controls */
+  --height-tab: 32px; /* a page in the sidebar */
+  --height-bar: 36px; /* a strip over a pane: tabs, a path */
+  --height-foot: 44px; /* the sidebar's foot, a settings row */
+  --height-toolbar: 52px; /* the toolbar, the sidebar's top, a row of two lines in a table */
+  /* A pane's words from its edges, and a form's rhythm. */
+  --pad: 16px;
+  --field-label-gap: 6px;
+  --field-gap: 16px;
+  /* The window's corners, where Symbiote draws them (shell/frame.css). */
+  --frame-radius: 0px;
   /* lucide's chevron-right (ISC) as a mask, drawn in the text's colour: a submenu's, a <summary>'s. */
   --chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
 }
 
-/* Settings' text size (V87c, decision 763): a step either side of the default, the text only. The
-   heights stay: 16 px is the largest text a 24 px row holds. Compact is the person's design A. */
+/* A Mac's own font on a Mac (decision 1258): Apple licenses it for its systems only, and naming it
+   elsewhere would cost a font match. `data-platform` is set before the first paint (index.html). */
+:root[data-platform='mac'] {
+  --sans: -apple-system, 'Inter Variable', monospace;
+}
+
+/* Settings' text size (V87c, decision 763): a step either side of the default, the text only. */
 :root[data-text-size='compact'] {
   --size-caps: 12px;
   --size-caption: 12px;
   --size-small: 13px;
   --size-body: 14px;
-  --size-title: 17px;
+  --size-title: 16px;
+  --size-heading: 20px;
   --size-code: 14px;
-  --size-figure: 24px;
 }
 
 :root[data-text-size='large'] {
@@ -67,436 +61,381 @@
   --size-caption: 14px;
   --size-small: 15px;
   --size-body: 16px;
-  --size-title: 19px;
+  --size-title: 18px;
+  --size-heading: 24px;
   --size-code: 15px;
-  --size-figure: 28px;
 }
 
-/* Dark unless the person chose light or the system's (decision 179; index.html sets data-theme
-   before the first paint). Symbiote's style since V31 (the symbiote-style skill's tokens.md): the content
-   darkest, the chrome lifted, colour for state and one accent. V88 (decisions 812-814): the
-   redesign's kits (spikes/normal-redesign, spikes/hive-redesign): cool ink and the S's violet;
-   the states shared by both modes, as CI reads them. Text, muted and the accent at least 4.5:1
-   on the four backgrounds, states, edges and the focus ring 3:1 (test/tokens.test.ts). Lines
-   only separate regions: hairlines. Hive's question takes the whole dark set, Hive's over it. */
+/* Dark unless the person chose light or the system's (decision 179; `data-theme` is `dark` or
+   `light`, the system's scheme already in it). Hive's question takes the dark set whatever the
+   theme (`.hive-ink`). */
 :root,
 :root[data-theme='dark'],
 .hive-ink {
-  --bg: #090a0d;
-  --side: #0d0f13;
-  --panel: #0e1015;
-  --raised: #171a21;
-  --line: #23262e;
-  /* A secondary control's edge (V88): a step over the hairline. */
-  --line-2: #2e323b;
-  --edge: #5c6373;
-  --text: #eef0f5;
-  --muted: #a3aabb;
-  --faint: #767d8d;
-  /* The secondary colour (V42, decision 280), violet since V61: a light step of the primary, for
-     text. Focus, the current page, what is selected or checked, a link under the pointer. */
-  --accent: #9886ff;
-  --focus: #9886ff;
-  /* The states (V88, decision 813), both modes: the person's turn in the accent's violet (what
-     waits for them has the colour of the button that answers it), the agent's turn and anything in
-     progress amber, passed green, failed red, paused cyan. Amber `--warning` is only a real
-     warning: a check's, a limit near. Never colour alone: an icon and a word with it. */
-  --you: #9886ff;
-  --run: #f2b33d;
-  --ok: #3fcf8e;
-  --error: #ff6166;
-  --warning: #f2b33d;
-  --info: #5cc8d8;
-  /* Hive's crimson (V88, decision 814): its identity, never a state. Its entry in Settings and
-     Turn on Hive in normal mode too; its words in `--hive-text`. */
-  --hive: #e5243f;
-  --hive-text: #ff8090;
-  --added: #81b88b;
-  --removed: #c74e39;
-  --modified: #e2c08d;
-  /* Cyan since V42 (decision 281): the koi's blue was the accent, 6° of hue from V31's #4493f8. */
-  --moved: #3fc5d6;
-  --context: #767d8d;
-  /* OpenAI's blossom, Codex's mark (fix/codex-icon): OpenAI's white on dark, black on light. */
-  --openai: #ffffff;
-  /* A diff's syntax (V93, decision 889; proofs 03, 04): keywords, strings, called names. */
-  --syntax-keyword: #c792ea;
-  --syntax-string: #c3e88d;
-  --syntax-call: #82aaff;
-  /* Commit graph lanes after the current branch's (V10). The first is blue since V61: its purple
-     was 1.09:1 from the violet accent, a branch read as selected. */
-  --lane-1: #6aa8ff;
-  --lane-2: #40b0a6;
-  --lane-3: #ffb000;
-  --lane-4: #dc267f;
-  --lane-5: #ce9178;
-  --lane-6: #8ccf3e;
-  /* The Monitor's long files (RM2, decision 332): 250, 500 and 1,000 lines of code; yellow,
-     orange and red darkened, each lighter than the last (mixed into the navy, yellow went olive). */
-  --heat-1: #453806;
-  --heat-2: #5c3616;
-  --heat-3: #7c2b2b;
-  /* The Activity tab's kinds of work (V74, decisions 528, 530): explore, implement, docs, test,
-     visual, debug, git; one hue in both themes (lanes 5 and 6 change theirs). A phase's tile is a
-     wash of its colour over the ground, as strong as a selection. */
+  color-scheme: dark;
+  /* Grounds: a page's panes (`--bg` too, for what lies on one), the sidebar, the toolbar, the
+     inspector, a group on a page, a menu or anything that opens. `--panel` is a pane on the page: no
+     ground of its own. */
+  --page: #1c1c1e;
+  --bg: #1c1c1e;
+  --panel: transparent;
+  --side: #28282b;
+  --toolbar: #242427;
+  --inspector: #212124;
+  --raised: #28282b;
+  --menu: #313135;
+  /* The page's ground where rows scroll under it (a sticky head): opaque in glass too. */
+  --ground: #1c1c1e;
+  /* The canvas of a graph, under its nodes and files. */
+  --canvas: #161618;
+  --node: #303034;
+  --node-file: #1f1f22;
+  /* The terminal, dark in both themes. */
+  --term: #161618;
+  --term-text: #e9e9ec;
+  /* Washes: under the pointer, picked (grey: the keyboard is elsewhere), a switch's track. */
+  --hover: #ffffff12;
+  --selected: #ffffff1c;
+  --fill-2: #ffffff1c;
+  --fill-3: #ffffff2b;
+  --veil: #ffffff08;
+  --selected-line: #ffffff2b;
+  /* Hairlines: between panes and rows; the sidebar's and the toolbar's edge, a step darker; a
+     control's, a stronger one; 3:1, for a field under the pointer and a box to tick. */
+  --line: #ffffff1a;
+  --line-side: #00000080;
+  --line-2: #ffffff2b;
+  --edge: #82828a;
+  --text: #ececee;
+  --muted: #acacb2;
+  --muted-on: #c4c4ca;
+  --faint: #82828a;
+  /* The accent (decision 1256), blue unless the person picks another: words in it, its marks (a dot
+     that waits, a ring, the focus), its soft ring, and what is filled with it. */
+  --accent-own: #63b0ff;
+  --accent: var(--accent-own);
+  --mark-own: #2e8bff;
+  --accent-mark: var(--mark-own);
+  --accent-soft: #0a84ff38;
+  --focus: var(--accent-mark);
+  --ring: var(--accent-soft);
+  --primary: #0a6cff;
+  --primary-hover: #0b63e6;
+  --primary-text: #ffffff;
+  /* What is under way, along a bar; the pages' icons in the sidebar. Grey in Hive (1266). */
+  --progress: var(--accent-mark);
+  --page-icon: var(--accent);
+  /* States (decision 1257), as words; a sign has the fill. The person's turn is the accent, work in
+     progress grey, never a colour alone: a sign of its own shape and a word (ui/StateSign.tsx). */
+  --you: var(--accent);
+  --run: var(--muted);
+  --ok: #46d368;
+  --error: #ff8583;
+  --warning: #f5c944;
+  --info: var(--muted);
+  --ok-fill: #1f9a43;
+  --error-fill: #e5383b;
+  --warning-fill: #f7c325;
+  --error-line: #cf2a2f;
+  /* Hive's crimson in normal mode too: its entry in Settings, Turn on Hive. */
+  --hive: #e33d50;
+  --hive-text: #ff9099;
+  --hive-primary: #d42238;
+  --hive-primary-hover: #c01c31;
+  /* What a change did. */
+  --added: #46d368;
+  --removed: #ff8583;
+  --modified: #ffa54d;
+  --moved: #4cc3d9;
+  --context: #82828a;
+  --added-ground: #1f3a28;
+  --added-gutter: #204429;
+  --added-word: #2f6b43;
+  --removed-ground: #42252a;
+  --removed-gutter: #552b31;
+  --removed-word: #7a3a41;
+  --syntax-keyword: #ff9bd0;
+  --syntax-call: #8fc7ff;
+  --syntax-string: #ffab8a;
+  --syntax-number: #d9c97c;
+  --syntax-type: #bfaeff;
+  --syntax-comment: #9aa8af;
+  /* Git's lines: the current branch's, then the others'. */
+  --lane-0: #3b8ee8;
+  --lane-1: #d9803a;
+  --lane-2: #2aa37c;
+  --lane-3: #c79a2a;
+  --lane-4: #d9558f;
+  --lane-5: #9a7bea;
+  --lane-6: #6fb43a;
+  /* The Monitor (decision 1256): a file's size as emphasis, grey, then one hue in three steps. */
+  --heat-0: #38383c;
+  --heat-1: #604c2e;
+  --heat-2: #80602c;
+  --heat-3: #bd8637;
+  --heat-ink: #1d1d1f;
+  /* The kinds of work (V74, decision 528), one hue in both themes; implement is indigo since the
+     accent is blue, Symbiote's tools a sky blue. A phase's tile is a wash of its colour. */
   --phase-explore: #40b0a6;
-  --phase-implement: #6aa8ff;
+  --phase-implement: #949dff;
   --phase-docs: #e0a548;
   --phase-test: #8ccf3e;
   --phase-visual: #ec6fae;
   --phase-debug: #f2815a;
-  --phase-git: #c08cff;
-  /* NU2: Nucleus's searches and pages, and its calls of Symbiote's tools. */
+  --phase-git: #d58cf5;
   --phase-web: #d4c84a;
-  --phase-symbiote: #dc7cf0;
+  --phase-symbiote: #6ab7ff;
   --phase-wash: 16%;
-  --shadow: rgb(0 0 0 / 50%);
-  /* States every control shares (V31): the hover a wash of the text, the selection one of the
-     accent (V42), further from its ground than the hover (V37, decision 250). */
-  --hover: color-mix(in srgb, var(--text) 5%, transparent);
-  --selected: color-mix(in srgb, var(--accent) 14%, transparent);
-  --selected-line: color-mix(in srgb, var(--accent) 40%, var(--line));
-  /* The primary colour (V61, decision 440): the mockup's violet with dark text on it, 4.89:1;
-     white would be 4.01. */
-  --primary: #7c68fc;
-  --primary-text: #0b0a1a;
-  /* Under the pointer, a step lighter: dark text gains on it (5.77:1). */
-  --primary-hover: #8a78fd;
-  /* Hive's crimson as a button in normal mode too (Turn on Hive): white words, 5.88:1. */
-  --hive-primary: #c8102e;
-  --hive-primary-hover: #b00d28;
-  --input-bg: rgb(220 226 238 / 4%);
-  /* A text field's edge at rest, about 1.5:1 (decision 246): `--edge` (3:1) on hover, `--focus`
-     and the ring on focus. */
-  --field-line: color-mix(in srgb, var(--text) 15%, transparent);
-  --ring: color-mix(in srgb, var(--focus) 30%, transparent);
-  /* The one on, lifted out of a raised track (a segmented control's). */
-  --lifted: rgb(220 226 238 / 9%);
-  /* A picked line tab's ground: none since V88, the kit's line under it says it. */
-  --tab-picked: transparent;
-  --shadow-lift: 0 1px 2px rgb(0 0 0 / 30%);
-  --shadow-floating: 0 16px 40px rgb(0 0 0 / 50%);
-  /* The primary's lit top edge (V42): light from above. */
-  --primary-shine: inset 0 1px 0 rgb(255 255 255 / 22%);
-  /* The start page's arcs on its ground (V63, the person's mockup): the primary, faint. */
-  --ground-arc: rgb(124 104 252 / 30%);
-  --menu-bg: rgb(13 15 19 / 82%);
-  --menu-line: rgb(220 226 238 / 12%);
-  --menu-hover: rgb(220 226 238 / 10%);
-  --menu-shadow: 0 16px 34px rgb(0 0 0 / 50%), inset 0 1px 0 rgb(220 226 238 / 6%);
-  --dialog-bg: rgb(13 15 19 / 96%);
-  --dialog-shadow: 0 24px 72px rgb(0 0 0 / 60%), inset 0 1px 0 rgb(220 226 238 / 8%);
-  --overlay: rgb(3 4 6 / 62%);
-  /* A tooltip (V54, decision 398): the style's inverted tip, the terminal's link hint's light
-     (V38). Its state dots in the light theme's colours: the dark theme's are 2:1 on it. */
-  --tip-bg: #e6e9ef;
-  --tip-text: #090a0d;
-  --tip-muted: #4d5566;
-  --tip-key: #d3d7df;
-  --tip-key-text: #3b4252;
-  --tip-ok: #137a4a;
-  --tip-bad: #cf2330;
-  --tip-warn: #8f5b00;
-  --tip-info: #0a7383;
-  --tip-shadow: 0 8px 24px rgb(0 0 0 / 55%);
-  /* A select's chevron (lucide's, ISC) in the muted colour: a data URI cannot read a token. */
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3aabb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  /* A diff's lines: a ground for the line, a stronger one for its numbers. */
-  --added-ground: color-mix(in srgb, var(--added) 16%, transparent);
-  --added-gutter: color-mix(in srgb, var(--added) 30%, transparent);
-  --removed-ground: color-mix(in srgb, var(--removed) 18%, transparent);
-  --removed-gutter: color-mix(in srgb, var(--removed) 32%, transparent);
-  color-scheme: dark;
+  /* OpenAI's blossom, Codex's mark: OpenAI's white on dark, black on light. */
+  --openai: #ffffff;
+  /* Controls: a push button, its edge and shadow; a field, its edge. */
+  --control: #48484c;
+  --control-line: #ffffff00;
+  --control-shadow: 0 0 0 0.5px var(--control-line), 0 0.5px 1.5px #00000033;
+  --primary-shadow: 0 0.5px 1.5px #00000033;
+  --input-bg: #2b2b2e;
+  --field-line: #ffffff1a;
+  /* The one on, lifted out of a segmented control's track. */
+  --lifted: #48484c;
+  --shadow-lift: 0 0 0 0.5px var(--control-line), 0 1px 2px #00000024;
+  --shadow-floating: 0 10px 34px #00000073, 0 0 0 0.5px #000000b3, inset 0 0 0 1px #ffffff1f;
+  --overlay: #00000040;
+  /* A tooltip: a small menu's ground, opaque in glass too. */
+  --tip-bg: #3a3a3e;
+  --tip-text: #ececee;
+  --tip-muted: #bcbcc2;
+  --tip-key: #505055;
+  --tip-key-text: #ececee;
+  --tip-ok: #46d368;
+  --tip-bad: #ff8583;
+  --tip-warn: #f5c944;
+  --tip-info: #bcbcc2;
+  --tip-shadow: 0 6px 20px #00000066, 0 0 0 0.5px #000000b3, inset 0 0 0 1px #ffffff1a;
+  /* A pop-up button's two arrows: a data URI cannot read a token. */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23acacb2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.2 7.6 3.8-3.7 3.8 3.7M6.2 12.4l3.8 3.7 3.8-3.7'/%3E%3C/svg%3E");
 }
 
-/* Light (V88, decision 812): a grey ground with white cards, the kit's; its line a step darker
-   than the kit's, for 1.2:1 on the ground. */
 :root[data-theme='light'] {
-  --bg: #f3f4f7;
-  --side: #f9fafc;
-  --panel: #ffffff;
-  --raised: #eef0f5;
-  --line: #dadee7;
-  --line-2: #d0d4de;
-  --edge: #7f8aa3;
-  --text: #0f1320;
-  --muted: #525c71;
-  --faint: #747e95;
-  --accent: #5b3fd9;
-  --focus: #5b3fd9;
-  --you: #5b3fd9;
-  --run: #8f5b00;
-  --ok: #137a4a;
-  --error: #cf2330;
-  --warning: #8f5b00;
-  --info: #0a7383;
-  --hive: #c8102e;
-  --hive-text: #b30f2a;
-  --added: #587c0c;
-  --removed: #ad0707;
-  --modified: #895503;
-  --moved: #0a7d8c;
-  --context: #747e95;
-  --lane-1: #2f62cc;
-  --lane-2: #0a7f6f;
-  --lane-3: #bc4c00;
-  --lane-4: #bf3989;
-  --lane-5: #4d7a00;
-  --lane-6: #9a6700;
-  --heat-1: #fde68a;
-  --heat-2: #fdbe8a;
-  --heat-3: #fa9999;
+  color-scheme: light;
+  --page: #ffffff;
+  --bg: #ffffff;
+  --panel: transparent;
+  --side: #f0f0f3;
+  --toolbar: #f8f8fa;
+  --inspector: #f8f8fa;
+  --raised: #f5f5f7;
+  --menu: #f9f9fb;
+  --ground: #ffffff;
+  --canvas: #f4f4f6;
+  --node: #ffffff;
+  --node-file: #ebebee;
+  --term: #161618;
+  --term-text: #e9e9ec;
+  --hover: #0000000d;
+  --selected: #00000014;
+  --fill-2: #00000014;
+  --fill-3: #00000021;
+  --veil: #00000008;
+  --selected-line: #0000002b;
+  --line: #0000001c;
+  --line-side: #0000001f;
+  --line-2: #0000002b;
+  --edge: #82828a;
+  --text: #1d1d1f;
+  --muted: #58585e;
+  --muted-on: #4d4d53;
+  --faint: #82828a;
+  --accent-own: #0057d2;
+  --accent: var(--accent-own);
+  --mark-own: #0a6cff;
+  --accent-mark: var(--mark-own);
+  --accent-soft: #0a6cff2b;
+  --focus: var(--accent-mark);
+  --ring: var(--accent-soft);
+  --primary-hover: #0a5ee0;
+  --progress: var(--accent-mark);
+  --page-icon: var(--accent);
+  --you: var(--accent);
+  --run: var(--muted);
+  --ok: #0f7a34;
+  --error: #cc1220;
+  --warning: #825500;
+  --info: var(--muted);
+  --ok-fill: #1f9a43;
+  --error-fill: #dc2b30;
+  --warning-fill: #ffc929;
+  --error-line: #cf2a2f;
+  --hive: #d42238;
+  --hive-text: #bd1429;
+  --hive-primary: #d42238;
+  --hive-primary-hover: #c01c31;
+  --added: #0f7a34;
+  --removed: #cc1220;
+  --modified: #a84600;
+  --moved: #0a7383;
+  --context: #82828a;
+  --added-ground: #e3f6e8;
+  --added-gutter: #cdeed6;
+  --added-word: #aee3bd;
+  --removed-ground: #ffe9ea;
+  --removed-gutter: #ffd5d7;
+  --removed-word: #ffb8bc;
+  --syntax-keyword: #a11372;
+  --syntax-call: #0a5bb5;
+  --syntax-string: #ae2f1a;
+  --syntax-number: #6f5400;
+  --syntax-type: #5b38b8;
+  --syntax-comment: #57646c;
+  --lane-0: #0a6cff;
+  --lane-1: #c4601a;
+  --lane-2: #0e8a63;
+  --lane-3: #946a00;
+  --lane-4: #bf2f73;
+  --lane-5: #6d4bd1;
+  --lane-6: #4d7a00;
+  --heat-0: #ececf0;
+  --heat-1: #f3d6a8;
+  --heat-2: #e8b566;
+  --heat-3: #cf8a2b;
+  --heat-ink: #1d1d1f;
   --phase-explore: #0a7f6f;
-  --phase-implement: #2f62cc;
+  --phase-implement: #4b4fd0;
   --phase-docs: #9a5b00;
   --phase-test: #4d7a00;
   --phase-visual: #bf3989;
   --phase-debug: #c2410c;
-  --phase-git: #8a3fd1;
+  --phase-git: #9330b0;
   --phase-web: #6f6a00;
-  --phase-symbiote: #9c2fb8;
+  --phase-symbiote: #1769b5;
   --phase-wash: 12%;
-  --shadow: rgb(15 19 32 / 14%);
-  --hover: color-mix(in srgb, var(--text) 5%, transparent);
-  --selected: color-mix(in srgb, var(--accent) 10%, transparent);
-  --selected-line: color-mix(in srgb, var(--accent) 35%, var(--line));
-  --primary: #5b3fd9;
-  --primary-text: #ffffff;
-  --primary-hover: #4e33c6;
-  --hive-primary: #c8102e;
-  --hive-primary-hover: #b00d28;
-  --input-bg: #ffffff;
-  --field-line: color-mix(in srgb, var(--text) 16%, transparent);
-  --ring: color-mix(in srgb, var(--focus) 25%, transparent);
-  --lifted: #ffffff;
-  --tab-picked: transparent;
-  --shadow-lift: 0 1px 2px rgb(15 19 32 / 6%);
-  --shadow-floating: 0 10px 24px rgb(15 19 32 / 16%);
-  --primary-shine: inset 0 1px 0 rgb(255 255 255 / 18%);
-  --ground-arc: rgb(91 63 217 / 16%);
-  --menu-bg: rgb(255 255 255 / 82%);
-  --menu-line: rgb(15 19 32 / 13%);
-  --menu-hover: rgb(15 19 32 / 7%);
-  --menu-shadow: 0 12px 28px rgb(15 19 32 / 20%), inset 0 1px 0 rgb(255 255 255 / 14%);
-  --dialog-bg: rgb(255 255 255 / 96%);
-  --dialog-shadow: 0 20px 60px rgb(15 19 32 / 26%), inset 0 1px 0 rgb(255 255 255 / 8%);
-  --overlay: rgb(15 19 32 / 45%);
-  --tip-bg: #0f1320;
-  --tip-text: #ffffff;
-  --tip-muted: #a3aec4;
-  --tip-key: #29303d;
-  --tip-key-text: #c9d1e2;
-  --tip-ok: #3fcf8e;
-  --tip-bad: #ff6166;
-  --tip-warn: #f2b33d;
-  --tip-info: #5cc8d8;
-  --tip-shadow: 0 8px 20px rgb(15 19 32 / 22%);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23525c71' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --added-ground: color-mix(in srgb, var(--added) 13%, transparent);
-  --added-gutter: color-mix(in srgb, var(--added) 26%, transparent);
-  --removed-ground: color-mix(in srgb, var(--removed) 11%, transparent);
-  --removed-gutter: color-mix(in srgb, var(--removed) 22%, transparent);
   --openai: #000000;
-  --syntax-keyword: #7a3db8;
-  --syntax-string: #3c6e0a;
-  --syntax-call: #1f5fbf;
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: light) {
-  :root[data-theme='system'] {
-    --bg: #f3f4f7;
-    --side: #f9fafc;
-    --panel: #ffffff;
-    --raised: #eef0f5;
-    --line: #dadee7;
-    --line-2: #d0d4de;
-    --edge: #7f8aa3;
-    --text: #0f1320;
-    --muted: #525c71;
-    --faint: #747e95;
-    --accent: #5b3fd9;
-    --focus: #5b3fd9;
-    --you: #5b3fd9;
-    --run: #8f5b00;
-    --ok: #137a4a;
-    --error: #cf2330;
-    --warning: #8f5b00;
-    --info: #0a7383;
-    --hive: #c8102e;
-    --hive-text: #b30f2a;
-    --added: #587c0c;
-    --removed: #ad0707;
-    --modified: #895503;
-    --moved: #0a7d8c;
-    --context: #747e95;
-    --lane-1: #2f62cc;
-    --lane-2: #0a7f6f;
-    --lane-3: #bc4c00;
-    --lane-4: #bf3989;
-    --lane-5: #4d7a00;
-    --lane-6: #9a6700;
-    --heat-1: #fde68a;
-    --heat-2: #fdbe8a;
-    --heat-3: #fa9999;
-    --phase-explore: #0a7f6f;
-    --phase-implement: #2f62cc;
-    --phase-docs: #9a5b00;
-    --phase-test: #4d7a00;
-    --phase-visual: #bf3989;
-    --phase-debug: #c2410c;
-    --phase-git: #8a3fd1;
-    --phase-web: #6f6a00;
-    --phase-symbiote: #9c2fb8;
-    --phase-wash: 12%;
-    --shadow: rgb(15 19 32 / 14%);
-    --hover: color-mix(in srgb, var(--text) 5%, transparent);
-    --selected: color-mix(in srgb, var(--accent) 10%, transparent);
-    --selected-line: color-mix(in srgb, var(--accent) 35%, var(--line));
-    --primary: #5b3fd9;
-    --primary-text: #ffffff;
-    --primary-hover: #4e33c6;
-    --hive-primary: #c8102e;
-    --hive-primary-hover: #b00d28;
-    --input-bg: #ffffff;
-    --field-line: color-mix(in srgb, var(--text) 16%, transparent);
-    --ring: color-mix(in srgb, var(--focus) 25%, transparent);
-    --lifted: #ffffff;
-    --tab-picked: transparent;
-    --shadow-lift: 0 1px 2px rgb(15 19 32 / 6%);
-    --shadow-floating: 0 10px 24px rgb(15 19 32 / 16%);
-    --primary-shine: inset 0 1px 0 rgb(255 255 255 / 18%);
-    --ground-arc: rgb(91 63 217 / 16%);
-    --menu-bg: rgb(255 255 255 / 82%);
-    --menu-line: rgb(15 19 32 / 13%);
-    --menu-hover: rgb(15 19 32 / 7%);
-    --menu-shadow: 0 12px 28px rgb(15 19 32 / 20%), inset 0 1px 0 rgb(255 255 255 / 14%);
-    --dialog-bg: rgb(255 255 255 / 96%);
-    --dialog-shadow: 0 20px 60px rgb(15 19 32 / 26%), inset 0 1px 0 rgb(255 255 255 / 8%);
-    --overlay: rgb(15 19 32 / 45%);
-    --tip-bg: #0f1320;
-    --tip-text: #ffffff;
-    --tip-muted: #a3aec4;
-    --tip-key: #29303d;
-    --tip-key-text: #c9d1e2;
-    --tip-ok: #3fcf8e;
-    --tip-bad: #ff6166;
-    --tip-warn: #f2b33d;
-    --tip-info: #5cc8d8;
-    --tip-shadow: 0 8px 20px rgb(15 19 32 / 22%);
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23525c71' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    --added-ground: color-mix(in srgb, var(--added) 13%, transparent);
-    --added-gutter: color-mix(in srgb, var(--added) 26%, transparent);
-    --removed-ground: color-mix(in srgb, var(--removed) 11%, transparent);
-    --removed-gutter: color-mix(in srgb, var(--removed) 22%, transparent);
-    --openai: #000000;
-    --syntax-keyword: #7a3db8;
-    --syntax-string: #3c6e0a;
-    --syntax-call: #1f5fbf;
-    color-scheme: light;
-  }
-}
-
-/* Hive mode (V82; V88, decisions 812, 814): while it is on (`data-hive`, written by the server),
-   Hive Control's warm ink over each theme, no red in its surfaces; its crimson only for what is
-   Hive's: the primary with white words (5.88:1), its words and marks (`--hive-text`, the accent),
-   the picked tab. The states, lanes, kinds of work and type are the theme's. The same contrast
-   rules (test/tokens.test.ts). Dark Hive is also the question's, whatever the theme (decision
-   615). */
-:root[data-hive]:not([data-theme='light']),
-.hive-ink {
-  --bg: #09090b;
-  --side: #0e0e11;
-  --panel: #0f0f12;
-  --raised: #18181d;
-  --line: #24242b;
-  --line-2: #2f2f37;
-  --edge: #64626c;
-  --text: #f3f2f5;
-  --muted: #a6a4ae;
-  --faint: #7b7983;
-  --accent: #ff8090;
-  --focus: #ff8090;
-  --selected: color-mix(in srgb, var(--text) 9%, transparent);
-  --selected-line: color-mix(in srgb, var(--text) 22%, var(--line));
-  /* White words on it: 5.88:1, 7.16 under the pointer (a step darker). */
-  --primary: #c8102e;
-  --primary-text: #ffffff;
-  --primary-hover: #b00d28;
-  --primary-shine: inset 0 1px 0 rgb(255 255 255 / 16%);
-  --input-bg: rgb(255 255 255 / 4%);
-  --lifted: rgb(255 255 255 / 9%);
-  --ground-arc: rgb(200 16 46 / 32%);
-  --menu-bg: rgb(14 14 17 / 86%);
-  --menu-line: rgb(255 255 255 / 12%);
-  --menu-hover: rgb(255 255 255 / 9%);
-  --dialog-bg: rgb(14 14 17 / 96%);
-  --overlay: rgb(3 3 4 / 70%);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a6a4ae' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
-
-/* Light Hive: the kit's warm grey ground and white cards; the line a step darker, as normal
-   mode's. */
-:root[data-hive][data-theme='light'] {
-  --bg: #f3f3f5;
-  --side: #f9f9fa;
-  --panel: #ffffff;
-  --raised: #f0f0f3;
-  --line: #dcdce2;
-  --line-2: #d3d3da;
-  --edge: #85838d;
-  --text: #121216;
-  --muted: #595762;
-  --faint: #7c7a85;
-  --accent: #b30f2a;
-  --focus: #b30f2a;
-  --selected: color-mix(in srgb, var(--text) 8%, transparent);
-  --selected-line: color-mix(in srgb, var(--text) 20%, var(--line));
-  --primary: #c8102e;
-  --primary-text: #ffffff;
-  --primary-hover: #b00d28;
-  --primary-shine: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --control: #ffffff;
+  --control-line: #0000002b;
+  --control-shadow: 0 0 0 0.5px var(--control-line), 0 0.5px 1.5px #00000033;
+  --primary-shadow: 0 0.5px 1.5px #00000033;
   --input-bg: #ffffff;
+  --field-line: #0000001c;
   --lifted: #ffffff;
-  --ground-arc: rgb(200 16 46 / 16%);
-  --menu-bg: rgb(255 255 255 / 82%);
-  --menu-line: rgb(18 18 22 / 13%);
-  --menu-hover: rgb(18 18 22 / 7%);
-  --dialog-bg: rgb(255 255 255 / 96%);
-  --overlay: rgb(18 18 22 / 45%);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23595762' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --shadow-lift: 0 0 0 0.5px var(--control-line), 0 1px 2px #00000024;
+  --shadow-floating: 0 10px 34px #0000002e, 0 0 0 0.5px #00000033;
+  --overlay: #0000001f;
+  --tip-bg: #ffffff;
+  --tip-text: #1d1d1f;
+  --tip-muted: #58585e;
+  --tip-key: #ececf0;
+  --tip-key-text: #3a3a3f;
+  --tip-ok: #0f7a34;
+  --tip-bad: #cc1220;
+  --tip-warn: #825500;
+  --tip-info: #58585e;
+  --tip-shadow: 0 6px 20px #00000029, 0 0 0 0.5px #0000002e;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2358585e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.2 7.6 3.8-3.7 3.8 3.7M6.2 12.4l3.8 3.7 3.8-3.7'/%3E%3C/svg%3E");
 }
 
-@media (prefers-color-scheme: light) {
-  :root[data-hive][data-theme='system'] {
-    --bg: #f3f3f5;
-    --side: #f9f9fa;
-    --panel: #ffffff;
-    --raised: #f0f0f3;
-    --line: #dcdce2;
-    --line-2: #d3d3da;
-    --edge: #85838d;
-    --text: #121216;
-    --muted: #595762;
-    --faint: #7c7a85;
-    --accent: #b30f2a;
-    --focus: #b30f2a;
-    --selected: color-mix(in srgb, var(--text) 8%, transparent);
-    --selected-line: color-mix(in srgb, var(--text) 20%, var(--line));
-    --primary: #c8102e;
-    --primary-text: #ffffff;
-    --primary-hover: #b00d28;
-    --primary-shine: inset 0 1px 0 rgb(255 255 255 / 18%);
-    --input-bg: #ffffff;
-    --lifted: #ffffff;
-    --ground-arc: rgb(200 16 46 / 16%);
-    --menu-bg: rgb(255 255 255 / 82%);
-    --menu-line: rgb(18 18 22 / 13%);
-    --menu-hover: rgb(18 18 22 / 7%);
-    --dialog-bg: rgb(255 255 255 / 96%);
-    --overlay: rgb(18 18 22 / 45%);
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23595762' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  }
+/* The accent is the person's to pick, as in the Mac's settings (Settings › Appearance); each keeps
+   white words on it at 4.5:1. */
+:root[data-accent='purple'] {
+  --accent-own: #c3a2ff;
+  --mark-own: #a877ff;
+  --accent-soft: #9a62ff38;
+  --primary: #8246e0;
+  --primary-hover: #7539d3;
+}
+
+:root[data-accent='pink'] {
+  --accent-own: #ff93bd;
+  --mark-own: #ff5b98;
+  --accent-soft: #ff4b8d33;
+  --primary: #d3286d;
+  --primary-hover: #c01f60;
+}
+
+:root[data-accent='red'] {
+  --accent-own: #ff9099;
+  --mark-own: #ff5566;
+  --accent-soft: #ff3f5533;
+  --primary: #d42238;
+  --primary-hover: #c01c31;
+}
+
+:root[data-accent='orange'] {
+  --accent-own: #ffae66;
+  --mark-own: #ff9433;
+  --accent-soft: #ff8c2633;
+  --primary: #b85200;
+  --primary-hover: #a54900;
+}
+
+:root[data-accent='green'] {
+  --accent-own: #6fdb8d;
+  --mark-own: #3bcb62;
+  --accent-soft: #35c75a33;
+  --primary: #1d7d3b;
+  --primary-hover: #186d33;
+}
+
+:root[data-accent='graphite'] {
+  --accent-own: #c5c5cb;
+  --mark-own: #a2a2a9;
+  --accent-soft: #a5a5ad33;
+  --primary: #6c6c73;
+  --primary-hover: #616168;
+}
+
+:root[data-theme='light'][data-accent='purple'] {
+  --accent-own: #6a2fc7;
+  --mark-own: #8246e0;
+  --accent-soft: #8246e029;
+}
+
+:root[data-theme='light'][data-accent='pink'] {
+  --accent-own: #b81456;
+  --mark-own: #d3286d;
+  --accent-soft: #d3286d26;
+}
+
+:root[data-theme='light'][data-accent='red'] {
+  --accent-own: #bd1429;
+  --mark-own: #d42238;
+  --accent-soft: #d4223826;
+}
+
+:root[data-theme='light'][data-accent='orange'] {
+  --accent-own: #9a4400;
+  --mark-own: #b85200;
+  --accent-soft: #b8520029;
+}
+
+:root[data-theme='light'][data-accent='green'] {
+  --accent-own: #126a2d;
+  --mark-own: #1d7d3b;
+  --accent-soft: #1d7d3b29;
+}
+
+:root[data-theme='light'][data-accent='graphite'] {
+  --accent-own: #55555b;
+  --mark-own: #6c6c73;
+  --accent-soft: #6c6c7329;
+}
+
+/* Hive mode (V82; decision 1266), written by the server (`data-hive`): the same window, red its
+   accent whatever the person's; what is under way and the pages' icons grey, so red means Hive or
+   an error. Its question takes it in both modes. */
+:root[data-hive],
+.hive-ink {
+  --accent-own: #ff9099;
+  --mark-own: #ff5566;
+  --accent-soft: #ff3f5533;
+  --primary: #d42238;
+  --primary-hover: #c01c31;
+  --progress: var(--text);
+  --page-icon: var(--muted);
+}
+
+:root[data-theme='light'][data-hive] {
+  --accent-own: #bd1429;
+  --mark-own: #d42238;
+  --accent-soft: #d4223826;
 }
 
 * {
@@ -513,7 +452,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font: var(--size-body)/1.45 var(--sans);
+  font: var(--size-body)/1.4 var(--sans);
   /* No tracking (V37): at 1× on Linux glyphs sit on whole pixels, and 0.01em (0.14 px) added up
      into uneven gaps between letters ("n o commits"). */
   letter-spacing: 0;
@@ -532,14 +471,46 @@ body {
   letter-spacing: 0;
 }
 
-/* Thin, neutral scrollbars. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--muted) 34%, transparent) transparent;
+/* Scrollbars as a Mac's: a round thumb on no track, in 10 px of room. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
 
-button:not(:disabled) {
-  cursor: pointer;
+::-webkit-scrollbar-thumb {
+  min-width: var(--height-tall);
+  min-height: var(--height-tall);
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: var(--fill-3) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--faint) 60%, transparent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fill-3) transparent;
+  }
+}
+
+/* A Mac's controls keep the arrow: only a link has the hand. */
+button {
+  cursor: default;
+}
+
+h1,
+h2,
+h3,
+b,
+strong {
+  font-weight: 600;
 }
 
 code {
@@ -557,11 +528,11 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--ring);
   outline-offset: 1px;
 }
 
 /* Selected text in the accent (V42). */
 ::selection {
-  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  background: color-mix(in srgb, var(--accent-mark) 38%, transparent);
 }

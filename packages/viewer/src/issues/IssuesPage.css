@@ -15,7 +15,7 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: 0 var(--page-pad) var(--page-pad);
+  padding: 0 0px 0px;
 }
 
 .issues-card {
@@ -51,7 +51,7 @@
 }
 
 .issues-problem {
-  padding: var(--card-pad);
+  padding: var(--pad);
 }
 
 .issues-problem h2 {
@@ -71,7 +71,7 @@
 /* The search, under the state's tabs. */
 .issues-filters {
   flex: none;
-  padding: 12px var(--card-pad) 8px;
+  padding: 12px var(--pad) 8px;
 }
 
 .issues-search {
@@ -103,7 +103,7 @@
 /* No token: what is read, and what to set. */
 .issues-note {
   flex: none;
-  margin: 0 var(--card-pad) 8px;
+  margin: 0 var(--pad) 8px;
   color: var(--muted);
   font-size: var(--size-small);
   line-height: 1.45;
@@ -112,7 +112,7 @@
 /* Reading, empty, or a problem: words 16 px in. */
 .issues-state {
   margin: 0;
-  padding: 8px var(--card-pad) var(--card-pad);
+  padding: 8px var(--pad) var(--pad);
 }
 
 .issues-state p {
@@ -285,7 +285,7 @@
 }
 
 .issues-article {
-  padding: var(--card-pad);
+  padding: var(--pad);
 }
 
 .issues-title {
@@ -550,7 +550,7 @@
 @media (max-width: 900px) {
   .issues-body {
     flex-direction: column;
-    gap: var(--page-gap);
+    gap: 0px;
     overflow: auto;
   }
 

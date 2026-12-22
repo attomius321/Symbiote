@@ -1,21 +1,21 @@
 /* A tooltip (V54, decision 397): what an element names with `tip()`, drawn by `Tooltips` on the
-   page's body. Its modifiers are prefixed: class names are global (the diff's `.code`). The style's inverted tip (decision 398): light in the dark theme, navy in the
-   light one; 8 px, 13 px, a head in weight 500, its other lines muted, keys as caps after it. */
+   page's body. Its modifiers are prefixed: class names are global (the diff's `.code`). A small
+   menu's ground, opaque: a head in weight 500, its other lines muted, keys as caps after it. */
 .tooltip {
   position: fixed;
   z-index: 1000;
   box-sizing: border-box;
   width: max-content;
   max-width: min(320px, calc(100vw - 16px));
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 5px 10px 6px;
+  border-radius: 7px;
   background: var(--tip-bg);
   box-shadow: var(--tip-shadow);
   color: var(--tip-text);
   font-family: var(--sans);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   font-weight: 500;
-  line-height: calc(var(--size-small) + 4px);
+  line-height: calc(var(--size-caption) + 5px);
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -64,22 +64,17 @@
 }
 
 .tooltip kbd {
-  min-width: 18px;
-  height: 18px;
-  box-sizing: border-box;
+  min-width: 17px;
   padding: 0 5px;
-  border: 0;
   border-radius: 4px;
   background: var(--tip-key);
-  box-shadow: none;
   color: var(--tip-key-text);
-  font-family: var(--sans);
-  font-size: var(--size-caption);
+  font-size: var(--size-caps);
   font-weight: 500;
-  line-height: calc(var(--size-caption) + 5px);
+  line-height: calc(var(--size-caps) + 5px);
 }
 
-/* A state's dot (decision 400), in the other theme's state colours: 3:1 on the tip. */
+/* A state's dot (decision 400): 3:1 on the tip. */
 .tooltip-dot {
   flex: none;
   width: 8px;

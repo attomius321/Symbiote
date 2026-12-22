@@ -22,16 +22,32 @@ declare global {
   }
 }
 
-/** The app this page is shown in, if any: the title bar is Symbiote's there (N1c). */
+/** The app this page is shown in, if any: the toolbar is the window's title bar there (N1c, V119). */
 export const desktop: DesktopApp | undefined = window.symbioteApp;
 
-/** Gives the window's buttons the title bar's colours, as the theme has them now. */
+/** `layers` painted one over the other, as one opaque colour: "#24272d". */
+function painted(layers: readonly string[]): string {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const probe = document.createElement('i');
+  document.body.append(probe);
+  for (const layer of layers) {
+    probe.style.backgroundColor = layer;
+    if (!canvas) break;
+    canvas.fillStyle = getComputedStyle(probe).backgroundColor;
+    canvas.fillRect(0, 0, 1, 1);
+  }
+  probe.remove();
+  const [r = 0, g = 0, b = 0] = canvas?.getImageData(0, 0, 1, 1).data ?? [];
+  return `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Gives the system's own buttons, over the toolbar, its colours as the look has them now. */
 export function paintTitleBar(): void {
   // Where the page draws the window's buttons (N1d), there is no overlay to paint.
   if (!desktop || desktop.frame === 'own') return;
-  const style = getComputedStyle(document.documentElement);
   desktop.titleBar({
-    color: style.getPropertyValue('--side').trim(),
-    symbol: style.getPropertyValue('--text').trim(),
+    // In glass the toolbar's tint lies on the picture: on its middle tone here.
+    color: painted(['var(--wall-tone, var(--toolbar))', 'var(--toolbar)']),
+    symbol: painted(['var(--text)']),
   });
 }

@@ -2,7 +2,6 @@
 import type { RefObject } from 'react';
 import type { HistoryPage, SyncState } from '@symbiote/core';
 import { PageHead } from '../ui/PageHead.js';
-import { GitIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { headLine } from './details.js';
 import { FindBox } from './FindBox.js';
@@ -43,7 +42,6 @@ export function GitHead({
   return (
     <PageHead
       className="git-bar"
-      icon={<GitIcon />}
       title="Git"
       line={headLine(first.branch, sync)}
       actions={

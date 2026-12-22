@@ -1760,9 +1760,9 @@
         ],
         "chip": {
           "key": "issues classifier",
-          "x": 246.59,
+          "x": 248.59,
           "y": 364,
-          "width": 126,
+          "width": 129,
           "folded": false,
           "words": "#14 taken",
           "icon": "classify",
@@ -1804,9 +1804,9 @@
         ],
         "chip": {
           "key": "watch issues",
-          "x": 104.09,
+          "x": 102.09,
           "y": 364,
-          "width": 151,
+          "width": 156,
           "folded": false,
           "words": "Let in #13, #14",
           "icon": "tag",

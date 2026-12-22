@@ -1,6 +1,5 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useHive } from '../shell/hive.js';
-import { useAlphaCeph } from '../shell/names.js';
 import { iconCells } from './hive-art.js';
 import mark from './mark.png';
 import markLarge from './mark-96.png';
@@ -9,24 +8,16 @@ import markHiveLarge from './mark-hive-96.png';
 import { tip } from './tip.js';
 
 /**
- * Symbiote's icons (V29): 16 px line drawings in the text's colour. Inline SVG, so no icon library
- * is bundled; each is decorative (`aria-hidden`), named by the control that holds it. `lucide`:
- * drawn on lucide's own 24-unit grid, its paths as published (V63), the stroke made to match.
+ * Symbiote's icons (V119, decision 1257; V29's before): its own line drawings on a 20-unit grid, one
+ * 1.5 weight, round ends, in the text's colour; filled only where a shape carries a state (the signs,
+ * below). Not SF Symbols: Apple's licence keeps those for apps on its systems. Inline SVG, so no
+ * icon library is bundled; each is decorative (`aria-hidden`), named by the control that holds it.
  */
-function Icon({
-  children,
-  className,
-  lucide,
-}: {
-  children: ReactNode;
-  className?: string;
-  lucide?: boolean;
-}) {
-  const classes = ['icon', lucide && 'lucide', className].filter(Boolean).join(' ');
+function Icon({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <svg
-      className={classes}
-      viewBox={lucide ? '0 0 24 24' : '0 0 16 16'}
+      className={className ? `icon ${className}` : 'icon'}
+      viewBox="0 0 20 20"
       aria-hidden="true"
       focusable="false"
     >
@@ -35,373 +26,961 @@ function Icon({
   );
 }
 
-/** Git (V66, History before): lucide's git-graph. */
-export const GitIcon = () => (
-  <Icon lucide>
-    <circle cx="5" cy="6" r="3" />
-    <path d="M5 9v6" />
-    <circle cx="5" cy="18" r="3" />
-    <path d="M12 3v18" />
-    <circle cx="19" cy="6" r="3" />
-    <path d="M16 15.7A9 9 0 0 0 19 9" />
+// ---- The pages ----
+
+/** The Overview: a tray, what came in for the person. */
+export const OverviewIcon = () => (
+  <Icon>
+    <path d="M2.7 11.1 5 5.4A2.2 2.2 0 0 1 7.1 4h5.8A2.2 2.2 0 0 1 15 5.4l2.3 5.7v2.7a2.2 2.2 0 0 1-2.2 2.2H4.9a2.2 2.2 0 0 1-2.2-2.2z" />
+    <path d="M2.9 11.1h3.7c.4 1.7 1.7 2.7 3.4 2.7s3-1 3.4-2.7h3.7" />
   </Icon>
 );
 
+/** Live: something sends. */
+export const OrbitIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="1.8" fill="currentColor" stroke="none" />
+    <path d="M6.9 13.1a4.4 4.4 0 0 1 0-6.2M13.1 6.9a4.4 4.4 0 0 1 0 6.2M4.4 15.6a7.9 7.9 0 0 1 0-11.2M15.6 4.4a7.9 7.9 0 0 1 0 11.2" />
+  </Icon>
+);
+
+/** Nucleus, and Alpha Ceph in Hive mode (V119, decision 1266): a nucleus and its orbits. */
+export const NucleusIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="1.7" fill="currentColor" stroke="none" />
+    <ellipse cx="10" cy="10" rx="7.9" ry="3.3" transform="rotate(38 10 10)" />
+    <ellipse cx="10" cy="10" rx="7.9" ry="3.3" transform="rotate(-38 10 10)" />
+  </Icon>
+);
+
+/** Git: a branch that comes back. */
+export const GitIcon = () => (
+  <Icon>
+    <circle cx="6" cy="4.7" r="1.9" />
+    <circle cx="6" cy="15.3" r="1.9" />
+    <circle cx="14.3" cy="6.7" r="1.9" />
+    <path d="M6 6.6v6.8M14.3 8.6c0 2.7-2.4 3.1-4.7 3.5-2 .3-3.6.6-3.6 1.6" />
+  </Icon>
+);
+
+/** Skills: a book. */
+export const SkillsIcon = () => (
+  <Icon>
+    <path d="M4.4 15.2V5.3a2.4 2.4 0 0 1 2.4-2.4h7.7a1 1 0 0 1 1 1v10H5.9a1.6 1.6 0 0 0 0 3.2h9.6" />
+    <path d="M8 6.2h4.4" />
+  </Icon>
+);
+
+/** The Monitor: its map of files. */
+export const MonitorIcon = () => (
+  <Icon>
+    <rect x="2.6" y="3.4" width="14.8" height="13.2" rx="2.8" />
+    <path d="M10.6 3.4v13.2M10.6 10.4h6.8" />
+  </Icon>
+);
+
+/** Issues: an issue as both forges draw one. */
+export const IssuesIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <circle cx="10" cy="10" r="2.1" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** History, and how long something took: a clock. */
+export const HistoryIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="M10 5.9V10l2.7 1.8" />
+  </Icon>
+);
+
+/** Settings: eight soft teeth. */
+export const SettingsIcon = () => (
+  <Icon>
+    <path d="M8.39 4.17L8.69 2.36Q10.00 1.90 11.31 2.36L11.61 4.17L12.98 4.74L14.47 3.67Q15.73 4.27 16.33 5.53L15.26 7.02L15.83 8.39L17.64 8.69Q18.10 10.00 17.64 11.31L15.83 11.61L15.26 12.98L16.33 14.47Q15.73 15.73 14.47 16.33L12.98 15.26L11.61 15.83L11.31 17.64Q10.00 18.10 8.69 17.64L8.39 15.83L7.02 15.26L5.53 16.33Q4.27 15.73 3.67 14.47L4.74 12.98L4.17 11.61L2.36 11.31Q1.90 10.00 2.36 8.69L4.17 8.39L4.74 7.02L3.67 5.53Q4.27 4.27 5.53 3.67L7.02 4.74Z" />
+    <circle cx="10" cy="10" r="2.5" />
+  </Icon>
+);
+
+// ---- The window and its panes ----
+
+/** The sidebar: hides or shows it. */
+export const SidenavIcon = () => (
+  <Icon>
+    <rect x="2.4" y="4" width="15.2" height="12" rx="3" />
+    <path d="M7.6 4v12" />
+    <path d="M4.4 7h1.3M4.4 9.2h1.3M4.4 11.4h1.3" strokeWidth="1.1" />
+  </Icon>
+);
+
+/** The inspector, at the right: hides or shows it. */
+export const ChangesIcon = () => (
+  <Icon>
+    <rect x="2.4" y="4" width="15.2" height="12" rx="3" />
+    <path d="M12.4 4v12" />
+    <path d="M14.3 7h1.3M14.3 9.2h1.3M14.3 11.4h1.3" strokeWidth="1.1" />
+  </Icon>
+);
+
+/** Split (V89): the agent and a shell side by side. */
+export const SplitIcon = () => (
+  <Icon>
+    <rect x="2.4" y="4" width="15.2" height="12" rx="3" />
+    <path d="M10 4v12" />
+  </Icon>
+);
+
+/** Over the main area (V64). */
+export const ExpandIcon = () => (
+  <Icon>
+    <path d="M11.8 3.8h4.4v4.4M8.2 16.2H3.8v-4.4M16 4l-4.8 4.8M4 16l4.8-4.8" />
+  </Icon>
+);
+
+/** Back from over the main area (V64). */
+export const CollapseIcon = () => (
+  <Icon>
+    <path d="M16.2 8.6h-4.8V3.8M3.8 11.4h4.8v4.8M11.6 8.4l4.6-4.6M8.4 11.6l-4.6 4.6" />
+  </Icon>
+);
+
+/** The ⋯ menu: a page’s commands without a button of their own. */
+export const MoreIcon = () => (
+  <Icon>
+    <circle cx="4.6" cy="10" r="1.5" fill="currentColor" stroke="none" />
+    <circle cx="10" cy="10" r="1.5" fill="currentColor" stroke="none" />
+    <circle cx="15.4" cy="10" r="1.5" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** Back. */
+export const BackIcon = () => (
+  <Icon>
+    <path d="M12.3 4 6.4 10l5.9 6" />
+  </Icon>
+);
+
+/** Into: the arrow to a merge’s target (V69). */
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="M3.8 10h12.4M11.2 5l5 5-5 5" />
+  </Icon>
+);
+
+/** Onward: Start Workspace’s (V93). */
+export const ArrowRightIcon = () => (
+  <Icon>
+    <path d="M3.8 10h12.4M11.2 5l5 5-5 5" />
+  </Icon>
+);
+
+/** The one before. */
+export const ArrowUpIcon = () => (
+  <Icon>
+    <path d="m4.4 12.6 5.6-5.4 5.6 5.4" />
+  </Icon>
+);
+
+/** The one after. */
+export const ArrowDownIcon = () => (
+  <Icon>
+    <path d="m4.4 7.4 5.6 5.4 5.6-5.4" />
+  </Icon>
+);
+
+/** Close, remove, clear. */
+export const CloseIcon = () => (
+  <Icon>
+    <path d="m5 5 10 10M15 5 5 15" />
+  </Icon>
+);
+
+/** Add. */
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M10 3.6v12.8M3.6 10h12.8" />
+  </Icon>
+);
+
+/** Less: Live’s zoom (V112c). */
+export const MinusIcon = () => (
+  <Icon>
+    <path d="M3.6 10h12.8" />
+  </Icon>
+);
+
+/** Fit the canvas (V112c). */
+export const FitIcon = () => (
+  <Icon>
+    <path d="M3.6 7.4V5.6a2 2 0 0 1 2-2h1.8M12.6 3.6h1.8a2 2 0 0 1 2 2v1.8M16.4 12.6v1.8a2 2 0 0 1-2 2h-1.8M7.4 16.4H5.6a2 2 0 0 1-2-2v-1.8" />
+  </Icon>
+);
+
+/** Find. */
+export const SearchIcon = () => (
+  <Icon>
+    <circle cx="8.6" cy="8.6" r="5.3" />
+    <path d="m12.6 12.6 4 4" />
+  </Icon>
+);
+
+/** A filter at a list’s foot. */
+export const FilterIcon = () => (
+  <Icon>
+    <path d="M3.4 6h13.2M5.8 10h8.4M8.2 14h3.6" />
+  </Icon>
+);
+
+/** Picked, in a list or a menu. */
+export const CheckIcon = () => (
+  <Icon>
+    <path d="m4.4 10.6 3.8 4 7.4-9" />
+  </Icon>
+);
+
+/** Read again (V115). */
+export const RefreshIcon = () => (
+  <Icon>
+    <path d="M16.3 10a6.3 6.3 0 1 1-1.9-4.5l1.9 1.8" />
+    <path d="M16.5 3.6v3.9h-3.9" />
+  </Icon>
+);
+
+/** Open elsewhere. */
+export const ExternalIcon = () => (
+  <Icon>
+    <path d="M8.4 5H6.2A2.2 2.2 0 0 0 4 7.2v6.6A2.2 2.2 0 0 0 6.2 16h6.6a2.2 2.2 0 0 0 2.2-2.2v-2.2M11.4 3.8h4.8v4.8M16 4l-6.4 6.4" />
+  </Icon>
+);
+
+/** Help (V37). */
+export const HelpIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="M7.9 8.1a2.1 2.1 0 1 1 3.3 1.8c-.8.5-1.2.9-1.2 1.7" />
+    <circle cx="10" cy="13.7" r="0.95" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** Not on the canvas (V107). */
+export const EyeOffIcon = () => (
+  <Icon>
+    <path d="M8.1 5.1a7.6 7.6 0 0 1 1.9-.2c5 0 7.8 5.1 7.8 5.1a13 13 0 0 1-2 2.6M12.9 14.5a7.6 7.6 0 0 1-2.9.6c-5 0-7.8-5.1-7.8-5.1a13.4 13.4 0 0 1 3.2-3.6M8.3 8.3a2.4 2.4 0 0 0 3.4 3.4M3.6 3.6l12.8 12.8" />
+  </Icon>
+);
+
+// ---- Work ----
+
+/** A terminal (V61): where one answers a workspace’s agent. */
+export const TerminalIcon = () => (
+  <Icon>
+    <rect x="2.4" y="3.6" width="15.2" height="12.8" rx="3" />
+    <path d="m5.6 7.4 2.5 2.1-2.5 2.1M9.7 12h3.4" />
+  </Icon>
+);
+
+/** The Thread: what was said. */
+export const ThreadIcon = () => (
+  <Icon>
+    <path d="M10 3.4c4.3 0 7.5 2.6 7.5 6.1s-3.2 6.1-7.5 6.1c-.8 0-1.6-.1-2.3-.3-1 .8-2.4 1.4-3.9 1.4.7-.8 1.1-1.7 1.2-2.6-1.6-1.1-2.5-2.7-2.5-4.6 0-3.5 3.2-6.1 7.5-6.1z" />
+  </Icon>
+);
+
+/** The Activity: what was done. */
+export const ActivityIcon = () => (
+  <Icon>
+    <path d="M2.6 10h3l2.2-5.6 4.4 11.2L14.4 10h3" />
+  </Icon>
+);
+
+/** Send a reply. */
+export const SendIcon = () => (
+  <Icon>
+    <path d="M10 16V4.4M5 9.2 10 4.2l5 5" />
+  </Icon>
+);
+
+/** Files for a brief: a clip. */
+export const AttachIcon = () => (
+  <Icon>
+    <path d="m15.6 9.3-5.8 5.8a3.6 3.6 0 0 1-5.1-5.1l6.3-6.3a2.4 2.4 0 0 1 3.4 3.4l-6.2 6.2a1.2 1.2 0 0 1-1.7-1.7l5.3-5.3" />
+  </Icon>
+);
+
+/** An image dropped on the agent’s terminal (V36). */
+export const ImageIcon = () => (
+  <Icon>
+    <rect x="2.6" y="3.8" width="14.8" height="12.4" rx="2.6" />
+    <circle cx="7.2" cy="8" r="1.4" />
+    <path d="m17.2 12.6-2.7-2.7a1.4 1.4 0 0 0-2 0L6.2 16.2" />
+  </Icon>
+);
+
+/** A file. */
+export const FileIcon = () => (
+  <Icon>
+    <path d="M5 3h6.3L15 6.7V15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
+    <path d="M11 3.2V7h3.8" />
+  </Icon>
+);
+
+/** A text: a document of a brief, a skill’s SKILL.md. */
+export const DocumentsIcon = () => (
+  <Icon>
+    <path d="M5 3h6.3L15 6.7V15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
+    <path d="M11 3.2V7h3.8M7.8 10.2h4.4M7.8 13h4.4" />
+  </Icon>
+);
+
+/** A folder. */
+export const FolderIcon = () => (
+  <Icon>
+    <path d="M2.6 6.2A2.2 2.2 0 0 1 4.8 4h2.6l1.8 1.9h6a2.2 2.2 0 0 1 2.2 2.2v5.7a2.2 2.2 0 0 1-2.2 2.2H4.8a2.2 2.2 0 0 1-2.2-2.2z" />
+    <path d="M2.8 8.6h14.4" />
+  </Icon>
+);
+
+/** A branch. */
+export const BranchIcon = () => (
+  <Icon>
+    <circle cx="6" cy="4.7" r="1.9" />
+    <circle cx="6" cy="15.3" r="1.9" />
+    <circle cx="14.3" cy="6.7" r="1.9" />
+    <path d="M6 6.6v6.8M14.3 8.6c0 2.7-2.4 3.1-4.7 3.5-2 .3-3.6.6-3.6 1.6" />
+  </Icon>
+);
+
+/** A commit (V73). */
+export const CommitIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="3.1" />
+    <path d="M2.6 10h4.3M13.1 10h4.3" />
+  </Icon>
+);
+
+/** A merge. */
+export const MergeIcon = () => (
+  <Icon>
+    <circle cx="5.6" cy="4.7" r="1.9" />
+    <circle cx="5.6" cy="15.3" r="1.9" />
+    <circle cx="14.6" cy="11.2" r="1.9" />
+    <path d="M5.6 6.6v6.8M5.6 6.8c.4 3 3 4.4 7.1 4.4" />
+  </Icon>
+);
+
+/** A pull or merge request, and its forge. */
+export const PullRequestIcon = () => (
+  <Icon>
+    <circle cx="5.6" cy="4.7" r="1.9" />
+    <circle cx="5.6" cy="15.3" r="1.9" />
+    <circle cx="14.4" cy="15.3" r="1.9" />
+    <path d="M5.6 6.6v6.8M14.4 13.4V8.2a2.6 2.6 0 0 0-2.6-2.6H9.6M11.4 3.6l-2 2 2 2" />
+  </Icon>
+);
+
+/** Push. */
+export const PushIcon = () => (
+  <Icon>
+    <path d="M10 13V3.4M6.2 7.2 10 3.4l3.8 3.8M4 16.4h12" />
+  </Icon>
+);
+
+/** Pull, or save a file from here. */
+export const DownloadIcon = () => (
+  <Icon>
+    <path d="M10 3v9.4M6.2 8.8 10 12.6l3.8-3.8M4 16.4h12" />
+  </Icon>
+);
+
+/** Fetch: ask the remote. */
+export const FetchIcon = () => (
+  <Icon>
+    <path d="M3.8 9.2a6.4 6.4 0 0 1 11.3-3.1M16.2 10.8a6.4 6.4 0 0 1-11.3 3.1" />
+    <path d="M15.4 2.9v3.4H12M4.6 17.1v-3.4H8" />
+  </Icon>
+);
+
+/** A comment on a file (V60). */
+export const CommentIcon = () => (
+  <Icon>
+    <path d="M4.8 3.6h10.4a2.2 2.2 0 0 1 2.2 2.2v6a2.2 2.2 0 0 1-2.2 2.2H9.4l-3.6 2.9V14h-1a2.2 2.2 0 0 1-2.2-2.2v-6a2.2 2.2 0 0 1 2.2-2.2z" />
+  </Icon>
+);
+
+/** Write, or files not committed (V79). */
+export const PencilIcon = () => (
+  <Icon>
+    <path d="m4 16 .8-3.4 8-8a1.8 1.8 0 0 1 2.6 2.6l-8 8z" />
+    <path d="m11.6 5.8 2.6 2.6" />
+  </Icon>
+);
+
+/** Delete a worktree, a branch, a skill (V55). */
+export const TrashIcon = () => (
+  <Icon>
+    <path d="M3.8 5.6h12.4M8 5.4V4.2A1.2 1.2 0 0 1 9.2 3h1.6A1.2 1.2 0 0 1 12 4.2v1.2M5.2 5.8l.7 9.4A2 2 0 0 0 7.9 17h4.2a2 2 0 0 0 2-1.8l.7-9.4" />
+  </Icon>
+);
+
+/** Copy. */
+export const CopyIcon = () => (
+  <Icon>
+    <rect x="7" y="7" width="10" height="10" rx="2.4" />
+    <path d="M13 7V5.4A2.4 2.4 0 0 0 10.6 3H5.4A2.4 2.4 0 0 0 3 5.4v5.2A2.4 2.4 0 0 0 5.4 13H7" />
+  </Icon>
+);
+
+/** Save a skill (V64). */
+export const SaveIcon = () => (
+  <Icon>
+    <path d="M5 3h8.2L17 6.8V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+    <path d="M6.6 16.8V12h6.8v4.8M7 3.2v3.4h5" />
+  </Icon>
+);
+
+/** Back to what it was (V62). */
+export const ResetIcon = () => (
+  <Icon>
+    <path d="M3.7 10a6.3 6.3 0 1 0 1.9-4.5L3.7 7.3" />
+    <path d="M3.5 3.6v3.9h3.9" />
+  </Icon>
+);
+
+/** Open in VS Code (V93). */
+export const EditorIcon = () => (
+  <Icon>
+    <path d="M7 5.6 2.8 10 7 14.4M13 5.6l4.2 4.4-4.2 4.4" />
+  </Icon>
+);
+
+/** Code: an activity’s implementation (V73). */
+export const CodeIcon = () => (
+  <Icon>
+    <path d="M7 5.6 2.8 10 7 14.4M13 5.6l4.2 4.4-4.2 4.4" />
+  </Icon>
+);
+
+/** Tests (V73). */
+export const FlaskIcon = () => (
+  <Icon>
+    <path d="M7.8 3h4.4M8.6 3v4.6l-4 6.8A1.8 1.8 0 0 0 6.2 17h7.6a1.8 1.8 0 0 0 1.6-2.6l-4-6.8V3" />
+    <path d="M6.2 12.4h7.6" />
+  </Icon>
+);
+
+/** Debugging (V73). */
+export const BugIcon = () => (
+  <Icon>
+    <rect x="6.5" y="6.8" width="7" height="9.6" rx="3.5" />
+    <path d="M7.7 7a2.3 2.3 0 0 1 4.6 0M10 10v6.2M6.5 11.6H3.4M16.6 11.6h-3.1M7 14.6l-2.6 1.6M13 14.6l2.6 1.6M7 9 4.4 7.2M13 9l2.6-1.8" />
+  </Icon>
+);
+
+/** Other tools an agent used (V73). */
+export const WrenchIcon = () => (
+  <Icon>
+    <path d="M12.9 3.3a4.3 4.3 0 0 0-5 5.7l-4.6 4.6a2.2 2.2 0 0 0 3.1 3.1L11 12.1a4.3 4.3 0 0 0 5.7-5l-2.6 2.5-2.5-.6-.7-2.6z" />
+  </Icon>
+);
+
+/** The web (NU2). */
+export const GlobeIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <ellipse cx="10" cy="10" rx="3.1" ry="7.2" />
+    <path d="M2.8 10h14.4" />
+  </Icon>
+);
+
+/** Symbiote’s tools, as an agent calls them (NU2). */
+export const PlugIcon = () => (
+  <Icon>
+    <path d="M7.2 2.8v4M12.8 2.8v4M4.8 6.8h10.4v2.4a5.2 5.2 0 0 1-10.4 0zM10 14.4v2.8" />
+  </Icon>
+);
+
+/** A Confirm the person was asked (NU2). */
+export const ShieldIcon = () => (
+  <Icon>
+    <path d="M10 2.8 15.8 5v4.6c0 3.7-2.4 6.2-5.8 7.6-3.4-1.4-5.8-3.9-5.8-7.6V5z" />
+    <path d="m7.4 9.9 1.9 1.9 3.4-3.9" />
+  </Icon>
+);
+
+/** Checks: what must pass (V64). */
+export const ChecksIcon = () => (
+  <Icon>
+    <path d="m3 5.2 1.4 1.4L7 3.8M3 12.8l1.4 1.4L7 11.4M10.4 5.4H17M10.4 13H17" />
+  </Icon>
+);
+
+/** A group’s Check on Live. */
+export const ListChecksIcon = () => (
+  <Icon>
+    <path d="m3 5.2 1.4 1.4L7 3.8M3 12.8l1.4 1.4L7 11.4M10.4 5.4H17M10.4 13H17" />
+  </Icon>
+);
+
+/** Work to look at (V48). */
+export const ReviewIcon = () => (
+  <Icon>
+    <path d="M2.2 10S5 4.9 10 4.9 17.8 10 17.8 10 15 15.1 10 15.1 2.2 10 2.2 10z" />
+    <circle cx="10" cy="10" r="2.4" />
+  </Icon>
+);
+
+/** Approved. */
+export const ApprovedIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="m6.9 10.3 2.2 2.2 4-4.9" />
+  </Icon>
+);
+
+/** Answered with a report, no commits (V91). */
+export const AnsweredIcon = () => (
+  <Icon>
+    <path d="M10 3.4c4.3 0 7.5 2.6 7.5 6.1s-3.2 6.1-7.5 6.1c-.8 0-1.6-.1-2.3-.3-1 .8-2.4 1.4-3.9 1.4.7-.8 1.1-1.7 1.2-2.6-1.6-1.1-2.5-2.7-2.5-4.6 0-3.5 3.2-6.1 7.5-6.1z" />
+    <path d="m7.3 9.5 1.9 1.9 3.5-3.9" />
+  </Icon>
+);
+
+/** What an agent asked (V73). */
+export const QuestionIcon = () => (
+  <Icon>
+    <path d="M10 3.4c4.3 0 7.5 2.6 7.5 6.1s-3.2 6.1-7.5 6.1c-.8 0-1.6-.1-2.3-.3-1 .8-2.4 1.4-3.9 1.4.7-.8 1.1-1.7 1.2-2.6-1.6-1.1-2.5-2.7-2.5-4.6 0-3.5 3.2-6.1 7.5-6.1z" />
+    <path d="M8.4 7.8A1.7 1.7 0 1 1 11 9.3c-.6.4-1 .7-1 1.3" />
+    <circle cx="10" cy="12.6" r="0.8" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** A notice. */
+export const BellIcon = () => (
+  <Icon>
+    <path d="M10 3.2a4.5 4.5 0 0 0-4.5 4.5c0 3.6-1.5 4.7-1.5 5.7h12c0-1-1.5-2.1-1.5-5.7A4.5 4.5 0 0 0 10 3.2zM8.4 15.7a1.7 1.7 0 0 0 3.2 0" />
+  </Icon>
+);
+
+/** A time taken (V91). */
+export const ClockIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="M10 5.9V10l2.7 1.8" />
+  </Icon>
+);
+
+/** What was spent (V91). */
+export const CoinsIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="M12.1 7.7c-.3-.8-1.1-1.2-2.1-1.2-1.2 0-2.1.6-2.1 1.6 0 2.4 4.3 1.1 4.3 3.6 0 1.1-1 1.8-2.2 1.8-1.1 0-2-.5-2.3-1.3M10 5.2v9.6" />
+  </Icon>
+);
+
+/** A plan’s usage, Hive’s limits. */
+export const GaugeIcon = () => (
+  <Icon>
+    <path d="M4.6 15a7.2 7.2 0 1 1 10.8 0" />
+    <path d="m10 10.4 3-3.4" />
+    <circle cx="10" cy="10.8" r="1.3" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** Start. */
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M6.2 4.3v11.4a.8.8 0 0 0 1.2.7l9-5.7a.8.8 0 0 0 0-1.4l-9-5.7a.8.8 0 0 0-1.2.7z" />
+  </Icon>
+);
+
+/** Stop. */
+export const StopIcon = () => (
+  <Icon>
+    <rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** Turning Hive off (V91). */
+export const PowerIcon = () => (
+  <Icon>
+    <path d="M10 3v6.4M14.3 5.4a6.6 6.6 0 1 1-8.6 0" />
+  </Icon>
+);
+
+/** An issue the classifier refused (HV9c). */
+export const RefusedIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="m5 5 10 10" />
+  </Icon>
+);
+
+/** A person (V117c). */
+export const PersonIcon = () => (
+  <Icon>
+    <circle cx="10" cy="7" r="3.2" />
+    <path d="M3.9 16.4c.7-3 3.1-4.6 6.1-4.6s5.4 1.6 6.1 4.6" />
+  </Icon>
+);
+
+/** A label. */
+export const TagIcon = () => (
+  <Icon>
+    <path d="M3.4 4.9v4.4c0 .5.2 1 .6 1.4l5.9 5.9a1.9 1.9 0 0 0 2.7 0l4-4a1.9 1.9 0 0 0 0-2.7L10.7 4a2 2 0 0 0-1.4-.6H4.9a1.5 1.5 0 0 0-1.5 1.5z" />
+    <circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** A queue. */
+export const ListOrderedIcon = () => (
+  <Icon>
+    <path d="M3.6 5.4h12.8M3.6 10h12.8M3.6 14.6h7.6" />
+  </Icon>
+);
+
+/** The classifier: weighs. */
+export const ScaleIcon = () => (
+  <Icon>
+    <path d="M10 3.4v13.2M6.6 16.6h6.8M4.2 6h11.6M4.2 6l-2 5.2a2.2 2.2 0 0 0 4 0zM15.8 6l-2 5.2a2.2 2.2 0 0 0 4 0z" />
+  </Icon>
+);
+
+/** A review’s graph. */
+export const GraphIcon = () => (
+  <Icon>
+    <rect x="2.6" y="7.6" width="5" height="4.8" rx="1.4" />
+    <rect x="12.4" y="3.4" width="5" height="4.8" rx="1.4" />
+    <rect x="12.4" y="11.8" width="5" height="4.8" rx="1.4" />
+    <path d="M7.6 10c2.6 0 2.2-4.2 4.8-4.2M7.6 10c2.6 0 2.2 4.2 4.8 4.2" />
+  </Icon>
+);
+
+// ---- New Workspace and Settings ----
+
+/** A Feature: something added. */
+export const SparkIcon = () => (
+  <Icon>
+    <rect x="3.2" y="3.2" width="13.6" height="13.6" rx="3.6" />
+    <path d="M10 6.8v6.4M6.8 10h6.4" />
+  </Icon>
+);
+
+/** A Fix. */
+export const FixIcon = () => (
+  <Icon>
+    <path d="M12.9 3.3a4.3 4.3 0 0 0-5 5.7l-4.6 4.6a2.2 2.2 0 0 0 3.1 3.1L11 12.1a4.3 4.3 0 0 0 5.7-5l-2.6 2.5-2.5-.6-.7-2.6z" />
+  </Icon>
+);
+
+/** A Refactor. */
+export const RefactorIcon = () => (
+  <Icon>
+    <path d="M7 5.6 2.8 10 7 14.4M13 5.6l4.2 4.4-4.2 4.4" />
+  </Icon>
+);
+
+/** A Chore. */
+export const ChoreIcon = () => (
+  <Icon>
+    <path d="m3 5.2 1.4 1.4L7 3.8M3 12.8l1.4 1.4L7 11.4M10.4 5.4H17M10.4 13H17" />
+  </Icon>
+);
+
+/** A Spike. */
+export const SpikeIcon = () => (
+  <Icon>
+    <path d="M11.4 2.8 4.8 11h4.4l-.8 6.2L15.2 9h-4.4z" />
+  </Icon>
+);
+
+/** The agent. */
+export const AgentIcon = () => (
+  <Icon>
+    <rect x="4" y="6.6" width="12" height="9" rx="2.8" />
+    <path d="M10 6.6V3.8M2.2 10v2.4M17.8 10v2.4" />
+    <circle cx="7.8" cy="11" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="12.2" cy="11" r="1.1" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** The model. */
+export const ModelIcon = () => (
+  <Icon>
+    <rect x="5" y="5" width="10" height="10" rx="2.4" />
+    <rect x="8" y="8" width="4" height="4" rx="1" />
+    <path d="M8 2.8V5M12 2.8V5M8 15v2.2M12 15v2.2M2.8 8H5M2.8 12H5M15 8h2.2M15 12h2.2" />
+  </Icon>
+);
+
+/** The effort. */
+export const EffortIcon = () => (
+  <Icon>
+    <path d="M11.4 2.8 4.8 11h4.4l-.8 6.2L15.2 9h-4.4z" />
+  </Icon>
+);
+
+/** The permissions. */
+export const PermissionIcon = () => (
+  <Icon>
+    <path d="M10 2.8 15.8 5v4.6c0 3.7-2.4 6.2-5.8 7.6-3.4-1.4-5.8-3.9-5.8-7.6V5z" />
+    <path d="M10 2.8v14.4" />
+  </Icon>
+);
+
+/** Plan first: a list to agree on. */
+export const PlanIcon = () => (
+  <Icon>
+    <path d="M7.6 5.4h8.8M7.6 10h8.8M7.6 14.6h8.8" />
+    <circle cx="4.2" cy="5.4" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="4.2" cy="10" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="4.2" cy="14.6" r="1.1" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** Plan without: no wait. */
+export const PlanWithoutIcon = () => (
+  <Icon>
+    <circle cx="10" cy="11" r="6.2" />
+    <path d="M8.2 2.6h3.6M10 11V7.8M3.4 3.4l13.2 13.2" />
+  </Icon>
+);
+
+/** Branch name back to the title’s. */
+export const ShuffleIcon = () => (
+  <Icon>
+    <path d="M3 14h1.6c1.2 0 2.2-.5 2.9-1.5l4.2-5.9A3.4 3.4 0 0 1 14.6 5H17M3 5h1.6c1 0 2 .4 2.7 1.2M17 14h-2.4c-1.1 0-2.1-.5-2.8-1.4M14.8 2.8 17 5l-2.2 2.2M14.8 11.8 17 14l-2.2 2.2" />
+  </Icon>
+);
+
+/** The brief’s advice. */
+export const AdviceIcon = () => (
+  <Icon>
+    <path d="M7.4 13.2c-.2-1-.8-1.7-1.4-2.4a5 5 0 1 1 8 0c-.6.7-1.2 1.4-1.4 2.4zM7.8 15.4h4.4M8.8 17.4h2.4" />
+  </Icon>
+);
+
+/** A subscription. */
+export const SubscriptionIcon = () => (
+  <Icon>
+    <rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2.4" />
+    <path d="M2.8 8.4h14.4M5.4 12.2h3" />
+  </Icon>
+);
+
+/** The goal as Markdown: Markdown’s own mark. */
+export const MarkdownIcon = () => (
+  <Icon>
+    <rect x="2.2" y="4.6" width="15.6" height="10.8" rx="2.4" />
+    <path d="M5 12.4V7.8l2.2 2.4 2.2-2.4v4.6M13.6 7.8v4.4M11.8 10.6l1.8 1.8 1.8-1.8" />
+  </Icon>
+);
+
+/** Scribe, who writes with the person (V64): a pen over its line. */
+export const SparklesIcon = () => (
+  <Icon>
+    <path d="m4 13.4.8-3.2 7-7a1.7 1.7 0 0 1 2.4 2.4l-7 7z" />
+    <path d="M4 16.8h12" />
+  </Icon>
+);
+
+/** Where the review is. */
+export const WhereIcon = () => (
+  <Icon>
+    <path d="M10 17.4c3.4-3.2 5.4-5.9 5.4-8.7a5.4 5.4 0 1 0-10.8 0c0 2.8 2 5.5 5.4 8.7z" />
+    <circle cx="10" cy="8.6" r="2" />
+  </Icon>
+);
+
+/** symbiote/AGENTS.md, what an agent reads on a review. */
+export const AgentsFileIcon = () => (
+  <Icon>
+    <path d="M5 3h6.3L15 6.7V15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
+    <path d="M11 3.2V7h3.8M7.8 10.2h4.4M7.8 13h2.4" />
+  </Icon>
+);
+
+/** Appearance: half light, half dark. */
+export const AppearanceIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="M10 2.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor" />
+  </Icon>
+);
+
+/** Keys. */
+export const KeyboardIcon = () => (
+  <Icon>
+    <rect x="2.2" y="5" width="15.6" height="10" rx="2.4" />
+    <path d="M5.4 8.2h.01M8.4 8.2h.01M11.6 8.2h.01M14.6 8.2h.01M7 11.8h6" />
+  </Icon>
+);
+
+/** Hive mode (V82): a cell of the hive. */
+export const HexagonIcon = () => (
+  <Icon>
+    <path d="M10 2.6 16.4 6.3v7.4L10 17.4l-6.4-3.7V6.3z" />
+  </Icon>
+);
+
+/** A danger ahead (V82). */
+export const DangerIcon = () => (
+  <Icon>
+    <path d="M8.7 3.9a1.5 1.5 0 0 1 2.6 0l5.9 10.6a1.5 1.5 0 0 1-1.3 2.2H4.1a1.5 1.5 0 0 1-1.3-2.2zM10 7.8v3.6" />
+    <circle cx="10" cy="14" r="0.95" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** What cannot be done as picked (V67). */
+export const AlertIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.2" />
+    <path d="M10 6.3v4.5" />
+    <circle cx="10" cy="13.6" r="0.95" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+// ---- The signs: a state's shape ----
+
 /**
- * Nucleus (NU1; Scout's compass before): a nucleus in its ring, lucide's circle-dot (ISC); while
- * Hive mode is on, Alpha Ceph's Hive Mind (decision 684). `becoming`: the sidenav's, playing
- * Nucleus's change into it (V86).
+ * A state's sign (V119, decision 1257): filled, in the state's colour, each a shape of its own, so none
+ * is told by its colour alone; its word stands beside it (`StatusLabel`), or a tooltip names it.
  */
-export function NucleusIcon({ becoming }: { becoming?: boolean } = {}) {
-  return useAlphaCeph() ? (
-    <HiveMindIcon becoming={becoming} />
-  ) : (
-    // The kits' `nucleus` (V93): a ring and its core.
-    <Icon lucide>
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="2.5" />
-    </Icon>
-  );
-}
-
-/** A hexagon's corners, a point up, for an SVG `points`. */
-const hexagon = (x: number, y: number, r: number) =>
-  Array.from({ length: 6 }, (_, k) => {
-    const a = ((k * 60 - 90) * Math.PI) / 180;
-    return `${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)}`;
-  }).join(' ');
-
-/** The icon's cells, made once: the Mind's core and first ring (`iconCells`). */
-const MIND_CELLS = iconCells().map((cell) => ({
-  ...cell,
-  plate: hexagon(cell.x, cell.y, cell.plate),
-  chamber: hexagon(cell.x, cell.y, cell.chamber),
-}));
-
-/** The core's plate, for its white-hot flare as Nucleus becomes Alpha Ceph. */
-const CORE_PLATE = MIND_CELLS.find((cell) => cell.core)?.plate ?? '';
-
-/**
- * Alpha Ceph (decision 684): the Hive Mind of Hive's arrival (decision 666), small and still — its
- * core and first ring, gunmetal plates lit from the upper left, crimson chambers, the core
- * white-hot. In its own colours (`--art-icon-*`, `hive.css`), not the text's: a link's state shows
- * in its band, its dot and its words.
- *
- * `becoming` (V86, decision 732): Nucleus's ring and dot drawn over the cells, and the cells
- * numbered (`--k`) for `hive.css`'s animations: the ring breaks onto the ring cells, the dot ignites
- * into the core, the cells boot clockwise. Every animation ends on the still icon, which this is
- * without them.
- */
-export function HiveMindIcon({ becoming }: { becoming?: boolean } = {}) {
-  const id = useId();
+function Sign({ name, children }: { name: string; children: ReactNode }) {
   return (
     <svg
-      className={becoming ? 'icon hive-mind-icon becoming' : 'icon hive-mind-icon'}
-      viewBox="0 0 24 24"
+      className={`icon sign sign-${name}`}
+      viewBox="0 0 20 20"
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient id={`${id}metal`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop className="metal-lit" />
-          <stop className="metal" offset="0.5" />
-          <stop className="metal-deep" offset="1" />
-        </linearGradient>
-        <radialGradient id={`${id}lamp`}>
-          <stop className="lamp-hot" />
-          <stop className="lamp" offset="0.5" />
-          <stop className="glow" offset="1" />
-        </radialGradient>
-        <radialGradient id={`${id}core`}>
-          <stop className="white" />
-          <stop className="spec" offset="0.45" />
-          <stop className="lamp" offset="1" />
-        </radialGradient>
-      </defs>
-      {MIND_CELLS.map((cell) => (
-        <g
-          key={`${cell.x},${cell.y}`}
-          {...(becoming
-            ? {
-                className: cell.core ? 'cell core' : 'cell',
-                style: { '--k': cell.order } as CSSProperties,
-              }
-            : {})}
-        >
-          <polygon className="plate" points={cell.plate} fill={`url(#${id}metal)`} />
-          <polygon
-            className="chamber"
-            points={cell.chamber}
-            fill={`url(#${id}${cell.core ? 'core' : 'lamp'})`}
-          />
-        </g>
-      ))}
-      {becoming && (
-        <>
-          <polygon className="flare" points={CORE_PLATE} fill={`url(#${id}core)`} />
-          <circle className="was-ring" cx="12" cy="12" r="10" pathLength="60" />
-          <circle className="was-dot" cx="12" cy="12" r="1" />
-        </>
-      )}
+      {children}
     </svg>
   );
 }
 
-/** The web (NU2): Nucleus's searches and pages, lucide's globe (ISC). */
-export const GlobeIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
-    <path d="M2 12h20" />
-  </Icon>
-);
-
-/** Symbiote's tools, as Nucleus calls them (NU2): lucide's plug (ISC). */
-export const PlugIcon = () => (
-  <Icon lucide>
-    <path d="M12 22v-5" />
-    <path d="M9 8V2" />
-    <path d="M15 8V2" />
-    <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
-  </Icon>
-);
-
-/** A Confirm the person was asked (NU2): lucide's shield-check (ISC). */
-export const ShieldIcon = () => (
-  <Icon lucide>
-    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-    <path d="m9 12 2 2 4-4" />
-  </Icon>
-);
-
-/** Skills (V41): an open book, after lucide's book-open (ISC). */
-export const SkillsIcon = () => (
-  // Lucide's book-open, as the kits draw it (V93).
-  <Icon lucide>
-    <path d="M12 7v14" />
-    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
-  </Icon>
-);
-
-/** The Monitor (RM1): four blocks, after lucide's layout-grid (ISC). */
-/** The Issues page (IS1): lucide's circle-dot, an issue as both forges draw one. */
-export const IssuesIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <circle cx="12" cy="12" r="1" />
-  </Icon>
-);
-
-export const MonitorIcon = () => (
-  // Four blocks, lucide's layout-grid, as the kits draw it (V93).
-  <Icon lucide>
-    <rect width="7" height="7" x="3" y="3" rx="1" />
-    <rect width="7" height="7" x="14" y="3" rx="1" />
-    <rect width="7" height="7" x="14" y="14" rx="1" />
-    <rect width="7" height="7" x="3" y="14" rx="1" />
-  </Icon>
-);
-
-/** History (V77, decision 567): lucide's history, a clock turned back. */
-export const HistoryIcon = () => (
-  <Icon lucide>
-    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-    <path d="M3 3v5h5" />
-    <path d="M12 7v5l4 2" />
-  </Icon>
-);
-
-export const SettingsIcon = () => (
-  // Lucide's settings, as the kits draw it (V93).
-  <Icon lucide>
-    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-    <circle cx="12" cy="12" r="3" />
-  </Icon>
-);
-
-/** The sidenav's Merging group (V44): two branches joining, after lucide's git-merge (ISC). */
-export const MergingIcon = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="2" />
-    <circle cx="4" cy="4" r="2" />
-    <path d="M4 14V6a6 6 0 0 0 6 6" />
-  </Icon>
-);
-
-/**
- * The sidenav's Waiting for you group (V48; Needs you's in V44): an agent waits on the person, after
- * lucide's bell (ISC).
- */
+/** Waits for the person: a dot, as an unread message has. */
 export const WaitingIcon = () => (
-  <Icon>
-    <path d="M6.85 14a1.33 1.33 0 0 0 2.3 0" />
-    <path d="M2.17 10.22a.67.67 0 0 0 .5 1.11h10.66a.67.67 0 0 0 .5-1.11C12.94 9.3 12 8.33 12 5.33a4 4 0 0 0-8 0c0 3-.94 3.97-1.83 4.89" />
-  </Icon>
+  <Sign name="wait">
+    <circle className="ground" cx="10" cy="10" r="4.6" />
+  </Sign>
 );
 
-/**
- * The sidenav's Working group (V44): busy, after lucide's hourglass (ISC). Not a clock: that is
- * History's icon, two rows above.
- */
-export const WorkingIcon = () => (
-  <Icon>
-    <path d="M3.33 14.67h9.34M3.33 1.33h9.34" />
-    <path d="M11.33 14.67v-2.78a1.33 1.33 0 0 0-.39-.94L8 8l-2.94 2.94a1.33 1.33 0 0 0-.39.94v2.79" />
-    <path d="M4.67 1.33v2.78a1.33 1.33 0 0 0 .39.94L8 8l2.94-2.94a1.33 1.33 0 0 0 .39-.94V1.33" />
-  </Icon>
+/** Asks the person something: a question. */
+export const AskIcon = () => (
+  <Sign name="ask">
+    <circle className="ground" cx="10" cy="10" r="8" />
+    <path className="mark" d="M7.9 8a2.2 2.2 0 1 1 3.4 1.9c-.8.5-1.3.9-1.3 1.8" strokeWidth="1.7" />
+    <circle className="mark-dot" cx="10" cy="14.1" r="1.1" />
+  </Sign>
 );
 
-/** Work to look at (V48), lucide's eye on its 24 grid as the kits draw it (V93). */
-export const ReviewIcon = () => (
-  <Icon lucide>
-    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-    <circle cx="12" cy="12" r="3" />
-  </Icon>
-);
-
-/** The sidenav's Not running group (V48): stopped or failed, after lucide's circle-pause (ISC). */
-export const StoppedIcon = () => (
-  <Icon>
-    <circle cx="8" cy="8" r="6" />
-    <path d="M6.67 10V6M9.33 10V6" />
-  </Icon>
-);
-
-/** The sidenav's Done group (V44): merged, after lucide's circle-check (ISC). */
+/** Done, passed, merged: a check. */
 export const DoneIcon = () => (
-  <Icon>
-    <circle cx="8" cy="8" r="6" />
-    <path d="m6 8 1.33 1.33L10 6.67" />
-  </Icon>
+  <Sign name="ok">
+    <circle className="ground" cx="10" cy="10" r="8" />
+    <path className="mark" d="m6.4 10.4 2.6 2.6 4.8-5.8" strokeWidth="1.8" />
+  </Sign>
 );
 
-/** An image dropped on the agent's terminal (V36), after lucide's (ISC). */
-export const ImageIcon = () => (
-  <Icon>
-    <rect x="2" y="2" width="12" height="12" rx="1.5" />
-    <circle cx="6" cy="6" r="1.3" />
-    <path d="m14 10-2.1-2.1a1.3 1.3 0 0 0-1.8 0L4 14" />
-  </Icon>
+/** Failed: a cross. */
+export const FailedIcon = () => (
+  <Sign name="error">
+    <circle className="ground" cx="10" cy="10" r="8" />
+    <path className="mark" d="m7.2 7.2 5.6 5.6M12.8 7.2l-5.6 5.6" strokeWidth="1.8" />
+  </Sign>
 );
 
-/** A file given with a brief (V40), after lucide's file (ISC). */
-export const FileIcon = () => (
-  <Icon>
-    <path d="M9.5 1.5H4.5A1.5 1.5 0 0 0 3 3v10a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 13 13V5Z" />
-    <path d="M9.5 1.5V4A1 1 0 0 0 10.5 5H13" />
-  </Icon>
+/** Stopped, and it takes a person to go on: an octagon. */
+export const StoppedIcon = () => (
+  <Sign name="stopped">
+    <path className="ground" d="M6.9 2.2h6.2l4.7 4.7v6.2l-4.7 4.7H6.9l-4.7-4.7V6.9z" />
+    <path className="mark" d="M10 6v4.8" strokeWidth="1.9" />
+    <circle className="mark-dot" cx="10" cy="13.7" r="1.15" />
+  </Sign>
 );
+
+/** Warns: a triangle. */
+export const WarningIcon = () => (
+  <Sign name="warn">
+    <path
+      className="ground"
+      d="M8.6 3.1a1.6 1.6 0 0 1 2.8 0l6.4 11.6a1.6 1.6 0 0 1-1.4 2.4H3.6a1.6 1.6 0 0 1-1.4-2.4z"
+    />
+    <path className="mark" d="M10 7.2v4.2" strokeWidth="1.8" />
+    <circle className="mark-dot" cx="10" cy="14" r="1.1" />
+  </Sign>
+);
+
+/** Paused, not running: two bars in a ring. */
+export const PausedIcon = () => (
+  <Sign name="paused">
+    <circle className="ring" cx="10" cy="10" r="6.9" />
+    <path className="bars" d="M8.2 7.6v4.8M11.8 7.6v4.8" />
+  </Sign>
+);
+
+/** Not yet, not run: a ring. */
+export const IdleIcon = () => (
+  <Sign name="idle">
+    <circle className="ring" cx="10" cy="10" r="6.6" />
+  </Sign>
+);
+
+/** Where it stands now, in a row of steps: a ring and its core. */
+export const NowIcon = () => (
+  <Sign name="now">
+    <circle className="ring" cx="10" cy="10" r="6.6" />
+    <circle className="ground" cx="10" cy="10" r="3.3" />
+  </Sign>
+);
+
+/** The system's wheel: eight spokes, each fainter than the next. */
+const SPOKES = Array.from({ length: 8 }, (_, i) => (
+  <path
+    key={i}
+    d="M10 2.6v4"
+    opacity={(0.22 + (i / 7) * 0.78).toFixed(2)}
+    transform={`rotate(${i * 45} 10 10)`}
+  />
+));
 
 /**
- * A review's comments on a file (V60), and Settings' Changes or comments: lucide's message-square
- * (ISC), on its 24-unit grid since V81 (decision 603) for Settings' strokes; as wide as before.
+ * Under way: the wheel, turning a spoke at a time wherever it is drawn (`.icon.spin`, loading.css;
+ * still without motion). For a count or a past event, `RunningIcon`, which stands still
+ * (fix/static-loadings).
  */
-export const CommentIcon = () => (
-  <Icon lucide>
-    <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />
-  </Icon>
+export const SpinIcon = () => (
+  <svg className="icon wheel spin" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    {SPOKES}
+  </svg>
 );
 
-/** Help (V37), after lucide's circle-help (ISC): the button a page's or a field's help is behind. */
-export const HelpIcon = () => (
-  <Icon>
-    <circle cx="8" cy="8" r="6" />
-    <path d="M6.1 6a2 2 0 0 1 3.9.7c0 1.3-2 2-2 2" />
-    <path d="M8 11.3h.01" />
-  </Icon>
+/** In progress, standing still: a count of what works, or that something started. */
+export const RunningIcon = () => (
+  <svg className="icon wheel" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    {SPOKES}
+  </svg>
 );
 
-export const PlusIcon = () => (
-  <Icon>
-    <path d="M8 3v10M3 8h10" />
-  </Icon>
-);
-
-/** Read again (V115, the sidenav's Refresh): lucide's refresh-cw (ISC). */
-export const RefreshIcon = () => (
-  <Icon lucide>
-    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-    <path d="M21 3v5h-5" />
-    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-    <path d="M8 16H3v5" />
-  </Icon>
-);
-
-/** A terminal (V61): where one answers a workspace's agent; after lucide's (ISC). */
-export const TerminalIcon = () => (
-  <Icon>
-    <path d="M3 11.5 6.5 8 3 4.5M8 12h5" />
-  </Icon>
-);
-
-/** The sidenav's edge: folds it to a rail, or opens it. */
-export const SidenavIcon = () => (
-  <Icon>
-    <rect x="2" y="3" width="12" height="10" rx="2" />
-    <path d="M6 3v10" />
-  </Icon>
-);
-
-/** A workspace's changes panel (V29d), at the right: shows or hides it. */
-export const ChangesIcon = () => (
-  <Icon>
-    <rect x="2" y="3" width="12" height="10" rx="2" />
-    <path d="M10 3v10" />
-  </Icon>
-);
-
-export const MenuIcon = () => (
-  <Icon>
-    <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
-  </Icon>
-);
-
-export const MoreIcon = () => (
-  <Icon>
-    <circle cx="3.5" cy="8" r="0.6" />
-    <circle cx="8" cy="8" r="0.6" />
-    <circle cx="12.5" cy="8" r="0.6" />
-  </Icon>
-);
-
-/** Symbiote's mark: two commits and the line between them. */
-/**
- * Back and forward, in Symbiote's window's title bar (N1c); forward is also the arrow into a
- * merge's target on its page (V69). After lucide's arrow-left and arrow-right (ISC).
- */
-export const BackIcon = () => (
-  <Icon>
-    <path d="M13 8H3M7 4L3 8l4 4" />
-  </Icon>
-);
-
-/** Not on the canvas (V107, a neighbour's chip in a narrow panel): lucide's eye-off. */
-export const EyeOffIcon = () => (
-  <Icon lucide>
-    <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
-    <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-    <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-    <path d="m2 2 20 20" />
-  </Icon>
-);
-
-export const ForwardIcon = () => (
-  <Icon>
-    <path d="M3 8h10M9 4l4 4-4 4" />
+/** Open or folded (a folder, a group, More): down when open, right when folded. */
+export const ChevronIcon = ({ open }: { open: boolean }) => (
+  <Icon className={open ? 'chevron open' : 'chevron'}>
+    <path d="m7.7 4 5.9 6-5.9 6" />
   </Icon>
 );
 
 /**
  * Symbiote's mark (V61): the person's S, cut round from `scripts/desktop/logo.png` by
- * `scripts/desktop/icon.mjs`, at 64 px for 32 on screen (20 in the title bar), 96 for the start
- * page's 48 (V63). Never 16: V39's koi S did not read there. Crimson while Hive mode is on (V82,
- * decision 616).
+ * `scripts/desktop/icon.mjs`, at 64 px for 32 on screen, 96 for 48 (V63). Never 16: V39's koi S did
+ * not read there. On the questions, the projects window's start and an empty Symbiote; the window
+ * itself has none, as a Mac app's (V119). Crimson while Hive mode is on (V82, decision 616).
  */
 export function SymbioteMark({ size = 32 }: { size?: 32 | 48 }) {
   const hive = useHive();
   return (
     <img
-      className={size === 32 ? 'symbiote-mark' : 'symbiote-mark large'}
+      className="symbiote-mark"
       src={size === 32 ? (hive ? markHive : mark) : hive ? markHiveLarge : markLarge}
       alt=""
       width={size}
@@ -410,73 +989,6 @@ export function SymbioteMark({ size = 32 }: { size?: 32 | 48 }) {
     />
   );
 }
-
-/** Open or folded (a folder, a project, More): down when open, right when folded. */
-export const ChevronIcon = ({ open }: { open: boolean }) => (
-  <Icon className={open ? 'chevron open' : 'chevron'}>
-    <path d="M6 4l4 4-4 4" />
-  </Icon>
-);
-
-/** The file before and after on the Files page (V90). */
-export const ArrowUpIcon = () => (
-  <Icon>
-    <path d="M8 13V3M4 7l4-4 4 4" />
-  </Icon>
-);
-
-export const ArrowDownIcon = () => (
-  <Icon>
-    <path d="M8 3v10M4 9l4 4 4-4" />
-  </Icon>
-);
-
-export const CloseIcon = () => (
-  <Icon>
-    <path d="M4 4l8 8M12 4l-8 8" />
-  </Icon>
-);
-
-/**
- * Removes a done workspace or a landed merge from its card (V55): a bin, after lucide's trash-2
- * (ISC). Clean up deletes a worktree and a branch: an × would read as hiding the card.
- */
-export const TrashIcon = () => (
-  <Icon>
-    <path d="M2.5 4h11" />
-    <path d="M12.5 4v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 13V4" />
-    <path d="M5.5 4V3A1.5 1.5 0 0 1 7 1.5h2A1.5 1.5 0 0 1 10.5 3v1" />
-    <path d="M6.5 7v4.5M9.5 7v4.5" />
-  </Icon>
-);
-
-/** A prompt back to Symbiote's text, in Settings (V62): an arrow turning back, lucide's rotate-ccw (ISC). */
-export const ResetIcon = () => (
-  <Icon>
-    <path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.83L2 5.33" />
-    <path d="M2 2v3.33h3.33" />
-  </Icon>
-);
-
-/** The window's own buttons, where Symbiote draws them (N1d). */
-export const MinimizeIcon = () => (
-  <Icon>
-    <path d="M4 8h8" />
-  </Icon>
-);
-
-export const MaximizeIcon = () => (
-  <Icon>
-    <rect x="4" y="4" width="8" height="8" rx="1.5" />
-  </Icon>
-);
-
-export const RestoreIcon = () => (
-  <Icon>
-    <rect x="3.5" y="5.5" width="7" height="7" rx="1.5" />
-    <path d="M6 5.5V5A1.5 1.5 0 0 1 7.5 3.5H11A1.5 1.5 0 0 1 12.5 5v3.5A1.5 1.5 0 0 1 11 10h-.5" />
-  </Icon>
-);
 
 /**
  * The agents' marks (V53, decision 395): which agent works, before what it does. Filled, in their
@@ -510,663 +1022,56 @@ export const CodexMark = () => (
   </svg>
 );
 
-/*
- * The start page's icons (V63, the person's mockup): lucide's paths (ISC) on its 24-unit grid. The
- * kinds of work, the run's cards, and the controls the mockup draws.
- */
+/** A hexagon's corners, a point up, for an SVG `points`. */
+const hexagon = (x: number, y: number, r: number) =>
+  Array.from({ length: 6 }, (_, k) => {
+    const a = ((k * 60 - 90) * Math.PI) / 180;
+    return `${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)}`;
+  }).join(' ');
 
-/** Feature, and Source: lucide's git-branch. */
-export const BranchIcon = () => (
-  <Icon lucide>
-    <path d="M6 3v12" />
-    <circle cx="18" cy="6" r="3" />
-    <circle cx="6" cy="18" r="3" />
-    <path d="M18 9a9 9 0 0 1-9 9" />
-  </Icon>
-);
-
-/** Open elsewhere (V93, proof 03's Open ↗): lucide's external-link. */
-export const ExternalIcon = () => (
-  <Icon lucide>
-    <path d="M15 3h6v6" />
-    <path d="M10 14 21 3" />
-    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-  </Icon>
-);
-
-/** Send a reply (V93, proof 02): lucide's send. */
-export const SendIcon = () => (
-  <Icon lucide>
-    <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
-    <path d="m21.854 2.147-10.94 10.939" />
-  </Icon>
-);
-
-/** Start a workspace (V93, proof 06): lucide's arrow-right. */
-export const ArrowRightIcon = () => (
-  <Icon lucide>
-    <path d="M5 12h14" />
-    <path d="m12 5 7 7-7 7" />
-  </Icon>
-);
-
-/** A four-pointed spark: a Feature (V93, the kits' `feature`). */
-export const SparkIcon = () => (
-  <Icon lucide>
-    <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
-  </Icon>
-);
-
-/** Fix: lucide's wrench (V93, the kits'). */
-export const FixIcon = () => (
-  <Icon lucide>
-    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-  </Icon>
-);
-
-/** Refactor: lucide's code-xml (V93, the kits'). */
-export const RefactorIcon = () => (
-  <Icon lucide>
-    <path d="m18 16 4-4-4-4" />
-    <path d="m6 8-4 4 4 4" />
-    <path d="m14.5 4-5 16" />
-  </Icon>
-);
-
-/** Chore: lucide's list-checks (V93, the kits'). */
-export const ChoreIcon = () => (
-  <Icon lucide>
-    <path d="m3 17 2 2 4-4" />
-    <path d="m3 7 2 2 4-4" />
-    <path d="M13 6h8" />
-    <path d="M13 12h8" />
-    <path d="M13 18h8" />
-  </Icon>
-);
-
-/** Spike: lucide's zap (V93, the kits'). */
-export const SpikeIcon = () => (
-  <Icon lucide>
-    <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
-  </Icon>
-);
-
-/** The agent's card: lucide's bot. */
-export const AgentIcon = () => (
-  <Icon lucide>
-    <path d="M12 8V4H8" />
-    <rect width="16" height="12" x="4" y="8" rx="2" />
-    <path d="M2 14h2" />
-    <path d="M20 14h2" />
-    <path d="M15 13v2" />
-    <path d="M9 13v2" />
-  </Icon>
-);
-
-/** The model's card: lucide's cpu. */
-export const ModelIcon = () => (
-  <Icon lucide>
-    <rect width="16" height="16" x="4" y="4" rx="2" />
-    <rect width="6" height="6" x="9" y="9" rx="1" />
-    <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
-  </Icon>
-);
-
-/** The effort's card: lucide's zap. */
-export const EffortIcon = () => (
-  <Icon lucide>
-    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
-  </Icon>
-);
-
-/** The permissions' card: lucide's shield-half. */
-export const PermissionIcon = () => (
-  <Icon lucide>
-    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-    <path d="M12 22V2" />
-  </Icon>
-);
-
-/** Plan first's card: lucide's clock. */
-export const PlanIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 6v6l4 2" />
-  </Icon>
-);
-
-/** The documents' card, and a skill's SKILL.md on the Skills page (V64): lucide's file-text. */
-export const DocumentsIcon = () => (
-  <Icon lucide>
-    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-    <path d="M10 9H8M16 13H8M16 17H8" />
-  </Icon>
-);
-
-/** Start workspace: lucide's play. */
-export const PlayIcon = () => (
-  <Icon lucide>
-    <path d="M6 3l14 9-14 9z" />
-  </Icon>
-);
-
-/** Branch name back to the title's: lucide's shuffle. */
-export const ShuffleIcon = () => (
-  <Icon lucide>
-    <path d="m18 14 4 4-4 4" />
-    <path d="m18 2 4 4-4 4" />
-    <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" />
-    <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" />
-    <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" />
-  </Icon>
-);
-
-/** The brief's advice: lucide's lightbulb. */
-export const AdviceIcon = () => (
-  <Icon lucide>
-    <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
-    <path d="M9 18h6" />
-    <path d="M10 22h4" />
-  </Icon>
-);
-
-/** Before a subscription: lucide's crown. */
-export const SubscriptionIcon = () => (
-  <Icon lucide>
-    <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
-    <path d="M5 21h14" />
-  </Icon>
-);
-
-/** Files for the documents, from the goal's tools: lucide's paperclip. */
-export const AttachIcon = () => (
-  <Icon lucide>
-    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-  </Icon>
-);
-
-/** The goal as Markdown: an M and a down arrow in a frame, Markdown's own mark. */
-export const MarkdownIcon = () => (
-  <Icon lucide>
-    <rect width="20" height="16" x="2" y="4" rx="2" />
-    <path d="M6 15V9l3 3 3-3v6" />
-    <path d="M17 9v6" />
-    <path d="m14.5 12.5 2.5 2.5 2.5-2.5" />
-  </Icon>
-);
-
-/** The Skills page's search (V64), and Start from's (V68): lucide's search. */
-export const SearchIcon = () => (
-  <Icon lucide>
-    <circle cx="11" cy="11" r="8" />
-    <path d="m21 21-4.3-4.3" />
-  </Icon>
-);
-
-/** The entry picked in Start from's list (V68): lucide's check. */
-export const CheckIcon = () => (
-  <Icon lucide>
-    <path d="M20 6 9 17l-5-5" />
-  </Icon>
-);
-
-/** Scribe, and Improve with Scribe (V64): lucide's sparkles. */
-export const SparklesIcon = () => (
-  <Icon lucide>
-    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
-    <path d="M20 3v4M22 5h-4M4 17v2M5 18H3" />
-  </Icon>
-);
-
-/** Save a skill (V64): lucide's save. */
-export const SaveIcon = () => (
-  <Icon lucide>
-    <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-    <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
-    <path d="M7 3v4a1 1 0 0 0 1 1h7" />
-  </Icon>
-);
-
-/** The skill library's entry (V64): lucide's folder. */
-export const FolderIcon = () => (
-  <Icon lucide>
-    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-  </Icon>
-);
-
-/** A skill's text over the main area (V64): lucide's maximize-2. */
-export const ExpandIcon = () => (
-  <Icon lucide>
-    <path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6" />
-  </Icon>
-);
-
-/** Split (V89): the agent and a shell side by side; lucide's columns-2. */
-export const SplitIcon = () => (
-  <Icon lucide>
-    <rect x="3" y="3" width="18" height="18" rx="2" />
-    <path d="M12 3v18" />
-  </Icon>
-);
-
-/** Back from over the main area (V64): lucide's minimize-2. */
-export const CollapseIcon = () => (
-  <Icon lucide>
-    <path d="m14 10 7-7M20 10h-6V4M3 21l7-7M4 14h6v6" />
-  </Icon>
-);
-
-/** A skill's checks (V64): lucide's shield-check. */
-export const ChecksIcon = () => (
-  <Icon lucide>
-    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-    <path d="m9 12 2 2 4-4" />
-  </Icon>
-);
-
-/** Hive mode (V82): lucide's hexagon, a cell of the hive. */
-export const HexagonIcon = () => (
-  <Icon lucide>
-    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-  </Icon>
-);
-
-/** A danger ahead (V82: what Hive mode would let agents do): lucide's triangle-alert. */
-export const DangerIcon = () => (
-  <Icon lucide>
-    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-    <path d="M12 9v4M12 17h.01" />
-  </Icon>
-);
-
-/** What cannot be done as picked (V67: a target that cannot fast-forward): lucide's circle-alert. */
-export const AlertIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 8v4M12 16h.01" />
-  </Icon>
-);
+/** The icon's cells, made once: the Mind's core and first ring (`iconCells`). */
+const MIND_CELLS = iconCells().map((cell) => ({
+  ...cell,
+  plate: hexagon(cell.x, cell.y, cell.plate),
+  chamber: hexagon(cell.x, cell.y, cell.chamber),
+}));
 
 /**
- * In progress (V88): lucide's loader-circle, drawn still, for a count or a past event. What is
- * under way now is `SpinIcon`, which turns (fix/static-loadings).
+ * The Hive Mind of Hive's arrival (decision 666), small and still — its core and first ring,
+ * gunmetal plates lit from the upper left, crimson chambers, the core white-hot. In its own colours
+ * (`--art-icon-*`, `hive.css`). Alpha Ceph's in the sidebar until V119 (decision 1266), Live's now.
  */
-export const RunningIcon = () => (
-  <Icon lucide>
-    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-  </Icon>
-);
-
-/**
- * Under way (V93, the kits' `spin`): a faint ring and the arc that turns on it, wherever it is
- * drawn (`.icon.spin`, icons.css; still without motion). Never for a count or a past event:
- * `RunningIcon` is the still one (fix/static-loadings).
- */
-export const SpinIcon = () => (
-  <Icon lucide className="spin">
-    <circle cx="12" cy="12" r="9" opacity="0.28" />
-    <path d="M21 12a9 9 0 0 0-9-9" />
-  </Icon>
-);
-
-/** Failed (V88): lucide's circle-x; the status label's error. */
-export const FailedIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <path d="m15 9-6 6M9 9l6 6" />
-  </Icon>
-);
-
-/** Not run, queued (V88): lucide's circle-dashed; the status label's idle. */
-export const IdleIcon = () => (
-  <Icon lucide>
-    <path d="M10.1 2.18a9.93 9.93 0 0 1 3.8 0M17.6 3.71a9.95 9.95 0 0 1 2.69 2.7M21.82 10.1a9.93 9.93 0 0 1 0 3.8M20.29 17.6a9.95 9.95 0 0 1-2.7 2.69M13.9 21.82a9.94 9.94 0 0 1-3.8 0M6.4 20.29a9.95 9.95 0 0 1-2.69-2.7M2.18 13.9a9.93 9.93 0 0 1 0-3.8M3.71 6.4a9.95 9.95 0 0 1 2.7-2.69" />
-  </Icon>
-);
-
-/** An issue the classifier refused (HV9c): lucide's ban. */
-export const RefusedIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <path d="m4.9 4.9 14.2 14.2" />
-  </Icon>
-);
-
-/** Stop, on an analysis's page (V71): lucide's circle-stop. */
-export const StopIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <rect x="9" y="9" width="6" height="6" rx="1" />
-  </Icon>
-);
-
-/** The Activity tab's implementation (V73): lucide's code-xml. */
-export const CodeIcon = () => (
-  <Icon lucide>
-    <path d="m18 16 4-4-4-4" />
-    <path d="m6 8-4 4 4 4" />
-    <path d="m14.5 4-5 16" />
-  </Icon>
-);
-
-/** The Activity tab's testing (V73): lucide's flask-conical. */
-export const FlaskIcon = () => (
-  <Icon lucide>
-    <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />
-    <path d="M6.453 15h11.094" />
-    <path d="M8.5 2h7" />
-  </Icon>
-);
-
-/** The Activity tab's debugging (V73): lucide's bug. */
-export const BugIcon = () => (
-  <Icon lucide>
-    <path d="m8 2 1.88 1.88" />
-    <path d="M14.12 3.88 16 2" />
-    <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1" />
-    <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6" />
-    <path d="M12 20v-9" />
-    <path d="M6.53 9C4.6 8.8 3 7.1 3 5" />
-    <path d="M6 13H2" />
-    <path d="M3 21c0-2.1 1.7-3.9 3.8-4" />
-    <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4" />
-    <path d="M22 13h-4" />
-    <path d="M17.2 17c2.1.1 3.8 1.9 3.8 4" />
-  </Icon>
-);
-
-/** A commit (V73): lucide's git-commit-horizontal. */
-export const CommitIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M3 12h6" />
-    <path d="M15 12h6" />
-  </Icon>
-);
-
-/** A workspace's files not committed, on its card (V79): lucide's pencil-line. */
-export const PencilIcon = () => (
-  <Icon lucide>
-    <path d="M13 21h8" />
-    <path d="m15 5 4 4" />
-    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
-  </Icon>
-);
-
-/** Whether a workspace merges, on its card (V79): lucide's git-merge. */
-export const MergeIcon = () => (
-  <Icon lucide>
-    <circle cx="18" cy="18" r="3" />
-    <circle cx="6" cy="6" r="3" />
-    <path d="M6 21V9a9 9 0 0 0 9 9" />
-  </Icon>
-);
-
-/** What an agent asked (V73): lucide's message-circle-question. */
-export const QuestionIcon = () => (
-  <Icon lucide>
-    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-    <path d="M12 17h.01" />
-  </Icon>
-);
-
-/** A notice (V73: a background task ended): lucide's bell. */
-export const BellIcon = () => (
-  <Icon lucide>
-    <path d="M10.268 21a2 2 0 0 0 3.464 0" />
-    <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
-  </Icon>
-);
-
-/** Other tools an agent used (V73): lucide's wrench. */
-export const WrenchIcon = () => (
-  <Icon lucide>
-    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-  </Icon>
-);
-
-/** Export an activity (V84): lucide's download. */
-export const DownloadIcon = () => (
-  <Icon lucide>
-    <path d="M12 15V3" />
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-    <path d="m7 10 5 5 5-5" />
-  </Icon>
-);
-
-/** Copy (V73: a command's whole text): lucide's copy. */
-export const CopyIcon = () => (
-  <Icon lucide>
-    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-  </Icon>
-);
-
-/*
- * Settings' list (V81, decision 600): the entries without an icon elsewhere, lucide's paths (ISC)
- * as published in lucide-static 1.65.0.
- */
-
-/** Plan without: lucide's timer-off. */
-export const PlanWithoutIcon = () => (
-  <Icon lucide>
-    <path d="M10 2h4" />
-    <path d="M4.6 11a8 8 0 0 0 1.7 8.7 8 8 0 0 0 8.7 1.7" />
-    <path d="M7.4 7.4a8 8 0 0 1 10.3 1 8 8 0 0 1 .9 10.2" />
-    <path d="m2 2 20 20" />
-    <path d="M12 12v-2" />
-  </Icon>
-);
-
-/** Approved: lucide's badge-check. */
-export const ApprovedIcon = () => (
-  <Icon lucide>
-    <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
-    <path d="m16 9-5.5 5.5L8 12" />
-  </Icon>
-);
-
-/** Approved to push: lucide's cloud-upload. */
-export const PushIcon = () => (
-  <Icon lucide>
-    <path d="M12 13v8" />
-    <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
-    <path d="m8 17 4-4 4 4" />
-  </Icon>
-);
-
-/** Where the review is: lucide's map-pin. */
-export const WhereIcon = () => (
-  <Icon lucide>
-    <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
-    <circle cx="12" cy="10" r="3" />
-  </Icon>
-);
-
-/** symbiote/AGENTS.md, what an agent reads on a review: lucide's scroll-text. */
-export const AgentsFileIcon = () => (
-  <Icon lucide>
-    <path d="M15 12h-5" />
-    <path d="M15 8h-5" />
-    <path d="M19 17V5a2 2 0 0 0-2-2H4" />
-    <path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" />
-  </Icon>
-);
-
-/** Appearance: lucide's palette, its four dots filled. */
-export const AppearanceIcon = () => (
-  <Icon lucide>
-    <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
-    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-  </Icon>
-);
-
-/** The Overview (V91): lucide's layout-dashboard. */
-export const OverviewIcon = () => (
-  <Icon lucide>
-    <rect width="7" height="9" x="3" y="3" rx="1" />
-    <rect width="7" height="5" x="14" y="3" rx="1" />
-    <rect width="7" height="9" x="14" y="12" rx="1" />
-    <rect width="7" height="5" x="3" y="16" rx="1" />
-  </Icon>
-);
-
-/** A time taken (V91's Time to merge, Time to land): lucide's clock. */
-export const ClockIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="10" />
-    <polyline points="12 6 12 12 16 14" />
-  </Icon>
-);
-
-/** What was spent (V91): lucide's coins. */
-export const CoinsIcon = () => (
-  <Icon lucide>
-    <circle cx="8" cy="8" r="6" />
-    <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
-    <path d="M7 6h1v4" />
-    <path d="m16.71 13.88.7.71-2.82 2.82" />
-  </Icon>
-);
-
-/** Turning Hive off (V91): lucide's power. */
-export const PowerIcon = () => (
-  <Icon lucide>
-    <path d="M12 2v10" />
-    <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
-  </Icon>
-);
-
-/** Answered with a report, no commits (V91): lucide's message-circle-check. */
-export const AnsweredIcon = () => (
-  <Icon lucide>
-    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-    <path d="m9 12 2 2 4-4" />
-  </Icon>
-);
-
-/** A workspace's Thread tab (V93, proofs 02 and 08): lucide's message-square, as the proofs. */
-export const ThreadIcon = () => (
-  <Icon lucide>
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-  </Icon>
-);
-
-/** A workspace's Activity tab (V93): lucide's activity. */
-export const ActivityIcon = () => (
-  <Icon lucide>
-    <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
-  </Icon>
-);
-
-/** Open in VS Code (V93, the proofs' `vscode`): lucide's code, two chevrons. */
-export const EditorIcon = () => (
-  <Icon lucide>
-    <path d="m18 16 4-4-4-4" />
-    <path d="m6 8-4 4 4 4" />
-  </Icon>
-);
-
-// Live (V112c): its page's icon and the participants' and stations' marks the design draws
-// (`spikes/hive-constellation/src/icons.js`), lucide's paths (ISC).
-
-/** Live: lucide's orbit. */
-export const OrbitIcon = () => (
-  <Icon lucide>
-    <circle cx="12" cy="12" r="3" />
-    <circle cx="19" cy="5" r="2" />
-    <circle cx="5" cy="19" r="2" />
-    <path d="M10.4 21.9a10 10 0 0 0 9.941-15.416" />
-    <path d="M13.5 2.1a10 10 0 0 0-9.841 15.416" />
-  </Icon>
-);
-
-/** You on normal mode's Live (V117c): lucide's user. */
-export const PersonIcon = () => (
-  <Icon lucide>
-    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </Icon>
-);
-
-/** A group's Check: lucide's list-checks. */
-export const ListChecksIcon = () => (
-  <Icon lucide>
-    <path d="m3 17 2 2 4-4" />
-    <path d="m3 7 2 2 4-4" />
-    <path d="M13 6h8" />
-    <path d="M13 12h8" />
-    <path d="M13 18h8" />
-  </Icon>
-);
-
-/** The label watch: lucide's tag. */
-export const TagIcon = () => (
-  <Icon lucide>
-    <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
-    <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
-  </Icon>
-);
-
-/** The issue queue: lucide's list-ordered. */
-export const ListOrderedIcon = () => (
-  <Icon lucide>
-    <path d="M10 12h11" />
-    <path d="M10 18h11" />
-    <path d="M10 6h11" />
-    <path d="M4 10h2" />
-    <path d="M4 6h1v4" />
-    <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
-  </Icon>
-);
-
-/** The classifier: lucide's scale. */
-export const ScaleIcon = () => (
-  <Icon lucide>
-    <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-    <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-    <path d="M7 21h10" />
-    <path d="M12 3v18" />
-    <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
-  </Icon>
-);
-
-/** Hive's limits, its usage gate and budgets: lucide's gauge. */
-export const GaugeIcon = () => (
-  <Icon lucide>
-    <path d="m12 14 4-4" />
-    <path d="M3.34 19a10 10 0 1 1 17.32 0" />
-  </Icon>
-);
-
-/** A pull or merge request, and its forge: lucide's git-pull-request. */
-export const PullRequestIcon = () => (
-  <Icon lucide>
-    <circle cx="18" cy="18" r="3" />
-    <circle cx="6" cy="6" r="3" />
-    <path d="M13 6h3a2 2 0 0 1 2 2v7" />
-    <path d="M6 9v12" />
-  </Icon>
-);
-
-/** Zoom out (Live's canvas, V112c): lucide's minus. */
-export const MinusIcon = () => (
-  <Icon lucide>
-    <path d="M5 12h14" />
-  </Icon>
-);
-
-/** Fit the canvas (V112c): lucide's scan, four corners. */
-export const FitIcon = () => (
-  <Icon lucide>
-    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-  </Icon>
-);
+export function HiveMindIcon() {
+  const id = useId();
+  return (
+    <svg className="icon hive-mind-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}metal`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop className="metal-lit" />
+          <stop className="metal" offset="0.5" />
+          <stop className="metal-deep" offset="1" />
+        </linearGradient>
+        <radialGradient id={`${id}lamp`}>
+          <stop className="lamp-hot" />
+          <stop className="lamp" offset="0.5" />
+          <stop className="glow" offset="1" />
+        </radialGradient>
+        <radialGradient id={`${id}core`}>
+          <stop className="white" />
+          <stop className="spec" offset="0.45" />
+          <stop className="lamp" offset="1" />
+        </radialGradient>
+      </defs>
+      {MIND_CELLS.map((cell) => (
+        <g key={`${cell.x},${cell.y}`}>
+          <polygon className="plate" points={cell.plate} fill={`url(#${id}metal)`} />
+          <polygon
+            className="chamber"
+            points={cell.chamber}
+            fill={`url(#${id}${cell.core ? 'core' : 'lamp'})`}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}

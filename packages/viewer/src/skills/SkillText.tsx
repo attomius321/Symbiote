@@ -12,6 +12,7 @@ import { ChevronIcon, CollapseIcon, ExpandIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { linePieces, markdownLines, type LineKind } from './markdown-lines.js';
 import { readSkill } from './skills.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /** What the text's box shows: the text to edit, or the skill drawn. */
 type View = 'markdown' | 'preview';
@@ -152,7 +153,7 @@ function ViewMenu({ view, onView }: { view: View; onView: (view: View) => void }
         <ChevronIcon open />
       </button>
       {open && (
-        <div className="more-menu" role="menu" aria-label="View">
+        <div ref={glassRim} className="more-menu over" role="menu" aria-label="View">
           {(['markdown', 'preview'] as const).map((each) => (
             <button
               key={each}
