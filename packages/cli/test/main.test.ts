@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION } from '@symbiote/core';
+import { DEFAULT_APPEARANCE } from '@symbiote/nexus/appearance';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -38,17 +39,21 @@ describe('symbiote', () => {
     expect(stdout).toContain('Usage: symbiote');
   });
 
-  it('describes symbiote view as Git, every branch, with the workspaces beside it (V25, V29a, V66)', async () => {
+  it('describes symbiote view as the Overview, the workspaces beside it, and Git with every branch (V25, V29a, V66, V119)', async () => {
     for (const argv of [[], ['view', '--help']]) {
       const { stdout } = await symbiote(argv);
       expect(stdout).not.toMatch(/current\s+branch/);
       expect(stdout).not.toMatch(/commits\s+page/);
       expect(stdout).not.toMatch(/first\s+page\s+is\s+Workspaces/);
-      expect(stdout).toMatch(/Git[^]*every\s+branch[^]*workspaces/);
+      expect(stdout).toMatch(
+        /Overview[^]*waits\s+for\s+you[^]*workspaces[^]*Git[^]*every\s+branch/,
+      );
       // The Git page was History until V66; History (h) is the finished workspaces' since V77.
       expect(stdout).not.toMatch(/History/);
     }
-    expect((await symbiote(['view', '--help'])).stdout).toMatch(/opens\s+on\s+Git\s+\(g\)/);
+    expect((await symbiote(['view', '--help'])).stdout).toMatch(
+      /opens\s+on\s+the\s+Overview[^]*Git\s+\(g\)/,
+    );
   });
 
   it('prints the version and schema version', async () => {
@@ -484,8 +489,10 @@ describe('symbiote view: Hive mode, per repository', () => {
   const page = async (url: string) => (await fetch(url)).text();
   const hive = async (url: string) =>
     ((await (await fetch(new URL('api/hive', url))).json()) as { on: boolean }).on;
-  const OFF = '<html lang="en">viewer</html>';
-  const ON = '<html data-hive="on" lang="en">viewer</html>';
+  /** The machine's look is in every page (V119): here nobody chose one. */
+  const LOOK = JSON.stringify(DEFAULT_APPEARANCE).replaceAll('"', '&quot;');
+  const OFF = `<html data-appearance="${LOOK}" lang="en">viewer</html>`;
+  const ON = `<html data-hive="on" data-appearance="${LOOK}" lang="en">viewer</html>`;
 
   it("turning it on in one leaves another's off; it is kept for a restart, out of git", async () => {
     const [one, other] = repos as [TestRepo, TestRepo];

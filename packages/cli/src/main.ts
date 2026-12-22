@@ -26,8 +26,8 @@ const HELP = `Usage: symbiote <command> [options]
 Commands:
   diff <base> [head]   Compare head (default: HEAD) against base
   view [<base> [head]] Same comparison, reviewed in the browser; without revisions,
-                       Git: every branch, to compare or review, with workspaces
-                       (agents' branches) beside it
+                       the Overview: what waits for you, with the workspaces (agents'
+                       branches) and Git, every branch, beside it
   pr [<number>]        Review a GitHub pull request or GitLab merge request (alias: mr);
                        in a CI job, the job's own
   merge <branch>       Merge a branch's approved commit, check it, and land it
