@@ -33,9 +33,7 @@
 /* What finds: round, on a wash. */
 .search-input,
 .branches-filter,
-.skills-search input,
-.settings-find input,
-.history-search input {
+.settings-find input {
   height: var(--height-control);
   padding: 0 12px;
   border: 0;
@@ -62,9 +60,7 @@
 .start-from-field:focus-visible,
 .search-input:focus-visible,
 .branches-filter:focus-visible,
-.skills-search input:focus-visible,
-.settings-find input:focus-visible,
-.history-search input:focus-visible {
+.settings-find input:focus-visible {
   outline: none;
   box-shadow:
     inset 0 0 0 1px var(--focus),

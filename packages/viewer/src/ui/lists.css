@@ -189,7 +189,8 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   width: auto;
 }
 
-.panes.one-pane > :is([hidden], .resizer) {
+.panes > [hidden],
+.panes.one-pane > .resizer {
   display: none;
 }
 
@@ -332,7 +333,7 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   border-radius: 6px;
 }
 
-.inspector-section .changes-file:hover {
+.inspector-section :is(button, a).changes-file:hover {
   background: var(--hover);
 }
 
