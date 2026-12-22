@@ -36,14 +36,18 @@
 }
 
 .opening-now {
-  margin: 4px 0 18px;
+  margin: 4px 0 0;
   color: var(--muted);
+}
+
+:is(.opening-steps, .opening-error, .opening-read) {
+  margin-top: 18px;
 }
 
 /* ---- the steps ---- */
 
 .opening-steps {
-  margin: 0;
+  margin-bottom: 0;
   padding: 0;
   list-style: none;
 }
@@ -92,7 +96,7 @@
 
 .opening-error {
   max-height: 40vh;
-  margin: 14px 0 0;
+  margin-bottom: 0;
   padding: 12px 14px;
   overflow: auto;
   border-radius: 12px;
@@ -100,10 +104,6 @@
   font: var(--size-small) / 1.5 var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-.opening-read {
-  margin-top: 18px;
 }
 
 /* ---- what a workspace says of it: the report, the commits, the brief ---- */

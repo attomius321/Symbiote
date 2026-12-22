@@ -574,7 +574,11 @@ export function App() {
         actions={
           <>
             {(ready || (analyzing && served)) && (
-              <PageSwitch page={page} onPage={follow} building={!!analyzing} />
+              <PageSwitch
+                page={page}
+                onPage={follow}
+                building={analyzing?.loaded.kind === 'progress'}
+              />
             )}
             {(ready || (analyzing && page === 'files')) && (
               <Steps

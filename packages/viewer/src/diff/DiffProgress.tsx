@@ -218,7 +218,7 @@ export function DiffProgress({
                 : `${now.name}, ${count('done')} done, ${count('next')} to come`
               : loaded.kind === 'failed'
                 ? 'It ended with an error. Analyze it again, or go back.'
-                : 'Its analysis was stopped. Analyze it again, or go back.'}
+                : 'The graph was not built yet. Analyze it again, or go back.'}
           </p>
           {steps.length > 0 && <Steps steps={steps} />}
           {loaded.kind === 'failed' && <pre className="opening-error">{loaded.error}</pre>}
@@ -231,7 +231,12 @@ export function DiffProgress({
             </p>
           )}
           {files > 0 && (
-            <button type="button" className="button opening-read" onClick={onReadFiles}>
+            // Once it ended, the filled button is the toolbar's: Analyze Again.
+            <button
+              type="button"
+              className={`button${running ? '' : ' secondary'} opening-read`}
+              onClick={onReadFiles}
+            >
               Read the Files
             </button>
           )}

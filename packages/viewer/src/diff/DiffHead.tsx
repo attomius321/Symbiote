@@ -2,6 +2,7 @@
 // before and after, what opens the file, and what is rare.
 import type { ReactNode } from 'react';
 import type { BranchReviewInfo, Graph, ReviewFile } from '@symbiote/core';
+import { pairLabel } from './DiffProgress.js';
 import { FileTotals } from './FileTotals.js';
 import { MoreActions, type MenuAction } from '../ui/MoreActions.js';
 import { diffName, revisionsLabel, type DiffView } from '../shell/pages.js';
@@ -208,7 +209,12 @@ export function DiffLine({
           ? 'none since your last review'
           : null,
     ];
-    return <span className="diff-line">{words.filter(Boolean).join(', ')}</span>;
+    return (
+      // The commits compared are in the facts, which wait for the graph: here at any time.
+      <span className="diff-line" {...tip(pairLabel(review), { side: 'bottom', code: true })}>
+        {words.filter(Boolean).join(', ')}
+      </span>
+    );
   }
   const count = graph?.stats.filesChanged ?? files.length;
   return (
