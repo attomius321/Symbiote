@@ -1,7 +1,7 @@
 # The merger
 
 [Index](../PLAN.md) · [Its decisions](../decisions.md#the-merger) · Checked against the code on
-2026-11-15
+2026-11-15, what the app shows on 2026-12-22
 
 This page says how Symbiote's merger works today. Read it before you change the merger. The plans
 listed in the index under "The merger" say why each part was built, as it was decided then. If a
@@ -32,7 +32,7 @@ Terms used below:
 
 1. A person approves a branch in its Review tab. The verdict records the approved commit and the
    branch to merge into (see [Reviews](reviews.md)). Nothing is merged yet.
-2. The person picks **Merge into ▾**, or runs `symbiote merge <branch>`. Symbiote queues an
+2. The person presses **Merge into `<target>`**, or runs `symbiote merge <branch>`. Symbiote queues an
    *entry*: the branch, the approved commit, the target and the strategy. Through Symbiote's MCP,
    an approval queues it in the same Confirm, and `queue_merge` on a branch nobody approved
    approves its tip first (MC3, decisions 991, 992; see [Reviews](reviews.md)). In Hive mode, Hive
@@ -59,11 +59,11 @@ The states an entry goes through are `queued`, `merging`, `resolving`, `checking
 means merged and checked but not landed: no check ran, or git refused the landing. Entries run in
 the order they were queued.
 
-In normal mode's sidenav, a workspace with an entry in the queue shows only as the entry's row
+In normal mode's sidebar, a workspace with an entry in the queue shows only as the entry's row
 under Merging (V93) while the entry is queued, runs, is `ready`, or is `needs-you` with no failed
 check. Once git or the check failed (`failed`, or `needs-you` after a resolution's check failed),
-the fix is the branch's agent's: the workspace's own card is back beside the entry's row,
-**Send to the agent** opens the workspace, and the merge page's branch links to it
+the fix is the branch's agent's: the workspace's own row is back beside the entry's,
+**Send to the Agent** opens the workspace, and the merge page's branch links to it
 ([the fix](../journal/fix-failed-merge-hides-workspace.md)).
 
 ## How the target branch moves
@@ -101,7 +101,7 @@ An entry Hive queues has `by: 'hive'` (HV4). Every other entry is merged as abov
   presses Land again each minute; any other `ready` is the queue's own, about to land, and Hive
   waits; `failed` or `needs-you`, it copies what
   failed and the log into its record, removes the entry (the target is free again), and tells the
-  agent. The merge page marks the entry **by Hive** and offers no **Send to the agent** on it.
+  agent. The merge page marks the entry **by Hive** and offers no **Send to the Agent** on it.
 - **Landing through a request instead** (HV8): with `hive.lands: "request"` Hive queues nothing.
   It pushes the branch and opens a pull or merge request into the start branch on `origin`'s forge;
   the person's merge there lands it. Hive then fetches the start branch and fast-forwards it as a
@@ -152,7 +152,7 @@ last passing check of the same commands; nothing the merger does depends on thes
 
 If no check is set or found, a clean merge waits at `ready` for **Land**, and a resolved one at
 `needs-you`. A clean merge whose check fails is `failed`. The person can then **Retry**, **Send
-to the agent** (Symbiote types the `merge.failed` prompt into the branch's workspace), or
+to the Agent** (Symbiote types the `merge.failed` prompt into the branch's workspace), or
 **Remove** it.
 
 ## Conflicts and the merger agent
@@ -163,30 +163,32 @@ symbols both sides changed, and `symbiote/merge.md` if the project has one. The 
 file. It answers each region's text, and Symbiote writes the answers between the markers. The
 agent may ask a question instead; the person answers it on the merge page.
 
-The person reviews the resolution on the merge page. Lines a side loses or doubles are red, and
-lines the agent wrote are amber. Then the person picks one of these:
+The person reviews the resolution on the merge page, under **Conflicts**, where the page opens then.
+Lines a side loses or doubles are red, and lines the agent wrote have the accent. Then the person
+picks one of these:
 
 - **Approve** lands it, even when its check failed: the person read what failed.
-- **Request changes** runs the agent again with the comments and its previous answers.
-- **Check again** runs a failed check again. If the target has not moved, it checks the same
+- **Request Changes** runs the agent again with the comments and its previous answers.
+- **Check Again** runs a failed check again. If the target has not moved, it checks the same
   merge commit; if it has, it merges again on the new tip.
-- **Remove** takes the entry out of the queue.
+- **Remove** takes the entry out of the queue. While the merge is under way it is **Take Out of the
+  Queue**.
 
 ## Strategies
 
-A merge lands with a merge commit unless the person picks a fast-forward in **Merge into ▾**, or
-sets `merge.strategy`. A fast-forward moves the target to the approved commit itself, with no new
+A merge lands with a merge commit unless the person picks a fast-forward under the arrow beside
+**Merge into `<target>`**, or sets `merge.strategy`. A fast-forward moves the target to the approved commit itself, with no new
 commit. It is possible only if the approved commit already contains the target's tip. The check
 still runs, on the approved commit. If the target
 has commits the approved commit lacks, the entry waits at `needs-you`, saying how far the target
-moved. **Merge commit instead** queues it again as a merge. Squash and rebase are not
+moved. **Merge Commit Instead** queues it again as a merge. Squash and rebase are not
 offered.
 
 ## Order between merges
 
 A merge into a branch waits while any other merge into that branch is in a state other than
 `queued` or `landed`. It starts once that merge lands, is removed, or is queued again (**Retry**,
-**Request changes**, **Check again**). The wait matters because the held merge may still land and
+**Request Changes**, **Check Again**). The wait matters because the held merge may still land and
 move the target. A merge made on the old tip would then have to be merged again. If Symbiote
 stops during a merge, the entry is merged again from the start when Symbiote runs next.
 
@@ -205,9 +207,9 @@ stops during a merge, the entry is merged again from the start when Symbiote run
 | A target fetched, a push that never prompts | `fetchBranch`, `pushBranch` in `packages/core/src/git/sync.ts` |
 | Settings: `merge.checks`, `push`, `strategy`, `agent`, `model`, `effort` | `symbiote/config.json`; defaults in [configuration](../reference/configuration.md) |
 | A project's rules for the merger agent | `symbiote/merge.md`, committed with the project |
-| **Merge into ▾** | `packages/viewer/src/workspaces/MergeControl.tsx` |
-| Which workspaces show in the sidenav only as their Merging row | `mergingAlone` in `packages/viewer/src/workspaces/merges.ts` (`test/merges.test.ts`) |
-| The merge page: state, files, log | `packages/viewer/src/workspaces/Merge.tsx` (its state, head and output card), its steps card `MergeStepsCard.tsx`, a conflict's files and regions `MergeFiles.tsx`; its words from `merge-steps.ts` (pure, `test/merge-steps.test.ts`); the pipeline card `ui/Pipeline.tsx` |
+| **Merge into `<target>`** and what its arrow opens | `packages/viewer/src/workspaces/MergeButton.tsx` over `useMergeInto.ts` |
+| Which workspaces show in the sidebar only as their Merging row | `mergingAlone` in `packages/viewer/src/workspaces/merges.ts` (`test/merges.test.ts`) |
+| The merge page: its steps, conflicts, log | `packages/viewer/src/workspaces/Merge.tsx` (its toolbar and views), `MergeSteps.tsx`, `MergeConflicts.tsx`, `LogPane.tsx`, `MergeInspector.tsx`; its words from `merge-steps.ts` and, in the toolbar's middle, `merge-capsule.ts` (both pure, `test/merge-steps.test.ts`) |
 | HTTP | `/api/merges…` in `packages/cli/src/server-merges.ts`; the log as server-sent events |
 | Command line | `symbiote merge <branch>`, with `--into`, `--strategy`, `--land`, `--approve` and `--again` |
 | MCP tools | `merges`, `merge_log`, `queue_merge`, `land_merge`, `merge_resolution`, `retry_merge`, `recheck_merge`, `remove_merge`; `mark_merged` |
@@ -239,16 +241,16 @@ when a later decision or a fix changed it.
 | 153 | A clean merge whose check fails is `failed`; the merger agent does not fix it | V26 |
 | 164 | No "keep both" rule: every conflict goes to the merger agent | V26 |
 | 242 | A resolution whose check failed: the person decides, and Approve lands it | V26 (a fix) |
-| 243 | **Check again** reruns the check without an agent. Since the queue fix it reads the target's tip first, and merges again if the tip moved | V26 (a fix), changed by [the queue fix](../journal/fix-merger-queue-wrong-behaviour.md) |
+| 243 | **Check Again** reruns the check without an agent. Since the queue fix it reads the target's tip first, and merges again if the tip moved | V26 (a fix), changed by [the queue fix](../journal/fix-merger-queue-wrong-behaviour.md) |
 | 313–316 | Each entry's log is a JSON-lines file in the cache, sent as server-sent events and drawn in a read-only terminal with its steps | [V46](../plan/v46-merger-logs.md) |
-| 317 | A resolution lists its files; the first shown is the first that loses or doubles lines | V46 |
+| 317 | A resolution's files stand one under another, first the one that loses or doubles lines; the inspector's rows scroll to one | V46, changed by [V119](../plan/v119-mac-glass.md) |
 | 318 | A step's output is cut at 1 MB: its first 64 KB and its end | V46 |
 | 319 | `merge.effort`, set in Settings; if absent, the agent's own level | V46 |
 | 473 | The target is the branch reviewed against: the workspace's `against`, else its `from`, else the verdict's `into`, else the default branch | [V65](../plan/v65-review-against.md) |
 | 485–489 | Fast-forward lands the approved commit, only if the target's tip is in it; otherwise `needs-you`; the check runs first; picked per merge; no squash or rebase | [V67](../plan/v67-merge-strategies.md) |
-| 494–497 | The merge page uses the theme's colours; a conflict's files and the log are line tabs (the layout is 880's since V93) | [V69](../plan/v69-merge-page-mockup.md), changed by V93's 880 |
-| 742 | **Send to the agent** sends a failed check to the branch's workspace, only when the person presses it | [AR2](../plan/ar2-defaults-from-ar1.md) |
-| 880 | The merge page is proof 05's: head and pill, a pipeline card (Approved, Merge, Check, Land) with Queue and Time, the Steps, then Log, Changes and Conflicts as tabs; Take out of the queue only while queued | [V93](../plan/v93-redesign-finish.md), replaces 494–497's layout |
+| 494–497 | The merge page uses the theme's colours, its log the terminal's (dark in both themes) | [V69](../plan/v69-merge-page-mockup.md), its layout replaced by V93's 880, then V119 |
+| 742 | **Send to the Agent** sends a failed check to the branch's workspace, only when the person presses it | [AR2](../plan/ar2-defaults-from-ar1.md) |
+| 880 | The merge page is the views Steps, Conflicts (once it conflicted) and Log, with an inspector: where it is in the queue or how it landed, what conflicted, the commits and files it brings. How it goes stands in the toolbar's middle | [V93](../plan/v93-redesign-finish.md), its layout replaced by [V119](../plan/v119-mac-glass.md) |
 | 881 | The merger records the check's start, each command's time and result, and the merge step's time, for the page only | V93 |
 | 882 | Which review approved: the review list serves the verdict's number and text ("your review, 2nd") | V93 |
 | 743 | In this repository, `docs/JOURNAL.md` merges as a union (`.gitattributes`), so it no longer conflicts | AR2 |
@@ -297,7 +299,7 @@ These no longer hold:
   ([HV8](../journal/hv8-hive-pull-requests.md)).
 - **A merge commit needs a git user name**, which a test repository may lack: "Committer identity
   unknown" (HV4).
-- **Read the target's tip before every start**, **Check again** included (the queue fix).
+- **Read the target's tip before every start**, **Check Again** included (the queue fix).
 - **Moving a target under a merge runs that merge again**: the merger reads the target's tip
   before landing and merges again when it moved, check and all. So `mark_merged` waits while a
   merge into its branch is past `queued` (MC3).
@@ -313,7 +315,7 @@ These no longer hold:
   tests at a load average of 20. The merge then fails and nothing lands
   ([V67](../journal/v67-merge-strategies.md)).
 - **Every entry not landed once hid its workspace**, failed ones too: after a failed check the
-  person had no card to open, and **Send to the agent** seemed to do nothing. `mergingAlone`
+  person had no card to open, and **Send to the Agent** seemed to do nothing. `mergingAlone`
   (`packages/viewer/src/workspaces/merges.ts`) is the one rule
   ([the fix](../journal/fix-failed-merge-hides-workspace.md)).
 - **A page's own read can be older than the stream's push.** After Land, the merge page read the
