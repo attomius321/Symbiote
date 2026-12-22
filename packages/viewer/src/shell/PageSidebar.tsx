@@ -18,11 +18,14 @@ export const SidebarPlaceContext = createContext<SidebarPlace | null>(null);
  */
 export function PageSidebar({
   label,
+  head,
   foot,
   children,
 }: {
   /** What the list is, for screen readers: "Settings", "Files". */
   label: string;
+  /** Over the list, where it stays while the rows scroll: a field that finds in them. */
+  head?: ReactNode;
   /** Under the list, on the sidebar's foot. */
   foot?: ReactNode;
   children: ReactNode;
@@ -33,6 +36,7 @@ export function PageSidebar({
   if (!place?.slot) return null;
   return createPortal(
     <>
+      {head !== undefined && <div className="page-sidebar-head">{head}</div>}
       <nav className="page-sidebar-list" aria-label={label}>
         {children}
       </nav>

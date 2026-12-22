@@ -8,6 +8,7 @@ export function ConfirmDialog({
   question,
   detail,
   leave,
+  stay = 'Stay',
   onLeave,
   onStay,
 }: {
@@ -15,6 +16,8 @@ export function ConfirmDialog({
   detail: string;
   /** What the button that goes on says. */
   leave: string;
+  /** What the default button says, where nothing is left: "Cancel". */
+  stay?: string;
   onLeave: () => void;
   onStay: () => void;
 }) {
@@ -41,7 +44,7 @@ export function ConfirmDialog({
             {leave}
           </button>
           <button type="button" className="button" autoFocus onClick={onStay}>
-            Stay
+            {stay}
           </button>
         </div>
       </div>

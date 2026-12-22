@@ -82,6 +82,12 @@
   min-height: 0;
 }
 
+.page-sidebar-head {
+  display: flex;
+  flex: none;
+  padding: 0 10px 10px;
+}
+
 /* Its rows' right inset is the scrollbar's gutter, as in the workspaces' list. */
 .page-sidebar-list {
   flex: 1;
