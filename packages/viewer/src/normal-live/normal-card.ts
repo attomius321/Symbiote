@@ -238,7 +238,8 @@ function youCard(input: NormalCardInput): NormalCard {
     jumps: [],
     sections: [
       ...(yours.length ? [{ kind: 'rows' as const, label: 'Waits for you', rows: yours }] : []),
-      ...(work.length ? [{ kind: 'rows' as const, label: 'At work', rows: work }] : []),
+      // Merges among them: the toolbar's "1 agent at work" counts agents only.
+      ...(work.length ? [{ kind: 'rows' as const, label: 'In progress', rows: work }] : []),
       handOffs(
         input.wires.filter((w) => w.from === 'you' || w.to === 'you'),
         endNames(input.participants),

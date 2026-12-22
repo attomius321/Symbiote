@@ -675,11 +675,11 @@ describe('the details (decision 1245)', () => {
     expect(c.jumps[0]!.next).toBe(true);
   });
 
-  it('You: what waits, who works, the hand-offs that reach you', () => {
+  it('You: what waits, what is in progress, the hand-offs that reach you', () => {
     const c = card('merge', { kind: 'core' });
     // What waits is a section's, not the head's too (V119).
     expect(c.state).toBeUndefined();
-    expect(c.sections.map((s) => s.label)).toEqual(['Waits for you', 'At work', 'Hand-offs']);
+    expect(c.sections.map((s) => s.label)).toEqual(['Waits for you', 'In progress', 'Hand-offs']);
     const [waits, work, wires] = c.sections;
     expect(
       waits?.kind === 'rows' && waits.rows.map((r) => `${r.words}: ${r.end ?? 'since'}`),
@@ -696,7 +696,7 @@ describe('the details (decision 1245)', () => {
     // What is not there is not listed: the head says that nothing waits.
     const nothing = card('several', { kind: 'core' });
     expect(nothing.state).toEqual({ word: 'Nothing waits for you', tone: 'ok' });
-    expect(nothing.sections.map((s) => s.label)).toEqual(['At work', 'Hand-offs']);
+    expect(nothing.sections.map((s) => s.label)).toEqual(['In progress', 'Hand-offs']);
   });
 
   it('the merge queue: what is in it, each row picking its group', () => {

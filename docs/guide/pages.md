@@ -50,7 +50,7 @@ card. A wire joins a card to a disc, or two discs, when one hands something to t
 To see more, click a card, a step, a wire or a disc. The details of a workspace show its steps, its
 plan or last report, and its last hand-offs. While the agent works, they show its last calls instead
 of the report. Their buttons open the workspace's terminal, its review or its thread. With nothing
-picked, the details show what waits for you and which agents work.
+picked, the details show what waits for you and what is in progress.
 
 In a window 2,000 px wide or more, the details stand beside the graph. In a narrower window, they
 open over it when you click something. To hide or show them, press `]` or click the last button of
