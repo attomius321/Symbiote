@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MenuChoice } from './checkout.js';
+import { menuLines } from '../ui/menu-lines.js';
 import { tip } from '../ui/tip.js';
 import { useRimmed } from '../ui/useRimmed.js';
 
@@ -38,16 +39,6 @@ interface SubmenuItem {
 const hasSubmenu = (item: RowMenuItem | undefined): item is SubmenuItem =>
   !!item && 'choices' in item;
 
-/** The menu as drawn: its lines only between two entries, never first, last or twice. */
-function parted(items: readonly RowMenuItem[]): readonly RowMenuItem[] {
-  const shown: RowMenuItem[] = [];
-  for (const item of items) {
-    if (item !== null || (shown.at(-1) ?? null) !== null) shown.push(item);
-  }
-  if (shown.at(-1) === null) shown.pop();
-  return shown;
-}
-
 const firstEnabled = (item: RowMenuItem | undefined) =>
   hasSubmenu(item) ? item.choices.findIndex((c) => !c.disabled) : -1;
 
@@ -69,7 +60,7 @@ export function RowMenu({
   open?: number;
   onClose: () => void;
 }) {
-  const items = useMemo(() => parted(given), [given]);
+  const items = useMemo(() => menuLines(given), [given]);
   const menu = useRef<HTMLDivElement>(null);
   const parents = useRef<(HTMLButtonElement | null)[]>([]);
   const targets = useRef<HTMLDivElement>(null);
