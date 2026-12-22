@@ -484,10 +484,7 @@ test('old addresses: a workspace to its address today, the rest to the Overview'
   // History's address before V66: Git, its scope kept.
   await page.goto(`${symbiote.url}history?scope=current`);
   await expect(page).toHaveURL(`${symbiote.url}git?scope=current`);
-  await expect(page.getByRole('button', { name: /^This branch/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('combobox', { name: 'Commits of' })).toHaveValue('current');
 });
 
 test('a diff of symbiote view: the sidenav as a rail beside its canvas, [ opens it', async ({

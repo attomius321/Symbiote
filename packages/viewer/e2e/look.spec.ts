@@ -204,8 +204,10 @@ test("History in Symbiote's style: names in the text's font, HEAD a tint, menus 
       .first()
       .evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), property);
   // A branch's name is a name, not code: the text's font, in the panel and on the row.
-  expect(await style('.branches-name', 'font-family')).toBe('"Geist Variable", monospace');
-  expect(await style('.commit .ref', 'font-family')).toBe('"Geist Variable", monospace');
+  const text = await style('body', 'font-family');
+  expect(await style('.branches-name', 'font-family')).toBe(text);
+  expect(await style('.commit .ref', 'font-family')).toBe(text);
+  expect(await style('.commit-sha', 'font-family')).not.toBe(text);
   // HEAD stands out by a tint of its colour, not a solid fill.
   /** A computed colour's opacity: `rgba(r, g, b, a)` or `color(srgb r g b / a)`; 1 without. */
   const alpha = (colour: string) => {
