@@ -454,6 +454,8 @@ function History({
     floats: false,
     toggle: () => pane.onOpen(!pane.open),
     close: () => pane.onOpen(false),
+    // Beside the commits, or under them: a pick never opens it, the person's choice holds.
+    ask: () => undefined,
     panel: 'details',
     width: pane.width,
     resize: pane.onWidth,
@@ -493,6 +495,10 @@ function History({
     { label: 'Keyboard Shortcuts', onSelect: () => setShortcuts(true) },
   ];
   const failure = error ?? (comparing ? null : compareError);
+  // Nothing listed, now or for good: no table's head, no details under it.
+  const refused = stale || (!first && error !== null);
+  const empty = first !== null && rows === 0 && !working;
+  const detailsShown = pane.open && !refused && !empty;
   const below = place === 'below';
   return (
     <>
@@ -518,6 +524,7 @@ function History({
         <div className="panes">
           <BranchesPanel
             refs={branches}
+            failed={error !== null || stale}
             tags={tags}
             scope={scope}
             current={first?.branch ?? null}
@@ -587,7 +594,7 @@ function History({
                 )
               ) : (
                 <>
-                  <CommitsHead />
+                  {!empty && <CommitsHead />}
                   {failure && (
                     <p className="commits-error error" role="alert">
                       {failure}
@@ -656,7 +663,7 @@ function History({
                 </>
               )}
             </div>
-            {pane.open && !below && (
+            {detailsShown && !below && (
               <Resizer
                 label="Resize the details"
                 side="after"
@@ -667,7 +674,7 @@ function History({
                 onDrag={setResizing}
               />
             )}
-            {pane.open && (
+            {detailsShown && (
               <GitDetailsPane
                 listed={first !== null}
                 cursor={cursor}

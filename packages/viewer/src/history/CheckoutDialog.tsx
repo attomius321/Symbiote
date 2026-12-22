@@ -1,6 +1,7 @@
 import type { WorkingState } from '@symbiote/core';
 import { changesNote, type CheckoutChoice } from './checkout.js';
 import { RefBadge } from './RowMenu.js';
+import { SymbioteMark } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
 import { glassRim } from '../ui/glass-rim.js';
 
@@ -37,7 +38,7 @@ export function CheckoutDialog({
     <div className="dialog-backdrop">
       <div
         ref={glassRim}
-        className="dialog over"
+        className="dialog alert over"
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
@@ -49,6 +50,7 @@ export function CheckoutDialog({
           event.stopPropagation();
         }}
       >
+        <SymbioteMark size={56} />
         <h2 id="checkout-title">
           Check out {KINDS[choice.ref.kind]} <RefBadge target={choice.ref} className="dialog-ref" />
           ?
@@ -56,7 +58,7 @@ export function CheckoutDialog({
         <p>{choice.what}</p>
         {note && <p className={blocked ? 'error' : 'dialog-note'}>{note}</p>}
         {error && <pre className="error">{error}</pre>}
-        <div className="dialog-buttons">
+        <div className="alert-buttons">
           <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>

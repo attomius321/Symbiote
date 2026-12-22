@@ -58,6 +58,7 @@ interface Does {
  */
 export const BranchesPanel = memo(function BranchesPanel({
   refs,
+  failed,
   tags,
   scope,
   current,
@@ -73,8 +74,9 @@ export const BranchesPanel = memo(function BranchesPanel({
   onStash,
   ...does
 }: Does & {
-  /** Null until the branches are listed. */
+  /** Null until the branches are listed; `failed`: they will not be. */
   refs: HistoryRefs | null;
+  failed: boolean;
   tags: RefList['tags'];
   scope: HistoryScope;
   current: string | null;
@@ -112,8 +114,12 @@ export const BranchesPanel = memo(function BranchesPanel({
       className={open ? 'pane list-pane branches open' : 'pane list-pane branches'}
       aria-label="Branches"
     >
-      {!refs ? (
+      {!refs && !failed ? (
         <Reading>Listing branches…</Reading>
+      ) : !refs ? (
+        <div className="nothing branches-none">
+          <p>The branches are not listed</p>
+        </div>
       ) : entries.length === 0 && shownStashes.length === 0 ? (
         <div className="nothing branches-none">
           <p>

@@ -265,8 +265,10 @@ export function ChangesDetails({
   return (
     <div className="git-details-body">
       <header className="git-details-head">
-        <h2 className="git-details-title">Uncommitted changes</h2>
-        <span className="muted git-details-summary">{changesSummary(changes)}</span>
+        <div className="git-details-name">
+          <h2 className="git-details-title">Uncommitted changes</h2>
+          <span className="git-details-summary">{changesSummary(changes)}</span>
+        </div>
         {changes.staged.length + changes.unstaged.length > 0 && !changes.operation && (
           <button
             type="button"
@@ -291,7 +293,7 @@ export function ChangesDetails({
           </div>
           <div className="git-operation-buttons">
             <button type="button" className="button secondary" disabled={busy} onClick={askAbort}>
-              {changes.operation === 'bisect' ? 'Stop Bisecting…' : 'Abort…'}
+              {changes.operation === 'bisect' ? 'Stop the Bisect…' : 'Abort…'}
             </button>
             {operation.continues && (
               <button type="button" className="button" disabled={busy} onClick={goOn}>

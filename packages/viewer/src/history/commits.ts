@@ -1,5 +1,6 @@
 import type { Commit, CommitRef, Graph } from '@symbiote/core';
 import type { ReviewMark } from './branchReviews.js';
+import { timeOfDay } from '../ui/clock-words.js';
 import type { AgentChip } from '../workspaces/workspace-next.js';
 
 /** Two commits compared directly, by full SHA. */
@@ -381,7 +382,7 @@ export function dayAndTime(iso: string, now: number, locale?: string): string {
   const date = new Date(iso);
   const days = daysBefore(date, now);
   const day = days === 0 ? 'today' : days === 1 ? 'yesterday' : dayOf(date, locale);
-  return `${day} at ${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
+  return `${day} at ${timeOfDay(iso)}`;
 }
 
 /**

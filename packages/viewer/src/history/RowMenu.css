@@ -28,17 +28,28 @@
   text-align: left;
 }
 
+.menu-item.danger {
+  color: var(--error);
+}
+
 .menu-item.active {
+  --chip: none;
+  --chip-text: var(--primary-text);
+  --muted: var(--primary-text);
+
   background: var(--primary);
   color: var(--primary-text);
 }
 
-.menu-item.active :is(.menu-note, .menu-kind) {
-  color: inherit;
+/* The one whose submenu the pointer or the keys are in. */
+.menu-item.has-submenu[aria-expanded='true']:not(.active) {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
 }
 
 .menu-item:disabled {
-  color: var(--muted);
+  color: var(--faint);
 }
 
 .menu-note {
@@ -47,13 +58,13 @@
   line-height: calc(var(--size-caption) + 5px);
 }
 
-/* V14: "Check out ▸" and its submenu of targets, each named by the row's badge. */
-/* Holds "Check out" and its submenu for screen readers; a column, so the button stretches. */
+/* "Check Out" and its submenu, together for screen readers; a column, so the button stretches. */
 .menu-host {
   display: flex;
   flex-direction: column;
 }
 
+/* What it opens, each target named by the chip of its row (V14). */
 .menu-item.has-submenu {
   flex-direction: row;
   justify-content: space-between;
@@ -61,7 +72,7 @@
   gap: 24px;
 }
 
-/* The arrow is drawn, not read: the item's name stays "Check out". */
+/* The arrow is drawn, not read. */
 .menu-item.has-submenu::after {
   content: '';
   flex: none;
@@ -70,10 +81,6 @@
   margin-right: -4px;
   background: currentcolor;
   mask: var(--chevron-right) center / contain no-repeat;
-}
-
-.menu-item.has-submenu[aria-expanded='true']:not(.active) {
-  background: var(--selected);
 }
 
 .submenu {
@@ -95,17 +102,6 @@
   align-items: baseline;
   column-gap: 8px;
   max-width: 100%;
-}
-
-.menu-target .ref {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.menu-item.active .menu-target .ref {
-  background: none;
-  color: inherit;
 }
 
 .menu-kind {

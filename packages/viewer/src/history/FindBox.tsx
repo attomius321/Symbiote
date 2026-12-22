@@ -24,7 +24,7 @@ export function FindBox({
 }) {
   const count =
     query.trim() === '' ? null : matches === null ? (
-      <span role="img" aria-label="Finding…">
+      <span role="img" aria-label="Finding">
         <SpinIcon />
       </span>
     ) : matches.length === 0 ? (

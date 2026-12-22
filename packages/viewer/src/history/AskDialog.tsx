@@ -2,6 +2,7 @@
 // does in a sentence, a text or a choice it takes, then the write; git's refusal shown in it.
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Notice } from '../shell/shell-context.js';
+import { SymbioteMark } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
 import { glassRim } from '../ui/glass-rim.js';
 
@@ -29,7 +30,11 @@ export interface Ask {
   after: After;
 }
 
-/** The dialog of `ask`. Done, `onDone` has the notification's words; Escape or Cancel closes it. */
+/**
+ * The dialog of `ask`: a question as the Mac asks it (V119: `ConfirmDialog`'s look), or a small form
+ * when it takes a text or a choice. Done, `onDone` has the notification's words; Escape or Cancel
+ * closes it.
+ */
 export function AskDialog({
   ask,
   onDone,
@@ -67,11 +72,12 @@ export function AskDialog({
       },
     );
   };
+  const form = !!ask.field || !!ask.choices;
   return (
     <div className="dialog-backdrop">
       <form
         ref={glassRim}
-        className="dialog over"
+        className={form ? 'dialog over' : 'dialog alert over'}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ask-dialog-title"
@@ -83,6 +89,7 @@ export function AskDialog({
           onCancel();
         }}
       >
+        {!form && <SymbioteMark size={56} />}
         <h2 id="ask-dialog-title">{ask.title}</h2>
         <p className="dialog-note">{ask.note}</p>
         {more && <p className="dialog-note git-ask-more">{more}</p>}
@@ -117,7 +124,7 @@ export function AskDialog({
           </label>
         )}
         {error && <pre className="error">{error}</pre>}
-        <div className="dialog-buttons">
+        <div className={form ? 'dialog-buttons' : 'alert-buttons'}>
           <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>

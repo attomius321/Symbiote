@@ -10,6 +10,7 @@ import {
   renameBranch,
 } from './git-api.js';
 import { shortSha } from './commits.js';
+import { SymbioteMark } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
 import { glassRim } from '../ui/glass-rim.js';
 
@@ -99,7 +100,7 @@ export function RefDialog({
     <div className="dialog-backdrop">
       <form
         ref={glassRim}
-        className="dialog over"
+        className={deleting ? 'dialog alert over' : 'dialog over'}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ref-dialog-title"
@@ -111,10 +112,16 @@ export function RefDialog({
           onCancel();
         }}
       >
+        {deleting && <SymbioteMark size={56} />}
         <h2 id="ref-dialog-title">
           {TITLES[action.kind]}
           {'at' in action && <code className="dialog-sha"> at {shortSha(action.at)}</code>}
-          {'name' in action && <span className="ref ref-branch dialog-ref">{action.name}</span>}
+          {'name' in action && (
+            <>
+              {' '}
+              <span className="ref ref-branch dialog-ref">{action.name}</span>
+            </>
+          )}
           {deleting && '?'}
         </h2>
         {named && (
@@ -162,7 +169,7 @@ export function RefDialog({
           <p className="dialog-note">Here only: a remote&apos;s copy of the tag stays.</p>
         )}
         {error && <pre className="error">{error}</pre>}
-        <div className="dialog-buttons">
+        <div className={deleting ? 'alert-buttons' : 'dialog-buttons'}>
           <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>

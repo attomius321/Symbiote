@@ -80,7 +80,7 @@ export function SyncBar({
     <span className="git-sync" role="group" aria-label="Remotes">
       <RunButton
         name="Fetch"
-        busyName="Fetching…"
+        busyName="Fetching"
         running={running === 'fetch'}
         icon={<FetchIcon />}
         about={
@@ -94,7 +94,7 @@ export function SyncBar({
       <span className="git-pull" ref={box}>
         <RunButton
           name="Pull"
-          busyName="Pulling…"
+          busyName="Pulling"
           running={running === 'pull'}
           icon={<DownloadIcon />}
           about={words}
@@ -129,7 +129,7 @@ export function SyncBar({
       </span>
       <RunButton
         name="Push"
-        busyName="Pushing…"
+        busyName="Pushing"
         running={running === 'push'}
         icon={<PushIcon />}
         about={words}

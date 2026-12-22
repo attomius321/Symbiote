@@ -20,10 +20,17 @@ const HEAD_RING = 5;
 /** `lane-0` is the current branch's accent; others cycle through six colors. */
 const laneClass = (lane: number) => `lane-${lane === 0 ? 0 : ((lane - 1) % 6) + 1}`;
 
-/** A cubic from one point down to another, vertical at both ends. */
-const curve = (x1: number, y1: number, x2: number, y2: number) => {
-  const y = (y1 + y2) / 2;
-  return `M${x1} ${y1}C${x1} ${y} ${x2} ${y} ${x2} ${y2}`;
+/**
+ * A line between a lane at the row's edge (its top or its foot) and a dot in another lane: down its own
+ * lane, then across. At HEAD's ring it ends at the ring's shoulder, on the lane's side.
+ */
+const bend = (x: number, edge: number, cx: number, head: boolean) => {
+  const mid = ROW_HEIGHT / 2;
+  const side = Math.sign(x - cx);
+  const away = Math.sign(edge - mid);
+  const [ex, ey] = head ? [cx + side * 3.4, mid + away * 3.7] : [cx, mid];
+  const across = head ? ex + side * 5 : cx;
+  return `M${x} ${edge}C${x} ${mid + away * 4} ${across} ${mid + away * (head ? 6.5 : 8)} ${ex} ${ey}`;
 };
 
 /**
@@ -37,7 +44,6 @@ export const GraphCell = memo(function GraphCell({
   spacing,
   width,
   head,
-  picked,
   fork = false,
   onJump,
 }: {
@@ -48,7 +54,6 @@ export const GraphCell = memo(function GraphCell({
   width: number;
   /** HEAD's commit: its dot is a ring, so it stands out. */
   head: boolean;
-  picked: boolean;
   /** The fork point of two diverged picks (V10c): a dashed ring. */
   fork?: boolean;
   onJump: (row: number) => void;
@@ -72,14 +77,15 @@ export const GraphCell = memo(function GraphCell({
         <path
           key={`f${l}`}
           className={laneClass(l)}
-          d={l === row.lane ? `M${cx} 0V${over}` : curve(x(l), 0, cx, over)}
+          d={l === row.lane ? `M${cx} 0V${over}` : bend(x(l), 0, cx, head)}
         />
       ))}
       {row.to.map((l, i) => (
         <path
           key={`o${i}`}
-          className={laneClass(l)}
-          d={l === row.lane ? `M${cx} ${under}V${h}` : curve(cx, under, x(l), h)}
+          // A line that joins one passing by keeps its own colour; a lane opened here has its own.
+          className={row.through.includes(l) ? lane : laneClass(l)}
+          d={l === row.lane ? `M${cx} ${under}V${h}` : bend(x(l), h, cx, head)}
         />
       ))}
       {row.down.map((target, i) => (
@@ -104,9 +110,7 @@ export const GraphCell = memo(function GraphCell({
           onClick={() => onJump(child)}
         />
       ))}
-      {(picked || fork) && (
-        <circle className={fork ? 'fork-ring' : 'pick-ring'} cx={cx} cy={mid} r={head ? 9 : 7.5} />
-      )}
+      {fork && <circle className="fork-ring" cx={cx} cy={mid} r={head ? 9 : 7.5} />}
       {head ? (
         <circle className={`commit-dot head-ring ${lane}`} cx={cx} cy={mid} r={HEAD_RING} />
       ) : (

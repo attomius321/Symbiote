@@ -133,7 +133,6 @@ export function CommitList({
                       spacing={spacing}
                       width={graphWidth}
                       head={row === headRow}
-                      picked={!!commit && picked.has(commit.sha)}
                       fork={row === forkRow}
                       onJump={jump}
                     />

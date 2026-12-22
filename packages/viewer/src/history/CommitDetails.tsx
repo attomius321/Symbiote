@@ -200,13 +200,17 @@ export function CommitDetails({
           </>
         )}
       </dl>
-      <h3 className="git-details-part">
-        {files.length === 1 ? '1 file' : `${files.length} files`}
-        {lines.length > 0 && <Lines added={totals.added} removed={totals.removed} />}
-        {info.parents.length > 1 && <span className="muted">against its first parent</span>}
-      </h3>
+      {files.length > 0 && (
+        <h3 className="git-details-part">
+          {files.length === 1 ? '1 file' : `${files.length} files`}
+          {lines.length > 0 && <Lines added={totals.added} removed={totals.removed} />}
+          {info.parents.length > 1 && <span className="muted">against its first parent</span>}
+        </h3>
+      )}
       {files.length === 0 ? (
-        <p className="changes-empty">No file changed</p>
+        <p className="changes-empty">
+          {info.parents.length > 1 ? 'No file changed against its first parent' : 'No file changed'}
+        </p>
       ) : (
         <ul className="changes-list git-files">
           {files.map((file) => (
