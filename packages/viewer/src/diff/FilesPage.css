@@ -9,22 +9,23 @@
   font-size: var(--size-small);
 }
 
-/* The path is one text, its slashes drawn as arrows: the folders give way, never the name. */
+/* The path is one text, its slashes drawn as arrows. A long one loses its start, not its file's name:
+   right to left, around words that go left to right. */
 .file-head > .file-path {
-  display: flex;
   min-width: 0;
   margin-right: 6px;
-  font-size: inherit;
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.file-folders {
-  flex: 0 1 auto;
-  min-width: 0;
   overflow: hidden;
   color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+}
+
+.file-path b {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .file-sep {
@@ -33,14 +34,6 @@
   background: var(--faint);
   color: transparent;
   mask: var(--chevron-right) center / 11px no-repeat;
-}
-
-.file-name-last {
-  flex: none;
-  max-width: 100%;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
 }
 
 .file-words,
@@ -144,6 +137,7 @@
   border-radius: 5px 0 0 5px;
   font: 500 var(--size-caption) / var(--code-line) var(--sans);
   white-space: nowrap;
+  user-select: none; /* the code is what is copied */
 }
 
 .file-issue-words {

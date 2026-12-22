@@ -61,6 +61,28 @@ test('on callers, the facts and the list give the same numbers, by severity', as
   await expect(counted(page)).toHaveText('2');
 });
 
+test('copies a path as it is, and code without what is said on its lines (V119)', async ({
+  page,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(detectors.url);
+  await expect(page.locator('.file-issue').first()).toBeVisible();
+  const copied = async () => {
+    await page.keyboard.press('Control+c');
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  await page.locator('.file-path').click({ clickCount: 3 });
+  expect((await copied()).trim()).toBe('src/shapes.ts');
+
+  const code = await page.evaluate(() => {
+    const row = document.querySelector('.file-issue')!.closest('.row')!;
+    const [from, to] = [row, row.nextElementSibling!].map((line) => line.querySelector('.text')!);
+    getSelection()!.setBaseAndExtent(from!, 0, to!, to!.childNodes.length);
+    return `${from!.textContent}\n${to!.textContent}`;
+  });
+  expect(await copied()).toBe(code);
+});
+
 test('says a finding on its line of the file too, in its severity, its sentence whole', async ({
   page,
 }) => {

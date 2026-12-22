@@ -192,23 +192,21 @@ function noRows(file: ReviewFile, state: DiffState): ReactNode {
   return null;
 }
 
-/** Its folders, then its name; read and copied as the path it is. */
+/** Its folders, then its name: one line of text, picked and copied as the path it is. */
 function FilePath({ path }: { path: string }) {
   const folders = path.split('/');
   const name = folders.pop();
   return (
     <h2 className="file-path" {...tip(path, { code: true })}>
-      {folders.length > 0 && (
-        <span className="file-folders">
-          {folders.map((folder, i) => (
-            <Fragment key={i}>
-              {folder}
-              <span className="file-sep">/</span>
-            </Fragment>
-          ))}
-        </span>
-      )}
-      <span className="file-name-last">{name}</span>
+      <span dir="ltr">
+        {folders.map((folder, i) => (
+          <Fragment key={i}>
+            {folder}
+            <span className="file-sep">/</span>
+          </Fragment>
+        ))}
+        <b>{name}</b>
+      </span>
     </h2>
   );
 }
