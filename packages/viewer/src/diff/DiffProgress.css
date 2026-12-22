@@ -6,6 +6,7 @@
   min-height: 0;
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
 }
 
 .opening-column {

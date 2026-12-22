@@ -68,6 +68,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
+  will-change: scroll-position;
 }
 
 /* A number's column: as many digits as the longest, and its room. Long lines wrap, so a comment or a
