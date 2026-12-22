@@ -550,7 +550,7 @@ summary.activity-line:hover {
 
 .activity-raw-source {
   flex: none;
-  width: calc(5 * var(--size-caption));
+  width: calc(5.4 * var(--size-caption));
   color: var(--phase, var(--muted));
   font-size: var(--size-caption);
 }

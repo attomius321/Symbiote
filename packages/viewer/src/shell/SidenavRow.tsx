@@ -200,7 +200,7 @@ function Row({
           <span className="ws-row-state">{state}</span>
         </span>
       )}
-      <span className="ws-row-said">{rest.join('. ')}</span>
+      <span className="ws-row-said unseen">{rest.join('. ')}</span>
       {remove && !busy && <RowRemove {...remove} shown={picked} />}
     </li>
   );

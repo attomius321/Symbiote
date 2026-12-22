@@ -92,7 +92,7 @@ export function StartSource({
           onChange={(event) => edit({ ...form, branch: event.target.value })}
         />
         {/* Where it starts, for screen readers: the field's tip says it to the pointer. */}
-        <span id="start-base" className="start-base">
+        <span id="start-base" className="unseen">
           Will be created from {base.from ? `${base.from} at` : 'the commit'} {shortSha(base.sha)}{' '}
           as {branch}
         </span>

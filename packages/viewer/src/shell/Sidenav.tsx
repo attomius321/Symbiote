@@ -431,7 +431,7 @@ export function Sidenav({
           </p>
         )}
         {refresh.state === 'done' && (
-          <span className="refresh-said" role="status">
+          <span className="refresh-said unseen" role="status">
             Workspaces read just now
           </span>
         )}

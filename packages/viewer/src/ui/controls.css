@@ -191,18 +191,6 @@ select option {
   white-space: nowrap;
 }
 
-.badge-error {
-  --badge: var(--error);
-}
-
-.badge-warning {
-  --badge: var(--warning);
-}
-
-.badge-info {
-  --badge: var(--info);
-}
-
 /* Drawn (V31): the <input> stays, for the keyboard, its label and screen readers. */
 input[type='checkbox'],
 input[type='radio'] {

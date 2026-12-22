@@ -73,10 +73,6 @@
 }
 
 /* A line too long to draw: an arrow that goes to its other end. */
-.graph .arrow {
-  cursor: pointer;
-}
-
 .graph .arrow .arrow-hit {
   stroke: transparent;
   stroke-width: 10;

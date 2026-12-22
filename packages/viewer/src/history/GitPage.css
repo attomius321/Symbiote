@@ -571,7 +571,6 @@
   padding: 0;
   border: 0;
   font: inherit;
-  cursor: pointer;
 }
 
 .git-pick:hover {
