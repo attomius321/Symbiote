@@ -338,8 +338,7 @@ function Sent({
       {local && event !== 'approve' && (
         <>
           <p className="finish-note">
-            The agent finds them in {`symbiote/reviews/${local.branch}/`} (the last of{' '}
-            <code>verdicts</code>).
+            The agent finds your review in {`symbiote/reviews/${local.branch}/`}.
           </p>
           <TellAgent branch={local.branch} text={result?.text} />
         </>

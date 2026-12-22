@@ -1751,14 +1751,23 @@ const DECLARES = /(?:^|\s)((?:abstract )?class|interface|enum|namespace|get|set)
 
 /**
  * A card's second line (V119): its signature without its name, which the first line says:
- * "(order: Order): string[]", "= number", "class extends Tool". The file is the box around it.
+ * "(order: Order): string[]", "= number", "class extends Tool"; its kind when it has no more to say.
+ * The file is the box around it.
  */
 export function cardSignature(node: GraphNode): string {
   if (node.kind === 'unknown') return 'dynamic call';
   if (node.kind === 'external') return 'package export';
   if (node.kind === 'module') return 'code outside declarations';
+  const signature = withoutName((node.head ?? node.base)?.signature ?? '', node.name);
+  // One of its name alone ("const carts") says what the symbol is.
+  return signature.slice(0, SIGNATURE_CHARS) || kindWord(node);
+}
+
+/** A symbol's kind in a word: a `const` is a constant, as a reviewer says it. */
+export function kindWord(node: GraphNode): string {
+  if (node.kind !== 'variable') return node.kind;
   const signature = (node.head ?? node.base)?.signature ?? '';
-  return withoutName(signature, node.name).slice(0, SIGNATURE_CHARS);
+  return /^(?:export\s+)?(?:declare\s+)?const\b/.test(signature) ? 'constant' : 'variable';
 }
 
 function withoutName(signature: string, name: string): string {

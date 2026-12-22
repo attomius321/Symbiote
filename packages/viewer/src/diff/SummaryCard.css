@@ -43,11 +43,15 @@
   margin-left: 2px;
 }
 
+.summary-name {
+  font-weight: 600;
+}
+
 .summary-lead > .summary-fold {
   min-width: var(--height-row);
   height: var(--height-row);
   min-height: 0;
-  margin-block: -1px;
+  margin: -1px 0 -1px auto;
   padding: 0;
   border-radius: 6px;
   background: none;

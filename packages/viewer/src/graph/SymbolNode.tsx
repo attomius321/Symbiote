@@ -1,6 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { ChangeWord } from './ChangeWord.js';
-import { CHANGE_WORDS, kindMark, type SymbolData } from './flow.js';
+import { CHANGE_WORDS, kindMark, kindWord, type SymbolData } from './flow.js';
 import { CardFindings } from './SeveritySign.js';
 import { DoneIcon, WaitingIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
@@ -30,7 +30,7 @@ export function SymbolNode({ data, selected }: NodeProps<Node<SymbolData, 'symbo
   return (
     <div
       className={`symbol tone-${tone}${selected ? ' selected' : ''}${reviewed ? ' reviewed' : ''}${settled ? ' settled' : ''}`}
-      {...tip(`${node.id}\n${node.kind}${how}`, { code: true })}
+      {...tip(`${node.id}\n${kindWord(node)}${how}`, { code: true })}
     >
       <Handle type="target" position={Position.Left} />
       <div className="symbol-head">

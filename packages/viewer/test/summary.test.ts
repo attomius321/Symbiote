@@ -12,6 +12,7 @@ import {
   moreSubjects,
   touches,
   touchesWords,
+  wholeName,
 } from '../src/diff/summary.js';
 
 /** The human-review-graph spike's three merges (their graphs, kept with the spike). */
@@ -44,6 +45,14 @@ describe('what the branch does (V118, decision 1247)', () => {
     // The record's own title wins over the heading.
     expect(aboutBrief(brief, 'Hive cost')).toMatchObject({ source: 'brief', title: 'Hive cost' });
     expect(aboutBrief('  ')).toBeNull();
+  });
+
+  it('names what it is an excerpt of; nothing where it is all there is', () => {
+    expect(wholeName(aboutBrief(brief) as never)).toBe('the brief');
+    expect(wholeName(aboutPullRequest('A title', 'What it does.'))).toBe('the description');
+    expect(wholeName(aboutPullRequest('A title', ' '))).toBeNull();
+    expect(wholeName(aboutCommits(['One', 'Two', 'Three']) as never)).toBe('its 3 commits');
+    expect(wholeName(aboutCommits(['One']) as never)).toBeNull();
   });
 
   it('stops at a list that follows the first sentences, and drops a bare list number', () => {

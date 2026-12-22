@@ -26,6 +26,7 @@ import { describeAnchor, type Anchor, type Draft, type Side } from './comments.j
 import { hangOf, type DiffRow } from './detail.js';
 import { LineNumber } from './DetailPanel.js';
 import {
+  capital,
   anchorKey,
   changeWords,
   draftsByLine,
@@ -235,8 +236,6 @@ function LineFindings({ findings }: { findings: readonly Finding[] }) {
 
 /** A severity as a tooltip's tone. */
 const TIP_TONES = { error: 'bad', warning: 'warn', info: 'info' } as const;
-
-const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /**
  * One file's diff (V60; V119): its strip, its rows folded to the changes, edge to edge, the comments

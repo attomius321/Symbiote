@@ -6,9 +6,9 @@ import { SeveritySign } from '../graph/SeveritySign.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { ChevronIcon } from '../ui/icons.js';
 import { markdownLine, markdownNodes, useMarkdown } from '../ui/markdown.js';
-import { plural } from '../ui/plural.js';
 import { readStored, writeStored } from '../ui/stored.js';
 import { tip } from '../ui/tip.js';
+import { capital } from './file-diff.js';
 import { FindingWords } from './FindingWords.js';
 import type { FindingFold } from './review.js';
 import type { AboutAnswer } from './useAbout.js';
@@ -21,6 +21,7 @@ import {
   moreSubjects,
   touches,
   touchesWords,
+  wholeName,
   type About,
 } from './summary.js';
 
@@ -54,13 +55,6 @@ function BranchSummary(props: Props & { branch: string }) {
   return <SummaryBody {...props} brief={brief} />;
 }
 
-/** The whole of what it says, asked for: a brief, a description, the other commits. */
-function wholeWords(about: About): string | null {
-  if (about.source === 'brief') return 'Show the brief';
-  if (about.source === 'pull request') return about.whole.trim() ? 'Show the description' : null;
-  return about.subjects.length > 1 ? `Show its ${plural(about.subjects.length, 'commit')}` : null;
-}
-
 function SummaryBody({ graph, findings, answer, onPick, brief }: Props & { brief: About | null }) {
   const about =
     brief ??
@@ -79,7 +73,11 @@ function SummaryBody({ graph, findings, answer, onPick, brief }: Props & { brief
   };
   // Its own first sentences, else its title (a commit's subject): the toolbar has a brief's.
   const lead = about ? (about.source === 'commits' ? '' : about.text) || about.title : null;
-  const more = about && wholeWords(about);
+  // Without anyone's words, what it changes leads.
+  const said = lead ? (lexer ? markdownLine(lexer(lead)) : lead) : changes;
+  const more = about && wholeName(about);
+  // Open, a brief or a description says its first sentences itself: its name stands in their place.
+  const opened = whole && !folded && lexer && about?.source !== 'commits' ? more : null;
   return (
     <section
       className={`summary-card${folded ? ' folded' : ''}`}
@@ -87,11 +85,10 @@ function SummaryBody({ graph, findings, answer, onPick, brief }: Props & { brief
     >
       <div className="summary-lead">
         <p>
-          {/* Without anyone's words, what it changes leads. */}
-          {lead ? (lexer ? markdownLine(lexer(lead)) : lead) : changes}{' '}
+          {opened ? <span className="summary-name">{capital(opened)}</span> : said}{' '}
           {!folded && more && (
             <button type="button" className="link" onClick={() => setWhole(!whole)}>
-              {whole ? 'Show less' : more}
+              {whole ? 'Show less' : `Show ${more}`}
             </button>
           )}
         </p>

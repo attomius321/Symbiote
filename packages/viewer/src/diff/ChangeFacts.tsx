@@ -4,11 +4,11 @@ import type { ReactNode } from 'react';
 import type { BranchReviewInfo, Finding, Graph, ReviewFile } from '@symbiote/core';
 import { diffName, revisionsLabel } from '../shell/pages.js';
 import { SeveritySign } from '../graph/SeveritySign.js';
+import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { briefTip, workspaceHref, workspaceName } from '../workspaces/workspaces.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
-import { commitWords } from './DiffHead.js';
-import { reviewSince } from './DiffProgress.js';
+import { commitCount } from './DiffHead.js';
 import { FileTotals } from './FileTotals.js';
 import { findingPills } from './review.js';
 
@@ -47,10 +47,10 @@ export function ChangeFacts({
           )}
           {review && <Fact name="Branch">{review.branch}</Fact>}
           {review?.into && <Fact name="Into">{review.into}</Fact>}
-          {commitWords(commits) && <Fact name="Commits">{commitWords(commits)}</Fact>}
+          {commitCount(commits) && <Fact name="Commits">{commitCount(commits)}</Fact>}
           {review && (
-            <Fact name="Reviewed">
-              <span className="review-after">{reviewSince(review.since)}</span>
+            <Fact name="Last review">
+              <span className="review-after">{lastReview(review.since)}</span>
             </Fact>
           )}
           <Fact name="Compared">
@@ -65,7 +65,11 @@ export function ChangeFacts({
           </Fact>
           <Fact name="Symbols">
             <span className="summary-symbols">
-              {symbols.added} added, {symbols.modified} edited, {symbols.removed} removed
+              {counts([
+                ['added', symbols.added],
+                ['edited', symbols.modified],
+                ['removed', symbols.removed],
+              ]) || 'none changed'}
             </span>
           </Fact>
           {graph.since && (
@@ -104,6 +108,19 @@ export function ChangeFacts({
   );
 }
 
+/** What a branch review covers beside the last one (V15): null when there was none. */
+function lastReview(since: number | null): string {
+  if (since === null) return 'none yet';
+  return `${since === 0 ? 'no commits' : plural(since, 'commit')} since`;
+}
+
+/** "8 added, 1 removed": those there are. */
+const counts = (parts: readonly (readonly [string, number])[]) =>
+  parts
+    .filter(([, n]) => n > 0)
+    .map(([word, n]) => `${n} ${word}`)
+    .join(', ');
+
 const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
   <>
     <dt>{name}</dt>
@@ -129,12 +146,6 @@ function SinceWords({ graph }: { graph: Graph }) {
   const since = graph.since;
   if (!since) return null;
   const count = (status: string) => graph.nodes.filter((n) => n.since === status).length;
-  const parts: [string, number][] = [
-    ['new', count('new')],
-    ['updated', count('updated')],
-    ['the same', count('same')],
-    ['dropped', since.dropped.length],
-  ];
   return (
     <span
       className="chip-since"
@@ -144,10 +155,12 @@ function SinceWords({ graph }: { graph: Graph }) {
           : `Compared with ${since.ref}`,
       )}
     >
-      {parts
-        .filter(([, n]) => n !== 0)
-        .map(([word, n]) => `${n} ${word}`)
-        .join(', ')}
+      {counts([
+        ['new', count('new')],
+        ['updated', count('updated')],
+        ['the same', count('same')],
+        ['dropped', since.dropped.length],
+      ])}
     </span>
   );
 }

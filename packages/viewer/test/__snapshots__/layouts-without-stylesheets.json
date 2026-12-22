@@ -4862,7 +4862,7 @@
      "node": "src/hub.ts#hub",
      "tone": "modified",
      "label": "hub",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -4888,7 +4888,7 @@
      "node": "src/small.ts#small",
      "tone": "modified",
      "label": "small",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -4914,7 +4914,7 @@
      "node": "src/a.ts#a",
      "tone": "context",
      "label": "a",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -4940,7 +4940,7 @@
      "node": "src/b.ts#b",
      "tone": "context",
      "label": "b",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5231,7 +5231,7 @@
      "node": "src/hub.ts#hub",
      "tone": "modified",
      "label": "hub",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5257,7 +5257,7 @@
      "node": "src/small.ts#small",
      "tone": "modified",
      "label": "small",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5352,7 +5352,7 @@
      "node": "src/hub.ts#hub",
      "tone": "modified",
      "label": "hub",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5378,7 +5378,7 @@
      "node": "src/small.ts#small",
      "tone": "modified",
      "label": "small",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5404,7 +5404,7 @@
      "node": "src/a.ts#a",
      "tone": "context",
      "label": "a",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5430,7 +5430,7 @@
      "node": "src/b.ts#b",
      "tone": "context",
      "label": "b",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5901,7 +5901,7 @@
      "node": "src/hub.ts#hub",
      "tone": "modified",
      "label": "hub",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5927,7 +5927,7 @@
      "node": "src/small.ts#small",
      "tone": "modified",
      "label": "small",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5953,7 +5953,7 @@
      "node": "src/user0.ts#caller0",
      "tone": "context",
      "label": "caller0",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -5979,7 +5979,7 @@
      "node": "src/user1.ts#caller1",
      "tone": "context",
      "label": "caller1",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6005,7 +6005,7 @@
      "node": "src/user2.ts#caller2",
      "tone": "context",
      "label": "caller2",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6031,7 +6031,7 @@
      "node": "src/user3.ts#caller3",
      "tone": "context",
      "label": "caller3",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6057,7 +6057,7 @@
      "node": "src/user4.ts#caller4",
      "tone": "context",
      "label": "caller4",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6083,7 +6083,7 @@
      "node": "src/user5.ts#caller5",
      "tone": "context",
      "label": "caller5",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6109,7 +6109,7 @@
      "node": "src/user6.ts#caller6",
      "tone": "context",
      "label": "caller6",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6135,7 +6135,7 @@
      "node": "src/user7.ts#caller7",
      "tone": "context",
      "label": "caller7",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6161,7 +6161,7 @@
      "node": "src/user8.ts#caller8",
      "tone": "context",
      "label": "caller8",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6187,7 +6187,7 @@
      "node": "src/user9.ts#caller9",
      "tone": "context",
      "label": "caller9",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6213,7 +6213,7 @@
      "node": "src/user0.ts#caller10",
      "tone": "context",
      "label": "caller10",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6239,7 +6239,7 @@
      "node": "src/user1.ts#caller11",
      "tone": "context",
      "label": "caller11",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6265,7 +6265,7 @@
      "node": "src/user2.ts#caller12",
      "tone": "context",
      "label": "caller12",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6291,7 +6291,7 @@
      "node": "src/user3.ts#caller13",
      "tone": "context",
      "label": "caller13",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6317,7 +6317,7 @@
      "node": "src/user4.ts#caller14",
      "tone": "context",
      "label": "caller14",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6343,7 +6343,7 @@
      "node": "src/user5.ts#caller15",
      "tone": "context",
      "label": "caller15",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6369,7 +6369,7 @@
      "node": "src/user6.ts#caller16",
      "tone": "context",
      "label": "caller16",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6395,7 +6395,7 @@
      "node": "src/user7.ts#caller17",
      "tone": "context",
      "label": "caller17",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6421,7 +6421,7 @@
      "node": "src/user8.ts#caller18",
      "tone": "context",
      "label": "caller18",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6447,7 +6447,7 @@
      "node": "src/user9.ts#caller19",
      "tone": "context",
      "label": "caller19",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6473,7 +6473,7 @@
      "node": "src/user0.ts#caller20",
      "tone": "context",
      "label": "caller20",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6499,7 +6499,7 @@
      "node": "src/user1.ts#caller21",
      "tone": "context",
      "label": "caller21",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6525,7 +6525,7 @@
      "node": "src/user2.ts#caller22",
      "tone": "context",
      "label": "caller22",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6551,7 +6551,7 @@
      "node": "src/user3.ts#caller23",
      "tone": "context",
      "label": "caller23",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6577,7 +6577,7 @@
      "node": "src/user4.ts#caller24",
      "tone": "context",
      "label": "caller24",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6603,7 +6603,7 @@
      "node": "src/user5.ts#caller25",
      "tone": "context",
      "label": "caller25",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6629,7 +6629,7 @@
      "node": "src/user6.ts#caller26",
      "tone": "context",
      "label": "caller26",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6655,7 +6655,7 @@
      "node": "src/user7.ts#caller27",
      "tone": "context",
      "label": "caller27",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6681,7 +6681,7 @@
      "node": "src/user8.ts#caller28",
      "tone": "context",
      "label": "caller28",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6707,7 +6707,7 @@
      "node": "src/user9.ts#caller29",
      "tone": "context",
      "label": "caller29",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6733,7 +6733,7 @@
      "node": "src/a.ts#a",
      "tone": "context",
      "label": "a",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,
@@ -6759,7 +6759,7 @@
      "node": "src/b.ts#b",
      "tone": "context",
      "label": "b",
-     "signature": "",
+     "signature": "function",
      "tags": [],
      "findings": {
       "error": 0,

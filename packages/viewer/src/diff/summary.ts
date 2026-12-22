@@ -1,7 +1,7 @@
 // The Graph page's summary card (V118, decision 1247): what the branch does, what it touches and
 // what to check first, in words. Pure: `SummaryCard.tsx` draws it.
 import type { Finding, Graph, GraphNode } from '@symbiote/core';
-import { groupOf, isTestFile, label } from '../graph/flow.js';
+import { groupOf, isTestFile, kindWord, label } from '../graph/flow.js';
 import { projectOf } from '../graph/projects.js';
 import { plural } from '../ui/plural.js';
 import type { FindingFold } from './review.js';
@@ -79,6 +79,13 @@ export function aboutCommits(subjects: readonly string[]): About | null {
   return { source: 'commits', title: first, subjects: [...subjects] };
 }
 
+/** What the lead is an excerpt of, to be shown on a click; null where it is all there is. */
+export function wholeName(about: About): string | null {
+  if (about.source === 'brief') return 'the brief';
+  if (about.source === 'pull request') return about.whole.trim() ? 'the description' : null;
+  return about.subjects.length > 1 ? `its ${plural(about.subjects.length, 'commit')}` : null;
+}
+
 /** The subjects after the title, `SUBJECTS` at most, and how many more there are. */
 export function moreSubjects(subjects: readonly string[]): { shown: string[]; more: number } {
   const rest = subjects.slice(1);
@@ -105,13 +112,6 @@ const KIND_WORDS = new Map<string, readonly [string, string]>([
   ['keyframes', ['CSS rule', 'CSS rules']],
   ['module', ['file’s top-level code', 'files’ top-level code']],
 ]);
-
-/** A symbol's kind for the summary: a `const` variable is a constant. */
-function kindOf(node: GraphNode): string {
-  if (node.kind !== 'variable') return node.kind;
-  const signature = (node.head ?? node.base)?.signature ?? '';
-  return /^(?:export\s+)?(?:declare\s+)?const\b/.test(signature) ? 'constant' : 'variable';
-}
 
 /** "a, b and c". */
 export function listWords(items: readonly string[]): string {
@@ -151,7 +151,7 @@ export function touches(graph: Graph): Touches {
 
   const byWord = new Map<string, { count: number; words: readonly [string, string] }>();
   for (const node of code) {
-    const words = KIND_WORDS.get(kindOf(node)) ?? (['symbol', 'symbols'] as const);
+    const words = KIND_WORDS.get(kindWord(node)) ?? (['symbol', 'symbols'] as const);
     const entry = byWord.get(words[1]) ?? { count: 0, words };
     entry.count += 1;
     byWord.set(words[1], entry);

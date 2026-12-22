@@ -16,7 +16,6 @@ import { Capsule } from '../ui/Capsule.js';
 import { timeOfDay } from '../ui/clock-words.js';
 import { DoneIcon, FailedIcon, IdleIcon, SpinIcon, StoppedIcon } from '../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../ui/markdown.js';
-import { plural } from '../ui/plural.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { AGENT_NAMES } from '../workspaces/workspaces.js';
 import {
@@ -28,13 +27,6 @@ import {
   type Seen,
   type StepMark,
 } from './analysis-steps.js';
-
-/** What a branch review covers, after its branch: the review page's words (V15). */
-export function reviewSince(since: number | null): string {
-  if (since === null) return 'first review';
-  if (since === 0) return 'no commits since your last review';
-  return `${plural(since, 'commit')} since your last review`;
-}
 
 export const pairLabel = ({ base, head }: Pair) => `${shortSha(base)} → ${shortSha(head)}`;
 

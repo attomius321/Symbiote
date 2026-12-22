@@ -310,6 +310,10 @@ describe('a card as drawn (V119): two lines, its kind of change at the name’s 
       ['interface', 'Shape', 'interface Shape', 'interface'],
       ['variable', 'VAT', 'const VAT: 21', '21'],
       ['property', 'bar', 'protected readonly bar: Signal<Bar>', 'Signal<Bar>'],
+      // Nothing beside its name: what it is.
+      ['variable', 'carts', 'const carts', 'constant'],
+      ['variable', 'next', 'let next', 'variable'],
+      ['property', 'open$', 'open$', 'property'],
       ['template', '(template)', 'template of ListComponent', 'template of ListComponent'],
       ['rule', '.chip', '{ display: inline-block }', '{ display: inline-block }'],
       // A name inside another word is not its own.

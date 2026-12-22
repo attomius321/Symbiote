@@ -35,10 +35,11 @@ import {
   type OutsideCode,
   type SignatureRun,
 } from './detail.js';
+import { capital } from './file-diff.js';
 import { FindingWords } from './FindingWords.js';
 import { aboutIt } from './review-list.js';
 import { SymbolWord } from '../graph/ChangeWord.js';
-import { groupOf, kindMark, label, settled, tone, type Tone } from '../graph/flow.js';
+import { groupOf, kindMark, kindWord, label, settled, tone, type Tone } from '../graph/flow.js';
 import {
   anchorTarget,
   describeOpen,
@@ -249,9 +250,7 @@ export function DetailPanel({
   return (
     <>
       <header className="panel-head">
-        <h2 className={`panel-title${node.status === 'removed' ? ' removed' : ''}`}>
-          {label(node)}
-        </h2>
+        <h2 className="panel-title">{label(node)}</h2>
         {kindMark(tone(node)) ? (
           <SymbolWord node={node} />
         ) : (
@@ -828,8 +827,7 @@ function Where({
   const sha = node.head ? graph.revisions.head.sha : graph.revisions.base.sha;
   return (
     <>
-      <span className="panel-kind">{node.kind.charAt(0).toUpperCase() + node.kind.slice(1)}</span>{' '}
-      in{' '}
+      <span className="panel-kind">{capital(kindWord(node))}</span> in{' '}
       <span className="panel-file" {...(project ? tip(file, { code: true }) : {})}>
         {project ? `${project.name} › ${pathInProject(file, project)}` : file}
       </span>

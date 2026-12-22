@@ -112,7 +112,9 @@
 
 /* ---- the small map (the Show menu's) -------------------------------------------------- */
 
+/* Over the Show button, in line with it. */
 .react-flow__minimap {
+  margin: 0 14px calc(14px + var(--height-control) + 8px);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 8px;

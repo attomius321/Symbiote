@@ -170,12 +170,16 @@ function ReviewName({ review }: { review: BranchReviewInfo }) {
 /** At most this many commits are named by `./api/about` (V118): that many may be more. */
 const MOST_COMMITS = 20;
 
-/** "3 commits"; none where they are not known. */
-export function commitWords(commits: readonly string[] | undefined): string | null {
+/** How many commits: "3", "20 or more"; none where they are not known. */
+export function commitCount(commits: readonly string[] | undefined): string | null {
   if (!commits || commits.length === 0) return null;
-  return commits.length < MOST_COMMITS
-    ? plural(commits.length, 'commit')
-    : `${MOST_COMMITS} or more commits`;
+  return commits.length < MOST_COMMITS ? String(commits.length) : `${MOST_COMMITS} or more`;
+}
+
+/** "3 commits". */
+function commitWords(commits: readonly string[] | undefined): string | null {
+  const count = commitCount(commits);
+  return count && `${count} commit${count === '1' ? '' : 's'}`;
 }
 
 /**

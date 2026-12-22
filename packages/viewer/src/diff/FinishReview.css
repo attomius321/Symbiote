@@ -7,12 +7,12 @@
 
 .finish {
   position: absolute;
-  top: calc(100% + 9px);
-  right: 0;
+  top: calc(100% + 19px);
+  right: 6px;
   z-index: 8;
   width: 408px;
   max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 76px);
+  max-height: calc(100vh - 84px);
   padding: 16px 18px 18px;
   overflow: auto;
   font-size: var(--size-small);
@@ -52,8 +52,8 @@
 
 .verdicts {
   display: grid;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 12px;
+  margin-top: 10px;
 }
 
 .verdict {
