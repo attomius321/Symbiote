@@ -313,11 +313,22 @@ test('finishes a review: changes requested for the agent, then approved to merge
   await page.mouse.move(0, 0);
   // Not approved yet: nothing to merge.
   await expect(page.getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
+  // Where it can go is read a moment later: nothing moves from under the pointer as it arrives, and
+  // what was done meanwhile still says so.
+  await page.route('**/api/merges/targets?**', async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
   await finish.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(finished.getByRole('heading')).toContainText(`Approved ${short(fix)}`);
   await expect(finished).toContainText('Symbiote merges it, checks it and lands it.');
-  await page.getByRole('button', { name: 'Copy for the agent' }).click();
-  await expect(page.locator('.finished')).toContainText('Copied.');
+  const copy = page.getByRole('button', { name: 'Copy for the agent' });
+  await copy.click();
+  const before = await copy.boundingBox();
+  await expect(finished.getByLabel('Branch to merge into')).toBeVisible();
+  expect(await copy.boundingBox()).toEqual(before);
+  await expect(finished).toContainText('Copied.');
+  await page.unroute('**/api/merges/targets?**');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     `Approved the branch agent at ${short(fix)}: Symbiote merges ${short(fix)} into main; do not merge it yourself.\n\n` +
       'The review: symbiote/reviews/agent/reviewer@example.com.json; how to act on it: symbiote/AGENTS.md.\n',

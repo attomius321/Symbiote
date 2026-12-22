@@ -8,7 +8,7 @@ import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { MergeChoices } from '../workspaces/MergeButton.js';
 import { mergeState, mergeTip } from '../workspaces/merges.js';
-import { useMergeInto } from '../workspaces/useMergeInto.js';
+import { useMergeInto, type MergeInto } from '../workspaces/useMergeInto.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { checkMerge } from './comments.js';
 import { openInEditor } from './open.js';
@@ -139,21 +139,29 @@ export function MergeNow({
   before: ReactNode;
   children: ReactNode;
 }) {
-  const { queued, into } = useMergeInto(branch);
+  const { queued, into, reading } = useMergeInto(branch);
   const { merges } = useWorkspaces();
   const [again, setAgain] = useState(false);
   const landed = merges?.merges.find(
     (e) => e.branch === branch && e.head === head && e.state === 'landed',
   );
   const entry = queued ?? (again ? undefined : landed);
-  if (entry) {
-    const { text, tone } = mergeState(entry);
-    return (
-      <>
-        <p className={`merge-control merge-tone-${tone}`} role="status">
-          {text}
+  const state = entry && mergeState(entry);
+  const choose = entry ? null : into;
+  // One order whatever it says, so that `children` keep what they said of a press. Until it is known
+  // where the branch can go, nothing stands where the choices will.
+  return (
+    <>
+      {state ? (
+        <p className={`merge-control merge-tone-${state.tone}`} role="status">
+          {state.text}
         </p>
-        {children}
+      ) : (
+        before
+      )}
+      {choose && <MergeChoices into={choose} />}
+      {(entry || !reading) && children}
+      {entry ? (
         <div className="finish-foot">
           <span className="finish-drafted">
             {entry === landed && into && into.targets.branches.length > 1 && (
@@ -166,35 +174,28 @@ export function MergeNow({
             Show the Merge
           </a>
         </div>
-      </>
-    );
-  }
-  if (!into) {
-    return (
-      <>
-        {before}
-        {children}
-      </>
-    );
-  }
+      ) : (
+        choose && <MergeFoot into={choose} />
+      )}
+    </>
+  );
+}
+
+/** The button that queues it, once it can be asked for. */
+function MergeFoot({ into }: { into: MergeInto }) {
   const { targets, target, strategy, cannot, busy, merge } = into;
   return (
-    <>
-      {before}
-      <MergeChoices into={into} />
-      {children}
-      <div className="finish-foot">
-        <span className="finish-drafted" />
-        <button
-          type="button"
-          className="button"
-          disabled={busy || cannot !== null}
-          {...tip(cannot ?? mergeTip(targets, target, strategy), cannot ? { tone: 'warn' } : {})}
-          onClick={merge}
-        >
-          Merge into {target}
-        </button>
-      </div>
-    </>
+    <div className="finish-foot">
+      <span className="finish-drafted" />
+      <button
+        type="button"
+        className="button"
+        disabled={busy || cannot !== null}
+        {...tip(cannot ?? mergeTip(targets, target, strategy), cannot ? { tone: 'warn' } : {})}
+        onClick={merge}
+      >
+        Merge into {target}
+      </button>
+    </div>
   );
 }

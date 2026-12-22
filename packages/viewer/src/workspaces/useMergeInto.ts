@@ -21,15 +21,16 @@ export interface MergeInto {
 }
 
 /**
- * `queued`, its entry once it is in the merge queue; `into`, what can be asked for, null until read
- * and where its last verdict does not approve its tip.
+ * `queued`, its entry once it is in the merge queue; `into`, what can be asked for, null while it is
+ * read for the first time (`reading`) and where its last verdict does not approve its tip.
  */
 export function useMergeInto(branch: string): {
   queued: MergeEntry | undefined;
   into: MergeInto | null;
+  reading: boolean;
 } {
   const { merges } = useWorkspaces();
-  const [targets, setTargets] = useState<MergeTargets | null>(null);
+  const [targets, setTargets] = useState<MergeTargets | null>();
   const [into, setInto] = useState<string | null>(null);
   const [how, setHow] = useState<MergeStrategy | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,12 +48,13 @@ export function useMergeInto(branch: string): {
     };
   }, [branch, version]);
   if (queued || !targets || targets.blocked || !targets.head || targets.branches.length === 0) {
-    return { queued, into: null };
+    return { queued, into: null, reading: !queued && targets === undefined };
   }
   const target = into ?? targets.into ?? targets.branches[0] ?? '';
   const strategy = how ?? targets.strategy;
   return {
     queued,
+    reading: false,
     into: {
       targets,
       target,
