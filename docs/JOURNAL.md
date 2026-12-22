@@ -547,4 +547,4 @@ merge commit.
 - 2026-12-01 [V118 spike — today's first view, counts and legend on 3 + 26 merges](journal/v118-review-graph-plain.md)
 - 2026-12-01 [V118 — the summary card, the glossary's words, own code only, one count, code first](journal/v118-review-graph-plain.md)
 - 2026-12-22 [V119 spike — one Mac window in glass: the design, its cost and its legibility](journal/v119-mac-glass.md)
-- 2026-12-22 [V119 — one Mac window in glass, on every page](journal/v119-mac-glass.md)
+- 2026-12-23 [V119 — one Mac window in glass, on every page](journal/v119-mac-glass.md)

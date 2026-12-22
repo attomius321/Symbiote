@@ -2,8 +2,8 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v119-mac-glass.md)
 
-**Status:** built (2026-12-22), on branch `milestone/v119-mac-glass` from `main` at `12595c6f`; not
-merged. What differs from this plan is in [As built](#as-built-v119).
+**Status:** built (2026-12-23), on branch `milestone/v119-mac-glass` (from `main` at `12595c6f`).
+What differs from this plan is in [As built](#as-built-v119).
 
 **Problem** (asked: "I want to change the design of the entire application. It looks now like an AI
 slop. I want to look like a native mac application"; then, of the glass drawings: "Let's do directly
@@ -315,7 +315,7 @@ arrives, and I did not trace why. Opening the pick with the most lines, 452: 796
 **Live**, main-thread time a second: idle 9.6 → 4.9 ms, in Hive mode 9.3 → 5.3; with a hand-off
 every 2 s 37.4 → 37.8, in Hive mode 62.5 → 35.7.
 
-**Size**: stylesheets 23,046 → 16,679 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The
+**Size**: stylesheets 23,046 → 16,681 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The
 seven pictures are 148 KB in 28 files, and a page loads one of about 5 KB.
 `@fontsource-variable/inter` took the place of `@fontsource-variable/geist` (OFL-1.1): 48 KB of
 Latin instead of 29.
