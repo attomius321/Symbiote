@@ -185,7 +185,8 @@
 }
 
 /* What lies on the toolbar is lit from above, dark at its rim. */
-:root[data-glass] .page-head :is(.scopes, .tools, .capsule, .toolbar-field),
+:root[data-glass] .page-head :is(.scopes, .tools, .capsule, select),
+:root[data-glass] .page-head .find-field > input:not(:focus-visible),
 :root[data-glass] .page-head > .icon-button:not(.plain),
 :root[data-glass] .page-head :is(.page-actions, .page-end) > .icon-button:not(.plain),
 :root[data-glass] .page-head .button.secondary {

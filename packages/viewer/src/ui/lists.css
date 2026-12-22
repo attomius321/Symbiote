@@ -7,15 +7,20 @@
   width: var(--list-width, 320px);
 }
 
-/* Its rows stand 10 px from the pane's edges; at the right the scrollbar takes those 10. */
+/* Its rows stand 10 px from the pane's edges; at the right the scrollbar takes those 10. They pass
+   under the toolbar of a page that scrolls there (`.page.under`). */
 .list-rows {
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 10px 0 10px 10px;
+  padding: calc(var(--under-bar, 0px) + 10px) 0 10px 10px;
   overflow: hidden scroll;
   list-style: none;
-  scroll-padding: 10px 0;
+  scroll-padding: calc(var(--under-bar, 0px) + 10px) 0 10px;
+}
+
+.list-rows::-webkit-scrollbar-track {
+  margin-top: var(--under-bar, 0px);
 }
 
 /* The scrollbar shows under the pointer only, as in the sidebar. */
@@ -208,6 +213,11 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
 .page-head .find-field {
   flex: 0 1 220px;
   min-width: 120px;
+}
+
+.page-head .find-field > input {
+  height: var(--height-tall);
+  border-radius: 15px;
 }
 
 /* ---- a group of settings or facts on a page: rows on a raised ground (Settings, New Workspace) ---- */
