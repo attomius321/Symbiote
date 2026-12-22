@@ -510,6 +510,7 @@ function History({
       <div className="page commits">
         <GitHead
           first={first}
+          failed={refused}
           sync={sync}
           scope={scope}
           onScope={onScope}

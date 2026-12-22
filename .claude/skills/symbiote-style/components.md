@@ -7,6 +7,8 @@ Their classes, and the component that draws them. Class names are global: check 
 
 `PageHead` draws `.page-head`; the window's own parts come to it by `ToolbarFrameContext`.
 
+- `line`, muted under the title: `null` while it is read (its room is kept, so the title does not
+  move), absent when the page has none.
 - Commands in `actions`: `.button.secondary` (round there), `.button` the filled one, `.icon-button` for an
   icon with an `aria-label` and a tooltip that names it and its key: `{...tip('Refresh', { keys: 'r' })}`.
 - Commands that belong together: `<span className="tools">` around their icon buttons.

@@ -87,7 +87,7 @@ export function NucleusPage() {
               In {folderName(read.checkout)}
               {agent.on ? `, ${agent.on}` : ''}
             </span>
-          ) : undefined
+          ) : null
         }
         activity={
           <PageAgentCapsule

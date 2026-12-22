@@ -25,7 +25,8 @@ export function PageHead({
   titleId?: string;
   /** On the title's line, after it. */
   beside?: ReactNode;
-  /** Under the title, muted, cut to one line. */
+  /** Under the title, muted, cut to one line; null while it is read: its room is kept, so the title
+   * stands where it stays. */
   line?: ReactNode;
   /** Out of what was opened from another page: its address, or what goes back where the page has none
    * for it. `keys`: what does the same. */
@@ -74,7 +75,7 @@ export function PageHead({
           <h1 id={titleId}>{title}</h1>
           {beside}
         </div>
-        {line !== undefined && <div className="page-line">{line}</div>}
+        {line !== undefined && <div className="page-line">{line ?? '\u00a0'}</div>}
       </div>
       {middle}
       {actions && <div className="page-actions">{actions}</div>}

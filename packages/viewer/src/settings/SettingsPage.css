@@ -299,13 +299,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* What is said, then Revert and Save, at the end of what they save. */
+/* What is said, from where a group's words start, then Revert and Save, at the end of what they
+   save. */
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  margin-left: 14px;
 }
 
 .settings-actions > :is(.settings-size, .settings-notice) {
@@ -373,7 +375,7 @@ section.settings-prompt textarea {
 }
 
 .settings-prompt .settings-actions {
-  margin: 10px 0 0 14px;
+  margin-top: 10px;
 }
 
 .settings-prompt .settings-actions + .settings-notice {

@@ -574,7 +574,7 @@ export function App() {
         line={
           graph || analyzedPair ? (
             <DiffLine graph={graph} review={branchReview} commits={about?.commits} files={files} />
-          ) : undefined
+          ) : state.status === 'loading' ? null : undefined
         }
         activity={analyzing && <AnalysisActivity loaded={analyzing.loaded} seen={analyzing.seen} />}
         actions={

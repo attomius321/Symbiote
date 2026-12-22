@@ -92,10 +92,11 @@ choose, and ⌘K finds anything. Decisions 1253–1290. What was built and its r
   it.
 - **A test of a list at rest has to set the scroll itself.** The app brings the picked row into
   view, so the list had already moved.
-- **Look at each page with its requests failing.** Nobody meets that state while building. With
-  every request answered 500, 22 pages gave three wordings, a blank page, and "No agent is at work"
-  before one agent was read. The notice for a page without the key was found by opening the wrong
-  address.
+- **Look at each page with its requests failing, then never answered.** Nobody meets those states
+  while building. With every request answered 500, 22 pages gave three wordings, a blank page, and
+  "No agent is at work" before one agent was read. With none answered, the title stood at another
+  height on five of them, so it had moved at every opening. The notice for a page without the key
+  was found by opening the wrong address.
 
 **Learned**, about the guides:
 - **Readers find what a check of facts does not.** Fresh agents read each guide alone and answered
@@ -119,7 +120,7 @@ pages: each unfolds within 1 px of its button's middle, "What counts" from its c
 window's four corners are round on 99 pages and states at 1,440 px and 83 at 860, the sidebar and
 the inspector shown and hidden. The cost on the real window, against `main`'s build, is in the plan.
 
-The tests: `pnpm check`, 338 files and 4,814 tests (317 and 4,500 on `main`); in the browser, 654 of
+The tests: `pnpm check`, 338 files and 4,817 tests (317 and 4,500 on `main`); in the browser, 664 of
 the viewer (586 on `main`) and 41 of the projects window. Three earlier runs of the unit tests had
 one to four heavy tests just over their time limit, 5 s for most. Alone they pass, and `main`'s
 build slowed down in the same minutes. Live was also looked at in Symbiote's own window, in both

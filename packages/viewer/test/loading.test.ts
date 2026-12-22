@@ -121,7 +121,7 @@ describe('a loading line', () => {
       .filter((file) => file.endsWith('.tsx'))
       .flatMap((file) =>
         [
-          ...read(file).matchAll(/<(?:Loading|Reading)\b[^>]*>\s*([^<]*[^<\s])\s*<\//g),
+          ...read(file).matchAll(/<(?:Loading|\w*Reading)\b[^>]*>\s*([^<]*[^<\s])\s*<\//g),
           ...read(file).matchAll(/\breading: '([^']*)'/g),
         ]
           .map((match) => match[1]!)

@@ -108,7 +108,6 @@ export function HiveOverview() {
   );
   const figures = hiveFigures(workspaces, day, today);
   const feed = hiveFeed(day, workspaces, today);
-  const into = day?.into ?? 'its start branch';
   const by = landing?.by === 'request' ? 'through a pull request' : 'through the merge queue';
 
   return (
@@ -116,7 +115,7 @@ export function HiveOverview() {
       <PageHead
         className="overview-head"
         title="Overview"
-        line={`Hive lands in ${into} ${by}`}
+        line={day && landing ? `Hive lands in ${day.into ?? 'its start branch'} ${by}` : null}
         actions={
           <>
             <TurnOffHive

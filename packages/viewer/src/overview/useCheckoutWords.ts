@@ -7,18 +7,17 @@ import { checkoutWords } from './checkout-words.js';
 
 const EVERY = 60_000;
 
-/** "main b0e738e, up to date with origin/main"; undefined until read. */
-export function useCheckoutWords(): string | undefined {
-  const [words, setWords] = useState<string>();
+/** "main b0e738e, up to date with origin/main"; null until read, undefined when it cannot be. */
+export function useCheckoutWords(): string | null | undefined {
+  const [words, setWords] = useState<string | null | undefined>(null);
   useEffect(() => {
     let live = true;
     const read = () => {
       if (document.visibilityState === 'hidden') return;
       Promise.all([getJson<RepoStatus>('/api/status'), getJson<RefList>('/api/refs')])
         .then(([status, refs]) => live && setWords(checkoutWords(status, refs.branches)))
-        .catch(() => {
-          // A server without git's pages, or git busy: the line says what it last knew.
-        });
+        // A server without git's pages, or git busy: the line says what it last knew.
+        .catch(() => live && setWords((known) => known ?? undefined));
     };
     read();
     const timer = setInterval(read, EVERY);

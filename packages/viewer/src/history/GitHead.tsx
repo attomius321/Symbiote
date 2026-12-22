@@ -18,6 +18,7 @@ import { SyncBar, type SyncRun } from './SyncBar.js';
  */
 export function GitHead({
   first,
+  failed,
   sync,
   scope,
   onScope,
@@ -36,6 +37,8 @@ export function GitHead({
 }: {
   /** The listing's first rows; null until they are read. */
   first: HistoryPage | null;
+  /** They cannot be read. */
+  failed: boolean;
   sync: SyncState | null;
   scope: HistoryScope;
   onScope: (scope: HistoryScope) => void;
@@ -61,7 +64,9 @@ export function GitHead({
     <PageHead
       className="git-bar"
       title="Git"
-      {...(first ? { line: headLine(first.branch, sync, first.head ?? undefined) } : {})}
+      line={
+        first ? headLine(first.branch, sync, first.head ?? undefined) : failed ? undefined : null
+      }
       actions={
         <>
           <button

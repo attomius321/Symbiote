@@ -148,7 +148,7 @@ function Frame<P extends string, S extends string, C extends P>({
         className="live-head"
         title="Live"
         beside={<LiveHelp spec={spec} />}
-        line={line}
+        line={reading === undefined ? line : null}
         actions={
           <>
             <LiveZoom whole={whole} off={reading !== undefined} />
@@ -191,7 +191,12 @@ export function LiveReading({ children }: { children: ReactNode }) {
   return (
     <ReactFlowProvider>
       <div className="page live">
-        <PageHead className="live-head" title="Live" actions={<LiveZoom whole={whole} off />} />
+        <PageHead
+          className="live-head"
+          title="Live"
+          line={null}
+          actions={<LiveZoom whole={whole} off />}
+        />
         <div className="panes">
           <section className="pane">
             <Reading>{children}</Reading>

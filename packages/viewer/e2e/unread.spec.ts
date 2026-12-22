@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // V119: what a page says when its data cannot be read. One form on every page: what it is, why in
@@ -70,4 +70,46 @@ test('while Symbiote does not answer, a page says that it reads, never what it d
   );
   await page.goto(`${symbiote.url}nucleus`);
   await expect(page.getByRole('main').getByText('Reading Nucleus…')).toBeVisible();
+});
+
+const WORKSPACES = /\/api\/(events|workspaces|reviews|merges|nucleus|scribe|hive)/;
+
+for (const [name, path, reads] of [
+  ['the Overview', '', /\/api\/(status|refs)$/],
+  ['Live', 'live', WORKSPACES],
+  ['Nucleus', 'nucleus', WORKSPACES],
+  ['Git', 'git', /\/api\/history\?/],
+  ['the Monitor', 'monitor', /\/api\/monitor$/],
+  ['History', 'workspace-history', /\/api\/workspaces\/history/],
+] as const) {
+  test(`${name}: the title stands where it stays while the line under it is read`, async ({
+    page,
+  }) => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(reads, async (route) => {
+      await answered;
+      await route.fallback();
+    });
+    await page.goto(`${symbiote.url}${path}`);
+    const title = page.locator('.page-head h1');
+    const line = page.locator('.page-head .page-line');
+    await expect(title).toBeVisible();
+    await expect(line).not.toHaveText(/\S/);
+    const top = () => title.evaluate((h1) => h1.getBoundingClientRect().top);
+    const before = await top();
+    answer();
+    await expect(line).toHaveText(/\S/);
+    expect(await top()).toBe(before);
+  });
+}
+
+test('Settings: what a form’s foot says starts where the note over it does', async ({ page }) => {
+  await broken(page, /\/api\/skills$/, 'the disk is not there');
+  await page.goto(`${symbiote.url}settings?prompt=skill-library`);
+  const said = page.getByRole('main').locator('.settings-notice');
+  await expect(said).toContainText('The library could not be read: the disk is not there');
+  const left = (words: Locator) =>
+    words.evaluate((element) => Math.round(element.getBoundingClientRect().left));
+  expect(await left(said)).toBe(await left(page.locator('.group-note').first()));
 });

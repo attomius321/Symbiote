@@ -169,7 +169,7 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
       <PageHead
         title={node?.path ? node.name : 'Monitor'}
         beside={<MonitorHelp />}
-        line={node && counted(node, kinds)}
+        line={node ? counted(node, kinds) : error ? undefined : null}
         back={
           up && {
             label: `Back to ${up.name || ALL_FILES}`,

@@ -213,6 +213,8 @@ What differs from the plan above, and why. Where nothing is said, the page is as
 **The window**
 - **The toolbar follows its page's width** (1273), not the window's. A workspace's toolbar has its
   next step alone; what else it can do is in the ⋯ menu and in ⌘K.
+- **The title stands still.** A page that still reads the line under its title keeps the line's room.
+  On five pages the title had moved up 8.5 px each time they opened.
 - **Under 900 px** the sidebar opens over the page. Its list ends at a hairline once it is scrolled.
 - **What opens** unfolds from the button pressed (1272), and no tooltip covers an open menu.
 - **Notifications** (1264) stand one under the other, below a toolbar of one line or two. "Open from
@@ -313,7 +315,7 @@ arrives, and I did not trace why. Opening the pick with the most lines, 452: 796
 **Live**, main-thread time a second: idle 9.6 → 4.9 ms, in Hive mode 9.3 → 5.3; with a hand-off
 every 2 s 37.4 → 37.8, in Hive mode 62.5 → 35.7.
 
-**Size**: stylesheets 23,046 → 16,668 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The
+**Size**: stylesheets 23,046 → 16,679 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The
 seven pictures are 148 KB in 28 files, and a page loads one of about 5 KB.
 `@fontsource-variable/inter` took the place of `@fontsource-variable/geist` (OFL-1.1): 48 KB of
 Latin instead of 29.

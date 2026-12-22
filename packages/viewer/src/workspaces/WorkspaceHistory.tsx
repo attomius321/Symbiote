@@ -146,12 +146,11 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
     saveWidth('history', next);
   }, []);
 
-  // A line from the start, so the title stands where it stays.
-  const line = read ? historyLine(all.length, week) : error ? undefined : '\u00a0';
+  const line = read ? historyLine(all.length, week) : error ? undefined : null;
   const head = (
     <PageHead
       title="History"
-      line={line && <span {...tip(read ? line : undefined, { side: 'bottom' })}>{line}</span>}
+      line={line && <span {...tip(line, { side: 'bottom' })}>{line}</span>}
       back={
         onePane && branch
           ? {

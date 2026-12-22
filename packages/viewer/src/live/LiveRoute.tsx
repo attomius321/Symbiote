@@ -32,5 +32,5 @@ export function LiveRoute() {
   const mode = liveMode({ hiveMode, hive, streamless, workspaces: list?.workspaces ?? null });
   if (mode === 'hive') return <LivePage />;
   if (mode === 'normal') return <NormalLivePage />;
-  return <LiveReading>Reading your workspaces</LiveReading>;
+  return <LiveReading>Reading your workspaces…</LiveReading>;
 }

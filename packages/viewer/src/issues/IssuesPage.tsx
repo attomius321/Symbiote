@@ -172,7 +172,7 @@ export function IssuesPage({
     work.set(issue, { row, ...workspaceWords(row, merge) });
   }
 
-  const head = (line: string | undefined, commands: boolean) => (
+  const head = (line: string | null | undefined, commands: boolean) => (
     <PageHead
       className="issues-head"
       title="Issues"
@@ -286,8 +286,7 @@ export function IssuesPage({
   });
   return (
     <div className="page under issues">
-      {/* A line from the start, so the title stands where it stays. */}
-      {head(line ?? (list.reading === 'first' ? '\u00a0' : undefined), true)}
+      {head(line ?? (list.reading === 'first' ? null : undefined), true)}
       <div
         className={onePane ? 'panes one-pane' : 'panes'}
         style={width ? ({ '--list-width': `${width}px` } as CSSProperties) : undefined}

@@ -472,7 +472,7 @@ const NO_ROWS: DiffRow[] = [];
 function SymbolDiff({ state, anchor, picked, onPick, onOpen, path }: SymbolDiffProps) {
   const [all, setAll] = useState(false);
   const tokens = useTokens(state.status === 'ready' ? state.rows : NO_ROWS, path);
-  if (state.status === 'loading') return <Loading className="muted">Loading source…</Loading>;
+  if (state.status === 'loading') return <Loading className="muted">Reading its code…</Loading>;
   if (state.status === 'failed') return <p className="muted">Its code cannot be read.</p>;
   if (state.status === 'none') {
     return <p className="muted">Its code shows when the graph is opened with symbiote view.</p>;
