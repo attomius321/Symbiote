@@ -62,6 +62,7 @@ import { CodeText, useTokens } from '../ui/CodeText.js';
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
+import { splitPath } from '../workspaces/changes.js';
 
 const sources = new Map<string, Promise<string>>();
 
@@ -701,6 +702,7 @@ function Neighbours({
       <ul className="neighbours">
         {items.map((item) => {
           const decl = item.node && (item.node.head ?? item.node.base);
+          const path = decl && splitPath(decl.file);
           const name = item.node ? label(item.node) : item.id;
           const verb = linkVerb(item.kind);
           return (
@@ -727,15 +729,19 @@ function Neighbours({
                 </span>
               )}
               <span className="neighbour-where">
-                {/* Where it is, then its link's verb when not a call (V118, decision 1248). */}
-                {[
-                  decl ? `${decl.file}:${decl.range.start.line}` : (verb ?? 'calls'),
-                  decl && verb,
-                  item.side === 'head' && 'added here',
-                  item.possible && 'possible',
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
+                {/* Where it is, then its link's verb when not a call (V118, decision 1248). Its
+                    folder gives way first: the file and the line say more. */}
+                {path?.folder && <span className="neighbour-folder">{path.folder}/</span>}
+                <span className="neighbour-at">
+                  {[
+                    decl ? `${path?.name}:${decl.range.start.line}` : (verb ?? 'calls'),
+                    decl && verb,
+                    item.side === 'head' && 'added here',
+                    item.possible && 'possible',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
               </span>
               {onOpen && item.node && symbolTarget(item.node) && (
                 <button

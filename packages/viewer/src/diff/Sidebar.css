@@ -190,8 +190,12 @@
 }
 
 .finding-row-message {
+  display: -webkit-box;
   min-width: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 
 /* A name in a sentence: mono, a little smaller than the words beside it, and never a taller line. */

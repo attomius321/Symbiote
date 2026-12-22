@@ -130,7 +130,7 @@
 
 /* A head is no size at this distance. */
 .react-flow.map .react-flow__edge path.react-flow__edge-path {
-  stroke-opacity: 0.3;
+  stroke-opacity: 0.2;
   marker-end: none;
 }
 
@@ -139,7 +139,7 @@
 }
 
 .react-flow.map .react-flow__edge.edge-cross path.react-flow__edge-path {
-  stroke-opacity: 0.6;
+  stroke-opacity: 0.35;
 }
 
 /* On the map, one edge per linked file pair (V8c), heavier the more symbol edges it stands for:

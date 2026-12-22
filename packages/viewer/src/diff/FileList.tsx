@@ -13,7 +13,13 @@ import type { Draft } from './comments.js';
 import { FindingWords } from './FindingWords.js';
 import type { FindingFold } from './review.js';
 
-/** A finding's row: its sign and its sentence; the rule that found it in its tooltip. */
+/** A sentence that the row may cut: it shows four lines, of some 40 letters at the list's own width. */
+const LONG = 150;
+
+/**
+ * A finding's row: its sign and its sentence, four lines of it (one that names five users of a symbol
+ * takes ten); the rule that found it in its tooltip, under the whole sentence where that is long.
+ */
 const FindingRow = memo(function FindingRow({
   finding,
   project,
@@ -26,13 +32,14 @@ const FindingRow = memo(function FindingRow({
   current: boolean;
   onOpen: (finding: Finding) => void;
 }) {
+  const by = project ? `${finding.rule}, in ${project}` : finding.rule;
   return (
     <button
       type="button"
       data-finding={finding.id}
       className={`finding-row finding-${finding.severity}${current ? ' current' : ''}`}
       {...(current ? { 'aria-current': true } : {})}
-      {...tip(project ? `${finding.rule}, in ${project}` : finding.rule, { side: 'right' })}
+      {...tip(finding.message.length > LONG ? `${finding.message}\n${by}` : by, { side: 'right' })}
       onClick={() => onOpen(finding)}
     >
       <SeveritySign severity={finding.severity} />

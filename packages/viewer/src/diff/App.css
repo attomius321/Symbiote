@@ -30,6 +30,11 @@
 
 /* ---- the change's facts, in the inspector ---- */
 
+/* The commits compared, on two lines where one is too short. */
+.change-facts dd:has(> .revisions) {
+  white-space: normal;
+}
+
 .change-note {
   margin: 0;
   color: var(--muted);

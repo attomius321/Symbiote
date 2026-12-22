@@ -269,7 +269,10 @@
 }
 
 .panel-no-code {
+  margin: 0;
   color: var(--muted);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }
 
 /* ---- a comment on it ---- */
@@ -379,13 +382,25 @@
   color: var(--muted);
 }
 
+/* The folder and the file on one line; where both do not fit, the file alone: the lines of the box go
+   up from its foot, the file's then the one at the top, and the box is one line high. */
 .neighbour-where {
+  display: flex;
   flex: 1 100000 0;
+  flex-wrap: wrap-reverse;
+  align-content: flex-end;
   min-width: 0;
+  height: calc(var(--size-small) + 6px);
   overflow: hidden;
   color: var(--muted);
-  text-overflow: ellipsis;
+  line-height: calc(var(--size-small) + 6px);
   white-space: nowrap;
+}
+
+.neighbour-at {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .neighbours li > .symbol-mark {
