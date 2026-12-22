@@ -20,6 +20,7 @@
 
 /* The panes: a row; the inspector, where there is one, is the last. */
 .panes {
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
@@ -40,18 +41,50 @@
   border-left: 1px solid var(--line);
 }
 
-/* The inspector: what the page is about, in sections; the toolbar's last button hides it. */
+/* The inspector (Inspector.tsx): what the page is about, in sections; the toolbar's last button hides
+   it, its left edge resizes it. */
 .inspector {
+  position: relative;
   display: flex;
   flex: none;
-  flex-direction: column;
-  width: 340px;
+  width: var(--inspector-width, 340px);
+  max-width: 60%;
   min-height: 0;
-  padding-top: var(--under-bar);
-  overflow: hidden auto;
   border-left: 1px solid var(--line-side);
   background: var(--inspector);
-  scrollbar-gutter: auto;
+}
+
+.inspector-body {
+  flex: 1;
+  min-width: 0;
+  padding-top: var(--under-bar);
+  overflow: hidden auto;
+  scroll-padding-top: var(--under-bar);
+}
+
+.inspector-body::-webkit-scrollbar-track {
+  margin-top: var(--under-bar);
+}
+
+.inspector > .resizer {
+  position: absolute;
+  inset: 0 auto 0 -5px;
+  margin: 0;
+}
+
+/* No room beside the page (under 1,280 px): over its right side, on a ground of its own. */
+.inspector.floats {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 5;
+  max-width: calc(100% - 60px);
+  background: var(--inspector-ground);
+  box-shadow: var(--shadow-floating);
+}
+
+.resizing-panes {
+  cursor: col-resize;
+  user-select: none;
 }
 
 .inspector-section {

@@ -72,11 +72,11 @@
 
 /* On yellow the mark is dark. */
 .sign-warn .mark {
-  stroke: #1d1d1f;
+  stroke: var(--warning-ink);
 }
 
 .sign-warn .mark-dot {
-  fill: #1d1d1f;
+  fill: var(--warning-ink);
 }
 
 /* The wheel: grey, whoever it turns for (loading.css turns it). */
@@ -88,25 +88,20 @@
 }
 
 /* On a row picked where the keyboard is, filled with the accent, a sign keeps its shape in white. */
-.on-accent .sign {
+:is(
+    .on-accent,
+    :root:not([data-window-focus='away'])
+      .panes:not(:has(> :not(.list-pane):focus-within))
+      .list-row:is(.picked, [aria-current], [aria-selected='true'])
+  )
+  .sign {
   --accent-mark: #ffffff;
   --primary: rgb(255 255 255 / 0.28);
   --ok-fill: rgb(255 255 255 / 0.28);
   --error-fill: rgb(255 255 255 / 0.28);
   --warning-fill: rgb(255 255 255 / 0.28);
+  --warning-ink: #ffffff;
   --faint: #ffffff;
-}
-
-.on-accent .sign-warn .mark {
-  stroke: #ffffff;
-}
-
-.on-accent .sign-warn .mark-dot {
-  fill: #ffffff;
-}
-
-.on-accent .wheel {
-  color: #ffffff;
 }
 
 /* An agent's mark (V53): filled in its vendor's colours, 14 px as in a dense row. */

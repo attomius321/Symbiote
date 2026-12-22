@@ -9,7 +9,7 @@ darkest picture the band allows.
 | Role | Token | Notes |
 |---|---|---|
 | A page's pane | `--page` | In glass 86 % opaque and more: read as solid |
-| The ground under a sticky head in a pane | `--ground` | Opaque in both; a `background`, not a colour |
+| The ground under a sticky head in a pane; of what opens over a page from its side | `--ground`; `--side-ground`, `--inspector-ground` | Opaque in both; a `background`, not a colour |
 | The sidebar, the toolbar, the inspector | `--side`, `--toolbar`, `--inspector` | Glass. Only those three things |
 | What opens | `--menu` | Through `.over`; never by hand |
 | A group on a page, a well | `--raised`, `--veil` | A group; a strip a breath darker or lighter |

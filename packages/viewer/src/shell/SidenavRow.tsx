@@ -272,9 +272,11 @@ export function HiveRowItem({
   picked: boolean;
   onPick: () => void;
 }) {
-  const clock = useSecondsWhile(!!workspace.hive?.live || !!workspace.activity?.since);
-  const words = hiveRowWords(workspace, clock);
-  const { state, time } = hiveRowState(workspace, clock);
+  const ticking = !!workspace.hive?.live || !!workspace.activity?.since;
+  const clock = useSecondsWhile(ticking);
+  const now = ticking ? clock : Date.now();
+  const words = hiveRowWords(workspace, now);
+  const { state, time } = hiveRowState(workspace, now);
   const name = workspaceName(workspace);
   return (
     <Row

@@ -65,6 +65,32 @@
   height: 18px;
 }
 
+/* ---- a page's own list in its place (PageSidebar.tsx): Settings' sections, a review's files ---- */
+
+.page-sidebar[hidden] {
+  display: none;
+}
+
+.page-sidebar .sidenav-hide {
+  margin-left: auto;
+}
+
+.page-sidebar-place {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Its rows' right inset is the scrollbar's gutter, as in the workspaces' list. */
+.page-sidebar-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 10px 10px;
+  overflow: hidden scroll;
+  scroll-padding: 10px 0;
+}
+
 /* ---- the pages ---- */
 
 .sidenav-pages {

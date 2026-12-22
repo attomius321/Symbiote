@@ -22,10 +22,32 @@ Their classes, and the component that draws them. Class names are global: check 
 |---|---|
 | `.panes` > `.pane` | A row of panes; `.pane` is a column, `--page`, a hairline between two |
 | `.card-head` | A pane's strip, 36 px: an `h2` or views, `.end` at its right |
-| `.inspector` > `.inspector-section` | The inspector and its sections, a hairline between |
-| `.section-head` | A section's name, `.count` after it, `.end` at the right |
+| `Inspector`, `InspectorButton`, `useInspector(keptAs, panel)` | The inspector, last in `.panes`: hidden by `]` or the button (`PageHead`'s `end`), resized at its edge, over the page under 1,280 px (`ui/Inspector.tsx`) |
+| `.inspector-section` > `.section-head` | Its sections, a hairline between; the name, `.count` after it, `.end` at the right |
 | `.fact-list` (`dl`) | Facts: the name right-aligned in 92 px, the value beside it |
 | `Resizer` | The handle over a pane's hairline (`ui/Resizer.tsx`) |
+| `PageSidebar` | A page's own list in the sidebar's place: Settings' sections, a review's files (`shell/PageSidebar.tsx`); the page's toolbar has `back` |
+
+## A list one walks (`ui/lists.css`)
+
+`<section className="pane list-pane">` > `.list-rows` > `.list-group` (an `h2` or `h3`, `.count` at its end) and
+`.list-row` (a button or a link; `.picked`, `aria-current` or `aria-selected` for the one shown), then
+`.list-foot` with what narrows it: `<FindField filter><input …/></FindField>`.
+
+- One line: `.icon`, `.list-name`, `.list-end` (its state's sign or a word). 32 px.
+- `.list-row.tall`: `.list-line` (`.list-name`, `.list-end` its time), then `.list-more` lines under it: a
+  branch, an author, a sign and its word. Hairlines part them by themselves.
+- The picked row is filled with the accent; grey while the keyboard is in another pane.
+
+## A group on a page
+
+`h2.group-title`, `.group` > `.group-row`: `.group-words` (`.group-name`, `.group-about` under it), `.group-end` with
+its control. Settings and New Workspace.
+
+## Nothing to show (`ui/Nothing.tsx`)
+
+`<Nothing icon title action>` in the middle of a pane: a heading, a sentence, the one thing to do.
+`<Reading>…</Reading>` while its content is read.
 
 ## Lists and tables (`ui/figures.css`)
 

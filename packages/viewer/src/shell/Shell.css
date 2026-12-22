@@ -59,6 +59,7 @@
   z-index: 26;
   display: flex;
   width: min(400px, 85vw);
+  background: var(--side-ground);
   box-shadow: var(--shadow-floating);
 }
 

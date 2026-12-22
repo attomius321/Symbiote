@@ -57,14 +57,14 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
   <div className="panes">
     <section className="pane issues-list">…</section>
     <section className="pane issues-read">…</section>
-    <aside className="inspector" aria-label="Details">
+    <Inspector state={inspector} label="Details">     {/* ui/Inspector.tsx */}
       <section className="inspector-section">
         <h2 className="section-head">Labels <span className="count">3</span></h2>…
 ```
 
 - `.page.under`: the page's one scroller goes under the toolbar. That scroller takes
   `padding-top: calc(var(--under-bar) + <its own>)` and `scroll-padding-top: var(--under-bar)`; without
-  `.under` the token is 0 and the same rule holds. `.inspector` does it by itself. Use it for a page
+  `.under` the token is 0 and the same rule holds. The inspector does it by itself. Use it for a page
   read from top to bottom (the Overview, a thread, a skill's text, an issue), not where a pane starts
   with a strip of its own.
 - The panes paint `--page`; `.shell-main` paints nothing, or the glass would lie on glass. A list's pane

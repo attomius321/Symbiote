@@ -1,0 +1,166 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { ChangesIcon } from './icons.js';
+import { keyIsTaken } from './keys.js';
+import { Resizer } from './Resizer.js';
+import { readStored, writeStored } from './stored.js';
+import { tip } from './tip.js';
+import { useMedia } from './useMedia.js';
+import { loadWidths, saveWidth, type Panel } from './widths.js';
+
+/** Under this width the inspector has no room beside a page: it waits to be asked for. */
+const NO_ROOM = '(max-width: 1279px)';
+
+export interface InspectorState {
+  /** Shown now. */
+  shown: boolean;
+  /** Shown over the page's right side: the window has no room beside it. */
+  floats: boolean;
+  toggle: () => void;
+  close: () => void;
+  panel: Panel;
+  width: number | undefined;
+  resize: (width: number | null) => void;
+}
+
+/**
+ * A page's inspector (V119, decision 1254): beside the page unless the person hid it, with `]` or
+ * the toolbar's last button; in a window under 1,280 px away until asked for, then over the page.
+ * Whether it shows and how wide it is are kept in this browser, for each page.
+ */
+export function useInspector(
+  keptAs: string,
+  panel: Panel,
+  { off = false }: { /** The page has none now: no key. */ off?: boolean } = {},
+): InspectorState {
+  const [kept, setKept] = useState(() => readStored(keptAs) !== 'hidden');
+  const [asked, setAsked] = useState(false);
+  const [width, setWidth] = useState(() => loadWidths()[panel]);
+  const floats = useMedia(NO_ROOM);
+  const shown = floats ? asked : kept;
+  const toggle = useCallback(() => {
+    if (floats) return setAsked((on) => !on);
+    setKept((on) => {
+      writeStored(keptAs, on ? 'hidden' : 'shown');
+      return !on;
+    });
+  }, [floats, keptAs]);
+  const close = useCallback(() => setAsked(false), []);
+  const resize = useCallback(
+    (next: number | null) => {
+      setWidth(next ?? undefined);
+      saveWidth(panel, next);
+    },
+    [panel],
+  );
+  // Before the first paint, as the pages' other keys are.
+  useLayoutEffect(() => {
+    if (off) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== ']' || keyIsTaken(event)) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [off, toggle]);
+  return { shown, floats, toggle, close, panel, width, resize };
+}
+
+/** The toolbar's last button (`PageHead`'s `end`): hides the inspector and shows it. */
+export function InspectorButton({
+  state,
+  what = 'the inspector',
+}: {
+  state: InspectorState;
+  /** What it holds, where that has a name of its own: "the details". */
+  what?: string;
+}) {
+  const label = `${state.shown ? 'Hide' : 'Show'} ${what}`;
+  return (
+    <button
+      type="button"
+      className="icon-button inspector-toggle"
+      aria-label={label}
+      aria-pressed={state.shown}
+      {...tip(label, { keys: ']', side: 'bottom' })}
+      onClick={state.toggle}
+    >
+      <ChangesIcon />
+    </button>
+  );
+}
+
+/**
+ * The inspector itself: the last of a page's `.panes`, its content in `.inspector-section`s. Its left
+ * edge resizes it; over the page, Escape and a click beside it close it.
+ */
+export function Inspector({
+  state,
+  label,
+  className,
+  min = 260,
+  max = 640,
+  children,
+}: {
+  state: InspectorState;
+  /** What it is, for screen readers: "Details", "This workspace". */
+  label: string;
+  className?: string;
+  min?: number;
+  max?: number;
+  children: ReactNode;
+}) {
+  const { shown, floats, close } = state;
+  const inspector = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!shown || !floats) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    const onDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('.panes > :not(.inspector)'))
+        close();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onDown);
+    };
+  }, [shown, floats, close]);
+  if (!shown) return null;
+  const style = state.width
+    ? ({ '--inspector-width': `${state.width}px` } as CSSProperties)
+    : undefined;
+  return (
+    <aside
+      ref={inspector}
+      className={['inspector', floats && 'floats', className].filter(Boolean).join(' ')}
+      aria-label={label}
+      style={style}
+    >
+      <Resizer
+        label={`Resize ${label.toLowerCase()}`}
+        side="after"
+        variable="--inspector-width"
+        min={min}
+        max={max}
+        find={(handle) => ({
+          panel: handle.parentElement,
+          rest: handle.parentElement?.previousElementSibling ?? null,
+        })}
+        onResize={state.resize}
+        onDrag={(on) => document.documentElement.classList.toggle('resizing-panes', on)}
+      />
+      <div className="inspector-body">{children}</div>
+    </aside>
+  );
+}

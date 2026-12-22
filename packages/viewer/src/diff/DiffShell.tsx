@@ -49,7 +49,6 @@ export function DiffShell({ repo, children }: { repo?: string | undefined; child
       <WindowFrame
         repo={repo}
         keptAs="symbiote.viewer.sidenav.diff"
-        startsHidden
         notice={notice}
         onUnsay={unsay}
         className="diff-shell"

@@ -84,8 +84,11 @@
   --inspector: #212124;
   --raised: #28282b;
   --menu: #313135;
-  /* The page's ground where rows scroll under it (a sticky head): opaque in glass too. */
+  /* The page's ground where rows scroll under it (a sticky head), the sidebar's and the inspector's
+     where they open over the page: opaque in glass too. A `background`, never a colour. */
   --ground: #1c1c1e;
+  --side-ground: #28282b;
+  --inspector-ground: #212124;
   /* The canvas of a graph, under its nodes and files. */
   --canvas: #161618;
   --node: #303034;
@@ -136,6 +139,7 @@
   --ok-fill: #1f9a43;
   --error-fill: #e5383b;
   --warning-fill: #f7c325;
+  --warning-ink: #1d1d1f;
   --error-line: #cf2a2f;
   /* Hive's crimson in normal mode too: its entry in Settings, Turn on Hive. */
   --hive: #e33d50;
@@ -226,6 +230,8 @@
   --raised: #f5f5f7;
   --menu: #f9f9fb;
   --ground: #ffffff;
+  --side-ground: #f0f0f3;
+  --inspector-ground: #f8f8fa;
   --canvas: #f4f4f6;
   --node: #ffffff;
   --node-file: #ebebee;
@@ -264,6 +270,7 @@
   --ok-fill: #1f9a43;
   --error-fill: #dc2b30;
   --warning-fill: #ffc929;
+  --warning-ink: #1d1d1f;
   --error-line: #cf2a2f;
   --hive: #d42238;
   --hive-text: #bd1429;

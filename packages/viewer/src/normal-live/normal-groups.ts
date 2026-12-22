@@ -264,7 +264,7 @@ const YOUR_LINE: Record<'plan' | 'question' | 'permission' | 'report', string> =
 /** The status label's word for each phase, and its tone (the spike's `STATE`). */
 const STATUS: Record<NormalPhase, LiveGroupWords['status']> = {
   plan: { word: 'Plan ready', tone: 'you' },
-  question: { word: 'Asked a question', tone: 'you' },
+  question: { word: 'Asks a question', tone: 'you' },
   permission: { word: 'Asks for a permission', tone: 'you' },
   report: { word: 'To review', tone: 'you' },
   writing: { word: 'Working', tone: 'run' },
