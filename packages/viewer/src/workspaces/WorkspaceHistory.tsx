@@ -19,6 +19,7 @@ import { HistoryIcon } from '../ui/icons.js';
 import { FindField, Nothing, Reading } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
 import { Resizer } from '../ui/Resizer.js';
+import { moveToRow } from '../ui/row-keys.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
 import { ONE_PANE, useMedia } from '../ui/useMedia.js';
@@ -126,15 +127,8 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
 
   /** The arrows move the pick from row to row, as Git's cursor moves; the focus goes with it. */
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(ROWS)];
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (at < 0) return;
-    event.preventDefault();
-    const next =
-      buttons[Math.max(0, Math.min(buttons.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))];
-    next?.focus();
-    if (!onePane && next?.dataset.branch) pick(next.dataset.branch);
+    const row = moveToRow(event, ROWS);
+    if (!onePane && row?.dataset.branch) pick(row.dataset.branch);
   };
 
   // The picked row in sight in its list (an address, Back).
