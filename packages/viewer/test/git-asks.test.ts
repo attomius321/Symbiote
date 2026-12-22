@@ -26,7 +26,7 @@ describe('gitAsks', () => {
     expect(pick).toMatchObject({
       title: 'Cherry-pick abcdef0 onto main?',
       note: `Its changes made again on main, a new commit. ${STOPS}`,
-      verb: 'Cherry-pick',
+      verb: 'Cherry-Pick',
       after: 'afresh',
     });
     expect(await pick.run({ text: '', choice: '' })).toEqual({

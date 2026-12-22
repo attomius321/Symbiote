@@ -7,7 +7,9 @@ import { useBranchReviews } from './useBranchReviews.js';
 import { workspaceChips } from '../workspaces/workspace-groups.js';
 import { GraphCell, ROW_HEIGHT } from './GraphCell.js';
 import { layoutLanes } from './lanes.js';
+import { CommitIcon } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
+import { Nothing } from '../ui/Nothing.js';
 import { WorkingRow, WORKING } from './WorkingRow.js';
 import { useGitMenus } from './GitMenus.js';
 import { useShownFile } from './useShownFile.js';
@@ -39,7 +41,6 @@ export function CommitList({
   first,
   marks,
   chips,
-  parents,
   forkRow,
   jump,
   shape,
@@ -68,7 +69,6 @@ export function CommitList({
   first: HistoryPage;
   marks: ReturnType<typeof useBranchReviews>;
   chips: ReturnType<typeof workspaceChips>;
-  parents: number[][];
   forkRow: number | undefined;
   jump: (row: number) => void;
   shape: HistoryShape | null;
@@ -90,7 +90,9 @@ export function CommitList({
         />
       )}
       {rows === 0 ? (
-        <p className="hint">No commits yet.</p>
+        <Nothing icon={<CommitIcon />} title="No commits yet">
+          <p>The first one, on any branch, shows here.</p>
+        </Nothing>
       ) : (
         <ol
           className="commit-list"
@@ -130,7 +132,6 @@ export function CommitList({
                       index={row}
                       spacing={spacing}
                       width={graphWidth}
-                      merge={(parents[row]?.length ?? 0) > 1}
                       head={row === headRow}
                       picked={!!commit && picked.has(commit.sha)}
                       fork={row === forkRow}

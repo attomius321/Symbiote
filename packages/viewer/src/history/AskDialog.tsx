@@ -29,7 +29,7 @@ export interface Ask {
   after: After;
 }
 
-/** The dialog of `ask`. Done, `onDone` has the status bar's words; Escape or Cancel closes it. */
+/** The dialog of `ask`. Done, `onDone` has the notification's words; Escape or Cancel closes it. */
 export function AskDialog({
   ask,
   onDone,
@@ -99,7 +99,7 @@ export function AskDialog({
                   onChange={() => setChoice(c.value)}
                 />
                 <span>
-                  {c.label} <span className="muted">· {c.note}</span>
+                  {c.label}, <span className="muted">{c.note}</span>
                 </span>
               </label>
             ))}
@@ -118,7 +118,7 @@ export function AskDialog({
         )}
         {error && <pre className="error">{error}</pre>}
         <div className="dialog-buttons">
-          <button type="button" className="button ghost" disabled={running} onClick={onCancel}>
+          <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>
           <button

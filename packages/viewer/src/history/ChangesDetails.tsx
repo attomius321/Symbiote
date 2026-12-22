@@ -1,5 +1,6 @@
 // The checkout's uncommitted changes in Git's pane (V66c): the commit box, the staged files and
-// the rest, each staged or unstaged whole; a file clicked shows in the rows' place (V70). An
+// the rest beside it or under it, each staged or unstaged whole; a file clicked shows in the rows'
+// place (V70). An
 // operation in progress continued or aborted (decision 636), the changes stashed (639), a file's
 // changes discarded (641).
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
@@ -16,7 +17,7 @@ import {
 import { operationWords, stoppedNotice } from './actions.js';
 import type { After, Ask } from './AskDialog.js';
 import type { Notice } from '../shell/shell-context.js';
-import { ResetIcon } from '../ui/icons.js';
+import { MinusIcon, PlusIcon, ResetIcon, TrashIcon, WarningIcon } from '../ui/icons.js';
 import {
   changesSummary,
   commitProblem,
@@ -80,7 +81,7 @@ export function ChangesDetails({
   onCommitted: (sha: string, amend: boolean) => void;
   /** A write asked first: Abort, Stash, Discard. */
   onAsk: (ask: Ask) => void;
-  /** A write done here (Continue): the status bar's words, and how the page lists. */
+  /** A write done here (Continue): the notification's words, and how the page lists. */
   onDone: (notice: Notice, after: After) => void;
 }) {
   const [message, setMessage] = useState('');
@@ -219,7 +220,7 @@ export function ChangesDetails({
                 )}
                 onClick={() => askDiscard(file)}
               >
-                <ResetIcon />
+                {file.status === 'untracked' ? <TrashIcon /> : <ResetIcon />}
               </button>
             )}
             <button
@@ -230,7 +231,7 @@ export function ChangesDetails({
               {...tip(isStaged ? 'Unstage: its changes stay on disk' : 'Stage the whole file')}
               onClick={() => run(() => (isStaged ? unstage([file.path]) : stage([file.path])))}
             >
-              {isStaged ? '−' : '+'}
+              {isStaged ? <MinusIcon /> : <PlusIcon />}
             </button>
           </li>
         );
@@ -238,15 +239,38 @@ export function ChangesDetails({
     </ul>
   );
 
+  /** A side's files under its name, how many, and what moves them all to the other side. */
+  const part = (
+    name: string,
+    files: WorkingFile[],
+    side: 'staged' | 'unstaged',
+    all: { label: string; run: () => Promise<WorkingChanges> },
+    none: string,
+  ) => (
+    <section className="git-side">
+      <h3 className="section-head">
+        {name} <span className="count">{files.length}</span>
+        {files.length > 0 && (
+          <span className="end">
+            <button type="button" className="link" disabled={busy} onClick={() => run(all.run)}>
+              {all.label}
+            </button>
+          </span>
+        )}
+      </h3>
+      {files.length === 0 ? <p className="changes-empty">{none}</p> : list(files, side)}
+    </section>
+  );
+
   return (
-    <>
-      <header className="card-head git-details-head">
+    <div className="git-details-body">
+      <header className="git-details-head">
         <h2 className="git-details-title">Uncommitted changes</h2>
         <span className="muted git-details-summary">{changesSummary(changes)}</span>
         {changes.staged.length + changes.unstaged.length > 0 && !changes.operation && (
           <button
             type="button"
-            className="button ghost git-stash"
+            className="button secondary git-details-action"
             disabled={busy}
             {...tip('Put every change aside, new files too: asks first')}
             onClick={askStash}
@@ -255,26 +279,29 @@ export function ChangesDetails({
           </button>
         )}
       </header>
-      <div className="git-details-body">
-        {operation && (
-          <div className="git-operation" role="status">
+      {operation && (
+        <div className="git-operation" role="status">
+          <WarningIcon />
+          <div className="git-operation-words">
             <p className="git-operation-title">{operation.title}</p>
             <p className="git-operation-note">
               Resolve the conflicted files and stage them
               {operation.continues ? `, then Continue: ${operation.continues.toLowerCase()}.` : '.'}
             </p>
-            <div className="git-operation-buttons">
-              {operation.continues && (
-                <button type="button" className="button" disabled={busy} onClick={goOn}>
-                  Continue
-                </button>
-              )}
-              <button type="button" className="button ghost" disabled={busy} onClick={askAbort}>
-                {changes.operation === 'bisect' ? 'Stop bisecting…' : 'Abort…'}
-              </button>
-            </div>
           </div>
-        )}
+          <div className="git-operation-buttons">
+            <button type="button" className="button secondary" disabled={busy} onClick={askAbort}>
+              {changes.operation === 'bisect' ? 'Stop Bisecting…' : 'Abort…'}
+            </button>
+            {operation.continues && (
+              <button type="button" className="button" disabled={busy} onClick={goOn}>
+                Continue
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <div className="git-changes">
         <form
           className="git-commit"
           aria-label="Commit"
@@ -307,7 +334,9 @@ export function ChangesDetails({
             </label>
             <button
               type="submit"
-              className="button git-commit-button"
+              className={
+                operation ? 'button secondary git-commit-button' : 'button git-commit-button'
+              }
               disabled={!!problem || busy}
               {...tip(problem ?? (amend ? 'Amend the last commit' : 'Commit the staged files'), {
                 keys: 'Ctrl+Enter',
@@ -322,43 +351,26 @@ export function ChangesDetails({
             </pre>
           )}
         </form>
-        <h3 className="git-details-part">
-          Staged <span className="muted">{changes.staged.length}</span>
-          {changes.staged.length > 0 && (
-            <button
-              type="button"
-              className="link git-part-action"
-              disabled={busy}
-              onClick={() => run(() => unstage(changes.staged.map((f) => f.path)))}
-            >
-              Unstage all
-            </button>
+        <div className="git-sides">
+          {part(
+            'Staged',
+            staged,
+            'staged',
+            {
+              label: 'Unstage All',
+              run: () => unstage(changes.staged.map((f) => f.path)),
+            },
+            'Nothing staged: + stages a file',
           )}
-        </h3>
-        {staged.length === 0 ? (
-          <p className="changes-empty">Nothing staged: + stages a file.</p>
-        ) : (
-          list(staged, 'staged')
-        )}
-        <h3 className="git-details-part">
-          Changes <span className="muted">{changes.unstaged.length}</span>
-          {changes.unstaged.length > 0 && (
-            <button
-              type="button"
-              className="link git-part-action"
-              disabled={busy}
-              onClick={() => run(() => stage(changes.unstaged.map((f) => f.path)))}
-            >
-              Stage all
-            </button>
+          {part(
+            'Changes',
+            unstaged,
+            'unstaged',
+            { label: 'Stage All', run: () => stage(changes.unstaged.map((f) => f.path)) },
+            'Nothing else changed',
           )}
-        </h3>
-        {unstaged.length === 0 ? (
-          <p className="changes-empty">Nothing else changed.</p>
-        ) : (
-          list(unstaged, 'unstaged')
-        )}
+        </div>
       </div>
-    </>
+    </div>
   );
 }

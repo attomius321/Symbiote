@@ -62,7 +62,7 @@ function markOf(
         ? 'Approved by Hive'
         : `Approved${verdict.via ? ` through ${viaName(verdict.via, nucleus)}` : ''}`;
     const title =
-      verdict.merged && verdict.into ? `${approved} · merged into ${verdict.into}` : approved;
+      verdict.merged && verdict.into ? `${approved}, merged into ${verdict.into}` : approved;
     return { mark: '✓', title, tone: 'approved' };
   }
   if (verdict?.event === 'request-changes') {

@@ -10,8 +10,12 @@ import { useGitMenus } from './GitMenus.js';
 import { useShownFile } from './useShownFile.js';
 import type { RefObject, Dispatch, SetStateAction } from 'react';
 
-/** The pane's body: the uncommitted changes, the cursor's commit once read, or a hint. */
+/**
+ * The details (V119: beside the commits, or under them): the uncommitted changes, the cursor's commit
+ * once read, or a hint; empty while the commits are read.
+ */
 export function GitDetailsPane({
+  listed,
   cursor,
   details,
   working,
@@ -28,6 +32,8 @@ export function GitDetailsPane({
   jump,
   compare,
 }: {
+  /** The commits are read, some or none. */
+  listed: boolean;
   cursor: number;
   details: RefObject<Map<number, Commit>>;
   working: WorkingChanges | null;
@@ -76,7 +82,11 @@ export function GitDetailsPane({
           onReview={(parent) => void compare({ base: parent, head: selected.sha })}
         />
       ) : (
-        <p className="hint git-details-hint">Select a commit to see its details.</p>
+        listed && (
+          <div className="nothing git-details-hint">
+            <p>Select a commit to see its details</p>
+          </div>
+        )
       )}
     </aside>
   );

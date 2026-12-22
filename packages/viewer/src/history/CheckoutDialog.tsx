@@ -57,7 +57,7 @@ export function CheckoutDialog({
         {note && <p className={blocked ? 'error' : 'dialog-note'}>{note}</p>}
         {error && <pre className="error">{error}</pre>}
         <div className="dialog-buttons">
-          <button type="button" className="button ghost" disabled={running} onClick={onCancel}>
+          <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>
           <button
@@ -67,7 +67,7 @@ export function CheckoutDialog({
             disabled={blocked || running}
             onClick={onConfirm}
           >
-            {running ? <Loading inline>Checking out…</Loading> : 'Check out'}
+            {running ? <Loading inline>Checking out…</Loading> : 'Check Out'}
           </button>
         </div>
       </div>

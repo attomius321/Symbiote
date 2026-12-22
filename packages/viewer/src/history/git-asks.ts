@@ -20,7 +20,7 @@ export function gitAsks(onto: string) {
   const askCherryPick = (sha: string): Ask => ({
     title: `Cherry-pick ${shortSha(sha)} onto ${onto}?`,
     note: `Its changes made again on ${onto}, a new commit. ${stopsNote}`,
-    verb: 'Cherry-pick',
+    verb: 'Cherry-Pick',
     run: async () =>
       stoppedNotice(await cherryPick(sha), `Cherry-picked ${shortSha(sha)} onto ${onto}`),
     after: 'afresh',

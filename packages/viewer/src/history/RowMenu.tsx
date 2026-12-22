@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MenuChoice } from './checkout.js';
 import { tip } from '../ui/tip.js';
 import { useRimmed } from '../ui/useRimmed.js';
@@ -16,10 +16,17 @@ export function RefBadge({ target, className }: { target: MenuChoice['ref']; cla
 }
 
 /**
- * An entry of a row's menu: with a submenu, "Check out ▸" (V14), "Review ▸" (V15); or an action,
- * "Start a workspace here" (V18).
+ * An entry of a row's menu: with a submenu, "Check Out ▸" (V14); or an action, "Start a Workspace
+ * Here" (V18), its words red when it takes something away (V119). A `null` between two is a line that
+ * parts them.
  */
-export type RowMenuItem = SubmenuItem | { label: string; onSelect: () => void };
+export type RowMenuItem = SubmenuItem | ActionItem | null;
+
+interface ActionItem {
+  label: string;
+  danger?: boolean;
+  onSelect: () => void;
+}
 
 interface SubmenuItem {
   label: string;
@@ -29,7 +36,17 @@ interface SubmenuItem {
 }
 
 const hasSubmenu = (item: RowMenuItem | undefined): item is SubmenuItem =>
-  item !== undefined && 'choices' in item;
+  !!item && 'choices' in item;
+
+/** The menu as drawn: its lines only between two entries, never first, last or twice. */
+function parted(items: readonly RowMenuItem[]): readonly RowMenuItem[] {
+  const shown: RowMenuItem[] = [];
+  for (const item of items) {
+    if (item !== null || (shown.at(-1) ?? null) !== null) shown.push(item);
+  }
+  if (shown.at(-1) === null) shown.pop();
+  return shown;
+}
 
 const firstEnabled = (item: RowMenuItem | undefined) =>
   hasSubmenu(item) ? item.choices.findIndex((c) => !c.disabled) : -1;
@@ -41,7 +58,7 @@ const firstEnabled = (item: RowMenuItem | undefined) =>
  * entries say why.
  */
 export function RowMenu({
-  items,
+  items: given,
   at,
   open: opened,
   onClose,
@@ -52,6 +69,7 @@ export function RowMenu({
   open?: number;
   onClose: () => void;
 }) {
+  const items = useMemo(() => parted(given), [given]);
   const menu = useRef<HTMLDivElement>(null);
   const parents = useRef<(HTMLButtonElement | null)[]>([]);
   const targets = useRef<HTMLDivElement>(null);
@@ -149,15 +167,21 @@ export function RowMenu({
           } else return;
         } else if (key === 'ArrowRight' || key === 'Enter' || key === ' ') openItem(parent);
         else if (key === 'ArrowDown' || key === 'ArrowUp') {
+          const step = key === 'ArrowDown' ? 1 : -1;
+          let next = parent;
+          do next = (next + step + items.length) % items.length;
+          while (items[next] === null);
           setOpen(null);
-          setParent((parent + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
+          setParent(next);
         } else return;
         event.preventDefault();
         event.stopPropagation();
       }}
     >
       {items.map((item, i) =>
-        hasSubmenu(item) ? (
+        item === null ? (
+          <hr key={`line ${i}`} />
+        ) : hasSubmenu(item) ? (
           <div key={item.label} role="none" className="menu-host">
             <button
               ref={(element) => {
@@ -225,7 +249,9 @@ export function RowMenu({
               }}
               type="button"
               role="menuitem"
-              className={!inside && parent === i ? 'menu-item active' : 'menu-item'}
+              className={['menu-item', item.danger && 'danger', !inside && parent === i && 'active']
+                .filter(Boolean)
+                .join(' ')}
               onMouseEnter={() => {
                 setParent(i);
                 setOpen(null);

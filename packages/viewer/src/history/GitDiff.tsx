@@ -8,6 +8,7 @@ import { LineNumber } from '../diff/DetailPanel.js';
 import { changeRuns, picksIn } from './actions.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
 
 type Loaded =
   | { status: 'loading' }
@@ -73,14 +74,25 @@ export function GitDiff({
   const folds = useMemo(() => foldRows(rows, opened), [rows, opened]);
   const runs = useMemo(() => (staging ? changeRuns(rows) : []), [rows, staging]);
   const runAt = useMemo(() => new Map(runs.map((run) => [run.start, run])), [runs]);
-  if (loaded.status === 'loading')
-    return <Loading className="hint git-diff-note">Reading the diff…</Loading>;
+  if (loaded.status === 'loading') return <Reading>Reading the diff…</Reading>;
   if (loaded.status === 'failed')
-    return <p className="hint error git-diff-note">Could not read the diff: {loaded.error}</p>;
+    return (
+      <Nothing title="Its diff cannot be read">
+        <p className="error">{loaded.error}</p>
+      </Nothing>
+    );
   if (loaded.diff.kind === 'binary')
-    return <p className="hint git-diff-note">A binary file: no lines to show.</p>;
+    return (
+      <Nothing title="A binary file">
+        <p>It has no lines to show.</p>
+      </Nothing>
+    );
   if (loaded.diff.kind === 'none')
-    return <p className="hint git-diff-note">No line changed: its name or mode only.</p>;
+    return (
+      <Nothing title="No line changed">
+        <p>Only its name or its mode did.</p>
+      </Nothing>
+    );
   const { index } = loaded;
   const verb = staging?.staged ? 'Unstage' : 'Stage';
   const send = (lines: LinePick[]) => {
@@ -125,7 +137,7 @@ export function GitDiff({
                 {busy ? (
                   <Loading inline>Working…</Loading>
                 ) : (
-                  `${verb} ${lines.length === 1 ? 'it' : 'them'}`
+                  `${verb} ${lines.length === 1 ? 'It' : 'Them'}`
                 )}
               </button>
               <button
@@ -176,7 +188,7 @@ export function GitDiff({
                     )}
                     onClick={() => send(run.picks)}
                   >
-                    {verb} this hunk
+                    {verb} This Hunk
                   </button>
                 </div>
               )}
@@ -207,7 +219,7 @@ export function GitDiff({
         })}
         {cut >= 0 && (
           <button type="button" className="more" onClick={() => setAll(true)}>
-            Show all {rows.length} lines
+            Show All {rows.length} Lines
           </button>
         )}
       </div>

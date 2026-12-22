@@ -17,9 +17,13 @@ import { blocksAround, shortSha } from './commits.js';
 import { ROW_HEIGHT } from './GraphCell.js';
 import { Resizer } from '../ui/Resizer.js';
 import { loadWidths, saveWidth } from '../ui/widths.js';
+import { readStored, writeStored } from '../ui/stored.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
+import type { InspectorState } from '../ui/Inspector.js';
+import type { MenuAction } from '../ui/MoreActions.js';
 import { GIT_PAGE } from '../shell/pages.js';
 import { useShell, type Notice } from '../shell/shell-context.js';
-import { Loading } from '../ui/Loading.js';
+import { BranchIcon, CommitIcon } from '../ui/icons.js';
 import { WORKING } from './WorkingRow.js';
 import { GitMenus, useGitMenus } from './GitMenus.js';
 import { useWorkingChanges } from './useWorkingChanges.js';
@@ -37,6 +41,11 @@ import { CommitsHead } from './CommitsHead.js';
 import { CommitList } from './CommitList.js';
 import { GitDetailsPane } from './GitDetailsPane.js';
 import { GitHead } from './GitHead.js';
+import { GitShortcuts } from './GitShortcuts.js';
+import { useTags } from './useTags.js';
+
+/** Where this browser keeps whether the details show (V119, decision 1254: as every inspector). */
+const DETAILS_SHOWN = 'symbiote.viewer.git-details';
 
 const scopeOfUrl = (): HistoryScope =>
   new URLSearchParams(window.location.search).get('scope') === 'current' ? 'current' : 'all';
@@ -46,21 +55,22 @@ const branchOfUrl = (): string | null => new URLSearchParams(window.location.sea
 
 /**
  * Git (V66; History before it): the repository's history as a graph (V10), every branch or the
- * current one ("This branch", `?scope=current`). A click selects a row, whose details show in a
- * pane (V66b); the checkout's uncommitted changes are a row above the commits, staged and
- * committed in the pane (V66c). In compare mode (V13: its toggle, or x) a click (or x) picks one
- * end, another the other end; the older is the base. Compare (Enter) opens the diff; one picked
- * is compared with its parent. A row's menu (right-click, "⋯" or c) checks out its branches,
- * tags or the commit (V11) and makes a branch or a tag there (V66d); a branch's in the panel
- * reviews, renames or deletes it. The row's menu reads no branch review: it waited 1.5 s for them
- * with 113 reviewed branches (fix/git-right-click-on-commit). The head fetches, pulls and pushes
- * (V66e) and finds commits (V66f). A file clicked in the pane shows in the rows' place (V70).
+ * current one ("This Branch", `?scope=current`), in a table beside the branches (V119). A click
+ * selects a row, whose details show in a pane (V66b); the checkout's uncommitted changes are a row
+ * above the commits, staged and committed in the pane (V66c). In compare mode (V13: the toolbar's ⋯
+ * menu, or x) a click (or x) picks one end, another the other end; the older is the base. Compare
+ * (Enter) opens the diff; one picked is compared with its parent. A row's menu (right-click, "⋯" or
+ * c) checks out its branches, tags or the commit (V11) and makes a branch or a tag there (V66d); a
+ * branch's in the pane reviews, renames or deletes it. The row's menu reads no branch review: it
+ * waited 1.5 s for them with 113 reviewed branches (fix/git-right-click-on-commit). The toolbar
+ * fetches, pulls and pushes (V66e) and finds commits (V66f). A file clicked in the details shows in
+ * the rows' place (V70).
  */
 export function HistoryPage() {
   const [scope, setScope] = useState(scopeOfUrl);
   // Listing anew (after a checkout, or a change made elsewhere) starts a new generation.
   const [generation, setGeneration] = useState(0);
-  // What a checkout or a start says goes to the shell's status bar (V29a).
+  // What a checkout or a start says goes to the shell's notifications (V29a).
   const shell = useShell();
   // Kept across generations; the picks are not.
   const [comparing, setComparing] = useState(false);
@@ -80,7 +90,7 @@ export function HistoryPage() {
   const [goTo, setGoTo] = useState<string | null>(branchOfUrl);
   // The search's words and the details pane, kept across listings (V66).
   const [query, setQuery] = useState('');
-  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(() => readStored(DETAILS_SHOWN) !== 'hidden');
   const [detailsWidth, setDetailsWidth] = useState(() => loadWidths().details);
   const choose = useCallback((next: HistoryScope) => {
     window.history.replaceState(null, '', next === 'all' ? GIT_PAGE : '?scope=current');
@@ -120,7 +130,10 @@ export function HistoryPage() {
       find={{ query, onQuery: setQuery }}
       details={{
         open: detailsOpen,
-        onOpen: setDetailsOpen,
+        onOpen: (open) => {
+          setDetailsOpen(open);
+          writeStored(DETAILS_SHOWN, open ? 'shown' : 'hidden');
+        },
         width: detailsWidth,
         onWidth: (width) => {
           setDetailsWidth(width ?? undefined);
@@ -147,7 +160,7 @@ function History({
   scope: HistoryScope;
   onScope: (scope: HistoryScope) => void;
   /**
-   * Lists afresh after the person's own change, saying `notice` in the status bar; with `branch`,
+   * Lists afresh after the person's own change, saying `notice` in a notification; with `branch`,
    * the cursor goes to its tip.
    */
   onRelist: (notice: Notice | null, branch?: string) => void;
@@ -167,7 +180,7 @@ function History({
   onArrived: () => void;
   /** The search's words (V66f), kept by the page across listings. */
   find: { query: string; onQuery: (query: string) => void };
-  /** The details pane (V66b): shown or folded (`d`), and its width on the right. */
+  /** The details pane (V66b): shown or hidden (`]`, `d`), and its width on the right. */
   details: {
     open: boolean;
     onOpen: (open: boolean) => void;
@@ -175,7 +188,7 @@ function History({
     onWidth: (width: number | null) => void;
   };
 }) {
-  // Listing or a menu failed (under the title); a comparison failed (in the compare bar).
+  // Listing or a menu failed (over the rows); a comparison failed (in the compare bar).
   const [error, setError] = useState<string | null>(null);
   // Rows' details by row number, filled block by block; `loaded` re-renders when one arrives.
   const details = useRef(new Map<number, Commit>());
@@ -246,6 +259,7 @@ function History({
 
   const { panelOpen, setPanelOpen, filterRef, flash, setFlash, branches, goToBranch } =
     useBranchesPanel({ shape, refs, jump, scope, onGoElsewhere, goTo, onArrived });
+  const tags = useTags(branches);
 
   // The cursor starts on HEAD's row, once it is known.
   useLayoutEffect(() => {
@@ -261,8 +275,10 @@ function History({
 
   const { workspaces, chips, firstBranches } = useWorkspaceChips({ refs, relistRef });
 
-  // The row's, a branch's and a stash's menus, and the git writes they ask (V11, V66d; decisions
-  // 636–645).
+  // To a tag's commit (V119): set below, once a commit's row can be found.
+  const goToTag = useRef<(tag: { name: string; sha: string }) => void>(() => {});
+  // The row's, a branch's, a tag's and a stash's menus, and the git writes they ask (V11, V66d;
+  // decisions 636–645).
   const menus = useGitMenus({
     details,
     cursor,
@@ -274,6 +290,7 @@ function History({
     openWorkspace,
     workspaces,
     goToBranch,
+    goToTag,
     onRelist,
     readChanges,
     relistRef,
@@ -282,16 +299,27 @@ function History({
     menu,
     confirm,
     refAction,
+    setRefAction,
     branchMenu,
+    tagMenu,
     stashMenu,
     question,
     setQuestion,
     setBranchMenu,
+    setTagMenu,
     setStashMenu,
     openMenu,
     checkoutBranch,
+    checkoutTag,
     answered,
   } = menus;
+  /** `c`, and the ⋯ menu's Check Out…: what the cursor's commit offers, at its row, seen first. */
+  const checkOutHere = useCallback(() => {
+    reveal(cursor);
+    const box = list.current?.getBoundingClientRect();
+    if (box) openMenu(cursor, box.left + 48, box.top + (cursor + 1) * ROW_HEIGHT, 'checkout');
+  }, [cursor, reveal, openMenu]);
+  const [shortcuts, setShortcuts] = useState(false);
 
   const runSync = useSyncRun({ setSyncing, onRelist, shell, relistRef, readChanges });
 
@@ -348,30 +376,39 @@ function History({
     measure,
   });
 
-  /** A commit of a file's history or blame (decision 643): its row, the file open there. */
-  const goToFile = useCallback(
-    ({ sha, path }: { sha: string; path: string }) => {
+  /** To a commit's row, wherever it is: a tag's (V119), or `name`d in a file's history. */
+  const goToCommit = useCallback(
+    (sha: string, name = shortSha(sha), then?: () => void) => {
       const version = latest.current.first?.version;
       if (!version) return;
       fetchRowsOf(scope, version, [sha])
         .then(([row]) => {
           if (row === null || row === undefined)
             return shell?.notify({
-              text: `${shortSha(sha)} is not listed here`,
+              text: `${name} is not listed here`,
               warning:
                 scope === 'current'
                   ? 'Show every branch to go to it'
                   : 'No branch listed holds it (a hidden one may)',
             });
           jump(row);
-          setOpenFile({ sha, path });
+          setFlash(row);
+          setPanelOpen(false);
+          then?.();
         })
         .catch((e: unknown) => {
           if (e instanceof StaleHistory) void relistRef.current();
-          else setError(`Could not find ${shortSha(sha)}: ${(e as Error).message}`);
+          else setError(`Could not find ${name}: ${(e as Error).message}`);
         });
     },
     [scope, shell, jump],
+  );
+  goToTag.current = ({ name, sha }) => goToCommit(sha, name);
+  /** A commit of a file's history or blame (decision 643): its row, the file open there. */
+  const goToFile = useCallback(
+    ({ sha, path }: { sha: string; path: string }) =>
+      goToCommit(sha, undefined, () => setOpenFile({ sha, path })),
+    [goToCommit],
   );
 
   // The uncommitted row gone (committed, or changed elsewhere): the cursor back on HEAD.
@@ -384,6 +421,7 @@ function History({
     confirm,
     refAction,
     branchMenu,
+    tagMenu,
     stashMenu,
     question,
     fileShown,
@@ -399,8 +437,7 @@ function History({
     findRef,
     onComparing,
     pickRow,
-    list,
-    openMenu,
+    checkOutHere,
     setPanelOpen,
     filterRef,
     panelOpen,
@@ -412,180 +449,250 @@ function History({
     openWorkspace,
   });
 
-  if (stale) {
-    return (
-      <p className="hint">
-        The branches moved since this page listed them.{' '}
-        <button type="button" className="link" onClick={() => onRelist(null)}>
-          List them again
-        </button>
-      </p>
-    );
-  }
-  if (!first) {
-    return error ? (
-      <p className="hint error">{error}</p>
-    ) : (
-      <Loading className="hint">Listing commits…</Loading>
-    );
-  }
+  const inspector: InspectorState = {
+    shown: pane.open,
+    floats: false,
+    toggle: () => pane.onOpen(!pane.open),
+    close: () => pane.onOpen(false),
+    panel: 'details',
+    width: pane.width,
+    resize: pane.onWidth,
+  };
+  // What has no button on the toolbar (V119), for the commit the cursor is on.
+  const at = details.current.get(cursor);
+  const parent = at?.parents[0];
+  const more: (MenuAction | null)[] = [
+    comparing
+      ? { label: 'Stop Comparing', keys: 'Esc', onSelect: stopComparing }
+      : {
+          label: 'Compare Two Commits…',
+          keys: 'x',
+          disabled: rows === 0,
+          onSelect: () => onComparing(true),
+        },
+    {
+      label: 'Compare With Its Parent',
+      ...(at ? { title: `What ${shortSha(at.sha)} changed` } : {}),
+      disabled: !parent || starting,
+      onSelect: () => at && parent && void compare({ base: parent, head: at.sha }),
+    },
+    null,
+    {
+      label: 'New Branch…',
+      ...(at ? { title: `At ${shortSha(at.sha)}` } : {}),
+      disabled: !at,
+      onSelect: () => at && setRefAction({ kind: 'new-branch', at: at.sha }),
+    },
+    { label: 'Check Out…', keys: 'c', disabled: !at, onSelect: checkOutHere },
+    {
+      label: 'Go to HEAD',
+      disabled: headRow === null || rows === 0,
+      onSelect: () => headRow !== null && jump(headRow),
+    },
+    null,
+    { label: 'Keyboard Shortcuts', onSelect: () => setShortcuts(true) },
+  ];
+  const failure = error ?? (comparing ? null : compareError);
   const below = place === 'below';
   return (
-    <div className={comparing ? 'commits comparing' : 'commits'}>
-      <GitHead
-        first={first}
-        sync={sync}
-        findRef={findRef}
-        find={find}
-        query={query}
-        matches={matches}
-        cursor={cursor}
-        step={step}
-        syncing={syncing}
-        runSync={runSync}
-        pane={pane}
-      />
-      <div className="commits-body">
-        <BranchesPanel
-          refs={branches}
+    <>
+      <div className={comparing ? 'page commits comparing' : 'page commits'}>
+        <GitHead
+          first={first}
+          sync={sync}
           scope={scope}
-          current={first.branch}
-          marks={marks.marks}
-          agents={chips}
-          first={firstBranches}
-          open={panelOpen}
-          filter={panel.filter}
-          onFilter={panel.onFilter}
-          toggled={panel.toggled}
-          onToggle={panel.onToggle}
-          filterRef={filterRef}
-          onGo={goToBranch}
-          onCheckout={checkoutBranch}
-          onMenu={(entry, x, y) => setBranchMenu({ at: { x, y }, entry })}
-          stashes={stashes}
-          onStash={(stash, x, y) => setStashMenu({ at: { x, y }, stash })}
+          onScope={onScope}
+          panelOpen={panelOpen}
+          onPanel={() => setPanelOpen((open) => !open)}
+          findRef={findRef}
+          find={find}
+          query={query}
+          matches={matches}
+          cursor={cursor}
+          step={step}
+          syncing={syncing}
+          runSync={runSync}
+          more={more}
+          details={inspector}
         />
-        <div
-          className={`commits-main${below ? ' below' : ''}${resizing ? ' resizing' : ''}`}
-          style={
-            pane.width ? ({ '--details-width': `${pane.width}px` } as CSSProperties) : undefined
-          }
-        >
-          {/* The header above the box that scrolls (V66): the scrollbar runs beside the rows only. */}
-          <div className="commits-card">
-            <CommitsHead
-              fileShown={fileShown}
-              panelOpen={panelOpen}
-              setPanelOpen={setPanelOpen}
-              scope={scope}
-              onScope={onScope}
-              first={first}
-              headRow={headRow}
-              jump={jump}
-              comparing={comparing}
-              stopComparing={stopComparing}
-              onComparing={onComparing}
-            />
-            {error && (
-              <p className="commits-error error" role="alert">
-                {error}
-              </p>
+        <div className="panes">
+          <BranchesPanel
+            refs={branches}
+            tags={tags}
+            scope={scope}
+            current={first?.branch ?? null}
+            marks={marks.marks}
+            agents={chips}
+            first={firstBranches}
+            open={panelOpen}
+            filter={panel.filter}
+            onFilter={panel.onFilter}
+            toggled={panel.toggled}
+            onToggle={panel.onToggle}
+            filterRef={filterRef}
+            onGo={goToBranch}
+            onCheckout={checkoutBranch}
+            onMenu={(entry, x, y) => setBranchMenu({ at: { x, y }, entry })}
+            onGoTag={goToTag.current}
+            onCheckoutTag={checkoutTag}
+            onTagMenu={(tag, x, y) => setTagMenu({ at: { x, y }, tag })}
+            stashes={stashes}
+            onStash={(stash, x, y) => setStashMenu({ at: { x, y }, stash })}
+          />
+          <div
+            className={`commits-main${below ? ' below' : ''}${resizing ? ' resizing' : ''}`}
+            style={
+              pane.width ? ({ '--details-width': `${pane.width}px` } as CSSProperties) : undefined
+            }
+          >
+            <div
+              className="pane commits-card"
+              style={{ '--graph': `${graphWidth}px`, '--bar': `${view.bar}px` } as CSSProperties}
+            >
+              {stale ? (
+                <Nothing
+                  icon={<BranchIcon />}
+                  title="The branches moved"
+                  action={
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={() => onRelist(null)}
+                    >
+                      List Them Again
+                    </button>
+                  }
+                >
+                  <p>They changed each time this page listed them.</p>
+                </Nothing>
+              ) : !first ? (
+                error ? (
+                  <Nothing
+                    icon={<CommitIcon />}
+                    title="The commits cannot be listed"
+                    action={
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => onRelist(null)}
+                      >
+                        Try Again
+                      </button>
+                    }
+                  >
+                    <p role="alert">{error}</p>
+                  </Nothing>
+                ) : (
+                  <Reading>Listing commits…</Reading>
+                )
+              ) : (
+                <>
+                  <CommitsHead />
+                  {failure && (
+                    <p className="commits-error error" role="alert">
+                      {failure}
+                    </p>
+                  )}
+                  <CommitList
+                    scroller={scroller}
+                    measure={measure}
+                    fileShown={fileShown}
+                    working={working}
+                    spacing={spacing}
+                    graphWidth={graphWidth}
+                    headRow={headRow}
+                    cursor={cursor}
+                    setCursor={setCursor}
+                    rows={rows}
+                    list={list}
+                    firstShown={firstShown}
+                    lastShown={lastShown}
+                    picks={picks}
+                    lanes={lanes}
+                    details={details}
+                    comparing={comparing}
+                    flash={flash}
+                    matched={matched}
+                    pickRow={pickRow}
+                    openMenu={openMenu}
+                    first={first}
+                    marks={marks}
+                    chips={chips}
+                    forkRow={forkRow}
+                    jump={jump}
+                    shape={shape}
+                  />
+                  {comparing && (
+                    <CompareBar
+                      current={current}
+                      swapped={swapped}
+                      defaultBranch={shape?.defaultBranch?.name ?? null}
+                      error={compareError}
+                      picked={picks.length > 0}
+                      starting={starting}
+                      onJump={jump}
+                      onSwap={() => setSwapped((s) => !s)}
+                      onClear={() => {
+                        setPicks([]);
+                        setSwapped(false);
+                      }}
+                      onCancel={stopComparing}
+                      onCompare={(pair) => void compare(pair)}
+                    />
+                  )}
+                  {fileShown && (
+                    <GitFile
+                      key={`${shownHere?.sha ?? 'working'}:${shownStaged}:${fileShown.path}`}
+                      file={fileShown}
+                      sha={shownHere?.sha ?? null}
+                      {...(staging ? { staging } : {})}
+                      onGo={goToFile}
+                      {...(onWorking ? { side: shownStaged ? 'staged' : 'not staged' } : {})}
+                      load={loadShown}
+                      onEditor={openShown}
+                      onClose={() => setOpenFile(null)}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+            {pane.open && !below && (
+              <Resizer
+                label="Resize the details"
+                side="after"
+                variable="--details-width"
+                min={300}
+                room={400}
+                onResize={pane.onWidth}
+                onDrag={setResizing}
+              />
             )}
-            <CommitList
-              scroller={scroller}
-              measure={measure}
-              fileShown={fileShown}
-              working={working}
-              spacing={spacing}
-              graphWidth={graphWidth}
-              headRow={headRow}
-              cursor={cursor}
-              setCursor={setCursor}
-              rows={rows}
-              list={list}
-              firstShown={firstShown}
-              lastShown={lastShown}
-              picks={picks}
-              lanes={lanes}
-              details={details}
-              comparing={comparing}
-              flash={flash}
-              matched={matched}
-              pickRow={pickRow}
-              openMenu={openMenu}
-              first={first}
-              marks={marks}
-              chips={chips}
-              parents={parents}
-              forkRow={forkRow}
-              jump={jump}
-              shape={shape}
-            />
-            {fileShown && (
-              <GitFile
-                key={`${shownHere?.sha ?? 'working'}:${shownStaged}:${fileShown.path}`}
-                file={fileShown}
-                sha={shownHere?.sha ?? null}
-                {...(staging ? { staging } : {})}
-                onGo={goToFile}
-                {...(onWorking ? { side: shownStaged ? 'staged' : 'not staged' } : {})}
-                load={loadShown}
-                onEditor={openShown}
-                onClose={() => setOpenFile(null)}
+            {pane.open && (
+              <GitDetailsPane
+                listed={first !== null}
+                cursor={cursor}
+                details={details}
+                working={working}
+                changesRead={changesRead}
+                shownHere={shownHere}
+                setOpenFile={setOpenFile}
+                setChanges={setChanges}
+                onRelist={onRelist}
+                setQuestion={setQuestion}
+                answered={answered}
+                commitRead={commitRead}
+                parents={parents}
+                starting={starting}
+                jump={jump}
+                compare={compare}
               />
             )}
           </div>
-          {pane.open && !below && (
-            <Resizer
-              gutter
-              label="Resize the details"
-              side="after"
-              variable="--details-width"
-              min={300}
-              room={400}
-              onResize={pane.onWidth}
-              onDrag={setResizing}
-            />
-          )}
-          {pane.open && (
-            <GitDetailsPane
-              cursor={cursor}
-              details={details}
-              working={working}
-              changesRead={changesRead}
-              shownHere={shownHere}
-              setOpenFile={setOpenFile}
-              setChanges={setChanges}
-              onRelist={onRelist}
-              setQuestion={setQuestion}
-              answered={answered}
-              commitRead={commitRead}
-              parents={parents}
-              starting={starting}
-              jump={jump}
-              compare={compare}
-            />
-          )}
         </div>
       </div>
+      {/* Outside the page's box, which the toolbar and the panes are measured by. */}
       <GitMenus menus={menus} onRelist={onRelist} />
-      {comparing && (
-        <CompareBar
-          current={current}
-          swapped={swapped}
-          defaultBranch={shape?.defaultBranch?.name ?? null}
-          error={compareError}
-          picked={picks.length > 0}
-          starting={starting}
-          onJump={jump}
-          onSwap={() => setSwapped((s) => !s)}
-          onClear={() => {
-            setPicks([]);
-            setSwapped(false);
-          }}
-          onCompare={(pair) => void compare(pair)}
-        />
-      )}
-    </div>
+      {shortcuts && <GitShortcuts onClose={() => setShortcuts(false)} />}
+    </>
   );
 }

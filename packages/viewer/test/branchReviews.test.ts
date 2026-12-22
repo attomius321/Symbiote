@@ -68,7 +68,7 @@ describe('reviewMarks', () => {
     });
     expect(merged.marks.get('origin/topic')).toEqual({
       mark: '✓',
-      title: 'Approved · merged into main',
+      title: 'Approved, merged into main',
       tone: 'approved',
     });
     // Through Nucleus, on the person's Confirm (MC1).
@@ -115,7 +115,7 @@ describe('reviewMarks', () => {
     ).toEqual([
       {
         kind: 'head',
-        label: 'HEAD → agent',
+        label: 'agent',
         title: 'HEAD: the branch agent is checked out',
         review: { mark: '+2', title: '2 commits since your review', tone: 'since' },
       },

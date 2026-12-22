@@ -50,9 +50,9 @@ describe('changesSummary and commitProblem (V66c)', () => {
     expect(changesSummary({ staged: [], unstaged: [file('a')], operation: null })).toBe('1 file');
     expect(
       changesSummary({ staged: [file('a')], unstaged: [file('a'), file('b')], operation: null }),
-    ).toBe('2 files · 1 staged');
+    ).toBe('2 files, 1 staged');
     expect(changesSummary({ staged: [], unstaged: [file('a')], operation: 'merge' })).toBe(
-      '1 file · a merge in progress',
+      '1 file, a merge in progress',
     );
     // Every file committed, the operation still in progress (decision 636): no "0 files".
     expect(changesSummary({ staged: [], unstaged: [], operation: 'rebase' })).toBe(

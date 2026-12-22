@@ -30,7 +30,7 @@ const TITLES: Record<RefAction['kind'], string> = {
 };
 
 /**
- * The dialog of `action`. Done, `onDone` says what changed (the page lists again, the status bar
+ * The dialog of `action`. Done, `onDone` says what changed (the page lists again, a notification
  * says it); Escape or Cancel closes it.
  */
 export function RefDialog({
@@ -47,7 +47,7 @@ export function RefDialog({
   const [checkout, setCheckout] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** An unmerged branch: how many commits only it holds (asked again with Delete anyway). */
+  /** An unmerged branch: how many commits only it holds (asked again with Delete Anyway). */
   const [unmerged, setUnmerged] = useState<number | null>(null);
 
   const run = async (force = false) => {
@@ -89,10 +89,10 @@ export function RefDialog({
     action.kind === 'new-branch' || action.kind === 'new-tag' || action.kind === 'rename-branch';
   const deleting = action.kind === 'delete-branch' || action.kind === 'delete-tag';
   const verb = {
-    'new-branch': 'Make the branch',
-    'new-tag': 'Tag it',
+    'new-branch': 'Create Branch',
+    'new-tag': 'Create Tag',
     'rename-branch': 'Rename',
-    'delete-branch': unmerged !== null ? 'Delete anyway' : 'Delete',
+    'delete-branch': unmerged !== null ? 'Delete Anyway' : 'Delete',
     'delete-tag': 'Delete',
   }[action.kind];
   return (
@@ -163,7 +163,7 @@ export function RefDialog({
         )}
         {error && <pre className="error">{error}</pre>}
         <div className="dialog-buttons">
-          <button type="button" className="button ghost" disabled={running} onClick={onCancel}>
+          <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>
           <button

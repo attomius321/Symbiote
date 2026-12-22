@@ -1,10 +1,10 @@
-// Compare mode's bar (V13): what Compare will analyze, then Swap (diverged picks, V10c), Clear and
-// Compare.
+// Compare mode's bar (V13): what Compare will analyze, then Swap (diverged picks, V10c), Clear,
+// Cancel, which leaves the mode (V119), and Compare.
 import { shortSha, type Comparison, type Pair } from './commits.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
 
-/** The bar under History's rows while compare mode is on. */
+/** The bar under the rows while compare mode is on. */
 export function CompareBar({
   current,
   swapped,
@@ -15,6 +15,7 @@ export function CompareBar({
   onJump,
   onSwap,
   onClear,
+  onCancel,
   onCompare,
 }: {
   current: Comparison | null;
@@ -29,6 +30,7 @@ export function CompareBar({
   onJump: (row: number) => void;
   onSwap: () => void;
   onClear: () => void;
+  onCancel: () => void;
   onCompare: (pair: Pair) => void;
 }) {
   return (
@@ -43,7 +45,7 @@ export function CompareBar({
       {current?.diverged && (
         <button
           type="button"
-          className="button ghost"
+          className="button secondary"
           {...tip('Compare the other pick from the fork point')}
           onClick={onSwap}
         >
@@ -51,14 +53,23 @@ export function CompareBar({
         </button>
       )}
       {picked && (
-        <button type="button" className="button ghost" onClick={onClear}>
+        <button type="button" className="button secondary" onClick={onClear}>
           Clear
         </button>
       )}
       <button
         type="button"
+        className="button secondary"
+        {...tip('Stop comparing', { keys: 'Esc' })}
+        onClick={onCancel}
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
         className="button compare"
         disabled={!current?.pair || starting}
+        {...tip('Compare them', { keys: 'Enter' })}
         onClick={() => current?.pair && onCompare(current.pair)}
       >
         {starting ? <Loading inline>Starting…</Loading> : 'Compare'}
@@ -120,8 +131,7 @@ function CompareLabel({
           `${why}\nThis diff shows what ${head} adds since they forked at ${fork}. Swap compares ${other} instead.`,
         )}
       >
-        {' '}
-        · diverged from {other}: its {diverged.otherCommits} commit
+        Diverged from {other}: its {diverged.otherCommits} commit
         {diverged.otherCommits === 1 ? '' : 's'} since the fork{' '}
         {diverged.otherCommits === 1 ? 'is' : 'are'} not in this diff
       </span>
