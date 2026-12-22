@@ -333,6 +333,14 @@ export const DocumentsIcon = () => (
   </Icon>
 );
 
+/** A stash: changes put away (V119). */
+export const StashIcon = () => (
+  <Icon>
+    <path d="M3 5.6A1.4 1.4 0 0 1 4.4 4.2h11.2A1.4 1.4 0 0 1 17 5.6v1.6a.6.6 0 0 1-.6.6H3.6a.6.6 0 0 1-.6-.6z" />
+    <path d="M4.2 7.8v5.8a2 2 0 0 0 2 2h7.6a2 2 0 0 0 2-2V7.8M8.2 11h3.6" />
+  </Icon>
+);
+
 /** A folder. */
 export const FolderIcon = () => (
   <Icon>
