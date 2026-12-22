@@ -259,7 +259,7 @@ test('Export: the activity saved as Markdown or JSON Lines, or its Markdown copi
   const text = readFileSync(await markdown.path(), 'utf8');
   expect(text).toMatch(/^---\nsymbiote-activity: 1\nof: workspace\n/);
   expect(text).toContain('branch: "feature/add-a-half-function"');
-  expect(text).toContain('Symbiote’s prompt');
+  expect(text).toContain("Symbiote's prompt");
   expect(text).toContain('Bash · `ls -la` · 12 ms — List files');
   await expect(page.getByRole('menu')).toHaveCount(0);
 

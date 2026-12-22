@@ -9,6 +9,7 @@ import type {
   ProjectKind,
   Severity,
 } from '@symbiote/core';
+import type { Clearing } from './map-labels.js';
 import { pathInProject, projectOf } from './projects.js';
 
 /** How a node is drawn: what changed, or what kind of neighbour it is. */
@@ -106,6 +107,8 @@ export interface MapCount {
   y: number;
   count: number;
   severity: Severity;
+  /** What keeps it clear of its file's name (V119): set where a frame draws it (`mapLabels`). */
+  clear?: Clearing;
 }
 
 /** A box around the symbols of one file, package, or the dynamic calls. */

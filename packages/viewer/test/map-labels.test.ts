@@ -13,6 +13,7 @@ import { workerLayouts } from '../src/graph/layouts.js';
 import {
   FILE_NAME,
   PROJECT_NAME,
+  clearOfName,
   coveredLabels,
   fileNameBox,
   mapLabels,
@@ -265,12 +266,53 @@ describe('findings counts on the map (V96, keeping V100)', () => {
     const labelled = mapLabels(layoutWith([desktop, counted, alone]));
     const byId = new Map(labelled.nodes.map((n) => [n.id, n]));
     const project = byId.get(desktop.id) as ProjectFlowNode;
+    // And clear of the file's own name, which reaches the first card's corner on the whole map (V119).
     expect(project.data.counts).toEqual([
-      { symbol: 'a#b', x: 220, y: 76, count: 2, severity: 'warning' },
+      {
+        symbol: 'a#b',
+        x: 220,
+        y: 76,
+        count: 2,
+        severity: 'warning',
+        clear: { below: 29.5 / 30, at: 30.5, y: 30 },
+      },
     ]);
     expect((byId.get(counted.id) as FileFlowNode).data.counts).toBeUndefined();
     // A box in no frame draws its own, as before.
     expect((byId.get(alone.id) as FileFlowNode).data.counts).toEqual(alone.data.counts);
+  });
+});
+
+describe('a count beside its file’s name on the map (V119)', () => {
+  const math = { label: 'src/math.ts', changed: true };
+
+  it('goes under the name where the name, as large at every zoom, would reach it', () => {
+    // The first card's corner: 79 px of name and count are 100 of the graph's at 0.79; the name's
+    // line and the count's half, 29.5 px, are 40 at 0.74. On the whole map it stands under the name.
+    const clear = clearOfName({ x: 100, y: 40 }, math, 900);
+    expect(clear?.below).toBeCloseTo(29.5 / 40, 5);
+    expect(clear?.at).toBeCloseTo(21.5 + 8 + 1, 5);
+    expect(clear?.y).toBe(40);
+  });
+
+  it('stays at its card’s corner until then: far along the line, or rows below', () => {
+    expect(clearOfName({ x: 600, y: 40 }, math, 900)?.below).toBeCloseTo(78.8 / 600, 5);
+    expect(clearOfName({ x: 100, y: 400 }, math, 900)?.below).toBeCloseTo(29.5 / 400, 5);
+  });
+
+  it('has nothing to clear at any zoom of the canvas', () => {
+    expect(clearOfName({ x: 100, y: 700 }, math, 900)).toBeUndefined();
+    expect(clearOfName({ x: 2000, y: 40 }, math, 4000)).toBeUndefined();
+  });
+
+  it('stays at the end of a name its box cuts there: the box’s last card', () => {
+    expect(clearOfName({ x: 184, y: 40 }, math, 200)).toBeUndefined();
+    expect(clearOfName({ x: 180, y: 40 }, math, 200)).toBeDefined();
+  });
+
+  it('knows a quiet file’s name is smaller', () => {
+    const quiet = clearOfName({ x: 100, y: 40 }, { ...math, changed: false }, 900);
+    expect(quiet?.at).toBeCloseTo(19 + 8 + 1, 5);
   });
 });
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
@@ -208,25 +208,35 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto(graphPage(callers.url));
     const legacy = page.locator('.react-flow__node[data-id="src/math.ts#legacy"]');
     await expect(legacy).toBeVisible();
-    await zoomTo(page, 0.2);
-    await expect(page.locator('.react-flow.map')).toBeVisible();
-
     // The count is drawn at its card's 16 px on screen, whatever the zoom (decision 37: by
     // transform, not a font size), centred on the card's top-right corner, by its file's box:
     // above the box's name, which the box draws above the cards.
     const count = page.locator('.map-count[data-symbol="src/math.ts#legacy"]');
+    const fileName = page.locator('.file-name', { hasText: /^math\.ts$/ });
+    const middle = async (of: Locator) => {
+      const box = (await of.boundingBox())!;
+      return { ...box, right: box.x + box.width, bottom: box.y + box.height };
+    };
+    await zoomTo(page, 0.44);
+    await expect(page.locator('.react-flow.map')).toBeVisible();
     await expect(count).toBeVisible();
+    const near = await middle(count);
+    expect(near.x + near.width / 2).toBeCloseTo((await middle(legacy)).right, 0);
+    expect(near.y + near.height / 2).toBeCloseTo((await middle(legacy)).y, 0);
+    expect(near.x).toBeGreaterThan((await middle(fileName)).right);
+
+    // Farther out the name, as large as before, reaches that corner: the count stands under it, at
+    // the same card (V119; it hid the name's middle).
+    await zoomTo(page, 0.2);
     await expect(count).toHaveText('1');
     await expect(count).toHaveClass(/count-error/);
-    const box = await count.boundingBox();
-    const card = await legacy.boundingBox();
-    expect(box?.height).toBeCloseTo(16, 0);
-    expect(box?.width).toBeGreaterThanOrEqual(15.5);
-    expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeCloseTo(
-      (card?.x ?? 0) + (card?.width ?? 0),
-      0,
-    );
-    expect((box?.y ?? 0) + (box?.height ?? 0) / 2).toBeCloseTo(card?.y ?? 0, 0);
+    const box = await middle(count);
+    expect(box.height).toBeCloseTo(16, 0);
+    expect(box.width).toBeGreaterThanOrEqual(15.5);
+    expect(box.x + box.width / 2).toBeCloseTo((await middle(legacy)).right, 0);
+    expect(box.x).toBeLessThan((await middle(fileName)).right);
+    expect(box.y).toBeGreaterThanOrEqual((await middle(fileName)).bottom);
+    expect(box.y).toBeLessThan((await middle(fileName)).bottom + 3);
     // `add`'s settled change keeps its count on its card only; the cards' own are hidden here.
     await expect(page.locator('.map-count')).toHaveCount(2);
     await expect(page.locator('.map-count[data-symbol="src/math.ts#add"]')).toHaveCount(0);

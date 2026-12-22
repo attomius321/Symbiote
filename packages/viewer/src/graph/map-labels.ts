@@ -108,14 +108,54 @@ export function shortName(label: string): string {
  * screen, cut at its box's width.
  */
 export function fileNameBox(file: FileFlowNode, at: { x: number; y: number }, zoom: number): Rect {
-  const kind = file.data.changed ? FILE_NAME.changed : FILE_NAME.context;
-  const text = [...shortName(file.data.label)].length * FILE_NAME.em * kind.font;
+  const { width, height } = nameSize(file.data.label, file.data.changed);
   return {
     x: at.x,
     y: at.y,
-    width: Math.min((text + 2 * FILE_NAME.pad.x) / zoom, file.width),
-    height: (kind.font * FILE_NAME.line + 2 * FILE_NAME.pad.y) / zoom,
+    width: Math.min(width / zoom, file.width),
+    height: height / zoom,
   };
+}
+
+/** A file's name on screen, whole, in px: the same at every zoom of the map. */
+function nameSize(label: string, changed: boolean): { width: number; height: number } {
+  const { font } = changed ? FILE_NAME.changed : FILE_NAME.context;
+  return {
+    width: [...shortName(label)].length * FILE_NAME.em * font + 2 * FILE_NAME.pad.x,
+    height: font * FILE_NAME.line + 2 * FILE_NAME.pad.y,
+  };
+}
+
+/**
+ * Half a count's height on screen (map.css's 16 px), and the gap it keeps under a name. `end`: in the
+ * graph, a card this near its box's right edge has its count at the end of any name, cut there.
+ */
+const COUNT_PX = { half: 8, gap: 1, end: 18 };
+
+/** How a count keeps clear of its file's name on the map (V119). */
+export interface Clearing {
+  /** The zoom below which the name, as large on screen at every zoom, would reach the count. */
+  below: number;
+  /** There the count's middle is this far under the box's top, in px on screen: under the name. */
+  at: number;
+  /** Elsewhere it is at its card's corner, this far under the box's top in the graph. */
+  y: number;
+}
+
+/**
+ * What the count at `x`, `y` of a file's box needs to keep clear of the box's name, which map.css
+ * draws from the box's corner; none where the name reaches it at no zoom of the canvas, or ends at it.
+ */
+export function clearOfName(
+  { x, y }: { x: number; y: number },
+  { label, changed }: { label: string; changed: boolean },
+  boxWidth: number,
+): Clearing | undefined {
+  if (boxWidth - x <= COUNT_PX.end) return undefined;
+  const { width, height } = nameSize(label, changed);
+  const below = Math.min((width + COUNT_PX.half) / x, (height + COUNT_PX.half) / y);
+  if (below <= LEAST_ZOOM) return undefined;
+  return { below, at: height + COUNT_PX.half + COUNT_PX.gap, y };
 }
 
 /** The file boxes whose name a project's name is drawn over at `zoom` (none off the map). */
@@ -132,7 +172,7 @@ export function coveredLabels(nodes: readonly FlowNode[], zoom: number): Set<str
 /**
  * The layout with each file the zoom below which a project's name covers its name (`cover`, which
  * map.css compares with the zoom at rest to draw it faint), and each frame its files' findings
- * counts (`counts`, drawn above its name). Positions and sizes are the layout's: this places
+ * counts (`counts`, drawn above its name, clear of the files' names). Positions and sizes are the layout's: this places
  * nothing. A layout without frames is returned as it is.
  */
 export function mapLabels(layout: FlowLayout): FlowLayout {
@@ -145,11 +185,11 @@ export function mapLabels(layout: FlowLayout): FlowLayout {
     const frame = node.parentId ? frames.get(node.parentId)?.frame : undefined;
     const moved = frame ? node.data.counts : undefined;
     if (frame && moved) {
-      const shifted = moved.map((c) => ({
-        ...c,
-        x: c.x + node.position.x,
-        y: c.y + node.position.y,
-      }));
+      const shifted = moved.map((c) => {
+        const clear = clearOfName(c, node.data, node.width);
+        const at = { x: c.x + node.position.x, y: c.y + node.position.y };
+        return { ...c, ...at, ...(clear ? { clear } : {}) };
+      });
       counts.set(frame.id, [...(counts.get(frame.id) ?? []), ...shifted]);
     }
     if (cover === undefined && !moved) return node;

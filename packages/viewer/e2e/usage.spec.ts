@@ -174,7 +174,7 @@ test("started while Claude's endpoint refuses: the last read Symbiote kept, its 
   await expect(claude).toHaveText('Claude5 h 40 %Week 19 %12 minutes ago', POLL);
   await expect(claude).toHaveAttribute(
     'data-tip',
-    /\nRead 12 minutes ago, not since: Claude's usage asked to wait \(429\)$/,
+    /\nRead 12 minutes ago, not since: Claude’s usage asked to wait \(429\)$/,
   );
   expect(symbiote.usageRequests()).toHaveLength(1);
 });

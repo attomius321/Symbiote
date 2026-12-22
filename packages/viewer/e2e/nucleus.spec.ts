@@ -28,7 +28,8 @@ const git = (...args: string[]) =>
 const nucleusPage = (page: Page) => page.getByRole('region', { name: 'Nucleus' });
 const screen = (page: Page) => nucleusPage(page).locator('.agent-terminal .xterm-rows');
 const keys = (page: Page) => nucleusPage(page).locator('.xterm-helper-textarea');
-const renew = (page: Page) => nucleusPage(page).getByRole('button', { name: 'New Conversation' });
+const renew = (page: Page) =>
+  nucleusPage(page).getByRole('button', { name: 'New Conversation', exact: true });
 /** What stands in the toolbar's middle (V119): nothing while its terminal takes the next question. */
 const capsule = (page: Page) => nucleusPage(page).locator('.agent-capsule');
 const nucleusLink = (page: Page) =>
@@ -372,7 +373,7 @@ test("New Conversation: the old session stopped and removed, the next opened at 
   // Opened on the project's level.
   expect(flag(nucleusCalls()[0]?.args, '--effort')).toBe('medium');
   await expect(nucleusPage(page).locator('.page-line')).toContainText('at medium effort');
-  await expect(renew(page)).toHaveAttribute('data-tip', /starts another on Settings'/);
+  await expect(renew(page)).toHaveAttribute('data-tip', /starts another on Settings’/);
 
   // Settings changed while it runs: the running conversation keeps its own.
   writeFileSync(config(), '{ "nucleus": { "effort": "high" } }\n');
@@ -511,7 +512,7 @@ test("Scout's address opens Nucleus; Scout's conversation is read until New Conv
   await expect(about).toContainText('A new conversation starts Nucleus.');
   expect(nucleusCalls()).toEqual([]);
 
-  await about.getByRole('button', { name: 'New Conversation' }).click();
+  await about.getByRole('button', { name: 'New Conversation', exact: true }).click();
   await expect.poll(() => nucleusCalls().length, POLL).toBe(1);
   expect(symbiote.stops()).toEqual(['scout0']);
   expect(symbiote.removed()).toEqual(['scout0']);

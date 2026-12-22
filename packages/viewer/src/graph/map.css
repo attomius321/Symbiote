@@ -127,13 +127,22 @@
   color: var(--canvas);
 }
 
-/* In a frame, the frame draws its files' counts, above its name (V96): a name never hides one. */
+/* In a frame, the frame draws its files' counts, above its name (V96): a name never hides one, nor
+   is hidden by one (V119). Below `--clear-below`, where the file's name would reach the card's
+   corner, the count stands `--clear-at` under the box's top on screen: a step, 1 below it, 0 at or
+   above it, times the way from the corner (map-labels.ts's `clearOfName`). */
 .react-flow.map .file-box .map-count,
 .react-flow.map .project-frame .map-count {
   display: inline-grid;
   position: absolute;
   pointer-events: none;
-  transform: scale(calc(1 / var(--symbiote-zoom, 1))) translate(-50%, -50%);
+  transform: translateY(
+      calc(
+        clamp(0, (var(--clear-below, 0) - var(--symbiote-zoom, 1)) * 1000000, 1) *
+          (var(--clear-at, 0px) / var(--symbiote-zoom, 1) - var(--clear-from, 0px))
+      )
+    )
+    scale(calc(1 / var(--symbiote-zoom, 1))) translate(-50%, -50%);
   transform-origin: 0 0;
 }
 
