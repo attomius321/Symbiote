@@ -1,4 +1,4 @@
-/* ---- project frames: an app's or library's files, when a change spans several -------- */
+/* ---- a project's frame: an app's or library's files, when a change spans several ------- */
 
 /* A click or drag inside a frame reaches the canvas or the box under it; the band takes it. */
 .react-flow__node-project {
@@ -7,16 +7,13 @@
 
 .project-frame {
   height: 100%;
-  border: 1px solid color-mix(in srgb, var(--text) 16%, var(--line));
+  border: 1px solid var(--line-2);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
-/* Only unchanged neighbours come from it: lighter, with a smaller head. */
+/* Only unchanged neighbours come from it. */
 .project-frame.context {
   border-style: dashed;
-  border-color: color-mix(in srgb, var(--text) 12%, var(--line));
-  background: transparent;
 }
 
 .project-band {
@@ -25,6 +22,9 @@
   gap: 8px;
   padding: 11px 16px 0;
   overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-small) + 5px);
   white-space: nowrap;
   pointer-events: auto;
 }
@@ -33,40 +33,29 @@
   /* The frame is made wide enough for it; the folder gives way first. */
   flex: none;
   color: var(--text);
-  font-size: var(--size-title);
+  font-size: var(--size-small);
   font-weight: 600;
 }
 
-.project-kind {
+.project-band > :is(.project-kind, .project-changed) {
   flex: none;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
 }
 
 .project-folder {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--muted);
-  font: var(--size-small) var(--mono);
 }
 
 .project-changed {
-  flex: none;
   margin-left: auto;
-  color: var(--muted);
-  font-size: var(--size-small);
 }
 
 .project-frame.context .project-band {
-  padding-top: 8px;
+  padding: 8px 14px 0;
 }
 
 .project-frame.context .project-name {
   color: var(--muted);
-  font-size: var(--size-body);
   font-weight: 500;
 }

@@ -1,55 +1,50 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { CHANGE_WORDS, findingCount, kindMark, type SymbolData } from './flow.js';
-import { CheckIcon } from '../ui/icons.js';
+import { ChangeWord } from './ChangeWord.js';
+import { CHANGE_WORDS, kindMark, type SymbolData } from './flow.js';
+import { CardFindings } from './SeveritySign.js';
+import { DoneIcon, WaitingIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 
-const TONES = { error: 'bad', warning: 'warn', info: 'info' } as const;
+const SINCE = {
+  new: 'New since the earlier version',
+  updated: 'Changed again since the earlier version',
+} as const;
+
+/** Reviewed: a card's check. */
+export const ReviewedSign = () => (
+  <span className="check" role="img" aria-label="Reviewed" {...tip('Reviewed')}>
+    <DoneIcon />
+  </span>
+);
 
 /**
- * A changed symbol or a neighbour (V90, decision 835): a neutral card, its kind, one count of its
- * findings and its kind of change in a word (V118) on the first line, its name, its signature.
- * No coloured text, ground or side bar: the mark carries the kind.
+ * A changed symbol or a neighbour, as drawn (V119): its name and, at the line's end, how it changed
+ * in a word of its colour (V118, decision 1248), then its signature. Unchanged code has no word. Its
+ * place and its kind are in its tooltip.
  */
 export function SymbolNode({ data, selected }: NodeProps<Node<SymbolData, 'symbol'>>) {
-  const { node, tone, label, file, findings, reviewed, settled } = data;
+  const { node, tone, label, signature, findings, reviewed, settled } = data;
   const mark = kindMark(tone);
-  const count = findingCount(findings);
+  const since = node.since === 'new' || node.since === 'updated' ? SINCE[node.since] : undefined;
+  const how = mark ? `, ${CHANGE_WORDS[mark.kind]}` : tone === 'context' ? ', not changed' : '';
   return (
     <div
       className={`symbol tone-${tone}${selected ? ' selected' : ''}${reviewed ? ' reviewed' : ''}${settled ? ' settled' : ''}`}
-      {...tip(node.id, { code: true })}
+      {...tip(`${node.id}\n${node.kind}${how}`, { code: true })}
     >
       <Handle type="target" position={Position.Left} />
       <div className="symbol-head">
-        <span className="symbol-kind">{node.kind}</span>
-        {(node.since === 'new' || node.since === 'updated') && (
-          <span className="symbol-since" {...tip('Compared with the earlier version')}>
-            {node.since}
+        <span className="symbol-name">{label}</span>
+        {since && (
+          <span className="symbol-since" role="img" aria-label={since} {...tip(since)}>
+            <WaitingIcon />
           </span>
         )}
-        {tone === 'context' && <span className="symbol-unchanged">not changed</span>}
-        {reviewed && (
-          <span className="check" aria-label="Reviewed">
-            <CheckIcon />
-          </span>
-        )}
-        {count && (
-          <span
-            className={`symbol-count count-${count.severity}`}
-            {...tip(count.words, { tone: TONES[count.severity] })}
-          >
-            {count.count}
-          </span>
-        )}
-        {/* The kind of change as a word on the card, no legend to look it up in (V118, 1248). */}
-        {mark && (
-          <span className={`symbol-mark mark-word mark-${mark.kind}`}>
-            {CHANGE_WORDS[mark.kind]}
-          </span>
-        )}
+        {reviewed && <ReviewedSign />}
+        <CardFindings findings={findings} />
+        {mark && <ChangeWord kind={mark.kind} />}
       </div>
-      <div className="symbol-name">{label}</div>
-      <div className="symbol-file">{file}</div>
+      <div className="symbol-signature">{signature}</div>
       <Handle type="source" position={Position.Right} />
     </div>
   );

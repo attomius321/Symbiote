@@ -2,13 +2,14 @@
 // decision 1247; a band since V119). Its words are `summary.ts`'s.
 import { useMemo, useState } from 'react';
 import type { Finding, Graph } from '@symbiote/core';
+import { SeveritySign } from '../graph/SeveritySign.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { ChevronIcon } from '../ui/icons.js';
 import { markdownLine, markdownNodes, useMarkdown } from '../ui/markdown.js';
 import { plural } from '../ui/plural.js';
 import { readStored, writeStored } from '../ui/stored.js';
 import { tip } from '../ui/tip.js';
-import { FindingWords, SeveritySign } from './FindingWords.js';
+import { FindingWords } from './FindingWords.js';
 import type { FindingFold } from './review.js';
 import type { AboutAnswer } from './useAbout.js';
 import {

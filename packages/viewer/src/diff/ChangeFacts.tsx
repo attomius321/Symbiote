@@ -3,12 +3,12 @@
 import type { ReactNode } from 'react';
 import type { BranchReviewInfo, Finding, Graph, ReviewFile } from '@symbiote/core';
 import { diffName, revisionsLabel } from '../shell/pages.js';
+import { SeveritySign } from '../graph/SeveritySign.js';
 import { tip } from '../ui/tip.js';
 import { briefTip, workspaceHref, workspaceName } from '../workspaces/workspaces.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { commitWords } from './DiffHead.js';
 import { reviewSince } from './DiffProgress.js';
-import { SeveritySign } from './FindingWords.js';
 import { FileTotals } from './FileTotals.js';
 import { findingPills } from './review.js';
 

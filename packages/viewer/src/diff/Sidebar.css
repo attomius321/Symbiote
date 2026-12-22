@@ -194,11 +194,9 @@
   overflow-wrap: anywhere;
 }
 
-/* A name in a sentence: mono, a little smaller than the words beside it. */
+/* A name in a sentence: mono, a little smaller than the words beside it, and never a taller line. */
 :is(.finding-row-message, .finding-message, .file-issue-words, .summary-check) code {
-  font: inherit;
-  font-family: var(--mono);
-  font-size: 0.93em;
+  font: 0.93em / 1 var(--mono);
 }
 
 .draft-row {

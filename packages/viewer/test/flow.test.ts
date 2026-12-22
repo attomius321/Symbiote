@@ -17,6 +17,7 @@ import {
   NODE_HEIGHT,
   onCanvas,
   cardId,
+  cardSignature,
   canvasLabel,
   stylesheetNoun,
   summaryId,
@@ -279,6 +280,70 @@ describe('layoutFlow: big neighbourhoods', () => {
     const { nodes } = layoutFlow(graph, { focus });
     expect(symbols(nodes).map((n) => n.id)).toEqual([HUB]);
     expect(summaries(nodes)).toHaveLength(1);
+  });
+});
+
+describe('a card as drawn (V119): two lines, its kind of change at the name’s end', () => {
+  const node = (kind: GraphNode['kind'], name: string, signature: string): GraphNode => ({
+    id: `src/a.ts#${name}`,
+    kind,
+    name,
+    container: null,
+    language: 'typescript',
+    exported: true,
+    status: 'modified',
+    previousId: null,
+    base: null,
+    head: { file: 'src/a.ts', span: { start: 1, end: 2 }, signature } as never,
+  });
+
+  it('says its signature without the name, which the line above it says', () => {
+    for (const [kind, name, signature, line] of [
+      ['function', 'round', 'round(amount: number): Cents', '(amount: number): Cents'],
+      ['method', 'open', 'async open(): Promise<void>', '(): Promise<void>'],
+      ['function', 'pick', 'pick<T>(from: T[]): T', '<T>(from: T[]): T'],
+      ['accessor', 'size', 'get size(): number', 'get(): number'],
+      ['type', 'Cents', 'type Cents = number', '= number'],
+      ['class', 'Pen', 'class Pen extends Tool', 'class extends Tool'],
+      ['class', 'List', 'class List<C extends Item>', 'class<C extends Item>'],
+      ['class', 'Tool', 'abstract class Tool', 'abstract class'],
+      ['interface', 'Shape', 'interface Shape', 'interface'],
+      ['variable', 'VAT', 'const VAT: 21', '21'],
+      ['property', 'bar', 'protected readonly bar: Signal<Bar>', 'Signal<Bar>'],
+      ['template', '(template)', 'template of ListComponent', 'template of ListComponent'],
+      ['rule', '.chip', '{ display: inline-block }', '{ display: inline-block }'],
+      // A name inside another word is not its own.
+      ['function', 'at', 'format(at: Date): string', 'format(at: Date): string'],
+    ] as const) {
+      expect(cardSignature(node(kind, name, signature)), signature).toBe(line);
+    }
+    // One that runs to thousands of characters (V90) is cut, never laid out whole.
+    expect(cardSignature(node('type', 'All', `type All = ${'x'.repeat(4000)}`)).length).toBe(80);
+  });
+
+  it('gives the cards of one column one width, the widest’s', () => {
+    // Linked ones by dagre, `a` and the long name in one rank; the others in a column of their own.
+    const [long, other] = ['b'.repeat(40), 'e'.repeat(35)];
+    const graph = synthetic(
+      ['a!', `${long}!`, 'c!', 'd!', `${other}!`].map((name) => `src/one.ts#${name}`),
+      ['src/one.ts#a>src/one.ts#d', `src/one.ts#${long}>src/one.ts#d`],
+    );
+    const nodes = symbols(layoutFlow(graph).nodes);
+    const columns = new Map<number, Set<number>>();
+    for (const { position, width } of nodes)
+      columns.set(position.x, (columns.get(position.x) ?? new Set()).add(width));
+    expect(columns.size).toBe(3);
+    for (const [x, widths] of columns) expect([...widths], `the column at ${x}`).toHaveLength(1);
+  });
+
+  it('holds a name and its word in one line: 7.2 px a character, 72 for the word and a sign', () => {
+    const width = (name: string, changed = true) =>
+      symbols(layoutFlow(synthetic([`src/one.ts#${name}${changed ? '!' : ''}`], [])).nodes)[0]
+        ?.width ?? NaN;
+    expect(width('applyPercent')).toBe(208);
+    const name = 'VaultItemsComponent.bulkArchiveAllowed';
+    expect(width(name)).toBeGreaterThanOrEqual(name.length * 7.2 + 22 + 72);
+    expect(width('x'.repeat(200))).toBe(448);
   });
 });
 
@@ -1088,7 +1153,8 @@ describe('a stylesheet as one card (V105, decision 979)', () => {
 
 describe('a change with no stylesheet (V105)', () => {
   it('lays out exactly as before the stylesheet cards', async () => {
-    // Recorded on main (f790c0c2) before V105: graphs with no stylesheet change, in each view.
+    // Recorded on main (f790c0c2) before V105: graphs with no stylesheet change, in each view. V119's
+    // cards (two lines, a column of one width) changed their places and sizes, nothing else.
     const graphs = {
       callers: golden('callers'),
       detectors: golden('detectors'),

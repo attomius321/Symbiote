@@ -35,7 +35,7 @@ import {
   type OutsideCode,
   type SignatureRun,
 } from './detail.js';
-import { FindingWords, SeveritySign } from './FindingWords.js';
+import { FindingWords } from './FindingWords.js';
 import { aboutIt } from './review-list.js';
 import { SymbolWord } from '../graph/ChangeWord.js';
 import { groupOf, kindMark, label, settled, tone, type Tone } from '../graph/flow.js';
@@ -48,6 +48,7 @@ import {
   type OpenTarget,
 } from './open.js';
 import { pathInProject, projectOf } from '../graph/projects.js';
+import { SeveritySign } from '../graph/SeveritySign.js';
 import {
   BackIcon,
   DoneIcon,

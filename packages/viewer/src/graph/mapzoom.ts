@@ -12,16 +12,21 @@ export const NAME_PX = 12;
 /** A name drawn smaller than this on screen is not read: a pick brings it closer (V99). */
 const READABLE_PX = 11;
 
-/** The person's body size for each of Settings' text sizes (`--size-body`, `ui/base.css`). */
-const BODY_PX: Record<TextSize, number> = { compact: 14, default: 15, large: 16 };
+/** The size of code for each of Settings' text sizes (`--size-code`, `ui/base.css`). */
+const CODE_PX: Record<TextSize, number> = { compact: 14, default: 14, large: 15 };
 
 /**
- * The reading zoom (V99, decision 967): a graph's names at the person's body size, 1.17, 1.25 or
- * 1.33. A pick that is not readable comes to it, and no fit (the first, Focus, a group's) comes
- * closer.
+ * The reading zoom (V99, decision 967; V119): a graph's names at the size code has everywhere else,
+ * 1.17, or 1.25 for large text. A pick that is not readable comes to it, and no fit (the first,
+ * Focus, a group's) comes closer: a larger window shows more of the graph, not a larger graph.
  */
 export function readingZoom(size: TextSize): number {
-  return BODY_PX[size] / NAME_PX;
+  return CODE_PX[size] / NAME_PX;
+}
+
+/** A zoom as the canvas says it (V119): 100 % where names are read. */
+export function zoomPercent(zoom: number, reading: number): number {
+  return Math.round((zoom / reading) * 100);
 }
 
 /**

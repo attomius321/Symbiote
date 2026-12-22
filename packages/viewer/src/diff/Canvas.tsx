@@ -13,6 +13,7 @@ import {
   type NodeMouseHandler,
 } from '@xyflow/react';
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -30,7 +31,7 @@ import {
   type StylesheetData,
   type SymbolData,
 } from '../graph/flow.js';
-import { MAP_ZOOM, mapZoomStyle, pickView, readingZoom } from '../graph/mapzoom.js';
+import { MAP_ZOOM, mapZoomStyle, pickView, readingZoom, zoomPercent } from '../graph/mapzoom.js';
 import { ProjectNode } from '../graph/ProjectNode.js';
 import { StylesheetNode } from '../graph/StylesheetNode.js';
 import { SummaryNode } from '../graph/SummaryNode.js';
@@ -340,7 +341,8 @@ export function Canvas({
       onPaneClick={onPaneClick}
       proOptions={PRO_OPTIONS}
     >
-      <Zoom />
+      <EdgeHeads />
+      <Zoom reading={reading} />
       {/* No `<title>`: the window system would draw it on hover (V54). */}
       {smallMap && (
         <MiniMap pannable zoomable ariaLabel="" nodeClassName={minimapClass} style={MINIMAP_SIZE} />
@@ -354,14 +356,39 @@ export function Canvas({
   );
 }
 
+/** An edge's head in each colour (V119): `graph/canvas.css` puts them at the paths' ends. */
+const EdgeHeads = memo(function EdgeHeads() {
+  return (
+    <svg className="edge-heads" aria-hidden="true">
+      <defs>
+        {['both', 'active', 'added', 'removed'].map((kind) => (
+          <marker
+            key={kind}
+            id={`edge-head-${kind}`}
+            viewBox="0 0 8 8"
+            refX="7"
+            refY="4"
+            markerUnits="userSpaceOnUse"
+            markerWidth="10.5"
+            markerHeight="10.5"
+            orient="auto"
+          >
+            <path className={`head-${kind}`} d="M1 1l6 3-6 3" />
+          </marker>
+        ))}
+      </defs>
+    </svg>
+  );
+});
+
 /**
- * Closer and further, and between them how close: a click on it fits the whole view (V119). React
- * Flow's own `Controls` give each a `title`, which the window system draws (V54); its class names
- * stay on the buttons, for what finds them by those.
+ * Closer and further, and between them how close, 100 % where names are read (V119): a click on it
+ * fits the whole view. React Flow's own `Controls` give each a `title`, which the window system draws
+ * (V54); its class names stay on the buttons, for what finds them by those.
  */
-function Zoom() {
+function Zoom({ reading }: { reading: number }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
-  const percent = useStore((s) => Math.round(s.transform[2] * 100));
+  const percent = useStore((s) => zoomPercent(s.transform[2], reading));
   const most = useStore((s) => s.transform[2] >= s.maxZoom);
   const least = useStore((s) => s.transform[2] <= s.minZoom);
   return (

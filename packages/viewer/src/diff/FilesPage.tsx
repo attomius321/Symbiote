@@ -14,6 +14,7 @@ import {
 } from 'react';
 import type { Finding, Graph, ReviewFile } from '@symbiote/core';
 import { label } from '../graph/flow.js';
+import { SeveritySign } from '../graph/SeveritySign.js';
 import { FailedIcon, FileIcon } from '../ui/icons.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { fetchChangeFiles, readChangeFiles } from './change-files.js';
@@ -38,7 +39,6 @@ import {
   type FileFocus,
   type Fold,
 } from './file-diff.js';
-import { SeveritySign } from './FindingWords.js';
 import { riskOrder } from './file-order.js';
 import { describeOpen, openInEditor, type OpenTarget } from './open.js';
 import { findingsByRow, onItsLine } from './review-list.js';

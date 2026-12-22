@@ -43,14 +43,21 @@
   margin-left: 2px;
 }
 
-.summary-fold {
+.summary-lead > .summary-fold {
   min-width: var(--height-row);
   height: var(--height-row);
   min-height: 0;
   margin-block: -1px;
   padding: 0;
   border-radius: 6px;
+  background: none;
+  box-shadow: none;
   color: var(--muted);
+}
+
+.summary-lead > .summary-fold:hover {
+  background: var(--hover);
+  color: var(--text);
 }
 
 .summary-facts,

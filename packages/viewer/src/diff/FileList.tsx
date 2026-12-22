@@ -3,13 +3,14 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { Finding, Project, ReviewFile } from '@symbiote/core';
 import { findingCount } from '../graph/flow.js';
+import { SeveritySign } from '../graph/SeveritySign.js';
 import { ChevronIcon, CommentIcon, DoneIcon, TrashIcon } from '../ui/icons.js';
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { fileFacts, splitPath } from '../workspaces/changes.js';
 import { FileRow } from '../workspaces/FileRow.js';
 import type { Draft } from './comments.js';
-import { FindingWords, SeveritySign } from './FindingWords.js';
+import { FindingWords } from './FindingWords.js';
 import type { FindingFold } from './review.js';
 
 /** A finding's row: its sign and its sentence; the rule that found it in its tooltip. */
