@@ -514,8 +514,13 @@ describe('Hive', () => {
         { kind: 'group', key: 'feature/2-support-days-d-in-parse' },
       ],
     ]);
-    expect(rows(card, 'In flight').map((r) => [r.tone, r.words])).toEqual([
-      ['info', 'dur CLI: exit with code 1 when any input cannot be parsed'],
+    // Their section says that they wait; each says since when (V119).
+    expect(rows(card, 'Waits for you').map((r) => [r.end, r.since])).toEqual([
+      [undefined, '2026-11-14T13:01:36.995Z'],
+      [undefined, '2026-11-14T13:01:41.880Z'],
+    ]);
+    expect(rows(card, 'In flight').map((r) => [r.tone, r.words, r.end])).toEqual([
+      ['info', 'dur CLI: exit with code 1 when any input cannot be parsed', 'Paused'],
     ]);
     expect(labels(card)).not.toContain('Stopped');
   });
@@ -547,8 +552,8 @@ describe('Hive', () => {
   it('stopped groups wait for you too (HV4, 08:48:30)', () => {
     const card = cardAt('hv4-084830', HIVE_PICK);
     expect(card.state).toEqual({ word: 'Nothing in flight', tone: 'idle' });
-    expect(rows(card, 'Stopped').map((r) => [r.tone, r.words])).toEqual([
-      ['fail', 'HV4: Hive lands through a pull or merge request'],
+    expect(rows(card, 'Stopped').map((r) => [r.tone, r.words, r.end])).toEqual([
+      ['fail', 'HV4: Hive lands through a pull or merge request', undefined],
     ]);
   });
 });

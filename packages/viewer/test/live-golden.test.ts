@@ -97,6 +97,19 @@ describe("Hive's Live at V112a's real moments", () => {
       await expect(json(drawn(m, size))).toMatchFileSnapshot(file(name));
     });
 
+    it(`no words stand on others' words, at ${size.width} px (V119)`, () => {
+      for (const m of MOMENTS) {
+        const chips = drawn(m, size).edges.flatMap(({ data }) => (data?.chip ? [data.chip] : []));
+        // Each has a row's ground under it (`--height-row`), so that its line does not cross it.
+        for (const [i, a] of chips.entries())
+          for (const b of chips.slice(i + 1)) {
+            const apart =
+              Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= 24;
+            expect(apart, `${m.name}: ${a.key} and ${b.key}`).toBe(true);
+          }
+      }
+    });
+
     it(`each run's later moments keep every place and line of the earlier one, at ${size.width} px`, () => {
       const last = new Map<string, LiveLayout>();
       const shared: string[] = [];

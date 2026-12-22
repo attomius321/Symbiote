@@ -837,7 +837,10 @@ function hiveCard(input: LiveCardInput): LiveCard {
   const on = input.hive?.on !== false;
   const rows = (
     keep: (words: LiveGroupWords) => boolean,
-    end: (key: string, words: LiveGroupWords) => string = (_, words) => words.status.word,
+    /** What stands at a row's end, where its section does not say it. */
+    end: (key: string, words: LiveGroupWords) => Pick<Row, 'end' | 'since'> = (_, words) => ({
+      end: words.status.word,
+    }),
   ): Row[] =>
     input.groups.flatMap((g): Row[] => {
       const words = input.groupWords[g.key];
@@ -846,14 +849,17 @@ function hiveCard(input: LiveCardInput): LiveCard {
         {
           tone: words.status.tone,
           words: words.title,
-          end: end(g.key, words),
+          ...end(g.key, words),
           pick: { kind: 'group', key: g.key },
         },
       ];
     });
   const going = ({ look, status }: LiveGroupWords) =>
     look !== 'off' && !['you', 'fail', 'ok'].includes(status.tone);
-  const yours = rows((w) => w.status.tone === 'you');
+  const yours = rows(
+    (w) => w.status.tone === 'you',
+    (_, { live }) => (live?.since ? { since: live.since } : {}),
+  );
   // Forming apart from in flight, as the toolbar's line counts them (V112e).
   const flight = rows((w) => going(w) && w.look !== 'forming');
   const kinds: [string, Row[]][] = [
@@ -865,11 +871,18 @@ function hiveCard(input: LiveCardInput): LiveCard {
       'Paused',
       rows(
         (w) => w.look === 'off',
-        (key, words) =>
-          OFF_STEP[workspaceOf(input, key)?.hive?.step ?? 'writing'] ?? words.status.word,
+        (key, words) => ({
+          end: OFF_STEP[workspaceOf(input, key)?.hive?.step ?? 'writing'] ?? words.status.word,
+        }),
       ),
     ],
-    ['Stopped', rows((w) => w.status.tone === 'fail')],
+    [
+      'Stopped',
+      rows(
+        (w) => w.status.tone === 'fail',
+        () => ({}),
+      ),
+    ],
   ];
   const set = input.set ? hiveSetFacts(input.set) : [];
   return {

@@ -199,10 +199,12 @@ const TIP_GAP = 6;
 const SAID = 26;
 /** What is said and the line beside it: half its line's height, and a little air. */
 const SAID_CLEAR = 13;
-/** Two lines side by side; two over the discs, the first over what is said at them. */
+/** Two lines side by side. */
 const PITCH = 9;
-const OVER = 54;
-const OVER_PITCH = 18;
+/** Two rows of what is said: a row's ground (`--height-row`) and 2 px. */
+const SAID_PITCH = 26;
+/** The first line over the discs, a row over what is said at them. */
+const OVER = TIP_GAP + SAID + SAID_PITCH;
 /** Where lines stand in the 18 px between two rows, and between two columns. */
 const IN_ROW_GAP = [9, 5.5, 12.5, 2];
 const IN_GAP = [0, -4, 4, -7.5, 7.5];
@@ -708,7 +710,7 @@ export function liveLayout<P extends string, S extends string>(
     while (!free(k)) k++;
     over.set(k, [...(over.get(k) ?? []), [p.x, q.x]]);
     lanes[a.key] = k;
-    const at = half(y - DISC - OVER - k * OVER_PITCH);
+    const at = half(y - DISC - OVER - k * SAID_PITCH);
     const [x1, x2] = [half(p.x), half(q.x)];
     return {
       ask: a,

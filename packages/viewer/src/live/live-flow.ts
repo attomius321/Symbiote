@@ -6,7 +6,7 @@
 // phases, so a wire fading touches only its edge. Pure: plain data, typed as React Flow takes it.
 import type { HiveIcon } from '@symbiote/core';
 import { ageWords, livePhase } from './live-age.js';
-import { CHIP_FOLDED, packChips, type ChipPlaced, type ChipRow } from './live-chips.js';
+import { packChips, type ChipPlaced, type ChipRow } from './live-chips.js';
 import { ownPath, rounded, type LiveLayout, type LiveRoute, type Point } from './live-layout.js';
 import type {
   LiveGroupWords,
@@ -300,7 +300,7 @@ export function liveEdges<P extends string, S extends string>(
     });
     const passing = newestOf(live.filter((w) => !w.holds));
     const { label } = route;
-    if (!passing || label.to - label.from < CHIP_FOLDED) continue;
+    if (!passing) continue;
     const place = `${label.row} ${label.x}`;
     const before = said.get(place);
     if (!before || newestOf([before.wire, passing]) === passing)

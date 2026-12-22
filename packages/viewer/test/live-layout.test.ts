@@ -790,6 +790,24 @@ describe('where what is said on a line stands (V119)', () => {
       }
     }
   });
+
+  it('a row of words apart from the next, over it: a line over the discs, and a second one', () => {
+    for (const size of [SMALL, LARGE]) {
+      const layout = hiveLayout({ ...size, groups, wires });
+      const rows = new Set(
+        layout.routes
+          .filter((r) => r.label.y < layout.spine.y - 20)
+          .map((r) => Math.floor(r.label.y)),
+      );
+      const [first, ...rest] = [...rows].sort((p, q) => q - p);
+      expect(rest).toHaveLength(2);
+      // A row's ground is 24 px high.
+      rest.reduce((under, y) => {
+        expect(under - y).toBeGreaterThanOrEqual(25);
+        return y;
+      }, first!);
+    }
+  });
 });
 
 describe('V112a’s real records', () => {

@@ -3,7 +3,8 @@
 // the spine share a row; two participants' stand between them. Each goes as near its line as the
 // others let it, in the lines' order, `CHIP_APART` apart, inside its row. When they do not fit, they
 // fold to an icon (their words in the hover card): the faded first, then the oldest; the newest
-// keeps its words, cut to the room left as a last resort. Pure: the words' widths come from Inter's
+// keeps its words, cut to the room left as a last resort. One alone in its row is whole or not
+// drawn. Pure: the words' widths come from Inter's
 // advances as Chromium lays them out (whole pixels on Linux), measured at the three caption sizes
 // Settings' text size gives.
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -164,6 +165,9 @@ export function packChips(row: ChipRow, size = 13): ChipPlaced[] {
   if (chips.length === 0) return [];
   const room = row.to - row.from;
   const full = chips.map((c) => chipWidth(c.words, c.age, size));
+  // Alone on its line — between two discs —, whole or not there: an icon tells one from another
+  // (V119). The line has its colour, and the hover card its words.
+  if (chips.length === 1 && full[0]! > room) return [];
   const widths = [...full];
   const folded = chips.map(() => false);
   const need = () => widths.reduce((sum, w) => sum + w, 0) + CHIP_APART * (chips.length - 1);

@@ -145,13 +145,31 @@ describe('a row of chips', () => {
   });
 
   it('folds the newest when less than two thirds of its words would show (V119)', () => {
-    // On the line between two discs: "Label w…" says nothing its icon does not.
     const words = 'Label watch reads again';
-    const alone = (width: number) => packChips(row([chip('a', 60, { words })], 0, width))[0]!;
     const w = chipWidth(words, '12 s');
-    expect(alone(w)).toMatchObject({ folded: false });
-    expect(alone(w - 30).cut).toBeDefined();
-    expect(alone(w - 60)).toMatchObject({ folded: true, width: CHIP_FOLDED });
+    const newest = (room: number) =>
+      packChips(
+        row(
+          [
+            chip('a', 60, { faded: true }),
+            chip('b', 90, { words, at: '2026-11-15T15:18:00.000Z' }),
+          ],
+          0,
+          CHIP_FOLDED + CHIP_APART + room,
+        ),
+      ).find((p) => p.key === 'b')!;
+    expect(newest(w)).toMatchObject({ folded: false });
+    expect(newest(w - 30).cut).toBeDefined();
+    expect(newest(w - 60)).toMatchObject({ folded: true, width: CHIP_FOLDED });
+  });
+
+  it('alone on its line, it is whole or not there: an icon tells one from another (V119)', () => {
+    const words = 'Conflict resolved';
+    const alone = (width: number) => packChips(row([chip('a', 60, { words })], 0, width));
+    const w = chipWidth(words, '12 s');
+    expect(alone(w)).toMatchObject([{ folded: false, width: w }]);
+    expect(alone(w - 1)).toEqual([]);
+    expect(alone(10)).toEqual([]);
   });
 
   it('folds even the newest when its words would have no room', () => {
