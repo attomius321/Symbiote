@@ -4,19 +4,31 @@ import type { BlameLine, LinePick, Operation, StashEntry, Stoppable } from '@sym
 import type { DiffRow } from '../diff/detail.js';
 import type { Notice } from '../shell/shell-context.js';
 
+/** What Continue does for each. */
 const CONTINUES: Record<Operation, string | null> = {
-  merge: 'Commits the merge',
-  rebase: 'Commits this step and goes on with the rebase',
-  am: 'Applies the next patch',
-  'cherry-pick': 'Commits the cherry-picked change',
-  revert: 'Commits the revert',
+  merge: 'commits the merge',
+  rebase: 'commits this step and goes on with the rebase',
+  am: 'applies the next patch',
+  'cherry-pick': 'commits the cherry-picked change',
+  revert: 'commits the revert',
   // A bisect goes on in a terminal: good or bad is the person's to say.
   bisect: null,
 };
 
-/** The operation in progress in a sentence, and what Continue does (none for a bisect). */
-export function operationWords(operation: Operation): { title: string; continues: string | null } {
-  return { title: `A ${operation} is in progress`, continues: CONTINUES[operation] };
+/** The operation in progress, what is to do for it, and whether Continue goes on (no bisect's). */
+export function operationWords(operation: Operation): {
+  title: string;
+  note: string;
+  continues: boolean;
+} {
+  const next = CONTINUES[operation];
+  return {
+    title: `A ${operation} is in progress`,
+    note: next
+      ? `Resolve the conflicted files and stage them. Continue then ${next}.`
+      : 'It goes on in a terminal, where each commit is marked good or bad.',
+    continues: next !== null,
+  };
 }
 
 /** A row's line as a pick: a removed one by its old number, an added one by its new. */

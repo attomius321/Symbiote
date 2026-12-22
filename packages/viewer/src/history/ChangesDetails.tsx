@@ -286,10 +286,7 @@ export function ChangesDetails({
           <WarningIcon />
           <div className="git-operation-words">
             <p className="git-operation-title">{operation.title}</p>
-            <p className="git-operation-note">
-              Resolve the conflicted files and stage them
-              {operation.continues ? `, then Continue: ${operation.continues.toLowerCase()}.` : '.'}
-            </p>
+            <p className="git-operation-note">{operation.note}</p>
           </div>
           <div className="git-operation-buttons">
             <button type="button" className="button secondary" disabled={busy} onClick={askAbort}>

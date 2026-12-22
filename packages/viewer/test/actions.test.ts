@@ -13,10 +13,18 @@ describe('operationWords (decision 636)', () => {
   it('says what is in progress and what Continue does; a bisect has no Continue', () => {
     expect(operationWords('rebase')).toEqual({
       title: 'A rebase is in progress',
-      continues: 'Commits this step and goes on with the rebase',
+      note: 'Resolve the conflicted files and stage them. Continue then commits this step and goes on with the rebase.',
+      continues: true,
     });
-    expect(operationWords('merge').continues).toBe('Commits the merge');
-    expect(operationWords('bisect')).toEqual({ title: 'A bisect is in progress', continues: null });
+    expect(operationWords('merge').note).toBe(
+      'Resolve the conflicted files and stage them. Continue then commits the merge.',
+    );
+    // A bisect has no conflict to resolve (V119): it had been asked for all the same.
+    expect(operationWords('bisect')).toEqual({
+      title: 'A bisect is in progress',
+      note: 'It goes on in a terminal, where each commit is marked good or bad.',
+      continues: false,
+    });
   });
 });
 
