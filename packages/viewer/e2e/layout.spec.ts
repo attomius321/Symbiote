@@ -65,3 +65,26 @@ test('a view laid out before comes back at once', async ({ page }) => {
     await page.evaluate(() => (globalThis as unknown as { pendingSeen: boolean }).pendingSeen),
   ).toBe(false);
 });
+
+// V119: the canvas is clear until the person asks for the small map, once: this browser keeps it.
+test('the small map shows once asked for, and stays as set over a reload', async ({ page }) => {
+  await page.goto(graphPage(symbiote.url));
+  await expect(symbols(page).first()).toBeVisible();
+  const map = page.locator('.react-flow__minimap');
+  await expect(map).toHaveCount(0);
+  await setShown(page, 'Small map', true);
+  await expect(map).toBeVisible();
+  // Over the button that shows and hides it, not under or on it.
+  const show = page.getByRole('button', { name: 'Show', exact: true });
+  const [box, button] = [await map.boundingBox(), await show.boundingBox()];
+  expect(box!.y + box!.height).toBeLessThanOrEqual(button!.y);
+  expect(box!.x + box!.width).toBeCloseTo(button!.x + button!.width, 0);
+
+  await page.reload();
+  await expect(map).toBeVisible();
+  await setShown(page, 'Small map', false);
+  await expect(map).toHaveCount(0);
+  await page.reload();
+  await expect(symbols(page).first()).toBeVisible();
+  await expect(map).toHaveCount(0);
+});

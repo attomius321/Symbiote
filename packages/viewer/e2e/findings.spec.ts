@@ -61,6 +61,24 @@ test('on callers, the facts and the list give the same numbers, by severity', as
   await expect(counted(page)).toHaveText('2');
 });
 
+test('says a finding on its line of the file too, in its severity, its sentence whole', async ({
+  page,
+}) => {
+  await page.goto(detectors.url);
+  const said = (severity: string) => page.locator(`.file-code .file-issue.issue-${severity}`);
+  await expect(said('error')).toHaveText(['Removed but still used by 1 symbol: render']);
+  await expect(said('warning')).toHaveText([
+    'New and nothing references it',
+    'New and nothing references it',
+  ]);
+  await expect(said('info')).toHaveText(['New public API; nothing in the repo uses it yet']);
+  // On the line of the symbol it is about, at its right end, the line's own words whole beside it.
+  const line = page.locator('.file-code .row', { has: page.locator('.issue-error') });
+  await expect(line).toContainText('clear(): void {}');
+  const [row, label] = [await line.boundingBox(), await said('error').boundingBox()];
+  expect(label!.x + label!.width).toBeCloseTo(row!.x + row!.width, 0);
+});
+
 test('a severity of the facts goes to the first of them, its row in focus, on Files too', async ({
   page,
 }) => {
