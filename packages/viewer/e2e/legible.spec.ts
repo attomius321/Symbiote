@@ -1,9 +1,13 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { approveBranch, queueMerge } from './approve.js';
 import { illegible } from './legible.js';
 import { manyRows, mockOverview, normalMocks } from './overview-data.js';
 import { finishPanel, showMenu, showSide } from './review-page.js';
 import {
   graphPage,
+  serveAgentBranch,
   serveCommits,
   serveFixture,
   servePullRequest,
@@ -156,13 +160,110 @@ for (const theme of THEMES) {
     await expectLegible(page, "a changed symbol's code", theme);
   });
 
+  test(`a workspace, its thread, brief and terminal, and its menu, ${theme}`, async ({ page }) => {
+    const served = await serveWorkspaces();
+    symbiote = served;
+    await open(page, theme);
+    await page.goto(`${served.url}start`);
+    const start = page.getByRole('region', { name: 'New Workspace' });
+    await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
+    await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
+    await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
+    await expect(start).toBeHidden();
+    const branch = 'feature/add-a-half-function';
+    // What it did, one of it failed, a commit and its report: a thread with every kind of row.
+    const tool = (event: string, id: string, input: object, rest: object = {}) =>
+      served.hook(branch, {
+        hook_event_name: event,
+        tool_name: 'Bash',
+        tool_input: input,
+        tool_use_id: id,
+        ...rest,
+      });
+    const row = page.locator(`.workspace-row[data-branch="${branch}"]`);
+    await expect(row).toContainText('Thinking', POLL);
+    tool('PreToolUse', 't1', { command: 'ls -la', description: 'List files' });
+    tool('PostToolUse', 't1', { command: 'ls -la', description: 'List files' });
+    tool('PreToolUse', 't2', { command: 'npm test' });
+    tool('PostToolUseFailure', 't2', { command: 'npm test' }, { error: 'Exit code 1' });
+    served.commit(branch, 'src/half.ts', 'export const half = (a: number) => a / 2;\n', 'Add half');
+    served.report(branch, '**Done**: `half()` in src/half.ts.\n\n- One test\n- No new packages');
+    await expect(row).toContainText('Ready for review', POLL);
+    const here = page.getByRole('region', { name: `Workspace ${branch}` });
+    await here.getByRole('tab', { name: 'Thread' }).click();
+    await expect(here.locator('.spine-message').last()).toContainText('One test', POLL);
+    await expectLegible(page, 'a workspace’s thread', theme);
+    await here.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expectLegible(page, 'a workspace’s menu', theme);
+    await page.keyboard.press('Escape');
+    await here.getByRole('tab', { name: 'Brief' }).click();
+    await expect(here.locator('.workspace-brief')).toBeVisible();
+    await expectLegible(page, 'a workspace’s brief', theme);
+    await here.getByRole('tab', { name: 'Terminal' }).click();
+    await expect(here.locator('.xterm-rows')).toContainText('Fake Claude Code', POLL);
+    await expectLegible(page, 'a workspace’s terminal', theme);
+  });
+
+  test(`a merge whose check failed, its steps, its log and its panel, ${theme}`, async ({
+    page,
+  }) => {
+    const served = await serveAgentBranch();
+    symbiote = served;
+    mkdirSync(join(served.repo, 'symbiote'), { recursive: true });
+    writeFileSync(
+      join(served.repo, 'symbiote', 'config.json'),
+      JSON.stringify({ merge: { checks: ['echo checked', 'test -f never-there.txt'] } }),
+    );
+    await open(page, theme);
+    await approveBranch(page, served.url, 'agent');
+    await queueMerge(page, served.url, 'agent');
+    await page.goto(`${served.url}?merge=agent`);
+    const entry = page.getByRole('region', { name: 'Merge of agent' });
+    await expect(entry.locator('.merge-capsule .capsule-says > b')).toHaveText(
+      'Check failed',
+      POLL,
+    );
+    await expectLegible(page, 'a merge’s steps', theme);
+    await entry.locator('.merge-capsule .capsule-says').click();
+    await expect(entry.locator('.capsule-pop')).toBeVisible();
+    await expectLegible(page, 'what a merge says', theme);
+    await page.keyboard.press('Escape');
+    await entry.getByRole('tab', { name: 'Log' }).click();
+    await expect(entry.getByRole('log')).toContainText('checked', POLL);
+    await expectLegible(page, 'a merge’s log', theme);
+  });
+
   test(`the Overview, what asks opened, and Find, ${theme}`, async ({ page }) => {
     symbiote = await serveWorkspaces({ terminal: false });
     await open(page, theme);
     await mockOverview(page, manyRows(normalMocks()));
+    // An agent's ask for several, one of them not to be done: it opens by itself.
+    const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
+    const items = [
+      { id: 'i1', name: 'feature/discount-code', words: 'merged into main today' },
+      { id: 'i2', name: 'fix/cart-total', words: 'merged into main', cant: 'It has new commits' },
+    ];
+    let asks: object[] = [];
+    await page.route('**/api/mcp/asks', (route) => route.fulfill({ json: { asks } }));
     await page.goto(`${symbiote.url}overview`);
     await expect(page.locator('.inbox-item').first()).toBeVisible(POLL);
     await expectLegible(page, 'the Overview', theme);
+    asks = [
+      {
+        id: 'a1',
+        tool: 'clean_up',
+        words: 'Clean up 2 workspaces',
+        by: { kind: 'nucleus' },
+        at: minutes(-1),
+        until: minutes(9),
+        items,
+      },
+    ];
+    await page.reload();
+    await expect(page.locator('section.asks .ask-item').last()).toBeVisible(POLL);
+    await expectLegible(page, 'an agent’s ask', theme);
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('dialog', { name: 'Find' })).toBeVisible();
     await expectLegible(page, 'Find', theme);
