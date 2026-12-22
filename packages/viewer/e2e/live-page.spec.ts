@@ -237,7 +237,7 @@ test('the keys: j and k the groups, the arrows along a group then the spine, y, 
   await expect(picked(`s:${I13}:land`)).toHaveClass(/live-picked/);
   await page.keyboard.press('Escape');
   await expect(title).toHaveText('Hive');
-  await expect(details(page).locator('.live-picked-state')).toHaveText('1 in flight');
+  await expect(details(page).getByRole('region', { name: 'In flight' })).toBeVisible();
 
   // f: the first view again after a pan; + and − zoom, their keys in their tips.
   const viewport = () => canvas(page).locator('.react-flow__viewport').getAttribute('style');

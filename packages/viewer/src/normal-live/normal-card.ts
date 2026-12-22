@@ -234,9 +234,7 @@ function youCard(input: NormalCardInput): NormalCard {
   );
   return {
     title: 'You',
-    state: waits.size
-      ? { word: `${waits.size} ${waits.size === 1 ? 'waits' : 'wait'} for you`, tone: 'you' }
-      : { word: 'Nothing waits for you', tone: 'ok' },
+    ...(waits.size ? {} : { state: { word: 'Nothing waits for you', tone: 'ok' as const } }),
     jumps: [],
     sections: [
       ...(yours.length ? [{ kind: 'rows' as const, label: 'Waits for you', rows: yours }] : []),
@@ -292,24 +290,29 @@ function participantCard(input: NormalCardInput, name: Exclude<NormalShared, 'yo
       );
       return {
         title: live.merges.at(-1)?.into ?? 'main',
-        state: {
-          word: today.length
-            ? `${today.length} merged today`
-            : live.normal?.merges.keptFrom
-              ? 'Nothing merged today'
-              : 'No merge on record',
-          tone: today.length ? 'ok' : 'idle',
-        },
+        ...(today.length
+          ? {}
+          : {
+              state: {
+                word: live.normal?.merges.keptFrom ? 'Nothing merged today' : 'No merge on record',
+                tone: 'idle' as const,
+              },
+            }),
         jumps: [{ kind: 'page', label: 'Open Git', href: '/git' }],
         sections: [
-          {
-            kind: 'rows',
-            label: 'Merged today',
-            rows: [...today]
-              .reverse()
-              .map((m) => ({ tone: 'ok' as const, words: m.branch, end: timeOfDay(m.landed!) })),
-            none: 'Nothing',
-          },
+          ...(today.length
+            ? [
+                {
+                  kind: 'rows' as const,
+                  label: 'Merged today',
+                  rows: [...today].reverse().map((m) => ({
+                    tone: 'ok' as const,
+                    words: m.branch,
+                    end: timeOfDay(m.landed!),
+                  })),
+                },
+              ]
+            : []),
           touching,
         ],
       };

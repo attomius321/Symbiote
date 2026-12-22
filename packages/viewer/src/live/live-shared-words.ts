@@ -99,9 +99,7 @@ export function queueCard<K>({
   const merging = active.find((m) => m.state !== 'queued');
   return {
     title: 'Merge queue',
-    state: active.length
-      ? { word: `${active.length} merging`, tone: 'run' }
-      : { word: empty, tone: 'idle' },
+    ...(active.length ? {} : { state: { word: empty, tone: 'idle' as const } }),
     jumps: merging
       ? [
           {
@@ -112,21 +110,24 @@ export function queueCard<K>({
         ]
       : [],
     sections: [
-      {
-        kind: 'rows',
-        label: 'In the queue',
-        rows: active.map((m) => {
-          const { word, tone } = MERGE_STATES[m.state];
-          const picks = pick(m.branch);
-          return {
-            tone,
-            words: m.branch,
-            end: word,
-            ...(picks !== undefined ? { pick: picks } : {}),
-          };
-        }),
-        none: 'Nothing',
-      },
+      ...(active.length
+        ? [
+            {
+              kind: 'rows' as const,
+              label: 'In the queue',
+              rows: active.map((m) => {
+                const { word, tone } = MERGE_STATES[m.state];
+                const picks = pick(m.branch);
+                return {
+                  tone,
+                  words: m.branch,
+                  end: word,
+                  ...(picks !== undefined ? { pick: picks } : {}),
+                };
+              }),
+            },
+          ]
+        : []),
       said,
     ],
   };

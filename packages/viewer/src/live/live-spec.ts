@@ -209,7 +209,7 @@ export type LiveSection<K = unknown> = {
     }
   /** What was said: a text's first words, then its lines. */
   | { kind: 'said'; lead?: string; more?: string; lines: readonly LiveSaid[]; none?: string }
-  | { kind: 'rows'; rows: LiveRow<K>[]; none?: string }
+  | { kind: 'rows'; rows: LiveRow<K>[] }
   | { kind: 'facts'; facts: { name: string; value: string }[]; words?: string }
   /** A text as it is written: a brief. */
   | { kind: 'text'; text: string }
@@ -238,8 +238,8 @@ export interface LiveMeter {
 export interface LivePickedWords<K = unknown, J extends LiveJumpWords = LiveJumpWords> {
   title: string;
   branch?: string;
-  /** Its state: a sign and its word, and since when. */
-  state: { word: string; tone: LiveTone; stopped?: true; since?: string };
+  /** Its state: a sign and its word, and since when; none where a section under it says it (V119). */
+  state?: { word: string; tone: LiveTone; stopped?: true; since?: string };
   /** What it does here, in a sentence: a participant's. */
   about?: string;
   jumps: J[];

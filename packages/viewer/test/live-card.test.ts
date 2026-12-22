@@ -240,7 +240,7 @@ describe('a group', () => {
 
   it('waiting for your merge: the request is the next thing to do, and its state (HV12, 13:02:40)', () => {
     const card = cardAt('hv12-130240', { kind: 'group', key: 'fix/1-parse-1h-30m-throws-a' });
-    expect(card.state.tone).toBe('you');
+    expect(card.state?.tone).toBe('you');
     // What to do next is first, and filled.
     expect(card.jumps[0]).toEqual({
       kind: 'request',
@@ -423,6 +423,8 @@ describe('a participant', () => {
     const card = cardAt('hv12-130240', { kind: 'participant', name: 'limits' });
     expect(card.title).toBe('Limits');
     expect(card.state).toMatchObject({ word: 'Paused', tone: 'info' });
+    // Which window, and how much of it, is its meter's (V119).
+    expect(card.about).toMatch(/^Goes on .*\d\d:59$/);
     const usage = section(card, 'Usage');
     expect(usage.kind === 'meters' && usage.meters).toEqual([
       { name: 'The week', percent: 39, value: '39 %', high: true, mark: 30 },
@@ -453,6 +455,7 @@ describe('a participant', () => {
   it('the merge queue after a conflict: what it told Hive (HV12, 13:11:45)', () => {
     const card = cardAt('hv12-131145', { kind: 'participant', name: 'merge-queue' });
     expect(card.state).toEqual({ word: 'Empty', tone: 'idle' });
+    expect(labels(card)).toEqual(['Hand-offs']);
     expect(
       said(card, 'Hand-offs').some(
         (l) => /conflict/i.test(l.words) && l.about?.startsWith('The merge queue to Hive'),
@@ -486,7 +489,7 @@ describe('a participant', () => {
     for (const name of names) {
       const card = cardAt('hv13b-151724', { kind: 'participant', name });
       expect(card.title, name).not.toBe('');
-      expect(card.state.word, name).not.toBe('');
+      expect(card.state?.word, name).not.toBe('');
       expect(labels(card).at(-1), name).toBe('Hand-offs');
     }
     // Its page by the name over it (fix/small-fixes): Alpha Ceph while Hive is on (decision 682).
@@ -499,11 +502,32 @@ describe('a participant', () => {
   });
 });
 
+describe('a state, said once (V119)', () => {
+  /** A participant's state, and what its sections are of but its hand-offs. */
+  const head = (name: string, participant: Exclude<LiveShared, 'hive'>) => {
+    const card = cardAt(name, { kind: 'participant', name: participant });
+    return [card.state?.word, ...labels(card).slice(0, -1)];
+  };
+
+  it('over its sections only when none of them says it', () => {
+    // One in the queue: its row says so. None: the state alone.
+    expect(head('hv13b-151724', 'issues')).toEqual([undefined, 'In the queue']);
+    expect(head('hv13b-151520', 'issues')).toEqual(['Empty']);
+    // Two requests on GitHub, a row each.
+    expect(head('hv12-130240', 'forge')).toEqual([undefined, 'Open requests']);
+    expect(head('hv13b-151724', 'forge')).toEqual(['No requests']);
+    // Limits: how it is set says the budget, the meters the usage; a pause is a state.
+    expect(head('hv13b-151724', 'limits')).toEqual([undefined, 'Set to']);
+    expect(head('hv12-130240', 'limits').slice(0, 2)).toEqual(['Paused', 'Usage']);
+  });
+});
+
 describe('Hive', () => {
   it('what waits for you, what is in flight (HV12, 13:02:40)', () => {
     const card = cardAt('hv12-130240', HIVE_PICK);
     expect(card.title).toBe('Hive');
-    expect(card.state).toEqual({ word: '2 wait for you', tone: 'you' });
+    // Its sections say it, not its head too (V119).
+    expect(card.state).toBeUndefined();
     expect(rows(card, 'Waits for you').map((r) => [r.words, r.pick])).toEqual([
       [
         'Make parse accept whitespace between units, e.g. "1h 30m"',
@@ -527,7 +551,7 @@ describe('Hive', () => {
 
   it('in flight and forming apart, as the toolbar counts them (HV13b, 15:17:24; V112e)', () => {
     const card = cardAt('hv13b-151724', HIVE_PICK);
-    expect(card.state).toEqual({ word: '1 in flight', tone: 'run' });
+    expect(card.state).toBeUndefined();
     expect(rows(card, 'In flight').map((r) => r.pick)).toEqual([{ kind: 'group', key: I13 }]);
     expect(rows(card, 'Forming').map((r) => [r.words, r.pick])).toEqual([
       ['#14 format() drops milliseconds', { kind: 'group', key: '#14' }],

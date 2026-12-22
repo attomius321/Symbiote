@@ -97,14 +97,12 @@ function sectionBody<K>(section: LiveSection<K>, onPick: (pick: K) => void): Rea
         </>
       );
     case 'rows':
-      return section.rows.length > 0 ? (
+      return (
         <ul className="live-rows">
           {section.rows.map((row, i) => (
             <Row key={i} row={row} onPick={onPick} />
           ))}
         </ul>
-      ) : (
-        section.none && <p className="muted">{section.none}</p>
       );
     case 'facts':
       return (
@@ -179,19 +177,21 @@ export function LivePicked<K, J extends LiveJumpWords>({
           )}
         </div>
         {branch && <p className="live-picked-branch">{branch}</p>}
-        <p className="live-picked-state">
-          <StatusLabel
-            tone={STATUS[state.tone]}
-            {...(state.stopped ? { icon: <StoppedIcon /> } : {})}
-          >
-            {state.word}
-          </StatusLabel>
-          {state.since && (
-            <span className="live-row-end">
-              <Time at={state.since} runs={state.tone === 'run'} />
-            </span>
-          )}
-        </p>
+        {state && (
+          <p className="live-picked-state">
+            <StatusLabel
+              tone={STATUS[state.tone]}
+              {...(state.stopped ? { icon: <StoppedIcon /> } : {})}
+            >
+              {state.word}
+            </StatusLabel>
+            {state.since && (
+              <span className="live-row-end">
+                <Time at={state.since} runs={state.tone === 'run'} />
+              </span>
+            )}
+          </p>
+        )}
         {about && <p className="live-picked-about">{about}</p>}
         {jumps.length > 0 && (
           <div className="live-jumps">

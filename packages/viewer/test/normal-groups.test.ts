@@ -677,7 +677,9 @@ describe('the details (decision 1245)', () => {
 
   it('You: what waits, who works, the hand-offs that reach you', () => {
     const c = card('merge', { kind: 'core' });
-    expect(c.state).toEqual({ word: '1 waits for you', tone: 'you' });
+    // What waits is a section's, not the head's too (V119).
+    expect(c.state).toBeUndefined();
+    expect(c.sections.map((s) => s.label)).toEqual(['Waits for you', 'At work', 'Hand-offs']);
     const [waits, work, wires] = c.sections;
     expect(
       waits?.kind === 'rows' && waits.rows.map((r) => `${r.words}: ${r.end ?? 'since'}`),
@@ -699,6 +701,7 @@ describe('the details (decision 1245)', () => {
 
   it('the merge queue: what is in it, each row picking its group', () => {
     const c = card('queue', { kind: 'participant', name: 'merge-queue' });
+    expect(c.state).toBeUndefined();
     const rows = c.sections[0]!;
     expect(
       rows.kind === 'rows' &&
@@ -707,5 +710,15 @@ describe('the details (decision 1245)', () => {
       'fix/card-moves-hidden-frame: Checking group',
       'feature/hive-reviewer-words: Queued group',
     ]);
+  });
+
+  it('the queue and main with nothing in them: a state, and no empty section (V119)', () => {
+    const head = (name: Moment, participant: 'merge-queue' | 'main') => {
+      const c = card(name, { kind: 'participant', name: participant });
+      return [c.state?.word, ...c.sections.map((s) => s.label)];
+    };
+    expect(head('several', 'merge-queue')).toEqual(['No merge on record', 'Hand-offs']);
+    expect(head('several', 'main')).toEqual(['No merge on record', 'Hand-offs']);
+    expect(head('merge', 'main')).toEqual([undefined, 'Merged today', 'Hand-offs']);
   });
 });

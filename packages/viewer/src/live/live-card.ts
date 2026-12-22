@@ -28,6 +28,7 @@ import { checkSteps, clockWords } from '../workspaces/hive-live.js';
 import {
   costWords,
   durationWords,
+  goesOnWords,
   landingOutcome,
   pauseWords,
   requestKind,
@@ -640,14 +641,17 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
     input.wires.filter((w) => w.from === name || w.to === name),
     endNames(input.participants),
   );
+  /** Its line on the canvas is its state; `tone` null: one of its sections says it. */
   const says = (
-    tone: LiveTone,
+    tone: LiveTone | null,
     jumps: LiveJump[],
     sections: Section[],
     more: Partial<LiveCard> = {},
   ): LiveCard => ({
     title: words.name,
-    state: { word: words.line ?? words.name, tone: words.quiet ? 'idle' : tone },
+    ...(tone
+      ? { state: { word: words.line ?? words.name, tone: words.quiet ? 'idle' : tone } }
+      : {}),
     jumps,
     sections: [...sections, said],
     ...more,
@@ -681,22 +685,23 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
     case 'issues': {
       const entries = hive?.queue?.entries ?? [];
       return says(
-        entries.some((e) => e.state === 'starting') ? 'run' : 'idle',
+        entries.length ? null : 'idle',
         [ISSUES_PAGE],
-        [
-          {
-            kind: 'rows',
-            label: 'In the queue',
-            ...(hive?.queue ? { end: `${hive.queue.atOnce} at once` } : {}),
-            rows: entries.map((e) => ({
-              tone: QUEUE_TONES[e.state] ?? 'idle',
-              words: `#${e.number}${e.title ? ` ${e.title}` : ''}`,
-              end: queueChip(e).word,
-              ...drawn((g) => g.issue === e.number),
-            })),
-            none: 'Nothing',
-          },
-        ],
+        entries.length
+          ? [
+              {
+                kind: 'rows',
+                label: 'In the queue',
+                ...(hive?.queue ? { end: `${hive.queue.atOnce} at once` } : {}),
+                rows: entries.map((e) => ({
+                  tone: QUEUE_TONES[e.state] ?? 'idle',
+                  words: `#${e.number}${e.title ? ` ${e.title}` : ''}`,
+                  end: queueChip(e).word,
+                  ...drawn((g) => g.issue === e.number),
+                })),
+              },
+            ]
+          : [],
       );
     }
     case 'classifier': {
@@ -723,7 +728,8 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
       const windows = limits?.usage?.windows ?? [];
       const held = heldRows(input);
       return says(
-        pause ? 'info' : 'idle',
+        // Its usage and its budget are under it: a pause, or Hive off, is a state.
+        pause ? 'info' : words.quiet ? 'idle' : null,
         [HIVE_SETTINGS],
         [
           ...(windows.length
@@ -759,7 +765,15 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
             ),
           },
         ],
-        pause ? { about: sentence(pauseWords(pause, now).replace(/^Paused: /, '')) } : {},
+        // The meters say which window, and how much of it: until when, then.
+        pause
+          ? {
+              about:
+                pause.until && windows.length
+                  ? `Goes on ${goesOnWords(pause.until, now)}`
+                  : sentence(pauseWords(pause, now).replace(/^Paused: /, '')),
+            }
+          : {},
       );
     }
     case 'merge-queue':
@@ -784,7 +798,7 @@ function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>
         ];
       });
       return says(
-        open.length ? 'you' : 'idle',
+        open.length ? null : 'idle',
         [],
         open.length ? [{ kind: 'rows', label: 'Open requests', rows: open }] : [],
       );
@@ -885,15 +899,10 @@ function hiveCard(input: LiveCardInput): LiveCard {
     ],
   ];
   const set = input.set ? hiveSetFacts(input.set) : [];
+  const state = !on ? 'Off' : yours.length || flight.length ? null : 'Nothing in flight';
   return {
     title: 'Hive',
-    state: !on
-      ? { word: 'Off', tone: 'idle' }
-      : yours.length
-        ? { word: `${yours.length} ${yours.length === 1 ? 'waits' : 'wait'} for you`, tone: 'you' }
-        : flight.length
-          ? { word: `${flight.length} in flight`, tone: 'run' }
-          : { word: 'Nothing in flight', tone: 'idle' },
+    ...(state ? { state: { word: state, tone: 'idle' as const } } : {}),
     ...(on
       ? {}
       : {
