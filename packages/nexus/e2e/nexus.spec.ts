@@ -111,8 +111,9 @@ test.describe('Symbiote nexus', () => {
     await tab(page, /alpha/).click();
     const alphaFrame = frameOf(page, 'alpha');
     await alphaFrame.getByRole('link', { name: 'Settings' }).click();
-    await expect(alphaFrame.locator('h1').first()).toHaveText('Settings');
     const frame = page.frame({ url: (url) => url.href.startsWith(alpha.url) });
+    const onSettings = () => expect.poll(() => frame?.url()).toMatch(/\/settings(\?|$)/);
+    await onSettings();
     await frame?.evaluate(() => ((window as unknown as { kept: number }).kept = 1));
 
     await tab(page, /beta/).click();
@@ -121,7 +122,8 @@ test.describe('Symbiote nexus', () => {
 
     await tab(page, /alpha/).click();
     // The same page, never loaded again: on Settings, with what was left in it.
-    await expect(alphaFrame.locator('h1').first()).toHaveText('Settings');
+    await expect(alphaFrame.locator('.page-head h1')).toBeVisible();
+    await onSettings();
     expect(await frame?.evaluate(() => (window as unknown as { kept?: number }).kept)).toBe(1);
     expect(page.frames().filter((f) => f.url().startsWith(beta.url))).toHaveLength(1);
 
