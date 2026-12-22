@@ -175,6 +175,24 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   color: var(--primary-text);
 }
 
+/* In a row the sign says the state and its colour; the words are the row's quiet ones, readable on
+   the accent too. */
+.list-row .status-label {
+  --tone: var(--muted);
+
+  gap: 5px;
+}
+
+/* No room for the list and what is picked in it beside each other (`ONE_PANE`): one at a time. */
+.panes.one-pane > .list-pane {
+  flex: 1;
+  width: auto;
+}
+
+.panes.one-pane > :is([hidden], .resizer) {
+  display: none;
+}
+
 /* What narrows the list, at its foot. */
 .list-foot {
   display: flex;
@@ -208,6 +226,11 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   width: 100%;
   min-width: 0;
   padding-left: 31px;
+}
+
+/* Escape empties it: no browser cross. */
+.find-field > input::-webkit-search-cancel-button {
+  appearance: none;
 }
 
 .page-head .find-field {
