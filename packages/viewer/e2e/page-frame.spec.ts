@@ -157,7 +157,10 @@ async function expectCorners(page: Page, name: string) {
   expect.soft(await squareCorners(page), `${name}: its corners`).toEqual([]);
   await page.getByRole('button', { name: 'Hide the sidebar' }).click();
   const inspector = page.getByRole('button', { name: 'Hide the inspector' });
-  const hides = (await inspector.count()) > 0 && (await inspector.isEnabled());
+  // Read at once: an Overview with nothing on it takes its inspector away when its list is read.
+  const hides = await inspector.evaluateAll((all) =>
+    all.some((button) => !(button as HTMLButtonElement).disabled),
+  );
   if (hides) await inspector.click();
   expect.soft(await squareCorners(page), `${name}, its panes alone: its corners`).toEqual([]);
   if (hides) await page.getByRole('button', { name: 'Show the inspector' }).click();
@@ -170,6 +173,7 @@ async function expectPage(page: Page, name: string, path: string, panes: readonl
     await page.setViewportSize({ width, height });
     await page.goto(`${symbiote.url}${path}`);
     await expect(page.locator(panes[0]!).first()).toBeVisible(POLL);
+    await expect(page.locator('.nothing.reading')).toHaveCount(0, POLL);
     await page.evaluate(() => document.fonts.ready);
     expectFrame(await frame(page), `${name} at ${width}`, panes);
     if (width === SIZES[0][0]) await expectCorners(page, name);
@@ -238,7 +242,8 @@ test("Settings' sections: the same frame, the way back before the title", async 
 
 test('the Overview in both modes, empty and full: the same frame', async ({ page }) => {
   symbiote = await serveWorkspaces();
-  await expectPage(page, 'the Overview, empty', 'overview', ['.pane', '.inspector']);
+  // With no workspace and nothing today, it has no inspector.
+  await expectPage(page, 'the Overview, empty', 'overview', ['.pane']);
   await mockOverview(page, manyRows(normalMocks()));
   await expectPage(page, 'the Overview, full', 'overview', ['.pane', '.inspector']);
   await turnHiveOn(page);

@@ -430,9 +430,9 @@ test('the terminal fills the main area, down to the window’s end', async ({ pa
       .map(Number) ?? [0, 0];
   // Without the inspector beside it (V29d, V119; changes.spec measures it with it).
   await workspace(page, branch).getByRole('button', { name: 'Hide the inspector' }).click();
-  // 126 x 46 of 8.4 x 17 px, 64 % of the window (V119; 119 x 38 and 59.7 % with V79's cards, bars and
-  // margins around it).
-  await expect.poll(async () => (await size())[0], POLL).toBeGreaterThanOrEqual(124);
+  // 120 x 46 of 8.4 x 18 px, 64 % of the window (V119; 117 x 37 and 50.5 % with the cards, bars and
+  // margins that stood around it).
+  await expect.poll(async () => (await size())[0], POLL).toBeGreaterThanOrEqual(120);
   expect((await size())[1]).toBeGreaterThanOrEqual(45);
   const box = await workspace(page, branch).locator('.xterm-screen').boundingBox();
   expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.62);

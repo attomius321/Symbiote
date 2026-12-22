@@ -56,6 +56,13 @@ choose, and ⌘K finds anything. Decisions 1253–1290. What was built and its r
 - **Playwright hides scrollbars.** Nine panes jumped 10 px as they began to scroll, and every test
   passed.
 - **A box read while it unfolds is a scaled box.** Measure what opens after its animation.
+- **A headless browser rounds each letter to whole pixels; Symbiote's window does not.** "Started
+  it" is 54 px wide in the one and 56.7 in the other. Live sizes the words on its lines from a table
+  of letters, so they were whole in every test and read "Starte…" in the app. The table holds the
+  wider of the two now. The tests' browser lays letters out as the window does, with
+  `--font-render-hinting=slight`.
+- **A test can fail at one time of day.** Before 04:00 the Overview's records stand at noon, and the
+  page's clock did not: every age read "now". A run just after midnight found it.
 - **xterm measures a character once.** Geist Mono's box-drawing file loads only when one is drawn,
   so `─` kept the fallback's width and long lines ended 5 % short, on `main` too. The terminal asks
   for every file of its font before it opens.

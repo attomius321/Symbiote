@@ -90,12 +90,12 @@ test("lists the branch's commits and files and what is not committed; a file ope
   const folder = symbiote.folder(BRANCH);
   expect(symbiote.opened()).toEqual([[folder, join(folder, 'half.ts')]]);
 
-  // Beside it the terminal keeps 43 % of the window, 84 columns of 8.4 px (V119: a toolbar in place of
-  // the head, the tabs and the bar under it; 34.7 % and 80 columns before). Decision 186 said half.
+  // Beside it the terminal keeps 43 % of the window, 80 columns of 8.4 px (V119: a toolbar in place of
+  // the head, the tabs and the bar under it; 32.8 % and 76 columns before). Decision 186 said half.
   await expect.poll(async () => (await lastSize(page)).columns, POLL).toBeGreaterThan(0);
   const box = await workspace(page).locator('.xterm-screen').boundingBox();
   expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.42);
-  expect((await lastSize(page)).columns).toBeGreaterThanOrEqual(82);
+  expect((await lastSize(page)).columns).toBeGreaterThanOrEqual(80);
 });
 
 test("] and the toolbar's button hide it, kept across a reload; over the page where there is no room", async ({
@@ -110,7 +110,7 @@ test("] and the toolbar's button hide it, kept across a reload; over the page wh
   await expect(panel(page)).toBeHidden();
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
   // The terminal takes the room back.
-  await expect.poll(async () => (await lastSize(page)).columns, POLL).toBeGreaterThanOrEqual(124);
+  await expect.poll(async () => (await lastSize(page)).columns, POLL).toBeGreaterThanOrEqual(120);
 
   await page.reload();
   await expect(workspace(page)).toBeVisible();

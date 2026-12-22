@@ -48,6 +48,19 @@ function problems(placed: readonly ChipPlaced[], r: ChipRow): string[] {
 }
 
 describe('a chip’s width', () => {
+  // The app lays letters out in fractions of a pixel, a headless browser in whole ones: "Started it"
+  // was given 54 px and a pixel or two over, and Symbiote's window drew 'Starte…' (V119).
+  it('holds its words as Symbiote’s window draws them', () => {
+    for (const [words, drawn] of [
+      ['Started it', 56.66],
+      ['Paused it', 57.33],
+      ['Review posted', 90.91],
+      ['Request opened', 101.3],
+      ['Sent back to its writer', 135.63],
+    ] as const)
+      expect(wordsWidth(words), words).toBeGreaterThanOrEqual(drawn);
+  });
+
   it('grows with its words and the text size', () => {
     expect(chipWidth('Pushed · 97ea058', '12 s')).toBeGreaterThan(chipWidth('Turn ended', '12 s'));
     expect(chipWidth('Turn ended', '12 s', 14)).toBeGreaterThan(
@@ -67,7 +80,8 @@ describe('a chip’s width', () => {
   it('is an icon’s alone when folded; with its words it has none (V119)', () => {
     expect(CHIP_FOLDED).toBe(24);
     // Its words, the gap and the age, 5 px of ground at each side, two to spare.
-    expect(chipWidth('Turn ended', '12 s')).toBe(5 + wordsWidth('Turn ended') + 6 + 26 + 5 + 2);
+    const words = wordsWidth('Turn ended');
+    expect(chipWidth('Turn ended', '12 s')).toBe(Math.ceil(5 + words + 6 + 27.5 + 5 + 2));
   });
 });
 
@@ -134,14 +148,14 @@ describe('a row of chips', () => {
         }),
       ],
       0,
-      220,
+      230,
     );
     const placed = packChips(r);
     expect(problems(placed, r)).toEqual([]);
     const b = placed.find((p) => p.key === 'b')!;
     expect(b.folded).toBe(false);
     expect(b.cut).toBeDefined();
-    expect(b.width).toBeLessThanOrEqual(220 - CHIP_FOLDED - CHIP_APART);
+    expect(b.width).toBeLessThanOrEqual(230 - CHIP_FOLDED - CHIP_APART);
   });
 
   it('folds the newest when less than two thirds of its words would show (V119)', () => {

@@ -280,7 +280,7 @@ The one pill left on a page is a control: the toolbar's middle, a switch, the zo
 cut texts are real titles longer than their card. The graph's boxes are its cards.
 
 **The terminal**: 46 rows at 1440 × 900 and 71 at 2560 × 1360, from 37 and 62; two fewer with a
-second terminal open. 126 columns without the inspector, 84 with it, from 119 and 80.
+second terminal open. 120 columns without the inspector, 80 with it, from 117 and 76.
 
 **Every word can be read.** The spike's pixel check ran on the app itself, 85 pages in both themes.
 It read them over 14 looks at 1440 × 900 and 8 at 2560 × 1360, a white and a black picture of one's

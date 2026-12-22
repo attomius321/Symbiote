@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { approveBranch } from './approve.js';
-import { hiveMocks, manyRows, mockOverview, normalMocks } from './overview-data.js';
+import { hiveMocks, manyRows, mockOverview, normalMocks, overviewNow } from './overview-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { collectTargets, crowded } from './targets.js';
 
@@ -173,7 +173,10 @@ test("normal mode's page: what waits with its words, and what goes on beside it"
   page,
 }) => {
   symbiote = await serveWorkspaces();
-  await mockOverview(page, normalMocks());
+  // The records' own clock: before 04:00 they stand at noon, and every age here was "now".
+  const now = overviewNow();
+  await page.clock.setFixedTime(now);
+  await mockOverview(page, normalMocks(now));
   await page.goto(`${symbiote.url}overview`);
 
   // The oldest first: the review (6 min), the plan (4), the report (2), the question (1).

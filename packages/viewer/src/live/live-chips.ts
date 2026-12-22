@@ -4,8 +4,7 @@
 // others let it, in the lines' order, `CHIP_APART` apart, inside its row. When they do not fit, they
 // fold to an icon (their words in the hover card): the faded first, then the oldest; the newest
 // keeps its words, cut to the room left as a last resort. One alone in its row is whole or not
-// drawn. Pure: the words' widths come from Inter's
-// advances as Chromium lays them out (whole pixels on Linux), measured at the three caption sizes
+// drawn. Pure: the words' widths come from Inter's advances, measured at the three caption sizes
 // Settings' text size gives.
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -55,37 +54,41 @@ const LEAST_WORDS = 40;
 const LEAST_SHARE = 2 / 3;
 
 /**
- * Inter's advances in whole pixels for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at
- * weight 500 (a chip's words), as Chromium lays them out on Linux at the caption's 12, 13 and 14
- * px. Measured with a span of 20 of each character (V112c and V119 journals); a string's width is their sum
- * within a pixel or two.
+ * Inter's advances for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at weight 500 (a
+ * chip's words) and the caption's 12, 13 and 14 px. Chromium lays letters out in whole pixels in a
+ * headless browser, in fractions in the app and on a Mac: each is the wider of the two, to a tenth.
+ * Measured with a span of 20 of each character (V112c and V119 journals); a string's width is their
+ * sum, or a pixel or two under it.
  */
 const EXTRA = ['·', '’', '…', '→', '−', ' ', '—', '–'];
 const ADVANCES: Record<number, readonly number[]> = {
   12: [
-    3, 4, 6, 8, 8, 12, 8, 4, 4, 4, 6, 8, 4, 6, 4, 4, 8, 5, 7, 8, 8, 7, 8, 7, 8, 8, 4, 4, 8, 8, 8, 6,
-    12, 9, 8, 9, 9, 7, 7, 9, 9, 3, 7, 8, 7, 11, 9, 9, 8, 9, 8, 8, 8, 9, 9, 12, 8, 8, 8, 4, 3, 4, 6,
-    6, 4, 7, 7, 7, 7, 7, 5, 7, 7, 3, 3, 7, 3, 11, 7, 7, 7, 7, 5, 6, 4, 7, 7, 10, 7, 7, 7, 5, 4, 5,
-    8, 4, 3, 11, 7, 8, 3, 12, 6,
+    3.2, 4, 6, 8, 8, 12, 8, 4, 4.5, 4.5, 6.3, 8.1, 4, 6, 4, 4.5, 8, 5, 7.4, 8, 8, 7.3, 8, 7.1, 8, 8,
+    4, 4, 8.1, 8.1, 8.1, 6.4, 12, 9, 8, 9, 9, 7.3, 7.1, 9, 9, 3.3, 7, 8.3, 7, 11, 9.1, 9.2, 8, 9.3,
+    8, 8, 8, 9, 9, 12.4, 8.5, 8.4, 8, 4.5, 3.9, 4.5, 6, 6, 4.1, 7, 7.5, 7, 7.5, 7.1, 5, 7.5, 7.3,
+    3.1, 3.1, 7, 3.1, 11, 7.3, 7.3, 7.5, 7.5, 5, 6.5, 4.1, 7.3, 7, 10, 7, 7, 7, 5.3, 4.2, 5.3, 8.1,
+    4, 3.4, 11, 8, 8.1, 3.2, 12, 6,
   ],
   13: [
-    3, 4, 6, 8, 8, 13, 9, 4, 5, 5, 7, 9, 4, 6, 4, 5, 8, 5, 8, 8, 9, 8, 8, 7, 8, 8, 4, 4, 9, 9, 9, 7,
-    13, 9, 9, 10, 9, 8, 8, 10, 10, 4, 7, 9, 7, 12, 10, 10, 8, 10, 8, 8, 8, 10, 9, 13, 9, 9, 8, 5, 4,
-    5, 6, 6, 4, 7, 8, 8, 8, 8, 4, 8, 8, 3, 3, 7, 3, 12, 8, 8, 8, 8, 5, 7, 4, 8, 7, 11, 7, 7, 7, 6,
-    5, 6, 9, 4, 4, 12, 8, 9, 3, 13, 7,
+    3.5, 4, 6.5, 8.4, 8.4, 13, 9, 4.1, 5, 5, 7, 9, 4, 6.1, 4, 5, 8.4, 5.4, 8.1, 8.2, 9, 8, 8.2, 7.7,
+    8.2, 8.2, 4, 4.2, 9, 9, 9, 7, 13, 9.4, 9, 10, 9.4, 8, 8, 10, 10, 4, 7.5, 9, 7.4, 12, 10, 10,
+    8.4, 10, 8.5, 8.4, 8.5, 10, 9.4, 13.4, 9.2, 9.1, 8.4, 5, 4.3, 5, 6.2, 6.1, 4.4, 7.4, 8.1, 8,
+    8.1, 8, 4.5, 8.1, 8, 3.3, 3.3, 7.3, 3.3, 12, 8, 8, 8.1, 8.1, 5.2, 7.1, 4.4, 8, 7.5, 11, 7.3,
+    7.5, 7.3, 6, 5, 6, 9, 4, 4, 12, 9, 9, 3.5, 13, 7,
   ],
   14: [
-    4, 4, 7, 9, 9, 14, 9, 4, 5, 5, 7, 9, 4, 6, 4, 5, 9, 6, 9, 9, 9, 8, 9, 8, 9, 9, 4, 4, 9, 9, 9, 7,
-    14, 10, 9, 10, 10, 8, 8, 10, 10, 4, 8, 10, 8, 13, 11, 11, 9, 11, 9, 9, 9, 10, 10, 14, 10, 10, 9,
-    5, 4, 5, 7, 6, 5, 8, 9, 8, 9, 8, 4, 9, 8, 4, 4, 8, 4, 12, 8, 8, 9, 9, 5, 8, 5, 8, 8, 12, 8, 8,
-    8, 6, 5, 6, 9, 4, 4, 13, 8, 9, 4, 14, 7,
+    4, 4.3, 7, 9, 9.1, 14, 9.2, 4.4, 5.2, 5.2, 7.3, 9.4, 4.3, 6.5, 4.3, 5.2, 9.1, 6, 9, 9, 9.2, 8.5,
+    9, 8.3, 9, 9, 4.3, 4.5, 9.4, 9.4, 9.4, 7.4, 14, 10.2, 9.2, 10.3, 10.2, 8.5, 8.3, 10.5, 10.5, 4,
+    8.1, 10, 8, 13, 11, 11, 9, 11, 9.1, 9.1, 9.2, 10.4, 10.2, 14.4, 10, 10, 9, 5.2, 4.6, 5.2, 7,
+    6.5, 5, 8, 9, 8.1, 9, 8.3, 4.8, 9, 8.5, 4, 4, 8, 4, 12.5, 8.5, 8.5, 9, 9, 5.6, 8, 5, 8.5, 8.1,
+    12, 8, 8.1, 8, 6.2, 5, 6.2, 9.4, 4.3, 4, 13, 9, 9.4, 4, 14, 7,
   ],
 };
 /** An age's characters at weight 400 with tabular figures: a digit, the space, ':', 's'. */
 const AGE: Record<number, { digit: number; space: number; colon: number; s: number }> = {
-  12: { digit: 8, space: 3, colon: 3, s: 6 },
-  13: { digit: 8, space: 3, colon: 3, s: 7 },
-  14: { digit: 9, space: 4, colon: 4, s: 7 },
+  12: { digit: 8, space: 3.3, colon: 3.3, s: 6.4 },
+  13: { digit: 8.5, space: 3.5, colon: 3.5, s: 7 },
+  14: { digit: 9.1, space: 4, colon: 4, s: 7.4 },
 };
 
 const sizeOf = (size: number) => (size <= 12 ? 12 : size >= 14 ? 14 : 13);
@@ -120,7 +123,7 @@ function ageWidth(age: string, size: number): number {
   return digits * a.digit + colons * a.colon + (seconds ? a.space + a.s : 0);
 }
 
-/** A chip's width with its words, at the caption size `size`, a pixel or two over Chromium's. */
+/** A chip's width with its words, at the caption size `size`, a few pixels over Chromium's. */
 export function chipWidth(words: string, age: string, size = 13): number {
   const aged = ageWidth(age, size);
   return Math.ceil(CHROME + wordsWidth(words, size) + (aged ? AGE_GAP + aged : 0) + 2);

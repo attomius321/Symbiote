@@ -28,6 +28,9 @@ export default defineConfig({
       // The scrollbars the app shows (V119): Playwright hides them, and a pane that scrolls was
       // 10 px narrower for the person than for its spec.
       ignoreDefaultArgs: ['--hide-scrollbars'],
+      // Letters as wide as the app draws them (V119): a headless browser rounds each one to whole
+      // pixels, so a word cut in Symbiote's window by 1 px was whole in its spec.
+      args: ['--font-render-hinting=slight'],
     },
   },
 });
