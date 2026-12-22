@@ -159,21 +159,21 @@ function noRows(file: ReviewFile, state: DiffState): ReactNode {
   if (state.status === 'loading') return <Reading>Reading its diff…</Reading>;
   if (state.status === 'none') {
     return (
-      <Nothing icon={<FileIcon />} title="No diff here">
+      <Nothing icon={<FileIcon />} title="No Diff Here">
         <p>Its diff shows when the change is opened with symbiote view.</p>
       </Nothing>
     );
   }
   if (state.status === 'failed') {
     return (
-      <Nothing icon={<FailedIcon />} title="The diff could not be read">
+      <Nothing icon={<FailedIcon />} title="Its diff cannot be read">
         <p>{state.error}</p>
       </Nothing>
     );
   }
   if (state.diff.kind === 'binary') {
     return (
-      <Nothing icon={<FileIcon />} title="A binary file">
+      <Nothing icon={<FileIcon />} title="A Binary File">
         <p>It has no lines to show.</p>
       </Nothing>
     );

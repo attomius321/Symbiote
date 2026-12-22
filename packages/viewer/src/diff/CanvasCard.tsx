@@ -30,7 +30,7 @@ export function DropZone({
   return (
     <Nothing
       icon={<GraphIcon />}
-      title="No change to review here"
+      title="No Change to Review Here"
       action={
         <label className="button">
           Choose a Graph File…
