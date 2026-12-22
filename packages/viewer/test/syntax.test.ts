@@ -40,6 +40,30 @@ describe('tokenizeLines', () => {
     ]);
   });
 
+  it('the names of types, as a diff of the Mac window draws them (V119)', () => {
+    expect(
+      kinds(['export function vatOf(amount: Cents, rate?: number): Map<string, Cents> {']),
+    ).toEqual([
+      [
+        'kw:export',
+        'kw:function',
+        'call:vatOf',
+        'type:Cents',
+        'type:number',
+        'type:Map',
+        'type:string',
+        'type:Cents',
+      ],
+    ]);
+    // A constant in capitals, a value of that name, a constructor's call.
+    expect(kinds(['const DISCOUNTS = [number, new Money(5)];'])).toEqual([
+      ['kw:const', 'kw:new', 'call:Money', 'num:5'],
+    ]);
+    expect(kinds(['const all: readonly Discount[] = x as unknown;'])).toEqual([
+      ['kw:const', 'kw:readonly', 'type:Discount', 'kw:as', 'type:unknown'],
+    ]);
+  });
+
   it('a line comment, and a block comment carried over lines', () => {
     expect(kinds(['const a = 1; // the end', '/* one', 'two */ let b'])).toEqual([
       ['kw:const', 'num:1', 'com:// the end'],
