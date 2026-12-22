@@ -1,141 +1,250 @@
-/* ---- commits page and diffs on demand (V9) ------------------------------------------ */
+/* ---- the Git page: its commits, a table (V9; V119, decision 1254) ------------------------------ */
 
-.back {
-  display: inline-flex;
+/* The page's own width decides what has room beside the commits: the sidebar's counts. */
+.commits {
+  container: git-page / inline-size;
+}
+
+/* The commits and a commit's details: beside each other, or the details under them (GitPage.css). */
+.commits-main {
+  --details-width: 400px;
+
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.commits-card {
+  /* The file shown (V70) covers it. */
+  position: relative;
+  container: git-rows / inline-size;
+}
+
+/* The columns: the lanes as wide as they are, the subject the rest; a SHA, a name and a date have
+   their words' room at any text size. */
+.commits-columns,
+.commit {
+  display: grid;
+  grid-template-columns:
+    var(--graph) minmax(0, 1fr) calc(var(--size-small) * 6) calc(var(--size-small) * 8.4)
+    calc(var(--size-small) * 8.4);
   align-items: center;
-  gap: 4px;
+}
+
+/* Its scrollbar is the rows' only: the head keeps their columns (`--bar`). */
+.commits-columns {
+  flex: none;
+  height: var(--height-control);
+  padding-right: var(--bar, 0);
+  border-bottom: 1px solid var(--line);
   color: var(--muted);
-  text-decoration: none;
+  font-size: var(--size-caption);
+  font-weight: 500;
+}
+
+.commits-columns > span {
+  position: relative;
+  padding: 0 10px;
   white-space: nowrap;
 }
 
-.back:hover {
-  color: var(--text);
-}
-
-.commits {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  /* Long subjects are cut in their row; without this they widen the page's grid column. */
-  contain: inline-size;
-}
-
-/* The branches panel beside the rows (V10b); over them under 900 px. Cards on the page's ground
-   since V61 (the person's mockup), in the page frame since V72: `--page-pad` from its edges,
-   `--page-gap` apart. */
-.commits-body {
-  flex: 1;
-  display: flex;
-  gap: 0px;
-  min-height: 0;
-  padding: 0 0px 0px;
-  position: relative;
-}
-
-/* The rows' card: the header, then the box that scrolls (V66: the header had been sticky inside
-   it, and the scrollbar ran beside the header). */
-.commits-card {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+.commits-columns > span + span::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 7px);
+  left: 0;
+  width: 1px;
+  height: 14px;
+  background: var(--line);
 }
 
 .commits-scroll {
+  position: relative;
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  /* Rows are placed from the list's offset in this box. */
-  position: relative;
+  overflow: hidden auto;
 }
 
-/* Git's toolbar (V29b): a strip at the top of the rows, the card's chrome as a workspace's tabs
-   (V61). Settings, Skills and the Monitor take it as their head, on the page's ground. */
-.commits-title {
-  /* Settings' page scrolls under its head; Git's card does not scroll (V66). */
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  margin: 0;
-  padding: 4px var(--pad);
-  background: var(--panel);
-  font-size: var(--size-body);
-  font-weight: normal;
-}
-
-.monitor-bar {
-  border-bottom: 0;
-  background: var(--bg);
-}
-
-/* The keys and the actions wrap as one: the keys fill the space before the actions, wrapping
-   inside it, and the actions sit on their first line. Wrapped apart, the actions' row moved with
-   the keys' line count, which differs between browse and compare mode (wider fonts than macOS'). */
-.commits-tail {
-  flex: 1 1 360px;
+/* No commit yet: the words in the middle, as in the branches' pane. */
+.commits-scroll:has(> .nothing) {
   display: flex;
-  align-items: flex-start;
-  gap: 4px 12px;
+  flex-direction: column;
 }
 
-/* Compare mode's words beside the toggle: their first line centred on it, however many wrap. */
-
+/* Its height is the rows' (set inline). */
 .commit-list {
   position: relative;
-  /* Its height is the rows' (set inline). */
   box-sizing: content-box;
   margin: 0;
   padding: 0;
-  list-style: none;
   overflow: hidden;
+  list-style: none;
 }
 
-/* Rows are placed by number (only those near the view exist) and have no borders: the graph's
-   lines run from one row into the next. */
+/* Rows are placed by number (only those near the view exist) and have no edges: the graph's lines run
+   from one row into the next. A row is a line of text and flat grounds: hundreds scroll. */
 .commit {
   position: absolute;
-  left: 0;
   right: 0;
+  left: 0;
+  font-size: var(--size-small);
+}
+
+.commit > .graph {
+  grid-area: 1 / 1;
+}
+
+.commit-about {
   display: flex;
+  grid-area: 1 / 2;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px 0 10px;
-  font-size: var(--size-body);
-  cursor: pointer;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.commit > .commit-sha,
+.commit > .sha-bar {
+  grid-area: 1 / 3;
+}
+
+.commit > .commit-author {
+  grid-area: 1 / 4;
+}
+
+.commit > .commit-date {
+  grid-area: 1 / -2;
+}
+
+/* The subject keeps half of the line however long its chips are (at their whole width they left it a
+   letter or none, fix/hive-turn-end-flaky-tests-verdict), and all of it that they leave. */
+.commit-subject {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-sha,
+.commit-author,
+.commit-date {
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-sha {
+  font: var(--size-caption) var(--mono);
+}
+
+.commit-date {
+  font-variant-numeric: tabular-nums;
+}
+
+/* HEAD's commit: its subject, as its branch's name at the left. */
+.commit.head .commit-subject {
+  font-weight: 600;
 }
 
 .commit:hover {
   background: var(--hover);
 }
 
-.commit.cursor {
-  box-shadow: inset 0 0 0 1px var(--selected-line);
+/* What a row offers, at its subject's end, under the pointer and for the keyboard. */
+.commit-menu {
+  grid-area: 1 / 2;
+  justify-self: end;
+  width: var(--height-row);
+  height: var(--height-row);
+  margin-right: 6px;
+  padding: 0;
+  visibility: hidden;
+  opacity: 0;
 }
 
-.commit.picked {
+.commit:is(:hover, .cursor) .commit-menu {
+  visibility: visible;
+}
+
+.commit:hover .commit-menu,
+.commit-menu:focus-visible {
+  opacity: 1;
+}
+
+.commit:hover .commit-about,
+.commit:has(> .commit-menu:focus-visible) .commit-about {
+  padding-right: 36px;
+}
+
+/* The commit whose details show (while comparing: the commits picked), as a Mac's table: in the accent
+   across the pane, its lane white; grey while the words of a commit are written beside it, or the
+   window is behind others. */
+.commit.on {
+  --muted: var(--muted-on);
+
   background: var(--selected);
 }
 
-.commit-pick {
-  flex: none;
-  color: var(--text);
-  width: 1em;
+:root:not([data-window-focus='away'])
+  .commits:not(:has(.git-details :is(textarea, input):focus))
+  .commit.on {
+  --muted: var(--primary-text);
+  --text: var(--primary-text);
+  --lane-0: var(--primary-text);
+  --lane-1: var(--primary-text);
+  --lane-2: var(--primary-text);
+  --lane-3: var(--primary-text);
+  --lane-4: var(--primary-text);
+  --lane-5: var(--primary-text);
+  --lane-6: var(--primary-text);
+  --chip: rgb(255 255 255 / 0.2);
+  --chip-text: var(--primary-text);
+
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+/* Comparing, the row the keys are on is not picked yet. */
+.commit.cursor:not(.on) {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
+}
+
+/* A row the search found. */
+.commit.matched .commit-subject {
+  text-decoration: underline;
+  text-decoration-color: var(--warning);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.commit.on.matched .commit-subject {
+  text-decoration-color: currentcolor;
+}
+
+/* A row gone to from the branches. */
+.commit.flash {
+  animation: commit-flash 1.2s ease-out;
+}
+
+@keyframes commit-flash {
+  from {
+    background: color-mix(in srgb, var(--text) 18%, transparent);
+  }
 }
 
 /* A row not read yet: its outlines pulse (ui/loading.css), still without motion. */
 .loading-bar {
   height: 8px;
   border-radius: 4px;
-  background: var(--raised);
+  background: var(--fill-2);
   animation: outline-pulse 1.4s ease-in-out infinite;
 }
 
@@ -145,278 +254,123 @@
   }
 }
 
-.sha-bar {
-  width: 56px;
-}
-
 .subject-bar {
   width: 40%;
 }
 
-.listing {
-  margin: 8px 0;
+.sha-bar {
+  width: 52px;
+  margin-left: 10px;
 }
 
-/* ---- compare mode (V13) ------------------------------------------------------------- */
+/* Beside its details, or in a small window: no author, the subject keeps that room. */
+@container git-rows (max-width: 640px) {
+  .commits-columns,
+  .commit {
+    grid-template-columns:
+      var(--graph) minmax(0, 1fr) calc(var(--size-small) * 6)
+      calc(var(--size-small) * 8.4);
+  }
 
-/* Outlined, filled when on: a mode, meant to be found (V12). */
-.compare-mode {
-  display: inline-flex;
-  margin-left: auto;
-  align-items: center;
-  gap: 6px;
-  height: var(--height-control);
-  padding: 0 6px 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--input-bg);
-  box-shadow: var(--shadow-lift);
-  color: var(--text);
-  font-size: var(--size-small);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
+  .commits-columns > .commit-author,
+  .commit > .commit-author {
+    display: none;
+  }
 }
 
-.compare-mode:hover {
-  background: var(--hover);
-}
-
-/* A mode, meant to be found (V12): on, it takes the primary's fill. */
-.compare-mode[aria-pressed='true'] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-text);
-}
-
-.compare-mode kbd {
-  padding: 0 4px;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--size-caption);
-  font-weight: normal;
-  line-height: calc(var(--size-caption) + 3px);
-}
-
-/* The header's actions, at its right: "Start a workspace" (V18), then Compare mode. */
-.commits-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-/* Out of compare mode a click selects: the cursor row is the selection, and shows it as the
-   sidenav does, without the compare cursor's ring (V37: a bright box around the whole row). */
-.commits:not(.comparing) .commit.cursor {
-  background: var(--selected);
-  box-shadow: none;
-}
-
-.commits-error {
-  margin: 8px 16px;
-}
-
-/* ---- checkout (V11) ------------------------------------------------------------------ */
-
-/* A row's menu: a square as tall as the row, WCAG 2.2's 24 px target (V87b; 20 px in V85). */
-.commit-menu {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--height-row);
-  height: var(--height-row);
-  visibility: hidden;
-  padding: 0;
-  border-radius: 4px;
-  color: var(--muted);
-}
-
-.commit-menu:hover {
-  color: var(--text);
-}
-
-.commit:hover .commit-menu,
-.commit.cursor .commit-menu {
-  visibility: visible;
-}
-
-.checkout-notice {
-  margin: 8px 16px;
-  color: var(--ok);
-}
-
-.commit-sha {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-/* The subject and the row's badges share the room, the subject 3 parts to a badge's 1 (their
-   text, padding apart), none wider than its text; what is left goes after the subject, so the
-   badges stay at the row's end.
-   Badges at their whole width first left the subject a letter or none at 1,440 px with the
-   details pane open (fix/hive-turn-end-flaky-tests-verdict). */
-.commit-subject {
-  flex: 3 1 0;
-  min-width: 0;
-  max-width: max-content;
-  margin-right: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.commit > .ref {
-  flex: 1 1 0;
-  max-width: max-content;
-}
-
-/* HEAD stands out (V11): its badge weighs as much as the subject. */
-.commit > .ref-head {
-  flex-grow: 3;
-}
+/* ---- a branch, a tag, a commit by name: a chip (the table, the menus, a workspace's head) ---- */
 
 .ref {
-  /* Badges shrink before the author and date leave the row (V10b: the branches panel takes
-     260 px of it). */
+  display: inline-block;
   min-width: 0;
+  padding: 0 7px;
   overflow: hidden;
+  border-radius: 5px;
+  background: var(--chip, var(--fill-2));
+  color: var(--chip-text, var(--text));
+  font: var(--size-caps) / calc(var(--size-caps) + 7px) var(--sans);
+  font-variant-numeric: normal;
   text-overflow: ellipsis;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font: 500 var(--size-caption) / calc(var(--size-caption) + 5px) var(--sans);
   white-space: nowrap;
 }
 
-/* HEAD stands out (V11): its badge in the success tint ("HEAD → main"; V31c, was solid), a
-   tinted row with a bold subject, a ringed dot. The edge is a shadow: badges keep one height. */
+/* The branch checked out. */
 .ref-head {
-  background: color-mix(in srgb, var(--added) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--added) 30%, transparent);
-  color: var(--added);
-  font-weight: 600;
-}
-
-.commit.head {
-  background: color-mix(in srgb, var(--added) 7%, transparent);
-}
-
-.commit.head .commit-subject {
-  font-weight: 600;
-}
-
-.graph .head-ring {
-  fill: none;
-  stroke: var(--added);
-  stroke-width: 2.5;
-}
-
-.head-chip {
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--added) 30%, transparent);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--added) 12%, transparent);
-  color: var(--added);
-  font: 600 var(--size-caption) var(--sans);
-  cursor: pointer;
-}
-
-.ref-branch {
-  color: var(--text);
-}
-
-.ref-tag {
-  color: var(--modified);
-}
-
-.ref-remote {
-  color: var(--muted);
+  background: var(--chip, var(--accent-soft));
+  color: var(--chip-text, var(--accent));
 }
 
 .ref-commit {
   font-family: var(--mono);
 }
 
-.ref-more {
-  color: var(--muted);
-}
-
-.commit-author,
-.commit-date {
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.commit-author {
+.commit-refs,
+.git-details-refs {
+  display: flex;
+  gap: 5px;
   min-width: 0;
-  max-width: 12em;
+}
+
+.commit-refs {
+  flex: 0 1 auto;
+  max-width: 50%;
+}
+
+.commit-refs > .ref,
+.git-details-refs > .ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* "+6": the others, named in its tip. */
+.commit-refs > .ref-more {
+  flex: none;
+}
+
+.ref > .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.ref-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.commit-date {
-  flex: none;
-  width: 8.5em;
-  text-align: right;
+/* What a branch's workspace does stands beside the branch, at the left; where there is no room for
+   the branches, in its chip. */
+.commit-refs .workspace-mark {
+  display: none;
 }
 
-.compare-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
-  background: var(--panel);
-  border-top: 1px solid var(--line);
+@container git-page (max-width: 707px) {
+  .commit-refs .workspace-mark {
+    display: inline-flex;
+  }
+
+  .commit-refs .workspace-mark .icon {
+    width: 11px;
+    height: 11px;
+  }
 }
 
-.compare-label {
-  flex: 1;
-}
+/* ---- a branch's review (V15, V16) ---- */
 
-.compare-pair {
-  font-family: var(--mono);
-}
-
-.compare-pair .fork-sha {
-  font: inherit;
-}
-
-.compare-diverged {
-  color: var(--muted);
-}
-
-/* ---- branch reviews (V15) -------------------------------------------------------------- */
-
-/* On a reviewed branch's badge, a filled chip: "+2" commits since the review (the blue of their
-   dot), else "✓" approved, "✗" changes requested, "…" in progress. A glyph in the badge's own
-   colour read as part of the name. */
+/* After a reviewed branch's name: "+2" commits since the review, "✓" approved, "✗" changes requested,
+   "…" in progress, in its colour. */
 .ref-review {
-  --review-tone: var(--context);
-  display: inline-block;
-  min-width: 14px;
-  margin-left: 5px;
-  padding: 0 3px;
-  border-radius: 9999px;
-  background: var(--review-tone);
-  color: var(--panel);
+  flex: none;
+  color: var(--chip-text, var(--review-tone, var(--muted)));
   font-size: var(--size-caps);
-  font-weight: 700;
-  line-height: calc(var(--size-caps) + 2px);
-  text-align: center;
-  vertical-align: 1px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .ref-review-since {
-  --review-tone: var(--moved);
+  --review-tone: var(--info);
 }
 
 .ref-review-approved {
@@ -427,23 +381,89 @@
   --review-tone: var(--error);
 }
 
-/* Before the subject of a commit added to a reviewed branch since its review. */
+/* A commit added to a reviewed branch since its review. */
 .review-new {
   flex: none;
   width: 7px;
   height: 7px;
-  margin-right: -4px;
   border-radius: 50%;
-  background: var(--moved);
+  background: var(--chip-text, var(--info));
 }
 
-/* A row gone to from the panel. */
-.commit.flash {
-  animation: commit-flash 1.2s ease-out;
+/* ---- compare mode (V13) ---- */
+
+/* Picked or not: a box as a form's, first in the row. */
+.commit-pick {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+  border-radius: 5px;
+  background: var(--fill-2);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-@keyframes commit-flash {
-  from {
-    background: color-mix(in srgb, var(--text) 18%, transparent);
-  }
+.commit.picked .commit-pick {
+  background: var(--primary-text);
+  box-shadow: none;
+}
+
+.commit.picked .commit-pick::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: var(--primary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* What Compare will compare, and its buttons: the table's foot. In a narrow pane the buttons go
+   under the words. */
+.compare-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--height-foot);
+  padding: 7px var(--pad);
+  border-top: 1px solid var(--line);
+  font-size: var(--size-small);
+}
+
+.compare-label {
+  display: flex;
+  flex: 1 1 300px;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  min-width: 0;
+}
+
+.compare-buttons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Why the last one could not start: a line above. */
+.compare-bar > .error {
+  flex: 1 0 100%;
+  order: -1;
+}
+
+.compare-pair,
+.compare-pair .fork-sha {
+  font: var(--size-caption) var(--mono);
+}
+
+.compare-diverged {
+  color: var(--muted);
+}
+
+/* A write or a read refused, over what it was about (Settings and the Monitor too). */
+.commits-error {
+  margin: 8px var(--pad);
 }

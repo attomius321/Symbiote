@@ -44,7 +44,6 @@
 @import './history/HistoryPage.css';
 @import './history/GraphCell.css';
 @import './history/RowMenu.css';
-@import './history/CheckoutDialog.css';
 @import './history/BranchesPanel.css';
 @import './history/GitPage.css';
 @import './workspaces/StartPage.css';

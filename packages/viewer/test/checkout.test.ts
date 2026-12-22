@@ -5,6 +5,7 @@ import {
   checkedOut,
   checkoutChoices,
   changesNote,
+  tagChoice,
   type Head,
 } from '../src/history/checkout.js';
 
@@ -137,7 +138,7 @@ describe('checkoutChoices', () => {
 
   it("names each target as the row's badges do, then says what it is and does", () => {
     const entries = (c: Commit) =>
-      checkoutChoices(c, REFS, ON_MAIN).map(({ ref, note }) => `${ref.kind}:${ref.name} · ${note}`);
+      checkoutChoices(c, REFS, ON_MAIN).map(({ ref, note }) => `${ref.kind}:${ref.name}, ${note}`);
     expect(
       entries(
         commit('a', [
@@ -145,7 +146,7 @@ describe('checkoutChoices', () => {
           { kind: 'branch', name: 'main' },
         ]),
       ),
-    ).toEqual(['branch:main · branch', 'commit:aaaaaaa · this commit · detached HEAD']);
+    ).toEqual(['branch:main, branch', 'commit:aaaaaaa, this commit, detached HEAD']);
     expect(
       entries(
         commit('d', [
@@ -155,15 +156,15 @@ describe('checkoutChoices', () => {
         ]),
       ),
     ).toEqual([
-      'remote:origin/new · remote · creates branch new',
-      'remote:origin/topic · remote',
-      'tag:v1 · tag · detached HEAD',
-      'commit:ddddddd · this commit · detached HEAD',
+      'remote:origin/new, remote, creates branch new',
+      'remote:origin/topic, remote',
+      'tag:v1, tag, detached HEAD',
+      'commit:ddddddd, this commit, detached HEAD',
     ]);
     // A remote branch whose local branch is elsewhere: the local branch is what is checked out.
     expect(entries(commit('g', [{ kind: 'remote', name: 'origin/old' }]))).toEqual([
-      'branch:old · branch · tracks origin/old',
-      'commit:ggggggg · this commit · detached HEAD',
+      'branch:old, branch, tracks origin/old',
+      'commit:ggggggg, this commit, detached HEAD',
     ]);
   });
 
@@ -183,7 +184,7 @@ describe('branchChoice (V66d: a double-click in the branches panel)', () => {
     expect(branchChoice('main', REFS, ON_MAIN)?.disabled).toBe('checked out');
     expect(branchChoice('origin/new', REFS, ON_MAIN)).toMatchObject({
       target: { kind: 'remote', name: 'origin/new' },
-      note: 'remote · creates branch new',
+      note: 'remote, creates branch new',
     });
     expect(branchChoice('origin/wip', REFS, ON_MAIN)?.label).toBe(
       'Check out branch wip (tracks origin/wip)',
@@ -192,6 +193,18 @@ describe('branchChoice (V66d: a double-click in the branches panel)', () => {
       'a local branch topic exists and does not track origin/topic',
     );
     expect(branchChoice('nope', REFS, ON_MAIN)).toBeNull();
+  });
+});
+
+describe('tagChoice (V119: a double-click on a tag of the pane)', () => {
+  it("checks out the tag's commit, detached, as the row menu does", () => {
+    expect(tagChoice('v1', REFS, ON_MAIN)).toMatchObject({
+      label: 'Check out tag v1 (detached HEAD)',
+      ref: { kind: 'tag', name: 'v1' },
+      note: 'tag, detached HEAD',
+      target: { kind: 'tag', name: 'v1' },
+    });
+    expect(tagChoice('v2', REFS, ON_MAIN)).toBeNull();
   });
 });
 

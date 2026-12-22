@@ -6,7 +6,7 @@ export interface MenuChoice {
   /** The entry as a sentence: its accessible name. */
   label: string;
   ref: { kind: 'branch' | 'remote' | 'tag' | 'commit'; name: string };
-  /** After the name: what it is and what choosing it does ("tag · detached HEAD"). */
+  /** After the name: what it is and what choosing it does ("tag, detached HEAD"). */
   note: string;
   /** Why it cannot be chosen. */
   disabled?: string;
@@ -65,7 +65,7 @@ export function checkoutChoices(commit: Commit, refs: RefList, head: Head): Chec
       choices.push({
         label: `Check out ${remote.name} as ${remote.branch}`,
         ref: { kind: 'remote', name: remote.name },
-        note: `remote · creates branch ${remote.branch}`,
+        note: `remote, creates branch ${remote.branch}`,
         target,
         what: `Creates the branch ${remote.branch} at ${at}, tracking ${remote.name}, and checks it out.`,
       });
@@ -82,7 +82,7 @@ export function checkoutChoices(commit: Commit, refs: RefList, head: Head): Chec
       choices.push({
         label: `Check out branch ${local.name} (tracks ${remote.name})`,
         ref: { kind: 'branch', name: local.name },
-        note: `branch · tracks ${remote.name}`,
+        note: `branch, tracks ${remote.name}`,
         target,
         what: `Checks out the branch ${local.name}, at ${shortSha(local.sha)}, which tracks ${remote.name}.`,
         ...current(local.name),
@@ -94,7 +94,7 @@ export function checkoutChoices(commit: Commit, refs: RefList, head: Head): Chec
       choices.push({
         label: `Check out tag ${ref.name} (detached HEAD)`,
         ref: { kind: 'tag', name: ref.name },
-        note: 'tag · detached HEAD',
+        note: 'tag, detached HEAD',
         target: { kind: 'tag', name: ref.name },
         what: `Detaches HEAD at ${at} (tag ${ref.name}): ${DETACHED}`,
       });
@@ -103,7 +103,7 @@ export function checkoutChoices(commit: Commit, refs: RefList, head: Head): Chec
   choices.push({
     label: 'Check out this commit (detached HEAD)',
     ref: { kind: 'commit', name: at },
-    note: 'this commit · detached HEAD',
+    note: 'this commit, detached HEAD',
     target: { kind: 'commit', sha: commit.sha },
     what: `Detaches HEAD at ${at}: ${DETACHED}`,
     ...(head.branch === null && head.head === commit.sha ? { disabled: 'checked out' } : {}),
@@ -130,6 +130,21 @@ export function branchChoice(name: string, refs: RefList, head: Head): CheckoutC
   };
   const [choice] = checkoutChoices(tip, refs, head);
   return choice?.ref.kind === 'commit' ? null : (choice ?? null);
+}
+
+/** The same for a tag of the pane (V119): its commit, detached; null for a name with no tag. */
+export function tagChoice(name: string, refs: RefList, head: Head): CheckoutChoice | null {
+  const tag = refs.tags.find((t) => t.name === name);
+  if (!tag) return null;
+  const at: Commit = {
+    sha: tag.sha,
+    parents: [],
+    author: '',
+    date: '',
+    subject: '',
+    refs: [{ kind: 'tag', name }],
+  };
+  return checkoutChoices(at, refs, head)[0] ?? null;
 }
 
 /** What happens to local changes, or why no checkout can run now; null with neither. */

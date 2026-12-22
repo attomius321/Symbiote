@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { showGraph, serveDiverged, wholeFirst, type RunningDiverged } from './symbiote.js';
+import { compareBar, startComparing } from './git-page.js';
 
 // V10c: two picks on lines that diverged are compared from their fork point, as a pull request
 // shows a branch: what head's side adds, never the other side's work as reverted.
@@ -22,7 +23,7 @@ const symbol = (page: Page, name: string) =>
 
 async function pickBoth(page: Page, url: string) {
   await page.goto(url);
-  await page.getByRole('button', { name: 'Compare mode' }).click();
+  await startComparing(page);
   await row(page, 'Add half').click();
   await row(page, 'Change square').click();
 }
@@ -40,7 +41,7 @@ test.describe('with main checked out', () => {
     const { fork, main, topic } = symbiote;
     await pickBoth(page, `${symbiote.url}git`);
     await expect(page.locator('.compare-label')).toHaveText(
-      `${short(fork)} → ${short(topic)} · 2 commits · diverged from ${short(main)}: its 2 commits since the fork are not in this diff`,
+      `${short(fork)} → ${short(topic)}, 2 commits Diverged from ${short(main)}: its 2 commits since the fork are not in this diff`,
     );
     // The fork point is ringed, and a click away.
     await expect(page.locator('.fork-ring')).toHaveCount(1);
@@ -65,7 +66,7 @@ test.describe('with main checked out', () => {
     await pickBoth(page, `${symbiote.url}git`);
     await page.getByRole('button', { name: 'Swap' }).click();
     await expect(page.locator('.compare-label')).toHaveText(
-      `${short(fork)} → ${short(main)} · 2 commits · diverged from ${short(topic)}: its 2 commits since the fork are not in this diff`,
+      `${short(fork)} → ${short(main)}, 2 commits Diverged from ${short(topic)}: its 2 commits since the fork are not in this diff`,
     );
     await page.getByRole('button', { name: 'Compare', exact: true }).click();
     await expect(page).toHaveURL(`${symbiote.url}diff/${fork}..${main}/`);
@@ -75,13 +76,29 @@ test.describe('with main checked out', () => {
     await expect(symbol(page, 'twice')).toHaveCount(0);
   });
 
+  test('a narrow window puts the buttons under the words, on one line (V119)', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await pickBoth(page, `${symbiote.url}git`);
+    const label = (await page.locator('.compare-label').boundingBox())!;
+    const tops = await Promise.all(
+      ['Swap', 'Clear', 'Cancel', 'Compare'].map(async (name) => {
+        const button = compareBar(page).getByRole('button', { name, exact: true });
+        return (await button.boundingBox())!.y;
+      }),
+    );
+    expect(new Set(tops).size).toBe(1);
+    expect(tops[0]).toBeGreaterThanOrEqual(label.y + label.height);
+    // The commits compared on a line of their own, what is left out under them: three at most.
+    expect(label.height).toBeLessThan(64);
+  });
+
   test('compares a commit and its ancestor as before: no fork point, no Swap', async ({ page }) => {
     await page.goto(`${symbiote.url}git`);
-    await page.getByRole('button', { name: 'Compare mode' }).click();
+    await startComparing(page);
     await row(page, 'Add twice').click();
     await row(page, 'Add square').click();
     await expect(page.locator('.compare-label')).toHaveText(
-      `${short(symbiote.fork)} → ${short((await row(page, 'Add twice').locator('.commit-sha').textContent()) ?? '')} · 1 commit`,
+      `${short(symbiote.fork)} → ${short((await row(page, 'Add twice').locator('.commit-sha').textContent()) ?? '')}, 1 commit`,
     );
     await expect(page.locator('.fork-ring')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Swap' })).toHaveCount(0);
@@ -99,7 +116,7 @@ test.describe('with the branch checked out', () => {
     const { fork, main, topic } = symbiote;
     await pickBoth(page, `${symbiote.url}git`);
     await expect(page.locator('.compare-label')).toHaveText(
-      `${short(fork)} → ${short(topic)} · 2 commits · diverged from ${short(main)}: its 2 commits since the fork are not in this diff`,
+      `${short(fork)} → ${short(topic)}, 2 commits Diverged from ${short(main)}: its 2 commits since the fork are not in this diff`,
     );
     await expect(page.locator('.compare-diverged')).toHaveAttribute(
       'data-tip',

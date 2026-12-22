@@ -1,14 +1,13 @@
-// The file shown in the rows' place (V70): its head — the path, what changed, its lines, Open in
-// VS Code (`o`) and back to the rows (Esc) — over its diff, as tall as the rows' card. Its diff,
+// The file shown in the rows' place (V70): its strip — back to the rows (Esc), the path, what
+// changed, its lines, Open in VS Code (`o`) — over its diff, as tall as the commits' pane. Its diff,
 // its history or its blame (decision 643); an uncommitted file's lines staged (642).
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { FileCommit, WorkspaceFileChange } from '@symbiote/core';
 import { GitDiff, type Staging } from './GitDiff.js';
 import { FileBlameView, FileHistory } from './FileLog.js';
-import { OpenIcon } from '../diff/OpenIcon.js';
 import { Lines } from '../workspaces/ChangesPanel.js';
 import { linesOf, splitPath, statusWords } from '../workspaces/changes.js';
-import { CloseIcon } from '../ui/icons.js';
+import { BackIcon, ChevronIcon, EditorIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 
 /** The Open in VS Code button's id: `o` clicks it, as on the Files page. */
@@ -72,10 +71,28 @@ export function GitFile({
   return (
     <section className="git-shown" aria-label={`Changes to ${file.path}`}>
       <header className="card-head git-shown-head">
-        {/* Its name, then its folder, cut when narrow, as the pane's rows. */}
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Back to the commits"
+          {...tip('Back to the commits', { keys: 'Esc' })}
+          onClick={onClose}
+        >
+          <BackIcon />
+        </button>
+        {/* Its folders, then its name (V119: as a review's file); the folders are cut when narrow. */}
         <h2 className="git-shown-path" {...tip(file.path, { code: true })}>
+          {folder && (
+            <span className="git-shown-folder">
+              {folder.split('/').map((part, i) => (
+                <Fragment key={i}>
+                  {part}
+                  <ChevronIcon open={false} />
+                </Fragment>
+              ))}
+            </span>
+          )}
           <span className="git-shown-name">{name}</span>
-          {folder && <span className="git-shown-folder">{folder}</span>}
         </h2>
         <span className="git-shown-words">{status}</span>
         {side && <span className="git-shown-side">{side}</span>}
@@ -84,7 +101,7 @@ export function GitFile({
         ) : (
           lines && <Lines added={file.added ?? 0} removed={file.removed ?? 0} />
         )}
-        <span className="git-shown-tail">
+        <span className="end">
           <span className="scopes git-shown-views" role="group" aria-label="Show">
             {VIEWS.map((v) => (
               <button
@@ -102,29 +119,17 @@ export function GitFile({
           <button
             id={OPEN_FILE_ID}
             type="button"
-            className="open-editor"
+            className="icon-button"
             aria-label="Open in VS Code"
-            {...tip("Its diff in VS Code's diff editor", { keys: 'o' })}
+            {...tip("Open in VS Code\nIts diff, in VS Code's diff editor", { keys: 'o' })}
             onClick={open}
           >
-            <OpenIcon />
-            {/* Its words go when the card is narrow: the icon and its tip stay. */}
-            <span className="git-open-words">Open in VS Code</span>
-            <kbd aria-hidden="true">o</kbd>
-          </button>
-          <button
-            type="button"
-            className="close"
-            aria-label="Back to the commits"
-            {...tip('Back to the commits', { keys: 'Esc' })}
-            onClick={onClose}
-          >
-            <CloseIcon />
+            <EditorIcon />
           </button>
         </span>
       </header>
       {note && (
-        <p className={`open-note git-shown-note${note.error ? ' open-error' : ''}`} role="status">
+        <p className={note.error ? 'git-shown-note error' : 'git-shown-note'} role="status">
           {note.text}
         </p>
       )}

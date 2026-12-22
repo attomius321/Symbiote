@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { serveCommits, type RunningCommits } from './symbiote.js';
+import { startComparing } from './git-page.js';
 
 // SC1 (decision 930): the page writes with the key it traded the opened address's token for. A
 // tab opened on the bare address (a bookmark, a second browser) reads, and says "Open from
@@ -18,7 +19,7 @@ const notice = (page: Page) => page.getByRole('alert').filter({ hasText: 'Open f
 
 /** Compares "Add half" with its parent: a write (`POST /api/diffs`). */
 async function compare(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Compare mode' }).click();
+  await startComparing(page);
   await page.locator('.commit', { hasText: 'Add half' }).click();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
 }

@@ -1,98 +1,142 @@
-/* ---- Git (V66): the details pane, the uncommitted row, the header's remotes and search ---- */
+/* ---- the Git page: its toolbar's parts, a commit's details, the uncommitted changes, the file shown,
+   its dialogs (V66; V119, decision 1254) --------------------------------------------------------- */
 
-/* The details' toggle in the head, beside the remotes: a pane shown, not a mode. */
-.details-toggle[aria-pressed='true'] {
-  border-color: var(--line);
-  background: var(--selected);
-  color: var(--text);
+/* ---- the toolbar: the remotes (V66e), the field that finds a commit (V66f) ---- */
+
+/* The field gives way before the title does. */
+.git-bar .page-actions {
+  flex: 0 1 auto;
 }
 
-/* While the pane's edge is dragged, nothing else takes the pointer. */
+.git-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.git-pull {
+  display: inline-flex;
+  position: relative;
+}
+
+.git-pull-menu {
+  right: auto;
+  left: 0;
+  transform-origin: 20% 0;
+}
+
+/* How many it found and the one shown, in the field's end. */
+.git-find.counted {
+  padding-right: 64px;
+}
+
+.git-find-count {
+  position: absolute;
+  right: 12px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* In a small window the field is its icon until it has the focus or words, which then take the pop-up's
+   room; the branch's line is the last to go. */
+@container git-page (max-width: 640px) {
+  .git-bar .page-title {
+    min-width: 40px;
+  }
+
+  .git-bar .find-field:not(:has(> input:is(:focus, :not(:placeholder-shown)))) {
+    flex: none;
+    width: 34px;
+    min-width: 0;
+  }
+
+  .git-bar .find-field > input:not(:focus):placeholder-shown {
+    padding: 0;
+    cursor: default;
+  }
+
+  .git-bar .find-field > input:not(:focus)::placeholder {
+    color: transparent;
+  }
+
+  .git-bar .find-field:has(> input:is(:focus, :not(:placeholder-shown))) {
+    flex: none;
+    width: 170px;
+  }
+
+  .git-bar:has(.git-find:is(:focus, :not(:placeholder-shown))) .git-scope {
+    display: none;
+  }
+}
+
+@container git-page (max-width: 560px) {
+  .git-bar .page-line {
+    display: none;
+  }
+}
+
+/* ---- the details: beside the commits, or under them (Settings, "Commit details") ---- */
+
+/* While their edge is dragged, nothing else takes the pointer. */
 .commits-main.resizing {
   cursor: col-resize;
   user-select: none;
 }
 
-/* The rows' card and the details pane: side by side, or the pane under the rows (Settings →
-   Appearance). Beside them only while the rows keep 400 px: the body is a container, so the
-   sidenav's and the branches panel's widths count (at 1,280 px the rows had 320 px, their
-   subjects none). 1,120 px of body since fix/small-fixes: the branches 300, the rows 400, the
-   details 400 and two gaps (1,040 before, the branches 260 and the details 360). */
-.commits-body {
-  container: git-body / inline-size;
-}
-
-.commits-main {
-  /* 400 px at first (360 before fix/small-fixes). */
-  --details-width: 400px;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-}
-
-.commits-main > .commits-card {
-  /* The file shown (V70) covers it. */
-  position: relative;
-  min-width: 0;
-  container: git-rows / inline-size;
-}
-
-/* Rows narrowed by the pane beside them: the subject keeps the author's room (at 1,440 px the
-   subjects showed a letter or two). */
-@container git-rows (max-width: 640px) {
-  .commit-author {
-    display: none;
-  }
-}
-
-.commits-main.below {
-  flex-direction: column;
-  gap: 0px;
-}
-
+/* Beside the commits: the window's inspector. Narrowed before the commits are, down to 300 px. */
 .git-details {
-  /* Narrowed before the rows are, down to 300 px. */
+  display: flex;
   flex: 0 1 var(--details-width);
+  flex-direction: column;
   min-width: 300px;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-left: 1px solid var(--line-side);
+  background: var(--inspector);
+  container: git-details / inline-size;
 }
 
-/* Under the rows, the rows keep 180 px (their header and four rows) in a short window. */
+/* Under them: a pane of the page, 252 px high as drawn, a third of a tall window; the commits keep
+   their head and five rows. */
+.commits-main.below {
+  flex-direction: column;
+}
+
 .commits-main.below > .commits-card {
   min-height: 180px;
 }
 
-.commits-main.below .git-details {
-  flex: 0 1 42%;
+.commits-main.below > .git-details {
+  flex: 0 1 max(252px, 28%);
   min-width: 0;
-  min-height: 0;
+  border-top: 1px solid var(--line);
+  border-left: 0;
+  background: var(--page);
 }
 
 .commits-main.below > .resizer {
   display: none;
 }
 
-@container git-body (max-width: 1120px) {
+/* Beside the branches (300 px) and the details (400) the commits would have fewer than 420: the
+   details go under them (fix/small-fixes). The same rules as `.below`. */
+@container git-page (max-width: 1120px) {
   .commits-main {
     flex-direction: column;
-    gap: 0px;
   }
 
   .commits-main > .commits-card {
     min-height: 180px;
   }
 
-  .commits-main .git-details {
-    flex: 0 1 42%;
+  .commits-main > .git-details {
+    flex: 0 1 max(252px, 28%);
     min-width: 0;
-    min-height: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    background: var(--page);
   }
 
   .commits-main > .resizer {
@@ -100,63 +144,54 @@
   }
 }
 
-/* The pane's head: as tall as the rows' header beside it, on the card's chrome. */
+/* The scrollbar takes 10 of the 18 px at its right, there or not. */
+.git-details-body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 8px 24px 18px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+
+/* The commit's subject, whole however long, and what one does with it. */
 .git-details-head {
-  align-items: center;
-  gap: 8px 12px;
-  padding: 4px 8px 4px var(--pad);
-  background: var(--panel);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 .git-details-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  font-size: var(--size-body);
+  padding: 3px 0;
+  font-size: var(--size-title);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.git-details-summary {
-  font-size: var(--size-small);
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .git-details-action {
   flex: none;
 }
 
-.git-details-fold {
-  flex: none;
-}
-
-.git-details-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 12px 16px 24px;
-}
-
-.git-details-hint {
-  margin: 16px;
-}
-
+/* The rest of its message. */
 .git-details-message {
-  margin: 0 0 16px;
-  font: var(--size-body) / 1.5 var(--sans);
+  margin: 6px 0 0;
+  font-size: var(--size-small);
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-/* Commit, Author, Parents: names on the left, as a form's labels. */
+/* Commit, Author, Parent. */
 .git-details-facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px 16px;
-  margin: 0 0 16px;
+  grid-template-columns: minmax(56px, max-content) minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 8px 0 0;
   font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }
 
 .git-details-facts dt {
@@ -169,139 +204,290 @@
 }
 
 .git-details-facts code {
-  font-size: var(--size-small);
+  font: var(--size-caption) var(--mono);
 }
 
-.git-copy,
-.git-parent {
-  margin-left: 8px;
-  font-size: var(--size-small);
+.git-parent + .git-parent {
+  margin-left: 10px;
 }
 
-.git-parent:first-child {
-  margin-left: 0;
+/* Copies the whole SHA; no taller than its line. */
+.git-copy {
+  width: var(--height-row);
+  height: var(--height-row);
+  margin: -4px 0 -4px 4px;
+  padding: 0;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.git-copy .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .git-details-refs {
-  display: flex;
   flex-wrap: wrap;
-  gap: 4px;
 }
 
+/* "2 files", their lines. */
 .git-details-part {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 0 6px;
+  align-items: baseline;
+  gap: 6px;
+  margin: 14px 0 6px;
   font-size: var(--size-small);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  line-height: calc(var(--size-small) + 6px);
 }
 
-.git-details-part .muted {
-  font-weight: normal;
+.git-details-part > .changes-lines {
+  font-size: inherit;
 }
 
-.git-part-action {
-  margin-left: auto;
+.git-details-part > .muted {
+  font-weight: 400;
+}
+
+/* A file's row: its wash reaches past its words, which keep the pane's edge. */
+.git-files .changes-file {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+
+.git-files .changes-file:hover {
+  background: var(--hover);
+}
+
+/* The one shown in the commits' place. */
+.git-files .changes-file[aria-current] {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
+}
+
+.git-details .changes-empty {
+  margin: 4px 0;
+  color: var(--muted);
   font-size: var(--size-small);
-  font-weight: normal;
 }
 
-.git-details-note {
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--modified) 40%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--modified) 10%, transparent);
+.git-details-body > .changes-empty {
+  margin-top: 14px;
+}
+
+/* Nothing picked: a line in the middle. */
+.git-details-hint {
+  padding: 24px;
+  font-size: var(--size-small);
+}
+
+/* ---- the uncommitted changes (V66c): the message, Staged and Changes ---- */
+
+/* How many, beside the name, or under it where the pane is narrow. */
+.git-details-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  min-width: 0;
+}
+
+.git-details-name > .git-details-title {
+  flex: none;
+  max-width: 100%;
+}
+
+.git-details-summary {
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+/* A merge, a rebase or the like in progress (decision 636): what it is, what to do, Continue or
+   Abort. The sign has the colour. */
+.git-operation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--size-small);
+}
+
+.git-operation > .icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+}
+
+.git-operation-words {
+  flex: 1 1 200px;
+}
+
+.git-operation p {
+  margin: 0;
+  line-height: calc(var(--size-small) + 6px);
+}
+
+.git-operation-title {
+  font-weight: 600;
+}
+
+.git-operation-note {
+  color: var(--muted);
+}
+
+.git-operation-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* The message over the files; beside them where the pane is wide. */
+.git-changes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px 24px;
+  margin-top: 10px;
+}
+
+.git-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px 24px;
+  align-content: start;
+}
+
+@container git-details (min-width: 620px) {
+  .git-changes {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+@container git-details (min-width: 900px) {
+  .git-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.git-commit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.git-commit-message {
+  width: 100%;
+  max-height: 40vh;
+  font-family: var(--sans);
+}
+
+.git-commit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.git-commit-amend,
+.git-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--size-small);
 }
 
 .git-details-error {
-  margin: 8px 0 0;
-  font-size: var(--size-small);
-  white-space: pre-wrap;
-}
-
-/* A file and its Stage or Unstage, on one line. */
-.git-file {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.git-file > .changes-file {
-  flex: 1;
-  min-width: 0;
-}
-
-.git-file-action {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  font-size: var(--size-body);
-  line-height: 1;
-}
-
-.git-diff {
-  margin-top: 4px;
-}
-
-.git-diff .row {
-  grid-template-columns: 3.2em 3.2em 1.4em minmax(0, 1fr);
+  margin: 0;
+  font: var(--size-caption) / 1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.git-diff-note {
-  margin: 4px 0;
-  font-size: var(--size-small);
+/* A file, and what stages it, takes it back or throws it away. */
+.git-file {
+  display: flex;
+  align-items: center;
 }
 
-/* ---- the file shown in the rows' place (V70): over the rows, in their card ---- */
+.git-file > .changes-file {
+  flex: 1;
+  width: auto;
+  margin-right: 0;
+}
 
+.git-file-action {
+  flex: none;
+  width: var(--height-control);
+  color: var(--muted);
+}
+
+.git-file-action:last-child {
+  margin-right: -8px;
+}
+
+.git-file-action .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---- the file shown in the commits' place (V70): over the table and its head ---- */
+
+/* On the page's own ground: the table goes on under it, and glass would show it. */
 .git-shown {
   position: absolute;
   inset: 0;
-  /* Over the rows' header (3). */
   z-index: 4;
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  background: var(--ground);
 }
 
-/* As tall as the pane's head beside it, on the card's chrome. */
 .git-shown-head {
-  align-items: center;
-  gap: 12px;
-  padding: 4px 8px 4px var(--pad);
-  background: var(--panel);
-  font-size: var(--size-small);
+  gap: 10px;
+  padding: 0 8px;
+  font-size: var(--size-caption);
 }
 
+/* Its folders, then its name: the folders give way first, from their end. */
 .git-shown-path {
-  flex: 0 1 auto;
-  min-width: 0;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--size-body);
-  font-weight: 600;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
   white-space: nowrap;
 }
 
-.git-shown-name {
-  flex: none;
-  font-family: var(--mono);
-}
-
 .git-shown-folder {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: normal;
+  font-weight: 400;
+}
+
+.git-shown-folder .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 3px;
+}
+
+.git-shown-name {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 
@@ -312,291 +498,87 @@
   white-space: nowrap;
 }
 
-/* Beside the pane the card is narrow: the pane's row has the status's letter; the side stays.
-   With Diff, History and Blame in the head too, Open in VS Code is its icon, the folder (the path
-   is in the tip) and the lines (the pane's row has them) go, the gaps close up and the name gives
-   way last, cut. */
+.git-shown-head > .end {
+  flex: none;
+  gap: 8px;
+}
+
+.git-shown-views {
+  height: var(--height-control);
+  font-size: var(--size-caption);
+}
+
+.git-shown-views .scope {
+  height: 24px;
+  padding: 0 11px;
+}
+
+/* Beside the details, narrow: what the details' row says too goes (its status, its lines), then the
+   folders; which side it is stays. */
 @container git-rows (max-width: 640px) {
   .git-shown-words,
   .git-shown-folder,
-  .git-shown-head .changes-lines,
-  .git-open-words,
-  .git-shown-tail .open-editor kbd {
+  .git-shown-head .changes-lines {
     display: none;
   }
 
-  .git-shown-head,
-  .git-shown-tail {
-    gap: 8px;
-  }
-
-  .git-shown-name {
-    flex: 0 1 auto;
-    min-width: 3ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .git-shown-views .scope {
-    padding: 0 8px;
+    padding: 0 9px;
   }
 }
 
-.git-shown-tail {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.git-shown-tail .close {
-  align-self: center;
-}
-
-/* What Open in VS Code did, a line under the head. */
+/* What Open in VS Code did, a line under the strip. */
 .git-shown-note {
   flex: none;
   margin: 0;
-  padding: 6px 16px;
+  padding: 6px var(--pad);
   border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.git-shown-note.error {
+  color: var(--error);
 }
 
 .git-shown-body {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
   overflow: auto;
-  padding: 12px 16px 24px;
 }
 
-/* The commit box: the message, Amend, Commit. */
-.git-commit {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.git-commit-message {
-  width: 100%;
-  min-height: 72px;
-  max-height: 40vh;
-  font: var(--size-body) / 1.45 var(--sans);
-}
-
-.git-commit-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.git-commit-amend,
-.git-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--size-small);
-  cursor: pointer;
-}
-
-.git-commit-button {
-  margin-left: auto;
-}
-
-/* ---- the uncommitted row (V66c), above the commits, its dot hollow on HEAD's lane ---- */
-
-.commit.working {
-  position: relative;
-  color: var(--muted);
-}
-
-.commit.working .commit-subject {
-  color: var(--text);
-  font-style: italic;
-}
-
-.working-summary {
+/* Its lines, edge to edge. */
+.git-shown-body > .code {
   flex: none;
-  color: var(--muted);
-  font-size: var(--size-small);
-  white-space: nowrap;
-}
-
-.graph .working-dot {
-  fill: var(--panel);
-  stroke: var(--muted);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 2;
-}
-
-.graph .working-line {
-  stroke: var(--muted);
-  stroke-dasharray: 2 3;
-}
-
-/* A row a search found. */
-.commit.matched .commit-subject {
-  text-decoration: underline;
-  text-decoration-color: var(--modified);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-
-/* ---- the header's remotes (V66e) and search (V66f) ---- */
-
-.git-sync {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.git-sync-button {
-  min-height: var(--height-control);
-  padding: 0 10px;
-  white-space: nowrap;
-}
-
-.git-count {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.git-pull {
-  position: relative;
-}
-
-.git-pull-menu {
-  left: 0;
-  right: auto;
-}
-
-.git-find {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-}
-
-.git-find input {
-  width: 200px;
-  height: var(--height-control);
-  padding: 0 10px;
-  font-size: var(--size-small);
-}
-
-.git-find-count {
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* ---- the branch and tag dialogs (V66d) ---- */
-
-/* A dialog's field (V66d), in the form's rhythm (V72): its label `--field-label-gap` over it,
-   `--field-gap` from the one before. */
-.git-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--field-label-gap);
-  margin-top: var(--field-gap);
-}
-
-.git-field input,
-.git-field textarea {
-  height: var(--height-control);
-  padding: 0 10px;
-  font-size: var(--size-body);
-}
-
-.git-field textarea {
-  height: auto;
-  padding: 8px 10px;
-}
-
-.git-check {
-  margin-top: 12px;
-}
-
-.dialog-sha {
-  color: var(--muted);
-  font-size: 0.9em;
-  font-weight: normal;
-}
-
-/* ---- more of git (fix/git-page-feature-extend, decisions 636–645) ---------------------- */
-
-/* Stash…, at the uncommitted pane head's right. */
-.git-stash {
-  margin-left: auto;
-}
-
-/* A merge, rebase or the like in progress: what it is, Continue and Abort (636). A state: the
-   note's amber tint. */
-.git-operation {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--modified) 40%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--modified) 10%, transparent);
-}
-
-.git-operation-title {
-  margin: 0;
-  font-weight: 600;
-}
-
-.git-operation-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.git-operation-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-/* The asked write's dialog: a count read as it opens, a choice of ways. */
-.git-ask-more {
-  margin-top: -4px;
-  font-weight: 500;
-}
-
-.git-ask-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
+  min-height: 100%;
+  overflow: visible;
   border: 0;
+  border-radius: 0;
+  background: none;
 }
 
-.git-ask-choices legend {
-  margin-bottom: 6px;
-  padding: 0;
+.git-diff .row {
+  grid-template-columns: 3.4em 3.4em 1.6em minmax(0, 1fr);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-/* The shown file's Diff, History and Blame: the segmented control, small. */
-.git-shown-views .scope {
-  height: 24px;
-  padding: 0 10px;
-}
-
-/* Lines picked in an uncommitted file's diff (642): how many, and Stage them. */
+/* An uncommitted file's lines picked to stage (decision 642): how many, and what does it. */
 .git-picks {
   position: sticky;
-  top: -12px;
+  top: 0;
   z-index: 1;
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin: -12px -16px 8px;
-  padding: 8px 16px;
+  gap: 4px 12px;
+  min-height: var(--height-foot);
+  padding: 7px var(--pad);
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--ground);
   font-size: var(--size-small);
 }
 
@@ -606,22 +588,25 @@
 
 /* A hunk's own Stage, over its first changed line. */
 .git-hunk {
-  padding: 2px 8px;
+  padding: 3px 0 3px 8.4em;
   border-top: 1px solid var(--line);
-  background: var(--panel);
-  font: var(--size-caption) / 1.6 var(--sans);
 }
 
 .git-hunk:first-child {
   border-top: 0;
 }
 
-/* A changed line's mark picks it: a button drawn as the mark. */
+.git-hunk-button {
+  font: var(--size-caption) / 1.5 var(--sans);
+}
+
+/* A changed line's mark picks it: a button drawn as the mark, at the top of a line that wraps. */
 .git-pick {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   padding: 0;
   border: 0;
-  background: inherit;
-  color: var(--muted);
   font: inherit;
   cursor: pointer;
 }
@@ -636,67 +621,76 @@
 }
 
 .git-diff .row.picked {
-  outline: 1px solid var(--selected-line);
-  outline-offset: -1px;
+  box-shadow: inset 0 0 0 1px var(--selected-line);
 }
 
-/* A file's commits (643): a row each, the one shown marked. */
+/* Its commits (decision 643): the table's rows, with no lanes. */
 .git-file-history {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .git-file-commit {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) calc(var(--size-small) * 6) calc(var(--size-small) * 8.4)
+    calc(var(--size-small) * 8.4);
+  align-items: center;
   width: 100%;
-  min-width: 0;
-  padding: 6px 8px;
+  min-height: var(--height-control);
+  padding: 0 0 0 6px;
   border: 0;
-  border-radius: 8px;
   background: none;
   color: var(--text);
+  font-size: var(--size-small);
   text-align: left;
-  cursor: pointer;
 }
 
 .git-file-commit:hover {
   background: var(--hover);
 }
 
-.git-file-commit.current {
-  background: var(--selected);
-}
-
-.git-file-sha {
-  flex: none;
-  color: var(--muted);
-  font: var(--size-code) var(--mono);
-}
-
 .git-file-subject {
-  flex: 1;
-  min-width: 0;
+  padding: 0 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.git-file-meta {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  white-space: nowrap;
+.git-file-subject > .chip {
+  margin-left: 8px;
 }
 
-/* Each line's commit (643), named on the first line of its run. */
+.git-file-commit.current {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
+}
+
+:root:not([data-window-focus='away']) .git-file-commit.current {
+  --muted: var(--primary-text);
+  --text: var(--primary-text);
+  --fill-2: rgb(255 255 255 / 0.2);
+
+  background: var(--primary);
+}
+
+@container git-rows (max-width: 640px) {
+  .git-file-commit {
+    grid-template-columns:
+      minmax(0, 1fr) calc(var(--size-small) * 6)
+      calc(var(--size-small) * 8.4);
+  }
+
+  .git-file-commit > .commit-author {
+    display: none;
+  }
+}
+
+/* Each line's commit (decision 643), named on the first line of its run. */
 .git-blame .git-blame-row {
-  grid-template-columns: minmax(10em, 18em) 3.2em minmax(0, 1fr);
+  grid-template-columns: minmax(9em, 17em) 3.4em minmax(0, 1fr);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -709,11 +703,15 @@
   border-top: 0;
 }
 
+.git-blame-row > .text {
+  padding-left: 8px;
+}
+
 .git-blame-who {
+  padding: 0 8px 0 var(--pad);
   overflow: hidden;
-  padding: 0 8px;
   color: var(--muted);
-  font: var(--size-caption) / 1.95 var(--sans);
+  font: var(--size-caption) / 1.6 var(--sans);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -721,6 +719,136 @@
 .git-blame-commit {
   max-width: 100%;
   overflow: hidden;
+  color: inherit;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.git-blame-commit code {
+  font: var(--size-caption) var(--mono);
+}
+
+/* ---- the uncommitted row (V66c), over the commits ---- */
+
+.commit.working {
+  position: relative;
+}
+
+/* No SHA, author or date: its words have the line. */
+.commit.working > .commit-about {
+  grid-column: 2 / -1;
+}
+
+.working-summary {
+  flex: none;
+  margin-left: 5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---- its dialogs: a branch, a tag, a checkout, a write asked first ---- */
+
+/* A field under its name, in the form's rhythm (V72). */
+.git-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--field-label-gap);
+  margin-top: var(--field-gap);
+}
+
+.git-field textarea {
+  padding: 8px 10px;
+  font-family: var(--sans);
+}
+
+.git-check {
+  margin-top: 14px;
+}
+
+.git-ask-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.git-ask-choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.git-ask-choice {
+  align-items: flex-start;
+  margin: 0;
+}
+
+.git-ask-choice > input {
+  margin-top: 1px;
+}
+
+/* git refused: its words as it wrote them, in an alert wide enough for its lines. */
+.dialog.alert:has(> pre) {
+  width: min(420px, 100%);
+}
+
+.dialog.alert > pre {
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--hover);
+  font: var(--size-caption) / 1.5 var(--mono);
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  text-align: left;
+}
+
+/* What it is about, by name: in the question's own size. */
+.dialog-ref {
+  display: inline;
+  padding: 1px 7px;
+  font-size: var(--size-small);
+  white-space: normal;
+}
+
+.dialog-sha {
+  color: var(--muted);
+  font: 400 var(--size-small) var(--mono);
+}
+
+/* The keys, in words. */
+.git-shortcuts {
+  width: min(440px, 100%);
+}
+
+.git-keys h3 {
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 600;
+}
+
+.git-keys dl {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 5px 10px;
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+.git-keys dt {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.git-keys dd {
+  margin: 0;
+}
+
+.git-shortcuts > .dialog-note {
+  margin-top: 14px;
 }

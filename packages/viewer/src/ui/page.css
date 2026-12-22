@@ -157,6 +157,11 @@
   background: var(--toolbar);
 }
 
+/* What it opens is over a notification that stays (Notices.css): "Could not push" says to pull. */
+.page-head:has(.over) {
+  z-index: 41;
+}
+
 .page.under > .page-head {
   position: absolute;
   inset: 0 0 auto;

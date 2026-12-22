@@ -25,9 +25,10 @@ export const LONG_LINE = 100;
  *
  * Lane 0 is HEAD's first-parent line, so the current branch is the straight line on the left. A
  * commit takes the leftmost lane coming down to it; a line to a parent another line already
- * goes to joins it; a new line takes the leftmost free lane. Lines never move sideways between
- * rows, so each row is drawn from its own data, and the first rows come out the same before and
- * after the rest of the history is listed.
+ * goes to joins it, but a line whose parent is the next row ends in that row's dot itself (V119);
+ * a new line takes the leftmost free lane. Lines never move sideways between rows, so each row is
+ * drawn from its own data, and the first rows come out the same before and after the rest of the
+ * history is listed (the last of them guesses that its parent is the next).
  *
  * A line to a parent more than `longLine` rows below is cut: an arrow under the child, one over
  * the parent, and no lane between (V10: every branch of Bitwarden needs 142 lanes drawn whole,
@@ -78,7 +79,11 @@ export function layoutLanes(
         to.push(0);
         return;
       }
-      const joined = waiting.indexOf(parent);
+      const ends =
+        i === 0 &&
+        waiting[lane] === null &&
+        (parent === row + 1 || (row === parents.length - 1 && !listed(parent)));
+      const joined = ends ? -1 : waiting.indexOf(parent);
       if (joined >= 0) {
         to.push(joined);
       } else if (tooLong(row, parent)) {

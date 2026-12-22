@@ -17,10 +17,11 @@ export interface MenuAction {
 
 /**
  * A menu's lines, a null for the line between two groups: none at its ends and never two together, as
- * the actions between them come and go with the state.
+ * the actions between them come and go with the state. The ⋯ menu's (`MenuAction`) and a row's (Git's
+ * `RowMenu`).
  */
-export function menuLines(actions: readonly (MenuAction | null)[]): (MenuAction | null)[] {
-  const lines: (MenuAction | null)[] = [];
+export function menuLines<Item = MenuAction>(actions: readonly (Item | null)[]): (Item | null)[] {
+  const lines: (Item | null)[] = [];
   for (const action of actions) {
     if (action !== null) lines.push(action);
     else if (lines.length > 0 && lines.at(-1) !== null) lines.push(null);

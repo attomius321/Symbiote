@@ -730,14 +730,23 @@ test('a workspace and its branch lead to each other', async ({ page }) => {
   symbiote.session(branch, { state: 'done' });
   await page.goto(`${symbiote.url}git`);
 
-  // The branch's mark on the commits page goes to its workspace, its card in view.
-  const mark = page.locator('.commit .ref', { hasText: branch }).locator('.workspace-mark');
+  // The branch's mark in Git's list of branches goes to its workspace, its card in view. It is a
+  // sign, said in words to a screen reader; on a commit's chip only where the list has no room
+  // (V119).
+  const mark = page.locator('.branches li.has-workspace .workspace-mark');
   // Claude Code's sessions are read at most every 2 s: the page's next look sees it.
-  await expect(mark).toHaveText('●', POLL);
   await expect(mark).toHaveAttribute(
     'data-tip',
     /Workspace: Add a half function — Ready for review/,
+    POLL,
   );
+  await expect(mark).toHaveAccessibleName(/Ready for review/);
+  await expect(mark.locator('svg')).toBeVisible();
+  const onChip = page.locator('.commit .ref', { hasText: branch }).locator('.workspace-mark');
+  await expect(onChip).toBeHidden();
+  await page.setViewportSize({ width: 700, height: 720 });
+  await expect(onChip).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
   await mark.click();
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
   await expect(workspaceRow(page, branch)).toBeInViewport();
@@ -748,10 +757,9 @@ test('a workspace and its branch lead to each other', async ({ page }) => {
   await expect(page).toHaveURL(`${symbiote.url}git?branch=feature%2Fadd-a-half-function`);
   await expect(page.locator('.commit.cursor')).toContainText('Add half');
 
-  // The tip's menu: "Open its workspace"; the branches panel shows the mark too.
-  await expect(page.locator('.branches li.has-workspace .workspace-mark')).toHaveText('●');
+  // The tip's menu: "Open Its Workspace".
   await page.locator('.commit.cursor').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Open its workspace' }).click();
+  await page.getByRole('menuitem', { name: 'Open Its Workspace' }).click();
   await expect(page).toHaveURL(/\/\?branch=/);
 
   // Its review names the workspace, which leads back.
@@ -797,14 +805,14 @@ test("the branches panel: workspaces that need you first, their agent's last act
   // Local first, then the remote's `main`.
   const names = branches.locator('.branches-branch .branches-name');
   const entry = (branch: string) =>
-    branches.locator('li.has-workspace', { has: page.locator(`[data-tip="${branch}"]`) });
+    branches.locator('li.has-workspace', { has: page.locator(`[data-tip^="${branch}"]`) });
 
   // Both agents work: the one started last on top, then the checked-out branch.
   await expect(names).toHaveText([totals, half, 'main', 'main']);
-  await expect(entry(half).locator('.branches-age')).toHaveText('now');
-  await expect(entry(half).locator('.branches-age')).toHaveAttribute(
+  // Its row's tip says when its agent last acted (V119; an age at the row's end since V23).
+  await expect(entry(half).locator('.branches-branch')).toHaveAttribute(
     'data-tip',
-    /^Last agent action (just now|1 minute ago)\n/,
+    /\nLast agent action (just now|1 minute ago), /,
   );
 
   // The first one's plan is ready: it needs you, so it goes above the one at work.
@@ -823,9 +831,12 @@ test("the branches panel: workspaces that need you first, their agent's last act
   // Answered, it works again: below the one that needs you, newer as its action is.
   symbiote.session(totals, { state: 'working' });
   await expect(names).toHaveText([half, totals, 'main', 'main'], POLL);
-  await expect(branches.locator('li.has-workspace .workspace-mark')).toHaveText(['?', '⚙']);
-  // Only the workspaces have an age: not `main`, not the remote branch.
-  await expect(branches.locator('.branches-age')).toHaveCount(2);
+  const marks = branches.locator('li.has-workspace .workspace-mark');
+  await expect(marks).toHaveCount(2);
+  await expect(marks.nth(0)).toHaveClass(/workspace-mark-waiting/);
+  await expect(marks.nth(1)).toHaveClass(/workspace-mark-working/);
+  // Only the workspaces' branches say it: not `main`, not the remote branch.
+  await expect(branches.locator('[data-tip*="Last agent action"]')).toHaveCount(2);
 });
 
 test('stop the agent, start it again, copy its prompt, open its worktree', async ({ page }) => {
@@ -870,9 +881,9 @@ test("a workspace's branch: checked out in its worktree, so not here; gone, it s
   const branch = 'feature/add-a-half-function';
   await page.goto(`${symbiote.url}git?branch=${encodeURIComponent(branch)}`);
   await page.locator('.commit.cursor').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Check out', exact: true }).hover();
+  await page.getByRole('menuitem', { name: 'Check Out', exact: true }).hover();
   await expect(page.getByRole('menuitem', { name: `Check out branch ${branch}` })).toBeDisabled();
-  await expect(page.getByRole('menu', { name: 'Check out' })).toContainText(
+  await expect(page.getByRole('menu', { name: 'Check Out' })).toContainText(
     `checked out in ${symbiote.folder(branch)}`,
   );
   await page.keyboard.press('Escape');

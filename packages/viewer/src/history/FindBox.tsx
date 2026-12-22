@@ -1,9 +1,9 @@
 // Git's search (V66f): a commit by its message, author or SHA. Enter and Shift+Enter step through
 // the rows found; Escape clears the field.
 import type { RefObject } from 'react';
-import { SearchIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
-import { Loading } from '../ui/Loading.js';
+import { FindField } from '../ui/Nothing.js';
+import { SpinIcon } from '../ui/icons.js';
 
 export function FindBox({
   inputRef,
@@ -22,10 +22,11 @@ export function FindBox({
   onQuery: (query: string) => void;
   onStep: (forward: boolean) => void;
 }) {
-  const words = query.trim();
   const count =
-    words === '' ? null : matches === null ? (
-      <Loading inline>Finding…</Loading>
+    query.trim() === '' ? null : matches === null ? (
+      <span role="img" aria-label="Finding">
+        <SpinIcon />
+      </span>
     ) : matches.length === 0 ? (
       'None'
     ) : at >= 0 ? (
@@ -34,19 +35,17 @@ export function FindBox({
       `${matches.length} found`
     );
   return (
-    <label
-      className="git-find"
-      {...tip('Find a commit by its message, author or SHA', { keys: 'f' })}
-    >
-      <SearchIcon />
+    <FindField>
       <input
         ref={inputRef}
         type="search"
-        className="search-input"
+        className={count ? 'search-input git-find counted' : 'search-input git-find'}
         aria-label="Find a commit"
+        aria-keyshortcuts="f"
         placeholder="Find a commit"
         spellCheck={false}
         value={query}
+        {...tip('Find a commit\nBy its message, author or SHA', { keys: 'f', side: 'bottom' })}
         onChange={(event) => onQuery(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
@@ -64,6 +63,6 @@ export function FindBox({
           {count}
         </span>
       )}
-    </label>
+    </FindField>
   );
 }

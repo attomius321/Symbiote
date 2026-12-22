@@ -337,6 +337,13 @@ input[type='checkbox'][role='switch']:checked::after {
   opacity: 0.45;
 }
 
+/* With nothing to do the filled one is grey, as on the toolbar (page.css): nothing staged, no name. */
+.button:not(.secondary, .ghost, .danger, .hive):disabled {
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+  color: var(--text);
+}
+
 .button.hive {
   background: var(--hive-primary);
 }

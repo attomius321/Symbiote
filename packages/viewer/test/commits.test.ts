@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   blocksAround,
   comparison,
+  dayAndTime,
   graphLoaded,
   parentRows,
   pick,
   relativeDate,
   rowBadges,
+  tableDate,
   type Lines,
   type Picked,
 } from '../src/history/commits.js';
@@ -49,7 +51,7 @@ describe('comparison', () => {
   it('takes the ancestor (the lower row) as the base, in either order picked', () => {
     const expected = {
       pair: { base: sha('b'), head: sha('e') },
-      label: 'bbbbbbb → eeeeeee · 4 commits',
+      label: 'bbbbbbb → eeeeeee, 4 commits',
     };
     expect(comparison([picked('b'), picked('e')], LINES)).toEqual(expected);
     expect(comparison([picked('e'), picked('b')], LINES)).toEqual(expected);
@@ -57,21 +59,21 @@ describe('comparison', () => {
 
   it('counts the commits head adds to base, merged ones included', () => {
     expect(comparison([picked('c'), picked('d')], LINES)?.label).toBe(
-      'ccccccc → ddddddd · 2 commits',
+      'ccccccc → ddddddd, 2 commits',
     );
     expect(comparison([picked('b'), picked('x')], LINES)?.label).toBe(
-      'bbbbbbb → xxxxxxx · 1 commit',
+      'bbbbbbb → xxxxxxx, 1 commit',
     );
   });
 
   it('compares one commit against its first parent', () => {
     expect(comparison([picked('c')], LINES)).toEqual({
       pair: { base: sha('b'), head: sha('c') },
-      label: 'bbbbbbb → ccccccc · 1 commit',
+      label: 'bbbbbbb → ccccccc, 1 commit',
     });
     expect(comparison([picked('d')], LINES)).toMatchObject({
       pair: { base: sha('c'), head: sha('d') },
-      label: 'ccccccc → ddddddd · 2 commits',
+      label: 'ccccccc → ddddddd, 2 commits',
     });
   });
 
@@ -84,7 +86,7 @@ describe('comparison', () => {
     // x and c diverged at b; c is on HEAD's line, so it is the base's side.
     expect(comparison([picked('x'), picked('c')], LINES)).toEqual({
       pair: { base: sha('b'), head: sha('x') },
-      label: 'bbbbbbb → xxxxxxx · 1 commit',
+      label: 'bbbbbbb → xxxxxxx, 1 commit',
       diverged: { other: sha('c'), otherCommits: 1, forkRow: 4, by: 'head' },
     });
   });
@@ -111,7 +113,7 @@ describe('comparison of picks on diverged lines (V10c)', () => {
   it("compares the branch with the default branch from their fork point, main's side the base", () => {
     const expected = {
       pair: { base: sha('b'), head: sha('f') },
-      label: 'bbbbbbb → fffffff · 2 commits',
+      label: 'bbbbbbb → fffffff, 2 commits',
       diverged: { other: sha('d'), otherCommits: 2, forkRow: 4, by: 'default' },
     };
     expect(comparison([on('d'), on('f')], lines())).toEqual(expected);
@@ -133,13 +135,13 @@ describe('comparison of picks on diverged lines (V10c)', () => {
   it("takes HEAD's line without a default branch, else the older pick", () => {
     expect(comparison([on('d'), on('f')], lines({ head: 2, trunk: [] }))).toEqual({
       pair: { base: sha('b'), head: sha('d') },
-      label: 'bbbbbbb → ddddddd · 2 commits',
+      label: 'bbbbbbb → ddddddd, 2 commits',
       diverged: { other: sha('f'), otherCommits: 2, forkRow: 4, by: 'head' },
     });
     // Neither f nor g is on main's line or HEAD's: g, the lower row, is the base's side.
     expect(comparison([on('f'), on('g')], lines())).toEqual({
       pair: { base: sha('a'), head: sha('f') },
-      label: 'aaaaaaa → fffffff · 3 commits',
+      label: 'aaaaaaa → fffffff, 3 commits',
       diverged: { other: sha('g'), otherCommits: 1, forkRow: 6, by: 'older' },
     });
   });
@@ -158,13 +160,13 @@ describe('comparison of picks on diverged lines (V10c)', () => {
   it('swaps the sides: the same fork point, the other pick as head', () => {
     expect(comparison([on('d'), on('f')], lines(), true)).toEqual({
       pair: { base: sha('b'), head: sha('d') },
-      label: 'bbbbbbb → ddddddd · 2 commits',
+      label: 'bbbbbbb → ddddddd, 2 commits',
       diverged: { other: sha('f'), otherCommits: 2, forkRow: 4, by: 'default' },
     });
     // An ancestor pair has no other way round.
     expect(comparison([on('b'), on('d')], lines(), true)).toEqual({
       pair: { base: sha('b'), head: sha('d') },
-      label: 'bbbbbbb → ddddddd · 2 commits',
+      label: 'bbbbbbb → ddddddd, 2 commits',
     });
   });
 
@@ -178,7 +180,7 @@ describe('comparison of picks on diverged lines (V10c)', () => {
     );
     expect(result).toEqual({
       pair: { base: sha('b'), head: sha('q') },
-      label: 'bbbbbbb → qqqqqqq · 2 commits',
+      label: 'bbbbbbb → qqqqqqq, 2 commits',
       diverged: { other: sha('p'), otherCommits: 2, forkRow: 4, by: 'head' },
     });
   });
@@ -253,7 +255,7 @@ describe('comparison of picks on diverged lines (V10c)', () => {
         complete: false,
         shaAt: shaOf(first),
       }),
-    ).toEqual({ pair: { base: sha('e'), head: sha('f') }, label: 'eeeeeee → fffffff · 1 commit' });
+    ).toEqual({ pair: { base: sha('e'), head: sha('f') }, label: 'eeeeeee → fffffff, 1 commit' });
   });
 });
 
@@ -295,6 +297,44 @@ describe('relativeDate', () => {
     ['2024-10-01T12:00:00Z', '2 years ago'],
   ])('%s is %s', (date, words) => {
     expect(relativeDate(date, now)).toBe(words);
+  });
+});
+
+// V119: the commits' table has a Date column of 104 px (git-dark.png).
+describe('tableDate', () => {
+  const now = new Date(2026, 9, 13, 10, 0).getTime();
+  const at = (day: number, hour: number, minute = 0, second = 0) =>
+    new Date(2026, 9, day, hour, minute, second).toISOString();
+  it.each([
+    [at(13, 9, 59, 30), 'Just now'],
+    [at(13, 9, 36), '24 min ago'],
+    [at(13, 4), '6 h ago'],
+    [at(12, 23, 30), 'Yesterday'],
+    [at(12, 0), 'Yesterday'],
+    [at(11, 23, 59), '2 days ago'],
+    [at(7, 8), '6 days ago'],
+    [at(6, 23), '6 Oct 2026'],
+    // Another machine's clock, ahead of this one.
+    [at(13, 10, 5), 'Just now'],
+  ])('%s is %s', (date, words) => {
+    expect(tableDate(date, now, 'en-GB')).toBe(words);
+  });
+
+  it('counts minutes over midnight, not a day', () => {
+    const past = new Date(2026, 9, 13, 0, 20).getTime();
+    expect(tableDate(at(12, 23, 50), past)).toBe('30 min ago');
+    expect(tableDate(at(12, 23, 10), past)).toBe('Yesterday');
+  });
+});
+
+describe('dayAndTime', () => {
+  const now = new Date(2026, 9, 13, 10, 0).getTime();
+  it.each([
+    [new Date(2026, 9, 13, 9, 12), 'today at 09:12'],
+    [new Date(2026, 9, 12, 9, 12), 'yesterday at 09:12'],
+    [new Date(2026, 9, 2, 17, 5), '2 Oct 2026 at 17:05'],
+  ])('%s is %s', (date, words) => {
+    expect(dayAndTime(date.toISOString(), now, 'en-GB')).toBe(words);
   });
 });
 
@@ -383,6 +423,7 @@ describe('rowBadges', () => {
     ).toEqual({ kind: 'more', label: '+2', title: 'v2\nv3' });
   });
 
+  // V119: the chip is the branch's name in the accent; its tooltip says HEAD.
   it('joins HEAD and the branch it is on into one badge', () => {
     expect(
       rowBadges(
@@ -395,7 +436,7 @@ describe('rowBadges', () => {
         'main',
       ),
     ).toEqual([
-      { kind: 'head', label: 'HEAD → main', title: 'HEAD: the branch main is checked out' },
+      { kind: 'head', label: 'main', title: 'HEAD: the branch main is checked out' },
       { kind: 'branch', label: 'wip' },
       { kind: 'remote', label: 'origin/main' },
     ]);

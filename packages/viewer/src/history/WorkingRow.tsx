@@ -1,7 +1,7 @@
 // Git's uncommitted row (V66c), above the commits.
 import type { WorkingChanges } from '@symbiote/core';
 import { changesSummary } from './details.js';
-import { ROW_HEIGHT } from './GraphCell.js';
+import { laneAt, ROW_HEIGHT } from './GraphCell.js';
 
 /** The uncommitted row's number (V66c): above the first commit's. */
 export const WORKING = -1;
@@ -25,11 +25,11 @@ export function WorkingRow({
   cursor: boolean;
   onClick: () => void;
 }) {
-  const x = spacing / 2;
+  const x = laneAt(0, spacing);
   const mid = ROW_HEIGHT / 2;
   return (
     <div
-      className={`commit working${cursor ? ' cursor' : ''}`}
+      className={`commit working${cursor ? ' cursor on' : ''}`}
       style={{ height: ROW_HEIGHT }}
       role="button"
       tabIndex={-1}
@@ -40,8 +40,10 @@ export function WorkingRow({
         {joined && <path className="working-line" d={`M${x} ${mid + 4}V${ROW_HEIGHT}`} />}
         <circle className="working-dot" cx={x} cy={mid} r={4} />
       </svg>
-      <span className="commit-subject">Uncommitted changes</span>
-      <span className="working-summary">{changesSummary(changes)}</span>
+      <span className="commit-about">
+        <span className="commit-subject">Uncommitted changes</span>
+        <span className="working-summary">{changesSummary(changes)}</span>
+      </span>
     </div>
   );
 }
