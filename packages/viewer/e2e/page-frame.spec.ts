@@ -282,7 +282,7 @@ test("a workspace, its review's two views and its merge: the same frame", async 
   await wholeFirst(page);
   symbiote = await serveWorkspaces({ terminal: false });
   await page.goto(`${symbiote.url}start`);
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -422,7 +422,7 @@ test('inside the cards: heads 40 px, their words or controls 12 px in; a label 4
   const heads: [string, string, string, string, 'text' | 'box', number?, number?][] = [
     ['git', 'Git', '.git-details', '.git-details-head', 'text'],
     // The kits' tab strip: 8 px in, its tabs' own 10 px padding after.
-    ['start', 'Start a workspace', '.start-brief', '.kind-row', 'box', 9],
+    ['start', 'New Workspace', '.start-brief', '.kind-row', 'box', 9],
     // Proofs 04 and 11 (V93): Settings' page head 12 px over and under its title, 16 px in.
     ['settings', 'Settings', '.settings-editor', '.settings-head', 'text', INSET + 4, 51],
     ['monitor', 'the Monitor', '.monitor-map-card', '.monitor-place', 'box'],
@@ -444,7 +444,7 @@ test('inside the cards: heads 40 px, their words or controls 12 px in; a label 4
 
   // Forms: the brief, a new skill, a dialog (Nucleus's question went in V78: it is a terminal).
   const forms: [string, string, string, number, number][] = [
-    ['start', 'Start a workspace', '.start-form > .workspace-field', 6, 16],
+    ['start', 'New Workspace', '.start-form > .workspace-field', 6, 16],
     ['skills', 'New skill', '.skills-new > .skills-field', 4, 14],
   ];
   for (const [path, name, fields, over4, next14] of forms) {

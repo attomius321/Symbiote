@@ -37,8 +37,8 @@ const history = async (page: Page, url: string) => {
   await expect(page.locator('.commit').first()).toBeVisible();
 };
 const start = async (page: Page) => {
-  await sidenav(page).getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await sidenav(page).getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await form.getByRole('textbox', { name: 'Goal' }).fill('Add a half function');
   await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

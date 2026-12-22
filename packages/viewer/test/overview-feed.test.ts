@@ -142,13 +142,8 @@ describe("normal mode's events", () => {
         ['10:49', 'Plan ready', 'Save a cart for later', 'you'],
         ['10:47', 'Answered with a report', 'Which search library fits the catalog?', 'you'],
         ['10:46', 'Ready for review', 'Add a discount code', 'you'],
-        [
-          '09:20',
-          'Merged into main, pushed',
-          'Email a receipt after checkout, 3c1e0f2, you approved',
-          'ok',
-        ],
-        ['08:02', 'Merged into main', 'Rename the coupon field, 5a77b31', 'ok'],
+        ['09:20', 'Merged into main, pushed', 'Email a receipt after checkout', 'ok'],
+        ['08:02', 'Merged into main', 'Rename the coupon field', 'ok'],
         ['07:00', 'Started', 'A new one', 'idle'],
       ],
     );

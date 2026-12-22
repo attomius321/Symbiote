@@ -271,18 +271,23 @@ test('Start in Hive mode: a new goal, the check Hive will run, how Hive runs it'
   await page.goto(`${symbiote.url}git`);
   await post(page, '/api/hive', { on: true });
   await page.goto(`${symbiote.url}start`);
-  const start = page.getByRole('region', { name: 'New goal' });
-  await expect(start.getByRole('heading', { level: 1 })).toHaveText('New goal');
-  await expect(start.getByRole('button', { name: 'Start goal' })).toHaveClass(/\bhive\b/);
-  await expect(start.getByLabel('Plan first and wait for my OK')).toHaveCount(0);
-  const check = start.locator('.start-hive-check');
-  await expect(check).toContainText("Hive's check");
-  await expect(check.locator('code')).toHaveText(['pnpm install --frozen-lockfile', 'pnpm test']);
-  await expect(check).toContainText('from merge.checks');
+  const start = page.getByRole('region', { name: 'New Goal' });
+  await expect(start.getByRole('heading', { level: 1 })).toHaveText('New Goal');
+  await expect(start.getByRole('button', { name: 'Start Goal' })).toHaveClass(/\bhive\b/);
+  await expect(start.getByLabel('Plan first')).toHaveCount(0);
+  const check = start.getByRole('note', { name: "Hive's check" });
+  await expect(check).toHaveText(
+    'Hive runs pnpm install --frozen-lockfile and pnpm test on each commit, from symbiote/config.json.',
+  );
   const how = start.getByRole('region', { name: 'How Hive runs it' });
   for (const step of ['Write', 'Check', 'Review', 'Land']) await expect(how).toContainText(step);
   await expect(how).toContainText('2 commands on each commit');
-  await expect(how).toContainText('3 rounds');
+  const limits = start.getByRole('region', { name: 'Limits' });
+  await expect(limits.locator('.group-row')).toHaveText([
+    'Rounds3',
+    'BudgetNone',
+    'Pauses at90 % of usage',
+  ]);
 });
 
 test('turning Hive on: the four steps, what it checks first; refused names the open workspaces', async ({

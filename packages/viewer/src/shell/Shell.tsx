@@ -58,7 +58,7 @@ const sameRoute = (a: Route, b: Route) => hrefOf(a) === hrefOf(b);
 
 /**
  * `symbiote view`'s window (V29a): the sidebar (the pages, then the workspaces) and what is picked in
- * it — a page, a workspace, a merge or Start a workspace. Going from one to another happens in
+ * it — a page, a workspace, a merge or New Workspace. Going from one to another happens in
  * place: the address changes, the page does not load again.
  */
 export function Shell({ repo }: { repo?: string | undefined }) {

@@ -4,7 +4,7 @@ import type { Graph } from '@symbiote/core';
  * `symbiote view`'s pages and what its sidenav opens (V29a): the Overview (V91), Git (History until
  * V66), Nucleus (V35), Skills (V41), Monitor (RM1), Issues (IS1), History (V77), Settings, a
  * workspace or a merge,
- * and Start a workspace (V30a), each shown in the shell's main area. There is no Workspaces page
+ * and New Workspace (V30a), each shown in the shell's main area. There is no Workspaces page
  * since V29a: the workspaces are in the sidenav, and `/` alone opens the Overview (Git until V91).
  */
 export type Route =
@@ -39,7 +39,7 @@ export type Route =
   | { page: 'workspace'; branch: string }
   /** A merge in Symbiote's queue (V26), at `/?merge=<branch>`. */
   | { page: 'merge'; branch: string }
-  /** Start a workspace (V30a), at `/start`: at the default branch's tip, or at the commit `at`. */
+  /** New Workspace (V30a), at `/start`: at the default branch's tip, or at the commit `at`. */
   | { page: 'start'; at?: string };
 
 export const OVERVIEW_PAGE = '/overview';
@@ -101,7 +101,7 @@ export function routeTitle(
     case 'merge':
       return pageTitle(`Merge ${route.branch}`, repo);
     case 'start':
-      return pageTitle('Start a workspace', repo);
+      return pageTitle('New Workspace', repo);
   }
 }
 

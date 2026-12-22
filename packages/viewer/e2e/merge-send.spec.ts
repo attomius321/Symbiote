@@ -27,7 +27,7 @@ test("a failed merge check: Send to the agent types it into the branch's agent, 
 }) => {
   symbiote = await serveWorkspaces({ terminal: false });
   await page.goto(`${symbiote.url}start`);
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

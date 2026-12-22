@@ -148,12 +148,12 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
 
   // The next Fix workspace's agent is told the project's prompt.
   await page.goto(symbiote.url);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('radio', { name: 'Fix' }).click();
   await form.getByRole('textbox', { name: 'Title' }).fill('Dates sort as text');
   await form.getByRole('textbox', { name: 'What happens' }).fill('They sort 1, 10, 2.');
-  await form.getByRole('button', { name: 'Start workspace' }).click();
+  await form.getByRole('button', { name: 'Start Workspace' }).click();
   await expect(page.getByRole('status')).toContainText('Started fix/dates-sort-as-text');
   const told = symbiote.calls().at(-1)?.args.at(-1) ?? '';
   expect(told).toMatch(/^Fix it on fix\/dates-sort-as-text\.\n\n# Fix: Dates sort as text\n/);
@@ -840,10 +840,10 @@ test("Suggest settings' page: a Model and an Effort for each agent, saved as adv
   // The next suggestion with Claude Code asks Sonnet 5.5 at medium, and says so.
   symbiote.advise({ model: 'opus', effort: 'high', planFirst: true, why: 'A migration.' });
   await page.goto(`${symbiote.url}start`);
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Move workspace records to SQLite');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Move the records to one database.');
-  await start.getByRole('button', { name: 'Suggest settings' }).click();
+  await start.getByRole('button', { name: 'Suggest Settings' }).click();
   await expect(start.locator('.start-proposal')).toContainText(
     'Sonnet 5.5 suggests Opus 5.5 at high effort, plan first',
   );
@@ -1142,18 +1142,18 @@ test("Workspace agents: the permission mode saved as agent.permissionMode, every
   await expect(mode('Auto')).toBeChecked();
 
   // The Start page's first choice, and the mode its start runs in.
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  const start = page.getByRole('region', { name: 'New Workspace' });
   const permissions = start.getByLabel('Permissions');
   const begin = async (what: string) => {
     await page.goto(`${symbiote.url}git`);
-    await page.getByRole('link', { name: 'Start a workspace' }).click();
+    await page.getByRole('link', { name: 'New Workspace' }).click();
     await start.getByRole('textbox', { name: 'Title' }).fill(what);
     await start.getByRole('textbox', { name: 'Goal' }).fill(what);
   };
   await begin('Add a half function');
   await expect(permissions.locator('option:checked')).toHaveText('Auto');
   expect(await permissions.getAttribute('data-tip')).toContain('Settings, Workspace agents');
-  await start.getByRole('button', { name: 'Start workspace' }).click();
+  await start.getByRole('button', { name: 'Start Workspace' }).click();
   await expect(start).toBeHidden();
   expect(symbiote.calls()[0]?.args).toEqual(expect.arrayContaining(['--permission-mode', 'auto']));
 
@@ -1166,15 +1166,15 @@ test("Workspace agents: the permission mode saved as agent.permissionMode, every
   await mode('Ask').check();
   await expect.poll(agent).toEqual({ permissionMode: 'default' });
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(permissions.locator('option:checked')).toHaveText('Accept edits');
-  await start.getByRole('button', { name: 'Start workspace' }).click();
+  await start.getByRole('button', { name: 'Start Workspace' }).click();
   await expect(start).toBeHidden();
   expect(symbiote.calls()[1]?.args).toEqual(
     expect.arrayContaining(['--permission-mode', 'acceptEdits']),
   );
   // That pick went with its start: the next one starts at Settings' Ask.
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(permissions.locator('option:checked')).toHaveText('Ask');
 });

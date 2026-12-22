@@ -99,7 +99,7 @@ test('a tip shows for the keyboard’s focus, not for a click’s', async ({ pag
 
   // The workspaces' "+" clicked: a page opens, no tip follows its focus.
   await away(page);
-  await sidenav(page).getByRole('link', { name: 'Start a workspace' }).click();
+  await sidenav(page).getByRole('link', { name: 'New Workspace' }).click();
   await away(page);
   await page.waitForTimeout(700);
   await expect(tooltip(page)).toHaveCount(0);
@@ -183,7 +183,7 @@ test('no page leaves a tooltip to the window system', async ({ page }) => {
   await expect(page.locator('.commit').first()).toBeVisible();
   await expect(native(page)).toHaveCount(0);
   for (const [path, name] of [
-    ['start', 'Start a workspace'],
+    ['start', 'New Workspace'],
     ['nucleus', 'Nucleus'],
     ['skills', 'Skills'],
     ['monitor', 'Monitor'],
@@ -199,7 +199,7 @@ test('no page leaves a tooltip to the window system', async ({ page }) => {
 
   // A workspace, its agent's terminal on.
   await page.goto(`${symbiote.url}start`);
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Tips');
   await form.getByRole('textbox', { name: 'Goal' }).fill('Tips');
   await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

@@ -136,7 +136,7 @@ const post = (page: Page, path: string, body: unknown) =>
 const hive = (page: Page, on: boolean) => post(page, '/api/hive', { on });
 const ask = (page: Page) => page.locator('.ask-bar');
 const POLL = { timeout: 20_000 };
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 
 /** Hive's record of the workspace. */
 const record = () =>
@@ -150,7 +150,7 @@ async function startHive(page: Page) {
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('Halve it');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
 }
 

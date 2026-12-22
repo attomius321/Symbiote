@@ -15,7 +15,7 @@ export function DiffShell({ repo, children }: { repo?: string | undefined; child
   const [notice, setNotice] = useState<Notice | null>(null);
   const unsay = useCallback(() => setNotice(null), []);
   const navigate = useCallback((route: Route) => window.location.assign(hrefOf(route)), []);
-  // Start a workspace is the shell's page (V30a): a diff is its own document, so it loads it.
+  // New Workspace is the shell's page (V30a): a diff is its own document, so it loads it.
   const startWorkspace = useCallback(
     (sha?: string) => navigate({ page: 'start', ...(sha ? { at: sha } : {}) }),
     [navigate],

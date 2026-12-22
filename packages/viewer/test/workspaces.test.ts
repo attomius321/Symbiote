@@ -385,9 +385,9 @@ describe('branchProblem', () => {
   const taken = new Set(['main', 'feature/csv']);
   it('says why a name cannot be a new branch, as git would', () => {
     expect(branchProblem('feature/new', taken)).toBeNull();
-    expect(branchProblem('', taken)).toBe('a branch needs a name');
-    expect(branchProblem('-x', taken)).toBe('a branch name cannot start with -');
-    expect(branchProblem('feature/csv', taken)).toBe('a branch feature/csv exists');
+    expect(branchProblem('', taken)).toBe('A branch needs a name');
+    expect(branchProblem('-x', taken)).toBe('A branch name cannot start with -');
+    expect(branchProblem('feature/csv', taken)).toBe('A branch named feature/csv exists');
     for (const bad of [
       'a b',
       'a..b',
@@ -409,7 +409,7 @@ describe('branchProblem', () => {
       '@',
       'feature/',
     ]) {
-      expect(branchProblem(bad, taken), bad).toBe(`not a valid branch name: ${bad}`);
+      expect(branchProblem(bad, taken), bad).toBe(`Not a branch name: ${bad}`);
     }
   });
 });

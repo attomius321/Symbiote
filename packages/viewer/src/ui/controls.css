@@ -5,8 +5,7 @@
 /* Text fields: a hairline inside, no edge under the pointer; the accent and its ring with the focus.
    28 px high in a row, a line's 21 px in a text area. */
 .comment-input,
-.workspace-field textarea,
-.workspace-field input,
+.field,
 .skills-field input,
 .skills-field textarea,
 .checks-command,
@@ -17,8 +16,7 @@
 .git-field textarea,
 .git-commit-message,
 .hive-about textarea,
-.hive-budget input,
-.start-from-field {
+.hive-budget input {
   min-height: var(--height-control);
   padding: 0 9px;
   border: 0;
@@ -46,8 +44,7 @@
 }
 
 .comment-input:focus-visible,
-.workspace-field textarea:focus-visible,
-.workspace-field input:focus-visible,
+.field:focus-visible,
 .skills-field input:focus-visible,
 .skills-field textarea:focus-visible,
 .checks-command:focus-visible,
@@ -59,7 +56,6 @@
 .git-commit-message:focus-visible,
 .hive-about textarea:focus-visible,
 .hive-budget input:focus-visible,
-.start-from-field:focus-visible,
 .search-input:focus-visible,
 .branches-filter:focus-visible,
 .skills-search input:focus-visible,
@@ -74,7 +70,7 @@
 /* No grip: a textarea grows with its text from the height of its rows (which `field-sizing`
    ignores), then scrolls. */
 .comment-input,
-.workspace-field textarea,
+textarea.field,
 .reply textarea,
 .settings-editor textarea,
 .skills-field textarea,
@@ -102,8 +98,10 @@ textarea[rows='7'] {
   min-height: calc(7lh + 16px);
 }
 
-/* A pop-up button: a push button with the two arrows of what opens over it. */
-select {
+/* A pop-up button: a push button with the two arrows of what opens over it, the system's list or one of
+   its own. */
+select,
+.pop-up-button {
   appearance: none;
   height: var(--height-control);
   padding: 0 26px 0 10px;
@@ -116,7 +114,8 @@ select {
   text-overflow: ellipsis;
 }
 
-select:focus-visible {
+select:focus-visible,
+.pop-up-button:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 0;
 }
@@ -368,13 +367,15 @@ input[type='checkbox'][role='switch']:checked::after {
 .workspace-actions .button:not(.primary, .hive):hover:not(:disabled),
 .merge-row-actions .button:not(.primary, .hive):hover:not(:disabled),
 .workspace-confirm .button:hover:not(:disabled),
-select:hover:not(:disabled) {
+:is(select, .pop-up-button):hover:not(:disabled) {
   background-color: var(--control);
   filter: brightness(1.08);
 }
 
 :root[data-theme='light']
-  :is(.button.secondary, .button.ghost, .button.danger, select):hover:not(:disabled) {
+  :is(.button.secondary, .button.ghost, .button.danger, select, .pop-up-button):hover:not(
+    :disabled
+  ) {
   filter: brightness(0.97);
 }
 
@@ -645,6 +646,7 @@ details[open] > summary::before {
 }
 
 .field-optional {
+  margin-left: 4px;
   color: var(--muted);
   font-size: var(--size-caption);
   font-weight: 400;

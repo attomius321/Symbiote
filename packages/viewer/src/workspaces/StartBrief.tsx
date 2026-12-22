@@ -1,9 +1,9 @@
-// The brief's fields on Start (V18, V24c; V93, proof 06): what the server makes the agent's brief
-// of, and the goal's Markdown preview (V63).
-import { useState, type ReactNode, type RefObject } from 'react';
+// The brief on New Workspace (V18, V24c; V119: a form): what the server makes the agent's brief of, its
+// main part growing with the window, shown as Markdown when asked (V63).
+import { useState, type ReactNode } from 'react';
 import type { BriefPart, CheckGuess, WorkKindSpec, WorkspaceOptions } from '@symbiote/core';
-import { HINTS, morePartsOf, checkWords, type BriefForm } from './brief.js';
-import { AttachIcon, ChevronIcon, ChoreIcon, MarkdownIcon } from '../ui/icons.js';
+import { HINTS, checkFile, morePartsOf, nearLimit, type BriefForm } from './brief.js';
+import { ChevronIcon, FailedIcon, MarkdownIcon } from '../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../ui/markdown.js';
 import { HiveCheckLine, HiveTrustLine, type useHiveStart } from './StartHive.js';
 import { tip } from '../ui/tip.js';
@@ -14,7 +14,7 @@ function GoalPreview({ text }: { text: string }) {
   return (
     <div className="start-preview markdown" tabIndex={0}>
       {text.trim() === '' ? (
-        <p className="start-preview-empty">Nothing to preview yet.</p>
+        <p className="muted">Nothing to preview yet.</p>
       ) : lexer ? (
         markdownNodes(lexer(text))
       ) : (
@@ -24,10 +24,7 @@ function GoalPreview({ text }: { text: string }) {
   );
 }
 
-/**
- * The brief's fields (V93, proof 06): its title, its main part with the goal's tools (attach,
- * preview as Markdown, the length), Done when, the check, the more parts folded, its documents.
- */
+/** Its title, its main part, Done when with the check that runs, the more parts folded, its files. */
 export function StartBrief({
   form,
   edit,
@@ -36,14 +33,13 @@ export function StartBrief({
   main,
   mainHeading,
   heading,
-  picker,
   length,
   tooLong,
   guess,
   hive,
   hiveCheck,
   untrusted,
-  documentsCard,
+  files,
 }: {
   form: BriefForm;
   edit: (next: BriefForm) => void;
@@ -53,8 +49,6 @@ export function StartBrief({
   main: BriefPart;
   mainHeading: string;
   heading: (part: string) => string;
-  /** The page's one file picker: Documents' Add files, and the goal's 📎. */
-  picker: RefObject<HTMLInputElement | null>;
   length: number;
   tooLong: boolean;
   guess: CheckGuess | null;
@@ -62,7 +56,8 @@ export function StartBrief({
   hiveCheck: ReturnType<typeof useHiveStart>['check'];
   /** The folder Claude Code does not trust (HV7a): said under Hive's check. */
   untrusted: string | undefined;
-  documentsCard: ReactNode;
+  /** The files given with it (V40). */
+  files: ReactNode;
 }) {
   const [moreShown, setMoreShown] = useState(false);
   // The goal shown as Markdown (V63), until written again.
@@ -70,9 +65,10 @@ export function StartBrief({
   const more = morePartsOf(spec);
   const moreText = more.some((part) => (form.more[part] ?? '').trim() !== '');
   const moreOpen = moreShown || moreText;
+  const most = options.maxBrief.toLocaleString('en');
   return (
-    <div className="start-form">
-      <div className="workspace-field">
+    <>
+      <div className="start-field">
         <label
           htmlFor="start-name"
           {...tip(
@@ -83,137 +79,126 @@ export function StartBrief({
         </label>
         <input
           id="start-name"
+          className="field"
           type="text"
           name="title"
           autoFocus
           autoComplete="off"
           value={form.title}
-          placeholder="A short name: the workspace's and its branch's"
+          placeholder="A short name for the workspace and its branch"
           onChange={(event) => edit({ ...form, title: event.target.value })}
         />
       </div>
-      <div className="workspace-field">
-        <label
-          htmlFor="start-main"
-          {...tip(
-            'What the agent reads first, and the one part a start needs; kept as you write it, Markdown and all',
-          )}
-        >
-          {mainHeading}
-        </label>
-        <div className="start-goal-frame">
-          {previewing ? (
-            <GoalPreview text={form.main} />
-          ) : (
-            <textarea
-              id="start-main"
-              className="start-goal"
-              rows={7}
-              value={form.main}
-              placeholder={HINTS[main]}
-              onChange={(event) => edit({ ...form, main: event.target.value })}
-            />
-          )}
-          <div className="start-goal-tools" role="toolbar" aria-label={`${mainHeading} tools`}>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Attach files"
-              {...tip('Add files to the documents')}
-              onClick={() => picker.current?.click()}
-            >
-              <AttachIcon />
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Preview"
-              aria-pressed={previewing}
-              {...tip(previewing ? 'Write' : 'Preview as Markdown')}
-              onClick={() => setPreviewing(!previewing)}
-            >
-              <MarkdownIcon />
-            </button>
-            <span
-              className={tooLong ? 'start-count error' : 'start-count'}
-              {...tip("The brief's length: the title and every part")}
-            >
-              {length.toLocaleString('en')} / {options.maxBrief.toLocaleString('en')}
+      <div className="start-field grows">
+        <div className="start-label">
+          <label
+            htmlFor="start-main"
+            {...tip(
+              'What the agent reads first, and the one part a start needs; kept as you write it, Markdown and all',
+            )}
+          >
+            {mainHeading}
+          </label>
+          {nearLimit(length, options.maxBrief) && (
+            <span className="start-count" {...tip("The brief's length: the title and every part")}>
+              {length.toLocaleString('en')} of {most} characters
             </span>
-          </div>
+          )}
         </div>
+        {previewing ? (
+          <GoalPreview text={form.main} />
+        ) : (
+          <textarea
+            id="start-main"
+            className="field"
+            rows={7}
+            value={form.main}
+            placeholder={HINTS[main]}
+            onChange={(event) => edit({ ...form, main: event.target.value })}
+          />
+        )}
+        {/* At the end of the name's line; after the text here, as Tab goes. */}
+        <button
+          type="button"
+          className="icon-button plain start-preview-button"
+          aria-label="Preview"
+          aria-pressed={previewing}
+          {...tip(previewing ? 'Write' : 'Preview as Markdown')}
+          onClick={() => setPreviewing(!previewing)}
+        >
+          <MarkdownIcon />
+        </button>
+        {tooLong && (
+          <p className="start-said error">
+            <FailedIcon />
+            <span>
+              The brief is {length.toLocaleString('en')} characters; at most {most}.
+            </span>
+          </p>
+        )}
       </div>
-      <div className="workspace-field">
+      <div className="start-field">
         <label
           htmlFor="start-done"
           {...tip('How the agent knows it is done: a check it can run (a test, a command) is best')}
         >
-          Done when <span className="field-optional">(optional)</span>
+          Done when <span className="field-optional">Optional</span>
         </label>
         <textarea
           id="start-done"
+          className="field"
           rows={3}
           value={form.doneWhen}
-          placeholder={`${HINTS.doneWhen} e.g. ${checkWords(guess)}, and …`}
+          placeholder={HINTS.doneWhen}
           onChange={(event) => edit({ ...form, doneWhen: event.target.value })}
         />
+        {hive ? (
+          <>
+            <HiveCheckLine check={hiveCheck} />
+            <HiveTrustLine folder={untrusted} />
+          </>
+        ) : (
+          guess && (
+            <p className="start-said">
+              <span>
+                The merge also runs <code>{guess.command}</code>, from {checkFile(guess.source)}.
+              </span>
+            </p>
+          )
+        )}
       </div>
-      {hive ? (
-        <>
-          <HiveCheckLine check={hiveCheck} />
-          <HiveTrustLine folder={untrusted} />
-        </>
-      ) : (
-        guess && (
-          <p className="start-check-line workspace-check-guess">
-            <ChoreIcon />
-            The merge&apos;s check: <code>{guess.command}</code>{' '}
-            <span>
-              from <span className="mono">{guess.source}</span>
-            </span>
-          </p>
-        )
-      )}
-      <div className={moreOpen ? 'start-more open' : 'start-more'}>
-        <button
-          type="button"
-          className="start-more-toggle"
-          aria-expanded={moreOpen}
-          aria-label={`More: ${more.map(heading).join(', ')}, optional`}
-          onClick={() => setMoreShown(!moreOpen)}
-        >
-          <ChevronIcon open={moreOpen} />
-          <span className="start-more-words">
-            {more
-              .map(heading)
-              .join(', ')
-              .toLowerCase()
-              .replace(/^./, (c) => c.toUpperCase())}
-          </span>
-          <span className="start-chip">optional</span>
-        </button>
-        {moreOpen &&
-          more.map((part) => (
-            <label key={part} className="workspace-field">
-              {heading(part)}
-              <textarea
-                rows={2}
-                value={form.more[part] ?? ''}
-                placeholder={HINTS[part]}
-                onChange={(event) =>
-                  edit({ ...form, more: { ...form.more, [part]: event.target.value } })
-                }
-              />
+      <button
+        type="button"
+        className="start-more"
+        aria-expanded={moreOpen}
+        onClick={() => setMoreShown(!moreOpen)}
+      >
+        <ChevronIcon open={moreOpen} />
+        {more
+          .map(heading)
+          .join(', ')
+          .toLowerCase()
+          .replace(/^./, (c) => c.toUpperCase())}
+      </button>
+      {moreOpen &&
+        more.map((part) => (
+          <div key={part} className="start-field">
+            <label htmlFor={`start-${part}`}>
+              {heading(part)} <span className="field-optional">Optional</span>
             </label>
-          ))}
-      </div>
-      {documentsCard}
-      {tooLong && (
-        <p className="error start-too-long">
-          The brief is {length.toLocaleString('en')} characters; at most{' '}
-          {options.maxBrief.toLocaleString('en')}.
-        </p>
-      )}
-    </div>
+            <textarea
+              id={`start-${part}`}
+              className="field"
+              rows={2}
+              value={form.more[part] ?? ''}
+              placeholder={HINTS[part]}
+              onChange={(event) =>
+                edit({ ...form, more: { ...form.more, [part]: event.target.value } })
+              }
+            />
+          </div>
+        ))}
+      {files}
+    </>
   );
 }

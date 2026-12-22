@@ -485,8 +485,8 @@ test.describe('the title bar', () => {
     try {
       const { page } = await launch(await addressOf(served));
       // A workspace started opens in the main area.
-      await page.getByRole('link', { name: 'Start a workspace' }).click();
-      const starting = page.getByRole('region', { name: 'Start a workspace' });
+      await page.getByRole('link', { name: 'New Workspace' }).click();
+      const starting = page.getByRole('region', { name: 'New Workspace' });
       await starting.getByRole('textbox', { name: 'Title' }).fill('Add clamp');
       await starting.getByRole('textbox', { name: 'Goal' }).fill('Add clamp');
       await starting.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -603,8 +603,8 @@ test.describe('what waits for you, on the taskbar (N2)', () => {
       // The S: opaque, not amber, where the dot goes.
       expect(dot(id)).toMatch(/^ff/);
       expect(dot(id)).not.toBe(VIOLET);
-      await page.getByRole('link', { name: 'Start a workspace' }).click();
-      const starting = page.getByRole('region', { name: 'Start a workspace' });
+      await page.getByRole('link', { name: 'New Workspace' }).click();
+      const starting = page.getByRole('region', { name: 'New Workspace' });
       await starting.getByRole('textbox', { name: 'Title' }).fill('Add clamp');
       await starting.getByRole('textbox', { name: 'Goal' }).fill('Add clamp');
       await starting.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

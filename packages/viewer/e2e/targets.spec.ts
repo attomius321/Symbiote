@@ -60,7 +60,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await expectTargets(page, "Git, a commit's menu");
     await page.keyboard.press('Escape');
 
-    await visit(page, 'Start a workspace', 'start', '.start-brief');
+    await visit(page, 'New Workspace', 'start', '.start-brief');
     await visit(page, 'Nucleus', 'nucleus', '.nucleus-card');
     await visit(page, 'Skills', 'skills', '.skills-list');
     await visit(page, 'the Monitor', 'monitor', '.monitor-side');
@@ -77,7 +77,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
 
     // A workspace and its review.
     await page.goto(`${symbiote.url}start`);
-    const start = page.getByRole('region', { name: 'Start a workspace' });
+    const start = page.getByRole('region', { name: 'New Workspace' });
     await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
     await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
     await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

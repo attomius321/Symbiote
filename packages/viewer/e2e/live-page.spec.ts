@@ -75,7 +75,7 @@ test('Live is on l from any page; second in the sidenav in Hive mode (1178)', as
   await page.keyboard.press('l');
   await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.live-off')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'New goal' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
   // Nothing in flight: slot 1 says what starts a group.
   await expect(canvas(page).locator('.live-free')).toContainText('Nothing in flight');
   // The rail keeps it.

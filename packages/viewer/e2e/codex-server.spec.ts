@@ -21,7 +21,7 @@ test.afterEach(() => {
 
 const POLL = { timeout: 12_000 };
 const BRANCH = 'feature/add-a-half-function';
-const startPage = (page: Page) => page.getByRole('region', { name: 'Start a workspace' });
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Workspace' });
 const panel = (page: Page) => page.getByRole('region', { name: `Workspace ${BRANCH}` });
 /** A row: its tone says its agent works, whatever it runs (V48f; V93's rows). */
 const working = (row: Locator) => row;
@@ -31,10 +31,10 @@ const screen = (page: Page) => panel(page).locator('.agent-terminal .xterm-rows'
 
 /** Starts a workspace with Codex (the only agent installed), from the page open. */
 const start = async (page: Page) => {
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2, and test it.');
-  await startPage(page).getByRole('button', { name: 'Start workspace' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
   await expect(startPage(page)).toBeHidden();
 };
 

@@ -46,7 +46,7 @@ describe('routeOf (V29a: no Workspaces page)', () => {
     });
   });
 
-  it('opens Start a workspace at /start, at a commit with ?at= (V30a)', () => {
+  it('opens New Workspace at /start, at a commit with ?at= (V30a)', () => {
     const sha = 'a'.repeat(40);
     expect(routeOf('/start', '')).toEqual({ route: { page: 'start' } });
     expect(routeOf('/start', `?at=${sha}`)).toEqual({ route: { page: 'start', at: sha } });
@@ -159,7 +159,7 @@ describe('pageTitle and routeTitle (N1a: the window names its page)', () => {
     expect(routeTitle({ page: 'merge', branch: 'fix/x' }, undefined)).toBe(
       'Merge fix/x — Symbiote',
     );
-    expect(routeTitle({ page: 'start' }, 'ky')).toBe('Start a workspace · ky — Symbiote');
+    expect(routeTitle({ page: 'start' }, 'ky')).toBe('New Workspace · ky — Symbiote');
   });
 
   it('leaves out what is not known', () => {

@@ -21,8 +21,8 @@ test.afterEach(() => {
 });
 
 const BRANCH = 'feature/halve';
-// In Hive mode the start page is New goal (V92, decision 871).
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+// In Hive mode the start page is New Goal (V92, decision 871).
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 /** The workspace's card in the sidenav. */
 const card = (page: Page) => page.locator(`.sidenav .workspace-row[data-branch="${BRANCH}"]`);
 /** A workspace's row under Landed today (V92, decision 868). */
@@ -75,7 +75,8 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
 
   // Start: Claude Code only, and what Hive does.
   await page.goto(`${symbiote.url}start`);
-  await expect(startPage(page).locator('.start-value')).toHaveText('Claude Code');
+  const agent = startPage(page).getByRole('region', { name: 'Agent', exact: true });
+  await expect(agent.locator('.start-value')).toHaveText('Claude Code');
   await expect(startPage(page).getByRole('combobox', { name: 'Agent' })).toHaveCount(0);
   await expect(startPage(page).getByRole('region', { name: 'How Hive runs it' })).toContainText(
     'Merge queue into main, then both pushed.',
@@ -85,8 +86,8 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('Halve it');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  await expect(startPage(page).getByLabel('Plan first and wait for my OK')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
   const first =
     symbiote
@@ -136,8 +137,8 @@ async function startHive(page: Page, branch: string, title: string) {
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill(title);
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(branch);
-  await expect(startPage(page).getByLabel('Plan first and wait for my OK')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
 }
 

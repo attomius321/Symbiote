@@ -26,8 +26,8 @@ const BRANCH = 'feature/add-a-half-function';
 const startHalf = async (page: Page) => {
   symbiote = await serveWorkspaces();
   await page.goto(symbiote.url);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

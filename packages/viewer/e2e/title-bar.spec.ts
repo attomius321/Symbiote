@@ -105,8 +105,8 @@ test('a workspace: under the title bar, the browser’s page — its tabs in the
   const symbiote = await serve();
   const inBrowser = await open(browser, false);
   await inBrowser.goto(symbiote.url);
-  await inBrowser.getByRole('link', { name: 'Start a workspace' }).click();
-  const starting = inBrowser.getByRole('region', { name: 'Start a workspace' });
+  await inBrowser.getByRole('link', { name: 'New Workspace' }).click();
+  const starting = inBrowser.getByRole('region', { name: 'New Workspace' });
   await starting.getByRole('textbox', { name: 'Title' }).fill('Add clamp');
   await starting.getByRole('textbox', { name: 'Goal' }).fill('Add clamp');
   await starting.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

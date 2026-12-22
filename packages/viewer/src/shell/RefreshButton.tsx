@@ -47,7 +47,7 @@ const WORDS: Record<RefreshState, string> = {
   failed: 'Symbiote did not answer: click to try again',
 };
 
-/** The button, beside Start a workspace in the sidenav's Workspaces heading. */
+/** The button, beside New Workspace in the sidenav's Workspaces heading. */
 export function RefreshButton({ state, onClick }: { state: RefreshState; onClick: () => void }) {
   return (
     <button

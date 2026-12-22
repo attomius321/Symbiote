@@ -30,8 +30,8 @@ const GITHUB = 'https://github.com/acme/app.git';
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const card = (page: Page) => page.locator(`.sidenav .workspace-row[data-branch="${BRANCH}"]`);
-// In Hive mode the start page is New goal (V92, decision 871).
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+// In Hive mode the start page is New Goal (V92, decision 871).
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 const hive = (page: Page, on: boolean) =>
   page.evaluate(async (on) => {
     const response = await fetch('/api/hive', {
@@ -78,7 +78,7 @@ test('by a pull request: opened at landing, waits for your merge with its link, 
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('One');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('one.txt says one.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
   const main = git(symbiote.repo, 'rev-parse', 'main');
 

@@ -38,7 +38,7 @@ test.afterEach(() => {
 const git = (...args: string[]) =>
   execFileSync('git', args, { cwd: symbiote.repo, encoding: 'utf8' }).trim();
 const short = (sha: string | undefined) => (sha ?? '').slice(0, 7);
-const startPage = (page: Page) => page.getByRole('region', { name: 'Start a workspace' });
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Workspace' });
 const title = (page: Page) => startPage(page).getByRole('textbox', { name: 'Title' });
 const goal = (page: Page) => startPage(page).getByRole('textbox', { name: 'Goal' });
 /** A Feature's title, and its goal (V24c). */
@@ -59,7 +59,7 @@ test('starts a workspace from the header: its branch, its worktree, the agent th
   symbiote = await serveWorkspaces();
   const main = symbiote.shas.at(-1);
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(startPage(page)).toBeVisible();
   await expect(title(page)).toBeFocused();
   await fillWork(page, 'Add a half function', 'Return a / 2, and test it.');
@@ -72,12 +72,12 @@ test('starts a workspace from the header: its branch, its worktree, the agent th
   // The agent, the only one installed, and whose account it runs on.
   await expect(startPage(page).locator('.start-value')).toHaveText('Claude Code');
   await expect(startPage(page)).toContainText('your Pro subscription');
-  await expect(startPage(page).getByLabel('Plan first and wait for my OK')).toBeChecked();
+  await expect(startPage(page).getByLabel('Plan first')).toBeChecked();
   // Permissions: Ask, the project's default, and what it does in its tip.
   const permissions = startPage(page).getByLabel('Permissions');
   await expect(permissions.locator('option:checked')).toHaveText('Ask');
   expect(await permissions.getAttribute('data-tip')).toContain("Claude Code's Manual mode");
-  await startPage(page).getByRole('button', { name: 'Start workspace' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
 
   // The new workspace opens (V29a), and the status bar says where the agent works.
   await expect(startPage(page)).toBeHidden();
@@ -140,10 +140,10 @@ test('n starts one too; a name in use is refused before Start; Escape cancels', 
   await expect(startPage(page)).toBeVisible();
   await fillWork(page, 'Something');
   await branch(page).fill('main');
-  await expect(startPage(page)).toContainText('a branch main exists');
-  await expect(startPage(page).getByRole('button', { name: 'Start workspace' })).toBeDisabled();
+  await expect(startPage(page)).toContainText('A branch named main exists');
+  await expect(startPage(page).getByRole('button', { name: 'Start Workspace' })).toBeDisabled();
   await branch(page).fill('feature/a..b');
-  await expect(startPage(page)).toContainText('not a valid branch name: feature/a..b');
+  await expect(startPage(page)).toContainText('Not a branch name: feature/a..b');
   // A permission mode other than Claude Code's default goes to the agent.
   await branch(page).fill('feature/something');
   await startPage(page).getByLabel('permission').selectOption({ label: 'Auto' });
@@ -172,7 +172,7 @@ test("Start a workspace here: the row's commit is where it starts", async ({ pag
   await page.getByRole('menuitem', { name: 'Start a workspace here' }).click();
   await expect(startPage(page)).toContainText(`Will be created from the commit ${short(base)}`);
   await fillWork(page, 'Fix from the base');
-  await startPage(page).getByRole('button', { name: 'Start workspace' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
   await expect(page.getByRole('status')).toContainText('Started feature/fix-from-the-base');
   expect(git('rev-parse', 'feature/fix-from-the-base')).toBe(base);
   await expect(panel(page, 'feature/fix-from-the-base')).toBeVisible();
@@ -185,9 +185,9 @@ test("an agent that does not start: the workspace stays, with Claude Code's word
   symbiote.distrust();
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await fillWork(page, 'Add a half function');
-  await startPage(page).getByRole('button', { name: 'Start workspace' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
   const folder = `${symbiote.repo}.worktrees/feature-add-a-half-function`;
   const status = page.getByRole('status');
   await expect(status).toContainText(
@@ -209,10 +209,10 @@ test('without an agent: the branch and worktree are made, and the prompt is give
 }) => {
   symbiote = await serveWorkspaces({ agent: false });
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(startPage(page)).toContainText('No agent found');
   await fillWork(page, 'Add a half function');
-  await startPage(page).getByRole('button', { name: 'Make the branch' }).click();
+  await startPage(page).getByRole('button', { name: 'Make the Branch' }).click();
   await expect(page.getByRole('status')).toContainText(
     'Made feature/add-a-half-function in ' +
       `${symbiote.repo}.worktrees/feature-add-a-half-function. No agent was found to start`,
@@ -275,7 +275,7 @@ const expectTip = async (page: Page, target: Locator, text: string) =>
     await expect(page.getByRole('tooltip')).toContainText(text, { timeout: 1500 });
   }).toPass(POLL);
 const startFrom = async (page: Page, what: string) => {
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await fillWork(page, what);
   await goal(page).press('Control+Enter');
   await expect(startPage(page)).toBeHidden();
@@ -678,7 +678,7 @@ test('while a workspace is made, its card says it starts; its own card takes its
     if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 1_500));
     await route.continue();
   });
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await fillWork(page, 'Add a half function');
   await goal(page).press('Control+Enter');
   const starting = page.locator('.sidenav .workspace-row.starting');
@@ -1866,9 +1866,9 @@ test("the records' folder before V25 left beside today's: Workspaces says so (V2
 // agent's brief of; Done when with the check command guessed at the start commit; a draft.
 const kind = (page: Page, name: string) => startPage(page).getByRole('radio', { name });
 const part = (page: Page, name: string) => startPage(page).getByRole('textbox', { name });
-const doneWhen = (page: Page) => part(page, 'Done when (optional)');
+const doneWhen = (page: Page) => part(page, 'Done when');
 const startButton = (page: Page) =>
-  startPage(page).getByRole('button', { name: /^Start workspace/ });
+  startPage(page).getByRole('button', { name: /^Start Workspace/ });
 
 test('each kind starts a workspace: its brief, its line, its branch, its tag (V24c)', async ({
   page,
@@ -1883,7 +1883,7 @@ test('each kind starts a workspace: its brief, its line, its branch, its tag (V2
   ] as const;
   let last = 'Feature';
   for (const [name, heading, prefix, line] of kinds) {
-    await page.getByRole('link', { name: 'Start a workspace' }).click();
+    await page.getByRole('link', { name: 'New Workspace' }).click();
     // The kind picked last is picked again.
     await expect(kind(page, last)).toHaveAttribute('aria-checked', 'true');
     await kind(page, name).click();
@@ -1922,13 +1922,11 @@ test('Done when names the check guessed at the start commit; switching kinds kee
   git('add', 'package.json');
   git('commit', '-q', '-m', 'Add a check');
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  // A Feature has no Done when of its own; the check is offered as an example.
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  // A Feature has no Done when of its own; the merge's check is under it (V93, V119).
   await expect(doneWhen(page)).toHaveValue('');
-  await expect(doneWhen(page)).toHaveAttribute('placeholder', /e\.g\. `npm run check` passes/);
-  // The merge's check under Done when (V93, proof 06).
   await expect(startPage(page)).toContainText(
-    "The merge's check: npm run check from package.json (scripts.check)",
+    'The merge also runs npm run check, from package.json.',
   );
 
   await kind(page, 'Fix').click();
@@ -1942,7 +1940,7 @@ test('Done when names the check guessed at the start commit; switching kinds kee
   await expect(startButton(page)).toBeEnabled();
 
   // More: closed until asked for, or until a field in it has text.
-  const more = startPage(page).getByRole('button', { name: /^More: How to reproduce/ });
+  const more = startPage(page).getByRole('button', { name: /^How to reproduce/ });
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.click();
   await part(page, 'Where to look').fill('src/table.ts');
@@ -1986,26 +1984,26 @@ test('the draft outlives Escape and a reload; after a start only the kind is kep
       title?: string;
     };
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await kind(page, 'Fix').click();
   await title(page).fill('Dates sort as text');
   await part(page, 'What happens').fill('They sort 1, 10, 2.');
   await expect.poll(async () => (await draft()).title).toBe('Dates sort as text');
   await page.reload();
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(kind(page, 'Fix')).toHaveAttribute('aria-checked', 'true');
   await expect(title(page)).toHaveValue('Dates sort as text');
   await expect(part(page, 'What happens')).toHaveValue('They sort 1, 10, 2.');
   await title(page).press('Control+Enter');
   await expect(page.getByRole('status')).toContainText('Started fix/dates-sort-as-text');
   await expect.poll(draft).toEqual({ kind: 'fix' });
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(kind(page, 'Fix')).toHaveAttribute('aria-checked', 'true');
   await expect(title(page)).toHaveValue('');
   await expect(part(page, 'What happens')).toHaveValue('');
 });
 
-test('the keyboard: digits and arrows pick a kind; Tab goes kind, title, part and its tools, Done when, More, starts from, branch, model, effort, permission, plan first, documents (V24c, V30, V33, V40, V47, V93)', async ({
+test('the keyboard: digits and arrows pick a kind; Tab goes kind, title, part and its preview, Done when, the folded parts, files, start from, branch, model, effort, permissions, plan first (V24c, V30, V33, V40, V47, V93, V119)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -2013,7 +2011,7 @@ test('the keyboard: digits and arrows pick a kind; Tab goes kind, title, part an
   await expect(page.locator('.commit').first()).toBeVisible();
   await page.keyboard.press('n');
   await expect(title(page)).toBeFocused();
-  // V93: no "?" before a field (proof 06): the kinds are right before the title.
+  // The kinds are right before the title.
   await page.keyboard.press('Shift+Tab');
   await expect(kind(page, 'Feature')).toBeFocused();
   await page.keyboard.press('2');
@@ -2026,22 +2024,16 @@ test('the keyboard: digits and arrows pick a kind; Tab goes kind, title, part an
   for (const next of [
     title(page),
     part(page, 'Question'),
-    // The part's tools, in its frame.
-    startPage(page).getByRole('button', { name: 'Attach files' }),
     startPage(page).getByRole('button', { name: 'Preview' }),
     doneWhen(page),
-    startPage(page).getByRole('button', { name: /More:/ }),
-    // V93: Add files in the brief's Documents row.
-    startPage(page).getByRole('button', { name: 'Add files' }),
-    startPage(page).getByRole('button', { name: /^Starts from/ }),
+    startPage(page).getByRole('button', { name: /where to look/i }),
+    startPage(page).getByRole('button', { name: 'Attach Files…' }),
+    startPage(page).getByRole('button', { name: /^Start from/ }),
     branch(page),
     startPage(page).getByLabel('Model', { exact: true }),
+    startPage(page).getByLabel('Effort', { exact: true }),
     startPage(page).getByLabel('Permissions'),
-    // The effort: its picked level, one stop for the group.
-    startPage(page)
-      .getByRole('radiogroup', { name: 'Effort' })
-      .getByRole('radio', { checked: true }),
-    startPage(page).getByLabel('Plan first and wait for my OK'),
+    startPage(page).getByLabel('Plan first'),
   ]) {
     await page.keyboard.press('Tab');
     await expect(next).toBeFocused();
@@ -2086,7 +2078,7 @@ test('the Brief tab draws the brief as Markdown: its headings, lists and code', 
 }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await title(page).fill('Add clamp');
   await goal(page).fill(
     'Clamp a value:\n\n- below `min` to `min`\n- above `max` to `max`\n\n<b>no</b>',
@@ -2113,7 +2105,7 @@ test("the kinds explained: each tab's tip says what it is for, on hover or focus
 }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   // The proof's line tabs: what each kind is for is its tab's tip (a "?" after them until V93).
   await expect(kind(page, 'Fix')).toHaveAttribute('data-tip', /^Fix\nSomething that goes wrong/);
   await expect(kind(page, 'Spike')).toHaveAttribute('data-tip', /^Spike\nA question to answer/);

@@ -1,20 +1,18 @@
-// Start's Source card (V33; V93, proof 06): where the workspace starts from and its branch; in
-// Hive mode its agent's rows too ("Where and who").
-import type { AgentOption, WorkspaceOptions } from '@symbiote/core';
-import { ShuffleIcon } from '../ui/icons.js';
+// Where a new workspace starts from (V33) and its branch: the first group of how it runs (V119).
+import type { WorkspaceOptions } from '@symbiote/core';
+import { Group, Row } from '../ui/Group.js';
+import { FailedIcon, ShuffleIcon } from '../ui/icons.js';
 import { shortSha } from '../history/commits.js';
 import { tip } from '../ui/tip.js';
 import type { BriefForm } from './brief.js';
-import type { effortChoices, modelChoices, RunChoices } from './run-choices.js';
-import { StartAgentRows } from './StartAgent.js';
+import type { RunChoices } from './run-choices.js';
 import { StartFrom } from './StartFrom.js';
 
 /**
- * Where it starts (V33): a branch at its tip, or the row's commit `at`; the branch, named after
- * the title until edited, and where its worktree goes.
+ * Where it starts: a branch at its tip, or the row's commit `at`; the branch, named after the title until
+ * edited, and where its worktree goes.
  */
 export function StartSource({
-  hive,
   options,
   at,
   base,
@@ -25,13 +23,7 @@ export function StartSource({
   edit,
   branch,
   problem,
-  agent,
-  model,
-  models,
-  effort,
-  efforts,
 }: {
-  hive: boolean;
   options: Pick<WorkspaceOptions, 'branches' | 'worktrees'>;
   at: string | undefined;
   base: { sha: string; from?: string };
@@ -43,25 +35,22 @@ export function StartSource({
   edit: (next: BriefForm) => void;
   branch: string;
   problem: string | null;
-  agent: AgentOption | null;
-  model: string | undefined;
-  models: ReturnType<typeof modelChoices>;
-  effort: string | undefined;
-  efforts: ReturnType<typeof effortChoices>;
 }) {
   const folder = options.worktrees.replace('<branch>', branch.replaceAll('/', '-'));
+  const wrong = form.title.trim() !== '' && problem !== null;
   return (
-    <section
-      className={hive ? 'start-card start-hive-who' : 'start-card start-source'}
-      aria-labelledby="start-source-title"
+    <Group
+      title="Source"
+      note={
+        wrong && (
+          <p id="start-branch-wrong" className="start-said error">
+            <FailedIcon />
+            <span>{problem}</span>
+          </p>
+        )
+      }
     >
-      <div className="card-head">
-        <h2 id="start-source-title">{hive ? 'Where and who' : 'Source'}</h2>
-      </div>
-      <div className="start-rows">
-        <label id="start-from-label" htmlFor="start-from">
-          Starts from
-        </label>
+      <Row name="Start from" id="start-from-label" control="start-from">
         <StartFrom
           id="start-from"
           labelId="start-from-label"
@@ -73,59 +62,41 @@ export function StartSource({
             if (name !== '') choose({ ...run, from: name });
           }}
         />
-        <label htmlFor="start-branch">Branch</label>
-        <div className="start-branch workspace-field">
-          <input
-            id="start-branch"
-            type="text"
-            aria-label="Branch name"
-            autoComplete="off"
-            value={branch}
-            spellCheck={false}
-            aria-invalid={form.title.trim() !== '' && problem !== null}
-            {...tip(
-              `Will be created from ${base.from ? `${base.from} at` : 'the commit'} ${shortSha(base.sha)} as ${branch}\nIts worktree: ${folder}`,
-              { code: true },
-            )}
-            onChange={(event) => edit({ ...form, branch: event.target.value })}
-          />
-          {form.branch !== null && (
-            <button
-              type="button"
-              className="icon-button start-rename"
-              aria-label="Name it after the title"
-              {...tip('Name it after the title')}
-              onClick={() => edit({ ...form, branch: null })}
-            >
-              <ShuffleIcon />
-            </button>
-          )}
-        </div>
-        {form.title.trim() !== '' && problem && <p className="error start-row-note">{problem}</p>}
-        {hive && agent && (
-          <StartAgentRows
-            agent={agent}
-            run={run}
-            model={model}
-            models={models}
-            effort={effort}
-            efforts={efforts}
-            onChoose={choose}
-          />
+      </Row>
+      <Row name="Branch" control="start-branch" className="start-branch">
+        {form.branch !== null && (
+          <button
+            type="button"
+            className="icon-button plain"
+            aria-label="Name it after the title"
+            {...tip('Name it after the title')}
+            onClick={() => edit({ ...form, branch: null })}
+          >
+            <ShuffleIcon />
+          </button>
         )}
-      </div>
-      {/* Where it starts, for screen readers: the branch's tip says it to the pointer. */}
-      <p className="start-base">
-        Will be created from{' '}
-        {base.from ? (
-          <>
-            <strong>{base.from}</strong> at
-          </>
-        ) : (
-          'the commit'
-        )}{' '}
-        <code>{shortSha(base.sha)}</code> as <strong>{branch}</strong>
-      </p>
-    </section>
+        <input
+          id="start-branch"
+          className="field"
+          type="text"
+          aria-label="Branch name"
+          autoComplete="off"
+          value={branch}
+          spellCheck={false}
+          aria-invalid={wrong}
+          aria-describedby={wrong ? 'start-branch-wrong' : 'start-base'}
+          {...tip(
+            `Will be created from ${base.from ? `${base.from} at` : 'the commit'} ${shortSha(base.sha)} as ${branch}\nIts worktree: ${folder}`,
+            { code: true },
+          )}
+          onChange={(event) => edit({ ...form, branch: event.target.value })}
+        />
+        {/* Where it starts, for screen readers: the field's tip says it to the pointer. */}
+        <span id="start-base" className="start-base">
+          Will be created from {base.from ? `${base.from} at` : 'the commit'} {shortSha(base.sha)}{' '}
+          as {branch}
+        </span>
+      </Row>
+    </Group>
   );
 }

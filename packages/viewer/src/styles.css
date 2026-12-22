@@ -48,8 +48,6 @@
 @import './history/BranchesPanel.css';
 @import './history/GitPage.css';
 @import './workspaces/StartPage.css';
-@import './workspaces/StartFrom.css';
-@import './workspaces/StartDocuments.css';
 @import './workspaces/EffortStepper.css';
 @import './workspaces/WorkspaceMark.css';
 @import './workspaces/Workspace.css';

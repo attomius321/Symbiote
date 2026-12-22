@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
-// Codex as a workspace's agent (V20a): picked in Start a workspace, run by Symbiote's runner (the
+// Codex as a workspace's agent (V20a): picked in New Workspace, run by Symbiote's runner (the
 // real one) on a fake Codex, its thread recorded from its events, replies by `exec resume`.
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
@@ -21,7 +21,7 @@ test.afterEach(() => {
 
 const POLL = { timeout: 12_000 };
 const BRANCH = 'feature/add-a-half-function';
-const startPage = (page: Page) => page.getByRole('region', { name: 'Start a workspace' });
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Workspace' });
 const panel = (page: Page, branch = BRANCH) =>
   page.getByRole('region', { name: `Workspace ${branch}` });
 /** A row: its tone says its agent works, whatever it runs (V48f; V93's rows). */
@@ -29,9 +29,9 @@ const working = (row: Locator) => row;
 const workspaceRow = (page: Page, branch = BRANCH) =>
   page.locator(`.workspace-row[data-branch="${branch}"]`);
 const box = (page: Page) => panel(page).getByRole('textbox', { name: 'Reply to the agent' });
-/** Opens Start a workspace and fills a Feature's title and goal. */
+/** Opens New Workspace and fills a Feature's title and goal. */
 const openStart = async (page: Page) => {
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  await page.getByRole('link', { name: 'New Workspace' }).click();
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2, and test it.');
 };
@@ -39,7 +39,7 @@ const openStart = async (page: Page) => {
 const startWithCodex = async (page: Page) => {
   await openStart(page);
   await startPage(page).getByLabel('agent').selectOption({ label: 'Codex' });
-  await startPage(page).getByRole('button', { name: 'Start workspace' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
   await expect(startPage(page)).toBeHidden();
 };
 /** What a commit on the branch writes, as Symbiote names it to Codex's sandbox. */
@@ -61,7 +61,7 @@ test('a workspace with Codex: picked when it starts, its plan in the thread, a r
   await page.goto(`${symbiote.url}git`);
   await openStart(page);
   // Both installed: Claude Code first (no `agent.kind`), with its permission mode.
-  const agent = startPage(page).getByLabel('agent');
+  const agent = startPage(page).getByRole('combobox', { name: 'Agent' });
   await expect(agent).toHaveValue('claude');
   await expect(startPage(page).getByLabel('permission')).toBeVisible();
   await agent.selectOption({ label: 'Codex' });
@@ -70,7 +70,7 @@ test('a workspace with Codex: picked when it starts, its plan in the thread, a r
     'Its worktree and branch',
   );
   await expect(startPage(page).getByLabel('permission')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start workspace' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
   const folder = symbiote.folder(BRANCH);
   await expect(page.getByRole('status')).toHaveText(
     `Started ${BRANCH}: Codex is working in ${folder}.`,
@@ -203,7 +203,7 @@ test("Codex: Stop while it works, a failure in Codex's words, Start again, Clean
   ).toContain(BRANCH);
 });
 
-test('Start a workspace offers the agents installed: Codex alone, or Claude Code alone, with no picker', async ({
+test('New Workspace offers the agents installed: Codex alone, or Claude Code alone, with no picker', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces({ agent: false, codex: true });
@@ -211,8 +211,8 @@ test('Start a workspace offers the agents installed: Codex alone, or Claude Code
   await openStart(page);
   await expect(startPage(page).locator('.start-value').first()).toHaveText('Codex');
   await expect(startPage(page)).toContainText('your ChatGPT account');
-  await expect(startPage(page).getByLabel('agent')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start workspace' }).click();
+  await expect(startPage(page).getByRole('combobox', { name: 'Agent' })).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
   await expect(page.getByRole('status')).toContainText('Codex is working');
   // The page leaves first: the workspace it opened may still be loading a chunk of the viewer
   // (Markdown's), which a server stopped under it fails as a page error (1 run in 36).
@@ -224,5 +224,5 @@ test('Start a workspace offers the agents installed: Codex alone, or Claude Code
   await openStart(page);
   await expect(startPage(page).locator('.start-value')).toHaveText('Claude Code');
   await expect(startPage(page)).toContainText('your Pro subscription');
-  await expect(startPage(page).getByLabel('agent')).toHaveCount(0);
+  await expect(startPage(page).getByRole('combobox', { name: 'Agent' })).toHaveCount(0);
 });

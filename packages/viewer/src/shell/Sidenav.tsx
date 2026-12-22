@@ -380,8 +380,8 @@ export function Sidenav({
           <a
             className="icon-button"
             href={START_PAGE}
-            aria-label="Start a workspace"
-            {...tip('Start a workspace\nA branch, its worktree and an agent', { keys: 'n' })}
+            aria-label="New Workspace"
+            {...tip('New Workspace\nA branch, its worktree and an agent', { keys: 'n' })}
             aria-current={on('start') ? 'page' : undefined}
           >
             <PlusIcon />

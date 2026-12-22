@@ -1,10 +1,8 @@
-// The agent on the start page (V20a, V30b, V47): which one, its account, the model and the level
-// its session starts on, and Claude Code's permission mode or Codex's sandbox. Since V63 each is a card of the run's, as the person's mockup draws them.
-import type { ReactNode } from 'react';
+// The agent of a new workspace (V20a, V30b, V47; V119: a group of rows): which one, its account, the
+// model and the level its session starts on, and Claude Code's permission mode or Codex's sandbox.
 import type { AgentKind, AgentOption, PermissionMode } from '@symbiote/core';
-import { ClaudeMark, CodexMark } from '../ui/icons.js';
-import { EffortSegments } from './EffortSegments.js';
-import { StartCard } from './StartCard.js';
+import { Group, Row } from '../ui/Group.js';
+import { WarningIcon } from '../ui/icons.js';
 import { AGENT_NAMES } from './workspaces.js';
 import {
   keptEffort,
@@ -30,14 +28,9 @@ function onModel(run: RunChoices, model: string | undefined): RunChoices {
   return model ? { ...next, model } : next;
 }
 
-/** An agent's mark (V53), before its name in the Agent card. */
-function AgentMark({ kind }: { kind: AgentKind }) {
-  return kind === 'codex' ? <CodexMark /> : <ClaudeMark />;
-}
-
 /**
- * The agent's cards, `agent` picked among `agents` (none: what is made without one); each change
- * is the run's choices given to `onChoose`.
+ * The agent, `agent` picked among `agents` (none: what is made without one); each change is the run's
+ * choices given to `onChoose`. In Hive mode (V92) Claude Code only, and no permissions: Hive's (773).
  */
 export function StartAgent({
   agents,
@@ -50,7 +43,6 @@ export function StartAgent({
   effort,
   efforts,
   onChoose,
-  planFirst,
 }: {
   agents: AgentOption[];
   /** Hive mode is on (HV2): Hive drives the workspace, with Claude Code only. */
@@ -64,107 +56,132 @@ export function StartAgent({
   effort: string | undefined;
   efforts: ReturnType<typeof effortChoices>;
   onChoose: (run: RunChoices) => void;
-  /** Plan first's row, at the card's foot (V93, proof 06). */
-  planFirst?: ReactNode;
 }) {
-  if (!agent && hive) {
-    return (
-      <StartCard title="Agent">
-        <p className="error start-card-note">
-          Hive drives Claude Code, which is not installed here (<code>claude</code> on PATH, or{' '}
-          <code>SYMBIOTE_CLAUDE</code>): turn Hive off to start without it.
-        </p>
-      </StartCard>
-    );
-  }
   if (!agent) {
     return (
-      <StartCard title="Agent">
-        <p className="start-card-note">
-          No agent found (Claude Code: <code>claude</code> on PATH, or <code>SYMBIOTE_CLAUDE</code>;
-          Codex: <code>codex</code> on PATH, or <code>SYMBIOTE_CODEX</code>): the branch and its
-          worktree are made, and you get the prompt to give an agent.
-        </p>
-      </StartCard>
+      <Group title="Agent">
+        {hive ? (
+          <Row
+            className="error"
+            name="Claude Code is not installed here"
+            about={
+              <>
+                Hive drives Claude Code only: <code>claude</code> on PATH, or{' '}
+                <code>SYMBIOTE_CLAUDE</code>. Turn Hive off to start without it.
+              </>
+            }
+          />
+        ) : (
+          <Row
+            name="No agent found"
+            about={
+              <>
+                Claude Code: <code>claude</code> on PATH, or <code>SYMBIOTE_CLAUDE</code>. Codex:{' '}
+                <code>codex</code> on PATH, or <code>SYMBIOTE_CODEX</code>.
+              </>
+            }
+          />
+        )}
+      </Group>
     );
   }
+  // Its own default says no name: the row over it does ("Default", "Default (GPT-6)").
+  const own = (label: string) => label.replace(`${AGENT_NAMES[agent.kind]}'s default`, 'Default');
   const described = models.find((m) => m.value === (model ?? ''))?.description;
-  // The agent's card (V93, decision 883; proof 06-start): its rows, the effort as a segmented
-  // control, Plan first at its foot; its account at the head's end.
   return (
-    <section className="start-card start-agent">
-      <div className="card-head">
-        <h2>Agent</h2>
-        {agent.account && (
-          <span className="end start-account" {...tip(agent.account)}>
+    <Group
+      title="Agent"
+      end={
+        agent.account && (
+          <span className="start-account" {...tip(agent.account)}>
             {agent.account}
           </span>
-        )}
-      </div>
-      <div className="start-rows">
-        {agents.length > 1 ? (
-          <>
-            <label htmlFor="start-agent">Agent</label>
-            <div className="start-select">
-              <AgentMark kind={agent.kind} />
-              <select
-                id="start-agent"
-                value={agent.kind}
-                {...tip(agent.command, { code: true })}
-                onChange={(event) => {
-                  const kind = event.target.value as AgentKind;
-                  const next = agents.find((a) => a.kind === kind);
-                  // A model is one agent's: the other starts on its default (V47). A level
-                  // its default model takes stays; else its default.
-                  const kept = next ? keptEffort(run.effort, next) : undefined;
-                  onChoose(atLevel(onModel({ ...run, agent: kind }, undefined), kept));
-                }}
-              >
-                {agents.map((a) => (
-                  <option key={a.kind} value={a.kind}>
-                    {AGENT_NAMES[a.kind]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="start-row-name">Agent</span>
-            <span className="start-value" {...tip(agent.command, { code: true })}>
-              <AgentMark kind={agent.kind} />
-              {AGENT_NAMES[agent.kind]}
+        )
+      }
+      note={
+        agent.apiKey && (
+          <p className="start-said warned">
+            <WarningIcon />
+            <span>
+              ANTHROPIC_API_KEY is set where symbiote view runs: the agent may use that key instead
+              of {agent.account ?? 'your account'}.
             </span>
-          </>
-        )}
-        {models.length > 0 && (
-          <>
-            <label htmlFor="start-model">Model</label>
-            <select
-              id="start-model"
-              value={model ?? ''}
-              {...tip(
-                described ??
-                  `The model its session starts on, from ${AGENT_NAMES[agent.kind]}'s own list; change it later in its terminal (/model)`,
-              )}
-              onChange={(event) => {
-                const next = event.target.value || undefined;
-                // A level the new model takes stays; else its default.
-                const kept = keptEffort(run.effort, agent, next);
-                onChoose(atLevel(onModel(run, next), kept));
-              }}
-            >
-              {models.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-        {agent.kind === 'claude' ? (
-          <>
-            <label htmlFor="start-permission">Permissions</label>
+          </p>
+        )
+      }
+    >
+      {agents.length > 1 ? (
+        <Row name="Agent" control="start-agent">
+          <select
+            id="start-agent"
+            value={agent.kind}
+            {...tip(agent.command, { code: true })}
+            onChange={(event) => {
+              const kind = event.target.value as AgentKind;
+              const next = agents.find((a) => a.kind === kind);
+              // A model is one agent's: the other starts on its default (V47). A level
+              // its default model takes stays; else its default.
+              const kept = next ? keptEffort(run.effort, next) : undefined;
+              onChoose(atLevel(onModel({ ...run, agent: kind }, undefined), kept));
+            }}
+          >
+            {agents.map((a) => (
+              <option key={a.kind} value={a.kind}>
+                {AGENT_NAMES[a.kind]}
+              </option>
+            ))}
+          </select>
+        </Row>
+      ) : (
+        <Row name="Agent">
+          <span className="start-value" {...tip(agent.command, { code: true })}>
+            {AGENT_NAMES[agent.kind]}
+          </span>
+        </Row>
+      )}
+      {models.length > 0 && (
+        <Row name="Model" control="start-model">
+          <select
+            id="start-model"
+            value={model ?? ''}
+            {...tip(
+              described ??
+                `The model its session starts on, from ${AGENT_NAMES[agent.kind]}'s own list; change it later in its terminal (/model)`,
+            )}
+            onChange={(event) => {
+              const next = event.target.value || undefined;
+              // A level the new model takes stays; else its default.
+              const kept = keptEffort(run.effort, agent, next);
+              onChoose(atLevel(onModel(run, next), kept));
+            }}
+          >
+            {models.map((m) => (
+              <option key={m.value} value={m.value}>
+                {own(m.label)}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      {efforts.length > 0 && (
+        <Row name="Effort" control="start-effort">
+          <select
+            id="start-effort"
+            value={effort ?? ''}
+            {...tip('How long it thinks: the level its session starts at')}
+            onChange={(event) => onChoose(atLevel(run, event.target.value || undefined))}
+          >
+            {efforts.map((e) => (
+              <option key={e.value} value={e.value}>
+                {own(effortName(e))}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      {!hive &&
+        (agent.kind === 'claude' ? (
+          <Row name="Permissions" control="start-permission">
             <select
               id="start-permission"
               value={mode}
@@ -181,10 +198,9 @@ export function StartAgent({
                 </option>
               ))}
             </select>
-          </>
+          </Row>
         ) : (
-          <>
-            <span className="start-row-name">Sandbox</span>
+          <Row name="Sandbox">
             <span
               className="start-value"
               {...tip(
@@ -193,104 +209,14 @@ export function StartAgent({
             >
               Its worktree and branch
             </span>
-          </>
-        )}
-      </div>
-      {efforts.length > 0 && (
-        <div className="start-effort">
-          <span className="start-effort-name" id="start-effort-label">
-            Effort
-          </span>
-          <EffortSegments
-            label="Effort"
-            choices={efforts}
-            value={effort ?? ''}
-            onChange={(level) => onChoose(atLevel(run, level || undefined))}
-          />
-        </div>
-      )}
-      {agent.apiKey && (
-        <p className="error start-card-note">
-          ANTHROPIC_API_KEY is set where symbiote view runs: the agent may use that key instead of{' '}
-          {agent.account ?? 'your account'}.
-        </p>
-      )}
-      {planFirst}
-    </section>
+          </Row>
+        ))}
+    </Group>
   );
 }
 
-/**
- * The agent's rows in Hive mode (V92, decision 871): in the Where and who card, Claude Code and
- * the model and level its session starts on, as selects; no permissions (Hive's, 773).
- */
-export function StartAgentRows({
-  agent,
-  run,
-  model,
-  models,
-  effort,
-  efforts,
-  onChoose,
-}: {
-  agent: AgentOption;
-  run: RunChoices;
-  model: string | undefined;
-  models: ReturnType<typeof modelChoices>;
-  effort: string | undefined;
-  efforts: ReturnType<typeof effortChoices>;
-  onChoose: (run: RunChoices) => void;
-}) {
-  // Rows of the Where and who card's grid (V93: its name, then its control).
-  return (
-    <>
-      <span className="start-row-name">Agent</span>
-      <span className="start-value" {...tip(agent.command, { code: true })}>
-        <AgentMark kind={agent.kind} />
-        {AGENT_NAMES[agent.kind]}
-      </span>
-      {agent.apiKey && (
-        <p className="error start-row-note">
-          ANTHROPIC_API_KEY is set where symbiote view runs: the agent may use that key instead of{' '}
-          {agent.account ?? 'your account'}.
-        </p>
-      )}
-      {models.length > 0 && (
-        <>
-          <label htmlFor="start-model">Model</label>
-          <select
-            id="start-model"
-            value={model ?? ''}
-            onChange={(event) => {
-              const next = event.target.value || undefined;
-              const kept = keptEffort(run.effort, agent, next);
-              onChoose(atLevel(onModel(run, next), kept));
-            }}
-          >
-            {models.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </>
-      )}
-      {efforts.length > 0 && (
-        <>
-          <label htmlFor="start-effort">Effort</label>
-          <select
-            id="start-effort"
-            value={effort ?? ''}
-            onChange={(event) => onChoose(atLevel(run, event.target.value || undefined))}
-          >
-            {efforts.map((e) => (
-              <option key={e.value} value={e.value}>
-                {e.label}
-              </option>
-            ))}
-          </select>
-        </>
-      )}
-    </>
-  );
-}
+/** A level as the pop-up says it: the agent's own by its words, the others capitalised (High, xHigh). */
+const effortName = ({ value, label }: { value: string; label: string }) =>
+  value === ''
+    ? label
+    : label.replace(/^(x?)(\p{Ll})/u, (_, x: string, first: string) => x + first.toUpperCase());

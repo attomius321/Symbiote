@@ -85,7 +85,7 @@ function oldFix() {
 /** Starts Add a half function, commits, merges it into main and cleans it up from its page. */
 async function finishHalf(page: Page) {
   await page.goto(`${symbiote.url}start`);
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

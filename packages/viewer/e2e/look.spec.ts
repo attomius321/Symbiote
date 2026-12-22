@@ -272,8 +272,8 @@ test('no text under 12 px on any page; the body at 15 px and the terminal at 14 
   await expect(appearance(page)).toBeVisible();
   expect(await small()).toEqual([]);
 
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function, with a test');
   expect(await small()).toEqual([]);
   await form.getByRole('textbox', { name: 'Goal' }).fill('Half of a number.');
@@ -338,8 +338,8 @@ test("fields and buttons take the page's font and spacing on every page", async 
   await expect(page.locator('.commit').first()).toBeVisible(POLL);
   expect(await unlike()).toEqual([]);
 
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await form.getByRole('button', { name: /^More:/ }).click();
   expect(await unlike()).toEqual([]);
@@ -381,8 +381,8 @@ test('text fields: a quiet edge, a stronger one on hover, a ring on focus, one h
 }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   const title = form.getByRole('textbox', { name: 'Title' });
   const goal = form.getByRole('textbox', { name: 'Goal' });
   await expect(title).toBeVisible();
@@ -467,8 +467,8 @@ test('a row in the sidenav: the title cut with its tip whole, its branch, its st
     ['Add a half function, with a test and its docs, and a note in the README on rounding', long],
     ['Add a double function', 'feature/add-a-double-function'],
   ] as const) {
-    await page.getByRole('link', { name: 'Start a workspace' }).click();
-    const form = page.getByRole('region', { name: 'Start a workspace' });
+    await page.getByRole('link', { name: 'New Workspace' }).click();
+    const form = page.getByRole('region', { name: 'New Workspace' });
     await form.getByRole('textbox', { name: 'Title' }).fill(title);
     await form.getByRole('textbox', { name: 'Goal' }).fill('Half of a number.');
     await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -530,8 +530,8 @@ test("a workspace's views: the picked one a wash on the chrome, readable in ligh
   await page.goto(`${symbiote.url}git`);
   await page.evaluate(() => localStorage.setItem('symbiote.viewer.theme', 'light'));
   await page.reload();
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await form.getByRole('textbox', { name: 'Goal' }).fill('Half of a number.');
   await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

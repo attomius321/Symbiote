@@ -92,7 +92,7 @@ export function NormalOverview() {
               <button
                 type="button"
                 className="button secondary"
-                {...tip('New workspace', { keys: 'n' })}
+                {...tip('New Workspace', { keys: 'n' })}
                 onClick={() => shell?.startWorkspace()}
               >
                 <PlusIcon />
@@ -115,7 +115,7 @@ export function NormalOverview() {
                 <button
                   type="button"
                   className="button"
-                  {...tip('New workspace', { keys: 'n' })}
+                  {...tip('New Workspace', { keys: 'n' })}
                   onClick={() => shell?.startWorkspace()}
                 >
                   New Workspace

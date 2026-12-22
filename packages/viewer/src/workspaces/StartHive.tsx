@@ -1,21 +1,15 @@
-// Start a workspace in Hive mode (V92, decision 871; proof 05-new-goal): the check Hive will run
-// under Done when, and how Hive runs the goal — its four steps with this repository's facts, then
-// its rounds, budget and pause — from what Settings' Hive mode page sets.
-import { useEffect, useState, type ReactNode } from 'react';
+// New Goal, New Workspace in Hive mode (V92, decision 871): the check Hive will run, under Done when,
+// and how Hive runs the goal — its four steps with this repository's facts, then its rounds, budget and
+// pause — from what Settings' Hive mode page sets.
+import { Fragment, useEffect, useState } from 'react';
 import type { HiveState } from '@symbiote/core';
+import { dollars } from '../overview/words.js';
 import { reviewerWords, useHiveSettings } from '../overview/HiveOverview.js';
+import { Group, Row } from '../ui/Group.js';
 import { getJson } from '../ui/http.js';
-import {
-  AlertIcon,
-  ChecksIcon,
-  ClockIcon,
-  CoinsIcon,
-  MergeIcon,
-  PencilIcon,
-  ReviewIcon,
-  SubscriptionIcon,
-} from '../ui/icons.js';
+import { WarningIcon } from '../ui/icons.js';
 import { plural } from '../ui/plural.js';
+import { checkFile } from './brief.js';
 
 /**
  * What a start in Hive says of the repository (`/api/hive/state`): the check Hive would run
@@ -53,8 +47,8 @@ export function useHiveStart(on: boolean): {
 export function HiveTrustLine({ folder }: { folder: string | undefined }) {
   if (!folder) return null;
   return (
-    <p className="start-hive-check none hive-untrusted" role="note">
-      <AlertIcon />
+    <p className="start-said warned" role="note">
+      <WarningIcon />
       <span>
         Claude Code does not trust <code>{folder}</code>: the writer waits until it does. Run{' '}
         <code>claude</code> there once and accept; Hive starts it then.
@@ -63,35 +57,38 @@ export function HiveTrustLine({ folder }: { folder: string | undefined }) {
   );
 }
 
-/** Where the check comes from, short: `merge.checks`, else the file it was found in. */
-const sourceWords = (source: string) =>
-  source.includes('(merge.checks)') ? 'merge.checks' : source;
-
-/** Hive's check, under Done when: its commands as chips, where from; none, said in red. */
+/** Hive's check, under Done when: its commands and where from; none, said with the warning's sign. */
 export function HiveCheckLine({ check }: { check: HiveState['check'] | null | undefined }) {
   if (check === undefined) return null;
-  return (
-    <p className={`start-hive-check${check ? '' : ' none'}`}>
-      <ChecksIcon />
-      <span className="start-hive-check-label">Hive&apos;s check:</span>
-      {check ? (
-        <>
-          {check.commands.map((command) => (
-            <code key={command}>{command}</code>
-          ))}
-          <span className="start-hive-check-from">from {sourceWords(check.source)}</span>
-        </>
-      ) : (
+  if (check === null) {
+    return (
+      <p className="start-said warned" role="note" aria-label="Hive's check">
+        <WarningIcon />
         <span>
-          none is set: Hive reviews each commit without one. Set <code>merge.checks</code> in{' '}
+          No check is set: Hive reviews each commit without one. Set <code>merge.checks</code> in{' '}
           <code>symbiote/config.json</code>.
         </span>
-      )}
+      </p>
+    );
+  }
+  const { commands } = check;
+  return (
+    <p className="start-said" role="note" aria-label="Hive's check">
+      <span>
+        Hive runs{' '}
+        {commands.map((command, i) => (
+          <Fragment key={command}>
+            {i > 0 && (i === commands.length - 1 ? ' and ' : ', ')}
+            <code>{command}</code>
+          </Fragment>
+        ))}{' '}
+        on each commit, from {checkFile(check.source)}.
+      </span>
     </p>
   );
 }
 
-/** How Hive runs the goal (decision 871): its steps with this repository's facts, its limits. */
+/** How Hive runs the goal (decision 871): its steps with this repository's facts, then its limits. */
 export function HiveHow({
   check,
   into,
@@ -102,64 +99,43 @@ export function HiveHow({
 }) {
   const { pacing, landing, reviewer } = useHiveSettings();
   const reviewerName = reviewerWords(reviewer)?.split(', ')[0] ?? 'The reviewer';
-  const steps: { name: string; icon: () => ReactNode; words: string }[] = [
-    {
-      name: 'Write',
-      icon: PencilIcon,
-      words: 'In its own worktree; Hive answers its questions.',
-    },
-    {
-      name: 'Check',
-      icon: ChecksIcon,
-      words: check
-        ? `${plural(check.commands.length, 'command')} on each commit; failures go back.`
-        : 'No check is set: Hive reviews without one.',
-    },
-    {
-      name: 'Review',
-      icon: ReviewIcon,
-      words: `${reviewerName} proves defects with failing tests.`,
-    },
-    {
-      name: 'Land',
-      icon: MergeIcon,
-      words:
-        landing?.by === 'request'
-          ? `A pull request into ${into}; your merge lands it.`
-          : `Merge queue into ${into}, then both pushed.`,
-    },
-  ];
   return (
-    <section className="start-card start-hive-how" aria-labelledby="start-hive-how">
-      <div className="card-head">
-        <h2 id="start-hive-how">How Hive runs it</h2>
-      </div>
-      <ol className="start-hive-steps">
-        {steps.map(({ name, icon: Icon, words }) => (
-          <li key={name}>
-            <span className="start-hive-node" aria-hidden="true">
-              <Icon />
-            </span>
-            <span className="start-hive-words">
-              <b>{name}</b>
-              <span>{words}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="start-hive-limits">
-        <span className="start-chip">
-          <ClockIcon />3 rounds
-        </span>
-        <span className="start-chip">
-          <CoinsIcon />
-          {pacing?.budget != null ? `$${pacing.budget.toFixed(2)} budget` : 'no budget'}
-        </span>
-        <span className="start-chip">
-          <SubscriptionIcon />
-          {pacing?.pauseAt === false ? 'no pause by usage' : `pauses at ${pacing?.pauseAt ?? 90} %`}
-        </span>
-      </p>
-    </section>
+    <>
+      <Group title="How Hive runs it">
+        <Row name="Write" about="In its own worktree. Hive answers its questions." />
+        <Row
+          name="Check"
+          about={
+            check
+              ? `${plural(check.commands.length, 'command')} on each commit. Failures go back.`
+              : 'No check is set: Hive reviews without one.'
+          }
+        />
+        <Row name="Review" about={`${reviewerName} proves defects with failing tests.`} />
+        <Row
+          name="Land"
+          about={
+            landing?.by === 'request'
+              ? `A pull request into ${into}. Your merge lands it.`
+              : `Merge queue into ${into}, then both pushed.`
+          }
+        />
+      </Group>
+      <Group title="Limits">
+        <Row name="Rounds">
+          <span className="start-value">3</span>
+        </Row>
+        <Row name="Budget">
+          <span className="start-value">
+            {pacing?.budget != null ? dollars(pacing.budget) : 'None'}
+          </span>
+        </Row>
+        <Row name="Pauses at">
+          <span className="start-value">
+            {pacing?.pauseAt === false ? 'Never' : `${pacing?.pauseAt ?? 90} % of usage`}
+          </span>
+        </Row>
+      </Group>
+    </>
   );
 }

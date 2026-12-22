@@ -22,8 +22,8 @@ test.afterEach(() => {
 
 const BRANCH = 'feature/one';
 const TEST = 'grep -qx one one.txt || { echo "FAIL one says one"; exit 1; }\n';
-// In Hive mode the start page is New goal (V92, decision 871).
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+// In Hive mode the start page is New Goal (V92, decision 871).
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 const card = (page: Page) => page.locator(`.sidenav .workspace-row[data-branch="${BRANCH}"]`);
 const hive = (page: Page, on: boolean) =>
   page.evaluate(async (on) => {
@@ -91,8 +91,8 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('one.txt says one.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
   // Hive mode: no plan first to wait for (HV4).
-  await expect(startPage(page).getByLabel('Plan first and wait for my OK')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
 
   // The check passes; the reviewer proves the defect; its test reaches the writer.

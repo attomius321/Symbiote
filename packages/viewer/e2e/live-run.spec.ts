@@ -71,12 +71,12 @@ test('a Hive workspace on the real stream: New goal, its wires, Hive off and on,
   await expect(canvas(page).locator('.live-free')).toContainText('Nothing in flight');
 
   // New goal, from Live's head.
-  await page.getByRole('button', { name: 'New goal' }).click();
-  const start = page.getByRole('region', { name: 'New goal' });
+  await page.getByRole('button', { name: 'New Goal' }).click();
+  const start = page.getByRole('region', { name: 'New Goal' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Halve it');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await start.getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  await start.getByRole('button', { name: 'Start goal' }).click();
+  await start.getByRole('button', { name: 'Start Goal' }).click();
   await expect(start).toBeHidden();
   // Back to Live by its entry: the workspace opened may have its terminal focused, where `l` types.
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Live' }).click();

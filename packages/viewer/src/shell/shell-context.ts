@@ -32,7 +32,7 @@ export interface Shell {
   open?(href: string): void;
   /** Says something in a notification; null takes it away. */
   notify(notice: Notice | null): void;
-  /** Opens "Start a workspace" (`/start`, V30a): at a commit, or at the default branch's tip. */
+  /** Opens New Workspace (`/start`, V30a): at a commit, or at the default branch's tip. */
   startWorkspace(sha?: string): void;
   /**
    * What to ask before the main area shows something else (unsaved changes), or null: the page

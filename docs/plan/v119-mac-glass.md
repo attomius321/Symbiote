@@ -153,6 +153,7 @@ parallel, each its own branch into this one; then ⌘K, the last polish, the che
 | 1266 | What marks Hive? | **The word Hive by the project, in red; red is its accent, its progress and page icons grey** (supersedes 616, 822) | Red then means Hive or an error |
 | 1267 | Do the Overview's five figures stay? | **No: what waits, works and merges is on the page; merged this week and time to merge are in History** | "4 wait for you" stood in five places |
 | 1268 | What does an item that waits say on the Overview? | **What it takes to decide it there: the report's or the plan's first words, the question with its answers, the command a permission is for, a change's first errors; its button is still the workspace's own, and Approve Plan is pressed on the workspace's page, which opens** (keeps 834, 854) | "Plan ready, 4m" sends the person to the workspace to learn what the plan is; every one of 231 recorded reports starts with words that say it |
+| 1269 | How is New Workspace laid out? | **A form: the brief in a pane, its goal as tall as the window lets it; how it runs beside it, in groups of rows, each choice a pop-up; what happens next in two sentences under Plan first** (supersedes 883; replaces 871's layout) | At 1440×900: boxes 6 → 3, the goal's field 210 → 409 px high; the same choices, one kind of control |
 
 **Not in V119 (later)**: the desktop showing through on a Mac (`vibrancy` or an add-on for the new
 glass); the Mac's own accent; ⌘K over the content of files.

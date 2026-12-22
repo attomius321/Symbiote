@@ -127,8 +127,8 @@ test('the start page names the plan the status bar names, not the one the token 
   });
   await page.goto(`${symbiote.url}git`);
   await expect(usage(page).getByRole('listitem')).toHaveText(['ClaudeMax5h12%'], POLL);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await expect(start.locator('.start-account')).toHaveText('your Max subscription');
 });
 
