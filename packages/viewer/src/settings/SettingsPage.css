@@ -59,6 +59,7 @@
   padding: calc(var(--under-bar) + 24px) calc(28px - var(--scrollbar)) 40px 28px;
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
   scroll-padding: calc(var(--under-bar) + 24px) 0 40px;
 }
 

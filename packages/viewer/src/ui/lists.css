@@ -15,6 +15,7 @@
   margin: 0;
   padding: calc(var(--under-bar, 0px) + 10px) 0 10px 10px;
   overflow: hidden scroll;
+  will-change: scroll-position;
   list-style: none;
   scroll-padding: calc(var(--under-bar, 0px) + 10px) 0 10px;
 }

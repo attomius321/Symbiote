@@ -68,6 +68,7 @@
   padding: calc(var(--under-bar, 0px) + 20px) calc(28px - var(--scrollbar)) 40px 28px;
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
   scroll-padding-top: var(--under-bar, 0px);
   list-style: none;
   interpolate-size: allow-keywords;

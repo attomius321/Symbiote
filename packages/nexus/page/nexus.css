@@ -263,6 +263,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden auto;
+  will-change: scroll-position;
   scroll-padding: 62px 0 8px;
 }
 

@@ -103,6 +103,7 @@
   padding: 8px 0 26px;
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
 }
 
 .history-changes > .inspector-section {

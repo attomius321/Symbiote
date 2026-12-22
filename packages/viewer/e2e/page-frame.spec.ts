@@ -45,7 +45,7 @@ interface Frame {
   /** From the left to the right: its panes, its inspector. */
   panes: (Box & { name: string })[];
   /** Each part that can scroll down: the room its scrollbar has, and its insets, that room in them. */
-  scrolls: { name: string; room: number; left: number; right: number }[];
+  scrolls: { name: string; room: number; left: number; right: number; layer: string }[];
   /** Each strip over a pane and each section of an inspector: where its first word is. */
   heads: { name: string; height: number; inset: number }[];
 }
@@ -101,7 +101,7 @@ function frame(page: Page): Promise<Frame> {
         // An inspector's insets are its sections'.
         const inset = getComputedStyle(el.querySelector(':scope > .inspector-section') ?? el);
         const [left, right] = [parseFloat(inset.paddingLeft), parseFloat(inset.paddingRight)];
-        return { name: name(el), room, left, right: right + room };
+        return { name: name(el), room, left, right: right + room, layer: style.willChange };
       }),
       heads: [...own.querySelectorAll('.card-head, .inspector-section')].filter(shown).map((el) => {
         const { x, height } = el.getBoundingClientRect();
@@ -134,6 +134,11 @@ function expectFrame(f: Frame, page: string, panes: readonly string[]) {
     at = pane.x + pane.width;
   }
   near("the last pane's right", f.main.x + f.main.width - at, 0);
+  // What scrolls moves as one layer (V119): over the glass a pane has no ground of its own, and was
+  // drawn anew at every frame, 72 % of a core where it now takes 53.
+  for (const part of f.scrolls) {
+    expect.soft(part.layer, `${page}: ${part.name} scrolls as a layer`).toBe('scroll-position');
+  }
   // A pane keeps its scrollbar's room: what is in it does not move as it begins to scroll, and
   // stands as far from the right as from the left. A table's rows go from edge to edge.
   for (const part of f.scrolls.filter((it) => it.left > 0)) {

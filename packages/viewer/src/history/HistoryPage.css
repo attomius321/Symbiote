@@ -64,6 +64,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
+  will-change: scroll-position;
 }
 
 /* No commit yet: the words in the middle, as in the branches' pane. */

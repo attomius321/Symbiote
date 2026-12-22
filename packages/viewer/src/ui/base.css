@@ -35,7 +35,9 @@
   --field-label-gap: 6px;
   --field-gap: 16px;
   /* What a scrollbar takes: a pane that scrolls keeps it free, as part of its right inset, so what is
-     in it neither moves as it begins to scroll nor stands off balance (e2e/page-frame.spec.ts). */
+     in it neither moves as it begins to scroll nor stands off balance (e2e/page-frame.spec.ts). Such
+     a pane has `will-change: scroll-position` too: with no ground of its own on glass, Chromium drew
+     it anew at every frame, 72 % of a core where it takes 53 as a layer. */
   --scrollbar: 10px;
   /* The window's corners, where Symbiote draws them (shell/frame.css). */
   --frame-radius: 0px;

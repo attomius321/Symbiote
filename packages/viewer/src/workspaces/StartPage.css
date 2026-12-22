@@ -17,6 +17,7 @@
   padding: calc(var(--under-bar) + 22px) calc(28px - var(--scrollbar)) 28px 28px;
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
   scroll-padding-top: calc(var(--under-bar) + 22px);
 }
 
@@ -444,6 +445,7 @@
     flex-direction: column;
     overflow: hidden auto;
     scrollbar-gutter: stable;
+    will-change: scroll-position;
     background: var(--page);
   }
 

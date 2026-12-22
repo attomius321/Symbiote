@@ -41,6 +41,7 @@
   max-height: min(430px, 74vh - 58px);
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
   padding: 4px calc(10px - var(--scrollbar)) 12px 10px;
   scroll-padding-block: 4px 12px;
 }

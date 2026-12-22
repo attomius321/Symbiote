@@ -67,6 +67,7 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
   font: var(--size-body) / var(--code-line) var(--sans);
   letter-spacing: 0;
   tab-size: 4;
@@ -186,6 +187,7 @@
   padding: 24px calc(28px - var(--scrollbar)) 40px 28px;
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
 }
 
 /* Its keys scroll it: the ring inside, as its pane would cut one outside. */

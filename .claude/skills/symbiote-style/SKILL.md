@@ -79,6 +79,8 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
 - **A pane that scrolls keeps its scrollbar's room** in its right inset, so what is in it does not move as
   it begins to scroll: `overflow: hidden auto; scrollbar-gutter: stable; padding-right: calc(28px -
   var(--scrollbar))`. A table's rows go from edge to edge and need none (`e2e/page-frame.spec.ts`).
+- **What scrolls moves as one layer**: `will-change: scroll-position` on each pane that scrolls. On glass a
+  pane has no ground of its own, and Chromium drew it anew at every frame.
 - **A narrow page** says less, by its own width (`.page` is the container `page`; `ui/page.css`): a command
   the ⋯ menu has too takes `.in-menu-too` and leaves the toolbar first, then the middle loses its detail and
   its clock, then all but its sign; under 740 px the toolbar has two lines. A page with a container of its

@@ -63,6 +63,7 @@
   padding-top: var(--under-bar);
   overflow: hidden auto;
   scrollbar-gutter: stable;
+  will-change: scroll-position;
   scroll-padding-top: var(--under-bar);
 }
 
