@@ -58,6 +58,17 @@ async function pick(page: Page, name: string): Promise<Locator> {
   return panel;
 }
 
+test('the head ends where what stands under it does, however the details scroll (V119)', async ({
+  page,
+}) => {
+  await page.goto(graphPage(symbiote.url));
+  const panel = await pick(page, 'perimeter');
+  await expect(panel.locator('.symbol-code')).toBeVisible();
+  const right = (part: string) =>
+    panel.locator(part).evaluate((el) => Math.round(el.getBoundingClientRect().right));
+  expect(await right('.panel-head > :last-child')).toBe(await right('.symbol-code'));
+});
+
 test('the code comes first under the head, then the review, links and signature', async ({
   page,
 }) => {

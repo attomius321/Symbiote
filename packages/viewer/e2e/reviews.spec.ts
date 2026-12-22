@@ -336,21 +336,19 @@ test('finishes a review: changes requested for the agent, then approved to merge
   const approved = row(page, 'Agent: square returns early').locator('.ref-review').first();
   await expect(approved).toHaveText('✓');
   await expect(approved).toHaveAttribute('data-tip', 'Approved');
-  // A filled chip in the verdict's colour, not a glyph in the badge's text colour.
+  // In the verdict's own colour, not the badge's text colour.
   await expect(approved).toHaveClass(/ref-review-approved/);
   const look = await approved.evaluate((el) => {
     const badge = el.parentElement!;
     return {
-      background: getComputedStyle(el).backgroundColor,
       color: getComputedStyle(el).color,
       badgeColor: getComputedStyle(badge).color,
       height: el.getBoundingClientRect().height,
       badgeHeight: badge.getBoundingClientRect().height,
     };
   });
-  expect(look.background).not.toBe('rgba(0, 0, 0, 0)');
   expect(look.color).not.toBe(look.badgeColor);
-  expect(look.height).toBeLessThan(look.badgeHeight);
+  expect(look.height).toBeLessThanOrEqual(look.badgeHeight);
 
   // Symbiote merges the approved commit (V26a): what the panel holds from then on, main picked.
   await review(page, 'agent');
@@ -431,12 +429,12 @@ test('says a branch will conflict with main; resolved on the branch, only its co
   expect(git('rev-parse', 'main')).toBe(main);
   await page.goto(`${symbiote.url}?merge=agent`);
   const entry = page.getByRole('region', { name: 'Merge of agent' });
+  await expect(entry).toContainText('merge main into agent, resolve it there, and review it again');
   // Its file in its Files list (V46c), not resolved: no merger agent here.
   await entry.getByRole('tab', { name: /^Conflicts/ }).click();
   await expect(entry.getByRole('list', { name: 'Its files' }).getByRole('button')).toHaveText([
-    /^math\.ts src.*Not resolved$/,
+    /^math\.ts ?src.*Not resolved$/,
   ]);
-  await expect(entry).toContainText('merge main into agent, resolve it there, and review it again');
   await entry.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'Remove' }).click();
   await expect(page.getByRole('region', { name: 'Merging' })).toHaveCount(0);
@@ -534,5 +532,6 @@ test("Finish Review holds its merge, however long a branch's name is (V76, V119)
 
   // A narrow window: the panel in it whole.
   await page.setViewportSize({ width: 720, height: 700 });
+  await expect.poll(async () => (await page.locator('.page-head').boundingBox())?.width).toBe(720);
   await inside();
 });

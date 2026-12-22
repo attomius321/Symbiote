@@ -28,10 +28,17 @@
   height: 14px;
 }
 
-/* In the narrowest window the list and the keys (`j`, `k`) step; the last button stays whole. */
+/* In the narrowest window the list and the keys (`j`, `k`) step, so the last button stays whole; but
+   for a toolbar in two lines (ui/page.css), which has the room. */
 @media (width < 760px) {
   .page-head .steps-track {
     display: none;
+  }
+}
+
+@container page (max-width: 740px) {
+  .page-head .steps-track {
+    display: flex;
   }
 }
 

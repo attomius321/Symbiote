@@ -18,6 +18,20 @@
   font-size: var(--size-small);
 }
 
+/* A toolbar in two lines (ui/page.css): its button is at the left there, so the panel hangs from the
+   toolbar, in the window whole. */
+@container page (max-width: 740px) {
+  .finish-box {
+    position: static;
+  }
+
+  .finish {
+    top: calc(100% + 8px);
+    right: auto;
+    left: 12px;
+  }
+}
+
 .finish-title {
   display: flex;
   align-items: center;

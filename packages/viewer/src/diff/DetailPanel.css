@@ -136,7 +136,8 @@
   z-index: 1;
   align-items: baseline;
   gap: 10px;
-  padding: 12px var(--pad) 8px;
+  /* As far from the right as its sections: the scrollbar's room is in it, where the pane keeps one. */
+  padding: 12px calc(var(--pad) - var(--scrollbar, 0px)) 8px var(--pad);
   background: var(--inspector-ground);
 }
 
