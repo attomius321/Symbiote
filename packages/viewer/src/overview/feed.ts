@@ -5,7 +5,7 @@ import type { DayEvent, MergeEntry, WorkspaceDay, WorkspaceSummary } from '@symb
 import { hiveWords, type HiveIcon, type HiveTone } from '@symbiote/core/hive-words';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { modelName } from '../workspaces/run-choices.js';
-import { isToday } from './day.js';
+import { isToday } from '../ui/day.js';
 import type { MergedRow } from './normal-overview.js';
 
 /** The feed's icons and tones are Hive's words' (decision 1147). */

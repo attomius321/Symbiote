@@ -3,7 +3,7 @@
 // in the address. Pure: `WorkspaceHistory.tsx` draws what these say.
 import type { FinishedHiveCost, FinishedWorkspace, WorkKind } from '@symbiote/core';
 import { dollars } from '@symbiote/core/hive-words';
-import { dayStarts, median } from '../overview/day.js';
+import { dayStarts, median } from '../ui/day.js';
 import type { MergedRow } from '../overview/normal-overview.js';
 import { timeOfDay } from '../ui/clock-words.js';
 import { plural } from '../ui/plural.js';

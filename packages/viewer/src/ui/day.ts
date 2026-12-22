@@ -1,5 +1,5 @@
-// "Today" on the Overview (V91, decision 850): the local calendar day, from the browser's midnight;
-// the week's days stepped by the calendar, never by 24 hours (a 23- or 25-hour day is one day).
+// "Today" (V91, decision 850): the local calendar day, from the browser's midnight; the week's days
+// stepped by the calendar, never by 24 hours (a 23- or 25-hour day is one day).
 // Pure: the time zone is the browser's, as `Date` reads it.
 
 /** How many days a figure's bars show, today the last. */

@@ -10,7 +10,7 @@ import {
   nextMidnight,
   perDay,
   sinceOf,
-} from '../src/overview/day.js';
+} from '../src/ui/day.js';
 
 const ms = (iso: string) => Date.parse(iso);
 const zone = process.env.TZ;

@@ -33,7 +33,7 @@ import { hiveSteps } from '../workspaces/workspace-steps.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { activityText } from '../workspaces/workspace-next.js';
 import { modelName } from '../workspaces/run-choices.js';
-import { isToday } from './day.js';
+import { isToday } from '../ui/day.js';
 import { hiveFeed } from './feed.js';
 import {
   flightRows,

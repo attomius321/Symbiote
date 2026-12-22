@@ -14,7 +14,7 @@ import type {
 } from '@symbiote/core';
 import { requestName } from '../workspaces/hive-rounds.js';
 import { workspaceName } from '../workspaces/workspaces.js';
-import { dayStart, isToday, median, perDay } from './day.js';
+import { dayStart, isToday, median, perDay } from '../ui/day.js';
 
 export interface HiveFigures {
   inFlight: {

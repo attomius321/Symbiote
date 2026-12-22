@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { WorkspaceDay } from '@symbiote/core';
 import type { WorkspacesState } from '../workspaces/useWorkspaces.js';
 import { getJson } from '../ui/http.js';
-import { nextMidnight, sinceOf } from './day.js';
+import { nextMidnight, sinceOf } from '../ui/day.js';
 
 /** What, in the list's read, moves the day: each workspace's and each merge's state. */
 export function dayKey({ list, merges }: Pick<WorkspacesState, 'list' | 'merges'>): string {

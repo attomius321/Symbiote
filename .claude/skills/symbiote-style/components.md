@@ -10,7 +10,8 @@ Their classes, and the component that draws them. Class names are global: check 
 - Commands in `actions`: `.button.secondary` (round there), `.button` the filled one, `.icon-button` for an
   icon with an `aria-label` and a tooltip that names it and its key: `{...tip('Refresh', { keys: 'r' })}`.
 - Commands that belong together: `<span className="tools">` around their icon buttons.
-- Views: `.scopes` around `.scope` buttons, `.active` the one on (`role="tablist"`).
+- Views: `<Views names={…} shown onShow />` (`ui/Views.tsx`), a segmented control.
+- What the ⋯ menu has too, and may leave a narrow toolbar: `.in-menu-too`.
 - On and off: `aria-pressed="true"` turns the button's icon to the accent.
 - What is rare: `<MoreActions actions={[…]} />`, last.
 - What goes on, in the middle: `<Capsule sign word detail at progress>`; its children are the pop-over a
@@ -47,7 +48,8 @@ its control. Settings and New Workspace.
 ## Nothing to show (`ui/Nothing.tsx`)
 
 `<Nothing icon title action>` in the middle of a pane: a heading, a sentence, the one thing to do.
-`<Reading>…</Reading>` while its content is read.
+`<Reading>…</Reading>` while its content is read. A server's or an agent's own words keep their line
+breaks: `.as-said`. Words for a screen reader alone, whose place says them to the eye: `.unseen`.
 
 ## Lists and tables (`ui/figures.css`)
 
@@ -63,7 +65,10 @@ a limit is used.
 - The signs alone: `WaitingIcon AskIcon SpinIcon RunningIcon DoneIcon IdleIcon NowIcon WarningIcon
   FailedIcon StoppedIcon PausedIcon`. Their colours are their own; on a filled ground wrap them in
   `.on-accent`.
-- Steps: `Pipeline` in a strip (sign, name, detail), `StageTrack` in a cell (bars), `StepSign` in a list.
+- Steps: `StepList` in an inspector's Progress (a sign, a name, a word at its end), `StageTrack` in a cell
+  (bars).
+- A date: `ui/when-words.ts`: `listTime` at a row's end, `whenWords` in a sentence, `dayHeading` over a day's
+  rows, `longDate` in a tooltip.
 - Loading: `<Loading>Reading…</Loading>` (`inline` in a line), a skeleton only for a list's first read.
 
 ## Controls (`ui/controls.css`)
@@ -72,8 +77,9 @@ a limit is used.
 |---|---|
 | The filled button; push buttons; back out; destructive | `.button`; `.button.secondary`; `.button.ghost`; `.button.danger` |
 | An icon button, 24 px in a row, 28 in the toolbar | `.icon-button` (`.plain` with no ground) |
-| A text field, a text area, what finds | The lists at the head of `controls.css`: add your field's selector there |
-| A pop-up button | `select` |
+| A text field, a text area, what finds | `.field`; `FindField` |
+| A pop-up button; one in a heading, with no ground | `select`, `.pop-up-button`; `.pop-up` |
+| A slider | `.slider` |
 | A box to tick, a switch, a radio | `input[type='checkbox']`, `[role='switch']`, `[type='radio']` |
 | A segmented control | `.scopes` > `.scope`, `.active` |
 | A link, a word that acts | `.link` |
@@ -90,7 +96,8 @@ a limit is used.
 - Help: `<Help label="This page's keys">…</Help>`. A tooltip: `{...tip('Words', { keys: 'g', side: 'bottom' })}`.
 - A notification: `shell.notify({ text, error?, href? })`.
 
-It unfolds from what was clicked: set `transform-origin` to where the button is.
+It unfolds from what was clicked: `transform-origin` is the middle of its button, or the pointer
+(`e2e/unfold.spec.ts`). `useDismiss` closes it on a press outside and on Escape.
 
 ## A review, a diff, the graph
 

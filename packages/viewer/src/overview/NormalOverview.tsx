@@ -35,7 +35,7 @@ import { useFindings } from '../workspaces/useFindings.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { workspaceGroups, type WorkspaceRow } from '../workspaces/workspace-groups.js';
 import { AGENT_NAMES, shortAge, workspaceName } from '../workspaces/workspaces.js';
-import { isToday } from './day.js';
+import { isToday } from '../ui/day.js';
 import { normalFeed } from './feed.js';
 import { findingLines } from './finding-words.js';
 import { findingsOf, inbox, mergedRows, type InboxRow, type MergedRow } from './normal-overview.js';

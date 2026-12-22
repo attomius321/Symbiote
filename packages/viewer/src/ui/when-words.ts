@@ -2,7 +2,7 @@
 // written out in a tooltip. Each gives the day as a mail list does: the time today, "Yesterday", a day
 // of the last week by its name, then a date. A date has its day first in every browser's language, as
 // a clock has 24 hours: one page said both "12 Dec" and "Dec 12". Pure; the time zone is the browser's.
-import { dayStarts, isToday } from '../overview/day.js';
+import { dayStarts, isToday } from './day.js';
 import { timeOfDay } from './clock-words.js';
 
 /** One date's words: its format is made once, as a new one for each date is slow in a long list. */

@@ -8,7 +8,7 @@ description: Symbiote's style (V119) — one Mac window in glass over a backgrou
 One Mac window, drawn in glass. The person asked for it on 2026-12-22, because the app "looks now
 like an AI slop": "I want to look like a native mac application", then "Let's do directly the glass
 version. I really like it as it is." It replaced V61–V88's near-black cards and violet (decisions
-1253–1267).
+1253–1269).
 
 - **The drawings are the reference**: `spikes/native-mac-design/`. Look at `proofs/new/<page>-dark.webp`
   and `-light.webp` before you change a page; `src/index.html?screen=<page>&theme=light&glass=30` has
@@ -76,6 +76,16 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
   is picked, in a list one walks, has its own rounded ground: radius 8, 10 px from the pane's edges,
   its words 10 px inside it.
 - A pane's strip (`.card-head`, 36 px) only when the pane has views or commands of its own.
+- **A pane that scrolls keeps its scrollbar's room** in its right inset, so what is in it does not move as
+  it begins to scroll: `overflow: hidden auto; scrollbar-gutter: stable; padding-right: calc(28px -
+  var(--scrollbar))`. A table's rows go from edge to edge and need none (`e2e/page-frame.spec.ts`).
+- **A narrow page** says less, by its own width (`.page` is the container `page`; `ui/page.css`): a command
+  the ⋯ menu has too takes `.in-menu-too` and leaves the toolbar first, then the middle loses its detail and
+  its clock, then all but its sign; under 740 px the toolbar has two lines. A page with a container of its
+  own names both: `container-name: page mine`.
+- **A page's commands are ⌘K's too**: `MoreActions` offers its lines by itself; a toolbar's own button is
+  offered with `useCommands('page', [{ label, onSelect, findAs? }])` (`ui/commands.ts`).
+- **A way back is a link**: `back={{ label, href }}`; `{ label, onBack }` only where it has no address.
 
 ## Constraints the style keeps
 
@@ -89,6 +99,11 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
   other family costs 283–900 ms on Linux. Prefer an icon to a new symbol glyph.
 - **No new runtime dependency** without a reason in the milestone's plan. Icons are drawn in
   `ui/icons.tsx`, on a 20-unit grid, 1.5 wide.
+- **Words**: buttons and menu items in title case ("Clean Up…"), sentences and headings in sentence case; an
+  empty pane's label in title case ("No Workspaces"), a real sentence in sentence case. Commas between facts,
+  no middots. Curly quotes. A date by `ui/when-words.ts`, a clock by `ui/clock-words.ts`: the day first and 24
+  hours, in every browser's language.
+- **The pointer** is the arrow; the text beam over what is read and copied; the hand on links alone.
 - **Layout never depends on selection, hover or review state** (viewer `CLAUDE.md`). A picked or hovered
   thing changes its ground, never its border's width, its padding or its weight.
 - **The graph**: labels keep fixed sizes, scaled by `--symbiote-zoom`; no transition, shadow or blur on
@@ -120,6 +135,15 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
   holds a ref too). It must be positioned, must not scroll itself (a scroller inside), and must not
   sit in an element with `opacity`, `filter` or `transform`: its blur would see nothing. Measure it by
   `offsetWidth` and `offsetHeight`: `getBoundingClientRect` reads it scaled while it unfolds.
+- **A token that names another** (`--you: var(--accent)`) takes its value where it is declared, on the root:
+  a pane that changes the one does not change the other. Declare both there.
+- **The states' colours on glass** are a step stronger than a page's, inside `.sidenav, .page-head,
+  .inspector, .git-details, .over`. What stands on glass elsewhere joins that list in `ui/glass.css`.
+- **A focus ring** needs 4 px free round the control. In a scroller, a rounded box or a line cut with "…",
+  draw it inside (`outline-offset: -3px`) or on the box that clips.
+- **Two flexible items that share a shrink** each lose a hundredth of a pixel, and a name ends in "…":
+  let one give way before the other (`flex-shrink: 100000`).
+- **A menu that is open takes the pointer**: nothing beside it shows its tooltip.
 - **Drag regions ignore z-order** (`shell/frame.css`): what can be clicked on the toolbar or over it needs
   `-webkit-app-region: no-drag`. A new kind of control on a toolbar joins that list.
 - **`background: var(--selected)`** on a row needs `--muted: var(--muted-on)` in the same rule: the quiet
@@ -145,4 +169,7 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
          nothing cut that has room; no scrollbar where nothing scrolls
 - [ ] 4. The keyboard: every key it had, the focus seen, Escape closes what opened last
 - [ ] 5. npx vitest run packages/viewer/test/{tokens,styles,shared-parts}.test.ts, then the page's specs
+- [ ] 6. The checks every page goes through; put a new page in each: e2e/page-frame.spec.ts (the frame),
+         targets.spec.ts (24 px, whole focus rings), legible.spec.ts (each word against the pixels
+         behind it), unfold.spec.ts (a panel grows from its button), look.spec.ts
 ```
