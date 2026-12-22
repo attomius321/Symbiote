@@ -12,6 +12,8 @@ export interface PageGiven {
   appearance?: string;
   /** The preload's `window.symbioteApp`. */
   app?: { platform: string; frame?: string; maximized?: boolean };
+  /** Its `window.symbioteStart`, on the app's start page: no server wrote the look into it. */
+  start?: PageGiven['app'] & { appearance?: object; pictures?: string };
   /** The system's scheme, and its Reduce transparency. */
   light?: boolean;
   solid?: boolean;
@@ -82,6 +84,7 @@ export function runLook(given: PageGiven = {}): Page {
   const parent = { postMessage: (data: unknown) => said.push(structuredClone(data)) };
   const window: {
     symbioteApp?: PageGiven['app'];
+    symbioteStart?: PageGiven['start'];
     symbioteLook?: Look;
     name: string;
     parent?: unknown;
@@ -89,6 +92,7 @@ export function runLook(given: PageGiven = {}): Page {
     dispatchEvent: (event: { type: string }) => void;
   } = {
     ...(given.app ? { symbioteApp: given.app } : {}),
+    ...(given.start ? { symbioteStart: given.start } : {}),
     name: given.name ?? '',
     addEventListener: (type, l) => {
       if (type === 'message') onMessage.push(l);

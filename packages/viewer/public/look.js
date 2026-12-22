@@ -5,12 +5,14 @@
 // each page had its own copy inline (V29b, V87c, N1c, N1d).
 //
 // The background, the glass and the accent are this machine's (`appearance.json`, Symbiote's settings
-// folder): the server writes them into the page, `<html data-appearance>`, before it is sent.
+// folder): the server writes them into the page, `<html data-appearance>`, before it is sent. The
+// app's start page is a file no server sends: its preload hands them over (`symbioteStart`).
 (() => {
   const root = document.documentElement;
   /** Where the pictures are: beside this script, whatever path the page is served from. */
   const folder = new URL('backgrounds/', document.currentScript.src).href;
-  const app = window.symbioteApp;
+  /** Symbiote's window around the page (N1), if any. */
+  const app = window.symbioteApp ?? window.symbioteStart;
   const light = matchMedia('(prefers-color-scheme: light)');
   const solid = matchMedia('(prefers-reduced-transparency: reduce)');
   const stored = (key) => {
@@ -43,7 +45,13 @@
   };
 
   /** What this machine shows, as the server wrote it; the defaults where nothing did. */
-  let shown = { background: 'hills', glass: 30, accent: 'blue', buttons: 'left' };
+  let shown = {
+    background: 'hills',
+    glass: 30,
+    accent: 'blue',
+    buttons: 'left',
+    ...app?.appearance,
+  };
   try {
     shown = { ...shown, ...JSON.parse(root.dataset.appearance || '{}') };
   } catch {
@@ -56,11 +64,14 @@
     const theme = root.dataset.theme;
     const { background, own } = shown;
     if (!root.hasAttribute('data-glass')) return root.style.removeProperty('--wall');
-    const name =
-      background === 'own' ? `own-${theme}.webp?v=${own}` : `${background}-${theme}.webp`;
-    root.style.setProperty('--wall', `url("${folder}${name}")`);
+    // The person's own is served beside the others; to a file, it is where their settings are.
+    const picture =
+      background === 'own'
+        ? `${app?.pictures ?? folder}own-${theme}.webp?v=${own}`
+        : `${folder}${background}-${theme}.webp`;
+    root.style.setProperty('--wall', `url("${picture}")`);
     // Asked for now: the page that shows it is not drawn yet.
-    new Image().src = folder + name;
+    new Image().src = picture;
   };
   const drawTheme = () => {
     root.dataset.theme = choice === 'system' ? (light.matches ? 'light' : 'dark') : choice;
