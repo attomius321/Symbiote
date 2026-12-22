@@ -1,5 +1,6 @@
 // An agent's run, its choices and their words (V20a, V30b, V47): the models and levels an agent
 // lists, the run a draft keeps, what a workspace was started with and runs on.
+import { timeOfDay } from '../ui/clock-words.js';
 import type {
   AgentEfforts,
   AgentKind,
@@ -218,6 +219,21 @@ const sameModel = (started: string, running: string) =>
   (CLAUDE_FAMILIES.test(started) && modelName(running).startsWith(`${modelName(started)} `));
 
 /**
+ * Its model and its level, each a word (V119, the inspector's): as its session said them last, else as
+ * it was started. Null with no agent.
+ */
+export function ranOn(agent: WorkspaceAgentState): { model: string; effort: string } | null {
+  if (!agent.kind) return null;
+  const { runsOn: read } = agent;
+  const model = read?.model ?? agent.model;
+  const effort = read?.effort ?? agent.effort;
+  return {
+    model: model ? modelName(model) : 'Default model',
+    effort: effort ? capital(effort) : 'Default',
+  };
+}
+
+/**
  * What a workspace's agent runs on (V83), for its head's chip and its card: the model by its name
  * and the level in words ("Opus 5.5 · xhigh effort"), and a tip that says whose, as of when, and
  * how it started when that differs. Before its session said it (or for an agent Symbiote does not
@@ -242,9 +258,7 @@ export function runsOnWords(agent: WorkspaceAgentState): { text: string; tip: st
     .filter((part) => part !== null)
     .join(' · ');
   const runs = `${name} runs on ${read.model ? modelWords(read.model) : 'its default model'}${level ? ` at ${level}` : ''}`;
-  const clock = read.at
-    ? new Date(read.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : null;
+  const clock = read.at ? timeOfDay(read.at) : null;
   const when = !clock
     ? null
     : kind === 'codex'

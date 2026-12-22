@@ -28,7 +28,7 @@ import { PageHead } from '../ui/PageHead.js';
 import { StageTrack } from '../ui/StageTrack.js';
 import { tip } from '../ui/tip.js';
 import { useNow } from '../workspaces/clock.js';
-import { Since } from '../workspaces/HeadSteps.js';
+import { Since } from '../workspaces/Since.js';
 import { MergeControl } from '../workspaces/MergeControl.js';
 import { respondTo } from '../workspaces/respond.js';
 import { openReview } from '../workspaces/review-open.js';

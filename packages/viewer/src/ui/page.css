@@ -37,7 +37,8 @@
   background: var(--page);
 }
 
-.pane + .pane {
+.pane + .pane,
+.pane + .resizer + .pane {
   border-left: 1px solid var(--line);
 }
 
@@ -121,6 +122,21 @@
   font-weight: 400;
 }
 
+.inspector-section > p {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+.inspector-section > p.small {
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.inspector-words {
+  overflow-wrap: anywhere;
+}
+
 /* ---- the toolbar ------------------------------------------------------------------------------ */
 
 /* One line of 52 px on every page: back, the title and its line, what waits or happens in the
@@ -181,6 +197,16 @@
   white-space: nowrap;
 }
 
+/* The "?" beside a title: no ground of its own, and the line stays as tall as its words. */
+.page-head .page-name-line > .icon-button {
+  min-width: var(--height-row);
+  height: var(--height-row);
+  margin: -3px 0 -3px -4px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
 .page-actions,
 .page-end {
   display: flex;
@@ -189,9 +215,9 @@
   gap: 8px;
 }
 
-/* A command on the toolbar: round, on a wash; the one next step filled. */
-.page-head .button,
-.page-head .icon-button {
+/* A command on the toolbar: round, on a wash; the one next step filled. In what opens from it (`.over`)
+   a push button is a push button. */
+.page-head :is(.button, .icon-button):where(:not(.over *)) {
   min-width: 34px;
   height: var(--height-control);
   min-height: 0;
@@ -203,20 +229,20 @@
   font-weight: 400;
 }
 
-.page-head .icon-button {
+.page-head .icon-button:where(:not(.over *)) {
   padding: 0 8px;
 }
 
-.page-head .button.ghost {
+.page-head .button.ghost:where(:not(.over *)) {
   background: none;
 }
 
-.page-head :is(.button, .icon-button):hover:not(:disabled) {
+.page-head :is(.button, .icon-button):where(:not(.over *)):hover:not(:disabled) {
   background: var(--fill-2);
   filter: none;
 }
 
-.page-head .button:not(.secondary, .ghost, .danger) {
+.page-head .button:not(.secondary, .ghost, .danger):where(:not(.over *)) {
   height: var(--height-tall);
   padding: 0 14px;
   border-radius: 15px;
@@ -225,7 +251,7 @@
   font-weight: 500;
 }
 
-.page-head .button:not(.secondary, .ghost, .danger):hover:not(:disabled) {
+.page-head .button:not(.secondary, .ghost, .danger):where(:not(.over *)):hover:not(:disabled) {
   background: var(--primary-hover);
 }
 
@@ -233,8 +259,30 @@
   background: var(--hive-primary);
 }
 
+/* With nothing to do it is grey: nothing picked, nothing to save. */
+.page-head .button:not(.secondary, .ghost, .danger):disabled {
+  background: var(--hover);
+  color: var(--text);
+}
+
 .page-head .button.danger {
   color: var(--error);
+}
+
+/* A pop-up on the toolbar: what is shown, as wide as its words. */
+.page-head select {
+  height: var(--height-tall);
+  padding: 0 28px 0 14px;
+  border-radius: 15px;
+  background-color: var(--hover);
+  background-position: right 9px center;
+  box-shadow: none;
+  field-sizing: content;
+}
+
+.page-head select:hover:not(:disabled) {
+  background-color: var(--fill-2);
+  filter: none;
 }
 
 /* Commands that belong together, in one track. */

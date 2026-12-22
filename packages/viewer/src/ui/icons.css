@@ -44,6 +44,10 @@
   stroke-width: 1.5;
 }
 
+.sign .dot {
+  fill: var(--faint);
+}
+
 .sign-wait .ground,
 .sign-now .ground {
   fill: var(--accent-mark);

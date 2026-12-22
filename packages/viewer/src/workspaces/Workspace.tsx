@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { TerminalAvailability } from '@symbiote/core';
-import { AttachImages, type OpenedTerminal } from './AgentTerminal.js';
+import { useImagePicker, type OpenedTerminal } from './AgentTerminal.js';
 import { reviewMarks, type ReviewMark } from '../history/branchReviews.js';
 import { useNucleusName } from '../shell/names.js';
+import { AgentCapsule } from './AgentCapsule.js';
+import type { Mode } from './activity/ActivityTimeline.js';
 import { BriefTab } from './BriefTab.js';
 import { HiveRunTab } from './HiveRunTab.js';
 import { useHiveDetail } from './useHiveDetail.js';
@@ -10,31 +12,31 @@ import { useShells } from './useShells.js';
 import { useRespond } from './useRespond.js';
 import { useWorkspaceActions } from './useWorkspaceActions.js';
 import { WorkspaceHead } from './WorkspaceHead.js';
-import { WorkspacePipeline } from './WorkspacePipeline.js';
+import { WorkspaceInspector } from './WorkspaceInspector.js';
+import { workspaceMenu } from './workspace-menu.js';
 import { TermPanes } from './TermPanes.js';
 import { fromLive, tabHref, viewOfSearch } from './tab-address.js';
 import { useChanges } from './ChangesPanel.js';
-import { useChangesPanel, useFocus } from './useChangesPanel.js';
-import { TerminalBar } from './TerminalBar.js';
-import { barOf } from './terminal-bar.js';
+import { useFocus } from './useFocus.js';
 import { agentTabName, hiveSteps, normalSteps, planAnswered } from './workspace-steps.js';
 import { ReplyForm } from './ReplyForm.js';
-import { WorkspaceTabs, type AgentView, type View } from './WorkspaceTabs.js';
-import { TerminalIcon } from '../ui/icons.js';
+import { TerminalTabs, type AgentView, type View } from './WorkspaceTabs.js';
 import { useRemoving, workspaceKey } from './removing.js';
 import { ThreadTab, useThread } from './ThreadTab.js';
 import { respondTo } from './respond.js';
-import { Resizer } from '../ui/Resizer.js';
-import { asksBeforeOpening, opensTerminal, talkCommand } from './workspaces.js';
+import { ConfirmDialog } from '../ui/ConfirmDialog.js';
+import { useInspector } from '../ui/Inspector.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
+import { PageHead } from '../ui/PageHead.js';
+import { asksBeforeOpening, opensTerminal, talkCommand, workspaceName } from './workspaces.js';
 import { allRows, workspaceGroups, type WorkspaceRow } from './workspace-groups.js';
+import { mergedForCard } from './workspace-next.js';
 import { startedWith } from './run-choices.js';
 import { replyMode, verdictToSend } from './thread-items.js';
 import { GIT_PAGE } from '../shell/pages.js';
 import { useShell, type Notice } from '../shell/shell-context.js';
-import { shellOfUrl, shownTab } from './shells.js';
-import { useWorkspaces } from './useWorkspaces.js';
-import { Loading } from '../ui/Loading.js';
-import { SideCard } from './SideCard.js';
+import { shellName, shellOfUrl, shownTab } from './shells.js';
+import { readWorkspacesAgain, useWorkspaces } from './useWorkspaces.js';
 import { mergeOf } from './workspace-words.js';
 
 /** `?send=verdict`: from the Review tab, the box filled with the review's verdict (V18c). */
@@ -58,7 +60,13 @@ export function WorkspaceView({ branch }: { branch: string }) {
   const row = allRows(groups).find((r) => r.workspace.branch === branch);
   const notify = useCallback((notice: Notice | null) => shell?.notify(notice), [shell]);
   const onGone = useCallback(() => shell?.navigate({ page: 'overview' }), [shell]);
-  if (!list) return <Loading className="hint main-hint">Listing workspaces…</Loading>;
+  if (!list) {
+    return (
+      <Alone branch={branch}>
+        <Reading>Listing the workspaces…</Reading>
+      </Alone>
+    );
+  }
   if (!row) return <NotListed branch={branch} />;
   return (
     <WorkspacePanel
@@ -72,6 +80,18 @@ export function WorkspaceView({ branch }: { branch: string }) {
       onNotice={notify}
       onGone={onGone}
     />
+  );
+}
+
+/** Its page while there is no workspace to show: its toolbar with its branch's name, one pane. */
+function Alone({ branch, children }: { branch: string; children: ReactNode }) {
+  return (
+    <section className="page workspace" aria-label={`Workspace ${branch}`}>
+      <PageHead className="workspace-top" title={branch} />
+      <div className="panes">
+        <div className="pane">{children}</div>
+      </div>
+    </section>
   );
 }
 
@@ -96,17 +116,29 @@ function NotListed({ branch }: { branch: string }) {
       gone = true;
     };
   }, [branch, shell]);
-  if (!asked) return <Loading className="hint main-hint">Looking for it…</Loading>;
   return (
-    <div className="main-empty">
-      <p>No workspace {branch}.</p>
-      <p className="hint">
-        It was started elsewhere, or its record is gone. The sidenav lists the workspaces there are,
-        History the finished ones;{' '}
-        <a href={`${GIT_PAGE}?branch=${encodeURIComponent(branch)}`}>Git</a> shows its branch, if it
-        is still there.
-      </p>
-    </div>
+    <Alone branch={branch}>
+      {asked ? (
+        <Nothing
+          title={`No workspace ${branch}`}
+          action={
+            <a
+              className="button secondary"
+              href={`${GIT_PAGE}?branch=${encodeURIComponent(branch)}`}
+            >
+              Look for Its Branch in Git
+            </a>
+          }
+        >
+          <p>
+            It was started elsewhere, or its record is gone. The sidebar lists the workspaces there
+            are, History the finished ones.
+          </p>
+        </Nothing>
+      ) : (
+        <Reading>Looking for it…</Reading>
+      )}
+    </Alone>
   );
 }
 
@@ -116,15 +148,14 @@ const splitOfUrl = (): number | null => {
   return value !== null && /^[1-9]\d*$/.test(value) ? Number(value) : null;
 };
 
-/** What Approve plan sends (V89, decision 833): the plan's OK, as the proof words it. */
+/** What Approve Plan sends (V89, decision 833): the plan's OK, as the proof words it. */
 export const PLAN_OK = 'Your plan is approved. Build it as planned, and commit in small steps.';
 
 /**
- * The picked workspace (V18c; in the shell's main area since V29a; the redesign's since V89): its
- * steps and actions in its head, then its sessions — its agent's terminal, its thread, activity
- * and brief, its shells —, the bar under them that says what waits, and its side card. Nothing is
- * sent without the person (decision 82); sending to an agent that works, or waits on a prompt,
- * ends its turn, so that is asked first.
+ * The picked workspace (V18c; in the shell's main area since V29a; a Mac window's since V119): its
+ * toolbar, then its agent's terminal, its shells, its thread or its brief, and its inspector.
+ * Nothing is sent without the person (decision 82); sending to an agent that works, or waits on a
+ * prompt, ends its turn, so that is asked first.
  */
 function WorkspacePanel({
   row,
@@ -138,7 +169,7 @@ function WorkspacePanel({
 }: {
   row: WorkspaceRow;
   mark: ReviewMark | undefined;
-  /** The other workspaces whose agent waits for the person (V48), in the sidenav's order. */
+  /** The other workspaces whose agent waits for the person (V48), in the sidebar's order. */
   waiting: string[];
   /** The list as last read: the thread is read again with it. */
   version: unknown;
@@ -156,34 +187,31 @@ function WorkspacePanel({
   const { workspace } = row;
   const { branch, agent } = workspace;
   const [thread, reloadThread] = useThread(branch, version);
-  const [said, setSaid] = useState<string | null>(null);
-  const [acting, setActing] = useState(false);
-  // Being cleaned up (V57), from here or from its card: its actions wait, as its card does.
+  const say = useCallback(
+    (words: string, error = false) => onNotice({ text: words, ...(error ? { error } : {}) }),
+    [onNotice],
+  );
   const cleaning = useRemoving(workspaceKey(branch));
-  const busy = acting || cleaning;
-  // Its stop asked, until the server answers (V48): the button says so.
-  const [stopping, setStopping] = useState(false);
   const [text, setText] = useState('');
   const [confirming, setConfirming] = useState<'send' | 'clean' | null>(null);
   const mode = replyMode(agent);
   const verdict = verdictToSend(thread);
-  // V21: the agent's own session in a terminal, where one can run: the panel opens on it, and the
+  // V21: the agent's own session in a terminal, where one can run: the page opens on it, and the
   // thread is its history, read only (one way to answer the agent: the box stops its session).
   // Claude Code's, and Codex's on its app server (V27b): through Symbiote's runner, Codex's turns
   // in a terminal would not reach its thread (decision 133).
   const terminals = opensTerminal(agent, terminal);
-  const talk = talkCommand(agent, workspace.worktree.path);
-  // Hive drives it (HV4): its steps, its writer, its bar.
+  // Hive drives it (HV4): its steps, its writer, its run.
   const hiveDrives = workspace.hive !== undefined && !workspace.hive.off;
   // V45: shells in its worktree, in tabs after the agent's, whatever its agent; kept by the server
-  // until closed. Read when the panel opens, with every change of the list (V89), and when a shown
+  // until closed. Read when the page opens, with every change of the list (V89), and when a shown
   // shell's output stops (V94b): their tabs say what runs in them.
   const shellsCan = terminal?.available === true && workspace.worktree.exists;
   const { shells, setShellsQuiet, closing, setClosing, openShell, forgetShell, closeShell } =
-    useShells({ branch, shellsCan, version, setSaid });
+    useShells({ branch, shellsCan, version, say });
   const [shellShown, setShellShown] = useState(() => shellOfUrl(window.location.search));
   const [chosen, setChosen] = useState(viewOfUrl);
-  // V89: Split (the agent and a shell, by its number) and Focus (the rail, no side card).
+  // V89: Split (the agent and a shell, by its number) and Focus (the page alone).
   const [split, setSplit] = useState(splitOfUrl);
   const [focus, toggleFocus] = useFocus();
   const splitCan = terminals && shellsCan;
@@ -198,27 +226,25 @@ function WorkspacePanel({
     hive: workspace.hive !== undefined,
   });
   const showTerminal = terminals && view === 'terminal';
+  // Side by side, which one the keys go to; and the terminal last shown, which Terminal returns to.
+  const [keysIn, setKeysIn] = useState<'agent' | 'shell'>('agent');
+  const lastShell = useRef<number | null>(null);
+  if (view === 'terminal') lastShell.current = null;
+  else if (view === 'shell') lastShell.current = shellNumber;
   const [opened, setOpened] = useState<OpenedTerminal | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Attaching to a stopped session continues it (with no turn): asked when a terminal is to
-  // open, not once it is open (a stop from the head leaves its last lines in view).
+  // open, not once it is open (a stop from the menu leaves its last lines in view).
   const [asking, setAsking] = useState(() => asksBeforeOpening(agent));
-  // The branch's changes at the right (V29d), shown or hidden, as wide as they were dragged; read
-  // here (V89), for the head's counts and the side card alike.
-  const { changesShown, toggleChanges, changesWidth, resizeChanges, resizing, setResizing } =
-    useChangesPanel();
+  const inspector = useInspector('symbiote.viewer.changes', 'changes', { off: focus });
   const [picks, setPicks] = useState(0);
   const changes = useChanges(branch, version, picks);
-  // Hive's record (HV3), read once a list read (V89): the head's spend and the Review tab.
+  // Hive's record (HV3), read once a list read (V89): the inspector's spend and the Run tab.
   const hive = useHiveDetail(branch, version, workspace.hive !== undefined);
+  // The thread as messages, or every event as recorded (V73): the ⋯ menu's.
+  const [threadShows, setThreadShows] = useState<Mode>('timeline');
 
-  // Focus folds the sidenav to its rail while this page shows it (decision 830).
-  const setFocused = shell?.setFocused;
-  useEffect(() => {
-    setFocused?.(focus);
-    return () => setFocused?.(false);
-  }, [focus, setFocused]);
   /**
    * The address for the tabs shown: `&split=<n>`, `&shell=<n>`, `&<view>`, or the terminal; opened
    * from Live, `&from=live` kept (V112d).
@@ -226,7 +252,7 @@ function WorkspacePanel({
   const address = (next: string | null) => {
     window.history.replaceState(null, '', tabHref(branch, next, window.location.search));
   };
-  // Opened from Live's card (V112d, decision 1177): its head has the way back.
+  // Opened from Live's card (V112d, decision 1177): its toolbar has the way back.
   const [fromLiveHere] = useState(() => fromLive(window.location.search));
   const show = (next: AgentView) => {
     setChosen(next);
@@ -238,7 +264,7 @@ function WorkspacePanel({
   };
   const { respond, message } = useRespond({ branch, terminals, view, show, opened });
   const showShell = (number: number) => {
-    // In Split a shell's tab swaps the right pane.
+    // In Split a shell's tab swaps the right half.
     if (splitNumber !== null) {
       setSplit(number);
       address(`split=${number}`);
@@ -247,6 +273,14 @@ function WorkspacePanel({
     setChosen('shell');
     setShellShown(number);
     address(`shell=${number}`);
+  };
+  /** The toolbar's views: Terminal goes back to the terminal it showed last. */
+  const pick = (next: AgentView) => {
+    if (next !== 'terminal') return show(next);
+    const known = shells?.some((shell) => shell.number === lastShell.current);
+    const number = known ? lastShell.current : terminals ? null : (shells?.[0]?.number ?? null);
+    if (number === null) show('terminal');
+    else showShell(number);
   };
   /** Split on, with the shell last shown, else the first, else a new one; or off. */
   const toggleSplit = () => {
@@ -295,10 +329,10 @@ function WorkspacePanel({
   const restartable =
     agent.kind !== undefined &&
     ['not-started', 'failed', 'stopped', 'not-running'].includes(agent.state);
-  // A plan that waits (decision 833): Approve plan and Send reply under it, while its turn ended.
+  // A plan that waits (decision 833): Approve Plan and Send under it, while its turn ended.
   const planWaits = agent.state === 'plan-ready' && !agent.interrupted;
 
-  const { act, copy, send, clean, openInCode, typeVerdict } = useWorkspaceActions({
+  const actions = useWorkspaceActions({
     branch,
     terminals,
     opened,
@@ -307,10 +341,9 @@ function WorkspacePanel({
     verdict,
     text,
     setText,
-    setSaid,
-    setActing,
+    say,
+    cleaning,
     reloadThread,
-    busy,
     planWaits,
     view,
     show,
@@ -319,20 +352,18 @@ function WorkspacePanel({
     onNotice,
     onGone,
   });
+  const { busy, send } = actions;
+  const images = useImagePicker(showTerminal ? opened : null);
 
   const views: AgentView[] = [
-    // A workspace Hive drives (HV3): its run, its rounds and its landing (V92: Run), first as
-    // proofs 02, 03 and 07 draw it (V93).
+    // A workspace Hive drives (HV3): its run, its rounds and its landing (V92: Run), first.
     ...(workspace.hive ? (['run'] as const) : []),
-    ...(terminals ? (['terminal'] as const) : []),
+    ...(terminals || (shells?.length ?? 0) > 0 ? (['terminal'] as const) : []),
     'thread',
     'brief',
   ];
-  // In Hive mode Hive lands a workspace it drives (HV4, decision 774): no review of the person's.
-  const hiveLands = hiveDrives;
   const entries = thread?.entries ?? [];
-
-  // The head's steps (decisions 823–825).
+  const { merge } = mergeOf(merges?.merges ?? [], branch);
   const steps =
     hiveDrives && workspace.hive
       ? hiveSteps(workspace.hive)
@@ -340,183 +371,178 @@ function WorkspacePanel({
           workspace,
           next: row.next,
           planAnswered: planAnswered(entries),
-          ...mergeOf(merges?.merges ?? [], branch),
+          ...(merge ? { merge } : {}),
         });
-  const read = changes !== null && typeof changes !== 'string' ? changes : null;
-  // The pipeline card on every view but the terminal's (V93, decision 884; proofs 02, 03, 07).
-  const showPipeline = view !== 'terminal' && view !== 'shell';
   const landed =
     workspace.hive?.landing?.outcome === 'landed' ? workspace.hive.landing.ended : undefined;
-  const bar = barOf({ workspace, next: row.next, entries });
-  const agentName = agentTabName(agent, hiveDrives);
+  const { name: agentName, what: agentKind } = agentTabName(agent, hiveDrives);
+  const terminalView = showTerminal || view === 'shell';
+  const talk = terminals ? null : talkCommand(agent, workspace.worktree.path);
+  const talkWhy =
+    agent.kind === 'codex' && !agent.remote
+      ? 'Its turns there are not recorded in this thread'
+      : terminal && !terminal.available
+        ? `No terminal here: ${terminal.reason}`
+        : undefined;
+  const exportFrom = `/api/workspaces/activity/export?branch=${encodeURIComponent(branch)}`;
+  const answers = view === 'thread' && (!terminals || planWaits);
+
+  const menu = workspaceMenu(
+    {
+      busy,
+      shells: shellsCan ? (shells?.length ?? 0) : null,
+      terminal: showTerminal && opened !== null,
+      focus,
+      raw: threadShows === 'raw',
+      exportFrom,
+      talk: talk ? { command: talk, why: [talk, talkWhy].filter(Boolean).join('\n') } : null,
+      live,
+      merged: mergedForCard(workspace),
+    },
+    {
+      newTerminal: () => void openShell(showShell),
+      insertImage: images.pick,
+      focus: toggleFocus,
+      raw: () => {
+        setThreadShows((now) => (now === 'raw' ? 'timeline' : 'raw'));
+        if (view !== 'thread') show('thread');
+      },
+      copyThread: () => actions.copyThread(`${exportFrom}&format=markdown`),
+      talk: () => talk && actions.copyTalk(talk),
+      copyPrompt: actions.copyPrompt,
+      stop: actions.stop,
+      cleanUp: () => setConfirming('clean'),
+    },
+  );
 
   return (
-    <section className="workspace" aria-label={`Workspace ${branch}`}>
+    <section
+      className={terminalView ? 'page workspace' : 'page workspace under'}
+      aria-label={`Workspace ${branch}`}
+    >
       <WorkspaceHead
         row={row}
         mark={mark}
-        nucleusName={nucleusName}
-        stopping={stopping}
-        setStopping={setStopping}
-        said={said}
-        setSaid={setSaid}
-        showPipeline={showPipeline}
-        steps={steps}
-        hiveDrives={hiveDrives}
-        landed={landed}
-        hive={hive}
-        read={read}
-        merges={merges}
-        restartable={restartable}
-        busy={busy}
-        act={act}
-        copy={copy}
-        onNotice={onNotice}
-        hiveLands={hiveLands}
-        focus={focus}
-        changesShown={changesShown}
-        toggleChanges={toggleChanges}
-        clean={clean}
-        cleaning={cleaning}
-        openInCode={openInCode}
-        live={live}
-        fromLive={fromLiveHere}
-        talk={talk}
-        terminals={terminals}
-        terminal={terminal}
-        setConfirming={setConfirming}
-      />
-      <WorkspacePipeline
-        showPipeline={showPipeline}
-        hiveDrives={hiveDrives}
-        row={row}
-        hive={hive}
-        steps={steps}
-        merges={merges}
-        landed={landed}
-        read={read}
-      />
-      {closing && (
-        <p className="workspace-confirm">
-          {closing.question}{' '}
-          <button
-            type="button"
-            className="button"
-            onClick={() => void closeShell(closing.shell, true)}
-          >
-            Close it
-          </button>{' '}
-          <button type="button" className="button ghost" onClick={() => setClosing(null)}>
-            Cancel
-          </button>
-        </p>
-      )}
-      {confirming === 'clean' && (
-        <p className="workspace-confirm">
-          {branch} is not merged: Clean up removes its worktree and keeps the branch and its
-          commits.{' '}
-          <button type="button" className="button danger" onClick={() => clean(true)}>
-            Clean up anyway
-          </button>{' '}
-          <button type="button" className="button ghost" onClick={() => setConfirming(null)}>
-            Cancel
-          </button>
-        </p>
-      )}
-      <div
-        className={`workspace-split${resizing ? ' resizing' : ''}${focus ? ' focus' : ''}`}
-        style={
-          changesWidth ? ({ '--changes-width': `${changesWidth}px` } as CSSProperties) : undefined
+        back={
+          fromLiveHere
+            ? { label: 'Back to Live', onBack: () => shell?.navigate({ page: 'live' }) }
+            : undefined
         }
-      >
-        <div className="workspace-main">
-          <WorkspaceTabs
-            stripRef={strip}
-            views={views}
-            view={view}
-            agent={agent}
-            agentName={agentName}
-            shells={shells}
-            shellsCan={shellsCan}
-            shellNumber={shellNumber}
-            split={splitCan ? splitNumber : undefined}
-            focus={focus}
-            attach={opened && showTerminal ? <AttachImages into={opened} /> : null}
-            onShow={show}
-            onShowShell={showShell}
-            onCloseShell={(shell) => void closeShell(shell)}
-            onOpenShell={() => void openShell(showShell)}
-            onSplit={toggleSplit}
-            onFocus={toggleFocus}
+        activity={
+          <AgentCapsule
+            row={row}
+            entries={entries}
+            merge={merge}
+            stopping={actions.stopping}
+            terminalShown={terminalView}
+            waiting={waiting}
+            {...(terminals ? { onTerminal: respond } : {})}
+            onThread={() => show('thread')}
+            onMerge={() => shell?.navigate({ page: 'merge', branch })}
+            onNext={(next) => respondTo(next, (route) => shell?.navigate(route))}
+            {...(verdict && opened && showTerminal
+              ? { onVerdict: () => void actions.typeVerdict(opened, verdict.text) }
+              : {})}
           />
-          <div className="workspace-body">
-            {view === 'run' && (
-              <HiveRunTab
-                workspace={workspace}
-                detail={hive.detail}
-                error={hive.error}
-                commits={read?.commits.listed ?? []}
-                onMessage={message}
-              />
-            )}
-            {view === 'brief' && (
-              <BriefTab
-                text={workspace.brief}
-                started={startedWith(workspace.agent, workspace.via, nucleusName)}
-                documents={workspace.documents}
-              />
-            )}
-            <TermPanes
-              showTerminal={showTerminal}
-              shownShell={shownShell}
-              splitNumber={splitNumber}
-              agentName={agentName}
-              bar={bar}
-              toggleSplit={toggleSplit}
-              asking={asking}
-              setAsking={setAsking}
-              attempt={attempt}
-              setAttempt={setAttempt}
-              branch={branch}
-              agent={agent}
-              setOpened={setOpened}
-              ended={ended}
-              setEnded={setEnded}
-              forgetShell={forgetShell}
-              setShellsQuiet={setShellsQuiet}
-              setSplit={setSplit}
-              setChosen={setChosen}
-              setShellShown={setShellShown}
-              address={address}
+        }
+        views={views}
+        view={view}
+        onShow={pick}
+        split={splitCan ? splitNumber !== null : null}
+        onSplit={toggleSplit}
+        menu={menu}
+        inspector={focus ? null : inspector}
+        busy={busy}
+        cleaning={cleaning}
+        restartable={restartable}
+        hiveLands={hiveDrives}
+        onStart={actions.start}
+        onReview={actions.review}
+        onOpenInCode={actions.openInCode}
+        onCleanUp={() => actions.clean(false)}
+      />
+      <div className="panes">
+        <div className={terminalView ? 'pane workspace-main on-terminal' : 'pane workspace-main'}>
+          {terminalView && shells && shells.length > 0 && (
+            <TerminalTabs
+              stripRef={strip}
+              agent={
+                terminals
+                  ? {
+                      name: agentName,
+                      hint: agentKind ? `${agentKind}, driven by Hive` : 'Its agent’s terminal',
+                    }
+                  : null
+              }
+              shells={shells}
+              shown={{ agent: showTerminal, shell: shownShell?.number ?? null }}
+              focused={keysIn}
+              onShowAgent={() => show('terminal')}
+              onShowShell={showShell}
+              onCloseShell={(shell) => void closeShell(shell)}
+              onOpenShell={() => void openShell(showShell)}
             />
-            {view === 'thread' && (
-              <div className="workspace-thread workspace-activity">
-                <ThreadTab
-                  workspace={workspace}
-                  thread={thread}
-                  version={version}
-                  plan={planWaits}
-                  hive={hive.detail}
-                />
-                {terminals && !planWaits && (
-                  <p className="hint thread-readonly">
-                    <span className="thread-readonly-icon">
-                      <TerminalIcon />
-                    </span>
-                    <span>
-                      To answer,{' '}
-                      <button type="button" className="link" onClick={() => show('terminal')}>
-                        open its terminal
-                      </button>
-                      .
-                    </span>
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+          )}
+          <TermPanes
+            branch={branch}
+            agent={showTerminal}
+            shell={shownShell}
+            asking={asking}
+            onOpen={() => setAsking(false)}
+            ended={ended}
+            onAgain={() => {
+              setEnded(null);
+              // A stop ends the terminal before the list says so: the state is read anew.
+              void readWorkspacesAgain().then(({ list }) => {
+                const now = list?.workspaces.find((other) => other.branch === branch)?.agent.state;
+                setAsking(asksBeforeOpening({ ...agent, state: now ?? agent.state }));
+                setAttempt((n) => n + 1);
+              });
+            }}
+            attempt={attempt}
+            onOpened={setOpened}
+            onEnded={setEnded}
+            onShellEnded={forgetShell}
+            onQuiet={() => setShellsQuiet((n) => n + 1)}
+            onFocused={setKeysIn}
+          />
+          {view === 'run' && (
+            <HiveRunTab
+              workspace={workspace}
+              detail={hive.detail}
+              error={hive.error}
+              commits={changes && typeof changes !== 'string' ? changes.commits.listed : NO_COMMITS}
+              onMessage={message}
+            />
+          )}
+          {view === 'brief' && (
+            <BriefTab
+              text={workspace.brief}
+              started={startedWith(workspace.agent, workspace.via, nucleusName)}
+              documents={workspace.documents}
+            />
+          )}
+          {view === 'thread' && (
+            <ThreadTab
+              workspace={workspace}
+              thread={thread}
+              version={version}
+              plan={planWaits}
+              hive={hive.detail}
+              shows={threadShows}
+            />
+          )}
+          {view === 'thread' && !answers && (
+            <p className="reply reply-elsewhere">
+              It answers in its terminal.
+              <button type="button" className="button secondary" onClick={() => show('terminal')}>
+                Open Its Terminal
+              </button>
+            </p>
+          )}
           <ReplyForm
-            hidden={view !== 'thread' || (terminals && !planWaits)}
+            hidden={!answers}
+            who={agentKind ?? agentName}
             text={text}
             mode={mode}
             verdict={verdict}
@@ -530,51 +556,47 @@ function WorkspacePanel({
             onApprove={() => send(false, PLAN_OK)}
             onCancel={() => setConfirming(null)}
           />
-          {/* Not under the Thread tab's reply box, which answers (V93, proof 02). */}
-          {/* Nor under the Run tab, which says what Hive runs (V93, proof 02). */}
-          {!(view === 'thread' && !(terminals && !planWaits)) && view !== 'run' && (
-            <TerminalBar
-              model={bar}
-              hive={workspace.hive}
-              terminalShown={showTerminal || shownShell !== undefined}
-              waiting={waiting}
-              {...(terminals ? { onTerminal: respond } : {})}
-              onThread={() => show('thread')}
-              onNext={(next) => respondTo(next, (route) => shell?.navigate(route))}
-              {...(verdict && opened && showTerminal
-                ? { onVerdict: () => void typeVerdict(opened, verdict.text) }
-                : {})}
-            />
-          )}
+          {images.field}
         </div>
-        {changesShown && !focus && (
-          <Resizer
-            gutter
-            label="Resize changes panel"
-            side="after"
-            variable="--changes-width"
-            min={200}
-            room={480}
-            onResize={resizeChanges}
-            onDrag={setResizing}
-          />
-        )}
-        {changesShown && !focus && (
-          <SideCard
-            branch={branch}
-            version={version}
-            changes={changes}
-            setPicks={setPicks}
-            showPipeline={showPipeline}
-            view={view}
+        {!focus && (
+          <WorkspaceInspector
+            state={inspector}
             row={row}
-            hive={hive}
-            bar={bar}
-            shells={shells}
-            setSaid={setSaid}
+            steps={steps}
+            detail={workspace.hive ? hive.detail : null}
+            landed={landed}
+            entries={entries}
+            changes={changes}
+            planWaits={planWaits}
+            shells={shells ?? []}
+            nucleus={nucleusName}
+            onPicked={() => setPicks((n) => n + 1)}
+            onSaid={say}
           />
         )}
       </div>
+      {closing && (
+        <ConfirmDialog
+          question={`Close ${shellName(closing.shell.number)}?`}
+          detail={closing.ends}
+          leave="Close"
+          stay="Cancel"
+          onLeave={() => void closeShell(closing.shell, true)}
+          onStay={() => setClosing(null)}
+        />
+      )}
+      {confirming === 'clean' && (
+        <ConfirmDialog
+          question={`Clean up “${workspaceName(workspace)}”?`}
+          detail={`It is not merged. Its worktree is removed; its branch, ${branch}, stays.`}
+          leave="Clean Up"
+          stay="Cancel"
+          onLeave={() => actions.clean(true)}
+          onStay={() => setConfirming(null)}
+        />
+      )}
     </section>
   );
 }
+
+const NO_COMMITS: never[] = [];

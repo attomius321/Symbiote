@@ -7,6 +7,8 @@ export interface SidebarPlace {
   slot: HTMLElement | null;
   /** Takes the place; returns what gives it back. */
   take: () => () => void;
+  /** Shows the page's list where it is hidden, for a key that goes to something in it. */
+  show: () => void;
 }
 
 export const SidebarPlaceContext = createContext<SidebarPlace | null>(null);
@@ -18,11 +20,14 @@ export const SidebarPlaceContext = createContext<SidebarPlace | null>(null);
  */
 export function PageSidebar({
   label,
+  head,
   foot,
   children,
 }: {
   /** What the list is, for screen readers: "Settings", "Files". */
   label: string;
+  /** Over the list, there while it scrolls: which list, what finds in it. */
+  head?: ReactNode;
   /** Under the list, on the sidebar's foot. */
   foot?: ReactNode;
   children: ReactNode;
@@ -33,8 +38,9 @@ export function PageSidebar({
   if (!place?.slot) return null;
   return createPortal(
     <>
-      <nav className="page-sidebar-list" aria-label={label}>
-        {children}
+      <nav className="page-sidebar-nav" aria-label={label}>
+        {head !== undefined && <div className="page-sidebar-head">{head}</div>}
+        <div className="page-sidebar-list">{children}</div>
       </nav>
       {foot !== undefined && <footer className="sidenav-foot">{foot}</footer>}
     </>,

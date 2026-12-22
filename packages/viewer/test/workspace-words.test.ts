@@ -17,9 +17,7 @@ describe('startedAt', () => {
   it('says the time for today, the day before', () => {
     const today = new Date();
     today.setHours(9, 5, 0, 0);
-    expect(startedAt(today.toISOString())).toBe(
-      today.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-    );
+    expect(startedAt(today.toISOString())).toBe('09:05');
     const before = new Date(2026, 0, 15, 9, 5);
     expect(startedAt(before.toISOString())).toBe(
       before.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
