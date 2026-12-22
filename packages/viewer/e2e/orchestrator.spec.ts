@@ -183,32 +183,23 @@ test('Settings → Hive sets each group of Alpha Ceph as orchestrator, kept out 
     ['Clean-ups', 'cleanups'],
     ['Marking merged', 'marks'],
   ] as const) {
-    const choice = group.getByRole('group', { name: `${name} on or off` });
-    await expect(choice.getByRole('button', { name: 'Off' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await choice.getByRole('button', { name: 'On' }).click();
-    await expect(choice.getByRole('button', { name: 'On' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // A switch each since V119, by its row's name.
+    const choice = group.getByRole('switch', { name, exact: true });
+    await expect(choice).not.toBeChecked();
+    await choice.click();
+    await expect(choice).toBeChecked();
     await expect.poll(() => kept()[key]).toBe(true);
   }
   await expect(page.locator('.settings-notice')).toContainText(
     'Saved. Alpha Ceph marks merged work merged without your Confirm once Hive mode is on.',
   );
   // Never committed: git does not see it.
-  const choice = group.getByRole('group', { name: 'Merges on or off' });
-  await choice.getByRole('button', { name: 'Off' }).click();
+  const merges = group.getByRole('switch', { name: 'Merges', exact: true });
+  await merges.click();
   await expect.poll(() => kept().merges).toBe(false);
   await page.reload();
-  await expect(
-    group.getByRole('group', { name: 'Merges on or off' }).getByRole('button', { name: 'Off' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    group.getByRole('group', { name: 'Clean-ups on or off' }).getByRole('button', { name: 'On' }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(merges).not.toBeChecked();
+  await expect(group.getByRole('switch', { name: 'Clean-ups', exact: true })).toBeChecked();
 });
 
 test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from another program, or with Hive off, waits for a Confirm", async ({

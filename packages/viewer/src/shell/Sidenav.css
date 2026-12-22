@@ -216,7 +216,7 @@
   scrollbar-gutter: stable;
 }
 
-.sidenav-list:not(:hover)::-webkit-scrollbar-thumb {
+:is(.sidenav-list, .page-sidebar-list):not(:hover)::-webkit-scrollbar-thumb {
   background-color: transparent;
 }
 

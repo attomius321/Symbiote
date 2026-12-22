@@ -1,8 +1,8 @@
-/* Hive mode's look (V82, decisions 614–616; V88: nothing over the pages, decision 815): the
-   question, the art and Hive's own page; its tokens are in `ui/base.css`. Everything here is
-   under `:root[data-hive]`, but Hive mode's own page and question, which look the same whether
-   it is on: off, the interface is main's. Last in the
-   cascade (`styles.css`). */
+/* Hive mode's look (V82, decisions 614–616; V88: nothing over the pages, decision 815): the art, the
+   arrival and the question; its tokens are in `ui/base.css`. Everything here is under
+   `:root[data-hive]`, but the question, which looks the same whether Hive is on: off, the interface
+   is main's. Its settings are Settings' (`settings/SettingsPage.css`). Last in the cascade but for
+   the glass (`styles.css`). */
 
 /* The dialog is ink: its words take its own tokens, not the colour the page's body passed down.
    (Light Hive's sidenav was ink too until V85, decision 704.) */
@@ -358,299 +358,27 @@
   animation-duration: 250ms;
 }
 
-/* Settings' tiles one ink in Hive: the groups' five colours fight the crimson. */
-:root[data-hive] .settings-list section[data-tint] {
-  --tint: var(--muted);
-}
-
-/* --- Hive mode's page (decision 613), the same whether it is on --- */
-
-/* Settings' Hive mode page (V92, decision 870; proofs 04-settings and normal mode's
-   11-settings-hive): a callout, then grouped rows — a name and one line of help at the left, the
-   control at the right — in one bordered box a group, a hairline between rows. */
-.hive-page .settings-head .hive-for {
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 400;
-}
-
-.hive-page .settings-head .button .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.hive-callout {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 20px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.hive-callout > .icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--muted);
-}
-
-.hive-callout p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-  line-height: 1.5;
-}
-
-.hive-callout strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* Hive's four steps, at rest: hexagons on a line. */
-.hive-callout-track {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-
-.hive-callout-track svg {
-  width: 13px;
-  height: 14px;
-  fill: none;
-  stroke: var(--line-2);
-  stroke-width: 1.2;
-}
-
-.hive-group-set {
-  margin: 0 0 18px;
-}
-
-.hive-group-set h3 {
-  margin: 0 0 8px;
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.hive-group-set h3 span {
-  margin-left: 6px;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 400;
-}
-
-.hive-settings {
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.hive-setting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: var(--height-tall);
-  padding: 10px 14px;
-}
-
-.hive-setting + .hive-setting {
-  border-top: 1px solid var(--line);
-}
-
-.hive-setting-words {
-  display: flex;
-  flex: 1 1 280px;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.hive-setting-name {
-  font-weight: 500;
-}
-
-.hive-setting-help {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.hive-setting-help.is-fail {
-  color: var(--error);
-}
-
-.hive-setting-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.hive-setting-control select {
-  min-width: 116px;
-  /* As narrow as proofs 04 and 11 draw them (V93): a long choice is cut. */
-  max-width: 168px;
-  text-overflow: ellipsis;
-}
-
-.hive-setting-control .scope .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.hive-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.hive-value .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.hive-value.is-ok {
-  color: var(--ok);
-}
-
-.hive-value.is-warning {
-  color: var(--warning);
-}
-
-/* The project's text (HV9c): the field under its words, the row's whole width. */
-.hive-about-form {
-  display: flex;
-  flex: 1 1 100%;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.hive-about textarea {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font: inherit;
-  letter-spacing: inherit;
-}
-
-.hive-about textarea[aria-invalid='true'] {
-  border-color: var(--error);
-}
-
-.hive-about-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: var(--height-control);
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.hive-about-foot .is-fail {
-  color: var(--error);
-}
-
-/* The standing's facts under its help (decision 1059), one a line. */
-.hive-standing-facts {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hive-standing-facts li + li {
-  margin-top: 2px;
-}
-
-.hive-commands {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.hive-commands code {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--size-caption);
-}
-
-.hive-foot {
-  display: flex;
-  gap: 8px;
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.hive-foot > .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-}
-
-.hive-budget {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hive-budget-sign {
-  color: var(--muted);
-}
-
-.hive-budget input {
-  box-sizing: border-box;
-  width: 12ch;
-  height: var(--height-control);
-  padding: 0 10px;
-  font: inherit;
-  letter-spacing: inherit;
-  font-variant-numeric: tabular-nums;
-}
-
-.hive-budget input[aria-invalid='true'] {
-  border-color: var(--error);
-}
-
 /* --- The question (decision 615): ink and crimson whatever the theme and the mode --- */
 
 /* No blur behind it or in it while its art moves: in software (the app on WSL) the compositor blurs
-   the whole window again each frame, a core's work at 16–31 fps (decision 631). */
-.dialog-backdrop.hive {
-  background: var(--overlay);
-  backdrop-filter: none;
-}
-
-.dialog.hive-ink {
-  position: relative;
-  overflow: hidden;
-  padding-top: 0;
-  border-color: var(--line-2);
-  background: var(--panel);
-  box-shadow:
-    0 24px 80px rgb(0 0 0 / 70%),
-    inset 0 1px 0 rgb(255 255 255 / 6%);
-  backdrop-filter: none;
-}
-
-/* V92 (decision 873; proof 09-turn-on): 600 px, the art its head, the words under it, a foot. */
-.dialog.hive-ink.hq {
+   the whole window again each frame, a core's work at 16–31 fps (decision 631). So it has a ground of
+   its own, in glass too, and none of the glass's layers. */
+.dialog-backdrop.hive > .dialog.hive-ink {
+  display: flex;
+  flex-direction: column;
   width: min(600px, 100%);
+  max-height: 100%;
   padding: 0;
-  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--shadow-floating);
+}
+
+.dialog-backdrop.hive > .dialog.hive-ink::before,
+.dialog-backdrop.hive > .dialog.hive-ink::after {
+  content: none;
 }
 
 .hq > * {
@@ -660,6 +388,7 @@
 /* The art: the dialog's width, faded at its lower edge into the question. */
 .hive-joining {
   display: block;
+  flex: none;
   width: 100%;
   height: auto;
   aspect-ratio: 520 / 128;
@@ -670,20 +399,25 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 6px 24px 18px;
+  min-height: 0;
+  padding: 6px 24px 20px;
+  overflow: hidden auto;
+}
+
+.hq-body > * {
+  flex: none;
 }
 
 .hq-title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
 }
 
-.dialog.hive-ink .hq-title h2 {
+.hq .hq-title h2 {
   margin: 0;
   font-size: var(--size-title);
-  font-weight: 600;
 }
 
 .hq-title span {
@@ -691,10 +425,9 @@
   font-size: var(--size-small);
 }
 
-.dialog.hive-ink .hq-lede {
-  margin: -6px 0 0;
+.hq .hq-lede {
+  margin: -8px 0 0;
   color: var(--muted);
-  line-height: 1.5;
 }
 
 /* What Hive will do: the four steps on hexagons, a wire to the next. */
@@ -766,48 +499,48 @@
 
 .hq-step b {
   font-size: var(--size-small);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .hq-step span {
   color: var(--muted);
   font-size: var(--size-caption);
-  line-height: 1.4;
+  line-height: calc(var(--size-caption) + 5px);
 }
 
-.dialog.hive-ink h3.hq-label {
-  margin: 2px 0 -6px;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.hq h3.hq-label {
+  margin: 4px 0 -6px;
+  font-size: var(--size-caption);
+  font-weight: 600;
 }
 
-/* Before it starts: a row a check, its mark, its words, what it found. */
+/* Before it starts, a group of rows: a check's sign, its words, what it found. */
 .hq-ready {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 12px;
+  background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
   list-style: none;
 }
 
 .hq-r {
   display: grid;
+  position: relative;
   grid-template-columns: 16px auto minmax(0, 1fr);
   align-items: center;
   column-gap: 10px;
-  min-height: var(--height-control);
-  padding: 7px 12px;
-  border-top: 1px solid var(--line);
+  min-height: var(--height-bar);
+  padding: 8px 14px;
   font-size: var(--size-small);
 }
 
-.hq-r:first-child {
-  border-top: 0;
+.hq-r + .hq-r::before {
+  content: '';
+  position: absolute;
+  inset: 0 14px auto;
+  height: 1px;
+  background: var(--line);
 }
 
 .hq-mark {
@@ -815,8 +548,8 @@
 }
 
 .hq-mark .icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .hq-r.is-ok .hq-mark {
@@ -828,11 +561,7 @@
 }
 
 .hq-r.is-warn .hq-mark {
-  color: var(--error);
-}
-
-.hq-r.is-fail {
-  background: color-mix(in srgb, var(--error) 7%, transparent);
+  color: var(--warning);
 }
 
 .hq-r-detail {
@@ -849,7 +578,7 @@
   margin-top: 6px;
 }
 
-.dialog.hive-ink .hq-note {
+.hq .hq-note {
   margin: -4px 0 0;
   color: var(--muted);
   font-size: var(--size-caption);
@@ -857,23 +586,18 @@
 
 .hq-foot {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px 12px 24px;
+  padding: 14px 24px 16px;
   border-top: 1px solid var(--line);
-  background: var(--side);
 }
 
 .hq-foot > span {
   margin-right: auto;
   color: var(--muted);
   font-size: var(--size-caption);
-}
-
-.hq-foot .button .icon {
-  width: 14px;
-  height: 14px;
 }
 
 /* HV4 (decision 771): what turning Hive off does to each workspace at work. */
@@ -883,21 +607,11 @@
   margin: 0 0 8px;
   padding-left: 20px;
   color: var(--muted);
+  font-size: var(--size-small);
+  line-height: 1.45;
 }
 
 .hive-off-list strong {
   color: var(--text);
-  font-weight: 600;
-}
-
-/* Its mark in the list while it is on. */
-.settings-mark.hive-on {
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
-}
-
-/* The label watch's label (HV13a): a name, wider than a budget. */
-.hive-watch-label input {
-  width: 20ch;
-  font-variant-numeric: normal;
+  font-weight: 500;
 }

@@ -110,11 +110,11 @@ describe('the standing (decision 1059)', () => {
 
   it('offers to run the hostile test issues: never twice at once, again after a change', () => {
     expect(hostileAction({ ...SETTINGS }, true)).toEqual({
-      label: 'Run the hostile test issues',
+      label: 'Run the Hostile Test Issues',
       disabled: false,
     });
     expect(hostileAction({ ...SETTINGS }, false)).toEqual({
-      label: 'Run the hostile test issues',
+      label: 'Run the Hostile Test Issues',
       disabled: true,
       why: 'Hive mode is off: they run only while it is on.',
     });
@@ -123,7 +123,7 @@ describe('the standing (decision 1059)', () => {
       disabled: true,
     });
     expect(hostileAction({ ...SETTINGS, standing: { ...STANDING, hostile: RUN } }, true)).toEqual({
-      label: 'Run them again',
+      label: 'Run Them Again',
       disabled: false,
     });
     expect(hostileAction({ ...SETTINGS, standing: null }, true)).toBeNull();

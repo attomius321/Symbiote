@@ -337,7 +337,7 @@ test('Hive will not turn on while a workspace is in normal mode; off asks while 
   await editor.getByRole('button', { name: 'Turn on Hive mode' }).click();
   const question = page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
   const ready = question.getByRole('list', { name: 'Before it starts' });
-  const turnOn = question.getByRole('button', { name: 'Turn on Hive', exact: true });
+  const turnOn = question.getByRole('button', { name: 'Turn On Hive', exact: true });
   await expect(ready).toContainText('1 workspace in normal mode is open');
   await expect(ready.locator('.chip')).toHaveText(['feature/mine']);
   await expect(turnOn).toBeDisabled();
@@ -353,7 +353,7 @@ test('Hive will not turn on while a workspace is in normal mode; off asks while 
   // A Hive workspace at work: turning off asks, and says what it stops.
   await startHive(page, BRANCH, 'Halve it');
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
-  await editor.getByRole('button', { name: 'Turn off Hive', exact: true }).click();
+  await editor.getByRole('button', { name: 'Turn Off Hive…', exact: true }).click();
   const off = page.getByRole('alertdialog', { name: 'Turn off Hive mode?' });
   await expect(off).toContainText(
     'Halve it: its agent is stopped; on again, Hive tells it to continue.',
@@ -362,7 +362,7 @@ test('Hive will not turn on while a workspace is in normal mode; off asks while 
   await page.keyboard.press('Escape');
   await expect(off).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-hive', 'on');
-  await editor.getByRole('button', { name: 'Turn off Hive', exact: true }).click();
+  await editor.getByRole('button', { name: 'Turn Off Hive…', exact: true }).click();
   await off.getByRole('button', { name: 'Turn off Hive mode' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-hive');
 });
@@ -384,17 +384,17 @@ test("Settings lists Hive's prompts only while Hive is on", async ({ page }) => 
     // The classifier's (HV9b): the first step of Hive's loop from an issue.
     'Classifier',
     'Start',
-    'Start from an issue',
-    'Check failed',
-    'Defects proven',
-    'Not committed',
+    'Start from an Issue',
+    'Check Failed',
+    'Defects Proven',
+    'Not Committed',
     'Resume',
-    'Landing failed',
+    'Landing Failed',
     'Plan OK',
-    'No one to ask',
+    'No One to Ask',
     // What Alpha Ceph is told of Hive (V86, decision 751), and of the issue queue (1154).
     'Alpha Ceph',
-    'Issue queue',
+    'Issue Queue',
   ]);
   await expect(
     list.getByRole('region', { name: 'Agents' }).getByRole('button', { name: 'Reviewer' }),

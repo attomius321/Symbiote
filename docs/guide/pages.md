@@ -164,13 +164,17 @@ task (`.claude/skills/<name>/SKILL.md`).
 to spot the files that have grown too large.
 
 - **The map.** Each file is a tile sized by its lines of code: lines that are not blank and not only
-  a comment. A file's colour is its length: yellow from 250 lines, orange from 500, red from 1,000.
-  **Colour: Kind** gives each kind of file its own colour instead.
-- **Kinds.** The buttons at the top count and show source, tests, docs, data and other files, and
-  the files Symbiote sets aside, such as generated code. Turn a kind off to leave it out.
-- **Folders.** Click a folder to go in. Back, Backspace or Esc goes up a folder.
-- **The list** ranks the same numbers: **In this folder**, or the **Largest files** under it. A line
-  in it marks where half of the code is reached.
+  a comment. The longer a file, the stronger its colour: from 250 lines, from 500 and from 1,000.
+  **Kind**, beside **Lines** in the toolbar, gives each kind of file its own colour instead.
+- **Kinds.** The menu in the toolbar ticks what counts: source, tests, docs, data and other files,
+  and the files Symbiote sets aside, such as generated code. It shows each kind's lines.
+- **Folders.** Click a folder to go in. Back, Backspace or Esc goes up a folder. The path under the
+  map goes to any folder above.
+- **The numbers**, at the right, are those of what you point at, else of the file you picked, else
+  of the folder: its lines, its files and its share of the code. **Open** shows a picked file in
+  VS Code.
+- **The list** under them ranks the **Largest files**, or what is **In this folder**. A line in it
+  marks where half of the code is reached.
 
 ![The Monitor: the source folder as a map of files sized by their lines, grouped by folder](../images/monitor.png)
 
@@ -248,14 +252,15 @@ bar](../reference/configuration.md#the-precision-bar); Settings shows the count.
 
 ## Settings
 
-**Settings** (`s`) lists what you set, the same way in both modes. Type in **Find a setting**
-to narrow the list: an entry's name, an agent's prompt, or a config key such as `merge.checks`.
+**Settings** (`s`) lists what you set, the same way in both modes. The list stands in the
+sidebar's place; Back, the page keys or your browser's Back leave it. Type in the search over the
+list to narrow it: an entry's name, an agent's prompt, or a config key such as `merge.checks`.
 
-- **This repository**: **Checks** and **Hive mode**. **Checks** is the check: the commands the
+- **This repository**: **Checks** and **Hive Mode**. **Checks** is the check: the commands the
   merger runs before a merge lands, and Hive on every commit, in order until one fails. One check
   serves both modes. Add, remove or reorder the commands and save them as `merge.checks`. With none
-  set, the page shows the check Symbiote finds, and **Reset to found** goes back to it. **Hive
-  mode** is Hive's switch and its settings (see [Hive
+  set, the page shows the check Symbiote finds, and **Reset…** goes back to it. **Hive
+  Mode** is Hive's switch and its settings (see [Hive
   mode](../reference/configuration.md#hive-mode)); its row **The check** opens **Checks**. Its
   **Issues** group sets the label watch (**Label watch**, **Watched label**, **Read every**; it
   says why when it cannot read) and what the classifier reads of the project (**The project**, at most 4,000
@@ -265,8 +270,8 @@ to narrow the list: an entry's name, an agent's prompt, or a config key such as 
   classified under the current classifier, the takes judged and how many by your marks, how many
   more right takes meet the bar, and whether Hive may start work from an issue without your click.
   **Hostile test issues** runs the set the bar asks about.
-- **Agents**: **Workspace agents**, then Nucleus (Alpha Ceph while Hive is on), the merger,
-  Scribe, Hive's running reviewer while Hive is on, and **Suggest settings**. **Workspace agents**
+- **Agents**: **Workspace Agents**, then Nucleus (Alpha Ceph while Hive is on), the merger,
+  Scribe, Hive's running reviewer while Hive is on, and **Suggest Settings**. **Workspace Agents**
   holds **Permissions**: Claude Code's permission mode for every workspace you start (Ask, Accept
   edits or Auto, each with what it does), saved as `agent.permissionMode`. It is the Start page's
   first choice and the mode of Nucleus's starts when they name none. A start's own choice holds for
@@ -274,17 +279,16 @@ to narrow the list: an entry's name, an agent's prompt, or a config key such as 
   set only here; the agents' own pages have no such choices.
 - **Prompts**: what Symbiote tells a workspace's agent (one prompt for each kind of work, plan
   first or not), the verdicts and files of a review, and Hive's messages while Hive is on. Each
-  group folds; a folded group still shows **not saved** or **changed**. Change a prompt, insert its
+  group folds; a folded group still shows **Not saved** or **Changed**. Change a prompt, insert its
   placeholders with a click, or reset it to Symbiote's text. See
   [Prompts](../reference/configuration.md#prompts).
-- **This machine**: the **Skill library**, its folder or a repository to clone, and who commits its
-  changes.
-- **Appearance**: dark, light or your system's theme, and the text size: Compact, Default or Large.
-  The text size changes the text and not the rows, and how close the graph zooms to a picked
-  symbol. Appearance also sets whether Git's commit details show on the right or below the
-  commits.
+- **This machine**: the **Skill Library**, its folder or a repository to clone, and who commits its
+  changes; and **Appearance**: the theme (Light, Dark, or Auto for your system's), the accent
+  colour, the text size (Compact, Default or Large), whether Git's commit details show on the right
+  or below the commits, and the side the window's buttons are on. The text size changes the text and
+  not the rows, and how close the graph zooms to a picked symbol.
 
-![Settings: the list of what Symbiote tells its agents, and the Feature prompt open with its text](../images/settings.png)
+![Settings: the list of what you set, and the Feature prompt open with its text](../images/settings.png)
 
 The status bar at the bottom of every page shows, at the left, the checkout's branch and commit, how
 many things wait for you and how many agents work (in Hive mode: Hive on, the workspaces in flight

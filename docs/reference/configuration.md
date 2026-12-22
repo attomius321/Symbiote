@@ -43,21 +43,21 @@ is.
 | `merge.effort` | the agent's own | The effort level the merger runs at, if its model takes one. |
 | `merged.commands` | none | The commands that mark merged work in the project's docs, one or a list run in order, for the MCP tool `mark_merged`. Symbiote runs them at the default branch's tip in a worktree of its cache, makes what they change one commit, moves the branch to it as a merge lands, and pushes it as `merge.push` says. Without them the tool is not offered. This repository's: `node scripts/plan/mark-merged.mjs --write`, then `consolidate.mjs --write`. |
 | `merged.message` | `Docs: merged` | That commit's subject. Its body is what the commands printed. |
-| `hive.lands` | `queue` | How [Hive](#hive-mode) lands a workspace: `queue`, through the merge queue into the branch it started from; or `request`, through a pull request (GitHub) or merge request (GitLab) that you merge. See [Landing through a pull or merge request](#landing-through-a-pull-or-merge-request). Set it in Settings' **Hive mode** page. |
-| `hive.usage.pauseAt` | `90` | A whole percent from 1 to 100: while any window of your Claude subscription is at it or above, [Hive](#hive-mode) starts no agent until that window resets. `false`: Hive does not pause by usage. See [Pacing: usage and budget](#pacing-usage-and-budget). Set it in Settings' **Hive mode** page. |
+| `hive.lands` | `queue` | How [Hive](#hive-mode) lands a workspace: `queue`, through the merge queue into the branch it started from; or `request`, through a pull request (GitHub) or merge request (GitLab) that you merge. See [Landing through a pull or merge request](#landing-through-a-pull-or-merge-request). Set it in Settings' **Hive Mode** page. |
+| `hive.usage.pauseAt` | `90` | A whole percent from 1 to 100: while any window of your Claude subscription is at it or above, [Hive](#hive-mode) starts no agent until that window resets. `false`: Hive does not pause by usage. See [Pacing: usage and budget](#pacing-usage-and-budget). Set it in Settings' **Hive Mode** page. |
 | `hive.budget` | none | Dollars a workspace Hive drives may spend, by Claude Code's own count: its agent's sessions and its running reviews. Reached, Hive stops the workspace. See [Pacing: usage and budget](#pacing-usage-and-budget). |
-| `hive.reviewer.model` | `opus` | The model [Hive's running reviewer](#the-running-reviewer) is asked on. Set it in Settings' **Hive mode** page, under **Running reviewer**. |
+| `hive.reviewer.model` | `opus` | The model [Hive's running reviewer](#the-running-reviewer) is asked on. Set it in Settings' **Hive Mode** page, under **Running reviewer**. |
 | `hive.reviewer.effort` | `high` | The effort level the running reviewer is asked at, if its model takes it. |
-| `hive.issues.watch` | off | The [label watch](#watching-a-label): `{ "on": true, "label": "symbiote", "every": 60 }`. While Hive is on, Hive reads `origin`'s open issues with the label every `every` seconds (30 to 3,600) and lets in an issue whose label someone with write access set. `label` has 1 to 50 characters, no comma, and is none of `hive.issues.labels`. Set it in Settings' **Hive mode** page, rows **Label watch**, **Watched label** and **Read every**. |
-| `hive.issues.atOnce` | `1` | How many workspaces from issues may be open at once, 1 to 5, before [the queue](#the-issue-queue) starts another: Hive's starts and yours, a stopped one too. Set it in Settings' **Hive mode** page, row **Issues at once**. |
-| `hive.issues.startBelowBar` | `false` | `true`: [the queue](#the-issue-queue) starts every take with no click before the classifier meets [the precision bar](#the-precision-bar) in this repository. Set it in Settings' **Hive mode** page, row **Start below the bar**, which says what it accepts. |
-| `hive.issues.about` | none | What the project is and what Hive may take on, in your words, at most 4,000 characters. The classifier reads it on each issue; without it, classifying is refused. See [Classifying an issue](#classifying-an-issue). Set it in Settings' **Hive mode** page, under **Issues**: it refuses to save a longer text. |
-| `hive.classifier.model` | `opus` | The model [the classifier](#classifying-an-issue) runs on, if Claude Code lists it. Set it in Settings' **Hive mode** page, under **Issues**. |
+| `hive.issues.watch` | off | The [label watch](#watching-a-label): `{ "on": true, "label": "symbiote", "every": 60 }`. While Hive is on, Hive reads `origin`'s open issues with the label every `every` seconds (30 to 3,600) and lets in an issue whose label someone with write access set. `label` has 1 to 50 characters, no comma, and is none of `hive.issues.labels`. Set it in Settings' **Hive Mode** page, rows **Label watch**, **Watched label** and **Read every**. |
+| `hive.issues.atOnce` | `1` | How many workspaces from issues may be open at once, 1 to 5, before [the queue](#the-issue-queue) starts another: Hive's starts and yours, a stopped one too. Set it in Settings' **Hive Mode** page, row **Issues at once**. |
+| `hive.issues.startBelowBar` | `false` | `true`: [the queue](#the-issue-queue) starts every take with no click before the classifier meets [the precision bar](#the-precision-bar) in this repository. Set it in Settings' **Hive Mode** page, row **Start below the bar**, which says what it accepts. |
+| `hive.issues.about` | none | What the project is and what Hive may take on, in your words, at most 4,000 characters. The classifier reads it on each issue; without it, classifying is refused. See [Classifying an issue](#classifying-an-issue). Set it in Settings' **Hive Mode** page, under **Issues**: it refuses to save a longer text. |
+| `hive.classifier.model` | `opus` | The model [the classifier](#classifying-an-issue) runs on, if Claude Code lists it. Set it in Settings' **Hive Mode** page, under **Issues**. |
 | `hive.classifier.effort` | `high` | The effort level the classifier runs at, if its model takes it. |
-| `hive.issues.lands` | `request` | How a workspace [started from an issue](#starting-work-from-an-issue) lands, whatever `hive.lands` says: `request`, through a pull or merge request that you merge; or `queue`, through the merge queue. Set it in Settings' **Hive mode** page, row **Work from an issue**. |
-| `hive.issues.answer` | `true` | Whether Hive [answers the issue](#answering-the-issue) it works from on GitHub or GitLab: a comment and a label at each step, closed once landed. `false` writes nothing to issues; requests still say `Closes #n`. Set it in Settings' **Hive mode** page, row **Answers on the issue**. |
+| `hive.issues.lands` | `request` | How a workspace [started from an issue](#starting-work-from-an-issue) lands, whatever `hive.lands` says: `request`, through a pull or merge request that you merge; or `queue`, through the merge queue. Set it in Settings' **Hive Mode** page, row **Work from an issue**. |
+| `hive.issues.answer` | `true` | Whether Hive [answers the issue](#answering-the-issue) it works from on GitHub or GitLab: a comment and a label at each step, closed once landed. `false` writes nothing to issues; requests still say `Closes #n`. Set it in Settings' **Hive Mode** page, row **Answers on the issue**. |
 | `hive.issues.labels` | the four below | The labels' names, by role: `working`, `question`, `declined`, `stopped` (`symbiote: working`…). A name has 1 to 50 characters and no comma; any other keeps its default. |
-| `hive.sandbox.allowedDomains` | none | Hosts an issue's writer may reach beyond its ecosystems' registries: a private registry, a git dependency's host, a toolchain's downloads. A host, `*.` before one, or a host and a port. See [The writer's reach](#the-writers-reach). Set it in Settings' **Hive mode** page, row **The writer's network**. |
+| `hive.sandbox.allowedDomains` | none | Hosts an issue's writer may reach beyond its ecosystems' registries: a private registry, a git dependency's host, a toolchain's downloads. A host, `*.` before one, or a host and a port. See [The writer's reach](#the-writers-reach). Set it in Settings' **Hive Mode** page, row **The writer's network**. |
 | `prompts` | Symbiote's text | The text Symbiote gives its agents. See [Prompts](#prompts). |
 
 To pick a model or an effort level from the agent's own list, use **Settings** rather than
@@ -132,7 +132,7 @@ and leaves any other brace as text:
 | `hive.land` | What Hive sends the agent when a landing failed: a conflict with the branch it lands in, the check failing on the merge, or that branch moved past a fast-forward | `{why}` (required), `{branch}`, `{at}`, `{into}`, `{merge}`, `{merges}` |
 | `hive.plan` | Hive's OK to a plan the agent wrote first, in place of yours | none |
 | `hive.decide` | What Hive sends an agent that asks you a question or for a permission: no one answers in Hive mode, so it decides | none |
-| `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, which you cannot change. In Settings it is the **Reviewer** page; its model and effort are on the **Hive mode** page | none |
+| `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, which you cannot change. In Settings it is the **Reviewer** page; its model and effort are on the **Hive Mode** page | none |
 | `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{queue}` |
 | `hive.queue` | What `{queue}` in `hive.nucleus` becomes while the [label watch](#watching-a-label) is on: that the issue queue starts workspaces itself, that they are Hive's, and that a queued issue is the queue's to start. With the watch off, the line holding `{queue}` goes. A `hive.nucleus` of your own without `{queue}` gets it at its end | `{label}`, `{atOnce}` (as "1 workspace") |
 
@@ -184,7 +184,7 @@ write.
 The skill library is one folder of skills kept outside the repository: each skill is a folder
 with its `SKILL.md`, as in `.claude/skills/`. It can be a plain folder, or a folder in a git
 repository, such as the `skills/` folder of a repository you share. Set it in **Settings**, under
-**This machine**, **Skill library**. Every repository you open on this machine shows the same
+**This machine**, **Skill Library**. Every repository you open on this machine shows the same
 library on its Skills page, and Scribe can write there too.
 
 Symbiote keeps this setting in its own settings folder, not in the project: `library.json` in
@@ -213,7 +213,7 @@ In Hive mode, Symbiote drives the workspaces you start from their brief to lande
 that waits for you: their agent works the brief, Symbiote runs the project's check after each of
 its turns, a reviewer runs the change and proves defects with failing tests, Symbiote sends the
 agent what fails, then Hive lands the workspace in the branch it started from and pushes it. Its
-switch is in **Settings**, under **This repository**, **Hive mode**, and turning it on asks first.
+switch is in **Settings**, under **This repository**, **Hive Mode**, and turning it on asks first.
 
 **When to use it.** Start a project in normal mode. Turn Hive on once the repository has a check
 (`merge.checks`) and tests you trust: what passes them lands on your branch and is pushed without
@@ -222,16 +222,16 @@ you. The choice stays yours, per repository.
 **Turning it on** asks first. The question says what Hive will do, then what it checks before it
 starts: a check is set (`merge.checks`, or one Symbiote finds in the repository), no workspace
 started in normal mode is open, the limits (the usage pause, the budget, 3 rounds), and that its
-agents get full access to this machine. **Turn on Hive** stays off while no check is set or a
+agents get full access to this machine. **Turn On Hive** stays off while no check is set or a
 workspace in normal mode is open, and the question names those workspaces: land or clean them up
 first. **Turning it off** asks first while Hive works
 on a workspace (writes, checks, reviews or lands), and says what happens to each. With nothing in
 flight it turns off at once. While Hive is on, every page is in warm neutral ink, in both themes,
-and crimson marks what is Hive's: the S, the **Hive** pill by the project's name, the picked tab, its one main button
+and crimson marks what is Hive's: the S, the word **Hive** by the project's name, the picked tab, its one main button
 a page. States keep their colours in both modes: amber for work in progress, green for passed or
 landed, red for failed or stopped.
 
-![Settings' Hive mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](../images/hive-settings.png)
+![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](../images/hive-settings.png)
 
 While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words, and its icon
 is the Hive Mind. Alpha Ceph's instructions end with what Hive does with the workspaces it starts
@@ -240,14 +240,15 @@ is the Hive Mind. Alpha Ceph's instructions end with what Hive does with the wor
 [Starting workspaces without a Confirm](#starting-workspaces-without-a-confirm)). Its records and files keep the name `nucleus`. Turning Hive on or off ends the
 conversation and starts the next under the new name. Hive does not turn on or off while Nucleus
 (Alpha Ceph) is answering, waits on a dialog in its terminal, or waits for your **Confirm**: the
-question says which, and **Turn on Hive** or **Turn off Hive mode** stays off until its turn ends
+question says which, and **Turn On Hive** or **Turn Off Hive Mode** stays off until its turn ends
 or you answer. A Confirm that lapsed does not hold it: Symbiote does a late yes, not the
 conversation. A conversation under the other name, from a switch in another `symbiote view` or one
 that got busy as Hive switched, keeps its name, and its page says so until **New conversation**.
 
 The question shows traces that route into a Hive Mind and keep moving while it is open. Turning Hive
 on takes 1.4 seconds: the question's four steps light up, the question folds into its Mind, Hive's
-look opens from the Mind in a growing circle behind a crimson ring, and the **Hive** pill lights.
+look opens from the Mind in a growing circle behind a crimson ring, and the word **Hive** by the
+project's name lights; in Settings, whose list stands there, the word **On** by **Hive Mode**.
 Once all is still, Nucleus becomes Alpha Ceph in the sidenav: its ring breaks into the Mind's cells and its
 name changes over, in about a second. A reload or another window with Hive already on shows Alpha
 Ceph at once. If your system asks for reduced motion, the question shows one still picture and the
@@ -428,7 +429,7 @@ none of the agent's context:
   added, under bubblewrap (writes in the copy only, no network). A defect is kept only when its test
   fails there and the output names the test.
 
-It is asked on Opus at high effort unless Settings' **Hive mode** page, under **Running
+It is asked on Opus at high effort unless Settings' **Hive Mode** page, under **Running
 reviewer**, says otherwise. One review takes minutes and, by Claude Code's own count, about as much as the agent's
 work on the goal; it stops after 30 minutes or $5. Its output is kept in Symbiote's cache,
 `hive-reviews/`, and what it runs, as it runs, in the review's log beside Hive's record.
@@ -458,7 +459,7 @@ each running review. The check, a landing and a request's watch start no agent, 
   running finishes: Hive never stops work for usage.
 - **The card says why and until when**, for example **Paused: usage 92 % of the 5-hour window,
   goes on at 16:10**, in your own time. So do the workspace's head, its **Run** tab and
-  Settings' **Hive mode** page. The status bar says when a workspace pauses and when it goes on.
+  Settings' **Hive Mode** page. The status bar says when a workspace pauses and when it goes on.
 - **The pause is kept** in each paused workspace's record (`paused`: the window, its percent, the
   threshold and when it resets). It holds through Hive off and on, and through a restart of
   `symbiote view`, until the window resets. Raising the threshold above the window's use ends it at
@@ -494,7 +495,7 @@ trusted ("Workspace not trusted"). Symbiote reads Claude Code's own record of it
 (`hasTrustDialogAccepted` in `~/.claude.json`, or in `$CLAUDE_CONFIG_DIR`) and writes nothing
 there. Trust is the repository's main checkout's: a trusted parent folder does not count.
 
-- **Turning Hive on** says the folder in the question and on Settings' **Hive mode** page. Hive
+- **Turning Hive on** says the folder in the question and on Settings' **Hive Mode** page. Hive
   still turns on.
 - **Each start** waits: the agent's first start, a message to it, a restart. The card says
   **Paused: Claude Code does not trust /home/you/project**, and so does **Start a workspace**.
@@ -816,7 +817,7 @@ check starts a new count.
   click, before the classifier's precision here is known. HV9 measured 91 % (20 of 22) on two
   other projects. A held take still waits for you.
 
-Settings' **Hive mode** page shows the count under **Issues**, **Standing**: what was classified
+Settings' **Hive Mode** page shows the count under **Issues**, **Standing**: what was classified
 under the current identity, the takes judged and how many by your marks, the fewest more right
 takes that would meet the bar, your marks of asks and refusals, and the hostile test issues.
 
@@ -893,8 +894,8 @@ agent of yours: its start waits for your **Confirm**. See
 ## Alpha Ceph as orchestrator
 
 While Hive is on, Alpha Ceph can do more than start workspaces without your **Confirm**. In
-**Settings → Hive**, the group **Alpha Ceph as orchestrator** has five rows, each **On** or
-**Off**. All are off by default.
+**Settings**, under **Hive Mode**, the group **Alpha Ceph as orchestrator** has five switches. All
+are off by default.
 
 | Group | Tools that act at once |
 |---|---|

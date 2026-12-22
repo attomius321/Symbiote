@@ -7,18 +7,22 @@ import {
   gitNote,
   insertAt,
   isEdited,
+  keptNote,
   markOf,
   promptGroups,
+  promptLine,
   promptOfUrl,
   settingsNav,
   sizeOf,
+  titleCase,
   type NavSection,
 } from '../src/settings/settings.js';
 import {
-  checkGitNote,
   checksEdited,
   checksProblem,
   cleanCommands,
+  foundButton,
+  movedTo,
 } from '../src/settings/checks.js';
 
 const prompt = (fields: Partial<PromptSetting>): PromptSetting => ({
@@ -155,15 +159,15 @@ describe('settingsNav (fix/settings-page)', () => {
 
   it('lists what is set by what it is: the repository first, its check in both modes, agents, then the prompts by group', () => {
     expect(shape(settingsNav(prompts, { hive: false }))).toEqual([
-      ['This repository', ['checks Checks', 'hive-mode Hive mode'], []],
+      ['This repository', ['checks Checks', 'hive-mode Hive Mode'], []],
       [
         'Agents',
         [
-          'workspace-agents Workspace agents',
+          'workspace-agents Workspace Agents',
           'nucleus Nucleus',
           'merger Merger',
           'scribe Scribe',
-          'advisor Suggest settings',
+          'advisor Suggest Settings',
         ],
         [],
       ],
@@ -175,23 +179,22 @@ describe('settingsNav (fix/settings-page)', () => {
           ['Reviews', ['verdict.approve', 'reviews']],
         ],
       ],
-      ['This machine', ['skill-library Skill library'], []],
-      ['This browser', ['appearance Appearance'], []],
+      ['This machine', ['skill-library Skill Library', 'appearance Appearance'], []],
     ]);
   });
 
   it("in Hive mode: the same places, Alpha Ceph and the running reviewer among the agents, Hive's prompts the first group", () => {
     expect(shape(settingsNav(prompts, { hive: true }))).toEqual([
-      ['This repository', ['checks Checks', 'hive-mode Hive mode'], []],
+      ['This repository', ['checks Checks', 'hive-mode Hive Mode'], []],
       [
         'Agents',
         [
-          'workspace-agents Workspace agents',
+          'workspace-agents Workspace Agents',
           'nucleus Alpha Ceph',
           'merger Merger',
           'scribe Scribe',
           'hive.reviewer Reviewer',
-          'advisor Suggest settings',
+          'advisor Suggest Settings',
         ],
         [],
       ],
@@ -204,8 +207,7 @@ describe('settingsNav (fix/settings-page)', () => {
           ['Reviews', ['verdict.approve', 'reviews']],
         ],
       ],
-      ['This machine', ['skill-library Skill library'], []],
-      ['This browser', ['appearance Appearance'], []],
+      ['This machine', ['skill-library Skill Library', 'appearance Appearance'], []],
     ]);
     // An agent's page holds all its prompts.
     const agents = settingsNav(prompts, { hive: true })[1]?.entries ?? [];
@@ -219,19 +221,21 @@ describe('settingsNav (fix/settings-page)', () => {
 
   it('keeps the settings that are not prompts when the prompts cannot be read', () => {
     expect(shape(settingsNav(null, { hive: true }))).toEqual([
-      ['This repository', ['checks Checks', 'hive-mode Hive mode'], []],
-      ['Agents', ['workspace-agents Workspace agents'], []],
-      ['This machine', ['skill-library Skill library'], []],
-      ['This browser', ['appearance Appearance'], []],
+      ['This repository', ['checks Checks', 'hive-mode Hive Mode'], []],
+      ['Agents', ['workspace-agents Workspace Agents'], []],
+      ['This machine', ['skill-library Skill Library', 'appearance Appearance'], []],
     ]);
   });
 
   it("filters by a name, a group, an agent's prompt or a setting's config key; nothing else listed", () => {
     const all = settingsNav(prompts, { hive: true });
     expect(filterNav(all, '')).toEqual(all);
-    expect(shape(filterNav(all, 'THEME'))).toEqual([
-      ['This browser', ['appearance Appearance'], []],
-    ]);
+    // What is on a setting's page finds it too: the accent and the window's buttons (V119).
+    for (const query of ['THEME', 'accent', 'window buttons']) {
+      expect(shape(filterNav(all, query)), query).toEqual([
+        ['This machine', ['appearance Appearance'], []],
+      ]);
+    }
     expect(shape(filterNav(all, 'merge.checks'))).toEqual([
       ['This repository', ['checks Checks'], []],
     ]);
@@ -248,10 +252,39 @@ describe('settingsNav (fix/settings-page)', () => {
     // The agents' permission mode (V110): by its config key, its name, its choices.
     for (const query of ['agent.permissionMode', 'permission', 'accept edits']) {
       expect(shape(filterNav(all, query)), query).toEqual([
-        ['Agents', ['workspace-agents Workspace agents'], []],
+        ['Agents', ['workspace-agents Workspace Agents'], []],
       ]);
     }
     expect(filterNav(all, 'nothing like it')).toEqual([]);
+  });
+
+  it("names the entries as a Mac's sidebar does, a file by its path (V119)", () => {
+    const names = [
+      'Plan first',
+      'Changes or comments',
+      'Where the review is',
+      'No one to ask',
+      'Start from an issue',
+      'Plan OK',
+      'symbiote/AGENTS.md',
+    ];
+    expect(names.map(titleCase)).toEqual([
+      'Plan First',
+      'Changes or Comments',
+      'Where the Review Is',
+      'No One to Ask',
+      'Start from an Issue',
+      'Plan OK',
+      'symbiote/AGENTS.md',
+    ]);
+    const workspaces = settingsNav(prompts, { hive: false })[2]?.folds[0];
+    expect(workspaces?.entries.map((e) => e.name)).toEqual(['Feature', 'Fix', 'Plan First']);
+  });
+
+  it("says under a prompt's name whose it is and whose words they are (V119)", () => {
+    expect(promptLine('Workspaces', false)).toBe("A workspace's prompt, as Symbiote wrote it");
+    expect(promptLine('Reviews', true)).toBe("A review's prompt, changed in this project");
+    expect(promptLine('Hive', false)).toBe("Hive's prompt, as Symbiote wrote it");
   });
 
   it('opens a fold that holds the entry open, else as it was left; every fold while filtering', () => {
@@ -294,6 +327,23 @@ describe('the check as typed (fix/settings-page)', () => {
     expect(checksEdited(undefined, [''])).toBe(false);
     expect(checksEdited(undefined, ['make'])).toBe(true);
     expect(checksEdited(['a', 'b'], ['b', 'a'])).toBe(true);
+  });
+});
+
+describe("the checks' list box (V119)", () => {
+  it('moves a command past the one beside it; one at an end stays', () => {
+    expect(movedTo(['a', 'b', 'c'], 1, 0)).toEqual(['b', 'a', 'c']);
+    expect(movedTo(['a', 'b', 'c'], 1, 2)).toEqual(['a', 'c', 'b']);
+    expect(movedTo(['a', 'b'], 1, 2)).toEqual(['a', 'b']);
+    expect(movedTo(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+  });
+
+  it("says what its button would use: the project's one command, or how many", () => {
+    expect(foundButton(['npm test'])).toBe('Use npm test');
+    expect(foundButton(['npm install', 'npm run test'])).toBe('Use These 2 Commands');
+    expect(foundButton([`node scripts/check.mjs ${'--only a '.repeat(6)}`])).toBe(
+      'Use This Command',
+    );
   });
 });
 
@@ -375,15 +425,18 @@ describe('promptOfUrl', () => {
   });
 });
 
-describe('checkGitNote (fix/settings-page)', () => {
-  it("says where a save goes and whether it is shared, for each of git's states", () => {
-    const file = 'symbiote/config.json';
-    expect(checkGitNote({ file, git: 'none' })).toBe(
-      'A save writes symbiote/config.json: commit it to share the check.',
+describe('keptNote (V119)', () => {
+  it("says on the file's row whether what is in it is shared, for each of git's states", () => {
+    expect(keptNote('none', 'the checks')).toBe('Written by a save; commit it to share the checks');
+    expect(keptNote('new', 'the prompts')).toBe(
+      'Not committed; commit it to share the prompts with everyone who uses this repository',
     );
-    expect(checkGitNote({ file, git: 'committed' })).toBe(
-      'Shared: symbiote/config.json is committed as it is.',
+    expect(keptNote('changed', 'the checks')).toBe(
+      'Changed since its last commit; commit it to share the checks',
     );
-    expect(checkGitNote({ file, git: 'ignored' })).toMatch(/stays on this machine/);
+    expect(keptNote('committed', 'the checks')).toBe('Committed as it is: the checks are shared');
+    expect(keptNote('ignored', 'the checks')).toBe(
+      'Ignored by git here: the checks stay on this machine',
+    );
   });
 });

@@ -8,15 +8,11 @@
 .field,
 .skills-field input,
 .skills-field textarea,
-.checks-command,
 .reply textarea,
-.settings-editor textarea,
 .merge-change textarea,
 .git-field input,
 .git-field textarea,
-.git-commit-message,
-.hive-about textarea,
-.hive-budget input {
+.git-commit-message {
   min-height: var(--height-control);
   padding: 0 9px;
   border: 0;
@@ -45,15 +41,11 @@
 .field:focus-visible,
 .skills-field input:focus-visible,
 .skills-field textarea:focus-visible,
-.checks-command:focus-visible,
 .reply textarea:focus-visible,
-.settings-editor textarea:focus-visible,
 .merge-change textarea:focus-visible,
 .git-field input:focus-visible,
 .git-field textarea:focus-visible,
 .git-commit-message:focus-visible,
-.hive-about textarea:focus-visible,
-.hive-budget input:focus-visible,
 .search-input:focus-visible,
 .branches-filter:focus-visible,
 .settings-find input:focus-visible {
@@ -68,11 +60,9 @@
 .comment-input,
 textarea.field,
 .reply textarea,
-.settings-editor textarea,
 .skills-field textarea,
 .merge-change textarea,
-.git-commit-message,
-.hive-about textarea {
+.git-commit-message {
   padding: 8px 10px;
   font-size: var(--size-body);
   line-height: 1.4;
@@ -462,6 +452,21 @@ kbd {
 .scope.active {
   background: var(--lifted);
   box-shadow: var(--shadow-lift);
+  font-weight: 500;
+}
+
+/* As wide not picked as picked, by its words in the picked weight under them, unseen: a pick moves
+   nothing beside it. */
+.scope[data-words] {
+  flex-direction: column;
+  gap: 0;
+}
+
+.scope[data-words]::after {
+  content: attr(data-words) / '';
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
   font-weight: 500;
 }
 

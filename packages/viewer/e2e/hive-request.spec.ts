@@ -146,9 +146,9 @@ test('Settings: Hive lands by, with the forge origin names and whether a token i
   await request.click();
   await expect(request).toHaveAttribute('aria-pressed', 'true');
   await expect(part).toContainText('your merge lands it');
-  await expect(requests).toContainText('origin names no GitHub or GitLab project');
-  await expect(requests.locator('.hive-value.is-warning')).toContainText(
-    'origin is not a GitHub or GitLab repository',
+  // V119: said once, as what is wrong, with the warning's sign.
+  await expect(requests.locator('.settings-sign')).toHaveText(
+    /origin is not a GitHub or GitLab repository/,
   );
   expect(JSON.parse(readFileSync(config(), 'utf8'))).toMatchObject({ hive: { lands: 'request' } });
 
@@ -156,7 +156,7 @@ test('Settings: Hive lands by, with the forge origin names and whether a token i
   await page.reload();
   await expect(request).toHaveAttribute('aria-pressed', 'true');
   await expect(requests).toContainText('origin is acme/app on GitHub');
-  await expect(requests.locator('.hive-value.is-ok')).toHaveText('A token is found');
+  await expect(requests.locator('.status-label[data-tone="ok"]')).toHaveText('A token is found');
   await queue.click();
   await expect(queue).toHaveAttribute('aria-pressed', 'true');
   await expect(part).toContainText('both branches are pushed');

@@ -222,10 +222,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
     planFirst: true,
   });
   const setting = join(running.repo, 'symbiote', 'nucleus-start.json');
-  const toggle = () =>
-    page
-      .getByRole('region', { name: 'Starting' })
-      .getByRole('switch', { name: 'Start workspaces without a Confirm' });
+  const toggle = () => page.getByRole('switch', { name: 'Start workspaces without a Confirm' });
 
   // Off, as by default: the start waits for the person, as before.
   expect(await startDescription()).toContain("Waits for the person's Confirm");
@@ -244,7 +241,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
   // On, in Settings: kept out of git, and Nucleus's start goes at once.
   await toggle().click();
   await expect(toggle()).toBeChecked();
-  await expect(page.locator('.settings-start-confirm .settings-row-note')).toContainText(
+  await expect(page.locator('.settings-start-confirm .group-about')).toContainText(
     'Nucleus starts a workspace at once',
   );
   expect(JSON.parse(readFileSync(setting, 'utf8'))).toMatchObject({ on: true });
@@ -256,6 +253,8 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
     withoutConfirm: 'setting',
   });
   await expect(ask(page)).toHaveCount(0);
+  // Settings' list stands where the workspaces do (V119).
+  await page.goto(`${running.url}git`);
   await expect(page.locator('.sidenav [data-branch="fix/at-once"]')).toBeVisible(POLL);
 
   // Every other asked tool still waits: restarting its agent is declined.
@@ -292,7 +291,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
     await page.reload();
     await expect(toggle()).toBeChecked();
     await expect(toggle()).toBeDisabled();
-    await expect(page.locator('.settings-start-confirm .settings-row-note')).toContainText(
+    await expect(page.locator('.settings-start-confirm .group-about')).toContainText(
       'Your own choice (off) holds again when Hive is off.',
     );
   } finally {

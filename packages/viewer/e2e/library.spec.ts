@@ -82,7 +82,7 @@ const command = (page: Page, name: string) =>
 const notice = (page: Page) => page.locator('.notice-text');
 const editor = (page: Page) => page.locator('.skills-editor');
 const pane = (page: Page) => page.getByRole('region', { name: 'Skill library' });
-const settingsPage = (page: Page) => page.getByRole('region', { name: 'Skill library' });
+const settingsPage = (page: Page) => page.getByRole('region', { name: 'Skill Library' });
 
 test('Settings sets a plain folder; the Skills page lists, edits and adds its skills there', async ({
   page,
@@ -109,7 +109,9 @@ test('Settings sets a plain folder; the Skills page lists, edits and adds its sk
     commits: 'none',
   });
 
-  await page.getByRole('link', { name: 'Skills' }).click();
+  // Back to the page Settings was opened from: its list stands where the pages are (V119).
+  await settingsPage(page).getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(`${symbiote.url}skills`);
   await expect(list(page).getByRole('heading')).toHaveText(['Agent', 'Library']);
   await expect(librarySection(page).locator('.list-name')).toHaveText([/library-/, 'deploy']);
   await expect(entry(page, /library-/).locator('.list-more')).toHaveText('A plain folder, no git');

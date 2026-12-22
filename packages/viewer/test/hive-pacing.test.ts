@@ -203,7 +203,7 @@ describe('the notices', () => {
 describe("Settings' pacing", () => {
   it('offers never and the thresholds, the project’s own among them', () => {
     expect(pauseChoices(90).map((c) => c.label)).toEqual([
-      'Never: Hive does not pause by usage',
+      'Never',
       '50 %',
       '60 %',
       '70 %',

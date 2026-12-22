@@ -340,12 +340,13 @@ test('Settings: issues at once and Start below the bar; lifted, a take starts wi
   await expect(page.getByRole('status')).toContainText('Saved. 2 workspaces from issues at once.');
 
   const below = page.getByRole('group', { name: 'Start below the bar', exact: true });
-  await expect(below.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
+  const lifted = below.getByRole('switch', { name: 'Start below the bar' });
+  await expect(lifted).not.toBeChecked();
   await expect(below).toContainText(
     'Off: until the precision bar is met, Hive classifies each labelled issue and you start the work.',
   );
   expect(starts()).toEqual([]);
-  await below.getByRole('button', { name: 'On' }).click();
+  await lifted.click();
   await expect(page.getByRole('status')).toContainText(
     'Saved. A take starts with no click, below the bar.',
   );
@@ -367,7 +368,7 @@ test('Hive off’s dialog lists the issues waiting in the queue', async ({ page 
   await open(page, running, 'settings?prompt=hive-mode');
   await queued(page, running.url, { 1: 'ask' });
   await page.reload();
-  await page.getByRole('button', { name: 'Turn off Hive', exact: true }).click();
+  await page.getByRole('button', { name: 'Turn Off Hive…', exact: true }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Turn off Hive mode?' });
   await expect(dialog).toContainText('Hive’s queue holds 1 issue. Turning it off:');
   await expect(dialog).toContainText(
