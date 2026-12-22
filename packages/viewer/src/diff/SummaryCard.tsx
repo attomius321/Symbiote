@@ -1,60 +1,43 @@
-// The Graph page's summary card (V118, decision 1247): what the branch does, what it touches and
-// what to check first, above the canvas. Its words are `summary.ts`'s.
-import { useEffect, useMemo, useState } from 'react';
+// What the branch does, what it touches and what to check first, over the Graph page's canvas (V118,
+// decision 1247; a band since V119). Its words are `summary.ts`'s.
+import { useMemo, useState } from 'react';
 import type { Finding, Graph } from '@symbiote/core';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
-import { AlertIcon, ChevronIcon, FailedIcon } from '../ui/icons.js';
+import { ChevronIcon } from '../ui/icons.js';
 import { markdownLine, markdownNodes, useMarkdown } from '../ui/markdown.js';
+import { plural } from '../ui/plural.js';
 import { readStored, writeStored } from '../ui/stored.js';
 import { tip } from '../ui/tip.js';
+import { FindingWords, SeveritySign } from './FindingWords.js';
 import type { FindingFold } from './review.js';
+import type { AboutAnswer } from './useAbout.js';
 import {
   aboutBrief,
   aboutCommits,
   aboutPullRequest,
   checkFirst,
+  entriesWords,
   moreSubjects,
   touches,
   touchesWords,
   type About,
 } from './summary.js';
 
-/** Where the card's fold is kept in this browser (`ui/stored.ts`). */
+/** Where its fold is kept in this browser (`ui/stored.ts`). */
 const FOLD_KEY = 'symbiote.viewer.summary-card';
-
-/** What `./api/about` answers: the commits' subjects, and a pull request's own words. */
-interface AboutAnswer {
-  commits: string[];
-  pullRequest?: { title: string; description: string };
-}
-
-/** The change's `./api/about`, read once a graph; none where it is not served (a graph file). */
-function useAboutAnswer(graph: Graph): AboutAnswer | null {
-  const [answer, setAnswer] = useState<AboutAnswer | null>(null);
-  useEffect(() => {
-    let live = true;
-    setAnswer(null);
-    fetch('./api/about')
-      .then((response) => (response.ok ? (response.json() as Promise<AboutAnswer>) : null))
-      .then((value) => live && setAnswer(value))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [graph]);
-  return answer;
-}
 
 interface Props {
   graph: Graph;
   findings: { shown: Finding[]; folds: FindingFold[] };
   /** A branch review's branch: a workspace's brief says what it does. */
   branch?: string | undefined;
+  /** The commits' and a pull request's words, once read. */
+  answer: AboutAnswer | null;
   /** Picks the symbol to check first. */
   onPick: (id: string) => void;
 }
 
-/** The card; a branch review reads its workspace's brief first (as the head reads its name). */
+/** The band; a branch review reads its workspace's brief first (as the head reads its name). */
 export function SummaryCard(props: Props) {
   return props.branch ? (
     <BranchSummary {...props} branch={props.branch} />
@@ -63,21 +46,21 @@ export function SummaryCard(props: Props) {
   );
 }
 
-/** A branch review's card: its workspace's brief, read from the list the shell keeps. */
+/** A branch review's: its workspace's brief, read from the list the shell keeps. */
 function BranchSummary(props: Props & { branch: string }) {
   const workspace = useWorkspaces().list?.workspaces.find((w) => w.branch === props.branch);
   const brief = workspace ? aboutBrief(workspace.brief, workspace.title) : null;
   return <SummaryBody {...props} brief={brief} />;
 }
 
-const SOURCE_WORDS: Record<About['source'], string> = {
-  brief: 'from its brief',
-  'pull request': 'from the pull request',
-  commits: 'from its commits',
-};
+/** The whole of what it says, asked for: a brief, a description, the other commits. */
+function wholeWords(about: About): string | null {
+  if (about.source === 'brief') return 'Show the brief';
+  if (about.source === 'pull request') return about.whole.trim() ? 'Show the description' : null;
+  return about.subjects.length > 1 ? `Show its ${plural(about.subjects.length, 'commit')}` : null;
+}
 
-function SummaryBody({ graph, findings, onPick, brief }: Props & { brief: About | null }) {
-  const answer = useAboutAnswer(graph);
+function SummaryBody({ graph, findings, answer, onPick, brief }: Props & { brief: About | null }) {
   const about =
     brief ??
     (answer?.pullRequest
@@ -86,83 +69,69 @@ function SummaryBody({ graph, findings, onPick, brief }: Props & { brief: About 
   const [folded, setFolded] = useState(() => readStored(FOLD_KEY) === 'folded');
   const [whole, setWhole] = useState(false);
   const lexer = useMarkdown();
-  const touched = useMemo(() => touchesWords(touches(graph)), [graph]);
+  const touched = useMemo(() => touches(graph), [graph]);
+  const [changes, users] = touchesWords(touched);
   const first = checkFirst(findings.shown, findings.folds);
   const fold = () => {
     writeStored(FOLD_KEY, folded ? 'open' : 'folded');
     setFolded(!folded);
   };
-  const title = about?.title ?? touched[0];
+  // Its own first sentences, else its title (a commit's subject): the toolbar has a brief's.
+  const lead = about ? (about.source === 'commits' ? '' : about.text) || about.title : null;
+  const more = about && wholeWords(about);
   return (
     <section
       className={`summary-card${folded ? ' folded' : ''}`}
       aria-label="What this branch does"
     >
-      <div className="summary-card-head">
-        <span className="summary-card-label">What this branch does</span>
-        {about && <span className="summary-card-from">{SOURCE_WORDS[about.source]}</span>}
-        {folded && <span className="summary-card-folded-title">{title}</span>}
+      <div className="summary-lead">
+        <p>
+          {/* Without anyone's words, what it changes leads. */}
+          {lead ? (lexer ? markdownLine(lexer(lead)) : lead) : changes}{' '}
+          {!folded && more && (
+            <button type="button" className="link" onClick={() => setWhole(!whole)}>
+              {whole ? 'Show less' : more}
+            </button>
+          )}
+        </p>
         <button
           type="button"
-          className="summary-card-fold"
+          className="icon-button summary-fold"
           aria-expanded={!folded}
+          aria-label={folded ? 'Show what this branch does' : 'Fold what this branch does'}
           {...tip(folded ? 'Show what this branch does' : 'Fold it to one line')}
           onClick={fold}
         >
-          {folded ? 'Show' : 'Fold'}
           <ChevronIcon open={!folded} />
         </button>
       </div>
       {!folded && (
         <>
-          {about && <h2 className="summary-card-title">{about.title}</h2>}
-          {about && about.source !== 'commits' && (
-            <div className="summary-card-about">
-              {whole && lexer ? (
-                <div className="markdown summary-card-whole">
-                  {markdownNodes(lexer(about.whole))}
-                </div>
-              ) : (
-                <p>{lexer ? markdownLine(lexer(about.text)) : about.text}</p>
-              )}
-              <button
-                type="button"
-                className="link summary-card-more"
-                onClick={() => setWhole(!whole)}
-              >
-                {whole
-                  ? 'Show less'
-                  : about.source === 'brief'
-                    ? 'Show the brief'
-                    : 'Show the description'}
-              </button>
-            </div>
+          {whole && about && about.source !== 'commits' && lexer && (
+            <div className="markdown summary-whole">{markdownNodes(lexer(about.whole))}</div>
           )}
-          {about?.source === 'commits' && <Subjects subjects={about.subjects} />}
-          <div className="summary-card-parts">
-            <div className="summary-card-part">
-              <h3 className="summary-card-label">What it touches</h3>
-              <p>{touched.join(' ')}</p>
-            </div>
-            <div className="summary-card-part">
-              <h3 className="summary-card-label">Check first</h3>
-              {'finding' in first ? (
-                <button
-                  type="button"
-                  className="summary-card-check"
-                  data-severity={first.finding.severity}
-                  {...tip(`Pick ${shortName(first.finding.symbol)}`)}
-                  onClick={() => onPick(first.finding.symbol)}
-                >
-                  {first.finding.severity === 'error' ? <FailedIcon /> : <AlertIcon />}
-                  {/* Core's message names its symbol; a click picks it, as the Findings tab does. */}
-                  <span>{first.finding.message}</span>
-                </button>
-              ) : (
-                <p>{first.words}</p>
-              )}
-            </div>
-          </div>
+          {whole && about?.source === 'commits' && <Subjects subjects={about.subjects} />}
+          <p className="summary-facts">
+            {lead && `${changes} `}
+            {/* Who they are, by name: the graph draws them. */}
+            <span {...tip(entriesWords(touched))}>{users}</span>
+            {'words' in first && ` ${first.words}`}
+          </p>
+          {'finding' in first && (
+            <button
+              type="button"
+              className="summary-check"
+              {...tip(`Pick ${shortName(first.finding.symbol)}`)}
+              onClick={() => onPick(first.finding.symbol)}
+            >
+              <span className="summary-check-first">Check first</span>
+              <SeveritySign severity={first.finding.severity} />
+              {/* Core's message names its symbol; a click picks it, as the list does. */}
+              <span>
+                <FindingWords finding={first.finding} />
+              </span>
+            </button>
+          )}
         </>
       )}
     </section>
@@ -174,12 +143,11 @@ function shortName(id: string): string {
   return id.slice(id.indexOf('#') + 1);
 }
 
-/** The commits after the first (the title): three, and how many more. */
+/** The commits after the first (the lead): three, and how many more. */
 function Subjects({ subjects }: { subjects: readonly string[] }) {
   const { shown, more } = moreSubjects(subjects);
-  if (shown.length === 0) return null;
   return (
-    <ul className="summary-card-subjects">
+    <ul className="summary-subjects">
       {shown.map((subject, i) => (
         <li key={i}>{subject}</li>
       ))}

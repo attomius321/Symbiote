@@ -196,32 +196,32 @@ export function touches(graph: Graph): Touches {
   };
 }
 
-/** `touches` as the card's two sentences. */
+/**
+ * `touches` as the band's two sentences (V119, short). Tests by their files: a changed symbol of a
+ * test file is as often a helper as a test.
+ */
 export function touchesWords(t: Touches): string[] {
   const where =
     t.projects.length > 0 ? `in ${listWords(t.projects)}` : `in ${plural(t.files, 'file')}`;
-  const testWords =
-    t.tests.symbols > 0
-      ? `${t.what ? ', plus ' : ''}${plural(t.tests.symbols, 'test symbol')} in ${plural(t.tests.files, 'file')}`
-      : '';
+  const tests = t.tests.symbols > 0 ? `tests in ${plural(t.tests.files, 'file')}` : '';
   const first = t.what
-    ? `It changes ${t.what} ${where}${testWords}.`
-    : t.tests.symbols > 0
-      ? `It changes tests only: ${plural(t.tests.symbols, 'test symbol')} in ${plural(t.tests.files, 'file')}.`
+    ? `It changes ${t.what} ${where}${tests && `, and ${tests}`}.`
+    : tests
+      ? `It changes ${tests}, and no other code.`
       : 'It changes no code Symbiote reads.';
   if (t.places === 0) return [first, 'No unchanged code calls or uses it.'];
-  const entries =
-    t.entries.names.length > 0
-      ? `; it is entered from ${listWords([
-          ...t.entries.names,
-          ...(t.entries.more > 0 ? [`${t.entries.more} more`] : []),
-        ])}`
-      : '';
-  const places =
+  return [
+    first,
     t.places === 1
-      ? '1 unchanged place calls or uses it'
-      : `${t.places} unchanged places call or use it`;
-  return [first, `${places}${entries}.`];
+      ? '1 unchanged place calls or uses it.'
+      : `${t.places} unchanged places call or use it.`,
+  ];
+}
+
+/** Those unchanged places by name, the most linked first: the second sentence's tooltip. */
+export function entriesWords({ entries }: Touches): string | undefined {
+  if (entries.names.length === 0) return undefined;
+  return listWords([...entries.names, ...(entries.more > 0 ? [`${entries.more} more`] : [])]);
 }
 
 /** What to check first: the worst finding the Findings tab lists, or the notes in one line. */

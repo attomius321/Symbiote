@@ -9,6 +9,7 @@ import {
   findingParts,
   findingsByFile,
   findingsByRow,
+  onItsLine,
 } from '../src/diff/review-list.js';
 
 // A review's one list (V119): under each file its findings and its comments, and each finding on its
@@ -187,6 +188,30 @@ describe('aboutIt', () => {
       'prev was renamed to next, but 1 symbol still uses it',
     );
     expect(aboutIt(renamed)).toBe('prev was renamed to next, but 1 symbol still uses it');
+  });
+});
+
+describe('onItsLine', () => {
+  const said = (message: string) => onItsLine(finding('f', 'a.ts#total', message));
+
+  it('says a finding on the line of its symbol in a few words', () => {
+    expect(onItsLine(removed)).toBe('Removed but still used by 1 symbol: receiptLines');
+    expect(onItsLine(added)).toBe('New and nothing references it');
+    expect(said('total changed its signature; 1 of 2 users not updated: add')).toBe(
+      'Changed its signature; 1 of 2 users not updated: add',
+    );
+    expect(said('total is no longer exported from the package entry')).toBe(
+      'No longer exported from the package entry',
+    );
+    expect(said("total was removed from the package's public API")).toBe(
+      "Removed from the package's public API",
+    );
+  });
+
+  it('keeps a message that does not start with its name', () => {
+    expect(said('sum was renamed to total, but 1 symbol still uses the old name: add')).toBe(
+      'sum was renamed to total, but 1 symbol still uses the old name: add',
+    );
   });
 });
 

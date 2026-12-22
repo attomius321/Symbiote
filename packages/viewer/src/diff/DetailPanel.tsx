@@ -1,11 +1,14 @@
+// The picked symbol's details, in the review's inspector (V119, decision 1254): what it is and what
+// was found in it, its code first (V118, decision 1252), the comment box, what it is linked to.
 import {
   useEffect,
   useMemo,
-  useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
+  type RefObject,
 } from 'react';
 import type { Finding, Graph, GraphNode, Project } from '@symbiote/core';
 import {
@@ -32,7 +35,10 @@ import {
   type OutsideCode,
   type SignatureRun,
 } from './detail.js';
-import { findingCount, groupOf, label, settled, tone, type Tone } from '../graph/flow.js';
+import { FindingWords, SeveritySign } from './FindingWords.js';
+import { aboutIt } from './review-list.js';
+import { SymbolWord } from '../graph/ChangeWord.js';
+import { groupOf, kindMark, label, settled, tone, type Tone } from '../graph/flow.js';
 import {
   anchorTarget,
   describeOpen,
@@ -41,21 +47,17 @@ import {
   symbolTarget,
   type OpenTarget,
 } from './open.js';
-import { OpenIcon } from './OpenIcon.js';
 import { pathInProject, projectOf } from '../graph/projects.js';
 import {
-  AlertIcon,
-  ArrowDownIcon,
   BackIcon,
-  CheckIcon,
-  CloseIcon,
-  ExternalIcon,
+  DoneIcon,
+  EditorIcon,
   EyeOffIcon,
   FailedIcon,
-  FileIcon,
-  HelpIcon,
+  WaitingIcon,
 } from '../ui/icons.js';
 import { CodeText, useTokens } from '../ui/CodeText.js';
+import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
 
@@ -123,7 +125,8 @@ interface Props {
   onSelect: (id: string) => void;
   /** The pick a link was followed from, and going back to it (V107, decision 982). */
   back?: { to: string; go: () => void } | undefined;
-  onClose: () => void;
+  /** Takes what opens it in VS Code: the toolbar's button and `o` do (V119). */
+  opener: RefObject<(() => void) | null>;
   /**
    * The symbols on the canvas (V101, decision 972): a neighbour that is not is marked. `focusShows`:
    * Focus would draw every one of them, so the panel says to press `f`.
@@ -155,7 +158,7 @@ export function DetailPanel({
   onToggleReviewed,
   onSelect,
   back,
-  onClose,
+  opener,
   canvas,
   comments,
   onShowLines,
@@ -170,12 +173,26 @@ export function DetailPanel({
   const [picked, setPicked] = useState<Anchor | null>();
   /** What the last open in VS Code said. */
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
-  const findingsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!note || note.error) return;
     const timer = setTimeout(() => setNote(null), NOTE_MS);
     return () => clearTimeout(timer);
   }, [note]);
+  const open = (target: OpenTarget | null) => {
+    if (!target) return;
+    void openInEditor(target).then((answer) =>
+      setNote({ text: describeOpen(target, answer), error: !answer.ok }),
+    );
+  };
+  // `o` and the toolbar's button: the line picked for a comment, else the symbol's first line.
+  const openTarget =
+    !canOpen || !shown ? null : picked ? anchorTarget(picked) : symbolTarget(shown);
+  useEffect(() => {
+    opener.current = openTarget ? () => open(openTarget) : null;
+    return () => {
+      opener.current = null;
+    };
+  }, [opener, openTarget]);
   if (!detail) return null;
   const { node, findings, mentions } = detail;
   const groups = neighbourGroups(detail);
@@ -191,157 +208,109 @@ export function DetailPanel({
   const rows = diff.status === 'ready' ? diff.rows : [];
   const anchor = picked !== undefined ? picked : defaultAnchor(graph, node, rows);
   const members = graph.nodes.filter((n) => n.container === node.id && n.status !== 'unchanged');
-  const moved = node.previousId ? ` (from ${node.previousId})` : '';
   const signatures = [node.base?.signature, node.head?.signature].filter(Boolean);
-  const open = (target: OpenTarget | null) => {
-    if (!target) return;
-    void openInEditor(target).then((answer) =>
-      setNote({ text: describeOpen(target, answer), error: !answer.ok }),
-    );
-  };
-  // The button (and `o`): the line picked for a comment, else the symbol's first line.
-  const openTarget = canOpen ? (picked ? anchorTarget(picked) : symbolTarget(node)) : null;
-
-  const kind = tone(node);
-  const where = (node.head ?? node.base)?.range.start.line;
-  const at = node.head ? graph.revisions.head.sha : graph.revisions.base.sha;
   // The code is drawn where a source is served; otherwise its signature and members lead.
   const codeDrawn = showsCode && hasSources;
-  // The findings the tab lists, counted as a card counts them (V118, decision 1251).
-  const listed = findingCount(
-    (['error', 'warning', 'info'] as const).reduce(
-      (count, severity) => ({
-        ...count,
-        [severity]: findings.filter((f) => f.severity === severity && !settled(f)).length,
-      }),
-      { error: 0, warning: 0, info: 0 },
-    ),
-  );
-  const codeWord =
-    node.status === 'removed'
-      ? 'Its code, removed'
-      : node.status === 'added'
-        ? 'Its code, added'
-        : node.status === 'unchanged'
-          ? 'Its code'
-          : 'Its code, changed';
+  // What the review lists of it is said under its name (V119); a settled signature change (V118,
+  // decision 1251) and what was found in others that names it, under its code.
+  const listed = findings.filter((f) => !settled(f));
+  const quiet = findings.filter(settled);
 
-  // Code first (V118, decision 1252, supersedes 841): what it is and where, with a line to its
-  // findings; its code; its findings; the comment box and Mark reviewed; what calls it and what it
-  // calls or uses; its signature and members.
-  return (
-    <aside className="panel" aria-label="Symbol detail">
-      <header className="panel-head">
-        <div className="panel-head-line">
-          {back && (
+  const signature = signatures.length > 0 && (
+    <section className="inspector-section">
+      <h3 className="section-head">Signature</h3>
+      <Signature before={node.base?.signature} after={node.head?.signature} />
+    </section>
+  );
+  const changedMembers = members.length > 0 && (
+    <section className="inspector-section">
+      <h3 className="section-head">
+        Changed members <span className="count">{members.length}</span>
+      </h3>
+      <ul className="neighbours">
+        {members.map((member) => (
+          <li key={member.id}>
             <button
               type="button"
-              className="panel-back"
-              aria-label="Back"
-              {...tip(`Back to ${backName(graph, back.to)}`, { keys: 'Alt+←' })}
-              onClick={back.go}
+              className="neighbour"
+              {...tip(nameTip(label(member), place(member)), { code: true })}
+              onClick={() => onSelect(member.id)}
             >
-              <BackIcon />
+              <span className="neighbour-name">{label(member)}</span>
             </button>
-          )}
-          <span className="panel-kind">{node.kind}</span>
-          <h2 className={`panel-title${node.status === 'removed' ? ' removed' : ''}`}>
-            {label(node)}
-          </h2>
-          <span className={`kind-pill tone-${kind}`}>{KIND_PILLS[kind]}</span>
-          <button className="close" onClick={onClose} aria-label="Close">
-            <CloseIcon />
-          </button>
-        </div>
-        <div className="panel-where">
-          <FileLine node={node} projects={projects} moved={moved} />
-          {where !== undefined && (
-            <span className="panel-at">
-              {' '}
-              · line {where}
-              {at ? ` at ${at.slice(0, 7)}` : ''}
-            </span>
-          )}
-        </div>
-        {(node.since === 'new' || node.since === 'updated' || node.delta) && (
-          <div className="panel-tags">
-            {(node.since === 'new' || node.since === 'updated') && (
-              <span className="tag tag-since">
-                {node.since} since {graph.since?.sha.slice(0, 7)}
-              </span>
-            )}
-            {node.delta &&
-              Object.entries(node.delta)
-                .filter(([, on]) => on)
-                .map(([tag]) => (
-                  <span key={tag} className="tag">
-                    {tag}
-                  </span>
-                ))}
-          </div>
-        )}
-        {(onShowLines || openTarget) && (
-          <div className="panel-actions">
-            {/* Its lines in its file's diff, the reviewer's next read (V104). */}
-            {onShowLines && (
-              <button
-                type="button"
-                className="open-editor"
-                {...tip('Its first changed line, on the Files page', { keys: 'g' })}
-                onClick={onShowLines}
-              >
-                <FileIcon />
-                Show its lines
-                <kbd aria-hidden="true">g</kbd>
-              </button>
-            )}
-            {openTarget && (
-              <button
-                id="open-in-editor"
-                type="button"
-                className="open-editor"
-                {...tip(`Open line ${openTarget.line} of ${openTarget.side} in VS Code`, {
-                  keys: 'o',
-                })}
-                onClick={() => open(openTarget)}
-              >
-                <OpenIcon />
-                Open in VS Code
-                <kbd aria-hidden="true">o</kbd>
-              </button>
-            )}
-          </div>
-        )}
-        {canOpen && (
-          <div className={`open-note${note?.error ? ' open-error' : ''}`} role="status">
-            {note?.text}
-          </div>
-        )}
-        {stale && <div className="stale-note">↻ Changed since you reviewed it</div>}
-        {/* Its findings within one click, however long its code (V118, decision 1252). */}
-        {listed && (
-          <button
-            type="button"
-            className="panel-findings-jump"
-            data-severity={listed.severity}
-            {...tip('Go to its findings, under its code')}
-            onClick={() => toFindings(findingsRef.current)}
-          >
-            <SeverityIcon severity={listed.severity} />
-            {listed.words}
-            <ArrowDownIcon />
-          </button>
+            <SymbolWord node={member} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
+  return (
+    <>
+      <header className="panel-head">
+        <h2 className={`panel-title${node.status === 'removed' ? ' removed' : ''}`}>
+          {label(node)}
+        </h2>
+        {kindMark(tone(node)) ? (
+          <SymbolWord node={node} />
+        ) : (
+          <span className="symbol-mark">{UNCHANGED_WORDS[tone(node)] ?? 'Not changed'}</span>
         )}
       </header>
+      <section className="inspector-section panel-about">
+        <p className="panel-where">
+          <Where node={node} projects={projects} graph={graph} />
+        </p>
+        <Changed node={node} since={graph.since?.sha} />
+        {stale && (
+          <p className="stale-note">
+            <WaitingIcon /> Changed since you reviewed it
+          </p>
+        )}
+        {listed.map((finding) => (
+          <FindingItem key={finding.id} finding={finding} message={aboutIt(finding)} />
+        ))}
+        {canOpen && (
+          <p className={`open-note${note?.error ? ' open-error' : ''}`} role="status">
+            {note?.text}
+          </p>
+        )}
+        {back && (
+          <button
+            type="button"
+            className="link panel-back"
+            {...tip('Back to the symbol you came from', { keys: 'Alt+←' })}
+            onClick={back.go}
+          >
+            <BackIcon /> Back to {backName(graph, back.to)}
+          </button>
+        )}
+      </section>
       {/* Its change first (V118, decision 1252, supersedes 841): its code, or where none is
           drawn its signature and changed members, which are then what changed. */}
-      {codeDrawn && (
-        <section className="panel-block">
-          <h3>{codeWord}</h3>
+      {codeDrawn ? (
+        <section className="inspector-section">
+          <h3 className="section-head">
+            Its code
+            {/* Its lines in its file's diff, the reviewer's next read (V104). */}
+            {onShowLines && (
+              <span className="end">
+                <button
+                  type="button"
+                  className="link"
+                  {...tip('Its first changed line, on the Files page', { keys: 'g' })}
+                  onClick={onShowLines}
+                >
+                  Show in the file
+                </button>
+              </span>
+            )}
+          </h3>
           <SymbolDiff
             state={diff}
             path={(node.head ?? node.base)?.file}
             anchor={comments ? anchor : null}
+            picked={picked !== undefined}
             {...(comments
               ? { onPick: (row: DiffRow) => setPicked(anchorFor(graph, node, row)) }
               : {})}
@@ -350,140 +319,75 @@ export function DetailPanel({
               : {})}
           />
         </section>
-      )}
-      {!codeDrawn && (
+      ) : (
         <>
-          {signatures.length > 0 && (
-            <section className="panel-block">
-              <h3>Signature</h3>
-              <Signature before={node.base?.signature} after={node.head?.signature} />
-            </section>
-          )}
-          {members.length > 0 && (
-            <section className="panel-block">
-              <h3>
-                Changed members <span className="neighbours-count">{members.length}</span>
-              </h3>
-              <ul className="neighbours">
-                {members.map((member) => (
-                  <li key={member.id}>
-                    <button
-                      className="link"
-                      {...tip(nameTip(label(member), place(member)), { code: true })}
-                      onClick={() => onSelect(member.id)}
-                    >
-                      {label(member)}
-                    </button>
-                    <span className="muted"> {tone(member)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {signature}
+          {changedMembers}
         </>
       )}
       {showsCode && !hasSources && (
-        <p className="panel-block muted panel-no-code">
+        <p className="inspector-section panel-no-code">
           Its code shows when the graph is opened with symbiote view.
         </p>
       )}
-      {/* What the code is checked against, then the two acts a verdict needs, then where to go. */}
-      {findings.length + mentions.length > 0 && (
-        <section className="panel-block" ref={findingsRef}>
-          {findings.map((f) => (
-            <FindingItem key={f.id} finding={f} onSelect={onSelect} />
+      {quiet.length + mentions.length > 0 && (
+        <section className="inspector-section">
+          <h3 className="section-head">Also found</h3>
+          {quiet.map((finding) => (
+            <FindingItem key={finding.id} finding={finding} message={aboutIt(finding)} />
           ))}
-          {mentions.map((f) => (
-            <FindingItem key={f.id} finding={f} onSelect={onSelect} mention />
+          {mentions.map((finding) => (
+            <FindingItem key={finding.id} finding={finding} onSelect={onSelect} />
           ))}
         </section>
       )}
-      <section className="panel-block panel-actions">
-        {comments && (
-          <CommentBox
-            comments={comments}
-            anchor={anchor}
-            name={label(node)}
-            ready={!showsCode || !hasSources || diff.status !== 'loading'}
-            pickable={rows.some((r) => r.type !== 'same')}
-          />
-        )}
-        {node.status !== 'unchanged' && (
-          <button
-            className={`button secondary mark-reviewed${reviewed ? ' done' : ''}`}
-            onClick={onToggleReviewed}
-            {...tip(reviewed ? 'Mark it not reviewed' : 'Mark it reviewed', { keys: 'r' })}
-          >
-            <CheckIcon />
-            {reviewed ? 'Reviewed' : 'Mark reviewed'}
-            <kbd aria-hidden="true">r</kbd>
-          </button>
-        )}
-      </section>
-      {(groups.length > 0 || saysOutside) && (
-        <section className="panel-block">
-          {groups.map((group) => (
-            <Neighbours
-              key={group.title}
-              group={group}
-              away={away}
-              onSelect={onSelect}
-              {...(canOpen ? { onOpen: (target: OpenTarget | null) => open(target) } : {})}
-            />
-          ))}
-          {away.size > 0 && canvas?.focusShows && (
+      {(comments ?? node.status !== 'unchanged') && (
+        <CommentBox
+          comments={comments}
+          anchor={anchor}
+          name={label(node)}
+          ready={!showsCode || !hasSources || diff.status !== 'loading'}
+          pickable={rows.some((r) => r.type !== 'same')}
+        >
+          {node.status !== 'unchanged' && (
+            <label
+              className="mark-reviewed"
+              {...tip(reviewed ? 'Mark it not reviewed' : 'Mark it reviewed', { keys: 'r' })}
+            >
+              <input type="checkbox" checked={reviewed} onChange={onToggleReviewed} />
+              Reviewed
+            </label>
+          )}
+        </CommentBox>
+      )}
+      {groups.map((group, i) => (
+        <Neighbours
+          key={group.title}
+          group={group}
+          away={away}
+          onSelect={onSelect}
+          {...(canOpen ? { onOpen: (target: OpenTarget | null) => open(target) } : {})}
+        >
+          {i === groups.length - 1 && away.size > 0 && canvas?.focusShows && (
             <p className="neighbours-hint">
               {away.size === 1 ? '1 is' : `${away.size} are`} not drawn: press <kbd>f</kbd>.
             </p>
           )}
-          {saysOutside && <Outside outside={outside} />}
-        </section>
-      )}
+        </Neighbours>
+      ))}
+      {saysOutside && <Outside outside={outside} />}
       {codeDrawn && (
         <>
-          {signatures.length > 0 && (
-            <section className="panel-block">
-              <h3>Signature</h3>
-              <Signature before={node.base?.signature} after={node.head?.signature} />
-            </section>
-          )}
-          {members.length > 0 && (
-            <section className="panel-block">
-              <h3>
-                Changed members <span className="neighbours-count">{members.length}</span>
-              </h3>
-              <ul className="neighbours">
-                {members.map((member) => (
-                  <li key={member.id}>
-                    <button
-                      className="link"
-                      {...tip(nameTip(label(member), place(member)), { code: true })}
-                      onClick={() => onSelect(member.id)}
-                    >
-                      {label(member)}
-                    </button>
-                    <span className="muted"> {tone(member)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {signature}
+          {changedMembers}
         </>
       )}
-    </aside>
+    </>
   );
 }
 
-/** A symbol's kind of change in its pill (V90): its word, the glossary's (V118, decision 1248). */
-const KIND_PILLS: Record<Tone, string> = {
-  added: 'Added',
-  removed: 'Removed',
-  modified: 'Edited',
-  moved: 'Moved',
-  context: 'Not changed',
-  external: 'Package',
-  unknown: 'Untraced',
-};
+/** What stands in the place of a kind of change where there is none (V118, decision 1248). */
+const UNCHANGED_WORDS: Partial<Record<Tone, string>> = { external: 'Package', unknown: 'Untraced' };
 
 /**
  * A symbol's signature (V103, decision 976): one, its removed words struck and its added words
@@ -547,8 +451,9 @@ interface SymbolDiffProps {
   state: SourceState;
   /** Its file: the language its colours are read in (V93). */
   path?: string | undefined;
-  /** The line the next comment goes on, highlighted. */
+  /** The line the next comment goes on: ringed once `picked`, or while the comment is written. */
   anchor: Anchor | null;
+  picked: boolean;
   /** Picks a changed line for the next comment. */
   onPick?: (row: DiffRow) => void;
   /** Opens a row in VS Code: Ctrl/⌘+click, or its line number (that side). */
@@ -557,7 +462,7 @@ interface SymbolDiffProps {
 
 const NO_ROWS: DiffRow[] = [];
 
-function SymbolDiff({ state, anchor, onPick, onOpen, path }: SymbolDiffProps) {
+function SymbolDiff({ state, anchor, picked, onPick, onOpen, path }: SymbolDiffProps) {
   const [all, setAll] = useState(false);
   const tokens = useTokens(state.status === 'ready' ? state.rows : NO_ROWS, path);
   if (state.status === 'loading') return <Loading className="muted">Loading source…</Loading>;
@@ -567,8 +472,15 @@ function SymbolDiff({ state, anchor, onPick, onOpen, path }: SymbolDiffProps) {
     );
   }
   const rows = all ? state.rows : state.rows.slice(0, MAX_ROWS);
+  // Added or removed whole: only one side has line numbers.
+  const sides = (['base', 'head'] as const).filter((side) =>
+    state.rows.some((row) => row[side] !== undefined),
+  );
   return (
-    <div className="code symbol-code" role="table">
+    <div
+      className={`code symbol-code${sides.length === 1 ? ' one-side' : ''}${picked ? ' line-picked' : ''}`}
+      role="table"
+    >
       {rows.map((row, i) => {
         const pick = onPick && row.type !== 'same' ? () => onPick(row) : undefined;
         const title = [pick && 'Comment on this line', onOpen && `${MOD}+click: open in VS Code`]
@@ -588,8 +500,9 @@ function SymbolDiff({ state, anchor, onPick, onOpen, path }: SymbolDiffProps) {
             {...(hang ? { style: { '--hang': `${hang}ch` } as CSSProperties } : {})}
             {...(pick || onOpen ? { onClick, ...tip(title) } : {})}
           >
-            <LineNumber row={row} side="base" onOpen={onOpen} />
-            <LineNumber row={row} side="head" onOpen={onOpen} />
+            {sides.map((side) => (
+              <LineNumber key={side} row={row} side={side} onOpen={onOpen} />
+            ))}
             <span className="mark">
               {row.type === 'add' ? '+' : row.type === 'del' ? '−' : ' '}
             </span>
@@ -598,7 +511,7 @@ function SymbolDiff({ state, anchor, onPick, onOpen, path }: SymbolDiffProps) {
         );
       })}
       {rows.length < state.rows.length && (
-        <button className="more" onClick={() => setAll(true)}>
+        <button type="button" className="more" onClick={() => setAll(true)}>
           Show all {state.rows.length} lines
         </button>
       )}
@@ -640,22 +553,27 @@ function isAnchor(row: DiffRow, anchor: Anchor | null): boolean {
     : row.type === 'del' && row.base === anchor.line;
 }
 
+/** The comments on it and the box for one more, with what marks it reviewed (`children`). */
 function CommentBox({
   comments,
   anchor,
   name,
   ready,
   pickable,
+  children,
 }: {
-  comments: Comments;
+  /** Absent where the page takes no review: only the mark. */
+  comments: Comments | undefined;
   anchor: Anchor | null;
   /** The symbol's name, in the box's placeholder. */
   name: string;
   /** False while the code (and so the default line) is loading. */
   ready: boolean;
   pickable: boolean;
+  children: ReactNode;
 }) {
   const [text, setText] = useState('');
+  if (!comments) return <section className="inspector-section comments">{children}</section>;
   const add = () => {
     if (!ready || !text.trim()) return;
     comments.onAdd(anchor, text);
@@ -668,127 +586,117 @@ function CommentBox({
     }
   };
   return (
-    <section className="comments">
-      <h3>
-        Comments <span className="muted">({comments.drafts.length})</span>
+    <section className="inspector-section comments">
+      <h3 className="section-head">
+        {comments.drafts.length > 0 ? 'Comments' : 'Comment'}
+        {comments.drafts.length > 0 && <span className="count">{comments.drafts.length}</span>}
+        {/* Where the comment goes, the line outlined in its code. */}
+        <span
+          className="end comment-on"
+          {...tip(
+            `${describeAnchor(anchor)}${pickable ? '\nClick a changed line to move it' : ''}`,
+          )}
+        >
+          {anchor ? `on line ${anchor.line}` : 'in the summary'}
+        </span>
       </h3>
       {comments.drafts.map((draft) => (
         <div key={draft.id} className="draft">
+          <p className="draft-body">{draft.body}</p>
           <div className="draft-where">
-            <span className="muted">{describeDraft(draft)}</span>
-            <button className="link" onClick={() => comments.onRemove(draft.id)}>
+            <span>{describeDraft(draft)}</span>
+            <button type="button" className="link" onClick={() => comments.onRemove(draft.id)}>
               Delete
             </button>
           </div>
-          <p className="draft-body">{draft.body}</p>
         </div>
       ))}
       <textarea
         id="comment-input"
         className="comment-input"
         aria-label="Comment"
-        placeholder={`Comment on ${name}…`}
-        rows={3}
+        placeholder={`Comment on ${name}`}
+        rows={2}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
       />
       <div className="comment-actions">
-        <span className="muted">
-          {describeAnchor(anchor)}
-          {pickable ? ' · click a +/− line to move it' : ''}
-        </span>
+        {children}
         <button
+          type="button"
           className="button secondary"
           onClick={add}
           disabled={!ready || !text.trim()}
           {...tip('Add the comment, sent with the review', { keys: 'Ctrl+Enter' })}
         >
-          Add comment
+          Add Comment
         </button>
       </div>
     </section>
   );
 }
 
-const SEVERITY_ICONS = { error: FailedIcon, warning: AlertIcon, info: HelpIcon } as const;
-
 /**
- * Scrolls the panel to its findings, just under its head, which stays (sticky): scrolled into view
- * at the top, the section would sit under the head.
+ * A finding as a sentence with its severity's sign (V119, decision 1257), its rule in the tip; one
+ * found in another symbol (`onSelect`) names it, a link to it.
  */
-function toFindings(section: HTMLElement | null): void {
-  const panel = section?.closest('.panel');
-  const head = panel?.querySelector('.panel-head');
-  if (!section || !panel) return;
-  const under = head ? head.getBoundingClientRect().bottom : panel.getBoundingClientRect().top;
-  panel.scrollBy({ top: section.getBoundingClientRect().top - under });
-}
-
-/** A severity's icon, as its findings draw it. */
-function SeverityIcon({ severity }: { severity: Finding['severity'] }) {
-  const Icon = SEVERITY_ICONS[severity];
-  return <Icon />;
-}
-
-/** A finding as an alert in its severity's tint (V90): its icon and message, its rule quiet. */
 function FindingItem({
   finding,
+  message = finding.message,
   onSelect,
-  mention = false,
 }: {
   finding: Finding;
-  onSelect: (id: string) => void;
-  mention?: boolean;
+  message?: string;
+  onSelect?: (id: string) => void;
 }) {
-  const Icon = SEVERITY_ICONS[finding.severity];
+  const other = finding.symbol.slice(finding.symbol.indexOf('#') + 1);
   return (
     <div className={`finding finding-${finding.severity}`}>
-      <p className="finding-message">
-        <span className="finding-icon" aria-label={finding.severity}>
-          <Icon />
-        </span>
-        <span>{finding.message}</span>
-      </p>
-      <div className="finding-rule">
-        {finding.rule}
-        {mention && (
+      <SeveritySign severity={finding.severity} />
+      <p className="finding-message" {...tip(`Found by ${finding.rule}`, { side: 'bottom' })}>
+        <FindingWords finding={finding} message={message} />
+        {onSelect && (
           <>
             {' '}
-            on{' '}
-            <button className="link" onClick={() => onSelect(finding.symbol)}>
-              {finding.symbol.slice(finding.symbol.indexOf('#') + 1)}
+            <button type="button" className="link" onClick={() => onSelect(finding.symbol)}>
+              Show {other}
             </button>
           </>
         )}
-      </div>
+      </p>
     </div>
   );
 }
 
 /**
- * A group of neighbours (V90, decision 841; its words V118's, 1248): what still calls it (red),
- * what no longer does (green), what calls it, what it calls or uses; each its name, its file and
- * line, its link's verb, and whether it is not drawn (V101).
+ * A group of neighbours (V90, decision 841; its words V118's, 1248): what still calls it (an error's
+ * sign), what no longer does (a check), what calls it, what it calls or uses; each its name, its file
+ * and line, its link's verb, and whether it is not drawn (V101).
  */
 function Neighbours({
   group,
   away,
   onSelect,
   onOpen,
+  children,
 }: {
   group: NeighbourGroup;
   /** Those not on the canvas (V101). */
   away: ReadonlySet<string>;
   onSelect: (id: string) => void;
-  /** Opens a use in VS Code (V93, decision 888: proof 03's Open ↗ beside each). */
+  /** Opens a use in VS Code (V93, decision 888). */
   onOpen?: (target: OpenTarget | null) => void;
+  /** Under the last group: what draws those that are not. */
+  children?: ReactNode;
 }) {
   const { title, tone: groupTone, items } = group;
   return (
-    <div className={`neighbours-group${groupTone ? ` group-${groupTone}` : ''}`}>
-      <h3>
-        {title} <span className="neighbours-count">{items.length}</span>
+    <section
+      className={`inspector-section neighbours-group${groupTone ? ` group-${groupTone}` : ''}`}
+    >
+      <h3 className="section-head">
+        {title} <span className="count">{items.length}</span>
       </h3>
       <ul className="neighbours">
         {items.map((item) => {
@@ -799,16 +707,17 @@ function Neighbours({
             <li key={`${item.id}|${item.kind}`}>
               {groupTone && (
                 <span className="neighbour-icon" aria-hidden="true">
-                  {groupTone === 'error' ? <FailedIcon /> : <CheckIcon />}
+                  {groupTone === 'error' ? <FailedIcon /> : <DoneIcon />}
                 </span>
               )}
               <button
-                className="link"
+                type="button"
+                className="neighbour"
                 {...tip(nameTip(name, item.node && place(item.node)), { code: true })}
                 onClick={() => onSelect(item.id)}
                 disabled={!item.node}
               >
-                {name}
+                <span className="neighbour-name">{name}</span>
               </button>
               {away.has(item.id) && (
                 // In a narrow panel only its icon (decision 999): the words are its tip.
@@ -817,29 +726,34 @@ function Neighbours({
                   <span className="neighbour-away-words">not drawn</span>
                 </span>
               )}
-              <span className="muted">
+              <span className="neighbour-where">
                 {/* Where it is, then its link's verb when not a call (V118, decision 1248). */}
-                {decl ? `${decl.file}:${decl.range.start.line}` : (verb ?? 'calls')}
-                {decl && verb ? ` · ${verb}` : ''}
-                {item.side === 'head' ? ' · added here' : ''}
-                {item.possible ? ' · possible' : ''}
+                {[
+                  decl ? `${decl.file}:${decl.range.start.line}` : (verb ?? 'calls'),
+                  decl && verb,
+                  item.side === 'head' && 'added here',
+                  item.possible && 'possible',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
               </span>
               {onOpen && item.node && symbolTarget(item.node) && (
                 <button
                   type="button"
-                  className="neighbour-open"
+                  className="icon-button neighbour-open"
+                  aria-label={`Open ${label(item.node)} in VS Code`}
                   {...tip(`Open ${label(item.node)} in VS Code`)}
                   onClick={() => item.node && onOpen(symbolTarget(item.node))}
                 >
-                  Open
-                  <ExternalIcon />
+                  <EditorIcon />
                 </button>
               )}
             </li>
           );
         })}
       </ul>
-    </div>
+      {children}
+    </section>
   );
 }
 
@@ -860,17 +774,16 @@ function Outside({ outside }: { outside: OutsideCode }) {
       );
     });
   return (
-    <div className="outside-code">
+    <section className="inspector-section outside-code">
+      <h3 className="section-head">Outside this repository</h3>
       {outside.now.length > 0 && <p>Now calls {names(outside.now)}</p>}
       {outside.noLonger.length > 0 && <p>No longer calls {names(outside.noLonger)}</p>}
       {outside.untraced.length > 0 && (
         <p className="muted" {...tip(outside.untraced.join('\n'), { code: true })}>
-          {outside.untraced.length === 1
-            ? '1 call Symbiote cannot trace'
-            : `${outside.untraced.length} calls Symbiote cannot trace`}
+          {plural(outside.untraced.length, 'call')} Symbiote cannot trace
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -894,29 +807,55 @@ function nameTip(name: string, where: string | undefined): string {
   return where ? `${name}\n${where}` : name;
 }
 
-/** Where a symbol is: `web › src/app/foo.ts` when the change spans projects, else the path. */
-function FileLine({
+/**
+ * What it is and where: "Function in src/pricing/rules.ts, line 6 at befde3a"; when the change spans
+ * projects, `web › src/app/foo.ts`.
+ */
+function Where({
   node,
   projects,
-  moved,
+  graph,
 }: {
   node: GraphNode;
   projects: readonly Project[] | undefined;
-  moved: string;
+  graph: Graph;
 }) {
-  const file = (node.head ?? node.base)?.file ?? node.id;
+  const decl = node.head ?? node.base;
+  const file = decl?.file ?? node.id;
   // Packages and dynamic calls are in no project.
   const project = projects && groupOf(node).file ? projectOf(file, projects) : undefined;
+  const sha = node.head ? graph.revisions.head.sha : graph.revisions.base.sha;
   return (
-    <div className="panel-file" {...(project ? tip(file, { code: true }) : {})}>
-      {project ? (
-        <>
-          <span className="panel-project">{project.name}</span> › {pathInProject(file, project)}
-        </>
-      ) : (
-        file
+    <>
+      <span className="panel-kind">{node.kind.charAt(0).toUpperCase() + node.kind.slice(1)}</span>{' '}
+      in{' '}
+      <span className="panel-file" {...(project ? tip(file, { code: true }) : {})}>
+        {project ? `${project.name} › ${pathInProject(file, project)}` : file}
+      </span>
+      {decl && (
+        <span className="panel-at">
+          , line {decl.range.start.line}
+          {sha ? ` at ${sha.slice(0, 7)}` : ''}
+        </span>
       )}
-      {moved}
-    </div>
+    </>
+  );
+}
+
+/** What changed in it, in a sentence: "Its signature and body changed. It moved from …". */
+function Changed({ node, since }: { node: GraphNode; since: string | undefined }) {
+  const { delta, previousId } = node;
+  const parts = delta ? (['signature', 'body'] as const).filter((part) => delta[part]) : [];
+  const earlier = node.since === 'new' || node.since === 'updated' ? node.since : null;
+  if (!earlier && parts.length === 0 && !delta?.moved) return null;
+  return (
+    <p className="panel-changed">
+      {parts.length > 0 && <>Its {parts.join(' and ')} changed. </>}
+      {delta?.moved && <>It moved{previousId ? ` from ${previousId}` : ''}. </>}
+      {earlier &&
+        (earlier === 'new'
+          ? `New since ${since?.slice(0, 7) ?? 'the last version'}.`
+          : `Updated since ${since?.slice(0, 7) ?? 'the last version'}.`)}
+    </p>
   );
 }

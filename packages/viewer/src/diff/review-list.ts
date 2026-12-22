@@ -119,6 +119,17 @@ export function aboutIt(finding: Pick<Finding, 'symbol' | 'message'>): string {
 }
 
 /**
+ * A finding on the line of its symbol in the diff, where room is short: "Removed but still used by …".
+ * One said whole (`aboutIt`) stays whole.
+ */
+export function onItsLine(finding: Pick<Finding, 'symbol' | 'message'>): string {
+  const about = aboutIt(finding);
+  if (about === finding.message) return about;
+  const words = about.replace(/^It (?:is |was )?/, '').replace(' but is still ', ' but still ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
  * The findings of a file by the row they stand on: the first changed line of their symbol, as `g`
  * from the graph goes to it (V104). One whose symbol has no line in the diff has no row.
  */

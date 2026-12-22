@@ -7,6 +7,7 @@ import {
   aboutCommits,
   aboutPullRequest,
   checkFirst,
+  entriesWords,
   excerptOf,
   moreSubjects,
   touches,
@@ -90,10 +91,13 @@ describe('what it touches (V118, decision 1247)', () => {
     expect(t.projects).toEqual(['@symbiote/cli', '@symbiote/core', '@symbiote/viewer']);
     expect(t.entries.names.length).toBeLessThanOrEqual(4);
     const [first, second] = touchesWords(t);
+    // Those four are helpers of two spec files: files are counted, never "4 tests".
     expect(first).toMatch(
-      /^It changes \d+ functions?, .* in @symbiote\/cli, @symbiote\/core and @symbiote\/viewer, plus 4 test symbols in 2 files\.$/,
+      /^It changes \d+ functions?, .* in @symbiote\/cli, @symbiote\/core and @symbiote\/viewer, and tests in 2 files\.$/,
     );
-    expect(second).toMatch(/^\d+ unchanged places call or use it; it is entered from .+\.$/);
+    // Short words on the card (V119); who calls it is their tooltip.
+    expect(second).toMatch(/^\d+ unchanged places call or use it\.$/);
+    expect(entriesWords(t)).toMatch(/^\S+, \S+, \S+, \S+ and \d+ more$/);
   });
 
   it('leaves packages and untraced calls out, and names tests-only changes', () => {
@@ -121,9 +125,17 @@ describe('what it touches (V118, decision 1247)', () => {
       projects: [],
     } as Graph;
     expect(touchesWords(touches(graph))).toEqual([
-      'It changes tests only: 2 test symbols in 1 file.',
+      'It changes tests in 1 file, and no other code.',
       'No unchanged code calls or uses it.',
     ]);
+    expect(entriesWords(touches(graph))).toBeUndefined();
+    const withCode = {
+      ...graph,
+      nodes: [...graph.nodes, node('src/a.ts#three', 'function', 'added')],
+    };
+    expect(touchesWords(touches(withCode))[0]).toBe(
+      'It changes 1 function in 1 file, and tests in 1 file.',
+    );
   });
 });
 
