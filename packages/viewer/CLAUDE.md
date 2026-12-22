@@ -23,8 +23,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 
 | Folder | What |
 |---|---|
-| `graph/` | The layout (`flow.ts`, the worker), the four nodes, the canvas and the map |
-| `diff/` | A diff's page: `App.tsx`, its two pages (Files, Graph), its sidebar, detail panel and review tab, opening a line |
+| `graph/` | The layout (`flow.ts`, the worker), the nodes, the ways of the picked symbol's lines (`routes.ts`), the canvas and the map |
+| `diff/` | A diff's page: `App.tsx`, its two pages (Files, Graph), its list in the sidebar's place, its two inspectors, Finish Review, opening a line |
 | `history/` | Git (History until V66): rows, lanes, branches, checkout, the row menu, branch reviews; a commit's details, the uncommitted changes, branch and tag dialogs, fetch/pull/push, search (V66); a file shown in the rows' place (V70) |
 | `overview/` | The Overview (V91), both modes: its pure derivations, the day read, the two bodies |
 | `workspaces/` | A workspace, its agent's terminal, its changes, merges, Start a workspace |
@@ -39,7 +39,12 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 
 - `src/graph/flow.ts` — **pure** layout: `layoutFlow` (what is drawn and where: summaries for big
   neighbourhoods, file boxes, cluster packing, project frames) and `decorate`/`decorateEdges`
-  (selection, reviewed marks, `--since` dimming). Unit-tested in `test/flow.test.ts`.
+  (selection, reviewed marks, `--since` dimming). Unit-tested in `test/flow.test.ts`. **Every node
+  says its size and where its edges end** (`sized`, V119): left to React Flow to measure, a card
+  whose object changed twice in a row lost them, and the pick stood without its lines.
+- `src/graph/routes.ts` (V119) — **pure**: the ways of the picked symbol's lines, around the cards
+  between. `placesOf` sorts a layout's cards once, `routeEdges` asks only along a line's stretch
+  (`Canvas.tsx`'s `RoutedEdge` draws them); no other edge goes through it.
 - `src/graph/projects.ts` — a path's project by the graph's `projects` (the longest folder
   holding it).
 - `src/graph/layouts.ts`, `layout-worker.ts`, `useLayout.ts` — layouts made in a worker
@@ -60,26 +65,32 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   Settings' text size, `readingZoom` in `graph/mapzoom.ts`, V99; the first view's and Focus's
   pick at the reading zoom when their fit would draw it under 11 px, and `framing`, F's new first
   view, V109),
-  `CanvasCard.tsx` its card (the legend and the view's toggles), `DiffHead.tsx` the head's parts;
+  `CanvasCard.tsx` its pane (the band over it, the zoom's track, the Show menu: the view's toggles,
+  the small map, the legend), `DiffHead.tsx` the toolbar;
   `useDiffGraph.ts` the graph's loading and polling, `useReview.ts` marks and drafts (V108: it
   stores the person's own marks and gives both pages `derivedMarks`, a file viewed and its
   symbols reviewed read together, against the files' blobs it reads with `readChangeFiles`),
-  `useDiffKeys.ts` the keys; `ReviewProgress.tsx` the progress line both pages show.
-- `src/diff/FilesPage.tsx` (V60) — the Files page: the change's files (`./api/files`, git's lines)
-  drawn with a workspace's `FileRow` (`workspaces/ChangesPanel.tsx`), the open file's diff
-  (`./api/file`: git's, the whole file as context) and comments under their lines. Its pure part
-  is `file-diff.ts` (reading git's diff, folding it to 3 lines of context as git's hunks, where a
-  line's comment goes); a line's comment names the innermost symbol holding it
+  `useDiffKeys.ts` the keys.
+- `src/diff/FilesPage.tsx` (V60) — the Files page: the open file's diff (`./api/file`: git's, the
+  whole file as context) on the page's ground, its findings at their lines' ends and the comments
+  under their lines; `useReviewFiles` reads the change's files (`./api/files`, git's lines). Its
+  pure part is `file-diff.ts` (reading git's diff, folding it to 3 lines of context as git's hunks,
+  where a line's comment goes); a line's comment names the innermost symbol holding it
   (`comments.ts`'s `symbolAt`, `newLineDraft`), none outside every symbol. A picked symbol's
   lines there (V104) are `symbolFocus` (its file and lines) and `firstChangedRow` (the row, once
   the file's rows are read), in `file-diff.ts`. Its order (V102) is
   `file-order.ts` (pure: files with listed findings, code, tests, the rest), applied in
   `useReviewFiles` so `j`/`k` walk it. Never `files.ts`: `test/files.test.ts` is the file
   names' guard.
-- `src/diff/Sidebar.tsx` (change list with search, findings, review tab), `DetailPanel.tsx`
-  (its code first, findings, comments, what calls it and what it calls; V118, decision 1252),
-  `ReviewTab.tsx`; `SummaryCard.tsx` above the canvas (what the branch does, what it touches,
-  what to check first; its words `summary.ts`, pure; V118, decision 1247).
+- `src/diff/Sidebar.tsx` (V119, decision 1254) — a review's own list in the sidebar's place
+  (`PageSidebar`), the same on both pages: Files (`FileList.tsx`: a workspace's `FileRow`, under each
+  file its findings and its comments, `review-list.ts`, pure) or Changes (`ChangeList.tsx`, with its
+  search), and at its foot how far the review is. The two inspectors: `DetailPanel.tsx`, a picked
+  symbol (what was found under its name, its code, the comment, what calls it and what it calls;
+  decision 1252), and `ChangeFacts.tsx`, the change's facts. `FinishReview.tsx` and `ReviewMerge.tsx`:
+  what opens from the toolbar's filled button, the summary, the verdict, how it merges, what follows.
+  `SummaryCard.tsx`: the band over the canvas (what the branch does, what it touches, what to check
+  first; its words `summary.ts`, pure; V118, decision 1247).
 - `src/ui/Resizer.tsx` — the one drag handle for panels (the diff's sidebar and detail panel, the
   shell's sidenav, a workspace's changes; V34): keys, limits, double-click for the default.
   Widths are kept in the browser through `src/ui/widths.ts`, each panel merged into one entry.
@@ -409,12 +420,16 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
   The type references the toggle hides are carried between drawn symbols in a list of their own
   (V101, `hiddenEdges`), made after placement so they move nothing; only the selected symbol's
   reach React Flow, as its own edges (never React Flow's `hidden: true`: it still checks those
-  every frame). Focus lays out type references whatever the toggle (`layoutView` in
+  every frame). Since V119 those lines go around the cards between (`routes.ts`), from the layout as
+  it stands. Focus lays out type references whatever the toggle (`layoutView` in
   `diff/review.ts`); the panel's "not on the canvas" is `onCanvas`: drawn, or in the pick's own
   summary.
-- A graph node (V90, `SymbolNode`) is a neutral card: the kind of change is a mark (`kindMark`),
-  findings one count (`findingCount`), never a tinted ground or coloured name; `--tone` stays for
-  the map's blocks and the marks. A changed symbol's name is the strongest text on the canvas
+- A graph node (V90, V119, `SymbolNode`) is a neutral card of two lines: its name and, at the line's
+  end, one sign for its findings (`SeveritySign`, `findingCount`) and how it changed in a word of its
+  colour (`ChangeWord`, `kindMark`); its signature under it. Never a tinted ground or a coloured
+  name; `--tone` stays for the map's blocks and the words. Its width is estimated from its characters
+  (`nodeWidth`): change a font size or a padding there with its number. No blur, shadow or transition
+  on a node or an edge. A changed symbol's name is the strongest text on the canvas
   (V106, decision 981): no text of a summary or an unchanged card is larger or bolder
   (`e2e/context.spec.ts`).
 - Anything `<ReactFlow>` hands to every node (`onNodeClick`, the minimap's `nodeClassName`) keeps
@@ -439,5 +454,9 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
   `extraHTTPHeaders`, which a request sent as the page goes (`pagehide`, `keepalive`) does not
   carry: a spec that reloads or navigates right after a save calls `keepPageKey(page)`
   (`e2e/page-key.ts`), so the page holds the key in storage as Symbiote's pages do.
-- Count minimap nodes, not DOM nodes: off-screen nodes are not in the DOM.
+- Count minimap nodes, not DOM nodes: off-screen nodes are not in the DOM. The small map is off until
+  the person ticks it (V119): the spec sets `symbiote.viewer.small-map` to `shown`.
+- An animation tied to the scroll (`animation-timeline`) is never over: a spec that waits for the
+  page's animations waits for good. A sticky head says it is stuck itself
+  (`@container scroll-state(stuck: top)`, `.panel-head`; V119).
 - For layout or performance work, measure on real graphs with the `viewer-check` skill.

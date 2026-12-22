@@ -30,7 +30,7 @@ Terms used below:
 
 ## From Approve to landed
 
-1. A person approves a branch in its Review tab. The verdict records the approved commit and the
+1. A person approves a branch in Finish Review. The verdict records the approved commit and the
    branch to merge into (see [Reviews](reviews.md)). Nothing is merged yet.
 2. The person picks **Merge into ▾**, or runs `symbiote merge <branch>`. Symbiote queues an
    *entry*: the branch, the approved commit, the target and the strategy. Through Symbiote's MCP,

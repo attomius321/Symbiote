@@ -207,24 +207,24 @@ the findings. To review:
 1. On **Files**, read each file's diff. Click a line to comment on it.
 2. On **Graph**, click a symbol to see its diff and who uses it. Press `r` to mark it reviewed.
    To comment on a symbol, select it and press `c`.
-3. In the **Review** tab, pick **Approve**, **Request changes** or **Comment**, then click
-   **Finish review**.
+3. Click **Finish Review…** in the toolbar. Pick **Comment**, **Approve** or **Request changes**,
+   then click the button at the foot, named after what you picked.
 
 Symbiote writes your *verdict*, the decision and your comments, to
 `symbiote/reviews/<branch>/<your git email>.json`. If you approved, there is nothing to tell the
-agent: you merge next. If you requested changes or commented, click **Send to the agent**.
+agent: you merge next. If you requested changes or commented, click **Send to the Agent**.
 Symbiote types the verdict and the review file's path into the agent's terminal, and you send it
 with Enter. The agent reads your comments from that file.
 
 After the agent adds commits, review the branch again. Only what is new or changed since your last
 review is left to look at.
 
-![A review on the Files page: the change's files on the left, and cart.ts's diff with its code in colour](../images/review-files.png)
+![A review on the Files page: the changed files with their findings and comments on the left, and the diff of rules.ts with a finding and a comment on its lines](../images/review-files.png)
 
 ## Merge
 
-After you approve a branch, **Merge into** appears in the **Review** tab, under **Merge**, and on
-the workspace's page. The target is the branch the workspace is reviewed against: the one it
+After you approve a branch, the same panel has a **Merge into** button, and so has the workspace's
+page. The target is the branch the workspace is reviewed against: the one it
 started from, unless you picked another in **since**. You can pick another here too. Symbiote then:
 
 1. merges the commit you approved, not any later one, in a worktree of its own, so neither your
