@@ -1,8 +1,8 @@
 /**
  * Widths the person gave the panels; unset, the stylesheet's. The diff's review sidebar and
  * detail panel, the shell's sidenav and a workspace's changes (V34); the Monitor's list (RM1);
- * the Issues page's list (IS1);
- * Git's details pane (V66b).
+ * the lists of Issues (IS1), History and Skills, and Skills' inspector (V119); Git's details pane
+ * (V66b).
  */
 export interface Widths {
   sidebar?: number;
@@ -12,6 +12,11 @@ export interface Widths {
   monitor?: number;
   /** The Issues page's list (IS1). */
   issues?: number;
+  /** History's list (V119). */
+  history?: number;
+  /** Skills' list and its inspector (V119). */
+  skills?: number;
+  skill?: number;
   /** Git's details pane, on the right (V66b). */
   details?: number;
 }
@@ -25,6 +30,9 @@ const PANELS: readonly Panel[] = [
   'changes',
   'monitor',
   'issues',
+  'history',
+  'skills',
+  'skill',
   'details',
 ];
 

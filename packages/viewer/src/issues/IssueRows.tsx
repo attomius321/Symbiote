@@ -10,6 +10,7 @@ import { Loading } from '../ui/Loading.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
+import { listTime } from '../ui/when-words.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import type { WorkspaceRow } from '../workspaces/workspace-groups.js';
 import { DecisionChip } from './HiveCard.js';
@@ -19,7 +20,6 @@ import {
   commentCount,
   emptyWords,
   labelColour,
-  listTime,
   problemTitle,
   rowLabels,
 } from './issues.js';

@@ -1,6 +1,6 @@
 // V119: an issue's row and the toolbar's line in words, the workspace an issue has, and the brief a
 // workspace started from an issue begins with.
-import type { Issue, IssueSummary, MergeEntry, WorkspaceSummary } from '@symbiote/core';
+import type { Issue, MergeEntry, WorkspaceSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import { issueWorkspaces } from '../src/issues/classification.js';
 import { shownMarkdown } from '../src/issues/issue-text.js';
@@ -12,7 +12,7 @@ import {
   issueOrigin,
   workspaceWords,
 } from '../src/issues/issue-workspace.js';
-import { afterName, commentCount, listTime, pageLine, whenWords } from '../src/issues/issues.js';
+import { afterName, commentCount, pageLine } from '../src/issues/issues.js';
 import { workspaceNext } from '../src/workspaces/workspace-next.js';
 
 const NOW = new Date('2026-12-22T14:30:00').getTime();
@@ -35,27 +35,7 @@ const issue: Issue = {
   moreComments: 0,
 };
 
-describe("a row's time (V119)", () => {
-  it('says the time today, then yesterday, the day of the week, the date', () => {
-    const said = (local: string) => listTime(at(local), NOW);
-    expect(said('2026-12-22T10:12:00')).toBe('10:12');
-    expect(said('2026-12-22T00:00:00')).toBe('00:00');
-    expect(said('2026-12-21T23:59:00')).toBe('Yesterday');
-    expect(said('2026-12-20T08:00:00')).toBe('Sunday');
-    expect(said('2026-12-16T08:00:00')).toBe('Wednesday');
-    // A week ago has today's name: its date.
-    expect(said('2026-12-15T23:00:00')).toBe('15 Dec');
-    expect(said('2025-12-12T08:00:00')).toBe('12 Dec 2025');
-  });
-
-  it('says it inside a sentence', () => {
-    const said = (local: string) => `opened ${whenWords(at(local), NOW)}`;
-    expect(said('2026-12-22T10:12:00')).toBe('opened today at 10:12');
-    expect(said('2026-12-21T10:12:00')).toBe('opened yesterday');
-    expect(said('2026-12-18T10:12:00')).toBe('opened on Friday');
-    expect(said('2026-12-12T10:12:00')).toBe('opened on 12 Dec');
-  });
-
+describe("a comment's time (V119)", () => {
   it('says it after a name, as a comment’s', () => {
     const said = (local: string) => afterName(at(local), NOW);
     expect(said('2026-12-22T09:05:00')).toBe('09:05');
@@ -303,9 +283,4 @@ describe("an issue's text in a brief (V119)", () => {
       ].join('\n'),
     );
   });
-});
-
-const summary: IssueSummary = issue;
-it('reads a row as it reads an issue', () => {
-  expect(listTime(summary.updated, NOW)).toBe('Yesterday');
 });

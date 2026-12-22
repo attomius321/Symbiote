@@ -14,6 +14,7 @@ import {
 import { Loading } from '../ui/Loading.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
+import { whenWords } from '../ui/when-words.js';
 import {
   cardOffer,
   costWords,
@@ -27,7 +28,7 @@ import {
   type Chip,
   type StartOffer,
 } from './classification.js';
-import { whenWords } from './issues.js';
+
 import { markHelp } from './queue.js';
 
 const ICONS: Record<Chip['word'], () => ReactNode> = {

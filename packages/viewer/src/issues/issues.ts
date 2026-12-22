@@ -7,8 +7,8 @@ import type {
   IssueProblem,
   IssueSource,
 } from '@symbiote/core';
-import { clockOf, dayStarts, isToday } from '../overview/day.js';
 import { plural } from '../ui/plural.js';
+import { listTime } from '../ui/when-words.js';
 
 export const FORGE_NAMES = { github: 'GitHub', gitlab: 'GitLab' } as const;
 
@@ -39,36 +39,6 @@ export function roleWord(role: IssueAuthorRole | undefined): string | undefined 
 /** An author's name, a bot said to be one. */
 export function authorName(author: IssueAuthor): string {
   return author.bot ? `${author.login} (bot)` : author.login;
-}
-
-/** A time's day before today: yesterday, a day of the last week by its name, or its date. */
-function dayWords(at: string, now: number): string {
-  const day = new Date(at);
-  const [weekAgo = 0, , , , , , yesterday = 0] = dayStarts(now, 8);
-  if (day.getTime() >= yesterday) return 'Yesterday';
-  // The day a week ago has today's name: its date says which.
-  const lastWeek = new Date(weekAgo);
-  lastWeek.setDate(lastWeek.getDate() + 1);
-  if (day.getTime() >= lastWeek.getTime()) {
-    return day.toLocaleDateString('en-GB', { weekday: 'long' });
-  }
-  return day.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    ...(day.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
-  });
-}
-
-/** A row's time (V119), as a mail list says it: `10:12`, `Yesterday`, `Friday`, `12 Dec`. */
-export function listTime(at: string, now: number): string {
-  return isToday(at, now) || Date.parse(at) > now ? clockOf(at) : dayWords(at, now);
-}
-
-/** The same inside a sentence: "opened yesterday", "opened on Friday". */
-export function whenWords(at: string, now: number): string {
-  if (isToday(at, now) || Date.parse(at) > now) return `today at ${clockOf(at)}`;
-  const day = dayWords(at, now);
-  return day === 'Yesterday' ? 'yesterday' : `on ${day}`;
 }
 
 /** A comment's time, after who wrote it: "Kim Osei yesterday". */

@@ -16,6 +16,7 @@ import { markdownNodes, useMarkdown } from '../ui/markdown.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
+import { whenWords } from '../ui/when-words.js';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { startOffer } from './classification.js';
 import { HiveCard } from './HiveCard.js';
@@ -28,7 +29,6 @@ import {
   FORGE_NAMES,
   issueAddress,
   roleWord,
-  whenWords,
 } from './issues.js';
 import { queueLine } from './queue.js';
 import { readClassification, type ClassifierState } from './useClassifier.js';
