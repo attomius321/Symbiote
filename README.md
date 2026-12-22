@@ -153,7 +153,7 @@ The [workspaces guide](docs/guide/workspaces.md) covers every step and choice.
 ## Hive mode
 
 Hand a goal over completely. In Hive mode, Symbiote drives each workspace from its brief to
-landed, and no step waits for you. Turn it on per repository, in **Settings**, **Hive mode**.
+landed, and no step waits for you. Turn it on per repository, in **Settings**, **Hive Mode**.
 
 1. The agent works the brief, and Hive answers its questions.
 2. Symbiote runs your check after each of the agent's turns, and sends the agent what fails.

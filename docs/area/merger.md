@@ -116,7 +116,7 @@ An entry Hive queues has `by: 'hive'` (HV4). Every other entry is merged as abov
 ## Alpha Ceph's merges without a Confirm (NU10)
 
 While Hive is on, the person can let Alpha Ceph act on merges without a **Confirm**: Settings →
-Hive, **Alpha Ceph as orchestrator**, **Merges** (and **Verdicts** for `finish_review`). A call
+Hive Mode, **Alpha Ceph as orchestrator**, **Merges** (and **Verdicts** for `finish_review`). A call
 goes at once only when the kernel proves it comes from Alpha Ceph's own process
 (`nucleus-proof.ts`, decision 1118), and only for an entry of a workspace Hive drives. Each tool
 keeps a limit (`mcp-limits.ts`, decision 1124); past it, the call asks and the ask says why:

@@ -54,7 +54,7 @@ make (plan first or not, the agent, where it merges):
   (arrow keys move it). The lists come from the agent itself.
 - **Permissions** (Claude Code): Claude Code's own permission mode, which decides what it may do
   without asking you. Symbiote passes the mode you pick, and never grants the agent more. The
-  first choice is the one set in Settings' **Workspace agents** page; a mode you pick here is
+  first choice is the one set in Settings' **Workspace Agents** page; a mode you pick here is
   for this start only.
   - **Ask**: it asks before each edit and each command your Claude Code settings do not allow.
     This is Claude Code's Manual mode.
@@ -75,7 +75,7 @@ GPT-6 Luna for Codex. In 3 to 5 seconds, a card proposes the settings with one s
 
 Your cards change only if you click **Use these settings**; **Dismiss** keeps them. It never
 changes the agent or its permissions, and it runs only when you click. In **Settings**, the
-**Suggest settings** page holds the model and effort it runs on for each agent. It also holds its
+**Suggest Settings** page holds the model and effort it runs on for each agent. It also holds its
 instructions, including which models it counts as small, mid and large.
 
 ### What Start workspace does
