@@ -727,6 +727,71 @@ describe('routes', () => {
   });
 });
 
+describe('where what is said on a line stands (V119)', () => {
+  const groups = [
+    ...['a', 'b', 'c'].map((key) => inFlight(key)),
+    inFlight('d', { waits: true, request: true }),
+  ];
+  const wires = [
+    ...(['hive', 'limits', 'merge-queue', 'main', 'forge'] as const).map((to, i) =>
+      wire('a', 'write', to, T(i + 1)),
+    ),
+    wire('b', 'review', 'hive', T(7)),
+    wire('c', 'issues', 'write', T(8)),
+    wire('d', 'request', 'forge', T(9)),
+    wire('d', 'hive', 'write', T(10)),
+    wire(null, 'hive', 'forge', T(11)),
+    wire(null, 'merge-queue', 'hive', T(12)),
+  ];
+
+  it('is at its participant: on the last of its line, in one row over the discs', () => {
+    for (const size of [SMALL, LARGE]) {
+      const layout = hiveLayout({ ...size, groups, wires });
+      const above = layout.routes.filter((r) => r.group === 'a' || r.group === 'b');
+      expect(above).toHaveLength(6);
+      for (const { key, end, points, label } of above) {
+        expect(label.x, key).toBe(end.x);
+        // Between where its line comes down and its tip, clear of both.
+        expect(label.y - points.at(-2)!.y, key).toBeGreaterThan(20);
+        expect(end.y - label.y, key).toBeGreaterThan(18);
+      }
+      expect(new Set(above.map((r) => `${r.label.row} ${r.label.y}`)).size).toBe(1);
+      // Two lines into one participant are one line there: what is said on them has one place.
+      const at = (key: string) => routeOf(layout, key).label;
+      expect(at('a hive')).toEqual(at('b hive'));
+    }
+  });
+
+  it('under the spine, under the participant’s words', () => {
+    for (const size of [SMALL, LARGE]) {
+      const layout = hiveLayout({ ...size, groups, wires });
+      for (const key of ['d hive', 'd forge']) {
+        const { end, points, label } = routeOf(layout, key);
+        expect(label.x, key).toBe(end.x);
+        expect(label.y - end.y, key).toBeGreaterThan(18);
+        expect(points.at(-2)!.y - label.y, key).toBeGreaterThan(12);
+      }
+    }
+  });
+
+  it('no line runs across it: a line over the discs goes over what is said there', () => {
+    for (const [size, input] of [
+      [SMALL, { groups, wires }],
+      [LARGE, { groups, wires }],
+      [LARGE, { groups: DAY.groups, wires: [] }],
+    ] as const) {
+      const layout = hiveLayout({ ...size, ...input });
+      const across = layout.routes.flatMap((r) => pieces(r)).filter((p) => p.y1 === p.y2);
+      for (const { key, label } of layout.routes.filter((r) => r.kind === 'group')) {
+        const through = across.filter(
+          (p) => p.x1 < label.x && p.x2 > label.x && Math.abs(p.y1 - label.y) < 11,
+        );
+        expect(through, key).toEqual([]);
+      }
+    }
+  });
+});
+
 describe('V112a’s real records', () => {
   const part = (name: string): LiveHive =>
     JSON.parse(

@@ -273,8 +273,8 @@
         },
         "label": {
           "row": "above",
-          "x": 856.5,
-          "y": 209,
+          "x": 520.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -1070,8 +1070,8 @@
         ],
         "chip": {
           "key": "feature/redesign-of-the-app hive",
-          "x": 856.5,
-          "y": 209,
+          "x": 520.5,
+          "y": 360,
           "width": 139,
           "folded": false,
           "words": "Check stopped",

@@ -231,8 +231,8 @@
         },
         "label": {
           "row": "above",
-          "x": 207.5,
-          "y": 209,
+          "x": 961.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -287,8 +287,8 @@
         },
         "label": {
           "row": "above",
-          "x": 183.5,
-          "y": 209,
+          "x": 520.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -339,8 +339,8 @@
         },
         "label": {
           "row": "above",
-          "x": 159.5,
-          "y": 209,
+          "x": 189.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -391,8 +391,8 @@
         },
         "label": {
           "row": "above",
-          "x": 231.5,
-          "y": 209,
+          "x": 630.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -443,8 +443,8 @@
         },
         "label": {
           "row": "above",
-          "x": 135.5,
-          "y": 209,
+          "x": 851.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -495,8 +495,8 @@
         },
         "label": {
           "row": "above",
-          "x": 255.5,
-          "y": 209,
+          "x": 740.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -1189,11 +1189,11 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span forge",
-          "x": 484,
-          "y": 209,
-          "width": 148,
+          "x": 961.5,
+          "y": 360,
+          "width": 91,
           "folded": false,
-          "words": "Pushed 97ea058",
+          "words": "Pushed",
           "icon": "push",
           "tone": "muted",
           "at": "2026-11-15T15:17:13.796Z",
@@ -1250,8 +1250,8 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span hive",
-          "x": 333.5,
-          "y": 209,
+          "x": 503.17,
+          "y": 360,
           "width": 137,
           "folded": false,
           "words": "Review passed",
@@ -1295,11 +1295,11 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span issues",
-          "x": 213,
-          "y": 209,
-          "width": 88,
+          "x": 189.5,
+          "y": 360,
+          "width": 98,
           "folded": false,
-          "words": "Started",
+          "words": "Started it",
           "icon": "start",
           "tone": "muted",
           "at": "2026-11-15T15:16:47.983Z",
@@ -1340,8 +1340,8 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span limits",
-          "x": 624,
-          "y": 209,
+          "x": 637.67,
+          "y": 360,
           "width": 116,
           "folded": false,
           "words": "Spent $0.01",
@@ -1385,11 +1385,11 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span main",
-          "x": 92.5,
-          "y": 209,
-          "width": 137,
+          "x": 851.5,
+          "y": 360,
+          "width": 90,
           "folded": false,
-          "words": "Landed in main",
+          "words": "Landed",
           "icon": "merge",
           "tone": "ok",
           "at": "2026-11-15T15:17:36.841Z",
@@ -1430,11 +1430,11 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span merge-queue",
-          "x": 759,
-          "y": 209,
-          "width": 138,
+          "x": 750.67,
+          "y": 360,
+          "width": 94,
           "folded": false,
-          "words": "Queued to land",
+          "words": "Queued",
           "icon": "merge",
           "tone": "run",
           "at": "2026-11-15T15:17:30.267Z",

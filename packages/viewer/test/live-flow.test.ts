@@ -291,6 +291,53 @@ describe('what a line says (V119)', () => {
   });
 });
 
+describe('what is said at a participant (V119)', () => {
+  const at = (s: number) => `2026-11-14T13:00:0${s}.000Z`;
+  const told = (key: string, s: number, over: Partial<LiveWireIn<LiveEnd>> = {}) => ({
+    id: `${key}@${s}`,
+    kind: 'check',
+    group: { branch: key },
+    from: 'check' as const,
+    to: 'hive' as const,
+    tone: 'ok' as const,
+    icon: 'check' as const,
+    words: `Check passed ${key}`,
+    at: at(s),
+    ...over,
+  });
+  const said = (groups: LiveGroupIn[], wires: LiveWireIn<LiveEnd>[]) => {
+    const layout = hiveLayout({ ...LARGE, groups, wires });
+    return liveEdges(layout, wires, Date.parse(at(9))).flatMap((e) =>
+      e.data.chip ? [[e.data.chip.key, e.data.chip.words]] : [],
+    );
+  };
+
+  it('is what was said there last, whoever said it: its lines are one line there', () => {
+    const groups = [group('fix/1'), group('fix/2')];
+    expect(said(groups, [told('fix/1', 1), told('fix/2', 4)])).toEqual([
+      ['fix/2 hive', 'Check passed fix/2'],
+    ]);
+    // What holds says nothing on its line, and leaves the place to the other.
+    expect(said(groups, [told('fix/1', 1), told('fix/2', 4, { holds: true })])).toEqual([
+      ['fix/1 hive', 'Check passed fix/1'],
+    ]);
+  });
+
+  it('is one of each side of the spine, and of each participant', () => {
+    const groups = [group('fix/1'), group('fix/2', { waits: true })];
+    const wires = [
+      told('fix/1', 1),
+      told('fix/2', 2),
+      told('fix/1', 3, { from: 'write', to: 'limits' }),
+    ];
+    expect(said(groups, wires).map(([key]) => key)).toEqual([
+      'fix/1 hive',
+      'fix/1 limits',
+      'fix/2 hive',
+    ]);
+  });
+});
+
 describe('a line that several join (V119)', () => {
   const T = (s: number) => new Date(Date.UTC(2026, 10, 16, 12, 0, s)).toISOString();
   const wire = (
@@ -355,6 +402,53 @@ describe('a line that several join (V119)', () => {
     expect(c).toMatchObject({ arrow: 'end', tone: 'ok' });
     expect(c!.trace).toBe(c!.path);
     expect(b!.trace).not.toBe(b!.path);
+  });
+
+  it('is one with a line over the discs, where that comes down to its participant', () => {
+    const hive = (id: string, from: LiveEnd, to: LiveEnd, at: string, key?: string) => ({
+      id,
+      kind: id,
+      ...(key ? { group: { branch: key } } : {}),
+      from,
+      to,
+      tone: 'fail' as const,
+      icon: 'merge' as const,
+      words: id,
+      at,
+    });
+    const queued = hive('queued', 'land', 'merge-queue', T(1), 'a');
+    const failed = hive('failed', 'merge-queue', 'hive', T(4));
+    const drawn = (wires: LiveWireIn<LiveEnd>[]) => {
+      const groups = [{ key: 'a', branch: 'a' }];
+      const layout = hiveLayout({ ...SMALL, groups, wires });
+      const { hive: core, 'merge-queue': queue } = layout.spine.participants;
+      const of = Object.fromEntries(
+        liveEdges(layout, wires, Date.parse(T(5))).map((e) => [e.id.slice(2), e.data]),
+      );
+      /** How far down a line is drawn at `x`. */
+      const down = (key: string, x: number) =>
+        Math.max(
+          ...[...of[key]!.trace.matchAll(/([\d.]+) ([\d.]+)/g)]
+            .filter((m) => Number(m[1]) === x + 0.5)
+            .map((m) => Number(m[2])),
+        );
+      return { of, core, queue, down };
+    };
+    // Alone it is whole, down to both.
+    const alone = drawn([failed]);
+    expect(alone.of['hive merge-queue']!.trace).toBe(alone.of['hive merge-queue']!.path);
+    // The queue is where a's line arrives: that one draws the end they share, and its tip.
+    const { of, core, queue, down } = drawn([queued, failed]);
+    expect(of['a merge-queue']!.trace).toBe(of['a merge-queue']!.path);
+    expect(down('a merge-queue', queue.x)).toBe(queue.top);
+    expect(queue.top - down('hive merge-queue', queue.x)).toBeGreaterThan(30);
+    expect(down('hive merge-queue', core.x)).toBe(core.top);
+    expect(of['hive merge-queue']!.tipped).toBeUndefined();
+    // At Hive it arrives, and Hive's own word to a leaves: a's line gives way there.
+    const told = hive('told', 'hive', 'write', T(5), 'a');
+    const both = drawn([failed, told]);
+    expect(both.down('hive merge-queue', core.x)).toBe(core.top);
+    expect(core.top - both.down('a hive', core.x)).toBeGreaterThan(30);
   });
 
   it('keeps a tip where only the one that joins it arrives there', () => {

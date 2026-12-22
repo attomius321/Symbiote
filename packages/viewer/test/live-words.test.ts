@@ -702,7 +702,7 @@ describe('what was said on a wire (V119)', () => {
       'Check of 97ea058 started',
       'Check started',
     ]);
-    expect(said('pushed', 'Pushed · 97ea058')).toEqual(['Pushed 97ea058', 'Pushed 97ea058']);
+    expect(said('pushed', 'Pushed · 97ea058')).toEqual(['Pushed 97ea058', 'Pushed']);
     expect(said('pushed', 'Push refused · 97ea058')).toEqual([
       'Push of 97ea058 refused',
       'Push refused',
@@ -714,23 +714,31 @@ describe('what was said on a wire (V119)', () => {
     ]);
   });
 
-  it('is short where the card or the hover card has the rest', () => {
+  it('is short at its participant, whose name says where', () => {
     const short = (kind: string, words: string) => {
       const [whole, line] = said(kind, words);
       expect(whole).toBe(words);
       return line;
     };
-    expect(short('started', 'Started from its brief')).toBe('Started');
+    expect(short('started', 'Started from its brief')).toBe('Started it');
+    expect(short('writer-started', 'Started its writer')).toBe('Started it');
+    expect(short('restarted', 'Started its writer again')).toBe('Started it again');
+    expect(short('rounds-again', 'Started its rounds again')).toBe('Started it again');
     expect(short('review', 'Review passed: no defect proven')).toBe('Review passed');
     expect(short('review', '2 defects proven by failing tests')).toBe('2 defects proven');
     expect(short('review', '1 defect proven by a failing test')).toBe('1 defect proven');
     expect(short('check', 'Check failed: pnpm test')).toBe('Check failed');
-    expect(short('land-queued', 'Queued to land in main')).toBe('Queued to land');
-    expect(short('landed', 'Landed in main, pushed')).toBe('Landed in main');
+    expect(short('land-queued', 'Queued to land in main')).toBe('Queued');
+    expect(short('landed', 'Landed in main, pushed')).toBe('Landed');
+    expect(short('landed', 'Landed in main')).toBe('Landed');
     expect(short('land-failed', 'Landing failed: conflict')).toBe('Landing failed');
+    expect(short('request-opened', 'Opened its request')).toBe('Request opened');
     expect(short('request-reviewed', 'Review posted: 0 findings')).toBe('Review posted');
+    expect(short('request-merged', 'Its request was merged')).toBe('Request merged');
     expect(short('answered', 'Answered with a report')).toBe('Answered');
-    expect(short('paused', 'Paused: usage not known')).toBe('Paused');
+    expect(short('paused', 'Paused for usage')).toBe('Paused it');
+    expect(short('paused', 'Paused: usage not known')).toBe('Paused it');
+    expect(short('paused', 'Start held: folder not trusted')).toBe('Start held');
     // Several let in at one read: how many.
     expect(short('let-in', 'Let in #13')).toBe('Let in #13');
     expect(short('let-in', 'Let in #13, #14')).toBe('2 let in');

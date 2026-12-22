@@ -188,8 +188,8 @@
         },
         "label": {
           "row": "above",
-          "x": 281.5,
-          "y": 295,
+          "x": 1080.5,
+          "y": 590,
           "from": 24,
           "to": 2136
         }
@@ -665,8 +665,8 @@
         ],
         "chip": {
           "key": "feature/hive-pull-requests hive",
-          "x": 281.5,
-          "y": 295,
+          "x": 1080.5,
+          "y": 590,
           "width": 201,
           "folded": false,
           "words": "Sent the review's defects",

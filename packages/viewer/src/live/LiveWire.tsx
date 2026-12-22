@@ -1,8 +1,8 @@
 // Live's one edge (V112c, V119): a route as the layout drew it, in its newest wire's colour, bright
 // for 30 s and paler after (decision 1165), with an open tip at the end its newest wire arrives at;
-// what was just said on it, where it leaves its card (decision 1167); and a pulse for each wire the
-// page has just been told of (decision 1166): a dot of zero length on the route's own path, moved
-// once by `stroke-dashoffset`, so reduced motion stops it in CSS alone.
+// what was just said on it, at its participant (decision 1167; at its card before V119); and a pulse
+// for each wire the page has just been told of (decision 1166): a dot of zero length on the route's
+// own path, moved once by `stroke-dashoffset`, so reduced motion stops it in CSS alone.
 import { EdgeLabelRenderer, type Edge, type EdgeProps } from '@xyflow/react';
 import { createContext, useContext } from 'react';
 import { FEED_ICONS } from '../overview/parts.js';

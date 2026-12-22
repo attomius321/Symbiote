@@ -232,8 +232,8 @@
         },
         "label": {
           "row": "above",
-          "x": 544.5,
-          "y": 209,
+          "x": 961.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -281,7 +281,7 @@
         "label": {
           "row": "above",
           "x": 520.5,
-          "y": 209,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -333,8 +333,8 @@
         },
         "label": {
           "row": "above",
-          "x": 496.5,
-          "y": 209,
+          "x": 189.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -385,8 +385,8 @@
         },
         "label": {
           "row": "above",
-          "x": 568.5,
-          "y": 209,
+          "x": 851.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -437,8 +437,8 @@
         },
         "label": {
           "row": "above",
-          "x": 472.5,
-          "y": 209,
+          "x": 740.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -489,8 +489,8 @@
         },
         "label": {
           "row": "above",
-          "x": 207.5,
-          "y": 209,
+          "x": 961.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -547,8 +547,8 @@
         },
         "label": {
           "row": "above",
-          "x": 183.5,
-          "y": 209,
+          "x": 520.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -600,8 +600,8 @@
         },
         "label": {
           "row": "above",
-          "x": 159.5,
-          "y": 209,
+          "x": 189.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -652,8 +652,8 @@
         },
         "label": {
           "row": "above",
-          "x": 231.5,
-          "y": 209,
+          "x": 740.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -677,19 +677,19 @@
           },
           {
             "x": 520.5,
-            "y": 370.5
+            "y": 338.5
           },
           {
             "x": 740.5,
-            "y": 370.5
+            "y": 338.5
           },
           {
             "x": 740.5,
             "y": 386
           }
         ],
-        "path": "M520.5 382L520.5 376.25Q520.5 370.5 530.5 370.5L730.5 370.5Q740.5 370.5 740.5 378.25L740.5 386",
-        "length": 240.6,
+        "path": "M520.5 382L520.5 348.5Q520.5 338.5 530.5 338.5L730.5 338.5Q740.5 338.5 740.5 348.5L740.5 386",
+        "length": 303.4,
         "start": {
           "x": 520.5,
           "y": 382,
@@ -703,7 +703,7 @@
         "label": {
           "row": "hive merge-queue",
           "x": 630.5,
-          "y": 370.5,
+          "y": 338.5,
           "from": 534.5,
           "to": 726.5
         }
@@ -1373,19 +1373,7 @@
             "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:15.303Z@pushed",
             "reverse": false
           }
-        ],
-        "chip": {
-          "key": "feature/2-support-days-d-in-parse-2 forge",
-          "x": 766,
-          "y": 209,
-          "width": 24,
-          "folded": true,
-          "words": "Pushed db74fce",
-          "icon": "push",
-          "tone": "muted",
-          "at": "2026-11-14T13:11:15.303Z",
-          "faded": false
-        }
+        ]
       }
     },
     {
@@ -1434,19 +1422,7 @@
             "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:30.742Z@review",
             "reverse": false
           }
-        ],
-        "chip": {
-          "key": "feature/2-support-days-d-in-parse-2 hive",
-          "x": 677.5,
-          "y": 209,
-          "width": 137,
-          "folded": false,
-          "words": "Review passed",
-          "icon": "review",
-          "tone": "ok",
-          "at": "2026-11-14T13:11:30.742Z",
-          "faded": false
-        }
+        ]
       }
     },
     {
@@ -1482,11 +1458,11 @@
         ],
         "chip": {
           "key": "feature/2-support-days-d-in-parse-2 issues",
-          "x": 589,
-          "y": 209,
-          "width": 24,
-          "folded": true,
-          "words": "Started",
+          "x": 189.5,
+          "y": 360,
+          "width": 98,
+          "folded": false,
+          "words": "Started it",
           "icon": "start",
           "tone": "muted",
           "at": "2026-11-14T13:10:54.187Z",
@@ -1527,11 +1503,11 @@
         ],
         "chip": {
           "key": "feature/2-support-days-d-in-parse-2 main",
-          "x": 854.5,
-          "y": 209,
-          "width": 137,
+          "x": 851.5,
+          "y": 360,
+          "width": 90,
           "folded": false,
-          "words": "Landed in main",
+          "words": "Landed",
           "icon": "merge",
           "tone": "ok",
           "at": "2026-11-14T13:11:34.467Z",
@@ -1569,19 +1545,7 @@
             "id": "feature/2-support-days-d-in-parse-2@2026-11-14T13:11:32.300Z@land-queued",
             "reverse": false
           }
-        ],
-        "chip": {
-          "key": "feature/2-support-days-d-in-parse-2 merge-queue",
-          "x": 500,
-          "y": 209,
-          "width": 138,
-          "folded": false,
-          "words": "Queued to land",
-          "icon": "merge",
-          "tone": "run",
-          "at": "2026-11-14T13:11:32.300Z",
-          "faded": false
-        }
+        ]
       }
     },
     {
@@ -1618,11 +1582,11 @@
         "tipped": true,
         "chip": {
           "key": "fix/1-parse-1h-30m-throws-a-2 forge",
-          "x": 265,
-          "y": 209,
-          "width": 24,
-          "folded": true,
-          "words": "Pushed 1a34b71",
+          "x": 961.5,
+          "y": 360,
+          "width": 91,
+          "folded": false,
+          "words": "Pushed",
           "icon": "push",
           "tone": "muted",
           "at": "2026-11-14T13:11:17.376Z",
@@ -1683,8 +1647,8 @@
         ],
         "chip": {
           "key": "fix/1-parse-1h-30m-throws-a-2 hive",
-          "x": 150.5,
-          "y": 209,
+          "x": 520.5,
+          "y": 360,
           "width": 189,
           "folded": false,
           "words": "Asked to merge main in",
@@ -1725,19 +1689,7 @@
             "id": "fix/1-parse-1h-30m-throws-a-2@2026-11-14T13:10:52.114Z@started",
             "reverse": true
           }
-        ],
-        "chip": {
-          "key": "fix/1-parse-1h-30m-throws-a-2 issues",
-          "x": 36,
-          "y": 209,
-          "width": 24,
-          "folded": true,
-          "words": "Started",
-          "icon": "start",
-          "tone": "muted",
-          "at": "2026-11-14T13:10:52.114Z",
-          "faded": true
-        }
+        ]
       }
     },
     {
@@ -1774,11 +1726,11 @@
         "tipped": true,
         "chip": {
           "key": "fix/1-parse-1h-30m-throws-a-2 merge-queue",
-          "x": 354,
-          "y": 209,
-          "width": 138,
+          "x": 740.5,
+          "y": 360,
+          "width": 94,
           "folded": false,
-          "words": "Queued to land",
+          "words": "Queued",
           "icon": "merge",
           "tone": "run",
           "at": "2026-11-14T13:11:41.443Z",
@@ -1794,9 +1746,9 @@
       "zIndex": 2,
       "data": {
         "kind": "spine",
-        "path": "M520.5 382L520.5 376.25Q520.5 370.5 530.5 370.5L730.5 370.5Q740.5 370.5 740.5 378.25L740.5 386",
-        "length": 240.6,
-        "trace": "M520.5 382L520.5 376.25Q520.5 370.5 530.5 370.5L730.5 370.5Q740.5 370.5 740.5 378.25L740.5 386",
+        "path": "M520.5 382L520.5 348.5Q520.5 338.5 530.5 338.5L730.5 338.5Q740.5 338.5 740.5 348.5L740.5 386",
+        "length": 303.4,
+        "trace": "M630.5 338.5L530.5 338.5Q520.5 338.5 520.5 348.5M630.5 338.5L730.5 338.5Q740.5 338.5 740.5 348.5",
         "tone": "error",
         "phase": "bright",
         "holds": false,
@@ -1817,10 +1769,11 @@
             "reverse": true
           }
         ],
+        "tipped": true,
         "chip": {
           "key": "hive merge-queue",
           "x": 630.5,
-          "y": 370.5,
+          "y": 338.5,
           "width": 129,
           "folded": false,
           "words": "Landing failed",

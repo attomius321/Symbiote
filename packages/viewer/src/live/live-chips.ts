@@ -1,25 +1,24 @@
 // What was just said, on Live's wires (V112c, decision 1167; no pill and no icon beside the words
-// since V119): its words and how long ago, where its route leaves its card. Those of one side of
-// the spine share a row; two participants' stand between them. Each goes as near its route as the
-// others let it, in the routes' order, `CHIP_APART` apart, inside its row. When they do not fit,
-// they fold to an icon (their words in the hover card): the faded first, then the oldest; the
-// newest keeps its words, cut to the room left as a last resort. Pure: the words' widths come from
-// Inter's advances as Chromium lays them out (whole pixels on Linux), measured at the three caption
-// sizes Settings' text size gives.
+// since V119): its words and how long ago, where its line meets its participant. Those of one side of
+// the spine share a row; two participants' stand between them. Each goes as near its line as the
+// others let it, in the lines' order, `CHIP_APART` apart, inside its row. When they do not fit, they
+// fold to an icon (their words in the hover card): the faded first, then the oldest; the newest
+// keeps its words, cut to the room left as a last resort. Pure: the words' widths come from Inter's
+// advances as Chromium lays them out (whole pixels on Linux), measured at the three caption sizes
+// Settings' text size gives.
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** What a chip carries into its row. */
 export interface ChipIn {
   /** Its route's key. */
   key: string;
-  /** Where its route leaves its group (or the middle of a spine route). */
+  /** Where its line meets its participant (or the middle of one between two). */
   anchor: number;
   words: string;
   /** Its age's words now ("12 s", "1:15"): only their form counts (`chipWidth`). */
   age: string;
-  /** Its route's newest wire's `at`: the older fold first. */
-  newest: string;
-  holds: boolean;
+  /** Its wire's `at`: the older fold first. */
+  at: string;
   faded: boolean;
 }
 
@@ -169,11 +168,10 @@ export function packChips(row: ChipRow, size = 13): ChipPlaced[] {
   const folded = chips.map(() => false);
   const need = () => widths.reduce((sum, w) => sum + w, 0) + CHIP_APART * (chips.length - 1);
   const byAge = (i: number, j: number) =>
-    chips[i]!.newest.localeCompare(chips[j]!.newest) || chips[i]!.key.localeCompare(chips[j]!.key);
-  // The newest message keeps its words: the newest that holds nothing, else the newest hold.
+    chips[i]!.at.localeCompare(chips[j]!.at) || chips[i]!.key.localeCompare(chips[j]!.key);
   const order = chips.map((_, i) => i).sort(byAge);
-  const newest = [...order].reverse().find((i) => !chips[i]!.holds) ?? order[order.length - 1]!;
-  const rank = (i: number) => (chips[i]!.holds ? 2 : chips[i]!.faded ? 0 : 1);
+  const newest = order[order.length - 1]!;
+  const rank = (i: number) => (chips[i]!.faded ? 0 : 1);
   const folds = order.filter((i) => i !== newest).sort((i, j) => rank(i) - rank(j) || byAge(i, j));
   for (const i of folds) {
     if (need() <= room) break;

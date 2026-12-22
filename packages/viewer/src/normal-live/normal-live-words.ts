@@ -10,10 +10,18 @@ export type NormalWireIn = LiveWireIn<NormalEnd>;
 
 type Icon = LiveWireIn['icon'];
 
-/** Each kind's tone, icon and words; a kind whose words depend on the merge takes it. */
+/**
+ * Each kind's tone, icon and words; a kind whose words depend on the merge takes it; `short`, what
+ * its line says at its participant, where that is less.
+ */
 const KINDS: Record<
   NormalWire['kind'],
-  { tone: LiveTone; icon: Icon; words: (wire: NormalWire, merge?: MergeEntry) => string }
+  {
+    tone: LiveTone;
+    icon: Icon;
+    words: (wire: NormalWire, merge?: MergeEntry) => string;
+    short?: string;
+  }
 > = {
   started: { tone: 'run', icon: 'start', words: () => 'Started it' },
   said: { tone: 'you', icon: 'send', words: () => 'You wrote' },
@@ -22,7 +30,12 @@ const KINDS: Record<
   'request-changes': { tone: 'you', icon: 'review', words: () => 'Changes asked for' },
   comment: { tone: 'you', icon: 'review', words: () => 'Your comment' },
   resolved: { tone: 'ok', icon: 'merge', words: () => 'Conflict resolved' },
-  landed: { tone: 'ok', icon: 'merge', words: (_, m) => `Merged into ${m?.into ?? 'main'}` },
+  landed: {
+    tone: 'ok',
+    icon: 'merge',
+    words: (_, m) => `Merged into ${m?.into ?? 'main'}`,
+    short: 'Merged',
+  },
   confirm: { tone: 'you', icon: 'question', words: () => 'Asks you to confirm a start' },
   plan: { tone: 'you', icon: 'plan', words: () => 'Its plan is ready' },
   question: { tone: 'you', icon: 'question', words: () => 'Asks a question' },
@@ -62,6 +75,7 @@ export function wireIn(wire: NormalWire, merges: readonly MergeEntry[]): NormalW
     tone: kind.tone,
     icon: kind.icon,
     words: kind.words(wire, merge),
+    ...(kind.short ? { short: kind.short } : {}),
     at: wire.at,
     ...(wire.holds ? { holds: true as const } : {}),
   };

@@ -1,7 +1,7 @@
 // V112c (decision 1167), V119: what was just said, on the wires of one side of the spine, in one
-// row. Each as near its port as the others let it, in the ports' order, `CHIP_APART` apart, inside
-// the row; when they do not fit, they fold to their icon — the faded first, then the oldest, holds
-// last — and the newest keeps its words (cut to the room left as a last resort).
+// row. Each as near its line as the others let it, in the lines' order, `CHIP_APART` apart, inside
+// the row; when they do not fit, they fold to their icon — the faded first, then the oldest — and
+// the newest keeps its words (cut to the room left as a last resort).
 import { describe, expect, it } from 'vitest';
 import {
   CHIP_APART,
@@ -19,8 +19,7 @@ const chip = (key: string, anchor: number, over: Partial<ChipIn> = {}): ChipIn =
   anchor,
   words: 'Check passed',
   age: '12 s',
-  newest: `2026-11-15T15:17:${String(10 + key.charCodeAt(0) - 97).padStart(2, '0')}.000Z`,
-  holds: false,
+  at: `2026-11-15T15:17:${String(10 + key.charCodeAt(0) - 97).padStart(2, '0')}.000Z`,
   faded: false,
   ...over,
 });
@@ -73,7 +72,7 @@ describe('a chip’s width', () => {
 });
 
 describe('a row of chips', () => {
-  it('puts each chip on its port when they have room', () => {
+  it('puts each chip on its line when they have room', () => {
     const r = row([chip('a', 100), chip('b', 340)]);
     const placed = packChips(r);
     expect(placed.map((p) => [p.key, p.x, p.folded])).toEqual([
@@ -83,13 +82,13 @@ describe('a row of chips', () => {
     expect(placed.every((p) => p.y === 300)).toBe(true);
   });
 
-  it('spreads chips whose ports are 6 px apart, in their ports’ order, around them', () => {
+  it('spreads chips whose lines are 6 px apart, in their lines’ order, around them', () => {
     const r = row([chip('b', 266), chip('a', 260)]);
     const placed = packChips(r);
     expect(problems(placed, r)).toEqual([]);
     const [a, b] = ['a', 'b'].map((k) => placed.find((p) => p.key === k)!);
     expect(a!.x).toBeLessThan(b!.x);
-    // As near their ports as the other lets each: their centre stays the ports'.
+    // As near their lines as the other lets each: their centre stays the lines'.
     expect((a!.x + b!.x) / 2).toBeCloseTo(263, 0);
   });
 
@@ -98,7 +97,7 @@ describe('a row of chips', () => {
     expect(problems(packChips(r), r)).toEqual([]);
   });
 
-  it('folds the faded first, then the oldest; holds last; the newest keeps its words', () => {
+  it('folds the faded first, then the oldest; the newest keeps its words', () => {
     const words = 'Review passed: no defect proven';
     const w = chipWidth(words, '12 s');
     // Room for one with its words beside four icons, not two.
@@ -106,11 +105,11 @@ describe('a row of chips', () => {
     expect(one + w - CHIP_FOLDED).toBeGreaterThan(one + 20);
     const r = row(
       [
-        chip('a', 45, { words, newest: '2026-11-15T15:17:01.000Z', faded: true }),
-        chip('b', 63, { words, newest: '2026-11-15T15:17:30.000Z' }),
-        chip('c', 69, { words, newest: '2026-11-15T15:16:00.000Z', holds: true }),
-        chip('d', 75, { words, newest: '2026-11-15T15:17:20.000Z' }),
-        chip('e', 215, { words, newest: '2026-11-15T15:17:36.000Z' }),
+        chip('a', 45, { words, at: '2026-11-15T15:17:01.000Z', faded: true }),
+        chip('b', 63, { words, at: '2026-11-15T15:17:30.000Z' }),
+        chip('c', 69, { words, at: '2026-11-15T15:16:00.000Z' }),
+        chip('d', 75, { words, at: '2026-11-15T15:17:20.000Z' }),
+        chip('e', 215, { words, at: '2026-11-15T15:17:36.000Z' }),
       ],
       0,
       one + 10,
@@ -121,17 +120,17 @@ describe('a row of chips', () => {
     expect(folded).toEqual({ a: true, b: true, c: true, d: true, e: false });
     const wider = row(r.chips, 0, 3 * w + 2 * CHIP_FOLDED + 4 * CHIP_APART + 10);
     const more = Object.fromEntries(packChips(wider).map((p) => [p.key, p.folded]));
-    // Room for three: the faded and the oldest that holds nothing fold, the hold keeps its words.
-    expect(more).toEqual({ a: true, b: false, c: false, d: true, e: false });
+    // Room for three: the faded folds, though another is older, then the oldest.
+    expect(more).toEqual({ a: true, b: false, c: true, d: false, e: false });
   });
 
   it('cuts the newest’s words to the room left when nothing else can fold', () => {
     const r = row(
       [
-        chip('a', 100, { newest: '2026-11-15T15:17:01.000Z' }),
+        chip('a', 100, { at: '2026-11-15T15:17:01.000Z' }),
         chip('b', 120, {
           words: 'Review passed: no defect proven',
-          newest: '2026-11-15T15:17:30.000Z',
+          at: '2026-11-15T15:17:30.000Z',
         }),
       ],
       0,

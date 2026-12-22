@@ -130,7 +130,10 @@ export interface LiveRoute<P extends string = string, S extends string = string>
   /** Each end and the way a wire arrives there (degrees, 0 to the right, 90 down). */
   start: { x: number; y: number; angle: number };
   end: { x: number; y: number; angle: number };
-  /** Where what is said on it stands: on it, in a row with others, inside `from`–`to`. */
+  /**
+   * Where what is said on it stands: on it, in a row with others, inside `from`–`to`. A group's
+   * route: at its participant, where all its side's are one line, so one place for all of them.
+   */
   label: { row: string; x: number; y: number; from: number; to: number };
 }
 
@@ -190,9 +193,15 @@ const BESIDE = 108;
 const WORDS_CLEAR = 18;
 const CARD_CLEAR = 37;
 
-/** Two lines side by side; two over the discs, which carry words, the first this far over them. */
+/** A line ends this far from its participant's disc. */
+const TIP_GAP = 6;
+/** What is said on a line stands this far from its participant, or half way to where it turns. */
+const SAID = 26;
+/** What is said and the line beside it: half its line's height, and a little air. */
+const SAID_CLEAR = 13;
+/** Two lines side by side; two over the discs, the first over what is said at them. */
 const PITCH = 9;
-const OVER = 22;
+const OVER = 54;
 const OVER_PITCH = 18;
 /** Where lines stand in the 18 px between two rows, and between two columns. */
 const IN_ROW_GAP = [9, 5.5, 12.5, 2];
@@ -203,8 +212,6 @@ const PORT = 24;
 const STRAIGHT = 14;
 /** A corner's radius. */
 const CORNER = 10;
-/** What is said on a route stands this far from its card, or half way to its line. */
-const LABEL = 26;
 
 /** A line on half a pixel: 1.5 px drawn even. */
 const half = (v: number) => Math.floor(v) + 0.5;
@@ -416,6 +423,8 @@ export function liveLayout<P extends string, S extends string>(
   const wired = new Set<string>(spec.wired);
   const reached = new Set<string>(input.wires.flatMap((w) => [w.from, w.to]));
   const hidden = (name: P) => wired.has(name) && !reached.has(name);
+  /** Where a line from below ends: under a participant's words. */
+  const foot = y + words + 4;
   const participants = {} as Record<P, LiveParticipantBox>;
   order.forEach((name, i) => {
     const x = xs[i]!;
@@ -434,8 +443,8 @@ export function liveLayout<P extends string, S extends string>(
       r,
       words: beside ? (xs[seenNext] ?? width) - DISC - (x + r) : room - 6,
       beside,
-      top: y - r - 6,
-      bottom: beside ? y + r + 6 : y + words + 4,
+      top: y - r - TIP_GAP,
+      bottom: beside ? y + r + TIP_GAP : foot,
       ...(hidden(name) ? { hidden: true as const } : {}),
     };
   });
@@ -562,17 +571,25 @@ export function liveLayout<P extends string, S extends string>(
     above: Math.round((edge.above + y - DISC) / 2),
     below: Math.round((between + words + WORDS_CLEAR + edge.below) / 2),
   };
+  /** The row of what is said at the participants, over their discs and under their words. */
+  const top = y - DISC - TIP_GAP;
+  const row = {
+    above: top - Math.round(Math.min(SAID, (top - middle.above) / 2)),
+    below: foot + Math.round(Math.min(SAID, (middle.below - foot) / 2)),
+  };
   // Each participant's line: the middle one first, then from it away from the cards and back, by
-  // turns, as far as the cards and what stands on the spine let them; then between those.
+  // turns, as far as the cards and what is said at the spine let them; then between those; then,
+  // where that is too few, through what is said, which stands over them.
   const steps = Array.from({ length: 41 }, (_, i) => (i % 2 ? (i + 1) / 2 : -i / 2));
   const linesOf = (side: LiveSide) => {
     const at = (k: number) => half(middle[side] + (side === 'above' ? k : -k) * PITCH);
-    const fits = (v: number) =>
-      side === 'above'
-        ? v - edge.above >= 24 && v <= y - DISC - OVER - PITCH + 1
-        : edge.below - v >= 24 && v >= y + words + 6;
+    const off = (v: number) => (side === 'above' ? v - edge.above : edge.below - v);
+    const clear = (v: number) =>
+      side === 'above' ? v <= y - DISC - OVER - PITCH + 1 : v >= row.below + SAID_CLEAR;
+    const fits = (v: number) => (side === 'above' ? v <= y - DISC - PITCH : v >= foot + 2);
     const between = steps.slice(1).map((k) => k - 0.5 * Math.sign(k));
-    return [at(0), ...[...steps.slice(1), ...between].map(at).filter(fits)];
+    const all = [...steps.slice(1), ...between].map(at).filter((v) => off(v) >= 24);
+    return [at(0), ...all.filter(clear), ...all.filter((v) => fits(v) && !clear(v))];
   };
   const lines = { above: linesOf('above'), below: linesOf('below') };
   for (const side of ['above', 'below'] as const) {
@@ -627,13 +644,11 @@ export function liveLayout<P extends string, S extends string>(
     const k = ports.get(a.key)!;
     const px = half(g.x + g.width / 2 + k * PORT);
     const from = side === 'above' ? g.y + g.height : g.y;
-    const label = (x: number) => ({
-      row: side,
-      x,
-      y: edge[side] + dir * Math.round(Math.min(LABEL, Math.abs(middle[side] - edge[side]) / 2)),
-      from: SIDE,
-      to: width - SIDE,
-    });
+    // The core's words stand beside it: what is said to it from below, right under its disc.
+    const label =
+      side === 'below' && to.beside
+        ? { row: `${side} ${a.to}`, x: tx, y: to.bottom + SAID, from: SIDE, to: width - SIDE }
+        : { row: side, x: tx, y: row[side], from: SIDE, to: width - SIDE };
     // The row by the spine: out of the card, along the line, into the participant.
     if (from === edge[side]) {
       const x = k === 0 && Math.abs(px - tx) <= STRAIGHT ? tx : px;
@@ -642,7 +657,7 @@ export function liveLayout<P extends string, S extends string>(
       return {
         ask: a,
         points,
-        label: label(x),
+        label,
         joins: x === tx ? 'straight' : x < tx ? 'left' : 'right',
       };
     }
@@ -656,7 +671,7 @@ export function liveLayout<P extends string, S extends string>(
     return {
       ask: a,
       points: gx === tx ? [...out, end] : [...out, { x: gx, y: at }, { x: tx, y: at }, end],
-      label: label(gx),
+      label,
       joins: gx === tx ? 'straight' : gx < tx ? 'left' : 'right',
     };
   };
@@ -674,8 +689,8 @@ export function liveLayout<P extends string, S extends string>(
       return {
         ask: a,
         points: [
-          { x: x1 + 6, y: half(y) },
-          { x: x2 - 6, y: half(y) },
+          { x: x1 + TIP_GAP, y: half(y) },
+          { x: x2 - TIP_GAP, y: half(y) },
         ],
         label: {
           row: a.key,

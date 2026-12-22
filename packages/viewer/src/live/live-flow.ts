@@ -7,7 +7,7 @@
 import type { HiveIcon } from '@symbiote/core';
 import { ageWords, livePhase } from './live-age.js';
 import { CHIP_FOLDED, packChips, type ChipPlaced, type ChipRow } from './live-chips.js';
-import { ownPath, type LiveLayout, type LiveRoute, type Point } from './live-layout.js';
+import { ownPath, rounded, type LiveLayout, type LiveRoute, type Point } from './live-layout.js';
 import type {
   LiveGroupWords,
   LiveParticipantWords,
@@ -250,8 +250,8 @@ const newestOf = <W extends { at: string; id: string }>(wires: readonly W[]) =>
 
 /**
  * The edges: one a route, its newest wire's tone, phase and arrow, its wires' pulses, and what was
- * just said on it. What holds is on its card or its participant already (V119): no words on its
- * line, but over it (the hover card).
+ * just said on it, the last at its place. What holds is on its card or its participant already
+ * (V119): no words on its line, but over it (the hover card).
  */
 export function liveEdges<P extends string, S extends string>(
   layout: LiveLayout<P, S>,
@@ -260,9 +260,9 @@ export function liveEdges<P extends string, S extends string>(
   size = 13,
 ): LiveEdge[] {
   const byId = new Map(wires.map((w) => [w.id, w]));
-  const rows = new Map<string, ChipRow>();
   const edges: LiveEdge[] = [];
-  const said = new Map<string, Omit<LiveChip, keyof ChipPlaced>>();
+  // What was said last at each place: the lines into a participant are one line there (V119).
+  const said = new Map<string, { route: LiveRoute<P, S>; wire: LiveWireIn<P | S> }>();
   for (const route of layout.routes) {
     const live = route.wires.flatMap((id) => {
       const w = byId.get(id);
@@ -301,31 +301,41 @@ export function liveEdges<P extends string, S extends string>(
     const passing = newestOf(live.filter((w) => !w.holds));
     const { label } = route;
     if (!passing || label.to - label.from < CHIP_FOLDED) continue;
-    const faded = livePhase(passing, now) === 'faded';
-    const row = rows.get(label.row) ?? { key: label.row, ...label, chips: [] };
-    const words = passing.short ?? passing.words;
-    row.chips.push({
-      key: route.key,
-      anchor: label.x,
-      words,
-      age: ageWords(passing.at, now),
-      newest: passing.at,
-      holds: false,
-      faded,
-    });
-    rows.set(label.row, row);
-    const { icon, at } = passing;
-    said.set(route.key, { words, icon, tone: TONE[passing.tone], at, faded });
+    const place = `${label.row} ${label.x}`;
+    const before = said.get(place);
+    if (!before || newestOf([before.wire, passing]) === passing)
+      said.set(place, { route, wire: passing });
   }
   joinLines(layout.routes, edges);
+  const rows = new Map<string, ChipRow>();
+  const chips = new Map<string, Omit<LiveChip, keyof ChipPlaced>>();
+  for (const { route, wire } of said.values()) {
+    const { key, label } = route;
+    const { icon, at } = wire;
+    const faded = livePhase(wire, now) === 'faded';
+    const words = wire.short ?? wire.words;
+    const row = rows.get(label.row) ?? { key: label.row, ...label, chips: [] };
+    row.chips.push({ key, anchor: label.x, words, age: ageWords(at, now), at, faded });
+    rows.set(label.row, row);
+    chips.set(key, { words, icon, tone: TONE[wire.tone], at, faded });
+  }
   const placed = new Map(
     [...rows.values()].flatMap((row) => packChips(row, size)).map((c) => [c.key, c]),
   );
   for (const edge of edges) {
     const at = placed.get(edge.id.slice(2));
-    if (at) edge.data.chip = { ...at, ...said.get(at.key)! };
+    if (at) edge.data.chip = { ...at, ...chips.get(at.key)! };
   }
   return edges;
+}
+
+/** A line as it comes to a participant: a group's route whole, half of one over the discs. */
+interface Coming {
+  route: LiveRoute;
+  edge: LiveEdge;
+  line: Pick<LiveRoute, 'points' | 'joined' | 'path'>;
+  /** Its newest wire arrives there: it has a tip. */
+  arrives: boolean;
 }
 
 /**
@@ -335,28 +345,48 @@ export function liveEdges<P extends string, S extends string>(
  * with it. The others draw their own part, up to that line.
  */
 function joinLines(routes: readonly LiveRoute[], edges: readonly LiveEdge[]): void {
-  const byEnd = new Map<string, { route: LiveRoute; edge: LiveEdge }[]>();
+  const byEnd = new Map<string, Coming[]>();
+  const comes = (coming: Coming) => {
+    const { x, y } = coming.line.points.at(-1)!;
+    byEnd.set(`${x} ${y}`, [...(byEnd.get(`${x} ${y}`) ?? []), coming]);
+  };
   routes.forEach((route, i) => {
-    if (route.kind !== 'group') return;
-    const end = `${route.end.x} ${route.end.y}`;
-    byEnd.set(end, [...(byEnd.get(end) ?? []), { route, edge: edges[i]! }]);
+    const edge = edges[i]!;
+    const arrives = (end: 'start' | 'end') => edge.data.arrow === end;
+    if (route.kind === 'group') return comes({ route, edge, line: route, arrives: arrives('end') });
+    // Over the discs it comes to two; along the spine's line, between two discs, it is alone.
+    const [first, up, down, last] = route.points;
+    if (!first || !up || !down || !last) return;
+    const middle = { x: (up.x + down.x) / 2, y: up.y };
+    for (const [end, points] of [
+      ['start', [middle, up, first]],
+      ['end', [middle, down, last]],
+    ] as const) {
+      const line = { points: [...points], path: rounded(points).path };
+      comes({ route, edge, line, arrives: arrives(end) });
+    }
   });
+  /** What each draws of its line, where that is not all of it: one part an end. */
+  const own = new Map<LiveEdge, { drawn: string[]; all: boolean }>();
   for (const joined of byEnd.values()) {
-    const drawn: LiveRoute[] = [];
+    const drawn: Coming['line'][] = [];
     let tip = false;
     joined.sort(
       (p, q) =>
         q.edge.zIndex - p.edge.zIndex ||
-        Number(q.edge.data.arrow === 'end') - Number(p.edge.data.arrow === 'end') ||
+        Number(q.arrives) - Number(p.arrives) ||
         (p.route.newest ?? '').localeCompare(q.route.newest ?? '') ||
         p.route.key.localeCompare(q.route.key),
     );
-    for (const { route, edge } of joined) {
-      edge.data.trace = ownPath(route, drawn);
-      drawn.push(route);
-      if (edge.data.arrow !== 'end') continue;
+    for (const { edge, line, arrives } of joined) {
+      const path = ownPath(line, drawn);
+      const part = own.get(edge) ?? { drawn: [], all: true };
+      own.set(edge, { drawn: [...part.drawn, path], all: part.all && path === line.path });
+      drawn.push(line);
+      if (!arrives) continue;
       if (tip) edge.data.tipped = true;
       tip = true;
     }
   }
+  for (const [edge, { drawn, all }] of own) if (!all) edge.data.trace = drawn.join('');
 }

@@ -188,8 +188,8 @@
         },
         "label": {
           "row": "below",
-          "x": 183.5,
-          "y": 639,
+          "x": 520.5,
+          "y": 530,
           "from": 24,
           "to": 1016
         }
@@ -665,8 +665,8 @@
         ],
         "chip": {
           "key": "feature/hive-pull-requests hive",
-          "x": 183.5,
-          "y": 639,
+          "x": 520.5,
+          "y": 530,
           "width": 96,
           "folded": false,
           "words": "Stopped",

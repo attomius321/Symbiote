@@ -573,14 +573,28 @@ export function liveParticipants(input: {
   ) as Record<LiveShared, LiveParticipantWords>;
 }
 
-/** What the line leaves out of what was said: its card or its hover card has it (V119). */
-const REST =
-  /( from its brief|(?<=^Queued to land) in .+|(?<=^Landed in [^,]+), pushed| by (a )?failing tests?| with a report|(?<=^Spent \S+) of .+)$/;
+/**
+ * What a line says of what was said (V119), the first that fits: at its participant, whose name says
+ * where, so what happened alone; its card, its hover card and the details have the rest.
+ */
+const SHORT: readonly (readonly [RegExp, string])[] = [
+  [/^Started (from its brief|its writer)$/, 'Started it'],
+  [/^Started its (writer|rounds) again$/, 'Started it again'],
+  [/^Paused\b.*$/, 'Paused it'],
+  [/^(Queued|Landed|Answered)\b.*$/, '$1'],
+  [/^(\d+ defects? proven)\b.*$/, '$1'],
+  [/^(Spent \S+) of .+$/, '$1'],
+  [/^Opened its request$/, 'Request opened'],
+  [/^Updated its request$/, 'Request updated'],
+  [/^Its request was (merged|closed)$/, 'Request $1'],
+  // "Check failed: pnpm test"; "#14: classification failed" has its issue first.
+  [/^([^#:]+):.*$/, '$1'],
+];
 
 /**
  * A hand-off in Live's words (V119), from the record's (core's `hive-words.ts`): its commit and its
  * reason in a sentence, where the feed sets a dot between them; and `short`, what its line says of
- * it: what happened, not why — `Review passed`, `Pushed 97ea058`.
+ * it: `Review passed`, `Pushed`.
  */
 export function wireSaid(wire: LiveWire): LiveWireIn<LiveEnd> {
   const [what = '', detail] = wire.words
@@ -593,13 +607,8 @@ export function wireSaid(wire: LiveWire): LiveWireIn<LiveEnd> {
     : verb
       ? `${what.slice(0, -verb.length)}of ${detail} ${verb}`
       : `${what}${what === 'Pushed' ? '' : ','} ${detail}`;
-  // "Check failed: pnpm test"; "#14: classification failed" has its issue first.
   const letIn = wire.kind === 'let-in' ? what.split(', ').length : 0;
-  const said =
-    letIn > 1
-      ? `${letIn} let in`
-      : what === 'Pushed'
-        ? words
-        : what.replace(/(?<=^[^#:]+):.*$/, '').replace(REST, '');
-  return { ...wire, words, ...(said !== words ? { short: said } : {}) };
+  const fits = SHORT.find(([pattern]) => pattern.test(what));
+  const short = letIn > 1 ? `${letIn} let in` : fits ? what.replace(...fits) : what;
+  return { ...wire, words, ...(short !== words ? { short } : {}) };
 }

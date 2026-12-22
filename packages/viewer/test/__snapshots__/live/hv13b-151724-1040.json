@@ -231,8 +231,8 @@
         },
         "label": {
           "row": "above",
-          "x": 207.5,
-          "y": 209,
+          "x": 961.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -286,8 +286,8 @@
         },
         "label": {
           "row": "above",
-          "x": 183.5,
-          "y": 209,
+          "x": 520.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -338,8 +338,8 @@
         },
         "label": {
           "row": "above",
-          "x": 159.5,
-          "y": 209,
+          "x": 189.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -390,8 +390,8 @@
         },
         "label": {
           "row": "above",
-          "x": 231.5,
-          "y": 209,
+          "x": 630.5,
+          "y": 360,
           "from": 24,
           "to": 1016
         }
@@ -1114,11 +1114,11 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span forge",
-          "x": 337,
-          "y": 209,
-          "width": 148,
+          "x": 961.5,
+          "y": 360,
+          "width": 91,
           "folded": false,
-          "words": "Pushed 97ea058",
+          "words": "Pushed",
           "icon": "push",
           "tone": "muted",
           "at": "2026-11-15T15:17:13.796Z",
@@ -1171,8 +1171,8 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span hive",
-          "x": 187.5,
-          "y": 209,
+          "x": 508.75,
+          "y": 360,
           "width": 135,
           "folded": false,
           "words": "Review started",
@@ -1216,11 +1216,11 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span issues",
-          "x": 68,
-          "y": 209,
-          "width": 88,
+          "x": 189.5,
+          "y": 360,
+          "width": 98,
           "folded": false,
-          "words": "Started",
+          "words": "Started it",
           "icon": "start",
           "tone": "muted",
           "at": "2026-11-15T15:16:47.983Z",
@@ -1261,8 +1261,8 @@
         ],
         "chip": {
           "key": "fix/13-clock-of-a-negative-span limits",
-          "x": 477,
-          "y": 209,
+          "x": 642.25,
+          "y": 360,
           "width": 116,
           "folded": false,
           "words": "Spent $0.01",
