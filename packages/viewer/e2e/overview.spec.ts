@@ -236,7 +236,7 @@ test("normal mode's page: what waits with its words, and what goes on beside it"
   await expect(waits).toHaveCount(4);
   await expect(beside).toHaveCount(0);
   await overview(page)
-    .getByRole('button', { name: /^Show what goes on/ })
+    .getByRole('button', { name: /^Show the inspector/ })
     .click();
   await expect(beside).toBeVisible();
 

@@ -98,16 +98,13 @@ export function useInspector(
 /** The toolbar's last button (`PageHead`'s `end`): hides the inspector and shows it. */
 export function InspectorButton({
   state,
-  what = 'the inspector',
   disabled = false,
 }: {
   state: InspectorState;
-  /** What it holds, where that has a name of its own: "the details". */
-  what?: string;
   /** What is picked has nothing to show in it: the button keeps its place, grey. */
   disabled?: boolean;
 }) {
-  const label = `${state.shown ? 'Hide' : 'Show'} ${what}`;
+  const label = state.shown ? 'Hide the inspector' : 'Show the inspector';
   useCommands('window', [
     {
       label: titleCase(label),

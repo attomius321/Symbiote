@@ -174,6 +174,24 @@ async function expectPage(page: Page, name: string, path: string, panes: readonl
     expectFrame(await frame(page), `${name} at ${width}`, panes);
     if (width === SIZES[0][0]) await expectCorners(page, name);
   }
+  await expectNarrowCorners(page, name);
+  const [width, height] = SIZES[1];
+  await page.setViewportSize({ width, height });
+}
+
+/** With no room for them, the sidebar and the inspector open over the page: both, and what is under. */
+async function expectNarrowCorners(page: Page, name: string) {
+  await page.setViewportSize({ width: 860, height: 760 });
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await expect(page.locator('.shell.drawer-open > .sidenav:not([hidden])')).toBeVisible();
+  expect.soft(await squareCorners(page), `${name}, the sidebar over it: its corners`).toEqual([]);
+  await page.keyboard.press('Escape');
+  const inspector = page.getByRole('button', { name: 'Show the inspector' });
+  if ((await inspector.count()) === 0 || !(await inspector.isEnabled())) return;
+  await inspector.click();
+  await expect(page.getByRole('button', { name: 'Hide the inspector' })).toBeVisible();
+  expect.soft(await squareCorners(page), `${name}, its inspector over it: its corners`).toEqual([]);
+  await page.keyboard.press(']');
 }
 
 const HEADERS = { 'content-type': 'application/json', 'x-symbiote': '1' };

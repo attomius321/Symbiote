@@ -291,14 +291,16 @@ const inside = (name: Inside, title: string, also: string): FindRow => ({
   act: { inside: name },
 });
 
-function commandRows({ window, commands }: FindRead): FindRow[] {
+function commandRows({ window, commands, hive }: FindRead): FindRow[] {
   const now = (actions: readonly MenuAction[]) =>
     actions.filter((action) => !action.disabled).map(command);
+  // The sidebar's before the inspector's, as they stand and as their keys do: "[" and "]".
+  const sides = [...window].sort((a, b) => ((a.keys ?? '') < (b.keys ?? '') ? -1 : 1));
   return [
     {
       id: 'command:start',
-      title: 'New Workspace',
-      also: 'start create agent branch',
+      title: hive ? 'New Goal' : 'New Workspace',
+      also: `start create agent branch${hive ? ' workspace' : ''}`,
       keys: 'n',
       sign: 'start',
       act: { go: hrefOf({ page: 'start' }) },
@@ -306,7 +308,7 @@ function commandRows({ window, commands }: FindRead): FindRow[] {
     inside('background', 'Background…', 'picture wallpaper glass look'),
     inside('theme', 'Theme…', 'dark light auto look'),
     inside('accent', 'Accent Colour…', 'color look'),
-    ...now(window),
+    ...now(sides),
     ...now(commands),
   ];
 }

@@ -340,7 +340,7 @@ test('a narrow window: the first card whole, the toolbar whole, the sidebar over
   // The toolbar has every control still, inside the window.
   const head = page.locator('.live-head');
   expect(await head.evaluate((f) => f.scrollWidth - f.clientWidth)).toBeLessThanOrEqual(1);
-  for (const name of ['Zoom in', 'Zoom out', 'Show all of it', 'New Goal', 'Show the details'])
+  for (const name of ['Zoom in', 'Zoom out', 'Show all of it', 'New Goal', 'Show the inspector'])
     await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   // The sidebar, over the page, lists it.
   await page.getByRole('button', { name: 'Show the sidebar' }).click();

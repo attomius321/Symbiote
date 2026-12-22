@@ -43,7 +43,8 @@
 }
 
 /* What stands in a corner of the window has that corner: the sidebar at the left, the toolbar at the
-   top right, the last pane under it; with no sidebar the toolbar and the first pane at the left. The
+   top right, the last pane under it, and with it the pane that an inspector is open over; with no
+   sidebar the toolbar and the first pane at the left. The
    window is not clipped as a whole: drawn by the processor, a terminal that scrolls took 70 % of a
    core that way, and takes 31 (e2e/corners.ts looks at the corners' pixels on every page). */
 :root[data-frame='own'][data-window='normal'] .sidenav {
@@ -52,11 +53,14 @@
 
 :root[data-frame='own'][data-window='normal'] .page-head,
 :root[data-frame='own'][data-window='normal'] .page.under > .page-head::before,
-:root[data-frame='own'][data-window='normal'] .page.under > .panes > :last-child {
+:root[data-frame='own'][data-window='normal']
+  .page.under
+  > .panes
+  > :is(:last-child, :has(+ .inspector.floats)) {
   border-top-right-radius: var(--frame-radius);
 }
 
-:root[data-frame='own'][data-window='normal'] .panes > :last-child {
+:root[data-frame='own'][data-window='normal'] .panes > :is(:last-child, :has(+ .inspector.floats)) {
   border-bottom-right-radius: var(--frame-radius);
 }
 

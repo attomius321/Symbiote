@@ -58,10 +58,18 @@
   min-height: 0;
   overflow: hidden;
   border-left: 1px solid var(--line-side);
-  /* In the window's corner, as the pane it is in. */
-  border-bottom-right-radius: inherit;
   background: var(--inspector);
   container: git-details / inline-size;
+}
+
+/* What stands in the window's corners has them, as the pane it is in (shell/frame.css). */
+.commits-main > :last-child {
+  border-bottom-right-radius: inherit;
+}
+
+.commits-main:not(.below) > :first-child,
+.commits-main.below > :last-child {
+  border-bottom-left-radius: inherit;
 }
 
 /* Under them: a pane of the page, 252 px high as drawn, a third of a tall window; the commits keep
@@ -107,6 +115,14 @@
 
   .commits-main > .resizer {
     display: none;
+  }
+
+  .commits-main > :first-child:not(:last-child) {
+    border-bottom-left-radius: 0;
+  }
+
+  .commits-main > :last-child {
+    border-bottom-left-radius: inherit;
   }
 }
 

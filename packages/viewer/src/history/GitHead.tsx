@@ -101,7 +101,7 @@ export function GitHead({
           />
         </>
       }
-      end={<InspectorButton state={details} what="the details" />}
+      end={<InspectorButton state={details} />}
     />
   );
 }

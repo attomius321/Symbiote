@@ -133,7 +133,7 @@ export function HiveOverview() {
             </button>
           </>
         }
-        end={<InspectorButton state={side} what="the day" />}
+        end={<InspectorButton state={side} />}
       />
       <div className="panes">
         <section className="pane" aria-label="Hive’s work">

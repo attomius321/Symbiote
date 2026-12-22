@@ -155,7 +155,7 @@ function Frame<P extends string, S extends string, C extends P>({
             {actions}
           </>
         }
-        end={<InspectorButton state={inspector} what="the details" />}
+        end={<InspectorButton state={inspector} />}
       />
       <div className="panes">
         <section className="pane" aria-label={label}>

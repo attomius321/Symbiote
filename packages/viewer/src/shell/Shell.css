@@ -52,7 +52,7 @@
   display: flex;
   width: min(400px, 85vw);
   background: var(--side-ground);
-  box-shadow: var(--shadow-floating);
+  box-shadow: 14px 0 30px -14px var(--side-shade);
 }
 
 .shell-scrim {

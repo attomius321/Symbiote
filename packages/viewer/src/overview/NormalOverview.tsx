@@ -102,7 +102,7 @@ export function NormalOverview() {
             )}
           </>
         }
-        end={!quiet && <InspectorButton state={side} what="what goes on" />}
+        end={!quiet && <InspectorButton state={side} />}
       />
       <div className="panes">
         <section className="pane" aria-label="Waiting for you">

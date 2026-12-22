@@ -254,7 +254,7 @@ for (const theme of THEMES) {
         id: 'a1',
         tool: 'clean_up',
         words: 'Clean up 2 workspaces',
-        by: { kind: 'nucleus' },
+        by: { via: 'nucleus' },
         at: minutes(-1),
         until: minutes(9),
         items,

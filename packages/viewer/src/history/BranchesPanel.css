@@ -126,6 +126,6 @@
     z-index: 5;
     max-width: calc(100% - 32px);
     background: var(--ground);
-    box-shadow: var(--shadow-floating);
+    box-shadow: 14px 0 30px -14px var(--side-shade);
   }
 }

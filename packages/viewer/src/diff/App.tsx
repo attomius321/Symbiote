@@ -640,14 +640,7 @@ export function App() {
             )}
           </>
         }
-        end={
-          ready && (
-            <InspectorButton
-              state={inspector}
-              what={page === 'graph' && selected ? 'its details' : 'this change’s facts'}
-            />
-          )
-        }
+        end={ready && <InspectorButton state={inspector} />}
       />
       {ready && (
         <Sidebar

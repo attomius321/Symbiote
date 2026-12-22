@@ -307,7 +307,7 @@ test('] hides the numbers, for the next visit too, and a tile then says its own'
   await page.reload();
   await expect(tile(page, 'app/big.ts')).toBeVisible();
   await expect(numbers).toHaveCount(0);
-  await page.getByRole('button', { name: 'Show the numbers' }).click();
+  await page.getByRole('button', { name: 'Show the inspector' }).click();
   await expect(numbers).toBeVisible();
 });
 
@@ -348,7 +348,7 @@ test('the toolbar: the title, what is counted under it, the views at the right',
     const { x, y } = words.getBoundingClientRect();
     return { x, y };
   });
-  const toggle = await box(page.getByRole('button', { name: 'Hide the numbers' }));
+  const toggle = await box(page.getByRole('button', { name: 'Hide the inspector' }));
   const colour = await box(page.getByRole('group', { name: 'Colour' }));
   expect(Math.round(title.x - main.x)).toBe(16);
   expect(Math.round(line.x - main.x)).toBe(16);

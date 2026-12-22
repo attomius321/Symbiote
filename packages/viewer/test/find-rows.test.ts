@@ -318,8 +318,24 @@ describe('before a word is typed', () => {
     ]);
   });
 
+  it('in Hive mode the first command starts a goal, as Hive’s own button says', () => {
+    const [commands] = findRows('', read({ hive: true }));
+    expect(commands!.rows[0]).toMatchObject({
+      title: 'New Goal',
+      keys: 'n',
+      act: { go: '/start' },
+    });
+    for (const typed of ['goal', 'new', 'workspace'])
+      expect(said(typed, { hive: true }).flat()).toContain('New Goal');
+    expect(said('goal').flat()).not.toContain('New Goal');
+  });
+
   it('nothing waits: the commands alone, the window’s before the page’s', () => {
-    const window = [{ label: 'Hide the Sidebar', keys: '[', onSelect: () => {} }];
+    // The inspector's button may be on the page before the sidebar's: they come as they stand.
+    const window = [
+      { label: 'Hide the Inspector', keys: ']', onSelect: () => {} },
+      { label: 'Hide the Sidebar', keys: '[', onSelect: () => {} },
+    ];
     const commands = [{ label: 'Open in VS Code', onSelect: () => {} }];
     expect(said('', { list: listOf(STOCK), window, commands })).toEqual([
       [
@@ -329,6 +345,7 @@ describe('before a word is typed', () => {
         'Theme…',
         'Accent Colour…',
         'Hide the Sidebar',
+        'Hide the Inspector',
         'Open in VS Code',
       ],
     ]);

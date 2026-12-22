@@ -205,7 +205,7 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
             </>
           )
         }
-        end={error ? undefined : <InspectorButton state={inspector} what="the numbers" />}
+        end={error ? undefined : <InspectorButton state={inspector} />}
       />
       <div className="panes">
         {map && tree && node ? (
