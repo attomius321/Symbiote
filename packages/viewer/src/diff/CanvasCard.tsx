@@ -1,6 +1,6 @@
 // The Graph page's canvas (V61, V72; V119, decision 1254): its pane, edge to edge, what the change is
 // for over it, what it shows in one menu at its corner; and what stands there without a graph.
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Finding } from '@symbiote/core';
 import type { decorate } from '../graph/flow.js';
 import type { useLayout } from '../graph/useLayout.js';
@@ -142,6 +142,7 @@ export function CanvasCard({
   setTypeReferences,
   findings,
   onPick,
+  under,
 }: {
   state: Extract<State, { status: 'ready' }>;
   /** The commits' and a pull request's words, once read. */
@@ -170,6 +171,8 @@ export function CanvasCard({
   findings: { shown: Finding[]; folds: FindingFold[] };
   /** Picks the symbol the summary names. */
   onPick: (id: string) => void;
+  /** The inspector when it is open over the page (`floats`): the canvas ends at its edge. */
+  under: { width: number | undefined } | null;
 }) {
   const [smallMap, setSmallMap] = useState(() => readStored(MAP_KEY) === 'shown');
   return (
@@ -182,7 +185,13 @@ export function CanvasCard({
         answer={about}
         onPick={onPick}
       />
-      <div className="canvas-stage">
+      <div
+        className="canvas-stage"
+        data-makes-room={under ? '' : undefined}
+        {...(under?.width
+          ? { style: { '--inspector-width': `${under.width}px` } as CSSProperties }
+          : {})}
+      >
         {layout && flowNodes ? (
           <Canvas
             nodes={flowNodes}

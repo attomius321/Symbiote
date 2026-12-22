@@ -399,11 +399,13 @@ export function App() {
       symbolState.resize(width);
     },
   };
-  // No room beside the canvas: a pick opens its details over it.
-  const { ask } = symbolState;
+  // No room beside the canvas: a pick opens its details over it, and they go with it.
+  const { ask, close } = symbolState;
   useEffect(() => {
-    if (selected !== null && page === 'graph') ask();
-  }, [selected, page, ask]);
+    if (page !== 'graph') return;
+    if (selected === null) close();
+    else ask();
+  }, [selected, page, ask, close]);
 
   if (state.status === 'shell') return <Shell repo={state.repo} />;
   // Which window it stands in is not known yet: `symbiote view`'s, or one of its own.
@@ -724,6 +726,7 @@ export function App() {
               setTypeReferences={setTypeReferences}
               findings={findings}
               onPick={setSelected}
+              under={inspector.shown && inspector.floats ? inspector : null}
             />
           </ReactFlowProvider>
         )}

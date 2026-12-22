@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { setShown, showSide } from './review-page.js';
 import { graphPage, serveFixture, type Running } from './symbiote.js';
 
 // Layouts are made in a worker (V8e): the page stays usable while one is made, the canvas keeps
@@ -32,7 +33,7 @@ test('the change list shows while the first layout is made', async ({ page }) =>
   await page.goto(graphPage(symbiote.url));
 
   await expect(page.locator('.layout-pending')).toHaveText('Laying out…');
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await expect(page.locator('.list-item').first()).toBeVisible();
   await expect(symbols(page)).toHaveCount(0);
 
@@ -45,9 +46,8 @@ test('a view laid out before comes back at once', async ({ page }) => {
   await page.goto(graphPage(symbiote.url));
   await expect(symbols(page).first()).toBeVisible();
   const all = await symbols(page).count();
-  const context = page.getByLabel('Unchanged code', { exact: true });
 
-  await context.uncheck();
+  await setShown(page, 'Unchanged code', false);
   await expect.poll(() => symbols(page).count()).toBeLessThan(all);
   await expect(page.locator('.layout-pending')).toHaveCount(0);
 
@@ -59,7 +59,7 @@ test('a view laid out before comes back at once', async ({ page }) => {
       if (document.querySelector('.layout-pending')) flag.pendingSeen = true;
     }).observe(document.body, { childList: true, subtree: true });
   });
-  await context.check();
+  await setShown(page, 'Unchanged code', true);
   await expect(symbols(page)).toHaveCount(all);
   expect(
     await page.evaluate(() => (globalThis as unknown as { pendingSeen: boolean }).pendingSeen),

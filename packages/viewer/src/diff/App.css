@@ -69,6 +69,12 @@
   background: var(--canvas);
 }
 
+/* The details open over the page, in a window with no room for them beside it: what is picked is
+   centred in what shows, its zoom and Show within reach. As wide as `.inspector.floats`. */
+.canvas-stage[data-makes-room] {
+  margin-right: min(var(--inspector-width, 376px), 100% - 60px);
+}
+
 .canvas-stage > .react-flow {
   flex: 1;
   min-height: 0;

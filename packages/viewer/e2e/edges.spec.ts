@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Graph, GraphEdge, GraphNode } from '@symbiote/core';
+import { showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // React Flow checks every edge it is given on every frame of a move (V8c). A generated change
@@ -85,6 +86,14 @@ async function holdDrag(page: Page) {
   await page.mouse.move(pane.x + 90, pane.y + 60, { steps: 6 });
 }
 
+/** Picks `first` in the list and waits for the view to come to it: the whole graph is a map. */
+async function pickFirst(page: Page) {
+  await showSide(page, 'Changes');
+  await page.locator('.list-link', { hasText: 'first' }).click();
+  await expect(page.locator('.panel-title')).toHaveText('first');
+  await expect(page.locator('.react-flow.map')).toHaveCount(0);
+}
+
 const edges = (page: Page, selector = '') => page.locator(`.react-flow__edge${selector}`);
 
 test('on the map, one edge per linked file pair stands for their symbols’ edges', async ({
@@ -127,9 +136,7 @@ test('while the view moves, only the selected symbol’s edges are drawn', async
   expect(await edges(page).count()).toBe(all);
   await page.mouse.up();
 
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  await page.locator('.list-link', { hasText: 'first' }).click();
-  await expect(page.locator('.panel-title')).toHaveText('first');
+  await pickFirst(page);
   const others = edges(page, ':not(.edge-active)');
   await expect.poll(() => others.count()).toBeGreaterThan(0);
 
@@ -157,9 +164,7 @@ test("draws the picked symbol's calls above every node, the pointer passing thro
   page,
 }) => {
   await open(page, manyEdges());
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  await page.locator('.list-link', { hasText: 'first' }).click();
-  await expect(page.locator('.panel-title')).toHaveText('first');
+  await pickFirst(page);
   const raised = edges(page, '.edge-raised');
   await expect.poll(() => raised.count()).toBeGreaterThan(0);
   await expect(edges(page, '.edge-raised:not(.edge-active)')).toHaveCount(0);
