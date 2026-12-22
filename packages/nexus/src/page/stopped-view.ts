@@ -43,9 +43,9 @@ export function stoppedView(
         el(
           'p',
           {},
-          'Start it again here, or run ',
+          'Start it again, or run ',
           el('code', {}, 'symbiote view'),
-          ` in ${where}: this tab shows it as soon as it answers.`,
+          ` in ${where}, and it shows here by itself.`,
         ),
         why &&
           el('p', { class: 'nexus-note failed', role: 'alert' }, failedSign(), el('span', {}, why)),

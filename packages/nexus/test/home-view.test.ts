@@ -150,6 +150,11 @@ describe('view', () => {
       title: 'This folder cannot be shown',
       text: 'Permission denied: /root',
     });
+    // The server says its whole path; the table, as the field has it.
+    const missing = { error: `No such folder: ${HOME}/nowhere` } as unknown as FoldersAnswer;
+    expect(view(state({ query: '~/nowhere/' }), reads(missing)).message).toMatchObject({
+      text: 'No such folder: ~/nowhere',
+    });
   });
 
   it('searches what is known by any part of its path, and says when nothing has it', () => {

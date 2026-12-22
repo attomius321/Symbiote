@@ -1,13 +1,11 @@
-// The projects window's questions, in the viewer's dialog (decisions 542, 928): Stop's and `git
-// init`'s.
-import { el, type Child } from './dom.js';
+// The projects window's questions (decisions 542, 928), as the viewer asks them (its `ConfirmDialog`):
+// Stop's and `git init`'s. Symbiote's mark, the question, what happens; staying at the left with the
+// focus, going on at the right; Escape stays.
+import { el, mark, type Child } from './dom.js';
 import { shownPath, type Row } from './search.js';
 import type { PageState } from './state.js';
 
-/**
- * The question before a Symbiote stops, in the viewer's dialog (its `ConfirmDialog`): staying is
- * the default, Escape stays.
- */
+/** The question before a Symbiote stops. */
 export function confirmStop(name: string): Promise<boolean> {
   return ask({
     question: `Stop ${name}?`,
@@ -16,13 +14,11 @@ export function confirmStop(name: string): Promise<boolean> {
     ],
     stay: 'Keep Running',
     go: 'Stop',
+    danger: true,
   });
 }
 
-/**
- * The question before `git init` (decision 928), as Stop's: Cancel is the default, Escape
- * cancels.
- */
+/** The question before `git init` (decision 928). */
 export function confirmInit(row: Row, state: { known: PageState['known'] }): Promise<boolean> {
   const where = state.known ? shownPath(row.path, state.known.home) : row.path;
   return ask({
@@ -30,40 +26,44 @@ export function confirmInit(row: Row, state: { known: PageState['known'] }): Pro
     detail: [
       'Symbiote runs ',
       el('code', {}, 'git init'),
-      ` in ${where}: it adds a .git folder and nothing else. No commit is made: commit from its Git page to start workspaces. Then it opens.`,
+      ` in ${where}, which adds a .git folder and nothing else. Make its first commit on its Git page, then start workspaces.`,
     ],
     stay: 'Cancel',
-    go: 'Make a Repository',
+    go: 'Run git init',
+    danger: false,
   });
 }
 
-/** A question in the viewer's dialog: `stay` focused, the default; Escape stays. */
 function ask({
   question,
   detail,
   stay,
   go,
+  danger,
 }: {
   question: string;
   detail: Child[];
   stay: string;
   go: string;
+  /** Something is lost: its button in red. */
+  danger: boolean;
 }): Promise<boolean> {
   return new Promise((resolve) => {
-    const keep = el('button', { type: 'button', class: 'button' }, stay);
-    const yes = el('button', { type: 'button', class: 'button ghost' }, go);
+    const keep = el('button', { type: 'button', class: 'button secondary' }, stay);
+    const yes = el('button', { type: 'button', class: danger ? 'button danger' : 'button' }, go);
     const box = el(
       'div',
       {
-        class: 'dialog over',
+        class: 'dialog alert over',
         role: 'alertdialog',
         'aria-modal': 'true',
         'aria-labelledby': 'nexus-ask-question',
         'aria-describedby': 'nexus-ask-detail',
       },
+      mark(),
       el('h2', { id: 'nexus-ask-question' }, question),
       el('p', { id: 'nexus-ask-detail' }, ...detail),
-      el('div', { class: 'dialog-buttons' }, yes, keep),
+      el('div', { class: 'alert-buttons' }, keep, yes),
     );
     const backdrop = el('div', { class: 'dialog-backdrop' }, box);
     const answer = (value: boolean) => {

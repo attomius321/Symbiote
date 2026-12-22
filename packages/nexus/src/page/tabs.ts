@@ -84,7 +84,7 @@ export function checkoutText(tab: Pick<Tab, 'branch' | 'head'>): string {
 /** The tracked files changed and not committed, as git counts them. */
 export function changesText(changed: number): string {
   if (changed === 0) return 'None';
-  return `${changed} ${changed === 1 ? 'file' : 'files'}`;
+  return `${changed.toLocaleString('en')} ${changed === 1 ? 'file' : 'files'}`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

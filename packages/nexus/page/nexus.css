@@ -16,6 +16,11 @@
   min-height: 0;
 }
 
+/* A command in a sentence, in one piece. */
+:is(.nexus, .dialog) code {
+  white-space: nowrap;
+}
+
 .nexus-main > :is(section, .nexus-frames) {
   position: absolute;
   inset: 0;
@@ -48,8 +53,38 @@
   margin: 0 -4px 0 6px;
 }
 
-/* The tabs share the room; many scroll sideways. As tall as the toolbar, and 4 px more to each side,
-   so a focus ring is not cut. */
+/* The tabs share the room; many scroll sideways, faint at the end that has more. As tall as the
+   toolbar, and 4 px more to each side, so a focus ring is not cut. */
+@property --more-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --more-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes nexus-tabs-more {
+  from {
+    --more-right: 28px;
+  }
+
+  12% {
+    --more-left: 28px;
+  }
+
+  88% {
+    --more-right: 28px;
+  }
+
+  to {
+    --more-left: 28px;
+  }
+}
+
 .nexus-tabs {
   display: flex;
   flex: 1;
@@ -60,7 +95,16 @@
   margin: 0 -4px;
   padding: 0 4px;
   overflow: auto hidden;
-  scroll-padding: 0 4px;
+  scroll-padding: 0 28px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--more-left),
+    #000 calc(100% - var(--more-right)),
+    transparent
+  );
+  animation: nexus-tabs-more linear both;
+  animation-timeline: scroll(self inline);
 }
 
 .nexus-tabs::-webkit-scrollbar {
@@ -70,7 +114,7 @@
 .nexus-tab,
 .nexus-tab-box {
   flex: 0 1 210px;
-  min-width: 104px;
+  min-width: 136px;
 }
 
 .nexus-tab {
@@ -108,10 +152,11 @@
   height: 7px;
 }
 
-/* A stopped one: a ring, its word, and its × at the tab's end. */
+/* A stopped one: a ring, its word, and its × at the tab's end; wider by them. */
 .nexus-tab-box {
   display: flex;
   position: relative;
+  flex-basis: 260px;
 }
 
 .nexus-tab-box > .nexus-tab {
@@ -238,6 +283,7 @@
   top: 0;
   z-index: 2;
   height: var(--height-control);
+  padding-top: 1px;
   border-bottom: 1px solid var(--line);
   background: var(--ground);
   color: var(--muted);
@@ -250,14 +296,21 @@
 }
 
 .nexus-head > span {
+  position: relative;
   overflow: hidden;
   padding: 0 10px;
-  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.nexus-head > span + span {
-  border-left: 1px solid var(--line);
-  padding-left: 9px;
+/* A hairline between two columns. */
+.nexus-head > span + span::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 7px) auto auto 0;
+  width: 1px;
+  height: 14px;
+  background: var(--line);
 }
 
 /* A group's name, over its rows' names, in sight while they are. */
@@ -269,7 +322,7 @@
   align-items: center;
   gap: 8px;
   height: 34px;
-  padding: 4px 10px 0 44px;
+  padding: 2px 10px 0 44px;
   background: var(--ground);
   color: var(--muted);
   font-size: var(--size-caption);
@@ -375,7 +428,11 @@
 }
 
 /* Home as a tree (decision 926): 20 px in for each level, a folder's icon under the names above, its
-   chevron before it. */
+   chevron before it; the name has the folder's column too. */
+.nexus-row[aria-level] > .nexus-name {
+  grid-column: span 2;
+}
+
 .nexus-name > .icon {
   width: 17px;
   height: 17px;
@@ -437,23 +494,35 @@
   font-size: var(--size-small);
 }
 
-/* A first run's words, over home's tree. */
+/* A first run's words, over home's tree: Symbiote's mark beside them. */
 .nexus-welcome {
-  max-width: 720px;
-  padding: 22px 16px 20px 44px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 660px);
+  gap: 2px 18px;
+  align-items: start;
+  padding: 24px 16px 22px 24px;
+}
+
+.nexus-welcome > .symbiote-mark {
+  grid-row: 1 / 3;
 }
 
 .nexus-welcome > h2 {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: var(--size-title);
   font-weight: 600;
+  line-height: calc(var(--size-title) + 7px);
 }
 
 .nexus-welcome > p {
   margin: 0;
   color: var(--muted);
   font-size: var(--size-body);
-  line-height: 1.45;
+  line-height: 1.4;
+}
+
+.nothing > .symbiote-mark {
+  margin-bottom: 6px;
 }
 
 /* ---- the inspector: the project picked ---------------------------------------------------------- */
@@ -477,7 +546,7 @@
 .nexus-detail-actions {
   display: flex;
   gap: 8px;
-  margin: 8px 0 14px;
+  margin: 7px 0 14px;
 }
 
 .nexus-detail .fact-list {
@@ -491,7 +560,12 @@
   white-space: normal;
 }
 
-/* The path: each folder of it lists it in the table. */
+/* The path: each folder of it lists it in the table. Its digits as in words: the ones of a column
+   part the letters around a hyphen. */
+.nexus-crumbs {
+  font-variant-numeric: normal;
+}
+
 .nexus-crumb {
   display: inline;
   padding: 0;
@@ -508,11 +582,14 @@
 }
 
 .nexus-note {
-  margin: 0 0 14px;
   color: var(--muted);
   font-size: var(--size-small);
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+.nexus-detail .nexus-note {
+  margin: 0 0 14px;
 }
 
 .nexus-note.failed {
@@ -527,6 +604,10 @@
 }
 
 /* A name in a section: what lies beside the project, its checkouts, a folder's folders. */
+.nexus-detail .section-head {
+  margin-bottom: 8px;
+}
+
 .nexus-file {
   display: flex;
   align-items: center;
@@ -572,12 +653,14 @@
   white-space: nowrap;
 }
 
+/* No project picked: in the middle, level with what the table says (`.nothing`). */
 .nexus-none {
+  display: grid;
+  height: 100%;
   margin: 0;
-  padding: 24px 16px;
+  padding: 24px 16px 84px;
+  place-content: center;
   color: var(--muted);
-  font-size: var(--size-small);
-  text-align: center;
 }
 
 /* ---- a Symbiote's tab ------------------------------------------------------------------------------ */

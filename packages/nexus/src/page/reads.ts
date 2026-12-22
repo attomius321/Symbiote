@@ -93,7 +93,11 @@ export function nexusReads(
       if (first && state.selected !== null) state.frames.get(state.selected)?.focus();
       else if (first) list.field.focus();
     } catch (error) {
-      state.failure = `The running projects could not be read: ${(error as Error).message}`;
+      // A `TypeError` is the browser's: nothing answered. The viewer's sidebar says it in these words.
+      state.failure =
+        error instanceof TypeError
+          ? 'Symbiote does not answer. Trying again.'
+          : `The running projects could not be read: ${(error as Error).message}`;
       render();
     }
   }

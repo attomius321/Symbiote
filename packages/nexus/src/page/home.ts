@@ -75,6 +75,7 @@ export function homePage(
     const repository = row !== null && row.repository;
     const parent = row ? row.path.slice(0, row.path.lastIndexOf('/')) || '/' : '';
     card.draw({
+      reading: v.message !== null && 'reading' in v.message,
       kind: cardKind(row, { starting, failed }),
       row,
       home: homePath,

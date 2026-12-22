@@ -117,6 +117,7 @@ describe('words', () => {
     expect(changesText(0)).toBe('None');
     expect(changesText(1)).toBe('1 file');
     expect(changesText(12)).toBe('12 files');
+    expect(changesText(1288)).toBe('1,288 files');
   });
 
   it('says a moment as the table does: the time today, yesterday, the day this year, the date', () => {

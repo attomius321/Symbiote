@@ -53,7 +53,8 @@ export function view(state: PageState, reads: Listings): View {
       return { ...none, message: { reading: `Reading ${shownPath(typed.folder, homePath)}…` } };
     if ('error' in read) {
       const title = 'This folder cannot be shown';
-      return { ...none, message: { icon: 'folder', title, text: read.error } };
+      const text = read.error.replaceAll(homePath, '~');
+      return { ...none, message: { icon: 'folder', title, text } };
     }
     // A folder in a repository: the folder holding it, the repository picked (decision 554).
     const inside = read.path !== typed.folder;

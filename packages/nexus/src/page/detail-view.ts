@@ -11,6 +11,8 @@ import { shownPath, type Row } from './search.js';
 import { changesText, checkoutText, momentText, timeText } from './tabs.js';
 
 export interface CardState {
+  /** The projects are being read: it says nothing of a pick yet. */
+  reading: boolean;
   kind: CardKind;
   row: Row | null;
   home: string;
@@ -328,6 +330,7 @@ export function detailView(handlers: CardHandlers): {
       return;
     }
     const key = JSON.stringify([
+      state.reading,
       state.kind,
       row,
       state.home,
@@ -352,7 +355,7 @@ export function detailView(handlers: CardHandlers): {
     element.setAttribute('aria-label', row ? row.name : 'No project picked');
     const parts: Child[] =
       row === null || state.kind === 'none'
-        ? [el('p', { class: 'nexus-none' }, 'No project picked')]
+        ? [!state.reading && el('p', { class: 'nexus-none' }, 'No project picked')]
         : state.kind === 'gone'
           ? goneCard(row, state)
           : state.kind === 'folder'

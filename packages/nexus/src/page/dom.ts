@@ -82,6 +82,17 @@ export const nothing = (paths: string, title: string, ...children: Child[]) =>
 export const reading = (words: string) =>
   el('div', { class: 'nothing reading' }, loading(words, 'p'));
 
+/** Symbiote's mark (`SymbioteMark`): on a question, and on a first run; the window has none (V119). */
+export const mark = () =>
+  el('img', {
+    class: 'symbiote-mark',
+    src: '/mark.png',
+    alt: '',
+    width: '56',
+    height: '56',
+    draggable: 'false',
+  });
+
 /** A window's button: a Mac's dot, its sign under the pointer (`WindowButtons`). */
 export const windowDot = (path: string) =>
   svg(`<circle cx="6" cy="6" r="6" /><path d="${path}" />`, 12);

@@ -47,15 +47,17 @@ const VIEWER_CLASSES = [
   'icon-button',
   'button',
   'secondary',
-  'ghost',
+  'danger',
   'error',
-  // "⋯" and what opens; Stop's and git init's question.
+  // "⋯" and what opens; Stop's and git init's question, with Symbiote's mark.
   'more-actions',
   'more-menu',
   'over',
   'dialog',
   'dialog-backdrop',
-  'dialog-buttons',
+  'alert',
+  'alert-buttons',
+  'symbiote-mark',
 ];
 
 describe("the nexus page's look", () => {

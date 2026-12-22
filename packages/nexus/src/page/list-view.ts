@@ -11,6 +11,7 @@ import {
   FOLDER,
   icon,
   loading,
+  mark,
   nothing,
   PIN,
   reading,
@@ -101,7 +102,10 @@ function branchOf(row: Row): string {
   return row.detached !== undefined ? checkoutText({ branch: null, head: row.detached }) : '';
 }
 
-/** A row's cells, one for each of `COLUMNS`. A tree's row has its folder in its place, not in words. */
+/**
+ * A row's cells, one for each of `COLUMNS`. A tree's row says its folder by its place: its name has
+ * that column too.
+ */
 function cells(
   row: Row,
   {
@@ -137,7 +141,7 @@ function cells(
         (tree || row.tab !== undefined) &&
         el('span', { class: 'nexus-row-pin', title: 'Pinned' }, icon(PIN)),
     ),
-    cell('path', { title: path }, ...(tree ? [] : marked(path, words))),
+    !tree && cell('path', { title: path }, ...marked(path, words)),
     row.missing
       ? cell('branch', { class: 'nexus-branch error' }, 'No longer there')
       : cell('branch', { title: branchOf(row) }, branchOf(row)),
@@ -180,12 +184,13 @@ export function listView(handlers: ListHandlers): ListView {
     { class: 'nexus-head', 'aria-hidden': 'true' },
     ...COLUMNS.map((name) => el('span', {}, name)),
   );
-  const welcome = el('div');
+  /** A first run's words, over the head. */
+  const first = el('div');
   const rows = el('div', { class: 'nexus-rows' });
   const element = el(
     'section',
     { class: 'pane nexus-table', 'aria-label': 'Projects' },
-    el('div', { class: 'nexus-scroll' }, welcome, head, rows),
+    el('div', { class: 'nexus-scroll' }, first, head, rows),
   );
 
   field.addEventListener('input', () => handlers.input(field.value));
@@ -279,30 +284,26 @@ export function listView(handlers: ListHandlers): ListView {
     );
   }
 
-  /** The first run's words: over home's tree, or in the middle of a home that shows nothing. */
-  function welcomed(state: ListState): Child {
-    if (!state.welcome) return null;
-    const title = 'No project is open yet';
-    const elsewhere = [
-      'Run ',
-      el('code', {}, 'symbiote view'),
-      ' in a repository, and it shows here by itself.',
-    ];
-    if (state.groups.length === 0) {
-      const none = state.scan !== null && state.message === null;
-      return none ? nothing(FOLDER, title, el('p', {}, ...elsewhere)) : null;
-    }
+  /** The first run's words (decision 911): over home's tree, or alone where home shows no folder. */
+  function firstRun(overTree: boolean): HTMLElement {
     return el(
       'div',
-      { class: 'nexus-welcome' },
-      el('h2', {}, title),
+      { class: overTree ? 'nexus-welcome' : 'nothing' },
+      mark(),
+      el('h2', {}, 'No project is open yet'),
       el(
         'p',
         {},
-        'Pick a folder of your home and open it: one that is no git repository becomes one with ',
-        el('code', {}, 'git init'),
-        ', after you say yes. ',
-        ...elsewhere,
+        ...(overTree
+          ? [
+              'Pick a folder of your home and open it. One that is no git repository becomes one with ',
+              el('code', {}, 'git init'),
+              ', after you say yes. ',
+            ]
+          : []),
+        'Run ',
+        el('code', {}, 'symbiote view'),
+        ' in a repository, and it shows here by itself.',
       ),
     );
   }
@@ -386,7 +387,8 @@ export function listView(handlers: ListHandlers): ListView {
       );
 
     head.hidden = index === 0;
-    welcome.replaceChildren(...[welcomed(state)].filter((child) => child instanceof Node));
+    const { welcome } = state;
+    first.replaceChildren(...(welcome && state.groups.length > 0 ? [firstRun(true)] : []));
     rows.replaceChildren(
       ...[
         message && 'line' in message && el('p', { class: 'nexus-line' }, message.line),
@@ -400,6 +402,7 @@ export function listView(handlers: ListHandlers): ListView {
             message.title,
             el('p', {}, message.text),
           ),
+        welcome && state.groups.length === 0 && !message && firstRun(false),
       ].filter((child) => child instanceof Node),
     );
     const picked = rows.querySelector<HTMLElement>('[aria-selected="true"]');

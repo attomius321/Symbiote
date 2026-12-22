@@ -178,6 +178,8 @@ function show(): void {
   drawOpening(tab?.url && state.loading.has(tab.root) ? tab.name : null);
   home.element.hidden = tab !== undefined;
   stopped.element.hidden = !(tab && tab.url === null);
+  // Over the page, so away with it: an empty box would take every click.
+  framesBox.hidden = !tab?.url;
   if (tab && tab.url === null) stopped.draw(tab);
   else stopped.clear();
   document.title = titleOf(tab);
