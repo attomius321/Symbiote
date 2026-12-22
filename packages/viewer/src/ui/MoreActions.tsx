@@ -8,11 +8,18 @@ export interface MenuAction {
   label: string;
   title?: string;
   disabled?: boolean;
+  /** The key that does the same, at the line's end (V119): menus and tooltips name keys. */
+  keys?: string;
+  /** It takes something away: red words, as the system's menus have them (V119). */
+  danger?: boolean;
   onSelect: () => void;
 }
 
-/** "⋯": a page's less frequent actions, in a menu under the button (a workspace's, a merge's). */
-export function MoreActions({ actions }: { actions: MenuAction[] }) {
+/**
+ * "⋯": a page's less frequent actions, in a menu under the button (a workspace's, a merge's); a
+ * `null` between two is a line that parts them.
+ */
+export function MoreActions({ actions }: { actions: readonly (MenuAction | null)[] }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -46,21 +53,32 @@ export function MoreActions({ actions }: { actions: MenuAction[] }) {
       </button>
       {open && (
         <div ref={glassRim} className="more-menu over" role="menu" aria-label="More actions">
-          {actions.map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              role="menuitem"
-              disabled={action.disabled}
-              {...tip(action.title, { side: 'right' })}
-              onClick={() => {
-                setOpen(false);
-                action.onSelect();
-              }}
-            >
-              {action.label}
-            </button>
-          ))}
+          {actions.map((action, at) =>
+            action === null ? (
+              <hr key={`line ${at}`} />
+            ) : (
+              <button
+                key={action.label}
+                type="button"
+                role="menuitem"
+                className={action.danger ? 'danger' : undefined}
+                disabled={action.disabled}
+                aria-keyshortcuts={action.keys}
+                {...tip(action.title, { side: 'right' })}
+                onClick={() => {
+                  setOpen(false);
+                  action.onSelect();
+                }}
+              >
+                {action.label}
+                {action.keys && (
+                  <span className="menu-key" aria-hidden="true">
+                    {action.keys}
+                  </span>
+                )}
+              </button>
+            ),
+          )}
         </div>
       )}
     </div>

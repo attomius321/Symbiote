@@ -41,3 +41,17 @@
 .more-menu button:disabled {
   color: var(--faint);
 }
+
+.more-menu .danger:not(:disabled) {
+  color: var(--error);
+}
+
+.more-menu .menu-key {
+  margin-left: auto;
+  padding-left: 24px;
+  color: var(--muted);
+}
+
+.more-menu button:is(:hover, :focus-visible, :disabled) .menu-key {
+  color: inherit;
+}
