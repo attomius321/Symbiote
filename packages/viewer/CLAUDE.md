@@ -251,11 +251,14 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   going (fix/small-fixes).
   **The details** (`LiveFrame.tsx`, V119) are the page's inspector: beside the canvas in a window
   2,000 px or wider until the person hides them (`]`), else over it for a pick, on the side the pick
-  is not (`pickSide`); beside or over, the canvas keeps its size at a pick. With nothing picked they
-  are the core's, and the core has no mark. A group's read its activity (`useTools`' `on`), Hive's
-  detail and its review's log (`useReviewLines` in `RunLog.tsx`), or its thread in normal mode, while
-  they show, mounted afresh per group. A hover reads nothing. The jumps open a workspace with
-  `from=live` (`tab-address.ts`), kept across its tabs, and its head then has "Back to Live". e2e:
+  is not (`pickSide`), in the inspector's own body (`.inspector-body`), which keeps its scrollbar's
+  room; beside or over, the canvas keeps its size at a pick. With nothing picked they are the core's,
+  and the core has no mark. **They say a state once**: the head has it only where no section under it
+  does (`state` absent), and rows that are none have no section. A group's read its activity
+  (`useTools`' `on`), Hive's detail and its review's log (`useReviewLines` in `RunLog.tsx`), or its
+  thread in normal mode, while they show, mounted afresh per group. A hover reads nothing. The jumps
+  open a workspace with `from=live` (`tab-address.ts`), kept across its tabs, and its head then has
+  "Back to Live". e2e:
   `e2e/live-card.spec.ts`, the details' reads answered from `test/fixtures/live/records/` cut at the
   moment (`test/live-records.ts`); the stand-in stream serves the review logs too, and keeps in the
   tab what `sendChange` sent it. Its clock is pinned once the canvas is drawn: a wire aging out lays
