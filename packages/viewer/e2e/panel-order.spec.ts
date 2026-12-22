@@ -1,13 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // V118 (decision 1252, superseding 841): the detail panel shows a picked symbol's code first,
-// right under its head; then its findings, the comment box and Mark reviewed, what calls it and
-// what it calls or uses, its signature and members. A line in the head goes to its findings,
-// whatever the code's length. With no code to draw, its signature leads.
+// right under its head; then the comment box and Reviewed, what calls it and what it calls or uses,
+// its signature and members. What the review lists of it is said in its head (V119; under its code
+// until then, a line in the head going to it), so whatever the code's length it is in view. With no
+// code to draw, its signature leads.
 //
 // The detectors fixture: `perimeter` added and unused (a warning), `Canvas.clear` removed and
-// still called (an error), `Shape` changed compatibly (settled: no line in the head).
+// still called (an error), `Shape` changed compatibly (settled: under its code, not in the head).
 let symbiote: Running;
 const errors: string[] = [];
 
@@ -29,12 +31,13 @@ const panelOf = (page: Page) => page.getByRole('complementary', { name: 'Symbol 
 
 /** What each of the panel's blocks is, in its order under the head. */
 const blocks = (panel: Locator): Promise<string[]> =>
-  panel.locator(':scope > :not(header)').evaluateAll((sections: Element[]) =>
+  panel.locator('.inspector-section').evaluateAll((sections: Element[]) =>
     sections.map((section): string => {
+      if (section.classList.contains('panel-about')) return 'head';
       if (section.querySelector('h3')?.textContent?.startsWith('Its code')) return 'code';
-      if (section.querySelector('.finding')) return 'findings';
-      if (section.querySelector('.mark-reviewed, .comments')) return 'actions';
-      if (section.querySelector('.neighbours-group, .outside-code')) return 'links';
+      if (section.querySelector('.finding')) return 'also found';
+      if (section.querySelector('.mark-reviewed, .comment-input')) return 'actions';
+      if (section.matches('.neighbours-group, .outside-code')) return 'links';
       const title = section.querySelector('h3')?.textContent ?? '';
       if (title.startsWith('Signature')) return 'signature';
       if (title.startsWith('Changed members')) return 'members';
@@ -45,50 +48,63 @@ const blocks = (panel: Locator): Promise<string[]> =>
 
 /** Picks a changed symbol from the change list. */
 async function pick(page: Page, name: string): Promise<Locator> {
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  await page.locator('.sidebar').getByRole('button', { name, exact: true }).click();
+  await showSide(page, 'Changes');
+  await page
+    .getByRole('navigation', { name: 'Review' })
+    .getByRole('button', { name, exact: true })
+    .click();
   const panel = panelOf(page);
   await expect(panel.locator('.panel-title')).toHaveText(name);
   return panel;
 }
 
-test('the code comes first under the head, then findings, the review, links and signature', async ({
+test('the code comes first under the head, then the review, links and signature', async ({
   page,
 }) => {
   await page.goto(graphPage(symbiote.url));
   const panel = await pick(page, 'perimeter');
   await expect(panel.locator('.symbol-code')).toBeVisible();
-  expect(await blocks(panel)).toEqual(['code', 'findings', 'actions', 'links', 'signature']);
+  // `Shape`, which it uses, changed: what was found in another symbol is under the code.
+  expect(await blocks(panel)).toEqual([
+    'head',
+    'code',
+    'also found',
+    'actions',
+    'links',
+    'signature',
+  ]);
 
-  // A removed symbol still called: its removed code, its error, the review, who still calls it.
+  // A removed symbol still called: its error, its removed code, the review, who still calls it.
   const clear = await pick(page, 'Canvas.clear');
   await expect(clear.locator('.symbol-code')).toBeVisible();
-  expect(await blocks(clear)).toEqual(['code', 'findings', 'actions', 'links', 'signature']);
+  await expect(clear.locator('.panel-about .finding-error')).toHaveCount(1);
+  expect(await blocks(clear)).toEqual(['head', 'code', 'actions', 'links', 'signature']);
   await expect(clear.locator('.neighbours-group h3').first()).toHaveText(/^Still calls it/);
 });
 
-test("the head's line goes to the findings in one click, however long the code", async ({
-  page,
-}) => {
-  // A short window: the code pushes the findings out of the panel's view.
+test('what was found is in view with the head, however long the code', async ({ page }) => {
+  // A short window: the code goes past the panel's view.
   await page.setViewportSize({ width: 1400, height: 400 });
   await page.goto(graphPage(symbiote.url));
   const panel = await pick(page, 'perimeter');
   await expect(panel.locator('.symbol-code')).toBeVisible();
-  const jump = panel.locator('.panel-findings-jump');
-  await expect(jump).toHaveText('1 warning');
-  const finding = panel.locator('.finding').first();
-  await expect(finding).not.toBeInViewport({ ratio: 1 });
-  await jump.click();
+  const finding = panel.locator('.panel-about .finding-warning');
   await expect(finding).toBeInViewport({ ratio: 1 });
-  // The head stays, its line with it: the finding is under it, not behind it.
-  const head = await panel.locator('.panel-head').boundingBox();
-  const box = await finding.boundingBox();
-  expect(box?.y ?? 0).toBeGreaterThanOrEqual((head?.y ?? 0) + (head?.height ?? 0) - 1);
+  // The panel's name is over it: the finding speaks of "it", the rule is in its tooltip.
+  await expect(finding).toHaveText('It is new and nothing references it');
+  await expect(finding.locator('.finding-message')).toHaveAttribute(
+    'data-tip',
+    'Found by orphan-added',
+  );
+  // Read on, the name stays over what scrolls.
+  await panel.locator('.section-head', { hasText: 'Signature' }).scrollIntoViewIfNeeded();
+  await expect(finding).not.toBeInViewport();
+  await expect(panel.locator('.panel-title')).toBeInViewport({ ratio: 1 });
 
-  // A settled change has no line: the tab folds it, and so does the head.
+  // A settled change is not listed: it is said under the code.
   const shape = await pick(page, 'Shape');
-  await expect(shape.locator('.panel-findings-jump')).toHaveCount(0);
+  await expect(shape.locator('.panel-about .finding')).toHaveCount(0);
+  expect(await blocks(shape)).toContain('also found');
 });
 
 test('with no code to draw, the signature leads and one line says why', async ({ page }) => {
@@ -96,7 +112,14 @@ test('with no code to draw, the signature leads and one line says why', async ({
   await page.goto(`${symbiote.url}?graph=api/graph&view=graph`);
   await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
   const panel = await pick(page, 'perimeter');
-  expect(await blocks(panel)).toEqual(['signature', 'no code', 'findings', 'actions', 'links']);
+  expect(await blocks(panel)).toEqual([
+    'head',
+    'signature',
+    'no code',
+    'also found',
+    'actions',
+    'links',
+  ]);
   await expect(panel.locator('.panel-no-code')).toHaveText(
     'Its code shows when the graph is opened with symbiote view.',
   );

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { graphPage, serveFixture, type RunningFixture } from './symbiote.js';
 
 // V104 (decisions 977–978): Graph and Files follow the pick. `g` with a symbol picked opens its
@@ -32,8 +33,10 @@ const line = (page: Page, text: string) =>
 const active = (page: Page) => page.locator('.page-switch .scope.active');
 const panelTitle = (page: Page) => page.locator('.panel-title');
 /** Picks a symbol on the Graph page from the change list. */
-const pick = (page: Page, name: string) =>
-  page.locator('.list-link', { hasText: new RegExp(`^${name}$`) }).click();
+async function pick(page: Page, name: string) {
+  await showSide(page, 'Changes');
+  await page.locator('.list-link', { hasText: new RegExp(`^${name}$`) }).click();
+}
 
 test('g with a symbol picked shows its first changed line on Files', async ({ page }) => {
   await page.goto(graphPage(symbiote.url));
@@ -109,12 +112,12 @@ test('g on Files picks the symbol holding the line clicked, and the canvas shows
   await expect(panelTitle(page)).toHaveText('perimeter');
 });
 
-test('"Show its lines" in the panel does what g does', async ({ page }) => {
+test('"Show in the file" in the panel does what g does', async ({ page }) => {
   await page.goto(graphPage(symbiote.url));
   await pick(page, 'toCentimetres');
   await page
     .getByRole('complementary', { name: 'Symbol detail' })
-    .getByRole('button', { name: 'Show its lines' })
+    .getByRole('button', { name: 'Show in the file' })
     .click();
   await expect(active(page)).toHaveText('Files');
   await expect(page.locator('.file-path')).toHaveText('src/units.ts');

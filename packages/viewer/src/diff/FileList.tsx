@@ -1,6 +1,6 @@
 // The Files side of a review's list (V119, decision 1254): the change's files in order of risk, under
 // each its findings and its comments, as Xcode lists issues.
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { Finding, Project, ReviewFile } from '@symbiote/core';
 import { findingCount } from '../graph/flow.js';
 import { SeveritySign } from '../graph/SeveritySign.js';
@@ -29,6 +29,7 @@ const FindingRow = memo(function FindingRow({
   return (
     <button
       type="button"
+      data-finding={finding.id}
       className={`finding-row finding-${finding.severity}${current ? ' current' : ''}`}
       {...(current ? { 'aria-current': true } : {})}
       {...tip(project ? `${finding.rule}, in ${project}` : finding.rule, { side: 'right' })}
@@ -222,6 +223,27 @@ function FoldRow({
   );
 }
 
+interface ListFolds {
+  /** The files whose findings and comments are hidden, by path. */
+  folded: ReadonlySet<string>;
+  onFold: (path: string) => void;
+  /** The settled signature changes shown, by their project's folder. */
+  shownSettled: ReadonlySet<string>;
+  onShowSettled: (folder: string) => void;
+}
+
+/** What is folded in the list: kept while its other side is shown. */
+export function useListFolds(): ListFolds {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const [shownSettled, setShownSettled] = useState<ReadonlySet<string>>(new Set());
+  const onFold = useCallback((path: string) => setFolded((now) => toggled(now, path)), []);
+  const onShowSettled = useCallback(
+    (folder: string) => setShownSettled((now) => toggled(now, folder)),
+    [],
+  );
+  return { folded, onFold, shownSettled, onShowSettled };
+}
+
 /** The files, then the comments on none of them, then the signature changes with nothing left. */
 export function FileList({
   files,
@@ -231,7 +253,13 @@ export function FileList({
   findings,
   drafts,
   loose,
-  folds,
+  settled,
+  folded,
+  onFold,
+  shownSettled,
+  onShowSettled,
+  asked = null,
+  onAsked,
   projectOf,
   grouped,
   draftName,
@@ -250,7 +278,10 @@ export function FileList({
   drafts: ReadonlyMap<string, readonly Draft[]>;
   /** Comments on code of no file listed. */
   loose: readonly Draft[];
-  folds: readonly FindingFold[];
+  settled: readonly FindingFold[];
+  /** A finding asked for: its row takes the focus; then `onAsked`. */
+  asked?: Finding | null;
+  onAsked?: () => void;
   /** A finding's project; undefined where the change spans one. */
   projectOf: (finding: Finding) => Project | undefined;
   grouped: boolean;
@@ -259,14 +290,20 @@ export function FileList({
   onFinding: (finding: Finding) => void;
   onOpenDraft: (draft: Draft) => void;
   onRemoveDraft: (id: string) => void;
-}) {
-  /** The files whose findings are hidden, by path; the folds shown, by their project's folder. */
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  const [shownFolds, setShownFolds] = useState<ReadonlySet<string>>(new Set());
-  const [fold] = useState(() => (path: string) => setFolded((now) => toggled(now, path)));
+} & ListFolds) {
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!asked) return;
+    const row = list.current?.querySelector<HTMLElement>(
+      `[data-finding="${CSS.escape(asked.id)}"]`,
+    );
+    row?.scrollIntoView({ block: 'nearest' });
+    row?.focus({ preventScroll: true });
+    onAsked?.();
+  }, [asked, onAsked]);
   return (
     <>
-      <ul className="files-list" aria-label="Files">
+      <ul className="files-list" aria-label="Files" ref={list}>
         {files.map((file) => {
           const under = findings.get(file.path);
           const isFolded = folded.has(file.path);
@@ -283,7 +320,7 @@ export function FileList({
               selected={picked}
               draftName={draftName}
               onOpen={onOpen}
-              onFold={fold}
+              onFold={onFold}
               onFinding={onFinding}
               onOpenDraft={onOpenDraft}
               onRemoveDraft={onRemoveDraft}
@@ -305,21 +342,21 @@ export function FileList({
           ))}
         </section>
       )}
-      {folds.length > 0 && (
+      {settled.length > 0 && (
         <section className="list-apart" aria-label="Nothing left to do">
-          {folds.map((settled) => {
-            const folder = settled.project?.folder ?? '';
-            const open = shownFolds.has(folder);
+          {settled.map((fold) => {
+            const folder = fold.project?.folder ?? '';
+            const open = shownSettled.has(folder);
             return (
               <div key={folder}>
                 <FoldRow
-                  fold={settled}
+                  fold={fold}
                   open={open}
                   named={grouped}
-                  onToggle={() => setShownFolds((now) => toggled(now, folder))}
+                  onToggle={() => onShowSettled(folder)}
                 />
                 {open &&
-                  settled.findings.map((finding) => (
+                  fold.findings.map((finding) => (
                     <FindingRow
                       key={finding.id}
                       finding={finding}

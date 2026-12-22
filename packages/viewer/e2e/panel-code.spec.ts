@@ -22,7 +22,8 @@ test.afterEach(() => expect(errors).toEqual([]));
 async function pick(page: Page, name: string) {
   await page.goto(graphPage(symbiote.url));
   await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  // The key shows the list where the window has no room for it (700 px).
+  await page.keyboard.press('/');
   await page.locator('.list-link', { hasText: new RegExp(`^${name}$`) }).click();
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
   await expect(panel.locator('.code .row').first()).toBeVisible();

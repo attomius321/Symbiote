@@ -11,7 +11,7 @@ import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { ChangeList } from './ChangeList.js';
 import type { Draft } from './comments.js';
-import { FileList } from './FileList.js';
+import { FileList, useListFolds } from './FileList.js';
 import {
   reviewItems,
   viewedIn,
@@ -60,6 +60,9 @@ interface Props {
   find: number;
   tab: SidebarTab;
   onTab: (tab: SidebarTab) => void;
+  /** A finding asked for: its row, out of a fold, takes the focus; then `onAsked`. */
+  asked: Finding | null;
+  onAsked: () => void;
   reviewed: ReadonlySet<string>;
   stale: ReadonlySet<string>;
   selected: string | null;
@@ -91,6 +94,8 @@ export function Sidebar({
   find,
   tab,
   onTab,
+  asked,
+  onAsked,
   reviewed,
   stale,
   selected,
@@ -131,6 +136,10 @@ export function Sidebar({
   const grouped = changes.some((f) => f.project);
   const name = useCallback((draft: Draft) => draftName(draft, nodes), [nodes]);
   const onFinding = useCallback((finding: Finding) => onSymbol(finding.symbol), [onSymbol]);
+
+  const folds = useListFolds();
+  const askedIn = asked && files.find((file) => under.get(file.path)?.includes(asked))?.path;
+  if (askedIn && folds.folded.has(askedIn)) folds.onFold(askedIn);
 
   // `/` (V9a's search, on both pages since V119): the field once the list shows, which may take the
   // frame a render of its own.
@@ -198,7 +207,10 @@ export function Sidebar({
           findings={under}
           drafts={comments.under}
           loose={comments.rest}
-          folds={findings.folds}
+          settled={findings.folds}
+          {...folds}
+          asked={asked}
+          onAsked={onAsked}
           projectOf={(finding) => {
             const node = nodes.get(finding.symbol);
             const file = node && groupOf(node).file;
@@ -229,6 +241,7 @@ export function FilesOnly({
   waits: boolean;
   onFile: (path: string) => void;
 }) {
+  const folds = useListFolds();
   return (
     <PageSidebar
       label="Review"
@@ -253,7 +266,8 @@ export function FilesOnly({
         findings={NO_FINDINGS}
         drafts={NO_COMMENTS}
         loose={NO_DRAFTS}
-        folds={[]}
+        settled={[]}
+        {...folds}
         projectOf={() => undefined}
         grouped={false}
         draftName={() => ''}

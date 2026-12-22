@@ -45,6 +45,9 @@ import { useDiffKeys } from './useDiffKeys.js';
 import { useFirstView } from './useFirstView.js';
 import { useTrail } from './useTrail.js';
 
+/** Wide enough for a line of code in it, as wide as the person wants: the page keeps its room. */
+const WIDTHS = { min: 320, max: Infinity };
+
 /** Whether each page's inspector shows, as this browser keeps it (`useInspector`). */
 const FACTS_KEY = 'symbiote.viewer.review.facts';
 const SYMBOL_KEY = 'symbiote.viewer.review.symbol';
@@ -65,6 +68,9 @@ export function App() {
   const [sinceOnly, setSinceOnly] = useState(true);
   /** The list's side, the same on both pages (V119). */
   const [tab, setTab] = useState<SidebarTab>('files');
+  /** A finding the facts asked for: its row in the list is to take the focus. */
+  const [rowAsked, setRowAsked] = useState<Finding | null>(null);
+  const rowShown = useCallback(() => setRowAsked(null), []);
   /** `/` pressed: the list's find field takes the focus. */
   const [find, setFind] = useState(0);
   /** Finish Review is open. */
@@ -236,7 +242,14 @@ export function App() {
     },
     [page, graph, files, openTheFile, showPage],
   );
-  const showFinding = useCallback((finding: Finding) => showSymbol(finding.symbol), [showSymbol]);
+  const showFinding = useCallback(
+    (finding: Finding) => {
+      setTab('files');
+      setRowAsked(finding);
+      showSymbol(finding.symbol);
+    },
+    [showSymbol],
+  );
   /** Where the picked symbol's lines are on Files (V104): its file and its lines there. */
   const pickedLines = useMemo(() => {
     const node = selected === null ? undefined : graph?.nodes.find((n) => n.id === selected);
@@ -647,6 +660,8 @@ export function App() {
           find={find}
           tab={tab}
           onTab={setTab}
+          asked={rowAsked}
+          onAsked={rowShown}
           reviewed={reviewed}
           stale={stale}
           selected={selected}
@@ -731,7 +746,7 @@ export function App() {
           </ReactFlowProvider>
         )}
         {ready && page === 'files' && (
-          <Inspector state={inspector} label="This change" className="review-facts">
+          <Inspector state={inspector} label="This change" className="review-facts" {...WIDTHS}>
             {facts}
           </Inspector>
         )}
@@ -740,6 +755,7 @@ export function App() {
             state={inspector}
             label={selected ? 'Symbol detail' : 'This change'}
             className={selected ? 'panel' : 'review-facts'}
+            {...WIDTHS}
           >
             {selected ? (
               <DetailPanel

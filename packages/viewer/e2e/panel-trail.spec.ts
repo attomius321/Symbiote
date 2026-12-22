@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // V107: the detail panel's way back (decision 982) and its rows on one line (decision 999). The
@@ -27,13 +28,14 @@ test.afterEach(() => expect(errors).toEqual([]));
 const RENDER = 'renderQuarterlyLedgerReportForTheFinanceTeamDashboard';
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Symbol detail' });
 const title = (page: Page) => panel(page).locator('.panel-title');
-const back = (page: Page) => panel(page).getByRole('button', { name: 'Back', exact: true });
+/** It says where it goes (V119). */
+const back = (page: Page) => panel(page).getByRole('button', { name: /^Back to / });
 const link = (page: Page, name: string) =>
   panel(page).locator('.neighbours').getByRole('button', { name, exact: true });
 
-/** Picks the error, `Ledger.legacyTotal`, from the sidebar's Findings. */
+/** Picks the error, `Ledger.legacyTotal`, from the list, under its file. */
 async function pickTheError(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await showSide(page, 'Files');
   await page.locator('.finding-row.finding-error').click();
   await expect(title(page)).toHaveText('Ledger.legacyTotal');
 }
@@ -47,7 +49,7 @@ test('Back returns to the pick a link was followed from: the button, then Alt+�
 
   await link(page, RENDER).click();
   await expect(title(page)).toHaveText(RENDER);
-  await expect(back(page)).toHaveAttribute('data-tip', 'Back to Ledger.legacyTotal');
+  await expect(back(page)).toHaveText('Back to Ledger.legacyTotal');
   await expect(back(page)).toHaveAttribute('data-tip-keys', 'Alt+←');
   await back(page).click();
   await expect(title(page)).toHaveText('Ledger.legacyTotal');
@@ -97,6 +99,7 @@ test('a pick from the sidebar, j or the canvas clears the trail', async ({ page 
   await page.locator('.finding-row.finding-error').click();
   await link(page, RENDER).click();
   await page.keyboard.press('Escape');
+  // The change's facts stand there (V119).
   await expect(panel(page)).toHaveCount(0);
   await pickTheError(page);
   await expect(back(page)).toHaveCount(0);
@@ -106,7 +109,7 @@ test('a pick from the sidebar, j or the canvas clears the trail', async ({ page 
 const rows = (lists: Locator) =>
   lists.locator('li').evaluateAll((items) =>
     items.map((li) => {
-      const name = li.querySelector<HTMLElement>('.link');
+      const name = li.querySelector<HTMLElement>('.neighbour');
       const style = name ? getComputedStyle(name) : null;
       return {
         text: name?.textContent ?? '',
@@ -126,7 +129,7 @@ test('at the narrowest panel every row is one line, a long name cut with its tip
   page,
 }) => {
   await pickTheError(page);
-  const handle = page.getByRole('separator', { name: 'Resize detail panel' });
+  const handle = page.getByRole('separator', { name: 'Resize symbol detail' });
   await handle.focus();
   await page.keyboard.press('Home');
   await expect
@@ -147,7 +150,7 @@ test('at the narrowest panel every row is one line, a long name cut with its tip
   expect(render?.tip).toMatch(new RegExp(`^${RENDER}\\nsrc/report\\.ts:\\d+$`));
 
   // LedgerEntry's users are not on the canvas: the chip is its icon, its words its tip.
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await showSide(page, 'Files');
   // Its compatible change is in the fold below the rest (V100).
   await page.locator('.finding-fold').click();
   await page.locator('.finding-row.finding-info', { hasText: 'LedgerEntry' }).click();
@@ -161,7 +164,7 @@ test('at the narrowest panel every row is one line, a long name cut with its tip
   }
 
   // A rule's selector has spaces: it wrapped onto three lines before.
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await page
     .getByRole('navigation', { name: 'Review' })
     .getByRole('button', { name: ':root › --ledger-accent', exact: true })
