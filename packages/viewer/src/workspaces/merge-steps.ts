@@ -6,7 +6,7 @@ import type { MergeEntry } from '@symbiote/core';
 import { clockWords } from '../ui/clock-words.js';
 import { plural } from '../ui/plural.js';
 import { whenAt } from '../ui/when-words.js';
-import { fastForwardOr, toReview } from './merges.js';
+import { fastForwardOr, mergeTitle, toReview } from './merges.js';
 import { modelName } from './run-choices.js';
 import type { ItemState, RunCommand } from './RunItem.js';
 
@@ -25,6 +25,8 @@ export interface MergeStep {
 export interface MergeFact {
   name: string;
   value: string;
+  /** What its tooltip says more. */
+  about?: string;
 }
 
 export interface MergePageWords {
@@ -369,7 +371,7 @@ function landedFacts(entry: MergeEntry, approved: string, now: number): MergePag
             },
           ]
         : []),
-      ...(merge ? [{ name: 'Commit', value: short(merge) }] : []),
+      ...(merge ? [{ name: 'Commit', value: short(merge), about: mergeTitle(entry) }] : []),
       ...(pushed ? [{ name: 'Pushed', value: pushed.ok ? `To ${pushed.remote}` : 'No' }] : []),
     ],
   };

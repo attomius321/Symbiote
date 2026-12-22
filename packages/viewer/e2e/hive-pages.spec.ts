@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { hiveMocks, mockOverview } from './overview-data.js';
 import { LANDED, LIVE, STOPPED, mockHivePages, restartedPages } from './hive-pages-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
@@ -51,115 +51,127 @@ const hiveOver = async (page: Page) => {
   await mockOverview(page, hiveMocks());
   await mockHivePages(page);
 };
-const tabs = (page: Page) => page.getByRole('tablist', { name: 'Talk to the agent' });
+const view = (page: Page, name: string) =>
+  page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name });
 const run = (page: Page) => page.locator('.run-tab');
 const round = (page: Page, n: number) => run(page).getByRole('region', { name: `Round ${n}` });
-const folded = (page: Page, n: number) =>
+/** A round's step: Write, Check, Review, Land. */
+const step = (of: Locator, name: string) => of.getByRole('listitem', { name, exact: true });
+/** An older round's heading, which opens it. */
+const heading = (page: Page, n: number) =>
   run(page).getByRole('button', { name: new RegExp(`^Round ${n}\\b`) });
 
-test("the Run tab while Hive checks: the round on a timeline, each command's time, the log's tail", async ({
+test("the Run view while Hive checks: the round's steps, each command's time, what the running one writes", async ({
   page,
 }) => {
   await hiveOver(page);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(LIVE)}&run`);
-  await expect(tabs(page).getByRole('tab', { name: 'Run' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(tabs(page).getByRole('tab', { name: 'Review' })).toHaveCount(0);
+  await expect(view(page, 'Run')).toHaveAttribute('aria-selected', 'true');
+  await expect(view(page, 'Review')).toHaveCount(0);
 
   const two = round(page, 2);
-  await expect(two.locator('.run-round-head')).toContainText('In progress');
-  const writer = two.getByRole('listitem', { name: 'Writer' });
-  await expect(writer).toContainText('fixed the proven defect');
-  await expect(writer).toContainText('+34');
-  await expect(writer).toContainText('−6');
-  await expect(writer).toContainText('Cover a 410 in the retry test');
-  const check = two.getByRole('listitem', { name: 'Check' });
+  await expect(two.getByRole('heading', { level: 2 })).toHaveText(/^Round 2Since \d\d:\d\d$/);
+  const write = step(two, 'Write');
+  await expect(write).toContainText('Fixed the proven defect');
+  await expect(write).toContainText('+34');
+  await expect(write).toContainText('−6');
+  await expect(write).toContainText('Cover a 410 in the retry test');
+  const check = step(two, 'Check');
+  await expect(check).toHaveClass(/is-run/);
+  // How long it takes in all, from the last passing one.
+  await expect(check.locator('.run-end').first()).toHaveText(/^\d+:\d\d of ~10 min$/);
   const commands = check.locator('.run-command');
   await expect(commands).toHaveCount(4);
   await expect(commands.nth(0)).toContainText('pnpm install --frozen-lockfile');
   await expect(commands.nth(0)).toContainText('0:21');
-  // The command running: its time against the last passing run's, and a bar.
-  await expect(commands.nth(3)).toContainText(/4:1\d of ~7 min/);
-  await expect(commands.nth(3).getByRole('progressbar')).toBeVisible();
-  // The log's tail.
-  await expect(check.locator('.run-log-tail')).toContainText('does not retry a 410 Gone');
-  await expect(check.locator('.run-log-tail')).toContainText('pays with a saved card');
-  await expect(two.getByRole('listitem', { name: 'Running review' })).toContainText(
-    'starts when the check passes',
-  );
-  await expect(two.getByRole('listitem', { name: 'Land' })).toContainText('merge queue');
+  await expect(commands.nth(3)).toHaveClass(/is-running/);
+  await expect(commands.nth(3).locator('.run-time')).toHaveText(/^4:1\d$/);
+  // Under it, the last lines it wrote.
+  await expect(commands.nth(3).locator('.run-wrote')).toContainText('does not retry a 410 Gone');
+  await expect(commands.nth(3).locator('.run-wrote')).toContainText('pays with a saved card');
+  await expect(step(two, 'Review')).toContainText('Starts when the check passes');
+  await expect(step(two, 'Review')).toHaveClass(/is-todo/);
+  await expect(step(two, 'Land')).toContainText('merge queue');
 
-  // Round 1 folded to a line; opened, its defect a card.
-  await expect(folded(page, 1)).toContainText('1 defect proven');
-  await expect(folded(page, 1)).toContainText(
+  // Round 1 is the one step it came to; opened, its steps and its proven defect.
+  await expect(round(page, 1)).toContainText('Review found a defect');
+  await expect(round(page, 1)).toContainText(
     'A webhook the provider calls gone (410) is still retried',
   );
-  await expect(folded(page, 1)).toContainText('check 7:02 · review $0.44');
-  await folded(page, 1).click();
-  await expect(round(page, 1).locator('.run-defect')).toContainText('Proven');
-  await expect(round(page, 1).locator('.run-defect')).toContainText(
-    'node --test test/webhook-410.test.ts',
-  );
+  await expect(heading(page, 1)).toHaveAttribute('aria-expanded', 'false');
+  await heading(page, 1).click();
+  await expect(heading(page, 1)).toHaveAttribute('aria-expanded', 'true');
+  const defect = round(page, 1).getByRole('group', { name: 'Proven defect' });
+  await expect(defect).toContainText('node --test test/webhook-410.test.ts');
+  await expect(step(round(page, 1), 'Check')).toContainText('7:02');
 
-  // The side card: the run's facts and its spend.
-  const side = page.locator('.run-side');
-  await expect(side).toContainText('Checking 4/4');
-  await expect(side).toContainText('$1.92');
-  await expect(side).toContainText('budget $5.00');
+  // The inspector: the run's facts and its spend; the toolbar's middle: the command it is at.
+  const side = page.locator('.workspace-inspector');
+  await expect(side.getByRole('region', { name: 'Spend' })).toContainText('$1.92');
+  await expect(side.getByRole('region', { name: 'Spend' })).toContainText('$5.00');
+  await expect(page.locator('.agent-capsule .capsule-says')).toContainText('Checking');
 
-  // An old address names the tab Review: it opens Run.
+  // An old address names the view Review: it opens Run.
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(LIVE)}&review`);
-  await expect(tabs(page).getByRole('tab', { name: 'Run' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(view(page, 'Run')).toHaveAttribute('aria-selected', 'true');
 });
 
-test('the Run tab of a landed workspace: where it landed, its rounds, a defect proven by a test', async ({
+test("a check's log stands in the steps' place, at the command pressed; Back returns to it", async ({
+  page,
+}) => {
+  await hiveOver(page);
+  await page.goto(`${symbiote.url}?branch=${encodeURIComponent(LIVE)}&run`);
+  const command = step(round(page, 2), 'Check').locator('.run-command').nth(3);
+  await command.getByRole('button').click();
+  const log = page.getByRole('region', { name: 'The check of round 2' });
+  await expect(log.getByRole('log', { name: 'What it wrote' })).toBeVisible();
+  await expect(run(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Back to the run' }).click();
+  await expect(log).toHaveCount(0);
+  await expect(command.getByRole('button')).toBeFocused();
+});
+
+test('the Run view of a landed workspace: where it landed, its rounds, a defect proven by a test', async ({
   page,
 }) => {
   await hiveOver(page);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(LANDED)}&run`);
-  const landed = run(page).getByRole('status', { name: 'Landed in main' });
-  await expect(landed).toContainText(
-    'Merged through the merge queue as 20c37bc; pushed main and feature/discount-code to origin',
-  );
-  await expect(round(page, 2).locator('.run-round-head')).toContainText('Approved');
-  await expect(round(page, 2).getByRole('listitem', { name: 'Running review' })).toContainText(
-    'Codes are trimmed and matched in any case',
-  );
-  await expect(folded(page, 1)).toContainText('1 defect proven');
+  const two = round(page, 2);
+  const land = step(two, 'Land');
+  await expect(land).toHaveClass(/is-ok/);
+  await expect(land).toContainText('20c37bc');
+  await expect(land).toContainText('pushed');
+  await expect(step(two, 'Review')).toHaveClass(/is-ok/);
+  await expect(step(two, 'Review')).toContainText('Codes are trimmed and matched in any case');
+  await expect(round(page, 1)).toContainText('Review found a defect');
+  await expect(round(page, 1)).toContainText('Proven by a failing test');
 });
 
-test('the Run tab of a workspace Hive stopped: why, the failing output, Message the writer', async ({
+test('the Run view of a workspace Hive stopped: why, the failing output, Message the Writer', async ({
   page,
 }) => {
   await hiveOver(page);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(STOPPED)}&run`);
-  const stop = run(page).getByRole('alert');
-  await expect(stop).toContainText('Hive stopped after 3 rounds');
-  await expect(stop).toContainText('The check failed 3 times: pnpm test:e2e');
-  await expect(stop).toContainText('Test timeout of 30000ms exceeded.');
-  const message = stop.getByRole('button', { name: 'Message the writer' });
-  await expect(message).toHaveClass(/\bprimary\b/);
+  const stop = run(page).getByRole('list', { name: 'Where Hive is' });
+  await expect(stop.getByRole('heading')).toHaveText('Hive stopped after 3 rounds');
+  await expect(stop.getByRole('alert')).toContainText('The check failed 3 times: pnpm test:e2e');
   const three = round(page, 3);
-  await expect(three.locator('.run-round-head')).toContainText('Check failed');
-  await expect(three.locator('.run-command').nth(3)).toContainText('failed');
-  await expect(folded(page, 2)).toContainText('A quoted comma splits a row into two columns');
-  await expect(folded(page, 1)).toContainText('Check failed');
-  await expect(folded(page, 1)).toContainText('pnpm check');
+  const check = step(three, 'Check');
+  await expect(check).toHaveClass(/is-fail/);
+  await expect(check.locator('.run-command').nth(3)).toHaveClass(/is-failed/);
+  // Under the command that failed, the last lines it wrote.
+  await expect(check.locator('.run-command').nth(3)).toContainText(
+    'Test timeout of 30000ms exceeded.',
+  );
+  await expect(round(page, 2)).toContainText('A quoted comma splits a row into two columns');
+  await expect(round(page, 1)).toContainText(/Check failed.*pnpm check/);
 
   // The one way to message the agent: the Thread's box.
-  await message.click();
-  await expect(tabs(page).getByRole('tab', { name: 'Thread' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await stop.getByRole('button', { name: 'Message the Writer' }).click();
+  await expect(view(page, 'Thread')).toHaveAttribute('aria-selected', 'true');
 });
 
-test("the Run tab after the person's message: the new run's round clean, the stopped run one line", async ({
+test("the Run view after the person's message: the new run's round clean, the stopped run one step", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -168,57 +180,56 @@ test("the Run tab after the person's message: the new run's round clean, the sto
   await mockOverview(page, hiveMocks());
   await mockHivePages(page, restartedPages());
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(STOPPED)}&run`);
-  const one = round(page, 1);
-  await expect(one.locator('.run-round-head')).toContainText('In progress');
-  // The stop is the earlier run's: no panel while Hive works again.
+  const one = run(page).getByRole('region', { name: 'Round 1' });
+  await expect(one.getByRole('heading', { level: 2 })).toContainText('Since');
+  // The stop is the earlier run's: nothing says it above while Hive works again.
   await expect(run(page).getByRole('alert')).toHaveCount(0);
   await expect(run(page).getByRole('region', { name: /^Round/ })).toHaveCount(1);
-  const writer = one.getByRole('listitem', { name: 'Writer' });
-  await expect(writer).toContainText('worked on your message');
-  await expect(writer).toContainText('Give the feed import a minute in the e2e test');
+  const write = step(one, 'Write');
+  await expect(write).toContainText('your message');
+  await expect(write).toContainText('Give the feed import a minute in the e2e test');
   // Its merge of main is one line; the landing it brought along is not the writer's.
-  await expect(writer).toContainText('merged main in, with 1 of its commits');
-  await expect(writer).not.toContainText('round prices once');
-  await expect(writer).toContainText('+3');
-  // The stopped run, one line under it; opened, its rounds, each a line.
-  const earlier = run(page).getByRole('button', { name: /^Run 1\b/ });
-  await expect(earlier).toContainText('Stopped after 3 rounds');
-  await expect(earlier).toContainText('check failed');
-  await earlier.click();
+  await expect(write).toContainText('Merged main in, with 1 of its commits');
+  await expect(write).not.toContainText('round prices once');
+  await expect(write).toContainText('+3');
+  // The stopped run, one step under it; opened, its rounds, each a step.
   const first = run(page).getByRole('region', { name: 'Run 1' });
-  await expect(first.locator('.run-folded')).toHaveCount(4);
-  await expect(first.getByRole('button', { name: /^Round 3\b/ })).toContainText('Check failed');
-  await first.getByRole('button', { name: /^Round 3\b/ }).click();
-  await expect(first.getByRole('region', { name: 'Round 3' })).toContainText('pnpm test:e2e');
+  await expect(first).toContainText('Stopped after 3 rounds');
+  await expect(first.getByRole('region', { name: /^Round/ })).toHaveCount(0);
+  await first.getByRole('button', { name: /^Run 1\b/ }).click();
+  await expect(first.getByRole('region', { name: /^Round/ })).toHaveCount(3);
+  const three = first.getByRole('region', { name: 'Round 3' });
+  await expect(three).toContainText(/Check failed.*pnpm test:e2e/);
+  await three.getByRole('button', { name: /^Round 3\b/ }).click();
+  await expect(step(three, 'Check').locator('.run-command').nth(3)).toHaveClass(/is-failed/);
 });
 
-test("the sidenav in Hive mode: In flight, Stopped, Landed today; each row its title, branch and state; Hive's pill", async ({
+test("the sidebar in Hive mode: In flight, Stopped, Landed today; each row its title, branch and state; Hive's word", async ({
   page,
 }) => {
   await hiveOver(page);
   await page.goto(`${symbiote.url}overview`);
   const sidenav = page.locator('.sidenav');
-  await expect(sidenav.locator('.sidenav-top .hive-pill')).toHaveText('Hive');
+  await expect(sidenav.locator('.sidenav-top .hive-word')).toHaveText('Hive');
   const group = (name: string) => sidenav.getByRole('region', { name, exact: true });
-  await expect(group('In flight').locator('.hive-row')).toHaveCount(4);
-  await expect(group('Stopped').locator('.hive-row')).toHaveCount(1);
-  await expect(group('Landed today').locator('.hive-row')).toHaveCount(5);
+  await expect(group('In flight').locator('.ws-row')).toHaveCount(4);
+  await expect(group('Stopped').locator('.ws-row')).toHaveCount(1);
+  await expect(group('Landed today').locator('.ws-row')).toHaveCount(5);
   await expect(sidenav.getByRole('region', { name: 'Hive', exact: true })).toHaveCount(0);
 
-  const checking = group('In flight').locator(`.hive-row[data-branch="${LIVE}"]`);
-  await expect(checking.locator('.hive-row-title')).toHaveText('Retry failed payment webhooks');
-  await expect(checking.locator('.hive-row-state')).toContainText('Checking 4/4');
-  await expect(checking.locator('.hive-row-state')).toContainText('round 2');
-  await expect(group('Stopped').locator('.hive-row-state')).toContainText('Stopped');
-  await expect(group('Stopped').locator('.hive-row-state')).toContainText('3 of 3 rounds');
-  const discount = group('Landed today').locator(`.hive-row[data-branch="${LANDED}"]`);
-  await expect(discount.locator('.hive-row-time')).toHaveText(/^\d\d:\d\d$/);
-  // Three lines a row (V116: its branch between its title and its state); a landed row one.
+  const checking = group('In flight').locator(`.ws-row[data-branch="${LIVE}"]`);
+  await expect(checking.locator('.workspace-about')).toHaveText('Retry failed payment webhooks');
+  await expect(checking.locator('.ws-row-state')).toHaveText('Checking 4 of 4, round 2');
+  await expect(checking.locator('.ws-row-when')).toHaveText(/^\d+:\d\d$/);
+  await expect(group('Stopped').locator('.ws-row-state')).toHaveText('3 of 3 rounds');
+  const discount = group('Landed today').locator(`.ws-row[data-branch="${LANDED}"]`);
+  await expect(discount.locator('.ws-row-when')).toHaveText(/^\d\d:\d\d$/);
+  // Two lines a row (V119): its title and clock, its branch and state (V116); a landed one is one.
   await expect(checking.locator('.ws-row-branch')).toHaveText(LIVE);
   await expect(discount.locator('.ws-row-branch')).toHaveCount(0);
   const box = await checking.boundingBox();
-  expect(box?.height).toBeGreaterThan(56);
-  expect(box?.height).toBeLessThan(74);
+  expect(box?.height).toBeGreaterThan(44);
+  expect(box?.height).toBeLessThan(54);
 
   // A row opens its workspace.
   await checking.click();

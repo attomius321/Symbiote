@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
 import {
   commandAt,
   lastLines,
-  logRuns,
   logText,
+  mergeLogState,
   NO_TAIL,
   NO_TEXT,
   stepName,
@@ -20,6 +20,9 @@ import {
   type TextState,
 } from '../src/workspaces/merge-log.js';
 
+/** A merge's log read as its page reads it. */
+const logRuns = (lines: readonly MergeLogLine[], of: MergeEntry) =>
+  stepRuns(lines, mergeLogState(of));
 const entry = (fields: Partial<MergeEntry> = {}): MergeEntry => ({
   id: 'm1',
   branch: 'topic',

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { StageTrack, HIVE_STAGES, NORMAL_STAGES } from '../src/ui/StageTrack.js';
 import { StatusLabel } from '../src/ui/StatusLabel.js';
-import { Pipeline } from '../src/ui/Pipeline.js';
+import { StepList } from '../src/ui/StepList.js';
 
 // V88 (decisions 817, 818), drawn as V119's decision 1257 says: a sign and a word, a mark a step.
 describe('StatusLabel (V88)', () => {
@@ -82,32 +82,32 @@ describe('StageTrack (V88)', () => {
   });
 });
 
-describe('Pipeline (V93, V119)', () => {
-  it('says each step with its sign, its state in words, and how far one is', () => {
+describe('StepList (V119)', () => {
+  it('says each step with its sign, its state in words, and what ends its line', () => {
     const html = renderToStaticMarkup(
-      createElement(Pipeline, {
+      createElement(StepList, {
         label: 'Its steps',
         steps: [
-          { name: 'Write', state: 'done', detail: '2 commits' },
-          { name: 'Check', state: 'now', progress: 0.5 },
+          { name: 'Write', state: 'done', end: '12:34' },
+          { name: 'Check', state: 'now', end: '4:18 of ~7 min' },
+          { name: 'Review', state: 'you' },
           { name: 'Land', state: 'todo' },
         ],
-        cells: [{ label: 'Turn', value: 'Yours', tone: 'you' }],
       }),
     );
     expect([...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual([
       'Its steps',
       'Write, done',
       'Check, now',
-      'Check, against its last run',
+      'Review, waits for you',
       'Land, to come',
     ]);
     expect([...html.matchAll(/class="icon (?:sign sign-)?(\w+)/g)].map((m) => m[1])).toEqual([
       'ok',
       'wheel',
+      'now',
       'idle',
     ]);
-    expect(html).toContain('aria-valuenow="50"');
-    expect(html).toContain('<dd class="pipeline-value tone-you">Yours</dd>');
+    expect(html).toContain('<span class="step-end">4:18 of ~7 min</span>');
   });
 });

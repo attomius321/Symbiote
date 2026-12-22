@@ -69,7 +69,7 @@ function Spend({
           aria-label="Spent of the budget"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(words.share * 100)}
+          aria-valuenow={Math.min(100, Math.round(words.share * 100))}
         >
           <i style={{ width: `${words.share * 100}%` }} />
         </div>

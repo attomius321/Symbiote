@@ -78,10 +78,10 @@ export function MergeInspector({
       <section className="inspector-section" aria-label={page.facts.title}>
         <h2 className="section-head">{page.facts.title}</h2>
         <dl className="fact-list">
-          {page.facts.rows.map(({ name, value }) => (
+          {page.facts.rows.map(({ name, value, about }) => (
             <Fragment key={name}>
               <dt>{name}</dt>
-              <dd>{value}</dd>
+              <dd {...tip(about)}>{value}</dd>
             </Fragment>
           ))}
         </dl>

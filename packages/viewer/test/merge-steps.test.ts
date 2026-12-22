@@ -158,7 +158,7 @@ describe("a merge's page (V119)", () => {
       rows: [
         { name: 'At', value: '12:51' },
         { name: 'Took', value: '1:20 from the approval' },
-        { name: 'Commit', value: '7aeb0ad' },
+        { name: 'Commit', value: '7aeb0ad', about: landed.title },
         { name: 'Pushed', value: 'To origin' },
       ],
     });

@@ -30,7 +30,7 @@ const landed = (page: Page, branch: string) =>
   page
     .locator('.sidenav')
     .getByRole('region', { name: 'Landed today' })
-    .locator(`.hive-row[data-branch="${branch}"]`);
+    .locator(`.ws-row[data-branch="${branch}"]`);
 /** Turns Hive on or off as Settings does: `POST /api/hive`. */
 const hive = (page: Page, on: boolean) =>
   page.evaluate(async (on) => {
@@ -96,7 +96,7 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
       ?.args.at(-1) ?? '';
   expect(first).toContain('Hive drives this workspace.');
   expect(first).toContain('(`test -f fixed.txt`)');
-  await expect(card(page).locator('.hive-row-state')).toContainText('round 1');
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Writing');
 
   // Its turn ends with a commit: the check fails, and its failure goes back to the writer.
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
@@ -104,7 +104,7 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
   await expect.poll(sent, { timeout: 20_000 }).toHaveLength(1);
   expect(sent()[0]).toContain('`test -f fixed.txt` failed');
   expect(sent()[0]).toContain('(round 1 of 3)');
-  await expect(card(page).locator('.hive-row-state')).toContainText('round 2');
+  await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
 
   // Hive off mid-turn: the writer stopped, the step kept, the card says so.
   await hive(page, false);
@@ -112,7 +112,7 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
   // Written once the stop answered.
   await expect.poll(() => record().interrupted).toBe(true);
   expect(record()).toMatchObject({ step: 'writing', round: 2 });
-  await expect(card(page)).toContainText('Hive off · paused · round 2');
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Hive off');
 
   // Hive on: the writer is told to continue.
   await hive(page, true);
@@ -164,7 +164,11 @@ test('a turn Hive cannot see: its message taken into a copy of the session, the 
   expect(record().message).toBeUndefined();
   // The copy works on and finishes, unseen: the card says why Hive stopped, not "reading its turn".
   symbiote.report(BRANCH, 'Done: fixed.txt.');
-  await expect(card(page)).toContainText("Stopped · the writer's turn cannot be seen", {
+  const stopped = page
+    .locator('.sidenav')
+    .getByRole('region', { name: 'Stopped', exact: true })
+    .locator(`.ws-row[data-branch="${BRANCH}"]`);
+  await expect(stopped.locator('.ws-row-state')).toContainText("The writer's turn cannot be seen", {
     timeout: 20_000,
   });
   expect(record().note).toMatch(/a copy of its session, fake\d+, whose hooks record nothing\)$/);
@@ -218,57 +222,53 @@ test("Hive's live progress: the check's commands, their output as it comes, then
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
 
-  // The row: In flight, the step running in amber, its round and time ticking (V92).
+  // The row: In flight, turning, the step running and its clock ticking (V92).
   const group = page.locator('.sidenav').getByRole('region', { name: 'In flight', exact: true });
   await expect(group.locator(`[data-branch="${BRANCH}"]`)).toBeVisible({ timeout: 20_000 });
-  const state = card(page).locator('.hive-row-state');
-  await expect(state).toContainText('Checking 2/3', { timeout: 10_000 });
+  const state = card(page).locator('.ws-row-state');
+  await expect(state).toHaveText('Checking 2 of 3', { timeout: 10_000 });
   await expect(card(page)).toHaveAttribute('data-tone', 'run');
-  await expect(state).toHaveText(/ · round 1 · \d+:\d\d$/);
-  const before = await state.textContent();
-  await expect(state).not.toHaveText(before ?? '', { timeout: 5_000 });
-
-  // Folded: its icon; its tip says the rest.
-  await page.getByRole('button', { name: 'Fold the sidenav' }).click();
+  const clock = card(page).locator('.ws-row-when');
+  await expect(clock).toHaveText(/^\d+:\d\d$/);
+  const before = await clock.textContent();
+  await expect(clock).not.toHaveText(before ?? '', { timeout: 5_000 });
   await card(page).hover();
-  await expect(page.getByRole('tooltip')).toContainText('Checking 2/3 · round 1');
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
+  await expect(page.getByRole('tooltip')).toContainText(/Checking 2\/3.*round 1/);
 
-  // The page: its head's steps and the bar under its views say it (V89); the Review tab shows each
-  // command and the output as it comes.
+  // Its page: the toolbar's middle says the command it is at.
   await card(page).locator('.workspace-about').click();
-  await expect(page.locator('.head-steps')).toContainText('Check');
-  await expect(page.getByRole('region', { name: 'Agent status' })).toContainText(
-    `Checking 2/3: ${commands[1]} · `,
-  );
-  // The Run tab (V92): the round's check, each command done, running or waiting, the log's tail.
+  const capsule = page.locator('.agent-capsule .capsule-says');
+  await expect(capsule).toContainText('Checking 2 of 3');
+  await expect(capsule).toContainText(commands[1] ?? '');
+  // The Run view (V92): the round's check, each command done, running or waiting, and what the
+  // running one writes.
   await page.getByRole('tab', { name: 'Run' }).click();
   const round = page.getByRole('region', { name: 'Round 1' });
-  const commandsShown = round.getByRole('listitem', { name: 'Check' }).locator('.run-command');
+  const check = round.getByRole('listitem', { name: 'Check', exact: true });
+  const commandsShown = check.locator('.run-command');
   await expect(commandsShown).toHaveCount(3);
   await expect(commandsShown.nth(0)).toHaveClass(/is-passed/);
   await expect(commandsShown.nth(1)).toHaveClass(/is-running/);
   await expect(commandsShown.nth(2)).toHaveClass(/is-waiting/);
-  await expect(round.locator('.run-log-tail')).toContainText('checking-lines');
+  await expect(commandsShown.nth(1).locator('.run-wrote')).toContainText('checking-lines');
 
   // The check passes: the running review, what the reviewer runs now from its stream.
   writeFileSync(checkGate, '');
   await expect(state).toContainText('Reviewing', { timeout: 20_000 });
-  await expect(round.getByRole('listitem', { name: 'Running review' })).toContainText(
-    'Bash: pnpm vitest run half.test.ts',
+  await expect(round.getByRole('listitem', { name: 'Review', exact: true })).toContainText(
+    'pnpm vitest run half.test.ts',
   );
 
   // It approves: Hive lands it, nothing running; the round keeps each command and its log.
   writeFileSync(reviewGate, '');
   await expect(landed(page, BRANCH)).toBeVisible({ timeout: 40_000 });
-  const check = round.getByRole('listitem', { name: 'Check' });
-  await expect(check.getByRole('list', { name: 'Its commands' }).getByRole('listitem')).toHaveCount(
-    3,
-  );
-  await check.getByRole('button', { name: 'Full log' }).click();
-  await expect(check.getByRole('log', { name: 'What it wrote' })).toContainText(
-    'checking-lines-done',
-  );
+  await expect(commandsShown).toHaveCount(3);
+  await commandsShown.nth(1).getByRole('button').click();
+  await expect(
+    page
+      .getByRole('region', { name: 'The check of round 1' })
+      .getByRole('log', { name: 'What it wrote' }),
+  ).toContainText('checking-lines-done');
   rmSync(checkGate);
 });
 
@@ -286,10 +286,7 @@ test('a check of one command: no place among others; the next check of it, its e
   await startHive(page, BRANCH, 'Halve it');
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
-  await expect(card(page).locator('.hive-row-state')).toHaveText(
-    /^Checking · round 1 · \d+:\d\d$/,
-    { timeout: 20_000 },
-  );
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Checking', { timeout: 20_000 });
   writeFileSync(gate, '');
   await expect(landed(page, BRANCH)).toBeVisible({ timeout: 40_000 });
   rmSync(gate);
@@ -299,12 +296,10 @@ test('a check of one command: no place among others; the next check of it, its e
   symbiote.commit(other, 'third.ts', 'export const third = (a: number) => a / 3;\n', 'Third');
   symbiote.report(other, 'Done: third.ts.');
   const second = page.locator(`.sidenav .workspace-row[data-branch="${other}"]`);
-  // Its expected time, from the last passing check of the command, in its head (V89, V92).
-  await expect(second.locator('.hive-row-state')).toContainText('Checking', { timeout: 20_000 });
+  // Its expected time, from the last passing check of the command, in its toolbar (V89, V92).
+  await expect(second.locator('.ws-row-state')).toContainText('Checking', { timeout: 20_000 });
   await second.locator('.workspace-about').click();
-  await expect(page.getByRole('region', { name: 'Agent status' })).toContainText(
-    /\d+:\d\d of ~\d+ s/,
-  );
+  await expect(page.locator('.agent-capsule .capsule-at')).toHaveText(/^\d+:\d\d of ~\d+ s$/);
   writeFileSync(gate, '');
   await expect(landed(page, other)).toBeVisible({ timeout: 40_000 });
 });

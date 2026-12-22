@@ -71,8 +71,8 @@ test("over the threshold, a workspace's writer waits for the window's reset, sai
 
   // Held at its start: no session, and why, until when, in the viewer's time.
   // Its row in the sidenav (V92): Paused, why and until when.
-  const said = /^Paused · usage 95 % of the 5-hour window, goes on (?:tomorrow )?at \d\d:\d\d$/;
-  await expect(card(page).locator('.hive-row-state')).toHaveText(said);
+  const said = /^Paused, usage 95 % of the 5-hour window, goes on (?:tomorrow )?at \d\d:\d\d$/;
+  await expect(card(page).locator('.ws-row-state')).toHaveText(said);
   // V116: its branch between its title and its state, as in normal mode.
   await expect(card(page).locator('.ws-row-branch')).toHaveText(BRANCH);
   expect(starts()).toHaveLength(0);
@@ -85,28 +85,21 @@ test("over the threshold, a workspace's writer waits for the window's reset, sai
     paused: { reason: 'usage', minutes: 300, percent: 95, pauseAt: 90 },
   });
 
-  // The workspace's page and its Review tab say it.
+  // Its page says it in the toolbar's middle and among its steps; the Run view, first, why.
   await card(page).click();
-  // The pipeline card and the head's pill, paused (V93); the Run tab, first, says why (it has no
-  // bar under it since V93).
-  await expect(page.getByRole('region', { name: 'Its steps' })).toContainText('paused');
-  await expect(page.locator('.workspace-pill')).toContainText('Paused');
-  await page
-    .getByRole('tablist', { name: 'Talk to the agent' })
-    .getByRole('tab', { name: 'Run' })
-    .click();
-  await expect(page.locator('.run-tab .run-line')).toHaveText(
-    /^Paused\s*usage 95 % of the 5-hour window, goes on (?:tomorrow )?at \d\d:\d\d$/,
-  );
+  await expect(page.locator('.agent-capsule .capsule-says')).toContainText('Paused');
+  await expect(page.getByRole('region', { name: 'Progress' })).toContainText('Paused');
+  await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Run' }).click();
+  await expect(
+    page.getByRole('list', { name: 'Where Hive is' }).getByRole('listitem', { name: 'Paused' }),
+  ).toContainText(/Usage 95 % of the 5-hour window, goes on (?:tomorrow )?at \d\d:\d\d$/);
 
-  // Elsewhere, the status bar says when Hive goes on; the writer starts by itself.
+  // Elsewhere, a notification says when Hive goes on; the writer starts by itself.
   await page.goto(`${symbiote.url}git`);
   await expect.poll(() => starts().length, { timeout: 45_000 }).toBe(1);
   expect(starts()[0]?.args.at(-1)).toContain('Hive drives this workspace.');
-  await expect(page.locator('.statusbar-notice')).toContainText('Halve it goes on', {
-    timeout: 15_000,
-  });
-  await expect(card(page).locator('.hive-row-state')).not.toHaveText(said);
+  await expect(page.locator('.notice')).toContainText('Halve it goes on', { timeout: 15_000 });
+  await expect(card(page).locator('.ws-row-state')).not.toHaveText(said);
 });
 
 test("Settings' Hive page: the threshold, Hive's pause now, and the budget, in symbiote/config.json", async ({
@@ -164,7 +157,9 @@ test("Settings' Hive page: the threshold, Hive's pause now, and the budget, in s
   expect(JSON.parse(readFileSync(config(), 'utf8'))).not.toHaveProperty('hive.budget');
 });
 
-test('the Run tab says what a workspace spent, against its budget', async ({ page }) => {
+test('the inspector says what a workspace spent, against its budget; the Run view why it stopped', async ({
+  page,
+}) => {
   test.setTimeout(60_000);
   symbiote = await serveWorkspaces();
   setConfig({ merge: { checks: ['true'] }, hive: { budget: 1.5 } });
@@ -198,22 +193,18 @@ test('the Run tab says what a workspace spent, against its budget', async ({ pag
   await expect(
     page.locator('.sidenav').getByRole('region', { name: 'Stopped', exact: true }),
   ).toContainText('Halve it');
-  await expect(card(page).locator('.hive-row-state')).toHaveText('Stopped · budget reached');
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Budget reached');
   await card(page).click();
-  await page
-    .getByRole('tablist', { name: 'Talk to the agent' })
-    .getByRole('tab', { name: 'Run' })
-    .click();
-  // The Run tab says why it stopped; the side card what it spent, over its budget.
-  await expect(page.locator('.run-tab').getByRole('alert')).toContainText(
+  await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Run' }).click();
+  // The Run view says why it stopped; the inspector what it spent, over its budget.
+  await expect(page.getByRole('list', { name: 'Where Hive is' }).getByRole('heading')).toHaveText(
     'Hive stopped at its budget',
   );
   const spend = page.getByRole('region', { name: 'Spend' });
   await expect(spend).toContainText('$1.62');
-  await expect(spend).toContainText('budget $1.50');
-  await expect(spend).toContainText('writer $1.20');
-  await expect(spend).toContainText('1 review $0.42');
-  await expect(spend.locator('.run-bar')).toHaveClass(/is-over/);
+  await expect(spend).toContainText('of $1.50');
+  await expect(spend).toContainText('Writer $1.20, one review $0.42');
+  await expect(spend.getByRole('meter')).toHaveClass(/tone-full/);
 });
 
 test('a folder Claude Code does not trust: Hive on and Settings say it, the writer waits on its row, then starts once trusted (HV7a)', async ({
@@ -248,8 +239,8 @@ test('a folder Claude Code does not trust: Hive on and Settings say it, the writ
   expect(on).toEqual({ on: true, untrusted: symbiote.repo });
   await startHalve(page);
   await page.reload();
-  await expect(card(page).locator('.hive-row-state')).toHaveText(
-    `Paused · Claude Code does not trust ${symbiote.repo}`,
+  await expect(card(page).locator('.ws-row-state')).toHaveText(
+    `Paused, Claude Code does not trust ${symbiote.repo}`,
   );
   expect(starts()).toHaveLength(0);
   // Settings' Hive page says it too.

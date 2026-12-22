@@ -11,7 +11,7 @@
 @import './ui/page.css';
 /* The redesign's shared parts (V88): a status, the stage track. */
 @import './ui/status.css';
-@import './ui/pipeline.css';
+@import './ui/step-list.css';
 /* The kits' figures, tables, feed, facts and gauge (V91): shared by the Overviews. */
 @import './ui/figures.css';
 /* What a list, a group and a pane with nothing in it are (V119). */

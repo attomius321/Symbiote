@@ -1,13 +1,6 @@
 // A log of steps (V46a; Hive's runs since decision 700): its steps, each with its mark and time, the
 // text its read-only terminal is given, and the last lines of the step that runs. Pure.
-import type {
-  HiveLogStep,
-  LogLine,
-  MergeAgentEvent,
-  MergeEntry,
-  MergeLogLine,
-  MergeStep,
-} from '@symbiote/core';
+import type { HiveLogStep, LogLine, MergeAgentEvent, MergeEntry, MergeStep } from '@symbiote/core';
 import { duration } from './merges.js';
 
 /** How a step went: it runs, passed or failed; waits its turn; did not run; or never ended. */
@@ -70,19 +63,17 @@ export interface LogState {
 const RUNNING = new Set<MergeEntry['state']>(['merging', 'resolving', 'checking']);
 
 /**
- * The log's runs and their steps. A step without its end runs while the entry does, else it
- * stopped. In the last run, the check's commands not started yet wait while it checks, and those
- * after a failed one did not run (as `failedCheck` says).
+ * How a merge's log is read: a step without its end runs while the entry does, else it stopped; the check's
+ * commands not started yet wait while it checks, and those after a failed one did not run (as `failedCheck`
+ * says).
  */
-export function logRuns(lines: readonly MergeLogLine[], entry: MergeEntry): LogRun[] {
-  return stepRuns(lines, {
-    running: RUNNING.has(entry.state),
-    checking: entry.state === 'checking',
-    ...(entry.check?.commands ? { commands: entry.check.commands } : {}),
-  });
-}
+export const mergeLogState = (entry: MergeEntry): LogState => ({
+  running: RUNNING.has(entry.state),
+  checking: entry.state === 'checking',
+  ...(entry.check ? { commands: entry.check.commands } : {}),
+});
 
-/** A log's runs and their steps (a merge's, `logRuns`; a Hive run's, decision 700). */
+/** A log's runs and their steps (a merge's, `mergeLogState`; a Hive run's, decision 700). */
 export function stepRuns(lines: readonly LogLine<string>[], state: LogState): LogRun[] {
   const runs: LogRun[] = [];
   let current: LogRun | null = null;

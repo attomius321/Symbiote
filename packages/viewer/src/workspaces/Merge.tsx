@@ -17,6 +17,7 @@ import { useSecondsWhile } from './clock.js';
 import { mergeLog } from './log-stream.js';
 import { LogPane } from './LogPane.js';
 import { mergeCapsule } from './merge-capsule.js';
+import { mergeLogState } from './merge-log.js';
 import { expectedCheck, mergePage } from './merge-steps.js';
 import { MergeConflicts } from './MergeConflicts.js';
 import { MergeInspector } from './MergeInspector.js';
@@ -300,11 +301,7 @@ function MergeEntryView({
               source={mergeLog(entry.id)}
               label={`The log of ${branch}’s merge`}
               at={command}
-              state={{
-                running: ['merging', 'resolving', 'checking'].includes(entry.state),
-                checking: entry.state === 'checking',
-                ...(entry.check ? { commands: entry.check.commands } : {}),
-              }}
+              state={mergeLogState(entry)}
               {...(entry.state === 'queued'
                 ? {
                     nothing: (
