@@ -10,10 +10,12 @@ import type {
   IssueRecord,
   IssueSnapshot,
   IssueSnapshotFlag,
+  IssueSource,
   WorkspaceSummary,
 } from '@symbiote/core';
 import type { StatusTone } from '../ui/StatusLabel.js';
 import { plural } from '../ui/plural.js';
+import { issueNumberOf } from './issue-workspace.js';
 
 export const DECISIONS_ADDRESS = '/api/issues/classifications';
 export const classificationAddress = (number: number) => `/api/issues/${number}/classification`;
@@ -282,22 +284,21 @@ export function hiveStepChip(
 }
 
 /**
- * Each issue's open workspace on `forge` (HV10b, decisions 1013, 1014): started from it, not
- * merged; the newest when several are listed. None without a forge.
+ * Each issue's open workspace on `forge` (HV10b, decisions 1013, 1014; V119): started from it by
+ * Hive or by the person, not merged; the newest when several are listed. None without a forge.
  */
 export function issueWorkspaces(
   workspaces: readonly WorkspaceSummary[],
-  forge: { kind: string; host: string; project: string } | undefined,
+  forge: IssueSource['forge'],
 ): Map<number, WorkspaceSummary> {
   const found = new Map<number, WorkspaceSummary>();
   if (!forge) return found;
   for (const w of workspaces) {
-    const issue = w.issue;
-    if (!issue || w.merged || w.finished) continue;
-    if (issue.forge !== forge.kind || issue.host !== forge.host || issue.project !== forge.project)
-      continue;
-    const kept = found.get(issue.number);
-    if (!kept || kept.created < w.created) found.set(issue.number, w);
+    if (w.merged || w.finished) continue;
+    const number = issueNumberOf(w, forge);
+    if (number === undefined) continue;
+    const kept = found.get(number);
+    if (!kept || kept.created < w.created) found.set(number, w);
   }
   return found;
 }

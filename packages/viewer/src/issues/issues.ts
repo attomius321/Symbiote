@@ -6,9 +6,8 @@ import type {
   IssueFilter,
   IssueProblem,
   IssueSource,
-  IssueSummary,
 } from '@symbiote/core';
-import { relativeDate } from '../history/commits.js';
+import { clockOf, dayStarts, isToday } from '../overview/day.js';
 import { plural } from '../ui/plural.js';
 
 export const FORGE_NAMES = { github: 'GitHub', gitlab: 'GitLab' } as const;
@@ -42,13 +41,81 @@ export function authorName(author: IssueAuthor): string {
   return author.bot ? `${author.login} (bot)` : author.login;
 }
 
-/** A row's line under its title: who, when it was updated, how many comments. */
-export function issueLine(issue: IssueSummary, now: number): string {
-  return [
-    authorName(issue.author),
-    `updated ${relativeDate(issue.updated, now)}`,
-    ...(issue.comments > 0 ? [plural(issue.comments, 'comment')] : []),
-  ].join(' · ');
+/** A time's day before today: yesterday, a day of the last week by its name, or its date. */
+function dayWords(at: string, now: number): string {
+  const day = new Date(at);
+  const [weekAgo = 0, , , , , , yesterday = 0] = dayStarts(now, 8);
+  if (day.getTime() >= yesterday) return 'Yesterday';
+  // The day a week ago has today's name: its date says which.
+  const lastWeek = new Date(weekAgo);
+  lastWeek.setDate(lastWeek.getDate() + 1);
+  if (day.getTime() >= lastWeek.getTime()) {
+    return day.toLocaleDateString('en-GB', { weekday: 'long' });
+  }
+  return day.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(day.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
+  });
+}
+
+/** A row's time (V119), as a mail list says it: `10:12`, `Yesterday`, `Friday`, `12 Dec`. */
+export function listTime(at: string, now: number): string {
+  return isToday(at, now) || Date.parse(at) > now ? clockOf(at) : dayWords(at, now);
+}
+
+/** The same inside a sentence: "opened yesterday", "opened on Friday". */
+export function whenWords(at: string, now: number): string {
+  if (isToday(at, now) || Date.parse(at) > now) return `today at ${clockOf(at)}`;
+  const day = dayWords(at, now);
+  return day === 'Yesterday' ? 'yesterday' : `on ${day}`;
+}
+
+/** A comment's time, after who wrote it: "Kim Osei yesterday". */
+export function afterName(at: string, now: number): string {
+  const time = listTime(at, now);
+  return time === 'Yesterday' ? 'yesterday' : time;
+}
+
+/** How many comments an issue has. */
+export const commentCount = (comments: number): string =>
+  comments === 0 ? 'No comments' : plural(comments, 'comment');
+
+/** `acme/app on GitHub`. */
+export const projectWords = (forge: NonNullable<IssueSource['forge']>): string =>
+  `${forge.project} on ${FORGE_NAMES[forge.kind]}`;
+
+/**
+ * The toolbar's line (V119): how many issues the list has and where they are from. The forge gives
+ * a page of 30 and no total: with more to load it says "More than". Without a count (nothing read)
+ * it names the project; nothing before the project is known.
+ */
+export function pageLine({
+  source,
+  shown,
+  more,
+  state,
+  search,
+  queue,
+}: {
+  source: IssueSource | null;
+  /** The rows read; null while none are. */
+  shown: number | null;
+  /** The forge has another page. */
+  more: boolean;
+  state: IssueFilter;
+  search: string;
+  /** The queue's issues while it is shown (HV12), else null. */
+  queue: number | null;
+}): string | undefined {
+  const forge = source?.forge;
+  if (!forge) return undefined;
+  const from = `from ${FORGE_NAMES[forge.kind]}`;
+  if (queue !== null) return `${queue} in the queue, ${from}`;
+  if (shown === null) return projectWords(forge);
+  const count = state === 'all' ? plural(shown, 'issue') : `${shown} ${state}`;
+  const words = search.trim();
+  return `${more ? 'More than ' : ''}${count}${words ? ` with “${words}” in the title` : ''}, ${from}`;
 }
 
 /** What an empty list says. */
@@ -61,7 +128,7 @@ export function emptyWords(state: IssueFilter, search: string): string {
 /** A problem's heading; its message says the rest. */
 export function problemTitle(problem: IssueProblem, forge?: keyof typeof FORGE_NAMES): string {
   if (problem.kind === 'no-origin') return 'No origin';
-  if (problem.kind === 'no-forge') return 'origin is not on GitHub or GitLab';
+  if (problem.kind === 'no-forge') return 'Origin is not on GitHub or GitLab';
   return `${forge ? FORGE_NAMES[forge] : 'The forge'} did not answer`;
 }
 
@@ -75,11 +142,6 @@ export function commentsWords(issue: Issue): string | undefined {
     return `${plural(issue.moreComments, 'more comment')} on ${forge}, past the first 100.`;
   }
   return issue.thread.length === 0 ? 'No comments.' : undefined;
-}
-
-/** `3 hours ago`, as the Git page says it. */
-export function relativeTime(iso: string, now: number): string {
-  return relativeDate(iso, now);
 }
 
 /** The project's issues on the forge: what the head's line opens. */
