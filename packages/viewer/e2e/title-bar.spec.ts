@@ -177,6 +177,9 @@ test('every page of the shell: the browser’s page', async ({ browser }) => {
       for (const page of [inBrowser, inApp]) {
         await page.goto(symbiote.url + path);
         await expect(page.locator('.page-head h1')).toBeVisible();
+        // The first window starts Nucleus; the second shares it once it runs.
+        if (path !== 'nucleus') continue;
+        await expect(page.locator('.xterm-rows').first()).toContainText('Fake Claude Code');
       }
       await expectSame(inBrowser, inApp, PAGE);
       await expectSame(inBrowser, inApp, SIDEBAR);
