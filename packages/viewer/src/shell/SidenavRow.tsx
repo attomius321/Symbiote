@@ -1,4 +1,4 @@
-// The sidebar's rows (V93, decisions 876, 877; V119, decision 1265), one shape in both modes: a sign
+// The sidebar's rows (V93, decisions 876, 877; V119, decision 1257), one shape in both modes: a sign
 // for whose turn it is, the workspace's title and how long; under them its branch and its state in
 // few words. Done is one line, its title and when. The words are `row-words.ts`'s and
 // `workspace-groups.ts`'s (pure).

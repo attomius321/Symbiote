@@ -152,6 +152,7 @@ parallel, each its own branch into this one; then ⌘K, the last polish, the che
 | 1265 | How is anything found? | **⌘K (Ctrl+K): workspaces, pages, issues, commands; empty, it lists what waits** | Nothing like it today |
 | 1266 | What marks Hive? | **The word Hive by the project, in red; red is its accent, its progress and page icons grey** (supersedes 616, 822) | Red then means Hive or an error |
 | 1267 | Do the Overview's five figures stay? | **No: what waits, works and merges is on the page; merged this week and time to merge are in History** | "4 wait for you" stood in five places |
+| 1268 | What does an item that waits say on the Overview? | **What it takes to decide it there: the report's or the plan's first words, the question with its answers, the command a permission is for, a change's first errors; its button is still the workspace's own, and Approve Plan is pressed on the workspace's page, which opens** (keeps 834, 854) | "Plan ready, 4m" sends the person to the workspace to learn what the plan is; every one of 231 recorded reports starts with words that say it |
 
 **Not in V119 (later)**: the desktop showing through on a Mac (`vibrancy` or an add-on for the new
 glass); the Mac's own accent; ⌘K over the content of files.

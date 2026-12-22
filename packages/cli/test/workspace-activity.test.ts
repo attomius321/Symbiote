@@ -24,7 +24,7 @@ describe('activityOf (V48)', () => {
   it('while it works: since its turn began, its last report kept', () => {
     expect(activityOf(thread.slice(0, 4), agent('working'))).toEqual({
       since: at(10),
-      report: { at: at(4), text: '# The plan' },
+      report: { at: at(4), text: '# The plan', about: 'Store sessions.' },
     });
   });
 
@@ -32,7 +32,7 @@ describe('activityOf (V48)', () => {
     expect(activityOf(thread, agent('needs-you', { waitingFor: 'permission prompt' }))).toEqual({
       since: at(12),
       asks: thread[4],
-      report: { at: at(4), text: '# The plan' },
+      report: { at: at(4), text: '# The plan', about: 'Store sessions.' },
     });
     const later = [
       ...thread,
@@ -47,12 +47,24 @@ describe('activityOf (V48)', () => {
   it('finished: since its last report; stopped or failed: since its end', () => {
     expect(activityOf(thread.slice(0, 3), agent('plan-ready'))).toEqual({
       since: at(4),
-      report: { at: at(4), text: '# The plan' },
+      report: { at: at(4), text: '# The plan', about: 'Store sessions.' },
     });
     const ended = [...thread, entry(20, { kind: 'end', reason: 'other' })];
     expect(activityOf(ended, agent('stopped'))?.since).toBe(at(20));
     expect(activityOf(ended, agent('failed'))?.since).toBe(at(20));
     expect(activityOf(thread, agent('stopped'))?.since).toBeUndefined();
+  });
+
+  it('a report says its first line and, where that is a heading, its first words (V119)', () => {
+    const said = (text: string) =>
+      activityOf([entry(1, { kind: 'report', text })], agent('done'))?.report;
+    expect(said('# Done\n\nA code takes\na percentage off.')).toEqual({
+      at: at(1),
+      text: '# Done',
+      about: 'A code takes a percentage off.',
+    });
+    // Its first line is all there is to say: no second time.
+    expect(said('Done')).toEqual({ at: at(1), text: 'Done' });
   });
 
   it('a report is cut to its first line, at most 200 characters', () => {

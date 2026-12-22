@@ -190,7 +190,10 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
         return {
           icon: 'bug',
           tone: 'fail',
-          what: `${plural(kept, 'defect')} proven by failing tests`,
+          what:
+            kept === 1
+              ? '1 defect proven by a failing test'
+              : `${kept} defects proven by failing tests`,
         };
       }
       if (data.verdict === 'approved') {

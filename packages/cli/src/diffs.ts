@@ -1,4 +1,4 @@
-import type { Graph } from '@symbiote/core';
+import type { Finding, Graph, WorkspaceFindings } from '@symbiote/core';
 
 /** Two commits compared directly, by full SHA. */
 export interface Pair {
@@ -37,10 +37,43 @@ export interface DiffsOptions {
 
 export const pairKey = ({ base, head }: Pair): string => `${base}..${head}`;
 
-/** A kept graph's findings, counted (`GET /api/workspaces/findings`). */
-export interface DiffFindings extends Pair {
-  errors: number;
-  warnings: number;
+/** A kept graph's findings, counted, the first in words (`GET /api/workspaces/findings`). */
+export type DiffFindings = WorkspaceFindings['graphs'][number];
+
+/** How many errors the Overview names; how many of the symbols a finding is about (core's `list`). */
+const NAMED = 2;
+const NAMES = 5;
+
+/** A symbol as a finding's words name it: `Cart.total`; a file's top level or template by its file. */
+function nameIn(id: string): string {
+  const at = id.indexOf('#');
+  const [file, name] = [id.slice(0, at), id.slice(at + 1)];
+  if (name === '(module)') return file;
+  if (name === '(template)') return file.slice(file.lastIndexOf('/') + 1);
+  return name.replace(/\.\(template\)$/, '');
+}
+
+/** A graph's findings as the Overview says them (V93, decision 892; in words since V119). */
+function countedFindings(findings: readonly Finding[]): Omit<DiffFindings, keyof Pair> {
+  const errors = findings.filter((f) => f.severity === 'error');
+  const warnings = findings.filter((f) => f.severity === 'warning');
+  const first = [...errors.slice(0, NAMED), ...(warnings.length === 1 ? warnings : [])];
+  const rules: NonNullable<DiffFindings['rules']> = {};
+  for (const { rule } of warnings) rules[rule] = (rules[rule] ?? 0) + 1;
+  return {
+    errors: errors.length,
+    warnings: warnings.length,
+    ...(first.length > 0
+      ? {
+          first: first.map(({ severity, message, symbol, related }) => ({
+            severity: severity === 'error' ? severity : 'warning',
+            message,
+            names: [symbol, ...related.slice(0, NAMES)].map(nameIn),
+          })),
+        }
+      : {}),
+    ...(warnings.length > 0 ? { rules } : {}),
+  };
 }
 
 /**
@@ -106,22 +139,15 @@ export class Diffs {
   }
 
   /**
-   * Each graph analyzed and kept, its pair and its findings' errors and warnings (V93, decision
-   * 892): what a workspace's row and the Overview say of its change, its tip the pair's head.
-   * Nothing is analyzed for it.
+   * Each graph analyzed and kept, its pair and its findings (V93, decision 892): what a workspace's
+   * row and the Overview say of its change, its tip the pair's head. Nothing is analyzed for it.
    */
   findings(): DiffFindings[] {
     const counted: DiffFindings[] = [];
     for (const [key, entry] of this.entries) {
       if (entry.state !== 'done') continue;
       const [base = '', head = ''] = key.split('..');
-      const findings = entry.graph.findings ?? [];
-      counted.push({
-        base,
-        head,
-        errors: findings.filter((f) => f.severity === 'error').length,
-        warnings: findings.filter((f) => f.severity === 'warning').length,
-      });
+      counted.push({ base, head, ...countedFindings(entry.graph.findings ?? []) });
     }
     return counted;
   }

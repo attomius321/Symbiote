@@ -218,17 +218,21 @@ const sameModel = (started: string, running: string) =>
   modelName(started) === modelName(running) ||
   (CLAUDE_FAMILIES.test(started) && modelName(running).startsWith(`${modelName(started)} `));
 
+/** The model an agent runs on, by its name; undefined while none is known: its own default. */
+export function modelOf(agent: WorkspaceAgentState): string | undefined {
+  const model = agent.runsOn?.model ?? agent.model;
+  return model ? modelName(model) : undefined;
+}
+
 /**
  * Its model and its level, each a word (V119, the inspector's): as its session said them last, else as
  * it was started. Null with no agent.
  */
 export function ranOn(agent: WorkspaceAgentState): { model: string; effort: string } | null {
   if (!agent.kind) return null;
-  const { runsOn: read } = agent;
-  const model = read?.model ?? agent.model;
-  const effort = read?.effort ?? agent.effort;
+  const effort = agent.runsOn?.effort ?? agent.effort;
   return {
-    model: model ? modelName(model) : 'Default model',
+    model: modelOf(agent) ?? 'Default model',
     effort: effort ? capital(effort) : 'Default',
   };
 }

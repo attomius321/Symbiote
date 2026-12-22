@@ -23,7 +23,7 @@ import { ReplyForm } from './ReplyForm.js';
 import { TerminalTabs, type AgentView, type View } from './WorkspaceTabs.js';
 import { useRemoving, workspaceKey } from './removing.js';
 import { ThreadTab, useThread } from './ThreadTab.js';
-import { respondTo } from './respond.js';
+import { respondTo, takeApproval } from './respond.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { useInspector } from '../ui/Inspector.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
@@ -353,6 +353,10 @@ function WorkspacePanel({
     onGone,
   });
   const { busy, send } = actions;
+  // Approve Plan pressed on the Overview (decision 1268): pressed here, as the page opens.
+  useEffect(() => {
+    if (takeApproval(branch) && planWaits) send(false, PLAN_OK);
+  }, []);
   const images = useImagePicker(showTerminal ? opened : null);
 
   const views: AgentView[] = [
@@ -433,6 +437,7 @@ function WorkspacePanel({
             row={row}
             entries={entries}
             merge={merge}
+            merges={merges?.merges ?? []}
             stopping={actions.stopping}
             terminalShown={terminalView}
             waiting={waiting}

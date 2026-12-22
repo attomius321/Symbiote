@@ -1,18 +1,18 @@
-// The Overview's figures in words (V91). Pure.
+// The Overview's numbers in words (V91). Pure.
 import type { UsageWindow } from '@symbiote/core';
 import { windowLabel } from '../shell/usage.js';
+import { plural } from '../ui/plural.js';
 
 /** Dollars to the cent: "$11.66". */
 export const dollars = (n: number) => `$${n.toFixed(2)}`;
 
-/** A median time as a figure and its unit: "18" "min median", "2.4" "h median". */
-export function medianFigure(ms: number | null): { value: string; unit?: string } {
-  if (ms === null) return { value: '—' };
+/** A median time in words: "18 minutes", "2.4 hours". */
+export function medianWords(ms: number): string {
   const minutes = ms / 60_000;
-  if (minutes < 1) return { value: '<1', unit: 'min median' };
-  if (minutes < 60) return { value: `${Math.round(minutes)}`, unit: 'min median' };
+  if (minutes < 1) return 'under a minute';
+  if (minutes < 60) return plural(Math.round(minutes), 'minute');
   const hours = minutes / 60;
-  return { value: hours < 10 ? hours.toFixed(1) : `${Math.round(hours)}`, unit: 'h median' };
+  return `${hours < 10 ? hours.toFixed(1) : Math.round(hours)} hours`;
 }
 
 /** A usage window's name as the cards say it: "5-hour window", "Week", "30 days". */
@@ -23,7 +23,7 @@ export function windowName(minutes: number): string {
   return label.endsWith('d') ? `${label.slice(0, -1)} days` : label;
 }
 
-/** When a window starts again: its time within a day, else its day of the week ("Thursday"). */
+/** When a window starts again: "resets at 15:00" within a day, else its day, "resets on Friday". */
 export function resetsWords(window: Pick<UsageWindow, 'resetsAt'>, now: number): string | null {
   if (!window.resetsAt) return null;
   const at = new Date(window.resetsAt);
@@ -31,7 +31,7 @@ export function resetsWords(window: Pick<UsageWindow, 'resetsAt'>, now: number):
   if (hours <= 0) return 'has reset';
   if (hours < 24) {
     const two = (n: number) => String(n).padStart(2, '0');
-    return `resets ${two(at.getHours())}:${two(at.getMinutes())}`;
+    return `resets at ${two(at.getHours())}:${two(at.getMinutes())}`;
   }
-  return `resets ${at.toLocaleDateString('en-GB', { weekday: 'long' })}`;
+  return `resets on ${at.toLocaleDateString('en-GB', { weekday: 'long' })}`;
 }

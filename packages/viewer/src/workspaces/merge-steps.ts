@@ -94,6 +94,21 @@ export function expectedCheck(
   return passed[0]?.check?.steps?.map((step) => step.ms);
 }
 
+/**
+ * How far a merge's running check is, 0–1 (V119), against the newest one with the same commands that
+ * passed (`expectedCheck`); none without one, or when no check runs.
+ */
+export function checkProgress(
+  { state, check }: MergeEntry,
+  entries: readonly MergeEntry[],
+  now: number,
+): number | undefined {
+  if (state !== 'checking' || !check?.started) return undefined;
+  const total = expectedCheck(entries, check.commands)?.reduce((sum, ms) => sum + ms, 0);
+  if (!total) return undefined;
+  return Math.min(1, Math.max(0, (now - Date.parse(check.started)) / total));
+}
+
 /** The check's commands: done with their times, the one running against its last pass, the rest. */
 function commandsOf(entry: MergeEntry, expected: number[] | undefined, now: number) {
   const check = entry.check;

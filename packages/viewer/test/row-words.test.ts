@@ -103,9 +103,8 @@ describe('rowWords', () => {
       ),
       NOW,
     );
-    // No time on a row of commits (the proof's "3 commits · 1 error · 2 warnings").
-    expect(words).toMatchObject({ tone: 'you', word: '3 commits' });
-    expect(words.time).toBeUndefined();
+    // Its clock stands on its title's line (V119): how long it has waited, as on the Overview.
+    expect(words).toMatchObject({ tone: 'you', word: '3 commits', time: '6m' });
   });
 
   it('findings join a review row when known', () => {

@@ -1,63 +1,50 @@
-// Normal mode's Overview (V91, decisions 853–855; proof `spikes/normal-redesign` 01-overview): the
-// figures, the inbox with one action a workspace, the agents at work, the merges under way,
-// merged today, usage, today's events. Each action is the workspace page's or the sidenav card's.
-import { useMemo, type ReactNode } from 'react';
-import type { MergeEntry } from '@symbiote/core';
+// Normal mode's Overview (V91, decisions 854, 855; V119, decisions 1267, 1268): what waits for the person,
+// each with what it takes to decide it there and one action, the workspace page's own; beside it what goes
+// on without them: the agents at work, the merges under way, merged today, today's events.
+import { useMemo } from 'react';
+import type { MergeEntry, WorkspaceFindings } from '@symbiote/core';
 import { useShell } from '../shell/shell-context.js';
-import { AGENT_NAMES as USAGE_AGENTS, shownWindows, usageTone } from '../shell/usage.js';
-import { useUsage } from '../shell/useUsage.js';
-import { Figure, Gauge } from '../ui/Figures.js';
 import {
-  AnsweredIcon,
-  BellIcon,
-  ClockIcon,
+  BranchIcon,
   DoneIcon,
-  MergeIcon,
-  ModelIcon,
+  FailedIcon,
   NucleusIcon,
+  OverviewIcon,
   PlusIcon,
-  QuestionIcon,
-  ReviewIcon,
-  RunningIcon,
   SpinIcon,
-  ChevronIcon,
-  AlertIcon,
+  WaitingIcon,
+  WarningIcon,
 } from '../ui/icons.js';
-import { hrefOf } from '../shell/pages.js';
+import { InlineWords } from '../ui/InlineWords.js';
+import { Inspector, InspectorButton, useInspector } from '../ui/Inspector.js';
+import { Loading } from '../ui/Loading.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
-import { StageTrack } from '../ui/StageTrack.js';
 import { tip } from '../ui/tip.js';
-import { useNow } from '../workspaces/clock.js';
-import { Since } from '../workspaces/Since.js';
-import { MergeControl } from '../workspaces/MergeControl.js';
-import { respondTo } from '../workspaces/respond.js';
+import { useNow, useSecondsWhile } from '../workspaces/clock.js';
+import { checkProgress } from '../workspaces/merge-steps.js';
+import { MergeButton } from '../workspaces/MergeButton.js';
+import { approvePlan, respondTo } from '../workspaces/respond.js';
 import { openReview } from '../workspaces/review-open.js';
+import { mergeRowWords } from '../workspaces/row-words.js';
+import { modelOf } from '../workspaces/run-choices.js';
+import { Since } from '../workspaces/Since.js';
+import { tabHref } from '../workspaces/tab-address.js';
+import { useFindings } from '../workspaces/useFindings.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
-import { AGENT_NAMES, shortAge, workspaceName } from '../workspaces/workspaces.js';
 import { workspaceGroups, type WorkspaceRow } from '../workspaces/workspace-groups.js';
-import { activityText } from '../workspaces/workspace-next.js';
-import { modelName, runsOnWords } from '../workspaces/run-choices.js';
+import { AGENT_NAMES, shortAge, workspaceName } from '../workspaces/workspaces.js';
 import { clockOf, isToday } from './day.js';
 import { normalFeed } from './feed.js';
-import {
-  findingsOf,
-  findingsToRead,
-  inbox,
-  mergedRows,
-  mergeSteps,
-  normalFigures,
-  type CountedFindings,
-  type InboxRow,
-} from './normal-overview.js';
-import { useFindings } from '../workspaces/useFindings.js';
-import { Empty, Feed, OverviewCard } from './parts.js';
+import { findingLines } from './finding-words.js';
+import { findingsOf, inbox, mergedRows, type InboxRow, type MergedRow } from './normal-overview.js';
+import { Feed } from './parts.js';
+import { SideLine } from './SideLine.js';
+import { useCheckoutWords } from './useCheckoutWords.js';
 import { useDay } from './useDay.js';
-import { medianFigure, resetsWords, windowName } from './words.js';
-import { Loading } from '../ui/Loading.js';
-import { plural } from '../ui/plural.js';
 
-/** An agent's short name on a chip: Claude, Codex. */
-const USAGE_NAMES: Partial<Record<string, string>> = { claude: 'Claude', codex: 'Codex' };
+const workspaceHref = (branch: string) => `/?branch=${encodeURIComponent(branch)}`;
+const mergeHref = (branch: string) => `/?merge=${encodeURIComponent(branch)}`;
 
 export function NormalOverview() {
   const shell = useShell();
@@ -70,36 +57,26 @@ export function NormalOverview() {
   const rows = useMemo(() => inbox(groups, queue, reviews), [groups, queue, reviews]);
   // The findings of the changes analyzed in this run (V93, decision 892), by each tip.
   const graphs = useFindings();
-  const tips = useMemo(
-    () => new Map(workspaces.map((w) => [w.branch, w.tip] as const)),
-    [workspaces],
-  );
-  const toRead = findingsToRead(
-    groups.review.map(({ workspace }) => workspace.tip),
-    graphs,
-  );
   const merged = useMemo(
     () => mergedRows(day, queue, workspaces, reviews),
     [day, queue, workspaces, reviews],
   );
-  const figures = normalFigures(rows, groups, merged, day, today);
+  const line = useCheckoutWords();
+  const side = useInspector('symbiote.viewer.overview', 'overview');
   const merging = queue.filter((entry) => entry.state !== 'landed');
   const mergedToday = merged.filter((row) => isToday(row.at, today)).reverse();
   const feed = normalFeed(day, queue, merged, workspaces, today);
-
-  const line = [
-    rows.length > 0 ? `${plural(rows.length, 'thing')} wait for you` : 'Nothing waits for you',
-    `${plural(groups.working.length, 'agent')} at work`,
-    `${plural(merging.length, 'merge')} in the queue`,
-  ];
-  const timeToMerge = medianFigure(figures.timeToMerge.medianMs);
+  // Nothing was started here, or all of it is finished: how to begin; and beside it nothing, unless
+  // something went on today.
+  const none = list !== null && workspaces.length === 0 && merging.length === 0;
+  const quiet = none && mergedToday.length === 0 && feed.length === 0;
 
   return (
-    <div className="overview" data-mode="normal">
+    <div className="page overview under" data-mode="normal">
       <PageHead
         className="overview-head"
         title="Overview"
-        line={line.join(' · ')}
+        line={line}
         actions={
           <>
             <button
@@ -111,454 +88,339 @@ export function NormalOverview() {
               <NucleusIcon />
               Ask Nucleus
             </button>
-            <button
-              type="button"
-              className="button primary"
-              {...tip('Start a workspace', { keys: 'n' })}
-              onClick={() => shell?.startWorkspace()}
-            >
-              <PlusIcon />
-              Start a workspace
-            </button>
+            {!none && (
+              <button
+                type="button"
+                className="button secondary"
+                {...tip('New workspace', { keys: 'n' })}
+                onClick={() => shell?.startWorkspace()}
+              >
+                <PlusIcon />
+                New Workspace
+              </button>
+            )}
           </>
         }
+        end={!quiet && <InspectorButton state={side} what="what goes on" />}
       />
-      <div className="overview-body">
-        <section className="overview-card figures" aria-label="Figures">
-          <Figure
-            className={figures.waiting.count > 0 ? 'waiting-for-you' : undefined}
-            icon={<BellIcon />}
-            label="Waiting for you"
-            value={figures.waiting.count}
-            note={
-              figures.waiting.count === 0
-                ? 'nothing to answer or review'
-                : [
-                    figures.waiting.answers > 0 && plural(figures.waiting.answers, 'answer'),
-                    figures.waiting.reviews > 0 && plural(figures.waiting.reviews, 'review'),
-                    figures.waiting.merges > 0 && plural(figures.waiting.merges, 'merge'),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-            }
-          />
-          <Figure
-            icon={<RunningIcon />}
-            label="Agents working"
-            value={figures.working.count}
-            note={figures.working.agents.join(' · ') || 'none at work'}
-          />
-          {toRead ? (
-            // Proof 01's: the findings of the reviews analyzed in this run, by severity.
-            <Figure
-              icon={<AlertIcon />}
-              label="Findings to read"
-              value={toRead.count}
-              unit={`in ${plural(toRead.reviews, 'review')}`}
-              note={
-                <>
-                  {toRead.errors > 0 && (
-                    <span className="figure-error">{plural(toRead.errors, 'error')}</span>
-                  )}
-                  {toRead.errors > 0 && toRead.warnings > 0 && ' · '}
-                  {toRead.warnings > 0 && (
-                    <span className="figure-warning">{plural(toRead.warnings, 'warning')}</span>
-                  )}
-                  {toRead.count === 0 && 'none found'}
-                </>
+      <div className="panes">
+        <section className="pane" aria-label="Waiting for you">
+          {list === null ? (
+            <Reading>Reading the workspaces</Reading>
+          ) : none ? (
+            <Nothing
+              icon={<BranchIcon />}
+              title="No Workspaces"
+              action={
+                <button
+                  type="button"
+                  className="button"
+                  {...tip('New workspace', { keys: 'n' })}
+                  onClick={() => shell?.startWorkspace()}
+                >
+                  New Workspace
+                </button>
               }
-            />
+            >
+              <p>A workspace gives an agent a branch of its own.</p>
+              <p>What it needs from you shows up here.</p>
+            </Nothing>
+          ) : rows.length === 0 ? (
+            <Nothing icon={<OverviewIcon />} title="Nothing waits for you">
+              <p>Plans, questions and finished work show up here.</p>
+            </Nothing>
           ) : (
-            <Figure
-              icon={<ReviewIcon />}
-              label="To review"
-              value={figures.toReview.workspaces}
-              {...(figures.toReview.commits > 0
-                ? { unit: plural(figures.toReview.commits, 'commit') }
-                : {})}
-              note={
-                figures.toReview.sinceReview > 0
-                  ? `${plural(figures.toReview.sinceReview, 'commit')} since your review`
-                  : 'workspaces with commits'
-              }
+            <Inbox
+              rows={rows}
+              graphs={graphs}
+              tips={new Map(workspaces.map((w) => [w.branch, w.tip] as const))}
             />
           )}
-          <Figure
-            icon={<MergeIcon />}
-            label="Merged this week"
-            value={figures.merged.week}
-            bars={figures.merged.perDay}
-            note={
-              figures.merged.today > 0
-                ? `${figures.merged.today} today, into ${figures.merged.into.join(', ')}`
-                : 'none today'
-            }
-          />
-          <Figure
-            icon={<ClockIcon />}
-            label="Time to merge"
-            value={timeToMerge.value}
-            unit={timeToMerge.unit}
-            note="start to merged, this week"
-          />
         </section>
-        <div className="overview-grid">
-          <div className="overview-col">
-            <Inbox rows={rows} graphs={graphs} tips={tips} />
-            <OverviewCard title="Agents at work" count={groups.working.length} className="work">
-              {groups.working.length === 0 ? (
-                <Empty>No agent is at work.</Empty>
-              ) : (
-                <div className="data-table">
-                  {groups.working.map((row) => (
-                    <WorkRow key={row.workspace.branch} row={row} />
-                  ))}
-                </div>
-              )}
-            </OverviewCard>
-            {merging.length > 0 && (
-              <OverviewCard
-                title="Merging"
-                count={merging.length}
-                className="merging"
-                end={
-                  <a
-                    className="link overview-link"
-                    href={hrefOf({ page: 'merge', branch: merging[0]?.branch ?? '' })}
-                  >
-                    The queue
-                    <ChevronIcon open={false} />
+        {!quiet && (
+          <Inspector state={side} label="What goes on" className="overview-side" min={300}>
+            <Working rows={groups.working} />
+            {merging.length > 0 && <Merging entries={merging} queue={queue} />}
+            <section className="inspector-section" aria-label="Merged today">
+              <h2 className="section-head">
+                Merged today
+                {mergedToday.length > 0 && <span className="count">{mergedToday.length}</span>}
+                <span className="end">
+                  <a className="link" href="/workspace-history">
+                    History
                   </a>
-                }
-              >
-                <div className="data-table">
-                  {merging.map((entry) => (
-                    <MergingRow key={entry.id} entry={entry} />
-                  ))}
-                </div>
-              </OverviewCard>
-            )}
-            <OverviewCard
-              title="Merged today"
-              count={mergedToday.length}
-              className="merged"
-              end={
-                <a className="link overview-link" href="/workspace-history">
-                  History
-                  <ChevronIcon open={false} />
-                </a>
-              }
-            >
-              {mergedToday.length === 0 ? (
-                <Empty>
-                  {day ? (
-                    'Nothing merged yet today.'
-                  ) : (
-                    <Loading inline>Reading git’s merges…</Loading>
-                  )}
-                </Empty>
-              ) : (
-                <div className="data-table">
+                </span>
+              </h2>
+              {mergedToday.length > 0 ? (
+                <ul className="side-lines">
                   {mergedToday.map((row) => (
-                    <div key={row.sha} className="table-row compact">
-                      <span className="cell-line">
-                        <DoneIcon />
-                        <span className="cell-title">{row.title}</span>
-                      </span>
-                      <span className="cell-muted">
-                        {row.by === 'you'
-                          ? 'approved by you'
-                          : row.by === 'hive'
-                            ? 'landed by Hive'
-                            : `into ${row.into}`}
-                      </span>
-                      <span className="cell-muted">
-                        <code className="overview-sha">{row.sha.slice(0, 7)}</code>{' '}
-                        {row.pushed === undefined ? '' : row.pushed ? 'pushed' : 'not pushed'}
-                      </span>
-                      <span className="cell-muted cell-num cell-end">{clockOf(row.at)}</span>
-                    </div>
+                    <SideLine
+                      key={row.sha}
+                      sign={<DoneIcon />}
+                      title={row.title}
+                      words={landed(row)}
+                      at={clockOf(row.at)}
+                    />
                   ))}
-                </div>
+                </ul>
+              ) : day ? (
+                <p className="muted">Nothing merged yet today.</p>
+              ) : (
+                <Loading inline>Reading git’s merges</Loading>
               )}
-            </OverviewCard>
-          </div>
-          <div className="overview-col">
-            <UsageCard working={groups.working.length} />
-            <OverviewCard
-              title="Today"
-              className="events"
-              end={
-                <a className="link overview-link" href="/workspace-history">
-                  History
-                  <ChevronIcon open={false} />
-                </a>
-              }
-            >
-              <Feed
-                items={feed}
-                empty={day ? 'Nothing yet today.' : <Loading inline>Reading the day…</Loading>}
-              />
-            </OverviewCard>
-          </div>
-        </div>
+            </section>
+            <section className="inspector-section" aria-label="Earlier today">
+              <h2 className="section-head">Earlier today</h2>
+              <Feed items={feed} read={day !== null} />
+            </section>
+          </Inspector>
+        )}
       </div>
     </div>
   );
 }
 
-const KIND_ICONS: Record<InboxRow['kind'], () => ReactNode> = {
-  plan: BellIcon,
-  asks: QuestionIcon,
-  review: ReviewIcon,
-  approved: ReviewIcon,
-  answered: AnsweredIcon,
-  merge: MergeIcon,
-};
+/** "3c1e0f2, pushed, approved by you". */
+const landed = ({ sha, pushed, by, into }: MergedRow) =>
+  [
+    sha.slice(0, 7),
+    pushed === undefined ? `into ${into}` : pushed ? 'pushed' : 'not pushed',
+    by === 'you' ? 'approved by you' : by === 'hive' ? 'landed by Hive' : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
 
-/** A review's findings after its commits (proof 01): errors red, warnings amber; none unknown. */
-function FindingWords({ found }: { found: { errors: number; warnings: number } | undefined }) {
-  if (!found || found.errors + found.warnings === 0) return null;
-  return (
-    <span className="need-detail">
-      {found.errors > 0 && <span className="figure-error"> · {plural(found.errors, 'error')}</span>}
-      {found.warnings > 0 && (
-        <span className="figure-warning"> · {plural(found.warnings, 'warning')}</span>
-      )}
-    </span>
-  );
-}
-
-/** The inbox (decision 854): each that waits for the person, the oldest first, its one action. */
+/** What waits for the person, the longest first; the first one's button is the page's next step. */
 function Inbox({
   rows,
   graphs,
   tips,
 }: {
   rows: readonly InboxRow[];
-  /** The kept graphs' findings (decision 892): a review row says its own. */
-  graphs: readonly CountedFindings[];
+  /** The kept graphs' findings (decision 892): an item to review says its own. */
+  graphs: WorkspaceFindings['graphs'];
   tips: ReadonlyMap<string, string | null>;
 }) {
   const now = useNow();
   return (
-    <OverviewCard
-      title="Waiting for you"
-      count={rows.length}
-      className="inbox"
-      end={rows.length > 1 ? <span className="overview-end-note">Oldest first</span> : undefined}
-    >
-      {rows.length === 0 ? (
-        <Empty>Nothing waits for you.</Empty>
-      ) : (
-        <div className="data-table">
-          {rows.map((row) => {
-            const Icon = KIND_ICONS[row.kind];
-            return (
-              <div key={row.key} className="table-row" data-kind={row.kind}>
-                <div className="cell-2">
-                  <span className="cell-title">{row.title}</span>
-                  <span className="cell-branch">{row.branch}</span>
-                </div>
-                <div className="need for-you">
-                  <Icon />
-                  <b>{row.words}</b>
-                  {row.detail && <span className="need-detail">{row.detail}</span>}
-                  {row.kind === 'review' && (
-                    <FindingWords found={findingsOf(tips.get(row.branch) ?? null, graphs)} />
+    <div className="inbox-pane">
+      <h2>Waiting for you</h2>
+      <ul className="inbox">
+        {rows.map((row, i) => (
+          <li key={row.key} className="inbox-item" data-kind={row.kind}>
+            <header>
+              {row.entry?.state === 'failed' ? <FailedIcon /> : <WaitingIcon />}
+              <h3>
+                <a href={row.entry ? mergeHref(row.branch) : workspaceHref(row.branch)}>
+                  {row.title}
+                </a>
+              </h3>
+              <span className="inbox-at">{row.since ? shortAge(row.since, now) : ''}</span>
+              <p className="inbox-what">
+                <b>{row.words}</b>
+                <span>{row.detail ? `${row.branch}, ${row.detail}` : row.branch}</span>
+              </p>
+            </header>
+            <div className="inbox-body">
+              {row.questions?.map(({ question, options }) => (
+                <div key={question} className="inbox-question">
+                  <p>{question}</p>
+                  {options.length > 0 && (
+                    <ul aria-label="Its answers">
+                      {options.map((option) => (
+                        <li key={option}>{option}</li>
+                      ))}
+                    </ul>
                   )}
                 </div>
-                <span className="cell-muted cell-num cell-end">
-                  {row.since ? shortAge(row.since, now) : ''}
-                </span>
-                <span className="cell-end inbox-action">
-                  <InboxAction row={row} />
-                </span>
+              ))}
+              {row.says &&
+                (row.code ? (
+                  <pre>{row.says}</pre>
+                ) : (
+                  <p>
+                    <InlineWords text={row.says} />
+                  </p>
+                ))}
+              {row.kind === 'review' && (
+                <Findings found={findingsOf(tips.get(row.branch) ?? null, graphs)} />
+              )}
+              <div className="inbox-acts">
+                <Acts row={row} first={i === 0} />
               </div>
-            );
-          })}
-        </div>
-      )}
-    </OverviewCard>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-/** A row's one action: the way the workspace page or the sidenav card already does it. */
-function InboxAction({ row }: { row: InboxRow }) {
+/** A review's first findings, its warnings summed (decision 1268). */
+function Findings({ found }: { found: WorkspaceFindings['graphs'][number] | undefined }) {
+  const lines = findingLines(found);
+  if (lines.length === 0) return null;
+  return (
+    <ul className="inbox-findings" aria-label="Findings">
+      {lines.map(({ tone, words, names }) => (
+        <li key={words}>
+          {tone === 'error' ? <FailedIcon /> : <WarningIcon />}
+          <span>
+            <InlineWords text={words} names={names} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** An item's one action, the way the workspace page or the sidebar already does it (decision 854). */
+function Acts({ row, first }: { row: InboxRow; first: boolean }) {
   const shell = useShell();
-  const button = (label: string, run: () => void, about: string) => (
-    <button type="button" className="button secondary small" {...tip(about)} onClick={run}>
+  const go = (route: Parameters<NonNullable<typeof shell>['navigate']>[0]) =>
+    shell?.navigate(route);
+  const next = first ? 'button' : 'button secondary';
+  const read = (label: string, about: string, className = next) => (
+    <a className={className} href={tabHref(row.branch, 'thread', '')} {...tip(about)}>
       {label}
-    </button>
+    </a>
   );
   switch (row.action) {
     case 'respond':
-      // The sidenav card's Respond: the workspace on its terminal (V48); a plan's Approve plan is
-      // there, under the plan (V89).
-      return button(
-        row.kind === 'plan' ? 'Respond' : 'Answer',
-        () => respondTo(row.branch, (route) => shell?.navigate(route)),
-        `Answer ${row.title}\nIts terminal, focused`,
+      if (row.kind === 'plan') {
+        return (
+          <>
+            {read('Read the Plan', `${row.title}\nIts plan, in its thread`)}
+            <button
+              type="button"
+              className="button secondary"
+              {...tip(
+                `Approve the plan of ${row.title}\nIts workspace opens, and its agent builds it`,
+              )}
+              onClick={() => approvePlan(row.branch, go)}
+            >
+              Approve Plan
+            </button>
+          </>
+        );
+      }
+      return (
+        <button
+          type="button"
+          className={next}
+          {...tip(`Answer ${row.title}\nIn its terminal`)}
+          onClick={() => respondTo(row.branch, go)}
+        >
+          Answer
+        </button>
       );
     case 'review':
-      return button(
-        'Review',
-        () =>
-          void openReview(row.branch).catch((error: unknown) =>
-            shell?.notify({ text: (error as Error).message, error: true }),
-          ),
-        `Review ${row.title}\nIts change, as the workspace's Review opens it`,
+      return (
+        <button
+          type="button"
+          className={next}
+          {...tip(`Review ${row.title}\nIts change, as its workspace’s Review opens it`)}
+          onClick={() =>
+            void openReview(row.branch).catch((error: unknown) =>
+              shell?.notify({ text: (error as Error).message, error: true }),
+            )
+          }
+        >
+          Review
+        </button>
       );
     case 'merge':
-      // The workspace head's Merge into (V26a): the same control, the same queue.
-      return <MergeControl branch={row.branch} />;
+      return <MergeButton branch={row.branch} primary={first} />;
     case 'open':
-      return button(
-        'Open',
-        () => shell?.navigate({ page: 'merge', branch: row.branch }),
-        `Open the merge of ${row.branch}`,
+      return (
+        <a className={next} href={mergeHref(row.branch)} {...tip(`The merge of ${row.branch}`)}>
+          Show the Merge
+        </a>
       );
     case 'read':
-      return button(
-        'Read',
-        () => shell?.navigate({ page: 'workspace', branch: row.branch }),
-        `Read ${row.title}'s report`,
-      );
+      return read('Read the Report', `${row.title}\nWhat it found, in its thread`);
   }
 }
 
-/** An agent at work: what it does now, its agent and model, how long its turn has run. */
-function WorkRow({ row }: { row: WorkspaceRow }) {
-  const { workspace } = row;
-  const doing = workspace.activity?.doing;
-  const subject = doing && 'tool' in doing ? doing.subject : undefined;
-  const words = row.next.doing ?? 'Working';
-  // "Running" in bold, "pnpm test" in mono: the subject as recorded, when the words end with it.
-  const shown = subject && doing && 'tool' in doing ? activityText(doing) : words;
-  const verb = subject && shown.endsWith(subject) ? shown.slice(0, -subject.length).trim() : words;
-  const runsOn = runsOnWords(workspace.agent);
-  // The chip: the agent's short name, then its model when known, else the level it was asked at.
-  const { kind, runsOn: read, model, effort } = workspace.agent;
-  const on = read?.model ?? model;
-  const chip = kind
-    ? [USAGE_NAMES[kind] ?? AGENT_NAMES[kind], on ? modelName(on) : (read?.effort ?? effort)]
-        .filter(Boolean)
-        .join(' · ')
-    : null;
+/** The agents at work: what each does now, what it runs on, how long its turn has run. */
+function Working({ rows }: { rows: readonly WorkspaceRow[] }) {
   return (
-    <div className="table-row">
-      <div className="cell-2">
-        <a
-          className="cell-title link overview-name"
-          href={`/?branch=${encodeURIComponent(workspace.branch)}`}
-        >
-          {workspaceName(workspace)}
-        </a>
-        <span className="cell-branch">{workspace.branch}</span>
-      </div>
-      <div className="need">
-        <SpinIcon />
-        <b className="run-words">{verb}</b>
-        {subject && verb !== words && <code className="need-detail">{subject}</code>}
-      </div>
-      {chip ? (
-        <span className="overview-chip" {...(runsOn ? tip(runsOn.tip) : {})}>
-          <ModelIcon />
-          {chip}
-        </span>
+    <section className="inspector-section" aria-label="Working">
+      <h2 className="section-head">
+        Working
+        {rows.length > 0 && <span className="count">{rows.length}</span>}
+      </h2>
+      {rows.length === 0 ? (
+        <p className="muted">No agent is at work.</p>
       ) : (
-        <span />
+        <ul className="side-lines">
+          {rows.map(({ workspace, next }) => {
+            const { kind } = workspace.agent;
+            const on = [kind && AGENT_NAMES[kind], modelOf(workspace.agent)]
+              .filter(Boolean)
+              .join(', ');
+            const since = workspace.activity?.since;
+            return (
+              <SideLine
+                key={workspace.branch}
+                sign={<SpinIcon />}
+                title={workspaceName(workspace)}
+                href={workspaceHref(workspace.branch)}
+                words={[next.doing ?? 'Working', on].filter(Boolean).join('. ')}
+                {...(since ? { at: <Since since={since} /> } : {})}
+              />
+            );
+          })}
+        </ul>
       )}
-      <span className="cell-num cell-end overview-time">
-        {workspace.activity?.since ? <Since since={workspace.activity.since} /> : ''}
-      </span>
-    </div>
+    </section>
   );
 }
 
-/** A merge under way on its track: Merge, Check, Land. */
-function MergingRow({ entry }: { entry: MergeEntry }) {
-  const steps = mergeSteps(entry);
-  const tone = steps.mark === 'you' ? 'you' : steps.mark === 'bad' ? 'bad' : 'run';
+/** The merges in the queue: where each is, and how far a check is by the last that passed. */
+function Merging({ entries, queue }: { entries: readonly MergeEntry[]; queue: MergeEntry[] }) {
+  const now = useSecondsWhile(entries.some((entry) => entry.state === 'checking')) || Date.now();
   return (
-    <div className="table-row">
-      <div className="cell-2">
-        <a
-          className="cell-title link overview-name"
-          href={`/?merge=${encodeURIComponent(entry.branch)}`}
-        >
-          {entry.title.replace(/^Merge [^:]+: /, '')}
-        </a>
-        <span className="cell-branch">
-          {entry.branch} → {entry.into}
-        </span>
-      </div>
-      <div className="overview-stage">
-        <StageTrack steps={steps.steps} at={steps.at} state={steps.mark} />
-        <span className={`overview-stage-word stage-${tone}`}>{steps.word}</span>
-        {entry.state === 'checking' && entry.check && (
-          <code className="need-detail">{entry.check.commands.join(' && ')}</code>
-        )}
-      </div>
-      <span className="cell-muted">
-        {entry.by === 'hive' ? 'approved by Hive' : 'approved by you'}
-      </span>
-      <span className="cell-num cell-end overview-time">
-        <Since since={entry.queued} />
-      </span>
-    </div>
-  );
-}
-
-/** Each subscription's windows (V29c's read, shared with the status bar). */
-function UsageCard({ working }: { working: number }) {
-  const report = useUsage();
-  const now = useNow();
-  const subscriptions = report?.subscriptions ?? [];
-  const first = subscriptions[0];
-  return (
-    <OverviewCard
-      title="Usage"
-      className="usage-card"
-      end={
-        first ? (
-          <span className="overview-end-note">
-            {[USAGE_AGENTS[first.agent], first.plan].filter(Boolean).join(' ')}
-          </span>
-        ) : undefined
-      }
-    >
-      {subscriptions.length === 0 ? (
-        <Empty>{report?.off ? 'Usage is not read here.' : 'No subscription read yet.'}</Empty>
-      ) : (
-        <div className="overview-usage">
-          {subscriptions.map((subscription, s) =>
-            shownWindows(subscription).map((w, i) => {
-              const name = windowName(w.minutes);
-              const resets = resetsWords(w, now);
-              const label =
-                subscriptions.length > 1 ? `${USAGE_AGENTS[subscription.agent]}, ${name}` : name;
-              return (
-                <div key={`${subscription.agent}:${w.minutes}`} className="overview-limit">
-                  <div className="overview-limit-top">
-                    <span>{label}</span>
-                    <b>{Math.round(w.usedPercent)}%</b>
-                  </div>
-                  <Gauge
-                    percent={w.usedPercent}
-                    tone={usageTone(w.usedPercent, subscription.limited, w.warning)}
-                    label={`${label}: ${Math.round(w.usedPercent)} % used`}
-                  />
-                  <div className="overview-limit-help">
-                    <span>{resets ?? ''}</span>
-                    {s === 0 && i === 0 && <span>{plural(working, 'agent')} running</span>}
-                  </div>
-                </div>
-              );
-            }),
-          )}
-        </div>
-      )}
-    </OverviewCard>
+    <section className="inspector-section" aria-label="Merging">
+      <h2 className="section-head">
+        Merging
+        <span className="count">{entries.length}</span>
+      </h2>
+      <ul className="side-lines">
+        {entries.map((entry) => {
+          const { title, tone, word, detail } = mergeRowWords(entry, undefined, now);
+          const { check } = entry;
+          const running = check?.commands[check.steps?.length ?? 0];
+          const progress = checkProgress(entry, queue, now);
+          return (
+            <SideLine
+              key={entry.id}
+              sign={
+                tone === 'fail' ? <FailedIcon /> : tone === 'you' ? <WaitingIcon /> : <SpinIcon />
+              }
+              title={title}
+              href={mergeHref(entry.branch)}
+              words={
+                entry.state === 'checking' && running
+                  ? `Checking the merge: ${running}`
+                  : [word, ...detail].join(' ')
+              }
+              at={<Since since={(entry.state === 'checking' && check?.started) || entry.queued} />}
+            >
+              {progress !== undefined && (
+                <span
+                  className="side-progress"
+                  role="progressbar"
+                  aria-label="The check, by the last one that passed"
+                  aria-valuenow={Math.round(progress * 100)}
+                >
+                  <i style={{ width: `${progress * 100}%` }} />
+                </span>
+              )}
+            </SideLine>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

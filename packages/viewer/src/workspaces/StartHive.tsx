@@ -101,7 +101,7 @@ export function HiveHow({
   into: string;
 }) {
   const { pacing, landing, reviewer } = useHiveSettings();
-  const reviewerName = reviewerWords(reviewer)?.split(' · ')[0] ?? 'The reviewer';
+  const reviewerName = reviewerWords(reviewer)?.split(', ')[0] ?? 'The reviewer';
   const steps: { name: string; icon: () => ReactNode; words: string }[] = [
     {
       name: 'Write',

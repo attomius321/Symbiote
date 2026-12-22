@@ -97,7 +97,9 @@ export function rowWords(
   const { workspace, next } = row;
   const tip = tipOf(row, merge);
   const since = workspace.activity?.since;
-  const age = since ? shortAge(since, now) : undefined;
+  // Without its agent's events, since its last commit or message.
+  const seen = since ?? workspace.lastAction;
+  const age = seen ? shortAge(seen, now) : undefined;
   const words = (tone: RowTone, word: string, detail: string[] = [], time?: string): RowWords => ({
     tone,
     word,
@@ -132,9 +134,8 @@ export function rowWords(
             ...(findings.warnings > 0 ? [plural(findings.warnings, 'warning')] : []),
           ]
         : [];
-      // A row of commits says its findings, not its age (the proof's "3 commits · 1 error").
-      const review = (word: string, detail: string[], aged = true) => ({
-        ...words('you', word, detail, aged ? age : undefined),
+      const review = (word: string, detail: string[]) => ({
+        ...words('you', word, detail, age),
         ...(findings ? { findings } : {}),
       });
       const commits = plural(workspace.ahead, 'commit');
@@ -150,7 +151,7 @@ export function rowWords(
       if (next.text.startsWith('Changes requested')) return review('Changes requested', [commits]);
       if (next.text.startsWith('Commented')) return review('Commented', [commits]);
       if (next.text === 'Review in progress') return review('In review', [commits]);
-      if (next.text === 'Ready for review') return review(commits, counted, false);
+      if (next.text === 'Ready for review') return review(commits, counted);
       const [word, rest] = split(next.text);
       return review(word, rest);
     }

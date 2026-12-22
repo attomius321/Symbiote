@@ -9,6 +9,7 @@ import type {
 } from '@symbiote/core';
 import type { CodexThread } from './app-server.js';
 import { serverEntries, serverTools } from './codex.js';
+import { reportAbout } from './report-about.js';
 
 /** Longest line of a report the list carries. */
 const REPORT_LINE = 200;
@@ -18,6 +19,13 @@ const firstLine = (text: string, max: number) =>
   (text.split('\n').find((line) => line.trim() !== '') ?? '').trim().slice(0, max);
 
 const time = (at: string) => Date.parse(at);
+
+/** A report as the list carries it: its first line, and what it is about when that line is a heading. */
+function reported({ at, text }: { at: string; text: string }) {
+  const first = firstLine(text, REPORT_LINE);
+  const about = reportAbout(text);
+  return { at, text: first, ...(about && about !== first ? { about } : {}) };
+}
 
 /**
  * What runs this turn (V48f): of the tools started since `turn` (its prompt), the newest whose
@@ -99,7 +107,7 @@ export function activityOf(
   const activity: WorkspaceActivity = {
     ...(since ? { since } : {}),
     ...(asks ? { asks } : {}),
-    ...(report ? { report: { at: report.at, text: firstLine(report.text, REPORT_LINE) } } : {}),
+    ...(report ? { report: reported(report) } : {}),
     ...(agent.state === 'working' && tools ? { doing: doingOf(tools, turn) } : {}),
   };
   const live = agent.state === 'working' || agent.state === 'needs-you';

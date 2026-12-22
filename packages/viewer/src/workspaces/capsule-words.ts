@@ -4,6 +4,7 @@
 import type { MergeEntry, ThreadEntry, WorkspaceSummary } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 import { liveWords } from './hive-live.js';
+import { checkProgress } from './merge-steps.js';
 import { mergeState } from './merges.js';
 import { mergeRowWords, rowWords, type RowTone } from './row-words.js';
 import { asksToDo } from './thread-items.js';
@@ -147,8 +148,13 @@ const MERGE_TONES: Record<RowTone, CapsuleModel['tone']> = {
 };
 
 /** Its branch in the merge queue: how the merge goes, as its row in the sidebar says it. */
-function mergeCapsule(entry: MergeEntry, now: number): CapsuleModel {
+function mergeCapsule(
+  entry: MergeEntry,
+  entries: readonly MergeEntry[],
+  now: number,
+): CapsuleModel {
   const { tone, word, detail } = mergeRowWords(entry, undefined, now);
+  const progress = checkProgress(entry, entries, now);
   const { check } = entry;
   const checking = entry.state === 'checking';
   const running = checking ? check?.commands[check.steps?.length ?? 0] : undefined;
@@ -158,6 +164,7 @@ function mergeCapsule(entry: MergeEntry, now: number): CapsuleModel {
     word,
     ...(about ? { detail: about } : {}),
     ...(checking && check?.started ? { since: check.started } : {}),
+    ...(progress !== undefined ? { progress } : {}),
     title: `Merging into ${entry.into}`,
     says: mergeState(entry).text,
     keys: [],
@@ -170,6 +177,7 @@ export function capsuleOf({
   row,
   entries,
   merge,
+  merges = [],
   now,
 }: {
   row: WorkspaceRow;
@@ -177,6 +185,8 @@ export function capsuleOf({
   entries: readonly ThreadEntry[];
   /** Its newest entry in the merge queue. */
   merge?: MergeEntry | undefined;
+  /** The queue: how long the last check that passed took. */
+  merges?: readonly MergeEntry[];
   now: number;
 }): CapsuleModel {
   const { workspace, next } = row;
@@ -185,7 +195,7 @@ export function capsuleOf({
   if (hive) return hive;
   // Whatever its agent does, but for what it waits on.
   const asks = agent.state === 'needs-you' || agent.state === 'plan-ready';
-  if (merge && merge.state !== 'landed' && !asks) return mergeCapsule(merge, now);
+  if (merge && merge.state !== 'landed' && !asks) return mergeCapsule(merge, merges, now);
   const since = activity?.since;
   const at = since ? { since } : {};
   const into = `into ${workspace.from ?? 'its branch'}`;

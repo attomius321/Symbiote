@@ -5,6 +5,7 @@ import type { WorkspaceHive } from './hive.js';
 import type { WorkspaceActivity, SentBy } from './workspace-activity.js';
 import type { FileChangeStatus } from './git/changed-files.js';
 import type { McpVia } from './mcp.js';
+import type { RuleId } from './model.js';
 
 /**
  * What a workspace is for (V24): it picks the brief's parts, the branch's prefix and the one line
@@ -185,7 +186,19 @@ export interface WorkspaceList {
  * each pair's findings counted; a workspace's change is the one whose `head` is its tip.
  */
 export interface WorkspaceFindings {
-  graphs: { base: string; head: string; errors: number; warnings: number }[];
+  graphs: {
+    base: string;
+    head: string;
+    errors: number;
+    warnings: number;
+    /**
+     * Its first findings, in core's words (V119, the Overview): two errors at most, and a warning
+     * that is the only one. `names`: the code its words name.
+     */
+    first?: { severity: 'error' | 'warning'; message: string; names: string[] }[];
+    /** Its warnings, counted by rule (V119). */
+    rules?: Partial<Record<RuleId, number>>;
+  }[];
 }
 
 /** A commit on a workspace's branch, as its changes panel lists it (V29d). */

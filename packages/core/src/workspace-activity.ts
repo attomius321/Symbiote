@@ -71,8 +71,11 @@ export interface WorkspaceActivity {
   since?: string;
   /** While it waits: what this turn asked (a question, or a permission and its tool's input). */
   asks?: Extract<ThreadEntry, { kind: 'asks' }>;
-  /** Its newest report: when, and its first line, at most 200 characters. */
-  report?: { at: string; text: string };
+  /**
+   * Its newest report: when, its first line, at most 200 characters, and `about`, its first words of
+   * prose, at most 400, as written (V119); absent when its first line is all it says.
+   */
+  report?: { at: string; text: string; about?: string };
   /**
    * While it works and its tools are recorded (V48f): the newest tool started this turn and not
    * ended, or none running (`thinking`).

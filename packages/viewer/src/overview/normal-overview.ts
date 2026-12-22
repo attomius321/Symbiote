@@ -1,21 +1,29 @@
-// Normal mode's Overview (V91, decisions 853–855): its figures, the inbox with one action a
-// workspace, the merges under way and merged this week, from the list's read and the day read.
-// Pure: what Symbiote and git record, never a guess.
-import type { BranchReviewList, MergeEntry, WorkspaceDay, WorkspaceSummary } from '@symbiote/core';
-import { mergeState } from '../workspaces/merges.js';
-import type { StepMark } from '../workspaces/workspace-steps.js';
-import { AGENT_NAMES, workspaceName } from '../workspaces/workspaces.js';
-import type { WorkspaceGroups, WorkspaceRow } from '../workspaces/workspace-groups.js';
-import { dayStarts, isToday, median, perDay } from './day.js';
+// Normal mode's Overview (V91, decisions 854, 855; V119, decision 1268): what waits for the person, each
+// with what it takes to decide it there, and what was merged this week, from the list's read and the day
+// read. Pure: what Symbiote and git record, never a guess.
+import type {
+  BranchReviewList,
+  MergeEntry,
+  ThreadQuestion,
+  WorkspaceDay,
+  WorkspaceFindings,
+  WorkspaceSummary,
+} from '@symbiote/core';
 import { plural } from '../ui/plural.js';
+import { mergeState } from '../workspaces/merges.js';
+import { mergeRowWords, rowWords } from '../workspaces/row-words.js';
+import { asksToDo } from '../workspaces/thread-items.js';
+import type { WorkspaceGroups, WorkspaceRow } from '../workspaces/workspace-groups.js';
+import { briefFirst } from '../workspaces/workspace-words.js';
+import { workspaceName } from '../workspaces/workspaces.js';
 
 /** What an inbox row asks of the person. */
 export type InboxKind = 'plan' | 'asks' | 'review' | 'approved' | 'answered' | 'merge';
 
 /**
- * The one action of a row (decision 854), each the way the workspace page or the sidenav card
- * already does it: Respond (`respondTo`), Review (`openReview`), Merge into (`MergeControl`), Open
- * (the merge's page), Read (the workspace).
+ * The one action of a row (decision 854), each the way the workspace page or the sidebar already does
+ * it: Respond (`respondTo`), Review (`openReview`), Merge into (`MergeButton`), Open (the merge's page),
+ * Read (the workspace's thread).
  */
 export type InboxAction = 'respond' | 'review' | 'merge' | 'open' | 'read';
 
@@ -25,26 +33,21 @@ export interface InboxRow {
   branch: string;
   title: string;
   kind: InboxKind;
-  /** Its words in bold: "Plan ready", "Asks", "To review". */
+  /** Its state, in the sidebar's words: "Plan ready", "Asks a question", "Ready to review". */
   words: string;
-  /** After them: what it asks, its commits, the merge's state. */
+  /** How much there is, after its branch: "3 commits", "no commits". */
   detail?: string;
+  /** What it takes to decide it: a report's or a plan's first words, what it asks, what stops a merge. */
+  says?: string;
+  /** What it says is a command. */
+  code?: true;
+  /** What it asks, with the answers it offers. */
+  questions?: ThreadQuestion[];
   /** Since when it waits; absent when not recorded. */
   since?: string;
   action: InboxAction;
   /** A merge's row: the entry. */
   entry?: MergeEntry;
-  /** A review's row: its commits, and those since the person's review. */
-  commits?: number;
-  sinceReview?: number;
-}
-
-export interface NormalFigures {
-  waiting: { count: number; answers: number; reviews: number; merges: number };
-  working: { count: number; agents: string[] };
-  toReview: { workspaces: number; commits: number; sinceReview: number };
-  merged: { week: number; perDay: number[]; today: number; into: string[] };
-  timeToMerge: { medianMs: number | null; count: number };
 }
 
 /** A merge into the default branch (decision 855). */
@@ -59,87 +62,100 @@ export interface MergedRow {
   by?: 'you' | 'hive';
 }
 
-/** A merge in the queue on its track: Merge, Check, Land. */
-export interface MergeSteps {
-  steps: readonly string[];
-  at: number;
-  mark: StepMark;
-  word: string;
-}
-
 /** When a workspace's current state began, as recorded; else when it last acted or started. */
 const sinceOf = (workspace: WorkspaceSummary) =>
   workspace.activity?.since ?? workspace.lastAction ?? workspace.created;
 
-/** "Asks: X; Y" → “X; Y”: a question in the person's quotes; a permission as said. */
-function asked(blocked: string): string {
-  return blocked.startsWith('Asks: ') ? `“${blocked.slice('Asks: '.length)}”` : blocked;
+const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/** The first words of its newest report; without one, of its brief. */
+function firstWords({ activity, brief }: WorkspaceSummary): string | undefined {
+  const report = activity?.report;
+  return report ? (report.about ?? report.text.replace(/^#+\s*/, '')) : briefFirst(brief);
 }
 
+/** What every row of a workspace has; its state's word is its row's in the sidebar. */
+const baseOf = (row: WorkspaceRow) => ({
+  key: row.workspace.branch,
+  branch: row.workspace.branch,
+  title: workspaceName(row.workspace),
+  words: rowWords(row, Date.now()).word,
+  since: sinceOf(row.workspace),
+});
+
 /** A waiting row: its plan, its question or permission, its interruption, Hive stopped. */
-function waitingRow({ workspace, next }: WorkspaceRow): InboxRow {
-  const base = {
-    key: workspace.branch,
-    branch: workspace.branch,
-    title: workspaceName(workspace),
-    since: sinceOf(workspace),
-    action: 'respond' as const,
-  };
-  if (workspace.agent.state === 'plan-ready') {
-    return { ...base, kind: 'plan', words: 'Plan ready', detail: 'read it and answer' };
+function waitingRow(row: WorkspaceRow): InboxRow {
+  const { workspace, next } = row;
+  const { agent, activity, hive } = workspace;
+  const base = { ...baseOf(row), kind: 'asks' as const, action: 'respond' as const };
+  const says = (text: string | undefined) => (text ? { ...base, says: capital(text) } : base);
+  if (agent.state === 'plan-ready') {
+    const about = firstWords(workspace);
+    return { ...base, kind: 'plan', ...(about ? { says: about } : {}) };
   }
-  if (next.blocked) return { ...base, kind: 'asks', words: 'Asks', detail: asked(next.blocked) };
-  // "Waiting: for you", "Interrupted: waiting for you", "Hive stopped: …": its words, then why.
-  const [words = next.text, ...rest] = next.text.split(': ');
-  const detail = rest.join(': ');
-  return {
-    ...base,
-    kind: 'asks',
-    words: words === 'Waiting' ? 'Asks' : words,
-    ...(detail ? { detail } : {}),
-  };
+  if (agent.interrupted) return says('Its turn was stopped. It waits at its prompt.');
+  const asks = activity?.asks;
+  if (asks?.questions) return { ...base, questions: asks.questions };
+  if (asks) {
+    const { verb, subject } = asksToDo(asks, workspace.worktree.path);
+    return verb === 'run'
+      ? { ...base, says: subject, code: true }
+      : says(verb === 'use' ? `use ${subject}` : `${verb} ${subject}`);
+  }
+  if (hive?.step === 'stuck') return says(hive.note);
+  return says(next.blocked ?? agent.waitingFor);
 }
 
 /** A review group's row: to review, approved, or a report without commits. */
-function reviewRow({ workspace, next }: WorkspaceRow, reviews: BranchReviewList | null): InboxRow {
-  const base = {
-    key: workspace.branch,
-    branch: workspace.branch,
-    title: workspaceName(workspace),
-    since: sinceOf(workspace),
-  };
+function reviewRow(row: WorkspaceRow, reviews: BranchReviewList | null): InboxRow {
+  const { workspace, next } = row;
+  const about = firstWords(workspace);
+  const base = { ...baseOf(row), ...(about ? { says: about } : {}) };
   if (next.text === 'Finished without commits') {
-    return {
-      ...base,
-      kind: 'answered',
-      words: 'Answered',
-      detail: 'a report, no commits',
-      action: 'read',
-    };
-  }
-  const review = reviews?.reviews.find((r) => r.branch === workspace.branch);
-  const sinceReview = review?.refs.find((r) => r.name === workspace.branch)?.since ?? 0;
-  const counts = { commits: workspace.ahead, sinceReview };
-  // As the sidenav says it (`workspaceNext`): an approval of its tip is the merge's to take.
-  if (next.text.startsWith('Approved')) {
-    return {
-      ...base,
-      ...counts,
-      kind: 'approved',
-      words: 'Approved',
-      detail: 'ready to merge',
-      action: 'merge',
-    };
+    return { ...base, kind: 'answered', detail: 'no commits', action: 'read' };
   }
   const commits = plural(workspace.ahead, 'commit');
+  // As the sidebar says it (`workspaceNext`): an approval of its tip is the merge's to take.
+  if (next.text.startsWith('Approved')) {
+    return { ...base, kind: 'approved', detail: commits, action: 'merge' };
+  }
+  const review = reviews?.reviews.find((r) => r.branch === workspace.branch);
+  const since = review?.refs.find((r) => r.name === workspace.branch)?.since ?? 0;
   return {
     ...base,
-    ...counts,
     kind: 'review',
-    words: 'To review',
-    detail: sinceReview > 0 ? `${commits} · ${sinceReview} since your review` : commits,
+    // The sidebar's row has its commits for a word there.
+    ...(next.text === 'Ready for review' ? { words: 'Ready to review' } : {}),
+    detail: since > 0 ? `${commits}, ${since} since your review` : commits,
     action: 'review',
   };
+}
+
+/** The states of a merge that wait for the person, and what its row says of each. */
+const MERGE_WAITS: Partial<Record<MergeEntry['state'], string>> = {
+  'needs-you': 'Its merge needs you',
+  ready: 'Ready to land',
+  failed: 'Its merge failed',
+};
+
+/** A merge that waits for the person: its page answers it. */
+function mergeRow(entry: MergeEntry): InboxRow[] {
+  const words = MERGE_WAITS[entry.state];
+  if (!words) return [];
+  return [
+    {
+      key: `merge:${entry.id}`,
+      branch: entry.branch,
+      title: mergeRowWords(entry, undefined, Date.now()).title,
+      kind: 'merge',
+      words,
+      detail: `into ${entry.into}`,
+      says: mergeState(entry).text.replace(': ready to land', ''),
+      since: entry.updated,
+      action: 'open',
+      entry,
+    },
+  ];
 }
 
 /** The inbox: each workspace that waits for the person and each merge that does, oldest first. */
@@ -148,23 +164,14 @@ export function inbox(
   merges: readonly MergeEntry[],
   reviews: BranchReviewList | null,
 ): InboxRow[] {
+  const queued = new Set(merges.flatMap((e) => (e.state === 'landed' ? [] : [e.branch])));
   const rows: InboxRow[] = [
     ...groups.waiting.map(waitingRow),
-    ...groups.review.map((row) => reviewRow(row, reviews)),
-    // A merge that needs the person (`mergesWaiting`): its page answers it.
-    ...merges
-      .filter((entry) => entry.state === 'needs-you')
-      .map((entry): InboxRow => ({
-        key: `merge:${entry.id}`,
-        branch: entry.branch,
-        title: entry.title.replace(/^Merge [^:]+: /, ''),
-        kind: 'merge',
-        words: 'Merge',
-        detail: mergeState(entry).text,
-        since: entry.updated,
-        action: 'open',
-        entry,
-      })),
+    // Approved and in the queue: the merge's row says it, when it needs the person.
+    ...groups.review
+      .map((row) => reviewRow(row, reviews))
+      .filter((row) => row.kind !== 'approved' || !queued.has(row.branch)),
+    ...merges.flatMap(mergeRow),
   ];
   const time = (row: InboxRow) => (row.since ? Date.parse(row.since) : Number.POSITIVE_INFINITY);
   return rows.sort((a, b) => time(a) - time(b));
@@ -233,111 +240,9 @@ export function mergedRows(
   return rows.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
-/** Normal mode's five figures (decision 853). */
-export function normalFigures(
-  rows: readonly InboxRow[],
-  groups: WorkspaceGroups,
-  merged: readonly MergedRow[],
-  day: WorkspaceDay | null,
-  now: number,
-): NormalFigures {
-  const of = (...kinds: InboxKind[]) => rows.filter((row) => kinds.includes(row.kind));
-  const reviewing = of('review', 'approved');
-  const agents = [
-    ...new Set(
-      groups.working.flatMap(({ workspace }) =>
-        workspace.agent.kind ? [AGENT_NAMES[workspace.agent.kind]] : [],
-      ),
-    ),
-  ];
-  const first = dayStarts(now)[0] ?? now;
-  const week = merged.filter((row) => Date.parse(row.at) >= first);
-  const toMerge = week.flatMap((row) => {
-    const started = row.branch ? day?.started[row.branch] : undefined;
-    return started ? [Date.parse(row.at) - Date.parse(started)] : [];
-  });
-  return {
-    waiting: {
-      count: rows.length,
-      answers: of('plan', 'asks').length,
-      reviews: of('review', 'approved', 'answered').length,
-      merges: of('merge').length,
-    },
-    working: { count: groups.working.length, agents },
-    toReview: {
-      workspaces: reviewing.length,
-      commits: reviewing.reduce((sum, row) => sum + (row.commits ?? 0), 0),
-      sinceReview: reviewing.reduce((sum, row) => sum + (row.sinceReview ?? 0), 0),
-    },
-    merged: {
-      week: week.length,
-      perDay: perDay(
-        week.map((row) => row.at),
-        now,
-      ),
-      today: week.filter((row) => isToday(row.at, now)).length,
-      into: [...new Set(week.filter((row) => isToday(row.at, now)).map((row) => row.into))],
-    },
-    timeToMerge: { medianMs: median(toMerge), count: toMerge.length },
-  };
-}
-
-/** A queued merge's steps: Merge, Check, Land; the person's turn violet, a failure red. */
-export function mergeSteps(entry: MergeEntry): MergeSteps {
-  const steps = ['Merge', 'Check', 'Land'] as const;
-  const step = (at: number, mark: StepMark, word: string): MergeSteps => ({
-    steps,
-    at,
-    mark,
-    word,
-  });
-  switch (entry.state) {
-    case 'queued':
-      return step(0, 'now', 'Queued');
-    case 'merging':
-      return step(0, 'now', 'Merging');
-    case 'resolving':
-      return step(0, 'now', 'Resolving conflicts');
-    case 'needs-you':
-      return step(0, 'you', 'Needs you');
-    case 'checking':
-      return step(1, 'now', 'Checking the merge');
-    case 'ready':
-      return step(2, 'you', 'Ready to land');
-    case 'failed':
-      return entry.check?.ok === false ? step(1, 'bad', 'Check failed') : step(0, 'bad', 'Failed');
-    case 'landed':
-      return step(3, 'now', 'Landed');
-  }
-}
-
-/** A kept graph's findings, counted (`/api/workspaces/findings`, decision 892). */
-export interface CountedFindings {
-  head: string;
-  errors: number;
-  warnings: number;
-}
-
 /** A workspace's change's findings, by its tip: when its graph was analyzed (V93, decision 892). */
-export function findingsOf(
+export const findingsOf = (
   tip: string | null,
-  graphs: readonly CountedFindings[],
-): { errors: number; warnings: number } | undefined {
-  const graph = tip ? graphs.find((g) => g.head === tip) : undefined;
-  return graph ? { errors: graph.errors, warnings: graph.warnings } : undefined;
-}
-
-/**
- * The Overview's "Findings to read" (V93, proof 01): the errors and warnings of the reviews whose
- * change was analyzed, by their tips, and how many such reviews; none when none was.
- */
-export function findingsToRead(
-  tips: readonly (string | null)[],
-  graphs: readonly CountedFindings[],
-): { count: number; reviews: number; errors: number; warnings: number } | null {
-  const found = tips.flatMap((tip) => findingsOf(tip, graphs) ?? []);
-  if (found.length === 0) return null;
-  const errors = found.reduce((sum, f) => sum + f.errors, 0);
-  const warnings = found.reduce((sum, f) => sum + f.warnings, 0);
-  return { count: errors + warnings, reviews: found.length, errors, warnings };
-}
+  graphs: WorkspaceFindings['graphs'],
+): WorkspaceFindings['graphs'][number] | undefined =>
+  tip ? graphs.find((graph) => graph.head === tip) : undefined;

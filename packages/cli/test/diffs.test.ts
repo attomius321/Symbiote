@@ -129,12 +129,73 @@ describe('Diffs.findings (V93, decision 892)', () => {
     diffs.start(pair(1));
     diffs.start(pair(3));
     expect(diffs.findings()).toEqual([]);
-    const severities = ['error', 'warning', 'warning', 'info'];
+    const finding = (severity: string, rule: string, message: string) => ({
+      severity,
+      rule,
+      message,
+      symbol: 'src/a.ts#applyPercent',
+      related: ['src/b.ts#receiptLines', 'src/b.ts#Cart.total'],
+    });
     runs[0]?.resolve({
       ...graphOf(pair(1)),
-      findings: severities.map((severity) => ({ severity })),
+      findings: [
+        finding('error', 'removed-still-referenced', 'applyPercent was removed'),
+        finding('warning', 'orphan-added', 'a is new'),
+        finding('warning', 'orphan-added', 'b is new'),
+        finding('info', 'orphan-added', 'c is new'),
+      ],
     } as unknown as Graph);
     await settle();
-    expect(diffs.findings()).toEqual([{ ...pair(1), errors: 1, warnings: 2 }]);
+    // The Overview names the first errors (V119) and says its warnings by their rule.
+    expect(diffs.findings()).toEqual([
+      {
+        ...pair(1),
+        errors: 1,
+        warnings: 2,
+        first: [
+          {
+            severity: 'error',
+            message: 'applyPercent was removed',
+            names: ['applyPercent', 'receiptLines', 'Cart.total'],
+          },
+        ],
+        rules: { 'orphan-added': 2 },
+      },
+    ]);
+  });
+
+  it('names two errors at most, and a warning that is the only one', async () => {
+    const { run, runs } = fakeRunner();
+    const diffs = new Diffs(run);
+    diffs.start(pair(1));
+    const finding = (severity: string, message: string) => ({
+      severity,
+      rule: 'signature-changed',
+      message,
+      symbol: 'src/a.ts#a',
+      related: [],
+    });
+    runs[0]?.resolve({
+      ...graphOf(pair(1)),
+      findings: [
+        finding('error', 'one'),
+        finding('error', 'two'),
+        finding('error', 'three'),
+        finding('warning', 'four'),
+      ],
+    } as unknown as Graph);
+    await settle();
+    const [read] = diffs.findings();
+    expect(read?.first?.map((f) => f.message)).toEqual(['one', 'two', 'four']);
+    expect(read).toMatchObject({ errors: 3, warnings: 1, rules: { 'signature-changed': 1 } });
+  });
+
+  it('says nothing more of a change without findings', async () => {
+    const { run, runs } = fakeRunner();
+    const diffs = new Diffs(run);
+    diffs.start(pair(1));
+    runs[0]?.resolve({ ...graphOf(pair(1)), findings: [] } as unknown as Graph);
+    await settle();
+    expect(diffs.findings()).toEqual([{ ...pair(1), errors: 0, warnings: 0 }]);
   });
 });

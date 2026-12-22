@@ -3,7 +3,7 @@
 // passing check's.
 import type { MergeEntry } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { expectedCheck, mergePage } from '../src/workspaces/merge-steps.js';
+import { checkProgress, expectedCheck, mergePage } from '../src/workspaces/merge-steps.js';
 
 // 3 November 2026, 12:50:14 local time.
 const OK = new Date(2026, 10, 3, 12, 50, 0).getTime();
@@ -185,5 +185,37 @@ describe('expectedCheck', () => {
       3, 4,
     ]);
     expect(expectedCheck([other], ['a', 'b'])).toBeUndefined();
+  });
+});
+
+describe('checkProgress (V119)', () => {
+  const check = (over: Partial<NonNullable<MergeEntry['check']>>) => ({
+    commands: ['npm test', 'npm run build'],
+    source: 'symbiote/config.json (merge.checks)',
+    ...over,
+  });
+  const passed = entry({
+    id: 'm0',
+    state: 'landed',
+    check: check({
+      ok: true,
+      ms: 40_000,
+      steps: [
+        { command: 'npm test', ms: 30_000, ok: true },
+        { command: 'npm run build', ms: 10_000, ok: true },
+      ],
+    }),
+  });
+  const running = entry({ state: 'checking', check: check({ started: iso(NOW - 12_000) }) });
+
+  it('is how far a running check is, by the last one of the same commands that passed', () => {
+    expect(checkProgress(running, [passed, running], NOW)).toBeCloseTo(0.3);
+    expect(checkProgress(running, [passed, running], NOW + 60_000)).toBe(1);
+  });
+
+  it('is none where nothing passed to measure by, or no check runs', () => {
+    expect(checkProgress(running, [running], NOW)).toBeUndefined();
+    expect(checkProgress(passed, [passed], NOW)).toBeUndefined();
+    expect(checkProgress(entry(), [passed], NOW)).toBeUndefined();
   });
 });

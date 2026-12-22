@@ -56,6 +56,7 @@ export function AgentCapsule({
   row,
   entries,
   merge,
+  merges,
   stopping,
   terminalShown,
   waiting,
@@ -68,8 +69,9 @@ export function AgentCapsule({
   row: WorkspaceRow;
   /** Its thread: the agent's own notices are in it. */
   entries: readonly ThreadEntry[];
-  /** Its newest entry in the merge queue. */
+  /** Its newest entry in the merge queue, and the queue. */
   merge: MergeEntry | undefined;
+  merges: readonly MergeEntry[];
   /** Its stop asked, until the server answers (V48). */
   stopping: boolean;
   /** The agent's terminal (or a shell) is shown: its keys apply. */
@@ -87,7 +89,7 @@ export function AgentCapsule({
   // Its age moves with the page's clock, a clock of seconds each second.
   useNow();
   const now = Date.now();
-  const model = capsuleOf({ row, entries, merge, now });
+  const model = capsuleOf({ row, entries, merge, merges, now });
   useSecondsWhile(!stopping && capsuleTicks(model, now));
   if (stopping) {
     return <Capsule sign={<SpinIcon />} word="Stopping" detail="its agent" label="Its agent" />;

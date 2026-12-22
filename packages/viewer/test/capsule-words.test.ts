@@ -21,9 +21,10 @@ const summary = (over: Partial<WorkspaceSummary> = {}): WorkspaceSummary => ({
 });
 const SINCE = '2026-10-15T09:10:00.000Z';
 const NOW = Date.parse(SINCE) + 254_000;
+const rowOf = (workspace: WorkspaceSummary) => ({ workspace, next: workspaceNext(workspace) });
 const capsule = (workspace: WorkspaceSummary, entries: ThreadEntry[] = [], merge?: MergeEntry) =>
   capsuleOf({
-    row: { workspace, next: workspaceNext(workspace) },
+    row: rowOf(workspace),
     entries,
     now: NOW,
     ...(merge ? { merge } : {}),
@@ -343,6 +344,32 @@ describe('its merge, in the same place (V119)', () => {
     );
     expect(failed).toMatchObject({ tone: 'error', word: 'Check failed', merge: true });
     expect(failed.since).toBeUndefined();
+  });
+
+  it('says how far its check is, by the last that passed', () => {
+    const passed = entry({
+      id: 'm0',
+      state: 'landed',
+      check: {
+        commands: ['pnpm check', 'pnpm build'],
+        source: 'config',
+        ok: true,
+        steps: [
+          { command: 'pnpm check', ms: 2 * (NOW - Date.parse(SINCE)), ok: true },
+          { command: 'pnpm build', ms: 2 * (NOW - Date.parse(SINCE)), ok: true },
+        ],
+      },
+    });
+    const now = entry();
+    const model = capsuleOf({
+      row: rowOf(reviewed()),
+      entries: [],
+      merge: now,
+      merges: [passed, now],
+      now: NOW,
+    });
+    expect(model.progress).toBeCloseTo(0.25);
+    expect(capsule(reviewed(), [], entry()).progress).toBeUndefined();
   });
 
   it('waits behind an agent that asks, and is gone once landed', () => {
