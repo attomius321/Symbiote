@@ -430,7 +430,8 @@
   }
 }
 
-/* Its use, in VS Code: there while the row is under the pointer or has the focus. */
+/* Its use, in VS Code: there while the row is under the pointer or has the focus, over the end of a
+   long path. A comma before the ground: in the glass it is layers of its own. */
 .neighbour-open {
   position: absolute;
   top: 2px;
@@ -441,7 +442,7 @@
   min-height: 0;
   padding: 0;
   border-radius: 6px;
-  background: linear-gradient(var(--hover), var(--hover)) var(--inspector-ground);
+  background: linear-gradient(var(--hover), var(--hover)), var(--inspector-ground);
   color: var(--muted);
   opacity: 0;
 }
@@ -452,7 +453,7 @@
 }
 
 .neighbour-open:hover:not(:disabled) {
-  background: linear-gradient(var(--fill-2), var(--fill-2)) var(--inspector-ground);
+  background: linear-gradient(var(--fill-2), var(--fill-2)), var(--inspector-ground);
   color: var(--text);
 }
 

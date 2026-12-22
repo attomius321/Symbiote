@@ -455,6 +455,9 @@ These no longer hold:
 - **Headless Chromium hides scrollbars.** The list's rows then seem to run into the pane's edge,
   where the page has 10 px for the bar. Screenshots need `ignoreDefaultArgs: ['--hide-scrollbars']`
   (V119).
+- **In the glass, `--side-ground` and `--inspector-ground` are layers, not a colour.** A wash before
+  one without a comma makes the whole `background` invalid, and nothing says so: a button over the
+  end of a line showed the words through it (V119).
 
 - **A new graph reset the Files page's open file to none**, which means the first file. A file
   read while the change was analyzed jumped to the riskiest once the graph reordered the list

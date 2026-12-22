@@ -105,6 +105,10 @@ test('opens a review on its files; a comment on a line of a note is recorded wit
   const row = fileItem(page, 'docs/notes.md').locator('.draft-row');
   await expect(row).toHaveText('When?');
   await expect(row.getByRole('button', { name: 'Your comment on docs/notes.md:4' })).toBeVisible();
+  // Its words end before the button that deletes it, there while the row is under the pointer (V119).
+  const words = (await row.locator('.draft-body').boundingBox())!;
+  const remove = (await row.getByRole('button', { name: /^Delete comment/ }).boundingBox())!;
+  expect(words.x + words.width).toBeLessThanOrEqual(remove.x);
   await expect((await finishPanel(page)).locator('.finish-foot')).toContainText(
     '1 comment drafted',
   );

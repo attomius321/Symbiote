@@ -221,7 +221,7 @@
   flex: 1;
   gap: 8px;
   min-width: 0;
-  padding: 5px 10px 6px 42px;
+  padding: 5px 38px 6px 42px; /* at its end the button that deletes it */
   border: 0;
   border-radius: 8px;
   background: none;
@@ -248,7 +248,7 @@
   cursor: inherit;
 }
 
-/* Over the words' end while the pointer or the keyboard is on the row. */
+/* There while the pointer or the keyboard is on the row. */
 .draft-remove {
   position: absolute;
   top: 3px;
@@ -258,13 +258,13 @@
   min-height: 0;
   padding: 0;
   border-radius: 6px;
-  background: linear-gradient(var(--hover), var(--hover)) var(--side-ground);
+  background: none;
   color: var(--muted);
   opacity: 0;
 }
 
 .draft-remove:hover:not(:disabled) {
-  background: linear-gradient(var(--fill-2), var(--fill-2)) var(--side-ground);
+  background: var(--fill-2);
   color: var(--text);
 }
 

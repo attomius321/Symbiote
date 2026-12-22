@@ -131,7 +131,10 @@ test('a use opens where it is with its own Open (V93, decision 888)', async ({ p
   const panel = await select(page, 'add');
   // triple calls add (head lines 5–7): its row in Used by has its Open.
   const use = panel.locator('.neighbours-group li', { hasText: 'triple' });
-  await use.getByRole('button', { name: /^Open/ }).click();
+  const open = use.getByRole('button', { name: /^Open/ });
+  // Over the end of a long path, which its own ground hides, in the glass look too (V119).
+  await expect(open).not.toHaveCSS('background-image', 'none');
+  await open.click();
   await expect(panel.getByRole('status')).toHaveText(/^Opened in VS Code at line 5/);
   expect(opened()).toEqual([goto(5)]);
 });

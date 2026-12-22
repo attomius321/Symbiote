@@ -9,17 +9,15 @@
   text-decoration: none;
 }
 
-/* The 2 px round a line that ends in "…" are for the ring of the link in it, as the toolbar's own
-   (ui/page.css): the line clips what stands round its words. */
-.review-page .page-name-line h1,
-.change-facts dd:has(> .link) {
-  margin: -2px;
-  padding: 2px;
+/* A line that ends in "…" clips what stands round its words: the title draws its link's ring itself. */
+.page-name-line :is(.request, .review-workspace):focus-visible {
+  outline: none;
 }
 
-:is(.request, .review-workspace, .change-facts dd > .link):focus-visible {
-  outline-width: 2px;
-  outline-offset: 0;
+.page-name-line h1:has(> :is(.request, .review-workspace):focus-visible) {
+  border-radius: 3px;
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
 }
 
 .page-name-line :is(.request, .review-workspace):hover {
@@ -56,6 +54,17 @@
 }
 
 /* ---- the change's facts, in the inspector ---- */
+
+/* The 2 px round a fact are for the ring of the link in it, which its line would clip. */
+.change-facts dd:has(> .link) {
+  margin: -2px;
+  padding: 2px;
+}
+
+.change-facts dd > .link:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
 
 /* The commits compared, on two lines where one is too short. */
 .change-facts dd:has(> .revisions) {
