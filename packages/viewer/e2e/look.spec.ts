@@ -129,10 +129,10 @@ test('Appearance sets the text size: Compact, Default, Large, kept for this brow
   expect(await body()).toBe('15px');
 });
 
-test("System follows the system's scheme", async ({ page }) => {
+test("Auto follows the system's scheme", async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}settings?prompt=appearance`);
-  await appearance(page).getByRole('button', { name: 'System' }).click();
+  await appearance(page).getByRole('button', { name: 'Auto' }).click();
   await page.emulateMedia({ colorScheme: 'light' });
   expect(await background(page)).toBe(LIGHT);
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -272,7 +272,8 @@ test('no text under 12 px on any page; the body at 15 px and the terminal at 14 
   await expect(appearance(page)).toBeVisible();
   expect(await small()).toEqual([]);
 
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
+  // Settings' list stands where the pages are (V119).
+  await page.goto(`${symbiote.url}start`);
   const form = page.getByRole('region', { name: 'Start a workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function, with a test');
   expect(await small()).toEqual([]);
@@ -353,7 +354,7 @@ test("fields and buttons take the page's font and spacing on every page", async 
   await expect(page.locator('.settings-editor textarea')).toBeVisible();
   expect(await unlike()).toEqual([]);
 
-  await page.getByRole('link', { name: 'Nucleus' }).click();
+  await page.goto(`${symbiote.url}nucleus`);
   // Its terminal (V50), drawn by xterm.js: its own look, not the page's.
   await expect(page.locator('.nucleus-page .agent-terminal .xterm-rows')).toContainText(
     'Fake Claude Code',
