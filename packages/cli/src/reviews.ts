@@ -142,7 +142,7 @@ export async function reviewPlace(repo: GitRepo, cacheDir: string): Promise<Revi
   });
   if (!email) {
     return cache(
-      "Kept in Symbiote's cache: set git config user.email to keep reviews in symbiote/reviews/.",
+      'Kept in Symbiote’s cache: set git config user.email to keep reviews in symbiote/reviews/.',
     );
   }
   const main = mainWorktree(repo);
@@ -152,7 +152,7 @@ export async function reviewPlace(repo: GitRepo, cacheDir: string): Promise<Revi
       (s) => !s.isDirectory(),
       () => false,
     )) || (await holdsProjectFiles(repo, main, 'symbiote'));
-  if (foreign) return cache("Kept in Symbiote's cache: symbiote/ holds files of this project.");
+  if (foreign) return cache('Kept in Symbiote’s cache: symbiote/ holds files of this project.');
   return {
     dir: join(folder, 'reviews'),
     reviewer: email,

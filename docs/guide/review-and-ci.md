@@ -68,7 +68,7 @@ reading.
 
 ## Read the graph
 
-![A review in Symbiote: the files with their findings, the graph, and the details of a removed function: its finding, its code, a comment box, what calls it, what it called and its signature](../images/review-detail.png)
+![A change's graph with its list hidden: a removed function between the one that called it and the two it used. Beside it, its details: the finding, its code, a comment box, what calls it, what it called and its signature](../images/review-detail.png)
 
 Above the graph, a summary says what the change is for and where to start:
 

@@ -128,7 +128,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
   // Without the brief it cannot be saved.
   await text(page, 'Fix').fill('Fix it on {branch}.');
   await expect(editor(page).locator('.settings-notice')).toHaveText(
-    "{brief} is missing: the agent would not be given the person's brief, as the New Workspace page made it.",
+    '{brief} is missing: the agent would not be given the person’s brief, as the New Workspace page made it.',
   );
   await expect(save(page)).toBeDisabled();
   await text(page, 'Fix').fill(FIX);
@@ -355,7 +355,7 @@ test("the window: the list in the sidebar's place, a prompt beside what is fille
     'This file',
   ]);
   await expect(
-    editor(page).getByText("What a Feature workspace's agent is told when it starts"),
+    editor(page).getByText('What a Feature workspace’s agent is told when it starts'),
   ).toBeVisible();
   await expect(editor(page).getByText('A click puts one at the cursor')).toBeVisible();
 

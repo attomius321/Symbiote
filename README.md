@@ -148,7 +148,7 @@ so you keep working while they do. In *normal mode*, when Hive mode is off, you 
 - **Clean up** removes the worktree and the branch. The workspace stays readable in **History**
   (`h`).
 
-![A workspace waiting for you: the agent's plan in the Thread view, with Approve Plan in the toolbar](docs/images/plan.png)
+![A workspace waiting for you: the agent's plan in the Thread view, with Approve Plan under it](docs/images/plan.png)
 
 The [workspaces guide](docs/guide/workspaces.md) covers every step and choice.
 
@@ -184,7 +184,7 @@ files. It may send a message to an agent without asking you, but a start, a verd
 clean-up waits for your **Confirm**. In Hive mode, Nucleus is called Alpha Ceph: the same agent,
 told what Hive does. It then starts workspaces without asking.
 
-![Nucleus's page: its answer to a question in its terminal, and what you can ask it beside it](docs/images/nucleus.png)
+![Nucleus's page: asked what waits for you, it lists six workspaces in the order it would take them](docs/images/nucleus.png)
 
 See [Nucleus](docs/guide/pages.md#nucleus), and [Symbiote's tools for your own
 agent](docs/reference/commands.md#symbiotes-tools-for-your-own-agent).
@@ -216,6 +216,8 @@ reference](docs/reference/commands.md#keys) lists their keys.
 Press Ctrl+K (⌘K on macOS), or click the magnifier at the top of the sidebar, and type a part of a
 name. The list has workspaces, issues, pages, commands and settings. In a terminal, press
 Ctrl+Shift+K, because Ctrl+K is the shell's own key.
+
+![The list Ctrl+K opens, over a workspace: "cart" typed, a workspace and a finished one found](docs/images/find.png)
 
 ### Change the background
 

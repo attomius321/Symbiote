@@ -36,6 +36,8 @@ today and what happened earlier today. **Merged today** counts git's merges into
 and the merge queue's fast-forwards. A fast-forward made outside the queue has no record of when, so
 it is not counted.
 
+![The Overview: what waits for you, each with why and its buttons, and beside it the agents at work, what merged today and the day's events](../images/overview.png)
+
 **In Hive mode**, the page shows Hive's work. A workspace that Hive stopped comes first, with why;
 **Read Why** opens its **Run** view. Under it, **In flight** lists the workspaces Hive drives, each
 with its stage, its round, its time and what it has spent. **Landed today** follows. The inspector
@@ -367,6 +369,8 @@ machine has the same background, glass and accent colour, and so does the
 - the **Commit details** on Git: beside the commits, or below them;
 - the **Window buttons**: on the left, as on a Mac, or on the right. This applies where Symbiote
   draws its window's frame.
+
+![Settings, Appearance: seven backgrounds and None, the Glass slider, the theme, the accent colours, the text size, the commit details and the window buttons](../images/appearance.png)
 
 ## Your subscriptions' usage
 

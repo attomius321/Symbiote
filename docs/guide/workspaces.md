@@ -174,7 +174,7 @@ Markdown** saves the whole thread as one file, for you or another agent to read.
 Markdown** copies it. `symbiote activity` prints the same file in a terminal (see [An exported
 activity](../reference/commands.md#an-exported-activity)).
 
-![A workspace's Thread view: your message drawn as Markdown, then the work after it on one line, opened to its phases: an implementation, a failed test run, and debugging that passes; then its commit](../images/thread.png)
+![A workspace's Thread view: your message drawn as Markdown, then the work after it on one line, opened to its phases: an implementation, a failed test run, and debugging that passes; then its commits and its report](../images/thread.png)
 
 ### Follow the work in the inspector
 
@@ -309,7 +309,7 @@ were cleaned up. Search them by title, branch or brief, or show one kind of work
 page's title says how many branches were merged this week and how long after its start a workspace
 typically was merged.
 
-![History: three finished workspaces, the newest open with its activity from the first prompt to its commit](../images/history.png)
+![History: four finished workspaces, the newest open with its thread, from Symbiote's prompt to the agent's last answer](../images/history.png)
 
 Pick one to read it: its **Thread**, **Brief** and **Changes**, as its page showed them, with
 nothing to answer or run. Its commits are still shown after its branch is deleted: Symbiote finds
