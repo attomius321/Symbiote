@@ -61,10 +61,11 @@ test("Git's branches and a commit's details", async ({ page }) => {
 });
 
 test("Settings' list, Skills' list and the Overview's second column", async ({ page }) => {
+  // Settings' in the sidebar's place, as wide (V119).
   await page.goto(`${symbiote.url}settings`);
   const settings = page.getByRole('navigation', { name: 'Settings' });
   await expect(settings).toBeVisible();
-  expect(await width(settings)).toBe(310);
+  expect(await width(page.locator('.sidenav', { has: settings }))).toBe(400);
 
   await page.goto(`${symbiote.url}skills`);
   const skills = page.getByRole('navigation', { name: 'Skills' });
@@ -77,8 +78,8 @@ test("Settings' list, Skills' list and the Overview's second column", async ({ p
   expect(await width(second)).toBe(380);
 });
 
-test("the Monitor's list", async ({ page }) => {
+test("the Monitor's numbers", async ({ page }) => {
   await page.goto(`${symbiote.url}monitor`);
-  await expect(page.locator('.monitor-side')).toBeVisible();
-  expect(await width(page.locator('.monitor-side'))).toBe(400);
+  await expect(page.locator('.monitor-numbers')).toBeVisible();
+  expect(await width(page.locator('.monitor-numbers'))).toBe(400);
 });

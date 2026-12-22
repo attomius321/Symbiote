@@ -81,7 +81,7 @@ test('Start a workspace is a page right of the sidenav, at /start', async ({ pag
 test('n opens it from any page; on it, n goes back to the title', async ({ page }) => {
   const symbiote = await serve();
   await page.goto(`${symbiote.url}settings`);
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Settings' })).toBeVisible();
   await page.keyboard.press('n');
   await expect(page).toHaveURL(`${symbiote.url}start`);
   await expect(title(page)).toBeFocused();
@@ -95,12 +95,14 @@ test('Escape and Cancel go back to the page it was opened from; the draft stays'
   page,
 }) => {
   const symbiote = await serve();
+  // In Settings its list stands where the link does (V119): by its key.
   await page.goto(`${symbiote.url}settings`);
-  await startLink(page).click();
+  await expect(page.getByRole('navigation', { name: 'Settings' })).toBeVisible();
+  await page.keyboard.press('n');
   await title(page).fill('Keep me');
   await title(page).press('Escape');
   await expect(page).toHaveURL(`${symbiote.url}settings`);
-  await startLink(page).click();
+  await page.keyboard.press('n');
   await expect(title(page)).toHaveValue('Keep me');
 
   await sidenav(page).getByRole('link', { name: 'Git' }).click();

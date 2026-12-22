@@ -189,7 +189,8 @@ test('no page leaves a tooltip to the window system', async ({ page }) => {
     ['monitor', 'Monitor'],
     ['issues', 'Issues'],
     ['workspace-history', 'History'],
-    ['settings', 'Settings'],
+    // Its first section: the section's name is the title (V119).
+    ['settings', 'Checks'],
   ] as const) {
     await page.goto(`${symbiote.url}${path}`);
     await expect(heading(name)).toBeVisible();
