@@ -213,10 +213,10 @@ reference](docs/reference/commands.md#keys) lists their keys.
 ## Several Symbiotes in one window
 
 Each `symbiote view` serves one repository. Run `symbiote-nexus` to see every running one as a tab
-of one window, and to start one in any repository on your computer. Closing the nexus stops no
-Symbiote. See [Symbiote nexus](docs/guide/pages.md#symbiote-nexus).
+of one window, and to open Symbiote in any other repository on your computer. Closing that window
+stops no Symbiote. See [the projects window](docs/guide/pages.md#the-projects-window).
 
-![Symbiote nexus: running Symbiotes, pinned repositories and folders, and the picked one's card](docs/images/nexus.png)
+![The projects window: a tab for each running Symbiote, the table of projects, and the picked one's facts beside it](docs/images/nexus.png)
 
 ## Logs
 
@@ -262,7 +262,7 @@ view` itself.
   and plugins.
 - [Work with agents in workspaces](docs/guide/workspaces.md): every step of a workspace.
 - [Symbiote's pages](docs/guide/pages.md): Overview, Live, Git, Nucleus, Skills, Monitor, Issues,
-  Settings and the nexus.
+  Settings and the projects window.
 - [Commands and keys](docs/reference/commands.md): every command, option and key.
 - [Configuration](docs/reference/configuration.md): settings, prompts, Hive mode, files and logs.
 - [Graph schema](docs/graph-schema.md): the JSON that `symbiote diff --json` prints.
