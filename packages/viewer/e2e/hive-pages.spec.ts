@@ -423,7 +423,7 @@ const pauseArrival = (page: Page) =>
 
 /**
  * The arrival at `t` ms: each paused animation at t; once t is past all of the View Transition's,
- * they finish and its layers go, as they do at 1.18 s; once past the pill's light too, it ends
+ * they finish and its layers go, as they do at 1.18 s; once past the word Hive's light too, it ends
  * and the question closes, as at 1.54 s.
  */
 const seek = (page: Page, t: number) =>
@@ -470,7 +470,7 @@ const layersDrawn = (page: Page) =>
 
 // Fix (hive-question-reappears): the question folds into its Mind by 0.53 s, the Mind and its glow
 // are gone by 0.84 s, the dim by 0.86 s, the ring by 1.18 s; none is drawn again, though their live
-// elements stay until the pill's light ends (1.54 s). Each frame from the fold to the end is drawn
+// elements stay until the word Hive's light ends (1.54 s). Each frame from the fold to the end is drawn
 // twice under Playwright's clock: as it is, and with what is gone by then hidden. The same pixels:
 // it is not drawn.
 test('the question is never drawn again once it folded: every 50 ms from 550 to 1700 ms', async ({

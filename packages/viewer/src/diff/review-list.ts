@@ -5,6 +5,7 @@ import type { Finding, Graph, GraphNode, ReviewFile } from '@symbiote/core';
 import type { Draft } from './comments.js';
 import type { DiffRow } from './detail.js';
 import { anchorKey, firstChangedRow, symbolFocus } from './file-diff.js';
+import { findingMessage } from './finding-message.js';
 
 /** The rows of `files` by path, a renamed file's by its old path too; a row's own path wins. */
 function rowsByPath(files: readonly ReviewFile[]): Map<string, string> {
@@ -86,21 +87,23 @@ export interface FindingPart {
 /** A name in code: an identifier, a member after its class's, a private one's `#` too. */
 const NAME = /([A-Za-z_$][\w$]*(?:\.#?[\w$]+)*)/;
 
-/** A finding's message (or `message`, said of it) cut at the names of its symbols. */
+/** A finding's message as a page says it (or `message`, said of it) cut at the names of its symbols. */
 export function findingParts(
   finding: Pick<Finding, 'symbol' | 'related' | 'message'>,
   message = finding.message,
 ): FindingPart[] {
   const names = new Set([finding.symbol, ...finding.related].map(nameIn));
   const parts: FindingPart[] = [];
-  message.split(NAME).forEach((text, i) => {
-    if (text === '') return;
-    // Every other piece is what NAME caught.
-    const code = i % 2 === 1 && names.has(text);
-    const last = parts.at(-1);
-    if (!code && last && !last.code) last.text += text;
-    else parts.push({ text, code });
-  });
+  findingMessage(message)
+    .split(NAME)
+    .forEach((text, i) => {
+      if (text === '') return;
+      // Every other piece is what NAME caught.
+      const code = i % 2 === 1 && names.has(text);
+      const last = parts.at(-1);
+      if (!code && last && !last.code) last.text += text;
+      else parts.push({ text, code });
+    });
   return parts;
 }
 
@@ -123,8 +126,8 @@ export function aboutIt(finding: Pick<Finding, 'symbol' | 'message'>): string {
  * One said whole (`aboutIt`) stays whole.
  */
 export function onItsLine(finding: Pick<Finding, 'symbol' | 'message'>): string {
-  const about = aboutIt(finding);
-  if (about === finding.message) return about;
+  const about = findingMessage(aboutIt(finding));
+  if (about === findingMessage(finding.message)) return about;
   const words = about.replace(/^It (?:is |was )?/, '').replace(' but is still ', ' but still ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

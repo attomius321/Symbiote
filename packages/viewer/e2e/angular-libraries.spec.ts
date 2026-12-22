@@ -41,7 +41,7 @@ test("draws a template's own code, not its libraries' exports (V118, decision 12
   await showSide(page, 'Files');
   await expect(
     page.locator('.finding-row', {
-      hasText: 'Organization.name was removed but is still used by 1 symbol: org.component.html',
+      hasText: 'Organization.name was removed but is still used by org.component.html',
     }),
   ).toHaveAttribute('data-tip', 'removed-still-referenced');
 });

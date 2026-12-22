@@ -24,7 +24,7 @@ export interface StepsModel {
   /** The step it is at; `steps.length` once every step is done. */
   at: number;
   mark: StepMark;
-  /** The word's colour: amber the agent's turn, violet the person's, red failed, green done. */
+  /** What the word's sign says: at work, the person's turn, failed, done (`StatusLabel`). */
   tone: Extract<StatusTone, 'run' | 'you' | 'error' | 'ok' | 'info' | 'idle'>;
   word: string;
   detail: string;
@@ -70,8 +70,8 @@ const REVIEWS: [prefix: string, step: 'Review' | 'Merge', detail: string][] = [
 
 /**
  * Normal mode's steps (decision 824): Build, Review, Merge, Plan and Your OK first with plan first.
- * The person's turn (an ask, a plan ready, a review, a stopped agent) is violet; the agent's amber;
- * a failure red; merged, every step done.
+ * The person's turn is an ask, a plan ready, a review or a stopped agent; merged, every step is
+ * done.
  */
 export function normalSteps({
   workspace,

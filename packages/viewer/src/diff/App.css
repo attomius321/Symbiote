@@ -81,7 +81,7 @@
 }
 
 /* A severity's findings: a row that goes to the first of them. */
-.finding-pill {
+.finding-count {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -97,7 +97,7 @@
   text-align: left;
 }
 
-.finding-pill:hover {
+.finding-count:hover {
   background: var(--hover);
 }
 

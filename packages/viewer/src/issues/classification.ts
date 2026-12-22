@@ -265,7 +265,7 @@ export function cardOffer({
 
 type Step = NonNullable<WorkspaceSummary['hive']>['step'];
 
-/** Hive's step in a word and its tone (V88: amber while Hive works, red stopped, green done). */
+/** Hive's step in a word, and the tone of its sign (V88). */
 const STEPS: Record<Step, { step: string; tone: StatusTone }> = {
   writing: { step: 'Writing', tone: 'run' },
   checking: { step: 'Checking', tone: 'run' },

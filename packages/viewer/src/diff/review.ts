@@ -111,8 +111,8 @@ export function foldFindings(
   };
 }
 
-/** The head's pills (V100, decision 968): each severity listed, its count, infos as "notes". */
-export function findingPills(
+/** How many findings of each severity are listed (V100, decision 968), infos as "notes". */
+export function findingCounts(
   shown: readonly Finding[],
 ): { severity: Severity; count: number; words: string }[] {
   const words = { error: 'error', warning: 'warning', info: 'note' } as const;
@@ -121,7 +121,7 @@ export function findingPills(
       const count = shown.filter((f) => f.severity === severity).length;
       return { severity, count, words: plural(count, words[severity]) };
     })
-    .filter((pill) => pill.count > 0);
+    .filter(({ count }) => count > 0);
 }
 
 /** The list cut where the project changes; one group without a project when not grouped. */

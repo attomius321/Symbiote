@@ -110,7 +110,7 @@
 }
 
 /* Gone, never drawn again: the live question, its dim, the Mind, its glow and the ring stay until
-   the pill has lit (1.54 s), their layers only to 1.18 s, when the transition ends. Each goes out
+   the word Hive has lit (1.54 s), their layers only to 1.18 s, when the transition ends. Each goes out
    where its layer did, the layer already at 0 then; the question's replaces `.dialog`'s float-in,
    long ended. */
 :root[data-hive-arriving] .hq {

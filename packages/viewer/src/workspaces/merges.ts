@@ -586,8 +586,8 @@ const quoted = (line: string) => {
 };
 
 /**
- * What a region's review says in words: in red what was dropped, kept twice or repeated from
- * just around it; in amber what the agent wrote, and whether it keeps the changes of the lines
+ * What a region's review says in words: as errors what was dropped, kept twice or repeated from
+ * just around it; as warnings what the agent wrote, and whether it keeps the changes of the lines
  * it replaces (fix/merge-viewer-on-conflict).
  */
 export function regionFlags(review: RegionReview, into: string, branch: string): RegionFlag[] {

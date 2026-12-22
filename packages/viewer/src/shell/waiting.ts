@@ -10,7 +10,7 @@ export interface Waiting {
   workspaces: number;
   /** Merges that need the person: a question, a resolution to review, conflicts left. */
   merges: number;
-  /** Nucleus: its own ask, or a dialog in its terminal (its link's amber band, V59). */
+  /** Nucleus: its own ask, or a dialog in its terminal (its link says it waits, V59). */
   nucleus: boolean;
   /** Scribe: a dialog in its terminal. */
   scribe: boolean;

@@ -9,7 +9,7 @@ export function Gauge({
 }: {
   percent: number;
   mark?: number;
-  /** As the status bar's usage (V29c): amber from 80 % or when warned, red at a limit. */
+  /** As the sidebar's usage (V29c): a warning from 80 % or when warned, an error at a limit. */
   tone?: 'ok' | 'high' | 'full';
   label: string;
 }) {

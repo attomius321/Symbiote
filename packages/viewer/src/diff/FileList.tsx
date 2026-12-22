@@ -11,6 +11,7 @@ import { fileFacts, splitPath } from '../workspaces/changes.js';
 import { FileRow } from '../workspaces/FileRow.js';
 import type { Draft } from './comments.js';
 import { FindingWords } from './FindingWords.js';
+import { findingMessage } from './finding-message.js';
 import type { FindingFold } from './review.js';
 
 /** A sentence that the row may cut: it shows four lines, of some 40 letters at the list's own width. */
@@ -33,13 +34,14 @@ const FindingRow = memo(function FindingRow({
   onOpen: (finding: Finding) => void;
 }) {
   const by = project ? `${finding.rule}, in ${project}` : finding.rule;
+  const message = findingMessage(finding.message);
   return (
     <button
       type="button"
       data-finding={finding.id}
       className={`finding-row finding-${finding.severity}${current ? ' current' : ''}`}
       {...(current ? { 'aria-current': true } : {})}
-      {...tip(finding.message.length > LONG ? `${finding.message}\n${by}` : by, { side: 'right' })}
+      {...tip(message.length > LONG ? `${message}\n${by}` : by, { side: 'right' })}
       onClick={() => onOpen(finding)}
     >
       <SeveritySign severity={finding.severity} />

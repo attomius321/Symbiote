@@ -1,7 +1,7 @@
 // Hive's arrival (V92, decision 874; supersedes 816, replaces 632's and 673's shutter): 1.4 s, as
 // spikes/hive-redesign's README times it — the question's steps arm (0–0.42 s), the question folds
 // into its Mind (0.39–0.53 s), Hive's look opens from it in a growing circle behind a crimson ring
-// (0.56–1.18 s), the Hive pill lights (1.16–1.54 s). One View Transition carries it: the page
+// (0.56–1.18 s), the word Hive lights (1.16–1.54 s). One View Transition carries it: the page
 // before and after are its old and new root, the new one revealed through one clip-path; the
 // question, its dim, the Mind, its glow and the ring are layers of their own, each moved by
 // opacity and transform only (`ui/hive.css`), and nothing blurs while they move (decision 631).
@@ -17,7 +17,7 @@ const MIND = 128;
  * frame lost 3-5 frames of the reveal in software, 480 px none (V92, measured in the app).
  */
 const RING = 480;
-/** The arrival's end: the pill's light, the last step (1.16 + 0.38 s). */
+/** The arrival's end: the word Hive's light, the last step (1.16 + 0.38 s). */
 export const ARRIVAL_MS = 1540;
 
 /** A layer of the arrival over the page, centred on the art's middle. */

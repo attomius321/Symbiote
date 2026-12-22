@@ -35,8 +35,8 @@ export const windowTitle = (minutes: number): string =>
 export type UsageTone = 'ok' | 'high' | 'full';
 
 /**
- * Green under 80 %, amber from 80 % or when the vendor warns, red at 100 % or when the vendor says
- * a limit is reached.
+ * Plain under 80 %, a warning from 80 % or when the vendor warns, an error at 100 % or when the
+ * vendor says a limit is reached.
  */
 export function usageTone(usedPercent: number, limited = false, warning = false): UsageTone {
   if (limited || usedPercent >= 100) return 'full';

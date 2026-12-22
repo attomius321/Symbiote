@@ -39,8 +39,8 @@ test('shows the change summary and every changed symbol', async ({ page }) => {
   await expect(page.locator('.bar .revisions')).toContainText('HEAD~1');
   // The findings are among the change's facts (V119); each symbol's kind a word on its card (V118).
   const facts = page.getByRole('complementary', { name: 'This change' });
-  await expect(facts.locator('.finding-pill.pill-error')).toHaveText('1 error');
-  await expect(facts.locator('.finding-pill.pill-warning')).toHaveText('2 warnings');
+  await expect(facts.locator('[data-severity=error]')).toHaveText('1 error');
+  await expect(facts.locator('[data-severity=warning]')).toHaveText('2 warnings');
   await expect(symbol(page, 'Canvas.clear').locator('.symbol')).toHaveClass(/tone-removed/);
   await expect(symbol(page, 'Canvas.clear').locator('.symbol-mark')).toHaveText('Removed');
   await expect(symbol(page, 'perimeter').locator('.symbol')).toHaveClass(/tone-added/);
@@ -52,7 +52,7 @@ test('opens a finding and shows the code that changed', async ({ page }) => {
   await page.locator('.finding-row', { hasText: 'Canvas.clear was removed' }).click();
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
   await expect(panel.locator('.panel-title')).toHaveText('Canvas.clear');
-  await expect(panel).toContainText('was removed but is still used by 1 symbol: render');
+  await expect(panel).toContainText('was removed but is still used by render');
   await expect(panel.locator('.row-del')).toHaveText(/clear\(\): void \{\}/);
   await panel.getByRole('button', { name: 'render', exact: true }).click();
   await expect(panel.locator('.panel-title')).toHaveText('render');

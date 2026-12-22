@@ -175,7 +175,7 @@ test("the change's facts count its files, lines and findings", async ({ page }) 
   await expect(facts.locator('.summary-symbols')).toHaveText('2 added, 4 edited, 1 removed');
   // The info, a signature change whose only user was updated, is folded in the list: not counted
   // (V100, decisions 968–969).
-  await expect(facts.locator('.finding-pill')).toHaveText(['1 error', '1 warning']);
+  await expect(facts.locator('.finding-count')).toHaveText(['1 error', '1 warning']);
 });
 
 test('findings under their files, worst first, lead to their symbol', async ({ page }) => {
@@ -193,7 +193,7 @@ test('findings under their files, worst first, lead to their symbol', async ({ p
   for (const [i, rule] of ['removed-still-referenced', 'orphan-added'].entries())
     await expect(rows.nth(i)).toHaveAttribute('data-tip', rule);
   await expect(rows.locator('.finding-row-message')).toHaveText([
-    'HeroesComponent.onSelect was removed but is still used by 1 symbol: heroes.component.html',
+    'HeroesComponent.onSelect was removed but is still used by heroes.component.html',
     'HeroesComponent.select is new and nothing references it',
     '1 signature change, nothing left to update',
   ]);
@@ -211,7 +211,7 @@ test('findings under their files, worst first, lead to their symbol', async ({ p
   await expect(detail.locator('.panel-head .symbol-mark')).toHaveText('Removed');
   await expect(detail.locator('.panel-changed')).toHaveCount(0);
   await expect(detail.locator('.finding-message')).toHaveText(
-    'It was removed but is still used by 1 symbol: heroes.component.html',
+    'It was removed but is still used by heroes.component.html',
   );
   await expect(detail.locator('.finding-message')).toHaveAttribute(
     'data-tip',
@@ -381,7 +381,7 @@ test('an Angular 11 template opens with its own diff and what it uses', async ({
 
   // The error on the method it still calls is mentioned here too.
   await expect(detail).toContainText(
-    'HeroesComponent.onSelect was removed but is still used by 1 symbol: heroes.component.html',
+    'HeroesComponent.onSelect was removed but is still used by heroes.component.html',
   );
 
   // What the template places, binds and calls: onSelect is gone, so its call no longer resolves.

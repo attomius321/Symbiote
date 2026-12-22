@@ -31,7 +31,7 @@ test('reviews a template like code, and comments on its lines', async ({ page })
   // The finding names the template that still calls the removed method.
   await showSide(page, 'Files');
   await expect(
-    page.locator('.finding-row', { hasText: 'still used by 1 symbol: article.component.html' }),
+    page.locator('.finding-row', { hasText: 'still used by article.component.html' }),
   ).toHaveAttribute('data-tip', 'removed-still-referenced');
 
   // The template opens with its own diff: the button added in this change.

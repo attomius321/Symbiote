@@ -41,7 +41,7 @@ test('reviews rules and tokens like code, with the markup that uses them', async
   // The removed rule whose class a component still renders.
   await showSide(page, 'Files');
   await expect(page.locator('.finding-row', { hasText: '.badge-new' })).toContainText(
-    '.badge-new was removed but is still used by 1 symbol: Row',
+    '.badge-new was removed but is still used by Row',
   );
 
   // A rule: its own diff, and the components rendering its class. Its stylesheet's row shows it.

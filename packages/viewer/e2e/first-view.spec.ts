@@ -138,7 +138,7 @@ test('Esc then f shows the whole change too, without changing what opens next', 
 
 test('a change with only notes opens whole, as before, and F leaves it so', async ({ page }) => {
   await page.goto(graphPage(notes.url));
-  await expect(page.locator('.finding-pill')).toHaveText(['1 note']);
+  await expect(page.locator('.finding-count')).toHaveText(['1 note']);
   await expect(node(page, 'src/shapes.ts#volume')).toBeInViewport(WHOLE);
   await expect(panelTitle(page)).toHaveCount(0);
   await expectFocus(page, false);
@@ -158,7 +158,7 @@ test('a finding of the facts, on Files, goes to its line; g then picks it on Gra
   await expect(page.locator('.file-view')).toBeVisible();
   // The facts wait to be asked for there (V119).
   await page.keyboard.press(']');
-  await page.locator('.finding-pill', { hasText: '1 warning' }).click();
+  await page.locator('.finding-count', { hasText: '1 warning' }).click();
   await expect(page.locator('.file-code .row.anchored')).toContainText('triple');
   await expect(page.locator('.file-view')).toBeVisible();
   await page.keyboard.press('g');

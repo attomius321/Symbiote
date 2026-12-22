@@ -10,7 +10,7 @@ import { briefTip, workspaceHref, workspaceName } from '../workspaces/workspaces
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { commitCount } from './DiffHead.js';
 import { FileTotals } from './FileTotals.js';
-import { findingPills } from './review.js';
+import { findingCounts } from './review.js';
 
 export function ChangeFacts({
   graph,
@@ -30,7 +30,7 @@ export function ChangeFacts({
 }) {
   const request = graph.changeRequest;
   const { symbols, filesChanged } = graph.stats;
-  const pills = findingPills(shown);
+  const bySeverity = findingCounts(shown);
   return (
     <>
       <section className="inspector-section change-facts">
@@ -84,14 +84,15 @@ export function ChangeFacts({
         <h2 className="section-head">
           Findings <span className="count">{shown.length}</span>
         </h2>
-        {pills.length === 0 ? (
+        {bySeverity.length === 0 ? (
           <p className="change-note">Nothing found that needs a look.</p>
         ) : (
-          pills.map(({ severity, words }) => (
+          bySeverity.map(({ severity, words }) => (
             <button
               key={severity}
               type="button"
-              className={`finding-pill pill-${severity}`}
+              className="finding-count"
+              data-severity={severity}
               {...tip('Go to the first of them')}
               onClick={() => {
                 const first = shown.find((finding) => finding.severity === severity);

@@ -32,7 +32,7 @@ test('reviews an MDX route like code, and comments on its lines', async ({ page 
   await showSide(page, 'Files');
   await expect(
     page.locator('.finding-row', {
-      hasText: 'Chart was removed but is still used by 1 symbol: index.mdx',
+      hasText: 'Chart was removed but is still used by index.mdx',
     }),
   ).toHaveAttribute('data-tip', 'removed-still-referenced');
 

@@ -667,7 +667,7 @@ export function decorateEdges(edges: readonly FlowEdge[], selected: string | nul
   );
 }
 
-/** A kind of change in a reviewer's word (V118, decision 1248): on a card, in the panel's pill. */
+/** A kind of change in a reviewer's word (V118, decision 1248): on a card, under the panel's name. */
 export const CHANGE_WORDS: Record<ChangeKind, string> = {
   added: 'added',
   removed: 'removed',

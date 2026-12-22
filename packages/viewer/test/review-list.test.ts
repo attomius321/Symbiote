@@ -153,7 +153,7 @@ describe('findingParts', () => {
   it('sets the names it is about as code, its own words as words', () => {
     expect(findingParts(removed)).toEqual([
       { text: 'applyPercent', code: true },
-      { text: ' was removed but is still used by 1 symbol: ', code: false },
+      { text: ' was removed but is still used by ', code: false },
       { text: 'receiptLines', code: true },
     ]);
   });
@@ -195,7 +195,7 @@ describe('onItsLine', () => {
   const said = (message: string) => onItsLine(finding('f', 'a.ts#total', message));
 
   it('says a finding on the line of its symbol in a few words', () => {
-    expect(onItsLine(removed)).toBe('Removed but still used by 1 symbol: receiptLines');
+    expect(onItsLine(removed)).toBe('Removed but still used by receiptLines');
     expect(onItsLine(added)).toBe('New and nothing references it');
     expect(said('total changed its signature; 1 of 2 users not updated: add')).toBe(
       'Changed its signature; 1 of 2 users not updated: add',
@@ -210,7 +210,7 @@ describe('onItsLine', () => {
 
   it('keeps a message that does not start with its name', () => {
     expect(said('sum was renamed to total, but 1 symbol still uses the old name: add')).toBe(
-      'sum was renamed to total, but 1 symbol still uses the old name: add',
+      'sum was renamed to total, but add still uses the old name',
     );
   });
 });

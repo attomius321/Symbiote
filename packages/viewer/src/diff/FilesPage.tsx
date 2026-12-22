@@ -41,6 +41,7 @@ import {
   type Fold,
 } from './file-diff.js';
 import { riskOrder } from './file-order.js';
+import { findingMessage } from './finding-message.js';
 import { describeOpen, openInEditor, type OpenTarget } from './open.js';
 import { findingsByRow, onItsLine } from './review-list.js';
 import { Keys } from './Sidebar.js';
@@ -221,7 +222,7 @@ function LineFindings({ findings }: { findings: readonly Finding[] }) {
   return (
     <span
       className={`file-issue issue-${first.severity}`}
-      {...tip(findings.map((finding) => finding.message).join('\n'), {
+      {...tip(findings.map((finding) => findingMessage(finding.message)).join('\n'), {
         tone: TIP_TONES[first.severity],
       })}
     >

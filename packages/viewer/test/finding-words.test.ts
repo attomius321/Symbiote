@@ -3,7 +3,7 @@ import type { WorkspaceFindings } from '@symbiote/core';
 import { findingLines } from '../src/overview/finding-words.js';
 
 // What the Overview says of a change's findings under its workspace (V119, decision 1268): each of the
-// first errors in core's words, its warnings summed by their rule.
+// first errors in core's words, as a page says them, its warnings summed by their rule.
 type Found = WorkspaceFindings['graphs'][number];
 const found = (over: Partial<Found>): Found => ({
   base: 'a',
@@ -30,7 +30,11 @@ describe('findingLines (V119)', () => {
         }),
       ),
     ).toEqual([
-      { tone: 'error', words: removed.message, names: removed.names },
+      {
+        tone: 'error',
+        words: 'applyPercent was removed but is still used by receiptLines',
+        names: removed.names,
+      },
       { tone: 'warning', words: '4 warnings: 3 unused additions, 1 changed signature', names: [] },
     ]);
   });

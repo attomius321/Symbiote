@@ -32,14 +32,14 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 
 const facts = (page: Page) => page.getByRole('complementary', { name: 'This change' });
-const pills = (page: Page) => facts(page).locator('.finding-pill');
+const counts = (page: Page) => facts(page).locator('.finding-count');
 const counted = (page: Page) => facts(page).locator('.change-findings .count');
 const rows = (page: Page, severity: string) => page.locator(`.finding-row.finding-${severity}`);
 
 test('on callers, the facts and the list give the same numbers, by severity', async ({ page }) => {
   await wholeFirst(page);
   await page.goto(graphPage(callers.url));
-  await expect(pills(page)).toHaveText(['1 error', '1 warning']);
+  await expect(counts(page)).toHaveText(['1 error', '1 warning']);
   await expect(counted(page)).toHaveText('2');
   await expect(rows(page, 'error')).toHaveCount(1);
   await expect(rows(page, 'warning')).toHaveCount(1);
@@ -57,7 +57,7 @@ test('on callers, the facts and the list give the same numbers, by severity', as
   await expect(page.locator('.panel-title')).toHaveText('add');
   // Opened, its findings still count in the fold, not in the facts.
   await page.keyboard.press('Escape');
-  await expect(pills(page)).toHaveText(['1 error', '1 warning']);
+  await expect(counts(page)).toHaveText(['1 error', '1 warning']);
   await expect(counted(page)).toHaveText('2');
 });
 
@@ -88,7 +88,7 @@ test('says a finding on its line of the file too, in its severity, its sentence 
 }) => {
   await page.goto(detectors.url);
   const said = (severity: string) => page.locator(`.file-code .file-issue.issue-${severity}`);
-  await expect(said('error')).toHaveText(['Removed but still used by 1 symbol: render']);
+  await expect(said('error')).toHaveText(['Removed but still used by render']);
   await expect(said('warning')).toHaveText([
     'New and nothing references it',
     'New and nothing references it',
@@ -109,9 +109,9 @@ test('a severity of the facts goes to the first of them, its row in focus, on Fi
   // On Files the facts wait to be asked for (V119).
   await expect(facts(page)).toHaveCount(0);
   await page.keyboard.press(']');
-  await expect(pills(page)).toHaveText(['1 error', '2 warnings', '1 note']);
+  await expect(counts(page)).toHaveText(['1 error', '2 warnings', '1 note']);
 
-  await pills(page).filter({ hasText: '1 note' }).click();
+  await counts(page).filter({ hasText: '1 note' }).click();
   const note = rows(page, 'info').first();
   await expect(note).toContainText('volume');
   await expect(note).toBeFocused();
@@ -128,7 +128,7 @@ test('a severity of the facts goes to the first of them, its row in focus, on Fi
   await file.locator('.file-fold').click();
   await expect(warning).toHaveCount(0);
   await showSide(page, 'Changes');
-  await pills(page).filter({ hasText: '2 warnings' }).click();
+  await counts(page).filter({ hasText: '2 warnings' }).click();
   await expect(warning).toBeFocused();
   await expect(warning).toHaveClass(/current/);
   // The settled one is folded, not counted.

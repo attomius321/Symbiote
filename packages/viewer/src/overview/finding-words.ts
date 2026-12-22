@@ -1,6 +1,7 @@
 // A change's findings under its workspace on the Overview (V119, decision 1268): enough to see whether to
 // look now. The first errors in core's words, its warnings summed by rule. Pure.
 import type { RuleId, WorkspaceFindings } from '@symbiote/core';
+import { findingMessage } from '../diff/finding-message.js';
 import { plural } from '../ui/plural.js';
 
 export interface FindingLine {
@@ -26,7 +27,7 @@ export function findingLines(
   const { errors, warnings, first = [], rules = {} } = found;
   const lines: FindingLine[] = first
     .filter((finding) => finding.severity === 'error')
-    .map(({ message, names }) => ({ tone: 'error', words: message, names }));
+    .map(({ message, names }) => ({ tone: 'error', words: findingMessage(message), names }));
   const more = errors - lines.length;
   if (more > 0) {
     const words = lines.length > 0 ? `${more} more ${more === 1 ? 'error' : 'errors'}` : null;
@@ -34,7 +35,7 @@ export function findingLines(
   }
   const alone = first.find((finding) => finding.severity === 'warning');
   if (alone && warnings === 1) {
-    lines.push({ tone: 'warning', words: alone.message, names: alone.names });
+    lines.push({ tone: 'warning', words: findingMessage(alone.message), names: alone.names });
   } else if (warnings > 0) {
     const by = (Object.entries(rules) as [RuleId, number][]).map(
       ([rule, count]) => `${count} ${RULES[rule][count === 1 ? 0 : 1]}`,
