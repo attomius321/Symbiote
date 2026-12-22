@@ -75,7 +75,8 @@ test('opens the symbol in VS Code: the repository’s folder, at its first line'
   page,
 }) => {
   const panel = await select(page, 'add');
-  await panel.getByRole('button', { name: 'Open in VS Code' }).click();
+  // The toolbar's (V119): it opens what the page shows.
+  await page.getByRole('button', { name: 'Open in VS Code' }).click();
   await expect(panel.getByRole('status')).toHaveText('Opened in VS Code at line 1');
   expect(opened()).toEqual([goto(1)]);
 });
@@ -112,7 +113,7 @@ test('o opens the selected symbol where it is in the working copy now', async ({
 test('says when the working copy has no such file, and opens nothing', async ({ page }) => {
   rmSync(join(symbiote.repo, 'src/math.ts'));
   const panel = await select(page, 'add');
-  await panel.getByRole('button', { name: 'Open in VS Code' }).click();
+  await page.getByRole('button', { name: 'Open in VS Code' }).click();
   await expect(panel.getByRole('status')).toHaveText('src/math.ts is not in your working copy');
   expect(opened()).toEqual([]);
 });
@@ -120,7 +121,7 @@ test('says when the working copy has no such file, and opens nothing', async ({ 
 test('offers nothing for a graph file opened without symbiote (?graph=)', async ({ page }) => {
   await page.goto(`${symbiote.url}?graph=api/graph`);
   const panel = await select(page, 'add', { code: false });
-  await expect(panel.getByRole('button', { name: 'Open in VS Code' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open in VS Code' })).toHaveCount(0);
   await expect(panel.locator('.ln-open')).toHaveCount(0);
   await page.keyboard.press('o');
   expect(opened()).toEqual([]);

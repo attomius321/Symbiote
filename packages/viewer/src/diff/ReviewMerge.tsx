@@ -9,6 +9,7 @@ import { tip } from '../ui/tip.js';
 import { MergeChoices } from '../workspaces/MergeButton.js';
 import { mergeState, mergeTip } from '../workspaces/merges.js';
 import { useMergeInto } from '../workspaces/useMergeInto.js';
+import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { checkMerge } from './comments.js';
 import { openInEditor } from './open.js';
 
@@ -122,12 +123,31 @@ export function MergeCheck({
 
 /**
  * Merging an approved branch (V26a): where it goes and how it lands, preselected, and the button
- * that queues it; once queued, how it goes and its page. `children`: what else follows an approval.
+ * that queues it; once queued, how it goes and its page, and that it landed (V119): another branch
+ * can take it still. `before`: what is said until it is queued; `children`: what else follows an
+ * approval.
  */
-export function MergeNow({ branch, children }: { branch: string; children: ReactNode }) {
+export function MergeNow({
+  branch,
+  head,
+  before,
+  children,
+}: {
+  branch: string;
+  /** The commit reviewed: one that landed before it says nothing of it. */
+  head: string;
+  before: ReactNode;
+  children: ReactNode;
+}) {
   const { queued, into } = useMergeInto(branch);
-  if (queued) {
-    const { text, tone } = mergeState(queued);
+  const { merges } = useWorkspaces();
+  const [again, setAgain] = useState(false);
+  const landed = merges?.merges.find(
+    (e) => e.branch === branch && e.head === head && e.state === 'landed',
+  );
+  const entry = queued ?? (again ? undefined : landed);
+  if (entry) {
+    const { text, tone } = mergeState(entry);
     return (
       <>
         <p className={`merge-control merge-tone-${tone}`} role="status">
@@ -135,7 +155,13 @@ export function MergeNow({ branch, children }: { branch: string; children: React
         </p>
         {children}
         <div className="finish-foot">
-          <span className="finish-drafted" />
+          <span className="finish-drafted">
+            {entry === landed && into && into.targets.branches.length > 1 && (
+              <button type="button" className="link" onClick={() => setAgain(true)}>
+                Merge into another branch
+              </button>
+            )}
+          </span>
           <a className="button secondary" href={`/?merge=${encodeURIComponent(branch)}`}>
             Show the Merge
           </a>
@@ -143,10 +169,18 @@ export function MergeNow({ branch, children }: { branch: string; children: React
       </>
     );
   }
-  if (!into) return children;
+  if (!into) {
+    return (
+      <>
+        {before}
+        {children}
+      </>
+    );
+  }
   const { targets, target, strategy, cannot, busy, merge } = into;
   return (
     <>
+      {before}
       <MergeChoices into={into} />
       {children}
       <div className="finish-foot">

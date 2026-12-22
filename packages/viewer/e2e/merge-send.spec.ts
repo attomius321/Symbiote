@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { finishReview } from './review-page.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // AR2 (decision 742): a merge whose check failed is sent to the branch's agent on the person's
@@ -55,10 +56,7 @@ test("a failed merge check: Send to the agent types it into the branch's agent, 
   await page.goto(`${symbiote.url}${at}`);
   const panel = page.getByRole('region', { name: `Workspace ${branch}` });
   await panel.getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Approve');
   await expect(page.locator('.finished')).toContainText('Approved', POLL);
   await page.goto(`${symbiote.url}${at}`);
   await panel.getByRole('button', { name: 'Merge into', exact: true }).click();

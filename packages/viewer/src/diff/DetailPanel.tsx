@@ -12,6 +12,7 @@ import {
 } from 'react';
 import type { Finding, Graph, GraphNode, Project } from '@symbiote/core';
 import {
+  anchorLine,
   anchorFor,
   defaultAnchor,
   describeAnchor,
@@ -598,7 +599,7 @@ function CommentBox({
             `${describeAnchor(anchor)}${pickable ? '\nClick a changed line to move it' : ''}`,
           )}
         >
-          {anchor ? `on line ${anchor.line}` : 'in the summary'}
+          {anchor ? anchorLine(anchor) : 'in the summary'}
         </span>
       </h3>
       {comments.drafts.map((draft) => (

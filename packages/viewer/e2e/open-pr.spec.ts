@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { graphPage, servePullRequest, type RunningPullRequest } from './symbiote.js';
 
 // `symbiote pr 7` on the detectors fixture: a click on a row picks the comment line, Ctrl/⌘+click
@@ -49,22 +50,22 @@ test('a click picks the comment line, Ctrl/⌘+click opens it, o opens the picke
   page,
 }) => {
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await page.locator('.list-link', { hasText: 'perimeter' }).click();
   const body = panel.locator('.row-add', { hasText: 'return shape.size * 4' });
   await expect(body).toBeVisible();
 
   await body.click({ modifiers: ['ControlOrMeta'] });
   await expect(panel.getByRole('status')).toHaveText('Opened in VS Code at line 12');
-  await expect(panel.locator('.comment-actions')).toContainText('on line 11 of src/shapes.ts');
+  await expect(panel.locator('.comment-on')).toHaveText('on line 11');
 
   await body.click();
-  await expect(panel.locator('.comment-actions')).toContainText('on line 12 of src/shapes.ts');
+  await expect(panel.locator('.comment-on')).toHaveText('on line 12');
   await panel.locator('.row-add').first().getByRole('button', { name: '11' }).click();
   // Each open is a request of its own: let this one land before `o` sends the next, or the two
   // `code` runs can write the log in either order.
   await expect.poll(() => opened().length).toBe(2);
-  await expect(panel.locator('.comment-actions')).toContainText('on line 12 of src/shapes.ts');
+  await expect(panel.locator('.comment-on')).toHaveText('on line 12');
   await page.keyboard.press('o');
   await expect.poll(() => opened().length).toBe(3);
 

@@ -352,13 +352,18 @@ function Sent({
         </>
       )}
       {local?.into && event === 'approve' && (
-        <>
-          <p className="finish-note">Symbiote merges it, checks it and lands it.</p>
-          <MergeCheck into={local.into} {...merge} />
-          <MergeNow branch={local.branch}>
-            <TellAgent branch={local.branch} text={result?.text} quiet />
-          </MergeNow>
-        </>
+        <MergeNow
+          branch={local.branch}
+          head={local.head}
+          before={
+            <>
+              <p className="finish-note">Symbiote merges it, checks it and lands it.</p>
+              <MergeCheck into={local.into} {...merge} />
+            </>
+          }
+        >
+          <TellAgent branch={local.branch} text={result?.text} quiet />
+        </MergeNow>
       )}
     </section>
   );

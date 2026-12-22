@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { finishReview } from './review-page.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { textAt } from './terminal.js';
 
@@ -970,7 +971,7 @@ test('a working agent: Stop and send asks first, then ends its turn to send', as
   expect(resumes()).toHaveLength(1);
 });
 
-test('Send the verdict: a review fills the box, from the panel and from the Review tab', async ({
+test('Send the verdict: a review fills the box, from the panel and from Finish Review', async ({
   page,
 }) => {
   // The box is where no terminal runs (V21).
@@ -983,13 +984,9 @@ test('Send the verdict: a review fills the box, from the panel and from the Revi
   symbiote.report(branch, 'Done: half() in src/half.ts.');
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
 
-  // Changes requested in its review; the Review tab sends them to the agent's box.
+  // Changes requested in its review; what follows it sends them to the agent's box.
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Review summary').fill('Name it halve.');
-  await page.getByLabel('Request changes').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Request changes', 'Name it halve.');
   await page.locator('.finished').getByRole('link', { name: 'Send to the agent' }).click();
   await expect(page).toHaveURL(/\/\?branch=feature%2Fadd-a-half-function&send=verdict$/);
   await expect(box(page, branch)).toHaveValue(/Address this review of the branch/, POLL);
@@ -1345,11 +1342,7 @@ const screen = (page: Page, branch: string) => terminal(page, branch).locator('.
 /** Requests changes in the branch's review (V16), from its panel. */
 const requestChanges = async (page: Page, branch: string) => {
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Review summary').fill('Name it halve.');
-  await page.getByLabel('Request changes').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Request changes', 'Name it halve.');
   await expect(page.locator('.finished')).toBeVisible();
 };
 
@@ -1426,7 +1419,7 @@ test('Send the verdict types one line into the terminal, without Enter', async (
   await page.goto(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
   await requestChanges(page, branch);
-  // From the Review tab: the panel's terminal, the line typed into it.
+  // From Finish Review: the panel's terminal, the line typed into it.
   await page.locator('.finished').getByRole('link', { name: 'Send to the agent' }).click();
   await expect(screen(page, branch)).toContainText(
     'Address this review of the branch feature/add-a-half-function',
@@ -2141,10 +2134,7 @@ test('Merge on an approved workspace: Symbiote merges it in its own worktree, La
   await expect(panel(page, branch).getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
 
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Approve');
   await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(branch)}`);
 
@@ -2239,10 +2229,7 @@ test('Merge into merges into the branch picked in its dropdown, not main', async
   symbiote.report(branch, 'Done: half() in src/half.ts.');
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Approve');
   await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
   const main = git('rev-parse', 'main');
   git('branch', 'release', main);
@@ -2284,10 +2271,7 @@ async function approvedWorkspace(page: Page) {
   symbiote.report(branch, 'Done: half() in src/half.ts.');
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
   await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Approve');
   await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
   return { branch, tip };
 }

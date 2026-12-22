@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { keepPageKey } from './page-key.js';
+import { finishPanel, finishReview, showSide } from './review-page.js';
 import { graphPage, servePullRequest, type RunningPullRequest } from './symbiote.js';
 
 // `symbiote pr 7` on the detectors fixture, against a mock GitHub API: comments written in the
@@ -29,10 +30,10 @@ test('comments on symbols and submits the review to GitHub', async ({ page }) =>
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
 
   // An added function: the comment goes on its first line.
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await page.locator('.list-link', { hasText: 'perimeter' }).click();
   await expect(panel.locator('.row-add').first()).toBeVisible();
-  await expect(panel.locator('.comment-actions')).toContainText('on line 11 of src/shapes.ts');
+  await expect(panel.locator('.comment-on')).toHaveText('on line 11');
   await page.keyboard.press('c');
   await page.keyboard.type('Is a square the only shape?');
   await page.keyboard.press('Control+Enter');
@@ -41,26 +42,25 @@ test('comments on symbols and submits the review to GitHub', async ({ page }) =>
   // A removed method: its line is on the base side.
   await page.locator('.list-link', { hasText: 'Canvas.clear' }).click();
   await panel.locator('.row-del').first().click();
-  await expect(panel.locator('.comment-actions')).toContainText(
-    'on removed line 15 of src/shapes.ts',
-  );
+  await expect(panel.locator('.comment-on')).toHaveText('on removed line 15');
   await panel.getByLabel('Comment').fill('render() still calls this.');
   await panel.getByRole('button', { name: 'Add comment' }).click();
 
   // Drafts survive a reload.
   await page.reload();
-  const tab = page.getByRole('tab', { name: /Review/ });
-  await expect(tab).toContainText('2');
-  await tab.click();
-  await page.getByLabel('Review summary').fill('Two questions.');
-  await page.getByLabel('Request changes').check();
-  await page.getByRole('button', { name: 'Submit review to GitHub' }).click();
-  await expect(page.locator('.posted')).toContainText('Review posted.');
-  await expect(page.getByRole('link', { name: 'Open on GitHub' })).toHaveAttribute(
+  await expect(page.locator('.draft-row')).toHaveCount(2);
+  const finish = await finishPanel(page);
+  await expect(finish.locator('.finish-drafted')).toHaveText('2 comments drafted');
+  // To the forge: nothing about an agent, no merge.
+  await expect(finish.locator('.verdict-hint, .merge-check')).toHaveCount(0);
+  await expect(finish.getByRole('button', { name: 'Submit to GitHub' })).toBeVisible();
+  await finishReview(page, 'Request changes', 'Two questions.');
+  await expect(finish.locator('.posted')).toContainText('Review posted');
+  await expect(finish.getByRole('link', { name: 'Open on GitHub' })).toHaveAttribute(
     'href',
     'https://github.com/acme/widgets/pull/7#pullrequestreview-1',
   );
-  await expect(tab).toContainText('0');
+  await expect(page.locator('.draft-row')).toHaveCount(0);
 
   const posted = symbiote.requests.filter((r) => r.method === 'POST');
   expect(posted).toHaveLength(1);
@@ -76,17 +76,16 @@ test('comments on symbols and submits the review to GitHub', async ({ page }) =>
 
 // fix/flaky-e2e-specs: what the page saves as it goes. A save not yet sent at a reload goes on
 // `pagehide`, in a request that outlives the page; `symbiote pr` refused it when the page held no
-// key of its own (pr.spec:24 under load, 19 of 30: "Review 1" of 2). The summary saves once
+// key of its own (pr.spec:24 under load, 19 of 30: one comment of 2). The summary saves once
 // typing pauses for 300 ms, so a reload at once always takes that path.
 test('a summary typed just before a reload is kept: its save goes as the page goes', async ({
   page,
 }) => {
-  const tab = page.getByRole('tab', { name: /Review/ });
-  await tab.click();
-  const summary = page.getByLabel('Review summary');
+  await finishPanel(page);
+  const summary = page.getByRole('textbox', { name: 'Review summary' });
   await summary.fill('Kept through a reload.');
   await page.reload();
-  await tab.click();
+  await finishPanel(page);
   await expect(summary).toHaveValue('Kept through a reload.');
   // Gone again, for the next test on this server.
   await summary.fill('');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // The look (V29b): dark by default, light or the system's chosen in Settings for this browser;
@@ -294,7 +295,7 @@ test('no text under 12 px on any page; the body at 15 px and the terminal at 14 
   await page.keyboard.press('j');
   await expect(page.locator('.panel-title')).toBeVisible();
   expect(await small()).toEqual([]);
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await showSide(page, 'Changes');
   expect(await small()).toEqual([]);
   // The Files page (V60): the list and a file's diff, a fold.
   await page.keyboard.press('g');

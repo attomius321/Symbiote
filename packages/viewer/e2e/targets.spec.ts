@@ -105,12 +105,12 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await expect(page.locator('.file-view')).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, Files");
     await page.goto(`${page.url().split('?')[0]}?view=graph`);
-    await expect(page.locator('nav.sidebar')).toBeVisible(POLL);
+    await expect(page.getByRole('navigation', { name: 'Review' })).toBeVisible(POLL);
     await expect(page.locator('.react-flow__node').first()).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, Graph");
-    // A symbol picked: the detail panel, "Show its lines" among its actions (V104).
+    // A symbol picked: the detail panel, "Show in the file" beside its code (V104, V119).
     await page.locator('.finding-row').first().click();
-    await expect(page.getByRole('button', { name: 'Show its lines' })).toBeVisible(POLL);
+    await expect(page.getByRole('button', { name: 'Show in the file' })).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, a symbol picked");
   });
 }

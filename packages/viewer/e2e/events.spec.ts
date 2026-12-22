@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { finishReview } from './review-page.js';
 import {
   serveAgentBranch,
   serveWorkspaces,
@@ -352,12 +353,13 @@ test("a merge's steps show in under 500 ms of the server's own line for each (V9
   page.on('pageerror', (error) => errors.push(error.message));
   const branch = await serveAgentBranch();
   agentBranch = branch;
-  // Each text the merge's card shows, with when, by the page's clock.
+  // Each text the page shows of the merge, with when, by the page's clock: in the panel that merged
+  // it, the review's list standing in the sidebar's place (V119).
   await page.addInitScript(() => {
     const seen: { at: number; text: string }[] = [];
     (window as unknown as { __merge: typeof seen }).__merge = seen;
     new MutationObserver(() => {
-      const text = document.querySelector('.sidenav [data-merge="agent"]')?.textContent ?? '';
+      const text = document.querySelector('.finish .merge-control')?.textContent ?? '';
       if (text && text !== seen.at(-1)?.text) seen.push({ at: Date.now(), text });
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
@@ -372,17 +374,15 @@ test("a merge's steps show in under 500 ms of the server's own line for each (V9
     .locator('.branches-branch', { has: page.locator('.branches-name', { hasText: /^agent$/ }) })
     .click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Review', exact: true }).click();
-  await expect(page.locator('.files-side .review-tab')).toBeVisible(POLL);
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  await expect(page.locator('.finished')).toContainText('Approved', POLL);
-  await page.getByRole('button', { name: 'Merge into', exact: true }).click();
-  const card = page.locator('.sidenav [data-merge="agent"]');
-  await expect(card).toContainText('Landed', POLL);
+  await expect(page.getByRole('button', { name: 'Finish Review…' })).toBeVisible(POLL);
+  const finish = await finishReview(page, 'Approve');
+  await expect(finish.locator('.finished')).toContainText('Approved', POLL);
+  await finish.getByRole('button', { name: 'Merge into main', exact: true }).click();
+  await expect(finish.locator('.merge-control')).toContainText('Landed', POLL);
   const shown = await page.evaluate(
     () => (window as unknown as { __merge: { at: number; text: string }[] }).__merge,
   );
-  // The card can say Landed before the server's line for it is on disk (fix-ci-green).
+  // The page can say Landed before the server's line for it is on disk (fix-ci-green).
   await expect
     .poll(
       () => logLines(branch.cache).filter((l) => /^merge (checking|landed)$/.test(l.msg)).length,
@@ -396,7 +396,7 @@ test("a merge's steps show in under 500 ms of the server's own line for each (V9
     const line = lines.find((l) => l.msg === `merge ${state}`);
     const seen = shown.find((s) => s.text.includes(words));
     expect(line, `the server's line for ${state}`).toBeDefined();
-    expect(seen, `the card saying ${words}: ${JSON.stringify(shown)}`).toBeDefined();
+    expect(seen, `the page saying ${words}: ${JSON.stringify(shown)}`).toBeDefined();
     const ms = (seen?.at ?? 0) - Date.parse(line?.time ?? '');
     record({ kind: `a merge's step: ${state}`, ms });
     expect(ms, state).toBeLessThan(500);

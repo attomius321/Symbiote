@@ -38,6 +38,15 @@ async function closeMenu(page: Page, menu: Locator): Promise<void> {
   await expect(menu).toHaveCount(0);
 }
 
+/** The change's facts: the inspector's while nothing is picked on Graph, asked for on Files. */
+export async function showFacts(page: Page): Promise<Locator> {
+  const facts = page.getByRole('complementary', { name: 'This change' });
+  if (!(await facts.isVisible()))
+    await page.getByRole('button', { name: "Show this change's facts" }).click();
+  await expect(facts).toBeVisible();
+  return facts;
+}
+
 /** What Finish Review opens, opened. */
 export async function finishPanel(page: Page): Promise<Locator> {
   const panel = page.getByRole('dialog', { name: 'Finish the review' });
@@ -68,6 +77,6 @@ export async function finishReview(
 export async function expectProgress(page: Page, files: string, changes: string): Promise<void> {
   await expect(page.locator('.review-progress')).toHaveAttribute(
     'data-tip',
-    new RegExp(`^${files} files viewed, ${changes} changes reviewed`),
+    new RegExp(`^${files} files? viewed, ${changes} changes? reviewed`),
   );
 }
