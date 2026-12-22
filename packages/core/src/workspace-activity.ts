@@ -83,6 +83,19 @@ export interface WorkspaceActivity {
    * started this turn; absent when none.
    */
   tools?: number;
+  /**
+   * While it works and its tools are recorded (V119): the last three it finished this turn, the
+   * oldest first; absent when none. Live's cards say them.
+   */
+  recent?: DoneActivity[];
+}
+
+/** A tool an agent finished (V119): when it ended, the lines an edit moved, and whether it failed. */
+export interface DoneActivity extends ToolActivity {
+  at: string;
+  added?: number;
+  removed?: number;
+  failed?: true;
 }
 
 /** A question an agent asked (`AskUserQuestion`), with its options' labels. */

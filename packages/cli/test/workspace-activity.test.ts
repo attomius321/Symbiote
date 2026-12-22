@@ -99,6 +99,61 @@ describe('activityOf (V48)', () => {
   });
 });
 
+describe('the last calls it finished (V119, for Live’s cards)', () => {
+  const call = (
+    minute: number,
+    id: string,
+    tool: string,
+    subject: string,
+    end: Partial<ActivityEntry> | null = {},
+  ): ActivityEntry[] => [
+    { at: at(minute), session: 's1', id, tool, subject, phase: 'start' },
+    ...(end
+      ? [{ at: at(minute + 1), session: 's1', id, tool, phase: 'end' as const, ...end }]
+      : []),
+  ];
+  const recent = (tools: ActivityEntry[], state: WorkspaceAgentState['state'] = 'working') =>
+    activityOf(thread.slice(0, 4), agent(state), tools)?.recent;
+
+  it('while it works: three, the oldest first, each at its end, with what the end says', () => {
+    const tools = [
+      ...call(11, 'a', 'Grep', 'total'),
+      ...call(13, 'b', 'Read', 'src/orders/list.ts'),
+      ...call(15, 'c', 'Edit', 'src/orders/list.ts', { added: 18, removed: 2 }),
+      ...call(17, 'd', 'Bash', 'npm test', { failed: true, exit: 1, output: '1 failed' }),
+      // Still running: `doing` says it.
+      ...call(19, 'e', 'Bash', 'npm run lint', null),
+    ];
+    expect(recent(tools)).toEqual([
+      { tool: 'Read', subject: 'src/orders/list.ts', at: at(14) },
+      { tool: 'Edit', subject: 'src/orders/list.ts', at: at(16), added: 18, removed: 2 },
+      { tool: 'Bash', subject: 'npm test', at: at(18), failed: true },
+    ]);
+  });
+
+  it('by when they ended, whatever order they started in; an end before its start is written too', () => {
+    const [slow, slowEnd] = call(11, 'a', 'Bash', 'npm test') as [ActivityEntry, ActivityEntry];
+    const [quick, quickEnd] = call(11, 'b', 'Read', 'a.ts') as [ActivityEntry, ActivityEntry];
+    expect(
+      recent([slow, quickEnd, quick, { ...slowEnd, at: at(20) }])?.map((c) => c.subject),
+    ).toEqual(['a.ts', 'npm test']);
+  });
+
+  it('none of an earlier turn, none of Codex’s reasoning, none without a time of its own', () => {
+    expect(recent(call(5, 'z', 'Read', 'old.ts'))).toBeUndefined();
+    expect(recent(call(11, 'r', 'reasoning', ''))).toBeUndefined();
+    const untimed = call(11, 'i', 'command', 'ls').map((c) => ({ ...c, untimed: true as const }));
+    expect(recent(untimed)).toBeUndefined();
+  });
+
+  it('only while it works, and only where its tools are recorded', () => {
+    const tools = call(11, 'a', 'Read', 'a.ts');
+    expect(recent(tools)).toHaveLength(1);
+    expect(recent(tools, 'done')).toBeUndefined();
+    expect(activityOf(thread.slice(0, 4), agent('working'), null)?.recent).toBeUndefined();
+  });
+});
+
 describe('doingOf (V48f)', () => {
   const tool = (
     minute: number,

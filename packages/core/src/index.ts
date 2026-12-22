@@ -403,6 +403,7 @@ export {
 } from './workspace-day.js';
 export {
   type ActivityEntry,
+  type DoneActivity,
   type ToolActivity,
   type WorkspaceActivity,
   type WorkspaceThread,
