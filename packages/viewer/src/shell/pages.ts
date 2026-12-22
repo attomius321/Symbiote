@@ -18,8 +18,11 @@ export type Route =
   | { page: 'skills' }
   /** Where the checkout's code is (RM1), at `/monitor`; the folder in view in `?path=`. */
   | { page: 'monitor'; path?: string }
-  /** Origin's GitHub or GitLab issues, read only (IS1), at `/issues`; the one read in `?number=`. */
-  | { page: 'issues'; number?: number }
+  /**
+   * Origin's GitHub or GitLab issues, read only (IS1), at `/issues`; the one read in `?number=`, the
+   * words ⌘K hands to its search in `?q=` (V119).
+   */
+  | { page: 'issues'; number?: number; search?: string }
   /**
    * Live (V112), Hive's working groups as a graph, at `/live`, key `l`: second in the sidenav in
    * Hive mode and while a Hive workspace is open (V112e, decision 1178).
@@ -30,10 +33,7 @@ export type Route =
    * its tab in the address too (`&brief`), which the page reads as a workspace's does.
    */
   | { page: 'workspace-history'; branch?: string }
-  /**
-   * Settings; `prompt`, an entry to open (SK1: the Skill library), which the page reads from its
-   * address (`?prompt=`) as Skills reads `?skill=`: the route read back is Settings alone.
-   */
+  /** Settings; the entry to open in `?prompt=` (SK1: the Skill library). */
   | { page: 'settings'; prompt?: string }
   /** A workspace, at `/?branch=<branch>`: the address Symbiote has given out since V25. */
   | { page: 'workspace'; branch: string }
@@ -160,8 +160,13 @@ export function hrefOf(route: Route): string {
       return SKILLS_PAGE;
     case 'monitor':
       return route.path ? `${MONITOR_PAGE}?path=${encodeURIComponent(route.path)}` : MONITOR_PAGE;
-    case 'issues':
-      return route.number ? `${ISSUES_PAGE}?number=${route.number}` : ISSUES_PAGE;
+    case 'issues': {
+      const asked = new URLSearchParams({
+        ...(route.number ? { number: String(route.number) } : {}),
+        ...(route.search ? { q: route.search } : {}),
+      }).toString();
+      return asked ? `${ISSUES_PAGE}?${asked}` : ISSUES_PAGE;
+    }
     case 'live':
       return LIVE_PAGE;
     case 'workspace-history':
@@ -190,22 +195,28 @@ export function routeOf(pathname: string, search: string): { route: Route; moved
   if (pathname === OVERVIEW_PAGE) return { route: { page: 'overview' } };
   if (pathname === GIT_PAGE) return { route: { page: 'git' } };
   if (pathname === HISTORY_PAGE) return { route: { page: 'git' }, moved: `${GIT_PAGE}${search}` };
-  if (pathname === SETTINGS_PAGE) return { route: { page: 'settings' } };
   if (pathname === NUCLEUS_PAGE) return { route: { page: 'nucleus' } };
   if (pathname === SCOUT_PAGE) return { route: { page: 'nucleus' }, moved: NUCLEUS_PAGE };
   if (pathname === SKILLS_PAGE) return { route: { page: 'skills' } };
   if (pathname === LIVE_PAGE) return { route: { page: 'live' } };
   const params = new URLSearchParams(search);
+  if (pathname === SETTINGS_PAGE) {
+    const prompt = params.get('prompt');
+    return { route: prompt ? { page: 'settings', prompt } : { page: 'settings' } };
+  }
   if (pathname === MONITOR_PAGE) {
     const path = params.get('path');
     return { route: path ? { page: 'monitor', path } : { page: 'monitor' } };
   }
   if (pathname === ISSUES_PAGE) {
     const number = params.get('number') ?? '';
+    const search = params.get('q')?.trim();
     return {
-      route: /^[1-9]\d{0,9}$/.test(number)
-        ? { page: 'issues', number: Number(number) }
-        : { page: 'issues' },
+      route: {
+        page: 'issues',
+        ...(/^[1-9]\d{0,9}$/.test(number) ? { number: Number(number) } : {}),
+        ...(search ? { search } : {}),
+      },
     };
   }
   if (pathname === WORKSPACE_HISTORY_PAGE) {

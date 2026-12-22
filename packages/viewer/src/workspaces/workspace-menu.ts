@@ -1,6 +1,19 @@
 // A workspace's ⋯ menu (V119, decision 1259): what its tab strip, its thread's bar and its head's rarer
 // buttons did, in groups: the terminal, the thread, the agent, then what ends it. Split and VS Code are
 // on the toolbar too, where it has the room. Pure: `test/workspace-menu.test.ts`.
+import {
+  ActivityIcon,
+  AgentIcon,
+  CopyIcon,
+  DownloadIcon,
+  EditorIcon,
+  ExpandIcon,
+  ImageIcon,
+  SplitIcon,
+  StopIcon,
+  TerminalIcon,
+  TrashIcon,
+} from '../ui/icons.js';
 import type { MenuAction } from '../ui/menu-lines.js';
 import { MAX_SHELLS } from './shells.js';
 
@@ -51,6 +64,7 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
       : [
           {
             label: 'New Terminal',
+            icon: TerminalIcon,
             title: full
               ? `${MAX_SHELLS} shells are open\nClose one first`
               : 'A shell in the worktree\nIt runs until you close it or Symbiote quits',
@@ -63,6 +77,8 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
       : [
           {
             label: 'Split',
+            findAs: 'Split the Terminal',
+            icon: SplitIcon,
             title: 'The agent and a shell side by side\nA shell opens if none is',
             checked: state.split,
             onSelect: on.split,
@@ -72,6 +88,7 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
       ? [
           {
             label: 'Insert Image…',
+            icon: ImageIcon,
             title: 'Attach images to the message being typed\nPNG, JPEG, GIF or WebP',
             onSelect: on.insertImage,
           },
@@ -79,6 +96,8 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
       : []),
     {
       label: 'Focus',
+      findAs: 'Focus on This Page',
+      icon: ExpandIcon,
       title: 'This page alone: no sidebar and no inspector',
       checked: state.focus,
       onSelect: on.focus,
@@ -86,26 +105,41 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
     null,
     {
       label: 'Show Raw Events',
+      icon: ActivityIcon,
       title: 'In the thread, every line as Symbiote recorded it',
       checked: state.raw,
       onSelect: on.raw,
     },
-    { label: 'Export Thread as Markdown', download: `${state.exportFrom}&format=markdown` },
-    { label: 'Export Thread as JSON Lines', download: `${state.exportFrom}&format=jsonl` },
-    { label: 'Copy Thread as Markdown', onSelect: on.copyThread },
+    {
+      label: 'Export Thread as Markdown',
+      icon: DownloadIcon,
+      download: `${state.exportFrom}&format=markdown`,
+    },
+    {
+      label: 'Export Thread as JSON Lines',
+      icon: DownloadIcon,
+      download: `${state.exportFrom}&format=jsonl`,
+    },
+    { label: 'Copy Thread as Markdown', icon: CopyIcon, onSelect: on.copyThread },
     null,
     ...(state.worktree
-      ? [{ label: 'Open in VS Code', disabled: busy, onSelect: on.openInCode }]
+      ? [{ label: 'Open in VS Code', icon: EditorIcon, disabled: busy, onSelect: on.openInCode }]
       : []),
-    ...(talk ? [{ label: 'Talk to the Agent', title: talk.why, onSelect: on.talk }] : []),
-    { label: 'Copy the Prompt', disabled: busy, onSelect: on.copyPrompt },
-    ...(state.live ? [{ label: 'Stop the Agent', disabled: busy, onSelect: on.stop }] : []),
+    ...(talk
+      ? [{ label: 'Talk to the Agent', icon: AgentIcon, title: talk.why, onSelect: on.talk }]
+      : []),
+    { label: 'Copy the Prompt', icon: CopyIcon, disabled: busy, onSelect: on.copyPrompt },
+    ...(state.live
+      ? [{ label: 'Stop the Agent', icon: StopIcon, disabled: busy, onSelect: on.stop }]
+      : []),
     null,
     // Merged, Clean Up is the toolbar's own button (V55).
     ...(!state.merged && !state.live
       ? [
           {
             label: 'Clean Up…',
+            findAs: 'Clean Up This Workspace…',
+            icon: TrashIcon,
             title: 'Not merged: removes its worktree, keeps its branch',
             danger: true,
             disabled: busy,

@@ -1,6 +1,12 @@
+import type { ReactNode } from 'react';
+
 /** A line of a menu ("⋯"). */
 export interface MenuAction {
   label: string;
+  /** Its name away from its menu, where the page around it does not say of what (⌘K). */
+  findAs?: string;
+  /** What stands before it there: its button's own icon; menus have none. */
+  icon?: () => ReactNode;
   /** What it does, where its name cannot say it all. */
   title?: string | undefined;
   disabled?: boolean;

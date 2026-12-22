@@ -7,6 +7,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Finder } from '../find/Finder.js';
+import { useFinder } from '../find/useFinder.js';
+import { useCommands } from '../ui/commands.js';
 import { SidenavIcon } from '../ui/icons.js';
 import { keyIsTaken } from '../ui/keys.js';
 import { readStored, writeStored } from '../ui/stored.js';
@@ -155,6 +158,20 @@ function Frame({
   }, [open]);
 
   const has = own || !!nav;
+  const gone = away && !open;
+  useCommands(
+    'window',
+    has
+      ? [
+          {
+            label: gone ? 'Show the Sidebar' : 'Hide the Sidebar',
+            keys: '[',
+            icon: SidenavIcon,
+            onSelect: gone ? show : hide,
+          },
+        ]
+      : [],
+  );
   const toolbar: ToolbarFrame = {
     ...(away
       ? {
@@ -220,7 +237,7 @@ function Frame({
   );
 }
 
-/** `symbiote view`'s window: its sidebar, an agent's ask, its notifications. */
+/** `symbiote view`'s window: its sidebar, an agent's ask, its notifications, ⌘K. */
 export function WindowFrame({
   repo,
   flashed = null,
@@ -235,16 +252,24 @@ export function WindowFrame({
   onUnsay: () => void;
 }) {
   const asked = useAskState();
+  const { setOpen: openAsk } = asked;
+  const finder = useFinder();
+  const { show: find } = finder;
   const nav = useCallback(
-    (hide: () => void) => <Sidenav repo={repo} onHide={hide} flashed={flashed} />,
-    [repo, flashed],
+    (hide: () => void) => <Sidenav repo={repo} onHide={hide} onFind={find} flashed={flashed} />,
+    [repo, find, flashed],
   );
   return (
     <Frame
       {...frame}
       nav={nav}
       middle={asked.ask ? <AskCapsule state={asked} /> : undefined}
-      over={<Notices notice={notice} onClose={onUnsay} />}
+      over={
+        <>
+          <Notices notice={notice} onClose={onUnsay} />
+          {finder.open && <Finder onAsk={() => openAsk(true)} onClose={finder.close} />}
+        </>
+      }
     />
   );
 }

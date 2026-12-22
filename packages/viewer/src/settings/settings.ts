@@ -2,6 +2,7 @@
 // says. The prompts and Symbiote's texts come from `symbiote view` (`/api/settings/prompts`).
 import type { PromptKey, PromptSetting, PromptSettings } from '@symbiote/core';
 import { nucleusName } from '../shell/names.js';
+import { titleCase } from '../ui/title-case.js';
 
 /**
  * The agents Symbiote brings, by their prompts' group: each one entry under "Prebuilt agents" and
@@ -121,22 +122,6 @@ export interface NavSection {
   name: string;
   entries: NavEntry[];
   folds: NavFold[];
-}
-
-/** Words that stay small inside a name in title case. */
-const SMALL = new Set(['a', 'an', 'and', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to']);
-
-/** A name as a Mac's sidebar writes it (V119): "Changes or Comments"; a file's stays its path. */
-export function titleCase(name: string): string {
-  if (name.includes('/')) return name;
-  return name
-    .split(' ')
-    .map((word, i, all) =>
-      i > 0 && i < all.length - 1 && SMALL.has(word)
-        ? word
-        : word.charAt(0).toUpperCase() + word.slice(1),
-    )
-    .join(' ');
 }
 
 const setting = (key: EntryKey, name: string, terms: readonly string[]): NavEntry => ({

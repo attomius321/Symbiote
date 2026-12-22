@@ -193,7 +193,9 @@ function MergeEntryView({
         ]
       : []),
     ...(review ? [{ label: 'Open Review', onSelect: () => run(openReview(branch)) }] : []),
-    ...(workspace?.worktree.exists ? [{ label: 'Open in VS Code', onSelect: openInCode }] : []),
+    ...(workspace?.worktree.exists
+      ? [{ label: 'Open in VS Code', icon: EditorIcon, onSelect: openInCode }]
+      : []),
     null,
     ...more.map((action) => ({
       label: action === 'remove' && live ? 'Take Out of the Queue' : ACTION_NAMES[action],

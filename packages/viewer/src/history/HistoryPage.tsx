@@ -23,7 +23,7 @@ import type { InspectorState } from '../ui/Inspector.js';
 import type { MenuAction } from '../ui/MoreActions.js';
 import { GIT_PAGE } from '../shell/pages.js';
 import { useShell, type Notice } from '../shell/shell-context.js';
-import { BranchIcon, CommitIcon } from '../ui/icons.js';
+import { BranchIcon, CommitIcon, KeyboardIcon } from '../ui/icons.js';
 import { WORKING } from './WorkingRow.js';
 import { GitMenus, useGitMenus } from './GitMenus.js';
 import { useWorkingChanges } from './useWorkingChanges.js';
@@ -484,6 +484,7 @@ function History({
     null,
     {
       label: 'New Branch…',
+      icon: BranchIcon,
       ...(at ? { title: `At ${shortSha(at.sha)}` } : {}),
       disabled: !at,
       onSelect: () => at && setRefAction({ kind: 'new-branch', at: at.sha }),
@@ -491,11 +492,12 @@ function History({
     { label: 'Check Out…', keys: 'c', disabled: !at, onSelect: checkOutHere },
     {
       label: 'Go to HEAD',
+      icon: CommitIcon,
       disabled: headRow === null || rows === 0,
       onSelect: () => headRow !== null && jump(headRow),
     },
     null,
-    { label: 'Keyboard Shortcuts', onSelect: () => setShortcuts(true) },
+    { label: 'Keyboard Shortcuts', icon: KeyboardIcon, onSelect: () => setShortcuts(true) },
   ];
   const failure = error ?? (comparing ? null : compareError);
   // Nothing listed, now or for good: no table's head, no details under it.

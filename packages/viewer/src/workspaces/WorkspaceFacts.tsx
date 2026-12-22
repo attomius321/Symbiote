@@ -8,6 +8,15 @@ import type { WorkspaceRow } from './workspace-groups.js';
 import { mergedForCard } from './workspace-next.js';
 import { tip } from '../ui/tip.js';
 
+/** Each branch's last check, for a list that asks nothing itself (⌘K's, V119). */
+const lastChecks = new Map<string, BranchMerge | null>();
+
+/** Whether a workspace merges, as last read for its row or its page; null when it was not. */
+export const lastMergeCheck = (workspace: WorkspaceSummary): BranchMerge | null =>
+  mergedForCard(workspace)
+    ? null
+    : (lastChecks.get(`${workspace.branch} ${workspace.tip}`) ?? null);
+
 /**
  * Whether a workspace with commits merges into the branch it is reviewed against (V17's check,
  * V65), read once per tip and pick; not at all where it is not shown (`read` false).
@@ -20,7 +29,10 @@ export function useMergeCheck(workspace: WorkspaceSummary, read = true): BranchM
     let live = true;
     fetch(`/api/workspaces/merge?branch=${encodeURIComponent(workspace.branch)}`)
       .then((response) => (response.ok ? (response.json() as Promise<BranchMerge>) : null))
-      .then((check) => live && setMerge(check))
+      .then((check) => {
+        lastChecks.set(`${workspace.branch} ${workspace.tip}`, check);
+        if (live) setMerge(check);
+      })
       .catch(() => {});
     return () => {
       live = false;

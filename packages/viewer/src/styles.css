@@ -77,6 +77,7 @@
 @import './shell/WindowButtons.css';
 @import './shell/AskCapsule.css';
 @import './shell/Notices.css';
+@import './find/Finder.css';
 @import './shell/frame.css';
 /* Hive mode's look (V82): after every part it tints, at their specificity. */
 @import './ui/hive.css';

@@ -7,11 +7,13 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { useCommands } from './commands.js';
 import { ChangesIcon } from './icons.js';
 import { keyIsTaken } from './keys.js';
 import { Resizer } from './Resizer.js';
 import { readStored, writeStored } from './stored.js';
 import { tip } from './tip.js';
+import { titleCase } from './title-case.js';
 import { useMedia } from './useMedia.js';
 import { loadWidths, saveWidth, type Panel } from './widths.js';
 
@@ -106,6 +108,15 @@ export function InspectorButton({
   disabled?: boolean;
 }) {
   const label = `${state.shown ? 'Hide' : 'Show'} ${what}`;
+  useCommands('window', [
+    {
+      label: titleCase(label),
+      keys: ']',
+      icon: ChangesIcon,
+      disabled,
+      onSelect: state.toggle,
+    },
+  ]);
   return (
     <button
       type="button"

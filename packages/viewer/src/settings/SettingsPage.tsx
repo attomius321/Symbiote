@@ -85,9 +85,16 @@ const without = (drafts: Partial<Record<PromptKey, string>>, key: PromptKey) =>
  * listed even when the prompts cannot be read.
  */
 export function SettingsPage({
+  asked,
+  visit,
   onBack,
 }: {
-  /** To the page before Settings. */ onBack: () => void;
+  /** The section its address names. */
+  asked?: string | undefined;
+  /** Counts the ways here: the same section may be asked for again. */
+  visit: number;
+  /** To the page before Settings. */
+  onBack: () => void;
 }) {
   const [settings, setSettings] = useState<PromptSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -178,6 +185,15 @@ export function SettingsPage({
     if (key === CHECKS) void loadChecks();
     window.history.replaceState(null, '', `?prompt=${encodeURIComponent(key)}`);
   };
+  // Another section asked for while the page is open (⌘K's, a link's).
+  const shownAt = useRef(visit);
+  useEffect(() => {
+    if (visit === shownAt.current) return;
+    shownAt.current = visit;
+    const keys = sections.flatMap((s) => [...s.entries, ...s.folds.flatMap((f) => f.entries)]);
+    const entry = keys.find((e) => e.key === asked);
+    if (entry) show(entry.key);
+  });
   const fold = (group: string, isOpen: boolean) =>
     setFolds((all) => {
       const next = { ...all, [group]: !isOpen };

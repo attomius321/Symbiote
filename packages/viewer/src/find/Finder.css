@@ -1,0 +1,140 @@
+/* ⌘K's panel (Finder.tsx): over whatever is open, its field, then what it finds in groups. Its
+   ground is what opens' (`.over`, ui/controls.css and ui/glass.css). */
+.finder {
+  position: fixed;
+  top: 13vh;
+  left: calc(50% - min(340px, 50vw - 16px));
+  z-index: 45;
+  width: min(680px, 100vw - 32px);
+  border-radius: 20px;
+}
+
+.finder-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.finder-field > .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+
+.finder-field > input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: var(--size-field);
+  line-height: 1.5;
+  caret-color: var(--accent-mark);
+}
+
+.finder-list {
+  max-height: min(430px, 74vh - 58px);
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  padding: 4px calc(10px - var(--scrollbar)) 12px 10px;
+  scroll-padding-block: 4px 12px;
+}
+
+.finder-list h3 {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 600;
+}
+
+.finder-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 10px;
+  font-size: var(--size-body);
+  line-height: 1.5;
+}
+
+.finder-row:hover {
+  background: var(--hover);
+}
+
+.finder-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  color: var(--muted);
+}
+
+.finder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finder-hint {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  padding-left: 12px;
+  color: var(--muted);
+  font-size: var(--size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The row Return takes: in the accent, all of it. */
+.finder-row[aria-selected='true'] {
+  --accent-mark: var(--primary-text);
+
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.finder-row[aria-selected='true'] :is(.finder-sign, .finder-sign > .icon, .finder-hint) {
+  color: inherit;
+}
+
+.finder-none {
+  margin: 0;
+  padding: 14px 10px 8px;
+  color: var(--muted);
+}
+
+/* A background as it stands behind the window; none, the solid window's grey. */
+.finder-picture {
+  width: 30px;
+  height: 20px;
+  margin: 0 -5px;
+  border-radius: 4px;
+  background: var(--dark) center / cover;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.4);
+}
+
+:root[data-theme='light'] .finder-picture {
+  background-image: var(--light);
+}
+
+.finder-picture.none {
+  background: #5a5a60;
+}
+
+:root[data-theme='light'] .finder-picture.none {
+  background: #c6c6cc;
+}
+
+.finder-sign > .accent-choice {
+  width: 14px;
+  height: 14px;
+}

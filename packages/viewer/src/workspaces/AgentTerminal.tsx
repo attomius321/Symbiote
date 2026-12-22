@@ -3,6 +3,7 @@ import type { IBufferRange, ILink, Terminal } from '@xterm/xterm';
 import type { WorkspaceTerminalOpened } from '@symbiote/core';
 import { fileBase64, postJson, write } from '../ui/http.js';
 import { ImageIcon } from '../ui/icons.js';
+import { MAC } from '../ui/keys.js';
 import {
   cellRange,
   droppedFiles,
@@ -25,8 +26,6 @@ import {
 import { holdReads } from './useWorkspaces.js';
 import { terminalOutput } from '../shell/events.js';
 
-/** Where ⌘V pastes and Ctrl+V stays the agent's (V36). */
-const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 const ONLY_IMAGES = 'Only images can be attached: PNG, JPEG, GIF or WebP.';
 /** A printed path the server did not find is asked about again after this (V38): it may be new. */
 const RECHECK_MS = 5_000;

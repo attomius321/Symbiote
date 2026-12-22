@@ -499,6 +499,7 @@ describe('the type scale (V32)', () => {
       '--size-small': '14px',
       '--size-body': '15px',
       '--size-title': '17px',
+      '--size-field': '19px',
       '--size-heading': '22px',
       '--size-code': '14px',
     });
@@ -584,6 +585,7 @@ describe('the type scale (V32)', () => {
       '--size-small': '13px',
       '--size-body': '14px',
       '--size-title': '16px',
+      '--size-field': '18px',
       '--size-heading': '20px',
       '--size-code': '14px',
     });
@@ -593,6 +595,7 @@ describe('the type scale (V32)', () => {
       '--size-small': '15px',
       '--size-body': '16px',
       '--size-title': '18px',
+      '--size-field': '20px',
       '--size-heading': '24px',
       '--size-code': '15px',
     });

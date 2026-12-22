@@ -82,17 +82,20 @@ describe('hrefOf', () => {
   it('gives each route its address, the one routeOf reads', () => {
     expect(hrefOf({ page: 'git' })).toBe('/git');
     expect(hrefOf({ page: 'settings' })).toBe('/settings');
-    // An entry of Settings (SK1's Skill library): the page reads it from the address, as Skills
-    // reads ?skill=; the shell's route is Settings.
+    // An entry of Settings (SK1's Skill library), and the words ⌘K hands to the issues' search (V119).
     expect(hrefOf({ page: 'settings', prompt: 'skill-library' })).toBe(
       '/settings?prompt=skill-library',
     );
-    expect(routeOf('/settings', '?prompt=skill-library')).toEqual({ route: { page: 'settings' } });
+    expect(routeOf('/settings', '?prompt=skill-library')).toEqual({
+      route: { page: 'settings', prompt: 'skill-library' },
+    });
     expect(hrefOf({ page: 'workspace', branch: 'feature/x' })).toBe('/?branch=feature%2Fx');
     expect(hrefOf({ page: 'merge', branch: 'fix/y' })).toBe('/?merge=fix%2Fy');
     expect(hrefOf({ page: 'start' })).toBe('/start');
     expect(hrefOf({ page: 'start', at: 'b'.repeat(40) })).toBe(`/start?at=${'b'.repeat(40)}`);
     for (const route of [
+      { page: 'issues', search: 'tax & shipping' },
+      { page: 'issues', number: 48 },
       { page: 'start', at: 'c'.repeat(40) },
       { page: 'workspace', branch: 'a b/c' },
       { page: 'merge', branch: 'chore/z' },

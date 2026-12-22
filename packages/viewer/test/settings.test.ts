@@ -14,9 +14,9 @@ import {
   promptOfUrl,
   settingsNav,
   sizeOf,
-  titleCase,
   type NavSection,
 } from '../src/settings/settings.js';
+import { titleCase } from '../src/ui/title-case.js';
 import {
   checksEdited,
   checksProblem,

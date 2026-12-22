@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNucleusName } from '../shell/names.js';
 import { useShell } from '../shell/shell-context.js';
 import { Help } from '../ui/Help.js';
+import { ActivityIcon, CopyIcon, DownloadIcon } from '../ui/icons.js';
 import { MoreActions } from '../ui/MoreActions.js';
 import { PageHead } from '../ui/PageHead.js';
 import { tip } from '../ui/tip.js';
@@ -106,6 +107,7 @@ export function NucleusPage() {
                 actions={[
                   {
                     label: 'Show Raw Events',
+                    icon: ActivityIcon,
                     title: 'In its activity, every line as Symbiote recorded it',
                     checked: shows === 'raw',
                     onSelect: () => {
@@ -116,13 +118,19 @@ export function NucleusPage() {
                   null,
                   {
                     label: 'Export Activity as Markdown',
+                    icon: DownloadIcon,
                     download: exportAddress(EXPORT, 'markdown'),
                   },
                   {
                     label: 'Export Activity as JSON Lines',
+                    icon: DownloadIcon,
                     download: exportAddress(EXPORT, 'jsonl'),
                   },
-                  { label: 'Copy Activity as Markdown', onSelect: () => void copy() },
+                  {
+                    label: 'Copy Activity as Markdown',
+                    icon: CopyIcon,
+                    onSelect: () => void copy(),
+                  },
                 ]}
               />
             </span>

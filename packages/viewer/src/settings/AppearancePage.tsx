@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { ACCENTS, setAppearance, useAppearance, type Appearance } from '../shell/appearance.js';
 import { setTextSize, useTextSize, type TextSize } from '../shell/text-size.js';
-import { setTheme, useTheme, type Theme } from '../shell/theme.js';
+import { setTheme, THEMES, useTheme } from '../shell/theme.js';
 import { setDetailsPlace, useDetailsPlace, type DetailsPlace } from '../history/details.js';
 import { tip } from '../ui/tip.js';
 import { BackgroundPart } from './BackgroundPart.js';
@@ -18,12 +18,6 @@ import {
   SettingsAlert,
   SettingsSection,
 } from './SettingsSection.js';
-
-const THEMES: readonly { theme: Theme; label: string }[] = [
-  { theme: 'light', label: 'Light' },
-  { theme: 'dark', label: 'Dark' },
-  { theme: 'system', label: 'Auto' },
-];
 
 /** The text size (V87c, decision 763): the body at 14, 15 or 16 px. */
 const TEXT_SIZE_CHOICES: readonly { value: TextSize; label: string }[] = [

@@ -20,6 +20,7 @@ import {
   OrbitIcon,
   OverviewIcon,
   PlusIcon,
+  SearchIcon,
   SettingsIcon,
   SidenavIcon,
   SkillsIcon,
@@ -27,6 +28,7 @@ import {
   WaitingIcon,
 } from '../ui/icons.js';
 import { Help } from '../ui/Help.js';
+import { MAC } from '../ui/keys.js';
 import {
   GIT_PAGE,
   ISSUES_PAGE,
@@ -160,10 +162,13 @@ function PageLink({
 export function Sidenav({
   repo,
   onHide,
+  onFind,
   flashed,
 }: {
   repo?: string | undefined;
   onHide: () => void;
+  /** Opens ⌘K's panel. */
+  onFind: () => void;
   /** A workspace just started: its row in view, flashed. */
   flashed: string | null;
 }) {
@@ -265,6 +270,18 @@ export function Sidenav({
           {/* Hive's word (V92, decision 869): lit by the arrival's last step. */}
           {hiveMode && <span className="hive-word">Hive</span>}
         </a>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Find"
+          {...tip('Find\nA workspace, an issue, a page or a command', {
+            keys: MAC ? '⌘+K' : 'Ctrl+K',
+            side: 'bottom',
+          })}
+          onClick={onFind}
+        >
+          <SearchIcon />
+        </button>
         <button
           type="button"
           className="icon-button sidenav-hide"

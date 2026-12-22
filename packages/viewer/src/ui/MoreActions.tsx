@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, MoreIcon } from './icons.js';
 import { glassRim } from './glass-rim.js';
+import { useCommands } from './commands.js';
 import { menuLines, type MenuAction } from './menu-lines.js';
 import { tip } from './tip.js';
 
@@ -38,6 +39,8 @@ export function MoreActions({
       document.removeEventListener('keydown', key);
     };
   }, [open]);
+  // ⌘K finds them too; choices of a pop-up button need the button's own words beside them.
+  useCommands('page', words === undefined ? actions : []);
   const lines = menuLines(actions);
   if (lines.length === 0) return null;
   const checks = lines.some((line) => line?.checked !== undefined);

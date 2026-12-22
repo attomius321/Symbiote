@@ -43,13 +43,23 @@ const SEARCH_WAIT_MS = 400;
  * on a state or a search (decision 950). HV13b: the queue is one of the lists while the label watch
  * is on or an issue waits, in order with why each waits; the person's marks are on Hive's part.
  */
-export function IssuesPage({ number }: { number?: number | undefined }) {
+export function IssuesPage({
+  number,
+  asked: words,
+  visit,
+}: {
+  number?: number | undefined;
+  /** The words its address hands to the search (⌘K's): over all the issues, open and closed. */
+  asked?: string | undefined;
+  /** Counts the ways here: the same words may be asked for again. */
+  visit: number;
+}) {
   const shell = useShell();
   const hive = useHive();
   const onePane = useMedia(ONE_PANE);
-  const [state, setState] = useState<IssueFilter>('open');
-  const [typed, setTyped] = useState('');
-  const [search, setSearch] = useState('');
+  const [state, setState] = useState<IssueFilter>(words ? 'all' : 'open');
+  const [typed, setTyped] = useState(words ?? '');
+  const [search, setSearch] = useState(words ?? '');
   const [round, setRound] = useState(0);
   const [list, setList] = useState<IssueList>({
     source: null,
@@ -68,6 +78,17 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
   const onQueue = queuePicked && queueShown;
   const { list: listed, reviews, merges } = useWorkspaces();
   const answer = useIssue(number, round, number ? classifier.fresh[number] : undefined);
+
+  // Words handed over while the page is open.
+  const shownAt = useRef(visit);
+  useEffect(() => {
+    if (visit === shownAt.current) return;
+    shownAt.current = visit;
+    if (!words) return;
+    setState('all');
+    setTyped(words);
+    setSearch(words);
+  }, [visit, words]);
 
   // The search asks once typing rests.
   useEffect(() => {

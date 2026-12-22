@@ -75,6 +75,10 @@ export function Shell({ repo }: { repo?: string | undefined }) {
   const setLeaveGuard = useCallback((next: LeaveGuard | null) => {
     guard.current = next;
   }, []);
+  // From one of Settings' sections to another its drafts stay: nothing to ask.
+  const onSettings = useRef(false);
+  onSettings.current = route.page === 'settings';
+  const leaves = (next: Route) => !(onSettings.current && next.page === 'settings');
   // The question asked now, in Symbiote's own dialog (N1c), and where leaving goes.
   const [asking, setAsking] = useState<{ guard: LeaveGuard; leave: () => void } | null>(null);
 
@@ -86,7 +90,7 @@ export function Shell({ repo }: { repo?: string | undefined }) {
     const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     // The address shown already: nothing to do (h on History lists nothing anew).
     if (shown === here && !replace) return;
-    if (guard.current) {
+    if (guard.current && leaves(next)) {
       setAsking({ guard: guard.current, leave: () => go(href, replace) });
       guard.current = null;
       return;
@@ -130,7 +134,7 @@ export function Shell({ repo }: { repo?: string | undefined }) {
   useEffect(() => {
     const onPop = () => {
       // Asked first: the address left comes back until the person chooses to leave.
-      if (guard.current) {
+      if (guard.current && leaves(routeHere())) {
         const left = window.location.href;
         window.history.pushState(null, '', shownAt.current);
         setAsking({ guard: guard.current, leave: () => go(left) });
@@ -231,10 +235,14 @@ export function Shell({ repo }: { repo?: string | undefined }) {
           {route.page === 'nucleus' && <NucleusPage />}
           {route.page === 'skills' && <SkillsPage />}
           {route.page === 'monitor' && <MonitorPage path={route.path} />}
-          {route.page === 'issues' && <IssuesPage number={route.number} />}
+          {route.page === 'issues' && (
+            <IssuesPage number={route.number} asked={route.search} visit={visit} />
+          )}
           {route.page === 'live' && <LiveRoute />}
           {route.page === 'workspace-history' && <WorkspaceHistory branch={route.branch} />}
-          {route.page === 'settings' && <SettingsPage onBack={goBack} />}
+          {route.page === 'settings' && (
+            <SettingsPage asked={route.prompt} visit={visit} onBack={goBack} />
+          )}
           {route.page === 'workspace' && <WorkspaceView key={route.branch} branch={route.branch} />}
           {route.page === 'merge' && <MergeView key={route.branch} branch={route.branch} />}
           {route.page === 'start' && (

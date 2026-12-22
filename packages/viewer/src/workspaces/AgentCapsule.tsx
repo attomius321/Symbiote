@@ -14,6 +14,7 @@ import {
   StoppedIcon,
   WaitingIcon,
 } from '../ui/icons.js';
+import { MAC } from '../ui/keys.js';
 import { tip } from '../ui/tip.js';
 import { useNow, useSecondsWhile } from './clock.js';
 import {
@@ -25,12 +26,11 @@ import {
 } from './capsule-words.js';
 import type { WorkspaceRow } from './workspace-groups.js';
 
-const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
-
 /** Symbiote's own keys in its terminals (V36, V38): ⌘ on macOS, where Ctrl+V stays the agent's. */
 const TERMINAL_KEYS: CapsuleKey[] = [
   { keys: [MAC ? '⌘' : 'Ctrl', 'Click'], what: 'opens a path' },
   { keys: [MAC ? '⌘' : 'Ctrl', 'V'], what: 'pastes an image' },
+  { keys: MAC ? ['⌘', 'K'] : ['Ctrl', 'Shift', 'K'], what: 'finds anything' },
 ];
 
 /** The sign of what the toolbar's middle says. */
