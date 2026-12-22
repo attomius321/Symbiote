@@ -4,20 +4,20 @@ import { CloseIcon, ShieldIcon } from './icons.js';
 import { KEY_REFUSED_EVENT } from './page-key.js';
 import { glassRim } from './glass-rim.js';
 
-/** What "Open again" did, in words. */
+/** What "Open Again" did, in words. */
 type Asked = 'idle' | 'asked' | 'soon' | 'none';
 
 const ASKED_WORDS: Record<Exclude<Asked, 'idle'>, string> = {
   asked: 'A new address is open in your browser, or printed where symbiote view runs.',
   soon: 'Asked a moment ago: look in your browser, or where symbiote view runs.',
-  none: 'This Symbiote cannot open one: open it from its window or the nexus.',
+  none: 'This Symbiote cannot open one. Open the page from its window or the projects window.',
 };
 
 /**
  * "Open from Symbiote" (SC1, decision 930): this tab has no page key, so it reads and cannot write
- * or answer a Confirm. Shown when the server says so as the page loads, and on a write it refused
- * for want of the key; "Open again" asks `symbiote view` for a fresh address, which it opens or
- * prints itself (never answered here).
+ * or answer a Confirm. The first of the notifications (`Notices`): shown when the server says so as
+ * the page loads, and on a write it refused for want of the key. "Open Again" asks `symbiote view`
+ * for a fresh address, which it opens or prints itself (never answered here).
  */
 export function KeyNotice() {
   const [shown, setShown] = useState(false);
@@ -50,23 +50,23 @@ export function KeyNotice() {
     setAsked(res?.status === 204 ? 'asked' : res?.status === 429 ? 'soon' : 'none');
   };
   return (
-    <div ref={glassRim} className="key-notice over" role="alert">
+    <div ref={glassRim} className="over notice" role="alert">
       <ShieldIcon />
-      <div className="key-notice-text">
+      <div className="notice-text">
         <strong>Open from Symbiote</strong>
-        <span>
-          This tab reads only. To write and answer, open it from Symbiote: its window, the nexus, or
-          the address symbiote view printed.
-        </span>
-        {asked !== 'idle' && <span className="key-notice-said">{ASKED_WORDS[asked]}</span>}
+        <p>
+          This page can read, but not change or answer anything. Open it from Symbiote’s window, the
+          projects window, or the address that <code>symbiote view</code> printed.
+        </p>
+        {asked !== 'idle' && <p>{ASKED_WORDS[asked]}</p>}
+        <button type="button" className="button secondary" onClick={() => void openAgain()}>
+          Open Again
+        </button>
       </div>
-      <button type="button" className="button secondary" onClick={() => void openAgain()}>
-        Open again
-      </button>
       <button
         type="button"
-        className="icon-button"
-        aria-label="Close"
+        className="icon-button notice-close"
+        aria-label="Close the notice"
         onClick={() => setShown(false)}
       >
         <CloseIcon />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CloseIcon, DoneIcon, FailedIcon, WarningIcon } from '../ui/icons.js';
 import { glassRim } from '../ui/glass-rim.js';
+import { KeyNotice } from '../ui/KeyNotice.js';
 import { sentence } from '../workspaces/workspace-steps.js';
 import type { Notice } from './shell-context.js';
 
@@ -11,10 +12,12 @@ const SHOWN_MS = 6_000;
  * What Symbiote says after an action (V119, decision 1264; the status bar's line until then): a start,
  * a checkout, an agent that moved on. A notification at the top right, gone after 6 seconds or at a
  * press on it; one that says what failed, what to look at or what to copy stays until it is closed.
+ * Over it, for as long as it is open: that this page has no key.
  */
 export function Notices({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
   return (
     <div className="notices">
+      <KeyNotice />
       {notice && (
         <NoticeCard
           key={`${notice.text}\n${notice.copy ?? ''}`}

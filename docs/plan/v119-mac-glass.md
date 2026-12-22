@@ -215,6 +215,8 @@ What differs from the plan above, and why. Where nothing is said, the page is as
   next step alone; what else it can do is in the ⋯ menu and in ⌘K.
 - **Under 900 px** the sidebar opens over the page. Its list ends at a hairline once it is scrolled.
 - **What opens** unfolds from the button pressed (1272), and no tooltip covers an open menu.
+- **Notifications** (1264) stand one under the other, below a toolbar of one line or two. "Open from
+  Symbiote", for a page without the key, is one of them; it had stood at the bottom right.
 - **It remembers what each page shows.** The app kept six choices by name, so every inspector hidden
   came back at the next start. It keeps 19 now: the inspectors, Commit details, and what a review
   and a skill open on. A list's folds and Focus stay a moment's, as V97's decision 941 has it.

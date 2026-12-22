@@ -38,10 +38,14 @@ export async function postJson<T>(path: string, body: unknown): Promise<T> {
   throw new Error(serverWords(text));
 }
 
-/** What a refusal says: its `{ error }`, or its text. */
+/**
+ * What a refusal says: its `{ error }`, or its text. One for want of the page key in short: where
+ * to open the page is in the notice that comes with it (`KeyNotice`).
+ */
 export function serverWords(text: string): string {
   try {
-    return (JSON.parse(text) as { error?: string } | null)?.error ?? text;
+    const refusal = JSON.parse(text) as { error?: string; refused?: string } | null;
+    return refusal?.refused === 'key' ? 'This page can only read' : (refusal?.error ?? text);
   } catch {
     return text; // a plain-text refusal
   }

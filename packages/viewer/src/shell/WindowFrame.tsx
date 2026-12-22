@@ -276,5 +276,9 @@ export function WindowFrame({
 
 /** The window around a page shown alone (`symbiote pr`, a graph from a file): its own list only. */
 export function AloneFrame({ children }: { children: ReactNode }) {
-  return <Frame className="alone-frame">{children}</Frame>;
+  return (
+    <Frame className="alone-frame" over={<Notices notice={null} onClose={() => {}} />}>
+      {children}
+    </Frame>
+  );
 }

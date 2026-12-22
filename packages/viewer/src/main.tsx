@@ -11,7 +11,6 @@ import { isHive, showTabIcon } from './shell/hive.js';
 import { reportPageErrors } from './ui/report.js';
 import { pageKey } from './ui/page-key.js';
 import { Tooltips } from './ui/Tooltip.js';
-import { KeyNotice } from './ui/KeyNotice.js';
 
 // The open token out of the address first (SC1): traded for the page key before any write waits.
 void pageKey();
@@ -51,7 +50,6 @@ void Promise.race([fonts, new Promise((resolve) => setTimeout(resolve, FONT_WAIT
     <StrictMode>
       <App />
       <Tooltips />
-      <KeyNotice />
     </StrictMode>,
   );
 });

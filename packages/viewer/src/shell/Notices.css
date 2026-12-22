@@ -1,10 +1,13 @@
-/* A notification (Notices.tsx): at the right, over the page, under the toolbar and a pane's strip:
-   what stands on them, the terminals' "+", stays in reach. */
+/* The notifications (Notices.tsx), one under the other: at the right, over the page, under the
+   toolbar and a pane's strip: what stands on them, the terminals' "+", stays in reach. */
 .notices {
   position: fixed;
   top: calc(var(--height-toolbar) + var(--height-bar) + 8px);
+  top: calc(anchor(--toolbar bottom, var(--height-toolbar)) + var(--height-bar) + 8px);
   right: 12px;
   z-index: 40;
+  display: grid;
+  gap: 8px;
 }
 
 .notice {
@@ -30,6 +33,16 @@
 .notice-text {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* One with a title (KeyNotice.tsx): its words under it, then what to press. */
+.notice-text > p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.notice-text > .button {
+  margin-top: 10px;
 }
 
 /* What went wrong beside what was done: on a line of its own. */

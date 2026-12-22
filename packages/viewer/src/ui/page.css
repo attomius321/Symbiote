@@ -154,6 +154,7 @@
 .page-head {
   position: relative;
   z-index: 6;
+  anchor-name: --toolbar; /* the notifications are under it, one line or two (Notices.css) */
   display: flex;
   flex: none;
   align-items: center;

@@ -8,4 +8,9 @@ describe('serverWords', () => {
     expect(serverWords('{"other":1}')).toBe('{"other":1}');
     expect(serverWords('null')).toBe('null');
   });
+
+  it('says one for want of the page key in short: the notice beside it says where to open the page', () => {
+    const error = 'Open from Symbiote to write or answer: its window, …';
+    expect(serverWords(JSON.stringify({ error, refused: 'key' }))).toBe('This page can only read');
+  });
 });

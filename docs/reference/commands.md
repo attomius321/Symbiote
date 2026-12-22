@@ -41,7 +41,7 @@ own, so the printed one is still unused. The projects window gets a new one for 
 shows.
 
 A browser that never opened such an address shows Symbiote, but cannot change anything or answer a
-**Confirm**. It says **Open from Symbiote**. Its **Open again** asks `symbiote view` for a new
+**Confirm**. It says **Open from Symbiote**. Its **Open Again** asks `symbiote view` for a new
 address: Symbiote opens it in your browser if it opened the browser at the start, and prints it
 otherwise. See [What keeps other programs out](configuration.md#what-keeps-other-programs-out).
 
