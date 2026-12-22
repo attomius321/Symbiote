@@ -93,8 +93,21 @@
   background: var(--hover);
 }
 
+/* A picked row's wash takes contrast from a state's colour: there it goes a step toward the words'
+   (V119, decision 1260). Mixed here, from its pane's own colours; a row cannot mix one with itself. */
+.page-sidebar-list {
+  --added-on: color-mix(in srgb, var(--added) 75%, var(--text));
+  --removed-on: color-mix(in srgb, var(--removed) 75%, var(--text));
+  --modified-on: color-mix(in srgb, var(--modified) 75%, var(--text));
+  --moved-on: color-mix(in srgb, var(--moved) 75%, var(--text));
+}
+
 :is(.files-item > .changes-file, .finding-row, .list-item)[aria-current] {
   --muted: var(--muted-on);
+  --added: var(--added-on);
+  --removed: var(--removed-on);
+  --modified: var(--modified-on);
+  --moved: var(--moved-on);
 
   background: var(--selected);
 }

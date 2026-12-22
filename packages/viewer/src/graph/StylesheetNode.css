@@ -25,3 +25,8 @@
 .react-flow__node-stylesheet:has(.expanded) {
   box-shadow: none;
 }
+
+/* A step back (SymbolNode.css), the edge under it too. */
+.react-flow__node-stylesheet:has(.reviewed, .settled) {
+  --node: var(--node-file);
+}

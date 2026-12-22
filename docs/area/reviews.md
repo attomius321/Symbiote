@@ -198,7 +198,9 @@ they go around the cards between (`graph/routes.ts`): where React Flow's curve w
 the line passes that column at the nearest free height. A line back to the left leaves from the
 left side, and one to a card straight under goes down from the foot. Only those lines are routed,
 from the layout as it stands: no card moves, and every other edge stays React Flow's own, under
-the cards. On Bitwarden's 737ee3f a pick costs 1 to 3 ms, and 79 ms with 452 lines.
+the cards. On Bitwarden's 737ee3f a pick costs 1 to 3 ms, and 79 ms with 452 lines. Every other
+line runs under the boxes too (V119): a box is a wash the lines show through, and its name, and a
+project's, has a ground of its own, so no line goes through a word.
 
 Since V109 the Graph page opens on the riskiest finding (986, amending 886's first fit and 966).
 A change with an error or a warning opens on its first error in the list, else its first
@@ -284,7 +286,9 @@ the kind of change a word on its card, toggles **Only its links**, **Unchanged c
 uses**, a legend of the three kinds of line only. A card is its name with its sign and word, and
 its signature under it (V119): 50 units high, 208 to 448 wide, its kind and "not changed" in the
 tooltip. `nodeWidth` estimates it from characters, so a size or a padding in `SymbolNode.css`
-changes with its number in `flow.ts`. The detail panel shows a symbol's code first (1252,
+changes with its number in `flow.ts`. A card reviewed, or not changed since the review, steps back:
+its box's ground and quiet words, never faded (V119), so its words are still 4.5:1 and a line
+behind it stays behind it; on the map, where a block has no words, it fades. The detail panel shows a symbol's code first (1252,
 superseding 841): the head, its findings one line each in it (V119, in place of 1252's line to
 them), its code (80 rows before **Show all**; with none drawn, its signature and members), the
 comment box and **Reviewed**, its links, its signature and members.

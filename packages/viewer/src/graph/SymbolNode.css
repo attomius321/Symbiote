@@ -117,13 +117,14 @@
   text-overflow: ellipsis;
 }
 
-/* Reviewed, or not changed since the review (V7): a step back. */
-.symbol.reviewed,
-.stylesheet-node.reviewed {
-  opacity: 0.55;
+/* Reviewed, or not changed since the review (V7): a step back, on its file's ground and in quiet
+   words. Never faded: its words are still read, and a line behind it stays behind it (V119). */
+:is(.symbol, .stylesheet-node):is(.reviewed, .settled) {
+  --text: var(--muted);
+
+  background: var(--node-file);
 }
 
-.symbol.settled,
-.stylesheet-node.settled {
-  opacity: 0.4;
+:is(.symbol, .stylesheet-node):is(.reviewed, .settled) .symbol-mark {
+  color: var(--muted);
 }

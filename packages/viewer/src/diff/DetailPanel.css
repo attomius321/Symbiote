@@ -241,13 +241,14 @@
   overflow-wrap: anywhere;
 }
 
-/* Its code, as wide as the panel's words. */
+/* Its code, as wide as the panel's words, on the ground code has on the Files page: on the glass
+   itself its colours are not read over every picture (V119, decision 1260). */
 .symbol-code {
   --code-line: calc(var(--size-caption) + 7px);
 
   border-radius: 7px;
   overflow: hidden;
-  background: var(--raised);
+  background: var(--page);
   font-size: var(--size-caption);
 }
 
