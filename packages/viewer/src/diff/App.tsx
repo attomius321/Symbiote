@@ -353,7 +353,7 @@ export function App() {
     [graph, changes, typeReferences, context, expanded, focusOn, project],
   );
   // Made in a worker: the last layout stays drawn until the one for this view arrives.
-  const { layout, pending } = useLayout(graph, view);
+  const { layout, pending } = useLayout(graph, view, inView !== undefined);
   const flowNodes = useMemo(
     () =>
       layout ? decorate(layout.nodes, { reviewed, sinceOnly: onlySince, selected }) : undefined,

@@ -486,6 +486,13 @@ These no longer hold:
 - **A first view set in an effect is laid out twice.** The worker would lay out the whole change,
   and the canvas fit and draw it, before the focused view. `useFirstView` sets the pick and Focus
   while App renders, once per graph (React's "state from the previous render" pattern) (V109).
+- **A worker cannot start while the page is busy.** Made with the graph, the layout's worker
+  waited for the page's first frame of it: a layout of 7 ms was answered after 24. So `useLayout`
+  starts it once the page knows it has a diff, before the graph is there. The shell's own pages
+  start none (V119).
+- **`measure.mjs` reads a first paint to within a frame and a half.** Playwright's wait asks the
+  page at fixed delays: one build read 163, 168 and 185 ms, its first card always there at 150 to
+  154. To compare two builds, alternate them, run each twice, and read the page's own clock (V119).
 - **Esc then `f` pressed before the whole change is laid out fits nothing.** Focus is off and
   nothing is picked when the layout arrives, so no branch of the canvas's effect fits it. A
   person is slower than the worker; `F` fits whatever the timing (V109, as on `main`).

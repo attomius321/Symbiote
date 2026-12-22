@@ -48,7 +48,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 - `src/graph/projects.ts` — a path's project by the graph's `projects` (the longest folder
   holding it).
 - `src/graph/layouts.ts`, `layout-worker.ts`, `useLayout.ts` — layouts made in a worker
-  (V8e): view keys, the cache of recent layouts, numbered requests, the main-thread fallback.
+  (V8e), started while its graph is on its way (V119): view keys, the cache of recent layouts,
+  numbered requests, the main-thread fallback.
   The worker is `new URL('./layout-worker.ts', import.meta.url)`: the two files move together.
   Both make a view's layout with `layoutOf`: `layoutFlow`, then `mapLabels` (V96).
 - `src/graph/map-labels.ts` (V96) — **pure**: the map's labels placed once a layout is made,

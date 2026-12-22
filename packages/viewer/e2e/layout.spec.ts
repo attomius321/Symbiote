@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { setShown, showSide } from './review-page.js';
-import { graphPage, serveFixture, type Running } from './symbiote.js';
+import { graphPage, serveCommits, serveFixture, type Running } from './symbiote.js';
 
 // Layouts are made in a worker (V8e): the page stays usable while one is made, the canvas keeps
 // the last layout until the next arrives, and a view laid out before comes back at once.
@@ -40,6 +40,53 @@ test('the change list shows while the first layout is made', async ({ page }) =>
   release();
   await expect(symbols(page).first()).toBeVisible();
   await expect(page.locator('.layout-pending')).toHaveCount(0);
+});
+
+/** Holds the page's graph back; what it answers lets it through. */
+async function holdGraph(page: import('@playwright/test').Page): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/graph', async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+
+// V119: a worker's start needs the main thread too. Started with its graph, one of 1,288 symbols,
+// it waited 9 ms for the page's first frame of it.
+test('the worker starts while its graph is on its way, one for both', async ({ page }) => {
+  const release = await holdGraph(page);
+  const started = page.waitForEvent('worker', { timeout: 10_000 });
+  await page.goto(graphPage(symbiote.url));
+  await started;
+  await expect(symbols(page)).toHaveCount(0);
+
+  release();
+  await expect(symbols(page).first()).toBeVisible();
+  expect(page.workers()).toHaveLength(1);
+});
+
+test('a worker that did not load before its graph leaves no canvas empty', async ({ page }) => {
+  const release = await holdGraph(page);
+  await page.route('**/layout-worker*.js', (route) => route.abort());
+  const failed = page.waitForEvent('requestfailed', (r) => r.url().includes('layout-worker'));
+  await page.goto(graphPage(symbiote.url));
+  await failed;
+
+  release();
+  await expect(symbols(page).first()).toBeVisible();
+});
+
+test('a page without a diff starts no worker', async ({ page }) => {
+  const view = await serveCommits();
+  try {
+    await page.goto(view.url);
+    await expect(page.locator('.overview')).toBeVisible();
+    expect(page.workers()).toHaveLength(0);
+  } finally {
+    view.stop();
+  }
 });
 
 test('a view laid out before comes back at once', async ({ page }) => {
