@@ -1,58 +1,13 @@
-// Live's hover card (V112d, decision 1176). Over a station: its last output from what the parts
-// carry, so a hover reads nothing — the check's commands and their times, what the reviewer runs,
-// what the writer runs or last reported, the landing's and the request's state. Over a chip or a
-// wire: every wire its route carries, newest first, with their ends — the words a chip folded to
-// its icon, or moved along its row away from its wire, cannot say. Pure.
-import type { LiveStation, LiveWire, WorkspaceSummary } from '@symbiote/core';
-import { activityText } from '../workspaces/workspace-next.js';
-import { requestName, requestState, reviewWords } from '../workspaces/hive-rounds.js';
-import { plural } from '../ui/plural.js';
-import { AGENT_NAMES } from '../workspaces/workspaces.js';
-import { liveWords } from '../workspaces/hive-live.js';
-import {
-  checkLines,
-  endName,
-  landLines,
-  timeOfDay,
-  wireLine,
-  WIRE_TONES,
-  type LiveSaid,
-} from './live-card.js';
-import type { LiveRoute } from './hive-live-spec.js';
-import type { LiveHover as Hover, LiveHoverCard as HoverCard } from './live-spec.js';
-import {
-  modelWords,
-  type LiveGroupWords,
-  type LiveStationState,
-  type LiveTone,
-} from './live-words.js';
+// Live's hover card over a step, in Hive mode (V112d, decision 1176; V119): its sign and its name,
+// what goes on or how it ended, and the commands of a check that runs, from what the parts carry: a
+// hover reads nothing. Over a wire: `live-hand-offs.ts`. Pure.
+import type { LiveStation, WorkspaceSummary } from '@symbiote/core';
+import { landingOutcome, reviewWords } from '../workspaces/hive-rounds.js';
+import { checkLines } from './live-card.js';
+import type { LiveHoverCard, LiveSaid } from './live-spec.js';
+import { modelWords, STATION_NAMES, type LiveGroupWords } from './live-words.js';
 
-/** What the pointer is over, at Hive's stations (the engine's, `live-spec.ts`). */
-export type LiveHover = Hover<LiveStation>;
-
-/** The hover card's words at Hive's stations. */
-export type LiveHoverCard = HoverCard<LiveStation>;
-
-const STATE_TONES: Record<LiveStationState, LiveTone> = {
-  todo: 'idle',
-  done: 'ok',
-  now: 'run',
-  you: 'you',
-  bad: 'fail',
-  info: 'info',
-  off: 'idle',
-};
-const RUNNING = { words: 'running', tone: 'run' } as const;
-const short = (sha: string) => sha.slice(0, 7);
-
-/** How a review ended, from the part's verdict and its kept findings. */
-function reviewEnded(verdict: string, kept: number): string {
-  if (verdict === 'approved') return 'Passed: no defect proven';
-  if (verdict === 'changes') return `${plural(kept, 'defect')} proven`;
-  return verdict === 'failed' ? 'No answer' : 'Not run';
-}
-
-/** A station's hover card, from its group's workspace and words (none while it forms). */
+/** A step's hover card, from its group's workspace and words (none while it forms). */
 export function stationHover(input: {
   workspace?: WorkspaceSummary;
   words?: LiveGroupWords;
@@ -61,101 +16,37 @@ export function stationHover(input: {
 }): LiveHoverCard {
   const { workspace, words, station, now } = input;
   const said = words?.stations[station];
-  const tone = STATE_TONES[said?.state ?? 'todo'];
+  const state = said?.state ?? 'todo';
   const hive = workspace?.hive;
-  if (!workspace || !hive) {
-    // A forming group: the issue queue says why it waits.
-    return {
-      head: station.charAt(0).toUpperCase() + station.slice(1),
-      station,
-      tone,
-      lines: words?.live ? [{ words: words.live.words }] : [],
-    };
-  }
-  switch (station) {
-    case 'write': {
-      const activity = workspace.activity;
-      const doing = activity?.doing;
-      const lines: LiveSaid[] = doing
-        ? [{ words: 'thinking' in doing ? 'Thinking' : activityText(doing), end: RUNNING }]
-        : activity?.asks
-          ? [{ words: `Asks: ${activity.asks.tool}`, end: { words: 'waiting', tone: 'you' } }]
-          : activity?.report
-            ? [{ at: timeOfDay(activity.report.at), words: activity.report.text, quote: true }]
-            : [];
-      const model = modelWords(workspace);
-      return {
-        head: `Writer · ${workspace.agent.kind ? AGENT_NAMES[workspace.agent.kind] : 'its agent'}`,
-        station,
-        tone,
-        ...(model ? { sub: model } : {}),
-        ...(doing && activity?.since ? { since: activity.since } : {}),
-        lines,
-      };
-    }
-    case 'check': {
-      const { lines, end } = checkLines(hive, null, now);
-      return {
-        head: `Check${end ? ` · ${end}` : ''}`,
-        station,
-        tone,
-        ...(hive.live?.kind === 'check' ? { since: hive.live.started } : {}),
-        lines,
-      };
-    }
-    case 'review': {
-      const running = hive.live?.kind === 'review' ? liveWords(hive, now) : null;
-      const review = hive.review;
-      const lines: LiveSaid[] = running
-        ? [{ words: running.detail ?? 'The reviewer reads the change', end: RUNNING }]
-        : review
-          ? [{ words: reviewEnded(review.verdict, review.kept) }]
-          : [];
-      return {
-        head: `Reviewer · round ${hive.round}`,
-        station,
-        tone,
-        ...(hive.live?.kind === 'review' ? { since: hive.live.started } : {}),
-        ...(review && !running ? { sub: `on ${short(review.at)}` } : {}),
-        lines,
-      };
-    }
-    case 'land':
-      return {
-        head: `Land · ${hive.landing?.into ?? workspace.from ?? 'main'}`,
-        station,
-        tone,
-        lines: landLines(hive, null).slice(-1),
-      };
-    case 'request': {
-      const request = hive.request;
-      return {
-        head: request ? requestName(request) : 'Request',
-        station,
-        tone,
-        lines: request
-          ? [{ words: requestState(request).text }, { words: reviewWords(request) }]
-          : [],
-      };
-    }
-  }
-}
-
-/** A route's hover card: its two ends, its group, its wires newest first. */
-export function routeHover(
-  route: Pick<LiveRoute, 'kind' | 'group' | 'station' | 'ends' | 'wires'>,
-  wires: readonly LiveWire[],
-): LiveHoverCard {
-  const ids = new Set(route.wires);
-  const its = wires.filter((w) => ids.has(w.id)).sort((a, b) => b.at.localeCompare(a.at));
-  const newest = its[0];
-  const [a, b] = route.ends;
-  const name = (end: (typeof route.ends)[number]) => (end === 'group' ? 'its group' : endName(end));
+  const live = words?.acting === station ? words.live : undefined;
+  const landing = station === 'land' ? hive?.landing : undefined;
+  // How a landing did not end well says more than its step's word.
+  const fact =
+    landing?.outcome && landing.outcome !== 'landed'
+      ? landingOutcome(landing, hive?.request)
+      : said?.fact;
+  const lines: LiveSaid[] = [];
+  const report = workspace?.activity?.report;
+  if (station === 'write' && !workspace?.activity?.doing && report)
+    lines.push({ at: report.at, words: report.text, quote: true });
+  if (station === 'check' && hive?.live?.kind === 'check')
+    lines.push(...checkLines(hive, null, now).lines);
+  if (station === 'request' && hive?.request) lines.push({ words: reviewWords(hive.request) });
+  // A running check's lines say what runs; another step its card's foot, after what it is.
+  const about =
+    station === 'write' && live && workspace
+      ? modelWords(workspace)
+      : station === 'request'
+        ? undefined
+        : fact;
+  const sub = live
+    ? [about, lines.some((line) => line.mark) ? undefined : live.words].filter(Boolean).join('. ')
+    : (fact ?? (state === 'done' ? 'Done' : 'To come'));
   return {
-    head: `${name(a)} — ${name(b)}`,
-    ...(route.group !== undefined ? { sub: route.group } : {}),
-    ...(newest ? { icon: newest.icon } : {}),
-    tone: newest ? WIRE_TONES[newest.tone] : 'idle',
-    lines: its.map((w) => wireLine(w, false)),
+    head: STATION_NAMES[station],
+    state,
+    ...(live?.since && state === 'now' ? { since: live.since } : {}),
+    sub,
+    lines,
   };
 }

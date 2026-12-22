@@ -51,25 +51,25 @@ export function useInspector(
   }: {
     /** The page has none now: no key. */
     off?: boolean;
-    /** Away until the person shows it: the page reads without it. */
+    /** Away until the person shows it: the page reads without it. A page may say so by its window. */
     away?: boolean;
   } = {},
 ): InspectorState {
-  const [kept, setKept] = useState(() => {
+  // What the person chose; until they do, what the page says.
+  const [chosen, setChosen] = useState(() => {
     const stored = readStored(keptAs);
-    return stored === null ? !away : stored !== 'hidden';
+    return stored === null ? null : stored !== 'hidden';
   });
+  const kept = chosen ?? !away;
   const [asked, setAsked] = useState(false);
   const [width, setWidth] = useState(() => loadWidths()[panel]);
   const floats = useMedia(NO_ROOM);
   const shown = floats ? asked : kept;
   const toggle = useCallback(() => {
     if (floats) return setAsked((on) => !on);
-    setKept((on) => {
-      writeStored(keptAs, on ? 'hidden' : 'shown');
-      return !on;
-    });
-  }, [floats, keptAs]);
+    writeStored(keptAs, kept ? 'hidden' : 'shown');
+    setChosen(!kept);
+  }, [floats, keptAs, kept]);
   const close = useCallback(() => setAsked(false), []);
   const ask = useCallback(() => {
     if (floats) setAsked(true);

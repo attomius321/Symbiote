@@ -34,29 +34,46 @@ are not shown here: Symbiote finds them when the review opens.
 
 ## Live
 
-**Live** (`l`), second in the sidenav, shows who does what now, as a graph. Its keys are in the
-[commands reference](../reference/commands.md#keys).
+**Live** (`l`), second in the sidenav, shows who does what right now, as a graph. A line of discs
+crosses the middle of the page: Nucleus, you, the merge queue and `main`. Each open workspace is a
+card. A wire joins a card to a disc, or two discs, when one hands something to the other.
 
-**In normal mode**, Nucleus, you and the merge queue (with `main`) sit on one line through the
-middle, you in the middle. Each open workspace is a group of four stations: Plan, Work, Review and
-Merge. Plan is dashed when the workspace did not plan first.
+- **Where a card stands** says whose turn it is. A workspace that waits for you stands under the
+  line, and your disc is filled in. Every other workspace stands over the line.
+- **A card** shows the workspace's four steps: Plan, Work, Review and Merge. Plan is pale if the
+  workspace did not plan first. The last row says what the agent does now, or what you can do next.
+  In a tall window (about 1,050 px or more), the card also lists the last three things that
+  happened, if there is room. Once the branch is merged, the card stays for 30 s.
+- **A wire** is a *hand-off*: Nucleus starts a workspace, you answer an agent, or the merge queue
+  merges a branch. Words at the disc say what was handed over and how long ago, and the wire leaves
+  after a minute. If something waits, such as a plan for you, its wire stays until you settle it.
 
-A wire joins a station to the line when something is handed over. Nucleus starts the workspace, its
-plan or report waits for you, you answer, or the merge queue checks and lands it. Your disc lights
-up while anything waits for you. Click a group to see its plan or its last calls, and jump to its
-terminal, its review or its thread.
+To see more, click a card, a step, a wire or a disc. The details of a workspace show its steps, its
+plan or last report, and its last hand-offs. While the agent works, they show its last calls instead
+of the report. Their buttons open the workspace's terminal, its review or its thread. With nothing
+picked, the details show what waits for you and what is in progress.
 
-**In Hive mode**, and while a Hive workspace is open, Live shows Hive's work instead. Each
-workspace Hive drives is a group of four stations: Write, Check, Review and Land. The line through
-the middle holds what the groups share. First come the label watch, the issue queue and the
-classifier, then Hive and its limits, then the merge queue, `main` and the forge.
+In a window 2,000 px wide or more, the details stand beside the graph. In a narrower window, they
+open over it when you click something. To hide or show them, press `]` or click the last button of
+the toolbar.
 
-When a station talks to the line, a wire joins them for a minute. Its chip says what was said and
-how long ago: Hive's message to the writer, a check's result, a landing queued. A group forming from
-an issue is dashed, a landed one stays green for 30 s, and a stopped one is red and says why.
+If the cards need more room than the page has, drag the graph to move it, or press `f` to see all of
+it. The **?** beside the title lists the page's keys and what each sign means. The keys are also in
+the [commands reference](../reference/commands.md#keys).
 
-Click a group, a station or a part of the line to see what it said last. From there, jump to its
-terminal or its Run tab. With Hive off, each group waits at its step.
+**In Hive mode**, and while a workspace that Hive drives is open, Live shows Hive's work instead:
+
+- **The steps** are Write, Check, Review and Land. If Hive opened a pull or merge request, Request
+  is a fifth step.
+- **The discs** are what Hive's workspaces share. First come the [label
+  watch](../reference/configuration.md#watching-a-label), the issue queue and the
+  [classifier](../reference/configuration.md#classifying-an-issue). In the middle are Alpha Ceph
+  (Nucleus in Hive mode), Hive and its limits. Last come the merge queue, `main`, and GitHub or
+  GitLab.
+- **An issue that is about to start** has a card before it has a branch.
+- **A workspace that Hive stopped** stands under the line. Its details say why.
+
+If you turn Hive off, each card keeps its step, and the toolbar has **Turn On Hive**.
 
 ## Git
 

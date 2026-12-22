@@ -1,64 +1,47 @@
-// Live's head (V112e, decision 1180): the line under its title and Hive's figures. Four figures:
-// In flight first (Paused, with Hive off), Spent today last; between them the first two of Your
-// turn, Stopped, Issues waiting and Landed today that are not 0, else Your turn and Landed today;
-// while Hive is paused or off, Hive's state first, in place of the second. Every proof's head
-// follows (`spikes/hive-constellation/src/states.js`). Pure.
-import { clockOf } from '../overview/day.js';
+// Hive's figures in Live (V112e, decision 1180; words since V119): the toolbar's line — what is in
+// flight, what waits for the person, what stopped, the issues waiting and the day's spend, each only
+// when it says something — and how Hive is set, for its own details. Pure.
+import { timeOfDay } from '../ui/clock-words.js';
+import { plural } from '../ui/plural.js';
+import { costWords } from '../workspaces/hive-rounds.js';
 
-/** A figure in the head: its name, its value, its tone when it says a state. */
-export interface LiveFigure {
-  name: string;
-  value: string;
-  tone?: 'you' | 'error' | 'info';
-}
-
-export interface LiveFiguresInput {
+export interface HiveLineInput {
   /** Hive on, paused for usage, or off. */
   hive: 'on' | 'paused' | 'off';
-  /** The groups in flight; with Hive off, those it paused. */
+  /** The groups in flight; with Hive off, those it left at their step. */
   inFlight: number;
   yourTurn: number;
   stopped: number;
   issuesWaiting: number;
-  landedToday: number;
   /** US dollars since midnight. */
   spentToday: number;
 }
 
-type Between = 'yourTurn' | 'stopped' | 'issuesWaiting' | 'landedToday';
-const BETWEEN: readonly Between[] = ['yourTurn', 'stopped', 'issuesWaiting', 'landedToday'];
-const NAMES: Record<Between, string> = {
-  yourTurn: 'Your turn',
-  stopped: 'Stopped',
-  issuesWaiting: 'Issues waiting',
-  landedToday: 'Landed today',
-};
-const TONES: Partial<Record<Between, LiveFigure['tone']>> = { yourTurn: 'you', stopped: 'error' };
-/** What the head says when nothing between has happened. */
-const QUIET: readonly Between[] = ['yourTurn', 'landedToday'];
-
-/** The head's figures: see the file's head. */
-export function liveFigures(input: LiveFiguresInput): LiveFigure[] {
-  const room = input.hive === 'on' ? 2 : 1;
-  const said = BETWEEN.filter((name) => input[name] > 0).slice(0, room);
-  for (const name of QUIET) if (said.length < room && !said.includes(name)) said.push(name);
-  const between = BETWEEN.filter((name) => said.includes(name)).map((name): LiveFigure => {
-    const tone = input[name] > 0 ? TONES[name] : undefined;
-    return { name: NAMES[name], value: String(input[name]), ...(tone ? { tone } : {}) };
-  });
-  return [
-    ...(input.hive === 'paused'
-      ? [{ name: 'Hive', value: 'Paused · usage', tone: 'info' as const }]
-      : input.hive === 'off'
-        ? [{ name: 'Hive', value: 'Off' }]
-        : []),
-    { name: input.hive === 'off' ? 'Paused' : 'In flight', value: String(input.inFlight) },
-    ...between,
-    { name: 'Spent today', value: `$${input.spentToday.toFixed(2)}` },
-  ];
+/** The toolbar's line: see the file's head. */
+export function hiveLine(input: HiveLineInput): string {
+  const { hive, inFlight, yourTurn, stopped, issuesWaiting, spentToday } = input;
+  const flight =
+    hive === 'off'
+      ? inFlight > 0 &&
+        `${plural(inFlight, 'workspace')} ${inFlight === 1 ? 'keeps its' : 'keep their'} step`
+      : inFlight > 0
+        ? `${inFlight} in flight`
+        : 'nothing in flight';
+  const line = [
+    hive === 'off' && 'Hive is off',
+    hive === 'paused' && 'paused for usage',
+    flight,
+    yourTurn > 0 && `${yourTurn} ${yourTurn === 1 ? 'waits' : 'wait'} for you`,
+    stopped > 0 && `${stopped} stopped`,
+    issuesWaiting > 0 && `${plural(issuesWaiting, 'issue')} waiting`,
+    spentToday > 0 && `${costWords(spentToday)} spent today`,
+  ]
+    .filter((part) => part !== false)
+    .join(', ');
+  return `${line.charAt(0).toUpperCase()}${line.slice(1)}`;
 }
 
-export interface LiveHeadLineInput {
+export interface HiveSet {
   on: boolean;
   /** When Hive was turned on, while it is on. */
   since?: string;
@@ -72,20 +55,23 @@ export interface LiveHeadLineInput {
 }
 
 /** A budget in dollars: whole ones as they are set, else with cents. */
-const money = (dollars: number) =>
-  Number.isInteger(dollars) ? `$${dollars}` : `$${dollars.toFixed(2)}`;
+export const moneyWords = (dollars: number) =>
+  Number.isInteger(dollars) ? `$${dollars}` : costWords(dollars);
 
-/** The line under Live's title: what Hive does here, or what it no longer does. */
-export function liveHeadLine(input: LiveHeadLineInput): string[] {
-  if (!input.on)
-    return ['Hive off', 'each workspace keeps its step', 'nothing is read, classified or started'];
-  const into = input.into ?? 'its start branch';
+/** How Hive is set, while it is on: since when, where it lands, its budget, what it watches. */
+export function hiveSetFacts(set: HiveSet): { name: string; value: string }[] {
+  if (!set.on) return [];
+  const { since, into = 'its start branch', by, budget, watch } = set;
   return [
-    input.since ? `Hive on since ${clockOf(input.since)}` : 'Hive on',
-    input.by === 'request'
-      ? `lands in ${into} through a pull request`
-      : `lands in ${into} through the merge queue`,
-    ...(typeof input.budget === 'number' ? [`budget ${money(input.budget)} a workspace`] : []),
-    ...(input.watch ? [`watches the label ${input.watch.label} every ${input.watch.every} s`] : []),
+    ...(since ? [{ name: 'On since', value: timeOfDay(since) }] : []),
+    {
+      name: 'Lands in',
+      value: `${into}, by ${by === 'request' ? 'a pull request' : 'the merge queue'}`,
+    },
+    {
+      name: 'Budget',
+      value: typeof budget === 'number' ? `${moneyWords(budget)} a workspace` : 'None',
+    },
+    ...(watch ? [{ name: 'Watches', value: `${watch.label}, every ${watch.every} s` }] : []),
   ];
 }

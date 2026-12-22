@@ -30,7 +30,7 @@ export interface LiveMoment {
   at: string;
   /** The design's proof it matches (`spikes/hive-constellation/proofs/`). */
   proof: string;
-  /** The groups the canvas draws, by key, in slot order. */
+  /** The groups the canvas draws, by key, as they stand: over the spine, then under it. */
   groups: string[];
   hive: LiveHive;
   workspaces: WorkspaceList;
@@ -291,9 +291,9 @@ export const MOMENTS: LiveMoment[] = [
     at: '2026-11-14T13:02:40.000Z',
     proof: '05-paused',
     groups: [
+      'fix/8-dur-exits-0-when-an',
       'fix/1-parse-1h-30m-throws-a',
       'feature/2-support-days-d-in-parse',
-      'fix/8-dur-exits-0-when-an',
     ],
     // The pause of 13:02:26 (`hive/fix/8-…`: `paused`, week 39 % over a 30 % threshold).
     hive: {

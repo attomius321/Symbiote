@@ -3,6 +3,7 @@
 // Only what was recorded: a field Symbiote cannot read is left out, never guessed.
 import type {
   ActivityEntry,
+  DoneActivity,
   ThreadEntry,
   WorkspaceActivity,
   WorkspaceAgentState,
@@ -60,6 +61,40 @@ export function toolCount(tools: readonly ActivityEntry[], turn: string | undefi
   ).length;
 }
 
+/** How many of its last calls the list carries: a card's last steps on Live. */
+const RECENT = 3;
+
+/**
+ * The last calls it finished this turn (V119), the oldest first: from the lines `doingOf` reads,
+ * each at its end, with what its start works on and its end says. Codex's app server gives its
+ * items no time: none of them.
+ */
+export function recentOf(
+  tools: readonly ActivityEntry[],
+  turn: string | undefined,
+): DoneActivity[] {
+  const from = turn ? time(turn) : -Infinity;
+  const mine = tools.filter(
+    (tool) => time(tool.at) >= from && !tool.untimed && tool.tool !== 'reasoning',
+  );
+  const starts = new Map(mine.filter((t) => t.phase === 'start').map((t) => [t.id, t]));
+  return mine
+    .filter((tool) => tool.phase === 'end')
+    .sort((a, b) => time(a.at) - time(b.at))
+    .slice(-RECENT)
+    .map((end) => {
+      const subject = starts.get(end.id)?.subject ?? end.subject;
+      return {
+        tool: end.tool,
+        ...(subject ? { subject } : {}),
+        at: end.at,
+        ...(end.added !== undefined ? { added: end.added } : {}),
+        ...(end.removed !== undefined ? { removed: end.removed } : {}),
+        ...(end.failed ? { failed: true as const } : {}),
+      };
+    });
+}
+
 /**
  * What the list says of an agent from its thread's entries (V48): since when its state holds —
  * its turn's prompt while it works, this turn's ask while it waits, its last report once it
@@ -113,6 +148,8 @@ export function activityOf(
   const live = agent.state === 'working' || agent.state === 'needs-you';
   const count = live && tools ? toolCount(tools, turn) : 0;
   if (count > 0) activity.tools = count;
+  const recent = agent.state === 'working' && tools ? recentOf(tools, turn) : [];
+  if (recent.length > 0) activity.recent = recent;
   return Object.keys(activity).length > 0 ? activity : undefined;
 }
 

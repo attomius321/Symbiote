@@ -165,6 +165,7 @@ test('the pages: the whole main area, one toolbar, panes from edge to edge', asy
   const own = await serveWorkspaces();
   symbiote = own;
   await expectPage(page, 'Git', 'git', ['.branches']);
+  await expectPage(page, 'Live', 'live', ['.pane']);
   await expectPage(page, 'New Workspace', 'start', ['.start-brief', '.inspector']);
   await expectPage(page, 'Nucleus', 'nucleus', ['.pane']);
   await expectPage(page, 'Skills', 'skills', ['.skills-list', '.skills-pane']);
@@ -207,6 +208,7 @@ test('the Overview in both modes, empty and full: the same frame', async ({ page
   await page.unrouteAll();
   await mockOverview(page, manyRows(hiveMocks()));
   await expectPage(page, "Hive's Overview", 'overview', ['.pane', '.inspector']);
+  await expectPage(page, "Hive's Live", 'live', ['.pane']);
 });
 
 test('a workspace, its views and its merge: the same frame', async ({ page }) => {

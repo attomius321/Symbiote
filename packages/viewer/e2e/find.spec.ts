@@ -83,7 +83,7 @@ async function mocked(page: Page, at = 'overview') {
     route.fulfill({ json: { workspaces } }),
   );
   await page.goto(`${symbiote.url}${at}`);
-  await expect(page.locator('.page-head').first()).toBeVisible(POLL);
+  await expect(page.locator('.shell-main .page-head')).toBeVisible(POLL);
   return asked;
 }
 
@@ -296,25 +296,27 @@ test('the page’s own commands: what its ⋯ menu does, and the sidebar’s and
   page,
 }) => {
   await started(page);
-  await expect(page.getByRole('button', { name: 'More actions' })).toBeVisible(POLL);
-  await page.keyboard.press('Control+k');
+  // Ctrl+Shift+K: the terminal takes the keys as it opens, and Ctrl+K there is the shell's.
+  const head = page.locator('.shell-main .page-head');
+  await expect(head.getByRole('button', { name: 'More actions' })).toBeVisible(POLL);
+  await page.keyboard.press('Control+Shift+K');
   await page.keyboard.type('raw events');
   await expect(picked(page)).toContainText('Show Raw Events');
   await page.keyboard.press('Escape');
 
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('Control+Shift+K');
   await page.keyboard.type('sidebar');
   await expect(picked(page)).toContainText('Hide the Sidebar');
   await page.keyboard.press('Enter');
   await expect(page.locator('.sidenav').first()).toBeHidden();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('Control+Shift+K');
   await page.keyboard.type('sidebar');
   await expect(picked(page)).toContainText('Show the Sidebar');
   await page.keyboard.press('Enter');
   await expect(page.locator('.sidenav').first()).toBeVisible();
 
   await expect(page.locator('.inspector')).toBeVisible();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('Control+Shift+K');
   await page.keyboard.type('hide inspector');
   await page.keyboard.press('Enter');
   await expect(page.locator('.inspector')).toBeHidden();

@@ -1,129 +1,78 @@
-// Live's details card (V112d, decision 1174): what the picked group, station, participant or Hive
-// said last. A group's card reads its records for the station shown — the writer's calls from its
-// activity, the reviewer's lines from its review's log — and Hive's detail for its rounds and its
-// spend; everything else is what the stream's parts carry (1171), in the words the canvas, the
-// Overview and the Run tab already use. Pure: `liveCardReads` says what to read, `liveCard` what
-// the card says once it is read.
+// Live's details in Hive mode (V112d, decision 1174; V119): what the picked group, step, participant
+// or Hive has to say, as `LivePicked.tsx` draws it. A group's are its steps, what the step shown said
+// last — the writer's calls from its activity, the reviewer's lines from its review's log — its
+// hand-offs, its rounds, its spend and its agent; everything else is what the stream's parts carry
+// (1171), in the words the canvas, the Overview and the Run tab already use. Lists have the newest
+// first. Pure: `liveCardReads` says what to read, `liveCard` what the details say once it is read.
 import type {
   ActivityEntry,
   HiveLogLine,
+  HiveSpend,
   IssueRecord,
   LiveHive,
+  LiveEnd,
   LiveShared,
   LiveStation,
-  LiveWire,
   MergeAgentEvent,
   MergeList,
   WorkspaceHive,
   WorkspaceHiveDetail,
   WorkspaceSummary,
 } from '@symbiote/core';
-import { clockOf } from '../overview/day.js';
-import {
-  COMMAND_TOOLS,
-  EDIT_TOOLS,
-  shortPath,
-  shownCommand,
-} from '../workspaces/activity/classify.js';
-import { countsText, testCounts } from '../workspaces/activity/test-summary.js';
+import { queueChip } from '../issues/queue.js';
+import { timeOfDay } from '../ui/clock-words.js';
+import { plural } from '../ui/plural.js';
+import { shownCommand } from '../workspaces/activity/classify.js';
 import { durationText } from '../workspaces/activity/words.js';
 import { checkSteps, clockWords } from '../workspaces/hive-live.js';
 import {
   costWords,
   durationWords,
+  goesOnWords,
   landingOutcome,
   pauseWords,
   requestKind,
   requestState,
   reviewWords,
-  spendWords,
   verdictWords,
   windowWords,
 } from '../workspaces/hive-rounds.js';
 import { modelName } from '../workspaces/run-choices.js';
-import { hiveSteps } from '../workspaces/workspace-steps.js';
-import { AGENT_NAMES, workspaceName } from '../workspaces/workspaces.js';
 import { liveJumpHref } from '../workspaces/tab-address.js';
-import type { LiveGroupIn } from './live-groups.js';
+import { agentFacts, hiveFacts } from '../workspaces/workspace-facts.js';
+import { hiveSteps } from '../workspaces/workspace-steps.js';
+import { workspaceName } from '../workspaces/workspaces.js';
 import type { LivePick } from './hive-live-spec.js';
-import type { LiveSaid } from './live-spec.js';
+import { hiveSetFacts, moneyWords, type HiveSet } from './live-figures.js';
+import type { LiveGroupIn } from './live-groups.js';
+import { handOffs } from './live-hand-offs.js';
+import { callDone, callLines, CALLS, firstLine } from './live-last.js';
+import { ordinal, queueCard } from './live-shared-words.js';
+import type {
+  LiveJumpWords,
+  LiveMeter,
+  LivePickedWords,
+  LiveRow,
+  LiveSaid,
+  LiveSection,
+  LiveTone,
+  LiveWireIn,
+} from './live-spec.js';
 import {
-  modelWords,
+  endNames,
+  STATION_NAMES,
+  whyWords,
   type LiveGroupWords,
   type LiveParticipantWords,
-  type LiveStationState,
-  type LiveTone,
 } from './live-words.js';
 
-/** A line of what was said: when, by which tool, its words, how it ended. */
-// A said line's shape is the engine's since V117a (decision 1226): `LiveSaid.tsx` draws it.
-export type { LiveSaid };
-
-/** A row that says one thing, and may pick what it names. */
-export interface LiveCardRow {
-  tone: LiveTone;
-  words: string;
-  end?: string;
-  pick?: LivePick;
-}
-
-interface SectionBase {
-  label: string;
-  /** At the label's right. */
-  end?: string;
-}
-export type LiveCardSection = SectionBase &
-  (
-    | {
-        kind: 'said';
-        lines: LiveSaid[];
-        /** Said before the lines: a review's summary. */
-        lead?: string;
-        /** What runs counts its clock from here. */
-        since?: string;
-        /** With no line: why. */
-        none: string;
-      }
-    | {
-        kind: 'loop';
-        rows: {
-          station: LiveStation;
-          name: string;
-          state: LiveStationState;
-          fact?: string;
-          since?: string;
-          /** Its lines are the card's. */
-          shown: boolean;
-        }[];
-      }
-    | { kind: 'rows'; rows: LiveCardRow[] }
-    /** A text as it is written, in mono: a brief. */
-    | { kind: 'text'; text: string }
-    | { kind: 'facts'; facts: { name: string; value: string }[]; words?: string }
-    | {
-        kind: 'meters';
-        meters: { name: string; percent: number; value: string; tone: LiveTone; mark?: number }[];
-      }
-  );
-
-/** Where the card goes: a workspace's tab, the Issues page, a page of Symbiote's, the forge. */
-export interface LiveJump {
+/** Where the details go: a workspace's tab, the Issues page, a page of Symbiote's, the forge. */
+export interface LiveJump extends LiveJumpWords {
   kind: 'terminal' | 'run' | 'issue' | 'forge' | 'request' | 'page';
-  label: string;
-  href: string;
-  external?: true;
 }
-
-export interface LiveCard {
-  /** Its state; Hive's card, Hive's own mark (`hive`, its identity, never a state). */
-  head: { word: string; tone: LiveTone | 'hive'; more?: string };
-  title: string;
-  /** Under the title, first and in mono: the group's branch. */
-  branch?: string;
-  facts: string[];
-  jumps: LiveJump[];
-  sections: LiveCardSection[];
-}
+export type LiveCard = LivePickedWords<LivePick, LiveJump>;
+type Section = LiveSection<LivePick>;
+type Row = LiveRow<LivePick>;
 
 export interface LiveCardInput {
   pick: LivePick;
@@ -133,10 +82,12 @@ export interface LiveCardInput {
   workspaces: readonly WorkspaceSummary[];
   hive: LiveHive | null;
   merges: MergeList | null;
-  /** The wires drawn now, aged by the page's clock. */
-  wires: readonly LiveWire[];
+  /** The wires drawn now, aged by the page's clock, in Live's words. */
+  wires: readonly LiveWireIn<LiveEnd>[];
   now: number;
-  /** A group's records, as read for its card; absent or null until read. */
+  /** How Hive is set, for its own details. */
+  set?: HiveSet;
+  /** A group's records, as read for its details; absent or null until read. */
   tools?: readonly ActivityEntry[] | null;
   detail?: WorkspaceHiveDetail | null;
   review?: readonly HiveLogLine[] | null;
@@ -144,73 +95,26 @@ export interface LiveCardInput {
   classification?: IssueRecord | null;
 }
 
-/** The lines a card shows of what was said. */
-const LINES = 5;
 const STATIONS = ['write', 'check', 'review', 'land'] as const;
-const STATION_NAMES: Record<LiveStation, string> = {
-  write: 'Write',
-  check: 'Check',
-  review: 'Review',
-  land: 'Land',
-  request: 'Request',
-};
-/** Who speaks for a station. */
-const WHO: Record<LiveStation, string> = {
-  write: 'the writer',
-  check: 'the check',
-  review: 'the reviewer',
-  land: 'the landing',
-  request: 'the request',
-};
-const PARTICIPANT_NAMES: Record<LiveShared, string> = {
-  watch: 'Label watch',
-  issues: 'Issue queue',
-  classifier: 'Classifier',
-  alpha: 'Alpha Ceph',
-  hive: 'Hive',
-  limits: 'Limits',
-  'merge-queue': 'Merge queue',
-  main: 'main',
-  forge: 'Forge',
-};
-export const WIRE_TONES: Record<LiveWire['tone'], LiveTone> = {
-  run: 'run',
-  ok: 'ok',
-  fail: 'fail',
-  you: 'you',
-  info: 'info',
-  idle: 'idle',
-};
 
-const two = (n: number) => String(n).padStart(2, '0');
-/** A time of day with its seconds, local: "15:17:16". */
-export function timeOfDay(at: string | number): string {
-  const d = new Date(typeof at === 'number' ? at : Date.parse(at));
-  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
-}
 const short = (sha: string) => sha.slice(0, 7);
-/** "1st", "2nd", "11th". */
-const ordinal = (n: number) =>
-  n % 100 >= 11 && n % 100 <= 13 ? `${n}th` : `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+/** A list's words where the pages it comes from set a dot between them. */
+const commas = (text: string) => text.replaceAll(' · ', ', ');
+const facts = (...pairs: (readonly [string, string] | false | undefined)[]) =>
+  pairs.flatMap((pair) => (pair ? [{ name: pair[0], value: pair[1] }] : []));
 /** A command's time as the check's facts say it: "0.16 s" under a second, else a clock. */
 const checkTime = (ms: number) => (ms < 1000 ? `${(ms / 1000).toFixed(2)} s` : clockWords(ms));
-/** A command's or a quote's longest shown: the card is 440 px wide, a line at most three. */
-const WORDS = 140;
+/** A quote's or a summary's longest shown: the Run tab has it whole. */
 const QUOTE = 280;
-/** `text` cut to `most` characters, "…" after it. */
-const cut = (text: string, most: number) =>
-  text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text;
-/** A text's first line, "…" after it when more follow; cut to a line's room. */
-function firstLine(text: string): string {
-  const lines = text.trim().split('\n');
-  return cut(lines.length > 1 ? `${lines[0]!.trimEnd()} …` : (lines[0] ?? ''), WORDS);
-}
+const cut = (text: string) =>
+  text.length > QUOTE ? `${text.slice(0, QUOTE - 1).trimEnd()}…` : text;
 
 /** The workspace of a group, when it has one. */
 const workspaceOf = (input: Pick<LiveCardInput, 'workspaces'>, key: string) =>
   input.workspaces.find((w) => w.branch === key && w.hive);
 
-/** The station a group's card speaks for: the one picked, else the one acting, else its step's. */
+/** The step a group's details speak for: the one picked, else the one acting, else where it is. */
 function shownStation(
   pick: Extract<LivePick, { kind: 'group' }>,
   words: LiveGroupWords | undefined,
@@ -229,9 +133,9 @@ function reviewLog(hive: WorkspaceHive, detail: WorkspaceHiveDetail | null | und
 }
 
 /**
- * What the card reads for `input.pick`: a group's branch, its activity when the writer's lines show,
- * its review's log when the reviewer's do (`detail`, once read, names an ended review's); Hive's
- * detail is read for every group with a workspace. Null: nothing to read.
+ * What the details read for `input.pick`: a group's branch, its activity when the writer's lines
+ * show, its review's log when the reviewer's do (`detail`, once read, names an ended review's);
+ * Hive's detail is read for every group with a workspace. Null: nothing to read.
  */
 export function liveCardReads(
   input: Pick<LiveCardInput, 'pick' | 'workspaces' | 'groupWords'>,
@@ -247,7 +151,7 @@ export function liveCardReads(
 }
 
 /**
- * The issue whose classification the card reads: a forming group's, while it is picked (V112e,
+ * The issue whose classification the details read: a forming group's, while it is picked (V112e,
  * decision 1184); null for anything else.
  */
 export function liveFormingRead(
@@ -258,7 +162,7 @@ export function liveFormingRead(
   return input.groups.find((g) => g.key === pick.key && g.forming)?.issue ?? null;
 }
 
-/** The card: see the file's head. */
+/** The details: see the file's head. */
 export function liveCard(input: LiveCardInput): LiveCard {
   const { pick } = input;
   if (pick.kind === 'participant') return participantCard(input, pick.name);
@@ -272,88 +176,65 @@ export function liveCard(input: LiveCardInput): LiveCard {
 
 // ---------- A group ----------
 
-/** A workspace's jumps: its terminal and Run tab, its issue here and on the forge, its request. */
-function groupJumps(workspace: WorkspaceSummary, hive: WorkspaceHive): LiveJump[] {
+/**
+ * A workspace's terminal and Run tab, its issue here and on the forge, its request; first and filled,
+ * what the person is to do: its request while it waits for their merge, its Run tab once it stopped.
+ */
+function groupJumps(
+  workspace: WorkspaceSummary,
+  hive: WorkspaceHive,
+  tone: LiveTone | undefined,
+): LiveJump[] {
+  const { branch, issue } = workspace;
+  const { request } = hive;
   const jumps: LiveJump[] = [
-    { kind: 'terminal', label: 'Terminal', href: liveJumpHref(workspace.branch, 'terminal') },
-    { kind: 'run', label: 'Run tab', href: liveJumpHref(workspace.branch, 'run') },
+    {
+      kind: 'terminal',
+      label: 'Open Terminal',
+      href: liveJumpHref(branch, 'terminal'),
+      keys: '↵',
+    },
+    { kind: 'run', label: 'Run', href: liveJumpHref(branch, 'run'), keys: 'r' },
   ];
-  const issue = workspace.issue;
   if (issue) {
-    jumps.push({
-      kind: 'issue',
-      label: `Issue #${issue.number}`,
-      href: `/issues?number=${issue.number}`,
-    });
-    const forge = issue.forge === 'gitlab' ? 'GitLab' : 'GitHub';
-    jumps.push({ kind: 'forge', label: `Issue on ${forge}`, href: issue.url, external: true });
+    jumps.push(...issueJumps(issue.number, issue.forge, issue.url, !request));
   }
-  const request = hive.request;
   if (request) {
-    const sign = request.forge === 'gitlab' ? '!' : '#';
+    const kind = request.forge === 'gitlab' ? 'Merge Request !' : 'Pull Request #';
     jumps.push({
       kind: 'request',
-      label: `${requestKind(request)} ${sign}${request.number}`,
+      label: `${kind}${request.number}`,
       href: request.url,
       external: true,
+      keys: '⇧O',
     });
   }
-  return jumps;
+  const next =
+    tone === 'you'
+      ? jumps.find((jump) => jump.kind === 'request')
+      : tone === 'fail'
+        ? jumps.find((jump) => jump.kind === 'run')
+        : undefined;
+  return next ? [{ ...next, next: true }, ...jumps.filter((jump) => jump !== next)] : jumps;
 }
 
-/** How a writer's call ended, at its line's end; running while its writer works on it. */
-function callEnd(
-  start: ActivityEntry,
-  end: ActivityEntry | undefined,
-  running: boolean,
-): LiveSaid['end'] {
-  if (!end) return running ? { words: 'running', tone: 'run' } : undefined;
-  if (end.interrupted) return { words: 'interrupted', tone: 'idle' };
-  if (end.failed) {
-    return { words: end.exit !== undefined ? `exit ${end.exit}` : 'failed', tone: 'fail' };
-  }
-  if (EDIT_TOOLS.has(start.tool)) {
-    const parts = [end.added ? `+${end.added}` : '', end.removed ? `−${end.removed}` : ''].filter(
-      Boolean,
-    );
-    return parts.length ? { words: parts.join(' '), tone: 'idle' } : undefined;
-  }
-  if (!COMMAND_TOOLS.has(start.tool)) return undefined;
-  if (end.background) return { words: 'in the background', tone: 'idle' };
-  const counts = end.output ? testCounts(end.output) : null;
-  if (counts) return { words: countsText(counts), tone: counts.failed ? 'fail' : 'ok' };
-  return end.ms !== undefined ? { words: durationText(end.ms), tone: 'idle' } : undefined;
-}
-
-/** A call's words: the agent's own for it, else its command's first line, its path, its subject. */
-function callWords(start: ActivityEntry, worktree: string): string {
-  if (start.about) return start.about;
-  if (COMMAND_TOOLS.has(start.tool)) {
-    return firstLine(shownCommand(start.input ?? start.subject ?? '', worktree));
-  }
-  if (start.task?.subject) return start.task.subject;
-  return start.subject ? shortPath(start.subject, worktree) : '';
-}
-
-/** The writer's last calls from its activity, oldest first. */
-function writerLines(workspace: WorkspaceSummary, tools: readonly ActivityEntry[]): LiveSaid[] {
-  const ends = new Map<string, ActivityEntry>();
-  const starts: ActivityEntry[] = [];
-  for (const entry of tools) {
-    if (entry.phase === 'start') starts.push(entry);
-    else ends.set(entry.id, entry);
-  }
-  const shown = starts.slice(-LINES);
-  const working = workspace.agent.state === 'working';
-  return shown.map((start, i) => {
-    const end = callEnd(start, ends.get(start.id), working && i === shown.length - 1);
-    return {
-      at: timeOfDay(start.at),
-      tool: start.tool,
-      words: callWords(start, workspace.worktree.path),
-      ...(end ? { end } : {}),
-    };
-  });
+/** An issue here and on its forge; `O` opens the forge's unless a request has it. */
+function issueJumps(
+  number: number,
+  forge: 'github' | 'gitlab',
+  url: string,
+  key: boolean,
+): LiveJump[] {
+  return [
+    { kind: 'issue', label: `Issue #${number}`, href: `/issues?number=${number}`, keys: 'o' },
+    {
+      kind: 'forge',
+      label: `Issue on ${forge === 'gitlab' ? 'GitLab' : 'GitHub'}`,
+      href: url,
+      external: true,
+      ...(key ? { keys: '⇧O' } : {}),
+    },
+  ];
 }
 
 /** A rerun's title: its test's name, the last part of its path through the suites. */
@@ -364,66 +245,56 @@ const isAnswer = (text: string) => /^\s*[{`]/.test(text);
 /** The reviewer's lines from its review's log: its calls and their results, its words, its steps. */
 function reviewerLines(log: readonly HiveLogLine[]): LiveSaid[] {
   const lines: LiveSaid[] = [];
-  let open: LiveSaid | null = null;
+  let open: { line: LiveSaid; rerun?: true } | null = null;
   let saying = false;
+  const start = (line: LiveSaid, rerun = false) => {
+    lines.push(line);
+    open = { line, ...(rerun ? { rerun: true } : {}) };
+  };
+  const end = (how: (rerun: boolean) => LiveSaid['end']) => {
+    const ended = open && !open.line.end ? how(open.rerun === true) : undefined;
+    if (open && ended) open.line.end = ended;
+    open = null;
+  };
   for (const line of log) {
+    const at = new Date(line.at).toISOString();
     if ('step' in line) {
       saying = false;
       open = null;
-      if (line.step === 'install' || line.step === 'rerun' || line.step === 'check') {
-        const tool =
-          line.step === 'install' ? 'Install' : line.step === 'rerun' ? 'Rerun' : 'Check';
-        open = {
-          at: timeOfDay(line.at),
-          tool,
-          words: line.step === 'rerun' ? testName(line.title) : line.title,
-        };
-        lines.push(open);
-      }
-      continue;
-    }
-    if ('end' in line) {
-      if (open && !open.end) {
-        const { ok, ms } = line.end;
-        open.end =
-          open.tool === 'Rerun'
-            ? { words: ok ? 'passes' : 'fails', tone: ok ? 'ok' : 'fail' }
-            : { words: durationText(ms), tone: ok ? 'ok' : 'fail' };
-      }
-      open = null;
+      if (line.step === 'rerun') start({ at, words: `Reran ${testName(line.title)}` }, true);
+      else if (line.step === 'install' || line.step === 'check')
+        start({ at, words: `Ran ${line.title}` });
+    } else if ('end' in line) {
+      const { ok, ms } = line.end;
+      end((rerun) => ({
+        words: rerun ? (ok ? 'passed' : 'failed') : durationText(ms),
+        tone: ok ? (rerun ? 'ok' : 'idle') : 'fail',
+      }));
       saying = false;
-      continue;
-    }
-    if (!('agent' in line)) continue;
-    const event: MergeAgentEvent = line.agent;
-    if ('say' in event) {
-      const last = lines.at(-1);
-      if (saying && last?.quote) last.words += event.say;
-      else if (!isAnswer(event.say)) {
-        lines.push({ at: timeOfDay(line.at), words: event.say, quote: true });
-        saying = true;
+    } else if ('agent' in line) {
+      const event: MergeAgentEvent = line.agent;
+      if ('say' in event) {
+        const last = lines.at(-1);
+        if (saying && last?.quote) last.words += event.say;
+        else if (!isAnswer(event.say)) {
+          lines.push({ at, words: event.say, quote: true });
+          saying = true;
+        }
         continue;
       }
-      continue;
-    }
-    saying = false;
-    if ('tool' in event) {
-      open = {
-        at: timeOfDay(line.at),
-        tool: event.tool,
-        words: firstLine(shownCommand(event.input, '')),
-      };
-      lines.push(open);
-    } else if ('result' in event) {
-      if (open && !open.end) open.end = { words: event.result, tone: 'idle' };
-      open = null;
-    } else if ('note' in event) {
-      open = { at: timeOfDay(line.at), words: event.note };
-      lines.push(open);
+      saying = false;
+      if ('tool' in event) {
+        const subject = firstLine(shownCommand(event.input, ''));
+        start({ at, words: callDone({ tool: event.tool, subject }, '') });
+      } else if ('result' in event) {
+        end(() => ({ words: event.result, tone: 'idle' }));
+      } else if ('note' in event) {
+        start({ at, words: event.note });
+      }
     }
   }
-  for (const line of lines) if (line.quote) line.words = cut(line.words.trim(), QUOTE);
-  return lines.slice(-LINES);
+  for (const line of lines) if (line.quote) line.words = cut(line.words.trim());
+  return lines.slice(-CALLS).reverse();
 }
 
 /** A check's commands: running now, else the last check's, each with how it ran and its time. */
@@ -438,43 +309,28 @@ export function checkLines(
       const done = live.done[i];
       // A command ended says its own time, as the check's facts do ("0.16 s"); the rest the Run tab's.
       const time = done ? checkTime(done.ms) : step.time;
-      const tone: LiveTone =
-        step.mark === 'passed'
-          ? 'ok'
-          : step.mark === 'failed'
-            ? 'fail'
-            : step.mark === 'running'
-              ? 'run'
-              : 'idle';
+      const tone = step.mark === 'failed' ? 'fail' : step.mark === 'running' ? 'run' : 'idle';
       return {
         mark: step.mark,
         words: step.command,
         ...(time ? { end: { words: time, tone } } : {}),
       };
     });
-    return { lines, ...(hive.pushed ? { end: `on ${short(hive.pushed.sha)}` } : {}) };
+    return { lines, ...(hive.pushed ? { end: `On ${short(hive.pushed.sha)}` } : {}) };
   }
   const check = detail?.checks.at(-1) ?? hive.check;
   if (!check) return { lines: [] };
-  const end = `on ${short(check.at)}`;
+  const end = `On ${short(check.at)}`;
   const steps = check.steps ?? [];
+  const how = (ok: boolean, ms: number): Pick<LiveSaid, 'mark' | 'end'> => ({
+    mark: ok ? 'passed' : 'failed',
+    end: { words: checkTime(ms), tone: ok ? 'idle' : 'fail' },
+  });
   if (steps.length === 0) {
-    return {
-      lines: [
-        {
-          mark: check.ok ? 'passed' : 'failed',
-          words: check.ok ? 'passed' : `failed${check.failed ? `: ${check.failed}` : ''}`,
-          end: { words: checkTime(check.ms), tone: check.ok ? 'ok' : 'fail' },
-        },
-      ],
-      end,
-    };
+    const words = check.ok ? 'Passed' : `Failed${check.failed ? `: ${check.failed}` : ''}`;
+    return { lines: [{ words, ...how(check.ok, check.ms) }], end };
   }
-  const ran = steps.map((step): LiveSaid => ({
-    mark: step.ok ? 'passed' : 'failed',
-    words: step.command,
-    end: { words: checkTime(step.ms), tone: step.ok ? 'ok' : 'fail' },
-  }));
+  const ran = steps.map((step): LiveSaid => ({ words: step.command, ...how(step.ok, step.ms) }));
   const rest = (check.commands ?? [])
     .slice(steps.length)
     .map((command): LiveSaid => ({ mark: 'waiting', words: command }));
@@ -482,111 +338,92 @@ export function checkLines(
 }
 
 /** A landing's lines: each one queued, and how it ended. */
-export function landLines(
+function landLines(
   hive: WorkspaceHive,
   detail: WorkspaceHiveDetail | null | undefined,
 ): LiveSaid[] {
   const landings = detail?.landings ?? (hive.landing ? [hive.landing] : []);
-  const lines: LiveSaid[] = [];
-  for (const landing of landings) {
-    if (landing.via !== 'request') {
-      lines.push({ at: timeOfDay(landing.queued), words: `Queued to land in ${landing.into}` });
-    }
-    if (landing.outcome && landing.ended) {
-      // A landing that did not land says how it ended at its line's end, in red.
-      const failed = landing.outcome !== 'landed';
-      lines.push({
-        at: timeOfDay(landing.ended),
-        words: landingOutcome(landing, hive.request),
-        ...(failed ? { end: { words: landing.outcome.replaceAll('-', ' '), tone: 'fail' } } : {}),
-      });
-    }
-  }
-  return lines.slice(-LINES);
+  return landings
+    .flatMap((landing): LiveSaid[] => [
+      ...(landing.via !== 'request'
+        ? [{ at: landing.queued, icon: 'queued' as const, words: 'Joined the merge queue' }]
+        : []),
+      ...(landing.outcome && landing.ended
+        ? [
+            {
+              at: landing.ended,
+              icon: landing.outcome === 'landed' ? ('merge' as const) : ('stopped' as const),
+              words: commas(landingOutcome(landing, hive.request)),
+            },
+          ]
+        : []),
+    ])
+    .slice(-CALLS)
+    .reverse();
 }
 
-/** A request's lines: opened, its state as last read, Symbiote's review on it, its pull. */
-export function requestLines(hive: WorkspaceHive): LiveSaid[] {
-  const request = hive.request;
-  if (!request) return [];
-  const sign = request.forge === 'gitlab' ? '!' : '#';
-  const state = requestState(request);
-  const lines: LiveSaid[] = [
-    {
-      at: timeOfDay(request.opened),
-      words: `Opened ${requestKind(request).toLowerCase()} ${sign}${request.number}`,
-    },
-  ];
-  if (request.read) {
-    lines.push({
-      at: timeOfDay(request.read),
-      words: state.text,
-      end: {
-        words: request.error ? 'not read' : 'read',
-        tone: state.tone === 'ok' ? 'ok' : state.tone === 'bad' ? 'fail' : 'you',
-      },
-    });
-  }
-  lines.push({ words: reviewWords(request) });
-  if (request.pulled) {
-    lines.push({
-      at: timeOfDay(request.pulled.at),
-      words: request.pulled.ok
-        ? `${request.into} brought up to the forge’s`
-        : `${request.into} not brought up: ${request.pulled.error ?? ''}`,
-    });
-  }
-  return lines.slice(-LINES);
+/** A request: its state as last read, Symbiote's review on it, its pull. */
+function requestSection(request: NonNullable<WorkspaceHive['request']>): Section {
+  const { pulled, read, error } = request;
+  return {
+    kind: 'facts',
+    label: requestKind(request),
+    facts: facts(
+      ['State', requestState(request).text],
+      ['Opened', timeOfDay(request.opened)],
+      read !== undefined && ['Last read', `${timeOfDay(read)}${error ? ', not since' : ''}`],
+      ['Review', sentence(reviewWords(request).replace(/^Symbiote’s review: /, ''))],
+      pulled && [
+        request.into,
+        pulled.ok
+          ? `Brought up to the forge’s at ${timeOfDay(pulled.at)}`
+          : `Not brought up: ${pulled.error ?? ''}`,
+      ],
+    ),
+  };
 }
 
-/** What the shown station said last. */
+/** What the step shown said last. */
 function stationSection(
   input: LiveCardInput,
   workspace: WorkspaceSummary,
   hive: WorkspaceHive,
   station: LiveStation,
   acting: boolean,
-): LiveCardSection {
-  const label = `${acting ? 'Now' : 'Last'} · ${WHO[station]}`;
+): Section {
   const { detail, now } = input;
   switch (station) {
-    case 'write': {
-      const model = modelWords(workspace);
+    case 'write':
       return {
         kind: 'said',
-        label,
-        ...(model ? { end: model } : {}),
-        lines: input.tools ? writerLines(workspace, input.tools) : [],
-        ...(acting && workspace.activity?.since ? { since: workspace.activity.since } : {}),
-        none:
-          input.tools === undefined || input.tools === null
-            ? 'Reading its activity'
-            : 'No call recorded yet',
+        label: acting ? 'This turn' : 'The writer’s last calls',
+        lines: input.tools
+          ? callLines(input.tools, {
+              worktree: workspace.worktree.path,
+              working: workspace.agent.state === 'working',
+            })
+          : [],
+        none: input.tools ? 'No call yet' : 'Reading its calls',
       };
-    }
     case 'check': {
       const { lines, end } = checkLines(hive, detail, now);
       return {
         kind: 'said',
-        label,
+        label: 'Check',
         ...(end ? { end } : {}),
         lines,
-        ...(hive.live?.kind === 'check' ? { since: hive.live.started } : {}),
         none: 'No check yet',
       };
     }
     case 'review': {
       const running = hive.live?.kind === 'review';
       const last = running ? undefined : detail?.reviews.at(-1);
-      const verdict = last ? `Round ${last.round}: ${verdictWords(last).text}` : undefined;
       return {
         kind: 'said',
-        label,
-        ...(verdict ? { end: verdict } : {}),
-        // Its summary, cut to a few lines: the Run tab has it whole.
-        ...(last?.summary ? { lead: cut(last.summary, QUOTE) } : {}),
+        label: 'Review',
+        ...(last ? { end: `Round ${last.round}` } : {}),
+        ...(last?.summary ? { lead: cut(last.summary) } : {}),
         lines: input.review ? reviewerLines(input.review) : [],
-        ...(running && hive.live ? { since: hive.live.started } : {}),
         none:
           input.review === null || (running && input.review === undefined)
             ? 'Reading its log'
@@ -594,30 +431,52 @@ function stationSection(
       };
     }
     case 'land':
-      return { kind: 'said', label, lines: landLines(hive, detail), none: 'Not landing yet' };
+      return {
+        kind: 'said',
+        label: 'Landing',
+        lines: landLines(hive, detail),
+        none: 'Not landing yet',
+      };
     case 'request':
-      return { kind: 'said', label, lines: requestLines(hive), none: 'No request yet' };
+      return hive.request
+        ? requestSection(hive.request)
+        : { kind: 'said', label: 'Request', lines: [], none: 'No request yet' };
   }
 }
 
-/** Each round's review, its verdict, time and cost; the round reviewed now. */
-function roundsSection(hive: WorkspaceHive, detail: WorkspaceHiveDetail): LiveCardSection {
+/** Each round's review that ended: its verdict, its time and what it cost, the newest first. */
+function roundsRows(detail: WorkspaceHiveDetail): Row[] {
   const run = detail.run ?? 1;
-  const rows: LiveCardRow[] = detail.reviews
+  return detail.reviews
     .filter((r) => (r.run ?? 1) === run)
-    .map((r) => {
-      const verdict = verdictWords(r);
+    .map((r): Row => {
+      const { text, tone } = verdictWords(r);
       return {
-        tone: verdict.tone === 'ok' ? 'ok' : verdict.tone === 'bad' ? 'fail' : 'idle',
-        words: `Round ${r.round}: ${verdict.text}`,
-        end: [durationWords(r.ms), r.cost !== undefined ? costWords(r.cost) : '']
-          .filter(Boolean)
-          .join(' · '),
+        tone: tone === 'ok' ? 'ok' : tone === 'bad' ? 'fail' : 'idle',
+        words: `Round ${r.round}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`,
+        end: [durationWords(r.ms), ...(r.cost !== undefined ? [costWords(r.cost)] : [])].join(', '),
       };
-    });
-  if (hive.live?.kind === 'review')
-    rows.push({ tone: 'run', words: `Round ${hive.round}: reviewing` });
-  return { kind: 'rows', label: 'Rounds', end: `round ${hive.round} of ${hive.rounds}`, rows };
+    })
+    .reverse();
+}
+
+/** What a workspace spent, of its budget: its writer and its reviews. */
+function spendSection(spend: HiveSpend): Section {
+  const { budget, reviewed, reviews, total, writer } = spend;
+  return {
+    kind: 'facts',
+    label: 'Spend',
+    facts: facts(
+      ['Spent', `${costWords(total)}${budget !== undefined ? ` of ${moneyWords(budget)}` : ''}`],
+      ['Writer', writer === undefined ? 'Not read' : costWords(writer)],
+      [
+        'Reviews',
+        reviewed === 0
+          ? 'None yet'
+          : `${costWords(reviews)}, ${reviewed === 1 ? 'one review' : plural(reviewed, 'review')}`,
+      ],
+    ),
+  };
 }
 
 function groupCard(
@@ -626,151 +485,104 @@ function groupCard(
   workspace: WorkspaceSummary,
   hive: WorkspaceHive,
 ): LiveCard {
+  const { detail } = input;
   const words = input.groupWords[pick.key];
   const station = shownStation(pick, words, hive);
-  const acting = words?.acting === station;
-  const model = modelWords(workspace);
-  const writer = [workspace.agent.kind ? AGENT_NAMES[workspace.agent.kind] : undefined, model]
-    .filter(Boolean)
-    .join(' · ');
-  const stations: LiveStation[] = [...STATIONS, ...(hive.request ? ['request' as const] : [])];
-  const sections: LiveCardSection[] = [
-    stationSection(input, workspace, hive, station, acting),
-    {
-      kind: 'loop',
-      label: 'The loop',
-      ...(words?.round ? { end: words.round.words } : {}),
-      rows: stations.map((name) => {
-        const said = words?.stations[name];
-        return {
-          station: name,
-          name: STATION_NAMES[name],
-          state: said?.state ?? 'todo',
-          ...(said?.fact ? { fact: said.fact } : {}),
-          ...(said?.since ? { since: said.since } : {}),
-          shown: name === station,
-        };
-      }),
-    },
+  const since = words?.live?.since;
+  // Why it stands still, whole, where its card's foot had less room for it.
+  const why = whyWords(workspace, input.now);
+  const rounds = detail ? roundsRows(detail) : [];
+  const agent = [
+    ...agentFacts(workspace, { nucleus: 'Alpha Ceph' }),
+    ...(detail ? hiveFacts(detail) : []),
   ];
-  const detail = input.detail;
-  if (detail) {
-    sections.push(roundsSection(hive, detail));
-    if (detail.spend) {
-      sections.push({
-        kind: 'facts',
-        label: 'Spend',
-        end:
-          detail.spend.budget !== undefined
-            ? `${costWords(detail.spend.total)} of ${costWords(detail.spend.budget)}`
-            : costWords(detail.spend.total),
-        facts: [],
-        words: spendWords(detail.spend),
-      });
-    }
-  }
   return {
-    head: {
-      word: words?.status.word ?? 'Hive',
-      tone: words?.status.tone ?? 'idle',
-      ...(words?.round ? { more: words.round.words } : {}),
-    },
     title: workspaceName(workspace),
     branch: workspace.branch,
-    facts: [
-      ...(workspace.from ? [`from ${workspace.from}`] : []),
-      `started ${clockOf(workspace.created)}${workspace.via === 'nucleus' ? ' by Alpha Ceph' : ''}`,
-      ...(writer ? [writer] : []),
+    state: {
+      ...(words?.status ?? { word: 'Hive', tone: 'idle' }),
+      ...(words?.look === 'stopped' ? { stopped: true as const } : {}),
+      ...(since ? { since } : {}),
+    },
+    ...(why ? { about: why } : {}),
+    jumps: groupJumps(workspace, hive, words?.status.tone),
+    sections: [
+      {
+        kind: 'steps',
+        label: 'Progress',
+        ...(words?.round ? { end: words.round } : {}),
+        steps: [...STATIONS, ...(hive.request ? ['request' as const] : [])].map((name) => {
+          const said = words?.stations[name];
+          return {
+            name: STATION_NAMES[name],
+            state: said?.state ?? 'todo',
+            ...(said?.fact ? { end: said.fact } : {}),
+            shown: name === station,
+            pick: { kind: 'group', key: pick.key, station: name },
+          };
+        }),
+      },
+      stationSection(input, workspace, hive, station, words?.acting === station),
+      handOffs(
+        input.wires.filter((w) => w.group?.branch === workspace.branch),
+        endNames(input.participants),
+        false,
+      ),
+      ...(rounds.length ? [{ kind: 'rows' as const, label: 'Rounds', rows: rounds }] : []),
+      ...(detail?.spend ? [spendSection(detail.spend)] : []),
+      {
+        kind: 'facts',
+        label: 'Agent',
+        facts: agent.map(({ name, value }) => ({ name, value })),
+      },
     ],
-    jumps: groupJumps(workspace, hive),
-    sections,
   };
 }
 
 // ---------- A forming group ----------
 
-/** A wire's line: when, its words, its ends; the group it concerns, unless the card is that group's. */
-export function wireLine(wire: LiveWire, group = true): LiveSaid {
-  const of = wire.group?.branch ?? (wire.group?.issue !== undefined ? `#${wire.group.issue}` : '');
-  return {
-    at: timeOfDay(wire.at),
-    words: wire.words,
-    icon: wire.icon,
-    tone: WIRE_TONES[wire.tone],
-    ends: `${endName(wire.from)} → ${endName(wire.to)}`,
-    ...(group && of ? { group: of } : {}),
-    ...(wire.holds ? { end: { words: 'holds', tone: WIRE_TONES[wire.tone] } } : {}),
-  };
-}
-export const endName = (end: LiveWire['from']) =>
-  end in STATION_NAMES ? STATION_NAMES[end as LiveStation] : PARTICIPANT_NAMES[end as LiveShared];
-
-/** The newest wires among `wires`, oldest first. */
-const lastWires = (wires: readonly LiveWire[], group = true) =>
-  [...wires]
-    .sort((a, b) => a.at.localeCompare(b.at))
-    .slice(-LINES)
-    .map((w) => wireLine(w, group));
-
 function formingCard(input: LiveCardInput, key: string): LiveCard {
   const words = input.groupWords[key];
-  const group = input.groups.find((g) => g.key === key);
-  const number = group?.issue;
+  const number = input.groups.find((g) => g.key === key)?.issue;
   const entry = input.hive?.queue?.entries.find((e) => e.number === number);
-  const sections: LiveCardSection[] = [
-    {
-      kind: 'rows',
-      label: 'Its place',
-      rows: words?.live
-        ? [{ tone: words.live.tone, words: words.live.words }]
-        : [{ tone: 'idle', words: 'Not in the queue' }],
-    },
-  ];
   const record = input.classification;
-  if (record) {
-    sections.push(...classifierSections(record));
-  } else if (entry) {
-    sections.push({
-      kind: 'facts',
-      label: 'The classifier',
-      facts: [
-        { name: 'Runs', value: String(entry.classifications) },
-        { name: 'Cost', value: costWords(entry.cost) },
-      ],
-    });
-  }
-  const said = input.wires.filter((w) => number !== undefined && w.group?.issue === number);
-  sections.push({
-    kind: 'said',
-    label: 'What was said',
-    lines: lastWires(said, false),
-    none: 'Nothing in the last minute',
-  });
   return {
-    head: {
-      word: words?.status.word ?? 'Forming',
-      tone: words?.status.tone ?? 'idle',
-      ...(entry ? { more: `${ordinal(entry.place)} in the issue queue` } : {}),
-    },
     title: words?.title ?? `#${number ?? '?'}`,
-    facts: words ? [words.sub] : [],
+    state: words?.status ?? { word: 'Forming', tone: 'idle' },
     jumps:
-      number !== undefined
-        ? [
-            { kind: 'issue', label: `Issue #${number}`, href: `/issues?number=${number}` },
-            ...(record
-              ? [
-                  {
-                    kind: 'forge' as const,
-                    label: `Issue on ${record.forge.kind === 'gitlab' ? 'GitLab' : 'GitHub'}`,
-                    href: record.url,
-                    external: true as const,
-                  },
-                ]
-              : []),
-          ]
-        : [],
-    sections,
+      number === undefined
+        ? []
+        : record
+          ? issueJumps(number, record.forge.kind, record.url, true)
+          : issueJumps(number, 'github', '', true).slice(0, 1),
+    sections: [
+      {
+        kind: 'facts',
+        label: 'In the issue queue',
+        ...(entry ? { end: ordinal(entry.place) } : {}),
+        facts: entry ? facts(['Labelled', `${timeOfDay(entry.labelledAt)}, by ${entry.by}`]) : [],
+        words: words?.live?.words ?? 'Not in the queue',
+      },
+      ...(record
+        ? classifierSections(record)
+        : entry
+          ? [
+              {
+                kind: 'facts' as const,
+                label: 'Classifier',
+                facts: facts(
+                  ['Runs', String(entry.classifications)],
+                  ['Cost', costWords(entry.cost)],
+                ),
+              },
+            ]
+          : []),
+      handOffs(
+        input.wires.filter((w) => number !== undefined && w.group?.issue === number),
+        endNames(input.participants),
+        false,
+      ),
+    ],
   };
 }
 
@@ -786,202 +598,229 @@ function decisionWords(record: IssueRecord): string {
 const runTime = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : durationWords(ms));
 
 /** What the classifier decided and why, and the brief its take starts with (decision 1184). */
-function classifierSections(record: IssueRecord): LiveCardSection[] {
-  const answer = record.answer;
-  const writer =
-    record.decision === 'take' && answer
-      ? [{ name: 'Writer', value: [modelName(answer.model), answer.effort].join(' · ') }]
-      : [];
-  const sections: LiveCardSection[] = [
+function classifierSections(record: IssueRecord): Section[] {
+  const { answer, brief, run } = record;
+  return [
     {
       kind: 'facts',
-      label: 'The classifier',
-      end: `${runTime(record.run.ms)} · ${costWords(record.run.cost)}`,
-      facts: [{ name: 'Decision', value: decisionWords(record) }, ...writer],
+      label: 'Classifier',
+      facts: facts(
+        ['Decision', decisionWords(record)],
+        record.decision === 'take' &&
+          answer && ['Writer', `${modelName(answer.model)}, ${answer.effort}`],
+        ['Took', `${runTime(run.ms)}, ${costWords(run.cost)}`],
+      ),
       ...(answer?.reasons.length ? { words: answer.reasons.join(' ') } : {}),
     },
+    ...(brief ? [{ kind: 'text' as const, label: 'The brief it starts with', text: brief }] : []),
   ];
-  if (record.brief) {
-    sections.push({
-      kind: 'text',
-      label: 'The brief it starts with',
-      end: 'in place of the issue’s text',
-      text: record.brief,
-    });
-  }
-  return sections;
 }
 
 // ---------- A participant ----------
 
-const PAGES: Partial<Record<LiveShared, LiveJump>> = {
-  watch: { kind: 'page', label: 'Issues', href: '/issues' },
-  issues: { kind: 'page', label: 'Issues', href: '/issues' },
-  classifier: { kind: 'page', label: 'Issues', href: '/issues' },
-  alpha: { kind: 'page', label: 'Nucleus', href: '/nucleus' },
-  limits: { kind: 'page', label: 'Hive mode settings', href: '/settings?prompt=hive-mode' },
-  main: { kind: 'page', label: 'Git', href: '/git' },
+const HIVE_SETTINGS: LiveJump = {
+  kind: 'page',
+  label: 'Hive Settings',
+  href: '/settings?prompt=hive-mode',
 };
+const ISSUES_PAGE: LiveJump = { kind: 'page', label: 'Open Issues', href: '/issues' };
 
-/** A participant's state's tone: the newest relation that holds at it; a message says nothing of it. */
-function participantTone(input: LiveCardInput, name: LiveShared): LiveTone {
-  const holds = input.wires.filter((w) => w.holds && (w.from === name || w.to === name));
-  const newest = [...holds].sort((a, b) => a.at.localeCompare(b.at)).at(-1);
-  return newest ? WIRE_TONES[newest.tone] : 'idle';
-}
-
-/** A line's first letter in capitals: a participant's first line is its state, its head's word. */
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** An issue's state in the queue, as the canvas's signs say it. */
+const QUEUE_TONES: Partial<Record<string, LiveTone>> = {
+  held: 'you',
+  spent: 'you',
+  starting: 'run',
+  classifying: 'run',
+  failed: 'fail',
+};
 
 function participantCard(input: LiveCardInput, name: Exclude<LiveShared, 'hive'>): LiveCard {
   const words = input.participants[name];
-  const sections: LiveCardSection[] = [];
-  const { hive, merges, now } = input;
-  let head: LiveCard['head'] = {
-    word: words.quiet ? 'Off' : capital(words.lines[0] ?? 'On'),
-    tone: words.quiet ? 'idle' : participantTone(input, name),
+  const { hive, now } = input;
+  const said = handOffs(
+    input.wires.filter((w) => w.from === name || w.to === name),
+    endNames(input.participants),
+  );
+  /** Its line on the canvas is its state; `tone` null: one of its sections says it. */
+  const says = (
+    tone: LiveTone | null,
+    jumps: LiveJump[],
+    sections: Section[],
+    more: Partial<LiveCard> = {},
+  ): LiveCard => ({
+    title: words.name,
+    ...(tone
+      ? { state: { word: words.line ?? words.name, tone: words.quiet ? 'idle' : tone } }
+      : {}),
+    jumps,
+    sections: [...sections, said],
+    ...more,
+  });
+  const drawn = (keep: (g: LiveGroupIn) => boolean): { pick?: LivePick } => {
+    const group = input.groups.find(keep);
+    return group ? { pick: { kind: 'group', key: group.key } } : {};
   };
-  const jumps: LiveJump[] = [];
-  const page = PAGES[name];
-  // Alpha Ceph's page by the name over its card, Nucleus only once Hive is off (decision 682).
-  if (page) jumps.push(name === 'alpha' ? { ...page, label: words.name } : page);
   switch (name) {
-    case 'limits': {
-      const limits = hive?.limits;
-      const pause = limits?.pause;
-      if (pause)
-        head = {
-          word: 'Paused',
-          tone: 'info',
-          more: pauseWords(pause, now).replace(/^Paused: /, ''),
-        };
-      const windows = limits?.usage?.windows ?? [];
-      if (windows.length) {
-        sections.push({
-          kind: 'meters',
-          label: 'Usage',
-          meters: windows.map((w) => {
-            const name = windowWords(w.minutes, w.scope);
-            const over = typeof limits?.pauseAt === 'number' && w.usedPercent >= limits.pauseAt;
-            return {
-              name: name.charAt(0).toUpperCase() + name.slice(1),
-              percent: Math.round(w.usedPercent),
-              value: `${Math.round(w.usedPercent)} %`,
-              tone: over ? 'info' : 'run',
-              ...(typeof limits?.pauseAt === 'number' ? { mark: limits.pauseAt } : {}),
-            };
-          }),
-        });
-      }
-      const held = heldRows(input);
-      if (held.length) {
-        sections.push({ kind: 'rows', label: 'Held', end: 'until usage allows', rows: held });
-      }
-      sections.push({
-        kind: 'facts',
-        label: 'Limits',
-        facts: [
-          {
-            name: 'Pauses at',
-            value:
-              typeof limits?.pauseAt === 'number' ? `${limits.pauseAt} % of a window` : 'never',
-          },
-          {
-            name: 'Budget',
-            value:
-              limits?.budget !== null && limits?.budget !== undefined
-                ? `${costWords(limits.budget)} a workspace`
-                : 'none',
-          },
-        ],
-      });
-      break;
+    case 'watch': {
+      const watch = hive?.watch;
+      return says(
+        'idle',
+        [ISSUES_PAGE],
+        watch?.on
+          ? [
+              {
+                kind: 'facts',
+                label: 'Set to',
+                facts: facts(
+                  hive?.queue?.label !== undefined && ['Label', hive.queue.label],
+                  ['Reads', `every ${watch.every} s`],
+                  watch.at !== undefined && ['Last read', timeOfDay(watch.at, true)],
+                ),
+              },
+            ]
+          : [],
+        watch?.on ? { state: { word: 'Waits for its next read', tone: 'idle' } } : {},
+      );
     }
     case 'issues': {
       const entries = hive?.queue?.entries ?? [];
-      sections.push({
-        kind: 'rows',
-        label: 'The queue',
-        ...(hive?.queue ? { end: `${hive.queue.atOnce} at once` } : {}),
-        rows: entries.map((e) => {
-          const drawn = input.groups.find((g) => g.issue === e.number);
-          return {
-            tone:
-              e.state === 'held'
-                ? 'you'
-                : e.state === 'starting' || e.state === 'classifying'
-                  ? 'run'
-                  : 'idle',
-            words: `#${e.number}${e.title ? ` ${e.title}` : ''}`,
-            end: e.state,
-            ...(drawn ? { pick: { kind: 'group' as const, key: drawn.key } } : {}),
-          };
-        }),
-      });
-      break;
-    }
-    case 'merge-queue': {
-      const open = (merges?.merges ?? []).filter(
-        (m) => m.state !== 'landed' && m.state !== 'failed',
+      return says(
+        entries.length ? null : 'idle',
+        [ISSUES_PAGE],
+        entries.length
+          ? [
+              {
+                kind: 'rows',
+                label: 'In the queue',
+                ...(hive?.queue ? { end: `${hive.queue.atOnce} at once` } : {}),
+                rows: entries.map((e) => ({
+                  tone: QUEUE_TONES[e.state] ?? 'idle',
+                  words: `#${e.number}${e.title ? ` ${e.title}` : ''}`,
+                  end: queueChip(e).word,
+                  ...drawn((g) => g.issue === e.number),
+                })),
+              },
+            ]
+          : [],
       );
-      sections.push({
-        kind: 'rows',
-        label: 'The queue',
-        rows: open.map((m) => {
-          const drawn = input.groups.find((g) => g.branch === m.branch);
-          return {
-            tone: m.state === 'queued' ? 'idle' : m.state === 'needs-you' ? 'you' : 'run',
-            words: m.branch,
-            end: m.state,
-            ...(drawn ? { pick: { kind: 'group' as const, key: drawn.key } } : {}),
-          };
-        }),
-      });
-      const merging = open.find((m) => m.state !== 'queued');
-      if (merging)
-        jumps.push({
-          kind: 'page',
-          label: 'The merge',
-          href: `/?merge=${encodeURIComponent(merging.branch)}`,
-        });
-      break;
     }
-    default:
-      if (words.lines.length > 1) {
-        sections.push({
-          kind: 'facts',
-          label: 'Now',
-          facts: words.lines.map((value, i) => ({ name: i === 0 ? 'Says' : '', value })),
-        });
-      }
+    case 'classifier': {
+      const today = hive?.queue?.today;
+      const reads = hive?.queue?.entries.some((e) => e.state === 'classifying');
+      return says(
+        reads ? 'run' : 'idle',
+        [ISSUES_PAGE],
+        today && today.classifications > 0
+          ? [{ kind: 'facts', label: 'Today', facts: facts(['Cost', costWords(today.cost)]) }]
+          : [],
+      );
+    }
+    case 'alpha':
+      // Its page by the name over its details, Nucleus only once Hive is off (decision 682).
+      return says(
+        words.line === 'Working' ? 'run' : words.line === 'Waits for you' ? 'you' : 'idle',
+        [{ kind: 'page', label: `Open ${words.name}`, href: '/nucleus' }],
+        [],
+      );
+    case 'limits': {
+      const limits = hive?.limits;
+      const { pause, pauseAt, budget } = limits ?? {};
+      const windows = limits?.usage?.windows ?? [];
+      const held = heldRows(input);
+      return says(
+        // Its usage and its budget are under it: a pause, or Hive off, is a state.
+        pause ? 'info' : words.quiet ? 'idle' : null,
+        [HIVE_SETTINGS],
+        [
+          ...(windows.length
+            ? [
+                {
+                  kind: 'meters' as const,
+                  label: 'Usage',
+                  meters: windows.map((w): LiveMeter => {
+                    const percent = Math.round(w.usedPercent);
+                    const limit = typeof pauseAt === 'number' ? pauseAt : undefined;
+                    return {
+                      name: sentence(windowWords(w.minutes, w.scope)),
+                      percent,
+                      value: `${percent} %`,
+                      ...(limit !== undefined && w.usedPercent >= limit
+                        ? { high: true as const }
+                        : {}),
+                      ...(limit !== undefined ? { mark: limit } : {}),
+                    };
+                  }),
+                },
+              ]
+            : []),
+          ...(held.length
+            ? [{ kind: 'rows' as const, label: 'Held until usage allows', rows: held }]
+            : []),
+          {
+            kind: 'facts',
+            label: 'Set to',
+            facts: facts(
+              ['Pauses at', typeof pauseAt === 'number' ? `${pauseAt} % of a window` : 'Never'],
+              ['Budget', typeof budget === 'number' ? `${moneyWords(budget)} a workspace` : 'None'],
+            ),
+          },
+        ],
+        // The meters say which window, and how much of it: until when, then.
+        pause
+          ? {
+              about:
+                pause.until && windows.length
+                  ? `Goes on ${goesOnWords(pause.until, now)}`
+                  : sentence(pauseWords(pause, now).replace(/^Paused: /, '')),
+            }
+          : {},
+      );
+    }
+    case 'merge-queue':
+      return queueCard<LivePick>({
+        merges: input.merges?.merges ?? [],
+        pick: (branch) => drawn((g) => g.branch === branch).pick,
+        said,
+      });
+    case 'main':
+      return says('idle', [{ kind: 'page', label: 'Open Git', href: '/git' }], []);
+    case 'forge': {
+      const open = input.workspaces.flatMap((w): Row[] => {
+        const request = w.hive?.request;
+        if (!request || request.state !== 'open') return [];
+        const sign = request.forge === 'gitlab' ? '!' : '#';
+        return [
+          {
+            tone: request.conflict ? 'fail' : 'you',
+            words: `${sign}${request.number} ${workspaceName(w)}`,
+            ...drawn((g) => g.branch === w.branch),
+          },
+        ];
+      });
+      return says(
+        open.length ? null : 'idle',
+        [],
+        open.length ? [{ kind: 'rows', label: 'Open requests', rows: open }] : [],
+      );
+    }
   }
-  const said = input.wires.filter((w) => w.from === name || w.to === name);
-  sections.push({
-    kind: 'said',
-    label: 'What it said last',
-    lines: lastWires(said),
-    none: 'Nothing in the last minute',
-  });
-  // Its first line is its head's (its state); the rest under its name.
-  return { head, title: words.name, facts: words.lines.slice(1), jumps, sections };
 }
 
 /**
  * What a usage pause holds (V112e, decision 1184): each group whose writer's start waits for it,
  * each issue whose start waits in the queue; from the parts, nothing read.
  */
-function heldRows(input: LiveCardInput): LiveCardRow[] {
-  const rows: LiveCardRow[] = [];
+function heldRows(input: LiveCardInput): Row[] {
+  const rows: Row[] = [];
   for (const g of input.groups) {
     const workspace = g.branch !== undefined ? workspaceOf(input, g.branch) : undefined;
     const pause = workspace?.hive?.pause;
     if (!workspace || !pause || pause.reason === 'trust' || workspace.agent.state === 'working')
       continue;
-    const title = input.groupWords[g.key]?.title ?? workspaceName(workspace);
     rows.push({
       tone: 'info',
-      words: `${title} · its writer’s start`,
-      end: timeOfDay(pause.since),
+      words: input.groupWords[g.key]?.title ?? workspaceName(workspace),
+      since: pause.since,
       pick: { kind: 'group', key: g.key },
     });
   }
@@ -990,8 +829,8 @@ function heldRows(input: LiveCardInput): LiveCardRow[] {
     const drawn = input.groups.find((g) => g.issue === entry.number);
     rows.push({
       tone: 'info',
-      words: `#${entry.number}${entry.title ? ` ${entry.title}` : ''} · its start, in the issue queue`,
-      end: timeOfDay(entry.wait.pause.since),
+      words: `#${entry.number}${entry.title ? ` ${entry.title}` : ''}`,
+      since: entry.wait.pause.since,
       ...(drawn ? { pick: { kind: 'group' as const, key: drawn.key } } : {}),
     });
   }
@@ -1002,80 +841,86 @@ function heldRows(input: LiveCardInput): LiveCardRow[] {
 
 /** Where Hive off left a group, at its row's end. */
 const OFF_STEP: Partial<Record<WorkspaceHive['step'], string>> = {
-  writing: 'writing',
-  checking: 'its check',
-  reviewing: 'its review',
-  landing: 'landing',
+  writing: 'Writing',
+  checking: 'Checking',
+  reviewing: 'Reviewing',
+  landing: 'Landing',
 };
 
 function hiveCard(input: LiveCardInput): LiveCard {
   const on = input.hive?.on !== false;
-  const rows = (keep: (words: LiveGroupWords) => boolean): LiveCardRow[] =>
-    input.groups.flatMap((g) => {
+  const rows = (
+    keep: (words: LiveGroupWords) => boolean,
+    /** What stands at a row's end, where its section does not say it. */
+    end: (key: string, words: LiveGroupWords) => Pick<Row, 'end' | 'since'> = (_, words) => ({
+      end: words.status.word,
+    }),
+  ): Row[] =>
+    input.groups.flatMap((g): Row[] => {
       const words = input.groupWords[g.key];
       if (!words || !keep(words)) return [];
       return [
         {
           tone: words.status.tone,
           words: words.title,
-          end: words.status.word,
+          ...end(g.key, words),
           pick: { kind: 'group', key: g.key },
         },
       ];
     });
-  const landed = (w: LiveGroupWords) => w.status.tone === 'ok';
-  const yours = rows((w) => w.status.tone === 'you');
-  const stopped = rows((w) => w.status.tone === 'fail');
-  const going = (w: LiveGroupWords) => !['you', 'fail'].includes(w.status.tone) && !landed(w);
-  // Forming apart from in flight, as the head counts them (V112e).
-  const flight = rows((w) => going(w) && w.look !== 'forming' && on);
-  const forming = rows((w) => going(w) && w.look === 'forming');
-  const sections: LiveCardSection[] = [];
-  if (yours.length) sections.push({ kind: 'rows', label: 'Your turn', rows: yours });
-  if (flight.length) sections.push({ kind: 'rows', label: 'In flight', rows: flight });
-  if (forming.length) sections.push({ kind: 'rows', label: 'Forming', rows: forming });
-  // Hive off (V112e, decision 1182): each group it paused, at its step.
-  const paused = on
-    ? []
-    : input.groups.flatMap((g): LiveCardRow[] => {
-        const words = input.groupWords[g.key];
-        const hive = g.branch !== undefined ? workspaceOf(input, g.branch)?.hive : undefined;
-        if (!words || words.look !== 'off' || !hive) return [];
-        return [
-          {
-            tone: 'idle',
-            words: words.title,
-            end: OFF_STEP[hive.step] ?? hive.step,
-            pick: { kind: 'group', key: g.key },
-          },
-        ];
-      });
-  if (paused.length) sections.push({ kind: 'rows', label: 'Paused by Hive off', rows: paused });
-  if (stopped.length) sections.push({ kind: 'rows', label: 'Stopped', rows: stopped });
-  const said = input.wires.filter((w) => w.from === 'hive' || w.to === 'hive');
-  sections.push({
-    kind: 'said',
-    label: 'What Hive said last',
-    lines: lastWires(said),
-    none: 'Nothing in the last minute',
-  });
-  const title = !on
-    ? 'Hive is off'
-    : yours.length
-      ? `${yours.length} wait${yours.length === 1 ? 's' : ''} for you`
-      : flight.length
-        ? `${flight.length} in flight`
-        : 'Nothing in flight';
+  const going = ({ look, status }: LiveGroupWords) =>
+    look !== 'off' && !['you', 'fail', 'ok'].includes(status.tone);
+  const yours = rows(
+    (w) => w.status.tone === 'you',
+    (_, { live }) => (live?.since ? { since: live.since } : {}),
+  );
+  // Forming apart, as the toolbar's line counts them (V112e). Not "In flight": the toolbar's "3 in
+  // flight" counts those that wait for you too.
+  const flight = rows((w) => going(w) && w.look !== 'forming');
+  const kinds: [string, Row[]][] = [
+    ['Waits for you', yours],
+    ['In progress', flight],
+    ['Forming', rows((w) => going(w) && w.look === 'forming')],
+    [
+      // Hive off (V112e, decision 1182): each group it paused, at its step.
+      'Paused',
+      rows(
+        (w) => w.look === 'off',
+        (key, words) => ({
+          end: OFF_STEP[workspaceOf(input, key)?.hive?.step ?? 'writing'] ?? words.status.word,
+        }),
+      ),
+    ],
+    [
+      'Stopped',
+      rows(
+        (w) => w.status.tone === 'fail',
+        () => ({}),
+      ),
+    ],
+  ];
+  const set = input.set ? hiveSetFacts(input.set) : [];
+  const state = !on ? 'Off' : yours.length || flight.length ? null : 'Nothing in flight';
   return {
-    head: { word: 'Hive', tone: on ? 'hive' : 'idle', more: on ? 'on' : 'off' },
-    title,
-    facts: on
-      ? // Its line under the title, unless it says the title again ("nothing in flight").
-        input.participants.hive.lines.slice(1).filter((l) => l !== title.toLowerCase())
-      : [
-          'Each group keeps its step: Turn on Hive goes on from it. A landing already in the merge queue goes on.',
-        ],
-    jumps: [{ kind: 'page', label: 'Hive mode settings', href: '/settings?prompt=hive-mode' }],
-    sections,
+    title: 'Hive',
+    ...(state ? { state: { word: state, tone: 'idle' as const } } : {}),
+    ...(on
+      ? {}
+      : {
+          about:
+            'Each workspace keeps its step, and goes on from it once Hive is on again. ' +
+            'A landing already in the merge queue goes on now.',
+        }),
+    jumps: [HIVE_SETTINGS],
+    sections: [
+      ...kinds.flatMap(([label, found]) =>
+        found.length ? [{ kind: 'rows' as const, label, rows: found }] : [],
+      ),
+      ...(set.length ? [{ kind: 'facts' as const, label: 'Set to', facts: set }] : []),
+      handOffs(
+        input.wires.filter((w) => w.from === 'hive' || w.to === 'hive'),
+        endNames(input.participants),
+      ),
+    ],
   };
 }

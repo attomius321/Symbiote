@@ -1,795 +1,390 @@
-/* Live (V112c): Hive's working groups on a canvas, as the design draws them
-   (`spikes/hive-constellation/src/cons.css`, take B, the spine) in today's tokens. Colour is for
-   state: amber the agent's turn, violet the person's, green passed or landed, red failed or
-   stopped, cyan paused; Hive's crimson only for its hexagon on the spine. */
+/* Live (V112; V119): one canvas that fills its pane — the spine across its middle, a card for each
+   group on it, the wires between them — and the details of what is picked. Every text's line is set
+   here as `live-layout.ts` measures it: change one with the other. */
 
-.live {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  /* The head sheds its figures by the page's width (V112e, decision 1183). */
-  container: live / inline-size;
-}
+/* ---- the canvas ------------------------------------------------------------------------------ */
 
-.live-body {
-  flex: 1;
-  display: flex;
-  min-height: 0;
-  padding: 0 0px 0px;
-}
-
-/* The canvas's card: its edge an outline, so React Flow's origin stays on the card's (V61). */
-.live-card {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--bg);
-  outline: 1px solid var(--line);
-  outline-offset: -1px;
-  /* The foot sheds its key hints by the canvas's width (V112e, decision 1183). */
-  container: live-card / inline-size;
-}
-
-.live-reading {
-  flex: 1;
-  display: grid;
-  place-items: center;
+/* The map's ground from the first paint: being read, too. */
+.live > .panes > .pane {
+  background: var(--canvas);
 }
 
 .live-stage {
   position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
-/* The page's type scale, not the review graph's smaller one (`.react-flow` in base.css, 438):
-   the design's sizes are the page's, and the chips' widths are measured at its caption. */
+/* The page's type scale, not the review graph's smaller one (`.react-flow` in base.css, 438). */
 .react-flow.live-flow {
   --size-caps: inherit;
   --size-caption: inherit;
   --size-small: inherit;
   --size-body: inherit;
   --size-title: inherit;
-  /* The marks' sizes are the layout's geometry, not the page's density: `live-layout.ts` places
-     the stations, the discs and each wire's ends by them (`cons.js`'s numbers). */
-  --live-disc: 36px;
-  --live-hive: 52px;
-  --live-hex-width: 30px;
-  --live-hex-height: 33px;
-  --live-star: 28px;
-  --live-ring-width: 46px;
-  --live-ring-height: 51px;
+  --xy-background-color: transparent;
+}
+
+.live-flow .react-flow__pane,
+.live-flow .react-flow__node-live-spine {
+  cursor: default;
+}
+
+.live-flow .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+
+.live-flow :is(.react-flow__node-live-group, .react-flow__node-live-station),
+.live-flow .react-flow__node-live-participant {
+  cursor: default;
 }
 
 .live-handle {
   visibility: hidden;
 }
 
-/* The chips over the wires (an edge is drawn at z-index 1, over the groups it leaves), the lit one
-   too: React Flow draws a lit route that ends at a station (a child at 1) at 3, and at 2 its own
-   trace took the pointer from its chip, whose card then came and went (fix/small-fixes). After the
-   edges in the page, the chips are over them at the same z-index. */
-.react-flow.live-flow .react-flow__edgelabel-renderer {
-  z-index: 3;
+/* Whose turn it is has changed: its card goes to the other side, and its line comes in there. */
+.live-glides .react-flow__node {
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* ---------- The foot: what the colours say, the zoom ---------- */
+.live-wire-came {
+  animation: float-in 200ms 260ms ease-out backwards;
+}
 
-.live-foot {
+/* What went wrong, over the canvas. */
+.live-notice {
   flex: none;
+  margin: 0;
+  padding: 8px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+
+/* No group: said over the spine, which stays. */
+.live-nothing {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  height: var(--height-toolbar);
-  padding: 0 12px 0 16px;
-  border-top: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  white-space: nowrap;
 }
 
-.live-foot .live-legend .status-word {
-  color: var(--muted);
+.live-nothing > .nothing {
+  padding-bottom: 24px;
 }
 
-.live-zoom {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
-}
-
-.live-zoom-value {
-  min-width: 44px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- The spine ---------- */
+/* ---- the spine ------------------------------------------------------------------------------- */
 
 .live-spine {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.live-spine-lines {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-
-.live-bus {
-  fill: none;
-  stroke: var(--line-2);
+  stroke: color-mix(in srgb, var(--faint) 55%, var(--canvas));
   stroke-width: 1.5;
-}
-
-.live-bus-arrow {
-  fill: var(--edge);
-}
-
-.live-region {
-  position: absolute;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  line-height: 1.3;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
 }
 
 .live-participant {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  position: relative;
   width: 100%;
-  text-align: center;
+  height: 100%;
 }
 
 .live-disc {
-  position: relative;
   display: grid;
-  flex: none;
   place-items: center;
-  width: var(--live-disc);
-  height: var(--live-disc);
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1.5px var(--line-2);
-  color: var(--muted);
+  background: var(--node);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
-.live-disc .icon {
-  width: 16px;
-  height: 16px;
+.live-disc > .icon {
+  width: 24px;
+  height: auto;
 }
 
-.live-participant-name {
-  margin-top: 8px;
-  font-size: var(--size-small);
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
+.live-participant[data-core] > .live-disc > .icon {
+  width: 30px;
 }
 
+/* You, while something waits for you (decision 1242); Hive, while it is on. */
+.live-participant[data-lit] > .live-disc {
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--primary-text);
+}
+
+/* Its words stand on the canvas's ground: the spine and the wires end at them. */
+.live-participant-words {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  padding: 4px 0;
+  background: var(--canvas);
+  transform: translateX(-50%);
+}
+
+/* Under the core's larger disc, in one line with the others'. */
+.live-participant[data-core] > .live-participant-words {
+  top: 100%;
+  padding-top: 2px;
+}
+
+.live-participant[data-beside] > .live-participant-words {
+  top: 50%;
+  left: 100%;
+  justify-items: start;
+  padding: 4px 12px;
+  transform: translateY(-50%);
+}
+
+.live-participant-name,
 .live-participant-line {
   max-width: 100%;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-participant-name {
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: calc(var(--size-body) + 5px);
+}
+
+.live-participant-line {
   color: var(--muted);
   font-size: var(--size-caption);
-  line-height: 1.35;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+  line-height: calc(var(--size-caption) + 5px);
 }
 
-.live-participant[data-quiet] .live-participant-name {
+.live-participant[data-quiet] > :is(.live-disc, .live-participant-words) {
   color: var(--muted);
-  font-weight: 500;
 }
 
-.live-participant[data-quiet] .live-disc {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-
-.live-participant[data-quiet] .live-disc .icon {
-  color: var(--faint);
-}
-
-.live-participant[data-tone='run'] .live-disc {
-  background: color-mix(in srgb, var(--run) 14%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--run);
-  color: var(--run);
-}
-
-.live-participant[data-tone='ok'] .live-disc {
-  background: color-mix(in srgb, var(--ok) 12%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--ok);
-  color: var(--ok);
-}
-
-.live-participant[data-tone='you'] .live-disc {
-  background: color-mix(in srgb, var(--you) 16%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--you);
-  color: var(--you);
-}
-
-.live-participant[data-tone='info'] .live-disc {
-  background: color-mix(in srgb, var(--info) 14%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--info);
-  color: var(--info);
-}
-
-.live-participant[data-tone='error'] .live-disc {
-  background: color-mix(in srgb, var(--error) 12%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--error);
-  color: var(--error);
-}
-
-/* Hive: its crimson hexagon, the identity (never a state). */
-.live-participant[data-participant='hive'] .live-disc,
-.live-participant[data-participant='hive'][data-tone='run'] .live-disc,
-.live-participant[data-participant='hive'][data-tone='ok'] .live-disc,
-.live-participant[data-participant='hive'][data-tone='error'] .live-disc,
-.live-participant[data-participant='hive'][data-tone='info'] .live-disc {
-  width: var(--live-hive);
-  height: var(--live-hive);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.live-hive-mark {
-  width: var(--live-hive);
-  height: var(--live-hive);
-}
-
-.live-hive-mark .outer {
-  fill: color-mix(in srgb, var(--hive) 16%, var(--panel));
-  stroke: var(--hive);
-  stroke-width: 2;
-}
-
-.live-hive-mark .core {
-  fill: var(--hive);
-}
-
-.live-participant[data-participant='hive'] .live-participant-name {
-  margin-top: 6px;
-  font-size: var(--size-body);
-}
-
-.live-participant[data-participant='alpha'] .live-disc .icon {
-  width: 22px;
-  height: 22px;
-}
-
-/* ---------- A working group ---------- */
+/* ---- a group --------------------------------------------------------------------------------- */
 
 .live-group {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    var(--shadow-lift);
-}
-
-.live-tab {
-  position: absolute;
-  top: -12px;
-  left: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  color: var(--muted);
-  font: 400 var(--size-caption) / 1 var(--mono);
-  white-space: nowrap;
-}
-
-.live-tab .icon {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-
-.live-tab-branch {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.live-tab-from {
-  flex: none;
-  font-family: var(--sans);
-}
-
-.live-tab-from b {
-  font-weight: 500;
-  color: var(--text);
-}
-
-.live-group-head {
-  position: absolute;
-  top: 20px;
-  left: 16px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  padding: 13px 16px 11px;
+  border-radius: 12px;
+  background: var(--node);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .live-group-title {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
   font-size: var(--size-body);
   font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
+  line-height: calc(var(--size-body) + 5px);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.live-group-status {
-  flex: none;
-}
-
-.live-group-sub {
-  position: absolute;
-  top: 44px;
-  left: 16px;
-  right: 16px;
-  overflow: hidden;
+.live-group-branch {
+  display: flex;
+  gap: 12px;
   color: var(--muted);
   font-size: var(--size-caption);
-  line-height: 1.35;
+  line-height: calc(var(--size-caption) + 5px);
   white-space: nowrap;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
 }
 
-.live-group-lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
+.live-branch {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Its steps: a node each, over this room; the line between two signs. */
+.live-steps-room {
+  flex: none;
+  height: calc(var(--size-caption) + 56px);
 }
 
 .live-track {
-  fill: none;
-  stroke: var(--line-2);
-  stroke-width: 2;
-}
-
-.live-track[data-done] {
-  stroke: color-mix(in srgb, var(--ok) 55%, transparent);
-}
-
-.live-track[data-to='request'] {
-  stroke-width: 1.5;
-  stroke-dasharray: 3 3;
-}
-
-.live-arc {
-  fill: none;
-  stroke: var(--line-2);
-  stroke-width: 1.5;
-}
-
-.live-arc-arrow {
-  fill: var(--edge);
-}
-
-/* The round: its chip on the arc that goes back from Review to Write. */
-.live-round {
   position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 22px;
-  padding: 0 8px;
-  transform: translate(-50%, -50%);
-  border-radius: 9999px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line-2);
+  height: 1px;
+  background: var(--faint);
+  opacity: 0.5;
+}
+
+/* Its last steps, where the canvas has the height. */
+.live-last {
+  display: grid;
+  flex: none;
+  align-content: start;
+  gap: 3px;
+  box-sizing: border-box;
+  height: calc(3 * (var(--size-small) + 6px) + 26px);
+  margin: 0;
+  padding: 9px 0 10px;
+  border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: var(--size-caption);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+  list-style: none;
+}
+
+.live-last > li {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
   white-space: nowrap;
+}
+
+.live-last time {
+  flex: none;
+  min-width: 38px;
+  font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
 
-.live-pips {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.live-pips i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--edge);
-}
-
-.live-pips i[data-pip='bad'] {
-  background: var(--error);
-  box-shadow: none;
-}
-
-.live-pips i[data-pip='now'] {
-  background: var(--run);
-  box-shadow: none;
-}
-
-.live-pips i[data-pip='ok'] {
-  background: var(--ok);
-  box-shadow: none;
-}
-
-.live-pips i[data-pip='you'] {
-  background: var(--you);
-  box-shadow: none;
-}
-
-.live-pips i[data-pip='info'] {
-  background: var(--info);
-  box-shadow: none;
-}
-
-/* Who acts now and what it does: one line at the group's foot. */
-.live-now {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--height-tall);
-  padding: 0 8px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  white-space: nowrap;
-}
-
-.live-now-who {
-  flex: none;
-}
-
-.live-now-who .status-word {
-  color: var(--text);
-  font-weight: 500;
-}
-
+.live-last-words,
 .live-now-words {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* What goes on now, or what the person is to do. */
+.live-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: content-box;
+  height: calc(var(--size-small) + 6px);
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+  white-space: nowrap;
+}
+
+.live-now > .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.live-now-words {
+  font-weight: 500;
+}
+
+.live-group[data-tone='you'] .live-now-words {
+  color: var(--you);
+}
+
+.live-group[data-tone='fail'] .live-now-words {
+  color: var(--error);
+}
+
 .live-now-age {
   flex: none;
   margin-left: auto;
-  padding-left: 8px;
+  color: var(--muted);
+  font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- A station: a hexagon on the track, its name and one fact ---------- */
+/* Not a group yet, or one Hive off left where it was. */
+.live-group:is([data-look='forming'], [data-look='off']) .live-group-title {
+  color: var(--muted);
+}
 
 .live-station {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 5px;
   width: 100%;
-  text-align: center;
+  height: 100%;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 3px);
 }
 
-.live-hex {
-  position: relative;
+.live-station > .icon {
   flex: none;
-  width: var(--live-hex-width);
-  height: var(--live-hex-height);
-}
-
-.live-hex-shape {
-  position: absolute;
-  inset: 0;
-  width: var(--live-hex-width);
-  height: var(--live-hex-height);
-  overflow: visible;
-}
-
-.live-hex-shape polygon {
-  fill: var(--raised);
-  stroke: var(--line-2);
-  stroke-width: 1.5;
-}
-
-.live-hex > .icon {
-  position: absolute;
-  left: 8px;
-  top: 9.5px;
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-.live-station-name,
-.live-station-fact {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  width: 18px;
+  height: 18px;
 }
 
 .live-station-name {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 500;
-  line-height: 1.3;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.live-station-fact {
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: 1.35;
-  font-variant-numeric: tabular-nums;
+/* A step not taken: no plan first. */
+.live-station[data-state='off'] {
+  opacity: 0.5;
 }
 
-.live-station[data-state='done'] .live-hex-shape polygon {
-  fill: color-mix(in srgb, var(--ok) 16%, var(--panel));
-  stroke: var(--ok);
+/* ---- a wire ---------------------------------------------------------------------------------- */
+
+/* The person's turn in the accent, a failure red, what is done green, the rest grey; paler once it
+   is 30 s old (decision 1165). No wire's colour lets another show through it. */
+.live-wire {
+  --wire: var(--muted);
 }
 
-.live-station[data-state='done'] .live-hex > .icon {
-  color: var(--ok);
+.live-wire[data-tone='you'] {
+  --wire: var(--accent-mark);
 }
 
-.live-station[data-state='now'] .live-hex-shape polygon {
-  fill: color-mix(in srgb, var(--run) 22%, var(--panel));
-  stroke: var(--run);
-  stroke-width: 2;
+.live-wire[data-tone='ok'] {
+  --wire: var(--ok);
 }
 
-.live-station[data-state='now'] .live-hex > .icon {
-  color: var(--run);
+.live-wire[data-tone='error'] {
+  --wire: var(--error);
 }
 
-.live-station[data-state='you'] .live-hex-shape polygon {
-  fill: color-mix(in srgb, var(--you) 22%, var(--panel));
-  stroke: var(--you);
-  stroke-width: 2;
-}
-
-.live-station[data-state='you'] .live-hex > .icon {
-  color: var(--you);
-}
-
-.live-station[data-state='info'] .live-hex-shape polygon {
-  fill: color-mix(in srgb, var(--info) 18%, var(--panel));
-  stroke: var(--info);
-  stroke-width: 2;
-}
-
-.live-station[data-state='info'] .live-hex > .icon {
-  color: var(--info);
-}
-
-.live-station[data-state='bad'] .live-hex-shape polygon {
-  fill: color-mix(in srgb, var(--error) 18%, var(--panel));
-  stroke: var(--error);
-  stroke-width: 2;
-}
-
-.live-station[data-state='bad'] .live-hex > .icon {
-  color: var(--error);
-}
-
-.live-station[data-state='now'] .live-station-name,
-.live-station[data-state='you'] .live-station-name,
-.live-station[data-state='bad'] .live-station-name,
-.live-station[data-state='info'] .live-station-name {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.live-station[data-state='done'] .live-station-name {
-  color: var(--text);
-}
-
-/* The request beyond Land: a round star. */
-.live-station[data-station='request'] .live-hex {
-  width: var(--live-star);
-  height: var(--live-star);
-  margin: 2px 0 3px;
-  border-radius: 50%;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1.5px var(--line-2);
-}
-
-.live-station[data-station='request'] .live-hex > .icon {
-  left: 7px;
-  top: 7px;
-}
-
-.live-station[data-station='request'][data-state='you'] .live-hex {
-  background: color-mix(in srgb, var(--you) 22%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--you);
-}
-
-.live-station[data-station='request'][data-state='done'] .live-hex {
-  background: color-mix(in srgb, var(--ok) 16%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--ok);
-}
-
-.live-station[data-station='request'][data-state='bad'] .live-hex {
-  background: color-mix(in srgb, var(--error) 14%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--error);
-}
-
-/* Who acts now: a ring round its hexagon that breathes (still under reduced motion). */
-.live-ring {
-  position: absolute;
-  top: -9px;
-  left: -8px;
-  width: var(--live-ring-width);
-  height: var(--live-ring-height);
-  overflow: visible;
-  pointer-events: none;
-  animation: live-breathe 2.4s ease-out infinite;
-}
-
-.live-ring polygon {
+.live-wire path {
   fill: none;
-  stroke: color-mix(in srgb, var(--run) 45%, transparent);
-  stroke-width: 1.5;
-}
-
-.live-station[data-state='you'] .live-ring polygon {
-  stroke: color-mix(in srgb, var(--you) 50%, transparent);
-}
-
-@keyframes live-breathe {
-  0% {
-    transform: scale(0.8);
-    opacity: 1;
-  }
-
-  100% {
-    transform: scale(1.35);
-    opacity: 0;
-  }
-}
-
-/* ---------- Wires ---------- */
-
-.live-wire path,
-.live-wire circle {
-  fill: none;
-}
-
-.live-wire-under {
-  stroke: var(--bg);
-  stroke-width: 6;
-}
-
-.live-wire-trace {
-  stroke: var(--edge);
-  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.live-wire .live-wire-arrow {
-  fill: var(--edge);
-}
-
-.live-wire .live-wire-pad {
-  fill: var(--panel);
-  stroke: var(--edge);
+:is(.live-wire-trace, .live-wire-tip) {
+  stroke: var(--wire);
   stroke-width: 1.5;
 }
 
-.live-wire[data-tone='run'] .live-wire-trace,
-.live-wire[data-tone='run'] .live-wire-pad,
-.live-wire[data-tone='run'] .live-pulse {
-  stroke: var(--run);
+.live-wire[data-phase='faded'] :is(.live-wire-trace, .live-wire-tip) {
+  stroke: color-mix(in srgb, var(--wire) 45%, var(--canvas));
 }
 
-.live-wire[data-tone='ok'] .live-wire-trace,
-.live-wire[data-tone='ok'] .live-wire-pad,
-.live-wire[data-tone='ok'] .live-pulse {
-  stroke: var(--ok);
+/* A quiet group's line to the core. */
+.live-wire[data-quiet] .live-wire-trace {
+  stroke: color-mix(in srgb, var(--faint) 45%, var(--canvas));
 }
 
-.live-wire[data-tone='error'] .live-wire-trace,
-.live-wire[data-tone='error'] .live-wire-pad,
-.live-wire[data-tone='error'] .live-pulse {
-  stroke: var(--error);
+/* What the pointer finds of it. */
+.live-wire-hit {
+  stroke: transparent;
+  stroke-width: 16;
 }
 
-.live-wire[data-tone='you'] .live-wire-trace,
-.live-wire[data-tone='you'] .live-wire-pad,
-.live-wire[data-tone='you'] .live-pulse {
-  stroke: var(--you);
-}
-
-.live-wire[data-tone='info'] .live-wire-trace,
-.live-wire[data-tone='info'] .live-wire-pad,
-.live-wire[data-tone='info'] .live-pulse {
-  stroke: var(--info);
-}
-
-.live-wire[data-tone='info'] .live-wire-trace {
-  stroke-dasharray: 5 4;
-}
-
-.live-wire[data-tone='run'] .live-wire-arrow {
-  fill: var(--run);
-}
-
-.live-wire[data-tone='ok'] .live-wire-arrow {
-  fill: var(--ok);
-}
-
-.live-wire[data-tone='error'] .live-wire-arrow {
-  fill: var(--error);
-}
-
-.live-wire[data-tone='you'] .live-wire-arrow {
-  fill: var(--you);
-}
-
-.live-wire[data-tone='info'] .live-wire-arrow {
-  fill: var(--info);
-}
-
-/* A message older than 30 s: faded, its chip still says what and when (decision 1165). */
-.live-wire[data-phase='faded'] .live-wire-trace,
-.live-wire[data-phase='faded'] .live-wire-arrow,
-.live-wire[data-phase='faded'] .live-wire-pad {
-  opacity: 0.45;
-}
-
-/* A group with no wire now: a dotted tether to Hive. */
-.live-wire[data-kind='tether'] .live-wire-trace {
-  stroke: var(--line-2);
-  stroke-width: 1.25;
-  stroke-dasharray: 2 4;
-}
-
-/* A message's pulse: a dot that runs its route once (decision 1166), from its sender. */
+/* A hand-off's pulse: a dot that runs its line once (decision 1166), from who made it. */
 .live-pulse {
-  stroke: var(--edge);
-  stroke-width: 8;
-  stroke-linecap: round;
+  stroke: var(--wire);
+  stroke-width: 7;
   stroke-dasharray: 0 101;
   animation: live-pulse 1s linear 1 forwards;
 }
@@ -808,605 +403,99 @@
   }
 }
 
-/* What travels, and how long ago: at the group's end of its wire. */
+/* What was just said, on its wire: over the wires, on the canvas's ground. */
 .live-chip {
   position: absolute;
-  display: inline-flex;
+  z-index: 4;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 24px;
-  padding: 0 9px 0 7px;
-  border-radius: 9999px;
-  background: var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    var(--shadow-lift);
-  color: var(--text);
+  height: var(--height-row);
+  padding: 0 5px;
+  background: var(--canvas);
   font-size: var(--size-caption);
-  font-weight: 500;
-  line-height: 1;
   white-space: nowrap;
   pointer-events: all;
 }
 
-.live-chip .icon {
+.live-chip > .icon {
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--muted);
 }
 
-.live-chip[data-folded] {
-  justify-content: center;
-  padding: 0;
-}
-
+/* The weight `live-chips.ts` measures its words at. */
 .live-chip-words {
-  min-width: 0;
   overflow: hidden;
+  font-weight: 500;
   text-overflow: ellipsis;
 }
 
 .live-chip-age {
-  flex: none;
-  margin-left: auto;
   color: var(--muted);
-  font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+.live-chip[data-tone='you'] {
+  color: var(--you);
+}
+
+.live-chip[data-tone='error'] {
+  color: var(--error);
 }
 
 .live-chip[data-faded] {
   color: var(--muted);
 }
 
-.live-chip[data-tone='run'] .icon {
-  color: var(--run);
+.live-chip[data-lit] {
+  z-index: 6;
 }
 
-.live-chip[data-tone='ok'] .icon {
-  color: var(--ok);
+/* ---- picked, and under the pointer ----------------------------------------------------------- */
+
+/* Classes only (decision 1175): nothing moves. */
+.live-picked > .live-group {
+  box-shadow: 0 0 0 2.5px var(--accent-mark);
 }
 
-.live-chip[data-tone='error'] .icon {
-  color: var(--error);
+.live-picked > .live-participant > .live-disc {
+  box-shadow: 0 0 0 2.5px var(--accent-mark);
 }
 
-.live-chip[data-tone='you'] .icon {
-  color: var(--you);
+.live-picked > .live-participant[data-lit] > .live-disc {
+  box-shadow:
+    0 0 0 2.5px var(--canvas),
+    0 0 0 5px var(--accent-mark);
 }
 
-.live-chip[data-tone='info'] .icon {
-  color: var(--info);
-}
-
-/* Reduced motion: no pulse runs, the ring stays as the proofs draw it. */
-@media (prefers-reduced-motion: reduce) {
-  .live-pulse {
-    display: none;
-    animation: none;
-  }
-
-  .live-ring {
-    animation: none;
-  }
-}
-
-/* ---------- Picks and hovers (V112d, decisions 1173–1176) ----------
-   A pick and a hover change colours, outlines and opacity only: never a size the layout placed. */
-
-.live-flow .react-flow__node-live-group,
-.live-flow .react-flow__node-live-station,
-.live-flow .react-flow__node-live-participant,
-.live-chip,
-.live-wire-hit {
-  cursor: pointer;
-}
-
-/* The picked group: a ring round its box, a step off it (proof 03). */
-.react-flow__node-live-group.live-picked .live-group {
-  outline: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
-  outline-offset: 4px;
-}
-
-/* A station picked: its name in the text's colour and weight, its hexagon's edge drawn bolder. */
-.react-flow__node-live-station.live-picked .live-station-name {
+.live-picked > .live-station > .live-station-name {
   color: var(--text);
   font-weight: 600;
 }
 
-.react-flow__node-live-station.live-picked .live-hex-shape polygon {
-  stroke: var(--text);
-  stroke-width: 2;
+/* The line under the pointer: heavier, the others back. */
+.live-lit :is(.live-wire-trace, .live-wire-tip) {
+  stroke-width: 2.5;
 }
 
-/* A participant picked: a ring round its disc, on the canvas's ground. */
-.react-flow__node-live-participant.live-picked .live-disc {
-  outline: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
-  outline-offset: 3px;
-}
-
-.react-flow__node-live-participant.live-picked .live-participant-name {
-  color: var(--text);
-}
-
-/* What takes the pointer for a wire: a wide stroke under its trace, unseen. */
-.live-wire .live-wire-hit {
-  stroke: transparent;
-  stroke-width: 12;
-  pointer-events: stroke;
-}
-
-/* A route lit by a hover on its chip or its trace: drawn whole, the others dimmed. */
-.react-flow__edge.live-lit .live-wire-trace {
-  stroke-width: 3;
-  opacity: 1;
-}
-
-.react-flow__edge.live-lit .live-wire-arrow,
-.react-flow__edge.live-lit .live-wire-pad {
-  opacity: 1;
-}
-
-.live-flow:has(.react-flow__edge.live-lit) .react-flow__edge:not(.live-lit) .live-wire {
+.live-flow:has(.live-lit) .react-flow__edge:not(.live-lit) .live-wire {
   opacity: 0.3;
 }
 
-.live-flow:has(.live-chip[data-lit]) .live-chip:not([data-lit]) {
-  opacity: 0.4;
-}
-
-.live-chip[data-lit] {
-  color: var(--text);
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--text) 55%, transparent),
-    var(--shadow-lift);
-}
-
-/* ---------- The details card ---------- */
-
-.live-body {
-  position: relative;
-  gap: 0px;
-}
-
-.live-details {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  /* 480 px beside the canvas, 440 over it (440 and 400 before fix/small-fixes). */
-  width: 480px;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--panel);
-  outline: 1px solid var(--line);
-  outline-offset: -1px;
-}
-
-/* Under 2000 px of window: over the canvas's right, above its foot, while something is picked. */
-.live-details[data-floating] {
-  position: absolute;
-  z-index: 5;
-  top: 12px;
-  right: calc(0px + 12px);
-  bottom: calc(0px + var(--height-toolbar) + 12px);
-  width: min(440px, 45%);
-  box-shadow: var(--shadow-floating);
-}
-
-.live-details-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: var(--height-bar);
-  padding: 0 8px 0 var(--pad);
-  border-bottom: 1px solid var(--line);
-  font-size: var(--size-small);
-  white-space: nowrap;
-}
-
-.live-details-more {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-}
-
-.live-details-close {
-  margin-left: auto;
-}
-
-.live-details-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.live-details-top,
-.live-details-section {
-  padding: 14px var(--pad);
-  border-bottom: 1px solid var(--line);
-}
-
-.live-details-title {
-  margin: 0;
-  font-size: var(--size-title);
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.live-details-sub {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 6px;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: 1.5;
-}
-
-.live-details-sub > span + span::before {
-  content: '·';
-  margin-right: 6px;
-}
-
-.live-details-sub .mono {
-  font-family: var(--mono);
-}
-
-.live-details-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.live-details-jumps .live-jump {
-  min-height: var(--height-row);
-  padding: 0 10px;
-  font-size: var(--size-caption);
-  text-decoration: none;
-}
-
-.live-jump .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.live-details-label {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 10px;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  line-height: 1.3;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.live-details-label-end {
-  margin-left: auto;
-  overflow: hidden;
-  font-size: var(--size-caption);
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
-}
-
-.live-details-lead {
-  margin: 0 0 10px;
-  font-size: var(--size-caption);
-  line-height: 1.5;
-}
-
-.live-details-none,
-.live-details-words {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: 1.5;
-}
-
-/* What was said: its time, its tool, its words, how it ended. */
-.live-said {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.live-said-line {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: 10px;
-  font-size: var(--size-caption);
-  line-height: 1.45;
-}
-
-.live-said-at {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.live-said-body {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.live-said-tool {
-  margin-right: 6px;
-  color: var(--muted);
-  font-family: var(--mono);
-}
-
-.live-said-icon,
-.live-said-mark {
-  display: inline-flex;
-  vertical-align: -2px;
-  margin-right: 6px;
-  color: var(--muted);
-}
-
-.live-said-mark {
-  margin-right: 0;
-}
-
-.live-said-icon .icon,
-.live-said-mark .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.live-said-ends {
-  margin-left: 6px;
-  color: var(--muted);
-}
-
-.live-said-end {
-  margin-left: 6px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.live-said-icon[data-tone='run'] > .icon,
-.live-said-mark[data-tone='run'] > .icon,
-.live-row-mark[data-tone='run'] > .icon,
-.live-hover-icon[data-tone='run'] > .icon,
-.live-said-end[data-tone='run'] {
-  color: var(--run);
-}
-
-.live-said-icon[data-tone='ok'] > .icon,
-.live-said-mark[data-tone='ok'] > .icon,
-.live-row-mark[data-tone='ok'] > .icon,
-.live-hover-icon[data-tone='ok'] > .icon,
-.live-said-end[data-tone='ok'] {
-  color: var(--ok);
-}
-
-.live-said-icon[data-tone='fail'] > .icon,
-.live-said-mark[data-tone='fail'] > .icon,
-.live-row-mark[data-tone='fail'] > .icon,
-.live-hover-icon[data-tone='fail'] > .icon,
-.live-said-end[data-tone='fail'] {
-  color: var(--error);
-}
-
-.live-said-icon[data-tone='info'] > .icon,
-.live-said-mark[data-tone='info'] > .icon,
-.live-row-mark[data-tone='info'] > .icon,
-.live-hover-icon[data-tone='info'] > .icon,
-.live-said-end[data-tone='info'] {
-  color: var(--info);
-}
-
-.live-said-icon[data-tone='you'] > .icon,
-.live-said-mark[data-tone='you'] > .icon,
-.live-row-mark[data-tone='you'] > .icon,
-.live-hover-icon[data-tone='you'] > .icon,
-.live-said-end[data-tone='you'] {
-  color: var(--you);
-}
-
-/* The loop: a row a station, its hexagon in its state's colour; a click shows its lines. */
-.live-loop,
-.live-rows {
-  display: grid;
-  gap: 2px;
-  margin: 0 -8px;
-  padding: 0;
-  list-style: none;
-}
-
-.live-loop-row,
-.live-row {
-  display: grid;
-  align-items: center;
-  width: 100%;
-  min-height: var(--height-row);
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--size-caption);
-  line-height: 1.4;
-  text-align: left;
-}
-
-.live-loop-row {
-  grid-template-columns: 16px 64px minmax(0, 1fr) auto;
-  gap: 8px;
-}
-
-button.live-loop-row:hover,
-button.live-row:hover {
-  background: var(--hover);
-}
-
-.live-loop-row[aria-pressed='true'] {
-  background: var(--selected);
-}
-
-.live-loop-hex {
-  width: 14px;
-  height: 15px;
-}
-
-.live-loop-hex polygon {
-  fill: none;
-  stroke: var(--line-2);
-  stroke-width: 1.5;
-}
-
-.live-loop-row[data-state='done'] polygon {
-  fill: var(--ok);
-  stroke: var(--ok);
-}
-
-.live-loop-row[data-state='now'] polygon {
-  fill: color-mix(in srgb, var(--run) 30%, transparent);
-  stroke: var(--run);
-}
-
-.live-loop-row[data-state='you'] polygon {
-  fill: color-mix(in srgb, var(--you) 30%, transparent);
-  stroke: var(--you);
-}
-
-.live-loop-row[data-state='bad'] polygon {
-  fill: color-mix(in srgb, var(--error) 30%, transparent);
-  stroke: var(--error);
-}
-
-.live-loop-row[data-state='info'] polygon {
-  fill: color-mix(in srgb, var(--info) 30%, transparent);
-  stroke: var(--info);
-}
-
-.live-loop-name {
-  font-weight: 500;
-}
-
-.live-loop-fact,
-.live-row-words {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.live-loop-fact,
-.live-loop-time,
-.live-row-end {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.live-row {
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  gap: 8px;
-}
-
-.live-row-mark {
-  display: inline-flex;
-  color: var(--muted);
-}
-
-.live-row-mark .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.live-facts {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 8px;
-}
-
-.live-fact {
-  display: flex;
-  gap: 12px;
-  font-size: var(--size-caption);
-  line-height: 1.45;
-}
-
-.live-fact dt {
-  color: var(--muted);
-}
-
-.live-fact dd {
-  margin: 0 0 0 auto;
-  text-align: right;
-}
-
-/* Usage: a bar a window, the threshold a mark on it. */
-.live-meters {
-  display: grid;
-  gap: 10px;
-}
-
-.live-meter-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--size-caption);
-  line-height: 1.45;
-}
-
-.live-meter-value {
-  font-variant-numeric: tabular-nums;
-}
-
-.live-meter-bar {
-  position: relative;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 9999px;
-  background: var(--raised);
-}
-
-.live-meter-bar i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 9999px;
-  background: var(--run);
-}
-
-.live-meter-bar[data-tone='info'] i {
-  background: var(--info);
-}
-
-.live-meter-bar b {
-  position: absolute;
-  top: -3px;
-  width: 2px;
-  height: 10px;
-  margin-left: -1px;
-  border-radius: 9999px;
-  background: var(--muted);
-}
-
-/* ---------- The hover card ---------- */
+/* ---- over the canvas: the hover card, the details ---------------------------------------------- */
 
 .live-hover {
   position: absolute;
-  z-index: 6;
+  z-index: 8;
   width: max-content;
-  max-width: 420px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow-floating);
+  max-width: min(400px, calc(100% - 16px));
+  box-sizing: border-box;
+  padding: 10px 14px 11px;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
   pointer-events: none;
 }
 
@@ -1414,361 +503,320 @@ button.live-row:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--size-small);
+}
+
+.live-hover-head > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.live-hover-head > b {
   font-weight: 600;
-  line-height: 1.3;
-}
-
-.live-hover-icon {
-  display: inline-flex;
-  color: var(--muted);
-}
-
-.live-hover-icon .icon {
-  width: 14px;
-  height: 14px;
 }
 
 .live-hover-since {
   margin-left: auto;
-  padding-left: 12px;
+  padding-left: 16px;
   color: var(--muted);
-  font-weight: 500;
+  font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
-}
-
-.live-hover-since[data-tone='run'] {
-  color: var(--run);
 }
 
 .live-hover-sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.live-hover .live-said {
   margin-top: 4px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: 1.4;
 }
 
-.live-hover-lines {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--bg);
-}
-
-.live-hover-lines .live-said-line {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
-/* ---------- V112e: the head, the looks, Hive off, the keys ---------- */
-
-/* The head's line: what Hive does here, its parts a dot apart (decision 1180). */
-.live-head-line > span + span::before {
-  content: '·';
-  margin: 0 8px;
-}
-
-/* Hive's figures in the head: one strip, a hairline between them (the design's `.figs`). */
-.live-figures {
-  display: flex;
-  align-items: center;
-  height: var(--height-control);
-  margin: 0;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--size-small);
-  white-space: nowrap;
-}
-
-.live-figure {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 0 12px;
-  color: var(--muted);
-}
-
-.live-figure + .live-figure {
-  border-left: 1px solid var(--line);
-}
-
-.live-figure dd {
-  margin: 0;
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.live-figure[data-tone='you'] dd {
-  color: var(--you);
-}
-
-.live-figure[data-tone='error'] dd {
-  color: var(--error);
-}
-
-.live-figure[data-tone='info'] dd {
-  color: var(--info);
-}
-
-/* Two figures where the page is a 1440 window's (proof 16b), none in a narrow one. */
-@container live (width < 1500px) {
-  .live-figure:nth-child(n + 3) {
-    display: none;
-  }
-}
-
-@container live (width < 1000px) {
-  .live-figures {
-    display: none;
-  }
-}
-
-.live-error {
-  margin: 0 0px 0px;
-}
-
-/* How a group's state looks (decision 1181): an edge, a ground, never its size or place. */
-.live-group[data-look='forming'] {
-  background: color-mix(in srgb, var(--panel) 55%, transparent);
-  box-shadow: none;
-}
-
-/* Dashed on a layer of its own: the picked ring is the box's outline. */
-.live-group[data-look='forming']::before {
-  content: '';
+.live-over {
   position: absolute;
-  inset: 0;
-  border: 1.5px dashed var(--edge);
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-.live-group[data-look='forming'][data-tone='you']::before {
-  border-color: color-mix(in srgb, var(--you) 70%, transparent);
-}
-
-.live-group[data-look='landed'] {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ok) 45%, var(--line)),
-    var(--shadow-lift);
-}
-
-.live-group[data-look='stopped'] {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--error) 55%, var(--line)),
-    var(--shadow-lift);
-}
-
-.live-group[data-look='you'] {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--you) 50%, var(--line)),
-    var(--shadow-lift);
-}
-
-.live-group[data-look='off'] {
-  background: color-mix(in srgb, var(--panel) 70%, transparent);
-}
-
-/* Who acts now, on its state's ground where it says why: stopped, landed, yours, paused. */
-.live-group[data-look='stopped'] .live-now {
-  background: color-mix(in srgb, var(--error) 8%, var(--panel));
-}
-
-.live-group[data-look='landed'] .live-now {
-  background: color-mix(in srgb, var(--ok) 8%, var(--panel));
-}
-
-.live-now[data-tone='you'] {
-  background: color-mix(in srgb, var(--you) 9%, var(--panel));
-}
-
-.live-now[data-tone='info'] {
-  background: color-mix(in srgb, var(--info) 8%, var(--panel));
-}
-
-/* The step Hive off left: grey, neither acting nor paused (decision 1182). */
-.live-station[data-state='off'] .live-hex-shape polygon {
-  fill: var(--raised);
-  stroke: var(--edge);
-  stroke-width: 1.5;
-}
-
-.live-station[data-state='off'] .live-hex > .icon {
-  color: var(--muted);
-}
-
-.live-station[data-state='off'] .live-station-name {
-  color: var(--text);
-}
-
-.live-pips i[data-pip='off'] {
-  background: var(--edge);
-  box-shadow: none;
-}
-
-/* Hive off: Hive's hexagon in the edge's colour, its identity kept by its shape. */
-.live-participant[data-participant='hive'][data-quiet] .live-hive-mark .outer {
-  fill: var(--panel);
-  stroke: var(--edge);
-}
-
-.live-participant[data-participant='hive'][data-quiet] .live-hive-mark .core {
-  fill: var(--edge);
-}
-
-/* `main`'s stars: a landing today each (decision 1181). */
-.live-stars {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.live-stars i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.live-stars b {
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-  line-height: 1;
-}
-
-/* Hive on and nothing drawn: slot 1 free (proof 01). */
-.live-free {
+  top: 12px;
+  right: 12px;
+  z-index: 7;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  height: 100%;
-  border: 1px dashed var(--line-2);
-  border-radius: 10px;
-  color: var(--muted);
-  font-size: var(--size-small);
-  line-height: 1.5;
-  text-align: center;
-  pointer-events: none;
+  width: 340px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  transform-origin: 100% 0;
 }
 
-.live-free b {
-  color: var(--text);
-  font-size: var(--size-body);
+.live-over[data-side='left'] {
+  right: auto;
+  left: 12px;
+  transform-origin: 0 0;
+}
+
+/* It scrolls as the inspector does, inside the card's corners, its thumb clear of them. */
+.live-over > .inspector-body {
+  border-radius: inherit;
+}
+
+.live-over > .inspector-body::-webkit-scrollbar-track {
+  margin: 10px 0;
+}
+
+/* ---- the details ----------------------------------------------------------------------------- */
+
+.live-picked-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.live-picked-head > h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--size-title);
   font-weight: 600;
+  line-height: calc(var(--size-title) + 5px);
+  overflow-wrap: anywhere;
 }
 
-.live-free code {
-  font-family: var(--mono);
-}
-
-/* Hive off (decision 1182): a strip over the canvas saying so. */
-.live-off {
+.live-picked-head > .icon-button {
   flex: none;
+  margin: -3px -6px 0 0;
+}
+
+.inspector-section > .live-picked-branch,
+.inspector-section > .live-picked-about {
+  margin-top: 2px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.inspector-section > .live-picked-about {
+  margin-top: 6px;
+}
+
+.live-picked-state {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--height-toolbar);
-  padding: 0 var(--pad);
-  overflow: hidden;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
+}
+
+.inspector-section > .live-picked-state {
+  margin-top: 8px;
+}
+
+.live-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.live-picked-lead {
+  overflow-wrap: anywhere;
+}
+
+.inspector-section > .live-picked-more {
+  margin-top: 6px;
+}
+
+.live-picked-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A step or a row: picked with a click, as wide as the pane's words and 6 px more. */
+.live-steps > li {
+  display: block;
+  height: auto;
+}
+
+.live-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-step,
+.live-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  width: calc(100% + 12px);
+  min-height: var(--height-control);
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: var(--size-small);
+  text-align: left;
+}
+
+:is(.live-step, button.live-row):hover {
+  background: var(--hover);
+}
+
+/* The ring inside: what scrolls would cut one outside, at its right. */
+:is(.live-step, button.live-row, .live-picked-head > .icon-button):focus-visible {
+  outline-offset: -3px;
+}
+
+:is(.live-step, .live-row) > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.live-step[aria-pressed='true'] {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
+}
+
+.live-steps > li:is([data-state='now'], [data-state='you'], [data-state='bad']) .step-name {
+  font-weight: 600;
+}
+
+.live-steps > li:is([data-state='todo'], [data-state='off']) .step-name {
+  color: var(--muted);
+}
+
+.live-steps > li[data-state='you'] .step-end {
+  color: var(--you);
+}
+
+.live-steps > li[data-state='bad'] .step-end {
+  color: var(--error);
+}
+
+.live-row-words {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.live-off .icon {
+.live-row-end {
   flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--muted);
-}
-
-.live-off b {
-  font-weight: 600;
-}
-
-.live-off span {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-}
-
-/* The foot's keys (decision 1179), shed as the canvas narrows (1183). */
-.live-hints {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
   margin-left: auto;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
 }
 
-.live-hints + .live-zoom {
-  margin-left: 0;
+/* What was said: a column for the times and one for the signs, where any line has one. */
+.live-said-line {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.live-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.live-said[data-timed] > .live-said-line {
+  grid-template-columns: 40px minmax(0, 1fr);
 }
 
-.live-keys-help {
-  display: grid;
-  gap: 2px;
+.live-said[data-signed] > .live-said-line {
+  grid-template-columns: 16px minmax(0, 1fr);
 }
 
-.live-keys-help b {
-  margin-right: 6px;
-  font-weight: 600;
+.live-said[data-timed][data-signed] > .live-said-line {
+  grid-template-columns: 40px 16px minmax(0, 1fr);
 }
 
-@container live-card (width < 1300px) {
-  .live-hint[data-shown='all'] {
-    display: none;
-  }
+.live-said-line > .feed-what {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
 }
 
-@container live-card (width < 900px) {
-  .live-hint[data-shown='some'] {
-    display: none;
-  }
-
-  .live-foot {
-    gap: 12px;
-  }
-
-  .live-foot .live-legend .status-word {
-    display: none;
-  }
-}
-
-/* A jump's key, as Git's Compare mode shows its own. */
-.live-jump kbd {
-  margin-left: 2px;
-  padding: 0 4px;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 4px;
-  background: none;
-  box-shadow: none;
-  color: inherit;
-  font: inherit;
-}
-
-/* A forming group's brief, as written. */
-.live-details-text {
-  max-height: 320px;
-  margin: 0;
-  padding: 10px 12px;
-  overflow: auto;
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font: 400 var(--size-caption) / 1.5 var(--mono);
-  white-space: pre-wrap;
+.live-said-words {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.live-said-end {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-said-end[data-tone='fail'] {
+  color: var(--error);
+}
+
+.live-said-end[data-tone='you'] {
+  color: var(--you);
+}
+
+.live-said-line .feed-about {
+  flex: 0 0 100%;
+}
+
+.live-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  font-size: var(--size-small);
+}
+
+.live-meter > .gauge {
+  grid-column: 1 / -1;
+}
+
+/* ---- the toolbar's: the zoom, the "?" --------------------------------------------------------- */
+
+.live-zoom-value {
+  min-width: 46px;
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.live-keys {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.live-keys > div {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.live-keys dt {
+  text-align: right;
+}
+
+.live-keys dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.live-signs {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 6px 28px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-pulse {
+    display: none;
+  }
+
+  .live-wire-came {
+    animation: none;
+  }
+
+  .live-glides .react-flow__node {
+    transition: none;
+  }
 }

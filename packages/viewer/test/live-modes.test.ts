@@ -25,20 +25,27 @@ const ENGINE = [
   'live-view.ts',
   'live-pick.ts',
   'live-keys.ts',
+  'live-last.ts',
+  'live-hand-offs.ts',
+  'live-shared-words.ts',
   'useLiveKeys.ts',
+  'usePhaseNow.ts',
   'useSecond.ts',
   'LiveCanvas.tsx',
+  'LiveFrame.tsx',
   'LiveNodes.tsx',
   'LiveWire.tsx',
   'LiveHover.tsx',
   'LiveSaid.tsx',
+  'LivePicked.tsx',
+  'LiveTools.tsx',
   // The canvas's stylesheet: listed, not read (its `data-participant` rules are Hive's look).
   'Live.css',
 ];
 
 /** Hive's Live: its spec, its words, its groups, its cards, its stream part, its page. */
 const HIVE = [
-  'hive-live-spec.tsx',
+  'hive-live-spec.ts',
   'live-card.ts',
   'live-words.ts',
   'live-groups.ts',

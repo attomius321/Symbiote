@@ -7,7 +7,7 @@
 //
 // The core is the mode's (V117a, decision 1227): in memory its pick is `CORE_PICK`, and the tab
 // keeps it as the spec's `storedCore` (Hive's `hive`, as since V112d), so a kept view reads back.
-import type { LiveRoute } from './live-layout.js';
+import type { LiveLayout, LiveRoute } from './live-layout.js';
 import type { LiveSpec } from './live-spec.js';
 
 export type LivePick<P extends string = string, S extends string = string> =
@@ -42,18 +42,18 @@ export function pickOfNode<P extends string, S extends string, C extends P>(
   return CORE_PICK;
 }
 
-/** What a click on a route picks: the station it leaves; on the spine, the participant it starts from. */
+/** What a click on a route picks: its station; on the spine, the participant it starts from. */
 export function pickOfRoute<P extends string, S extends string, C extends P>(
   spec: LiveSpec<P, S, C>,
   route: Pick<LiveRoute<P, S>, 'kind' | 'group' | 'station' | 'ends'>,
 ): SpecPick<P, S, C> {
   if (route.group !== undefined) {
-    return route.kind === 'station' && route.station
+    return route.station
       ? { kind: 'group', key: route.group, station: route.station }
       : { kind: 'group', key: route.group };
   }
   const [from] = route.ends;
-  return from === 'group' ? CORE_PICK : participantPick(spec, from as P);
+  return from === 'group' ? CORE_PICK : participantPick(spec, from);
 }
 
 /** The pick while it is drawn: a group gone gives the core, a station gone its group. */
@@ -68,6 +68,26 @@ export function pickDrawn<P extends string, S extends string>(
     return { kind: 'group', key: pick.key };
   }
   return pick;
+}
+
+/** Where a pick stands on the map; none for the core, whose place is its middle. */
+export function pickBox<P extends string, S extends string>(
+  layout: Pick<LiveLayout<P, S>, 'groups' | 'spine'>,
+  pick: LivePick<P, S>,
+): { x: number; y: number; width: number; height: number } | null {
+  if (pick.kind === 'group') return layout.groups.find((g) => g.key === pick.key) ?? null;
+  if (pick.kind !== 'participant') return null;
+  const { x, y, r, words, top, bottom } = layout.spine.participants[pick.name];
+  return { x: x - words / 2, y: Math.min(top, y - r), width: words, height: bottom - top };
+}
+
+/** The side of the canvas the details open at (V119): the one what is picked is not at. */
+export function pickSide<P extends string, S extends string>(
+  layout: Pick<LiveLayout<P, S>, 'groups' | 'spine' | 'map'>,
+  pick: LivePick<P, S>,
+): 'left' | 'right' {
+  const box = pickBox(layout, pick);
+  return box && box.x + box.width / 2 > layout.map.width / 2 + 1 ? 'left' : 'right';
 }
 
 /** The ids of the nodes a pick marks: the group and its station, the participant, the core's. */

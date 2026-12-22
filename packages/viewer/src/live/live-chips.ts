@@ -1,25 +1,25 @@
-// Live's chips (V112c, decision 1167): a route's chip says what travels on it and how long ago.
-// A group's chips share one row along its edge facing the spine (V112b leaves them at their ports,
-// 6 px apart where several leave one station); the spine's chips share a row of their own. Each
-// chip goes as near its port as the others let it, in the ports' order, `CHIP_APART` apart, inside
-// its row. When they do not fit, chips fold to their icon (their words in a tooltip): the faded
-// first, then the oldest, holds last; the newest keeps its words, cut to the room left as a last
-// resort. Pure: the words' widths come from Inter's advances as Chromium lays them out (whole
-// pixels on Linux), measured at the three caption sizes Settings' text size gives.
+// What was just said, on Live's wires (V112c, decision 1167; no pill and no icon beside the words
+// since V119): its words and how long ago, where its line meets its participant. Those of one side of
+// the spine share a row; two participants' stand between them. Each goes as near its line as the
+// others let it, in the lines' order, `CHIP_APART` apart, inside its row. When they do not fit, they
+// fold to an icon (their words in the hover card): the faded first, then the oldest; the newest
+// keeps its words, cut to the room left as a last resort. One alone in its row is whole or not
+// drawn. Pure: the words' widths come from Inter's
+// advances as Chromium lays them out (whole pixels on Linux), measured at the three caption sizes
+// Settings' text size gives.
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** What a chip carries into its row. */
 export interface ChipIn {
   /** Its route's key. */
   key: string;
-  /** Where its route leaves its group (or the middle of a spine route). */
+  /** Where its line meets its participant (or the middle of one between two). */
   anchor: number;
   words: string;
   /** Its age's words now ("12 s", "1:15"): only their form counts (`chipWidth`). */
   age: string;
-  /** Its route's newest wire's `at`: the older fold first. */
-  newest: string;
-  holds: boolean;
+  /** Its wire's `at`: the older fold first. */
+  at: string;
   faded: boolean;
 }
 
@@ -44,14 +44,15 @@ export interface ChipPlaced {
   cut?: number;
 }
 
-/** Two chips' least distance; a folded chip's width (its icon, 24 px round). */
-export const CHIP_APART = 4;
+/** Two chips' least distance; a folded chip's width: its icon and the ground around it. */
+export const CHIP_APART = 8;
 export const CHIP_FOLDED = 24;
-/** Around a chip's words: 7 px, the icon (14), 6 px; 6 px before the age; 9 px after. */
-const CHROME = 7 + 14 + 6 + 9;
+/** The ground at each side of a chip's words, and the gap before its age. */
+const CHROME = 5 + 5;
 const AGE_GAP = 6;
-/** Words cut under this would say nothing: the chip folds instead. */
+/** Words cut under this, or to less than this share, would say nothing: the chip folds instead. */
 const LEAST_WORDS = 40;
+const LEAST_SHARE = 2 / 3;
 
 /**
  * Inter's advances in whole pixels for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at
@@ -164,15 +165,17 @@ export function packChips(row: ChipRow, size = 13): ChipPlaced[] {
   if (chips.length === 0) return [];
   const room = row.to - row.from;
   const full = chips.map((c) => chipWidth(c.words, c.age, size));
+  // Alone on its line — between two discs —, whole or not there: an icon tells one from another
+  // (V119). The line has its colour, and the hover card its words.
+  if (chips.length === 1 && full[0]! > room) return [];
   const widths = [...full];
   const folded = chips.map(() => false);
   const need = () => widths.reduce((sum, w) => sum + w, 0) + CHIP_APART * (chips.length - 1);
   const byAge = (i: number, j: number) =>
-    chips[i]!.newest.localeCompare(chips[j]!.newest) || chips[i]!.key.localeCompare(chips[j]!.key);
-  // The newest message keeps its words: the newest that holds nothing, else the newest hold.
+    chips[i]!.at.localeCompare(chips[j]!.at) || chips[i]!.key.localeCompare(chips[j]!.key);
   const order = chips.map((_, i) => i).sort(byAge);
-  const newest = [...order].reverse().find((i) => !chips[i]!.holds) ?? order[order.length - 1]!;
-  const rank = (i: number) => (chips[i]!.holds ? 2 : chips[i]!.faded ? 0 : 1);
+  const newest = order[order.length - 1]!;
+  const rank = (i: number) => (chips[i]!.faded ? 0 : 1);
   const folds = order.filter((i) => i !== newest).sort((i, j) => rank(i) - rank(j) || byAge(i, j));
   for (const i of folds) {
     if (need() <= room) break;
@@ -182,8 +185,9 @@ export function packChips(row: ChipRow, size = 13): ChipPlaced[] {
   let cut: number | undefined;
   if (need() > room) {
     const c = chips[newest]!;
-    const words = full[newest]! - (need() - room) - (full[newest]! - wordsWidth(c.words, size));
-    if (words - 2 >= LEAST_WORDS) {
+    const whole = wordsWidth(c.words, size);
+    const words = whole - (need() - room);
+    if (words - 2 >= Math.max(LEAST_WORDS, LEAST_SHARE * whole)) {
       cut = Math.floor(words - 2);
       widths[newest] = full[newest]! - (need() - room);
     } else {

@@ -1,0 +1,681 @@
+{
+  "layout": {
+    "width": 2160,
+    "height": 1308,
+    "map": {
+      "width": 2160,
+      "height": 1308
+    },
+    "tall": true,
+    "spine": {
+      "y": 654,
+      "x1": 141,
+      "x2": 2019,
+      "participants": {
+        "watch": {
+          "x": 141,
+          "y": 654,
+          "r": 32,
+          "words": 229,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        },
+        "issues": {
+          "x": 376,
+          "y": 654,
+          "r": 32,
+          "words": 229,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        },
+        "classifier": {
+          "x": 611,
+          "y": 654,
+          "r": 32,
+          "words": 228,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        },
+        "alpha": {
+          "x": 845,
+          "y": 654,
+          "r": 32,
+          "words": 228,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        },
+        "hive": {
+          "x": 1080,
+          "y": 654,
+          "r": 36,
+          "words": 167,
+          "beside": true,
+          "top": 612,
+          "bottom": 696
+        },
+        "limits": {
+          "x": 1315,
+          "y": 654,
+          "r": 32,
+          "words": 228,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        },
+        "merge-queue": {
+          "x": 1549,
+          "y": 654,
+          "r": 32,
+          "words": 228,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        },
+        "main": {
+          "x": 1784,
+          "y": 654,
+          "r": 32,
+          "words": 229,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        },
+        "forge": {
+          "x": 2019,
+          "y": 654,
+          "r": 32,
+          "words": 229,
+          "beside": false,
+          "top": 616,
+          "bottom": 734
+        }
+      }
+    },
+    "groups": [
+      {
+        "key": "feature/hive-pull-requests",
+        "branch": "feature/hive-pull-requests",
+        "forming": false,
+        "side": "above",
+        "place": 1,
+        "row": 0,
+        "column": 0,
+        "x": 24,
+        "y": 22,
+        "width": 515,
+        "height": 247,
+        "stations": [
+          {
+            "name": "write",
+            "x": 72,
+            "y": 76,
+            "width": 122,
+            "height": 39
+          },
+          {
+            "name": "check",
+            "x": 196,
+            "y": 76,
+            "width": 122,
+            "height": 39
+          },
+          {
+            "name": "review",
+            "x": 319,
+            "y": 76,
+            "width": 122,
+            "height": 39
+          },
+          {
+            "name": "land",
+            "x": 443,
+            "y": 76,
+            "width": 122,
+            "height": 39
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "key": "feature/hive-pull-requests hive",
+        "kind": "group",
+        "group": "feature/hive-pull-requests",
+        "station": "write",
+        "ends": [
+          "group",
+          "hive"
+        ],
+        "wires": [
+          "feature/hive-pull-requests@2026-11-02T08:22:50.452Z@review",
+          "feature/hive-pull-requests@2026-11-02T08:22:50.510Z@message"
+        ],
+        "newest": "2026-11-02T08:22:50.510Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 281.5,
+            "y": 273
+          },
+          {
+            "x": 281.5,
+            "y": 446.5
+          },
+          {
+            "x": 1080.5,
+            "y": 446.5
+          },
+          {
+            "x": 1080.5,
+            "y": 612
+          }
+        ],
+        "path": "M281.5 273L281.5 436.5Q281.5 446.5 291.5 446.5L1070.5 446.5Q1080.5 446.5 1080.5 456.5L1080.5 612",
+        "length": 1130.4,
+        "start": {
+          "x": 281.5,
+          "y": 273,
+          "angle": -90
+        },
+        "end": {
+          "x": 1080.5,
+          "y": 612,
+          "angle": 90
+        },
+        "label": {
+          "row": "above",
+          "x": 1080.5,
+          "y": 590,
+          "from": 24,
+          "to": 2136
+        }
+      }
+    ],
+    "left": [],
+    "kept": {
+      "places": {
+        "feature/hive-pull-requests": {
+          "side": "above",
+          "place": 1
+        }
+      },
+      "ports": {
+        "feature/hive-pull-requests hive": 0
+      },
+      "lanes": {
+        "above hive": 0
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "spine",
+      "type": "live-spine",
+      "position": {
+        "x": 141,
+        "y": 652.5
+      },
+      "width": 1878,
+      "height": 3,
+      "zIndex": 0,
+      "data": {},
+      "measured": {
+        "width": 1878,
+        "height": 3
+      }
+    },
+    {
+      "id": "p:watch",
+      "type": "live-participant",
+      "position": {
+        "x": 109,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "watch",
+        "words": {
+          "name": "Label watch",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 229,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:issues",
+      "type": "live-participant",
+      "position": {
+        "x": 344,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "issues",
+        "words": {
+          "name": "Issue queue",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 229,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:classifier",
+      "type": "live-participant",
+      "position": {
+        "x": 579,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "classifier",
+        "words": {
+          "name": "Classifier",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 228,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:alpha",
+      "type": "live-participant",
+      "position": {
+        "x": 813,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "alpha",
+        "words": {
+          "name": "Alpha Ceph",
+          "line": "Not started",
+          "quiet": true
+        },
+        "core": false,
+        "room": 228,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:hive",
+      "type": "live-participant",
+      "position": {
+        "x": 1044,
+        "y": 618
+      },
+      "width": 72,
+      "height": 72,
+      "zIndex": 5,
+      "data": {
+        "name": "hive",
+        "words": {
+          "name": "Hive",
+          "line": "1 in flight",
+          "lit": true
+        },
+        "tone": "run",
+        "core": true,
+        "room": 167,
+        "beside": true
+      },
+      "measured": {
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "id": "p:limits",
+      "type": "live-participant",
+      "position": {
+        "x": 1283,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "limits",
+        "words": {
+          "name": "Limits",
+          "line": "No budget"
+        },
+        "core": false,
+        "room": 228,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:merge-queue",
+      "type": "live-participant",
+      "position": {
+        "x": 1517,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "merge-queue",
+        "words": {
+          "name": "Merge queue",
+          "line": "Empty"
+        },
+        "core": false,
+        "room": 228,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:main",
+      "type": "live-participant",
+      "position": {
+        "x": 1752,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "main",
+        "words": {
+          "name": "main",
+          "line": "0 landed today"
+        },
+        "core": false,
+        "room": 229,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:forge",
+      "type": "live-participant",
+      "position": {
+        "x": 1987,
+        "y": 622
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "forge",
+        "words": {
+          "name": "Forge",
+          "line": "No requests"
+        },
+        "core": false,
+        "room": 229,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "g:feature/hive-pull-requests",
+      "type": "live-group",
+      "position": {
+        "x": 24,
+        "y": 22
+      },
+      "width": 515,
+      "height": 247,
+      "zIndex": 5,
+      "data": {
+        "key": "feature/hive-pull-requests",
+        "branch": "feature/hive-pull-requests",
+        "forming": false,
+        "words": {
+          "title": "HV4: Hive lands through a pull or merge request",
+          "status": {
+            "word": "Writing",
+            "tone": "run"
+          },
+          "round": "Round 2 of 3",
+          "stations": {
+            "write": {
+              "state": "now",
+              "fact": "Opus, high effort"
+            },
+            "check": {
+              "state": "todo",
+              "fact": "Passed in 7 min 23 s"
+            },
+            "review": {
+              "state": "todo",
+              "fact": "2 defects"
+            },
+            "land": {
+              "state": "todo"
+            }
+          },
+          "acting": "write",
+          "live": {
+            "words": "Writing",
+            "tone": "run"
+          },
+          "last": [
+            {
+              "at": "2026-11-02T07:35:57.386Z",
+              "words": "Started from your goal"
+            },
+            {
+              "at": "2026-11-02T08:07:02.251Z",
+              "words": "Pushed d86f48b"
+            }
+          ]
+        },
+        "track": [
+          {
+            "x1": 85,
+            "x2": 183
+          },
+          {
+            "x1": 209,
+            "x2": 306
+          },
+          {
+            "x1": 332,
+            "x2": 430
+          }
+        ],
+        "signs": 76,
+        "tall": true
+      },
+      "measured": {
+        "width": 515,
+        "height": 247
+      }
+    },
+    {
+      "id": "s:feature/hive-pull-requests:write",
+      "type": "live-station",
+      "parentId": "g:feature/hive-pull-requests",
+      "position": {
+        "x": 11,
+        "y": 67
+      },
+      "width": 122,
+      "height": 39,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "now",
+          "fact": "Opus, high effort"
+        },
+        "acting": true
+      },
+      "measured": {
+        "width": 122,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/hive-pull-requests:check",
+      "type": "live-station",
+      "parentId": "g:feature/hive-pull-requests",
+      "position": {
+        "x": 135,
+        "y": 67
+      },
+      "width": 122,
+      "height": 39,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "todo",
+          "fact": "Passed in 7 min 23 s"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 122,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/hive-pull-requests:review",
+      "type": "live-station",
+      "parentId": "g:feature/hive-pull-requests",
+      "position": {
+        "x": 258,
+        "y": 67
+      },
+      "width": 122,
+      "height": 39,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "todo",
+          "fact": "2 defects"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 122,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/hive-pull-requests:land",
+      "type": "live-station",
+      "parentId": "g:feature/hive-pull-requests",
+      "position": {
+        "x": 382,
+        "y": 67
+      },
+      "width": 122,
+      "height": 39,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 122,
+        "height": 39
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "r:feature/hive-pull-requests hive",
+      "type": "live-wire",
+      "source": "g:feature/hive-pull-requests",
+      "target": "p:hive",
+      "zIndex": 2,
+      "data": {
+        "kind": "group",
+        "path": "M281.5 273L281.5 436.5Q281.5 446.5 291.5 446.5L1070.5 446.5Q1080.5 446.5 1080.5 456.5L1080.5 612",
+        "length": 1130.4,
+        "trace": "M281.5 273L281.5 436.5Q281.5 446.5 291.5 446.5L1070.5 446.5Q1080.5 446.5 1080.5 456.5L1080.5 612",
+        "tone": "run",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "start",
+        "start": {
+          "x": 281.5,
+          "y": 273,
+          "angle": -90
+        },
+        "end": {
+          "x": 1080.5,
+          "y": 612,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "feature/hive-pull-requests@2026-11-02T08:22:50.452Z@review",
+            "reverse": false
+          },
+          {
+            "id": "feature/hive-pull-requests@2026-11-02T08:22:50.510Z@message",
+            "reverse": true
+          }
+        ],
+        "chip": {
+          "key": "feature/hive-pull-requests hive",
+          "x": 1080.5,
+          "y": 590,
+          "width": 201,
+          "folded": false,
+          "words": "Sent the review's defects",
+          "icon": "send",
+          "tone": "run",
+          "at": "2026-11-02T08:22:50.510Z",
+          "faded": false
+        }
+      }
+    }
+  ]
+}

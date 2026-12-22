@@ -116,7 +116,7 @@ describe('real records', () => {
     ]);
     // Its stop is from before HV11's kinds (decision 1072): it says no more than "Stopped".
     expect(rows(await partAt('hv4', '2026-11-02T08:48:30.000Z'))).toEqual([
-      ['08:48:19', H, 'review → hive', '1 defect proven by failing tests'],
+      ['08:48:19', H, 'review → hive', '1 defect proven by a failing test'],
       ['08:48:19', H, 'hive → write', 'Stopped'],
     ]);
   });
