@@ -103,11 +103,11 @@
 
 /* Between two projects: what one app or library asks of another. */
 .react-flow__edge.edge-cross path.react-flow__edge-path {
-  stroke-width: 3;
+  stroke-width: 2.5;
 }
 
 .react-flow__edge.edge-cross.edge-active path.react-flow__edge-path {
-  stroke-width: 4;
+  stroke-width: 3;
 }
 
 /* ---- the small map (the Show menu's) -------------------------------------------------- */

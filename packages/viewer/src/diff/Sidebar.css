@@ -290,14 +290,6 @@
   margin-top: 5px;
 }
 
-.finding-row-project {
-  margin-left: 6px;
-}
-
-.finding-row-project::before {
-  content: 'in ';
-}
-
 /* ---- the changes ---- */
 
 .list-file + .list-file {

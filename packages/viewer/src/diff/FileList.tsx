@@ -94,6 +94,8 @@ interface FileItemProps {
   current: boolean;
   /** Its findings and its comments hidden under it. */
   folded: boolean;
+  /** Its project's name, when the change spans several. */
+  project: string | undefined;
   findings: readonly Finding[] | undefined;
   drafts: readonly Draft[] | undefined;
   /** The symbol picked, when a finding under this file is on it. */
@@ -111,6 +113,7 @@ const FileItem = memo(function FileItem({
   viewed,
   current,
   folded,
+  project,
   findings = [],
   drafts = [],
   selected,
@@ -175,6 +178,7 @@ const FileItem = memo(function FileItem({
           <FindingRow
             key={finding.id}
             finding={finding}
+            project={project}
             current={finding.symbol === selected}
             onOpen={onFinding}
           />
@@ -217,7 +221,7 @@ function FoldRow({
       <ChevronIcon open={open} />
       <span className="finding-row-message">
         {plural(fold.findings.length, 'signature change')}, nothing left to update
-        {named && fold.project && <span className="finding-row-project">{fold.project.name}</span>}
+        {named && fold.project && ` in ${fold.project.name}`}
       </span>
     </button>
   );
@@ -315,6 +319,7 @@ export function FileList({
               viewed={viewed.has(file.path)}
               current={file.path === current && picked === null}
               folded={isFolded}
+              project={under?.[0] && projectOf(under[0])?.name}
               findings={under}
               drafts={drafts.get(file.path)}
               selected={picked}

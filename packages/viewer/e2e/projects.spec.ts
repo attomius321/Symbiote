@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { showMenu, showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // `symbiote view` on a monorepo (npm workspaces): two apps call a shared library, and a library is
@@ -56,9 +57,10 @@ test('draws each project as a frame around its files', async ({ page }) => {
 
   // Both apps' calls to the library cross a boundary, and the legend says what that looks like.
   await expect(page.locator('.react-flow__edge.edge-cross')).toHaveCount(2);
-  await expect(page.locator('.legend')).toContainText('crosses projects');
+  const legend = (await showMenu(page)).locator('.legend');
+  await expect(legend).toContainText('crosses projects');
   // A frame says what it is on itself (V118, decision 1248): no legend entry for it.
-  await expect(page.locator('.legend')).not.toContainText('app or library');
+  await expect(legend).not.toContainText('app or library');
 });
 
 test('a click inside a frame is a click on the canvas', async ({ page }) => {
@@ -84,11 +86,11 @@ test('zoomed out, project names read first, and a click inside a frame zooms int
   const file = node(page, 'group:file:libs/ui/src/index.ts').locator('.file-name');
   await expect(name).toBeVisible();
   await expect(file).toBeVisible();
-  // As drawn on screen: names are scaled, not only sized. 1.406 times since V96 (1.496 since V72):
-  // the fitted zoom draws libs/ui's frame narrow, and its name is scaled to fit it, its box's
-  // padding now included, so that it stays inside the frame.
+  // As drawn on screen: names are scaled, not only sized. 1.2 times since V119, whose steps of the
+  // zoom come onto the map at 0.385 (at 0.45 since V96, where it was 1.406): the further out, the
+  // narrower libs/ui's frame, and its name is scaled to fit it, so that it stays inside the frame.
   const height = async (locator: typeof name) => (await locator.boundingBox())?.height ?? 0;
-  expect(await height(name)).toBeGreaterThanOrEqual(1.35 * (await height(file)));
+  expect(await height(name)).toBeGreaterThanOrEqual(1.15 * (await height(file)));
 
   // Every spot of every file box is the file's: frames and their names never take the click.
   const reach = await page.evaluate(() =>
@@ -113,7 +115,7 @@ test('zoomed out, project names read first, and a click inside a frame zooms int
 const group = (page: Page, name: string) => page.getByRole('region', { name });
 
 test('lists the changes by project, with progress and paths from the project', async ({ page }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await expect(page.locator('.list-project-name')).toHaveText([
     '@acme/admin',
     '@acme/legacy',
@@ -140,7 +142,7 @@ test('lists the changes by project, with progress and paths from the project', a
 });
 
 test('shows one project and what it is linked to, and p walks the projects', async ({ page }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   const symbols = page.locator('.react-flow__node-symbol');
   await expect(symbols).toHaveCount(4);
 
@@ -165,9 +167,13 @@ test('shows one project and what it is linked to, and p walks the projects', asy
 });
 
 test('findings name the project of their symbol', async ({ page }) => {
-  await page.getByRole('tab', { name: /Findings/ }).click();
-  const project = (rule: string) =>
-    page.locator('.finding-row', { hasText: rule }).locator('.finding-row-project');
-  await expect(project('exported-api-changed')).toHaveText('@acme/legacy');
-  await expect(project('signature-changed')).toHaveText('@acme/ui');
+  await showSide(page, 'Files');
+  // Under its file, whose folder says which: its rule and its project are in the row's tooltip (V119).
+  await expect(page.locator('.finding-row.finding-warning')).toHaveAttribute(
+    'data-tip',
+    'exported-api-changed, in @acme/legacy',
+  );
+  await expect(page.locator('.finding-fold')).toHaveText(
+    '1 signature change, nothing left to update in @acme/ui',
+  );
 });
