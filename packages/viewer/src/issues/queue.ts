@@ -2,11 +2,11 @@
 // waits, when it was labelled and by whom, what the classifier spent, the tab's note and the
 // card's line, from `/api/issues/queue`.
 import type { IssueQueueAnswer, IssueQueueEntry, IssueRecord } from '@symbiote/core';
+import { relativeDate } from '../history/commits.js';
 import { plural } from '../ui/plural.js';
 import type { StatusTone } from '../ui/StatusLabel.js';
 import { pauseWords } from '../workspaces/hive-rounds.js';
 import { costWords } from './classification.js';
-import { relativeTime } from './issues.js';
 
 /** `GET /api/issues/queue`: the queue in order, its settings, the classifier's spend. */
 export const QUEUE_ADDRESS = '/api/issues/queue';
@@ -43,10 +43,10 @@ const STATE_WORDS: Record<IssueQueueEntry['state'], string> = {
   classifying: 'Being classified: 10 to 20 seconds.',
   take: 'Starts next.',
   starting: 'Its workspace is being started.',
-  held: 'Held for your click: Start in Hive on its card.',
+  held: 'Held for your click: Start in Hive, on the issue.',
   ask: 'Waits for its author’s answer: an answer by them or a member classifies it again.',
-  failed: 'The classifier failed: Classify again on its card.',
-  spent: 'Classified 5 times since it was labelled: Classify again on its card to go on.',
+  failed: 'The classifier failed: Classify Again, on the issue.',
+  spent: 'Classified 5 times since it was labelled: Classify Again, on the issue, to go on.',
 };
 
 /** "#4’s", "#4’s and #5’s", "#4’s, #5’s and #6’s". */
@@ -81,9 +81,9 @@ export function waitWords(entry: IssueQueueEntry, now: number): string {
   }
 }
 
-/** "Labelled 2 hours ago by ada". */
+/** "labelled 2 hours ago by ada", after its number. */
 export function labelledWords(entry: IssueQueueEntry, now: number): string {
-  return `Labelled ${relativeTime(entry.labelledAt, now)} by ${entry.by}`;
+  return `labelled ${relativeDate(entry.labelledAt, now)} by ${entry.by}`;
 }
 
 /** What the classifier spent on the issue; null before its first classification. */
@@ -113,7 +113,7 @@ export function queueNote(answer: IssueQueueAnswer): string {
   if (answer.startBelowBar) {
     return `Hive starts a take with no click, below the precision bar (Settings, Start below the bar): ${many}.`;
   }
-  return 'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive on its card.';
+  return 'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive, on the issue.';
 }
 
 /** "1st", "2nd", "3rd", "4th", "11th", "22nd". */

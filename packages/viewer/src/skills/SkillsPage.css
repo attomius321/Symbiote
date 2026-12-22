@@ -1,99 +1,39 @@
-/* ---- skills: the checkout's skills (V41) --------------------------------------------- */
+/* ---- Skills (V41; V119): the skills in a list, one's SKILL.md to change, what is to say of it ---- */
 
-/* The page's own rules since V56 (decision 407), not Settings', over the whole main area (decision
-   408). V64, the person's mockup (decision 458): Settings' head (the page's icon, its title, a line
-   under it), then the list and the open pane; in the page frame since V72 (decision 508), cards
-   16 px from the main area's edges and 16 apart, as every page's. */
-.skills {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+/* Save, and Create in its place: of one width, so the buttons beside it stand still. */
+.skills-bar .page-actions > .button:not(.secondary) {
+  min-width: 76px;
 }
 
-/* Under the head, over the list and the pane: the Codex note, what Link did, an error. */
-.skills-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  margin: 0 0px 12px;
-  color: var(--muted);
-  font-size: var(--size-small);
+/* On a phone's width the line would be cut after three words: it leaves its room to the buttons. */
+@media (max-width: 479px) {
+  .skills-bar > .page-title {
+    min-width: 72px;
+  }
+
+  .skills-bar .page-line {
+    display: none;
+  }
 }
 
-.skills-note.error {
-  color: var(--error);
-}
-
-.skills > .hint {
-  margin: 0 0px;
-  padding: 0;
-}
-
-.skills-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  /* The list 320 px (280 before fix/small-fixes). */
-  grid-template-columns: 320px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: 0px;
-  padding: 0 0px 0px;
-}
-
-/* The list (decision 459): a card with its own scroll; the search, then the groups, their entries'
-   words in line with their heading, 16 px in (V72), their wash 8 px out, each with its icon. */
+/* The list, 320 px at first as drawn, 280 without room beside it; what is picked keeps 320. */
 .skills-list {
-  min-height: 0;
-  overflow: auto;
-  padding: var(--pad) 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  width: min(var(--list-width, 320px), calc(100% - 320px));
 }
 
-.skills-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin: 0 0 16px;
+@media (max-width: 1279px) {
+  .skills-list {
+    width: min(var(--list-width, 280px), calc(100% - 320px));
+  }
 }
 
-.skills-search .icon {
-  position: absolute;
-  left: 11px;
-  color: var(--muted);
-  pointer-events: none;
+/* The inspector as drawn: with the window, up to 340 px; beside it the text keeps 320. */
+.skills > .panes {
+  --inspector-width: clamp(300px, 22vw, 340px);
 }
 
-.skills-search input {
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--height-control);
-  padding: 0 10px 0 34px;
-  font-size: var(--size-body);
-}
-
-/* Esc clears it: no browser cross. */
-.skills-search input::-webkit-search-cancel-button {
-  appearance: none;
-}
-
-.skills-list section h2 {
-  margin: 0 0 6px;
-  padding: 0 8px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-}
-
-.skills-list section + section,
-.skills-list section + .skills-none,
-.skills-list .skills-none + section,
-.skills-list section + .skills-library-unset {
-  margin-top: 16px;
+.skills > .panes:has(> .inspector:not(.floats)) > .skills-list {
+  width: min(var(--list-width, 320px), max(240px, calc(100% - 640px)));
 }
 
 .skills-list ul {
@@ -102,269 +42,44 @@
   list-style: none;
 }
 
-.skills-list li + li {
-  margin-top: 1px;
-}
-
-.skills-list button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: var(--height-control);
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  font-size: var(--size-body);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    color 150ms;
-}
-
-.skills-list button .icon {
-  color: var(--muted);
-}
-
-.skills-list button:hover {
-  background: var(--hover);
-}
-
-/* The open entry: the selection's wash, its words and icon in the accent (Settings'). */
-.skills-list button[aria-current='true'] {
-  background: var(--selected);
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.skills-list button[aria-current='true'] .icon {
-  color: inherit;
-}
-
-.skills-name {
-  flex: 1;
+.skills-about {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.skills-mark {
-  flex: none;
-  font-size: var(--size-caption);
-  font-weight: 400;
-}
-
-.skills-mark.changed,
-.skills-mark.unsaved {
-  color: var(--modified);
-}
-
-.skills-mark.added {
-  color: var(--added);
-}
-
-/* In place of a group: where its heading would be, not in from it as an entry. */
 .skills-none {
-  margin: 16px 0 0;
-  padding: 0 8px;
-}
-
-/* The open pane: a skill's card, New skill, the library or Scribe, as tall as the main area. */
-.skills-pane {
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.skills-card,
-.skills-new,
-.skills-library {
-  display: flex;
-  flex-direction: column;
-  padding: var(--pad);
-}
-
-/* A pane's head (`PaneHead`): the icon in a raised square, the title and its chip, where it is
-   under them, the pane's action at the right. */
-.skills-pane-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 16px;
-}
-
-.skills-tile {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--height-tab);
-  height: var(--height-tab);
-  border-radius: 8px;
-  background: var(--raised);
-  color: var(--accent);
-}
-
-.skills-tile .icon {
-  width: 20px;
-  height: 20px;
-}
-
-.skills-pane-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.skills-pane-head h2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
   margin: 0;
-  font-size: var(--size-title);
-  font-weight: 600;
-}
-
-.skills-pane-head > .button {
-  flex: none;
-}
-
-/* A skill's git state: Committed a quiet chip, New and Changed a badge of the change (V51). */
-.skills-state {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-}
-
-.skills-state.changed {
-  --badge: var(--modified);
-}
-
-.skills-state.added {
-  --badge: var(--added);
-}
-
-.skills-state.changed,
-.skills-state.added {
-  padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--badge) 25%, transparent);
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--badge) 10%, transparent);
-  color: var(--badge);
-}
-
-.skills-where {
-  margin: 2px 0 0;
+  padding: 12px;
   color: var(--muted);
   font-size: var(--size-small);
-  overflow-wrap: anywhere;
 }
 
-.skills-where code {
-  font-family: var(--mono);
-  font-size: var(--size-code);
+.skills-codex > .icon-button {
+  vertical-align: middle;
 }
 
-.skills-warning {
-  margin: 0 0 12px;
-  color: var(--warning);
-  font-size: var(--size-small);
-}
-
-/* A skill (decision 462): its card, and its checks and other files in cards beside it where the
-   area is 960 px wide (the text keeps ~640 px), under it on a narrower one. */
-.skills-editor {
-  min-width: 0;
-  min-height: 0;
+.skills-failed {
   display: flex;
-  container: skills-skill / inline-size;
-}
-
-.skills-skill {
   flex: 1;
-  min-width: 0;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 0px;
 }
 
-.skills-side {
-  min-width: 0;
-  min-height: 0;
-  max-height: 30vh;
-  overflow: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  align-items: start;
-  gap: 0px;
-}
+/* ---- the text to change (SkillText.tsx, decision 460) ---- */
 
-/* The checks 340 px beside the skill (300 before fix/small-fixes). */
-@container skills-skill (min-width: 960px) {
-  .skills-skill {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .skills-side {
-    max-height: none;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-  }
-}
-
-/* The text's box (`SkillText`, decision 460): the content's ground, its focus the field's. The text
-   area lies over the drawn copy's text column, the two in one font, line height, padding and wrap:
-   change one, change both. */
+/* The text area lies over the drawn copy's text column, the two in one font, line height, padding
+   and wrap: change one, change both. */
 .skills-code {
-  --gutter: calc(var(--digits, 2) * 1ch + 28px);
+  --gutter: calc(var(--digits, 2) * 1ch + 30px);
   /* One line of text: the numbers' line too, so each sits on its line, an empty one as well. */
-  --code-line: calc(var(--size-body) * 1.45);
-  position: relative;
+  --code-line: calc(var(--size-body) + 9px);
+
   flex: 1;
-  min-height: 240px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--field-line);
-  border-radius: 8px;
-  background: var(--bg);
+  min-height: 0;
+  overflow: auto;
   font: var(--size-body) / var(--code-line) var(--sans);
   letter-spacing: 0;
   tab-size: 4;
-  transition:
-    border-color 150ms,
-    box-shadow 150ms;
-}
-
-.skills-code:hover:not(:focus-within) {
-  border-color: var(--edge);
-}
-
-.skills-code:has(textarea:focus-visible) {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px var(--ring);
-}
-
-.skills-code-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
 }
 
 .skills-code-body {
@@ -373,7 +88,7 @@
 }
 
 .skills-code-lines {
-  padding: 12px 0;
+  padding: 20px 0 40px;
 }
 
 /* An empty line as tall as the text area's: its smaller number alone would make it shorter. */
@@ -384,8 +99,7 @@
 }
 
 .skills-code-number {
-  padding-right: 12px;
-  /* Text, so 4.5:1 (V87, decision 765): --faint is 3:1, for marks. */
+  padding-right: 10px;
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
@@ -403,7 +117,7 @@
 
 .skills-code-text {
   min-width: 0;
-  padding: 0 16px 0 8px;
+  padding: 0 28px 0 6px;
 }
 
 .skills-code textarea {
@@ -415,7 +129,7 @@
   box-sizing: border-box;
   width: auto;
   margin: 0;
-  padding: 12px 16px 12px 8px;
+  padding: 20px 28px 40px 6px;
   overflow: hidden;
   border: 0;
   border-radius: 0;
@@ -433,9 +147,9 @@
   color: transparent;
 }
 
-/* Markdown's colours (`markdown-lines.ts`): colour only, never a weight or a width. */
+/* Markdown's marks (`markdown-lines.ts`): colour and a stroke, never a weight or a width. */
 .md-heading {
-  color: var(--accent);
+  -webkit-text-stroke: 0.35px currentcolor;
 }
 
 .md-key,
@@ -446,7 +160,7 @@
 
 .md-code {
   border-radius: 4px;
-  background: var(--raised);
+  background: var(--hover);
 }
 
 .md-link {
@@ -455,312 +169,143 @@
   text-underline-offset: 3px;
 }
 
-/* Over the text at its top right (decision 461): the view and Expand, on the box's ground so the
-   text under them does not show through. */
-.skills-code-tools {
-  position: absolute;
-  top: 8px;
-  right: 20px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px;
-  border-radius: 8px;
-  background: var(--bg);
-}
-
-.skills-view-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--height-row);
-  padding: 0 8px 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--muted);
-  font: inherit;
+/* Why it was not saved, over the text. */
+.skills-stale {
+  padding-top: 6px;
+  padding-bottom: 6px;
   font-size: var(--size-small);
-  letter-spacing: 0;
-  cursor: pointer;
 }
 
-.skills-view-button:hover,
-.skills-view-button[aria-expanded='true'] {
-  background: var(--hover);
-  color: var(--text);
+.skills-stale > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
-.skills-code-tools .icon-button {
-  border: 1px solid var(--line);
-  background: var(--panel);
+.skills-stale > .end {
+  flex: none;
 }
 
-.skills-code-tools .more-menu {
-  min-width: 140px;
-}
+/* ---- a text read from top to bottom, and the forms: the preview, a new skill, the library ---- */
 
-.skills-code-tools .more-menu [aria-checked='true'] {
-  color: var(--accent);
-}
-
-/* Preview: the skill as an agent's Markdown is drawn, its name and description first. */
-.skills-preview {
+.skills-preview,
+.skills-new,
+.skills-library {
   flex: 1;
   min-height: 0;
+  padding: 24px 28px 40px;
   overflow: auto;
-  padding: 16px 20px;
 }
 
-.skills-preview-front {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 16px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid var(--line);
+/* Its keys scroll it: the ring inside, as its pane would cut one outside. */
+.skills-preview:focus-visible {
+  outline-offset: -3px;
 }
 
-.skills-preview-front div {
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  gap: 12px;
+:is(.skills-preview, .skills-new, .skills-library) > h2 {
+  flex: none;
+  margin: 2px 0 4px;
+  font-size: var(--size-heading);
+  font-weight: 700;
+  line-height: calc(var(--size-heading) + 6px);
+  overflow-wrap: anywhere;
 }
 
-.skills-preview-front dt {
+.skills-preview-about,
+.skills-pane > .skills-where {
+  flex: none;
   color: var(--muted);
-  font-size: var(--size-small);
+  overflow-wrap: anywhere;
 }
 
-.skills-preview-front dd {
+.skills-pane > .skills-where {
+  margin: 0 0 4px;
+}
+
+/* A label over its field, the next one below. */
+.skills-field {
+  display: grid;
+  flex: none;
+  gap: var(--field-label-gap);
+  margin: var(--field-gap) 0 0;
+}
+
+.skills-field > :is(input, textarea) {
+  width: 100%;
+}
+
+.skills-field > input {
+  height: var(--height-tab);
+  font-size: var(--size-body);
+}
+
+/* What a field takes, or what is wrong with it: a line under it either way, so nothing moves. */
+.skills-said {
   margin: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  overflow-wrap: anywhere;
 }
 
-/* The checks and other files (decision 462): cards on the main area's ground. */
-.skills-side-card {
-  min-width: 0;
-  padding: var(--pad);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+.skills-said.error {
+  color: var(--error);
 }
 
-.skills-side-head {
+.skills-new > .skills-said {
+  margin-top: var(--field-gap);
+}
+
+.skills-where-choice {
+  justify-self: start;
+}
+
+.skills-actions {
   display: flex;
-  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
-  margin: 0 0 12px;
+  margin-top: var(--field-gap);
 }
 
-.skills-side-head .icon {
-  color: var(--muted);
-}
-
-.skills-side-head h3 {
-  flex: 1;
-  margin: 0;
+.skills-library > h3 {
+  flex: none;
+  margin: 18px 0 4px;
   font-size: var(--size-body);
   font-weight: 600;
 }
 
-/* Each check a line with its level's dot, its lead in the text's colour, the rest muted. */
-.skills-checks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.skills-library > h3 > .count {
+  margin-left: 4px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-weight: 400;
 }
 
-.skills-checks li {
-  position: relative;
-  padding-left: 18px;
-}
-
-.skills-checks li + li {
-  margin-top: 10px;
-}
-
-.skills-checks li::before {
-  content: '';
-  position: absolute;
-  top: 0.5em;
-  left: 2px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.skills-checks li.error::before {
-  background: var(--error);
-}
-
-.skills-checks li.warning::before {
-  background: var(--warning);
-}
-
-.skills-checks strong {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.skills-checks-none {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.skills-files {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font: var(--size-code) / 1.6 var(--mono);
-  overflow-wrap: anywhere;
-}
-
-/* The card's foot (decision 463): its size at the left, then what a change did and the actions at
-   the right, as Settings' pages have theirs. */
-.skills-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 10px;
-  margin-top: 16px;
-  font-size: var(--size-body);
-}
-
-.skills-size {
-  margin: 0 auto 0 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.skills-size.error {
-  color: var(--error);
-}
-
-/* What a change did, on a line of its own over the size and the actions. */
-.skills-notice {
-  order: -1;
-  flex: 1 1 100%;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.skills-notice.error {
-  color: var(--error);
-}
-
-.button.secondary.skills-delete {
-  border-color: color-mix(in srgb, var(--error) 35%, transparent);
-  color: var(--error);
-}
-
-.button.secondary.skills-delete:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--error) 55%, transparent);
-  background: color-mix(in srgb, var(--error) 10%, transparent);
-}
-
-/* The skill over the main area (decision 461): no head, list or side cards until Esc. */
-.skills.expanded > .skills-bar,
-.skills.expanded > .skills-note,
-.skills.expanded .skills-list,
-.skills.expanded .skills-side {
-  display: none;
-}
-
-.skills.expanded .skills-body {
-  grid-template-columns: minmax(0, 1fr);
-  padding-top: 0px;
-}
-
-.skills.expanded .skills-skill {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-}
-
-/* The form's rhythm (V72): a label `--field-label-gap` over its field, `--field-gap` to the next. */
-.skills-field {
-  display: grid;
-  gap: var(--field-label-gap);
-  margin: var(--field-gap) 0 0;
-  font-weight: 500;
-}
-
-.skills-new > .skills-pane-head + .skills-field {
+.skills-library > :is(p, .changes-list) {
+  flex: none;
   margin-top: 0;
 }
 
-.skills-field input,
-.skills-field textarea {
-  box-sizing: border-box;
-  width: 100%;
-  font-weight: normal;
+/* A change's state beside its file, in a column: at the pane's end it would be far from it. */
+.skills-library > .changes-list {
+  display: grid;
+  grid-template-columns: 16px fit-content(75%) 1fr;
+  gap: 0 8px;
 }
 
-.skills-field input {
-  height: var(--height-control);
-  padding: 0 10px;
+.skills-library .changes-file {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
-.skills-field .skills-size {
-  margin: 0;
-  font-weight: normal;
-}
-
-/* The skill library (SK1): its entry's line when none is set, at the list's end; its pane, left
-   in the open pane as New skill's form is: where it is, its changes, the commit's message. */
-.skills-library-unset {
-  margin: 16px 0 0;
-  padding: 0 8px;
-  font-size: var(--size-small);
-}
-
-/* A link in the text's colour, underlined under the pointer only (`.link`). */
-.skills-library-unset a:not(:hover) {
-  text-decoration: none;
-}
-
-.skills-library h3 {
-  margin: 8px 0 4px;
+.skills-change {
+  padding-left: 6px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-weight: 500;
 }
 
-.library-changes {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.library-changes li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 2px 0;
-}
-
-.library-changes code {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font: var(--size-code) / 1.6 var(--mono);
-}
-
-.library-clean,
-.library-empty {
-  margin: 0;
-  padding: 0;
-}
-
-.library-empty {
-  margin-bottom: 8px;
-}
-
-.library-git-note {
+.skills-library > .library-git-note {
   margin: 12px 0 0;
   color: var(--muted);
   font-size: var(--size-small);
@@ -771,71 +316,53 @@
   font-family: var(--mono);
 }
 
-.skills-where-choice {
-  justify-self: start;
-  font-weight: normal;
-}
-
-/* Scribe (V41b): Nucleus's conversation (`NucleusPage.css`'s parts) filling the pane (decision 410):
-   its head strip, then its terminal to the right and bottom edges, as Nucleus's page and a
-   workspace's terminal are. */
-.skills-scribe {
-  display: flex;
-  flex-direction: column;
-}
+/* ---- Scribe (V41b): Nucleus's conversation, its terminal to the pane's edges (decision 410) ---- */
 
 .scribe-pane {
-  flex: 1;
-  min-height: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-height: 0;
 }
 
-.scribe-pane .page-agent-top h2 {
+/* ---- the inspector ---- */
+
+.skills-checks {
+  display: grid;
+  gap: 10px;
   margin: 0;
-  font-size: var(--size-title);
-  font-weight: 600;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+  list-style: none;
 }
 
-.skills-back {
-  display: none;
-  margin-bottom: 8px;
+.skills-checks li,
+.skills-checks-none {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  gap: 8px;
 }
 
-@media (max-width: 899px) {
-  .skills-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .skills-body.picked .skills-list,
-  .skills-body:not(.picked) .skills-pane,
-  .skills-body:not(.picked) .skills-editor {
-    display: none;
-  }
-
-  /* Its arrow in line with the card's head (V51). */
-  .skills-back {
-    display: inline-flex;
-    align-self: flex-start;
-    margin-left: -12px;
-  }
-
-  .skills-scribe > .skills-back {
-    margin: 8px 0 8px 4px;
-  }
-
-  /* The head's action under the title, the title keeping its line beside the icon. */
-  .skills-pane-head {
-    flex-wrap: wrap;
-  }
-
-  .skills-pane-title {
-    flex-basis: calc(100% - 52px);
-  }
+:is(.skills-checks li, .skills-checks-none) > .icon {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
 }
 
-@media (max-width: 480px) {
-  .skills-code-tools {
-    right: 12px;
-  }
+.skills-checks li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.skills-checks strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* A path is read to its end: it wraps. */
+.fact-list.skills-where dd {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

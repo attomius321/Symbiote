@@ -1,15 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Skill, SkillsState } from '@symbiote/core';
+import type { LibraryState, PageAgentStateName, Skill, SkillsState } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
   checkParts,
+  deleteWords,
   isSkillEdited,
-  newSkillProblem,
+  newSkillProblems,
   readSkill,
+  scribeState,
+  skillAbout,
   skillChecks,
+  skillFacts,
   skillGitNote,
   skillGroups,
+  skillMark,
   skillMatches,
   skillOfUrl,
   type SkillCheck,
@@ -193,29 +198,34 @@ describe('checking a skill', () => {
 
 describe('a new skill', () => {
   const taken = (name: string) => name === 'review';
-  it('says what the server would refuse', () => {
-    expect(newSkillProblem('release-notes', 'Writes notes.', taken)).toBeNull();
-    expect(newSkillProblem('', 'D.', taken)).toBe('a name cannot be empty');
-    expect(newSkillProblem('Notes', 'D.', taken)).toBe(
-      'a name holds only lowercase letters, digits and hyphens',
-    );
-    expect(newSkillProblem('review', 'D.', taken)).toBe('.claude/skills/review is there already');
+  const wrongName = (name: string, folder?: string) =>
+    newSkillProblems({ name, description: 'D.' }, taken, folder).name;
+  const wrongDescription = (description: string) =>
+    newSkillProblems({ name: 'a', description }, taken).description;
+
+  it('says what the server would refuse, of each field (V119)', () => {
+    expect(newSkillProblems({ name: 'release-notes', description: 'Notes.' }, taken)).toEqual({
+      name: null,
+      description: null,
+    });
+    expect(wrongName('')).toBe('A name cannot be empty');
+    expect(wrongName('Notes')).toBe('A name holds only lowercase letters, digits and hyphens');
+    expect(wrongName('review')).toBe('.claude/skills/review is there already');
     // In the skill library (SK1): its folder named.
-    expect(newSkillProblem('review', 'D.', taken, '/home/a/skills')).toBe(
-      '/home/a/skills/review is there already',
+    expect(wrongName('review', '/home/a/skills')).toBe('/home/a/skills/review is there already');
+    expect(wrongName('synced')).toBe('synced is a folder Claude Code keeps for itself');
+    expect(wrongDescription(' ')).toBe(
+      'A description cannot be empty: it is how an agent finds the skill',
     );
-    expect(newSkillProblem('synced', 'D.', taken)).toBe(
-      'synced is a folder Claude Code keeps for itself',
+    expect(wrongDescription('x'.repeat(1025))).toBe('A description is at most 1,024 characters');
+    expect(wrongDescription('Runs <x>')).toBe(
+      'A description cannot hold < or >: the Claude API refuses them',
     );
-    expect(newSkillProblem('a', ' ', taken)).toBe(
-      'a description cannot be empty: it is how an agent finds the skill',
-    );
-    expect(newSkillProblem('a', 'x'.repeat(1025), taken)).toBe(
-      'a description is at most 1,024 characters',
-    );
-    expect(newSkillProblem('a', 'Runs <x>', taken)).toBe(
-      'a description cannot hold < or >: the Claude API refuses them',
-    );
+    // Both at once: each is said under its own field.
+    expect(newSkillProblems({ name: 'Notes', description: '' }, taken)).toEqual({
+      name: 'A name holds only lowercase letters, digits and hyphens',
+      description: 'A description cannot be empty: it is how an agent finds the skill',
+    });
   });
 });
 
@@ -232,7 +242,7 @@ const make = (over: Partial<Skill>): Skill => ({
 });
 
 describe('the list and the editor', () => {
-  it('groups the skills by folder: Skills, then Codex’s own (V64)', () => {
+  it('groups the skills by where they are: this checkout, then Codex’s own there (V119)', () => {
     const state: SkillsState = {
       checkout: '/r',
       skills: [
@@ -242,7 +252,7 @@ describe('the list and the editor', () => {
       codex: { installed: true, link: 'linked', canLink: false, git: 'new' },
     };
     expect(skillGroups(state).map((g) => [g.title, g.skills.map((s) => s.name)])).toEqual([
-      ['Skills', ['a', 'b']],
+      ['This checkout', ['a', 'b']],
     ]);
     const apart: SkillsState = {
       ...state,
@@ -252,14 +262,17 @@ describe('the list and the editor', () => {
       ],
       codex: { installed: true, link: 'folder', canLink: false },
     };
-    expect(skillGroups(apart).map((g) => g.title)).toEqual(['Skills', 'Codex skills']);
+    expect(skillGroups(apart).map((g) => g.title)).toEqual([
+      'This checkout',
+      'This checkout, for Codex',
+    ]);
     // The library's skills are drawn in its own section (SK1), not as a folder of the checkout's.
     const library: SkillsState = {
       ...state,
       skills: [make({ name: 'a' }), make({ folder: 'library', name: 'd', agents: [] })],
       library: { folder: '/home/a/skills', exists: true, commits: 'none' },
     };
-    expect(skillGroups(library).map((g) => g.title)).toEqual(['Skills']);
+    expect(skillGroups(library).map((g) => g.title)).toEqual(['This checkout']);
   });
 
   it('finds a skill by its name or its description, case aside (V64)', () => {
@@ -277,6 +290,94 @@ describe('the list and the editor', () => {
       skillMatches(make({ name: 'a', text: '---\nname: a\n---\nchangelog\n' }), 'changelog'),
     ).toBe(false);
     expect(skillMatches(make({ name: 'big', text: undefined, tooLarge: true }), 'big')).toBe(true);
+  });
+
+  it('says under a skill’s name what it is for: its description, in one line (V119)', () => {
+    const about = (text: string | undefined, over: Partial<Skill> = {}) =>
+      skillAbout(make({ text, ...over }));
+    expect(about('---\nname: a\ndescription: Cuts a release.\n  Use it for a tag.\n---\n')).toBe(
+      'Cuts a release. Use it for a tag.',
+    );
+    expect(about('---\nname: a\ndescription: |\n  Two\n\n  lines\n---\n')).toBe('Two lines');
+    expect(about('---\nname: a\n---\n')).toBe('No description');
+    expect(about('---\nname: a\ndescription: ""\n---\n')).toBe('No description');
+    expect(about('# No frontmatter\n')).toBe('No description');
+    expect(about(undefined, { tooLarge: true })).toBe('Too large to edit here');
+  });
+
+  it('marks a skill at its row’s end: not saved first, then what git says (V119)', () => {
+    expect(skillMark('committed', false)).toBeNull();
+    expect(skillMark('none', false)).toBeNull();
+    expect(skillMark('ignored', false)).toBeNull();
+    expect(skillMark('new', false)).toBe('New');
+    expect(skillMark('changed', false)).toBe('Changed');
+    expect(skillMark('new', true)).toBe('Not saved');
+  });
+
+  it('gives a skill’s facts: its file, who reads it, what git says and how long it is (V119)', () => {
+    const text = '---\nname: a\ndescription: b\n---\n\n# A\n';
+    const facts = (skill: Skill, library?: LibraryState) =>
+      skillFacts(skill, text, library).map((f) => `${f.name}: ${f.value}`);
+    expect(facts(make({ name: 'release' }))).toEqual([
+      'File: .claude/skills/release',
+      'Read by: Claude Code',
+      'Shared: Committed as it is',
+      'Length: 6 lines, 9 tokens',
+    ]);
+    const both = make({ name: 'a', agents: ['claude', 'codex'], git: 'changed' });
+    expect(facts(both).slice(1, 3)).toEqual([
+      'Read by: Claude Code and Codex',
+      'Shared: Changes not committed',
+    ]);
+    const shared = (git: Skill['git']) => facts(make({ git }))[2];
+    expect(shared('new')).toBe('Shared: Not committed yet');
+    expect(shared('ignored')).toBe('Shared: No, git ignores it');
+    // The library's: in no agent's folder; its place in full.
+    const library: LibraryState = { folder: '/home/a/skills', exists: true, commits: 'none' };
+    expect(facts(make({ folder: 'library', name: 'd', agents: [], git: 'none' }), library)).toEqual(
+      [
+        'File: /home/a/skills/d',
+        'Kept in: Your skill library',
+        'Shared: No, a plain folder',
+        'Length: 6 lines, 9 tokens',
+      ],
+    );
+    const length = (words: string) => skillFacts(make({}), words, undefined).at(-1)?.value;
+    expect(length('abcd')).toBe('1 line, 1 token');
+    expect(length('abc\n'.repeat(1500))).toBe('1,500 lines, 1,500 tokens');
+    // Too large to read here: no length.
+    expect(facts(make({ text: undefined, tooLarge: true }))).toHaveLength(3);
+  });
+
+  it('says what deleting a skill loses (V119): what git never had is gone for good', () => {
+    const words = (over: Partial<Skill>) => deleteWords(make({ name: 'a', ...over }), undefined);
+    expect(words({})).toBe('It deletes .claude/skills/a. Git keeps it.');
+    expect(words({ git: 'changed', files: ['x.md'] })).toBe(
+      'It deletes .claude/skills/a and its other file. Git keeps it as last committed.',
+    );
+    for (const git of ['new', 'none', 'ignored'] as const) {
+      expect(words({ git, files: ['x.md', 'y.md'] })).toBe(
+        'It deletes .claude/skills/a and its 2 other files. It is not committed: it is gone for good.',
+      );
+    }
+    // More files than are listed: no number.
+    expect(words({ files: ['x.md', 'y.md'], moreFiles: true })).toBe(
+      'It deletes .claude/skills/a and its other files. Git keeps it.',
+    );
+  });
+
+  it('says how Scribe is under its name, when there is something to say (V119)', () => {
+    const of = (state: PageAgentStateName) => scribeState({ state });
+    expect(of('working')).toEqual({ tone: 'run', words: 'Answering' });
+    expect(of('needs-you')).toEqual({ tone: 'you', words: 'Waiting for you' });
+    expect(of('interrupted')).toEqual({ tone: 'you', words: 'Interrupted' });
+    expect(of('answered')).toEqual({ tone: 'ok', words: 'Answered' });
+    expect(of('failed')).toEqual({ tone: 'error', words: 'Failed' });
+    expect(of('gone')).toEqual({ tone: 'idle', words: 'Its session is gone' });
+    expect(of('stopped')).toEqual({ tone: 'idle', words: 'Stopped' });
+    expect(of('ready')).toBeNull();
+    expect(of('unknown')).toBeNull();
+    expect(scribeState(null)).toBeNull();
   });
 
   it('splits a check into its lead, up to the first ": ", and the rest (V64)', () => {

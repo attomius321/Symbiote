@@ -444,8 +444,8 @@ test('inside the cards: heads 40 px, their words or controls 12 px in; a label 4
 
   // Forms: the brief, a new skill, a dialog (Nucleus's question went in V78: it is a terminal).
   const forms: [string, string, string, number, number][] = [
-    ['start', 'New Workspace', '.start-form > .workspace-field', 6, 16],
-    ['skills', 'New skill', '.skills-new > .skills-field', 4, 14],
+    ['start', 'New Workspace', '.start-form > .start-field', 6, 20],
+    ['skills', 'New skill', '.skills-new > .skills-field', 6, 16],
   ];
   for (const [path, name, fields, over4, next14] of forms) {
     await page.goto(`${symbiote.url}${path}`);

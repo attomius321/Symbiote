@@ -1,141 +1,99 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { LibraryState, Skill, SkillChange, SkillsState } from '@symbiote/core';
-import { Help } from '../ui/Help.js';
-import { PageHead } from '../ui/PageHead.js';
-import { getJson, postJson } from '../ui/http.js';
 import {
-  BackIcon,
-  DocumentsIcon,
-  FolderIcon,
-  PlusIcon,
-  SearchIcon,
-  SparklesIcon,
-} from '../ui/icons.js';
-import { useShell } from '../shell/shell-context.js';
-import { hrefOf, type Route } from '../shell/pages.js';
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import type { Skill, SkillChange } from '@symbiote/core';
 import { Conversation } from '../nucleus/Conversation.js';
-import { pageAgentStateText } from '../nucleus/page-agent.js';
+import type { Route } from '../shell/pages.js';
+import { useShell } from '../shell/shell-context.js';
+import { ConfirmDialog } from '../ui/ConfirmDialog.js';
+import { SkillsIcon } from '../ui/icons.js';
+import { useInspector } from '../ui/Inspector.js';
+import { Nothing, Reading } from '../ui/Nothing.js';
+import { Resizer } from '../ui/Resizer.js';
+import { readStored, writeStored } from '../ui/stored.js';
+import { ONE_PANE, useMedia } from '../ui/useMedia.js';
+import { loadWidths, saveWidth } from '../ui/widths.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
-import { isSkillEdited, skillGitNote, skillGroups, skillMatches, skillOfUrl } from './skills.js';
-import { tip } from '../ui/tip.js';
-import { libraryGitText, libraryName, librarySync, skillPlace, folderOf } from './library.js';
+import { folderOf, skillPlace } from './library.js';
 import { LibraryPane } from './LibraryPane.js';
-import { Loading } from '../ui/Loading.js';
-import { type Notice, SkillEditor } from './SkillEditor.js';
-import { NewSkill } from './NewSkill.js';
+import { NewSkill, type NewSkillForm } from './NewSkill.js';
+import { addressOf, LIBRARY, namesOne, NEW, openOf, SCRIBE } from './open.js';
 import { scribeAgent } from './scribe-agent.js';
+import { SkillEditor } from './SkillEditor.js';
+import { SkillInspector } from './SkillInspector.js';
+import { deleteWords, isSkillEdited, newSkillProblems, skillGitNote } from './skills.js';
+import { SkillsBar } from './SkillsBar.js';
+import { SkillsList } from './SkillsList.js';
+import { openInCode, useSkills } from './useSkills.js';
 
-const API = '/api/skills';
-/**
- * The form for a new skill, Scribe's conversation and the skill library's pane (SK1), in the list's
- * place of a skill's path.
- */
-const NEW = 'new';
-const SCRIBE = 'scribe';
-const LIBRARY = 'library';
 /** Settings' entry for the skill library (SK1, decision 427). */
 const LIBRARY_SETTINGS: Route = { page: 'settings', prompt: 'skill-library' };
-/** While Scribe works, how often the skills are read again: what it writes shows. */
-const SCRIBE_POLL_MS = 5_000;
+const VIEW_KEY = 'symbiote.viewer.skills-view';
+const NOT_MADE: NewSkillForm = { name: '', description: '', where: 'checkout' };
 
 /** The drafts without `path`'s. */
 const without = (drafts: Record<string, string>, path: string) =>
   Object.fromEntries(Object.entries(drafts).filter(([p]) => p !== path));
 
-/** The address of what is open: a skill by its path, the form, Scribe, or the library. */
-function addressOf(open: string): string {
-  if (open === NEW || open === SCRIBE || open === LIBRARY) return `?${open}`;
-  return `?skill=${encodeURIComponent(open)}`;
-}
-
-/** A conversation's state as a dot's tone, as the sidenav draws a workspace's. */
-function toneOf(state: string): string {
-  if (state === 'working') return 'tone-working';
-  if (state === 'needs-you' || state === 'interrupted') return 'tone-waiting';
-  if (state === 'failed' || state === 'gone') return 'tone-failed';
-  return 'tone-done';
-}
-
 /**
- * Skills (V41a): the checkout's skills — `.claude/skills/` (Claude Code) and `.agents/skills/`
- * (Codex) — each opened as its `SKILL.md`, checked as one types, saved in place for the person to
- * commit; a new one from its name and description; Link for Codex when Codex does not read Claude
- * Code's. Scribe (V41b) first in the list: its conversation, which writes skills here. Drafts are
- * kept while another skill is open; leaving with one asks first.
+ * Skills (V41a; V119): the checkout's skills — `.claude/skills/` (Claude Code) and `.agents/skills/`
+ * (Codex) — and the library's in a list, the one picked as its `SKILL.md` to change in the middle,
+ * checked as one types, saved in place for the person to commit; a new one from its name and
+ * description. Scribe (V41b) first in the list: its conversation, which writes skills here. Drafts
+ * are kept while another skill is open; leaving with one asks first.
  */
 export function SkillsPage() {
-  const [state, setState] = useState<SkillsState | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  /** On a narrow screen, a skill picked takes the page. */
-  const [picked, setPicked] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.has('skill') || params.has(NEW) || params.has(SCRIBE) || params.has(LIBRARY);
-  });
   const shell = useShell();
   const { scribe } = useWorkspaces();
+  const { state, error, busy, load, change } = useSkills(scribe?.conversation?.state === 'working');
+  const onePane = useMedia(ONE_PANE);
+  const [open, setOpen] = useState<string | null>(null);
+  /** In a narrow window, what is picked takes the list's place. */
+  const [picked, setPicked] = useState(() => namesOne(window.location.search));
   /** What Improve with Scribe types in Scribe's terminal, until it is handed over (V78). */
   const [asking, setAsking] = useState<string | undefined>(undefined);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  /** The list's search (V64): the skills whose name or description holds it. */
-  const [query, setQuery] = useState('');
-  /** The open skill's card over the main area (V64), until Esc. */
-  const [expanded, setExpanded] = useState(false);
+  /** A save refused because the file changed since it was read; until it is read again. */
+  const [stale, setStale] = useState<{
+    at: string;
+    version: string;
+    how: 'changed' | 'gone';
+  } | null>(null);
+  /** A new skill's form, kept while something else is open; why the server did not make it. */
+  const [form, setForm] = useState(NOT_MADE);
+  const [refused, setRefused] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  /** The text without the list and the inspector (V64), until Escape. */
+  const [alone, setAlone] = useState(false);
+  const [preview, setPreview] = useState(() => readStored(VIEW_KEY) === 'preview');
+  const [width, setWidth] = useState(() => loadWidths().skills);
+  const area = useRef<HTMLTextAreaElement>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const read = await getJson<SkillsState>(API);
-      setState(read);
-      setError(null);
-      return read;
-    } catch (failed) {
-      setError(`The skills could not be read: ${(failed as Error).message}`);
-      return null;
-    }
-  }, []);
+  // What the address asks for, once the skills are read.
   useEffect(() => {
-    void load().then((read) => {
-      if (!read) return;
-      const search = window.location.search;
-      const paths = read.skills.map((s) => s.path);
-      const params = new URLSearchParams(search);
-      // No skill yet: the form for the first one.
-      setOpen(
-        params.has(SCRIBE)
-          ? SCRIBE
-          : params.has(NEW)
-            ? NEW
-            : params.has(LIBRARY) && read.library
-              ? LIBRARY
-              : (skillOfUrl(search, paths) ?? NEW),
-      );
-    });
-  }, [load]);
-  // A skill written elsewhere (an editor, an agent) shows when the page is back in view.
-  useEffect(() => {
-    const onFocus = () => void load();
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [load]);
+    if (state && open === null) setOpen(openOf(window.location.search, state));
+  }, [state, open]);
 
-  // While Scribe works, the skills are read again: what it writes shows in the list; once more when
-  // it stops.
-  const writing = scribe?.conversation?.state === 'working';
-  useEffect(() => {
-    if (!writing) return;
-    const timer = setInterval(() => void load(), SCRIBE_POLL_MS);
-    return () => {
-      clearInterval(timer);
-      void load();
-    };
-  }, [writing, load]);
-
+  // In a narrow window the list or what is picked in it, and nothing is open while the list shows.
+  const shown = !onePane ? 'both' : picked ? 'picked' : 'list';
+  const current = shown === 'list' ? undefined : state?.skills.find((skill) => skill.path === open);
+  const text = current ? (drafts[current.path] ?? current.text ?? '') : '';
   const edited = useMemo(
     () => state?.skills.filter((s) => isSkillEdited(s, drafts[s.path])).map((s) => s.path) ?? [],
     [state, drafts],
   );
+  const changed = current !== undefined && edited.includes(current.path);
+  const canSave = changed && !busy && !current.tooLarge;
+  const onlyText = alone && current !== undefined && !onePane;
+  const library = state?.library;
+  const inspector = useInspector('symbiote.viewer.skill', 'skill', { off: !current || onlyText });
+
   // Leaving with an unsaved change asks first, as Settings does (V28b).
   const setLeaveGuard = shell?.setLeaveGuard;
   useEffect(() => {
@@ -152,396 +110,290 @@ export function SkillsPage() {
     };
   }, [edited.length, setLeaveGuard]);
 
-  // Esc gives the list and the checks back; an Esc a menu took (`defaultPrevented`) does not.
-  useEffect(() => {
-    if (!expanded) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) setExpanded(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [expanded]);
+  const say = (words: string, failed = false) =>
+    shell?.notify({ text: words, ...(failed ? { error: true } : {}) });
 
   const show = (at: string) => {
     setOpen(at);
-    if (at === NEW || at === SCRIBE || at === LIBRARY) setExpanded(false);
     // An Improve not yet typed is not kept for a later visit to Scribe.
     if (at !== SCRIBE) setAsking(undefined);
     setPicked(true);
-    setNotice((current) => (current?.at === at ? current : null));
+    setAlone(false);
     window.history.replaceState(null, '', addressOf(at));
   };
-  const back = () => {
-    setPicked(false);
-    window.history.replaceState(null, '', window.location.pathname);
-  };
-
-  /** Makes a change; `done` says what it did, under `at`. */
-  const change = async (at: string, request: SkillChange, done: (next: SkillsState) => string) => {
-    setBusy(true);
-    try {
-      const next = await postJson<SkillsState>(API, request);
-      setState(next);
-      setNotice({ at, text: done(next) });
-      return next;
-    } catch (failed) {
-      const message = (failed as Error).message;
-      setNotice({
-        at,
-        text: message,
-        error: true,
-        ...(message.includes('since you opened it') ? { stale: true } : {}),
-      });
-      return null;
-    } finally {
-      setBusy(false);
+  const save = async () => {
+    if (!current || !canSave) return;
+    const { path, version } = current;
+    const next = await change({ action: 'save', path, text, version });
+    if ('problem' in next) {
+      const how = /(gone|changed) since you opened it/.exec(next.problem)?.[1];
+      if (how === 'gone' || how === 'changed') setStale({ at: path, version, how });
+      else say(next.problem, true);
+      return;
     }
-  };
-
-  const save = async (skill: Skill, text: string) => {
-    const next = await change(
-      skill.path,
-      { action: 'save', path: skill.path, text, version: skill.version },
-      (after) => {
-        const saved = after.skills.find((s) => s.path === skill.path);
-        return `Saved. ${saved ? skillGitNote(saved.git) : ''}`.trim();
-      },
-    );
-    if (next) setDrafts((all) => without(all, skill.path));
+    // What was typed on while it was saved is not saved yet.
+    setDrafts((all) => (all[path] === text ? without(all, path) : all));
+    const saved = next.skills.find((skill) => skill.path === path);
+    say(`Saved. ${saved ? skillGitNote(saved.git) : ''}`.trim());
   };
   const remove = async (skill: Skill) => {
-    const gone = `Deleted ${folderOf(skill, state?.library)}/${skill.name}.`;
-    const next = await change(
-      skill.path,
-      { action: 'delete', path: skill.path, version: skill.version },
-      () => gone,
-    );
-    if (!next) return;
-    setDrafts((all) => without(all, skill.path));
+    setDeleting(false);
+    const { path, version } = skill;
+    const next = await change({ action: 'delete', path, version });
+    if ('problem' in next) return say(next.problem, true);
+    setDrafts((all) => without(all, path));
+    say(`Deleted ${folderOf(skill, library)}/${skill.name}.`);
     const first = next.skills[0]?.path ?? NEW;
     setOpen(first);
-    setNotice({ at: first, text: gone });
     window.history.replaceState(null, '', addressOf(first));
   };
-  const create = async (name: string, description: string, where: 'checkout' | 'library') => {
-    const inLibrary = where === 'library';
-    const next = await change(
-      NEW,
-      { action: 'new', name, description, ...(inLibrary ? { where: 'library' as const } : {}) },
-      () => '',
-    );
-    const made = next?.skills.find(
-      (s) => s.folder === (inLibrary ? 'library' : '.claude/skills') && s.name === name,
-    );
-    if (!made) return false;
-    setOpen(made.path);
-    setNotice({
-      at: made.path,
-      text: `Made ${skillPlace(made, next?.library)}. Write its instructions under the frontmatter, then save.`,
+  // Where a new skill goes: the library's folder when it is picked and can take one.
+  const libraryFolder = library?.exists && !library.checkout ? library.folder : undefined;
+  const where = libraryFolder ? form.where : 'checkout';
+  const newFolder = where === 'library' ? 'library' : '.claude/skills';
+  const problems = newSkillProblems(
+    form,
+    (name) => state?.skills.some((s) => s.folder === newFolder && s.name === name) ?? false,
+    where === 'library' ? libraryFolder : undefined,
+  );
+  const problem = problems.name ?? problems.description;
+  /** Makes the skill and opens it. */
+  const create = async () => {
+    if (problem || busy) return;
+    const { name, description } = form;
+    setRefused(null);
+    const next = await change({
+      action: 'new',
+      name,
+      description,
+      ...(where === 'library' ? { where } : {}),
     });
-    window.history.replaceState(null, '', addressOf(made.path));
-    return true;
+    if ('problem' in next) return setRefused(next.problem);
+    setForm(NOT_MADE);
+    const made = next.skills.find((s) => s.folder === newFolder && s.name === name);
+    if (!made) return;
+    show(made.path);
+    say(
+      `Made ${skillPlace(made, next.library)}. Write its instructions under the frontmatter, then save.`,
+    );
   };
   const improve = (skill: Skill) => {
-    setAsking(`Improve ${skillPlace(skill, state?.library)}: `);
+    setAsking(`Improve ${skillPlace(skill, library)}: `);
     show(SCRIBE);
   };
   /** A change to the library's git (SK1); read again after a refusal, which may follow a commit. */
   const libraryGit = async (request: SkillChange, done: string) => {
-    if (!(await change(LIBRARY, request, () => done))) void load();
+    const next = await change(request);
+    if (!('problem' in next)) return say(done);
+    say(next.problem, true);
+    void load();
   };
-  /** A skill in VS Code (V64): its window, at `line`; what it did under the skill. */
-  const openInCode = async (skill: Skill, line: number, unsaved: boolean) => {
-    const where = skillPlace(skill, state?.library);
+  /** The skill in VS Code (V64), at the caret's line; at its first where the text is not shown. */
+  const openCode = async (skill: Skill) => {
+    const where = skillPlace(skill, library);
+    const before = text.slice(0, area.current?.selectionStart ?? 0);
+    const line = before.split(/\r\n|\r|\n/).length;
     try {
-      await postJson(`${API}/open`, { path: skill.path, line });
-      setNotice({
-        at: skill.path,
-        text: `Opened ${where} in VS Code at line ${line}.${unsaved ? ' It shows the file as saved.' : ''}`,
-      });
+      await openInCode(skill.path, line);
+      say(
+        `Opened ${where} in VS Code at line ${line}.${changed ? ' It shows the file as saved.' : ''}`,
+      );
     } catch (failed) {
-      setNotice({
-        at: skill.path,
-        text: `VS Code did not open ${where}: ${(failed as Error).message}`,
-        error: true,
-      });
+      say(`VS Code did not open ${where}: ${(failed as Error).message}`, true);
     }
   };
-  const toSettings = () => shell?.navigate(LIBRARY_SETTINGS);
-  const link = () =>
-    void change('codex', { action: 'link' }, (next) =>
-      `Linked: Codex reads .agents/skills, now .claude/skills. ${next.codex.git === 'new' ? 'The link is not committed: commit it to share it.' : ''}`.trim(),
+  const link = async () => {
+    const next = await change({ action: 'link' });
+    if ('problem' in next) return say(next.problem, true);
+    const commit = next.codex.git === 'new';
+    say(
+      `Linked: Codex reads .agents/skills, now .claude/skills.${commit ? ' The link is not committed: commit it to share it.' : ''}`,
     );
+  };
+  const toSettings = () => shell?.navigate(LIBRARY_SETTINGS);
+  const resize = useCallback((next: number | null) => {
+    setWidth(next ?? undefined);
+    saveWidth('skills', next);
+  }, []);
 
-  const current = state?.skills.find((s) => s.path === open);
-  const groups = state ? skillGroups(state) : [];
-  const codex = state?.codex;
-  const library = state?.library;
-  const librarySkills = state?.skills.filter((s) => s.folder === 'library') ?? [];
-  const found = (skills: Skill[]) => skills.filter((skill) => skillMatches(skill, query));
-  const shownGroups = groups
-    .map((group) => ({ ...group, skills: found(group.skills) }))
-    .filter((group) => group.skills.length > 0);
-  const shownLibrary = found(librarySkills);
-  const searching = query.trim() !== '';
-  /** A skill's entry: its icon, its name, its mark. */
-  const skillEntry = (skill: Skill) => (
-    <li key={skill.path}>
-      <button
-        type="button"
-        aria-current={skill.path === open ? 'true' : undefined}
-        onClick={() => show(skill.path)}
-      >
-        <DocumentsIcon />
-        <span className="skills-name">{skill.name}</span>
-        {edited.includes(skill.path) ? (
-          <span className="skills-mark unsaved">not saved</span>
-        ) : skill.git === 'new' ? (
-          <span className="skills-mark added">new</span>
-        ) : (
-          skill.git === 'changed' && <span className="skills-mark changed">changed</span>
-        )}
-      </button>
-    </li>
-  );
-  return (
-    <div className={`skills${expanded && current ? ' expanded' : ''}`}>
-      {/* Settings' head (V64, decision 458): the page's icon, its title and a line under it. */}
-      <PageHead
-        className="skills-bar"
-        title="Skills"
-        beside={
-          <Help label="About Skills">
-            <p>
-              A skill is a folder with a SKILL.md: its name and description tell an agent when to
-              load it, and the rest how to do the work. Claude Code reads .claude/skills, Codex
-              .agents/skills.
-            </p>
-            <p>
-              Saved in this checkout as files: commit them to share them with everyone who uses this
-              repository.
-            </p>
-            <p>
-              The skill library, set in Settings, keeps skills outside the repository, for every
-              repository on this machine.
-            </p>
-          </Help>
+  // Ctrl+S (⌘S) saves from anywhere on the page; Escape gives the list and the inspector back, but
+  // one a menu took.
+  const saveNow = useRef(save);
+  saveNow.current = save;
+  useEffect(() => {
+    if (!current || deleting) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 's' && (event.ctrlKey || event.metaKey) && !event.altKey) {
+        event.preventDefault();
+        void saveNow.current();
+      } else if (event.key === 'Escape' && onlyText && !event.defaultPrevented) {
+        setAlone(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [current !== undefined, deleting, onlyText]);
+
+  let pane: ReactNode = null;
+  if (state && open === SCRIBE) {
+    pane = (
+      <div className="pane skills-pane skills-scribe">
+        <Conversation agent={scribeAgent(scribe, asking, () => setAsking(undefined))} />
+      </div>
+    );
+  } else if (state && open === LIBRARY && library) {
+    pane = (
+      <LibraryPane
+        library={library}
+        skills={state.skills.filter((skill) => skill.folder === 'library').length}
+        busy={busy}
+        onCommit={(message) =>
+          void libraryGit(
+            { action: 'commit', message },
+            library.commits === 'push' ? 'Committed and pushed.' : 'Committed.',
+          )
         }
-        line="What your agents load for a kind of work: this checkout's skills and your library's."
-        actions={
-          <button
-            type="button"
-            className="button skills-new-button"
-            aria-current={open === NEW ? 'true' : undefined}
-            onClick={() => show(NEW)}
-          >
-            <PlusIcon /> New skill
-          </button>
-        }
+        onPush={() => void libraryGit({ action: 'push' }, 'Pushed.')}
+        onPull={() => void libraryGit({ action: 'pull' }, 'Pulled.')}
+        onSettings={toSettings}
       />
-      {error && (
-        <p className="skills-note error" role="alert">
-          {error}
-        </p>
-      )}
-      {codex?.installed && codex.link === 'none' && (
-        <p className="skills-note skills-codex">
-          Codex reads .agents/skills, not .claude/skills: it sees none of these skills.{' '}
-          {codex.canLink ? (
-            <button type="button" className="link" disabled={busy} onClick={link}>
-              Link for Codex
-            </button>
-          ) : (
-            codex.reason
-          )}
-          <Help label="About Link for Codex">
-            Makes .agents/skills a link to .claude/skills: one copy of each skill, read by both
-            agents. The link is a file git shows as new; commit it to share it.
-          </Help>
-        </p>
-      )}
-      {notice?.at === 'codex' && (
-        <p className={`skills-note${notice.error ? ' error' : ''}`} role="status">
-          {notice.text}
-        </p>
-      )}
-      {!state ? (
-        !error && <Loading className="hint">Reading the skills…</Loading>
-      ) : (
-        <div className={`skills-body${picked ? ' picked' : ''}`}>
-          <nav className="skills-list" aria-label="Skills">
-            <label className="skills-search">
-              <SearchIcon />
-              <input
-                type="search"
-                aria-label="Search skills"
-                placeholder="Search skills…"
-                value={query}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Escape' || query === '') return;
-                  event.preventDefault();
-                  setQuery('');
-                }}
-              />
-            </label>
-            <section aria-label="Scribe">
-              <h2>Agent</h2>
-              <ul>
-                <li>
-                  <button
-                    type="button"
-                    aria-current={open === SCRIBE ? 'true' : undefined}
-                    {...tip(
-                      scribe?.conversation ? pageAgentStateText(scribe.conversation) : undefined,
-                    )}
-                    onClick={() => show(SCRIBE)}
-                  >
-                    <SparklesIcon />
-                    <span className="skills-name">Scribe</span>
-                    {scribe?.conversation && (
-                      // A flex item, as in the sidenav: an inline dot has no size.
-                      <span
-                        className={`state-dot ${toneOf(scribe.conversation.state)}`}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </li>
-              </ul>
-            </section>
-            {groups.length === 0 && (
-              <p className="hint skills-none">No skills in this checkout yet.</p>
-            )}
-            {searching && shownGroups.length === 0 && shownLibrary.length === 0 && (
-              <p className="hint skills-none">No skill matches “{query.trim()}”.</p>
-            )}
-            {shownGroups.map((group) => (
-              <section key={group.folder} aria-label={group.title}>
-                <h2>{group.title}</h2>
-                <ul>{group.skills.map(skillEntry)}</ul>
-              </section>
-            ))}
-            {library ? (
-              <section aria-label="Library">
-                <h2>Library</h2>
-                <ul>
-                  <li>
-                    <button
-                      type="button"
-                      aria-current={open === LIBRARY ? 'true' : undefined}
-                      {...tip(libraryTip(library))}
-                      onClick={() => show(LIBRARY)}
-                    >
-                      <FolderIcon />
-                      <span className="skills-name">{libraryName(library)}</span>
-                      {libraryMark(library)}
-                    </button>
-                  </li>
-                  {shownLibrary.map(skillEntry)}
-                </ul>
-              </section>
-            ) : (
-              <p className="hint skills-library-unset">
-                Skills for every repository:{' '}
-                <a
-                  className="link"
-                  href={hrefOf(LIBRARY_SETTINGS)}
-                  onClick={(event) => {
-                    if (!shell) return;
-                    event.preventDefault();
-                    toSettings();
-                  }}
-                >
-                  Set a skill library in Settings
-                </a>
-                .
-              </p>
-            )}
-          </nav>
-          {open === SCRIBE && (
-            <div className="skills-pane skills-scribe">
-              <button type="button" className="button ghost skills-back" onClick={back}>
-                <BackIcon /> All skills
-              </button>
-              <Conversation agent={scribeAgent(scribe, asking, () => setAsking(undefined))} />
-            </div>
-          )}
-          {open === LIBRARY && library && (
-            <LibraryPane
-              library={library}
-              skills={librarySkills.length}
-              busy={busy}
-              notice={notice?.at === LIBRARY ? notice : null}
-              onCommit={(message) =>
-                void libraryGit(
-                  { action: 'commit', message },
-                  library.commits === 'push' ? 'Committed and pushed.' : 'Committed.',
-                )
-              }
-              onPush={() => void libraryGit({ action: 'push' }, 'Pushed.')}
-              onPull={() => void libraryGit({ action: 'pull' }, 'Pulled.')}
-              onSettings={toSettings}
-              onBack={back}
+    );
+  } else if (state && open === NEW) {
+    pane = (
+      <NewSkill
+        form={{ ...form, where }}
+        library={libraryFolder}
+        problems={problems}
+        refused={refused}
+        onForm={(next) => {
+          setForm(next);
+          setRefused(null);
+        }}
+        onCreate={() => void create()}
+        onScribe={() => show(SCRIBE)}
+      />
+    );
+  } else if (current) {
+    pane = (
+      <SkillEditor
+        key={current.path}
+        skill={current}
+        text={text}
+        area={area}
+        preview={preview}
+        stale={stale?.at === current.path && stale.version === current.version ? stale.how : null}
+        onText={(next) => setDrafts((all) => ({ ...all, [current.path]: next }))}
+        onLoad={() => void load()}
+        onCode={() => void openCode(current)}
+      />
+    );
+  } else if (state && open) {
+    pane = (
+      <section className="pane skills-pane" aria-label="Skill">
+        <Nothing icon={<SkillsIcon />} title="This skill is gone">
+          <p>It was deleted or renamed outside Symbiote.</p>
+        </Nothing>
+      </section>
+    );
+  }
+
+  return (
+    <div className="page skills">
+      <SkillsBar
+        skill={current}
+        making={open === NEW && shown !== 'list' ? { problem } : null}
+        library={library}
+        read={state !== null}
+        busy={busy}
+        changed={changed}
+        preview={preview}
+        onlyText={onlyText}
+        shown={shown}
+        inspector={inspector}
+        onNew={() => show(NEW)}
+        onDelete={() => setDeleting(true)}
+        onImprove={() => current && improve(current)}
+        onCode={() => current && void openCode(current)}
+        onPreview={(next) => {
+          setPreview(next);
+          writeStored(VIEW_KEY, next ? 'preview' : 'markdown');
+        }}
+        onOnlyText={setAlone}
+        onDiscard={() => current && setDrafts((all) => without(all, current.path))}
+        onSettings={toSettings}
+        onSave={() => void save()}
+        onBack={() => {
+          setPicked(false);
+          window.history.replaceState(null, '', window.location.pathname);
+        }}
+      />
+      {state ? (
+        <div
+          className={onePane ? 'panes one-pane' : 'panes'}
+          style={width ? ({ '--list-width': `${width}px` } as CSSProperties) : undefined}
+        >
+          <SkillsList
+            state={state}
+            scribe={scribe?.conversation ?? null}
+            open={shown === 'list' ? null : open}
+            edited={edited}
+            error={error}
+            busy={busy}
+            onePane={onePane}
+            hidden={onlyText || shown === 'picked'}
+            onOpen={show}
+            onLink={() => void link()}
+          />
+          {!onlyText && (
+            <Resizer
+              label="Resize the list of skills"
+              side="before"
+              variable="--list-width"
+              min={240}
+              room={320}
+              onResize={resize}
+              onDrag={(on) => document.documentElement.classList.toggle('resizing-panes', on)}
             />
           )}
-          {open === NEW && (
-            <NewSkill
-              busy={busy}
-              notice={notice?.at === NEW ? notice : null}
-              library={library?.exists && !library.checkout ? library.folder : undefined}
-              taken={(name, where) =>
-                state.skills.some(
-                  (s) =>
-                    s.folder === (where === 'library' ? 'library' : '.claude/skills') &&
-                    s.name === name,
-                )
-              }
-              onCreate={create}
-              onScribe={() => show(SCRIBE)}
-              onBack={back}
-            />
-          )}
-          {current && (
-            <SkillEditor
-              key={current.path}
-              skill={current}
-              library={library}
-              draft={drafts[current.path]}
-              busy={busy}
-              notice={notice?.at === current.path ? notice : null}
-              expanded={expanded}
-              onDraft={(text) => setDrafts((all) => ({ ...all, [current.path]: text }))}
-              onDiscard={() => setDrafts((all) => without(all, current.path))}
-              onSave={(text) => void save(current, text)}
-              onDelete={() => void remove(current)}
-              onImprove={() => improve(current)}
-              onOpen={(line, unsaved) => void openInCode(current, line, unsaved)}
-              onExpand={setExpanded}
-              onLoad={() => void load().then(() => setNotice(null))}
-              onBack={back}
-            />
+          {shown !== 'list' && pane}
+          {current && !onlyText && (
+            <SkillInspector state={inspector} skill={current} text={text} library={library} />
           )}
         </div>
+      ) : (
+        <div className="panes">
+          <section className="pane" aria-label="Skills">
+            {error ? (
+              <div className="skills-failed" role="alert">
+                <Nothing
+                  icon={<SkillsIcon />}
+                  title="The skills were not read"
+                  action={
+                    <button type="button" className="button secondary" onClick={() => void load()}>
+                      Retry
+                    </button>
+                  }
+                >
+                  <p>{error}</p>
+                </Nothing>
+              </div>
+            ) : (
+              <Reading>Reading the skills…</Reading>
+            )}
+          </section>
+        </div>
+      )}
+      {deleting && current && (
+        <ConfirmDialog
+          question={`Delete “${current.name}”?`}
+          detail={deleteWords(current, library)}
+          leave="Delete"
+          stay="Cancel"
+          busy={busy}
+          onLeave={() => void remove(current)}
+          onStay={() => setDeleting(false)}
+        />
       )}
     </div>
   );
-}
-
-/** The library's entry's tip: its git, and how far it is from its upstream. */
-function libraryTip(library: LibraryState): string {
-  const sync = library.git ? librarySync(library.git) : '';
-  return `${libraryGitText(library)}${sync ? ` ${sync}.` : ''}`;
-}
-
-/** The library's entry's mark: its changes, else its commits to push, else that it is gone. */
-function libraryMark(library: LibraryState) {
-  if (!library.exists) return <span className="skills-mark changed">not there</span>;
-  const changes = library.git?.changes.length ?? 0;
-  if (changes > 0) return <span className="skills-mark changed">{changes} changed</span>;
-  const ahead = library.git?.ahead ?? 0;
-  if (ahead > 0) return <span className="skills-mark">{ahead} to push</span>;
-  return null;
 }

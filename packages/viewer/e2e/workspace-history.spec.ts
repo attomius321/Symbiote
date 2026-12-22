@@ -95,7 +95,7 @@ async function finishHalf(page: Page) {
   git('merge', '--quiet', '--no-ff', '-m', `Merge ${HALF}: Add a half function`, HALF);
   await page.reload();
   const head = page.getByRole('region', { name: `Workspace ${HALF}` }).locator('.workspace-top');
-  const cleanUp = head.getByRole('button', { name: 'Clean up', exact: true });
+  const cleanUp = head.getByRole('button', { name: 'Clean Up', exact: true });
   await expect(cleanUp).toBeVisible(POLL);
   await cleanUp.click();
   // Its page gone, the Overview (V91; Git before).
@@ -133,17 +133,26 @@ test('History, under Monitor: the cleaned-up workspaces, the picked one read onl
   await expect(list(page).locator('h2')).toHaveText(['Today', /\S/]);
   await expect(list(page).locator('.history-row')).toHaveCount(2);
   await expect(rowOf(page, HALF)).toHaveAttribute('aria-current', 'true');
-  await expect(rowOf(page, HALF).locator('.history-outcome')).toHaveText('Merged');
+  // When it was merged: one of the week's merges (V119, decision 1267), counted in the toolbar.
+  await expect(rowOf(page, HALF).locator('.history-outcome')).toHaveText(
+    /^Merged \d\d:\d\d$/,
+    POLL,
+  );
+  await expect(page.locator('.page-line')).toContainText('1 branch merged this week');
   await expect(rowOf(page, OLD)).toContainText('Not merged');
   const half = picked(page, HALF);
   await expect(half.locator('h2')).toContainText('Add a half function');
-  await expect(half.locator('h2 .history-outcome')).toHaveText('Merged into main');
+  const merge = git('log', '-1', '--format=%h', '--abbrev=7', 'main');
+  await expect(half.locator('.history-facts')).toHaveText(
+    new RegExp(`^Claude Code, .*1 commit\\. Merged into main at \\d\\d:\\d\\d as ${merge}$`),
+    POLL,
+  );
   // Read only: its three tabs, Thread first (V111), no terminal, no shells, no reply, no Clean up.
   await expect(half.getByRole('tab')).toHaveText(['Thread', 'Brief', 'Changes']);
   await expect(half.getByRole('tab', { name: 'Thread' })).toHaveAttribute('aria-selected', 'true');
-  await expect(half.getByRole('button', { name: /Clean up|Stop the agent|New shell/ })).toHaveCount(
-    0,
-  );
+  await expect(
+    half.getByRole('button', { name: /Clean Up|Stop the Agent|New Shell/i }),
+  ).toHaveCount(0);
   await expect(half.locator('textarea')).toHaveCount(0);
   // Its commit is in its Thread, in the work folded there, though its branch is gone.
   expect(git('branch', '--list', HALF)).toBe('');
@@ -160,7 +169,7 @@ test('History, under Monitor: the cleaned-up workspaces, the picked one read onl
   );
 
   // Search narrows the rows; Esc clears it.
-  const search = list(page).getByRole('searchbox', { name: 'Search finished workspaces' });
+  const search = page.getByRole('searchbox', { name: 'Search finished workspaces' });
   await search.fill('wrong level');
   await expect(list(page).locator('.history-row')).toHaveCount(1);
   await expect(rowOf(page, OLD)).toBeVisible();
@@ -186,7 +195,10 @@ test('History, under Monitor: the cleaned-up workspaces, the picked one read onl
   await expect(picked(page, OLD).getByRole('list', { name: 'Thread' })).toContainText(
     'Scout now starts at the set',
   );
-  await expect(picked(page, OLD).locator('.activity-counts')).toContainText('1 call');
+  // As recorded, from the pop-up beside the views (V119).
+  await picked(page, OLD).getByRole('combobox', { name: 'Show' }).selectOption('Raw Events');
+  await expect(picked(page, OLD).locator('.activity-raw')).toContainText('pnpm check');
+  await picked(page, OLD).getByRole('combobox', { name: 'Show' }).selectOption('Timeline');
   // Exported from History too (V84): its record says when it finished.
   await picked(page, OLD).getByRole('button', { name: 'Export' }).click();
   const [download] = await Promise.all([
@@ -303,7 +315,7 @@ test('History says what a Hive workspace cost, its split in the tooltip (V113)',
     'data-tip',
     'Cost $12.34\nWriter (Claude Code) $9.04\n2 reviews $3.30\nAt list prices',
   );
-  // In its agent's place: the agent is named in the tooltip.
+  // The agent is named in the tooltip.
   await expect(rowOf(page, 'feature/hive-kept')).not.toContainText('Claude Code');
   await kept.hover();
   await expect(page.getByRole('tooltip')).toContainText('Writer (Claude Code) $9.04');
@@ -316,9 +328,8 @@ test('History says what a Hive workspace cost, its split in the tooltip (V113)',
   );
   // Normal mode: nothing new.
   await expect(rowOf(page, OLD).locator('.history-cost')).toHaveCount(0);
-  await expect(rowOf(page, OLD)).toContainText('Claude Code');
 
-  // The card's facts.
+  // The picked one's line.
   await rowOf(page, 'feature/hive-kept').click();
   const card = picked(page, 'feature/hive-kept').locator('.history-facts .history-cost');
   await expect(card).toHaveText('$12.34');
@@ -328,7 +339,7 @@ test('History says what a Hive workspace cost, its split in the tooltip (V113)',
     picked(page, 'feature/hive-unknown').locator('.history-facts .history-cost'),
   ).toHaveText('≥ $0.75');
   await rowOf(page, OLD).click();
-  await expect(picked(page, OLD).locator('.history-facts')).toBeVisible();
+  await expect(picked(page, OLD).locator('.history-facts')).toContainText('Claude Code');
   await expect(picked(page, OLD).locator('.history-cost')).toHaveCount(0);
 
   // The filled-in spend is kept in its record: its transcript can go.
@@ -338,9 +349,44 @@ test('History says what a Hive workspace cost, its split in the tooltip (V113)',
   expect(record.spent?.writer).toBe(4.5);
 });
 
+test('History a pane at a time in a narrow window, and one kind of work (V119)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  oldFix();
+  hiveWorkspace('feature/hive-kept', 'Kept cost', [{ verdict: 'approved', cost: 0.5 }]);
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.goto(`${symbiote.url}workspace-history`);
+  // None named: the list, not the newest one.
+  await expect(list(page).locator('.history-row')).toHaveCount(2);
+  await expect(page.locator('.history-workspace')).toHaveCount(0);
+
+  // One kind of work.
+  const kind = page.getByRole('combobox', { name: 'Kind of work' });
+  await kind.selectOption('Fix');
+  await expect(list(page).locator('.history-row')).toHaveCount(1);
+  await expect(rowOf(page, OLD)).toBeVisible();
+  await kind.selectOption('All Kinds');
+
+  // The picked one in the list's place; the toolbar's Back and the browser's both return.
+  await rowOf(page, OLD).click();
+  await expect(picked(page, OLD)).toBeVisible();
+  await expect(list(page)).toBeHidden();
+  await page.getByRole('button', { name: 'All finished workspaces' }).click();
+  await expect(rowOf(page, OLD)).toBeVisible();
+  await expect(picked(page, OLD)).toHaveCount(0);
+  await page.goBack();
+  await expect(picked(page, OLD)).toBeVisible();
+
+  // With room again, both.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(rowOf(page, OLD)).toHaveAttribute('aria-current', 'true');
+  await expect(picked(page, OLD)).toBeVisible();
+});
+
 test('History with nothing finished says where workspaces come from', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}workspace-history`);
-  await expect(page.locator('.history-none')).toContainText('No finished workspace yet.');
+  await expect(page.locator('.history-none')).toContainText('No finished workspaces yet');
   await expect(page.locator('.page-line')).toContainText('0 finished workspaces');
 });

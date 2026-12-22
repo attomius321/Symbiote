@@ -14,6 +14,11 @@ describe('readWidths', () => {
     });
   });
 
+  it('reads the lists that got a width of their own (V119)', () => {
+    const stored = { issues: 480, history: 340, skills: 300, skill: 320, details: 360 };
+    expect(readWidths(JSON.stringify(stored))).toEqual(stored);
+  });
+
   it('keeps what the diff stored before V34', () => {
     expect(readWidths('{"sidebar":400}')).toEqual({ sidebar: 400 });
   });

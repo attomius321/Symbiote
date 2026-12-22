@@ -44,7 +44,17 @@ function commit(files: Record<string, string>) {
 }
 
 const list = (page: Page) => page.getByRole('navigation', { name: 'Skills' });
-const entry = (page: Page, name: string) => list(page).getByRole('button', { name });
+/** The list's rows by name, Scribe's first; a row says under its name what the skill is for. */
+const names = (page: Page) => list(page).locator('.skills-row .list-name');
+const entry = (page: Page, name: string) =>
+  list(page)
+    .locator('.skills-row')
+    .filter({ has: page.locator('.list-name').getByText(name, { exact: true }) });
+/** V119: what is done with a skill is on the toolbar, what is said of it in the inspector. */
+const command = (page: Page, name: string) =>
+  page.locator('.skills-bar').getByRole('button', { name, exact: true });
+const inspector = (page: Page) => page.getByRole('complementary', { name: 'This skill' });
+const notice = (page: Page) => page.locator('.notice-text');
 const editor = (page: Page) => page.locator('.skills-editor');
 const text = (page: Page, name: string) =>
   editor(page).getByRole('textbox', { name: `${name} SKILL.md` });
@@ -64,51 +74,58 @@ test('lists the skills, checks one as it is typed, saves it, and refuses a save 
   await page.keyboard.press('i');
   await expect(page).toHaveURL(`${symbiote.url}skills`);
   await expect(page.getByRole('link', { name: 'Skills' })).toHaveAttribute('aria-current', 'page');
-  // Scribe first, in Agent; then the skills, in Skills (V64).
-  await expect(list(page).getByRole('heading')).toHaveText(['Agent', 'Skills']);
-  await expect(list(page).getByRole('button')).toHaveText(['Scribe', 'review', 'style']);
+  // Scribe first, in Agent (V64); then the skills, each with what it is for (V119).
+  await expect(list(page).getByRole('heading')).toHaveText(['Agent', 'This checkout']);
+  await expect(names(page)).toHaveText(['Scribe', 'review', 'style']);
+  await expect(entry(page, 'review').locator('.list-more')).toHaveText(
+    'Reviews a change. Use when asked to review a branch.',
+  );
   // The first is open, with nothing to say of it.
   await expect(entry(page, 'review')).toHaveAttribute('aria-current', 'true');
   await expect(text(page, 'review')).toHaveValue(REVIEW);
-  await expect(editor(page).locator('.skills-where')).toContainText(
-    '.claude/skills/review/SKILL.md · read by Claude Code · Shared: committed as it is.',
+  await expect(inspector(page).locator('dt, dd')).toHaveText([
+    ...['File', '.claude/skills/review'],
+    ...['Read by', 'Claude Code'],
+    ...['Shared', 'Committed as it is'],
+    ...['Length', `8 lines, ${Math.ceil(REVIEW.length / 4)} tokens`],
+  ]);
+  await expect(inspector(page).locator('.skills-checks-none')).toHaveText(
+    'Nothing an agent would refuse',
   );
-  await expect(editor(page).locator('.skills-checks-none')).toBeVisible();
 
   await entry(page, 'style').click();
   await expect(page).toHaveURL(`${symbiote.url}skills?skill=.claude%2Fskills%2Fstyle%2FSKILL.md`);
-  await expect(editor(page).locator('.skills-files li')).toHaveText(['tokens.md']);
+  await expect(inspector(page).locator('.skills-files li')).toHaveText(['tokens.md']);
   // Checked as it is typed: a link to a file it does not have, then no frontmatter at all.
   await text(page, 'style').fill(STYLE.replace('tokens.md', 'colours.md'));
-  await expect(editor(page).locator('.skills-checks li')).toHaveText([
+  await expect(inspector(page).locator('.skills-checks li')).toHaveText([
     'Links to colours.md, which is not in the skill’s folder.',
   ]);
-  await expect(entry(page, 'style')).toContainText('not saved');
+  await expect(entry(page, 'style').locator('.list-end')).toHaveText('Not saved');
   await text(page, 'style').fill('# Style\n');
-  await expect(editor(page).locator('.skills-checks li.error')).toContainText('No frontmatter');
+  await expect(inspector(page).locator('.skills-checks li.error')).toContainText('No frontmatter');
 
   // Saved in place, with Ctrl+S; git says it is changed.
   const changed = `${STYLE}\nKeep 8 px radii.\n`;
   await text(page, 'style').fill(changed);
   await text(page, 'style').press('Control+s');
-  await expect(editor(page).locator('.skills-notice')).toHaveText(
-    'Saved. Changes not committed: commit them to share them.',
-  );
+  await expect(notice(page)).toHaveText('Saved. Changes not committed: commit them to share them.');
   expect(file('.claude/skills/style/SKILL.md')).toBe(changed);
-  await expect(entry(page, 'style')).toContainText('changed');
+  await expect(entry(page, 'style').locator('.list-end')).toHaveText('Changed');
 
   // Written elsewhere since it was read (by an editor, by Scribe): the save is refused, the draft
   // kept; read again, it saves.
   writeFileSync(join(symbiote.repo, '.claude/skills/style/SKILL.md'), `${changed}Elsewhere.\n`);
   await text(page, 'style').fill(`${changed}Here.\n`);
-  await editor(page).getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(editor(page).locator('.skills-notice')).toContainText(
-    '.claude/skills/style/SKILL.md changed since you opened it',
+  await command(page, 'Save').click();
+  await expect(editor(page).getByRole('alert')).toContainText(
+    'SKILL.md changed since you opened it. What you typed is kept.',
   );
-  await editor(page).getByRole('button', { name: 'Read it again' }).click();
+  await editor(page).getByRole('button', { name: 'Read It Again' }).click();
+  await expect(editor(page).getByRole('alert')).toHaveCount(0);
   await expect(text(page, 'style')).toHaveValue(`${changed}Here.\n`);
-  await editor(page).getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(editor(page).locator('.skills-notice')).toContainText('Saved.');
+  await command(page, 'Save').click();
+  await expect(command(page, 'Save')).toBeDisabled();
   expect(file('.claude/skills/style/SKILL.md')).toBe(`${changed}Here.\n`);
 
   // Leaving with a draft asks first.
@@ -127,36 +144,45 @@ test('makes a new skill from its name and description, then deletes it', async (
   await expect(list(page)).toContainText('No skills in this checkout yet.');
   const form = page.getByRole('form', { name: 'New skill' });
   await expect(form).toBeVisible();
-  const create = form.getByRole('button', { name: 'Create' });
+  // Create stands on the toolbar in Save's place (V119); each field says what is wrong with it.
+  const create = command(page, 'Create');
   await expect(create).toBeDisabled();
-  await form.getByRole('textbox', { name: 'Name' }).fill('Release');
-  await expect(form.locator('.skills-size')).toHaveText(
-    'a name holds only lowercase letters, digits and hyphens',
+  const name = form.getByRole('textbox', { name: 'Name' });
+  await name.fill('Release');
+  await expect(name).toHaveAccessibleDescription(
+    'A name holds only lowercase letters, digits and hyphens',
   );
-  await form.getByRole('textbox', { name: 'Name' }).fill('release-notes');
-  await form
-    .getByRole('textbox', { name: 'Description' })
-    .fill('Writes release notes from merged branches: use when asked for release notes.');
-  await expect(form.locator('.skills-size')).toHaveText('76 of 1,024 characters');
+  await name.fill('release-notes');
+  await expect(name).toHaveAccessibleDescription('Its folder: .claude/skills/release-notes');
+  const description = form.getByRole('textbox', { name: 'Description' });
+  await description.fill(
+    'Writes release notes from merged branches: use when asked for release notes.',
+  );
+  await expect(description).toHaveAccessibleDescription('76 of 1,024 characters');
   await create.click();
 
   await expect(entry(page, 'release-notes')).toHaveAttribute('aria-current', 'true');
-  await expect(entry(page, 'release-notes')).toContainText('new');
+  await expect(entry(page, 'release-notes').locator('.list-end')).toHaveText('New');
   expect(file('.claude/skills/release-notes/SKILL.md')).toBe(
     '---\nname: release-notes\ndescription: "Writes release notes from merged branches: use when asked for release notes."\n---\n',
   );
-  await expect(editor(page).locator('.skills-notice')).toHaveText(
+  await expect(notice(page)).toHaveText(
     'Made .claude/skills/release-notes/SKILL.md. Write its instructions under the frontmatter, then save.',
   );
-  await expect(editor(page).locator('.skills-checks li')).toHaveText([
+  await expect(inspector(page).locator('.skills-checks li')).toHaveText([
     'No instructions after the frontmatter: the skill gives an agent nothing when it is picked.',
   ]);
 
-  await editor(page).getByRole('button', { name: 'Delete…' }).click();
-  await expect(editor(page).locator('.workspace-confirm')).toContainText(
-    'Deletes .claude/skills/release-notes, not committed: it is gone for good.',
+  await command(page, 'Delete…').click();
+  const asking = page.getByRole('alertdialog', { name: 'Delete “release-notes”?' });
+  await expect(asking).toContainText(
+    'It deletes .claude/skills/release-notes. It is not committed: it is gone for good.',
   );
-  await editor(page).getByRole('button', { name: 'Delete', exact: true }).click();
+  await asking.getByRole('button', { name: 'Cancel' }).click();
+  await expect(asking).toHaveCount(0);
+  await command(page, 'Delete…').click();
+  await asking.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(notice(page)).toHaveText('Deleted .claude/skills/release-notes.');
   await expect(list(page)).toContainText('No skills in this checkout yet.');
   await expect(form).toBeVisible();
   expect(existsSync(join(symbiote.repo, '.claude/skills/release-notes'))).toBe(false);
@@ -172,17 +198,15 @@ test('links .agents/skills to .claude/skills for Codex, which then reads them', 
     'Codex reads .agents/skills, not .claude/skills: it sees none of these skills.',
   );
   await page.getByRole('button', { name: 'Link for Codex', exact: true }).click();
-  await expect(page.locator('.skills > .skills-note[role="status"]')).toHaveText(
+  await expect(notice(page)).toHaveText(
     'Linked: Codex reads .agents/skills, now .claude/skills. The link is not committed: commit it to share it.',
   );
   await expect(page.locator('.skills-codex')).toHaveCount(0);
-  await expect(list(page).getByRole('heading')).toHaveText(['Agent', 'Skills']);
+  await expect(list(page).getByRole('heading')).toHaveText(['Agent', 'This checkout']);
   const link = join(symbiote.repo, '.agents/skills');
   expect(lstatSync(link).isSymbolicLink()).toBe(true);
   expect(readlinkSync(link)).toBe('../.claude/skills');
-  await expect(editor(page).locator('.skills-where')).toContainText(
-    'read by Claude Code and Codex',
-  );
+  await expect(inspector(page).locator('dd').nth(1)).toHaveText('Claude Code and Codex');
 });
 
 test('on a phone, the list first; a skill takes the page, and goes back to the list', async ({
@@ -204,16 +228,23 @@ test('on a phone, the list first; a skill takes the page, and goes back to the l
       ).length,
   );
   expect(wide).toBe(0);
-  await editor(page).getByRole('button', { name: 'All skills' }).click();
+  // What has no room on the toolbar is in its ⋯ menu.
+  await command(page, 'More actions').click();
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Improve with Scribe',
+    'Open in VS Code',
+    'Discard Changes',
+    'Delete…',
+    'Set a Skill Library…',
+  ]);
+  await page.keyboard.press('Escape');
+  await command(page, 'All skills').click();
   await expect(list(page)).toBeVisible();
 });
 
-// V56 (decisions 407–409): Skills is drawn with rules of its own (not Settings') over the whole
-// main area. V64 (decision 458): Settings' head and spacing, the list 280 px; the page frame's
-// since V72 (decision 508), the cards 16 px from the main area's edges (24 before) and 16 apart;
-// the checks a card beside the skill where its area is 960 px wide, under it on a narrower one
-// (decision 462).
-test('uses the whole main area: the list at its left, the skill to its right and bottom', async ({
+// V56 (decisions 407–409): Skills over the whole main area. V119 (decision 1255): its panes meet at a
+// hairline under the toolbar: the list, 320 px as drawn, the text, the inspector, up to 340 px.
+test('uses the whole main area: the list, the skill, the inspector, from edge to edge', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -222,46 +253,33 @@ test('uses the whole main area: the list at its left, the skill to its right and
     '.claude/skills/style/SKILL.md': STYLE,
     '.claude/skills/style/tokens.md': '# Tokens\n',
   });
-  for (const [width, height] of [
-    [1280, 720],
-    [1440, 900],
-    [1920, 1080],
-    [2560, 1440],
+  for (const [width, height, listWidth, sideWidth] of [
+    [1280, 720, 240, 300],
+    [1440, 900, 320, 317],
+    [1920, 1080, 320, 340],
+    [2560, 1440, 320, 340],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(`${symbiote.url}skills?skill=.claude%2Fskills%2Fstyle%2FSKILL.md`);
     await expect(text(page, 'style')).toBeVisible();
     const main = await page.locator('.shell-main').boundingBox();
+    const bar = await page.locator('.skills-bar').boundingBox();
     const l = await list(page).boundingBox();
     const e = await editor(page).boundingBox();
-    const card = await editor(page).locator('.skills-card').boundingBox();
-    const checks = await editor(page).locator('.skills-checks-card').boundingBox();
-    const heading = await page.getByRole('heading', { name: 'Skills', level: 1 }).boundingBox();
-    const icon = await page.locator('.skills-bar .page-icon').boundingBox();
-    const add = await page.getByRole('button', { name: 'New skill' }).boundingBox();
-    if (!main || !l || !e || !card || !checks || !heading || !icon || !add) {
-      throw new Error('no box');
+    const side = await inspector(page).boundingBox();
+    if (!main || !bar || !l || !e || !side) throw new Error('no box');
+    expect(Math.abs(l.x - main.x)).toBeLessThanOrEqual(1);
+    expect(Math.round(l.width)).toBe(listWidth);
+    expect(Math.abs(e.x - (l.x + l.width))).toBeLessThanOrEqual(1);
+    expect(Math.round(side.width)).toBe(sideWidth);
+    expect(Math.abs(side.x - (e.x + e.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(side.x + side.width - (main.x + main.width))).toBeLessThanOrEqual(1);
+    for (const box of [l, e, side]) {
+      expect(Math.abs(box.y - (bar.y + bar.height))).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.y + box.height - (main.y + main.height))).toBeLessThanOrEqual(1);
     }
-    // The page frame's tokens (V85): 12 px from the main area's edges, cards 8 apart.
-    expect(Math.abs(l.x - main.x - 12)).toBeLessThanOrEqual(1);
-    // The list 320 px since fix/small-fixes (280 before).
-    expect(Math.round(l.width)).toBe(320);
-    expect(Math.abs(card.x - (l.x + l.width) - 8)).toBeLessThanOrEqual(1);
-    expect(Math.abs(e.x + e.width - (main.x + main.width - 12))).toBeLessThanOrEqual(1);
-    expect(Math.abs(e.y + e.height - (main.y + main.height - 12))).toBeLessThanOrEqual(1);
-    // The head as Settings': its icon over the list's edge, New skill over the skill's, 2 px
-    // further in (V93, the kits' head).
-    expect(Math.abs(icon.x - l.x - 2)).toBeLessThanOrEqual(1);
-    expect(heading.x).toBeGreaterThan(icon.x + icon.width);
-    expect(Math.abs(add.x + add.width - (e.x + e.width - 2))).toBeLessThanOrEqual(1);
-    if (width >= 1920) {
-      // Beside the skill, 340 px since fix/small-fixes (300 before).
-      expect(Math.round(checks.width)).toBe(340);
-      expect(checks.x).toBeGreaterThanOrEqual(card.x + card.width + 7);
-      expect(Math.abs(checks.y - card.y)).toBeLessThanOrEqual(1);
-    } else {
-      expect(checks.y).toBeGreaterThanOrEqual(card.y + card.height + 7);
-    }
+    // The text is wide enough to write in at every size.
+    expect(e.width).toBeGreaterThanOrEqual(320);
   }
   // None of Settings' rules.
   await expect(page.locator('.skills[class*="settings"], .skills [class*="settings"]')).toHaveCount(
@@ -270,29 +288,83 @@ test('uses the whole main area: the list at its left, the skill to its right and
   await expect(editor(page).getByRole('textbox')).toHaveCount(1);
 });
 
-// V64 (decision 458): the head as Settings' (the brief: "its icon and title, no breadcrumbs").
-test('the head: the Skills icon, its title and line, and New skill as the primary', async ({
+// V119 (decision 1254): one toolbar, one filled button, blue only once there is something to save.
+test('the toolbar: its title and line, and Save, filled when there is something to save', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   commit({ '.claude/skills/review/SKILL.md': REVIEW });
   await page.goto(`${symbiote.url}skills`);
   const head = page.locator('.skills-bar');
-  await expect(head.locator('.page-icon svg')).toBeVisible();
   await expect(head.getByRole('heading', { level: 1 })).toHaveText('Skills');
-  await expect(head.locator('.page-line')).toHaveText(
-    "What your agents load for a kind of work: this checkout's skills and your library's.",
-  );
-  await expect(head).not.toContainText('Symbiote');
-  // The primary: the S's violet, dark words.
-  await expect(head.getByRole('button', { name: 'New skill' })).toHaveCSS(
-    'background-color',
-    'rgb(124, 104, 252)',
-  );
-  await expect(editor(page).getByRole('button', { name: 'Save', exact: true })).toHaveCSS(
-    'background-color',
-    'rgb(124, 104, 252)',
-  );
+  await expect(head.locator('.page-line')).toHaveText('What your agents load for a kind of work');
+  await expect(command(page, 'Save')).toBeDisabled();
+  await expect(command(page, 'Save')).not.toHaveCSS('background-color', 'rgb(10, 108, 255)');
+  await text(page, 'review').fill(`${REVIEW}\nMore.\n`);
+  await expect(command(page, 'Save')).toBeEnabled();
+  await expect(command(page, 'Save')).toHaveCSS('background-color', 'rgb(10, 108, 255)');
+  // Nothing moves on it when what is open cannot do what it holds.
+  const places = () =>
+    head.getByRole('button').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().x));
+  const before = await places();
+  await command(page, 'New skill').click();
+  await expect(command(page, 'Create')).toBeVisible();
+  await expect(command(page, 'Improve with Scribe')).toBeDisabled();
+  expect(await places()).toEqual(before);
+});
+
+// V119: a draft is saved from wherever the keyboard is, and goes back to the file as saved.
+test('Ctrl+S saves from the list too; Discard Changes gives the file back', async ({ page }) => {
+  symbiote = await serveWorkspaces();
+  commit({ '.claude/skills/review/SKILL.md': REVIEW, '.claude/skills/style/SKILL.md': STYLE });
+  await page.goto(`${symbiote.url}skills`);
+  await text(page, 'review').fill(`${REVIEW}\nMore.\n`);
+  await entry(page, 'review').focus();
+  await page.keyboard.press('Control+s');
+  await expect(notice(page)).toContainText('Saved.');
+  expect(file('.claude/skills/review/SKILL.md')).toBe(`${REVIEW}\nMore.\n`);
+  await page.locator('.notice-close').click();
+
+  await text(page, 'review').fill('gone');
+  await command(page, 'More actions').click();
+  await page.getByRole('menuitem', { name: 'Discard Changes' }).click();
+  await expect(text(page, 'review')).toHaveValue(`${REVIEW}\nMore.\n`);
+  await expect(command(page, 'Save')).toBeDisabled();
+
+  // The arrows walk the list as they walk Git's and History's.
+  await entry(page, 'review').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(entry(page, 'style')).toBeFocused();
+  await expect(text(page, 'style')).toHaveValue(STYLE);
+  // Scribe's row takes the focus only: opening it starts its conversation.
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(entry(page, 'Scribe')).toBeFocused();
+  await expect(text(page, 'review')).toBeVisible();
+});
+
+// V119: a save takes a moment, and the person types on.
+test('what is typed while a save is on its way is kept, and waits for the next', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  commit({ '.claude/skills/review/SKILL.md': REVIEW });
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/skills', async (route) => {
+    if (route.request().method() === 'POST') await answered;
+    await route.continue();
+  });
+  await page.goto(`${symbiote.url}skills`);
+  await text(page, 'review').fill(`${REVIEW}One.\n`);
+  await page.keyboard.press('Control+s');
+  await expect(command(page, 'Save')).toBeDisabled();
+  await text(page, 'review').fill(`${REVIEW}One.\nTwo.\n`);
+  answer();
+  await expect(notice(page)).toContainText('Saved.');
+  expect(file('.claude/skills/review/SKILL.md')).toBe(`${REVIEW}One.\n`);
+  await expect(text(page, 'review')).toHaveValue(`${REVIEW}One.\nTwo.\n`);
+  await expect(command(page, 'Save')).toBeEnabled();
 });
 
 // V64 (decision 459): a search over the skills' names and descriptions.
@@ -300,18 +372,18 @@ test('the search keeps the skills whose name or description holds it', async ({ 
   symbiote = await serveWorkspaces();
   commit({ '.claude/skills/review/SKILL.md': REVIEW, '.claude/skills/style/SKILL.md': STYLE });
   await page.goto(`${symbiote.url}skills`);
-  const search = list(page).getByRole('searchbox', { name: 'Search skills' });
+  const search = list(page).getByRole('searchbox', { name: 'Filter skills' });
   await search.fill('sty');
-  await expect(list(page).getByRole('button')).toHaveText(['Scribe', 'style']);
+  await expect(names(page)).toHaveText(['Scribe', 'style']);
   // By its description: "Use when changing CSS."
   await search.fill('css');
-  await expect(list(page).getByRole('button')).toHaveText(['Scribe', 'style']);
+  await expect(names(page)).toHaveText(['Scribe', 'style']);
   await search.fill('deploy');
-  await expect(list(page).getByRole('button')).toHaveText(['Scribe']);
+  await expect(names(page)).toHaveText(['Scribe']);
   await expect(list(page)).toContainText('No skill matches “deploy”.');
   await search.press('Escape');
   await expect(search).toHaveValue('');
-  await expect(list(page).getByRole('button')).toHaveText(['Scribe', 'review', 'style']);
+  await expect(names(page)).toHaveText(['Scribe', 'review', 'style']);
 });
 
 const LONG =
@@ -367,49 +439,55 @@ test('the editor: a number a line, Markdown in colour, the copy always as tall a
   }
 });
 
-// V64 (decision 461): Markdown ▾ shows the skill drawn; Expand gives it the main area.
-test('Preview draws the skill and keeps the draft; Expand takes the main area until Esc', async ({
+// V64 (decision 461): Preview shows the skill as it reads; Only the Text (Expand until V119) hides
+// the list and the inspector.
+test('Preview draws the skill and keeps the draft; Only the Text takes the main area until Esc', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
-  commit({ '.claude/skills/review/SKILL.md': REVIEW });
+  commit({ '.claude/skills/review/SKILL.md': REVIEW, '.claude/skills/style/SKILL.md': STYLE });
   await page.goto(`${symbiote.url}skills`);
   await text(page, 'review').fill(`${REVIEW}\n## Drafted\n`);
-  await editor(page).getByRole('button', { name: 'Markdown' }).click();
-  await page.getByRole('menuitemradio', { name: 'Preview' }).click();
+  await command(page, 'Preview').click();
+  await expect(command(page, 'Preview')).toHaveAttribute('aria-pressed', 'true');
   const preview = editor(page).locator('.skills-preview');
   await expect(preview.getByRole('heading', { name: 'Drafted' })).toBeVisible();
+  await expect(preview.getByRole('heading').first()).toHaveText('review');
   await expect(preview).toContainText('Reviews a change. Use when asked to review a branch.');
   await expect(text(page, 'review')).toBeHidden();
-  await editor(page).getByRole('button', { name: 'Preview' }).click();
-  await page.getByRole('menuitemradio', { name: 'Markdown' }).click();
+  // The next skill too, and the next visit (V119).
+  await entry(page, 'style').click();
+  await expect(preview.getByRole('heading').first()).toHaveText('style');
+  await entry(page, 'review').click();
+  await command(page, 'Preview').click();
   await expect(text(page, 'review')).toHaveValue(`${REVIEW}\n## Drafted\n`);
 
   const main = await page.locator('.shell-main').boundingBox();
-  await editor(page).getByRole('button', { name: 'Expand' }).click();
+  await command(page, 'More actions').click();
+  await page.getByRole('menuitemcheckbox', { name: 'Only the Text' }).click();
   await expect(list(page)).toBeHidden();
-  const card = await editor(page).locator('.skills-card').boundingBox();
-  if (!main || !card) throw new Error('no box');
-  expect(card.width).toBeGreaterThan(main.width - 50);
+  await expect(inspector(page)).toBeHidden();
+  const alone = await editor(page).boundingBox();
+  if (!main || !alone) throw new Error('no box');
+  expect(Math.abs(alone.width - main.width)).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');
   await expect(list(page)).toBeVisible();
-  await expect(editor(page).getByRole('button', { name: 'Expand' })).toBeVisible();
+  await expect(inspector(page)).toBeVisible();
 });
 
-// V64 (decision 462): Checks a card; each check's lead in the text's colour.
-test('Checks: a card, each check its lead and the rest', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
+// V64 (decision 462): each check's lead in the text's colour; the inspector's first section (V119).
+test('Checks: each check its lead and the rest', async ({ page }) => {
   symbiote = await serveWorkspaces();
   commit({
     '.claude/skills/review/SKILL.md': REVIEW.replace('Reviews a change.', 'Reviews a <change>.'),
   });
   await page.goto(`${symbiote.url}skills`);
-  const card = editor(page).getByRole('region', { name: 'Checks' });
-  await expect(card.getByRole('heading', { name: 'Checks' })).toBeVisible();
-  await expect(card.locator('li.warning')).toHaveText(
+  const checks = inspector(page).getByRole('region', { name: 'Checks' });
+  await expect(checks.getByRole('heading', { name: 'Checks' })).toBeVisible();
+  await expect(checks.locator('li.warning')).toHaveText(
     "The description holds < or >: Anthropic's API and claude.ai refuse it; Claude Code and Codex take it.",
   );
-  await expect(card.locator('li.warning strong')).toHaveText('The description holds < or >:');
+  await expect(checks.locator('li.warning strong')).toHaveText('The description holds < or >:');
 });
 
 // V64 (decision 464): Open in VS Code, at the caret's line; a library's in the library's window.
@@ -424,8 +502,8 @@ test('Open in VS Code opens the skill at the caret’s line', async ({ page }) =
     area.focus();
     area.setSelectionRange(at, at);
   });
-  await editor(page).getByRole('button', { name: 'Open in VS Code' }).click();
-  await expect(editor(page).locator('.skills-notice')).toHaveText(
+  await command(page, 'Open in VS Code').click();
+  await expect(notice(page)).toHaveText(
     'Opened .claude/skills/review/SKILL.md in VS Code at line 6.',
   );
   expect(symbiote.opened()).toEqual([
@@ -451,7 +529,7 @@ test('Scribe: its pane is its terminal, Claude Code opened writing skills only; 
   // Nothing is started before its pane is opened.
   await expect(entry(page, 'review')).toBeVisible();
   expect(scribeCalls()).toEqual([]);
-  await list(page).getByRole('button', { name: 'Scribe' }).click();
+  await entry(page, 'Scribe').click();
   await expect(page).toHaveURL(`${symbiote.url}skills?scribe`);
   await expect(scribePane(page).getByRole('heading', { name: 'Scribe' })).toBeVisible();
   await expect.poll(() => scribeCalls().length, POLL).toBe(1);
@@ -499,7 +577,7 @@ test('Scribe: its pane is its terminal, Claude Code opened writing skills only; 
     '---\nname: adding-prompts\ndescription: Adds a prompt to Settings. Use when an agent needs a new text.\n---\n\n# Adding a prompt\n',
   );
   await expect(entry(page, 'adding-prompts')).toBeVisible(POLL);
-  await expect(entry(page, 'adding-prompts')).toContainText('new');
+  await expect(entry(page, 'adding-prompts').locator('.list-end')).toHaveText('New');
   await page.getByRole('link', { name: 'Git' }).click();
   const skillsLink = page.getByRole('navigation', { name: 'Pages' }).getByRole('link', {
     name: /Skills/,
@@ -540,11 +618,10 @@ test("Scribe's terminal fills the pane: to the main area's right and bottom edge
     const l = await list(page).boundingBox();
     const box = await terminal.boundingBox();
     if (!main || !l || !box) throw new Error('no box');
-    // To the pane card's edges, `--page-pad` in from the main area's (16 in V72, 12 since V85) and
-    // inside its 1 px border.
-    expect(Math.abs(box.x + box.width - (main.x + main.width - 13))).toBeLessThanOrEqual(1);
-    expect(Math.abs(box.y + box.height - (main.y + main.height - 13))).toBeLessThanOrEqual(1);
-    expect(box.width).toBeGreaterThanOrEqual(main.width - l.width - 68);
+    // To the main area's edges: the pane has none of its own (V119).
+    expect(Math.abs(box.x + box.width - (main.x + main.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.y + box.height - (main.y + main.height))).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.width - (main.width - l.width))).toBeLessThanOrEqual(1);
   }
 });
 
@@ -573,7 +650,7 @@ test('Improve with Scribe: the skill to change typed in its terminal, not sent',
   symbiote = await serveWorkspaces();
   commit({ '.claude/skills/review/SKILL.md': REVIEW });
   await page.goto(`${symbiote.url}skills`);
-  await editor(page).getByRole('button', { name: 'Improve with Scribe' }).click();
+  await command(page, 'Improve with Scribe').click();
   await expect(page).toHaveURL(`${symbiote.url}skills?scribe`);
   await expect(screen(page)).toContainText('> Improve .claude/skills/review/SKILL.md:', POLL);
   await expect(screen(page)).not.toContainText('got:');
@@ -589,14 +666,14 @@ test('Improve with Scribe: the skill to change typed in its terminal, not sent',
   // Again from a skill, with the conversation running: the same conversation's terminal, joined
   // again (the fake prints nothing of before), the text typed there.
   await entry(page, 'review').click();
-  await editor(page).getByRole('button', { name: 'Improve with Scribe' }).click();
+  await command(page, 'Improve with Scribe').click();
   await expect.poll(() => symbiote.attaches(), POLL).toEqual(['fake0', 'fake0']);
   await expect(screen(page)).toContainText('> Improve .claude/skills/review/SKILL.md:', POLL);
   await expect(screen(page)).not.toContainText('got:');
   expect(scribeCalls()).toHaveLength(1);
 
   // From the new skill's form: the pane, nothing typed.
-  await page.getByRole('button', { name: 'New skill' }).click();
+  await command(page, 'New skill').click();
   await page.getByRole('button', { name: 'ask Scribe to write it' }).click();
   await expect(page).toHaveURL(`${symbiote.url}skills?scribe`);
   await expect(screen(page)).toContainText('Fake Claude Code', POLL);

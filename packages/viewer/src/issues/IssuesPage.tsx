@@ -1,104 +1,73 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import type {
-  Issue,
-  IssueAnswer,
-  IssueQueueAnswer,
-  IssueDecision,
-  IssueDecisions,
-  IssueFilter,
-  IssueListAnswer,
-  IssueRecord,
-  IssueSource,
-  IssueSummary,
-  IssueWatchAnswer,
-  IssueWatchVerdict,
-  WorkspaceStart,
-  WorkspaceSummary,
-} from '@symbiote/core';
+import type { IssueFilter, IssueListAnswer } from '@symbiote/core';
+import { useHive } from '../shell/hive.js';
+import { useShell } from '../shell/shell-context.js';
 import { Help } from '../ui/Help.js';
+import { getJson } from '../ui/http.js';
+import { ExternalIcon, IssuesIcon, RefreshIcon } from '../ui/icons.js';
+import { FindField, Nothing } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
-import { getJson, postJson } from '../ui/http.js';
-import { DoneIcon, ExternalIcon, IssuesIcon, SearchIcon } from '../ui/icons.js';
-import { Loading } from '../ui/Loading.js';
-import { markdownNodes, useMarkdown } from '../ui/markdown.js';
 import { Resizer } from '../ui/Resizer.js';
 import { tip } from '../ui/tip.js';
+import { ONE_PANE, useMedia } from '../ui/useMedia.js';
 import { loadWidths, saveWidth } from '../ui/widths.js';
-import { longDate } from '../history/commits.js';
-import { useShell } from '../shell/shell-context.js';
-import { useHive } from '../shell/hive.js';
-import { DecisionChip, HiveCard } from './HiveCard.js';
-import { QueueRows, useQueue } from './QueueRows.js';
-import { markAddress, queueLine } from './queue.js';
-import {
-  DECISIONS_ADDRESS,
-  classificationAddress,
-  classifyAddress,
-  hiveStepChip,
-  issueWorkspaces,
-  startAddress,
-  startOffer,
-} from './classification.js';
-import { StatusLabel } from '../ui/StatusLabel.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
-import { issueTokens } from './issue-text.js';
-import { verdictChip, verdictLine, WATCH_ADDRESS } from './watch.js';
+import { workspaceNext } from '../workspaces/workspace-next.js';
+import { mergeOf } from '../workspaces/workspace-words.js';
+import { issueWorkspaces } from './classification.js';
+import { workspaceWords } from './issue-workspace.js';
+import { IssueReading, useIssue } from './IssueReading.js';
+import { IssueRows, type IssueList, type IssueWork } from './IssueRows.js';
 import {
-  authorName,
-  commentsWords,
-  emptyWords,
   FORGE_NAMES,
   forgeIssuesUrl,
-  issueAddress,
-  issueLine,
-  labelColour,
   listAddress,
+  pageLine,
   problemTitle,
-  relativeTime,
-  roleWord,
-  rowLabels,
+  projectWords,
   STATES,
   tokenNote,
 } from './issues.js';
+import { QueueRows, useQueue } from './QueueRows.js';
+import { todayWords } from './queue.js';
+import { StartFromIssue } from './StartFromIssue.js';
+import { useClassifier, useWatched } from './useClassifier.js';
 
 /** How long the search waits after a key before it asks the forge (decision 947). */
 const SEARCH_WAIT_MS = 400;
 
-interface List {
-  source: IssueSource | null;
-  issues: IssueSummary[];
-  next?: string;
-  /** Reading the first page (`first`) or the next (`more`). */
-  reading: 'first' | 'more' | null;
-  /** The server's own refusal or no answer; the forge's are `source.problem`. */
-  error?: string;
-}
-
 /**
- * The Issues page (IS1): origin's GitHub or GitLab issues, read only. The list (a state, a search
- * on titles, 30 a page and Load more) beside the issue picked (its text and comments, a link to
- * it); the issue in the address (`?number=`). Nothing is polled: a read on opening, on Refresh,
- * on a state or a search (decision 950). HV13b: a Queue tab while the label watch is on or an
- * issue waits, the queue in order with why each waits; the person's marks on the Hive card.
+ * The Issues page (IS1; V119): origin's GitHub or GitLab issues, read only. The list (a state, a
+ * search on titles, 30 a page and Load More) beside the issue picked (its text and comments, a link
+ * to it); the issue in the address (`?number=`). Nothing is polled: a read on opening, on Refresh,
+ * on a state or a search (decision 950). HV13b: the queue is one of the lists while the label watch
+ * is on or an issue waits, in order with why each waits; the person's marks are on Hive's part.
  */
 export function IssuesPage({ number }: { number?: number | undefined }) {
   const shell = useShell();
+  const hive = useHive();
+  const onePane = useMedia(ONE_PANE);
   const [state, setState] = useState<IssueFilter>('open');
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [round, setRound] = useState(0);
-  const [list, setList] = useState<List>({ source: null, issues: [], reading: 'first' });
+  const [list, setList] = useState<IssueList>({
+    source: null,
+    issues: [],
+    of: { state: 'open', search: '' },
+    reading: 'first',
+  });
   const [width, setWidth] = useState(() => loadWidths().issues);
-  const [resizing, setResizing] = useState(false);
   const asked = useRef(0);
   const classifier = useClassifier(round);
   const watched = useWatched(round);
   // HV13b: the queue, read again after this page's Classify, Start in Hive or mark.
   const queue = useQueue(round, classifier.changes);
-  const [queueTab, setQueueTab] = useState(false);
+  const [queuePicked, setQueuePicked] = useState(false);
   const queueShown = queue !== null && (queue.watch || queue.entries.length > 0);
-  const onQueue = queueTab && queueShown;
-  const listed = useWorkspaces().list;
+  const onQueue = queuePicked && queueShown;
+  const { list: listed, reviews, merges } = useWorkspaces();
+  const answer = useIssue(number, round, number ? classifier.fresh[number] : undefined);
 
   // The search asks once typing rests.
   useEffect(() => {
@@ -109,41 +78,47 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
   // The first page, again on a state, a search or Refresh; an answer to an older ask is dropped.
   useEffect(() => {
     const ask = ++asked.current;
+    const of = { state, search };
     setList((was) => ({ ...was, reading: 'first' }));
     getJson<IssueListAnswer>(listAddress(state, search))
       .then((answer) => {
         if (ask !== asked.current) return;
         const { issues = [], next, ...source } = answer;
-        setList({ source, issues, ...(next ? { next } : {}), reading: null });
+        setList({ source, issues, of, ...(next ? { next } : {}), reading: null });
       })
       .catch((failed: unknown) => {
         if (ask !== asked.current) return;
-        setList({ source: null, issues: [], reading: null, error: (failed as Error).message });
+        const error = (failed as Error).message;
+        setList({ source: null, issues: [], of, reading: null, error });
       });
   }, [state, search, round]);
 
   const more = () => {
     if (!list.next || list.reading) return;
     const ask = ++asked.current;
-    setList((was) => ({ ...was, reading: 'more' }));
+    const failed = (error: string) => {
+      if (ask === asked.current) setList((was) => ({ ...was, reading: null, error }));
+    };
+    setList((was) => {
+      const rest: IssueList = { ...was, reading: 'more' };
+      delete rest.error;
+      return rest;
+    });
     getJson<IssueListAnswer>(listAddress(state, search, list.next))
       .then((answer) => {
+        if (answer.problem) return failed(answer.problem.message);
         if (ask !== asked.current) return;
-        setList((was) =>
-          answer.problem
-            ? { ...was, reading: null, error: answer.problem.message }
-            : {
-                ...was,
-                issues: [...was.issues, ...(answer.issues ?? [])],
-                reading: null,
-                ...(answer.next ? { next: answer.next } : { next: undefined }),
-              },
-        );
+        setList((was) => {
+          const rest: IssueList = {
+            ...was,
+            issues: [...was.issues, ...(answer.issues ?? [])],
+            reading: null,
+          };
+          delete rest.next;
+          return answer.next ? { ...rest, next: answer.next } : rest;
+        });
       })
-      .catch((failed: unknown) => {
-        if (ask !== asked.current) return;
-        setList((was) => ({ ...was, reading: null, error: (failed as Error).message }));
-      });
+      .catch((error: unknown) => failed((error as Error).message));
   };
 
   const pick = useCallback(
@@ -155,724 +130,233 @@ export function IssuesPage({ number }: { number?: number | undefined }) {
     saveWidth('issues', next);
   }, []);
 
-  const source = list.source;
+  const { source } = list;
   const forge = source?.forge;
   const problem = source?.problem;
-  // HV10b: each issue's open workspace, this page's starts first until the list has them.
-  const opened = issueWorkspaces(
-    [...(listed?.workspaces ?? []), ...Object.values(classifier.started)],
-    forge,
-  );
   const now = Date.now();
   const note = source ? tokenNote(source) : undefined;
+  const again = () => setRound((n) => n + 1);
 
-  return (
-    <div
-      className={`issues${resizing ? ' resizing' : ''}`}
-      style={width ? ({ '--issues-width': `${width}px` } as CSSProperties) : undefined}
-    >
-      <PageHead
-        className="issues-head"
-        title="Issues"
-        beside={
-          <Help label="About Issues">
-            <p>
-              The issues of the repository origin names, on GitHub or GitLab, read only: nothing is
-              written to the forge.
-            </p>
-            <p>
-              Anyone can open an issue on a public repository: its text is shown without its HTML,
-              and its images as links, never loaded.
-            </p>
-            <p>
-              Without a token, public issues are still read: GitHub allows 60 requests an hour then,
-              and GitLab shows comments only with one.
-            </p>
-          </Help>
-        }
-        line={forge ? `${forge.project} on ${FORGE_NAMES[forge.kind]}` : undefined}
-        actions={
-          <>
+  // Each issue's open workspace (HV10b, V119), this page's starts first until the list has them.
+  const work = new Map<number, IssueWork>();
+  const started = Object.values(classifier.started);
+  for (const [issue, workspace] of issueWorkspaces(
+    [...(listed?.workspaces ?? []), ...started],
+    forge,
+  )) {
+    const review = reviews?.reviews.find((r) => r.branch === workspace.branch);
+    const row = { workspace, next: workspaceNext(workspace, review, now) };
+    const { merge } = mergeOf(merges?.merges ?? [], workspace.branch);
+    work.set(issue, { row, ...workspaceWords(row, merge) });
+  }
+
+  const head = (line: string | undefined, commands: boolean) => (
+    <PageHead
+      className="issues-head"
+      title="Issues"
+      beside={
+        <Help label="About Issues">
+          <p>
+            The issues of the repository origin names, on GitHub or GitLab, read only: nothing is
+            written to the forge.
+          </p>
+          <p>
+            Anyone can open an issue on a public repository: its text is shown without its HTML, and
+            its images as links, never loaded.
+          </p>
+          <p>
+            Without a token, public issues are still read: GitHub allows 60 requests an hour then,
+            and GitLab shows comments only with one.
+          </p>
+        </Help>
+      }
+      line={line && <span {...tip(forge && projectWords(forge))}>{line}</span>}
+      back={
+        onePane && number
+          ? { label: 'All issues', onBack: () => shell?.navigate({ page: 'issues' }) }
+          : undefined
+      }
+      actions={
+        <>
+          {commands && (
+            <select
+              aria-label="Which issues"
+              value={onQueue ? 'queue' : state}
+              onChange={(event) => {
+                const { value } = event.target;
+                setQueuePicked(value === 'queue');
+                if (value !== 'queue') setState(value as IssueFilter);
+              }}
+            >
+              {STATES.map(({ state: each, label }) => (
+                <option key={each} value={each}>
+                  {label}
+                </option>
+              ))}
+              {queueShown && (
+                <option value="queue">
+                  Queue{queue.entries.length > 0 && ` (${queue.entries.length})`}
+                </option>
+              )}
+            </select>
+          )}
+          <span className="tools">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Refresh"
+              {...tip('Read them again', { side: 'bottom' })}
+              onClick={again}
+              disabled={list.reading === 'first'}
+            >
+              <RefreshIcon />
+            </button>
             {forge && (
               <a
-                className="button secondary issues-open"
+                className="icon-button"
                 href={forgeIssuesUrl(forge)}
                 target="_blank"
                 rel="noreferrer"
+                aria-label={`Issues on ${FORGE_NAMES[forge.kind]}`}
+                {...tip(`Issues on ${FORGE_NAMES[forge.kind]}`, { side: 'bottom' })}
               >
                 <ExternalIcon />
-                Issues on {FORGE_NAMES[forge.kind]}
               </a>
             )}
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => setRound((n) => n + 1)}
-              disabled={list.reading === 'first'}
-            >
-              Refresh
-            </button>
-          </>
-        }
-      />
-      {problem && problem.kind !== 'forge' ? (
-        <div className="issues-body empty">
-          <section className="issues-card issues-problem" aria-label="Issues">
-            <h2>{problemTitle(problem)}</h2>
-            <p>{problem.message}</p>
-            <p className="issues-muted">
-              The Issues page reads the issues of the GitHub or GitLab repository the remote named
-              origin points to.
-            </p>
-          </section>
-        </div>
-      ) : (
-        <div className="issues-body">
-          <section className="issues-card issues-list" aria-label="Issues">
-            <div className="card-head tabs" role="tablist" aria-label="Which issues">
-              {STATES.map(({ state: each, label }) => (
-                <button
-                  key={each}
-                  type="button"
-                  role="tab"
-                  aria-selected={!onQueue && state === each}
-                  onClick={() => {
-                    setQueueTab(false);
-                    setState(each);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              {queueShown && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={onQueue}
-                  onClick={() => setQueueTab(true)}
-                >
-                  Queue
-                  {queue.entries.length > 0 && (
-                    <span className="count">{queue.entries.length}</span>
-                  )}
-                </button>
-              )}
-            </div>
-            {onQueue ? (
-              <QueueRows queue={queue} picked={number} now={now} onPick={pick} />
-            ) : (
-              <>
-                <div className="issues-filters">
-                  <label className="issues-search">
-                    <SearchIcon />
-                    <input
-                      type="search"
-                      aria-label="Search issue titles"
-                      placeholder="Search titles…"
-                      value={typed}
-                      maxLength={200}
-                      autoComplete="off"
-                      spellCheck={false}
-                      onChange={(event) => setTyped(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') setSearch(typed.trim());
-                        if (event.key !== 'Escape' || typed === '') return;
-                        event.preventDefault();
-                        setTyped('');
-                        setSearch('');
-                      }}
-                    />
-                  </label>
-                </div>
-                {note && (
-                  <p className="issues-note" role="note">
-                    {note}
-                  </p>
-                )}
-                <IssueRows
-                  list={list}
-                  state={state}
-                  search={search}
-                  picked={number}
-                  now={now}
-                  decided={classifier.decided}
-                  running={classifier.running}
-                  watched={watched}
-                  opened={opened}
-                  onPick={pick}
-                  onMore={more}
-                  onRetry={() => setRound((n) => n + 1)}
-                />
-              </>
-            )}
-          </section>
-          <Resizer
-            gutter
-            label="Resize the list of issues"
-            side="before"
-            variable="--issues-width"
-            min={280}
-            room={320}
-            onResize={resize}
-            onDrag={setResizing}
-          />
-          <IssueCard
-            number={number}
-            round={round}
-            classifier={classifier}
-            queue={queue}
-            watched={number ? watched.get(number) : undefined}
-            workspace={number ? opened.get(number) : undefined}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The list's rows, its state (reading, empty, a problem) and its end. */
-function IssueRows({
-  list,
-  state,
-  search,
-  picked,
-  now,
-  decided,
-  running,
-  watched,
-  opened,
-  onPick,
-  onMore,
-  onRetry,
-}: {
-  list: List;
-  state: IssueFilter;
-  search: string;
-  picked: number | undefined;
-  now: number;
-  /** Each classified issue's decision (decision 1055). */
-  decided: ReadonlyMap<number, IssueDecision>;
-  running: ReadonlySet<number>;
-  /** Each labelled issue's verdict (HV13a, decision 1105). */
-  watched: ReadonlyMap<number, IssueWatchVerdict>;
-  /** Each issue's open workspace (HV10b, decision 1013). */
-  opened: ReadonlyMap<number, WorkspaceSummary>;
-  onPick: (number: number) => void;
-  onMore: () => void;
-  onRetry: () => void;
-}) {
-  const problem = list.source?.problem;
-  if (list.reading === 'first' && list.issues.length === 0) {
-    return <Loading className="issues-state">Reading the issues…</Loading>;
-  }
-  if (problem || (list.error && list.issues.length === 0)) {
-    const forge = list.source?.forge;
-    return (
-      <div className="issues-state" role="alert">
-        <p className="issues-problem-title">
-          {problem ? problemTitle(problem, forge?.kind) : 'The issues could not be read'}
-        </p>
-        <p className="error">{problem?.message ?? list.error}</p>
-        <button type="button" className="button secondary" onClick={onRetry}>
-          Retry
-        </button>
-      </div>
-    );
-  }
-  if (list.issues.length === 0) {
-    return <p className="issues-state issues-muted">{emptyWords(state, search)}</p>;
-  }
-  return (
-    <div className="issues-scroll" aria-busy={list.reading === 'first'}>
-      <ul className="issues-rows">
-        {list.issues.map((issue) => (
-          <li key={issue.number}>
-            <button
-              type="button"
-              className="issues-row"
-              aria-current={issue.number === picked ? 'true' : undefined}
-              onClick={() => onPick(issue.number)}
-            >
-              <StateIcon state={issue.state} />
-              <span className="issues-row-text">
-                <span className="issues-row-line">
-                  <span className="issues-row-number">#{issue.number}</span>
-                  <span className="issues-row-title">{issue.title}</span>
-                  <WatchChip verdict={watched.get(issue.number)} />
-                  <DecisionChip
-                    decision={decided.get(issue.number)}
-                    running={running.has(issue.number)}
-                  />
-                </span>
-                {issue.labels.length > 0 && <Labels labels={issue.labels} max={4} />}
-                <span className="issues-row-meta">{issueLine(issue, now)}</span>
-                <RowWorkspace workspace={opened.get(issue.number)} />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="issues-end">
-        <span className="issues-muted">
-          {list.issues.length} shown{list.next ? '' : ', all of them'}
-        </span>
-        {list.next &&
-          (list.reading === 'more' ? (
-            <Loading inline>Reading more…</Loading>
-          ) : (
-            <button type="button" className="button secondary" onClick={onMore}>
-              Load more
-            </button>
-          ))}
-        {list.error && <span className="error">{list.error}</span>}
-      </div>
-    </div>
-  );
-}
-
-/** Open or closed: an icon of its own shape, its word for assistive technology and the tip. */
-function StateIcon({ state }: { state: IssueSummary['state'] }) {
-  const word = state === 'open' ? 'Open' : 'Closed';
-  return (
-    <span
-      className="issues-state-icon"
-      data-state={state}
-      role="img"
-      aria-label={word}
-      {...tip(word)}
-    >
-      {state === 'open' ? <IssuesIcon /> : <DoneIcon />}
-    </span>
-  );
-}
-
-/** Labels as quiet chips; with `max`, a row's: the first few and how many more. */
-function Labels({ labels, max }: { labels: IssueSummary['labels']; max?: number }) {
-  const { shown, more } = max ? rowLabels(labels, max) : { shown: labels, more: 0 };
-  return (
-    <span className="issues-labels">
-      {shown.map((label) => {
-        const colour = labelColour(label.color);
-        return (
-          <span key={label.name} className="chip issues-label">
-            {colour && (
-              <span
-                className="issues-label-dot"
-                aria-hidden="true"
-                style={{ background: colour }}
-              />
-            )}
-            {label.name}
           </span>
-        );
-      })}
-      {more > 0 && (
-        <span className="chip issues-label" aria-label={`${more} more labels`}>
-          +{more}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** A row's workspace (HV10b): its branch and Hive's step. */
-function RowWorkspace({ workspace }: { workspace: WorkspaceSummary | undefined }) {
-  if (!workspace) return null;
-  const step = hiveStepChip(workspace);
-  return (
-    <span className="issues-row-workspace">
-      <span className="issues-row-branch">{workspace.branch}</span>
-      {step && (
-        <StatusLabel tone={step.tone} className="issues-row-step">
-          {step.step}
-        </StatusLabel>
-      )}
-    </span>
-  );
-}
-
-/** The classifier's part of the page (HV9c): the rows' decisions, Classify and its answers. */
-export interface ClassifierState {
-  /** What `/api/issues/classifications` said: null until read, or when it could not be. */
-  read: IssueDecisions | null;
-  decided: ReadonlyMap<number, IssueDecision>;
-  running: ReadonlySet<number>;
-  /** Records this page's Classify got, newer than any read. */
-  fresh: Readonly<Record<number, IssueRecord>>;
-  /** A Classify the server refused: its words. */
-  refused: Readonly<Record<number, string>>;
-  classify: (number: number) => void;
-  /** Start in Hive (HV10b): the issues being started, those this page started, its refusals. */
-  starting: ReadonlySet<number>;
-  started: Readonly<Record<number, WorkspaceSummary>>;
-  startRefused: Readonly<Record<number, string>>;
-  start: (number: number) => void;
-  /** HV13b: the person's marks this page made (the record with its mark), and their refusals. */
-  marked: Readonly<Record<number, IssueRecord>>;
-  marking: ReadonlySet<number>;
-  markRefused: Readonly<Record<number, string>>;
-  mark: (number: number, right: boolean | null) => void;
-  /** How many of this page's Classify, Start in Hive and marks have ended: the queue reads again. */
-  changes: number;
-}
-
-/**
- * The rows' decisions, read on opening and on Refresh (nothing is polled, decision 950), and
- * Classify: one POST an issue, its record then the row's chip and the card's.
- */
-function useClassifier(round: number): ClassifierState {
-  const [read, setRead] = useState<IssueDecisions | null>(null);
-  const [running, setRunning] = useState<ReadonlySet<number>>(new Set());
-  const [fresh, setFresh] = useState<Record<number, IssueRecord>>({});
-  const [refused, setRefused] = useState<Record<number, string>>({});
-  const [starting, setStarting] = useState<ReadonlySet<number>>(new Set());
-  const [started, setStarted] = useState<Record<number, WorkspaceSummary>>({});
-  const [startRefused, setStartRefused] = useState<Record<number, string>>({});
-  const [marked, setMarked] = useState<Record<number, IssueRecord>>({});
-  const [marking, setMarking] = useState<ReadonlySet<number>>(new Set());
-  const [markRefused, setMarkRefused] = useState<Record<number, string>>({});
-  const [changes, setChanges] = useState(0);
-  const changed = useCallback(() => setChanges((n) => n + 1), []);
-
-  useEffect(() => {
-    let live = true;
-    getJson<IssueDecisions>(DECISIONS_ADDRESS)
-      .then((answer) => live && setRead(answer))
-      .catch(() => live && setRead(null));
-    return () => {
-      live = false;
-    };
-  }, [round]);
-
-  const classify = useCallback(
-    (number: number) => {
-      const without = (all: Record<number, string>) => {
-        const rest = { ...all };
-        delete rest[number];
-        return rest;
-      };
-      setRunning((was) => new Set([...was, number]));
-      setRefused(without);
-      postJson<IssueRecord>(classifyAddress(number), {})
-        .then((record) => {
-          setFresh((was) => ({ ...was, [number]: record }));
-          // A new classification has no mark: the one made here was of the last.
-          setMarked((was) => {
-            const rest = { ...was };
-            delete rest[number];
-            return rest;
-          });
-        })
-        .catch((failed: unknown) =>
-          setRefused((was) => ({ ...was, [number]: (failed as Error).message })),
-        )
-        .finally(() => {
-          setRunning((was) => new Set([...was].filter((n) => n !== number)));
-          changed();
-        });
-    },
-    [changed],
+          {commands && !hive && (
+            <StartFromIssue
+              issue={answer?.read?.issue}
+              work={number ? work.get(number) : undefined}
+            />
+          )}
+        </>
+      }
+    />
   );
 
-  // Start in Hive (HV10b): the person's click; the server classifies a changed issue first.
-  const start = useCallback(
-    (number: number) => {
-      setStarting((was) => new Set([...was, number]));
-      setStartRefused((was) => {
-        const rest = { ...was };
-        delete rest[number];
-        return rest;
-      });
-      postJson<WorkspaceStart>(startAddress(number), {})
-        .then(({ workspace }) => setStarted((was) => ({ ...was, [number]: workspace })))
-        .catch((failed: unknown) =>
-          setStartRefused((was) => ({ ...was, [number]: (failed as Error).message })),
-        )
-        .finally(() => {
-          setStarting((was) => new Set([...was].filter((n) => n !== number)));
-          changed();
-        });
-    },
-    [changed],
-  );
-
-  // HV13b: the person's mark of a decision (decision 1113); its record answers with the mark.
-  const mark = useCallback(
-    (number: number, right: boolean | null) => {
-      setMarking((was) => new Set([...was, number]));
-      setMarkRefused((was) => {
-        const rest = { ...was };
-        delete rest[number];
-        return rest;
-      });
-      postJson<IssueRecord>(markAddress(number), { right })
-        .then((record) => setMarked((was) => ({ ...was, [number]: record })))
-        .catch((failed: unknown) =>
-          setMarkRefused((was) => ({ ...was, [number]: (failed as Error).message })),
-        )
-        .finally(() => {
-          setMarking((was) => new Set([...was].filter((n) => n !== number)));
-          changed();
-        });
-    },
-    [changed],
-  );
-
-  const decided = new Map((read?.decisions ?? []).map((d) => [d.number, d]));
-  for (const record of Object.values(fresh)) {
-    decided.set(record.number, {
-      number: record.number,
-      decision: record.decision,
-      ...(record.held?.length ? { held: record.held } : {}),
-      ...(record.refusal ? { refusal: record.refusal } : {}),
-      at: record.run.at,
-    });
-  }
-  return {
-    read,
-    decided,
-    running,
-    fresh,
-    refused,
-    classify,
-    starting,
-    started,
-    startRefused,
-    start,
-    marked,
-    marking,
-    markRefused,
-    mark,
-    changes,
-  };
-}
-
-/**
- * The label watch's verdicts (HV13a, decision 1105), by number: read on opening and on Refresh,
- * as the rows are (decision 950); none where the server has no watch.
- */
-function useWatched(round: number): ReadonlyMap<number, IssueWatchVerdict> {
-  const [read, setRead] = useState<IssueWatchAnswer | null>(null);
-  useEffect(() => {
-    let live = true;
-    getJson<IssueWatchAnswer>(WATCH_ADDRESS)
-      .then((answer) => live && setRead(answer))
-      .catch(() => live && setRead(null));
-    return () => {
-      live = false;
-    };
-  }, [round]);
-  return new Map((read?.verdicts ?? []).map((v) => [v.number, v]));
-}
-
-/** A row's verdict of the label watch (HV13a): Let in or Left out, why in its tip. */
-function WatchChip({ verdict }: { verdict: IssueWatchVerdict | undefined }) {
-  if (!verdict) return null;
-  const chip = verdictChip(verdict);
-  return (
-    <span className="issues-watch" {...tip(chip.tip)}>
-      <StatusLabel tone={chip.tone}>{chip.word}</StatusLabel>
-    </span>
-  );
-}
-
-/** The issue's record (HV9b), or null when it was never classified (404). */
-async function readClassification(number: number): Promise<IssueRecord | null> {
-  const response = await fetch(classificationAddress(number));
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(await response.text());
-  return (await response.json()) as IssueRecord;
-}
-
-/** The issue picked, read whole: its text, its comments, a link to it on the forge. */
-function IssueCard({
-  number,
-  round,
-  classifier,
-  queue,
-  watched,
-  workspace,
-}: {
-  number: number | undefined;
-  round: number;
-  classifier: ClassifierState;
-  /** The queue (HV13b): the issue's place and why it waits. */
-  queue: IssueQueueAnswer | null;
-  /** The label watch's verdict on it (HV13a). */
-  watched: IssueWatchVerdict | undefined;
-  /** The issue's open workspace (HV10b). */
-  workspace: WorkspaceSummary | undefined;
-}) {
-  const [answer, setAnswer] = useState<{ number: number; read?: IssueAnswer; error?: string }>();
-  const [kept, setKept] = useState<{ number: number; record: IssueRecord | null }>();
-  const hive = useHive();
-  const lexer = useMarkdown();
-  const fresh = number ? classifier.fresh[number] : undefined;
-
-  // Read again after a Classify: the issue as the classifier read it, its hash the record's.
-  useEffect(() => {
-    if (!number) return;
-    let live = true;
-    setAnswer({ number });
-    getJson<IssueAnswer>(issueAddress(number))
-      .then((read) => live && setAnswer({ number, read }))
-      .catch((failed: unknown) => live && setAnswer({ number, error: (failed as Error).message }));
-    return () => {
-      live = false;
-    };
-  }, [number, round, fresh]);
-
-  useEffect(() => {
-    if (!number) return;
-    let live = true;
-    readClassification(number)
-      .then((record) => live && setKept({ number, record }))
-      .catch(() => live && setKept({ number, record: null }));
-    return () => {
-      live = false;
-    };
-  }, [number, round]);
-
-  const text = (body: string) =>
-    lexer ? (
-      <div className="markdown issues-text">{markdownNodes(issueTokens(lexer(body)))}</div>
-    ) : (
-      <div className="issues-text issues-plain">{body}</div>
-    );
-
-  if (!number) {
+  if (problem && problem.kind !== 'forge') {
     return (
-      <section className="issues-card issues-issue" aria-label="Issue">
-        <p className="issues-state issues-muted">Pick an issue to read it.</p>
-      </section>
+      <div className="page issues">
+        {head(undefined, false)}
+        <div className="panes">
+          <section className="pane issues-problem" aria-label="Issues">
+            <Nothing icon={<IssuesIcon />} title={problemTitle(problem)}>
+              <p>{problem.message}</p>
+              <p>
+                The Issues page reads the issues of the GitHub or GitLab repository the remote named
+                origin points to.
+              </p>
+            </Nothing>
+          </section>
+        </div>
+      </div>
     );
   }
-  const issue: Issue | undefined = answer?.number === number ? answer.read?.issue : undefined;
-  const problem =
-    answer?.number === number ? (answer.read?.problem?.message ?? answer.error) : undefined;
-  const forge = issue ? FORGE_NAMES[issue.forge] : undefined;
-  const now = Date.now();
-  const ending = issue ? commentsWords(issue) : undefined;
-  // The record: this page's mark's, else its Classify's, else the one read; undefined until read.
-  const record =
-    classifier.marked[number] ?? fresh ?? (kept?.number === number ? kept.record : undefined);
 
+  /** The list was not read: it says why, once for the issue beside it. */
+  const unread = list.issues.length === 0 && (problem !== undefined || list.error !== undefined);
+  const saidBeside = unread && !onePane && (answer?.error ?? answer?.read?.problem) !== undefined;
+  const line = pageLine({
+    source,
+    shown: unread ? null : list.issues.length,
+    more: list.next !== undefined,
+    ...list.of,
+    queue: onQueue ? queue.entries.length : null,
+  });
   return (
-    <section className="issues-card issues-issue" aria-label={`Issue #${number}`}>
-      <div className="card-head issues-issue-head">
-        <h2>#{number}</h2>
-        {issue && (
-          <div className="end">
-            <a
-              className="button secondary issues-open"
-              href={issue.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ExternalIcon />
-              Open on {forge}
-            </a>
-          </div>
-        )}
-      </div>
-      <div className="issues-issue-body">
-        {problem ? (
-          <div className="issues-state" role="alert">
-            <p className="issues-problem-title">#{number} could not be read</p>
-            <p className="error">{problem}</p>
-          </div>
-        ) : !issue ? (
-          <Loading className="issues-state">Reading #{number}…</Loading>
-        ) : (
-          <article className="issues-article">
-            {record !== undefined && classifier.read && (
-              <HiveCard
-                number={number}
-                record={record}
-                hive={hive}
-                about={classifier.read.about}
-                identity={classifier.read.identity}
-                snapshot={answer?.read?.snapshot}
-                running={classifier.running.has(number)}
-                refused={classifier.refused[number]}
-                text={text}
-                now={now}
-                onClassify={() => classifier.classify(number)}
-                offer={startOffer({
-                  hive,
-                  record,
-                  snapshot: answer?.read?.snapshot,
-                  workspace,
-                  state: issue.state,
-                })}
-                starting={classifier.starting.has(number)}
-                startRefused={classifier.startRefused[number]}
-                onStart={() => classifier.start(number)}
-                queued={queue ? queueLine(queue, number, now) : null}
-                marking={classifier.marking.has(number)}
-                markRefused={classifier.markRefused[number]}
-                onMark={(right) => classifier.mark(number, right)}
-              />
-            )}
-            <h3 className="issues-title">{issue.title}</h3>
-            <p className="issues-byline">
-              <span className="issues-state-word" data-state={issue.state}>
-                {issue.state === 'open' ? <IssuesIcon /> : <DoneIcon />}
-                {issue.state === 'open' ? 'Open' : 'Closed'}
-              </span>
-              <span>
-                {authorName(issue.author)}
-                {roleWord(issue.author.role) && (
-                  <span className="chip issues-role">{roleWord(issue.author.role)}</span>
-                )}{' '}
-                opened it{' '}
-                <span {...tip(longDate(issue.created))}>{relativeTime(issue.created, now)}</span>
-              </span>
+    <div className="page under issues">
+      {/* A line from the start, so the title stands where it stays. */}
+      {head(line ?? (list.reading === 'first' ? '\u00a0' : undefined), true)}
+      <div
+        className={onePane ? 'panes one-pane' : 'panes'}
+        style={width ? ({ '--list-width': `${width}px` } as CSSProperties) : undefined}
+      >
+        <section
+          className="pane list-pane issues-list"
+          aria-label="Issues"
+          hidden={onePane && number !== undefined}
+        >
+          {onQueue ? (
+            <QueueRows queue={queue} picked={number} now={now} onPick={pick} />
+          ) : (
+            <IssueRows
+              list={list}
+              picked={number}
+              now={now}
+              decided={classifier.decided}
+              running={classifier.running}
+              watched={watched}
+              work={work}
+              onPick={pick}
+              onMore={more}
+              onRetry={again}
+            />
+          )}
+          {!onQueue && note && (
+            <p className="list-note" role="note">
+              {note}
             </p>
-            {issue.labels.length > 0 && <Labels labels={issue.labels} />}
-            {watched && (
-              <p className="issues-watched">
-                <StatusLabel tone={verdictChip(watched).tone}>
-                  {verdictChip(watched).word}
-                </StatusLabel>
-                <span>
-                  {verdictLine(watched)}{' '}
-                  <span className="issues-muted" {...tip(longDate(watched.at))}>
-                    {relativeTime(watched.at, now)}
-                  </span>
-                </span>
-              </p>
+          )}
+          <div className="list-foot">
+            {onQueue ? (
+              <span className="issues-queue-today">{todayWords(queue.today)}</span>
+            ) : (
+              <FindField>
+                <input
+                  type="search"
+                  className="search-input"
+                  aria-label="Search issue titles"
+                  placeholder="Search titles"
+                  value={typed}
+                  maxLength={200}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => setTyped(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') setSearch(typed.trim());
+                    if (event.key !== 'Escape' || typed === '') return;
+                    event.preventDefault();
+                    setTyped('');
+                    setSearch('');
+                  }}
+                />
+              </FindField>
             )}
-            {issue.body.trim() ? text(issue.body) : <p className="issues-muted">No description.</p>}
-            <h3 className="issues-comments-head">
-              Comments <span className="count">{issue.comments}</span>
-            </h3>
-            {issue.thread.length > 0 && (
-              <ol className="issues-comments">
-                {issue.thread.map((comment, i) => (
-                  <li key={comment.url ?? i} className="issues-comment">
-                    <p className="issues-comment-head">
-                      <span className="issues-comment-author">{authorName(comment.author)}</span>
-                      {roleWord(comment.author.role) && (
-                        <span className="chip issues-role">{roleWord(comment.author.role)}</span>
-                      )}
-                      <span className="issues-muted" {...tip(longDate(comment.created))}>
-                        {relativeTime(comment.created, now)}
-                      </span>
-                    </p>
-                    {comment.body.trim() ? (
-                      text(comment.body)
-                    ) : (
-                      <p className="issues-muted">No text.</p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-            {ending && <p className="issues-muted issues-comments-end">{ending}</p>}
-          </article>
-        )}
+          </div>
+        </section>
+        <Resizer
+          label="Resize the list of issues"
+          side="before"
+          variable="--list-width"
+          min={280}
+          room={320}
+          onResize={resize}
+          onDrag={(on) => document.documentElement.classList.toggle('resizing-panes', on)}
+        />
+        <section
+          className="pane"
+          aria-label={number ? `Issue #${number}` : 'Issue'}
+          hidden={onePane && number === undefined}
+        >
+          {number && !saidBeside && (
+            <IssueReading
+              number={number}
+              answer={answer}
+              round={round}
+              classifier={classifier}
+              queue={queue}
+              watched={watched.get(number)}
+              work={work.get(number)}
+            />
+          )}
+          {!number && (onQueue ? queue.entries.length : list.issues.length) > 0 && (
+            <Nothing icon={<IssuesIcon />} title="No issue picked">
+              <p>Pick an issue to read it.</p>
+            </Nothing>
+          )}
+        </section>
       </div>
-    </section>
+    </div>
   );
 }

@@ -1,14 +1,18 @@
 import type { FinishedWorkspace } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
+import type { MergedRow } from '../src/overview/normal-overview.js';
 import {
   byDay,
   costWords,
+  historyLine,
   historyView,
   kindsOf,
   matching,
+  mergedAs,
+  mergedWeek,
   outcomeText,
   outcomeWord,
-  ranFor,
+  spanWords,
   withHistoryView,
 } from '../src/workspaces/history.js';
 
@@ -22,35 +26,115 @@ const row = (over: Partial<FinishedWorkspace> & { branch: string }): FinishedWor
   ...over,
 });
 
-describe('outcomeText (V77)', () => {
-  it('says what became of its branch: merged into the default branch, kept, or not merged', () => {
-    expect(outcomeText(row({ branch: 'a' }))).toBe('Merged into main');
-    expect(outcomeText(row({ branch: 'a', into: undefined }))).toBe('Merged');
-    expect(outcomeText(row({ branch: 'a', outcome: 'kept', into: undefined }))).toBe('Branch kept');
-    expect(outcomeText(row({ branch: 'a', outcome: 'gone', into: undefined }))).toBe('Not merged');
-    // A row says it short: the card says into which branch.
-    expect(outcomeWord(row({ branch: 'a' }))).toBe('Merged');
-    expect(outcomeWord(row({ branch: 'a', outcome: 'kept' }))).toBe('Branch kept');
+/** The merges the week's read has, as the Overview lists them. */
+const merge = (over: Partial<MergedRow> & { at: string }): MergedRow => ({
+  sha: '3c1e0f2aa',
+  title: 'Something',
+  into: 'main',
+  ...over,
+});
+const local = (time: string) => new Date(time).toISOString();
+const NOW = new Date('2026-12-16T15:00:00').getTime();
+
+describe('what became of a finished workspace (V77, V119)', () => {
+  const merged = row({ branch: 'a', finished: local('2026-12-16T13:20:00') });
+  const kept = row({ ...merged, outcome: 'kept', into: undefined });
+  const gone = row({ ...merged, outcome: 'gone', into: undefined });
+
+  it('in a row: merged and when, its branch kept, or not merged', () => {
+    const at = merge({ branch: 'a', at: local('2026-12-16T13:14:00') });
+    expect(outcomeWord(merged, at)).toBe('Merged 13:14');
+    // Cleaned up another day, which is the row's day: the merge's own is said.
+    expect(outcomeWord(merged, merge({ branch: 'a', at: local('2026-12-14T18:00:00') }))).toBe(
+      'Merged 14 Dec',
+    );
+    expect(outcomeWord(merged, undefined)).toBe('Merged');
+    expect(outcomeWord(kept, undefined)).toBe('Branch kept');
+    expect(outcomeWord(gone, undefined)).toBe('Not merged');
+  });
+
+  it('in a sentence: into what, when and as which commit, else when it was cleaned up', () => {
+    const at = merge({ branch: 'a', at: local('2026-12-16T13:14:00') });
+    expect(outcomeText(merged, at, NOW)).toBe('Merged into main at 13:14 as 3c1e0f2');
+    expect(outcomeText(merged, undefined, NOW)).toBe('Merged into main. Finished at 13:20');
+    expect(outcomeText(row({ ...merged, into: undefined }), undefined, NOW)).toBe(
+      'Merged. Finished at 13:20',
+    );
+    const before = { finished: local('2026-12-15T09:12:00') };
+    expect(outcomeText({ ...kept, ...before }, undefined, NOW)).toBe(
+      'Its branch is kept. Finished yesterday at 09:12',
+    );
+    expect(outcomeText({ ...gone, ...before }, undefined, NOW)).toBe(
+      'Not merged. Finished yesterday at 09:12',
+    );
+  });
+
+  it("finds its merge among the week's: into its branch, the last before it was cleaned up", () => {
+    const first = merge({ branch: 'a', at: local('2026-12-14T10:00:00'), sha: '1' });
+    const last = merge({ branch: 'a', at: local('2026-12-16T13:14:00'), sha: '2' });
+    const others = [
+      merge({ branch: 'a', at: local('2026-12-16T13:15:00'), sha: '3', into: 'release' }),
+      merge({ branch: 'b', at: local('2026-12-16T13:16:00'), sha: '4' }),
+      // The same name used again, after this one was cleaned up.
+      merge({ branch: 'a', at: local('2026-12-16T14:30:00'), sha: '5' }),
+    ];
+    expect(mergedAs(merged, [first, last, ...others])).toBe(last);
+    expect(mergedAs(merged, others)).toBeUndefined();
+    expect(mergedAs(gone, [first, last])).toBeUndefined();
   });
 });
 
-describe('ranFor (V77)', () => {
-  it('says how long it ran, from its start to its clean-up, in words', () => {
-    const at = (minutes: number) => new Date(Date.parse('2026-10-27T18:00:00Z') + minutes * 60_000);
-    const from = '2026-10-27T18:00:00.000Z';
-    expect(ranFor(from, at(0.5).toISOString())).toBe('under a minute');
-    expect(ranFor(from, at(1).toISOString())).toBe('1 min');
-    expect(ranFor(from, at(48).toISOString())).toBe('48 min');
-    expect(ranFor(from, at(60).toISOString())).toBe('1 h');
-    expect(ranFor(from, at(130).toISOString())).toBe('2 h 10 min');
-    expect(ranFor(from, at(26 * 60 + 5).toISOString())).toBe('1 day 2 h');
-    expect(ranFor(from, at(24 * 60).toISOString())).toBe('1 day');
-    expect(ranFor(from, at(3 * 24 * 60 + 300).toISOString())).toBe('3 days');
+describe('spanWords (V119)', () => {
+  it('says how long, in words', () => {
+    const minutes = (n: number) => spanWords(n * 60_000);
+    expect(minutes(0.5)).toBe('under a minute');
+    expect(minutes(1)).toBe('1 minute');
+    expect(minutes(48)).toBe('48 minutes');
+    expect(minutes(60)).toBe('1 hour');
+    expect(minutes(130)).toBe('2 hours 10 minutes');
+    expect(minutes(26 * 60 + 5)).toBe('1 day 2 hours');
+    expect(minutes(24 * 60)).toBe('1 day');
+    expect(minutes(3 * 24 * 60 + 300)).toBe('3 days');
   });
 
-  it('says nothing for times it cannot read, or a clean-up before the start', () => {
-    expect(ranFor('', '2026-10-27T18:00:00.000Z')).toBe('');
-    expect(ranFor('2026-10-27T18:00:00.000Z', '2026-10-27T17:00:00.000Z')).toBe('');
+  it('says nothing of a time that cannot be read, or of a clean-up before the start', () => {
+    expect(spanWords(NaN)).toBe('');
+    expect(spanWords(-1)).toBe('');
+  });
+});
+
+describe("the toolbar's line (V119, decision 1267)", () => {
+  const started = { a: local('2026-12-16T12:00:00'), b: local('2026-12-15T10:00:00') };
+
+  it('counts the finished workspaces', () => {
+    expect(historyLine(6, null)).toBe('6 finished workspaces');
+    expect(historyLine(1, null)).toBe('1 finished workspace');
+    expect(historyLine(1200, null)).toBe('1,200 finished workspaces');
+    // A week without a merge: nothing to say of it.
+    expect(historyLine(6, { count: 0, medianMs: null })).toBe('6 finished workspaces');
+  });
+
+  it('says what was merged this week, and how long after its start', () => {
+    expect(historyLine(6, { count: 8, medianMs: 42 * 60_000 })).toBe(
+      '6 finished workspaces. 8 branches merged this week, typically 42 minutes after their start',
+    );
+    expect(historyLine(6, { count: 1, medianMs: 42 * 60_000 })).toBe(
+      '6 finished workspaces. 1 branch merged this week, 42 minutes after its start',
+    );
+    expect(historyLine(6, { count: 2, medianMs: null })).toBe(
+      '6 finished workspaces. 2 branches merged this week',
+    );
+  });
+
+  it('counts the week by the calendar, and takes the median of the ones whose start is known', () => {
+    const merged = [
+      merge({ branch: 'old', at: local('2026-12-09T23:00:00') }),
+      merge({ branch: 'a', at: local('2026-12-16T12:40:00') }),
+      merge({ branch: 'b', at: local('2026-12-15T12:00:00') }),
+      merge({ at: local('2026-12-10T00:10:00') }),
+    ];
+    expect(mergedWeek(merged, started, NOW)).toEqual({ count: 3, medianMs: 80 * 60_000 });
+    expect(mergedWeek([], started, NOW)).toEqual({ count: 0, medianMs: null });
   });
 });
 
@@ -103,26 +187,12 @@ describe('byDay (V77)', () => {
       row({ branch: 'y', finished: at('2025-12-31T08:00:00') }),
     ];
     const days = byDay(rows, now);
-    expect(days.map((d) => [d.label, d.rows.map((r) => r.branch)])).toEqual([
+    // In English whatever the browser's language, as every word here is; some ICUs put a comma in.
+    expect(days.map((d) => [d.label.replace(',', ''), d.rows.map((r) => r.branch)])).toEqual([
       ['Today', ['c']],
       ['Yesterday', ['b', 'a']],
-      [
-        new Date('2026-10-20T12:00:00').toLocaleDateString(undefined, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-        }),
-        ['z'],
-      ],
-      [
-        new Date('2025-12-31T12:00:00').toLocaleDateString(undefined, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        }),
-        ['y'],
-      ],
+      ['Tuesday 20 October', ['z']],
+      ['Wednesday 31 December 2025', ['y']],
     ]);
     expect(new Set(days.map((d) => d.key)).size).toBe(days.length);
   });

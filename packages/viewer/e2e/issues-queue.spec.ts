@@ -166,7 +166,7 @@ const post = (page: Page, address: string, body: unknown) =>
     { address, body },
   );
 
-test('the Queue tab: classified in the order of the labels, why each waits; the person’s mark', async ({
+test('the queue: classified in the order of the labels, why each waits; the person’s mark', async ({
   page,
 }) => {
   const running = await serve(
@@ -181,11 +181,12 @@ test('the Queue tab: classified in the order of the labels, why each waits; the 
   await queued(page, running.url, { 1: 'take', 2: 'ask' });
   await page.reload();
 
-  await page.getByRole('tab', { name: /^Queue/ }).click();
+  // One of the lists the toolbar's pop-up picks (V119).
+  await page.getByRole('combobox', { name: 'Which issues' }).selectOption({ label: 'Queue (2)' });
   const rows = page.locator('.issues-queue-rows .issues-row');
   await expect(rows).toHaveCount(2);
   await expect(page.locator('.issues-queue-note')).toHaveText(
-    'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive on its card.',
+    'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive, on the issue.',
   );
   const first = rows.nth(0);
   await expect(first.locator('.issues-queue-place')).toHaveText('1');
@@ -194,7 +195,9 @@ test('the Queue tab: classified in the order of the labels, why each waits; the 
   await expect(first.locator('.issues-queue-why')).toHaveText(
     'Waits for its author’s answer: an answer by them or a member classifies it again.',
   );
-  await expect(first.locator('.issues-row-meta')).toContainText('by maintainer · $0.031');
+  await expect(first.locator('.issues-row-meta')).toHaveText(
+    /^labelled .+ by maintainer, \$0\.031$/,
+  );
   const second = rows.nth(1);
   await expect(second).toContainText('#1');
   await expect(second.locator('.issues-queue-state')).toHaveText('Taken');
