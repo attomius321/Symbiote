@@ -92,12 +92,15 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
   );
 
   // Backspace goes up a folder; Escape lets go of the file picked, else goes up (RM2). Over the page
-  // the inspector is closed by it first (Inspector.tsx).
+  // the inspector is closed by it first (Inspector.tsx). The list's pop-up, which keeps the focus after
+  // a pick in it, has no use for either.
   const up = trail.at(-2);
   const over = inspector.shown && inspector.floats;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (keyIsTaken(event) || (event.key === 'Escape' && over)) return;
+      const { ctrlKey, metaKey, altKey, target } = event;
+      const inPopUp = target instanceof HTMLSelectElement && !(ctrlKey || metaKey || altKey);
+      if ((keyIsTaken(event) && !inPopUp) || (event.key === 'Escape' && over)) return;
       if (event.key === 'Escape' && selected) setSelected(null);
       else if ((event.key === 'Backspace' || event.key === 'Escape') && up) go(up.path);
       else return;
