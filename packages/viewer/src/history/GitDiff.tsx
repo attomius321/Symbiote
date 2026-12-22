@@ -8,7 +8,7 @@ import { LineNumber } from '../diff/DetailPanel.js';
 import { changeRuns, picksIn } from './actions.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 
 type Loaded =
   | { status: 'loading' }
@@ -76,11 +76,7 @@ export function GitDiff({
   const runAt = useMemo(() => new Map(runs.map((run) => [run.start, run])), [runs]);
   if (loaded.status === 'loading') return <Reading>Reading the diff…</Reading>;
   if (loaded.status === 'failed')
-    return (
-      <Nothing title="Its diff cannot be read">
-        <p className="error">{loaded.error}</p>
-      </Nothing>
-    );
+    return <Unread title="Its diff cannot be read" why={loaded.error} />;
   if (loaded.diff.kind === 'binary')
     return (
       <Nothing title="A Binary File">

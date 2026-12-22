@@ -9,7 +9,7 @@ import {
   sinceText,
 } from './changes.js';
 import { FileRow, Lines } from './FileRow.js';
-import { getJson, postJson, serverWords } from '../ui/http.js';
+import { getJson, postJson, whyNot } from '../ui/http.js';
 import { reloadWorkspaces } from './useWorkspaces.js';
 import { shortAge } from './workspaces.js';
 import { tip } from '../ui/tip.js';
@@ -37,7 +37,7 @@ export function useChanges(
       .then(async (response) =>
         response.ok
           ? ((await response.json()) as WorkspaceChanges)
-          : `Could not read its changes: ${serverWords(await response.text())}`,
+          : `Could not read its changes: ${await whyNot(response)}`,
       )
       .then((read) => {
         // An error keeps what was read before.

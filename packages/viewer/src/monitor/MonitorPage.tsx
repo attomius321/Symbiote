@@ -3,9 +3,9 @@ import type { CodeMap, FileKind } from '@symbiote/monitor';
 import { Help } from '../ui/Help.js';
 import { Inspector, InspectorButton, useInspector } from '../ui/Inspector.js';
 import { MoreActions } from '../ui/MoreActions.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
-import { getJson, postJson, serverWords } from '../ui/http.js';
+import { getJson, postJson } from '../ui/http.js';
 import { ChevronIcon, MonitorIcon } from '../ui/icons.js';
 import { keyIsTaken } from '../ui/keys.js';
 import { useShell } from '../shell/shell-context.js';
@@ -43,6 +43,8 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
   const shell = useShell();
   const [map, setMap] = useState<CodeMap | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Counts up with each Try Again. */
+  const [round, setRound] = useState(0);
   const [kinds, setKinds] = useState<ReadonlySet<FileKind>>(() => new Set(['source']));
   const [colour, setColour] = useState<Colour>('lines');
   const [ranked, setRanked] = useState<Ranked>('files');
@@ -54,11 +56,11 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
     let live = true;
     getJson<CodeMap>(API)
       .then((read) => live && setMap(read))
-      .catch((failed: unknown) => live && setError(serverWords((failed as Error).message)));
+      .catch((failed: unknown) => live && setError((failed as Error).message));
     return () => {
       live = false;
     };
-  }, []);
+  }, [round]);
 
   const tree = useMemo(() => (map ? codeTree(map.files, kinds) : null), [map, kinds]);
   const trail = useMemo(() => (tree ? crumbs(tree, path) : []), [tree, path]);
@@ -257,9 +259,15 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
         ) : (
           <div className="pane">
             {error ? (
-              <Nothing icon={<MonitorIcon />} title="The files cannot be read">
-                <p role="alert">{error}</p>
-              </Nothing>
+              <Unread
+                icon={<MonitorIcon />}
+                title="The files cannot be read"
+                why={error}
+                onAgain={() => {
+                  setError(null);
+                  setRound((n) => n + 1);
+                }}
+              />
             ) : (
               <Reading>Reading the commit’s files…</Reading>
             )}

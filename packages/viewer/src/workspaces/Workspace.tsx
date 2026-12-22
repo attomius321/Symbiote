@@ -209,7 +209,8 @@ function WorkspacePanel({
   const [leavesKeys, setLeavesKeys] = useState(pressed);
   const { workspace } = row;
   const { branch, agent } = workspace;
-  const [thread, reloadThread] = useThread(branch, version);
+  const [threadRead, reloadThread] = useThread(branch, version);
+  const thread = typeof threadRead === 'string' ? null : threadRead;
   const say = useCallback(
     (words: string, error = false) => onNotice({ text: words, ...(error ? { error } : {}) }),
     [onNotice],
@@ -566,7 +567,8 @@ function WorkspacePanel({
           {view === 'thread' && (
             <ThreadTab
               workspace={workspace}
-              thread={thread}
+              thread={threadRead}
+              onAgain={reloadThread}
               version={version}
               plan={planWaits}
               hive={hive.detail}

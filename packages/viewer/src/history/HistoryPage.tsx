@@ -18,7 +18,7 @@ import { ROW_HEIGHT } from './GraphCell.js';
 import { Resizer } from '../ui/Resizer.js';
 import { loadWidths, saveWidth } from '../ui/widths.js';
 import { readStored, writeStored } from '../ui/stored.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import type { InspectorState } from '../ui/Inspector.js';
 import type { MenuAction } from '../ui/MoreActions.js';
 import { GIT_PAGE } from '../shell/pages.js';
@@ -579,21 +579,12 @@ function History({
                 </Nothing>
               ) : !first ? (
                 error ? (
-                  <Nothing
+                  <Unread
                     icon={<CommitIcon />}
-                    title="The commits cannot be listed"
-                    action={
-                      <button
-                        type="button"
-                        className="button secondary"
-                        onClick={() => onRelist(null)}
-                      >
-                        Try Again
-                      </button>
-                    }
-                  >
-                    <p role="alert">{error}</p>
-                  </Nothing>
+                    title="The commits cannot be read"
+                    why={error}
+                    onAgain={() => onRelist(null)}
+                  />
                 ) : (
                   <Reading>Listing commits…</Reading>
                 )

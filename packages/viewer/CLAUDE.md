@@ -337,8 +337,9 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   its rules, its panes' and what a narrow page says less of. There is no title bar, no status bar and
   no card on a ground: `.page` > `PageHead` + `.panes` > `.pane`s, then `Inspector`. `.under` on the
   page lets its one scroller go under the toolbar (`--under-bar`). A page that has not read its
-  content draws its frame, and one that found nothing `Nothing`. `e2e/page-frame.spec.ts` measures
-  every page: a new one joins it. How to build with these parts: the `symbiote-style` skill.
+  content draws its frame and `Reading`, one that cannot read it `Unread`, and one that found nothing
+  `Nothing` (`ui/Nothing.tsx`; `e2e/unread.spec.ts`). `e2e/page-frame.spec.ts` measures every page: a
+  new one joins it. How to build with these parts: the `symbiote-style` skill.
 - **Glass** (V119, decision 1253; `ui/glass.css`) lies over the solid tokens under
   `:root[data-glass]`, set by `public/look.js` before the first paint with the background, the accent
   and the window's side for buttons (`appearance.ts` shows and keeps a change). The picture behind the

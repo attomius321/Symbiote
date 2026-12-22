@@ -369,7 +369,8 @@ test('keeps its toolbar while the files are read and when they cannot be', async
   await expect(page.getByText('Reading the commit’s files…')).toBeVisible();
   await expect(title).toBeVisible();
   answer();
-  await expect(page.getByRole('heading', { name: 'The files cannot be read' })).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveText('HEAD is no commit yet');
+  const failed = page.getByRole('alert');
+  await expect(failed.getByRole('heading')).toHaveText('The files cannot be read');
+  await expect(failed).toContainText('HEAD is no commit yet');
   await expect(title).toBeVisible();
 });

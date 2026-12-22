@@ -44,7 +44,7 @@ export function StartDocuments({
               </span>
               <span className="group-end">
                 {entry.state === 'uploading' ? (
-                  <Loading inline>Adding</Loading>
+                  <Loading inline>Adding…</Loading>
                 ) : entry.state === 'failed' ? (
                   <span className="error">{entry.error}</span>
                 ) : (

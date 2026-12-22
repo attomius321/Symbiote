@@ -35,7 +35,7 @@ function WorkspaceDetails(props: NormalLiveDetailsProps & { branch: string; call
   return (
     <Details
       {...props}
-      thread={thread?.entries ?? null}
+      thread={thread && typeof thread !== 'string' ? thread.entries : null}
       tools={props.calls ? (tools?.tools ?? null) : null}
     />
   );

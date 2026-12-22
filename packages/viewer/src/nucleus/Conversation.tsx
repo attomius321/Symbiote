@@ -284,7 +284,7 @@ export function PageAgentBody({
       </Nothing>
     );
   }
-  return read && <Reading>Starting {name}…</Reading>;
+  return <Reading>{`${read ? 'Starting' : 'Reading'} ${name}…`}</Reading>;
 }
 
 /**

@@ -48,12 +48,6 @@
   vertical-align: middle;
 }
 
-.skills-failed {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
 /* ---- the text to change (SkillText.tsx, decision 460) ---- */
 
 /* The text area lies over the drawn copy's text column, the two in one font, line height, padding

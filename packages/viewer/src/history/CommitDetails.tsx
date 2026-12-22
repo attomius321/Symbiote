@@ -11,7 +11,7 @@ import { fileFacts } from '../workspaces/changes.js';
 import { CheckIcon, CopyIcon, TagIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Reading, Unread } from '../ui/Nothing.js';
 
 /** A commit as read for the pane and the file shown (V70): its details, then its files' lines. */
 export interface CommitRead {
@@ -97,12 +97,7 @@ export function CommitDetails({
       ),
     [lines],
   );
-  if (error)
-    return (
-      <Nothing title="This commit cannot be read">
-        <p className="error">{error}</p>
-      </Nothing>
-    );
+  if (error) return <Unread title="This commit cannot be read" why={error} />;
   if (!info) return <Reading>Reading {shortSha(sha)}…</Reading>;
   const now = Date.now();
   const { author, committer } = info;

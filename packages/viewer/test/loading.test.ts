@@ -102,6 +102,8 @@ describe('a loading line', () => {
           .filter((match) => {
             const line = text.slice(text.lastIndexOf('\n', match.index) + 1, match.index).trim();
             if (/^(\/\/|\*|\/\*|\{\/\*)/.test(line)) return false;
+            // Given to what draws it: Live's frame in a Reading, the refresh button's turning sign.
+            if (/\breading: '$/.test(text.slice(0, match.index))) return false;
             // `Reading` is a pane's Loading, in its middle (V119).
             return ['Loading', 'Reading'].every(
               (tag) =>
@@ -112,6 +114,22 @@ describe('a loading line', () => {
           .map((match) => `${file}: ${match[0]}`);
       });
     expect(bare).toEqual([]);
+  });
+
+  it('ends with an ellipsis on every page: “Reading the workspaces…” (V119)', () => {
+    const cut = files
+      .filter((file) => file.endsWith('.tsx'))
+      .flatMap((file) =>
+        [
+          ...read(file).matchAll(/<(?:Loading|Reading)\b[^>]*>\s*([^<]*[^<\s])\s*<\//g),
+          ...read(file).matchAll(/\breading: '([^']*)'/g),
+        ]
+          .map((match) => match[1]!)
+          // Words made elsewhere: `{children}`, `{why}`.
+          .filter((words) => /^[A-Z]/.test(words) && !words.endsWith('…'))
+          .map((words) => `${file}: ${words}`),
+      );
+    expect(cut).toEqual([]);
   });
 });
 

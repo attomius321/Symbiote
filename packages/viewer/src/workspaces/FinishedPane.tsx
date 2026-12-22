@@ -10,7 +10,7 @@ import { useNucleusName } from '../shell/names.js';
 import { useShell } from '../shell/shell-context.js';
 import { getJson } from '../ui/http.js';
 import { Loading } from '../ui/Loading.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Reading, Unread } from '../ui/Nothing.js';
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { Views } from '../ui/Views.js';
@@ -78,7 +78,7 @@ export function FinishedPane({
   const summary = useFinished(entry.branch);
   const nucleusName = useNucleusName();
   const workspace = summary && typeof summary !== 'string' ? summary : null;
-  const [thread] = useThread(entry.branch, entry);
+  const [thread, reloadThread] = useThread(entry.branch, entry);
   const changes = useChanges(entry.branch, entry);
   const [opening, setOpening] = useState(false);
 
@@ -172,9 +172,7 @@ export function FinishedPane({
         </div>
       </header>
       {typeof summary === 'string' && view !== 'changes' && (
-        <Nothing title="It was not read">
-          <p>{summary}</p>
-        </Nothing>
+        <Unread title="This workspace cannot be read" why={summary} />
       )}
       {summary === null && view !== 'changes' && <Reading>Reading it…</Reading>}
       {workspace && view === 'thread' && (
@@ -182,6 +180,7 @@ export function FinishedPane({
           <ThreadTab
             workspace={workspace}
             thread={thread}
+            onAgain={reloadThread}
             version={entry}
             unrecorded={unrecorded(workspace)}
             shows={mode}

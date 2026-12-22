@@ -113,7 +113,7 @@ export function NormalLivePage() {
     <LiveFrame
       spec={NORMAL_LIVE}
       label="Your workspaces"
-      {...(ready ? { line } : { reading: 'Reading your workspaces' })}
+      {...(ready ? { line } : { reading: 'Reading your workspaces…' })}
       actions={start}
       groups={groups}
       wires={wires}

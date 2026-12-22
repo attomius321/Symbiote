@@ -548,3 +548,40 @@ test("a background task's end: a row in its phase, in its call's words; the comm
   await expect(facts).toContainText('Statuscompleted');
   await expect(facts).toContainText('Exit code0');
 });
+
+test('a thread that cannot be read says so and tries again; one read stays when a later read fails', async ({
+  page,
+}) => {
+  await startHalf(page);
+  let whole = false;
+  await page.route('**/api/workspaces/thread?*', (route) =>
+    whole
+      ? route.fallback()
+      : route.fulfill({ status: 500, contentType: 'text/plain', body: 'the record is cut' }),
+  );
+  await page.goto(`${symbiote.url}?branch=${encodeURIComponent(BRANCH)}&thread`);
+  const alert = page.getByRole('main').getByRole('alert');
+  await expect(alert.getByRole('heading')).toHaveText('Its messages cannot be read');
+  await expect(alert).toContainText('the record is cut');
+  whole = true;
+  await expect(async () => {
+    if ((await alert.count()) > 0)
+      await alert.getByRole('button', { name: 'Try Again', exact: true }).click({ timeout: 1000 });
+    await expect(alert).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+  const thread = page.getByRole('list', { name: 'Thread' });
+  await expect(thread).toBeVisible();
+
+  whole = false;
+  const later = page.waitForResponse(
+    (response) => response.url().includes('/thread?') && response.status() === 500,
+  );
+  symbiote.hook(BRANCH, { hook_event_name: 'UserPromptSubmit', prompt: 'And a third one' });
+  await later;
+  // The page has had the answer for two frames.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await expect(thread).toBeVisible({ timeout: 1 });
+  await expect(alert).toHaveCount(0);
+});

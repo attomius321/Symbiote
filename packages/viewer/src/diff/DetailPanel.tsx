@@ -72,7 +72,7 @@ const NOTE_MS = 8000;
 /** The key that opens a row in VS Code with a click. */
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 
-/** Fetches a file once per side; `symbiote view` serves them, a dropped file has none. */
+/** Fetches a file once per side, again after a failed read: `symbiote view` serves them. */
 function fetchSource(side: 'base' | 'head', file: string): Promise<string> {
   const key = `${side}:${file}`;
   let source = sources.get(key);
@@ -80,13 +80,18 @@ function fetchSource(side: 'base' | 'head', file: string): Promise<string> {
     source = fetch(`./api/source?side=${side}&file=${encodeURIComponent(file)}`).then((r) =>
       r.ok ? r.text() : Promise.reject(new Error(`${r.status}`)),
     );
+    source.catch(() => sources.delete(key));
     sources.set(key, source);
   }
   return source;
 }
 
 type SourceState =
-  { status: 'loading' } | { status: 'none' } | { status: 'ready'; rows: DiffRow[] };
+  | { status: 'loading' }
+  /** No server to read it from: a graph opened from a file. */
+  | { status: 'none' }
+  | { status: 'failed' }
+  | { status: 'ready'; rows: DiffRow[] };
 
 function useSymbolDiff(node: GraphNode | undefined, enabled: boolean): SourceState {
   const [state, setState] = useState<SourceState>({ status: 'loading' });
@@ -103,7 +108,7 @@ function useSymbolDiff(node: GraphNode | undefined, enabled: boolean): SourceSta
     };
     Promise.all([side('base'), side('head')])
       .then(([base, head]) => live && setState({ status: 'ready', rows: diffRows(base, head) }))
-      .catch(() => live && setState({ status: 'none' }));
+      .catch(() => live && setState({ status: 'failed' }));
     return () => {
       live = false;
     };
@@ -468,10 +473,9 @@ function SymbolDiff({ state, anchor, picked, onPick, onOpen, path }: SymbolDiffP
   const [all, setAll] = useState(false);
   const tokens = useTokens(state.status === 'ready' ? state.rows : NO_ROWS, path);
   if (state.status === 'loading') return <Loading className="muted">Loading source…</Loading>;
+  if (state.status === 'failed') return <p className="muted">Its code cannot be read.</p>;
   if (state.status === 'none') {
-    return (
-      <p className="muted">Source is available when the graph is opened with symbiote view.</p>
-    );
+    return <p className="muted">Its code shows when the graph is opened with symbiote view.</p>;
   }
   const rows = all ? state.rows : state.rows.slice(0, MAX_ROWS);
   // Added or removed whole: only one side has line numbers.

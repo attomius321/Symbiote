@@ -7,7 +7,7 @@ import { fetchBlame, fetchFileHistory } from './git-api.js';
 import { shortSha, tableDate } from './commits.js';
 import { longDate } from '../ui/when-words.js';
 import { tip } from '../ui/tip.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 
 /** Lines drawn before "Show all", as the diff's. */
 const MAX_LINES = 2000;
@@ -49,11 +49,7 @@ export function FileHistory({
   const loaded = useRead(read);
   if (loaded.status === 'loading') return <Reading>Reading its history…</Reading>;
   if (loaded.status === 'failed')
-    return (
-      <Nothing title="Its history cannot be read">
-        <p className="error">{loaded.error}</p>
-      </Nothing>
-    );
+    return <Unread title="Its history cannot be read" why={loaded.error} />;
   if (loaded.value.length === 0)
     return (
       <Nothing title="No History Yet">
@@ -112,11 +108,7 @@ export function FileBlameView({
   );
   if (loaded.status === 'loading') return <Reading>Reading each line’s commit…</Reading>;
   if (loaded.status === 'failed')
-    return (
-      <Nothing title="Its lines’ commits cannot be read">
-        <p className="error">{loaded.error}</p>
-      </Nothing>
-    );
+    return <Unread title="Its lines’ commits cannot be read" why={loaded.error} />;
   const { lines, commits } = loaded.value;
   const shown = all ? lines : lines.slice(0, MAX_LINES);
   const now = Date.now();

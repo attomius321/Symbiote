@@ -288,7 +288,7 @@ test('GitHub without a token: public issues read, the note says what to set', as
   expect(forge!.calls.every((call) => call.headers.authorization === undefined)).toBe(true);
 });
 
-test("the forge's error, in its words, and Retry", async ({ page }) => {
+test("the forge's error, in its words, and Try Again", async ({ page }) => {
   const running = await serve('github');
   forge!.issuesFail = 502;
   await page.goto(`${running.url}issues`);
@@ -296,7 +296,7 @@ test("the forge's error, in its words, and Retry", async ({ page }) => {
   await expect(alert).toContainText('GitHub did not answer');
   await expect(alert).toContainText('answered 502');
   forge!.issuesFail = undefined;
-  await alert.getByRole('button', { name: 'Retry' }).click();
+  await alert.getByRole('button', { name: 'Try Again', exact: true }).click();
   await expect(rows(page)).toHaveCount(30);
 });
 

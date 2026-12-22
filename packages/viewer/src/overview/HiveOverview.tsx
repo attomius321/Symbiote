@@ -315,7 +315,7 @@ function Landed({ rows, read }: { rows: readonly LandedRow[]; read: boolean }) {
       </header>
       {rows.length === 0 ? (
         <p className="overview-none">
-          {read ? 'Nothing landed yet today.' : <Loading inline>Reading the day</Loading>}
+          {read ? 'Nothing landed yet today.' : <Loading inline>Reading the day…</Loading>}
         </p>
       ) : (
         <table className={`overview-table ${rows.some(sentOf) ? 'sent' : ''}`}>
@@ -414,7 +414,7 @@ function Today({ figures, read }: { figures: HiveFigures; read: boolean }) {
           ))}
         </dl>
       ) : (
-        <Loading inline>Reading the day</Loading>
+        <Loading inline>Reading the day…</Loading>
       )}
     </section>
   );

@@ -107,13 +107,6 @@
   margin: 0;
 }
 
-/* A list that was not read, in its pane. */
-.issues-failed {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
 /* ---- the queue (HV13b, decision 1115): each issue's place, and why it waits, whole ---- */
 
 .issues-queue-rows .issues-row {

@@ -29,6 +29,35 @@ export function Nothing({
   );
 }
 
+/**
+ * What could not be read (V119): what it is ("The skills cannot be read"), why in the server's
+ * words, and Try Again where the page can read it again. The same on every page.
+ */
+export function Unread({
+  icon,
+  title,
+  why,
+  onAgain,
+}: {
+  icon?: ReactNode;
+  title: string;
+  why: ReactNode;
+  onAgain?: () => void;
+}) {
+  return (
+    <div className="nothing" role="alert">
+      {icon}
+      <h2>{title}</h2>
+      <p>{why}</p>
+      {onAgain && (
+        <button type="button" className="button secondary" onClick={onAgain}>
+          Try Again
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** What a pane shows while its content is read: the wheel and its words, in the middle. */
 export function Reading({ children, className }: { children: ReactNode; className?: string }) {
   return (

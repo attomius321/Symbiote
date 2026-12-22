@@ -51,10 +51,15 @@ export function serverWords(text: string): string {
   }
 }
 
-/** A read's answer, or the server's words as an error. */
+/** Why a read failed: the server's words, or its status when it said none. */
+export async function whyNot(response: Response): Promise<string> {
+  return serverWords(await response.text()) || `symbiote view answered ${response.status}`;
+}
+
+/** A read's answer, or why it failed as an error. */
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path);
-  if (!response.ok) throw new Error(await response.text());
+  if (!response.ok) throw new Error(await whyNot(response));
   return (await response.json()) as T;
 }
 

@@ -12,7 +12,7 @@ import { useShell } from '../shell/shell-context.js';
 import { getJson } from '../ui/http.js';
 import { ExternalIcon, IssuesIcon } from '../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../ui/markdown.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Reading, Unread } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
 import { longDate, whenWords } from '../ui/when-words.js';
@@ -116,13 +116,7 @@ export function IssueReading({
   const issue: Issue | undefined = answer?.read?.issue;
   const problem = answer?.read?.problem?.message ?? answer?.error;
   if (problem) {
-    return (
-      <div className="issues-failed" role="alert">
-        <Nothing icon={<IssuesIcon />} title={`#${number} was not read`}>
-          <p>{problem}</p>
-        </Nothing>
-      </div>
-    );
+    return <Unread icon={<IssuesIcon />} title={`#${number} cannot be read`} why={problem} />;
   }
   if (!issue) return <Reading>Reading #{number}…</Reading>;
 

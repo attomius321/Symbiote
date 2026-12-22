@@ -6,7 +6,7 @@ import type {
   IssueWatchVerdict,
 } from '@symbiote/core';
 import { Loading } from '../ui/Loading.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
 import { titleCase } from '../ui/title-case.js';
@@ -54,7 +54,7 @@ export function IssueRows({
   work,
   onPick,
   onMore,
-  onRetry,
+  onAgain,
 }: {
   list: IssueList;
   picked: number | undefined;
@@ -68,7 +68,7 @@ export function IssueRows({
   work: ReadonlyMap<number, IssueWork>;
   onPick: (number: number) => void;
   onMore: () => void;
-  onRetry: () => void;
+  onAgain: () => void;
 }) {
   const problem = list.source?.problem;
   if (list.reading === 'first' && list.issues.length === 0) {
@@ -76,20 +76,13 @@ export function IssueRows({
   }
   if (problem || (list.error && list.issues.length === 0)) {
     return (
-      <div className="issues-failed" role="alert">
-        <Nothing
-          title={
-            problem ? problemTitle(problem, list.source?.forge?.kind) : 'The issues were not read'
-          }
-          action={
-            <button type="button" className="button secondary" onClick={onRetry}>
-              Retry
-            </button>
-          }
-        >
-          <p>{problem?.message ?? list.error}</p>
-        </Nothing>
-      </div>
+      <Unread
+        title={
+          problem ? problemTitle(problem, list.source?.forge?.kind) : 'The issues cannot be read'
+        }
+        why={problem?.message ?? list.error}
+        onAgain={onAgain}
+      />
     );
   }
   if (list.issues.length === 0) {

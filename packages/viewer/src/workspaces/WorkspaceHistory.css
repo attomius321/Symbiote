@@ -37,12 +37,6 @@
   margin-left: auto;
 }
 
-.history-failed {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
 /* ---- the one picked: its name, a line in words, its views ---- */
 
 .history-workspace {

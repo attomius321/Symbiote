@@ -248,6 +248,9 @@ What differs from the plan above, and why. Where nothing is said, the page is as
 - **Nucleus and Scribe** say nothing while their terminal takes the next question. What goes on
   stands in the toolbar's middle.
 - **Nucleus becoming Alpha Ceph** letter by letter (V86) is gone (1278).
+- **What cannot be read** is said one way on every page: what it is, why in the server's words, and
+  **Try Again**. Pages had three wordings for it, and Nucleus stayed blank. The Overview said "No
+  agent is at work" before it had read one. A thread on screen stays when a later read of it fails.
 
 **Hive** has no ground of its own: red is its accent, and the word Hive stands by the project
 (1266).

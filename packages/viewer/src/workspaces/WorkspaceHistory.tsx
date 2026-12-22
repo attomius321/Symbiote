@@ -17,7 +17,7 @@ import { hrefOf } from '../shell/pages.js';
 import { useShell } from '../shell/shell-context.js';
 import { getJson } from '../ui/http.js';
 import { HistoryIcon } from '../ui/icons.js';
-import { FindField, Nothing, Reading } from '../ui/Nothing.js';
+import { FindField, Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
 import { Resizer } from '../ui/Resizer.js';
 import { moveToRow } from '../ui/row-keys.js';
@@ -214,19 +214,12 @@ export function WorkspaceHistory({ branch }: { branch: string | undefined }) {
                 </p>
               </Nothing>
             ) : error ? (
-              <div className="history-failed" role="alert">
-                <Nothing
-                  icon={<HistoryIcon />}
-                  title="The finished workspaces were not read"
-                  action={
-                    <button type="button" className="button secondary" onClick={again}>
-                      Retry
-                    </button>
-                  }
-                >
-                  <p>{error}</p>
-                </Nothing>
-              </div>
+              <Unread
+                icon={<HistoryIcon />}
+                title="The finished workspaces cannot be read"
+                why={error}
+                onAgain={again}
+              />
             ) : (
               <Reading>Reading the finished workspaces…</Reading>
             )}

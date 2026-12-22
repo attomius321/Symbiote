@@ -48,8 +48,11 @@ its control. Settings and New Workspace.
 ## Nothing to show (`ui/Nothing.tsx`)
 
 `<Nothing icon title action>` in the middle of a pane: a heading, a sentence, the one thing to do.
-`<Reading>…</Reading>` while its content is read. A server's or an agent's own words keep their line
-breaks: `.as-said`. Words for a screen reader alone, whose place says them to the eye: `.unseen`.
+`<Reading>Reading the skills…</Reading>` while its content is read; never "none" before the answer.
+`<Unread icon title why onAgain>` when it cannot be read: "The skills cannot be read", why in the
+server's words, **Try Again**. What was read before stays when a later read fails. A server's or an
+agent's own words keep their line breaks: `.as-said`. Words for a screen reader alone, whose place
+says them to the eye: `.unseen`.
 
 ## Lists and tables (`ui/figures.css`)
 
@@ -69,7 +72,8 @@ a limit is used.
   (bars).
 - A date: `ui/when-words.ts`: `listTime` at a row's end, `whenWords` in a sentence, `dayHeading` over a day's
   rows, `longDate` in a tooltip.
-- Loading: `<Loading>Reading…</Loading>` (`inline` in a line), a skeleton only for a list's first read.
+- Loading: `<Loading>Reading…</Loading>` (`inline` in a line), its words ending in an ellipsis; a
+  skeleton only for a list's first read.
 
 ## Controls (`ui/controls.css`)
 

@@ -92,6 +92,10 @@ choose, and ⌘K finds anything. Decisions 1253–1290. What was built and its r
   it.
 - **A test of a list at rest has to set the scroll itself.** The app brings the picked row into
   view, so the list had already moved.
+- **Look at each page with its requests failing.** Nobody meets that state while building. With
+  every request answered 500, 22 pages gave three wordings, a blank page, and "No agent is at work"
+  before one agent was read. The notice for a page without the key was found by opening the wrong
+  address.
 
 **Learned**, about the guides:
 - **Readers find what a check of facts does not.** Fresh agents read each guide alone and answered

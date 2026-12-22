@@ -14,7 +14,7 @@ import { useShell } from '../shell/shell-context.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { SkillsIcon } from '../ui/icons.js';
 import { useInspector } from '../ui/Inspector.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { Resizer } from '../ui/Resizer.js';
 import { readStored, writeStored } from '../ui/stored.js';
 import { ONE_PANE, useMedia } from '../ui/useMedia.js';
@@ -367,19 +367,12 @@ export function SkillsPage() {
         <div className="panes">
           <section className="pane" aria-label="Skills">
             {error ? (
-              <div className="skills-failed" role="alert">
-                <Nothing
-                  icon={<SkillsIcon />}
-                  title="The skills were not read"
-                  action={
-                    <button type="button" className="button secondary" onClick={() => void load()}>
-                      Retry
-                    </button>
-                  }
-                >
-                  <p>{error}</p>
-                </Nothing>
-              </div>
+              <Unread
+                icon={<SkillsIcon />}
+                title="The skills cannot be read"
+                why={error}
+                onAgain={() => void load()}
+              />
             ) : (
               <Reading>Reading the skills…</Reading>
             )}

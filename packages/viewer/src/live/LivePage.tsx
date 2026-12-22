@@ -191,7 +191,7 @@ export function LivePage() {
     <LiveFrame
       spec={HIVE_LIVE}
       label="Hive’s working groups"
-      {...(ready ? { line } : { reading: 'Reading Hive’s working groups' })}
+      {...(ready ? { line } : { reading: 'Reading Hive’s working groups…' })}
       actions={
         on ? (
           <button

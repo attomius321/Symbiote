@@ -15,33 +15,48 @@ import { activityEvents, rawLines } from './activity/events.js';
 import { activityGroups } from './activity/groups.js';
 import { withReviewerLines, withReviewers } from './activity/reviewer.js';
 import { useReviewerLogs } from './useReviewerLogs.js';
-import { Reading } from '../ui/Nothing.js';
+import { whyNot } from '../ui/http.js';
+import { Reading, Unread } from '../ui/Nothing.js';
 
 /**
  * A workspace's thread (V18c), read when it is picked and with every read of the list (on focus,
- * every 5 s while an agent works or waits).
+ * every 5 s while an agent works or waits); why it cannot be read, while nothing of it was (V119).
  */
-export function useThread(branch: string, version: unknown): [WorkspaceThread | null, () => void] {
-  const [thread, setThread] = useState<WorkspaceThread | null>(null);
+export function useThread(
+  branch: string,
+  version: unknown,
+): [WorkspaceThread | string | null, () => void] {
+  /** What was read last, and of which workspace: Live's details stay while the pick changes. */
+  const [last, setLast] = useState<{ of: string; read: WorkspaceThread | string } | null>(null);
   const [asked, setAsked] = useState(0);
   // Its file written (V94c): an entry the list's JSON may not show.
   const touched = useTouched(`threads/${branch}.jsonl`);
   useEffect(() => {
     let live = true;
     fetch(`/api/workspaces/thread?branch=${encodeURIComponent(branch)}`)
-      .then((response) => (response.ok ? (response.json() as Promise<WorkspaceThread>) : null))
-      .then((read) => live && setThread(read))
+      .then(async (response) =>
+        response.ok ? ((await response.json()) as WorkspaceThread) : whyNot(response),
+      )
+      .then((read) => {
+        // An error keeps what was read before.
+        if (live)
+          setLast((was) =>
+            typeof read === 'string' && was?.of === branch ? was : { of: branch, read },
+          );
+      })
       .catch(() => {});
     return () => {
       live = false;
     };
   }, [branch, version, asked, touched]);
-  return [thread, useCallback(() => setAsked((n) => n + 1), [])];
+  const again = useCallback(() => setAsked((n) => n + 1), []);
+  return [last?.of === branch ? last.read : null, again];
 }
 
 export function ThreadTab({
   workspace,
-  thread,
+  thread: read,
+  onAgain,
   version,
   plan = false,
   unrecorded = 'Symbiote did not record this agent’s messages: its terminal shows them.',
@@ -49,7 +64,9 @@ export function ThreadTab({
   shows,
 }: {
   workspace: WorkspaceSummary;
-  thread: WorkspaceThread | null;
+  /** As `useThread` gives it: null while it is read, why when it cannot be. */
+  thread: WorkspaceThread | string | null;
+  onAgain: () => void;
   /** The list as last read: its commits and tools are read again with it. */
   version: unknown;
   /** A plan waits for the person's OK (V89, decision 833): its report typeset, the tab at it. */
@@ -63,8 +80,9 @@ export function ThreadTab({
 }) {
   const changes = useChanges(workspace.branch, version);
   const commits = changes && typeof changes === 'object' ? changes.commits.listed : null;
-  const read = useTools(workspace.branch, version);
-  const tools = read?.tools;
+  const kept = useTools(workspace.branch, version);
+  const tools = kept?.tools;
+  const thread = typeof read === 'string' ? null : read;
   const worktree = workspace.worktree.path;
   const { logs, reviewing } = useReviewerLogs(workspace.branch, hive);
   const events = useMemo(
@@ -82,6 +100,8 @@ export function ThreadTab({
       }),
     [events, workspace.agent, worktree, nucleusName, reviewing],
   );
+  if (typeof read === 'string')
+    return <Unread title="Its messages cannot be read" why={read} onAgain={onAgain} />;
   if (!thread) return <Reading>Reading its messages…</Reading>;
   const said = !thread.recorded
     ? unrecorded
@@ -94,14 +114,14 @@ export function ThreadTab({
       groups={groups}
       raw={() => withReviewerLines(rawLines(workspace, thread, tools, commits), logs)}
       worktree={worktree}
-      ready={read !== null}
-      cut={read?.cut === true}
+      ready={kept !== null}
+      cut={kept?.cut === true}
       plan={plan}
       shows={shows}
       after={
         <>
           {said && <li className="activity-note-row hint">{said}</li>}
-          {read && !read.tools && thread.recorded && (
+          {kept && !kept.tools && thread.recorded && (
             <li className="activity-note-row hint">
               Its commands and edits are not recorded: its agent started before Symbiote kept them.
             </li>

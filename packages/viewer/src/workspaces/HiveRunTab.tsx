@@ -5,7 +5,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { WorkspaceCommit, WorkspaceHiveDetail, WorkspaceSummary } from '@symbiote/core';
 import { ChevronIcon } from '../ui/icons.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Reading, Unread } from '../ui/Nothing.js';
 import { useSeconds } from './clock.js';
 import { pauseWords, stepWords } from './hive-rounds.js';
 import { hiveLog } from './log-stream.js';
@@ -90,13 +90,7 @@ export function HiveRunTab({
   const from = useRef<Element | null>(null);
   const now = useSeconds();
   const { branch } = workspace;
-  if (error) {
-    return (
-      <Nothing title="Its rounds could not be read">
-        <p role="alert">{error}</p>
-      </Nothing>
-    );
-  }
+  if (error) return <Unread title="Its rounds cannot be read" why={error} />;
   if (!detail) return <Reading>Reading Hive’s rounds…</Reading>;
   const { current, earlier } = runTimeline(detail, commits, workspace.created);
   const run = detail.run ?? 1;

@@ -107,7 +107,7 @@ export function NormalOverview() {
       <div className="panes">
         <section className="pane" aria-label="Waiting for you">
           {list === null ? (
-            <Reading>Reading the workspaces</Reading>
+            <Reading>Reading the workspaces…</Reading>
           ) : none ? (
             <Nothing
               icon={<BranchIcon />}
@@ -140,7 +140,7 @@ export function NormalOverview() {
         </section>
         {!quiet && (
           <Inspector state={side} label="What goes on" className="overview-side" min={300}>
-            <Working rows={groups.working} />
+            <Working rows={groups.working} read={list !== null} />
             {merging.length > 0 && <Merging entries={merging} queue={queue} />}
             <section className="inspector-section" aria-label="Merged today">
               <h2 className="section-head">
@@ -167,7 +167,7 @@ export function NormalOverview() {
               ) : day ? (
                 <p className="muted">Nothing merged yet today.</p>
               ) : (
-                <Loading inline>Reading git’s merges</Loading>
+                <Loading inline>Reading git’s merges…</Loading>
               )}
             </section>
             <section className="inspector-section" aria-label="Earlier today">
@@ -344,14 +344,16 @@ function Acts({ row, first }: { row: InboxRow; first: boolean }) {
 }
 
 /** The agents at work: what each does now, what it runs on, how long its turn has run. */
-function Working({ rows }: { rows: readonly WorkspaceRow[] }) {
+function Working({ rows, read }: { rows: readonly WorkspaceRow[]; read: boolean }) {
   return (
     <section className="inspector-section" aria-label="Working">
       <h2 className="section-head">
         Working
         {rows.length > 0 && <span className="count">{rows.length}</span>}
       </h2>
-      {rows.length === 0 ? (
+      {!read ? (
+        <Loading inline>Reading the agents…</Loading>
+      ) : rows.length === 0 ? (
         <p className="muted">No agent is at work.</p>
       ) : (
         <ul className="side-lines">

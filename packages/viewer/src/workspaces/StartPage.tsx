@@ -36,7 +36,7 @@ import { fileBase64, getJson, postJson } from '../ui/http.js';
 import { saves } from '../ui/saves.js';
 import { BranchIcon, FailedIcon } from '../ui/icons.js';
 import { Row } from '../ui/Group.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
 import { reloadWorkspaces } from './useWorkspaces.js';
 import { beginStart, endStart } from './starting.js';
@@ -115,6 +115,8 @@ export function StartPage({
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** Counts up with each Try Again. */
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -136,12 +138,12 @@ export function StartPage({
         setLoaded({ options, taken, draft });
       })
       .catch((e: unknown) => {
-        if (current) setFailed(`Could not read what a workspace needs: ${(e as Error).message}`);
+        if (current) setFailed((e as Error).message);
       });
     return () => {
       current = false;
     };
-  }, []);
+  }, [round]);
 
   const hive = useHive();
   if (loaded && (at || loaded.options.branches.length > 0)) {
@@ -161,9 +163,15 @@ export function StartPage({
       <div className="panes">
         <div className="pane">
           {failed ? (
-            <Nothing icon={<BranchIcon />} title="Nothing to Start From">
-              <p>{failed}</p>
-            </Nothing>
+            <Unread
+              icon={<BranchIcon />}
+              title="What a workspace needs cannot be read"
+              why={failed}
+              onAgain={() => {
+                setFailed(null);
+                setRound((n) => n + 1);
+              }}
+            />
           ) : loaded ? (
             <Nothing icon={<BranchIcon />} title="No Branch to Start From">
               <p>Start the workspace from a commit: New Workspace Here, in its menu in Git.</p>

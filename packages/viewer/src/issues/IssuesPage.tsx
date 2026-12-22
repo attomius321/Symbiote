@@ -310,7 +310,7 @@ export function IssuesPage({
               work={work}
               onPick={pick}
               onMore={more}
-              onRetry={again}
+              onAgain={again}
             />
           )}
           {!onQueue && note && (

@@ -15,8 +15,9 @@ import {
 import type { Finding, Graph, ReviewFile } from '@symbiote/core';
 import { label } from '../graph/flow.js';
 import { SeveritySign } from '../graph/SeveritySign.js';
-import { FailedIcon, FileIcon } from '../ui/icons.js';
-import { Nothing, Reading } from '../ui/Nothing.js';
+import { whyNot } from '../ui/http.js';
+import { FileIcon } from '../ui/icons.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { fetchChangeFiles, readChangeFiles } from './change-files.js';
 import { CodeText, useTokens } from '../ui/CodeText.js';
 import { plural } from '../ui/plural.js';
@@ -105,7 +106,7 @@ function fetchFileDiff(head: string, path: string): Promise<FileDiff> {
   if (!diff) {
     diff = fetch(`./api/file?path=${encodeURIComponent(path)}`).then(async (response) => {
       if (response.status === 413) throw new Error('Too large to draw here: a diff over 5 MB.');
-      if (!response.ok) throw new Error(`Could not read its diff (${response.status}).`);
+      if (!response.ok) throw new Error(await whyNot(response));
       return parseFileDiff(await response.text());
     });
     // A failed read is tried again the next time the file is opened.
@@ -166,11 +167,7 @@ function noRows(file: ReviewFile, state: DiffState): ReactNode {
     );
   }
   if (state.status === 'failed') {
-    return (
-      <Nothing icon={<FailedIcon />} title="Its diff cannot be read">
-        <p>{state.error}</p>
-      </Nothing>
-    );
+    return <Unread icon={<FileIcon />} title="Its diff cannot be read" why={state.error} />;
   }
   if (state.diff.kind === 'binary') {
     return (

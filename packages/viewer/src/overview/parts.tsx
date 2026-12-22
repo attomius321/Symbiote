@@ -65,7 +65,7 @@ export function Feed({
   /** The day is read. */
   read: boolean;
 }) {
-  if (!read) return <Loading inline>Reading the day</Loading>;
+  if (!read) return <Loading inline>Reading the day…</Loading>;
   if (items.length === 0) return <p className="muted">Nothing yet today.</p>;
   return (
     <ol className="side-lines" aria-label="Today’s events">
