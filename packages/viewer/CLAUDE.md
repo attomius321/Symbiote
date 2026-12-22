@@ -27,10 +27,11 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | `diff/` | A diff's page: `App.tsx`, its two pages (Files, Graph), its sidebar, detail panel and review tab, opening a line |
 | `history/` | Git (History until V66): rows, lanes, branches, checkout, the row menu, branch reviews; a commit's details, the uncommitted changes, branch and tag dialogs, fetch/pull/push, search (V66); a file shown in the rows' place (V70) |
 | `overview/` | The Overview (V91), both modes: its pure derivations, the day read, the two bodies |
-| `workspaces/` | A workspace, its agent's terminal, its changes, merges, Start a workspace |
-| `shell/` | The shell: sidenav, title bar, status bar and usage, pages, theme, the desktop window |
-| `ui/` | Shared: the tokens and controls' CSS, `Help`, `Tooltips`, `Resizer`, icons, menus, Markdown, HTTP; a choice kept in this browser (`stored.ts`: storage may be blocked or absent); a count and its word (`plural.ts`); `Loading` (anything under way: the turning arc and its words, never words alone, `test/loading.test.ts`) |
-| `nucleus/`, `settings/` | Nucleus (Scout until NU1), Settings; `nucleus/Conversation.tsx` is a page agent's conversation, Nucleus's page and Scribe's pane (V41); Settings' list is `settingsNav` (`settings.ts`, pure: sections, folding prompt groups, the filter), its Checks page `ChecksPage.tsx` (`checks.ts`, pure; `/api/settings/checks`) |
+| `workspaces/` | A workspace, its agent's terminal, its changes, merges, New Workspace, finished workspaces |
+| `shell/` | The shell: the sidebar and the list a page puts in its place (`PageSidebar.tsx`), the window's frame and buttons, notifications, what Nucleus asks (`AskCapsule.tsx`), usage, pages, theme, the look this machine keeps (`appearance.ts`), the desktop window |
+| `find/` | ⌘K (V119, decision 1265): what the words find (`find-rows.ts`, pure), its panel, its key, what is read as it opens. A page offers its commands with `useCommands` (`ui/commands.ts`), its ⋯ menu's by itself |
+| `ui/` | Shared: the tokens (`base.css`), the glass over them (`glass.css`), the toolbar (`PageHead`), its middle (`Capsule`), the inspector, controls, `Help`, `Tooltips`, `Resizer`, icons, menus, Markdown, HTTP; a choice kept in this browser (`stored.ts`: storage may be blocked or absent); a count and its word (`plural.ts`); a date and a clock in words (`when-words.ts`, `clock-words.ts`, over `day.ts`, the browser's local calendar day), one form in every browser's language; `Loading` (anything under way: the turning wheel and its words, never words alone, `test/loading.test.ts`) |
+| `nucleus/`, `settings/` | Nucleus (Scout until NU1), Settings; `nucleus/Conversation.tsx` is a page agent's conversation, Nucleus's page and Scribe's pane (V41); Settings' list, in the sidebar's place, is `settingsNav` (`settings.ts`, pure: sections, folding prompt groups, the filter), a page of it `SettingsSection` > `Group` > `Row`; Appearance's background is `BackgroundPart.tsx`, one's own picture made ready in the page (`own-background.ts`); its Checks page `ChecksPage.tsx` (`checks.ts`, pure; `/api/settings/checks`) |
 | `skills/` | Skills (V41): the checkout's skills, their checks (`skills.ts`, pure), Scribe's pane |
 | `monitor/` | The Monitor (RM1, RM2): the folder tree, concentration and heat (`codemap.ts`), the treemap layout (`treemap.ts`), both pure; the picture `TreemapView.tsx` |
 | `issues/` | Issues (IS1): origin's GitHub or GitLab issues, read only; the words and addresses (`issues.ts`) and an issue's HTML made safe (`issue-text.ts`), both pure |
@@ -50,7 +51,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   moving nothing. Each file box gets `cover`, the zoom below which a project's name is over its
   name (map.css draws it faint below that once the zoom rests); each frame gets its files'
   findings counts, drawn above its name. It models the boxes map.css draws: `PROJECT_NAME`,
-  `FILE_NAME` and `nameWidth` (Geist's advances, measured): change map.css's sizes and these
+  `FILE_NAME` and `nameWidth` (Inter's advances, measured): change map.css's sizes and these
   together (`test/map-labels.test.ts` reads map.css).
 - `src/diff/App.tsx` — state, the page shown (Files first, Graph by `?view=graph`, `g` between
   them; V60; `g` and the page switch follow the pick, `follow`, V104), the view to lay out,
@@ -100,7 +101,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `RefDialog.tsx`, `SyncBar.tsx`, `FindBox.tsx`. The uncommitted row is row −1, above the list: the
   rows' math (`list.offsetTop`) already places the list under whatever is above it. A file clicked
   in the pane shows in the rows' place (V70, `GitFile.tsx`, `.git-shown`): a layer over the rows'
-  card, the rows mounted and `inert` under it, so their scroll and cursor are kept; the commit's
+  pane, the rows mounted and `inert` under it, so their scroll and cursor are kept; the commit's
   read and the uncommitted lines are the page's (`useCommitRead`, `useChangesRead`), shared by the
   pane and the layer. Its Open in VS Code is `POST /api/git/open` (VS Code's diff editor).
 - `src/graph/ProjectNode.tsx`, `FileNode.tsx`, `SymbolNode.tsx`, `SummaryNode.tsx`,
@@ -109,9 +110,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   and block text; a value YAML refuses is `invalid`, an anchor or a tag `unknown`) and the checks
   the page shows as one types (V41, decision 274): only what the open standard, Anthropic's API or
   an agent refuses, or a limit passed. `test/skills.test.ts` runs them on this repository's own
-  skills: no error. `SkillsPage.tsx` draws with its own rules (`SkillsPage.css`, V56): no
-  `settings-*` class (an e2e test refuses one), the whole main area; since V64 Settings' head and
-  spacing (cards 24 px in, 16 apart), a skill's checks a card beside it from 960 px of area.
+  skills: no error. `SkillsPage.tsx` is a list, the picked one's text and an inspector (V119), by its own rules
+  (`SkillsPage.css`).
   `SkillText.tsx` is a skill's text: the text area, its words transparent, over a drawn copy with
   line numbers and Markdown's colours from `markdown-lines.ts` (**pure**, its pieces joining back
   into each line). The two layers share one font, line height, padding and wrap: change one,
@@ -122,23 +122,26 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `settings/LibraryPage.tsx` its entry in Settings (This machine), which asks
   `/api/skills/library?folder=` as the person types.
 - `src/workspaces/AgentTerminal.tsx` — an agent's terminal (xterm.js and its fit add-on): a
-  workspace's agent and shells, Nucleus, Scribe; `MergeLog.tsx` the merge log's. xterm opens in a
-  box with no padding (`.agent-terminal-fit`, `.merge-terminal-fit`), the padding on the box
+  workspace's agent and shells, Nucleus, Scribe; `LogPane.tsx` a merge's and a Hive run's log. xterm opens in a
+  box with no padding (`.agent-terminal-fit`, `.log-fit`), the padding on the box
   around it: the fit add-on counts the rows from the height of the box xterm is in, padding
   included (border-box), and drew up to 8 px more than the box held, which made the scrolling
   Scribe pane's scrollbars come and go every frame. `e2e/terminal-fit.spec.ts` checks it with
-  real scrollbars: headless Chromium hides them, and the loop needs one that takes room.
-- A workspace's page (`src/workspaces/Workspace.tsx`, V89; its head `WorkspaceHead.tsx`, steps card
-  `WorkspacePipeline.tsx`, terminals `TermPanes.tsx`, side card `SideCard.tsx`; its shells, answers
-  and actions the hooks `useShells`, `useRespond`, `useWorkspaceActions`): its steps in the head
-  (`HeadSteps.tsx`) and the bar under the terminal (`TerminalBar.tsx`) are derived by pure modules,
-  `workspace-steps.ts` and `terminal-bar.ts` (tested per state, both modes): what Symbiote records,
-  never guessed; the bar shows only keys measured on a real session (Enter and Esc for Claude
-  Code's permission prompt) and never a button that answers the agent's prompt. The terminals sit
-  in `.term-panes`, the agent's pane first at one place in the tree, so Split (`&split=<n>`) and
-  Focus only resize it: a remount would attach the agent again (a Claude Code process each).
-  Focus folds the sidenav through the shell's `setFocused`, the person's fold untouched; it is
-  kept in the browser. Approve plan and Send reply with a terminal go through
+  real scrollbars: the loop needs one that takes room. A terminal is dark in both themes (`--term`,
+  `--term-text`): the page's own light tokens are not seen on it. `xterm.css` is loaded after the
+  viewer's sheets: a rule of ours needs three classes to win.
+- A workspace's page (`src/workspaces/Workspace.tsx`, V89, V119): its toolbar `WorkspaceHead.tsx`, whose
+  middle is `AgentCapsule.tsx`; its terminals `TermPanes.tsx`; its inspector `WorkspaceInspector.tsx`
+  (Progress, Changes, Brief, Agent, a Hive run's Spend); its shells, answers and actions the hooks
+  `useShells`, `useRespond`, `useWorkspaceActions`. What the middle and the steps say is derived by
+  pure modules, `capsule-words.ts` and `workspace-steps.ts` (tested per state, both modes): what
+  Symbiote records, never guessed. The middle shows only keys measured on a real session (Enter and
+  Esc for Claude Code's permission prompt) and never a button that answers the agent's prompt (828).
+  The toolbar has the one next step (`workspace-next.ts`); the rest is in ⋯ (`workspace-menu.ts`,
+  pure). The terminals sit in `.term-halves`, the agent's first at one place in the tree, so Split
+  (`&split=<n>`) and Focus only resize it: a remount would attach the agent again (a Claude Code
+  process each). Focus hides the sidebar through the shell's `setFocused`, the person's choice
+  untouched; it is kept in the browser. Approve Plan and Send Reply with a terminal go through
   `OpenedTerminal.submit` (typed once its input is drawn, Enter its own write): typed before, the
   Enter is lost.
 - The shell's state (`src/workspaces/useWorkspaces.ts`): the workspaces, reviews, merges, Nucleus
@@ -149,27 +152,23 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   /api/events/refresh` (the server reads Claude Code's list anew, then the five, and answers each
   in full, put in as a push); polled, the page's own read. Its states are `data-state` (`idle`,
   `reading` with `SpinIcon`, `done` for 1.5 s, `failed` with a line under the heading).
-- `src/overview/` — the Overview (V91, decisions 848–859), at `/overview`, the page `/` opens,
-  key `t`: `OverviewPage.tsx` draws `NormalOverview.tsx` or `HiveOverview.tsx` by `useHive()`.
-  Everything shown is derived by **pure** modules from what is recorded, tested per state:
-  `day.ts` (today is the browser's local calendar day; a week's days stepped by the calendar, never
-  24 hours: tested in two time zones and over a 25-hour day), `normal-overview.ts` (the inbox and
-  its one action a workspace, the figures, merges this week), `hive-overview.ts` (in flight,
-  stopped, landed today, the five figures, spend since midnight), `feed.ts` (today's events). The
-  list's read is `useWorkspaces`' as everywhere; `useDay.ts` reads `/api/workspaces/day?since=`
-  (local midnight six days back) on mount, when the list's read shows something moved, and at
-  midnight, never on a timer of its own. An inbox row's action is the existing one: `respondTo`,
-  `openReview` (`workspaces/review-open.ts`, the head's too), `MergeControl`; Turn off Hive is
-  `settings/HiveOff.tsx`, Settings' too. The usage is one reader for the page and the status bar
-  (`shell/useUsage.ts`). The kits' figure, table, feed, facts and gauge are shared parts
-  (`ui/Figures.tsx`, `ui/figures.css`). `e2e/overview-data.ts` holds the proofs' records for
-  `page.route` (`manyRows`: each list longer than its card), used by `overview.spec.ts` and
-  `page-frame.spec.ts`. The page never scrolls (fix/overview-fits-the-page, `Overview.css`'s
-  head says how): each list scrolls in its `OverviewCard`'s body; a list card of two rows or more
-  is cut to a head and 1.5 rows before the inbox (Hive: in flight) loses one, the last card of a
-  column takes the rest, and only a column whose minimums do not fit scrolls. A column's minimum
-  cannot be said in CSS (a flex column's is its content's): a grid row cut under it drew its cards
-  over the next.
+- `src/overview/` — the Overview (V91, decisions 848–859; V119, 1267, 1268), at `/overview`, the page
+  `/` opens, key `t`: `OverviewPage.tsx` draws `NormalOverview.tsx` (what waits, each with what it
+  takes to decide it; beside it, in the inspector, what works, what merges, the feed) or
+  `HiveOverview.tsx` (what is in flight and what stopped, as two tables) by `useHive()`. Everything
+  shown is derived by **pure** modules from what is recorded, tested per state: `ui/day.ts` (today is
+  the browser's local calendar day; a week's days stepped by the calendar, never 24 hours: tested in
+  two time zones and over a 25-hour day), `normal-overview.ts` (the inbox and its one action a
+  workspace, what merged today), `hive-overview.ts` (in flight, stopped, landed today, Hive's figures,
+  spend since midnight), `finding-words.ts` (a change's first errors), `checkout-words.ts` (the
+  toolbar's line), `feed.ts` (today's events). The list's read is `useWorkspaces`' as everywhere;
+  `useDay.ts` reads `/api/workspaces/day?since=` (local midnight six days back) on mount, when the
+  list's read shows something moved, and at midnight, never on a timer of its own. An item's button is
+  the existing one: `respondTo`, `openReview` (`workspaces/review-open.ts`, the toolbar's too),
+  `MergeControl`; Approve Plan is pressed on the workspace's page, which opens. The usage is one
+  reader for the page and the sidebar's foot (`shell/useUsage.ts`). `e2e/overview-data.ts` holds the
+  proofs' records for `page.route` (`manyRows`: more than a window holds), used by
+  `overview.spec.ts`, `page-frame.spec.ts` and `legible.spec.ts`.
 - Hive's running reviewer in a workspace's Thread and Run tab (V114, decisions 1203–1210):
   `workspaces/activity/reviewer.ts` (pure) turns a review's log into Activity's events (its words a
   message from "Running review · round N", each call paired with its result first in, first out,
@@ -183,8 +182,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 - Hive mode's own pages (V92, decisions 860–874), each from what Hive records, the derivations
   pure and tested: a Hive workspace's **Run** tab (`workspaces/HiveRunTab.tsx`, `View` `'run'`,
   `&run`; `&review` still opens it, `tab-address.ts`) draws `run-timeline.ts`'s rounds (the
-  writer's commits split at each check's commit, from the changes read the side card shares) and
-  puts `RunFacts` first in the side card; the sidenav's In flight, Stopped, Landed today, Earlier
+  writer's commits split at each check's commit, from the changes read the inspector shares) and
+  puts Spend after Progress in the inspector; the sidebar's In Flight, Stopped, Landed Today, Earlier
   (`shell/HiveSidenav.tsx`, `hiveGroups`/`hiveRowWords` in `workspace-groups.ts`); Settings' Hive mode
   page as grouped rows (`settings/HivePage.tsx`; the reviewer's model and effort are set there, not
   on its Reviewer page); Start's New goal (`workspaces/StartHive.tsx`); the question
@@ -200,7 +199,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `@symbiote/monitor`, whose **types** only it imports). `codemap.ts` builds the folder tree of the
   kinds turned on, says the concentration in words and gives a file's heat step by its lines
   (`HEAT`, `heatOf`, RM2); `treemap.ts` lays a folder out (squarified, frames nested while they
-  have room, six levels at most, small files merged, each tile's level-1 `section`). Both pure,
+  have room, six levels at most, small files merged, each tile's level-1 `section` and the place it
+  is drawn, `at`). Its colour is one hue in three steps (V119): red means an error. Both pure,
   tested in `test/codemap.test.ts` and `test/treemap.test.ts`; a layout costs 0.4–2.4 ms on real
   repositories, so it runs on the main thread (unlike the graph's), again on resize, never on
   hover, selection or colour (those are classes). The component is `TreemapView.tsx`: never
@@ -320,51 +320,60 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `styles.css` say why). Class names are global: check a new one is not taken
   (`grep -rn '^\.name' src --include='*.css'`; the sidebar's review bar is `.progress`). Shared
   controls are in `src/ui/controls.css`.
-- The page frame (V72): `src/ui/PageHead.tsx` is every page's head (its icon, title, the line
-  under it, its actions; an `end` after them that stays on the title's line at every width, V76c: a
-  diff's Files and Graph) and `src/ui/page.css` its rules and a card's head (`.card-head`,
-  `--card-head`).
-  A page's margins, gutters, card insets and form rhythm come from the layout tokens on `:root`
-  (`--page-pad`, `--page-gap`, `--card-pad`, `--card-head`, `--field-label-gap`, `--field-gap`),
-  not from px values of its own; a `Resizer` between two cards takes `gutter`. `e2e/page-frame.spec.ts` measures every page: a new
-  page uses `PageHead` and the tokens, and joins that spec.
-- The redesign's shared parts (V88): a state is `ui/StatusLabel.tsx` (an icon and a word, tinted:
-  never colour alone), a workspace's steps `ui/StageTrack.tsx` (hexagons on a line), both styled
-  in `ui/status.css`; every card's head takes `.card-head` with its own class beside it. A card's
-  ground is `--panel`, the chrome's `--side`; amber (`--run`) is the agent's turn, violet (`--you`)
-  the person's, `--warning` a real warning only (guards in `test/tokens.test.ts`).
+- The page frame (V72, V119; decisions 1254, 1255): `ui/PageHead.tsx` is every page's toolbar (the way
+  back, its title and the line under it, its middle, its views and commands, `end`) and `ui/page.css`
+  its rules, its panes' and what a narrow page says less of. There is no title bar, no status bar and
+  no card on a ground: `.page` > `PageHead` + `.panes` > `.pane`s, then `Inspector`. `.under` on the
+  page lets its one scroller go under the toolbar (`--under-bar`). A page that has not read its
+  content draws its frame, and one that found nothing `Nothing`. `e2e/page-frame.spec.ts` measures
+  every page: a new one joins it. How to build with these parts: the `symbiote-style` skill.
+- **Glass** (V119, decision 1253; `ui/glass.css`) lies over the solid tokens under
+  `:root[data-glass]`, set by `public/look.js` before the first paint with the background, the accent
+  and the window's side for buttons (`appearance.ts` shows and keeps a change). The picture behind the
+  window is soft already, so only a toolbar over a page that scrolls and what opens (`.over`) blur
+  live; `test/tokens.test.ts` refuses another `backdrop-filter`. A `backdrop-filter`, an opacity under 1
+  or a transform on an ancestor of what opens takes the blur's backdrop away. `Capsule`, `MoreActions`,
+  `Help` and the dialogs take the rim from `glass-rim.ts`.
+- **What a state looks like** (V88, V119, decision 1257): `ui/StatusLabel.tsx`, a sign of its own shape
+  and a word, never a pill, never colour alone; a workspace's steps `ui/StepList.tsx`, on a Hive table's
+  row `ui/StageTrack.tsx`. `--you` is the person's turn, work in progress is grey (`--run`), `--warning` a
+  real warning only (guards in `test/tokens.test.ts`).
 - Tooltips (V54): never a `title` (the window system draws it: square, its own font, no theme);
   an element gets `{...tip(text, { keys, side, tone, code })}` (`src/ui/tip.ts`) and the one
   `Tooltips` (`src/ui/Tooltip.tsx`, mounted in `main.tsx`) draws it: one listener on the window,
   never one per element. `test/tooltips.test.ts` fails on a `title` or an SVG `<title>`; a third
   party's (React Flow's `Controls`) is replaced (`diff/Canvas.tsx`). Explanation stays `Help`.
-- Colours are tokens on `:root` (dark) and `:root[data-theme='light']` in `src/ui/base.css`,
-  contrast tested by `test/tokens.test.ts` (which reads every `.css` under `src/`);
-  `src/shell/theme.ts` and `index.html`'s inline script set the theme. Text sizes are the
+- Colours are tokens on `:root` (dark) and `:root[data-theme='light']` in `src/ui/base.css`, the
+  glass's over them in `ui/glass.css`; `test/tokens.test.ts` (which reads every `.css` under `src/`)
+  holds every pair of ink and ground in both materials, both themes and the seven accents, over the
+  lightest and the darkest a background can be, and `e2e/legible.spec.ts` the words of the app against
+  the pixels behind them. `src/shell/theme.ts` and `public/look.js` set the theme. Text sizes are the
   `--size-*` scale on `:root` (V87: 15 px body, nothing under 12 px), never a px value, and a line
   height is its size and a leading, never px: the same test fails on either. Settings' text size
-  (`src/shell/text-size.ts`, `data-text-size` set by the same inline script) moves the scale a
-  step. Targets are 24 px or spaced (WCAG 2.2's 2.5.8): `e2e/targets.spec.ts` checks every page.
+  (`src/shell/text-size.ts`, `data-text-size` set by the same script) moves the scale a step. Targets
+  are 24 px or spaced (WCAG 2.2's 2.5.8) and their focus rings whole: `e2e/targets.spec.ts` checks
+  every page.
 
 ## Fonts (V29b)
 
-Geist and Geist Mono from `@fontsource-variable`, preloaded in `index.html`. **Name no other
-family**, not even `sans-serif` after Geist: on Linux each name is a fontconfig match (V29a:
-850–900 ms before History's first rows; V29b: `sans-serif` after a web font, 283 ms a time).
-`monospace` closes both stacks: it matches in ~1 ms and has the symbols Geist lacks (✓ ⚙ ↻); a
-glyph found in no family of the stack costs ~100 ms. Prefer an icon (`src/ui/icons.tsx`) to a new
-symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font change.
+Inter and Geist Mono from `@fontsource-variable`, preloaded in `index.html`; on a Mac the system's own
+font, by `data-platform` (`public/look.js`, decision 1258). **Name no other family**, not even
+`sans-serif` after Inter: on Linux each name is a fontconfig match (V29a: 850–900 ms before History's
+first rows; V29b: `sans-serif` after a web font, 283 ms a time). `monospace` closes both stacks: it
+matches in ~1 ms and has the symbols Inter lacks (⚙ ↻); a glyph found in no family of the stack costs
+~100 ms. Prefer an icon (`src/ui/icons.tsx`) to a new symbol glyph. Measure first paint (`/git`) and
+Bitwarden's graph after any font change.
 
 ## Rules
 
-- **In the app, the page is the browser's.** Symbiote's window (`shell/TitleBar.tsx`) adds a
-  38 px title bar over the page — Back, Forward, the window's title, the window's buttons — and
-  changes nothing under it: no part of a page moves into the bar or is hidden for it; only what
-  covers the whole window (the narrow drawer) starts under it (`e2e/title-bar.spec.ts`
-  compares the two page by page). The bar had taken a workspace's tabs and History's branches out
-  of their cards, and V61's restyle of those cards missed it (fix/title-bar-desktop).
+- **In the app, the page is the browser's.** Symbiote's window has no title bar of its own (V119,
+  decision 1254): the sidebar's 52 px top and the toolbar move it, and on Linux its buttons stand on
+  them (`shell/WindowButtons.tsx`, `shell/frame.css`), at the left or the right as Settings says. Nothing
+  else of a page moves or hides for it (`e2e/title-bar.spec.ts` compares the two page by page). What can be
+  pressed there needs `-webkit-app-region: no-drag`, and what opens over it too: a drag region ignores
+  the z-order.
 - **Every page fills the main area** (V72, decision 507): no `max-width` or centring of a page,
-  nothing added above it on a tall window. A text that would read too wide fills its card.
+  nothing added above it on a tall window. A text that would read too wide fills its pane.
 - **A page in parts** (refactor/viewer-pages, decisions 955–957): the page's component keeps the
   state its parts share and draws them; a section is a component named after what it draws, a unit
   of state with the effects only it uses a hook (`use*.ts`) called where its code was, so effects

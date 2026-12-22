@@ -44,7 +44,7 @@
 }
 
 /* A Mac's own font on a Mac (decision 1258): Apple licenses it for its systems only, and naming it
-   elsewhere would cost a font match. `data-platform` is set before the first paint (index.html). */
+   elsewhere would cost a font match. `data-platform` is set before the first paint (public/look.js). */
 :root[data-platform='mac'] {
   --sans: -apple-system, 'Inter Variable', monospace;
 }
