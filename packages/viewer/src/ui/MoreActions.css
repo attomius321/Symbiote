@@ -12,7 +12,7 @@
   display: flex;
   flex-direction: column;
   min-width: 200px;
-  transform-origin: 80% 0;
+  transform-origin: calc(100% - 17px) 0;
 }
 
 .more-menu :is(button, a) {

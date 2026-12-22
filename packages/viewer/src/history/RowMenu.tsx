@@ -142,7 +142,12 @@ export function RowMenu({
       className={opened === undefined ? 'checkout-menu over' : 'checkout-menu over still'}
       role="menu"
       tabIndex={-1}
-      style={{ left: place.x, top: place.y }}
+      // It unfolds from the pointer, wherever the window's edges moved it (V119).
+      style={{
+        left: place.x,
+        top: place.y,
+        transformOrigin: `${at.x - place.x}px ${at.y - place.y}px`,
+      }}
       onKeyDown={(event) => {
         const key = event.key;
         if (key === 'Escape') onClose();
