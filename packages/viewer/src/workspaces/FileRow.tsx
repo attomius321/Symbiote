@@ -27,6 +27,7 @@ export function FileRow<File extends WorkspaceFileChange>({
   hover,
   current,
   editing = false,
+  sign,
   after,
   onOpen,
 }: {
@@ -36,6 +37,8 @@ export function FileRow<File extends WorkspaceFileChange>({
   current?: boolean;
   /** Its agent edits it now (V89): the wheel in its icon's place. */
   editing?: boolean;
+  /** A state in its icon's place: a review's file viewed. */
+  sign?: ReactNode;
   after?: ReactNode;
   onOpen: (file: File) => void;
 }) {
@@ -50,7 +53,7 @@ export function FileRow<File extends WorkspaceFileChange>({
       {...tip(hover)}
       onClick={() => onOpen(file)}
     >
-      {editing ? <SpinIcon /> : <FileIcon />}
+      {editing ? <SpinIcon /> : (sign ?? <FileIcon />)}
       <span className="changes-name">{name}</span>
       <span className="changes-folder">{folder}</span>
       {after}
