@@ -196,7 +196,7 @@
 :root[data-glass] .page-head .find-field > input:not(:focus-visible),
 :root[data-glass] .page-head > .icon-button:not(.plain),
 :root[data-glass] .page-head :is(.page-actions, .page-end) > .icon-button:not(.plain),
-:root[data-glass] .page-head .button.secondary {
+:root[data-glass] .page-head .button.secondary:where(:not(.over *)) {
   box-shadow: var(--bar-control-shadow);
 }
 

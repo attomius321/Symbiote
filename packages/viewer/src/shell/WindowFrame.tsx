@@ -77,7 +77,6 @@ function Frame({
       setNavAsked(false);
     };
   }, []);
-  const place = useMemo<SidebarPlace>(() => ({ slot, take }), [slot, take]);
   const own = taken > 0;
   const showsOwn = own && !(navAsked && nav);
 
@@ -99,6 +98,11 @@ function Frame({
     if (keptAs) writeStored(keptAs, 'open');
     onUnfocus?.();
   }, [narrow, own, keptAs, onUnfocus]);
+  const showOwn = useCallback(() => {
+    setNavAsked(false);
+    show();
+  }, [show]);
+  const place = useMemo<SidebarPlace>(() => ({ slot, take, show: showOwn }), [slot, take, showOwn]);
   const hide = useCallback(() => {
     // Open over the page, it only closes.
     if (away) return setDrawer(false);

@@ -215,9 +215,9 @@
   gap: 8px;
 }
 
-/* A command on the toolbar: round, on a wash; the one next step filled. */
-.page-head .button,
-.page-head .icon-button {
+/* A command on the toolbar: round, on a wash; the one next step filled. In what opens from it (`.over`)
+   a push button is a push button. */
+.page-head :is(.button, .icon-button):where(:not(.over *)) {
   min-width: 34px;
   height: var(--height-control);
   min-height: 0;
@@ -229,20 +229,20 @@
   font-weight: 400;
 }
 
-.page-head .icon-button {
+.page-head .icon-button:where(:not(.over *)) {
   padding: 0 8px;
 }
 
-.page-head .button.ghost {
+.page-head .button.ghost:where(:not(.over *)) {
   background: none;
 }
 
-.page-head :is(.button, .icon-button):hover:not(:disabled) {
+.page-head :is(.button, .icon-button):where(:not(.over *)):hover:not(:disabled) {
   background: var(--fill-2);
   filter: none;
 }
 
-.page-head .button:not(.secondary, .ghost, .danger) {
+.page-head .button:not(.secondary, .ghost, .danger):where(:not(.over *)) {
   height: var(--height-tall);
   padding: 0 14px;
   border-radius: 15px;
@@ -251,7 +251,7 @@
   font-weight: 500;
 }
 
-.page-head .button:not(.secondary, .ghost, .danger):hover:not(:disabled) {
+.page-head .button:not(.secondary, .ghost, .danger):where(:not(.over *)):hover:not(:disabled) {
   background: var(--primary-hover);
 }
 
