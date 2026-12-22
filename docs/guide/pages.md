@@ -32,7 +32,8 @@ Three terms come back on many pages:
 
 - A *workspace* is one task for one agent, with a branch and a working folder of its own.
 - The *check* is your project's test command, such as `npm test`. Symbiote runs it on each merge. A
-  merge *lands* when the check has passed and the target branch has moved to it.
+  merge *lands* when the branch it goes into moves to it, after the check has passed. In a project
+  with no check, a merge waits until you click **Land**.
 - In *Hive mode*, Symbiote drives the workspaces by itself, from the task to merged code. In *normal
   mode*, you decide each step. The [configuration
   reference](../reference/configuration.md#hive-mode) explains Hive mode.
@@ -106,11 +107,11 @@ it. The **?** beside the title lists the page's keys and what each sign means. T
 the [commands reference](../reference/commands.md#keys).
 
 **In Hive mode**, Live shows only the workspaces Hive drives. If you turn Hive off while some of
-them are open, Live goes on showing those, and your own workspaces come back once they are done.
-This is what differs:
+them are open, Live goes on showing those. It shows your own workspaces again once each of Hive's
+has landed or you have cleaned it up. This is what differs:
 
-- **The steps** are Write, Check, Review and Land. If Hive opened a pull or merge request, a fifth
-  step, Request, follows them.
+- **The steps** are Write, Check, Review and Land. If Hive lands by pull or merge request, a fifth
+  step, Request, says whether the request is open, merged or closed.
 - **The discs** are what Hive's workspaces share. The first three bring in work from
   [issues](#what-hive-decides-on-an-issue): the label watch, the issue queue and the classifier. In
   the middle are Alpha Ceph (Nucleus in Hive mode), Hive and its limits. Last come the merge queue,
@@ -134,8 +135,8 @@ Hive**, which goes on from there.
   commit in either to go to it.
 - **A commit's menu.** Right-click a commit to check it out (`c`) or start a workspace from it. The
   menu also makes a branch or a tag there, cherry-picks or reverts it, or resets your branch to it.
-  A reset loses nothing: your uncommitted changes and those of the commits your branch leaves stay
-  on disk.
+  A reset loses nothing. The commits it leaves are no longer on the branch, but their changes stay
+  in your files, not committed, beside those you had not committed yet.
 - **The branches.** The column on the left lists the local branches, each remote's branches, the
   tags and the stashes. Each branch says whether it is checked out, what its workspace's agent does,
   and what your review of it decided. Click a branch to go to its last commit, and double-click it
@@ -206,9 +207,9 @@ Nucleus searches the web and reads web pages when a question needs it.
 - **On Codex**, OpenAI runs the searches and opens the pages.
 
 A web page can hold instructions meant for an agent. Nucleus treats them as data. Whatever it reads,
-it cannot approve, merge or clean up without your **Confirm**. It cannot start a workspace without
-one either, unless Hive mode is on or you turned on **Start workspaces without a Confirm**. To turn
-Nucleus's web access off, set `nucleus.web` to `false` in
+it cannot approve a review, merge or clean up without your **Confirm**. It cannot start a workspace
+without one either, unless Hive mode is on or you turned on **Start workspaces without a Confirm**.
+To turn Nucleus's web access off, set `nucleus.web` to `false` in
 [`symbiote/config.json`](../reference/configuration.md).
 
 ## Skills and Scribe
@@ -246,9 +247,10 @@ to spot the files that have grown too large.
   files, and the files Symbiote sets aside, such as generated code. It shows each kind's lines.
 - **Folders.** Click a folder to go in. The back button, Backspace or Esc goes up a folder. The path
   under the map goes to any folder above.
-- **The numbers**, in the inspector, are about the tile you point at: its lines, its files, and its
-  share of the folder you are in and of all the code. If you point at none, they are about the file
-  you picked, or the folder. **Open** shows a picked file in VS Code.
+- **The numbers**, in the inspector, are about what you point at: a file, a folder, or the tile that
+  stands for a folder's smallest files. They give its lines, its files, and its share of the folder
+  you are in and of all the code. If you point at nothing, they are about the file you picked, or
+  the folder you are in. **Open** shows a picked file in VS Code.
 - **The list** under them ranks the **Largest files**, or what is **In this folder**. A line across
   the list marks where half of the code is reached.
 
@@ -295,7 +297,7 @@ word. An issue never classified has none.
 | Word | Means |
 |---|---|
 | **Taken** | The answer was *take*: Hive can work on it |
-| **Held** | The answer was *take* too, but Hive never starts this one by itself: you click **Start in Hive**. The issue says why, for example because the work adds a dependency or the text has hidden parts |
+| **Held** | The answer was *take* too, but Hive never starts this one by itself: you click **Start in Hive**. Its **Hive** group says why, for example because the work adds a dependency or the text has hidden parts |
 | **Asked** | The classifier has a question. Hive posts it on the issue for its author |
 | **Refused** | Hive does not work on it. Hive says why on the issue |
 | **Failed** | The classification failed, so nothing starts from it |
@@ -315,10 +317,11 @@ Without it, the group asks you to write it in Settings first. With Hive off, the
 decisions and offers no **Classify**.
 
 **Right** and **Wrong**, at the end of the group, are your mark on the decision. Click a mark again
-to clear it. The marks count toward the [precision
-bar](../reference/configuration.md#the-precision-bar): at least 20 *take* decisions judged, and 95 %
-of them right. Until your repository meets the bar, Hive starts work from an issue only when you
-click **Start in Hive**. Settings shows the count.
+to clear it. The marks count toward the
+[precision bar](../reference/configuration.md#the-precision-bar): at least 20 *take* decisions
+judged, and 95 % of them right. Until your repository meets the bar, Hive starts work from an issue
+only when you click **Start in Hive**. After that, it starts by itself only the issues you
+[hand it with a label](#the-label-watch-and-the-queue). Settings shows the count.
 
 ### Start an issue in Hive
 
@@ -342,11 +345,11 @@ the label. A label set by a form, an outsider or a bot leaves the issue out. The
 issue's title says who set the label, their access, and when the watch decided. The page reads these
 decisions when it opens and on **Refresh**.
 
-An issue let in waits in the *issue queue*, where Hive classifies it. If the answer is *take* and
-the precision bar is met, Hive also starts it, with no click of yours. If the bar is not met, the
-issue waits for your **Start in Hive**. Issues without the label never start by themselves. While
-the label watch is on, or an issue waits, the menu in the toolbar has **Queue** too. It lists the
-issues let in, in the order their labels were set (see
+An issue let in waits in the *issue queue*, where Hive classifies it. If the decision is **Taken**
+and the precision bar is met, Hive also starts it, with no click of yours. If the bar is not met, or
+the decision is **Held**, the issue waits for your **Start in Hive**. Issues without the label never
+start by themselves. While the label watch is on, or an issue waits, the menu in the toolbar has
+**Queue** too. It lists the issues let in, in the order their labels were set (see
 [The issue queue](../reference/configuration.md#the-issue-queue)). Each row shows its place, its
 state, when the label was set and by whom, and what the classifier spent on it. It also says why the
 issue waits, for example because enough workspaces from issues are open already, or because your
@@ -421,8 +424,10 @@ one for the list. It keeps no copy of the file you chose. The next picture you c
   window on Linux and WSL. On a Mac, the system draws them.
 
 The background, the glass, the accent colour and the side of the window buttons are the same in
-every Symbiote on this machine, the [projects window](#the-projects-window) included. The theme, the
-text size and the commit details are kept by the browser you set them in, or by Symbiote's window.
+every Symbiote on this machine, the [projects window](#the-projects-window) included. Symbiote's
+window keeps the theme, the text size and the commit details for every project you open in it. A
+browser keeps those three for one address. To have them again at the next start, give
+`symbiote view` the same `--port` each time.
 
 ![Settings, Appearance: seven backgrounds and None, the Glass slider, the theme, the accent colours, the text size, the commit details and the window buttons](../images/appearance.png)
 
@@ -516,14 +521,14 @@ adds a `.git` folder and nothing else. Symbiote then opens in it.
 
 `git init` makes no commit. Until you make the first one, on the **Git** page or in a terminal,
 **Monitor** has nothing to read and no workspace can start. If the folder is inside a repository,
-Symbiote opens that repository, with no question. A home that is itself a git repository is the
-exception: its folders do not open it.
+Symbiote opens that repository, with no question.
 
 Some folders cannot become a repository. The inspector says why:
 
 - `/`, your home itself, and a Windows drive such as `/mnt/c`;
 - the folders where Symbiote keeps its cache and its settings;
-- a folder in your home, if your home itself is a git repository;
+- a plain folder in your home, if your home itself is a git repository. It does not open your home
+  either. The repositories in such a home are listed and open as usual;
 - a folder outside your home, unless it is on a Windows drive.
 
 ### Pin a project

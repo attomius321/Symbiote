@@ -66,8 +66,8 @@ You need a git repository with a branch checked out that changes some TypeScript
    The app opens on the change's **Files**: each changed file and its diff. Only what you committed
    is compared.
 2. Press `g` to switch to the **Graph**. Each box is a file, with a card for each function, class or
-   type that changed in it. Cards without a word such as **Edited** did not change: they show the
-   code that calls or uses what did.
+   type that changed in it. Cards without a word such as **Edited** did not change. They are there
+   because they use what changed, or because what changed uses them.
 3. Click a card to see its diff and the code that uses it.
 
 To print the same comparison in your terminal, run `symbiote diff main`.
@@ -87,13 +87,14 @@ repository, run it there once and accept its trust prompt.
    **Approve Plan** under it.
 4. When the agent has finished, click **Review**. Read the changes, then click **Finish Review…**.
    Pick **Approve**, then click the **Approve** button at the foot. To ask for changes instead, pick
-   **Request changes**, click the button at the foot, then click **Send to the Agent**.
+   **Request changes**, click the button at the foot, then click **Send to the Agent**. Symbiote
+   types your decision into the agent's terminal, and you press Enter to send it.
 5. Click **Merge into main**, or into the branch the workspace started from. Symbiote merges the
    commit you approved and runs your project's tests, its *check*, on the result. If they pass, it
    *lands* the merge: it moves your local `main` to the merge commit, and does not push it. If they
    fail, `main` stays as it was, and you can [send the failure to the
    agent](docs/guide/workspaces.md#when-a-merge-does-not-land).
-6. Click **Clean Up** to remove the workspace's folder and branch.
+6. Click **Clean Up** to remove the workspace's folder and its merged branch.
 
 ## Review a change as a graph
 
@@ -120,10 +121,9 @@ unfinished:
 
 A finding is an error (most likely a bug), a warning, or a note (worth a look).
 `removed-still-referenced` is an error in most cases. The others are warnings or notes. **Files**
-lists each
-changed file with its diff, and `g` switches to the **Graph**. When you review a workspace's branch,
-comment on a line or a symbol, then give your verdict in **Finish Review…**. The [review
-guide](docs/guide/review-and-ci.md) explains the graph and each finding.
+lists each changed file with its diff, and `g` switches to the **Graph**. When you review a
+workspace's branch, comment on a line or a symbol, then give your verdict in **Finish Review…**. The
+[review guide](docs/guide/review-and-ci.md) explains the graph and each finding.
 
 ### Pull and merge requests, and CI
 
@@ -157,13 +157,13 @@ they do. In *normal mode*, when Hive mode is off, you decide each step:
 - **Answer the agent** in its own terminal. The **Thread** view shows the conversation.
 - **Review** the branch's change. In **Finish Review…** you decide: comment, approve or request
   changes. If you did not approve, **Send to the Agent** then types your decision into the agent's
-  terminal, and the agent reads your comments.
+  terminal. Press Enter there, and the agent reads your comments.
 - **Merge**: Symbiote merges in a folder of its own and runs your project's check, the commands that
   test it. Symbiote finds them, or you set them in **Settings**. It lands the merge if the check
   passes. If the branch conflicts, an agent called the *merger* proposes a resolution for you to
   approve.
-- **Clean Up** removes the worktree and the branch. The workspace stays readable in **History**
-  (`h`).
+- **Clean Up** removes the worktree and the merged branch. A branch that was not merged is kept. The
+  workspace stays readable in **History** (`h`).
 
 ![A workspace waiting for you: the agent's plan in the Thread view, with Approve Plan under it](docs/images/plan.png)
 
@@ -183,12 +183,13 @@ repository at a time, in **Settings**, **Hive Mode**.
 
 Hive has limits. It stops a workspace after 3 *rounds*, each one pass of writing, checking and
 reviewing. It also stops a workspace that has spent the budget you set in **Settings**, in dollars.
-There is no budget until you set one. It starts no agent while you have used 90 % or more of any
-limit of your Claude subscription, such as the one for 5 hours. The **Overview** lists what Hive
-stopped or paused, and why. Hive works only while `symbiote view` runs.
+There is no budget until you set one. It *pauses* while you have used 90 % or more of any limit of
+your Claude subscription, such as the one for 5 hours. Agents at work then finish, and no other
+starts until that limit resets. The **Overview** lists what Hive stopped or paused, and why. Hive
+works only while `symbiote view` runs.
 
-Before you turn Hive on, be sure of your tests, because what passes them lands without you. Hive
-drives Claude Code only, and its reviews need Linux or WSL.
+Hive turns on only in a repository that has a check. Be sure of your tests first, because what
+passes them lands without you. Hive drives Claude Code only, and its reviews need Linux or WSL.
 
 ![A workspace Hive landed: its Run view with the landing, round 2's check and review, and round 1's proven defect](docs/images/hive.png)
 
@@ -202,9 +203,9 @@ where something is decided, why code works the way it does, or what waits for yo
 checkout and the workspaces' worktrees, and it searches the web.
 
 Nucleus can also act for you: start a workspace, answer an agent, and review, merge or clean up a
-branch. It never edits files. It sends messages to the agents without asking you. Each of its other
-actions waits until you click **Confirm**. In Hive mode, Nucleus is called Alpha Ceph, and it also
-starts workspaces without asking.
+branch. It never edits files. It sends messages to the agents without asking you, and a message can
+accept an agent's plan. Each of its other actions waits until you click **Confirm**. In Hive mode,
+Nucleus is called Alpha Ceph, and it also starts workspaces without asking.
 
 ![Nucleus's page: asked what waits for you, it lists six workspaces in the order it would take them](docs/images/nucleus.png)
 

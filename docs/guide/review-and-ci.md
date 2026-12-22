@@ -32,13 +32,16 @@ change:
 - **Your branch against another**: run `symbiote view main` in the repository. To print the same
   comparison in the terminal, run `symbiote diff main`.
 - **One commit**: on Git, select the commit and click **Review This Commit** in its details.
-- **Two commits**: on Git, press `x`, click the two commits, then click **Compare**. The older
-  commit is the base.
+- **Two commits**: on Git, select one commit and press `x`. Click the other one, then press Enter or
+  click **Compare**. The older commit is the base.
 
 Symbiote compares a branch with the commit where it left the other branch, as a pull request does.
-In a review, the other branch is the one the workspace started from, or the default branch if the
-branch has no workspace. Each comparison has its own address in the app, so you can reload it or
-bookmark it.
+In a review of a workspace, the other branch is the one it started from, unless you picked another
+under **Since …** on the workspace's page. A branch without a workspace is compared with the default
+branch.
+
+Each comparison has its own address in the app, so you can reload it. A bookmark of it works while
+this `symbiote view` runs. To use it later, start `symbiote view` with the same `--port` each time.
 
 A change opens on its page **Files**. To switch to its other page, **Graph**, and back, press `g` or
 use the switch in the toolbar, the strip at the top.
@@ -132,7 +135,7 @@ the pane at the right:
 
 1. what the symbol is, and its findings;
 2. its code, a diff of only that symbol, with **Show all** after 80 lines;
-3. in a review, the comment box and **Reviewed**;
+3. **Reviewed**, and in a review the comment box;
 4. **What calls it** (for a type, **What uses it**) and **What it calls or uses**;
 5. its signature;
 6. the packages it calls, with the calls the branch added or dropped, such as "Now calls `rmSync`",
@@ -158,7 +161,7 @@ its symbol is selected, its details are open, and only the symbols it links to a
 it opens on the whole change, with nothing selected.
 
 - **`F` (Shift+F)** goes to the whole change, and pressed again, to the worst finding. The next
-  change opens on the view you used last.
+  change that has an error or a warning opens on the view you used last.
 - **`f`** keeps the selected symbol, and draws only the symbols it links to. Press it again to draw
   the others too. **Only its links** in **Show** does the same. It is on when the graph opens on a
   finding.
@@ -262,10 +265,14 @@ have marked. To go to what is left, open **⋯** in the toolbar and pick **Next 
 changed is no longer marked, and the others stay marked.
 
 **Where the review is.** Symbiote writes it to `symbiote/reviews/<branch>/<your git email>.json`, in
-your checkout, and `symbiote/.gitignore` keeps it out of git. To commit reviews and share them with
-colleagues, add two lines at the end of that file: `!reviews/` and `!reviews/**`. Do not delete the
-file, because Symbiote then writes it again. `symbiote/AGENTS.md` tells any agent how to act on a
-review.
+your checkout. The file `symbiote/.gitignore` keeps it out of git. To share reviews with colleagues:
+
+1. Add two lines at the end of `symbiote/.gitignore`: `!reviews/` and `!reviews/**`. Do not delete
+   that file instead, because Symbiote writes it again.
+2. Commit the review files yourself.
+
+Symbiote's pages show only your own reviews, so a colleague opens the file, or has an agent act on
+it. `symbiote/AGENTS.md` tells any agent how.
 
 **On Git**, each branch you reviewed carries a badge: `✓` approved, `✗` changes requested, `…` begun
 or only commented, `+2` for two commits added since your review.
@@ -309,9 +316,10 @@ reviewed. The request's page on GitHub or GitLab lists its commits and pushes.
 symbiote pr 123 --since 3c2b1a0
 ```
 
-Each symbol that changed since that commit then has a sign on its card. The others leave the list
-under **Changes**, and their words turn grey in the graph. After a rebase that changed nothing, that
-is every symbol. To list them all again, turn off **Only changes since 3c2b1a0** in **Show**.
+Each symbol that changed since that commit then has a sign on its card. Rest the pointer on the sign
+to read whether the symbol is new or changed again. The other symbols leave the list under
+**Changes**, and their words turn grey in the graph. After a rebase that changed nothing, the list
+is empty. To list every symbol again, turn off **Only changes since 3c2b1a0** in **Show**.
 
 ## Run in CI
 
@@ -353,7 +361,7 @@ jobs:
 | `post-findings` | `warning` | Posts new findings at or above this level. Empty: posts nothing. |
 | `fail-on` | `error` | Fails the job on a finding at or above this level. Empty: never fails. |
 | `plugins` | none | Framework plugins, separated by commas, besides those in `symbiote/config.json`. |
-| `project`, `depth` | `tsconfig.json`, `1` | The same as [`--project` and `--depth`](../reference/commands.md#options): the tsconfig to load, and how many steps of unchanged callers to show. |
+| `project`, `depth` | `tsconfig.json`, `1` | The same as [`--project` and `--depth`](../reference/commands.md#options): the tsconfig to load, and how many steps of unchanged callers and callees to show. |
 | `token` | `github.token` | Reads the pull request and posts comments. It needs `pull-requests: write`. |
 | `pull-request` | the event's | The pull request's number. |
 | `working-directory` | `.` | Where the repository is checked out. |
@@ -382,10 +390,10 @@ include:
   - remote: https://raw.githubusercontent.com/attomius321/Symbiote/main/ci/gitlab/symbiote.yml
 ```
 
-Its `symbiote` job runs on merge request pipelines. The findings appear in the merge request's Code
-Quality widget, GitLab's own list of a request's code problems. To also get them as comments on
-their lines, add a masked `GITLAB_TOKEN` variable with the `api` scope. Without that variable, the
-job posts no comments and says so in its log.
+Its `symbiote` job runs on merge request pipelines, and needs no token to read the request. The
+findings appear in the merge request's Code Quality widget, GitLab's own list of a request's code
+problems. To also get them as comments on their lines, add a masked `GITLAB_TOKEN` variable with the
+`api` scope. Without that variable, the job posts no comments and says so in its log.
 
 To change the job, override these variables in your own `symbiote:` job:
 

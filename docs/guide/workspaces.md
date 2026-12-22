@@ -215,7 +215,7 @@ window narrower than 1,280 px it is hidden until you ask for it.
 **Commits** lists the commits made since the workspace started, not those of the branch it started
 from. That branch is also the one you review against and merge into. To change it for all three,
 pick another one in the menu **Since …** beside **Commits**. To go back, pick the first branch of
-that menu.
+that menu. To change only where one merge goes, use **Into** when you [merge](#merge).
 
 ### Open it in VS Code, or stop the agent
 
@@ -227,8 +227,9 @@ copies the agent's first prompt.
 
 Once the branch has commits, the workspace's toolbar has the button **Review**. It opens the
 branch's change on two pages. **Files** has every changed file and its diff. **Graph** shows the
-change as a graph of its *symbols*: its functions, classes, methods and types. The [review
-guide](review-and-ci.md) explains both pages and the findings. To review:
+change as a graph of its *symbols*: its functions, classes, methods and types. It also draws the
+unchanged code around them. The [review guide](review-and-ci.md) explains both pages and the
+findings. To review:
 
 1. On **Files**, read each file's diff. Click a line to comment on it.
 2. Press `g` for the **Graph**. Click a symbol to see its diff and who uses it. Press `r` to mark it
@@ -251,8 +252,9 @@ review is left to look at.
 ## Merge
 
 After you approve a branch, the panel has the button **Merge into main**, and so has the workspace's
-toolbar. If the workspace started from another branch, the button names that one. To merge into yet
-another, click the arrow beside the button and pick it under **Into**. Symbiote then:
+toolbar. If the workspace started from another branch, the button names that one. To send this one
+merge somewhere else, click the arrow beside the button and pick a branch under **Into**. Symbiote
+then:
 
 1. merges the commit you approved, not any later one, in a worktree of its own;
 2. runs your project's *check* on the result. These are the commands you set in **Settings**,
@@ -261,7 +263,8 @@ another, click the arrow beside the button and pick it under **Into**. Symbiote 
 3. if the check passes, *lands* the merge: it moves `main` forward to the merge commit. If you have
    `main` checked out, the files in your checkout are updated too.
 
-Symbiote pushes nothing unless you set `merge.push` to `true` in `symbiote/config.json`.
+Symbiote does not push what you merge, unless you set `merge.push` to `true` in
+`symbiote/config.json`.
 
 Merges run one at a time, in the order you asked for them: the *merge queue*. Click one under
 **Merging** to see its page:
@@ -277,8 +280,10 @@ and what happens if the check fails. To take a merge out while it waits its turn
 
 ![A merge being checked: approved, merged into main, and npm test running, with its last lines; beside them its place in the queue and the commits it brings](../images/merge.png)
 
-While its merge is in the queue, a workspace shows only under **Merging**. The branch's name on the
-merge's page links to the workspace.
+While its merge waits its turn, runs or waits for you, a workspace shows only under **Merging**. The
+branch's name on the merge's page links to the workspace. If the check fails, the workspace is back
+in its own group too. Once the merge lands, it stands under **Done today**, and the merge's row
+stays until you click its bin.
 
 ### Merge commit or fast-forward
 
@@ -325,11 +330,13 @@ the merger your project's rules, such as "keep both entries of a changelog", wri
 
 When a workspace's branch is merged, the workspace moves to **Done today**. To remove it, click
 **Clean Up** in its toolbar. This stops the agent, takes its sessions off Claude Code's list, and
-deletes the worktree, the files you attached and the branch.
+deletes the worktree and the branch. It also deletes the copies Symbiote made of the files you
+attached. Your own files stay where they are.
 
 To remove a workspace that was not merged, stop its agent and pick **Clean Up…** under **⋯**.
-Symbiote asks first, and keeps the branch. A workspace with changes that are not committed cannot be
-cleaned up: commit or discard them first.
+Symbiote asks first, and keeps the branch. If the agent made commits after the merged one, the
+workspace counts as not merged. A workspace with changes that are not committed cannot be cleaned
+up: commit or discard them first.
 
 ### History
 
@@ -348,8 +355,9 @@ not merged is kept. **Open the Change** shows them as files and as a graph. A wo
 ## In Hive mode
 
 *Hive* does your part of the work: it answers the agents, has their work reviewed by a second agent,
-and lands it. Turn it on in **Settings**, **Hive Mode**. From then on, you write a brief, and
-Symbiote takes that workspace to merged code. This is what changes:
+lands it and pushes it. Turn it on in **Settings**, **Hive Mode**. Your project needs a check first,
+and your open workspaces must be merged or cleaned up. From then on, you write a brief, and Symbiote
+takes that workspace to merged code. This is what changes:
 
 - **New Workspace** is called **New Goal**. It offers only Claude Code, with no choice of
   permissions and no **Plan first**. It shows the check Hive will run, and says how Hive runs the
@@ -359,7 +367,8 @@ Symbiote takes that workspace to merged code. This is what changes:
   Hive did in each *round*: one pass of writing, checking and reviewing. The inspector says what the
   run has spent.
 - When Hive stops a workspace, for example after 3 rounds, the **Run** view says why. To have it go
-  on, type a message to the agent in its **Terminal** and send it.
+  on, type a message to the agent in its **Terminal** and send it. Its rounds then count from 1
+  again. If the workspace had spent its budget, raise the budget in **Settings** first.
 
 The [configuration reference](../reference/configuration.md#hive-mode) describes each step.
 

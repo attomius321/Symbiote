@@ -147,7 +147,7 @@ says how many it left out, and `symbiote activity` gives all of it.
 | `--format <format>` | activity | `markdown` (default) or `jsonl`. |
 | `--nucleus` | activity | Exports Nucleus's activity instead of a workspace's. |
 | `--codequality <file>` | diff, pr | Also writes the findings as a GitLab Code Quality report. |
-| `--fail-on <level>` | diff, pr | Exits with 1 if a finding is at or above the level you give: `error`, `warning` or `info`. |
+| `--fail-on <level>` | diff, pr | Exits with 1 if a finding is at or above the level you give: `error`, `warning` or `info`. `pr` then prints the summary instead of opening the app. |
 | `--since <rev>` | diff, view, pr | Marks each changed symbol as new, updated or the same as in an earlier head of the change, for example before a push or a rebase. |
 | `--project <path>` | diff, view, pr | The tsconfig to load, relative to the repository root. Default: `tsconfig.json`. |
 | `--depth <n>` | diff, view, pr | How many steps of unchanged callers and callees to include. Default: 1. |
@@ -194,13 +194,13 @@ lists its keys under **Keyboard Shortcuts**, in its **⋯** menu.
 |---|---|---|---|
 | j, k | Next or previous commit (above the first: your uncommitted changes); with a file shown, its next or previous file | Next or previous file | Next or previous changed symbol. A stylesheet or a test file drawn as one card is one stop |
 | / | Find a branch | Search the changed symbols | Search the changed symbols |
-| c | Check out the commit or one of its branches (asks first) | Comment on the file's first change | Comment on the selected symbol |
+| c | Check out the commit or one of its branches (asks first) | In a review, comment on the file's first change | In a review, comment on the selected symbol |
 | r | | | Mark the selected symbol reviewed; again, unmark it. On a card of a whole stylesheet, all its rules |
 | R | | | Mark every changed symbol of the selected symbol's file reviewed; again, unmark them |
-| v | | Mark the file viewed, and its changed symbols reviewed; again, unmark them | |
-| x | Compare two commits: press it on one, click the other, then press Enter. If you press Enter at once, the commit is compared with its parent | | |
+| v | | In a review, mark the file viewed, and its changed symbols reviewed; again, unmark them | |
+| x | Compare two commits: press it with one selected, click the other, then press Enter. If you press Enter at once, the commit is compared with its parent | | |
 | f | Find a commit: Enter and Shift+Enter step through what it finds | | Show only the selected symbol and the symbols it links to; again, show the others too |
-| F | | | The whole change, with nothing selected; again, the worst error or warning, with only its links. The next change opens on the one of these two views you used last |
+| F | | | The whole change, with nothing selected; again, the worst error or warning, with only its links. The next change that has an error or a warning opens on the one of these two views you used last |
 | p, P | | | Show only the next or the previous project, in a monorepo |
 | o | Open the file shown as a diff in VS Code | Open the file in VS Code at its first change | Open the selected symbol in VS Code |
 | g | | The Graph page, with the symbol selected whose line you clicked last | The Files page, at the selected symbol's first changed line |
@@ -210,7 +210,8 @@ lists its keys under **Keyboard Shortcuts**, in its **⋯** menu.
 | ] | Hide the commit's details, or show them again. `d` does the same | Hide the inspector, or show it again: the change's commits, findings and workspace | The same. With a symbol selected, the inspector has the symbol's details |
 
 These keys work on the Overview, Live, Git, Nucleus, Skills, Monitor, Issues, History, Settings
-and a workspace's page. In a change, only `n` and `w` of them work too.
+and a workspace's page. In a change, only `n` and `w` work as they do here. The others do nothing
+there, or what the table above says.
 
 | Key | What it does |
 |---|---|
@@ -223,7 +224,7 @@ and a workspace's page. In a change, only `n` and `w` of them work too.
 | m | Monitor |
 | u | Issues: the issues of `origin`'s GitHub or GitLab |
 | h | History: the cleaned-up workspaces. ↑ and ↓ move between them in its list |
-| w | Move to the workspaces in the sidebar. ↑ and ↓ move between them, and Enter opens one |
+| w | Move to the workspaces in the sidebar. ↑ and ↓ move between them, and Enter opens one. If a page's own list stands in the sidebar's place, as in a change, `w` shows the sidebar there and Esc brings the list back |
 | [ | Hide the sidebar, or show it again |
 | ] | Hide the inspector, the pane at the right, or show it again |
 
