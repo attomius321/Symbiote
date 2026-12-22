@@ -37,7 +37,8 @@
   background: var(--page);
 }
 
-.pane + .pane {
+.pane + .pane,
+.pane + .resizer + .pane {
   border-left: 1px solid var(--line);
 }
 
@@ -196,6 +197,16 @@
   white-space: nowrap;
 }
 
+/* The "?" beside a title: no ground of its own, and the line stays as tall as its words. */
+.page-head .page-name-line > .icon-button {
+  min-width: var(--height-row);
+  height: var(--height-row);
+  margin: -3px 0 -3px -4px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
 .page-actions,
 .page-end {
   display: flex;
@@ -248,8 +259,30 @@
   background: var(--hive-primary);
 }
 
+/* With nothing to do it is grey: nothing picked, nothing to save. */
+.page-head .button:not(.secondary, .ghost, .danger):disabled {
+  background: var(--hover);
+  color: var(--text);
+}
+
 .page-head .button.danger {
   color: var(--error);
+}
+
+/* A pop-up on the toolbar: what is shown, as wide as its words. */
+.page-head select {
+  height: var(--height-tall);
+  padding: 0 28px 0 14px;
+  border-radius: 15px;
+  background-color: var(--hover);
+  background-position: right 9px center;
+  box-shadow: none;
+  field-sizing: content;
+}
+
+.page-head select:hover:not(:disabled) {
+  background-color: var(--fill-2);
+  filter: none;
 }
 
 /* Commands that belong together, in one track. */
