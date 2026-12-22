@@ -53,14 +53,14 @@ test("the Thread: the reviewer's messages, its work folded apart, its end, in or
   await expect(list.locator('.spine-sender')).toHaveText([
     "Symbiote's prompt",
     'Claude Code',
-    'Running review · round 1',
-    'Running review · round 1',
-    'Running review · round 1',
+    'Running review, round 1',
+    'Running review, round 1',
+    'Running review, round 1',
     'Hive',
     'Claude Code',
-    'Running review · round 2',
-    'Running review · round 2',
-    'Running review · round 2',
+    'Running review, round 2',
+    'Running review, round 2',
+    'Running review, round 2',
   ]);
   // Its messages open as Markdown, with the review's mark on the rail.
   const said = list.locator('.spine-message.side-reviewer');

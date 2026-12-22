@@ -134,7 +134,7 @@ const post = (page: Page, path: string, body: unknown) =>
   );
 
 const hive = (page: Page, on: boolean) => post(page, '/api/hive', { on });
-const ask = (page: Page) => page.locator('.ask-bar');
+const ask = (page: Page) => page.locator('section.asks');
 const POLL = { timeout: 20_000 };
 const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 
@@ -229,7 +229,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
 
   // Another program with the key: asked, and the Confirm says why.
   const refused = forged.call('clean_workspace', { branch: BRANCH });
-  await expect(ask(page).locator('.ask-because')).toContainText(
+  await expect(ask(page)).toContainText(
     "Asked because: Not from Alpha Ceph's own process: the call came from pid",
     POLL,
   );
@@ -240,7 +240,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   await hive(page, false);
   const off = own.call('clean_workspace', { branch: BRANCH });
   await expect(ask(page).locator('.ask-words')).toContainText(`Clean up ${BRANCH}`, POLL);
-  await expect(ask(page).locator('.ask-because')).toHaveCount(0);
+  await expect(ask(page)).not.toContainText('Asked because');
   await ask(page).getByRole('button', { name: 'Decline' }).click();
   expect((await off).text).toContain('The person declined');
 
@@ -256,7 +256,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   ).toContainText(`Done without a Confirm: Clean up ${BRANCH}`, POLL);
   await expect(
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
-  ).toContainText('Alpha Ceph as orchestrator · Clean-ups');
+  ).toContainText('Alpha Ceph as orchestrator, Clean-ups');
 });
 
 test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it again at once; the program's call asks", async ({
@@ -280,10 +280,7 @@ test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it ag
   await forged.request('initialize', {});
 
   const refused = forged.call('restart_agent', { branch: BRANCH });
-  await expect(ask(page).locator('.ask-because')).toContainText(
-    "Not from Alpha Ceph's own process",
-    POLL,
-  );
+  await expect(ask(page)).toContainText("Not from Alpha Ceph's own process", POLL);
   await ask(page).getByRole('button', { name: 'Decline' }).click();
   expect((await refused).text).toContain('The person declined');
 
@@ -294,7 +291,7 @@ test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it ag
   expect(starts()).toBe(before + 1);
   await expect(
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
-  ).toContainText('Alpha Ceph as orchestrator · Agents', POLL);
+  ).toContainText('Alpha Ceph as orchestrator, Agents', POLL);
 });
 
 // fix/flaky-e2e-specs: a switch of Hive renews Nucleus's conversation after it is answered; a call
