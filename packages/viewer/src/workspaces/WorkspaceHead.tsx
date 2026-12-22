@@ -86,6 +86,8 @@ export function WorkspaceHead({
   const { workspace } = row;
   const merged = mergedForCard(workspace);
   const reviewable = !hiveLands && workspace.ahead > 0 && workspace.tip !== null;
+  // One filled button: Review until its tip is approved, then Merge.
+  const approved = mark?.tone === 'approved';
   return (
     <PageHead
       className="workspace-top"
@@ -145,12 +147,12 @@ export function WorkspaceHead({
           )}
           {/* Hive lands its own (HV4, decision 774): no Merge while Hive drives it. */}
           {workspace.ahead > 0 && !merged && !hiveLands && (
-            <MergeButton branch={workspace.branch} />
+            <MergeButton branch={workspace.branch} primary={approved} />
           )}
           {reviewable && (
             <button
               type="button"
-              className={merged ? 'button secondary' : 'button'}
+              className={merged || approved ? 'button secondary' : 'button'}
               disabled={busy}
               onClick={onReview}
             >

@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { approveBranch } from './approve.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { textAt } from './terminal.js';
 
@@ -256,9 +257,23 @@ async function still(locator: Locator) {
 const workspaceRow = (page: Page, branch: string) =>
   page.locator(`.workspace-row[data-branch="${branch}"]`);
 const group = (page: Page, name: string) => page.getByRole('region', { name });
+/** How many wait for the person, by the sidebar's group of them (V119; the status bar until then). */
+const expectWaiting = (page: Page, count: number) =>
+  expect(
+    group(page, 'Waiting for you').getByRole('heading', { name: `Waiting for you ${count}` }),
+  ).toBeVisible(POLL);
 /** The picked workspace's panel, beside the list (V18c). */
 const panel = (page: Page, branch: string) =>
   page.getByRole('region', { name: `Workspace ${branch}` });
+/** A fact beside its terminal: "Model", "Effort" (V119, decision 1254). */
+const fact = (page: Page, branch: string, name: string) =>
+  panel(page, branch)
+    .getByRole('region', { name: 'Agent', exact: true })
+    .locator(`dt:text-is("${name}") + dd`);
+/** What its agent does or waits for, in the middle of the toolbar (V119, decision 1263). */
+const capsule = (page: Page, branch: string) => panel(page, branch).locator('.agent-capsule');
+/** What Symbiote says after an action: a notification (V119, decision 1264). */
+const said = (page: Page) => page.locator('.notices .notice-text');
 /** One of a workspace's less frequent actions, in its ⋯ menu (V29a). */
 const more = async (page: Page, branch: string, name: string) => {
   await panel(page, branch).getByRole('button', { name: 'More actions' }).click();
@@ -303,8 +318,7 @@ test('the workspaces view: what each workspace needs, as its agent goes on', asy
     'Waiting: permission prompt',
     POLL,
   );
-  // The status bar counts it (V93, decision 879; the count by Workspaces before).
-  await expect(page.locator('.statusbar-seg.you')).toHaveText('1 wait for you');
+  await expectWaiting(page, 1);
 
   // Esc in its session: no hook fires and Claude Code still says `working`, but it waits.
   symbiote.interrupt(branch);
@@ -319,12 +333,12 @@ test('the workspaces view: what each workspace needs, as its agent goes on', asy
   // Claude Code's sessions are read at most every 2 s: the page's next look sees it.
   symbiote.session(branch, { state: 'done' });
   await expect(row).toContainText('Ready for review', POLL);
-  // Its commits the word of its second line; its facts in words in its tip and for screen readers
+  // Its commits the words of its second line; its facts in words in its tip and for screen readers
   // (V93, decision 876; a row of icons and numbers since V79).
-  await expect(row.locator('.ws-row-state b')).toHaveText('1 commit');
+  await expect(row.locator('.ws-row-state')).toHaveText('1 commit');
   await expect(row).toHaveAttribute(
     'data-tip',
-    /1 commit · 1 file not committed yet · Merges cleanly into main/,
+    /1 commit, 1 file not committed yet, Merges cleanly into main/,
     POLL,
   );
 });
@@ -352,11 +366,13 @@ test('the agents that wait for you: first, what each asks, Respond, the count in
     'Permission to run pnpm test -- --run src/half',
     POLL,
   );
-  await expect(page.locator('.statusbar-seg.you')).toHaveText('1 wait for you');
+  await expectWaiting(page, 1);
   await expect(page).toHaveTitle(/^\(1\) /);
-  // Its row (V93): the bell, "Asks permission" and how long it has waited; the ask in its tip.
+  // Its row (V93): the dot of the person's turn, "Asks permission" and how long it has waited; the
+  // ask in its tip.
   const card = waiting.locator(workspaceRow(page, tests));
-  await expect(card.locator('.ws-row-state b')).toHaveText('Asks permission');
+  await expect(card.locator('.ws-row-icon .sign-wait')).toBeVisible();
+  await expect(card.locator('.ws-row-state')).toHaveText('Asks permission');
   await expect(card).toHaveAttribute('data-tip', /Permission to run pnpm test -- --run src\/half/);
 
   // A click on a waiting row is V48's Respond: its workspace, on its terminal, focused.
@@ -366,14 +382,16 @@ test('the agents that wait for you: first, what each asks, Respond, the count in
     .getByRole('button', { name: 'Add a half function' })
     .click();
   await expect(panel(page, tests)).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Claude Code' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Terminal' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   await expect(terminal(page, tests).locator('.xterm-helper-textarea')).toBeFocused(POLL);
-  // The bar under its terminal says it too (V89, decision 828), with the next one there.
-  const strip = panel(page, tests).getByRole('region', { name: 'Agent status' });
-  await expect(strip).toContainText('Permission to run pnpm test -- --run src/half');
+  // The toolbar's middle says it too (V119, decision 1263; a bar under the terminal from V89).
+  await expect(capsule(page, tests).locator('.capsule-says > b')).toHaveText('Asks permission');
+  await expect(capsule(page, tests).locator('.capsule-detail')).toHaveText(
+    'pnpm test -- --run src/half',
+  );
 
   // A second asks a question: two, the next one a click away.
   symbiote.hook(store, {
@@ -384,19 +402,24 @@ test('the agents that wait for you: first, what each asks, Respond, the count in
     },
   });
   symbiote.session(store, { state: 'blocked', waitingFor: 'question' });
-  await expect(page.locator('.statusbar-seg.you')).toHaveText('2 wait for you', POLL);
+  await expectWaiting(page, 2);
   await expect(page).toHaveTitle(/^\(2\) /);
-  await strip.getByRole('button', { name: 'Next waiting (1)' }).click();
+  await capsule(page, tests).locator('.capsule-says').click();
+  const opened = capsule(page, tests).getByRole('dialog');
+  await expect(opened).toContainText('1 other waits');
+  await opened.getByRole('button', { name: 'Next Waiting' }).click();
   await expect(panel(page, store)).toBeVisible();
-  await expect(panel(page, store).getByRole('region', { name: 'Agent status' })).toContainText(
-    'Asks: Which store? — Redis · SQLite',
-  );
+  await expect(capsule(page, store).locator('.capsule-says > b')).toHaveText('Asks a question');
+  await capsule(page, store).locator('.capsule-says').click();
+  const asks = capsule(page, store).getByRole('dialog');
+  await expect(asks).toContainText('Which store?');
+  await expect(asks.getByRole('listitem')).toHaveText(['Redis', 'SQLite']);
 
   // Answered: it leaves the section by itself, no reload.
   symbiote.session(tests, { state: 'working' });
   await expect(waiting.locator(workspaceRow(page, tests))).toHaveCount(0, POLL);
   await expect(group(page, 'Working').locator(workspaceRow(page, tests))).toBeVisible();
-  await expect(page.locator('.statusbar-seg.you')).toHaveText('1 wait for you');
+  await expectWaiting(page, 1);
   await expect(page).toHaveTitle(/^\(1\) /);
 });
 
@@ -460,15 +483,18 @@ test('a working agent says what it runs, from its tools, and since when; thinkin
     });
   tool('PreToolUse', 't1');
   // The tool's verb, then what it runs (V93's row).
-  await expect(row.locator('.ws-row-state b')).toHaveText('Running', POLL);
-  await expect(row.locator('.ws-row-state')).toContainText('pnpm test -- --run src/half');
-  // Since its prompt, in its heading's steps (V89): working, and the time.
-  await expect(panel(page, branch).locator('.head-steps')).toContainText(/working \d+:\d\d/);
+  await expect(row.locator('.ws-row-state')).toHaveText(
+    'Running pnpm test -- --run src/half',
+    POLL,
+  );
+  // Since its prompt: on its row, and in the toolbar's middle.
+  await expect(row.locator('.ws-row-when')).toHaveText(/^\d+:\d\d$/);
+  await expect(capsule(page, branch).locator('.capsule-at')).toHaveText(/^\d+:\d\d$/);
   tool('PostToolUse', 't1');
-  await expect(row.locator('.ws-row-state b')).toHaveText('Thinking', POLL);
+  await expect(row.locator('.ws-row-state')).toHaveText('Thinking', POLL);
 });
 
-test("a working agent's icon is a spinner, a turn a second; without motion it holds still (V53, V93)", async ({
+test("a working agent's sign is the wheel, turning a spoke at a time; without motion it holds still (V53, V119)", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -476,12 +502,12 @@ test("a working agent's icon is a spinner, a turn a second; without motion it ho
   await startFrom(page, 'Add a half function');
   const row = workspaceRow(page, 'feature/add-a-half-function');
   await expect(row).toHaveAttribute('data-tone', 'run');
-  const arc = row.locator('.ws-row-icon .icon.spin');
-  await expect(arc).toHaveCSS('animation-name', 'icon-spin');
-  await expect(arc).toHaveCSS('animation-duration', '1s');
-  // Without motion: the arc, still.
+  const wheel = row.locator('.ws-row-icon .icon.wheel');
+  await expect(wheel).toHaveCSS('animation-name', 'icon-spin');
+  await expect(wheel).toHaveCSS('animation-timing-function', 'steps(8)');
+  // Without motion: the wheel, still.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(arc).toHaveCSS('animation-name', 'none');
+  await expect(wheel).toHaveCSS('animation-name', 'none');
 });
 
 test("a working row says what its agent does; once it finished, what is next is Symbiote's (V93)", async ({
@@ -492,20 +518,20 @@ test("a working row says what its agent does; once it finished, what is next is 
   await startFrom(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   const row = workspaceRow(page, branch);
-  await expect(row.locator('.ws-row-state b')).toHaveText('Thinking');
-  // Its page names its agent on its terminal's tab (V89, decision 827).
-  await expect(
-    panel(page, branch).getByRole('tab', { name: 'Claude Code', exact: true }),
-  ).toBeVisible();
-  // Finished with a commit: its commits are the word, the eye its icon, violet.
+  await expect(row.locator('.ws-row-state')).toHaveText('Thinking');
+  // Its page names its agent beside its terminal (V119, decision 1254; on the terminal's tab until
+  // then).
+  await expect(fact(page, branch, 'Agent')).toHaveText('Claude Code');
+  // Finished with a commit: its commits are the word, the dot of the person's turn its sign.
   symbiote.commit(branch, 'src/half.ts', 'export const half = (a: number) => a / 2;\n', 'Add half');
   symbiote.session(branch, { state: 'done' });
-  await expect(row.locator('.ws-row-state b')).toHaveText('1 commit', POLL);
+  await expect(row.locator('.ws-row-state')).toHaveText('1 commit', POLL);
   await expect(row).toHaveAttribute('data-tone', 'you');
+  await expect(row.locator('.ws-row-icon .sign-wait')).toBeVisible();
   await expect(row).toContainText('Ready for review');
 });
 
-test("a row's kind, branch and what its agent runs on are in its tip, not its lines (V93)", async ({
+test("a row's kind and what its agent runs on are in its tip; they are facts beside its terminal (V93, V119)", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -513,16 +539,12 @@ test("a row's kind, branch and what its agent runs on are in its tip, not its li
   await startFrom(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   const row = workspaceRow(page, branch);
-  await expect(row).toHaveAttribute('data-tip', /feature · feature\/add-a-half-function/);
-  await expect(row).toHaveAttribute('data-tip', /Default model · /);
-  await expect(row.locator('.kind-tag')).toHaveCount(0);
-  // The heading: its kind as its tile's icon (V93, proof 02: no chip), and what it runs on.
-  await expect(panel(page, branch).locator('.workspace-top .page-name-line .kind-tag')).toHaveCount(
-    0,
-  );
-  const chip = panel(page, branch).locator('.workspace-top .runs-on');
-  await expect(chip).toHaveText(/^Default model · /);
-  await expectTip(page, chip, 'What it runs on shows once it answers');
+  await expect(row).toHaveAttribute('data-tip', /feature, feature\/add-a-half-function/);
+  await expect(row).toHaveAttribute('data-tip', /Default model, default effort/);
+  // Its branch is on its second line (V116).
+  await expect(row.locator('.ws-row-branch')).toHaveText(branch);
+  await expect(fact(page, branch, 'Model')).toHaveText('Default model');
+  await expect(fact(page, branch, 'Effort')).toHaveText('Default');
   // Its session names its transcript to Symbiote's hooks, and answers on Sonnet 5.5 at low.
   const transcript = join(symbiote.cache, 'session-1.jsonl');
   const answer = (model: string, effort: string) =>
@@ -540,8 +562,9 @@ test("a row's kind, branch and what its agent runs on are in its tip, not its li
     prompt: 'Go on',
     transcript_path: transcript,
   });
-  await expect(chip).toHaveText('Sonnet 5.5 · low effort', POLL);
-  await expect(row).toHaveAttribute('data-tip', /Sonnet 5\.5 · low effort/);
+  await expect(fact(page, branch, 'Model')).toHaveText('Sonnet 5.5', POLL);
+  await expect(fact(page, branch, 'Effort')).toHaveText('Low');
+  await expect(row).toHaveAttribute('data-tip', /Sonnet 5\.5, low effort/);
   // `/model opus` and `/effort xhigh` typed in its terminal: from its next answer, which comes
   // with its hooks (V94: what the page hears), a tool's end here.
   appendFileSync(transcript, answer('claude-opus-5-5', 'xhigh'));
@@ -552,12 +575,9 @@ test("a row's kind, branch and what its agent runs on are in its tip, not its li
     tool_use_id: 'read-1',
     transcript_path: transcript,
   });
-  await expect(chip).toHaveText('Opus 5.5 · xhigh effort', POLL);
-  await expect(row).toHaveAttribute('data-tip', /Opus 5\.5 · xhigh effort/, POLL);
-  // Folded to the rail: the row is its icon alone.
-  await page.getByRole('button', { name: 'Fold the sidenav' }).click();
-  await expect(row.locator('.ws-row-icon')).toBeVisible();
-  await expect(row.locator('.ws-row-state')).toHaveCount(0);
+  await expect(fact(page, branch, 'Model')).toHaveText('Opus 5.5', POLL);
+  await expect(fact(page, branch, 'Effort')).toHaveText('Xhigh');
+  await expect(row).toHaveAttribute('data-tip', /Opus 5\.5, xhigh effort/, POLL);
 });
 
 test("a row's state is one line, all of it in its tip: the row keeps its height as its agent acts (V83, V93)", async ({
@@ -569,7 +589,7 @@ test("a row's state is one line, all of it in its tip: the row keeps its height 
   const branch = 'feature/add-a-half-function';
   const row = workspaceRow(page, branch);
   const state = row.locator('.ws-row-state');
-  await expect(state.locator('b')).toHaveText('Thinking');
+  await expect(state).toHaveText('Thinking');
   const before = (await row.boundingBox())!.height;
   const command =
     'pnpm vitest run packages/cli/test/workspaces.test.ts -t "says what a Claude Code agent runs on"';
@@ -579,19 +599,17 @@ test("a row's state is one line, all of it in its tip: the row keeps its height 
     tool_input: { command },
     tool_use_id: 't1',
   });
-  await expect(state.locator('b')).toHaveText('Running', POLL);
-  // One 18 px line, cut at its end; the row as tall as it was.
-  expect((await state.boundingBox())!.height).toBe(18);
+  await expect(state).toContainText('Running pnpm vitest', POLL);
+  // One line, cut at its end; the row as tall as it was.
+  expect((await state.boundingBox())!.height).toBeLessThan(24);
   expect(
-    await state
-      .locator('span')
-      .evaluate((p) => [p.scrollWidth > p.clientWidth, getComputedStyle(p).textOverflow]),
+    await state.evaluate((p) => [p.scrollWidth > p.clientWidth, getComputedStyle(p).textOverflow]),
   ).toEqual([true, 'ellipsis']);
   expect((await row.boundingBox())!.height).toBe(before);
   await expect(row).toHaveAttribute('data-tip', new RegExp(`Running ${command.slice(0, 30)}`));
 });
 
-test('an agent that starts waiting while you are elsewhere: one line in the status bar, and Open (V48)', async ({
+test('an agent that starts waiting while you are elsewhere: a notification, and Open (V48, V119)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -599,22 +617,22 @@ test('an agent that starts waiting while you are elsewhere: one line in the stat
   await startFrom(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   await page.getByRole('link', { name: 'Git' }).first().click();
-  const bar = page.getByRole('contentinfo', { name: 'Status bar' });
+  const notice = page.locator('.notices .notice');
   symbiote.hook(branch, {
     hook_event_name: 'PermissionRequest',
     tool_name: 'Bash',
     tool_input: { command: 'pnpm test' },
   });
   symbiote.session(branch, { state: 'blocked', waitingFor: 'permission prompt' });
-  await expect(bar).toContainText(
+  await expect(notice.getByRole('status')).toContainText(
     'Add a half function waits for you: Permission to run pnpm test',
     POLL,
   );
-  await bar.getByRole('link', { name: 'Open' }).click();
+  await notice.getByRole('link', { name: 'Open' }).click();
   await expect(panel(page, branch)).toBeVisible();
 });
 
-test('a permission to run a long heredoc: the status bar stays as tall as it was (fix/bottom-bar-fix)', async ({
+test('a permission to run a long heredoc: the notification says its first line (fix/bottom-bar-fix)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -622,9 +640,7 @@ test('a permission to run a long heredoc: the status bar stays as tall as it was
   await startFrom(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   await page.getByRole('link', { name: 'Git' }).first().click();
-  const bar = page.getByRole('contentinfo', { name: 'Status bar' });
-  await expect(bar.locator('.statusbar-seg').first()).toBeVisible(POLL);
-  const before = (await bar.boundingBox())!.height;
+  const notice = page.locator('.notices .notice');
   // The screenshot's: a whole script written by `cat <<'EOF'`, 2 KB over 60 lines.
   const command = `cat > /tmp/gen.mjs <<'EOF'\n${"import { readFileSync } from 'node:fs';\n".repeat(60)}EOF`;
   symbiote.hook(branch, {
@@ -633,12 +649,13 @@ test('a permission to run a long heredoc: the status bar stays as tall as it was
     tool_input: { command },
   });
   symbiote.session(branch, { state: 'blocked', waitingFor: 'permission prompt' });
-  await expect(bar).toContainText(
+  await expect(notice).toContainText(
     "Add a half function waits for you: Permission to run cat > /tmp/gen.mjs <<'EOF'…",
     POLL,
   );
-  await expect(bar).not.toContainText('readFileSync');
-  expect((await bar.boundingBox())!.height).toBe(before);
+  await expect(notice).not.toContainText('readFileSync');
+  // Three lines of words at most, whatever the command.
+  expect((await notice.boundingBox())!.height).toBeLessThan(90);
 });
 
 test('Symbiote not answering: what was read stays, said to be old, and comes back by itself (V48)', async ({
@@ -652,7 +669,7 @@ test('Symbiote not answering: what was read stays, said to be old, and comes bac
   await expect(row).toBeVisible();
   await page.route('**/api/workspaces', (route) => route.abort());
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  const stale = page.locator('.sidenav .workspaces-stale');
+  const stale = page.locator('.sidenav .sidenav-note.stale');
   await expect(stale).toContainText(/^Not updated since .+: Symbiote does not answer/, POLL);
   await expect(row).toBeVisible();
   await page.unroute('**/api/workspaces');
@@ -681,16 +698,19 @@ test('while a workspace is made, its card says it starts; its own card takes its
   await page.getByRole('link', { name: 'New Workspace' }).click();
   await fillWork(page, 'Add a half function');
   await goal(page).press('Control+Enter');
-  const starting = page.locator('.sidenav .workspace-row.starting');
-  await expect(starting).toContainText('Starting · its worktree, then Claude Code');
-  // The working agent's spinner (V53; V93's arc): busy is busy, its words say which.
+  const starting = page.locator('.sidenav .workspace-row[aria-busy="true"]');
+  await expect(starting.locator('.ws-row-state')).toHaveText('Starting Claude Code');
+  // The working agent's wheel (V53): busy is busy, its words say which.
   await expect(starting).toHaveAttribute('data-tone', 'run');
   await expect(starting.locator('.ws-row-icon .icon.spin')).toHaveCSS(
     'animation-name',
     'icon-spin',
   );
-  // Its kind and branch in its tip, as every row's (V93).
-  await expect(starting).toHaveAttribute('data-tip', /feature · feature\/add-a-half-function/);
+  // Its kind and branch in its tip, as every row's (V93), and what is made.
+  await expect(starting).toHaveAttribute(
+    'data-tip',
+    /feature, feature\/add-a-half-function\nIts branch and worktree, then Claude Code/,
+  );
   await expect(starting).toHaveCount(0, POLL);
   await expect(workspaceRow(page, 'feature/add-a-half-function')).toBeVisible();
 });
@@ -704,21 +724,21 @@ test('Stop the agent says it stops until Symbiote answers (V48)', async ({ page 
     await new Promise((r) => setTimeout(r, 800));
     await route.continue();
   });
-  // Its step at work: the arc in its hexagon turns (fix/static-loadings; it stood still). The
-  // pipeline card is drawn outside the terminal view.
-  await here.getByRole('tab', { name: 'Brief' }).click();
-  await expect(
-    here.getByRole('region', { name: 'Its steps' }).locator('.pipeline-step.is-now .icon'),
-  ).toHaveCSS('animation-name', 'icon-spin');
+  // Its step at work: its wheel turns (fix/static-loadings; it stood still).
+  const now = here
+    .getByRole('list', { name: 'Its steps' })
+    .getByRole('listitem', { name: /, now$/ });
+  await expect(now).toHaveText(/^Plan/);
+  await expect(now.locator('.icon.wheel')).toHaveCSS('animation-name', 'icon-spin');
   await here.getByRole('button', { name: 'More actions' }).click();
-  await here.getByRole('menuitem', { name: 'Stop the agent' }).click();
-  // Stop is in the ⋯ menu since V93: the head says it stops meanwhile, its arc turning.
-  await expect(here.getByRole('status')).toHaveText('Stopping the agent…');
-  await expect(here.getByRole('status').locator('.icon')).toHaveCSS('animation-name', 'icon-spin');
-  // The head's steps say it (V89), and the bar under the terminal.
-  await here.getByRole('tab', { name: 'Claude Code' }).click();
-  await expect(here.locator('.head-steps')).toContainText('stopped', POLL);
-  await expect(here.getByRole('region', { name: 'Agent status' })).toContainText('Stopped');
+  await here.getByRole('menuitem', { name: 'Stop the Agent' }).click();
+  // The toolbar's middle says it stops meanwhile, its wheel turning.
+  const middle = here.locator('.page-head .capsule-says');
+  await expect(middle).toHaveText('Stoppingits agent');
+  await expect(middle.locator('.icon.wheel')).toHaveCSS('animation-name', 'icon-spin');
+  // Stopped: there, and in its steps.
+  await expect(middle.locator('b')).toHaveText('Stopped', POLL);
+  await expect(here.getByRole('list', { name: 'Its steps' })).toContainText('Stopped');
 });
 
 test('a workspace and its branch lead to each other', async ({ page }) => {
@@ -737,7 +757,7 @@ test('a workspace and its branch lead to each other', async ({ page }) => {
   // Claude Code's sessions are read at most every 2 s: the page's next look sees it.
   await expect(mark).toHaveAttribute(
     'data-tip',
-    /Workspace: Add a half function — Ready for review/,
+    /Workspace: Add a half function.+Ready for review/s,
     POLL,
   );
   await expect(mark).toHaveAccessibleName(/Ready for review/);
@@ -753,7 +773,7 @@ test('a workspace and its branch lead to each other', async ({ page }) => {
 
   // The branch in the workspace's head goes to its tip on the commits page (the row's link until
   // V93).
-  await panel(page, branch).locator('.workspace-ref').getByRole('link', { name: branch }).click();
+  await panel(page, branch).locator('.page-head').getByRole('link', { name: branch }).click();
   await expect(page).toHaveURL(`${symbiote.url}git?branch=feature%2Fadd-a-half-function`);
   await expect(page.locator('.commit.cursor')).toContainText('Add half');
 
@@ -848,27 +868,26 @@ test('stop the agent, start it again, copy its prompt, open its worktree', async
   const branch = 'feature/add-a-half-function';
   const row = panel(page, branch);
 
-  await row.getByRole('button', { name: 'More actions' }).click();
-  await row.getByRole('menuitem', { name: 'Stop the agent' }).click();
+  await more(page, branch, 'Stop the Agent');
   await expect(row).toContainText('Stopped');
   expect(symbiote.stops()).toEqual(['fake0']);
-  await row.getByRole('button', { name: 'Start the agent' }).click();
+  await row.getByRole('button', { name: 'Start the Agent' }).click();
   // Working again, its tools recorded (V48f): none running yet.
   await expect(row).toContainText('Thinking');
   expect(symbiote.calls()).toHaveLength(2);
 
-  await more(page, branch, 'Copy the prompt');
-  await expect(row.getByRole('status')).toHaveText('Copied the prompt');
+  await more(page, branch, 'Copy the Prompt');
+  await expect(said(page)).toHaveText('Copied the prompt');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'Add a half function',
   );
 
-  await more(page, branch, 'Talk');
-  await expect(row.getByRole('status')).toHaveText(/^Copied claude attach fake1/);
+  await more(page, branch, 'Talk to the Agent');
+  await expect(said(page)).toHaveText(/^Copied “claude attach fake1”/);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude attach fake1');
 
   await row.getByRole('button', { name: 'Open in VS Code' }).click();
-  await expect(row.getByRole('status')).toHaveText('Opened in VS Code');
+  await expect(said(page)).toHaveText('Opened in VS Code');
   expect(symbiote.opened()).toEqual([[symbiote.folder(branch)]]);
 });
 
@@ -957,7 +976,8 @@ test("the panel: the agent's plan, a reply that continues its session, its next 
   });
   symbiote.session(branch, { state: 'blocked', waitingFor: 'permission prompt' });
   const asks = here.locator('.spine-message.kind-asks.waiting');
-  await expect(asks).toContainText('Permission to run npm test', POLL);
+  await expect(asks).toContainText('Permission to run', POLL);
+  await expect(asks.locator('pre')).toHaveText('npm test');
   await expect(asks.locator('.spine-status')).toHaveText('Waiting for you');
 });
 
@@ -969,10 +989,11 @@ test('a working agent: Stop and send asks first, then ends its turn to send', as
   const branch = 'feature/add-a-half-function';
   const here = panel(page, branch);
   await box(page, branch).fill('Use a / 2, not a * 0.5.');
-  await here.getByRole('button', { name: 'Stop and send' }).click();
-  await expect(here).toContainText("Sending stops the agent's turn");
+  await here.getByRole('button', { name: 'Stop and Send' }).click();
+  const asked = here.getByRole('alertdialog', { name: 'Stop its turn and send this?' });
+  await expect(asked).toContainText('It is at work. Sending ends its turn.');
   expect(symbiote.stops()).toEqual([]);
-  await here.getByRole('button', { name: 'Stop it and send' }).click();
+  await asked.getByRole('button', { name: 'Stop and Send' }).click();
   await expect(here.locator('.spine-message.side-person')).toContainText(
     'Use a / 2, not a * 0.5.',
     POLL,
@@ -1048,13 +1069,13 @@ test('a workspace started before its messages were kept: a note, and the box sti
   symbiote.session(branch, { state: 'done' });
   await page.reload();
   await expect(panel(page, branch)).toContainText(
-    "Symbiote keeps an agent's messages from V18c on: Talk shows this one's.",
+    "Symbiote did not record this agent's messages: its terminal shows them.",
   );
   // Claude Code's sessions are read at most every 2 s: wait for the page's next look.
   await expect(workspaceRow(page, branch)).toContainText('Plan ready', POLL);
   await box(page, branch).fill('Go on.');
   await box(page, branch).press('Control+Enter');
-  await expect(panel(page, branch).getByRole('status')).toContainText('Sent', POLL);
+  await expect(said(page)).toContainText('Sent', POLL);
   expect(resumes()).toHaveLength(1);
 });
 
@@ -1090,14 +1111,14 @@ test('Clean up: once merged, its sessions, worktree and branch go, and so does t
   await expect(workspaceRow(page, branch)).toContainText('Merged', POLL);
   // V55: in the head, no longer under ⋯; Review a plain one beside it. V88 (decision 819): a
   // destructive action, a secondary with red words, not the primary.
-  const head = panel(page, branch).locator('.workspace-top');
-  const cleanUp = head.getByRole('button', { name: 'Clean up', exact: true });
+  const head = panel(page, branch).locator('.page-head');
+  const cleanUp = head.getByRole('button', { name: 'Clean Up', exact: true });
   await expect(cleanUp).toHaveClass(/\bdanger\b/);
-  await expect(head.getByRole('button', { name: 'Review', exact: true })).not.toHaveClass(
-    /\bprimary\b/,
+  await expect(head.getByRole('button', { name: 'Review', exact: true })).toHaveClass(
+    /\bsecondary\b/,
   );
   await panel(page, branch).getByRole('button', { name: 'More actions' }).click();
-  await expect(panel(page, branch).getByRole('menuitem', { name: /^Clean up/ })).toHaveCount(0);
+  await expect(panel(page, branch).getByRole('menuitem', { name: /^Clean Up/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await cleanUp.click();
   await expect(workspaceRow(page, branch)).toHaveCount(0, POLL);
@@ -1107,12 +1128,10 @@ test('Clean up: once merged, its sessions, worktree and branch go, and so does t
   await expect(page.getByText('No workspaces yet')).toBeVisible();
   // Its page gone, the Overview (V91; Git before).
   await expect(page).toHaveURL(`${symbiote.url}overview`);
-  await expect(page.getByRole('contentinfo', { name: 'Status bar' })).toContainText(
-    `Cleaned up ${branch}: its worktree is removed.`,
-  );
+  await expect(said(page)).toContainText(`Cleaned up ${branch}: its worktree is removed.`);
 });
 
-test("a done card's icon cleans it up from the sidenav: on hover or focus, without opening it (V55)", async ({
+test("a done row's bin cleans it up from the sidebar: on hover or focus, without opening it (V55)", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -1157,18 +1176,12 @@ test("a done card's icon cleans it up from the sidenav: on hover or focus, witho
   await expect(icon).toBeFocused();
   await expect(icon).toHaveCSS('opacity', '1');
 
-  // A file not committed: refused, the error in the status bar, the card kept.
+  // A file not committed: refused, a notification says why, the card kept.
   writeFileSync(join(symbiote.folder(branch), 'notes.md'), 'todo\n');
   await icon.click();
   await expect(page.getByRole('alert')).toContainText('1 file not committed');
   await expect(card).toBeVisible();
   rmSync(join(symbiote.folder(branch), 'notes.md'));
-
-  // Folded to the rail: no icon, even on hover.
-  await page.getByRole('button', { name: 'Fold the sidenav' }).click();
-  await card.hover();
-  await expect(icon).toBeHidden();
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
 
   // A click cleans it up and opens nothing: the workspace shown stays.
   await expect(panel(page, other)).toBeVisible();
@@ -1176,9 +1189,7 @@ test("a done card's icon cleans it up from the sidenav: on hover or focus, witho
   await icon.click();
   await expect(card).toHaveCount(0, POLL);
   await expect(panel(page, other)).toBeVisible();
-  await expect(page.getByRole('contentinfo', { name: 'Status bar' })).toContainText(
-    `Cleaned up ${branch}: its worktree is removed.`,
-  );
+  await expect(said(page)).toContainText(`Cleaned up ${branch}: its worktree is removed.`);
   expect(existsSync(symbiote.folder(branch))).toBe(false);
   expect(git('branch', '--list', branch)).toBe('');
 
@@ -1235,17 +1246,17 @@ test('a card being cleaned up is disabled until it goes: it says so, opens nothi
   const release = await hold(page, '/api/workspaces/clean');
   await card.hover();
   await card.getByRole('button', { name: 'Clean up Add a half function' }).click();
-  // Disabled, saying what happens (for screen readers and in its tip), its icon an arc; its title
+  // Disabled, saying what happens (for screen readers and in its tip), its sign the wheel; its title
   // dimmed. V93's Done today row.
   await expect(card).toHaveAttribute('aria-busy', 'true');
   await expect(card).toHaveAttribute('aria-disabled', 'true');
-  await expect(card).toContainText('Cleaning up · its worktree and its branch');
+  await expect(card).toContainText('Cleaning up, its worktree and its branch');
   await expect(card).toHaveAttribute(
     'data-tip',
-    'Add a half function\nCleaning up · its worktree and its branch',
+    'Add a half function\nCleaning up, its worktree and its branch',
   );
   await expect(card.locator('.ws-row-when')).toHaveCount(1);
-  await expect(card.locator('.ws-row-icon .icon')).toBeVisible();
+  await expect(card.locator('.ws-row-icon .icon.wheel')).toBeVisible();
   await expect(card.locator('.ws-row-title')).toHaveCSS('opacity', '0.5');
   // Nothing to use: no bin, no hover, its name a disabled button; a click opens nothing.
   await expect(card.locator('.workspace-about')).toBeDisabled();
@@ -1267,18 +1278,11 @@ test('a card being cleaned up is disabled until it goes: it says so, opens nothi
   await expect(workspaceRow(page, double).locator('.workspace-about')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(workspaceRow(page, triple).locator('.workspace-about')).toBeFocused();
-  // Folded: its icon; its tip says so.
-  await page.getByRole('button', { name: 'Fold the sidenav' }).click();
-  await expect(card).toHaveAttribute('data-tip', /^Add a half function\nCleaning up/);
-  await expect(card.locator('.ws-row-icon')).toBeVisible();
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
 
-  // Done: the card goes, the status bar says so.
+  // Done: the card goes, a notification says so.
   release();
   await expect(card).toHaveCount(0, POLL);
-  await expect(page.getByRole('contentinfo', { name: 'Status bar' })).toContainText(
-    `Cleaned up ${half}: its worktree is removed.`,
-  );
+  await expect(said(page)).toContainText(`Cleaned up ${half}: its worktree is removed.`);
 
   // Refused (a file not committed): disabled while it is asked, then as it was.
   writeFileSync(join(symbiote.folder(double), 'notes.md'), 'todo\n');
@@ -1298,7 +1302,7 @@ test('a card being cleaned up is disabled until it goes: it says so, opens nothi
   await expect(next.getByRole('button', { name: 'Clean up Add a double function' })).toBeVisible();
 });
 
-test("Clean up from a workspace's head: Cleaning up…, and its card disabled until it goes; Clean up anyway says the branch stays (V57)", async ({
+test("Clean Up from a workspace's head: Cleaning Up…, and its card disabled until it goes; one not merged is asked about, and its branch stays (V57)", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -1315,13 +1319,15 @@ test("Clean up from a workspace's head: Cleaning up…, and its card disabled un
   await expect(workspaceRow(page, half)).toContainText('Merged', POLL);
   await expect(workspaceRow(page, double)).toContainText('Ready for review', POLL);
 
-  // Not merged: Clean up anyway, from ⋯; its card says the branch stays.
+  // Not merged: asked first, from ⋯; its card says the branch stays.
   const release = await hold(page, '/api/workspaces/clean');
-  await more(page, double, 'Clean up…');
-  await panel(page, double).getByRole('button', { name: 'Clean up anyway' }).click();
+  await more(page, double, 'Clean Up…');
+  const asked = page.getByRole('alertdialog', { name: 'Clean up “Add a double function”?' });
+  await expect(asked).toContainText('It is not merged. Its worktree is removed; its branch');
+  await asked.getByRole('button', { name: 'Clean Up', exact: true }).click();
   const unmerged = workspaceRow(page, double);
   await expect(unmerged).toHaveAttribute('aria-disabled', 'true');
-  await expect(unmerged).toContainText('Cleaning up · its worktree; the branch stays');
+  await expect(unmerged).toContainText('Cleaning up, its worktree; the branch stays');
   // `w` focuses the first card's name: the first one there is, past the one going.
   await page.keyboard.press('w');
   await expect(workspaceRow(page, half).locator('.workspace-about')).toBeFocused();
@@ -1335,13 +1341,13 @@ test("Clean up from a workspace's head: Cleaning up…, and its card disabled un
   await workspaceRow(page, half)
     .getByRole('button', { name: 'Add a half function', exact: true })
     .click();
-  const head = panel(page, half).locator('.workspace-top');
-  await head.getByRole('button', { name: 'Clean up', exact: true }).click();
-  await expect(head.getByRole('button', { name: 'Cleaning up…' })).toBeDisabled();
+  const head = panel(page, half).locator('.page-head');
+  await head.getByRole('button', { name: 'Clean Up', exact: true }).click();
+  await expect(head.getByRole('button', { name: 'Cleaning Up…' })).toBeDisabled();
   await expect(head.getByRole('button', { name: 'Review', exact: true })).toBeDisabled();
   const card = workspaceRow(page, half);
   await expect(card).toHaveAttribute('aria-disabled', 'true');
-  await expect(card).toContainText('Cleaning up · its worktree and its branch');
+  await expect(card).toContainText('Cleaning up, its worktree and its branch');
   go();
   // Its page gone, the Overview (V91; Git before).
   await expect(page).toHaveURL(`${symbiote.url}overview`, POLL);
@@ -1372,19 +1378,14 @@ test("the agent's session in a terminal in its panel: keys, the thread, hang-up,
   await startFrom(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   const here = panel(page, branch);
-  await expect(here.getByRole('button', { name: 'Talk' })).toHaveCount(0);
-  // The panel opens on its terminal: how to talk to it now, with no box.
+  // The page opens on its terminal: how to talk to it now, with no box.
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
-  await expect(here.getByRole('tab', { name: 'Claude Code' })).toHaveAttribute(
+  await expect(here.getByRole('tab', { name: 'Terminal' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
   await expect(box(page, branch)).toBeHidden();
-  await expect(here.getByRole('tab', { name: 'Claude Code' })).toHaveAttribute(
-    'data-tip',
-    /← in an empty prompt lists all your agents/,
-  );
 
   await page.keyboard.type('hello');
   await page.keyboard.press('Enter');
@@ -1401,7 +1402,7 @@ test("the agent's session in a terminal in its panel: keys, the thread, hang-up,
   // The address keeps the thread; the thread leads back to the terminal.
   await page.reload();
   await expect(here.locator('.spine-message.side-person').last()).toContainText('hello', POLL);
-  await here.getByRole('button', { name: 'open its terminal' }).click();
+  await here.getByRole('tab', { name: 'Terminal' }).click();
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
   expect(symbiote.attaches()).toEqual(['fake0', 'fake0']);
@@ -1415,14 +1416,14 @@ test("the agent's session in a terminal in its panel: keys, the thread, hang-up,
   expect((await sizes()).at(-1)).not.toBe(before.at(-1));
 
   // Stopped from the head: the terminal ends, and opens again.
-  await here.getByRole('button', { name: 'More actions' }).click();
-  await here.getByRole('menuitem', { name: 'Stop the agent' }).click();
+  await more(page, branch, 'Stop the Agent');
   await expect(screen(page, branch)).toContainText('Session fake0 has exited', POLL);
-  await expect(here.getByRole('button', { name: 'Open again' })).toBeVisible();
+  await expect(here.locator('.term-foot')).toContainText('The terminal ended.');
   // Opening it continues the stopped session: said first.
-  await here.getByRole('button', { name: 'Open again' }).click();
-  await expect(here).toContainText('Opening the terminal continues the stopped session');
-  await here.getByRole('button', { name: 'Open the terminal' }).click();
+  await here.getByRole('button', { name: 'Open Again' }).click();
+  await expect(here.getByRole('heading', { name: 'The session is stopped' })).toBeVisible();
+  await expect(here).toContainText('Opening its terminal continues it where it stopped.');
+  await here.getByRole('button', { name: 'Open the Terminal' }).click();
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
 });
 
@@ -1449,7 +1450,8 @@ test('Send the verdict types one line into the terminal, without Enter', async (
   const here = panel(page, branch);
   await expect(screen(page, branch)).toContainText('Fake Claude Code', POLL);
   await expect(screen(page, branch)).not.toContainText('Address this review');
-  await here.getByRole('button', { name: 'Send the verdict' }).click();
+  await capsule(page, branch).locator('.capsule-says').click();
+  await capsule(page, branch).getByRole('button', { name: 'Send the Verdict' }).click();
   await expect(screen(page, branch)).toContainText(
     'Address this review of the branch feature/add-a-half-function',
   );
@@ -1556,7 +1558,7 @@ test('images pasted, dropped or Ctrl+V-ed into the terminal attach to the messag
 });
 
 // Symbiote's window on WSL gets no drop from Windows (WSLg has no drag and drop): a picker instead.
-test('images chosen with Attach images attach to the message, as dropped ones do', async ({
+test('images chosen with Insert Image… attach to the message, as dropped ones do', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -1564,10 +1566,9 @@ test('images chosen with Attach images attach to the message, as dropped ones do
   await startFrom(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
-  const attach = panel(page, branch).getByRole('button', { name: 'Attach images' });
   const choose = async (files: Given[]) => {
     const chosen = page.waitForEvent('filechooser');
-    await attach.click();
+    await more(page, branch, 'Insert Image…');
     const chooser = await chosen;
     expect(chooser.isMultiple()).toBe(true);
     expect(await chooser.element().getAttribute('accept')).toBe(
@@ -1599,9 +1600,11 @@ test('images chosen with Attach images attach to the message, as dropped ones do
   );
   expect(symbiote.images()).toHaveLength(2);
 
-  // Only beside the agent's terminal.
+  // Only where the agent's terminal is shown.
   await panel(page, branch).getByRole('tab', { name: 'Thread' }).click();
-  await expect(attach).toBeHidden();
+  await panel(page, branch).getByRole('button', { name: 'More actions' }).click();
+  await expect(panel(page, branch).getByRole('menuitem', { name: 'New Terminal' })).toBeVisible();
+  await expect(panel(page, branch).getByRole('menuitem', { name: 'Insert Image…' })).toHaveCount(0);
 });
 
 test('paths and web addresses the agent prints open with Ctrl+click: files of its worktree only (V38)', async ({
@@ -1698,6 +1701,11 @@ test('paths and web addresses the agent prints open with Ctrl+click: files of it
 // by the server until closed.
 const shellTab = (page: Page, branch: string, n: number) =>
   panel(page, branch).getByRole('tab', { name: `Shell ${n}`, exact: true });
+/** The terminals' own tabs: there once a second terminal is (V119, decision 1254). */
+const strip = (page: Page, branch: string) =>
+  panel(page, branch).getByRole('tablist', { name: 'Terminals' });
+const newTerminal = (page: Page, branch: string) =>
+  strip(page, branch).getByRole('button', { name: 'New terminal' });
 /** A sleep this worker's shells run: its length is the worker's, as workers run side by side. */
 const NAP = `sleep ${10_000 + (process.pid % 50_000)}`;
 /** The NAPs running: one started in a shell. */
@@ -1725,9 +1733,10 @@ test("a workspace's shells: each its own, kept across tabs and a reload, closed 
   const branch = 'feature/add-a-half-function';
   const here = panel(page, branch);
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
-  // The agent's tabs as they were, the shells after them.
-  await expect(here.getByRole('tab')).toHaveText(['Claude Code', 'Thread', 'Brief']);
-  await here.getByRole('button', { name: 'New shell' }).click();
+  // One terminal: its views alone, no strip of tabs. A second, from ⋯: both have a tab.
+  await expect(here.getByRole('tab')).toHaveText(['Terminal', 'Thread', 'Brief']);
+  await expect(strip(page, branch)).toHaveCount(0);
+  await more(page, branch, 'New Terminal');
   await expect(shellTab(page, branch, 1)).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function&shell=1`);
   await expect(screen(page, branch)).toContainText('shell$', POLL);
@@ -1737,19 +1746,15 @@ test("a workspace's shells: each its own, kept across tabs and a reload, closed 
   await typeLine(page, 'echo one-$((1+1))');
   await expect(screen(page, branch)).toContainText('one-2');
 
-  await here.getByRole('button', { name: 'New shell' }).click();
+  await newTerminal(page, branch).click();
   await expect(shellTab(page, branch, 2)).toHaveAttribute('aria-selected', 'true');
   await expect(screen(page, branch)).toContainText('shell$', POLL);
   await expect(screen(page, branch)).not.toContainText('one-2');
   await typeLine(page, 'echo two-$((2+2))');
   await expect(screen(page, branch)).toContainText('two-4');
-  await expect(here.getByRole('tab')).toHaveText([
-    'Claude Code',
-    'Thread',
-    'Brief',
-    'Shell 1',
-    'Shell 2',
-  ]);
+  // Each tab says what runs in it, once its shell is read again: named by its number.
+  await expect(strip(page, branch).getByRole('tab')).toHaveCount(3);
+  await expect(strip(page, branch).getByRole('tab').first()).toHaveText('Claude Code');
 
   // Shell 1 kept its own; what it runs goes on while another tab is shown, and through a reload.
   await shellTab(page, branch, 1).click();
@@ -1758,7 +1763,10 @@ test("a workspace's shells: each its own, kept across tabs and a reload, closed 
   await typeLine(page, NAP);
   await expect.poll(sleeps).toBe(1);
   await here.getByRole('tab', { name: 'Thread' }).click();
-  await here.getByRole('tab', { name: 'Claude Code' }).click();
+  // Its Terminal view comes back to the terminal it showed.
+  await here.getByRole('tab', { name: 'Terminal' }).click();
+  await expect(screen(page, branch)).toContainText('one-2', POLL);
+  await strip(page, branch).getByRole('tab', { name: 'Claude Code' }).click();
   await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
   await shellTab(page, branch, 1).click();
   await page.reload();
@@ -1768,46 +1776,47 @@ test("a workspace's shells: each its own, kept across tabs and a reload, closed 
 
   // × asks first while a program runs in it, naming it.
   await here.getByRole('button', { name: 'Close Shell 1' }).click();
-  await expect(here).toContainText('sleep is running in Shell 1: closing the shell ends it.');
-  await here.getByRole('button', { name: 'Cancel' }).click();
+  const asked = page.getByRole('alertdialog', { name: 'Close Shell 1?' });
+  await expect(asked).toContainText('sleep runs in it: closing the shell ends it.');
+  await asked.getByRole('button', { name: 'Cancel' }).click();
   await expect(shellTab(page, branch, 1)).toBeVisible();
   expect(sleeps()).toBe(1);
   await here.getByRole('button', { name: 'Close Shell 1' }).click();
-  await here.getByRole('button', { name: 'Close it' }).click();
+  await asked.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(shellTab(page, branch, 1)).toHaveCount(0);
   await expect.poll(sleeps).toBe(0);
   // Its neighbour shows.
   await expect(shellTab(page, branch, 2)).toHaveAttribute('aria-selected', 'true');
   await expect(screen(page, branch)).toContainText('two-4', POLL);
 
-  // `exit` closes its tab; with no shell left, the agent's terminal shows.
+  // `exit` closes its tab; with no shell left, the agent's terminal shows, and the strip goes.
   await typeLine(page, 'exit');
   await expect(shellTab(page, branch, 2)).toHaveCount(0, POLL);
-  await expect(here.getByRole('tab', { name: 'Claude Code' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(strip(page, branch)).toHaveCount(0);
+  await expect(screen(page, branch)).toContainText('Fake Claude Code · fake0', POLL);
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
 
   // Numbered from 1 again, and at most 8.
-  for (let n = 1; n <= 8; n += 1) {
-    await here.getByRole('button', { name: 'New shell' }).click();
+  await more(page, branch, 'New Terminal');
+  await expect(shellTab(page, branch, 1)).toHaveAttribute('aria-selected', 'true');
+  for (let n = 2; n <= 8; n += 1) {
+    await newTerminal(page, branch).click();
     await expect(shellTab(page, branch, n)).toHaveAttribute('aria-selected', 'true');
   }
-  await expect(here.getByRole('button', { name: 'New shell' })).toBeDisabled();
-  await expect(here.getByRole('button', { name: 'New shell' })).toHaveAttribute(
+  await expect(newTerminal(page, branch)).toBeDisabled();
+  await expect(newTerminal(page, branch)).toHaveAttribute(
     'data-tip',
     '8 shells are open\nClose one first',
   );
   // Narrower, the strip scrolls: the picked tab and + stay in sight.
   await page.setViewportSize({ width: 900, height: 900 });
   await expect(shellTab(page, branch, 8)).toBeInViewport({ ratio: 1 });
-  await expect(here.getByRole('button', { name: 'New shell' })).toBeInViewport({ ratio: 1 });
+  await expect(newTerminal(page, branch)).toBeInViewport({ ratio: 1 });
   await shellTab(page, branch, 1).click();
   await expect(shellTab(page, branch, 1)).toBeInViewport({ ratio: 1 });
 });
 
-test('without terminals, the panel keeps Talk in its menu, and no Terminal tab', async ({
+test('without terminals, its ⋯ menu has Talk to the Agent, and there is no Terminal view', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces({ terminal: false });
@@ -1816,9 +1825,9 @@ test('without terminals, the panel keeps Talk in its menu, and no Terminal tab',
   const here = panel(page, 'feature/add-a-half-function');
   await expect(here.getByRole('tab')).toHaveText(['Thread', 'Brief']);
   // No shells either (V45).
-  await expect(here.getByRole('button', { name: 'New shell' })).toHaveCount(0);
   await here.getByRole('button', { name: 'More actions' }).click();
-  await expect(here.getByRole('menuitem', { name: 'Talk' })).toHaveAttribute(
+  await expect(here.getByRole('menuitem', { name: 'New Terminal' })).toHaveCount(0);
+  await expect(here.getByRole('menuitem', { name: 'Talk to the Agent' })).toHaveAttribute(
     'data-tip',
     /SYMBIOTE_TERMINAL=off/,
   );
@@ -1848,8 +1857,8 @@ test("an agent's report and your message are drawn as Markdown; HTML in them sta
   await expect(report).not.toContainText('**');
   // Your messages too (decision 1133). Sent once the list says the turn ended: before that,
   // sending would stop a working agent, and asks first.
-  // V93: the head's pill says it (proof 02); the reply box answers, no bar under it.
-  await expect(here.locator('.workspace-pill')).toHaveText('Plan ready · your turn', POLL);
+  // The toolbar's middle says it (V119); the reply box answers.
+  await expect(capsule(page, branch).locator('.capsule-says > b')).toHaveText('Plan ready', POLL);
   await box(page, branch).fill('Draw **this**, and <b>this</b> as typed.');
   await box(page, branch).press('Control+Enter');
   const yours = here.locator('.spine-message.side-person').last();
@@ -1868,7 +1877,7 @@ test("the records' folder before V25 left beside today's: Workspaces says so (V2
   }
   await page.goto(symbiote.url);
   await expect(page.getByText('No workspaces yet')).toBeVisible();
-  await expect(page.locator('.workspaces-note')).toHaveText(
+  await expect(page.locator('.sidenav-note').first()).toHaveText(
     'symbiote/features/, where workspaces were kept before, is still here: Symbiote reads symbiote/workspaces/.',
   );
 });
@@ -1919,7 +1928,7 @@ test('each kind starts a workspace: its brief, its line, its branch, its tag (V2
   await page.goto(`${symbiote.url}`);
   const fix = workspaceRow(page, 'fix/fix-the-totals');
   await expect(fix.locator('.workspace-about')).toHaveText('Fix the totals');
-  await expect(fix).toHaveAttribute('data-tip', /fix · fix\/fix-the-totals/);
+  await expect(fix).toHaveAttribute('data-tip', /fix, fix\/fix-the-totals/);
 });
 
 test('Done when names the check guessed at the start commit; switching kinds keeps every text (V24c)', async ({
@@ -2140,22 +2149,21 @@ test('Merge on an approved workspace: Symbiote merges it in its own worktree, La
   );
   symbiote.report(branch, 'Done: half() in src/half.ts.');
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
-  // Not approved: no Merge.
-  await expect(panel(page, branch).getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
+  // Not approved: no Merge, Review the filled button.
+  const here = panel(page, branch);
+  const review = here.getByRole('button', { name: 'Review', exact: true });
+  await expect(review).not.toHaveClass(/\bsecondary\b/);
+  await expect(here.getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
 
-  await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
+  await approveBranch(page, symbiote.url, branch);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(branch)}`);
 
-  // Preselected: main, where the workspace started from.
-  const here = panel(page, branch);
-  await expect(here.getByLabel('Branch to merge into')).toHaveValue('main');
+  // Merge is next, and says where: main, where the workspace started from.
+  const button = here.getByRole('button', { name: 'Merge into main', exact: true });
+  await expect(button).not.toHaveClass(/\bsecondary\b/);
+  await expect(review).toHaveClass(/\bsecondary\b/);
   const main = git('rev-parse', 'main');
-  await here.getByRole('button', { name: 'Merge into', exact: true }).click();
+  await button.click();
 
   // The sidenav's Merging group, above the workspaces: no check here, so it waits for Land.
   const merging = page.getByRole('region', { name: 'Merging' });
@@ -2165,7 +2173,9 @@ test('Merge on an approved workspace: Symbiote merges it in its own worktree, La
   );
   const card = merging.locator(`[data-merge="${branch}"]`);
   await expect(card).toContainText('Merged, not checked', POLL);
-  await expect(here.locator('p.merge-control')).toHaveText(/^Merged, not checked/);
+  // In the queue: the workspace's toolbar offers no merge; its middle says how it goes.
+  await expect(button).toHaveCount(0);
+  await expect(capsule(page, branch).locator('.capsule-says > b')).toHaveText('Ready to land');
   expect(git('rev-parse', 'main')).toBe(main);
   // The agent's worktree and the main checkout were not used to merge.
   expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
@@ -2180,22 +2190,20 @@ test('Merge on an approved workspace: Symbiote merges it in its own worktree, La
   await card.getByRole('link').click();
   const entry = page.getByRole('region', { name: `Merge of ${branch}` });
   await entry.getByRole('button', { name: 'Land', exact: true }).click();
-  await expect(entry.locator('.merge-row-state')).toHaveText(/^Landed: main is at/, POLL);
+  await expect(mergeWord(entry)).toHaveText('Landed', POLL);
   expect(git('log', '-1', '--format=%P%n%s', 'main')).toBe(
     `${main} ${tip}\nMerge ${branch}: Add a half function`,
   );
   expect(existsSync(join(symbiote.repo, 'src', 'half.ts'))).toBe(true);
-  // Landed (V55): Remove is the head's primary button, and ⋯ is gone with it.
-  const remove = entry.getByRole('button', { name: 'Remove', exact: true });
-  await expect(remove).toHaveClass(/\bprimary\b/);
-  await expect(entry.getByRole('button', { name: 'More actions' })).toHaveCount(0);
-  // Merged: the workspace offers Clean up in its head (V55), destructive since V88 (decision
+  // Landed (V55): Remove is its button, on the toolbar.
+  await expect(entry.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
+  // Merged: the workspace offers Clean Up in its head (V55), destructive since V88 (decision
   // 819), and no Merge.
   await expect(workspaceRow(page, branch)).toContainText('Merged', POLL);
   await workspaceRow(page, branch)
     .getByRole('button', { name: 'Add a half function', exact: true })
     .click();
-  await expect(here.getByRole('button', { name: 'Clean up', exact: true })).toHaveClass(
+  await expect(here.getByRole('button', { name: 'Clean Up', exact: true })).toHaveClass(
     /\bdanger\b/,
   );
   await expect(here.getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
@@ -2214,64 +2222,57 @@ test('Merge on an approved workspace: Symbiote merges it in its own worktree, La
   await icon.click();
   await expect(card).toHaveAttribute('aria-busy', 'true');
   await expect(card).toHaveAttribute('aria-disabled', 'true');
-  await expect(card.locator('.ws-row-state b')).toHaveText('Removing');
-  await expect(card.locator('.ws-row-state')).toContainText('it from the queue');
+  await expect(card.locator('.ws-row-state')).toHaveText('Leaving the queue');
   await expect(card.locator('.workspace-about')).not.toHaveAttribute('href');
   await expect(icon).toHaveCount(0);
   release();
   await expect(merging).toHaveCount(0, POLL);
   await expect(here).toBeVisible();
-  await expect(page.getByRole('contentinfo', { name: 'Status bar' })).toContainText(
-    `Removed the merge of ${branch} from the queue.`,
-  );
+  await expect(said(page)).toContainText(`Removed the merge of ${branch} from the queue.`);
   expect(git('log', '-1', '--format=%s', 'main')).toBe(`Merge ${branch}: Add a half function`);
 });
 
-test('Merge into merges into the branch picked in its dropdown, not main', async ({ page }) => {
-  symbiote = await serveWorkspaces({ terminal: false });
-  await page.goto(`${symbiote.url}`);
-  await startFrom(page, 'Add a half function');
-  const branch = 'feature/add-a-half-function';
-  await prompted(page, branch);
-  const tip = symbiote.commit(
-    branch,
-    'src/half.ts',
-    'export const half = (a: number) => a / 2;\n',
-    'Add half',
-  );
-  symbiote.report(branch, 'Done: half() in src/half.ts.');
-  await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
-  await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
+/** Its merge's state in words, in the middle of its page's toolbar; opened, in full. */
+const mergeWord = (entry: Locator) => entry.locator('.merge-capsule .capsule-says > b');
+const mergeSays = async (entry: Locator) => {
+  await entry.locator('.capsule-says').click();
+  const words = await entry.locator('.capsule-pop').innerText();
+  await entry.locator('.capsule-says').click();
+  await expect(entry.locator('.capsule-pop')).toHaveCount(0);
+  return words;
+};
+/** What a workspace's Merge button merges into, and how: under its arrow (V119). */
+const howItMerges = async (page: Page, branch: string) => {
+  await panel(page, branch).getByRole('button', { name: 'How it merges' }).click();
+  return panel(page, branch).getByRole('dialog', { name: 'How it merges' });
+};
+
+test('Merge merges into the branch picked under its arrow, not main', async ({ page }) => {
+  const { branch, tip } = await approvedWorkspace(page);
   const main = git('rev-parse', 'main');
   git('branch', 'release', main);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(branch)}`);
 
-  // The button names no branch: the dropdown beside it does, preselected main.
+  // The button names the branch: main, until another is picked under its arrow.
   const here = panel(page, branch);
-  const target = here.getByLabel('Branch to merge into');
+  await expect(here.getByRole('button', { name: 'Merge into main', exact: true })).toBeVisible();
+  const target = (await howItMerges(page, branch)).getByLabel('Branch to merge into');
   await expect(target).toHaveValue('main');
-  const button = here.getByRole('button', { name: 'Merge into', exact: true });
-  await expect(button).toBeVisible();
   await target.selectOption('release');
-  await expect(button).toBeVisible();
-  await button.click();
+  await here.getByRole('button', { name: 'Merge into release', exact: true }).click();
 
   const entry = page.getByRole('region', { name: 'Merging' }).locator(`[data-merge="${branch}"]`);
   await expect(entry).toContainText('Merged, not checked', POLL);
   await entry.getByRole('link').click();
   const merge = page.getByRole('region', { name: `Merge of ${branch}` });
   await merge.getByRole('button', { name: 'Land', exact: true }).click();
-  await expect(merge.locator('.merge-row-state')).toHaveText(/^Landed: release is at/, POLL);
+  await expect(mergeWord(merge)).toHaveText('Landed', POLL);
+  expect(await mergeSays(merge)).toContain('release is at');
   expect(git('log', '-1', '--format=%P', 'release')).toBe(`${main} ${tip}`);
   expect(git('rev-parse', 'main')).toBe(main);
 });
 
-/** A workspace with one commit, reviewed and approved; its panel open. */
+/** A workspace with one commit, reviewed and approved. */
 async function approvedWorkspace(page: Page) {
   symbiote = await serveWorkspaces({ terminal: false });
   await page.goto(`${symbiote.url}`);
@@ -2286,16 +2287,11 @@ async function approvedWorkspace(page: Page) {
   );
   symbiote.report(branch, 'Done: half() in src/half.ts.');
   await expect(workspaceRow(page, branch)).toContainText('Ready for review', POLL);
-  await panel(page, branch).getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
-  await expect(page.locator('.finished')).toContainText(`Approved ${short(tip)}`);
+  await approveBranch(page, symbiote.url, branch);
   return { branch, tip };
 }
 
-test('Merge into by fast-forward: main moves to the approved commit, no merge commit; a target that cannot take it says why (V67)', async ({
+test('Merge by fast-forward: main moves to the approved commit, no merge commit; a target that cannot take it says why (V67)', async ({
   page,
 }) => {
   const { branch, tip } = await approvedWorkspace(page);
@@ -2305,52 +2301,43 @@ test('Merge into by fast-forward: main moves to the approved commit, no merge co
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(branch)}`);
 
   const here = panel(page, branch);
-  const how = here.getByLabel('How it lands');
-  const button = here.getByRole('button', { name: 'Merge into', exact: true });
-  await expect(how).toHaveValue('merge');
-  await how.selectOption('fast-forward');
-  await here.getByLabel('Branch to merge into').selectOption('release');
-  await expect(button).toBeDisabled();
-  const why = here.getByRole('img', { name: 'release cannot fast-forward' });
-  await expect(why).toHaveAttribute(
-    'data-tip',
-    `release has commits ${branch} does not: it cannot fast-forward. Merge with a merge commit, or bring release into the branch and review it again.`,
+  const choices = await howItMerges(page, branch);
+  await expect(choices.getByLabel('How it lands')).toHaveValue('merge');
+  await choices.getByLabel('How it lands').selectOption('fast-forward');
+  await choices.getByLabel('Branch to merge into').selectOption('release');
+  await expect(here.getByRole('button', { name: 'Merge into release' })).toBeDisabled();
+  await expect(choices).toContainText(
+    `release has commits ${branch} does not: it cannot fast-forward. Make a merge commit, or bring release into the branch and review it again.`,
   );
-  await here.getByLabel('Branch to merge into').selectOption('main');
-  await expect(here.locator('.merge-control-why')).toHaveCount(0);
-  await expect(button).toBeEnabled();
-  await button.click();
+  await choices.getByLabel('Branch to merge into').selectOption('main');
+  await expect(choices).not.toContainText('cannot fast-forward');
+  await here.getByRole('button', { name: 'Merge into main', exact: true }).click();
 
   // No check here: it waits for Land, nothing merged.
   const card = page.getByRole('region', { name: 'Merging' }).locator(`[data-merge="${branch}"]`);
   await expect(card).toContainText('Not checked', POLL);
   await card.getByRole('link').click();
   const entry = page.getByRole('region', { name: `Merge of ${branch}` });
-  await expect(entry.locator('.merge-how')).toHaveText('by fast-forward');
-  await expect(entry.locator('.merge-title')).toHaveText(
-    `No merge commit: a fast-forward to ${short(tip)}, the approved commit`,
-  );
+  await expect(entry.locator('.page-head')).toContainText('into main, by fast-forward');
   expect(git('rev-parse', 'main')).toBe(main);
   await entry.getByRole('button', { name: 'Land', exact: true }).click();
-  await expect(entry.locator('.merge-row-state')).toHaveText(
-    `Landed: main fast-forwarded to ${short(tip)}`,
-    POLL,
-  );
+  await expect(mergeWord(entry)).toHaveText('Landed', POLL);
+  expect(await mergeSays(entry)).toContain(`main fast-forwarded to ${short(tip)}`);
   expect(git('rev-parse', 'main')).toBe(tip);
   expect(git('rev-list', '--count', `${main}..main`)).toBe('1');
   expect(existsSync(join(symbiote.repo, 'src', 'half.ts'))).toBe(true);
-  // Merged: the workspace offers Clean up, as after a merge commit.
+  // Merged: the workspace offers Clean Up, as after a merge commit.
   await expect(workspaceRow(page, branch)).toContainText('Merged', POLL);
 });
 
-test('a fast-forward main can no longer take waits for you; Merge commit instead lands it with one (V67)', async ({
+test('a fast-forward main can no longer take waits for you; Merge Commit Instead lands it with one (V67)', async ({
   page,
 }) => {
   const { branch, tip } = await approvedWorkspace(page);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(branch)}`);
   const here = panel(page, branch);
-  await here.getByLabel('How it lands').selectOption('fast-forward');
-  await here.getByRole('button', { name: 'Merge into', exact: true }).click();
+  await (await howItMerges(page, branch)).getByLabel('How it lands').selectOption('fast-forward');
+  await here.getByRole('button', { name: 'Merge into main', exact: true }).click();
   const card = page.getByRole('region', { name: 'Merging' }).locator(`[data-merge="${branch}"]`);
   await expect(card).toContainText('Not checked', POLL);
 
@@ -2360,20 +2347,19 @@ test('a fast-forward main can no longer take waits for you; Merge commit instead
   await card.getByRole('link').click();
   const entry = page.getByRole('region', { name: `Merge of ${branch}` });
   await entry.getByRole('button', { name: 'Land', exact: true }).click();
-  await expect(entry.locator('.merge-row-state')).toHaveText(
-    `Cannot fast-forward: main has 1 commit ${branch} does not. Merge with a merge commit, or bring main into the branch and review it again`,
-    POLL,
-  );
-  await expect(entry.locator('.merge-label')).toHaveText('Needs you');
+  await expect(mergeWord(entry)).toHaveText('Cannot fast-forward', POLL);
+  await expect(entry.locator('.merge-capsule .sign-wait')).toBeVisible();
+  expect(await mergeSays(entry)).toContain(`main has 1 commit ${branch} does not.`);
   expect(git('rev-parse', 'main')).toBe(moved);
 
-  const instead = entry.getByRole('button', { name: 'Merge commit instead', exact: true });
-  await expect(instead).toHaveClass(/\bprimary\b/);
+  const instead = entry.getByRole('button', { name: 'Merge Commit Instead', exact: true });
+  await expect(instead).not.toHaveClass(/\bsecondary\b/);
   await instead.click();
-  await expect(entry.locator('.merge-row-state')).toHaveText(/^Merged, not checked/, POLL);
-  await expect(entry.locator('.merge-how')).toHaveCount(0);
+  await expect(mergeWord(entry)).toHaveText('Ready to land', POLL);
+  expect(await mergeSays(entry)).toContain('Merged, not checked');
+  await expect(entry.locator('.page-head')).not.toContainText('by fast-forward');
   await entry.getByRole('button', { name: 'Land', exact: true }).click();
-  await expect(entry.locator('.merge-row-state')).toHaveText(/^Landed: main is at/, POLL);
+  await expect(mergeWord(entry)).toHaveText('Landed', POLL);
   expect(git('log', '-1', '--format=%P', 'main')).toBe(`${moved} ${tip}`);
 });
 
@@ -2383,15 +2369,15 @@ test("a page's own read after Land never puts back what the stream already moved
   const { branch } = await approvedWorkspace(page);
   await page.goto(`${symbiote.url}?branch=${encodeURIComponent(branch)}`);
   const here = panel(page, branch);
-  await here.getByLabel('How it lands').selectOption('fast-forward');
-  await here.getByRole('button', { name: 'Merge into', exact: true }).click();
+  await (await howItMerges(page, branch)).getByLabel('How it lands').selectOption('fast-forward');
+  await here.getByRole('button', { name: 'Merge into main', exact: true }).click();
   const card = page.getByRole('region', { name: 'Merging' }).locator(`[data-merge="${branch}"]`);
   await expect(card).toContainText('Not checked', POLL);
   git('commit', '--allow-empty', '-qm', 'Main: moved');
   await card.getByRole('link').click();
   const entry = page.getByRole('region', { name: `Merge of ${branch}` });
-  const state = entry.locator('.merge-row-state');
-  const cannot = `Cannot fast-forward: main has 1 commit ${branch} does not. Merge with a merge commit, or bring main into the branch and review it again`;
+  const state = mergeWord(entry);
+  const cannot = 'Cannot fast-forward';
 
   // The page's own read after Land: answered while the merge is queued again, it arrives after
   // the stream said it cannot fast-forward (under load, its read of the workspaces was slow).
@@ -2414,5 +2400,5 @@ test("a page's own read after Land never puts back what the stream already moved
   // What the page did with it is done; the state the stream sent stays.
   await page.waitForTimeout(500);
   await expect(state).toHaveText(cannot, { timeout: 1_000 });
-  await expect(entry.locator('.merge-label')).toHaveText('Needs you');
+  await expect(entry.locator('.merge-capsule .sign-wait')).toBeVisible();
 });

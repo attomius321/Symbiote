@@ -10,6 +10,8 @@
   overflow: hidden;
   border-right: 1px solid var(--line-side);
   background: var(--side);
+  /* A drag over a list picks no words, as in a Mac's. */
+  user-select: none;
 }
 
 .sidenav-top {

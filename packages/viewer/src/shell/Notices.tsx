@@ -9,8 +9,8 @@ const SHOWN_MS = 6_000;
 
 /**
  * What Symbiote says after an action (V119, decision 1264; the status bar's line until then): a start,
- * a checkout, an agent that moved on. A notification at the top right, gone after 6 seconds; one
- * that says what failed, what to look at or what to copy stays until it is closed.
+ * a checkout, an agent that moved on. A notification at the top right, gone after 6 seconds or at a
+ * press on it; one that says what failed, what to look at or what to copy stays until it is closed.
  */
 export function Notices({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
   return (
@@ -44,6 +44,9 @@ function NoticeCard({ notice, onClose }: { notice: Notice; onClose: () => void }
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
+      onClick={(event) => {
+        if (!stays && !(event.target as Element).closest('a, button')) onClose();
+      }}
     >
       <Sign />
       <p className="notice-text" role={notice.error ? 'alert' : 'status'}>

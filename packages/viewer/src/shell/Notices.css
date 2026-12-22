@@ -1,7 +1,8 @@
-/* A notification (Notices.tsx): under the toolbar's right end, over the page. */
+/* A notification (Notices.tsx): at the right, over the page, under the toolbar and a pane's strip:
+   what stands on them, the terminals' "+", stays in reach. */
 .notices {
   position: fixed;
-  top: calc(var(--height-toolbar) + 10px);
+  top: calc(var(--height-toolbar) + var(--height-bar) + 8px);
   right: 12px;
   z-index: 40;
 }

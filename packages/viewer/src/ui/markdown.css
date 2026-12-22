@@ -1,5 +1,6 @@
 /* Markdown drawn as the page's own elements: an agent's report, a workspace's brief. */
 .markdown {
+  cursor: auto;
   white-space: normal;
 }
 

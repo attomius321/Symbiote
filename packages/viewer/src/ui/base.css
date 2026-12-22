@@ -464,7 +464,9 @@ body,
   margin: 0;
 }
 
+/* The arrow over the window, as a Mac's; the text beam over what is read and copied. */
 body {
+  cursor: default;
   background: var(--bg);
   color: var(--text);
   font: var(--size-body)/1.4 var(--sans);
@@ -534,6 +536,10 @@ strong {
 
 code {
   font-family: var(--mono);
+}
+
+pre {
+  cursor: auto;
 }
 
 /* Controls in the page's font: a browser's own is the system's (a font-matching miss, V29a). The
