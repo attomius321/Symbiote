@@ -121,6 +121,19 @@ test('opens a review on its files; a comment on a line of a note is recorded wit
   expect(verdicts()[0]).not.toHaveProperty('comments.0.symbol');
 });
 
+test('a comment on the last line in view opens whole, with its buttons (V119)', async ({
+  page,
+}) => {
+  // Seven of its 11 lines have room: the form of the seventh would open under the window's edge.
+  await page.setViewportSize({ width: 1440, height: 260 });
+  await page.goto(`${symbiote.url}review/agent/`);
+  await expect(diff(page).getByRole('row')).toHaveCount(11);
+  await diff(page).getByRole('row').nth(6).click();
+  await expect(page.getByRole('textbox', { name: 'Comment' })).toBeFocused();
+  for (const name of ['Cancel', 'Add Comment'])
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+});
+
 test("a comment in a function names it, and the Graph page shows it in the symbol's panel", async ({
   page,
 }) => {

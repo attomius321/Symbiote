@@ -237,6 +237,9 @@ function LineFindings({ findings }: { findings: readonly Finding[] }) {
 /** A severity as a tooltip's tone. */
 const TIP_TONES = { error: 'bad', warning: 'warn', info: 'info' } as const;
 
+/** A comment's form as it opens: under the last line in view, its buttons would be out of it. */
+const wholeInView = (form: HTMLElement | null) => form?.scrollIntoView({ block: 'nearest' });
+
 /**
  * One file's diff (V60; V119): its strip, its rows folded to the changes, edge to edge, the comments
  * under their lines and its findings on them.
@@ -449,7 +452,7 @@ export function FileView({
               );
             })}
             {here && writing && (
-              <div className="file-comment-form">
+              <div className="file-comment-form" ref={wholeInView}>
                 <textarea
                   id="comment-input"
                   className="comment-input"
