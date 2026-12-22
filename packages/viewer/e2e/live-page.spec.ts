@@ -395,6 +395,41 @@ test('the details: beside the canvas from 2,000 px, over it for a pick in a narr
   await expect(card).toHaveClass(/inspector/);
 });
 
+test('it fills the window: the canvas from the toolbar to the foot, the details beside it with no gap (V119)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const box = async (at: string) => (await page.locator(at).boundingBox())!;
+  for (const [width, height] of [
+    [2560, 1360],
+    [1440, 900],
+    [1100, 800],
+  ] as const) {
+    await open(page, 'hv13b-151724', width, height);
+    const [side, head, pane, stage] = [
+      await box('.sidenav:not([hidden])'),
+      await box('.live-head'),
+      await box('.live .pane'),
+      await box('.live-stage'),
+    ];
+    const details = width >= 2000 ? await box('.live .inspector') : null;
+    // No gap, no margin: each begins where the last ends.
+    expect(head).toMatchObject({ y: 0, height: 52 });
+    expect(Math.abs(head.x - (side.x + side.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(head.x + head.width - width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(pane.x - head.x)).toBeLessThanOrEqual(1);
+    expect(pane.y).toBe(52);
+    expect(pane.y + pane.height).toBe(height);
+    expect(stage).toEqual(pane);
+    const right = pane.x + pane.width;
+    if (details) {
+      expect(Math.abs(details.x - right)).toBeLessThanOrEqual(1);
+      expect(Math.abs(details.x + details.width - width)).toBeLessThanOrEqual(1);
+      expect(details.y + details.height).toBe(height);
+    } else expect(Math.abs(right - width)).toBeLessThanOrEqual(1);
+  }
+});
+
 test('light: each state drawn in the light theme’s tokens', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.addInitScript(() => localStorage.setItem('symbiote.viewer.theme', 'light'));
