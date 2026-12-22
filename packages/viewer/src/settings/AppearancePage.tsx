@@ -1,12 +1,14 @@
 // Settings' Appearance section (V51; V119, decision 1256): how Symbiote looks and where its parts
-// stand. The theme, the text size and Git's details are this browser's; the accent and the window's
-// buttons are this machine's, the same in every window of Symbiote's (`shell/appearance.ts`).
+// stand. The theme, the text size and Git's details are this browser's; the background, the accent and
+// the window's buttons are this machine's, the same in every window of Symbiote's
+// (`shell/appearance.ts`).
 import { useState } from 'react';
 import { ACCENTS, setAppearance, useAppearance, type Appearance } from '../shell/appearance.js';
 import { setTextSize, useTextSize, type TextSize } from '../shell/text-size.js';
 import { setTheme, useTheme, type Theme } from '../shell/theme.js';
 import { setDetailsPlace, useDetailsPlace, type DetailsPlace } from '../history/details.js';
 import { tip } from '../ui/tip.js';
+import { BackgroundPart } from './BackgroundPart.js';
 import {
   Choice,
   Column,
@@ -59,6 +61,9 @@ export function AppearancePage() {
       {refused && <SettingsAlert error>{refused}</SettingsAlert>}
       <Columns>
         <Column>
+          <BackgroundPart onChange={change} onRefused={setRefused} />
+        </Column>
+        <Column>
           <Group>
             <Row name="Theme" about="Auto follows the system" className="settings-themes">
               {THEMES.map((choice) => (
@@ -78,8 +83,6 @@ export function AppearancePage() {
               ))}
             </Row>
           </Group>
-        </Column>
-        <Column>
           <Group>
             <Row
               name="Accent colour"

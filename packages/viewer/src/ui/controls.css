@@ -285,6 +285,73 @@ input[type='checkbox'][role='switch']:checked::after {
   translate: 16px;
 }
 
+/* A slider as a Mac's: a thin track, filled up to its knob (`--at`, 0 to 1). */
+.slider {
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  background: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--primary) calc(9px + var(--at) * (100% - 18px)),
+    var(--fill-3) 0
+  );
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.3),
+    0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill-3);
+}
+
+.slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent-mark);
+  outline-offset: 1px;
+}
+
+.slider:disabled {
+  opacity: 0.45;
+}
+
 .hint {
   padding: 24px;
   color: var(--muted);

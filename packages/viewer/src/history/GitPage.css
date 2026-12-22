@@ -108,11 +108,10 @@
   }
 }
 
-/* The scrollbar takes 10 of the 18 px at its right, there or not. */
 .git-details-body {
   flex: 1;
   min-height: 0;
-  padding: 12px 8px 24px 18px;
+  padding: 12px calc(18px - var(--scrollbar)) 24px 18px;
   overflow: hidden auto;
   scrollbar-gutter: stable;
 }

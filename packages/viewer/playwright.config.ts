@@ -23,6 +23,11 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     // Every page writes as the page Symbiote opened (SC1): the harness's servers take this key.
     extraHTTPHeaders: { 'x-symbiote-key': E2E_PAGE_KEY },
-    launchOptions: existsSync(preinstalled) ? { executablePath: preinstalled } : {},
+    launchOptions: {
+      ...(existsSync(preinstalled) ? { executablePath: preinstalled } : {}),
+      // The scrollbars the app shows (V119): Playwright hides them, and a pane that scrolls was
+      // 10 px narrower for the person than for its spec.
+      ignoreDefaultArgs: ['--hide-scrollbars'],
+    },
   },
 });

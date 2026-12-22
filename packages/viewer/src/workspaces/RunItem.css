@@ -4,8 +4,9 @@
 .run-steps {
   flex: 1;
   min-height: 0;
-  padding: calc(var(--under-bar) + 20px) 26px 40px;
-  overflow: auto;
+  padding: calc(var(--under-bar) + 20px) calc(26px - var(--scrollbar)) 40px 26px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
   scroll-padding-top: var(--under-bar);
 }
 

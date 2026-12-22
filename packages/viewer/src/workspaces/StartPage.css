@@ -14,8 +14,9 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: calc(var(--under-bar) + 22px) 28px 28px;
+  padding: calc(var(--under-bar) + 22px) calc(28px - var(--scrollbar)) 28px 28px;
   overflow: hidden auto;
+  scrollbar-gutter: stable;
   scroll-padding-top: calc(var(--under-bar) + 22px);
 }
 
@@ -259,7 +260,7 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: calc(var(--under-bar) + 18px) 16px 30px;
+  padding: calc(var(--under-bar) + 18px) calc(16px - var(--scrollbar)) 30px 16px;
 }
 
 .start-run > .inspector-body > * {
@@ -452,6 +453,7 @@
   .start-page > .panes {
     flex-direction: column;
     overflow: hidden auto;
+    scrollbar-gutter: stable;
     background: var(--page);
   }
 
@@ -460,7 +462,7 @@
   }
 
   .start-form {
-    padding-inline: 16px;
+    padding-inline: 16px calc(16px - var(--scrollbar));
     overflow: visible;
   }
 

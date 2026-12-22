@@ -48,8 +48,7 @@
 
 /* ---- a section: its groups, in one column or two ---------------------------------------------- */
 
-/* It scrolls under the toolbar; the scrollbar's 10 px are part of its right inset, and show under the
-   pointer only. */
+/* It scrolls under the toolbar. */
 .settings-form {
   container: settings / inline-size;
   display: flex;
@@ -57,17 +56,14 @@
   flex-direction: column;
   gap: 20px;
   min-height: 0;
-  padding: calc(var(--under-bar) + 24px) 18px 40px 28px;
-  overflow: hidden scroll;
+  padding: calc(var(--under-bar) + 24px) calc(28px - var(--scrollbar)) 40px 28px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
   scroll-padding: calc(var(--under-bar) + 24px) 0 40px;
 }
 
 .settings-form::-webkit-scrollbar-track {
   margin-top: var(--under-bar);
-}
-
-.settings-form:not(:hover)::-webkit-scrollbar-thumb {
-  background-color: transparent;
 }
 
 .settings-form > * {
@@ -552,6 +548,120 @@ section.settings-prompt textarea {
 
 /* ---- the appearance --------------------------------------------------------------------------- */
 
+/* The backgrounds, over the whole of their row: each a picture with a small window over it, its sidebar
+   as clear as the glass is set. */
+.settings-form .wall-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+  padding-block: 10px 14px;
+}
+
+.wall-row > .group-words {
+  display: contents;
+}
+
+.settings-form .wall-row > .group-end {
+  grid-area: 1 / 2 / span 2;
+  max-width: none;
+}
+
+.wall-choices {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px 12px;
+  margin-top: 14px;
+}
+
+.wall-picture {
+  --side: rgb(20 24 31 / calc(0.36 + 0.56 * var(--g)));
+  --page: rgb(18 20 24 / calc(0.8 + 0.2 * var(--g)));
+  --words: rgb(255 255 255 / 0.28);
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--dark) center / cover;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+:root[data-theme='light'] .wall-picture {
+  --side: rgb(247 249 251 / calc(0.36 + 0.56 * var(--g)));
+  --page: rgb(255 255 255 / calc(0.8 + 0.2 * var(--g)));
+  --words: rgb(20 40 60 / 0.2);
+
+  background-image: var(--light);
+}
+
+.wall-window {
+  position: absolute;
+  inset: 20% 13% -1px;
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    0 3px 10px rgb(0 0 0 / 0.28);
+}
+
+.wall-window > i {
+  background: var(--side);
+}
+
+.wall-window > b {
+  position: relative;
+  background: var(--page);
+}
+
+.wall-window > b::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 54%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--primary);
+  box-shadow:
+    0 12px var(--words),
+    0 24px var(--words);
+}
+
+/* None: the solid window, on no picture. */
+.wall-picture.none {
+  --side: #323236;
+  --page: #1c1c1e;
+
+  background: #5a5a60;
+}
+
+:root[data-theme='light'] .wall-picture.none {
+  --side: #e6e6ea;
+  --page: #ffffff;
+
+  background: #c6c6cc;
+}
+
+.wall-row.dropping .wall-choices {
+  border-radius: 8px;
+  outline: 3px solid var(--accent-mark);
+  outline-offset: 6px;
+}
+
+.slider-ends {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 320px;
+  max-width: 100%;
+  font-size: var(--size-small);
+}
+
 /* The three themes as small pictures of the window, in their own colours whatever the theme is. */
 .settings-form .settings-themes {
   padding-block: 14px;
@@ -563,7 +673,7 @@ section.settings-prompt textarea {
   max-width: 100%;
 }
 
-.theme-choice {
+:is(.theme-choice, .wall-choice) {
   display: grid;
   flex: 1;
   gap: 8px;
@@ -624,12 +734,12 @@ section.settings-prompt textarea {
   background: linear-gradient(105deg, #ffffff 0 52%, #1c1c1e 52%);
 }
 
-.theme-choice[aria-pressed='true'] {
+:is(.theme-choice, .wall-choice)[aria-pressed='true'] {
   color: var(--text);
   font-weight: 500;
 }
 
-.theme-choice[aria-pressed='true'] > .theme-picture {
+:is(.theme-choice, .wall-choice)[aria-pressed='true'] > :is(.theme-picture, .wall-picture) {
   box-shadow: 0 0 0 3px var(--accent-mark);
 }
 

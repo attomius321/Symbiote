@@ -65,8 +65,9 @@
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: calc(var(--under-bar, 0px) + 20px) 28px 40px;
-  overflow: auto;
+  padding: calc(var(--under-bar, 0px) + 20px) calc(28px - var(--scrollbar)) 40px 28px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
   scroll-padding-top: var(--under-bar, 0px);
   list-style: none;
   interpolate-size: allow-keywords;
@@ -731,8 +732,8 @@ p.spine-text > code {
 
   .activity,
   .activity-scroll {
-    padding-right: 16px;
-    padding-left: 16px;
+    padding-right: calc(18px - var(--scrollbar));
+    padding-left: 18px;
   }
 }
 

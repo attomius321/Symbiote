@@ -62,6 +62,7 @@
   min-width: 0;
   padding-top: var(--under-bar);
   overflow: hidden auto;
+  scrollbar-gutter: stable;
   scroll-padding-top: var(--under-bar);
 }
 
@@ -90,12 +91,17 @@
   user-select: none;
 }
 
+/* A section: its words `--inset` from the pane's edges, and over each but the first a hairline as long. */
 .inspector-section {
-  padding: 12px 16px 14px;
+  --inset: var(--pad);
+
+  padding: 12px calc(var(--inset) - var(--scrollbar)) 14px var(--inset);
 }
 
 .inspector-section + .inspector-section {
-  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  background: linear-gradient(var(--line), var(--line)) var(--inset) 0 /
+    calc(100% - 2 * var(--inset) + var(--scrollbar)) 1px no-repeat;
 }
 
 /* A section's name, and what stands at its line's end. */

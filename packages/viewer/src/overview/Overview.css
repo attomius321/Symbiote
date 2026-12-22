@@ -8,7 +8,8 @@
 .hive-pane {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
   scroll-padding-top: var(--under-bar);
 }
 
@@ -19,7 +20,7 @@
 
 .inbox-pane {
   container-type: inline-size;
-  padding: calc(var(--under-bar) + 22px) 28px 40px;
+  padding: calc(var(--under-bar) + 22px) calc(28px - var(--scrollbar)) 40px 28px;
 }
 
 .inbox-pane > h2 {
@@ -309,7 +310,7 @@ a.side-name:hover {
 /* ---- Hive's work ----------------------------------------------------------------------------- */
 
 .hive-pane {
-  padding: calc(var(--under-bar) + 18px) 22px 40px;
+  padding: calc(var(--under-bar) + 18px) calc(22px - var(--scrollbar)) 40px 22px;
 }
 
 /* A workspace Hive stopped, called out with why (decision 857). */

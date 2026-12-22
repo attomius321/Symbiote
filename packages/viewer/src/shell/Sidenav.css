@@ -216,10 +216,6 @@
   scrollbar-gutter: stable;
 }
 
-:is(.sidenav-list, .page-sidebar-list):not(:hover)::-webkit-scrollbar-thumb {
-  background-color: transparent;
-}
-
 .sidenav-note {
   display: flex;
   align-items: center;

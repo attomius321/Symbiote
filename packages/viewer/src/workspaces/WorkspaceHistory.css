@@ -101,20 +101,27 @@
   flex: 1;
   min-height: 0;
   padding: 8px 0 26px;
-  overflow: auto;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
 }
 
 .history-changes > .inspector-section {
-  padding-right: 28px;
-  padding-left: 28px;
+  --inset: 28px;
 }
 
 /* A narrow pane: the sides its thread takes there (ActivityTab.css), for everything in it. */
 @container finished (width < 560px) {
-  .history-head,
-  .history-changes > .inspector-section,
+  .history-head {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .history-changes > .inspector-section {
+    --inset: 18px;
+  }
+
   .history-workspace > .workspace-brief {
-    padding-right: 16px;
-    padding-left: 16px;
+    padding-right: calc(18px - var(--scrollbar));
+    padding-left: 18px;
   }
 }
