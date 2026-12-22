@@ -296,7 +296,8 @@ export function SettingsPage({
         >
           <span className="list-name">{entry.name}</span>
           {entry.key === HIVE ? (
-            <span className="list-end" aria-hidden="true">
+            // On is Hive's red word here, as beside the project's name: the arrival lights it last.
+            <span className={`list-end${hive ? ' hive-word' : ''}`} aria-hidden="true">
               {hive ? 'On' : 'Off'}
             </span>
           ) : (

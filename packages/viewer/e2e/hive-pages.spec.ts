@@ -232,8 +232,8 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   setCheck(['pnpm check', 'pnpm test']);
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
   const editor = page.getByRole('region', { name: 'Hive mode' });
-  // Off: what Hive does, and the crimson Turn on Hive mode.
-  await expect(editor.getByRole('heading', { level: 2 })).toContainText('Off');
+  // Off: what Hive does, and the crimson Turn On Hive Mode.
+  await expect(editor.locator('.page-line')).toHaveText(/^Off for /);
   await expect(editor.getByRole('button', { name: 'Turn on Hive mode' })).toHaveClass(/\bhive\b/);
   const rows = (group: string) => editor.getByRole('group', { name: group });
   await expect(rows('Landing')).toContainText('Lands through');
@@ -243,11 +243,10 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   await expect(rows('Limits')).toContainText('Budget per workspace');
   await expect(rows('Running reviewer').getByRole('combobox')).toHaveCount(2);
 
-  // On: since when, the access it gives, Turn off Hive secondary with red words.
+  // On: since when, the access it gives, Turn Off Hive in red words.
   await post(page, '/api/hive', { on: true });
   await page.reload();
-  await expect(editor.getByRole('heading', { level: 2 })).toContainText('On');
-  await expect(editor).toContainText(/since \d+ \w+, \d\d:\d\d/);
+  await expect(editor.locator('.page-line')).toHaveText(/^On for .+ since \d+ \w+, \d\d:\d\d$/);
   await expect(editor).toContainText('Hive runs agents with full access to this machine.');
   await expect(editor.getByRole('button', { name: 'Turn off Hive' })).toHaveClass(/\bdanger\b/);
   await expect(rows('Landing')).toContainText('Rounds');
@@ -306,7 +305,7 @@ test('turning Hive on: the four steps, what it checks first; refused names the o
   await expect(question.getByRole('button', { name: 'Turn on Hive' })).toBeEnabled();
   await question.getByRole('button', { name: 'Cancel' }).click();
 
-  // A workspace in normal mode is open: named, and Turn on Hive is off.
+  // A workspace in normal mode is open: named, and Turn On Hive is off.
   await post(page, '/api/workspaces', {
     branch: 'feature/cart',
     kind: 'feature',
@@ -321,7 +320,7 @@ test('turning Hive on: the four steps, what it checks first; refused names the o
   await expect(question.getByRole('button', { name: 'Turn on Hive' })).toBeDisabled();
   await question.getByRole('button', { name: 'Cancel' }).click();
 
-  // No check set: Turn on Hive is off too.
+  // No check set: Turn On Hive is off too.
   await page.route('**/api/hive/state', (route) =>
     route.fulfill({ json: { on: false, normal: [], flight: [] } }),
   );
@@ -365,7 +364,8 @@ test('the arrival: 1.4 s of opacity, transform and one clip-path, ended by 1.54 
     timeout: 3_000,
   });
   await expect(question).toBeHidden();
-  await expect(page.locator('.sidenav-top .hive-pill')).toBeVisible();
+  // What lit last: in Settings, whose list stands where the project's name does, its own word (V119).
+  await expect(page.locator('.sidenav .hive-word')).toHaveText('On');
 
   // Reduced motion: off, then on again at once.
   await post(page, '/api/hive', { on: false });
@@ -481,7 +481,6 @@ test('the question is never drawn again once it folded: every 50 ms from 550 to 
     if (t >= 1550) {
       await expect(page.locator('html')).not.toHaveAttribute('data-hive-arriving');
       await expect(page.locator('.hq-backdrop')).toHaveCount(0);
-      await expect(page.locator('.sidenav .hive-mind-icon.becoming')).toBeVisible();
     }
     await holdStill(page);
     const gone = [
@@ -489,16 +488,10 @@ test('the question is never drawn again once it folded: every 50 ms from 550 to 
       ...(t >= 860 ? ['.hive-arrival-mind', '.hive-arrival-glow'] : []),
       ...(t >= 1180 ? ['.hive-arrival-ring'] : []),
     ];
-    // Alpha Ceph's own play (V86) in the sidenav from 1.54 s, not the arrival's: masked. So are the
-    // page's own fields under the question: beside the sidenav's 400 px (fix/small-fixes) two
-    // pictures of the still page differed on their borders, 6 to 12 pixels by 5 or 6 of 255.
+    // The page's own fields under the question masked: beside the sidenav's 400 px (fix/small-fixes)
+    // two pictures of the still page differed on their borders, 6 to 12 pixels by 5 or 6 of 255.
     const picture = () =>
-      page.screenshot({
-        mask: [
-          page.locator('.sidenav .hive-mind-icon'),
-          page.locator('.shell-main :is(input, select)'),
-        ],
-      });
+      page.screenshot({ mask: [page.locator('.shell-main :is(input, select)')] });
     const shown = await picture();
     const style = await page.addStyleTag({
       content: `${gone.join(', ')} { visibility: hidden !important; }`,
