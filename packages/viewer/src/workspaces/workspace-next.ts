@@ -202,7 +202,7 @@ export function workspaceNext(
   const since = review?.refs.find((r) => r.name === workspace.branch)?.since ?? 0;
   if (since > 0) return toReview(`${plural(since, 'commit')} since your review: review again`);
   const verdict = review?.verdict?.head === workspace.tip ? review.verdict : undefined;
-  if (verdict?.event === 'approve') return toReview('Approved: ask your agent to merge it');
+  if (verdict?.event === 'approve') return toReview('Approved: not merged yet');
   if (verdict?.event === 'request-changes') {
     return toReview('Changes requested: send them to the agent');
   }

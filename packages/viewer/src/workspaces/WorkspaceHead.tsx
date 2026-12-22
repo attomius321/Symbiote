@@ -2,8 +2,8 @@
 // its branch and where it started; what goes on, in the middle; its views, its tools, the one next
 // step, and what hides its inspector.
 import type { ReactNode } from 'react';
-import type { ReviewMark } from '../history/branchReviews.js';
-import { EditorIcon, SplitIcon } from '../ui/icons.js';
+import { useCommands } from '../ui/commands.js';
+import { AgentIcon, EditorIcon, ReviewIcon, SplitIcon } from '../ui/icons.js';
 import { InspectorButton, type InspectorState } from '../ui/Inspector.js';
 import { Loading } from '../ui/Loading.js';
 import { MoreActions, type MenuAction } from '../ui/MoreActions.js';
@@ -38,7 +38,7 @@ function IssueLink({ number }: { number: number }) {
 
 export function WorkspaceHead({
   row,
-  mark,
+  approved,
   back,
   activity,
   views,
@@ -50,7 +50,8 @@ export function WorkspaceHead({
   inspector,
   busy,
   cleaning,
-  restartable,
+  startable,
+  reviewable,
   hiveLands,
   onStart,
   onReview,
@@ -58,7 +59,8 @@ export function WorkspaceHead({
   onCleanUp,
 }: {
   row: WorkspaceRow;
-  mark: ReviewMark | undefined;
+  /** Its tip is approved: Merge is the next step, not Review. */
+  approved: boolean;
   /** The way back to the page it was opened from (Live's, V112d). */
   back: { label: string; href: string } | undefined;
   /** What goes on, in the middle. */
@@ -75,7 +77,10 @@ export function WorkspaceHead({
   busy: boolean;
   /** Being cleaned up. */
   cleaning: boolean;
-  restartable: boolean;
+  /** Its agent does not run and can start again. */
+  startable: boolean;
+  /** It has commits the person can review. */
+  reviewable: boolean;
   /** Hive lands it (HV4, decision 774): no Merge, no Review. */
   hiveLands: boolean;
   onStart: () => void;
@@ -85,9 +90,25 @@ export function WorkspaceHead({
 }) {
   const { workspace } = row;
   const merged = mergedForCard(workspace);
-  const reviewable = !hiveLands && workspace.ahead > 0 && workspace.tip !== null;
-  // One filled button: Review until its tip is approved, then Merge.
-  const approved = mark?.tone === 'approved';
+  // Merged, both are in its ⋯ menu: Clean Up has the toolbar to itself.
+  const start = startable && !merged;
+  const review = reviewable && !merged;
+  useCommands('page', [
+    ...(review
+      ? [
+          {
+            label: 'Review',
+            findAs: 'Review This Workspace',
+            icon: ReviewIcon,
+            disabled: busy,
+            onSelect: onReview,
+          },
+        ]
+      : []),
+    ...(start
+      ? [{ label: 'Start the Agent', icon: AgentIcon, disabled: busy, onSelect: onStart }]
+      : []),
+  ]);
   return (
     <PageHead
       className="workspace-top"
@@ -95,7 +116,7 @@ export function WorkspaceHead({
       title={<span {...tip(briefTip(workspace.brief))}>{workspaceName(workspace)}</span>}
       line={
         <>
-          <WorkspaceBranch row={row} mark={mark} />
+          <WorkspaceBranch row={row} />
           {workspace.from && <>, from {workspace.from}</>}
           {workspace.issue && (
             <>
@@ -140,7 +161,7 @@ export function WorkspaceHead({
             )}
             <MoreActions actions={menu} />
           </span>
-          {restartable && workspace.worktree.exists && (
+          {start && (
             <button type="button" className="button secondary" disabled={busy} onClick={onStart}>
               Start the Agent
             </button>
@@ -149,10 +170,10 @@ export function WorkspaceHead({
           {workspace.ahead > 0 && !merged && !hiveLands && (
             <MergeButton branch={workspace.branch} primary={approved} />
           )}
-          {reviewable && (
+          {review && (
             <button
               type="button"
-              className={merged || approved ? 'button secondary' : 'button'}
+              className={approved ? 'button secondary' : 'button'}
               disabled={busy}
               onClick={onReview}
             >

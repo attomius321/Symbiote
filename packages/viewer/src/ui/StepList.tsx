@@ -2,6 +2,7 @@
 // line's end when it was done or what it waits on.
 import type { ReactNode } from 'react';
 import { DoneIcon, FailedIcon, IdleIcon, NowIcon, PausedIcon, SpinIcon } from './icons.js';
+import { tip } from './tip.js';
 
 export type StepState = 'done' | 'now' | 'held' | 'you' | 'todo' | 'bad';
 
@@ -27,18 +28,23 @@ export function StepList({
   steps,
   label,
 }: {
-  steps: readonly { name: string; state: StepState; end?: ReactNode }[];
+  /** `more` says what the end's words leave out, in its tooltip. */
+  steps: readonly { name: string; state: StepState; end?: ReactNode; more?: string }[];
   label: string;
 }) {
   return (
     <ol className="step-list" aria-label={label}>
-      {steps.map(({ name, state, end }) => {
+      {steps.map(({ name, state, end, more }) => {
         const Sign = SIGNS[state];
         return (
           <li key={name} className={`is-${state}`} aria-label={`${name}, ${STATE_WORDS[state]}`}>
             <Sign />
             <span className="step-name">{name}</span>
-            {end !== undefined && <span className="step-end">{end}</span>}
+            {end !== undefined && (
+              <span className="step-end" {...tip(more)}>
+                {end}
+              </span>
+            )}
           </li>
         );
       })}

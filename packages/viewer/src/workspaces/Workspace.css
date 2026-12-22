@@ -341,6 +341,13 @@
   display: none;
 }
 
+/* One line in a narrow window too: a field grows with what is in it, its hint among it. */
+.reply > textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .reply > textarea {
   flex: 1;
   field-sizing: content;

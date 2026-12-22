@@ -603,9 +603,7 @@ describe('workspaceNext', () => {
     expect(next(done, { verdict: verdict('comment') }).text).toBe(
       'Commented: send it to the agent',
     );
-    expect(next(done, { verdict: verdict('approve') }).text).toBe(
-      'Approved: ask your agent to merge it',
-    );
+    expect(next(done, { verdict: verdict('approve') }).text).toBe('Approved: not merged yet');
     expect(
       next(done, {
         verdict: verdict('request-changes', 'c'.repeat(40)),
@@ -1020,7 +1018,7 @@ describe('workspaceNext for a workspace Hive drives (HV2)', () => {
       tone: 'ready',
     });
     expect(next({ ...ready, hive: checked }, { verdict: verdict('approve') }).text).toBe(
-      'Approved: ask your agent to merge it',
+      'Approved: not merged yet',
     );
     expect(
       next({

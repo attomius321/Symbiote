@@ -349,9 +349,12 @@ function WorkspacePanel({
     else showShell(shellNumber);
   });
   const live = agent.state === 'working' || agent.state === 'needs-you';
-  const restartable =
+  const startable =
+    workspace.worktree.exists &&
     agent.kind !== undefined &&
     ['not-started', 'failed', 'stopped', 'not-running'].includes(agent.state);
+  // Hive lands its own (HV4, decision 774): no Merge and no Review while it drives it.
+  const reviewable = !hiveDrives && workspace.ahead > 0 && workspace.tip !== null;
   // A plan that waits (decision 833): Approve Plan and Send under it, while its turn ended.
   const planWaits = agent.state === 'plan-ready' && !agent.interrupted;
 
@@ -391,6 +394,7 @@ function WorkspacePanel({
   ];
   const entries = thread?.entries ?? [];
   const { merge } = mergeOf(merges?.merges ?? [], branch);
+  const approval = mark?.tone === 'approved' ? mark.title : undefined;
   const steps =
     hiveDrives && workspace.hive
       ? hiveSteps(workspace.hive)
@@ -426,6 +430,8 @@ function WorkspacePanel({
       exportFrom,
       talk: talk ? { command: talk, why: [talk, talkWhy].filter(Boolean).join('\n') } : null,
       live,
+      startable,
+      reviewable,
       merged: mergedForCard(workspace),
     },
     {
@@ -441,6 +447,8 @@ function WorkspacePanel({
       copyThread: () => actions.copyThread(`${exportFrom}&format=markdown`),
       talk: () => talk && actions.copyTalk(talk),
       copyPrompt: actions.copyPrompt,
+      review: actions.review,
+      start: actions.start,
       stop: actions.stop,
       cleanUp: () => setConfirming('clean'),
     },
@@ -453,7 +461,7 @@ function WorkspacePanel({
     >
       <WorkspaceHead
         row={row}
-        mark={mark}
+        approved={approval !== undefined}
         back={fromLiveHere ? { label: 'Back to Live', href: hrefOf({ page: 'live' }) } : undefined}
         activity={
           <AgentCapsule
@@ -482,7 +490,8 @@ function WorkspacePanel({
         inspector={focus ? null : inspector}
         busy={busy}
         cleaning={cleaning}
-        restartable={restartable}
+        startable={startable}
+        reviewable={reviewable}
         hiveLands={hiveDrives}
         onStart={actions.start}
         onReview={actions.review}
@@ -600,6 +609,7 @@ function WorkspacePanel({
             entries={entries}
             changes={changes}
             planWaits={planWaits}
+            approval={approval}
             shells={shells ?? []}
             nucleus={nucleusName}
             onPicked={() => setPicks((n) => n + 1)}

@@ -9,6 +9,15 @@
   min-width: 150px;
 }
 
+/* A state that stands, with no clock, needs only its words: what it has to spare goes to the line under
+   the page's name first. What runs keeps its width, as its words change every few seconds. */
+@container page (min-width: 861px) {
+  .capsule-box:not(:has(.capsule-at)) {
+    flex: 1 100000 max-content;
+    max-width: 380px;
+  }
+}
+
 /* Between the page's title and its commands. */
 .page-title + :is(.capsule-box, .asks) {
   margin-right: auto;

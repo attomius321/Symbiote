@@ -9,6 +9,7 @@ import {
   EditorIcon,
   ExpandIcon,
   ImageIcon,
+  ReviewIcon,
   SplitIcon,
   StopIcon,
   TerminalIcon,
@@ -38,6 +39,10 @@ export interface MenuState {
   talk: { command: string; why: string } | null;
   /** Its agent works or waits: it can be stopped. */
   live: boolean;
+  /** Its agent does not run and can start again. */
+  startable: boolean;
+  /** It has commits the person can review. */
+  reviewable: boolean;
   merged: boolean;
 }
 
@@ -51,6 +56,8 @@ export interface MenuActions {
   copyThread: () => void;
   talk: () => void;
   copyPrompt: () => void;
+  review: () => void;
+  start: () => void;
   stop: () => void;
   cleanUp: () => void;
 }
@@ -122,6 +129,21 @@ export function workspaceMenu(state: MenuState, on: MenuActions): (MenuAction | 
     },
     { label: 'Copy Thread as Markdown', icon: CopyIcon, onSelect: on.copyThread },
     null,
+    // Merged, neither is what comes next: Clean Up has the toolbar to itself.
+    ...(state.merged && state.reviewable
+      ? [
+          {
+            label: 'Review',
+            findAs: 'Review This Workspace',
+            icon: ReviewIcon,
+            disabled: busy,
+            onSelect: on.review,
+          },
+        ]
+      : []),
+    ...(state.merged && state.startable
+      ? [{ label: 'Start the Agent', icon: AgentIcon, disabled: busy, onSelect: on.start }]
+      : []),
     ...(state.worktree
       ? [{ label: 'Open in VS Code', icon: EditorIcon, disabled: busy, onSelect: on.openInCode }]
       : []),

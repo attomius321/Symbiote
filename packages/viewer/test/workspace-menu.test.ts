@@ -14,6 +14,8 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
   exportFrom: '/api/workspaces/activity/export?branch=b',
   talk: null,
   live: true,
+  startable: false,
+  reviewable: false,
   merged: false,
   ...over,
 });
@@ -27,6 +29,8 @@ const on = {
   copyThread: vi.fn(),
   talk: vi.fn(),
   copyPrompt: vi.fn(),
+  review: vi.fn(),
+  start: vi.fn(),
   stop: vi.fn(),
   cleanUp: vi.fn(),
 };
@@ -77,8 +81,20 @@ describe('workspaceMenu', () => {
     expect(shown.at(-1)).toMatchObject({ danger: true });
   });
 
-  it('merged: Clean Up is on the toolbar, not here', () => {
-    expect(labels({ live: false, merged: true })).not.toContain('Clean Up…');
+  it('merged: Clean Up is on the toolbar, and what is rare then is here', () => {
+    const shown = labels({ live: false, merged: true, startable: true, reviewable: true });
+    expect(shown).not.toContain('Clean Up…');
+    expect(shown.slice(shown.indexOf('Copy Thread as Markdown') + 1)).toEqual([
+      '—',
+      'Review',
+      'Start the Agent',
+      'Open in VS Code',
+      'Copy the Prompt',
+    ]);
+    // Until then each is a button of the toolbar's.
+    const open = labels({ live: false, startable: true, reviewable: true });
+    expect(open).not.toContain('Review');
+    expect(open).not.toContain('Start the Agent');
   });
 
   it('says what is on, waits while something is done to it, and no ninth shell', () => {

@@ -1,8 +1,7 @@
 // What a workspace's toolbar and its row in the sidebar say of its branch: whether it merges (V17), and
-// its name with its review's mark.
+// its name.
 import { useEffect, useState } from 'react';
 import type { BranchMerge, WorkspaceSummary } from '@symbiote/core';
-import { reviewTip, type ReviewMark } from '../history/branchReviews.js';
 import { GIT_PAGE } from '../shell/pages.js';
 import type { WorkspaceRow } from './workspace-groups.js';
 import { mergedForCard } from './workspace-next.js';
@@ -41,33 +40,17 @@ export function useMergeCheck(workspace: WorkspaceSummary, read = true): BranchM
   return wanted ? merge : null;
 }
 
-/** A workspace's branch (a link to its commits) and its review's mark. */
-export function WorkspaceBranch({
-  row: { workspace },
-  mark,
-}: {
-  row: WorkspaceRow;
-  mark?: ReviewMark | undefined;
-}) {
+/** A workspace's branch, a link to its commits. */
+export function WorkspaceBranch({ row: { workspace } }: { row: WorkspaceRow }) {
   const { branch } = workspace;
+  if (workspace.tip === null) return <span className="ref-branch">{branch}</span>;
   return (
-    <>
-      {workspace.tip === null ? (
-        <span className="ref-branch">{branch}</span>
-      ) : (
-        <a
-          className="ref-branch"
-          href={`${GIT_PAGE}?branch=${encodeURIComponent(branch)}`}
-          {...tip(`${branch}\nIts commits in Git`, { side: 'bottom' })}
-        >
-          {branch}
-        </a>
-      )}
-      {mark && (
-        <span className={`ref-review ref-review-${mark.tone}`} {...reviewTip(mark)}>
-          {mark.mark}
-        </span>
-      )}
-    </>
+    <a
+      className="ref-branch"
+      href={`${GIT_PAGE}?branch=${encodeURIComponent(branch)}`}
+      {...tip(`${branch}\nIts commits in Git`, { side: 'bottom' })}
+    >
+      {branch}
+    </a>
   );
 }

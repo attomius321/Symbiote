@@ -180,7 +180,7 @@ describe('normalSteps (V89, decision 824)', () => {
         },
       }),
     });
-    expect(approved).toMatchObject({ at: 2, mark: 'you', word: 'Merge', detail: 'approved' });
+    expect(approved).toMatchObject({ at: 2, mark: 'you', word: 'Merge', detail: 'your turn' });
     const entry = (state: MergeEntry['state']): MergeEntry =>
       ({
         id: 'm1',
@@ -339,7 +339,20 @@ describe('progressRows (V119: Progress in the inspector; the pipeline card until
     );
     expect(merged.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done']);
     expect(merged[2]?.end).toBe('3 commits');
-    expect(merged[3]?.end).toBe('Approved');
+    expect(merged[3]).toEqual({ name: 'Review', state: 'done', end: 'Approved' });
+  });
+
+  it('keeps who approved it, where the words at the end leave it out', () => {
+    const merging = (approval: string) =>
+      progressRows(model({ at: 4, word: 'Merge', detail: 'your turn' }), {
+        ...ctx,
+        approval,
+      }).slice(3);
+    expect(merging('Approved through Nucleus')).toEqual([
+      { name: 'Review', state: 'done', end: 'Approved', more: 'Approved through Nucleus' },
+      { name: 'Merge into main', state: 'you', end: 'Your turn' },
+    ]);
+    expect(merging('Approved')[0]).toEqual({ name: 'Review', state: 'done', end: 'Approved' });
   });
 
   it("Hive's: Write, Check, Review, Land; a stop failed where it stopped", () => {

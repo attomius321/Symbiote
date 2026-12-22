@@ -61,7 +61,7 @@ export function planTimes(entries: readonly ThreadEntry[]): {
 
 /** What the review's state says, as the sidenav words it (`workspaceNext`), for the Review step. */
 const REVIEWS: [prefix: string, step: 'Review' | 'Merge', detail: string][] = [
-  ['Approved', 'Merge', 'approved'],
+  ['Approved', 'Merge', 'your turn'],
   ['Changes requested', 'Review', 'changes requested'],
   ['Commented', 'Review', 'commented'],
   ['Review in progress', 'Review', 'in progress'],
@@ -205,6 +205,8 @@ export interface ProgressRow {
   state: 'done' | 'now' | 'held' | 'you' | 'todo' | 'bad';
   /** When it was done, how much of it there is, or what it waits on. */
   end?: string;
+  /** What those words leave out, in a tooltip. */
+  more?: string;
 }
 
 /** What a row's end is made of. */
@@ -215,6 +217,8 @@ export interface ProgressContext {
   /** When the plan was reported and answered, as the page writes a time. */
   planned?: string | undefined;
   answered?: string | undefined;
+  /** Its approval in full: "Approved through Nucleus". */
+  approval?: string | undefined;
 }
 
 const DONE_WORDS: Record<string, (c: ProgressContext) => string | undefined> = {
@@ -241,12 +245,14 @@ export const sentence = (words: string): string =>
 export function progressRows(model: StepsModel, ctx: ProgressContext): ProgressRow[] {
   return model.steps.map((step, i) => {
     const name = stepName(step, ctx.into);
-    const row = (state: ProgressRow['state'], end?: string): ProgressRow => ({
+    const row = (state: ProgressRow['state'], end?: string, more?: string): ProgressRow => ({
       name,
       state,
       ...(end ? { end } : {}),
+      ...(more && more !== end ? { more } : {}),
     });
-    if (i < model.at) return row('done', DONE_WORDS[step]?.(ctx));
+    if (i < model.at)
+      return row('done', DONE_WORDS[step]?.(ctx), step === 'Review' ? ctx.approval : undefined);
     if (i > model.at) return row('todo');
     return row(model.mark, sentence(model.detail));
   });

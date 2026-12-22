@@ -89,6 +89,7 @@ export function WorkspaceInspector({
   entries,
   changes,
   planWaits,
+  approval,
   shells,
   nucleus,
   onPicked,
@@ -105,6 +106,8 @@ export function WorkspaceInspector({
   changes: WorkspaceChanges | string | null;
   /** A plan waits for the person's OK. */
   planWaits: boolean;
+  /** The approval of its tip in full: who gave it, where it merged. */
+  approval: string | undefined;
   shells: readonly WorkspaceShell[];
   nucleus: string;
   /** What it is reviewed against was picked: the changes are read again. */
@@ -123,6 +126,7 @@ export function WorkspaceInspector({
         commits: workspace.ahead,
         planned: times.planned && listTime(times.planned, Date.now()),
         answered: times.answered && listTime(times.answered, Date.now()),
+        approval,
       });
   return (
     <Inspector state={state} label="Inspector" className="workspace-inspector">

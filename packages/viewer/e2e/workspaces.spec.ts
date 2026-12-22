@@ -1099,15 +1099,14 @@ test('Clean up: once merged, its sessions, worktree and branch go, and so does t
   git('merge', '--quiet', '--ff-only', branch);
   await page.reload();
   await expect(workspaceRow(page, branch)).toContainText('Merged', POLL);
-  // V55: in the head, no longer under ⋯; Review a plain one beside it. V88 (decision 819): a
-  // destructive action, a secondary with red words, not the primary.
+  // V55: in the head, no longer under ⋯. V88 (decision 819): a destructive action, a secondary with
+  // red words, not the primary. V119: alone there; Review is under ⋯ then.
   const head = panel(page, branch).locator('.page-head');
   const cleanUp = head.getByRole('button', { name: 'Clean Up', exact: true });
   await expect(cleanUp).toHaveClass(/\bdanger\b/);
-  await expect(head.getByRole('button', { name: 'Review', exact: true })).toHaveClass(
-    /\bsecondary\b/,
-  );
+  await expect(head.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
   await panel(page, branch).getByRole('button', { name: 'More actions' }).click();
+  await expect(panel(page, branch).getByRole('menuitem', { name: 'Review' })).toBeVisible();
   await expect(panel(page, branch).getByRole('menuitem', { name: /^Clean Up/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await cleanUp.click();
@@ -1334,7 +1333,7 @@ test("Clean Up from a workspace's head: Cleaning Up…, and its card disabled un
   const head = panel(page, half).locator('.page-head');
   await head.getByRole('button', { name: 'Clean Up', exact: true }).click();
   await expect(head.getByRole('button', { name: 'Cleaning Up…' })).toBeDisabled();
-  await expect(head.getByRole('button', { name: 'Review', exact: true })).toBeDisabled();
+  await expect(head.getByRole('button', { name: 'Open in VS Code' })).toBeDisabled();
   const card = workspaceRow(page, half);
   await expect(card).toHaveAttribute('aria-disabled', 'true');
   await expect(card).toContainText('Cleaning up, its worktree and its branch');
