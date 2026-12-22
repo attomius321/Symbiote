@@ -25,6 +25,15 @@ const POLL = { timeout: 15_000 };
 /** The page's targets that fail 2.5.8, said per page (`expect.soft`: every page in one run). */
 async function expectTargets(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
+  // What opens over the page unfolds from 96 % of its size (V119): measured once it is open.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   const failing = crowded(await page.evaluate(collectTargets));
   expect.soft(failing, `${name}: targets under 24 px and too near another`).toEqual([]);
 }
@@ -65,7 +74,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await visit(page, 'Skills', 'skills', '.skills-list');
     await visit(page, 'the Monitor', 'monitor', '.monitor-side');
     await visit(page, 'Issues', 'issues', '.issues-problem');
-    await visit(page, 'Live', 'live', '.normal-live .live-flow');
+    await visit(page, 'Live', 'live', '.page.live .live-flow');
     await visit(page, 'History', 'workspace-history', '.history-none');
     await visit(page, 'Settings', 'settings', '.settings-list');
     await page
@@ -130,7 +139,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await serveMoment(page, moment('hv13b-151724'));
     await visit(page, 'Live', 'live', '.live-flow .live-group');
     await page.keyboard.press('j');
-    await expect(page.locator('.live-details[data-floating]')).toBeVisible(POLL);
+    await expect(page.locator('.live-over')).toBeVisible(POLL);
     await expectTargets(page, 'Live, a group picked');
   });
 }
@@ -150,9 +159,9 @@ for (const size of ['default', 'compact', 'large'] as const) {
     }, size);
     await page.setViewportSize({ width: 1440, height: 900 });
     await serveNormalMoment(page, normalMoment('merge'));
-    await visit(page, 'Live', 'live', '.normal-live .live-flow .live-group');
+    await visit(page, 'Live', 'live', '.page.live .live-flow .live-group');
     await page.keyboard.press('j');
-    await expect(page.locator('.normal-live-details[data-floating]')).toBeVisible(POLL);
+    await expect(page.locator('.live-over')).toBeVisible(POLL);
     await expectTargets(page, "Normal mode's Live, a group picked");
   });
 }
