@@ -2,7 +2,7 @@
 // 1135): a small row — its mark, its words, how long, its time — opening to all of it, the command
 // whole and decoded; never Claude Code's raw summary as the line.
 import { createContext, useContext, useState, type MouseEvent, type ReactNode } from 'react';
-import { AgentIcon, BellIcon, CheckIcon, CloseIcon, StoppedIcon } from '../../ui/icons.js';
+import { AgentIcon, BellIcon, DoneIcon, FailedIcon, StoppedIcon } from '../../ui/icons.js';
 import { markdownNodes, useMarkdown } from '../../ui/markdown.js';
 import { tip } from '../../ui/tip.js';
 import { longDate } from '../../history/commits.js';
@@ -16,7 +16,7 @@ export const CallsContext = createContext<ReadonlyMap<string, ToolCall>>(new Map
 
 type PromptEvent = Extract<ActivityEvent, { kind: 'prompt' }>;
 
-const MARKS = { ok: CheckIcon, failed: CloseIcon, stopped: StoppedIcon } as const;
+const MARKS = { ok: DoneIcon, failed: FailedIcon, stopped: StoppedIcon } as const;
 
 const WHAT: Record<string, string> = {
   command: 'background task ended',
@@ -78,7 +78,7 @@ function TaskEndRow({ event }: { event: PromptEvent }) {
       className={`task-end${end ? ` task-${end}` : ''}`}
       line={
         <>
-          <span className="activity-event-icon task-mark">
+          <span className="activity-event-icon">
             <Mark />
           </span>
           <span className="activity-event-words">
@@ -87,7 +87,7 @@ function TaskEndRow({ event }: { event: PromptEvent }) {
           </span>
           <span className="task-what">{WHAT[task.what]}</span>
           {task.exit !== undefined && task.exit !== 0 && (
-            <span className="badge badge-error activity-exit">exit {task.exit}</span>
+            <span className="activity-exit tone-error">exit {task.exit}</span>
           )}
           {took !== undefined && <span className="activity-event-took">{durationText(took)}</span>}
           {event.at && (
@@ -145,7 +145,7 @@ function HandBackRow({ event }: { event: PromptEvent }) {
       className="task-end hand-back"
       line={
         <>
-          <span className="activity-event-icon task-mark">
+          <span className="activity-event-icon">
             <AgentIcon />
           </span>
           <span className="activity-event-words">
@@ -161,7 +161,7 @@ function HandBackRow({ event }: { event: PromptEvent }) {
     >
       {() =>
         lexer ? (
-          <div className="activity-detail markdown">{markdownNodes(lexer(text))}</div>
+          <div className="activity-detail markdown doc">{markdownNodes(lexer(text))}</div>
         ) : (
           <div className="activity-detail plain">{text}</div>
         )

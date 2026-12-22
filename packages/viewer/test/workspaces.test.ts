@@ -32,6 +32,7 @@ import {
   mergedForCard,
   workspaceNext,
 } from '../src/workspaces/workspace-next.js';
+import { timeOfDay } from '../src/ui/clock-words.js';
 import { branchProblem, proposeBranch, startedNotice } from '../src/workspaces/start-branch.js';
 import {
   effortChoices,
@@ -297,7 +298,7 @@ describe('runsOnWords (V83)', () => {
     ...over,
   });
   const at = '2026-10-31T09:42:00.000Z';
-  const clock = new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const clock = timeOfDay(at);
   const opus = { model: 'claude-opus-5-5', effort: 'xhigh', at };
 
   it('says what it runs on, read from its session, and as of when', () => {

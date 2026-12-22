@@ -17,18 +17,11 @@ export function textSizeOf(stored: string | null | undefined): TextSize {
   return stored === 'compact' || stored === 'large' ? stored : 'default';
 }
 
-/** Marks <html> for `size`: `data-text-size`, absent for the default (`ui/base.css`). */
-function mark(size: TextSize): void {
-  const root = document.documentElement;
-  if (size === 'default') delete root.dataset.textSize;
-  else root.dataset.textSize = size;
-}
-
 const listeners = new Set<() => void>();
 
 /** Shows `size` now and keeps it for this browser's next pages. */
 export function setTextSize(size: TextSize): void {
-  mark(size);
+  window.symbioteLook?.showTextSize(size);
   writeStored(TEXT_SIZE_KEY, size);
   for (const listener of listeners) listener();
 }
@@ -38,13 +31,16 @@ function subscribe(listener: () => void): () => void {
   // Chosen in another tab: followed here.
   const onStorage = (event: StorageEvent) => {
     if (event.key !== TEXT_SIZE_KEY) return;
-    mark(textSizeOf(event.newValue));
+    window.symbioteLook?.showTextSize(textSizeOf(event.newValue));
     listener();
   };
   window.addEventListener('storage', onStorage);
+  // In the projects window's frame: chosen there, or in another of its frames.
+  window.addEventListener('symbiote-look', listener);
   return () => {
     listeners.delete(listener);
     window.removeEventListener('storage', onStorage);
+    window.removeEventListener('symbiote-look', listener);
   };
 }
 

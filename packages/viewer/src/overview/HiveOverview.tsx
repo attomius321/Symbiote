@@ -53,7 +53,7 @@ import {
   type FlightRow,
   type StoppedRow,
 } from './hive-overview.js';
-import { Since } from '../workspaces/HeadSteps.js';
+import { Since } from '../workspaces/Since.js';
 import { Empty, Feed, OverviewCard } from './parts.js';
 import { useDay } from './useDay.js';
 import { dollars, medianFigure, resetsWords, windowName } from './words.js';

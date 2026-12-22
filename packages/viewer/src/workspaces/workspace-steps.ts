@@ -40,11 +40,23 @@ const NOT_AN_ANSWER = new Set(['start', 'task', 'subagent']);
  * terminal or Approve plan. Until then the agent plans.
  */
 export function planAnswered(entries: readonly ThreadEntry[]): boolean {
+  return planTimes(entries).answered !== undefined;
+}
+
+/**
+ * When the plan was reported and when the person's answer went (plan first): Progress says both.
+ */
+export function planTimes(entries: readonly ThreadEntry[]): {
+  planned?: string;
+  answered?: string;
+} {
   const report = entries.findIndex((entry) => entry.kind === 'report');
-  if (report < 0) return false;
-  return entries
+  const planned = entries[report]?.at;
+  if (planned === undefined) return {};
+  const answer = entries
     .slice(report + 1)
-    .some((entry) => entry.kind === 'prompt' && !NOT_AN_ANSWER.has(entry.from ?? 'person'));
+    .find((entry) => entry.kind === 'prompt' && !NOT_AN_ANSWER.has(entry.from ?? 'person'));
+  return { planned, ...(answer ? { answered: answer.at } : {}) };
 }
 
 /** What the review's state says, as the sidenav words it (`workspaceNext`), for the Review step. */
@@ -129,7 +141,7 @@ export function normalSteps({
     const known = REVIEWS.find(([prefix]) => next.text.startsWith(prefix));
     if (known) return at(known[1], 'you', 'you', known[2]);
     if (next.text.includes('since your review')) return at('Review', 'you', 'you', 'review again');
-    return at('Review', 'you', 'you', 'yours');
+    return at('Review', 'you', 'you', 'your turn');
   }
   return at(working, 'you', 'you', agent.state === 'stopped' ? 'stopped' : 'not running');
 }
@@ -187,46 +199,55 @@ export function agentDot(agent: WorkspaceAgentState): 'you' | 'run' | null {
   return agent.state === 'working' ? 'run' : null;
 }
 
-/** A step of the pipeline card (V93, decision 884): its state and its words. */
-export interface PipelineStepWords {
+/** A step in the inspector's Progress (V119): its sign's state and, at its end, a few words. */
+export interface ProgressRow {
   name: string;
   state: 'done' | 'now' | 'you' | 'todo' | 'bad';
-  detail: string;
+  /** When it was done, how much of it there is, or what it waits on. */
+  end?: string;
 }
 
-/** Each step's words when done and to come; the current step says the model's own. */
-const STEP_WORDS: Record<string, { done: (c: Ctx) => string; todo: (c: Ctx) => string }> = {
-  Plan: { done: () => 'written', todo: () => 'the agent writes it' },
-  'Your OK': { done: () => 'answered', todo: () => 'your answer' },
-  Build: { done: (c) => plural(c.commits, 'commit'), todo: () => 'the agent commits' },
-  Review: { done: () => 'approved', todo: () => 'yours, on its graph' },
-  Merge: { done: (c) => `into ${c.into}`, todo: (c) => `queue → ${c.into}` },
-  Write: { done: (c) => plural(c.commits, 'commit'), todo: () => 'the writer' },
-  Check: { done: () => 'passed', todo: () => 'the check' },
-  Land: { done: (c) => `into ${c.into}`, todo: (c) => `into ${c.into}` },
-};
-
-interface Ctx {
+/** What a row's end is made of. */
+export interface ProgressContext {
+  /** The branch it merges into. */
   into: string;
   commits: number;
+  /** When the plan was reported and answered, as the page writes a time. */
+  planned?: string | undefined;
+  answered?: string | undefined;
 }
 
+const DONE_WORDS: Record<string, (c: ProgressContext) => string | undefined> = {
+  Plan: (c) => c.planned,
+  'Your OK': (c) => c.answered,
+  Build: (c) => (c.commits > 0 ? plural(c.commits, 'commit') : undefined),
+  Review: () => 'Approved',
+  Write: (c) => (c.commits > 0 ? plural(c.commits, 'commit') : undefined),
+  Check: () => 'Passed',
+};
+
+/** A step as a sentence's start: where the last one leads is in its name. */
+export const stepName = (name: string, into: string): string =>
+  name === 'Merge' ? `Merge into ${into}` : name === 'Land' ? `Land in ${into}` : name;
+
+export const sentence = (words: string): string =>
+  `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
 /**
- * The pipeline card's steps (V93, proofs 02, 03, 07): those before the model's step done, its step
- * in its mark (the agent's now, the person's, failed) with the model's words, the rest to come.
- * Hive's Review is its running reviewer's.
+ * The inspector's Progress (V119, decision 1263; V93's pipeline card, decision 884): the steps before
+ * the model's done, its own in its mark (the agent's now, the person's, failed) with the model's
+ * words, the rest to come with none.
  */
-export function pipelineSteps(model: StepsModel, ctx: Ctx): PipelineStepWords[] {
-  const hive = model.steps[0] === 'Write';
-  return model.steps.map((name, i) => {
-    const words = STEP_WORDS[name];
-    if (i < model.at) {
-      return { name, state: 'done', detail: words?.done(ctx) ?? '' };
-    }
-    if (i === model.at) {
-      return { name, state: model.mark, detail: model.detail };
-    }
-    const todo = name === 'Review' && hive ? 'proves defects' : (words?.todo(ctx) ?? '');
-    return { name, state: 'todo', detail: todo };
+export function progressRows(model: StepsModel, ctx: ProgressContext): ProgressRow[] {
+  return model.steps.map((step, i) => {
+    const name = stepName(step, ctx.into);
+    const row = (state: ProgressRow['state'], end?: string): ProgressRow => ({
+      name,
+      state,
+      ...(end ? { end } : {}),
+    });
+    if (i < model.at) return row('done', DONE_WORDS[step]?.(ctx));
+    if (i > model.at) return row('todo');
+    return row(model.mark, sentence(model.detail));
   });
 }

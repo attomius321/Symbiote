@@ -65,6 +65,7 @@ import { UsageFoot } from './UsageFoot.js';
 import { WindowButtons } from './WindowButtons.js';
 import { loadWidths, saveWidth } from '../ui/widths.js';
 import { tip } from '../ui/tip.js';
+import { timeOfDay } from '../ui/clock-words.js';
 
 /**
  * Normal mode's groups after the merges (V93, `nkit.js`): what waits for the person first, then
@@ -402,10 +403,8 @@ export function Sidenav({
         {/* What was read stays; that it is not new is said (V48). */}
         {failing && (
           <p className="sidenav-note stale" role="status">
-            {readAt
-              ? `Not updated since ${new Date(readAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
-              : 'Not read'}
-            : Symbiote does not answer. Trying again.
+            {readAt ? `Not updated since ${timeOfDay(readAt)}` : 'Not read'}: Symbiote does not
+            answer. Trying again.
           </p>
         )}
         {/* The sidebar's Refresh unanswered (V115): until the next one is. */}

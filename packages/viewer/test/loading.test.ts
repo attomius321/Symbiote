@@ -92,7 +92,7 @@ describe('a loading line', () => {
   // A phrase of something under way: "Reading the diff…", "Starting {name}…", "Working…".
   const UNDER_WAY = /\b[A-Z][a-z]+ing\b(?:[^'"`<>{}\n]|\{[^}\n]*\})*…/g;
 
-  it('is never words alone: every "…ing…" the pages draw is in a Loading', () => {
+  it('is never words alone: every "…ing…" the pages draw is in a Loading, or a pane’s Reading', () => {
     const bare = files
       .filter((file) => file.endsWith('.tsx'))
       .flatMap((file) => {
@@ -101,9 +101,11 @@ describe('a loading line', () => {
           .filter((match) => {
             const line = text.slice(text.lastIndexOf('\n', match.index) + 1, match.index).trim();
             if (/^(\/\/|\*|\/\*|\{\/\*)/.test(line)) return false;
-            return (
-              text.lastIndexOf('<Loading', match.index) <=
-              text.lastIndexOf('</Loading>', match.index)
+            // `Reading` is a pane's Loading, in its middle (V119).
+            return ['Loading', 'Reading'].every(
+              (tag) =>
+                text.lastIndexOf(`<${tag}`, match.index) <=
+                text.lastIndexOf(`</${tag}>`, match.index),
             );
           })
           .map((match) => `${file}: ${match[0]}`);

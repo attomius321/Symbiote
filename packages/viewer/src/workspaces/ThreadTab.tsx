@@ -10,13 +10,13 @@ import { useTouched } from '../shell/events.js';
 import { useNucleusName } from '../shell/names.js';
 import { useChanges } from './ChangesPanel.js';
 import { useTools } from './activity/api.js';
-import { ActivityTimeline } from './activity/ActivityTimeline.js';
+import { ActivityTimeline, type Mode } from './activity/ActivityTimeline.js';
 import { activityEvents, rawLines } from './activity/events.js';
 import { activityGroups } from './activity/groups.js';
 import { liveActivity } from './activity/live.js';
 import { reviewerLive, withReviewerLines, withReviewers } from './activity/reviewer.js';
 import { useReviewerLogs } from './useReviewerLogs.js';
-import { Loading } from '../ui/Loading.js';
+import { Reading } from '../ui/Nothing.js';
 
 /**
  * A workspace's thread (V18c), read when it is picked and with every read of the list (on focus,
@@ -47,6 +47,7 @@ export function ThreadTab({
   plan = false,
   unrecorded = "Symbiote keeps an agent's messages from V18c on: Talk shows this one's.",
   hive,
+  shows,
 }: {
   workspace: WorkspaceSummary;
   thread: WorkspaceThread | null;
@@ -58,6 +59,8 @@ export function ThreadTab({
   unrecorded?: string;
   /** Hive's record of it (V114): its running reviewer's words, thinking and calls beside. */
   hive?: WorkspaceHiveDetail | null;
+  /** The messages or the raw events, as the page's ⋯ menu picks (V119); its own bar without. */
+  shows?: Mode;
 }) {
   const changes = useChanges(workspace.branch, version);
   const commits = changes && typeof changes === 'object' ? changes.commits.listed : null;
@@ -87,7 +90,7 @@ export function ThreadTab({
       (reviewing ? reviewerLive(events, groups, worktree, reviewing) : null),
     [workspace.agent, worktree, events, groups, reviewing],
   );
-  if (!thread) return <Loading className="hint">Reading its messages…</Loading>;
+  if (!thread) return <Reading>Reading its messages…</Reading>;
   const said = !thread.recorded
     ? unrecorded
     : thread.entries.length === 0
@@ -103,6 +106,7 @@ export function ThreadTab({
       ready={read !== null}
       cut={read?.cut === true}
       plan={plan}
+      {...(shows ? { shows } : {})}
       exportFrom={`/api/workspaces/activity/export?branch=${encodeURIComponent(workspace.branch)}`}
       after={
         <>

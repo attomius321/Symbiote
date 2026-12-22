@@ -17,7 +17,7 @@ export const exportAddress = (from: string, format: 'markdown' | 'jsonl') =>
  * The Markdown to the clipboard. Written as a promised item while it is read, so the click's
  * permission holds; a browser that takes no promised item is given the text once read.
  */
-async function copyFrom(address: string): Promise<void> {
+export async function copyFrom(address: string): Promise<void> {
   const read = fetch(address).then(async (response) => {
     if (!response.ok) throw new Error((await response.text()) || response.statusText);
     return response.text();

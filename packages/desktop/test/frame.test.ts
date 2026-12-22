@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { frameOf, frameOptions } from '../src/frame.js';
+import { frameOf, frameOptions, TITLE_BAR } from '../src/frame.js';
 
 describe('the window frame (N1d)', () => {
   it("is Symbiote's own on Linux, the system's on macOS and Windows", () => {
@@ -20,24 +21,48 @@ describe('the window frame (N1d)', () => {
     }
   });
 
-  it("on Windows: the system's buttons over the title bar, in the style's colours", () => {
+  it("on Windows: the system's buttons over the toolbar, in its colours", () => {
     expect(frameOptions('win32', false)).toEqual({
       titleBarStyle: 'hidden',
-      backgroundColor: '#090a0d',
-      titleBarOverlay: { color: '#0d0f13', symbolColor: '#eef0f5', height: 38 },
+      backgroundColor: '#1c1c1e',
+      titleBarOverlay: { color: '#242427', symbolColor: '#ececee', height: 52 },
     });
     expect(frameOptions('win32', true)).toEqual({
       titleBarStyle: 'hidden',
-      backgroundColor: '#f3f4f7',
-      titleBarOverlay: { color: '#f9fafc', symbolColor: '#0f1320', height: 38 },
+      backgroundColor: '#ffffff',
+      titleBarOverlay: { color: '#f8f8fa', symbolColor: '#1d1d1f', height: 52 },
     });
   });
 
-  it("on macOS: its own buttons at the left, on the page's background", () => {
+  it("on macOS: its own buttons at the left of the toolbar, on the page's background", () => {
     expect(frameOptions('darwin', false)).toEqual({
       titleBarStyle: 'hidden',
-      backgroundColor: '#090a0d',
-      trafficLightPosition: { x: 14, y: 12 },
+      backgroundColor: '#1c1c1e',
+      trafficLightPosition: { x: 20, y: 20 },
     });
+  });
+
+  // V119 (decision 1254): the toolbar is the title bar. The window opens in the viewer's own solid
+  // colours, so nothing changes colour as its page comes.
+  it("has the height and the colours of the viewer's toolbar and page", () => {
+    const css = readFileSync(new URL('../../viewer/src/ui/base.css', import.meta.url), 'utf8');
+    const [dark = '', light = ''] = [
+      /:root\[data-theme='dark'\],[^{]*\{([^}]*)\}/,
+      /:root\[data-theme='light'\] \{([^}]*)\}/,
+    ].map((rule) => rule.exec(css)?.[1]);
+    const token = (rules: string, name: string) =>
+      new RegExp(` ${name}: ([^;]+);`).exec(rules)?.[1];
+    expect(token(css, '--height-toolbar')).toBe(`${TITLE_BAR.height}px`);
+    for (const [rules, isLight] of [
+      [dark, false],
+      [light, true],
+    ] as const) {
+      const { backgroundColor, titleBarOverlay } = frameOptions('win32', isLight);
+      expect(backgroundColor).toBe(token(rules, '--page'));
+      expect(titleBarOverlay).toMatchObject({
+        color: token(rules, '--toolbar'),
+        symbolColor: token(rules, '--text'),
+      });
+    }
   });
 });

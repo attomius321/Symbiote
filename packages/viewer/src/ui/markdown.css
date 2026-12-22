@@ -108,3 +108,41 @@
 .markdown ul ul ul {
   list-style: square;
 }
+
+/* A text one reads from top to bottom in a pane (V119): an issue, a skill. Its headings are the
+   text's own size, a line above them. */
+.markdown.doc {
+  line-height: 1.6;
+}
+
+.markdown.doc :is(h3, h4, h5, h6) {
+  margin: 18px 0 4px;
+  font-size: var(--size-body);
+  font-weight: 600;
+}
+
+.markdown.doc h3 {
+  font-size: var(--size-title);
+}
+
+.markdown.doc > :first-child {
+  margin-top: 0;
+}
+
+.markdown.doc :is(ul, ol) {
+  padding-left: 24px;
+}
+
+.markdown.doc li {
+  margin: 4px 0;
+  padding-left: 4px;
+}
+
+.markdown.doc :not(pre) > code {
+  padding: 0;
+  background: none;
+}
+
+.markdown.doc pre {
+  line-height: 1.5;
+}

@@ -15,11 +15,9 @@ export function shellOfUrl(search: string): number | null {
 /** A shell's tab: `Shell <n>`. */
 export const shellName = (number: number): string => `Shell ${number}`;
 
-/** What × asks before closing a shell where a program runs (decision 298); null: nothing. */
-export function closeQuestion(shell: WorkspaceShell): string | null {
-  return shell.running
-    ? `${shell.running} is running in ${shellName(shell.number)}: closing the shell ends it.`
-    : null;
+/** What × says before closing a shell where a program runs (decision 298); null: nothing. */
+export function closingEnds(shell: WorkspaceShell): string | null {
+  return shell.running ? `${shell.running} runs in it: closing the shell ends it.` : null;
 }
 
 /** The shell shown once shell `number` closed or exited: its neighbour, the one before first. */

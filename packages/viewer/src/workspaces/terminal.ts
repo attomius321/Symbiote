@@ -371,15 +371,16 @@ export const TERMINAL_FONT_SIZE = 14;
 
 /**
  * Dark in both of the page's themes: Claude Code keeps its own theme whatever the terminal's
- * background, and on white its marks vanished (V21 spike). Black, as the reference's (V29b); since
- * V61 a step under the mockup's canvas (`#090b0e`), its greys the palette's, its selection violet.
+ * background, and on white its marks vanished (V21 spike). Its ground is the pane's, `--term`
+ * (`ui/base.css`), a step under the page: none is drawn here, and the colour a reversed cell takes is
+ * the solid one's (V119).
  */
 export const TERMINAL_THEME: ITheme = {
-  background: '#050608',
-  foreground: '#e6e9ef',
-  cursor: '#e6e9ef',
-  cursorAccent: '#050608',
-  selectionBackground: '#2c2757',
+  background: '#16161800',
+  foreground: '#e9e9ec',
+  cursor: '#e9e9ec',
+  cursorAccent: '#161618',
+  selectionBackground: '#3f84d666',
   black: '#1b1e25',
   red: '#f85149',
   green: '#3fb950',
@@ -387,8 +388,8 @@ export const TERMINAL_THEME: ITheme = {
   blue: '#6f9cf0',
   magenta: '#a371f7',
   cyan: '#39c5bb',
-  white: '#e6e9ef',
-  brightBlack: '#6d7383',
+  white: '#e9e9ec',
+  brightBlack: '#8b8d96',
   brightRed: '#ff7b72',
   brightGreen: '#56d364',
   brightYellow: '#e3b341',

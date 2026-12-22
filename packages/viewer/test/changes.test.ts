@@ -4,12 +4,12 @@ import {
   againstOptions,
   baseTitle,
   commitTitle,
+  fileEnd,
   fileTitle,
   linesOf,
   moreText,
   sinceText,
   splitPath,
-  statusLetter,
 } from '../src/workspaces/changes.js';
 
 // A workspace's changes panel (V29d): the words of its rows.
@@ -19,22 +19,32 @@ const file = (over: Partial<WorkspaceFileChange>): WorkspaceFileChange => ({
   ...over,
 });
 
-describe('statusLetter', () => {
-  it("gives each status the letter VS Code's source control shows", () => {
-    expect(
-      (
-        [
-          'added',
-          'modified',
-          'deleted',
-          'renamed',
-          'copied',
-          'type-changed',
-          'untracked',
-          'conflicted',
-        ] as const
-      ).map(statusLetter),
-    ).toEqual(['A', 'M', 'D', 'R', 'C', 'T', 'U', '!']);
+describe('fileEnd (V119)', () => {
+  it('says the lines, or a word where they are not known or do not say it', () => {
+    expect(fileEnd(file({ added: 12, removed: 3 }))).toEqual({ added: 12, removed: 3 });
+    expect(fileEnd(file({ status: 'added', added: 52, removed: 0 }))).toEqual({
+      added: 52,
+      removed: 0,
+    });
+    expect(fileEnd(file({ status: 'untracked' }))).toEqual({ word: 'New', tone: 'added' });
+    expect(fileEnd(file({ status: 'added' }))).toEqual({ word: 'New', tone: 'added' });
+    expect(fileEnd(file({ status: 'deleted', added: 0, removed: 4 }))).toEqual({
+      word: 'Deleted',
+      tone: 'removed',
+    });
+    expect(fileEnd(file({ status: 'conflicted' }))).toEqual({
+      word: 'In conflict',
+      tone: 'removed',
+    });
+    expect(fileEnd(file({ binary: true }))).toEqual({ word: 'Binary' });
+    expect(fileEnd(file({}))).toEqual({ word: 'Modified' });
+    expect(fileEnd(file({ status: 'renamed', added: 0, removed: 0 }))).toEqual({
+      word: 'Renamed',
+    });
+    expect(fileEnd(file({ status: 'renamed', added: 1, removed: 0 }))).toEqual({
+      added: 1,
+      removed: 0,
+    });
   });
 });
 
@@ -90,8 +100,8 @@ describe('fileTitle', () => {
 
 describe('sinceText, moreText and commitTitle', () => {
   it('says where the commits start, how many are not listed, and a commit in full', () => {
-    expect(sinceText('main')).toBe('since main');
-    expect(sinceText(undefined)).toBe('since it started');
+    expect(sinceText('main')).toBe('Since main');
+    expect(sinceText(undefined)).toBe('Since it started');
     expect(moreText(301, 300)).toBe('and 1 more');
     expect(moreText(2, 2)).toBeNull();
     expect(

@@ -26,7 +26,7 @@ import { SpineList } from './SpineList.js';
 /** How near the end counts as at it: the view follows new rows only from there. */
 const END_PX = 24;
 
-type Mode = 'timeline' | 'raw';
+export type Mode = 'timeline' | 'raw';
 
 /** The groups the bar counts as phases: work, not the milestones between. */
 const PHASES = new Set<ActivityGroup['kind']>([
@@ -57,6 +57,7 @@ export function ActivityTimeline({
   exportFrom,
   plan = false,
   label = 'Thread',
+  shows,
 }: {
   /** The list's name: the tab's. */
   label?: string;
@@ -77,8 +78,14 @@ export function ActivityTimeline({
   exportFrom?: string;
   /** The newest report is a plan that waits for the person's OK (decision 1137). */
   plan?: boolean;
+  /**
+   * What it shows, where the page's own ⋯ menu picks it and exports it (V119): no bar here, and what
+   * goes on now is the toolbar's to say.
+   */
+  shows?: Mode;
 }) {
-  const [mode, setMode] = useState<Mode>('timeline');
+  const [picked, setMode] = useState<Mode>('timeline');
+  const mode = shows ?? picked;
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const onToggle = useCallback(
     (key: string) =>
@@ -129,7 +136,10 @@ export function ActivityTimeline({
     }
     const row = shown.querySelector<HTMLElement>(`[data-key="${CSS.escape(planKey)}"]`);
     if (!row) return;
-    shown.scrollTop += row.getBoundingClientRect().top - shown.getBoundingClientRect().top - 8;
+    // Clear of the toolbar it scrolls under (`scroll-padding-top`), with some air over its by-line.
+    const bar = parseFloat(getComputedStyle(shown).scrollPaddingTop) || 0;
+    const top = row.getBoundingClientRect().top - shown.getBoundingClientRect().top;
+    shown.scrollTop += top - bar - 20;
     placed.current = `${planKey}:${!!lexer}`;
     atEnd.current = false;
   }, [planKey, lexer, mode]);
@@ -146,33 +156,35 @@ export function ActivityTimeline({
 
   return (
     <>
-      <div className="activity-bar">
-        <span className="activity-counts">
-          {mode === 'raw'
-            ? plural(lines.length, 'line recorded', 'lines recorded')
-            : `${plural(messages, 'message', 'messages')} · ${plural(phases, 'phase', 'phases')} · ${plural(callCount, 'call', 'calls')}`}
-        </span>
-        <span className="activity-bar-end">
-          {exportFrom && <ExportMenu from={exportFrom} />}
-          <span className="scopes" role="group" aria-label="Show">
-            {(['timeline', 'raw'] as const).map((choice) => (
-              <button
-                key={choice}
-                type="button"
-                className={mode === choice ? 'scope active' : 'scope'}
-                aria-pressed={mode === choice}
-                onClick={() => {
-                  atEnd.current = true;
-                  setMode(choice);
-                }}
-              >
-                {choice === 'timeline' ? 'Timeline' : 'Raw events'}
-              </button>
-            ))}
+      {shows === undefined && (
+        <div className="activity-bar">
+          <span className="activity-counts">
+            {mode === 'raw'
+              ? plural(lines.length, 'line recorded', 'lines recorded')
+              : `${plural(messages, 'message', 'messages')}, ${plural(phases, 'phase', 'phases')}, ${plural(callCount, 'call', 'calls')}`}
           </span>
-        </span>
-      </div>
-      {live && <LiveStrip live={live} />}
+          <span className="activity-bar-end">
+            {exportFrom && <ExportMenu from={exportFrom} />}
+            <span className="scopes" role="group" aria-label="Show">
+              {(['timeline', 'raw'] as const).map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  className={mode === choice ? 'scope active' : 'scope'}
+                  aria-pressed={mode === choice}
+                  onClick={() => {
+                    atEnd.current = true;
+                    setMode(choice);
+                  }}
+                >
+                  {choice === 'timeline' ? 'Timeline' : 'Raw Events'}
+                </button>
+              ))}
+            </span>
+          </span>
+        </div>
+      )}
+      {shows === undefined && live && <LiveStrip live={live} />}
       {mode === 'raw' ? (
         <div className="activity-scroll" ref={setBox} onScroll={onScroll}>
           <RawStream lines={lines} worktree={worktree} />
