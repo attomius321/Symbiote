@@ -262,7 +262,7 @@ async function showUntilExit(
   if (args['no-open']) return ctx.waitForExit();
   const shown = args.browser ? null : await ctx.openApp?.(url, TITLE);
   if (shown && 'closed' in shown) {
-    ctx.stdout(`${TITLE}'s window is open: close it, or Ctrl+C, to stop\n`);
+    ctx.stdout(`Symbiote nexus's window is open: close it, or Ctrl+C, to stop\n`);
     await Promise.race([ctx.waitForExit(), shown.closed]);
     shown.close();
     return;
