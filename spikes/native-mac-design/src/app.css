@@ -23,7 +23,7 @@
 .term { padding: 10px 14px; } .term pre { margin: 0; font: 400 14px/18px var(--mono); white-space: pre; user-select: text; letter-spacing: -.4px; text-rendering: geometricPrecision; } .term i { display: inline-block; width: 8px; height: 18px; vertical-align: top; font-style: normal; letter-spacing: 0; } .tbox { display: block; width: 601px; margin: 8px 0 8px 4px; border: 1px solid #afafff; border-radius: 5px; padding: 9px 11px; }
 .term b { font-weight: 700; } .td { color: var(--term-dim); } .tg { color: #87d787; } .to { color: #ffaf5f; } .tb1 { color: #afafff; }
 .ta { background: #005f00; color: #fff; } .tu { background: #3a3a3a; color: #fff; } .cur { background: var(--term-text); }
-.morebox { position: relative; display: inline-flex; } .morepop { display: none; position: absolute; right: 0; top: 37px; z-index: 6; width: 232px; } .menued .morepop { display: block; } .morepop .bad { color: var(--red); }
+.morebox { position: relative; display: inline-flex; } .morepop { display: none; position: absolute; right: 0; top: 37px; z-index: 6; width: 232px; } .menued .morepop { display: block; } .menu .bad { color: var(--red); }
 .steps li { display: flex; align-items: center; gap: 9px; height: 28px; font-size: var(--t-control); } .steps .r { margin-left: auto; color: var(--text2); font-size: var(--t-small); }
 .say { font-size: var(--t-control); line-height: 20px; }
 .pop.small { height: 22px; font-size: var(--t-small); padding-left: 6px; margin-right: -6px; }
