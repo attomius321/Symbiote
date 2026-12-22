@@ -76,9 +76,10 @@ describe('readState and writeState', () => {
     });
   });
 
-  it("names the viewer's six choices", () => {
+  it("names the viewer's seven choices", () => {
     expect([...CHOICES].sort()).toEqual([
       'symbiote.viewer.changes',
+      'symbiote.viewer.details',
       'symbiote.viewer.sidenav',
       'symbiote.viewer.sidenav.diff',
       'symbiote.viewer.text-size',

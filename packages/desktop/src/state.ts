@@ -6,6 +6,8 @@ export const CHOICES = [
   'symbiote.viewer.theme',
   // V87c: Settings' text size.
   'symbiote.viewer.text-size',
+  // Settings' Commit details: beside Git's commits or under them.
+  'symbiote.viewer.details',
   'symbiote.viewer.sidenav',
   'symbiote.viewer.sidenav.diff',
   'symbiote.viewer.changes',
