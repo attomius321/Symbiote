@@ -1,9 +1,10 @@
 # Symbiote's pages
 
-This guide describes the pages of `symbiote view` besides the workspaces, and Symbiote nexus, which
-shows several of them in one window. Workspaces have their own [guide](workspaces.md), and a
-change's Files and Graph pages are in the [review guide](review-and-ci.md). Each page has a key,
-listed in the [commands reference](../reference/commands.md#keys).
+This guide describes the pages of `symbiote view` besides the workspaces, and the
+[projects window](#the-projects-window), which shows several of them as tabs. Workspaces have their
+own [guide](workspaces.md), and a change's Files and Graph pages are in the
+[review guide](review-and-ci.md). Each page has a key, listed in the
+[commands reference](../reference/commands.md#keys).
 
 ## Overview
 
@@ -294,87 +295,117 @@ Symbiote reads your Claude usage from `api.anthropic.com` at most every 5 minute
 Claude Code stored. Codex's usage comes from Codex on your machine. To read no usage, set
 `SYMBIOTE_USAGE=off`.
 
-## Symbiote nexus
+## The projects window
 
-Each `symbiote view` serves one repository. Symbiote nexus shows every one running on this machine
-as a tab of one window, and starts new ones in any repository on your computer. Run it anywhere:
+Each `symbiote view` serves one repository. The projects window shows every one running on this
+machine as a tab of one window, and opens Symbiote in any other repository on your computer. Run it
+anywhere:
 
 ```sh
 symbiote-nexus
 ```
 
-It opens like `symbiote view`: in Symbiote's window when it is set up, otherwise in your browser. It
+It opens like `symbiote view`: in Symbiote's window if that is set up, otherwise in your browser. It
 takes `--browser`, `--no-open` and `--port` too. It serves on port 7347, so its address stays the
-same: `http://127.0.0.1:7347/`. Run it again while it runs, and it opens the running one instead of
-starting a second. If another program holds the port, it says so; choose another with `--port`.
+same: `http://127.0.0.1:7347/`. If the projects window already runs, the command opens that one and
+starts no second. If another program holds the port, the command says so. Choose another port with
+`--port`.
 
 ### Its tabs
 
-The row at the top has two groups, with a line between them. On the left is the nexus's own page,
-**Symbiotes**. After the line, each tab is one Symbiote, with a dot for its state: green while it
-runs, an empty ring once it stopped. A Symbiote's tab shows it as its own window would. A Symbiote
-you opened stays loaded while you look at another, so switching back is instant. A `symbiote view`
-started in a terminal gets its tab within 2 seconds.
+The first tab is **Projects**. Each tab after it is one running Symbiote, with a green dot. It shows
+that Symbiote as a window of its own would. Rest the pointer on a tab to read its folder and branch.
 
-### The Symbiotes page
+A Symbiote you opened stays loaded while you look at another, so switching back is instant. A
+`symbiote view` started in a terminal gets its tab within 2 seconds.
 
-**Symbiotes** lists every repository the nexus knows, then your home's folders, in four groups:
+The window and its tabs have one look. When you change the theme, the text size or the background in
+the **Settings** of one Symbiote, the whole window follows.
 
-- **Running**: each running Symbiote, by name, as the tabs are. A pinned one has a small pin.
-- **Pinned**: what you pinned that does not run, by name: repositories, folders, and pins whose
-  folder is gone.
-- **Opened before**: repositories whose Symbiote this nexus saw running, last seen first.
-- **Home**: your home's folders as a tree, the repositories among them. At first it shows home's
-  own folders. Click a folder's arrow, or press → with the field empty, to open it; ← closes it, or
-  goes to the folder holding it. A repository is as far as the tree goes.
+### Find and open a project
 
-Each row shows the state (a green dot while it runs), the name, the path, the branch, and since
-when it runs or when it was last opened. A running one also shows how many files are changed.
+**Projects** lists every repository the window knows, in four groups:
 
-There is always one row picked, and its card is beside the list: its status, its path (click a
-part of it to list that folder), its branch and changes, its other worktrees, and the folder it is
-in. The card's buttons are **Show** (a running one's tab), **Open Symbiote**, **Stop**, the pin,
-and the copy button for the path. A folder's card lists its folders, and has **Go in** (it opens
-the folder in the tree) and **Open Symbiote**. A click on a row picks it; Enter or a double click
-opens it. Nothing starts on its own.
+- **Running**: each running Symbiote, by name, in the order of the tabs.
+- **Pinned**: what you pinned that does not run, by name. It holds repositories, folders, and pins
+  whose folder is gone.
+- **Opened before**: repositories this window saw running, last seen first.
+- **Home**: the folders of your home as a tree, the repositories among them.
 
-To find a repository or a folder, type any part of its name or path in the field at the top of the
-list: `acme bill` finds `~/work/acme/billing-service`. The matching words are marked, and a name
-that matches comes first. The search covers every folder of your home that the nexus scanned.
+A row shows the project's name, its folder, its branch and when it was opened. While its Symbiote
+runs, the row also has a green dot and says how many files are changed. A pinned project shows a
+small pin in the other groups.
 
-To type a path, start with `~/` or `/`. The list then shows that folder: Tab completes the name
-(the rest shows faint in the field until you press it), → goes into a folder, and
-Backspace right after a `/` goes up one folder. **Browse…** puts `~/` in the field. A repository is
-as far as you go: a path inside one lists the folder that holds it, with the repository picked.
+Click a row to pick it. The *inspector*, at the right, then shows the picked project:
 
-#### Opening a folder that is no repository
+- **Show** opens its tab if it runs, and **Stop** ends its Symbiote. **Open** starts one if it does
+  not run.
+- **⋯** holds **Pin** and **Copy Path**.
+- Its facts follow: its folder, branch, changes, and the address it serves at. Click a part of the
+  folder's path to list that folder.
+- Under them are its other checkouts (worktrees) and what lies beside it in the same folder.
 
-Enter on a folder that is no git repository, or its **Open Symbiote**, asks first: "Make notes a
-git repository?". **Cancel** is the default, and Escape cancels. **Make it a repository** runs
-`git init` in the folder, which adds a `.git` folder and nothing else, then opens its Symbiote. No
-commit is made: until you commit, from its **Git** page or a terminal, Monitor has nothing to read
-and no workspace can start. A folder inside a repository opens that repository instead.
+A folder's inspector lists the folders in it. **Go In** opens the folder in the tree, and **Open**
+opens Symbiote in it.
 
-The nexus never makes a repository of `/`, your home, a Windows drive such as `/mnt/c`, Symbiote's
-cache or settings folders, a folder of a home kept in git, or a folder outside your home other
-than on a Windows drive. The card says why.
+Press Enter, or double-click a row, to show the tab of a project that runs or to open one that does
+not. Nothing starts by itself.
 
-#### How your home is scanned
+To find a project, type any part of its name or path in the field at the top right. `acme bill`
+finds `~/work/acme/billing-service`. The matching words are marked, and a name that matches comes
+first. The search covers every folder the window read in your home.
 
-The nexus scans your home when it starts, and again only when you click the refresh button at the
-bottom of the list. It goes as deep as your folders go, skips hidden folders and folders such as
-`node_modules`, stops at a repository, and stops at 20,000 folders or 5 seconds. On a PC measured
-for it, home was 2,780 folders and 42 repositories, scanned in under 0.2 seconds. Under WSL it does
-not scan Windows' drives, which took from 7 to over 30 seconds: type a path such as `/mnt/c/` to
-go there, or pin a folder. The scan only reads folder names and each repository's branch.
+To open one by its path, click **Open…** or type `~/` or `/` in the field. The list then shows that
+folder:
 
-To keep a repository or a folder at hand, pin it with the pin on its card. Pins stay the next time
-you open the nexus. A pinned folder that was moved or deleted stays marked "folder gone" until you
-unpin it from its card.
+- Tab completes the name. The rest of the name shows faint in the field until you press Tab.
+- → goes into the picked folder. Backspace right after a `/` goes up one folder.
+- A repository is as far as you go. A path inside one lists the folder that holds the repository,
+  with the repository picked.
 
-### Stopping
+In **Home**, click a folder's arrow to open it in the tree, or press → while the field is empty. ←
+closes the folder, or goes to the folder that holds it.
 
-Closing the nexus stops no Symbiote, not even the ones it started, so their agents keep working. To
-stop a Symbiote, pick it in **Symbiotes**, click **Stop** on its card, then **Stop**. Its terminals,
-and the agents working in them, stop with it. If you had opened its tab, the tab stays, marked
-stopped, with **Start again** and **Close tab**.
+### Open a folder that is no repository
+
+If you open a plain folder, the window asks first: "Make notes a git repository?". **Cancel** is the
+default, and Esc cancels. **Run git init** runs that command in the folder, which adds a `.git`
+folder and nothing else. Symbiote then opens in it.
+
+`git init` makes no commit. Until you make the first one, on the **Git** page or in a terminal,
+**Monitor** has nothing to read and no workspace can start. A folder inside a repository opens that
+repository instead, with no question.
+
+Some folders cannot become a repository. The inspector says why:
+
+- `/`, your home itself, and a Windows drive such as `/mnt/c`;
+- the folders where Symbiote keeps its cache and its settings;
+- a folder of a home that is itself kept in git;
+- a folder outside your home, unless it is on a Windows drive.
+
+### Pin a project
+
+To keep a repository or a folder at hand, pick it and choose **Pin** in the inspector's **⋯**. It
+then has its place under **Pinned** whenever it does not run, also the next time you open the
+window. If a pinned folder is moved or deleted, its row says **No longer there** until you unpin it.
+
+### How your home is read
+
+The window reads the folders of your home when it starts. It reads them again only when you click
+the round arrow on the line of **Home**, which also says what was read and when.
+
+It skips hidden folders and folders such as `node_modules`, and goes no deeper than a repository. It
+stops after 20,000 folders or 5 seconds. On one PC, a home of 2,780 folders and 42 repositories took
+under 0.2 seconds. Only folder names and each repository's branch are read.
+
+Under WSL, Windows' drives are not read with your home, because that took from 7 to over 30 seconds.
+To go there, type a path such as `/mnt/c/`, or pin a folder.
+
+### Stop a project
+
+Closing the window stops no Symbiote, not even one it started, so their agents keep working. To stop
+one, pick it in **Projects** and click **Stop**. The window asks first, because the project's
+terminals end with it, and any agent working in them.
+
+If you had opened its tab, the tab stays and says that the project stopped. It has **Start Again**
+and **Close Tab**.

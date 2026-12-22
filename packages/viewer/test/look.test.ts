@@ -75,6 +75,32 @@ describe('the look before the first paint (V119, decisions 1253, 1259)', () => {
     expect(runLook({ platform: 'Win32' }).marks.platform).toBe('windows');
     expect(runLook({ app: { platform: 'darwin' }, platform: 'x' }).marks.platform).toBe('mac');
   });
+
+  // The app's start page is a file: no server writes the look into it, its preload hands it over.
+  it("is the machine's on the app's start page too, the person's own picture from their settings", () => {
+    const start = (look: object) =>
+      runLook({
+        start: {
+          platform: 'linux',
+          frame: 'own',
+          maximized: true,
+          appearance: { ...HILLS, ...look },
+          pictures: 'file:///settings/backgrounds/',
+        },
+        src: 'file:///symbiote/packages/viewer/public/look.js',
+      });
+    const sea = start({ background: 'sea', glass: 50, accent: 'green', buttons: 'right' });
+    expect(sea.marks).toMatchObject({ accent: 'green', buttons: 'right', glass: '' });
+    expect(sea.marks).toMatchObject({ app: 'linux', frame: 'own', window: 'maximized' });
+    expect(sea.style).toEqual({
+      '--g': '0.5',
+      '--wall': 'url("file:///symbiote/packages/viewer/public/backgrounds/sea-dark.webp")',
+    });
+    expect(start({ background: 'own', own: 3 }).images.at(-1)).toBe(
+      'file:///settings/backgrounds/own-dark.webp?v=3',
+    );
+    expect(start({ background: 'none' }).marks.glass).toBeUndefined();
+  });
 });
 
 // The projects window (packages/nexus) shows each Symbiote in a frame of its own: one window to the

@@ -1,51 +1,53 @@
-// The list's DOM (NX5, decisions 908–910, 913; NX6, 926): its field at its head, the groups and
-// their rows, home as a tree, the scan of home at its foot. The field is a combobox: the focus stays in it
-// while ↑↓ move the pick. What is shown is `main.ts`'s to compute (`search.ts`, `complete.ts`);
-// this draws it, again only when it changed, and leaves the field as the person types it.
+// The table of projects (NX5, decisions 908–910, 913; NX6, 926; V119) and the field that finds in it:
+// the groups and their rows, then home as a tree, under one head. The field, on the toolbar, is a
+// combobox: the focus stays in it while ↑↓ move the pick. What is shown is computed elsewhere
+// (`home-view.ts`, `search.ts`, `complete.ts`); this draws it, again only when it changed, and leaves
+// the field as the person types it.
 import type { ScanSummary } from '../repositories.js';
 import {
-  BRANCH,
-  CHEVRON_DOWN,
-  CHEVRON_RIGHT,
-  CIRCLE_X,
+  chevron,
   el,
+  failedSign,
   FOLDER,
-  FOLDER_OPEN,
-  FOLDER_SEARCH,
-  HOUSE,
   icon,
-  key,
   loading,
+  mark,
+  nothing,
   PIN,
+  reading,
   REFRESH,
+  runningDot,
   SEARCH,
-  SPIN,
-  TERMINAL,
+  wheel,
   type Child,
 } from './dom.js';
 import { marks, shownPath, type Group, type Row } from './search.js';
-import { checkoutText, timeText } from './tabs.js';
+import type { Message } from './state.js';
+import { changesText, checkoutText, momentText, timeText } from './tabs.js';
 
-/** What the list draws. */
+/** What the table draws. */
 export interface ListState {
   groups: readonly Group[];
   /** The picked row's place in the rows (a path may be listed twice: in the tree too). */
   pick: number | null;
-  /** The words searched, for the marks ('' while a path is typed). */
+  /** The words searched, for the marks and the counts ('' while a path is typed). */
   words: string;
+  /** A path is typed: a folder's entries, no home under them. */
+  path: boolean;
   home: string;
   /** What Tab would add, drawn after the typed text. */
   ghost: string;
-  /** At the field's end: 'slash' (the key that finds), 'tab' (the key that completes), or a count. */
-  hint: string;
-  /** Instead of rows, why there are none. */
-  message: Child;
+  message: Message | null;
   /** A first run: no Symbiote, no pin, nothing opened before. */
   welcome: boolean;
   /** Home's last scan; null while the first runs. */
   scan: ScanSummary | null;
+  /** Home is being scanned again. */
+  scanning: boolean;
   now: Date;
   starting: ReadonlySet<string>;
+  /** The table is on the page, not a Symbiote. */
+  shown: boolean;
 }
 
 export interface ListHandlers {
@@ -60,14 +62,17 @@ export interface ListHandlers {
 }
 
 export interface ListView {
-  element: HTMLElement;
+  /** The field, for the toolbar. */
+  find: HTMLElement;
   field: HTMLInputElement;
+  /** The table's pane. */
+  element: HTMLElement;
   draw(state: ListState): void;
-  /** Scrolls the picked row into the list's sight. */
+  /** Scrolls the picked row into the table's sight. */
   reveal(): void;
 }
 
-const PLACEHOLDER = 'Find by name or path; ~/ for a path';
+const COLUMNS = ['', 'Name', 'Folder', 'Branch', 'Changes', 'Opened'];
 
 /** A text with the words' places marked. */
 function marked(text: string, words: string): Child[] {
@@ -82,154 +87,72 @@ function marked(text: string, words: string): Child[] {
   return out;
 }
 
-/** A row's lead: its Symbiote's state, a folder, a pin gone, or the arc of one starting. */
-export function rowLead(row: Row, starting: boolean): Element {
-  if (starting) {
-    const arc = icon(SPIN, true);
-    arc.classList.add('spin', 'nexus-row-starting');
-    return arc;
-  }
-  if (row.missing) return icon(CIRCLE_X, true);
-  if (!row.repository) return icon(FOLDER, true);
-  return el('span', {
-    class: row.tab ? 'state-dot nexus-live' : 'state-dot tone-idle',
-    'aria-hidden': 'true',
-  });
+/** Before the name: it starts, it is gone, it runs, or it is a plain folder (the tree draws its own). */
+function lead(row: Row, starting: boolean): Child {
+  if (starting) return wheel();
+  if (row.missing) return failedSign();
+  if (row.tab) return runningDot();
+  return !row.repository && row.depth === undefined ? icon(FOLDER) : null;
 }
 
-/** When, in a row's words: since it runs, or when it was opened last. */
-function whenOf(row: Row, now: Date): string {
-  if (row.tab) return `since ${timeText(row.tab.started, now)}`;
-  return row.opened ? `opened ${timeText(row.opened, now)}` : '';
+/** What a repository has checked out; '' when that is unknown, or for a folder. */
+function branchOf(row: Row): string {
+  if (!row.repository) return '';
+  if (row.branch !== undefined) return row.branch;
+  return row.detached !== undefined ? checkoutText({ branch: null, head: row.detached }) : '';
 }
 
 /**
- * A row's contents: its lead, its name (a pin's mark beside a running one), its path, what it has
- * checked out and when; files changed at the end of a running one. The card's rows are the same.
+ * A row's cells, one for each of `COLUMNS`. A tree's row says its folder by its place: its name has
+ * that column too.
  */
-export function rowParts(
+function cells(
   row: Row,
   {
-    words = '',
+    words,
     home,
     now,
-    starting = false,
-  }: { words?: string; home: string; now: Date; starting?: boolean },
+    starting,
+  }: { words: string; home: string; now: Date; starting: ReadonlySet<string> },
+  group: Group['key'],
 ): Child[] {
-  const meta: Child[] = [
-    el('span', { class: 'nexus-row-path' }, ...marked(shownPath(row.path, home), words)),
-  ];
-  const sep = () => el('span', { class: 'nexus-row-sep', 'aria-hidden': 'true' }, '·');
-  if (row.repository) {
-    const checkout =
-      row.branch !== undefined
-        ? row.branch
-        : row.detached !== undefined
-          ? checkoutText({ branch: null, head: row.detached })
-          : null;
-    if (checkout !== null) {
-      meta.push(
-        sep(),
-        el('span', { class: 'nexus-row-branch' }, icon(BRANCH, true), el('code', {}, checkout)),
-      );
-    }
-    const when = whenOf(row, now);
-    if (when) meta.push(sep(), el('span', {}, when));
-  } else {
-    meta.push(
-      sep(),
-      el('span', {}, row.missing ? 'folder gone' : row.pinned ? 'pinned folder' : 'folder'),
-    );
-  }
-  const changed = row.tab?.changed;
+  const tree = row.depth !== undefined;
+  const path = shownPath(row.path, home);
+  const cell = (name: string, attrs: Record<string, string>, ...children: Child[]) =>
+    el('span', { class: `nexus-${name}`, ...attrs }, ...children);
   return [
-    el('span', { class: 'nexus-row-lead' }, rowLead(row, starting)),
-    el(
-      'span',
-      { class: 'nexus-row-main' },
-      el(
-        'span',
-        { class: 'nexus-row-line' },
-        el(
-          'span',
-          { class: 'nexus-row-name' },
-          ...marked(row.name, words),
-          row.repository || row.missing ? null : '/',
-        ),
-        row.pinned &&
-          row.repository &&
-          el('span', { class: 'nexus-row-pin', title: 'Pinned' }, icon(PIN, true)),
-      ),
-      el('span', { class: 'nexus-row-meta' }, ...meta),
+    cell('lead', {}, lead(row, starting.has(row.path))),
+    cell(
+      'name',
+      tree ? { title: path } : {},
+      ...(tree
+        ? [
+            row.leaf === true
+              ? null
+              : el(
+                  'span',
+                  { class: 'nexus-toggle', 'data-toggle': '', 'aria-hidden': 'true' },
+                  chevron(row.open === true),
+                ),
+            icon(FOLDER),
+          ]
+        : []),
+      el('span', { class: 'nexus-row-name' }, ...marked(row.name, words)),
+      // Under Pinned the group says it.
+      row.pinned &&
+        group !== 'pinned' &&
+        el('span', { class: 'nexus-row-pin', title: 'Pinned' }, icon(PIN)),
     ),
-    el(
-      'span',
-      { class: 'nexus-row-side' },
-      changed === undefined
-        ? null
-        : changed === 0
-          ? 'no changes'
-          : el('span', {}, el('b', {}, String(changed)), ' changed'),
+    !tree && cell('path', { title: path }, ...marked(path, words)),
+    row.missing
+      ? cell('branch', { class: 'nexus-branch error' }, 'No longer there')
+      : cell('branch', { title: branchOf(row) }, branchOf(row)),
+    cell(
+      row.tab?.changed === 0 ? 'changes none' : 'changes',
+      {},
+      row.tab && changesText(row.tab.changed),
     ),
-  ];
-}
-
-/**
- * A row of home's tree (decision 926), on one line: its chevron (none for a repository or a folder
- * holding none), its lead, its name; a repository's branch and when; files changed at its end.
- */
-export function treeRowParts(
-  row: Row,
-  { home, now, starting = false }: { home: string; now: Date; starting?: boolean },
-): Child[] {
-  const toggle =
-    row.leaf === true
-      ? el('span', { class: 'nexus-tree-toggle', 'aria-hidden': 'true' })
-      : el(
-          'span',
-          { class: 'nexus-tree-toggle', 'data-toggle': '', 'aria-hidden': 'true' },
-          icon(row.open ? CHEVRON_DOWN : CHEVRON_RIGHT, true),
-        );
-  const meta: Child[] = [];
-  if (row.repository) {
-    const checkout =
-      row.branch !== undefined
-        ? row.branch
-        : row.detached !== undefined
-          ? checkoutText({ branch: null, head: row.detached })
-          : null;
-    if (checkout !== null) {
-      meta.push(
-        el('span', { class: 'nexus-row-branch' }, icon(BRANCH, true), el('code', {}, checkout)),
-      );
-    }
-    const when = whenOf(row, now);
-    if (when) meta.push(el('span', { class: 'nexus-tree-when' }, when));
-  }
-  const changed = row.tab?.changed;
-  return [
-    el(
-      'span',
-      { class: 'nexus-tree-lead', title: shownPath(row.path, home) },
-      toggle,
-      el('span', { class: 'nexus-row-lead' }, rowLead(row, starting)),
-    ),
-    el(
-      'span',
-      { class: 'nexus-tree-main' },
-      el('span', { class: 'nexus-row-name' }, row.name, row.repository ? null : '/'),
-      row.pinned && el('span', { class: 'nexus-row-pin', title: 'Pinned' }, icon(PIN, true)),
-      meta.length > 0 && el('span', { class: 'nexus-tree-meta' }, ...meta),
-    ),
-    el(
-      'span',
-      { class: 'nexus-row-side' },
-      changed === undefined
-        ? null
-        : changed === 0
-          ? 'no changes'
-          : el('span', {}, el('b', {}, String(changed)), ' changed'),
-    ),
+    cell('when', {}, timeText(row.tab?.started ?? row.opened ?? '', now)),
   ];
 }
 
@@ -238,42 +161,38 @@ export function listView(handlers: ListHandlers): ListView {
     class: 'search-input nexus-field',
     type: 'text',
     role: 'combobox',
-    'aria-label': 'Find a repository by name or path',
-    'aria-controls': 'nexus-rows',
+    'aria-label': 'Find a project by name or path',
+    'aria-controls': 'nexus-projects nexus-home-rows',
     'aria-expanded': 'true',
     'aria-autocomplete': 'list',
-    placeholder: PLACEHOLDER,
+    placeholder: 'Name or path',
+    title: 'Any part of a name or a path. Or a path from ~/ or /, which Tab completes. Key: Ctrl K',
     autocomplete: 'off',
     spellcheck: 'false',
   });
   // What Tab would add, drawn after the text typed: a copy of the text, unseen, then the rest.
   const ghostTyped = el('span', { class: 'nexus-ghost-typed' });
   const ghostRest = el('span', { class: 'nexus-ghost-rest' });
-  const ghost = el('span', { class: 'nexus-ghost', 'aria-hidden': 'true' }, ghostTyped, ghostRest);
-  const hint = el('span', { class: 'nexus-field-hint' });
-  const rows = el('div', {
-    class: 'nexus-rows',
-    id: 'nexus-rows',
-    role: 'listbox',
-    'aria-label': 'Repositories',
-  });
-  const foot = el('footer', { class: 'nexus-foot' });
+  const ghost = el('span', {}, ghostTyped, ghostRest);
+  const find = el(
+    'label',
+    { class: 'find-field nexus-find' },
+    icon(SEARCH),
+    field,
+    el('span', { class: 'nexus-ghost', 'aria-hidden': 'true' }, ghost),
+  );
+  const head = el(
+    'div',
+    { class: 'nexus-head', 'aria-hidden': 'true' },
+    ...COLUMNS.map((name) => el('span', {}, name)),
+  );
+  /** A first run's words, over the head. */
+  const first = el('div');
+  const rows = el('div', { class: 'nexus-rows' });
   const element = el(
-    'section',
-    { class: 'nexus-card nexus-list', 'aria-label': 'Repositories the nexus knows' },
-    el(
-      'div',
-      { class: 'nexus-find' },
-      el(
-        'label',
-        { class: 'nexus-field-box' },
-        icon(SEARCH, true),
-        el('span', { class: 'nexus-field-text' }, field, ghost),
-        hint,
-      ),
-    ),
-    rows,
-    foot,
+    'div',
+    { class: 'pane nexus-table' },
+    el('div', { class: 'nexus-scroll' }, first, head, rows),
   );
 
   field.addEventListener('input', () => handlers.input(field.value));
@@ -289,7 +208,9 @@ export function listView(handlers: ListHandlers): ListView {
     const at = Number(row?.dataset.at);
     return row && Number.isInteger(at) ? at : null;
   };
-  rows.addEventListener('mousedown', (event) => event.preventDefault());
+  rows.addEventListener('mousedown', (event) => {
+    if (placeOf(event) !== null) event.preventDefault();
+  });
   rows.addEventListener('click', (event) => {
     const at = placeOf(event);
     if (at === null) return;
@@ -302,170 +223,208 @@ export function listView(handlers: ListHandlers): ListView {
   });
 
   let drawn = '';
-  let drawnFoot = '';
 
-  function drawRows(state: ListState): void {
-    const key = JSON.stringify([
-      state.groups.map((g) => [g.key, g.name, g.order, g.more, g.rows]),
-      state.pick,
-      state.words,
-      state.welcome,
-      typeof state.message === 'string' ? state.message : state.message ? 'node' : null,
-      [...state.starting],
-      state.now.toDateString(),
-      state.now.getHours(),
-      state.now.getMinutes(),
-    ]);
-    if (key === drawn) return;
-    drawn = key;
-    const children: Child[] = [];
-    if (state.welcome) {
-      children.push(
+  /** A group's name; while searching, how many of its rows have the words. */
+  function groupHead(g: Pick<Group, 'name' | 'all'>, id: string, shown: number, words: string) {
+    return [
+      el('span', { class: 'nexus-group-name', id }, g.name),
+      words !== '' &&
         el(
-          'div',
-          { class: 'nexus-welcome' },
-          el('span', { class: 'nexus-welcome-icon', 'aria-hidden': 'true' }, icon(TERMINAL, true)),
-          el(
-            'div',
-            {},
-            el('h3', {}, 'No Symbiote runs yet'),
-            el(
-              'p',
-              {},
-              'Pick a repository or a folder in Home below and press Enter. A folder that is no repository is made one with ',
-              el('code', {}, 'git init'),
-              ', after you say yes. Or run ',
-              el('code', {}, 'symbiote view'),
-              ' in a repository: it shows here within 2 seconds.',
-            ),
-          ),
+          'span',
+          { class: 'nexus-group-count' },
+          `${shown.toLocaleString('en')} of ${g.all.toLocaleString('en')}`,
         ),
-      );
-    }
-    let index = 0;
-    state.groups.forEach((g, n) => {
-      const head = `nexus-group-${n}`;
-      children.push(
-        el(
-          'div',
-          { class: 'nexus-group', role: 'group', 'aria-labelledby': head },
-          el(
-            'div',
-            { class: 'nexus-group-head', id: head },
-            g.key === 'hits' || (g.key === 'others' && n === 0)
-              ? icon(FOLDER_OPEN, true)
-              : g.key === 'home'
-                ? icon(HOUSE, true)
-                : null,
-            el('span', { class: 'nexus-group-name' }, g.name),
-            el('span', { class: 'count' }, String(g.rows.length)),
-            el('span', { class: 'nexus-group-order' }, g.order),
-          ),
-          ...g.rows.map((row) => {
-            const at = index++;
-            const picked = at === state.pick;
-            const tree = row.depth !== undefined;
-            const starting = state.starting.has(row.path);
-            return el(
-              'div',
-              {
-                class: `nexus-row${tree ? ' nexus-tree-row' : ''}${picked ? ' picked' : ''}`,
-                role: 'option',
-                id: `nexus-row-${at}`,
-                'aria-selected': picked ? 'true' : 'false',
-                'data-path': row.path,
-                'data-at': String(at),
-                ...(tree
-                  ? {
-                      'aria-level': String((row.depth ?? 0) + 1),
-                      ...(row.leaf === true
-                        ? {}
-                        : { 'aria-expanded': row.open ? 'true' : 'false' }),
-                      style: `--depth: ${row.depth ?? 0}`,
-                    }
-                  : {}),
-              },
-              ...(tree
-                ? treeRowParts(row, { home: state.home, now: state.now, starting })
-                : rowParts(row, {
-                    words: state.words,
-                    home: state.home,
-                    now: state.now,
-                    starting,
-                  })),
-            );
-          }),
-          g.more > 0 &&
-            el(
-              'p',
-              { class: 'nexus-more' },
-              `and ${g.more.toLocaleString('en')} more: type to find them`,
-            ),
-        ),
-      );
-    });
-    if (state.message) children.push(el('p', { class: 'nexus-message' }, state.message));
-    rows.replaceChildren(...children.filter((child): child is Node | string => !!child));
-    const pickedRow = rows.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (pickedRow) field.setAttribute('aria-activedescendant', pickedRow.id);
-    else field.removeAttribute('aria-activedescendant');
+    ];
   }
 
-  function drawFoot(state: ListState): void {
-    const key = JSON.stringify([state.scan, state.home]);
-    if (key === drawnFoot) return;
-    drawnFoot = key;
-    if (state.scan === null) {
-      foot.replaceChildren(el('span', { class: 'nexus-foot-what' }, loading('Looking in ~…')));
-      return;
-    }
+  /** What the last scan of home read, and the button that reads it again (decision 925). */
+  function scanned(state: ListState): Child[] {
+    if (state.scan === null) return [loading('Looking in your home folder…')];
     const { repositories, folders, ms, at, short } = state.scan;
     const again = el(
       'button',
-      { type: 'button', class: 'icon-button nexus-foot-again', 'aria-label': 'Scan home again' },
-      icon(REFRESH, true),
+      {
+        type: 'button',
+        class: 'icon-button',
+        'aria-label': 'Scan home again',
+        title: 'Look in your home folder again',
+        disabled: state.scanning,
+      },
+      state.scanning ? wheel() : icon(REFRESH),
     );
     again.addEventListener('click', handlers.rescan);
-    foot.replaceChildren(
+    return [
       el(
         'span',
-        { class: 'nexus-foot-what' },
-        icon(FOLDER_SEARCH, true),
-        el(
-          'span',
-          {},
-          el('b', {}, 'Home'),
-          `: ${repositories} ${repositories === 1 ? 'repository' : 'repositories'} in ${folders.toLocaleString('en')} ${folders === 1 ? 'folder' : 'folders'}, ${ms} ms, at ${timeText(at, state.now)}`,
-          short ? ', stopped there: a limit was reached' : '',
-        ),
+        { class: 'nexus-scan', title: `Read in ${ms} ms` },
+        `${repositories.toLocaleString('en')} ${repositories === 1 ? 'repository' : 'repositories'} in ${folders.toLocaleString('en')} ${folders === 1 ? 'folder' : 'folders'}, ${momentText('read', at, state.now)}${short ? ', stopped at a limit' : ''}`,
       ),
       again,
+    ];
+  }
+
+  function optionOf(row: Row, at: number, state: ListState, group: Group['key']): HTMLElement {
+    const picked = at === state.pick;
+    return el(
+      'div',
+      {
+        class: `nexus-row${row.repository ? '' : ' folder'}${picked ? ' picked on-accent' : ''}`,
+        role: 'option',
+        id: `nexus-row-${at}`,
+        'aria-selected': picked ? 'true' : 'false',
+        'data-path': row.path,
+        'data-at': String(at),
+        ...(row.depth === undefined
+          ? {}
+          : {
+              'aria-level': String(row.depth + 1),
+              ...(row.leaf === true ? {} : { 'aria-expanded': row.open ? 'true' : 'false' }),
+              style: `--depth: ${row.depth}`,
+            }),
+      },
+      ...cells(row, state, group),
     );
   }
 
-  function drawField(state: ListState): void {
-    if (state.ghost && field.value.length > 0) {
-      ghostTyped.textContent = field.value;
-      ghostRest.textContent = state.ghost;
-    } else {
-      ghostTyped.textContent = '';
-      ghostRest.textContent = '';
-    }
-    const hintKey = state.hint;
-    if (hint.dataset.hint === hintKey) return;
-    hint.dataset.hint = hintKey;
-    if (hintKey === 'slash') hint.replaceChildren(key('/'));
-    else if (hintKey === 'tab') hint.replaceChildren(key('Tab'), ' completes');
-    else hint.replaceChildren(hintKey);
+  /** The first run's words (decision 911): over home's tree, or alone where home shows no folder. */
+  function firstRun(overTree: boolean): HTMLElement {
+    return el(
+      'div',
+      { class: overTree ? 'nexus-welcome' : 'nothing' },
+      mark(),
+      el('h2', {}, 'No project is open yet'),
+      el(
+        'p',
+        {},
+        ...(overTree
+          ? [
+              'Pick a folder of your home and open it. One that is no git repository becomes one with ',
+              el('code', {}, 'git init'),
+              ', after you say yes. ',
+            ]
+          : []),
+        'Run ',
+        el('code', {}, 'symbiote view'),
+        ' in a repository, and it shows here by itself.',
+      ),
+    );
+  }
+
+  function drawRows(state: ListState): void {
+    const key = JSON.stringify([
+      state.groups.map((g) => [g.key, g.name, g.more, g.all, g.rows]),
+      state.pick,
+      state.words,
+      state.path,
+      state.welcome,
+      state.message,
+      state.scan,
+      state.scanning,
+      [...state.starting],
+      state.home,
+      state.now.toDateString(),
+    ]);
+    if (key === drawn) return;
+    drawn = key;
+    const { message, words } = state;
+    let index = 0;
+    const optionsOf = (g: Group) => g.rows.map((row) => optionOf(row, index++, state, g.key));
+    const more = (g: Group) =>
+      g.more > 0 &&
+      el(
+        'p',
+        { class: 'nexus-line' },
+        `And ${g.more.toLocaleString('en')} more: type more of the name to find them.`,
+      );
+
+    const projects = state.groups.filter((g) => g.key !== 'home');
+    const listbox = el('div', {
+      id: 'nexus-projects',
+      role: 'listbox',
+      'aria-label': 'Projects',
+    });
+    projects.forEach((g, n) => {
+      const id = `nexus-group-${n}`;
+      listbox.append(
+        el(
+          'div',
+          { class: 'nexus-group', role: 'group', 'aria-labelledby': id },
+          el(
+            'div',
+            { class: 'nexus-group-head' },
+            ...groupHead(g, id, g.rows.length + g.more, words),
+          ),
+          ...optionsOf(g),
+        ),
+      );
+    });
+
+    // Home in a list of its own: its head has a button, which no listbox may hold.
+    const home = state.groups.find((g) => g.key === 'home');
+    const homeShown = !state.path && (home !== undefined || (words === '' && !message));
+    const tree =
+      homeShown &&
+      el(
+        'div',
+        { class: 'nexus-group' },
+        el(
+          'div',
+          { class: 'nexus-group-head' },
+          ...groupHead(
+            home ?? { name: 'Home', all: 0 },
+            'nexus-group-home',
+            home ? home.rows.length + home.more : 0,
+            words,
+          ),
+          words === '' && el('span', { class: 'nexus-group-end' }, ...scanned(state)),
+        ),
+        home &&
+          el(
+            'div',
+            { id: 'nexus-home-rows', role: 'listbox', 'aria-labelledby': 'nexus-group-home' },
+            ...optionsOf(home),
+          ),
+        home && more(home),
+        !home &&
+          state.scan !== null &&
+          projects.length > 0 &&
+          el('p', { class: 'nexus-line' }, 'No folders to show.'),
+      );
+
+    head.hidden = index === 0;
+    const { welcome } = state;
+    first.replaceChildren(...(welcome && state.groups.length > 0 ? [firstRun(true)] : []));
+    rows.replaceChildren(
+      ...[
+        message && 'line' in message && el('p', { class: 'nexus-line' }, message.line),
+        projects.length > 0 && listbox,
+        tree,
+        message && 'reading' in message && reading(message.reading),
+        message &&
+          'title' in message &&
+          nothing(
+            message.icon === 'search' ? SEARCH : FOLDER,
+            message.title,
+            el('p', {}, message.text),
+          ),
+        welcome && state.groups.length === 0 && !message && firstRun(false),
+      ].filter((child) => child instanceof Node),
+    );
+    const picked = rows.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (picked) field.setAttribute('aria-activedescendant', picked.id);
+    else field.removeAttribute('aria-activedescendant');
   }
 
   return {
-    element,
+    find,
     field,
+    element,
     draw(state) {
-      drawField(state);
+      const ghosted = state.ghost !== '' && field.value !== '';
+      ghostTyped.textContent = ghosted ? field.value : '';
+      ghostRest.textContent = ghosted ? state.ghost : '';
+      field.setAttribute('aria-expanded', String(state.shown));
       drawRows(state);
-      drawFoot(state);
     },
     reveal() {
       rows.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });

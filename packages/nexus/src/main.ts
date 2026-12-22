@@ -73,8 +73,8 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h', default: false },
 } as const;
 
-/** The window's title and the taskbar's. */
-const TITLE = 'Symbiote nexus';
+/** The window's title and the taskbar's, until its page says its own: this one on Projects. */
+const TITLE = 'Projects — Symbiote';
 
 /** The page's own files, beside `dist` (or `src`, in the tests). */
 const PAGE_DIR = fileURLToPath(new URL('../page/', import.meta.url));
@@ -262,7 +262,7 @@ async function showUntilExit(
   if (args['no-open']) return ctx.waitForExit();
   const shown = args.browser ? null : await ctx.openApp?.(url, TITLE);
   if (shown && 'closed' in shown) {
-    ctx.stdout(`${TITLE}'s window is open: close it, or Ctrl+C, to stop\n`);
+    ctx.stdout(`Symbiote nexus's window is open: close it, or Ctrl+C, to stop\n`);
     await Promise.race([ctx.waitForExit(), shown.closed]);
     shown.close();
     return;

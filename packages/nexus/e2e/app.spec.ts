@@ -15,8 +15,9 @@ import {
   stopRecorded,
   type Served,
 } from './nexus.js';
+import { field, inspector, overviewOf, pageErrors, tab } from './parts.js';
 
-// Symbiote nexus in Symbiote's window (NX1c, decision 524): the desktop app's `--url` mode, as
+// The projects window in Symbiote's app (NX1c, decision 524): the desktop app's `--url` mode, as
 // `symbiote view` opens it, untouched. As the viewer's `e2e/app.spec.ts`: Electron's binary
 // (`pnpm app:setup`) and a display of the specs' own (Xvfb), never the person's screen.
 const root = fileURLToPath(new URL('../../..', import.meta.url));
@@ -98,7 +99,7 @@ test.afterEach(async () => {
   rmSync(config, { recursive: true, force: true });
 });
 
-test('shows the nexus in Symbiote’s window: its buttons, and a Symbiote framed as in a browser', async () => {
+test('shows the projects in Symbiote’s window: its buttons, and a Symbiote framed as in a browser', async () => {
   const app = await _electron.launch({
     executablePath: electron as string,
     args: [desktop, '--url', nexus.url, '--title', 'Symbiote nexus'],
@@ -106,33 +107,32 @@ test('shows the nexus in Symbiote’s window: its buttons, and a Symbiote framed
   });
   running.push(app);
   const page = await app.firstWindow();
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await expect(page.locator('.nexus-home h1')).toHaveText('Symbiotes');
+  const errors = pageErrors(page);
+  await expect(tab(page, 'Projects')).toHaveAttribute('aria-selected', 'true');
 
-  // Linux: the page draws the window's frame and buttons (N1d), in its row.
+  // Linux: the page draws the window's frame and its buttons (N1d), first on its toolbar (V119).
   await expect(page.locator('html')).toHaveAttribute('data-app', 'linux');
   await expect(page.locator('html')).toHaveAttribute('data-frame', 'own');
-  const buttons = page.locator('.nexus-bar .window-buttons button');
-  await expect(buttons).toHaveText(['', '', '']);
-  await expect(buttons.nth(0)).toHaveAttribute('aria-label', 'Minimize');
-  await expect(buttons.nth(2)).toHaveAttribute('aria-label', 'Close');
+  const buttons = page.locator('.nexus-bar > :first-child').getByRole('button');
+  await expect(buttons).toHaveCount(3);
+  for (const [at, name] of ['Close', 'Minimize', 'Maximize'].entries()) {
+    await expect(buttons.nth(at)).toHaveAccessibleName(name);
+  }
 
-  // The framed viewer is drawn as in a browser: the app's preload is the top page's only.
-  await page
-    .locator('.nexus-tabs')
-    .getByRole('tab', { name: /^alpha/ })
-    .click();
-  const framed = page.frameLocator('iframe[title="alpha"]');
-  await expect(framed.locator('.overview')).toBeVisible();
+  // The framed viewer is drawn as in a browser: the app's preload is the top page's only, and the
+  // window's buttons are the toolbar's over it.
+  await tab(page, /alpha/).click();
+  await expect(overviewOf(page, 'alpha')).toBeVisible();
   const frame = page.frame({ url: (url) => url.href.startsWith(alpha.url) });
   expect(await frame?.evaluate(() => document.documentElement.dataset.app ?? null)).toBeNull();
-  await expect(framed.locator('.titlebar')).toBeHidden();
+  await expect(page.frameLocator('iframe[title="alpha"]').locator('.window-buttons')).toHaveCount(
+    0,
+  );
 
   // The window's title is the page's: the taskbar and Alt+Tab say which Symbiote is open.
   await expect
     .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle()))
-    .toBe('alpha · main — Symbiote nexus');
+    .toBe('alpha · main — Symbiote');
   expect(errors).toEqual([]);
 });
 
@@ -148,16 +148,15 @@ test('opens a Symbiote from a folder typed in Symbiote’s window (NX2, NX5)', a
     });
     running.push(app);
     const page = await app.firstWindow();
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    // The folder typed in the field (decision 910), beta picked, opened from its card.
-    await page.getByRole('combobox', { name: 'Find a repository' }).fill('~/projects/');
-    await expect(page.locator('.nexus-detail h2')).toHaveText('beta');
-    await page.locator('.nexus-detail').getByRole('button', { name: 'Open Symbiote' }).click();
-    await expect(page.frameLocator('iframe[title="beta"]').locator('.overview')).toBeVisible();
+    const errors = pageErrors(page);
+    // The folder typed in the field (decision 910), beta picked, opened from its inspector.
+    await field(page).fill('~/projects/');
+    await expect(inspector(page).locator('h2')).toHaveText('beta');
+    await inspector(page).getByRole('button', { name: 'Open beta' }).click();
+    await expect(overviewOf(page, 'beta')).toBeVisible();
     await expect
       .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle()))
-      .toBe('beta · main — Symbiote nexus');
+      .toBe('beta · main — Symbiote');
     expect(errors).toEqual([]);
   } finally {
     await served.stop();

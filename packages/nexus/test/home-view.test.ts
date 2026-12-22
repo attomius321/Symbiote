@@ -42,6 +42,7 @@ function state(more: Partial<PageState> = {}): PageState {
     asked: null,
     opened: new Set(),
     frames: new Map(),
+    loading: new Set(),
     failure: null,
     readOnce: true,
     problem: null,
@@ -54,12 +55,12 @@ function state(more: Partial<PageState> = {}): PageState {
     failures: new Map(),
     restarting: new Set(),
     restartFailure: null,
+    scanning: false,
     copied: null,
     lastView: {
       groups: [],
       rows: [],
       ghost: '',
-      hint: 'slash',
       message: null,
       welcome: false,
       entries: null,
@@ -111,9 +112,8 @@ describe('view', () => {
       state({ query: '~/' }),
       reads({ path: HOME, parent: '/home', folders, more: 0, places: [], picked: null }),
     );
-    expect(v.groups.map((g) => [g.key, g.name, g.order])).toEqual([['hits', '~/', 'by name']]);
+    expect(v.groups.map((g) => [g.key, g.name])).toEqual([['hits', 'In ~']]);
     expect(v.rows.map((r) => r.path)).toEqual([`${HOME}/app`, `${HOME}/notes`]);
-    expect(v.hint).toBe('tab');
     expect(v.message).toBeNull();
     expect(v.entries).toBe(folders);
     expect(v.preferred).toBeNull();
@@ -129,36 +129,66 @@ describe('view', () => {
       places: [],
       picked: null,
     };
-    expect(view(state({ query: '~/z' }), reads(answer)).message).toBe(
-      'Nothing in ~/ starts with “z”',
-    );
-    expect(view(state({ query: '~/' }), reads({ ...answer, folders: [] })).message).toBe(
-      '~/ holds no folder',
-    );
+    const none = view(state({ query: '~/z' }), reads(answer));
+    expect(none.message).toEqual({ line: 'Nothing in ~ starts with “z”' });
+    expect(none.groups.map((g) => g.name)).toEqual(['Also in ~']);
+    expect(view(state({ query: '~/' }), reads({ ...answer, folders: [] })).message).toMatchObject({
+      title: 'No folders in ~',
+    });
   });
 
-  it('searches what the nexus knows by any part of its path, and counts what it searched', () => {
+  it('says what it reads, and why a folder typed cannot be shown', () => {
+    expect(view(state({ query: '~/work/' }), reads(null)).message).toEqual({
+      reading: 'Reading ~/work…',
+    });
+    expect(view(state({ known: null }), reads(null)).message).toEqual({
+      reading: 'Reading your projects…',
+    });
+    const refused = { error: 'Permission denied: /root' } as unknown as FoldersAnswer;
+    expect(view(state({ query: '/root/' }), reads(refused)).message).toEqual({
+      icon: 'folder',
+      title: 'This folder cannot be shown',
+      text: 'Permission denied: /root',
+    });
+    // The server says its whole path; the table, as the field has it.
+    const missing = { error: `No such folder: ${HOME}/nowhere` } as unknown as FoldersAnswer;
+    expect(view(state({ query: '~/nowhere/' }), reads(missing)).message).toMatchObject({
+      text: 'No such folder: ~/nowhere',
+    });
+  });
+
+  it('searches what is known by any part of its path, and says when nothing has it', () => {
     const s = state({
       query: 'app',
       known: { ...KNOWN, repositories: [known('projects/app'), known('work/site')] },
     });
     const v = view(s, reads(null));
     expect(v.rows.map((r) => r.path)).toEqual([`${HOME}/projects/app`]);
-    expect(v.hint).toBe('1 of 2');
+    // Of how many, for the group's head.
+    expect(v.groups.map((g) => [g.name, g.rows.length, g.all])).toEqual([['Opened before', 1, 2]]);
     expect(v.message).toBeNull();
-    expect(view(state({ ...s, query: 'zzz' }), reads(null)).message).toBe(
-      'Nothing in home or the lists above has “zzz” in its path',
-    );
+    expect(view(state({ ...s, query: 'zzz' }), reads(null)).message).toEqual({
+      icon: 'search',
+      title: 'Nothing found',
+      text: 'No project or folder of your home has “zzz” in its path.',
+    });
   });
 
   it('welcomes a first run: nothing running, pinned or opened, and home holds nothing to show', () => {
     const v = view(state(), reads(null));
     expect(v.rows).toEqual([]);
     expect(v.welcome).toBe(true);
-    expect(v.hint).toBe('slash');
-    expect(v.message).toBe(
-      'Home holds no folder to show: run symbiote view in a repository, or type a path.',
+    // Its words are the welcome's own: there is no list under it.
+    expect(v.message).toBeNull();
+  });
+
+  it('waits for the running ones too: a table that jumps as they come is read twice', () => {
+    const v = view(
+      state({ readOnce: false, known: { ...KNOWN, repositories: [known('projects/app')] } }),
+      reads(null),
     );
-    expect(view(state({ readOnce: false }), reads(null)).welcome).toBe(false);
+    expect(v.rows).toEqual([]);
+    expect(v.welcome).toBe(false);
+    expect(v.message).toEqual({ reading: 'Reading your projects…' });
   });
 });

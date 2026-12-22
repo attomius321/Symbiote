@@ -38,7 +38,7 @@
   --frame-radius: 12px;
 }
 
-:root[data-frame='own'][data-window='normal'] :is(.shell, .app.alone) {
+:root[data-frame='own'][data-window='normal'] :is(.shell, .app.alone, .nexus) {
   border-radius: var(--frame-radius);
   overflow: clip;
 }

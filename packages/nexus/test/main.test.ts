@@ -217,7 +217,7 @@ describe('symbiote-nexus', () => {
     });
     expect(result.code).toBe(0);
     const url = /Symbiote nexus: (\S+)/.exec(result.out)?.[1];
-    expect(result.asked).toEqual([[url, 'Symbiote nexus']]);
+    expect(result.asked).toEqual([[url, 'Projects — Symbiote']]);
     expect(result.out).toContain("Symbiote nexus's window is open: close it, or Ctrl+C, to stop\n");
     expect(result.opened).toEqual([]);
     expect(closedByNexus).toBe(true);
@@ -269,7 +269,7 @@ describe('symbiote-nexus', () => {
       },
     });
     expect(second?.code).toBe(0);
-    expect(second?.asked).toEqual([[firstUrl, 'Symbiote nexus']]);
+    expect(second?.asked).toEqual([[firstUrl, 'Projects — Symbiote']]);
     expect(second?.opened).toEqual([]);
   });
 

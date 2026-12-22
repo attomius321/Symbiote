@@ -119,10 +119,11 @@ state. The arrows turn while it reads, and a check shows when it is done. If Sym
 answer, an alert shows, with a line under **Workspaces**.
 
 The window's title counts everything that waits for you: workspaces, merges, Nucleus, Scribe and
-agents' requests to use a tool. In Symbiote's own window, the taskbar icon also gets a violet dot
-while anything waits. When something new waits while you are in another window, Symbiote asks
-the desktop to blink its taskbar button until you come back. Desktops that blink a window asking
-for attention do so, KDE and XFCE among them. On WSL the taskbar shows the dot but cannot blink.
+agents' requests to use a tool. In Symbiote's own window, the taskbar icon also gets a dot, in the
+accent colour you chose, while anything waits. When something new waits while you are in another
+window, Symbiote asks the desktop to blink its taskbar button until you come back. Desktops that
+blink a window asking for attention do so, KDE and XFCE among them. On WSL the taskbar shows the dot
+but cannot blink.
 
 ## Work with the agent
 

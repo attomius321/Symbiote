@@ -15,7 +15,7 @@ explains the terms this page uses: workspace, merger, verdict, Nucleus and the o
 | `symbiote activity [<branch>]` | Prints a workspace's activity as one Markdown file, as its **Thread** tab shows it, for you or an agent to read. Without a branch, the checked-out branch's workspace: an agent runs it in its worktree. With `--nucleus`, Nucleus's activity. No running `symbiote view` is needed. See [An exported activity](#an-exported-activity). |
 | `symbiote mcp` | Gives an agent of yours Symbiote's tools. See [Symbiote's tools for your own agent](#symbiotes-tools-for-your-own-agent). |
 | `symbiote app install` | Adds Symbiote's window to your desktop's apps, on Linux and WSL. `symbiote app uninstall` removes it. |
-| `symbiote-nexus` | Opens Symbiote nexus: every `symbiote view` running on this machine, as tabs in one window, the repositories it knows and your home's folders as a tree, found by any part of their path. It starts a Symbiote in a repository, or makes a folder one with `git init` after asking you. It serves on port 7347; run it again and it opens the one running. It runs until you press Ctrl+C or close its window. Closing it stops no Symbiote, not even the ones it started. `./install.sh` adds it to `~/.local/bin`. |
+| `symbiote-nexus` | Opens the [projects window](../guide/pages.md#the-projects-window): every `symbiote view` running on this machine as tabs of one window, the repositories it knows, and your home's folders as a tree. It starts a Symbiote in a repository, or makes a folder one with `git init` after asking you. It serves on port 7347; run it again and it opens the one running. It runs until you press Ctrl+C or close its window. Closing it stops no Symbiote, not even the ones it started. `./install.sh` adds it to `~/.local/bin`. |
 
 `symbiote diff` and `symbiote view` compare `head` with the *merge base*: the last commit that
 `head` and `base` share. A pull request is compared the same way. To compare with `base` itself,
@@ -38,7 +38,7 @@ Symbiote viewer: http://127.0.0.1:41234/#k=Xq3v…  (Ctrl+C to stop)
 The page trades the part after `#k=` for the run's page key, takes it out of the address and keeps
 the key in that browser. A reload and another tab of the same browser can still write. Symbiote's
 window and the browser tab Symbiote opens get an address of their own, so the printed one is still
-unused. Symbiote nexus gets a new one for each Symbiote it shows.
+unused. The projects window gets a new one for each Symbiote it shows.
 
 A tab opened without it, such as a bookmark, the address typed without its end, or another
 browser, shows Symbiote but cannot change anything or answer a **Confirm**. It says **Open from
@@ -150,7 +150,7 @@ says how many it left out, and `symbiote activity` gives all of it.
 | `--depth <n>` | diff, view, pr | How many steps of unchanged callers and callees to include. Default: 1. |
 | `--plugin <name\|path>` | diff, view, pr | Analyzes with a framework plugin, such as `angular` or `qwik`. You can repeat it. |
 | `--no-merge-base` | diff, view | Compares with `base` itself. |
-| `--port <n>` | view, pr, symbiote-nexus | The app's port. Default: any free port; 7347 for `symbiote-nexus` (`0` for any free one). When a nexus already serves on the port, `symbiote-nexus` opens it; when another program does, it says so and ends. |
+| `--port <n>` | view, pr, symbiote-nexus | The app's port. Default: any free port; 7347 for `symbiote-nexus` (`0` for any free one). When the projects window already serves on the port, `symbiote-nexus` opens it; when another program does, it says so and ends. |
 | `--browser` | view, pr, symbiote-nexus | Opens your browser instead of Symbiote's window. |
 | `--no-open` | view, pr, symbiote-nexus | Opens neither. Open the address it prints yourself: its end opens it once (see [The address it prints](#the-address-it-prints)). |
 | `--summary` | pr | Prints the summary instead of opening the app. |
@@ -232,12 +232,19 @@ and a shell side by side; it stays on through a reload. **Focus** shows the term
 the sidenav as a row of icons and no side card; Symbiote remembers it in this browser for every
 workspace.
 
-In Symbiote nexus, with the focus on its tabs, ← and → move to the previous or next tab, and Home
-and End to the first or the last. On **Symbiotes**, `/` or Ctrl+K puts the focus in the field. In
-the field, ↑ and ↓ (Page Up and Page Down by ten) move the pick, Enter opens the picked repository
-(or shows its tab, or goes into a folder), and Esc clears the field. In a path (`~/` or `/`
-first), Tab completes the name, → goes into the picked folder, and Backspace right after a `/` goes
-up one. In a Symbiote's tab, the keys go to that Symbiote: click **Symbiotes** to come back.
+The projects window (`symbiote-nexus`) has keys of its own:
+
+- With the focus on its tabs, ← and → move to the previous or next tab, and Home and End to the
+  first or the last.
+- `/` or Ctrl+K puts the focus in the field that finds a project.
+- In the field, ↑ and ↓ move the pick, and Page Up and Page Down move it by ten rows. Enter shows
+  the tab of the picked project if it runs, and opens it otherwise. Esc clears the field.
+- With the field empty, → opens the picked folder in the tree, and ← closes it or goes to the folder
+  that holds it.
+- In a path, which starts with `~/` or `/`, Tab completes the name, → goes into the picked folder,
+  and Backspace right after a `/` goes up one folder.
+
+In a Symbiote's tab, the keys go to that Symbiote. To come back, click **Projects**.
 
 In a text box where you write a comment, a brief, a reply, a prompt or a commit's message,
 Ctrl+Enter saves, starts, sends or commits. On macOS, use Cmd instead of Ctrl.

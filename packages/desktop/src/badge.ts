@@ -1,24 +1,39 @@
+type Rgb = readonly [red: number, green: number, blue: number];
+
 /**
- * The dot on the window's icon while something waits for the person (N2): the viewer's violet of
- * Waiting for you (`--you`, V88; amber before), in a ring of its `--bg` that stands it off the S. At the icon's
- * top-right: WSLg blends its own mark over the bottom-right quarter. Its centre and sizes are
- * fractions of the icon's side; the dot is 38 % across, 9 px on a 24 px taskbar icon.
+ * The dot on the window's icon while something waits for the person (N2), in the accent, in a ring
+ * nearly black that stands it off the S. At the icon's top-right: WSLg blends its own mark over the
+ * bottom-right quarter. Its centre and sizes are fractions of the icon's side; the dot is 38 %
+ * across, 9 px on a 24 px taskbar icon.
  */
 export const DOT = {
   x: 0.77,
   y: 0.23,
   radius: 0.19,
   ring: 0.04,
-  color: [0x98, 0x86, 0xff],
   ringColor: [0x09, 0x0a, 0x0d],
 } as const;
 
+const BLUE: Rgb = [0x2e, 0x8b, 0xff];
+/** The mark of each accent as the viewer has it in the dark (`--mark-own`): the icon is black. */
+const MARKS: Readonly<Record<string, Rgb>> = {
+  purple: [0xa8, 0x77, 0xff],
+  pink: [0xff, 0x5b, 0x98],
+  red: [0xff, 0x55, 0x66],
+  orange: [0xff, 0x94, 0x33],
+  green: [0x3b, 0xcb, 0x62],
+  graphite: [0xa2, 0xa2, 0xa9],
+};
+
+/** The dot's colour for the accent the person picked (V119, decisions 1256, 1257); else blue. */
+export const dotColor = (accent: string): Rgb => MARKS[accent] ?? BLUE;
+
 /**
- * The icon with the dot, as a new image: `pixels` is premultiplied BGRA, `width`×`height`, as
- * Electron's `nativeImage.toBitmap` gives it. The ring, then the dot, each laid over what is there
- * with its edge's pixels covered in part.
+ * The icon with the dot in `color`, as a new image: `pixels` is premultiplied BGRA, `width`×
+ * `height`, as Electron's `nativeImage.toBitmap` gives it. The ring, then the dot, each laid over
+ * what is there with its edge's pixels covered in part.
  */
-export function withDot(pixels: Uint8Array, width: number, height: number): Uint8Array {
+export function withDot(pixels: Uint8Array, width: number, height: number, color: Rgb): Uint8Array {
   const out = Uint8Array.from(pixels);
   const side = Math.min(width, height);
   const cx = DOT.x * width;
@@ -34,7 +49,7 @@ export function withDot(pixels: Uint8Array, width: number, height: number): Uint
       const distance = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
       const at = (y * width + x) * 4;
       lay(out, at, DOT.ringColor, cover(outer, distance));
-      lay(out, at, DOT.color, cover(inner, distance));
+      lay(out, at, color, cover(inner, distance));
     }
   }
   return out;
@@ -45,9 +60,8 @@ const cover = (radius: number, distance: number) =>
   Math.min(1, Math.max(0, radius - distance + 0.5));
 
 /** Lays an opaque `rgb` over the BGRA pixel at `at`, covering `alpha` of it. */
-function lay(pixels: Uint8Array, at: number, rgb: readonly number[], alpha: number): void {
+function lay(pixels: Uint8Array, at: number, [red, green, blue]: Rgb, alpha: number): void {
   if (alpha <= 0) return;
-  const [red = 0, green = 0, blue = 0] = rgb;
   const keep = 1 - alpha;
   const mix = (channel: number, value: number) => {
     pixels[at + channel] = Math.round(value * alpha + (pixels[at + channel] ?? 0) * keep);

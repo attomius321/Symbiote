@@ -1,14 +1,13 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { serveFixture, serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
-// Symbiote's window (N1c) shows a page as a browser does: its title bar above, under it the same
-// page, nothing moved into the bar (fix/title-bar-desktop). The app is Chromium with its preload's
-// `window.symbioteApp`, which index.html reads before the first paint; a fake stands in for it
-// here, on Linux's own frame (N1d). The real app's own specs are app.spec.ts (Electron, Xvfb).
+// Symbiote's window has no title bar of its own (N1c; V119, decision 1254): the toolbar and the
+// sidebar's top are it. So it shows a page as a browser does, all of it where it is there; only the
+// window's buttons are added, before what stands first at its left. The app is Chromium with its
+// preload's `window.symbioteApp`, which look.js reads before the first paint; a fake stands in for
+// it here, on Linux's own frame (N1d). The real app's own specs are app.spec.ts (Electron, Xvfb).
 
-const BAR = 38;
-const WIDTH = 1440;
-const HEIGHT = 900;
+const BAR = 52;
 
 let running: { stop(): void }[] = [];
 const errors: string[] = [];
@@ -26,10 +25,14 @@ const serve = async (): Promise<RunningWorkspaces> => {
   return served;
 };
 
-/** A page of its own, as a browser shows it or (`app`) as Symbiote's window does: `BAR` taller. */
-async function open(browser: Browser, app: boolean, width = WIDTH): Promise<Page> {
+/**
+ * A page of its own, as a browser shows it or (`app`) as Symbiote's window does. Nothing moves in
+ * it: a wheel that turns is drawn elsewhere at each look.
+ */
+async function open(browser: Browser, app: boolean, width = 1440): Promise<Page> {
   const context = await browser.newContext({
-    viewport: { width, height: HEIGHT + (app ? BAR : 0) },
+    viewport: { width, height: 900 },
+    reducedMotion: 'reduce',
   });
   if (app) {
     await context.addInitScript(() => {
@@ -50,149 +53,147 @@ async function open(browser: Browser, app: boolean, width = WIDTH): Promise<Page
   return page;
 }
 
-type Box = { x: number; y: number; width: number; height: number } | null;
-
-/** Where the first match of each selector is drawn, in whole pixels; null where none is. */
-async function boxes(page: Page, selectors: readonly string[]): Promise<Record<string, Box>> {
+/** What `selector` finds that is drawn: each element and where, in whole pixels. */
+async function drawn(page: Page, selector: string): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);
   return page.evaluate(
-    (list) =>
-      Object.fromEntries(
-        list.map((selector) => {
-          const box = document.querySelector(selector)?.getBoundingClientRect();
-          return [
-            selector,
-            box && box.width > 0 && box.height > 0
-              ? {
-                  x: Math.round(box.x),
-                  y: Math.round(box.y),
-                  width: Math.round(box.width),
-                  height: Math.round(box.height),
-                }
-              : null,
-          ];
-        }),
-      ),
-    selectors,
+    (selector) =>
+      [...document.querySelectorAll(`:is(${selector}):not(svg *)`)].flatMap((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        if (width === 0 || height === 0) return [];
+        const name = [element.localName, ...element.classList].join('.');
+        return `${name} ${[x, y, width, height].map(Math.round).join(' ')}`;
+      }),
+    selector,
   );
 }
 
-/** The app draws each of `selectors` where the browser does, `BAR` lower. */
-async function expectSamePage(browser: Page, app: Page, selectors: readonly string[]) {
-  const seen = await boxes(browser, selectors);
-  for (const selector of selectors) expect(seen[selector], selector).not.toBeNull();
-  const shifted = Object.fromEntries(
-    Object.entries(seen).map(([selector, box]) => [selector, box && { ...box, y: box.y + BAR }]),
-  );
-  expect(await boxes(app, selectors)).toEqual(shifted);
+/** The app draws all that `selector` finds where the browser does; looked at again as it changes. */
+async function expectSame(inBrowser: Page, inApp: Page, selector: string): Promise<void> {
+  await expect(async () => {
+    const [seen, shown] = await Promise.all([drawn(inBrowser, selector), drawn(inApp, selector)]);
+    expect(seen.length).toBeGreaterThan(5);
+    expect(shown).toEqual(seen);
+  }).toPass({ timeout: 15_000 });
 }
 
-/** The sidenav's top and pages, and the main area: every page of the shell has them. */
-const SHELL = [
-  '.sidenav-top',
-  '.sidenav-brand',
-  '.sidenav-fold',
-  '.sidenav-pages',
-  '.sidenav-foot',
-  '.shell-main',
-  '.shell-main > *',
-  '.statusbar',
-];
+/** The page: its toolbar, its panes. */
+const PAGE = '.shell-main, .shell-main *';
+/** Without its toolbar, whose words make room for the window's buttons with the sidebar away. */
+const PANES = `:is(${PAGE}):not(.page-head *)`;
+/** The sidebar, but for the project's name, which makes room for them with it there. */
+const SIDEBAR =
+  '.sidenav, .sidenav *:not(.window-buttons, .window-buttons *, .sidenav-brand, .sidenav-brand *)';
 
-test('a workspace: under the title bar, the browser’s page — its tabs in their card, Changes in its head', async ({
+const buttons = (page: Page) => page.getByRole('group', { name: 'Window', exact: true });
+/** Where the window's three are drawn: each a circle of 12 px, 20 px apart. */
+const circles = (page: Page) => drawn(page, '.window-buttons svg');
+const THERE = ['svg 20 20 12 12', 'svg 40 20 12 12', 'svg 60 20 12 12'];
+
+test('a workspace: the browser’s page, its terminals’ tabs, the project’s name after the buttons', async ({
   browser,
 }) => {
   const symbiote = await serve();
   const inBrowser = await open(browser, false);
   await inBrowser.goto(symbiote.url);
-  await inBrowser.getByRole('link', { name: 'New Workspace' }).click();
-  const starting = inBrowser.getByRole('region', { name: 'New Workspace' });
-  await starting.getByRole('textbox', { name: 'Title' }).fill('Add clamp');
-  await starting.getByRole('textbox', { name: 'Goal' }).fill('Add clamp');
-  await starting.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
-  await expect(starting).toBeHidden();
-  await inBrowser.getByRole('button', { name: 'New shell' }).click();
+  await inBrowser.evaluate(async () => {
+    const response = await fetch('/api/workspaces', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
+      body: JSON.stringify({ branch: 'feature/add-clamp', brief: 'Add clamp.', planFirst: false }),
+    });
+    if (!response.ok) throw new Error(await response.text());
+  });
+  const address = `${symbiote.url}?branch=feature%2Fadd-clamp`;
+  await inBrowser.goto(address);
+  await inBrowser.getByRole('button', { name: 'More actions' }).first().click();
+  await inBrowser.getByRole('menuitem', { name: 'New Terminal' }).click();
   await expect(inBrowser.getByRole('tab', { name: 'Shell 1' })).toBeVisible();
-  // Loaded again, as the app loads it: the status bar's notice of the start is gone.
-  await inBrowser.reload();
-  // Brief: a tab whose pane does not change as the agent works.
-  await inBrowser.getByRole('tab', { name: 'Brief' }).click();
-  await expect(inBrowser.locator('.workspace-brief')).toBeVisible();
 
   const inApp = await open(browser, true);
-  await inApp.goto(inBrowser.url());
-  await expect(inApp.locator('.titlebar')).toBeVisible();
-  await inApp.getByRole('tab', { name: 'Brief' }).click();
-  await expect(inApp.getByRole('tab', { name: 'Shell 1' })).toBeVisible();
-  await expect(inApp.locator('.workspace-brief')).toBeVisible();
-
-  await expectSamePage(inBrowser, inApp, [
-    ...SHELL,
-    '.workspace-top',
-    '.workspace-top h1',
-    '.changes-toggle',
-    '.workspace-main',
-    '.workspace-views',
-    '.workspace-views [role="tab"]',
-    '.workspace-views .shell-tab',
-    '.workspace-views .shell-new',
-    '.workspace-brief',
-  ]);
+  for (const page of [inBrowser, inApp]) {
+    await page.goto(address);
+    // Its shell, which writes nothing more, under the tabs of its two terminals.
+    await page.getByRole('tab', { name: 'Shell 1' }).click();
+    await expect(page.locator('.agent-terminal .xterm-rows').last()).toContainText('shell$');
+  }
+  // Not xterm's own: it sizes itself again as its font comes.
+  await expectSame(inBrowser, inApp, `:is(${PAGE}):not(.xterm *)`);
+  await expectSame(inBrowser, inApp, SIDEBAR);
+  // The name's 20 px from the window's edge are the buttons' in the app.
+  const name = (page: Page) => page.locator('.sidenav-brand').boundingBox();
+  expect(await name(inBrowser)).toMatchObject({ x: 20 });
+  expect(await circles(inApp)).toEqual(THERE);
+  expect(await name(inApp)).toMatchObject({ x: 90 });
 });
 
-test('the title bar holds the window’s own: Back, Forward, the page’s title, its buttons', async ({
+test('the window’s buttons stay where they are as the sidebar goes; nothing outside the toolbar’s 52 px', async ({
   browser,
 }) => {
   const symbiote = await serve();
   const page = await open(browser, true);
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit').first()).toBeVisible();
-  const bar = page.locator('.titlebar');
-  const names = await bar
-    .getByRole('button')
-    .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
-  expect(names).toEqual(['Back', 'Forward', 'Minimize', 'Maximize', 'Close']);
-  await expect(bar.getByRole('tab')).toHaveCount(0);
-  // The window's title, as the taskbar shows it and a browser's tab.
-  await expect(bar.locator('.titlebar-title')).toHaveText(await page.title());
+  const outside = () =>
+    page.locator('.sidenav-top, .page-head').evaluateAll(
+      (bars, height) =>
+        bars.flatMap((bar) => {
+          const { top, bottom } = bar.getBoundingClientRect();
+          if (bottom === 0) return [];
+          return top !== 0 || bottom !== height
+            ? [`${bar.className} ${top}–${bottom}`]
+            : [...bar.querySelectorAll('*')].flatMap((child) => {
+                const box = child.getBoundingClientRect();
+                const out = box.height > 0 && (box.top < top || box.bottom > bottom);
+                return out ? [`${child.localName}.${child.getAttribute('class')}`] : [];
+              });
+        }),
+      BAR,
+    );
+  expect(await outside()).toEqual([]);
+  expect(await circles(page)).toEqual(THERE);
+  await page.getByRole('button', { name: 'Hide the sidebar' }).click();
+  await expect(page.locator('.page-head').getByRole('group', { name: 'Window' })).toBeVisible();
+  await expect(buttons(page)).toHaveCount(1);
+  expect(await circles(page)).toEqual(THERE);
+  expect(await outside()).toEqual([]);
+  // The page's name, in the toolbar, is the window's title too, for the taskbar.
   await page.keyboard.press('s');
-  await expect(bar.locator('.titlebar-title')).toHaveText(/^Settings · .+ — Symbiote$/);
-  // Nothing of it lies outside its 38 px.
-  const outside = await bar.evaluate((element) => {
-    const { top, bottom } = element.getBoundingClientRect();
-    return [...element.querySelectorAll('*')].filter((child) => {
-      const box = child.getBoundingClientRect();
-      return box.height > 0 && (box.top < top || box.bottom > bottom);
-    }).length;
-  });
-  expect(outside).toBe(0);
+  await expect(page).toHaveTitle(/^Settings · .+ — Symbiote$/);
 });
 
-test('every page of the shell: under the title bar, the browser’s page', async ({ browser }) => {
+test('every page of the shell: the browser’s page', async ({ browser }) => {
+  test.setTimeout(120_000);
   const symbiote = await serve();
   const inBrowser = await open(browser, false);
   const inApp = await open(browser, true);
-  const pages: [string, string[]][] = [
-    ['history', ['.commits-title', '.scopes', '.commit']],
-    ['nucleus', []],
-    ['skills', []],
-    ['monitor', []],
-    ['issues', ['.issues-problem']],
-    ['workspace-history', ['.history-none']],
-    ['settings', ['.settings-list']],
-    ['start', ['.start-page input[name="title"]']],
-  ];
-  for (const [path, selectors] of pages) {
-    for (const page of [inBrowser, inApp]) {
-      await page.goto(`${symbiote.url}${path}`);
-      await expect(page.locator('.shell-main > *').first()).toBeVisible();
-      for (const selector of selectors) await expect(page.locator(selector).first()).toBeVisible();
-    }
-    await expectSamePage(inBrowser, inApp, [...SHELL, ...selectors]);
+  for (const path of [
+    'overview',
+    'live',
+    'nucleus',
+    'git',
+    'skills',
+    'monitor',
+    'issues',
+    'workspace-history',
+    'settings',
+    'start',
+  ]) {
+    await test.step(path, async () => {
+      for (const page of [inBrowser, inApp]) {
+        await page.goto(symbiote.url + path);
+        await expect(page.locator('.page-head h1')).toBeVisible();
+        // The first window starts Nucleus; the second shares it once it runs.
+        if (path !== 'nucleus') continue;
+        await expect(page.locator('.xterm-rows').first()).toContainText('Fake Claude Code');
+      }
+      await expectSame(inBrowser, inApp, PAGE);
+      await expectSame(inBrowser, inApp, SIDEBAR);
+    });
   }
 });
 
-test('narrow: the strip that opens the sidenav, as in a browser; the drawer under the title bar', async ({
+test('narrow: the button that shows the sidebar after the window’s; the sidebar from the window’s top', async ({
   browser,
 }) => {
   const symbiote = await serve();
@@ -202,14 +203,20 @@ test('narrow: the strip that opens the sidenav, as in a browser; the drawer unde
     await page.goto(`${symbiote.url}git`);
     await expect(page.locator('.commit').first()).toBeVisible();
   }
-  await expectSamePage(inBrowser, inApp, ['.shell-top', '.shell-main', '.commits-title']);
-  await inApp.getByRole('button', { name: 'Open the sidenav' }).click();
-  const drawer = await inApp.locator('.sidenav').boundingBox();
-  expect(drawer?.y).toBe(BAR);
-  await expect(inApp.locator('.titlebar').getByRole('button', { name: 'Close' })).toBeVisible();
+  await expectSame(inBrowser, inApp, PANES);
+  const show = (page: Page) => page.getByRole('button', { name: 'Show the sidebar' });
+  const own = await buttons(inApp).boundingBox();
+  expect((await show(inApp).boundingBox())?.x).toBeGreaterThanOrEqual(
+    (own?.x ?? 0) + (own?.width ?? 0),
+  );
+  for (const page of [inBrowser, inApp]) await show(page).click();
+  await expectSame(inBrowser, inApp, SIDEBAR);
+  const drawer = inApp.locator('.sidenav').first();
+  expect(await drawer.boundingBox()).toMatchObject({ x: 0, y: 0, height: 900 });
+  await expect(drawer.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
 });
 
-test('a diff of symbiote view: under the title bar, the browser’s page, its bar’s name too', async ({
+test('a diff of symbiote view: the browser’s page, the window’s buttons at its left', async ({
   browser,
 }) => {
   const diff = await serveFixture('callers');
@@ -218,15 +225,11 @@ test('a diff of symbiote view: under the title bar, the browser’s page, its ba
   const inApp = await open(browser, true);
   for (const page of [inBrowser, inApp]) {
     await page.goto(diff.url);
-    await expect(page.getByRole('navigation', { name: 'Files' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel('Files', { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
   }
-  await expectSamePage(inBrowser, inApp, [
-    '.sidenav-top',
-    '.sidenav-fold',
-    '.sidenav-pages',
-    '.sidenav-foot',
-    '.app > .bar',
-    '.app > .bar .page-icon',
-    '.files-side',
-  ]);
+  await expectSame(inBrowser, inApp, PANES);
+  await expect(buttons(inApp)).toHaveCount(1);
+  expect(await circles(inApp)).toEqual(THERE);
 });

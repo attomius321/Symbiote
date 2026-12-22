@@ -1,5 +1,6 @@
-// The nexus page's field and the list's keys (decisions 910, 913, 926): a search or a path typed,
-// the pick moved by the keys, home's tree opened and closed, a folder gone into.
+// The field and the table's keys (decisions 910, 913, 926): a search or a path typed, the pick moved
+// by the keys, home's tree opened and closed, a folder gone into. The field is on the toolbar, over a
+// Symbiote's tab too (V119): what is typed there shows in the table.
 import { completed, into, typedPath, up } from './complete.js';
 import { listView } from './list-view.js';
 import { movedPick, type Pick } from './pick.js';
@@ -39,8 +40,8 @@ export function fieldKeys(
   }
 
   /**
-   * Go in, on a folder's card: its folders shown in home's tree (the tree opened down to it, the
-   * field cleared), or typed as a path when the tree does not hold it.
+   * Go In, on a folder: its folders shown in home's tree (the tree opened down to it, the field
+   * cleared), or typed as a path when the tree does not hold it.
    */
   function goIn(row: Row): void {
     if (!state.known) return;
@@ -81,7 +82,7 @@ export function fieldKeys(
     state.pick = null;
     const typed = state.known ? typedPath(value, state.known.home) : null;
     state.browsed = typed ? typed.folder : null;
-    if (state.selected === null) select(null);
+    if (state.selected === null || fromField) select(null);
     else render();
   }
 
@@ -96,6 +97,14 @@ export function fieldKeys(
   /** The field's keys: the pick, Enter, Esc, and a path's Tab, → and Backspace (decision 910). */
   function onKey(event: KeyboardEvent): void {
     const field = list.field;
+    if (state.selected !== null) {
+      // Over a Symbiote's tab: nothing is picked in sight yet. Escape goes back into it.
+      if (/^(Arrow(Up|Down)|Page(Up|Down)|Enter)$/.test(event.key)) select(null);
+      else if (event.key === 'Escape') state.frames.get(state.selected)?.focus();
+      else return;
+      event.preventDefault();
+      return;
+    }
     const row = state.pick === null ? null : (state.lastView.rows[state.pick.at] ?? null);
     const atEnd =
       field.selectionStart === field.value.length && field.selectionEnd === field.value.length;

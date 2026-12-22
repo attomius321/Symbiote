@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   cacheFolder,
   homeFolder,
@@ -13,28 +13,13 @@ import {
   stopRecorded,
   type Served,
 } from './nexus.js';
+import { field, inspector, overviewOf, pageErrors, picked, rowNames, tab } from './parts.js';
 
 // NX6 (decisions 923–929): a selected folder opened, a plain one made a repository with
 // `git init` after the person's yes, the guards' refusals; the nexus's port taken by a nexus or by
 // another program. Real `symbiote view`s started by the nexus, in a throwaway home.
 
-function pageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  return errors;
-}
-
-const field = (page: Page) => page.getByRole('combobox', { name: 'Find a repository' });
-const list = (page: Page) => page.getByRole('listbox', { name: 'Repositories' });
-const rowNames = (page: Page) => list(page).locator('.nexus-row-name');
-const picked = (page: Page) => list(page).locator('[role="option"][aria-selected="true"]');
-const card = (page: Page) => page.locator('.nexus-detail');
-const tab = (page: Page, name: string | RegExp) =>
-  page.locator('.nexus-tabs').getByRole('tab', { name });
-const frameOf = (page: Page, name: string) =>
-  page.frameLocator(`iframe.nexus-frame[title="${name}"]`);
-
-test.describe('Symbiote nexus: selecting a folder (NX6)', () => {
+test.describe('The projects window: selecting a folder (NX6)', () => {
   const cleanup: (() => unknown)[] = [];
   test.afterEach(async () => {
     for (const step of cleanup.splice(0).reverse()) await step();
@@ -69,11 +54,11 @@ test.describe('Symbiote nexus: selecting a folder (NX6)', () => {
     const notes = join(home.projects, 'notes');
 
     await field(page).press('ArrowRight');
-    await expect(rowNames(page)).toHaveText(['projects/', 'alpha', 'notes/']);
+    await expect(rowNames(page)).toHaveText(['projects', 'alpha', 'notes']);
     await field(page).press('ArrowDown');
     await field(page).press('ArrowDown');
-    await expect(picked(page).locator('.nexus-row-name')).toHaveText('notes/');
-    await expect(card(page)).toContainText('No git repository here. Open Symbiote asks first');
+    await expect(picked(page).locator('.nexus-row-name')).toHaveText('notes');
+    await expect(inspector(page)).toContainText('No git repository here. Open asks first');
 
     // Enter asks; Cancel is the default, Escape cancels: nothing written, nothing started.
     await field(page).press('Enter');
@@ -90,9 +75,9 @@ test.describe('Symbiote nexus: selecting a folder (NX6)', () => {
 
     // Yes: a repository with no commit, its Symbiote open in its tab.
     await field(page).press('Enter');
-    await question.getByRole('button', { name: 'Make it a repository' }).click();
-    await expect(tab(page, /^notes/)).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
-    await expect(frameOf(page, 'notes').locator('.overview')).toBeVisible();
+    await question.getByRole('button', { name: 'Run git init' }).click();
+    await expect(tab(page, /notes/)).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
+    await expect(overviewOf(page, 'notes')).toBeVisible();
     expect(readdirSync(notes)).toEqual(['.git']);
     expect(() =>
       execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: notes, stdio: 'pipe' }),
@@ -107,20 +92,20 @@ test.describe('Symbiote nexus: selecting a folder (NX6)', () => {
     await page.goto(served.url);
     await field(page).fill('alpha');
     await field(page).press('Enter');
-    await expect(tab(page, /^alpha/)).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
+    await expect(tab(page, /alpha/)).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
-  test('refuses home itself: no question, the card says why', async ({ page }) => {
+  test('refuses home itself: no question, the inspector says why', async ({ page }) => {
     const { home, cache, settings } = setUp((dir) => [dir]);
     const served = await nexus(cache, home.dir, settings.dir);
     await page.goto(served.url);
     const name = home.dir.split('/').at(-1) ?? '';
-    await expect(picked(page).locator('.nexus-row-name')).toHaveText(`${name}/`);
-    await expect(card(page)).toContainText(
+    await expect(picked(page).locator('.nexus-row-name')).toHaveText(name);
+    await expect(inspector(page)).toContainText(
       'Your home folder cannot be made a repository: pick a folder in it.',
     );
-    await expect(card(page).getByRole('button', { name: /^Open Symbiote/ })).toHaveCount(0);
+    await expect(inspector(page).getByRole('button', { name: /^Open/ })).toHaveCount(0);
     await field(page).press('Enter');
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     expect(existsSync(join(home.dir, '.git'))).toBe(false);

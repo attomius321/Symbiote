@@ -834,7 +834,7 @@ reviews:
   files, it is in Symbiote's cache instead, as the reviews are.
 - **It is never committed**: `symbiote/.gitignore` keeps it out of git, and a `hive.json` that
   git tracks reads as off. A commit never turns Hive on for everyone who clones the repository.
-- **The nexus's page never takes the look**: each of its tabs shows its own Symbiote's.
+- **The projects window has no Hive mode of its own**: each of its tabs shows its own Symbiote's.
 
 A repository's `symbiote view` reads the file when it serves a page, and its runner every 2
 seconds while Hive is on. Its other windows take a change on their next load.
@@ -951,7 +951,7 @@ agents run as you and can run `curl`. Three keys, made at each start, keep its w
 
 | Key | Who has it | What it lets through |
 |---|---|---|
-| The page key | The page Symbiote opened: its window, the tab it opened, the address it printed, a frame of the nexus. Traded once for the `#k=` at the address's end, then kept in that browser. | Every change the page makes, the list of what waits for your **Confirm**, and your answer to it. |
+| The page key | The page Symbiote opened: its window, the tab it opened, the address it printed, a tab of the projects window. Traded once for the `#k=` at the address's end, then kept in that browser. | Every change the page makes, the list of what waits for your **Confirm**, and your answer to it. |
 | The bridge key | `symbiote mcp` and Nucleus's bridge, from the server's record in the cache. | Symbiote's tools (`/api/mcp`) only: no change of the page's, no answer to a **Confirm**. |
 | Nucleus's key | Nucleus's bridge alone, in its environment, from its MCP file in the cache. | A tool call counted as Nucleus's, which **Start workspaces without a Confirm** lets start at once with Hive off. While Hive is on, the key is not enough: see [Alpha Ceph's own process](#alpha-cephs-own-process). |
 
@@ -964,12 +964,12 @@ What the keys do not keep out:
   (`<cache>/views/*.json`, `<cache>/running/*.json`) and Nucleus's MCP file
   (`<cache>/mcp/*/nucleus-mcp.json`) are readable by you alone (mode 0600), so any program running
   as you can read them, your agents too. With the bridge key a program can get the page key, as
-  the nexus does for its frames. The browser keeps the page key in its profile.
+  the projects window does for its tabs. The browser keeps the page key in its profile.
 - **A program that reads other processes' arguments or memory.** Symbiote's window gets its
   address, the key's end included, as an argument. That end opens once and is used as the window
   loads.
-- **Symbiote nexus, until it has keys of its own.** It gives a frame an address with a key, and
-  any program can ask it for one.
+- **The projects window (`symbiote-nexus`), until it has keys of its own.** It gives each tab an
+  address with a key, and any program can ask it for one.
 
 The keys stop a call that anything can find by using Symbiote's API. Keeping your own agents out
 completely needs them to run as another user or in a sandbox that cannot reach `127.0.0.1`.
@@ -1036,24 +1036,24 @@ or HEAD holds them; the branches panel still lists them, marked *hidden*, and th
 them again. The branch checked out is always listed. As Hive's record, the file is shared by the
 repository's worktrees, kept in Symbiote's cache without a git user, and never committed.
 
-## The nexus's pinned folders
+## The projects window's pins
 
-The folders and repositories you pin in Symbiote nexus are kept in the same settings folder, in
-`nexus.json`. They are kept for this machine, not for a project.
+The folders and repositories you pin in the projects window (`symbiote-nexus`) are kept in the same
+settings folder, in `nexus.json`. They are kept for this machine, not for a project.
 
 ```json
 { "pinned": ["/home/you/projects", "/home/you/projects/Symbiote"] }
 ```
 
-`pinned` lists full paths, in the order you pinned them. The nexus reads the file each time it lists
-a folder, so a pin made in one nexus window shows in another at its next listing. It writes the
-whole file at once, and keeps any other keys in it. A file it cannot read counts as no pins, and
+`pinned` lists full paths, in the order you pinned them. `symbiote-nexus` reads the file each time it
+lists a folder, so a pin made in one projects window shows in another at its next listing. It writes
+the whole file at once, and keeps any other keys in it. A file it cannot read counts as no pins, and
 the next pin replaces it.
 
-Before NX6 the file also held `scanned`, the one folder the nexus looked in. The nexus now scans
-your home and no longer reads it; it leaves the key in the file. What the scan found, and the
-repositories the nexus saw running, are kept in its cache (`<cache>/nexus/scan.json` and
-`opened.json`), not here.
+In older versions the file also held `scanned`, the one folder that was looked in. `symbiote-nexus`
+now reads your home instead, and leaves that key in the file. What it found in your home, and the
+repositories it saw running, are kept in its cache (`<cache>/nexus/scan.json` and `opened.json`),
+not here.
 
 ## Files Symbiote skips, `.symbioteignore`
 
@@ -1102,20 +1102,21 @@ Three more things write in the repository:
 
 - Saving a skill writes in `.claude/skills/`, which you commit yourself.
 - Landing a merge moves the target branch. If you have it checked out, your files move with it.
-- The nexus runs `git init` in a folder that is no repository yet, after asking you. It makes no
-  commit.
+- The projects window runs `git init` in a folder that is no repository yet, after asking you. It
+  makes no commit.
 
 Outside the repository, Symbiote writes these:
 
 - **The workspaces' worktrees**, next to your checkout, in `../<repo>.worktrees/`.
 - **Its cache**, `~/.cache/symbiote` on Linux (`SYMBIOTE_CACHE_DIR`). It holds the worktrees that
   Symbiote compares and merges in, the list of merges, drafts, pasted images and the logs. It holds
-  the address of each running `symbiote view`, for the nexus. It also holds the output of each
-  Symbiote the nexus started, and what the nexus found and saw running. A running review's
+  the address of each running `symbiote view`, for the projects window. It also holds the output of
+  each Symbiote that window started, and what it found and saw running. A running review's
   throwaway copies stay there until the review ends. So does a copy of the script that records
   each agent's thread, about 23 KB for each build of Symbiote.
-- **Its settings for this machine**, `~/.config/symbiote` on Linux: the skill library's folder and
-  the folders you pinned in the nexus.
+- **Its settings for this machine**, `~/.config/symbiote` on Linux: the skill library's folder, the
+  folders you pinned in the projects window, and how Symbiote looks (`appearance.json`, and your own
+  background in `backgrounds/`).
 - **The skill library's skills**, when you or Scribe save one. Symbiote commits and pushes the
   library only if Settings says so.
 
@@ -1130,7 +1131,7 @@ Outside the repository, Symbiote writes these:
 | `SYMBIOTE_USAGE` | `off`: Symbiote does not read your subscriptions' usage, the status bar shows none, and Hive does not pause by usage. |
 | `SYMBIOTE_EVENTS` | `off`: `symbiote view` sends its pages no changes, and they ask for the state again every few seconds, as before. See [How the app stays up to date](commands.md#how-the-app-stays-up-to-date). |
 | `SYMBIOTE_APP` | `off`: always open the browser, never Symbiote's window. |
-| `SYMBIOTE_CACHE_DIR` | Where Symbiote keeps its cache. Default: `$XDG_CACHE_HOME/symbiote`, else `~/.cache/symbiote` (`~/Library/Caches/symbiote` on macOS). Symbiote nexus lists the `symbiote view` servers that use the same cache. |
+| `SYMBIOTE_CACHE_DIR` | Where Symbiote keeps its cache. Default: `$XDG_CACHE_HOME/symbiote`, else `~/.cache/symbiote` (`~/Library/Caches/symbiote` on macOS). The projects window lists the `symbiote view` servers that use the same cache. |
 | `SYMBIOTE_LOG` | `off`: Symbiote writes no logs. |
 | `SYMBIOTE_LOG_LEVEL` | The lowest level a log line must have to be written: `debug`, `info` (default), `warn` or `error`. |
 | `SYMBIOTE_LOG_DIR` | Where the logs go. Default: `logs` in the cache folder. |
