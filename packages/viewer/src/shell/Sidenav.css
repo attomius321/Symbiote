@@ -163,6 +163,11 @@
   animation: wait-flash 1.2s ease-out;
 }
 
+/* Its ground is a step lighter then: the words in the text's ink, its sign keeps the accent. */
+.sidenav-pages a[data-state='waiting']:is(:hover, [aria-current='page']) {
+  color: var(--text);
+}
+
 .sidenav-waits {
   font-size: var(--size-caption);
   font-weight: 400;

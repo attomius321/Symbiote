@@ -119,6 +119,9 @@
   --text: #ececee;
   --muted: #acacb2;
   --muted-on: #c4c4ca;
+  /* Words on what is lifted off a track (a picked segment), and a destructive button's: the lightest
+     grounds that words stand on. */
+  --text-on: #ececee;
   --faint: #82828a;
   /* The accent (decision 1256), blue unless the person picks another: words in it, its marks (a dot
      that waits, a ring, the focus), its soft ring, and what is filled with it. */
@@ -141,6 +144,7 @@
   --run: var(--muted);
   --ok: #46d368;
   --error: #ff8583;
+  --error-on: #ff9f9d;
   --warning: #f5c944;
   --info: var(--muted);
   --ok-fill: #1f9a43;
@@ -258,6 +262,7 @@
   --text: #1d1d1f;
   --muted: #58585e;
   --muted-on: #4d4d53;
+  --text-on: #1d1d1f;
   --faint: #82828a;
   --accent-own: #0057d2;
   --accent: var(--accent-own);
@@ -273,6 +278,7 @@
   --run: var(--muted);
   --ok: #0f7a34;
   --error: #cc1220;
+  --error-on: #cc1220;
   --warning: #825500;
   --info: var(--muted);
   --ok-fill: #1f9a43;
@@ -313,12 +319,12 @@
   --heat-2: #e8b566;
   --heat-3: #cf8a2b;
   --heat-ink: #1d1d1f;
-  --phase-explore: #0a7f6f;
+  --phase-explore: #097768;
   --phase-implement: #4b4fd0;
   --phase-docs: #9a5b00;
-  --phase-test: #4d7a00;
-  --phase-visual: #bf3989;
-  --phase-debug: #c2410c;
+  --phase-test: #4a7500;
+  --phase-visual: #b53682;
+  --phase-debug: #bc3f0c;
   --phase-git: #9330b0;
   --phase-web: #6f6a00;
   --phase-symbiote: #1769b5;

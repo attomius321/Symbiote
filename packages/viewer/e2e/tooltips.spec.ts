@@ -81,13 +81,35 @@ test('a page in the sidenav: its tip beside it after a rest, with its key; the n
   await page.mouse.up();
 });
 
+// As the system's: a tooltip over an open menu hid its lines (V119, found by reading every word).
+test('an open menu takes the pointer: nothing beside it shows its tip until it closes', async ({
+  page,
+}) => {
+  const symbiote = await serveWorkspaces();
+  running.push(symbiote);
+  await page.goto(`${symbiote.url}git`);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  const git = pages(page).getByRole('link', { name: 'Git' });
+  await git.hover();
+  await page.waitForTimeout(700);
+  await expect(tooltip(page)).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await away(page);
+  await git.hover();
+  await expect(tooltip(page)).toBeVisible();
+});
+
 test('a tip shows for the keyboard’s focus, not for a click’s', async ({ page }) => {
   const symbiote = await serveWorkspaces();
   running.push(symbiote);
   await page.goto(symbiote.url);
   const history = pages(page).getByRole('link', { name: 'Git' });
   await expect(history).toBeVisible();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
     if (await history.evaluate((link) => link === document.activeElement)) break;
   }

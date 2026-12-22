@@ -412,7 +412,7 @@ input[type='checkbox'][role='switch']:checked::after {
 }
 
 .button.danger {
-  color: var(--error);
+  color: var(--error-on);
 }
 
 .button.secondary:hover:not(:disabled),
@@ -509,6 +509,7 @@ kbd {
 
 .scope.active {
   background: var(--lifted);
+  color: var(--text-on);
   box-shadow: var(--shadow-lift);
   font-weight: 500;
 }

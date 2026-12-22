@@ -951,6 +951,14 @@ export const IdleIcon = () => (
   </Sign>
 );
 
+/** Left out, a step it does without: a ring and a dash. */
+export const LeftOutIcon = () => (
+  <Sign name="out">
+    <circle className="ring" cx="10" cy="10" r="6.6" />
+    <path className="ring" d="M7.6 10h4.8" />
+  </Sign>
+);
+
 /** Where it stands now, in a row of steps: a ring and its core. */
 export const NowIcon = () => (
   <Sign name="now">

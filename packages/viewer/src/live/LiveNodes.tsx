@@ -12,6 +12,7 @@ import {
   DoneIcon,
   FailedIcon,
   IdleIcon,
+  LeftOutIcon,
   NowIcon,
   PausedIcon,
   SpinIcon,
@@ -54,7 +55,7 @@ export const STATION_SIGNS: Record<LiveStationState, () => ReactNode> = {
   you: NowIcon,
   bad: FailedIcon,
   info: PausedIcon,
-  off: IdleIcon,
+  off: LeftOutIcon,
 };
 export const STATION_STATES: Record<LiveStationState, string> = {
   todo: 'to come',

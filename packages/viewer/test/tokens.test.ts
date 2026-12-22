@@ -74,12 +74,25 @@ function theme({
     layers.push(tokens(':root[data-glass]'));
     if (light) layers.push(tokens(":root[data-glass][data-theme='light']"));
   }
-  if (pane) {
-    const panes = ':is(.sidenav, .page-head, .inspector, .over)';
-    layers.push(tokens(`:root[data-glass] ${panes}`));
-    if (light) layers.push(tokens(`:root[data-glass][data-theme='light'] ${panes}`));
-  }
-  return new Map(layers.flatMap((layer) => [...layer]));
+  const root: Tokens = new Map(layers.flatMap((layer) => [...layer]));
+  if (!pane) return root;
+  // A token that names another took its value on the root: a pane that changes the one does not
+  // change the other.
+  const panes = ':is(.sidenav, .page-head, .inspector, .git-details, .over)';
+  const own = [tokens(`:root[data-glass] ${panes}`)];
+  if (light) own.push(tokens(`:root[data-glass][data-theme='light'] ${panes}`));
+  return new Map([
+    ...[...root].map(([name, value]) => [name, settled(root, value)] as const),
+    ...own.flatMap((layer) => [...layer]),
+  ]);
+}
+
+/** A token's value with every token it names replaced by that one's; the slider's stays a name. */
+function settled(all: Tokens, value: string): string {
+  return value.replace(/var\((--[\w-]+)\)/g, (said, name: string) => {
+    const named = name === '--g' ? undefined : all.get(name);
+    return named === undefined ? said : settled(all, named);
+  });
 }
 
 type Rgba = [number, number, number, number];
@@ -148,21 +161,31 @@ function contrast(a: Rgba, b: Rgba): number {
 }
 
 /** Read as text: 4.5:1. */
-const WORDS = ['--text', '--muted', '--accent', '--you', '--ok', '--error', '--warning', '--run'];
+const WORDS = [
+  '--text',
+  '--muted',
+  '--accent',
+  '--you',
+  '--ok',
+  '--error',
+  '--warning',
+  '--run',
+  // The lines a change adds and takes away, counted.
+  '--added',
+  '--removed',
+];
 /** Told by shape and place: 3:1. */
 const MARKS = [
   '--accent-mark',
   '--focus',
   '--faint',
-  '--added',
-  '--removed',
   '--modified',
   '--moved',
   '--context',
   '--info',
 ];
 const LANES = ['--lane-1', '--lane-2', '--lane-3', '--lane-4', '--lane-5', '--lane-6'];
-/** The kinds of work, a colour each (V74, decisions 528, 530). */
+/** The kinds of work, a colour each (V74, decisions 528, 530): an icon's, a raw event's source. */
 const PHASES = [
   '--phase-explore',
   '--phase-implement',
@@ -239,6 +262,12 @@ describe('the tokens (V29b, V119)', () => {
       it('gives words 4.5:1 on every ground, on a picked row too', () => {
         expect(under(all, WORDS, plain, 4.5)).toEqual([]);
         expect(under(all, ['--text', '--muted-on'], washed, 4.5)).toEqual([]);
+        expect(under(all, PHASES, [['--bg', page]], 4.5)).toEqual([]);
+        // A button's: a destructive one's are red.
+        const buttons = plain.map(
+          ([token, back]) => [`a button on ${token}`, on('--control', back)] as [string, Rgba],
+        );
+        expect(under(all, ['--text', '--error-on'], buttons, 4.5)).toEqual([]);
       });
 
       it('gives signs, edges and the focus 3:1', () => {
@@ -330,6 +359,9 @@ describe('glass over any background in the band', () => {
   /** What lies on a pane, and the words that stand on it; a mark needs 3:1. */
   const LAYERS: [layer: string | null, words: string[], marks: string[]][] = [
     [null, WORDS, ['--faint', '--accent-mark', '--edge']],
+    // The picked segment on its track; the toolbar's middle under the pointer.
+    ['--hover --lifted', ['--text-on'], []],
+    ['--hover --hover', ['--text', '--muted-on'], []],
     ['--veil', WORDS, []],
     ['--raised', WORDS, []],
     ['--hover', ['--text', '--muted'], ['--accent']],
@@ -360,13 +392,18 @@ describe('glass over any background in the band', () => {
           for (const g of [0, 0.3, 1]) {
             const glass = colour(all, `var(${pane})`, g);
             for (const [layer, words, marks] of LAYERS) {
-              const wash = layer ? colour(all, `var(${layer})`, g) : ([0, 0, 0, 0] as Rgba);
+              const washes = (layer?.split(' ') ?? []).map((wash) =>
+                colour(all, `var(${wash})`, g),
+              );
               const inks = [
                 ...words.map((ink) => [ink, colour(all, `var(${ink})`, g), 4.5] as const),
                 ...marks.map((ink) => [ink, colour(all, `var(${ink})`, g), 3] as const),
               ];
               for (const picture of pictures) {
-                const back = over(wash, over(glass, picture));
+                const back = washes.reduce(
+                  (ground, wash) => over(wash, ground),
+                  over(glass, picture),
+                );
                 for (const [ink, value, min] of inks) {
                   const ratio = contrast(value, back);
                   const at = `${ink} on ${layer ?? 'nothing'} on ${pane} at ${g}`;
@@ -380,6 +417,41 @@ describe('glass over any background in the band', () => {
       });
     }
   }
+
+  // A destructive button stands on a page and in what opens; what is behind that is dimmed first
+  // (`--under`), a white page too.
+  it('writes a destructive button’s words at 4.5:1', () => {
+    const low = THEMES.flatMap(([name, light]) =>
+      [0, 0.3, 1].flatMap((g) => {
+        const end = light ? BAND.light : BAND.dark;
+        const on = (pane: string, behind: number) => {
+          const all = theme({ light, glass: true, pane: pane !== '--glass-page' });
+          const back = over(colour(all, `var(${pane})`, g), [behind, behind, behind, 1]);
+          const button = over(colour(all, 'var(--control)', g), back);
+          return under(
+            all,
+            ['--error-on'],
+            [[`a button on ${pane} at ${g}, ${name}`, button]],
+            4.5,
+          );
+        };
+        return [...on('--glass-page', end), ...on('--glass-over', light ? 110 : 130)];
+      }),
+    );
+    expect(low).toEqual([]);
+  });
+
+  it('writes a kind of work on the page at 4.5:1', () => {
+    const low = THEMES.flatMap(([name, light]) => {
+      const all = theme({ light, glass: true });
+      const end = light ? BAND.light : BAND.dark;
+      return [0, 0.3, 1].flatMap((g) => {
+        const back = over(colour(all, 'var(--glass-page)', g), [end, end, end, 1]);
+        return under(all, PHASES, [[`the page at ${g}, ${name}`, back]], 4.5, g);
+      });
+    });
+    expect(low).toEqual([]);
+  });
 
   it('is the drawn glass at the default setting', () => {
     const alpha = (light: boolean, token: string) =>

@@ -330,11 +330,6 @@
   white-space: nowrap;
 }
 
-/* A step not taken: no plan first. */
-.live-station[data-state='off'] {
-  opacity: 0.5;
-}
-
 /* ---- a wire ---------------------------------------------------------------------------------- */
 
 /* The person's turn in the accent, a failure red, what is done green, the rest grey; paler once it

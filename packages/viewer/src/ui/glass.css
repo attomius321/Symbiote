@@ -55,7 +55,7 @@
   --fill-3: rgb(255 255 255 / 0.22);
   --input-bg: rgb(255 255 255 / 0.08);
   --control: rgb(255 255 255 / 0.165);
-  --lifted: rgb(255 255 255 / 0.165);
+  --lifted: rgb(255 255 255 / 0.145);
   --line: rgb(255 255 255 / 0.11);
   --line-side: rgb(0 0 0 / 0.42);
   --line-2: rgb(255 255 255 / 0.2);
@@ -63,6 +63,8 @@
   --text: #f4f5f8;
   --muted: #cbced6;
   --muted-on: #eceef2;
+  --text-on: #ffffff;
+  --error-on: #ffa8a6;
   --faint: #a4a8b2;
   --edge: #a4a8b2;
   --accent: color-mix(in srgb, var(--accent-own) 66%, #ffffff);
@@ -111,10 +113,14 @@
   --text: #15171a;
   --muted: #43474e;
   --muted-on: #2b2f35;
+  --text-on: #15171a;
   --faint: #5c616a;
   --edge: #5c616a;
   --ok: #0b6a2b;
   --error: #bd0f1c;
+  --error-on: #bd0f1c;
+  --added: #0b6a2b;
+  --removed: #bd0f1c;
   --accent: color-mix(in srgb, var(--accent-own) 78%, #000000);
   --accent-mark: color-mix(in srgb, var(--mark-own) 88%, #000000);
   --control-shadow:
@@ -141,15 +147,19 @@
 
 /* A state's word on the glass itself: a step further from a ground that is never quite even. On a
    page, nearly solid, the colours are the solid ones. */
-:root[data-glass] :is(.sidenav, .page-head, .inspector, .over) {
+:root[data-glass] :is(.sidenav, .page-head, .inspector, .git-details, .over) {
   --ok: #8be8a2;
   --error: #ffc2bf;
+  --error-on: #ffcbc8;
   --warning: #f8d770;
+  --added: var(--ok);
+  --removed: var(--error);
 }
 
-:root[data-glass][data-theme='light'] :is(.sidenav, .page-head, .inspector, .over) {
+:root[data-glass][data-theme='light'] :is(.sidenav, .page-head, .inspector, .git-details, .over) {
   --ok: #064a1e;
   --error: #8a0a15;
+  --error-on: #8a0a15;
   --warning: #573900;
 }
 

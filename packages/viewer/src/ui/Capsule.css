@@ -53,6 +53,8 @@
 }
 
 .capsule-says:not(:disabled):hover {
+  --muted: var(--muted-on);
+
   background: var(--hover);
 }
 
