@@ -2,7 +2,7 @@
 
 .react-flow.map .react-flow__node-file {
   /* Above the symbols, so a click lands on the file and its name stays readable. */
-  z-index: 2000 !important;
+  z-index: 3 !important;
   cursor: zoom-in;
 }
 
@@ -178,7 +178,7 @@
    takes the pointer: its name may cover a file, and files must get their clicks (V8b); a click on
    an empty part of a frame reaches the canvas, which zooms into the frame under it. */
 .react-flow.map .react-flow__node-project {
-  z-index: 2001 !important;
+  z-index: 4 !important;
 }
 
 .react-flow.map .react-flow__node-project * {

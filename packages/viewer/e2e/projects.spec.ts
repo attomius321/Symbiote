@@ -74,24 +74,50 @@ const unevenness = (page: Page, png: Buffer) =>
     return levels.reduce((most, level, i) => Math.max(most, Math.abs(level - levels[i % 4]!)), 0);
   }, png.toString('base64'));
 
+/** The names a line is drawn through: their words unseen, a name's place is its ground alone. */
+async function crossedNames(page: Page): Promise<string[]> {
+  await page.addStyleTag({
+    content: '.project-band > *, .file-label, .file-label > * { color: transparent !important; }',
+  });
+  const crossed: string[] = [];
+  const names = await page.locator('.project-band > *, .file-label > span').all();
+  expect(names.length).toBeGreaterThan(10);
+  for (const name of names) {
+    const { x, y, width, height } = (await name.boundingBox())!;
+    // A long path is cut at its box's side.
+    const row = (await name.locator('..').boundingBox())!;
+    const left = Math.max(x, row.x) + 1;
+    const right = Math.min(x + width, row.x + row.width) - 1;
+    const clip = { x: left, y: y + 1, width: right - left, height: height - 2 };
+    if ((await unevenness(page, await page.screenshot({ clip }))) > 4)
+      crossed.push(await name.innerText());
+  }
+  return crossed;
+}
+
 test("a line runs under a box's name, never through its words (V119)", async ({ page }) => {
   // Both apps' calls to the library cross its frame's band and its file's name.
   await page.setViewportSize({ width: 1600, height: 900 });
   await settledBox(frame(page, 'libs/ui'));
-  // Its words unseen, a name's place is its ground alone.
-  await page.addStyleTag({
-    content: '.project-band > *, .file-label > span { color: transparent !important; }',
+  expect(await crossedNames(page)).toEqual([]);
+});
+
+test("so do the picked symbol's, over every other line (V119)", async ({ page }) => {
+  // The library's file has a name as wide as its box: a call from above has no way beside it.
+  await page.route('**/api/graph', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll(
+      'libs/ui/src/index.ts',
+      'libs/ui/src/controls/primary-button.control.ts',
+    );
+    await route.fulfill({ response, body });
   });
-  const crossed: string[] = [];
-  const names = await page.locator('.project-band > *, .file-label > span').all();
-  for (const name of names) {
-    const { x, y, width, height } = (await name.boundingBox())!;
-    const clip = { x: x + 1, y: y + 1, width: width - 2, height: height - 2 };
-    if ((await unevenness(page, await page.screenshot({ clip }))) > 4)
-      crossed.push(await name.innerText());
-  }
-  expect(names.length).toBeGreaterThan(10);
-  expect(crossed).toEqual([]);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.reload();
+  await node(page, 'libs/ui/src/controls/primary-button.control.ts#button').click();
+  await expect(page.locator('.edge-raised')).toHaveCount(2);
+  await settledBox(frame(page, 'libs/ui'));
+  expect(await crossedNames(page)).toEqual([]);
 });
 
 test('a click inside a frame is a click on the canvas', async ({ page }) => {

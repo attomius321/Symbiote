@@ -343,6 +343,7 @@ export function Canvas({
       fitView
       fitViewOptions={fitOptions}
       onlyRenderVisibleElements
+      zIndexMode="manual"
       {...(map ? { className: 'map' } : {})}
       colorMode={theme}
       minZoom={0.05}

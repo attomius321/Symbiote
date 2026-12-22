@@ -12,9 +12,8 @@
   cursor: default;
 }
 
-/* A line runs under the boxes, their names whole (V119): React Flow puts it on the level of the cards
-   it joins, over their boxes. Every node stands on that level here, and after the lines; the picked
-   symbol's stay above (`RAISED_EDGE_Z`), and go around names (routes.ts). */
+/* A line runs under the boxes, their names whole (V119): the picked symbol's at 1, over the others
+   (`RAISED_EDGE_Z`), and around the cards (routes.ts). */
 .canvas-pane .react-flow__node {
   z-index: 2 !important;
 }
@@ -32,8 +31,7 @@
 /* ---- edges -------------------------------------------------------------------------- */
 
 /* A call on both sides is quiet, an added one green, a removed one red and dashed (V90, decision
-   837), each with its head at what is called (V119); the picked symbol's stronger, above every
-   card. */
+   837), each with its head at what is called (V119); the picked symbol's stronger, over them. */
 .react-flow__edge.edge-both path.react-flow__edge-path {
   stroke: var(--faint);
   marker-end: url('#edge-head-both');
@@ -99,10 +97,10 @@
   marker-end: url('#edge-head-active');
 }
 
-/* Drawn above the nodes (decorateEdges' z-index): a node under one still takes its click. A
-   layer of its own (V101): a long dotted or dashed path was painted again on every frame of a
-   move, and a pick's 30 type references across the refactor's map took a drag from 0.67 s to
-   1.54 s; a layer moves with the view. */
+/* Never in the pointer's way: a node under one still takes its click (decision 836). A layer of its
+   own (V101): a long dotted or dashed path was painted again on every frame of a move, and a pick's
+   30 type references across the refactor's map took a drag from 0.67 s to 1.54 s; a layer moves
+   with the view. */
 .react-flow__edge.edge-raised {
   pointer-events: none;
   will-change: transform;

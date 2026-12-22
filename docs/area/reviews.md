@@ -193,14 +193,16 @@ moves nothing, and one out of view is panned to at the person's zoom (966, amend
 reading zoom: the first, Focus, a group's reveal, a file or a frame clicked on the map. Where the
 inspector lies over the page, the pick is centred in what shows beside it (`data-makes-room`).
 
-Since V90 the picked symbol's lines are drawn above every card, taking no pointer (836). Since V119
-they go around the cards between (`graph/routes.ts`): where React Flow's curve would meet a card,
-the line passes that column at the nearest free height. A line back to the left leaves from the
-left side, and one to a card straight under goes down from the foot. Only those lines are routed,
-from the layout as it stands: no card moves, and every other edge stays React Flow's own, under
-the cards. On Bitwarden's 737ee3f a pick costs 1 to 3 ms, and 79 ms with 452 lines. Every other
-line runs under the boxes too (V119): a box is a wash the lines show through, and its name, and a
-project's, has a ground of its own, so no line goes through a word.
+The picked symbol's lines are drawn over every other, taking no pointer (836). Since V119 they go
+around the cards between (`graph/routes.ts`): where React Flow's curve would meet a card, the line
+passes that column at the nearest free height. A line back to the left leaves from the left side,
+and one to a card straight under goes down from the foot. Only those lines are routed, from the
+layout as it stands: no card moves, and every other edge stays React Flow's own. On Bitwarden's
+737ee3f a pick costs 1 to 3 ms, and 79 ms with 452 lines. Every line runs under the boxes (V119):
+a box is a wash the lines show through, and its name, and a project's, has a ground of its own, so
+no line goes through a word. V90 drew the picked symbol's over the cards, which hid them. Of the 990
+lines of 737ee3f's 86 changed symbols, picked one by one, 9 find no way around a card and pass under
+it, all in the whole change; with Focus on, none.
 
 Since V109 the Graph page opens on the riskiest finding (986, amending 886's first fit and 966).
 A change with an error or a warning opens on its first error in the list, else its first
@@ -360,7 +362,7 @@ when a later decision or a fix changed it.
 | 87 | Approving the default branch's own review names no `into` | V17 |
 | 431–436 | The Files page: the default view, git's whole-file diff, which lines take comments, the symbol a comment names, the limits | [V60](../plan/v60-files-page.md) |
 | 471–474 | A workspace's review starts where it started, or at the fork point with a picked branch; an approval merges into that branch | [V65](../plan/v65-review-against.md) |
-| 836 | The picked symbol's lines above every card, taking no pointer; around the cards between, from the side that faces the other end (V119) | [V90](../plan/v90-redesign-reviews.md), changed by [V119](../plan/v119-mac-glass.md) |
+| 836 | The picked symbol's lines above every other, taking no pointer; around the cards between, from the side that faces the other end, and under the names (V119) | [V90](../plan/v90-redesign-reviews.md), changed by [V119](../plan/v119-mac-glass.md) |
 | 843–844 | A file viewed as a `file:<path>` mark by its blob; comments under their lines with Edit; Ctrl+Enter finishes | [V90](../plan/v90-redesign-reviews.md) |
 | 846–847 | Opening a review: the steps as a timeline with their times as the page saw them; the files (served from the pair), a workspace's report, commits and brief at once; the Files page read only meanwhile | [V90](../plan/v90-redesign-reviews.md) |
 | 900 | The reviews list keeps what git said of each review under a key of its file's commits, its refs' tips, the tips it is counted against and its verdict's target's tips: git runs only for a review whose key changed | [V94](../plan/v94-push-not-polling.md) |
@@ -480,10 +482,10 @@ These no longer hold:
 - **A stylesheet card's symbols are not in the layout's `hidden`**, unlike a group's members:
   `App.tsx` opens whatever holds a pick there, and the first `j` into a stylesheet would have put
   its block back for good. `drawnAs` gives the canvas the card to bring into view (V105).
-- **On the map, a file's box and its name are drawn above its cards** (z-index 2000, so that a
+- **On the map, a file's box and its name are drawn above its cards** (z-index 3, so that a
   click zooms into the file). A card's count shown there was under the name on 26 of 43 at the
   five walked first views, so the box draws the counts (`FileData.counts`, V100). A frame's node
-  is drawn above its files' (2001), so in a frame its name hid a count; there the frame draws
+  is drawn above its files' (4), so in a frame its name hid a count; there the frame draws
   them (`ProjectData.counts`, V96).
 
 - **React Flow's first fit lands after a move made in the first frame.** Its `fitView` prop is

@@ -648,15 +648,15 @@ export function onCanvas(layout: Pick<FlowLayout, 'nodes' | 'members'>, pick: st
 }
 
 /**
- * Over React Flow's selected node (its depth over 1000, `elevateNodesOnSelect`): an edge's z-index
- * is this plus its nested nodes', so the selected symbol's calls are drawn above every node.
+ * The level of the selected symbol's edges: over the other edges' 0, under the nodes' 2 (`canvas.css`),
+ * so that a name they pass keeps its words (V119). React Flow adds nothing: `zIndexMode="manual"`.
  */
-export const RAISED_EDGE_Z = 1000;
+export const RAISED_EDGE_Z = 1;
 
 /**
  * Edges of the selected symbol stand out, so its users and uses can be followed: drawn above the
- * other nodes (V90, decision 836), taking no pointer there (`edge-raised`), so a node under one
- * still takes its click. Every other edge keeps its identity: only these are drawn again.
+ * other edges, taking no pointer (`edge-raised`), and around the cards (`routeEdges`), which hid them
+ * before (V90, decision 836). Every other edge keeps its identity: only these are drawn again.
  */
 export function decorateEdges(edges: readonly FlowEdge[], selected: string | null): FlowEdge[] {
   if (!selected) return [...edges];

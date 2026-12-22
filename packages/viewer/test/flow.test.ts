@@ -614,7 +614,7 @@ describe('decorate', () => {
     expect(decorateEdges(edges, null).some((e) => e.className.includes('edge-active'))).toBe(false);
   });
 
-  it("draws the selected symbol's edges above every node, taking no pointer, the rest untouched (V90)", () => {
+  it("draws the selected symbol's edges above every other, taking no pointer, the rest untouched (V90)", () => {
     const { edges } = layoutFlow(golden('callers'));
     const decorated = decorateEdges(edges, 'src/math.ts#legacy');
     const raised = decorated.filter((e) => e.zIndex !== undefined);
@@ -630,8 +630,6 @@ describe('decorate', () => {
     decorated.forEach((e, i) => {
       if (e.zIndex === undefined) expect(e).toBe(edges[i]);
     });
-    // Above React Flow's selected node (1000 over its depth).
-    expect(RAISED_EDGE_Z).toBeGreaterThanOrEqual(1000);
   });
 });
 

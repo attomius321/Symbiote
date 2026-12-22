@@ -1,5 +1,5 @@
-// The ways of the picked symbol's lines (V119, amending decision 836): drawn above every card, they go
-// around the cards between, never through their words, and from the side that faces the other end.
+// The ways of the picked symbol's lines (V119, amending decision 836): they go around the cards
+// between, never through their words, and from the side that faces the other end.
 import { GROUP_PAD, RAISED_EDGE_Z, type FlowEdge, type FlowNode } from './flow.js';
 
 /** A line passes a card, or its file's box where the card stands at its edge, this far off. */

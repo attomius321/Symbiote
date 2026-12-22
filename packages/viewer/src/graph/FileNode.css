@@ -22,8 +22,9 @@
   white-space: nowrap;
 }
 
+/* Nothing under the words: a line's head stands between them and the first card. */
 .file-label > span {
   margin: 0 -4px;
-  padding: 2px 4px;
+  padding: 2px 4px 0;
   background: var(--node-file);
 }

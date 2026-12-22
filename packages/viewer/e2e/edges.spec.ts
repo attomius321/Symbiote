@@ -162,9 +162,10 @@ test('a small graph keeps its edges while the view moves', async ({ page }) => {
   await page.mouse.up();
 });
 
-// V90 (decision 836): the picked symbol's calls are drawn above every node, and take no pointer
-// there, so the node under one still takes its click; the other edges stay under the nodes.
-test("draws the picked symbol's calls above every node, the pointer passing through", async ({
+// V90 (decision 836): the picked symbol's calls are drawn above every other, and take no pointer, so
+// a node still takes its click. Under the nodes since V119, a name they pass whole: they go around
+// the cards, which hid them before (the next test).
+test("draws the picked symbol's calls above every other, the pointer passing through", async ({
   page,
 }) => {
   await open(page, manyEdges());
@@ -181,16 +182,17 @@ test("draws the picked symbol's calls above every node, the pointer passing thro
     const others = svgs.filter((svg) => !svg.querySelector('.edge-raised'));
     return {
       lowestRaised: Math.min(...lifted.map(z)),
-      highestNode: Math.max(...nodes.map(z)),
+      highestRaised: Math.max(...lifted.map(z)),
       highestOther: Math.max(...others.map(z)),
-      lowestNode: Math.min(...nodes.map(z)),
+      nodes: [...new Set(nodes.map(z))],
       pointer: lifted.map(
         (svg) => getComputedStyle(svg.querySelector('.edge-raised')!).pointerEvents,
       ),
     };
   });
-  expect(stack.lowestRaised).toBeGreaterThan(stack.highestNode);
-  expect(stack.highestOther).toBeLessThanOrEqual(stack.lowestNode + 2);
+  expect(stack.lowestRaised).toBeGreaterThan(stack.highestOther);
+  expect(stack.nodes).toHaveLength(1);
+  expect(stack.highestRaised).toBeLessThan(stack.nodes[0]!);
   expect(new Set(stack.pointer)).toEqual(new Set(['none']));
 
   // A point on a raised call: what is under the pointer there is not the call.
@@ -206,7 +208,7 @@ test("draws the picked symbol's calls above every node, the pointer passing thro
   expect(hit).toBe('under');
 });
 
-// V119: above every node, but around those between. `first` calls three symbols one behind the other.
+// V119: around the nodes between. `first` calls three symbols one behind the other.
 test("draws the picked symbol's calls around the nodes between, never through their words", async ({
   page,
 }) => {

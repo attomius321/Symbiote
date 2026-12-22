@@ -3,7 +3,7 @@ import type { FlowEdge, FlowNode } from '../src/graph/flow.js';
 import { RAISED_EDGE_Z } from '../src/graph/flow.js';
 import { placesOf, routeEdges } from '../src/graph/routes.js';
 
-// The picked symbol's lines are drawn above every card (V90, decision 836): since V119 they go around
+// The picked symbol's lines were drawn above every card (V90, decision 836): since V119 they go around
 // the cards between, as the drawing has them, never through their words.
 
 interface Box {

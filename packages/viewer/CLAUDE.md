@@ -415,9 +415,10 @@ symbol glyph. Measure first paint (`/git`) and Bitwarden's graph after any font 
   boxes carry unseen handles for them), while the view of a large graph moves (over
   `MOVING_EDGE_LIMIT` edges) only the selected symbol's. A move starts at `onMove`, not
   `onMoveStart` (which comes with every click). The selected symbol's edges are drawn above every
-  node (V90, `decorateEdges`: `RAISED_EDGE_Z`, `.edge-raised` with no pointer, so a node under one
-  keeps its click), each a layer of its own (`will-change`, V101: a dotted path was painted again
-  on every frame of a move, 0.67 → 1.54 s for a drag); only they change identity on a selection.
+  other (V90, `decorateEdges`: `RAISED_EDGE_Z`, `.edge-raised` with no pointer), under the nodes
+  (V119, `canvas.css`: a name they pass keeps its words), each a layer of its own (`will-change`,
+  V101: a dotted path was painted again on every frame of a move, 0.67 → 1.54 s for a drag); only
+  they change identity on a selection.
   The type references the toggle hides are carried between drawn symbols in a list of their own
   (V101, `hiddenEdges`), made after placement so they move nothing; only the selected symbol's
   reach React Flow, as its own edges (never React Flow's `hidden: true`: it still checks those
