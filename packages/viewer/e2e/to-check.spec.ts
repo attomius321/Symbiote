@@ -90,6 +90,63 @@ test('says in words, not as code, that no test runs a file, and which tests had 
   expect(await face(page.getByText('Symbiote stops after an hour.'))).toBe(text);
 });
 
+test('ends a long name with "…" in the list and beside it, and keeps its lines in view', async ({
+  page,
+}) => {
+  const gist = "agent, typeof agent === 'object', set === undefined, Array.isArray(value)";
+  const long = place('long', { gist, from: 10, to: 12, lines: 3 });
+  const answer = done({ places: [long, ...PLACES] })(symbiote.base, symbiote.head);
+  const name = 'marks a file viewed by its version, edits a comment, finishes from the summary';
+  if (answer.result)
+    answer.result.facts.browser = {
+      tests: 86,
+      failed: [{ path: 'e2e/files.spec.ts', line: 230, name }],
+    };
+  symbiote.keep(answer);
+  await page.goto(review());
+  const row = list(page).getByRole('button', { name: gist });
+  await expect(row).toBeVisible();
+  const right = async (at: Locator) => {
+    const box = await at.boundingBox();
+    return (box?.x ?? 0) + (box?.width ?? Infinity);
+  };
+  const inside = await right(list(page));
+  expect(await right(row)).toBeLessThan(inside);
+  expect(await right(row.locator('.list-end'))).toBeLessThan(inside);
+  const checked = page.getByRole('complementary', { name: 'Symbiote checked' });
+  expect(await right(checked.getByText(name))).toBeLessThan(await right(checked));
+});
+
+test('says how many older tests expect something else, and starts a long name at the left', async ({
+  page,
+}) => {
+  const long =
+    'Hive on: Alpha Ceph in the sidenav (open and folded), its page, the title and Settings; the Hive Mind its icon';
+  const at = (name: string, line: number) => ({ name, path: 'test/cart.test.ts', line });
+  const parts = [{ kind: 'new' as const, text: '80' }];
+  const answer = done()(symbiote.base, symbiote.head);
+  if (answer.result)
+    answer.result.expectations = [
+      { parts, tests: [at(`total › ${long}`, 5), at('b', 9), at('c', 9)] },
+      { parts, tests: [at('total › adds up its lines', 5)] },
+      { parts, tests: [at('d', 5), at('e', 9)], gone: true },
+      { parts, tests: [at('f', 5)], gone: true },
+    ];
+  symbiote.keep(answer);
+  await page.goto(review());
+  await list(page)
+    .getByRole('button', { name: /^Older tests/ })
+    .click();
+  await expect(shown(page).locator('.check-expects p')).toHaveText([
+    `3 tests, such as ${long}`,
+    'adds up its lines',
+    'No longer expected in 2 tests, such as d',
+    'No longer expected: f',
+  ]);
+  const link = shown(page).getByRole('button', { name: long });
+  expect(await link.evaluate((el) => getComputedStyle(el).textAlign)).toBe('left');
+});
+
 test('takes an answer with one key and goes on to the next', async ({ page }) => {
   await open(page);
   const title = shown(page).getByRole('heading', { level: 2 });

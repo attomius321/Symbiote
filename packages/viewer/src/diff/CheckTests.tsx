@@ -26,7 +26,8 @@ export function OlderTests({
       <p className="check-about">This worked in another way before. Did you want the change?</p>
       <ul className="check-expects">
         {expectations.map(({ gone, parts, tests }, i) => {
-          const [first, ...more] = tests;
+          const [first] = tests;
+          const many = tests.length > 1 && plural(tests.length, 'test');
           return (
             <li key={i}>
               <code>
@@ -42,7 +43,14 @@ export function OlderTests({
               </code>
               {first && (
                 <p>
-                  {gone && 'No longer expected: '}
+                  {/* The count stands first: nothing can follow a link of two lines on its line. */}
+                  {many ? (
+                    <span {...tip(tests.map((test) => test.name).join('\n'))}>
+                      {gone ? `No longer expected in ${many}, such as ` : `${many}, such as `}
+                    </span>
+                  ) : (
+                    gone && 'No longer expected: '
+                  )}
                   <button
                     type="button"
                     className="link"
@@ -51,11 +59,6 @@ export function OlderTests({
                   >
                     {titleOf(first.name)}
                   </button>
-                  {more.length > 0 && (
-                    <span {...tip(more.map((test) => test.name).join('\n'))}>
-                      , and {plural(more.length, 'more test')}
-                    </span>
-                  )}
                 </p>
               )}
             </li>

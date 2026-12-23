@@ -4,8 +4,10 @@
 
 /* ---- the list ---- */
 
+/* A column as wide as the pane, here and below: an open one is as wide as its longest name. */
 .check-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   margin: 0;
   padding: 0;
@@ -257,6 +259,7 @@
 
 .check-comments {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 16px;
   font-size: var(--size-small);
@@ -300,6 +303,10 @@
 
 .check-expects del + ins {
   margin-left: 6px;
+}
+
+.check-expects .link {
+  text-align: left;
 }
 
 .check-expects p {
@@ -373,6 +380,7 @@
 
 .check-sites {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 
