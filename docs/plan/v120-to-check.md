@@ -1,0 +1,195 @@
+# V120 — To Check: a review starts with the code no test holds
+
+[Index](../PLAN.md) · [Journal](../journal/v120-to-check.md)
+
+**Status:** planned (2026-12-23), on branch `milestone/v120-to-check`, from the spike's branch
+`spike/readable-review`, which stands on `main` at 8941f082. The person chose all of it, without
+the prototype's strip of blocks.
+
+**Problem** (asked: "I need a better way to review the agentic code changed, throgh the review […]
+At the moment, i see so much text there that it is confusing", then "I don't really care about the
+costs. i care about the integrity of the code per se."). A review opens on a file's diff, beside
+what was found, the brief, the report and the commits: 692 words on the first screen of a normal
+feature. None of it says which lines are worth the person's eyes. The
+[spike](../../spikes/readable-review/README.md) measured what would: it broke each changed line of
+eight merged changes on purpose, one small slip at a time, and ran the tests.
+
+| Change | Changed lines | No test fails | Held by a test | Words, types, looks |
+|---|---|---|---|---|
+| Small fix, `8179989c` | 59 | 5, in 3 places | 18 | 36 |
+| Feature, `8785069a` | 377 | 22, in 12 places | 166 | 189 |
+| Large, `c7b4b553` | 1,022 | 152, in 61 places | 425 | 445 |
+| All eight | 2,568 | **294, in 142 places** | 1,046 | 1,228 |
+
+So one changed line in nine is left to look at. Five of those places are gaps in `main` today: a
+copy without all five pieces passes lint, types, 4,822 unit tests and 679 browser tests.
+
+**Goal**: a branch review opens on **To Check**: the places where Symbiote broke the change and no
+test failed, one at a time, each with three answers. The check runs by itself when an agent is done,
+and the agent gets the list first, so the person sees what is left and why. A project without
+Vitest, a pull request and Hive mode stay as they are. No graph JSON change; the analysis is
+untouched.
+
+## The breaks (1295, 1296)
+
+`packages/core/src/lang/typescript/breaks.ts`, pure: a file's text and its changed lines in, the
+breaks and the rewritten text out.
+
+- **What is broken**: a function does nothing; a condition is turned round, or one half of it left
+  out; a limit moves by one; a sum has the other sign; a line, a field or a fallback is left out; a
+  value is empty.
+- **What is not**: words, looks (`className`, `style`), types, imports, log lines, and what changes
+  nothing (a value of `undefined` made undefined, a "still mounted" flag).
+- **All of them stand in one build, each behind a switch**: `globalThis.__symbioteBreak?.(12)`.
+  A break only inserts text, so nested ones fit together and nothing is built again for the next.
+  The rewritten file has `@ts-nocheck` and gives a broken value the type `never`, so the project's
+  own build still passes.
+- A line is **held** when a test failed on a break of it, **to check** when a break of it went
+  unnoticed, else quiet. Held means that a test watches the line, not that the line is right.
+
+## The run (1297–1300)
+
+`symbiote to-check <base> [head]` prints it; `symbiote view` runs it as a child process, as it runs
+`symbiote diff`.
+
+1. A copy in the cache, `worktrees/<repository>/to-check`, reset to the head, its `node_modules` kept
+   and installed by the project's own command, as the merger's is.
+2. **Unit tests**: Vitest's own API, the project's own config. `related` tests run once on the change
+   with every switch off and note which test reaches which break. Then each break runs with its own
+   tests only, the change's and the quickest first, in warm runners that stop at the first failure.
+3. **The compiler**: a break it refuses is held.
+4. **Browser tests**, when there is a Playwright config and something is left: the project's `build`
+   script, the suite once with the switches off, then what is left in waves of 3, 9 and 28 tests.
+   The page reads which break is on from the browser's name, a program from its environment. A
+   browser test's failure counts when it fails twice (1300).
+5. **The new tests on the old code**: each new or changed unit test should fail there.
+
+Places: breaks left in one function within six lines of each other are one place. One inside a
+bigger one that went unnoticed says nothing new.
+
+## When it runs (1301, 1302)
+
+- **By itself** when a normal-mode workspace's agent is done with commits, for its tip. The card says
+  **Checking** meanwhile, and "Ready for review" after, so the person is called once.
+- **On a press** for any other branch review, and for a workspace whose check was turned off.
+- **Never** for a pull request (`symbiote pr`): its tests are someone else's code. Hive mode's loop is
+  unchanged.
+- One at a time on a machine, at low priority; it takes no new work while the merger or Hive checks. A
+  new commit stops it.
+- The result is kept for the pair of commits. In the next round a break that a test noticed is not
+  tried again when neither its file nor that test's file changed.
+
+## To Check (1303–1306)
+
+The first of three views, before Files and Graph; `packages/viewer/src/diff/ToCheck.tsx`. The spike's
+[prototype](../../spikes/readable-review/prototype/index.html) is the drawing, without its strip.
+
+- **The list** in the sidebar's place: a file, under it a row a place (its code in a few words, its
+  lines, a sign for the answer). Over 15 places: a row a file, and the page says to let the agent go
+  first. Then **Older tests**, those that expect something else now, and the **New tests**, to read.
+- **A place**: the function, its lines, the diff with the broken code marked, what was done to it and
+  how many tests ran. Three answers: **It’s Right** (`y`), **Ask for a Test** (`t`), **Comment…**
+  (`c`); an answer goes on to the next place that waits.
+- **The counts** over it: lines to check, held by tests, words, types and looks. **Ask for All Tests**
+  asks for each place not looked at.
+- **It’s Right** is kept as the review's other marks are, `place:<id>` with a hash of the code round
+  it: a place whose code changed asks again. **Ask for a Test** is kept beside it. A comment is an
+  ordinary draft on its line.
+- **Finish Review** is written from the answers, file by file, and stays the person's to change.
+- A review opens on To Check once its check is done, else on Files; `?view=` says which one a link or
+  a reload wants. `g` still goes between Files and Graph.
+
+## Symbiote checked (1307)
+
+To Check's inspector: what Symbiote saw itself, what is not fine or was not checked first.
+
+| Line | From |
+|---|---|
+| Tests pass: N unit, N browser | The runs with every switch off |
+| Types fit, at every caller | The compiler, over the projects that hold the changed files |
+| New tests fail on the old code | Step 5 |
+| No older test removed or switched off | The tests of both sides, by their code |
+| No copied or unused code | Each new function against every other by its tokens; new exports nothing uses |
+| No new package or import cycle | `package.json` and the import graph of both sides |
+| No new deletes, programs or network calls | The calls in the added code |
+| N lines of styles, not checked | The diff |
+
+## The agent goes first (1308–1310)
+
+- After a check that Symbiote started by itself, places left go to the workspace's agent in one
+  message (prompt `check.tests`, the project's to change): a test for each, or a line
+  `path:line: why` in its answer.
+- It answers with commits, the check runs again, and only what is left comes to the person. A reason
+  stands at its place: "The agent: …".
+- **Once for a place**: a list whose places the agent was asked about before is not sent again.
+- **Ask for a Test** goes the same way, by the person's verdict.
+
+## Settings (1311)
+
+`symbiote/config.json`: `review.check` (default on) and `review.agentFirst` (default on), two switches
+on Settings' Checks page.
+
+## Verification
+
+1. **Tests first**: `breaks.test.ts` (each kind, what is left alone, nested breaks, the switch off
+   changes nothing: a rewritten file behaves as the original); `places.test.ts`; `test-cases.test.ts`
+   (removed, switched off, changed expectations); the run on a fixture repository with Vitest, its
+   states and its traps (a test that fails before any break, a break that hangs, an old failure that
+   must not count again); the service (when it starts, stops, says Checking; one message a place);
+   To Check's pure parts, and its page in a browser.
+2. **The spike's eight changes again**, by the product's own command: the same places, or each
+   difference explained.
+3. **Other repositories**: zod (Vitest, a monorepo) and one with Playwright.
+4. **Nothing else changes**: the goldens; a project without Vitest has today's review; `symbiote pr`
+   has no To Check; Hive's specs untouched.
+5. `pnpm check`, `pnpm build`, `pnpm test:e2e`; To Check in every state at 1×, both themes, solid and
+   glass, wide and narrow; a real check through a running `symbiote view`.
+
+**Risks**
+
+| Risk | Mitigation |
+|---|---|
+| A test that fails by itself makes a line look held | Tests that fail with every switch off do not count; a browser failure is tried twice; a sample run again in new processes |
+| The check slows the person's machine | Low priority, one at a time, workers by the memory free, a pause while the merger or Hive checks |
+| A place that cannot matter wastes a look | Nested and empty breaks dropped; It’s Right is one key; the agent's reason stands there |
+| The agent writes tests that promise nothing | A new test must fail on the old code, and the same break is tried again |
+| It takes minutes | It starts when the agent is done; the next round tries only what can have changed; Files and Graph are there meanwhile |
+
+**Order**: the breaks and the run first, against the spike's numbers; then the service, the page, the
+agent.
+
+## Milestones
+
+| # | Milestone | Output |
+|---|---|---|
+| V120a | The five gaps in `main` closed | Tests only |
+| V120b | The breaks, the places, what both sides' tests say | `packages/core`, pure |
+| V120c | The run | `symbiote to-check` |
+| V120d | The service | It starts by itself, the card says Checking, the page reads it |
+| V120e | To Check | The review's first view |
+| V120f | The agent goes first | The message, the reasons, the settings |
+
+**Proposed decisions**:
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1295 | What in a change is worth the person's eyes | **The code that no test holds: Symbiote breaks each changed line on purpose and shows where no test fails** | 294 of 2,568 lines in eight changes; five of those places are gaps in `main` |
+| 1296 | What is broken | **Logic only; words, looks, types, imports, log lines and what changes nothing are left alone** | Google's reviewers called 89 % of such places useful after leaving them out, 15 % before |
+| 1297 | One build or one a break | **One, each break behind a switch; a break only inserts text** | 674 breaks in the large change; a build for each would take hours |
+| 1298 | Which test runners | **Vitest, then Playwright where there is one; a project without Vitest has no To Check** | The person's project; another runner needs its own part |
+| 1299 | Where it runs | **In a child process and a worktree in the cache, at low priority, one at a time on a machine** | The merger's way (143); three browser suites at once fill 16 GB |
+| 1300 | When a browser test's failure counts | **When it fails twice with the same break on** | A flaky test would call a line held |
+| 1301 | When it runs | **By itself once a normal-mode agent is done with commits; on a press for any other branch; never for a pull request or in Hive mode** | It takes minutes, so it starts before the person comes; others' code runs on nobody's machine unasked |
+| 1302 | What the card says meanwhile | **Checking, then Ready for review** | The person is called once, when there is something to decide |
+| 1303 | What a branch review opens on | **To Check once its check is done, else Files** (replaces 431's default for branch reviews) | The person's ask |
+| 1304 | How a place is answered | **It’s Right, Ask for a Test, Comment; one place at a time, one key each** | A plain question each; nothing to write for the two common ones |
+| 1305 | Where the answers are kept | **In the review file's marks, `place:<id>` with a hash of the code round it; a comment is a draft** | A round's answers outlive a push, as reviewed symbols do (983) |
+| 1306 | Many places | **Over 15, a row a file, and the page offers to ask the agent first** | 61 places are too many to read |
+| 1307 | What Symbiote says it checked | **Facts it saw itself, in the inspector, what is not fine first; nothing the agent claims** | "The integrity of the code per se" |
+| 1308 | Who goes first | **The agent: Symbiote sends it the list by itself, once for a place** (replaces 742 for this message only) | Five of seven breaks of the small fix closed that way; the person reads what is left |
+| 1309 | What the agent must do | **Add a test that fails on the break, take the code out if it is not needed, or say why it needs none** | A reason is worth more than a test that promises nothing |
+| 1310 | Whose words stand at a place | **The agent's reason, named as the agent's** | It is a claim, not a check |
+| 1311 | Turning it off | **`review.check` and `review.agentFirst` in `symbiote/config.json`, on unless set** | It is the project's machine and tokens |
+
+**Not in V120 (later)**: a second agent that writes failing tests for cases nobody thought of; Jest and
+other runners; styles; To Check on pull requests; the check inside Hive's loop.
