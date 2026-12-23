@@ -192,19 +192,20 @@ export function breakFile(
         other,
       );
     } else if (LOGIC[op]) {
+      // A half that was there before is not the change's, though the operator beside it may be.
       const none = op === '&&' ? 'true' : 'false';
-      if ((here || starts(left)) && !isFlag(left)) {
+      if (starts(left) && !isFlag(left)) {
         const words = [`${shortened(left, 52)} ${op}`, 'left out'] as const;
         swap(left, add('half', left, words, { other: none }), none);
       }
       // What `&&` shows, and what an `||` says or gives when that is nothing, is not a condition.
       const shown = op === '&&' ? isJsx(right) : isEmpty(right) || isWords(right);
-      if ((here || starts(right)) && !shown && !isFlag(right)) {
+      if (starts(right) && !shown && !isFlag(right)) {
         const words = [`${op} ${shortened(right, 52)}`, 'left out'] as const;
         swap(right, add('half', right, words, { other: none }), none);
       }
     } else if (op === '??') {
-      if ((here || starts(right)) && !isEmpty(right) && !isWords(right)) {
+      if (starts(right) && !isEmpty(right) && !isWords(right)) {
         const words = [`?? ${shortened(right, 50)}`, 'left out'] as const;
         swap(right, add('fallback', right, words), 'undefined');
       }

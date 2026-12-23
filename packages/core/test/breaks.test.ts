@@ -68,6 +68,34 @@ describe('breakFile (V120, decision 1296)', () => {
     expect(new Set(breaks.map((b) => b.name))).toEqual(new Set(['price']));
   });
 
+  it('breaks nothing that the change did not touch, also beside what it did', () => {
+    const text = `function close(store, all, open, more) {
+  if (
+    (store === undefined || !all.has(store)) &&
+    open &&
+    open.size > 0
+  )
+    open.end();
+  const left = all.size -
+    open.size;
+  return {
+    left: left ??
+      more,
+  };
+}`;
+    const lineOf = (at: number) => text.slice(0, at).split('\n').length;
+    const beside = text.split('\n').flatMap((_, i) =>
+      broken(text, 'src/a.ts', [i + 1])
+        .breaks.filter(({ at: [from, to] }) => lineOf(from) > i + 1 || lineOf(to) < i + 1)
+        .map((b) => `line ${i + 1}: ${words([b]).join('')}`),
+    );
+    expect(beside).toEqual([]);
+    // The new half is broken, and the condition it is in.
+    expect(words(broken(text, 'src/a.ts', [3]).breaks)).toContain(
+      'half: (store === undefined || !all.has(store)) && left out',
+    );
+  });
+
   it('leaves alone words, looks, types, imports, log lines and what changes nothing', () => {
     const { breaks, text } = broken(
       `import { useState } from 'react';
