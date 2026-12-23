@@ -10,6 +10,7 @@ import type {
 } from '@symbiote/core';
 import { workspaceGroups } from '../src/workspaces/workspace-groups.js';
 import {
+  atWork,
   findingsOf,
   inbox,
   mergedRows,
@@ -428,5 +429,30 @@ describe('findingsOf (V93, decision 892)', () => {
     expect(findingsOf('tip-9', graphs)).toEqual(graphs[1]);
     expect(findingsOf('tip-2', graphs)).toBeUndefined();
     expect(findingsOf(null, graphs)).toBeUndefined();
+  });
+});
+
+describe('atWork: what goes on in a workspace of the Working part', () => {
+  const one = (over: Partial<WorkspaceSummary>) => {
+    const { working } = workspaceGroups([summary('feature/a', { ahead: 1, ...over })], null);
+    return working.map(atWork);
+  };
+  it('is what its agent does, on what, since its turn began', () => {
+    const since = today('11:58');
+    const doing = { tool: 'Bash', subject: 'npm test' };
+    expect(
+      one({ agent: { state: 'working', kind: 'claude' }, activity: { since, doing } }),
+    ).toEqual([{ words: 'Running npm test. Claude Code', since }]);
+  });
+  it('is Symbiote’s check of what its agent made, which is done (V120)', () => {
+    const agent = { state: 'checking', kind: 'codex' } as const;
+    const activity = { since: today('11:40') };
+    const since = today('11:55');
+    expect(one({ agent, activity, check: { state: 'running', since } })).toEqual([
+      { words: 'Symbiote checks the change', since },
+    ]);
+    expect(one({ agent, activity, check: { state: 'waiting' } })).toEqual([
+      { words: 'Symbiote checks the change once another check or merge ends' },
+    ]);
   });
 });

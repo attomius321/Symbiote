@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { WorkspaceCheck } from '@symbiote/core';
 import { approveBranch } from './approve.js';
 import { hiveMocks, manyRows, mockOverview, normalMocks, overviewNow } from './overview-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
@@ -256,6 +257,35 @@ test("normal mode's page: what waits with its words, and what goes on beside it"
   await expect(done.locator('.ws-row-when').first()).toHaveText(/^\d\d:\d\d$/);
   await page.reload();
   await expect(done.locator('.workspace-row')).toHaveCount(3);
+});
+
+test('a change that Symbiote checks is not the person’s turn yet; once it has, its rows say how much is left', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const now = overviewNow();
+  await page.clock.setFixedTime(now);
+  const mocks = normalMocks(now);
+  const discount = mocks.list.workspaces.find((w) => w.branch === 'feature/discount-code');
+  const change = (agent: 'checking' | 'ready', check: WorkspaceCheck) => {
+    if (discount) Object.assign(discount, { agent: { ...discount.agent, state: agent }, check });
+  };
+  change('checking', { state: 'running', since: new Date(now - 90_000).toISOString() });
+  await mockOverview(page, mocks);
+  await page.goto(`${symbiote.url}overview`);
+  const row = page.locator('.sidenav [data-branch="feature/discount-code"]');
+  await expect(row).toContainText('Checking');
+  await expect(lines(page, 'Working').filter({ hasText: 'Add a discount code' })).toContainText(
+    'Symbiote checks the change',
+  );
+  await expect(item(page, 'Add a discount code')).toHaveCount(0);
+
+  change('ready', { state: 'done', left: 5 });
+  await page.reload();
+  await expect(row).toContainText('5 to check');
+  await expect(item(page, 'Add a discount code').locator('.inbox-what')).toHaveText(
+    /^Ready to review.*, 5 to check$/,
+  );
 });
 
 test("Hive mode's page: a stopped one with why, in flight, landed today; the day and the limits beside", async ({

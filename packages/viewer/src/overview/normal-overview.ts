@@ -12,11 +12,12 @@ import type {
 import { plural } from '../ui/plural.js';
 import { mergeState } from '../workspaces/merges.js';
 import { mergeRowWords, rowWords } from '../workspaces/row-words.js';
+import { modelOf } from '../workspaces/run-choices.js';
 import { asksToDo } from '../workspaces/thread-items.js';
 import type { WorkspaceGroups, WorkspaceRow } from '../workspaces/workspace-groups.js';
 import { leftWords } from '../workspaces/workspace-next.js';
 import { briefFirst } from '../workspaces/workspace-words.js';
-import { workspaceName } from '../workspaces/workspaces.js';
+import { AGENT_NAMES, workspaceName } from '../workspaces/workspaces.js';
 
 /** What an inbox row asks of the person. */
 export type InboxKind = 'plan' | 'asks' | 'review' | 'approved' | 'answered' | 'merge';
@@ -134,6 +135,21 @@ function reviewRow(row: WorkspaceRow, reviews: BranchReviewList | null): InboxRo
     detail: since > 0 ? (news ?? `${commits}, ${since} since your review`) : (left ?? commits),
     ...(left ? { checked: true as const } : {}),
     action: 'review',
+  };
+}
+
+/** What goes on in a workspace at work, and since when: its agent, or Symbiote's check of what it
+ * made (V120). */
+export function atWork({ workspace, next }: WorkspaceRow): { words: string; since?: string } {
+  const { agent, activity, check } = workspace;
+  const since = agent.state === 'checking' ? check?.since : activity?.since;
+  const on = [agent.kind && AGENT_NAMES[agent.kind], modelOf(agent)].filter(Boolean).join(', ');
+  return {
+    words:
+      agent.state === 'checking'
+        ? next.text
+        : [next.doing ?? 'Working', on].filter(Boolean).join('. '),
+    ...(since ? { since } : {}),
   };
 }
 
