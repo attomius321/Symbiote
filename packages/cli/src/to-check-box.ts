@@ -51,8 +51,11 @@ export function boxEnv(
     HOME: home,
     TMPDIR: tmp,
     GIT_CONFIG_GLOBAL: gitconfig,
-    // Playwright's browsers stay where they are.
+    // Playwright's browsers stay where they are, and the package managers corepack has.
     PLAYWRIGHT_BROWSERS_PATH: browsersPath(env),
+    COREPACK_HOME: env.COREPACK_HOME ?? join(env.HOME ?? homedir(), '.cache/node/corepack'),
+    // pnpm would fetch the version the project names, and wait for a network it has not.
+    npm_config_manage_package_manager_versions: 'false',
   };
 }
 

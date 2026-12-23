@@ -114,7 +114,7 @@ export async function readChange(repo: GitRepo, base: string, head: string): Pro
 }
 
 /** Every file of a commit and its blob. */
-async function blobs(repo: GitRepo, sha: string): Promise<Map<string, string>> {
+export async function blobs(repo: GitRepo, sha: string): Promise<Map<string, string>> {
   const out = await git(repo.root, ['ls-tree', '-r', '-z', '--full-tree', sha]);
   return new Map(
     out.split('\0').flatMap((line) => {
@@ -125,9 +125,9 @@ async function blobs(repo: GitRepo, sha: string): Promise<Map<string, string>> {
 }
 
 /** The text of some of a commit's files, read in one go; a very large one is left out. */
-async function texts(
+export async function texts(
   repo: GitRepo,
-  of: Map<string, string>,
+  of: ReadonlyMap<string, string>,
   paths: readonly string[],
 ): Promise<Map<string, string>> {
   const asked = paths.filter((path) => of.has(path));

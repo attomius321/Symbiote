@@ -5,7 +5,8 @@ import { openRepo, type ToCheckResult, type ToCheckStep } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { findSandbox } from '../src/to-check-box.js';
-import { NoCheck, toCheck, type ToCheckRequest } from '../src/to-check.js';
+import { toCheck, type ToCheckRequest } from '../src/to-check.js';
+import { NoCheck } from '../src/to-check-project.js';
 import { APP, BASE, HEAD, installFrom, MANIFEST, PAGE, project } from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);

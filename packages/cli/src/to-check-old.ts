@@ -40,7 +40,8 @@ export async function runOnOldCode(box: Box, asked: OldCodeRun): Promise<NewTest
   await putTests(box, base, head);
   if (build) {
     buildUnchecked(box.copy, change.files);
-    await runCommand(build, box.copy, signal);
+    await runCommand(box, build);
+    signal?.throwIfAborted();
   }
   const cases: Case[] = [];
   /** Files that do not load without the change: all their tests fail. */

@@ -99,6 +99,8 @@ describe('boxEnv', () => {
       TMPDIR: '/tmp',
       GIT_CONFIG_GLOBAL: '/box/gitconfig',
       PLAYWRIGHT_BROWSERS_PATH: '/home/me/.cache/ms-playwright',
+      COREPACK_HOME: '/home/me/.cache/node/corepack',
+      npm_config_manage_package_manager_versions: 'false',
     });
   });
 });

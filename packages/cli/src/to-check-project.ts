@@ -1,69 +1,70 @@
-// The project's own commands in `symbiote to-check`'s copy (V120): its packages, its type check, its
-// build. They run as the merger runs them, outside the sandbox, on code that does what it did: with
-// no break on.
+// The project's own commands in `symbiote to-check`'s copy (V120): its type check and its build. They
+// run in the sandbox, as its tests do: nobody has read this change yet, and it may change them too.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import type { CheckFacts, GitRepo } from '@symbiote/core';
+import { SymbioteError, type CheckFacts } from '@symbiote/core';
 import { packageScripts } from './check.js';
-import { installCommands } from './hive-review.js';
-import { projectCheck } from './merge-config.js';
-import { runGroup } from './programs.js';
+import type { Box } from './to-check-box.js';
 import type { ChangeRead } from './to-check-read.js';
 
+/** There is no check for this change here, and why: nothing went wrong. */
+export class NoCheck extends SymbioteError {
+  override name = 'NoCheck';
+}
+
 export interface ProjectCommands {
-  /** What the check starts with, else the package manager's install. */
-  installs: string[];
   types?: string;
   build?: string;
 }
 
 const TYPES = ['typecheck', 'type-check', 'check-types', 'check:types', 'types:check', 'tsc'];
 
-/** What the project says of itself at `head`. */
+/** What the project's own scripts are at the change's head. */
 export async function projectCommands(
-  repo: GitRepo,
   change: Pick<ChangeRead, 'files' | 'read'>,
-  head: string,
 ): Promise<ProjectCommands> {
   const found = await packageScripts({
     names: new Set(change.files.filter((path) => !path.includes('/'))),
     read: (path) => Promise.resolve(change.read(path) ?? null),
   });
-  const check = await projectCheck(repo, repo.root, head);
-  const installs = installCommands(check?.commands ?? []);
-  if (!found) return { installs };
+  if (!found) return {};
   const { manager, scripts } = found;
   const types = TYPES.find((name) => scripts[name] !== undefined);
   return {
-    installs: installs.length > 0 ? installs : [`${manager} install`],
     ...(types ? { types: `${manager} run ${types}` } : {}),
     ...(scripts.build === undefined ? {} : { build: `${manager} run build` }),
   };
 }
 
-/** Runs one of them in the copy; stopped with the check. */
+/** A build or a type check that takes longer never ends. */
+const LONGEST_MS = 20 * 60_000;
+
+/** Runs a command of the project's in its copy, through the shell. */
 export async function runCommand(
+  box: Box,
   command: string,
-  copy: string,
-  signal?: AbortSignal,
+  {
+    folder = '',
+    env = {},
+    timeoutMs = LONGEST_MS,
+  }: { folder?: string; env?: Readonly<Record<string, string>>; timeoutMs?: number } = {},
 ): Promise<{ ok: boolean; output: string }> {
-  const run = runGroup(command, copy);
-  const stop = () => run.kill();
-  signal?.addEventListener('abort', stop, { once: true });
+  const cwd = join(box.copy, folder);
+  const run = box.start('project', ['sh', '-c', command], { cwd, env, timeoutMs });
   const { code, output } = await run.done;
-  signal?.removeEventListener('abort', stop);
-  signal?.throwIfAborted();
-  return { ok: code === 0, output: output.trimEnd().split('\n').slice(-60).join('\n') };
+  return { ok: code === 0, output: lastLines(output) };
 }
+
+/** The end of what a command wrote: what went wrong stands there. */
+export const lastLines = (output: string) => output.trimEnd().split('\n').slice(-60).join('\n');
 
 /** The project's own type check of the change, before anything in it is broken. */
 export async function checkTypes(
+  box: Box,
   command: string,
-  copy: string,
-  signal?: AbortSignal,
 ): Promise<NonNullable<CheckFacts['types']>> {
-  const { ok, output } = await runCommand(command, copy, signal);
+  const { ok, output } = await runCommand(box, command);
   return { command, ok, ...(ok ? {} : { output }) };
 }
 

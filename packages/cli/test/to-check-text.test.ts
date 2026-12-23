@@ -1,0 +1,152 @@
+import type { CheckPlace, ToCheckResult } from '@symbiote/core';
+import { describe, expect, it } from 'vitest';
+import { toCheckText } from '../src/to-check-text.js';
+
+const place = (more: Partial<CheckPlace>): CheckPlace => ({
+  id: 'x',
+  path: 'src/cart.ts',
+  from: 4,
+  to: 4,
+  around: [1, 6],
+  gist: '',
+  tries: [],
+  marks: [],
+  hash: 'h',
+  ...more,
+});
+const result = (more: Partial<ToCheckResult> = {}): ToCheckResult => ({
+  base: '1111111111111111111111111111111111111111',
+  head: '2222222222222222222222222222222222222222',
+  at: '2026-12-23T10:00:00.000Z',
+  ms: 12_400,
+  lines: { check: 1, held: 0, quiet: 0 },
+  places: [],
+  expectations: [],
+  tests: [],
+  ...more,
+  facts: {
+    unit: { tests: 12, failed: [] },
+    removed: [],
+    off: [],
+    copies: [],
+    unused: [],
+    cycles: [],
+    packages: [],
+    reaches: [],
+    silenced: [],
+    unread: [],
+    ...more.facts,
+  },
+});
+
+describe('toCheckText (V120)', () => {
+  it('has a line for each place, file by file, with what was broken and how many tests ran', () => {
+    const text = toCheckText(
+      result({
+        lines: { check: 5, held: 7, quiet: 30 },
+        places: [
+          place({
+            name: 'total',
+            tries: [
+              { code: 'sum > 100', said: 'with >= for >', tests: 2 },
+              { code: 'count(sum)', said: 'left out', tests: 1 },
+            ],
+          }),
+          place({
+            name: 'label',
+            from: 8,
+            to: 11,
+            tries: [{ code: 'label()', said: 'does nothing', tests: 0 }],
+          }),
+          place({
+            path: 'src/tax.ts',
+            from: 1,
+            to: 40,
+            file: true,
+            gist: 'No test runs this file',
+            reason: 'Generated.',
+          }),
+        ],
+      }),
+    );
+    expect(text)
+      .toBe(`1111111..2222222: 5 lines to check, 7 held by tests, 30 words, types and looks (12 s)
+
+src/cart.ts
+- line 4, total: \`sum > 100\` with >= for >, 2 tests ran; \`count(sum)\` left out, 1 test ran
+- lines 8–11, label: no test runs it
+
+src/tax.ts
+- lines 1–40: no test runs it. The agent: Generated.
+
+Symbiote checked
+- 12 unit tests pass
+`);
+  });
+
+  it('says when nothing is left, and what stands out beside it', () => {
+    const at = (code: string, line: number) => ({ path: 'src/a.ts', line, code });
+    const test = (name: string, line: number) => ({ name, path: 'test/a.test.ts', line });
+    const text = toCheckText(
+      result({
+        lines: { check: 0, held: 3, quiet: 1 },
+        expectations: [
+          {
+            parts: [
+              { kind: 'same', text: 'toBe(' },
+              { kind: 'old', text: '1' },
+              { kind: 'new', text: '2' },
+              { kind: 'same', text: ')' },
+            ],
+            tests: [test('adds', 3), test('adds more', 9)],
+          },
+        ],
+        tests: [
+          { ...test('new', 12), failsOnOld: true },
+          { ...test('says nothing', 15), failsOnOld: false },
+          test('in a page', 20),
+        ],
+        facts: {
+          ...result().facts,
+          unit: { tests: 12, failed: [test('breaks', 30)] },
+          browser: { tests: 0, failed: [], why: 'The project does not build:\nerror TS1' },
+          types: { command: 'pnpm typecheck', ok: false, output: 'src/a.ts(1,1): error' },
+          removed: [test('gone', 40)],
+          copies: [{ ...at('sum()', 1), of: { path: 'src/b.ts', line: 5, code: 'add()' } }],
+          unused: [at('label', 8)],
+          cycles: [['src/a.ts', 'src/b.ts']],
+          packages: ['left-pad'],
+          reaches: [{ ...at('rm(folder)', 9), kind: 'deletes' }],
+          silenced: [at('// @ts-expect-error', 10)],
+          unread: [
+            { path: 'src/a.css', lines: 12 },
+            { path: 'src/b.css', lines: 1 },
+          ],
+        },
+      }),
+    );
+    expect(text)
+      .toBe(`1111111..2222222: nothing to check, 3 lines held by tests, 1 of words, types and looks (12 s)
+
+Older tests expect something else now
+- toBe([-1-]{+2+}): adds (test/a.test.ts:3), adds more (test/a.test.ts:9)
+
+Symbiote checked
+- 1 of 12 unit tests fails: breaks (test/a.test.ts:30)
+- The browser tests say nothing: The project does not build:
+    error TS1
+- The types do not fit (pnpm typecheck):
+    src/a.ts(1,1): error
+- This new test passes on the old code too: says nothing (test/a.test.ts:15)
+- An older test is gone: gone (test/a.test.ts:40)
+- A copy of \`add()\` (src/b.ts:5): \`sum()\` (src/a.ts:1)
+- Nothing uses \`label\` (src/a.ts:8)
+- These files import each other now: src/a.ts, src/b.ts
+- A new package: left-pad
+- New code deletes files: \`rm(folder)\` (src/a.ts:9)
+- A check is switched off: \`// @ts-expect-error\` (src/a.ts:10)
+- 13 lines are not checked: src/a.css (12), src/b.css (1)
+- 1 new test fails on the old code
+`);
+  });
+});

@@ -148,6 +148,8 @@ export type RunGroup = (
     timeoutMs?: number;
     /** Its output and errors as they come (Hive's live log, decision 695). */
     onOutput?: (chunk: string) => void;
+    /** Its environment; else this process's. */
+    env?: Readonly<Record<string, string | undefined>>;
   },
 ) => GroupRun;
 
@@ -159,11 +161,12 @@ export type RunGroup = (
 export const runGroup: RunGroup = (
   command,
   cwd,
-  { timeoutMs = CHECK_TIMEOUT_MS, onOutput } = {},
+  { timeoutMs = CHECK_TIMEOUT_MS, onOutput, env } = {},
 ) => {
   let output = '';
   const child = spawn(command, {
     cwd,
+    ...(env ? { env } : {}),
     shell: true,
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],

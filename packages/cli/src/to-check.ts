@@ -8,7 +8,6 @@ import {
   breakFile,
   checkPlaces,
   refusedBreaks,
-  SymbioteError,
   type BrokenFile,
   type BrowserRun,
   type CheckFacts,
@@ -21,11 +20,13 @@ import {
 } from '@symbiote/core';
 import { openBox, type Box } from './to-check-box.js';
 import { browserTests, playwrightsIn, type BrowserTests } from './to-check-browser.js';
+import { installPackages } from './to-check-install.js';
 import { runOnOldCode, type OldCodeRun } from './to-check-old.js';
 import { PRELUDE } from './to-check-planted.js';
 import {
   buildUnchecked,
   checkTypes,
+  NoCheck,
   projectCommands,
   runCommand,
   type ProjectCommands,
@@ -56,11 +57,6 @@ export interface ToCheckRequest {
   onProgress?: (progress: ToCheckProgress) => void;
   /** Puts the packages in the copy, in place of the project's own command (tests). */
   install?: (copy: string) => Promise<void>;
-}
-
-/** There is no check for this change here, and why: nothing went wrong. */
-export class NoCheck extends SymbioteError {
-  override name = 'NoCheck';
 }
 
 /** Breaks `head`'s changes of `base` and says what no test noticed. */
@@ -117,11 +113,14 @@ async function inBox(
     onProgress?.({ step, ...count });
   };
   say('copy');
-  await box.checkout(head);
-  const commands = await projectCommands(repo, change, head);
-  await (install ? install(copy) : installPackages(commands, copy, signal));
+  if (install) {
+    await box.checkout(head);
+    await install(copy);
+  } else await installPackages(box, { repo, base, head, env: request.env, ...stopped });
+  const commands = await projectCommands(change);
   if (commands.types) say('types');
-  const types = commands.types ? await checkTypes(commands.types, copy, signal) : undefined;
+  const types = commands.types ? await checkTypes(box, commands.types) : undefined;
+  signal?.throwIfAborted();
 
   const files = breakAll(change, copy);
   const breaks = files.flatMap((f) => f.breaks);
@@ -130,7 +129,7 @@ async function inBox(
   const end = (id: number, result: UnitResult) => ends.set(id, together(ends.get(id), result));
   /** The project built with the breaks in it, once: why it does not build, if so. */
   let building: Promise<string | undefined> | undefined;
-  const build = () => (building ??= buildBroken(commands, change, copy, signal));
+  const build = () => (building ??= buildBroken(box, commands, change));
 
   const unit: TestRun = { tests: 0, failed: [] };
   const units: OldCodeRun['units'][number][] = [];
@@ -227,27 +226,14 @@ function add(to: TestRun, run: TestRun): void {
   to.failed.push(...run.failed);
 }
 
-async function installPackages(
-  { installs }: ProjectCommands,
-  copy: string,
-  signal?: AbortSignal,
-): Promise<void> {
-  for (const command of installs) {
-    const { ok, output } = await runCommand(command, copy, signal);
-    if (!ok)
-      throw new SymbioteError(`The project’s packages do not install (${command}):\n${output}`);
-  }
-}
-
 async function buildBroken(
+  box: Box,
   { build }: ProjectCommands,
   { files }: ChangeRead,
-  copy: string,
-  signal?: AbortSignal,
 ): Promise<string | undefined> {
   if (!build) return undefined;
-  buildUnchecked(copy, files);
-  const { ok, output } = await runCommand(build, copy, signal);
+  buildUnchecked(box.copy, files);
+  const { ok, output } = await runCommand(box, build);
   return ok ? undefined : `The project does not build (${build}):\n${output}`;
 }
 
