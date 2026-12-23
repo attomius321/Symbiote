@@ -209,6 +209,10 @@ the plan above, and why:
   counted its first line only, and what the compiler refuses in it as held: on an example shop it
   said 6 lines where the engine said 11 and the truth was 12. A line now belongs to one place, the
   smallest round it, and the page only sums its places.
+- **Lists and patterns are broken too** (1323), found on TanStack Virtual's `de7d70c`: a fix made of
+  three names in two lists was "0 lines held by tests, 3 of words, types and looks". An item is left
+  out, and a pattern matches nothing. What a React hook only watches stays alone, and so does a
+  table of data.
 - **Only what the change wrote is broken**: half of a condition that was there before stays, though
   the line above it now ends in a new `&&` (seen on zustand).
 
@@ -218,9 +222,18 @@ the plan above, and why:
   read the change yet. So its tests, its type check, its build and its own install scripts run
   there, and a machine that has no sandbox has no check. `symbiote to-check --no-sandbox` is the
   person's own choice.
-- **The install** (1313) needs the network, so only the default branch's own runs outside. What a
-  change adds is fetched with no script run, and a change to a file that an install itself runs
-  waits until it is merged.
+- **The first sandbox had ways out**, found by rereading it as someone who wants out, and trying.
+  Six kinds, each closed with a test that failed first: git settings left in the copy, which the
+  next checkout followed outside; links in the place of files that Symbiote writes; a program found
+  by the copy's own path; 17 sockets of the machine's that answered; packages left for the next
+  install to run; a manifest that is a program. So Symbiote's own work in the copy is done from
+  inside too.
+- **The install** (1313) needs the network, so only the default branch's own runs outside, in a copy
+  that starts empty. What a change adds is fetched with no script run, and with nothing of the
+  change there but its package files. Tried with scripts switched off: yarn 4 ran the change's own,
+  yarn 1 those of a package from a git repository, pnpm the files that its hooks load; and pnpm 8
+  and 10 wrote a patch's file outside its package. So such changes wait until they are merged, and
+  so does a new package from neither the registry nor the project.
 - **The copy** (1314) is a repository of its own in `<cache>/to-check/<repository>/`, not a
   worktree: a worktree shares the person's branches with whatever runs in it. Its packages are
   copied, because pnpm's are hard links that every checkout of the machine shares.
@@ -260,8 +273,8 @@ the plan above, and why:
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 1312 | What broken, unread code runs in | **A sandbox (bubblewrap, on Linux). Without one there is no check; `--no-sandbox` is for the person's own hands** | It may delete, send or stop anything |
-| 1313 | What of an install runs outside it | **The default branch's own install only; what a change adds is fetched with no script run; a change to what an install runs waits until it is merged** | An install needs the network, and runs whatever the repository says |
+| 1312 | What broken, unread code runs in | **A sandbox (bubblewrap, on Linux): no network, none of the machine's sockets, writes in the copy alone. Symbiote works in the copy from inside it too. Without one there is no check; `--no-sandbox` is for the person's own hands** | It may delete, send or stop anything, and leave traps for what comes after it |
+| 1313 | What of an install runs outside it | **The default branch's own install only, in a copy that starts empty; what a change adds is fetched with no script run and its package files alone; a change to how packages are installed, or one that takes a package from elsewhere than the registry, waits until it is merged** | An install needs the network, and runs whatever the repository says |
 | 1314 | Where the change is broken | **In a repository of its own in the cache, its packages copied** (replaces 1299's worktree) | A worktree shares branches, and a hard link shares files, with the person's checkouts |
 | 1315 | When a unit test's failure counts | **When the same test passes in the same place without the break; a timeout asked again, a hang the second time** | A test that fails by itself would call a line held |
 | 1316 | How browser tests are run for many breaks | **The 12 likeliest of each alone, then up to 12 breaks at once; a failure is a break's when the test passes without it and fails with it again** (replaces 1300) | One break alone under a hundred tests takes minutes |
@@ -271,4 +284,5 @@ the plan above, and why:
 | 1320 | When the machine has no memory left | **The check is the first to go** | It can run again; an agent's work cannot |
 | 1321 | New commits while a review is open | **It stays on its commits; the page offers the new ones** | An answer must hold for what was read |
 | 1322 | How often the agent is asked | **Once for a place; its answer to the list is the person's to read, whatever it leaves** (says 1308 in full) | Two machines would pass a place back and forth |
+| 1323 | Lists, patterns and tables | **An item on a changed line is left out, a pattern matches nothing; not what a hook only watches; more than 40 new rows without a function are data, broken as a whole** (adds to 1296) | A fix can be one name in a list; a table would be hundreds of breaks that say one thing |
 

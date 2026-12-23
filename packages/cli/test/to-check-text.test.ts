@@ -169,6 +169,7 @@ Symbiote checked
 - The types do not fit (pnpm typecheck):
     src/a.ts(1,1): error
 - This new test passes on the old code too: says nothing (test/a.test.ts:15)
+- This new test was not tried on the old code: in a page (test/a.test.ts:20)
 - An older test is gone: gone (test/a.test.ts:40)
 - A copy of \`add()\` (src/b.ts:5): \`sum()\` (src/a.ts:1)
 - Nothing uses \`label\` (src/a.ts:8)

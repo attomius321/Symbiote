@@ -58,6 +58,7 @@ function placeLine({ from, to, name, tries, reason }: CheckPlace): string {
 function facts({ facts, tests }: ToCheckResult): string[] {
   const { unit, browser, types } = facts;
   const old = tests.filter((t) => t.failsOnOld === false);
+  const untold = tests.filter((t) => t.failsOnOld === undefined);
   const fresh = tests.filter((t) => t.failsOnOld).length;
   const unread = facts.unread.reduce((sum, f) => sum + f.lines, 0);
   const reached = {
@@ -74,6 +75,11 @@ function facts({ facts, tests }: ToCheckResult): string[] {
       ? [`The types do not fit (${types.command}):${under(types.output ?? '')}`]
       : []),
     ...named(old, 'This new test passes on the old code too', 'new tests pass on the old code too'),
+    ...named(
+      untold,
+      'This new test was not tried on the old code',
+      'new tests were not tried on the old code',
+    ),
     ...named(facts.removed, 'An older test is gone', 'older tests are gone'),
     ...named(facts.off, 'An older test is switched off', 'older tests are switched off'),
     ...facts.copies.map((c) => `A copy of ${codeAt(c.of)}: ${codeAt(c)}`),

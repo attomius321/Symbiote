@@ -167,8 +167,11 @@ switch: `globalThis.__symbioteBreak?.(12)`. A break only inserts text, so nested
 and one build serves them all.
 
 - **Broken**: a function does nothing; a condition is turned round, or loses a half; a limit moves
-  by one; a sum has the other sign; a line, a field or a fallback is left out; a value is empty.
-- **Left alone**: words, looks, types, imports, log lines, and what changes nothing.
+  by one; a sum has the other sign; a line, a field, an item of a list or a fallback is left out; a
+  value is empty; a pattern matches nothing. Only what stands on a changed line is.
+- **Left alone**: words, looks, types, imports, log lines, what changes nothing, and what a React
+  hook only watches. A list or an object of more than 40 new rows with no function among them is a
+  table: data, broken as a whole.
 - **What the compiler refuses** is held: no slip can write it (`refusedBreaks`, asked by ts-morph's
   own compiler, never the project's).
 - **A place** (`checkPlaces`) is the breaks nobody noticed within six lines of each other in one
@@ -182,11 +185,17 @@ and one build serves them all.
 the same command as a process of its own, at the lowest priority, first to go when memory runs out.
 
 1. **The copy**: a repository of its own in `<cache>/to-check/<repository>/copy`, which borrows the
-   objects and shares nothing else. Its packages are copied, not linked. One check at a time uses it
-   on a machine, told by a lock (`command-to-check.ts`).
-2. **The install** (`to-check-install.ts`): outside the sandbox runs only the default branch's own
-   install, code the person merged. What the change adds is fetched with no script run. A change to
-   what an install itself runs (`.npmrc`, `.pnpmfile.cjs`, …) has no check until it is merged.
+   objects and shares nothing else. Its packages are copied, not linked. It has the default branch
+   by its name, at the commit the change left it, because a build may ask git what is not in `main`.
+   What a partial clone left at its remote is fetched into the person's repository first. One check
+   at a time uses the copy on a machine, told by a lock (`command-to-check.ts`).
+2. **The install** (`to-check-install.ts`), when the packages are not those of the last check:
+   outside the sandbox runs only the default branch's own install, code the person merged, in a copy
+   that starts empty. What the change adds is fetched there too, with no script run, and with
+   nothing of the change beside it but its package files. What could still run or write outside has
+   no check until it is merged (`to-check-packages.ts`): a change to how packages are installed
+   (`.npmrc`, `.pnpmfile.cjs`, pnpm's own settings), a new package from neither the registry nor the
+   project, a link in the place of a package file, a patch that leads out of its package.
 3. **The type check**, by the project's own script, before anything is broken.
 4. **The unit tests** (`to-check-unit.ts`, `to-check-vitest.ts`): all of them once with nothing
    broken, which also says which test reaches which break; then each break under its own tests, in
@@ -194,13 +203,23 @@ the same command as a process of its own, at the lowest priority, first to go wh
    break.
 5. **The browser tests** (`to-check-browser.ts`, `to-check-together.ts`), for what is left: the
    whole suite once, then the 12 likeliest tests of each break alone, then up to 12 breaks at once
-   under the rest, each run stopped at its first failure.
+   under the rest, each run stopped at its first failure. The project's `build` runs once before,
+   and in the first run the server's own command whole: it may build another app. Later runs leave
+   out its parts that say "build", never its last part, which is the server. Tests whose browser is
+   not installed count as not run (`lacking`).
 6. **The new tests on the old code** (`to-check-old.ts`): each should fail there.
 
-Everything but step 2 runs in a sandbox (`to-check-box.ts`): bubblewrap, with no network, the file
-system read only but for the copy, a home and a temp folder of its own, and none of the person's
-secrets in its environment. So a machine without bubblewrap has no check, and neither has a Mac.
-`--no-sandbox` is the person's own choice on the command line; `symbiote view` never passes it.
+Everything but step 2 runs in a sandbox (`to-check-sandbox.ts`): bubblewrap, with no network, and
+the file system read only but for the copy and the run's own folders (a home, `/tmp`, `Box.out`).
+None of the person's secrets are in its environment, and no program of the machine's answers it:
+`/run`, the desktop's folders and every socket in the file system are covered. A machine without
+bubblewrap has no check, and neither has a Mac. `--no-sandbox` is the person's own choice on the
+command line; `symbiote view` never passes it.
+
+**Symbiote works in the copy from inside the sandbox too** (`Box.git`, `Box.write`, `Box.take`).
+What ran there may have left a link that leads out of the copy, or a git setting that starts a
+program. A run cannot write in the copy's `.git`. It has its packages' own commands first on its
+path, as a package manager gives a script, and that path is set inside the sandbox only.
 
 ### When, and what the card says
 
@@ -419,7 +438,7 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | Where a review starts | `packages/cli/src/review-base.ts` |
 | The text of `AGENTS.md` | the `reviews` prompt, `DEFAULT_PROMPTS.reviews` in the CLI's `prompt-text.ts` |
 | To Check, what is broken and what the tests say (core, pure): the breaks, the places, what the compiler refuses, the tests of both sides, the facts in the code | `packages/core/src/lang/typescript/breaks.ts`, `places.ts`, `refused.ts`, `test-cases.ts`, `code-fit.ts`, `reaches.ts`; its types, `packages/core/src/to-check.ts` |
-| To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, the sandbox), `to-check-install.ts`, `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
+| To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, and what is done in it), `to-check-sandbox.ts`, `to-check-install.ts`, `to-check-packages.ts` (what waits until it is merged), `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
 | To Check under `symbiote view`: when, one at a time, the answers, the agent first, the settings | `packages/cli/src/to-check-view.ts` (put together), `to-check-service.ts`, `to-check-runner.ts`, `to-check-store.ts`, `to-check-agent.ts`, `to-check-ask.ts`, `to-check-setting.ts`; `GET`/`POST /api/check` in `server-sites.ts`, `/api/settings/to-check` |
 | To Check, the page | `packages/viewer/src/diff/CheckPage.tsx` (its states), `CheckList.tsx`, `CheckPlace.tsx`, `CheckTests.tsx`, `CheckAnswers.tsx`, `CheckFacts.tsx`, `CheckPage.css`; the items and their answers, `to-check.ts`; the facts' words, `check-facts.ts`; `useToCheck.ts`, `useCheckReview.ts` |
 | To Check elsewhere: a workspace's row, the Overview, Settings | `workspaces/row-words.ts`, `overview/normal-overview.ts`, `settings/BeforeReview.tsx` |
@@ -495,7 +514,7 @@ when a later decision or a fix changed it.
 | 1284–1285 | The list stands in the sidebar's place on both pages, `[` hides it; what the change is, in the inspector. A round ends in **Finish Review…**, a panel from the toolbar: the summary, the verdict, then the merge (supersedes 557, 560, 568, 842) | V119 |
 | 1286–1289 | The picked symbol's lines go around cards and under names (amends 836); a reviewed card goes quiet, never faded; 100 % is the zoom at which code is as large as on Files (amends 967); findings stand in the head of a symbol's details and under their file, the small map is off until asked for (amends 968, 974, 1252) | V119 |
 | 1276, 1290 | A finding in the page's own words; on the map a count stands clear of its file's name (amends 970) | V119 |
-| 1295–1297 | What is worth the person's eyes is the code that no test holds. Logic only is broken; all breaks stand in one build, each behind a switch | [V120](../plan/v120-to-check.md) |
+| 1295–1297, 1323 | What is worth the person's eyes is the code that no test holds. Logic only is broken, the items of a list and patterns with it; all breaks stand in one build, each behind a switch | [V120](../plan/v120-to-check.md) |
 | 1298, 1317 | Vitest 3 or later, then Playwright where there is one; without such a Vitest a change has no check, and Symbiote says why | V120 |
 | 1299, 1312–1314 | A process of its own, at the lowest priority, one at a time on a machine; everything but the default branch's own install in a sandbox, without which nothing is checked; a copy that shares nothing (replaces 1299's worktree) | V120 |
 | 1300, 1315–1316 | A failure counts only when the same test passes without the break. A browser test that fails by itself now and then is heard only where it fails at another line, twice. What the likeliest 12 tests do not notice runs with others, up to 12 at once | V120 |
@@ -557,6 +576,16 @@ These no longer hold:
   `to-check-unit.ts`).
 - **pnpm's packages are hard links into its store.** A test that writes into one would change it in
   every checkout of the machine, so the copy's install copies them.
+- **Never run git, nor write a file, in To Check's copy from outside its sandbox.** A run had left a
+  program in `core.fsmonitor`, and the next checkout started it. `Box` does both from inside (V120).
+- **`spawn` finds the program itself by the `PATH` of the environment it is given.** With the copy's
+  `node_modules/.bin` first in it, `nice` would have been the change's own, outside the sandbox.
+- **A read-only file system does not hide its sockets.** Connecting to one is no write: 17 of 120
+  answered in the first sandbox, the desktop's display among them. `confine` covers each one (V120).
+- **With their scripts off, package managers still run some.** yarn 4 runs the project's own install
+  scripts unless told `--mode=skip-build`, yarn 1 the scripts of a package from a git repository,
+  and pnpm whatever `.pnpmfile.cjs` loads. pnpm 8 and 10 write a patch's file wherever the patch
+  says.
 - **ts-morph's compiler has no library files on disk.** Its `lib.*.d.ts` are read from its own
   memory (`refused.ts`), and the project's `typescript` is never loaded in Symbiote's process: it is
   the change's code as much as the rest.

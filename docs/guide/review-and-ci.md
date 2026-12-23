@@ -91,8 +91,14 @@ This is not the project's own *check*, the commands that run before a merge land
   that they run on the broken code, Symbiote builds the project with its `build` script. If the
   browser of some tests is not installed, those tests are left out, and the review says how many.
 - **Linux or WSL, with bubblewrap**, which `sudo apt install bubblewrap` installs. Broken code could
-  delete files or send something. So it runs in a sandbox, where it has no network and can write
-  only in a copy of the project.
+  delete files or send something. So it runs in a sandbox: it has no network, reaches none of your
+  other programs, and can write only in a copy of the project. It can read your files, but it cannot
+  send them anywhere.
+- **The project's packages.** Symbiote installs them in its copy with the project's own command, as
+  your default branch has it. What a change adds is downloaded too, and none of its install scripts
+  run outside the sandbox. A change to how packages are installed, such as `.npmrc` or
+  `.pnpmfile.cjs`, is not checked until you merge it. Neither is one that adds a package from
+  somewhere other than the registry, such as a git repository.
 
 If something is missing, a review opens on **Files**, as it does without a check. **Settings**,
 **Checks** says what this machine lacks.

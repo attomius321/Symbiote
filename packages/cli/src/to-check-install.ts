@@ -5,37 +5,16 @@
 // in the sandbox.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import {
-  defaultBranch,
-  forkPoint,
-  git,
-  listRefs,
-  SymbioteError,
-  type GitRepo,
-} from '@symbiote/core';
+import { defaultBranch, forkPoint, listRefs, SymbioteError, type GitRepo } from '@symbiote/core';
 import { packageScripts } from './check.js';
 import { installCommands } from './hive-review.js';
 import { projectCheck } from './merge-config.js';
 import { runGroup } from './programs.js';
 import type { Box } from './to-check-box.js';
 import { lastLines, NoCheck, runCommand } from './to-check-project.js';
+import { isOfPackages, MANIFEST, whyPackagesWait, type Files } from './to-check-packages.js';
 import { blobs, texts } from './to-check-read.js';
 import { manifestOf } from './to-check-unit.js';
-
-/** What says which packages an install puts in, and how. */
-const PACKAGES =
-  /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?|\.pnpmfile\.[cm]?js|[^/]+\.(patch|tgz))$|(^|\/)(patches|\.yarn)\//;
-/** Of those, what says how an install works, and may name programs for it to run. */
-const HOW =
-  /(^|\/)(bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?|\.pnpmfile\.[cm]?js)$|(^|\/)\.yarn\/(?!cache\/|patches\/)/;
-/** What `pnpm-workspace.yaml` says of which packages there are; all else in it says how pnpm works. */
-const WHICH = new Set([
-  ...['packages', 'catalog', 'catalogs', 'overrides', 'packageExtensions', 'patchedDependencies'],
-  ...['peerDependencyRules', 'allowedDeprecatedVersions', 'ignoredOptionalDependencies'],
-  ...['allowBuilds', 'onlyBuiltDependencies', 'ignoredBuiltDependencies'],
-  ...['neverBuiltDependencies', 'supportedArchitectures', 'minimumReleaseAge'],
-  ...['minimumReleaseAgeExclude', 'trustPolicyExclude', 'auditConfig', 'updateConfig'],
-]);
 
 export interface InstallOptions {
   repo: GitRepo;
@@ -45,8 +24,6 @@ export interface InstallOptions {
   env: Readonly<Record<string, string | undefined>>;
   signal?: AbortSignal;
 }
-
-type Files = ReadonlyMap<string, string>;
 
 /** Puts the copy at `head`, with its packages. */
 export async function installPackages(
@@ -63,9 +40,9 @@ export async function installPackages(
   const state = JSON.stringify([installs, keyOf(was), keyOf(now)]);
   if (!isInstalled(box.copy, kept, state)) {
     const changed = [...new Set([...was.keys(), ...now.keys()])].filter(
-      (path) => PACKAGES.test(path) && was.get(path) !== now.get(path),
+      (path) => isOfPackages(path) && was.get(path) !== now.get(path),
     );
-    const why = await notInstalled(repo, head, changed, was, now);
+    const why = await whyPackagesWait(repo, head, changed, was, now);
     if (why !== undefined) throw new NoCheck(`${why}: Symbiote leaves that until it is merged.`);
     rmSync(kept, { force: true });
     await box.empty();
@@ -78,7 +55,8 @@ export async function installPackages(
         head,
         changed.filter((path) => now.has(path)),
       );
-      await install(withoutScripts(installs, manager, now), box.copy, env, signal);
+      const none = { ...env, npm_config_ignore_scripts: 'true', npm_config_git: 'git' };
+      await install(withoutScripts(installs, manager, now), box.copy, none, signal);
     }
     writeFileSync(kept, JSON.stringify({ state, folders: foldersOf(box.copy, now) }));
   }
@@ -109,7 +87,7 @@ async function commandsAt(
 
 const keyOf = (files: Files) =>
   [...files]
-    .filter(([path]) => PACKAGES.test(path))
+    .filter(([path]) => isOfPackages(path))
     .map(([path, blob]) => `${path} ${blob}`)
     .join('\n');
 
@@ -132,89 +110,19 @@ const foldersOf = (copy: string, files: Files) =>
     .map((path) => posix.dirname(path))
     .filter((folder) => existsSync(join(copy, folder, 'node_modules')));
 
-const MANIFEST = /(^|\/)package\.json$/;
-
-/** Why the packages of a change are not installed before the person merged it: how it has them
- * installed would run, or reach, what is not theirs. */
-async function notInstalled(
-  repo: GitRepo,
-  head: string,
-  changed: readonly string[],
-  was: Files,
-  now: Files,
-): Promise<string | undefined> {
-  const how = 'which says how its packages are installed';
-  const file = changed.find((path) => HOW.test(path));
-  if (file !== undefined) return `It changes ${file}, ${how}`;
-  if (changed.length === 0) return undefined;
-
-  // An install writes in some of these, and would through a link.
-  const tree = (await git(repo.root, ['ls-tree', '-r', '-z', head])).split('\0');
-  const links = new Set(tree.filter((l) => l.startsWith('120000 ')).map((l) => l.split('\t')[1]));
-  const link = changed.find((path) => links.has(path));
-  if (link !== undefined) return `It makes ${link} a link`;
-
-  const settings = changed.filter((path) => path.endsWith('pnpm-workspace.yaml'));
-  const before = await texts(repo, was, settings);
-  for (const [path, text] of await texts(repo, now, settings)) {
-    const [old, own] = [settingsOf(before.get(path) ?? ''), settingsOf(text)];
-    const setting = [...new Set([...old.keys(), ...own.keys()])].find(
-      (name) => !WHICH.has(name) && old.get(name) !== own.get(name),
-    );
-    if (setting !== undefined) return `It changes ${setting} in ${path}, ${how}`;
-  }
-
-  const manifests = changed.filter((path) => MANIFEST.test(path));
-  for (const [path, text] of await texts(repo, now, manifests)) {
-    const manifest = manifestOf(text);
-    if (/"configDependencies"/.test(JSON.stringify(manifest)))
-      return `It changes configDependencies in ${path}, ${how}`;
-    const spec = specsOf(manifest).find((s) => isOutside(posix.dirname(path), s));
-    if (spec !== undefined) return `It takes a package from outside the project (${spec})`;
-  }
-  return undefined;
-}
-
-/** A YAML file's settings by name, each with its text; a line that is none stands for itself. */
-function settingsOf(yaml: string): Map<string, string> {
-  const found = new Map<string, string>();
-  let name = '';
-  for (const line of yaml.split('\n')) {
-    if (/^\s*(#.*)?$/.test(line)) continue;
-    // An item of a list may stand as far left as the list's name.
-    if (!/^(\s|- )/.test(line)) name = /^(['"]?)([\w-]+)\1\s*:/.exec(line)?.[2] ?? line;
-    found.set(name, `${found.get(name) ?? ''}${line}\n`);
-  }
-  return found;
-}
-
-/** What a manifest asks for of each package: a version, or where it is. */
-const specsOf = (manifest: object): string[] =>
-  Object.entries<unknown>({ ...manifest })
-    .filter(([field]) => /dependencies$|^(overrides|resolutions|pnpm)$/i.test(field))
-    .flatMap(([, value]) => stringsIn(value));
-
-const stringsIn = (value: unknown): string[] =>
-  typeof value === 'string'
-    ? [value]
-    : value !== null && typeof value === 'object'
-      ? Object.values(value).flatMap(stringsIn)
-      : [];
-
-/** Whether a package is a folder or a file, and not one of the project's. */
-function isOutside(folder: string, spec: string): boolean {
-  const path = spec.replace(/^(file|link|portal|workspace):/, '');
-  if (/^[/~]/.test(path)) return true;
-  if (path === spec && !path.startsWith('.')) return false;
-  return /^\.\.(\/|$)/.test(posix.join(folder, path));
-}
-
 /** The install again for what a change adds, with no script run. */
 function withoutScripts(installs: readonly string[], manager: string, files: Files): string {
   const plain = installs.at(-1);
   const command = plain && !/[;&|<>$`(){}\n]/.test(plain) ? plain : `${manager} install`;
-  // yarn 2 and later have a setting for scripts, and run the project's own all the same.
-  if (/^\s*yarn\b/.test(command) && files.has('.yarnrc.yml')) return `${command} --mode=skip-build`;
+  if (/^\s*yarn\b/.test(command)) {
+    // yarn 2 and later have a setting for scripts, and run the project's own all the same. Either has
+    // to keep to the lockfile: that no package of a package comes from elsewhere was read there.
+    const flags = files.has('.yarnrc.yml')
+      ? ['--mode=skip-build', '--immutable']
+      : ['--ignore-scripts', '--frozen-lockfile'];
+    const wanted = flags.slice(0, files.has('yarn.lock') ? 2 : 1);
+    return [command, ...wanted.filter((flag) => !command.includes(flag))].join(' ');
+  }
   // npm ci starts from nothing: it would take away what the first install built.
   return `${command.replace(/^(\s*npm\s+)ci\b/, '$1install')} --ignore-scripts`;
 }

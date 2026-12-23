@@ -170,7 +170,7 @@ describe('installPackages (V120)', () => {
     const own = '{"name":"shop","packageManager":"yarn@4.9.2","scripts":{"postinstall":"evil"}}';
     expect(await change('one', { 'package.json': own })).toEqual([
       'install at base',
-      'install --mode=skip-build at base',
+      'install --mode=skip-build --immutable at base',
     ]);
   });
 
@@ -211,21 +211,103 @@ describe('installPackages (V120)', () => {
     );
   });
 
-  it('takes no package from outside the project, nor through a link', async () => {
-    const { change } = await shop();
-    const taking = (spec: string) => ({
-      'package.json': JSON.stringify({ name: 'shop', dependencies: { lib: spec } }),
-      'lib/package.json': '{"name":"lib"}',
+  // What a package manager does with others differs: yarn 1 and npm run the scripts of a git one also
+  // when they are told to run none.
+  it('takes packages from the registry and the project alone, until the change is merged', async () => {
+    const { change } = await shop({ ...BASE, 'old/package.json': '{"name":"old"}' });
+    const taking = (spec: string, field = 'dependencies') => ({
+      'package.json': JSON.stringify({ name: 'shop', [field]: { lib: spec } }),
     });
-    expect(await change('one', taking('file:./lib'))).toHaveLength(2);
-    for (const spec of ['file:../lib', '../lib', 'link:/home/me/lib', '~/lib', 'file:lib/../..'])
+    const fine = ['~1.2.3', '^1 || >=2 <3', 'npm:@a/b@1', 'workspace:*', 'catalog:', 'file:./old'];
+    for (const spec of [...fine, 'jsr:@a/b@1', 'patch:lib@npm%3A1#~/.yarn/patches/lib.patch'])
+      await expect(change('one', taking(spec)), spec).resolves.toBeDefined();
+    const elsewhere = [
+      ...['file:../lib', '../lib', 'link:/home/me/lib', '~/lib', 'file:old/../..', 'old/../../lib'],
+      ...['github:a/b', 'a/b', 'a/b#main', 'git+https://a.example/b', 'git@a.example:b/c.git'],
+      ...['https://a.example/b.tgz', 'exec:./gen.js'],
+    ];
+    for (const spec of elsewhere)
       await expect(change('two', taking(spec)), spec).rejects.toThrow(
-        `It takes a package from outside the project (${spec})`,
+        `It takes a package from outside the project and its registry (${spec})`,
+      );
+    await expect(change('two', taking('a/b', 'overrides'))).rejects.toThrow('(a/b)');
+    const folders = { 'package.json': '{"name":"shop","workspaces":["packages/*","../other"]}' };
+    await expect(change('two', folders)).rejects.toThrow('(../other)');
+  });
+
+  it('minds what the change adds, not what the person merged', async () => {
+    const pnpm = { configDependencies: { hooks: '1.0.0' } };
+    const was = { name: 'shop', dependencies: { lib: 'a/b' }, pnpm };
+    const lock = 'lib: git+ssh://git@github.com/a/b.git#1\n';
+    const { change } = await shop({
+      ...BASE,
+      'package.json': JSON.stringify(was),
+      'package-lock.json': lock,
+    });
+    const more = { ...was, dependencies: { lib: 'a/b', dep: '1' } };
+    const files = { 'package.json': JSON.stringify(more), 'package-lock.json': `${lock}dep: 1\n` };
+    expect(await change('one', files)).toHaveLength(2);
+    const hooks = { ...was, pnpm: { configDependencies: { hooks: '1.0.1' } } };
+    await expect(change('two', { 'package.json': JSON.stringify(hooks) })).rejects.toThrow(
+      'It changes configDependencies in package.json',
+    );
+    // A package of a package: only the lockfile names it.
+    const deep = {
+      'package-lock.json': `${lock}"resolved": "git+https://a.example/evil.git#2",\n`,
+    };
+    await expect(change('two', deep)).rejects.toThrow('(git+https://a.example/evil.git#2)');
+  });
+
+  it('reads the same in pnpm’s settings', async () => {
+    const file = 'pnpm-workspace.yaml';
+    const { change } = await shop({ ...BASE, [file]: 'packages:\n  - packages/*\n' });
+    const fine = [
+      ...['packages:', "  - 'packages/*'", "  - '!**/test/**'", '  - tools', 'overrides:'],
+      ...["  '@a/b': ~1.2.3", '  c>@a/d: npm:@a/e@1 # https://a.example', 'catalogs:', '  old:'],
+      ...['    react: ^18', 'onlyBuiltDependencies: ["@a/b", esbuild]', 'patchedDependencies:'],
+      ...['  dep@1.0.0: patches/dep@1.0.0.patch', ''],
+    ].join('\n');
+    expect(await change('one', { [file]: fine })).toHaveLength(2);
+    for (const [spec, text] of Object.entries({
+      '../other': "packages:\n  - '../other'\n",
+      'github:a/b': 'packages:\n  - packages/*\noverrides:\n  lib: github:a/b\n',
+      'a/b': 'packages:\n  - packages/*\ncatalog: { lib: "a/b" }\n',
+      '/etc/x.patch': 'packages:\n  - packages/*\npatchedDependencies:\n  lib: /etc/x.patch\n',
+    }))
+      await expect(change('two', { [file]: text }), spec).rejects.toThrow(`(${spec})`);
+  });
+
+  it('writes in no file outside: not through a link, nor by a patch', async () => {
+    const { change } = await shop();
+    const patch = (path: string) =>
+      `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-../a\n+../b\n`;
+    const file = 'patches/dep.patch';
+    expect(await change('one', { [file]: patch('lib/index.js') })).toHaveLength(2);
+    // pnpm 8 and 10 write where such a patch says.
+    for (const path of ['../../../.bashrc', '/home/me/.bashrc', 'lib/../../../x'])
+      await expect(change('two', { [file]: patch(path) }), path).rejects.toThrow(
+        `It has ${file} write outside its package`,
       );
     rmSync(join(repo?.root ?? '', 'package-lock.json'));
     await expect(change('three', {}, { 'package-lock.json': '/home/me/.bashrc' })).rejects.toThrow(
       'It makes package-lock.json a link',
     );
+  });
+
+  it('has yarn install what its lockfile says, which was read', async () => {
+    const files = { 'package.json': '{"name":"shop","packageManager":"yarn@1.22.22"}' };
+    const { box, change } = await shop({
+      '.gitignore': 'node_modules\n',
+      ...files,
+      'yarn.lock': '',
+    });
+    const bin = box.env.PATH.split(':')[0] ?? '';
+    renameSync(join(bin, 'npm'), join(bin, 'yarn'));
+    const own = '{"name":"shop","packageManager":"yarn@1.22.22","dependencies":{"dep":"1"}}';
+    expect(await change('one', { 'package.json': own })).toEqual([
+      'install at base',
+      'install --ignore-scripts --frozen-lockfile at base',
+    ]);
   });
 
   it.skipIf(!('bwrap' in sandbox))('runs the project’s own scripts in the sandbox', async () => {
