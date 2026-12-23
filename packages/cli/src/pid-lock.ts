@@ -5,9 +5,9 @@ import { dirname } from 'node:path';
 
 export interface PidLock {
   /** The way to let go of it; null when another process holds it. */
-  take(): Promise<(() => Promise<void>) | null>;
+  take: () => Promise<(() => Promise<void>) | null>;
   /** Whether a live process other than this one holds it. */
-  elsewhere(): Promise<boolean>;
+  elsewhere: () => Promise<boolean>;
 }
 
 /**

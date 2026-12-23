@@ -35,6 +35,24 @@ describe('refusedBreaks (V120)', () => {
     ]);
   });
 
+  it('knows the language’s own types: a promise’s value, a list’s entry', () => {
+    const text = `declare const one: (id: number) => Promise<{ hash?: string }>;
+export async function hashOf(id: number): Promise<{ hash: string } | null> {
+  const read = await one(id);
+  if (!read.hash) return null;
+  return { hash: read.hash };
+}
+export function longest(names: string[]): number {
+  const found = names.find((name) => name.length > 9);
+  if (found === undefined) return 0;
+  return found.length;
+}`;
+    expect(refused({ 'tsconfig.json': strict, 'src/a.ts': text }, 'src/a.ts')).toEqual([
+      '!read.hash turned round',
+      'found === undefined turned round',
+    ]);
+  });
+
   it('counts only what a break adds to the errors a file has already', () => {
     const text = `const wrong: number = 'text';
 export const size = (list?: string[]) => (list ? list.length : 0);`;

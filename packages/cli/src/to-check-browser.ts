@@ -102,6 +102,8 @@ interface Attempt {
   workers: number;
   /** Ends it at the first failure. */
   stop?: boolean;
+  /** One file's tests run side by side too, whatever the project says: what fails is tried alone. */
+  each?: boolean;
   onOutput?: (chunk: string) => void;
 }
 
@@ -155,7 +157,7 @@ export function browserTests(
   }
 
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
-    const { on, tests: some, workers: count, stop, onOutput } = asked;
+    const { on, tests: some, workers: count, stop, each, onOutput } = asked;
     const report = join(out, `${slot}.json`);
     rmSync(report, { force: true });
     const known = some === 'all' ? [] : some;
@@ -177,6 +179,7 @@ export function browserTests(
           SYMBIOTE_BREAK_OUT: join(out, slot),
           NODE_OPTIONS:
             `${process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(door).href}`.trim(),
+          ...(each ? { SYMBIOTE_BREAK_EACH: '1' } : {}),
           ...(on === 'note' ? { SYMBIOTE_BREAK_DOOR: notes } : {}),
           ...(isBuilt ? { SYMBIOTE_BREAK_BUILT: '1' } : {}),
           // What waits for something broken waits in vain: a test has five times its own time.
@@ -366,7 +369,7 @@ export function browserTests(
     let members = [...reach.keys()];
     let asked = [...new Set(members.flatMap((id) => [...(reach.get(id) ?? [])]))];
     while (members.length > 0 && asked.length > 0) {
-      const run = await attempt('group', { on: members, tests: asked, workers });
+      const run = await attempt('group', { on: members, tests: asked, workers, each: true });
       const failed = new Set(run.failed.map((t) => t.key));
       if (failed.size === 0 && run.error === undefined) break;
       const held = new Set<number>();

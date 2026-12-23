@@ -1,13 +1,14 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { browserTests, groupsOf, playwrightsIn, reachedBy } from '../src/to-check-browser.js';
 import { findSandbox, openBox, type Box } from '../src/to-check-box.js';
 import type { BrowserTest } from '../src/to-check-report.js';
-import { PRELUDE } from '../src/to-check-planted.js';
+import { playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
 import type { UnitResult } from '../src/to-check-unit.js';
 import { APP, installFrom, PAGE, project } from './to-check-project.js';
 
@@ -95,6 +96,27 @@ describe('groupsOf', () => {
       [1, 3],
       [2, 4],
     ]);
+  });
+});
+
+describe('playwrightConfig', () => {
+  it('is the project’s own, but runs a file’s tests side by side where breaks run together', async () => {
+    const folder = tempDir();
+    const own = { fullyParallel: false, projects: [{ name: 'page', fullyParallel: false }] };
+    writeFileSync(join(folder, 'own.config.mjs'), `export default ${JSON.stringify(own)};`);
+    const read = async (each: boolean) => {
+      vi.stubEnv('SYMBIOTE_BREAK_EACH', each ? '1' : undefined);
+      const path = join(folder, `planted-${each}.mjs`);
+      writeFileSync(path, playwrightConfig('own.config.mjs'));
+      const { default: config } = (await import(pathToFileURL(path).href)) as {
+        default: { fullyParallel?: boolean; projects: { fullyParallel?: boolean }[] };
+      };
+      vi.unstubAllEnvs();
+      return [config.fullyParallel, config.projects[0]?.fullyParallel];
+    };
+    expect(await read(false)).toEqual([false, false]);
+    expect(await read(true)).toEqual([true, true]);
+    rmSync(folder, { recursive: true });
   });
 });
 

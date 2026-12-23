@@ -143,6 +143,7 @@ const found = own.default?.default ?? own.default ?? own;
 const { env } = process;
 const limit = Number(env.SYMBIOTE_BREAK_LIMIT ?? 0);
 const timed = (ms) => (limit > 0 ? { timeout: Math.min(ms || Infinity, limit) } : {});
+const apart = env.SYMBIOTE_BREAK_EACH ? { fullyParallel: true } : {};
 const said = \` Break/\${env.SYMBIOTE_BREAK ?? '0'} Worker/\${env.TEST_PARALLEL_INDEX ?? '-'}\`;
 const chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
 const use = (of) => ({ ...of, userAgent: (of?.userAgent ?? found.use?.userAgent ?? chrome) + said, trace: 'off', screenshot: 'off', video: 'off' });
@@ -155,6 +156,7 @@ const served = (server) => {
 export default {
   ...found,
   ...timed(found.timeout ?? 30_000),
+  ...apart,
   retries: 0,
   forbidOnly: false,
   outputDir: env.SYMBIOTE_BREAK_OUT,
@@ -162,7 +164,7 @@ export default {
   use: use(found.use),
   ...(found.webServer ? { webServer: Array.isArray(found.webServer) ? found.webServer.map(served) : served(found.webServer) } : {}),
   ...(found.projects
-    ? { projects: found.projects.filter((p) => !other(p)).map((p) => ({ ...p, ...(p.timeout ? timed(p.timeout) : {}), retries: 0, use: use(p.use) })) }
+    ? { projects: found.projects.filter((p) => !other(p)).map((p) => ({ ...p, ...(p.timeout ? timed(p.timeout) : {}), ...apart, retries: 0, use: use(p.use) })) }
     : {}),
 };
 `;

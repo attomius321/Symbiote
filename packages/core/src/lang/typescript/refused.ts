@@ -2,10 +2,14 @@
 // a person could write by mistake, in the project's own configuration.
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ts } from 'ts-morph';
+import { Project, ts } from 'ts-morph';
 import { isAnyConfig, isSolutionStyle } from './configs.js';
 import type { BrokenFile } from './places.js';
 import { configPaths, readJson, referencedConfigs, workspacePaths } from './project.js';
+
+/** Where ts-morph has the language's own types, `Promise` or `Array`: in memory, for its compiler has
+ * no files beside it. */
+const LIBRARY = '/node_modules/typescript/lib/';
 
 /** Something is not used any more: no error of the code that is. */
 const UNUSED = new Set([6133, 6192, 6196, 6198]);
@@ -93,6 +97,8 @@ function openProject(
   };
   delete options.rootDir;
   delete options.outDir;
+  const library = new Project({ useInMemoryFileSystem: true }).getModuleResolutionHost();
+  const files = (path: string) => (path.startsWith(LIBRARY) ? library : ts.sys);
   const versions = new Map([...texts.keys()].map((file) => [file, 1]));
   const others = new Map<string, ts.IScriptSnapshot | undefined>();
   const service = ts.createLanguageService({
@@ -102,16 +108,16 @@ function openProject(
       const own = texts.get(file);
       if (own !== undefined) return ts.ScriptSnapshot.fromString(own);
       if (!others.has(file)) {
-        const text = ts.sys.readFile(file);
+        const text = files(file).readFile(file);
         others.set(file, text === undefined ? undefined : ts.ScriptSnapshot.fromString(text));
       }
       return others.get(file);
     },
     getCurrentDirectory: () => dirname(config),
     getCompilationSettings: () => options,
-    getDefaultLibFileName: (o) => ts.getDefaultLibFilePath(o),
-    fileExists: (file) => ts.sys.fileExists(file),
-    readFile: (file, encoding) => ts.sys.readFile(file, encoding),
+    getDefaultLibFileName: (o) => LIBRARY + ts.getDefaultLibFileName(o),
+    fileExists: (file) => files(file).fileExists(file),
+    readFile: (file) => files(file).readFile(file),
     directoryExists: (folder) => ts.sys.directoryExists(folder),
     getDirectories: (folder) => ts.sys.getDirectories(folder),
     // Without it a workspace's package reached by its link would be a second copy of it.
