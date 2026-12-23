@@ -1195,3 +1195,19 @@ test("Workspace Agents: the permission mode saved as agent.permissionMode, every
   await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(permissions.locator('option:checked')).toHaveText('Ask');
 });
+
+test('Workspace Agents: a save that fails says why, and the mode saved before stays', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.route('**/api/settings/agent', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+      : route.fallback(),
+  );
+  await page.goto(`${symbiote.url}settings?prompt=workspace-agents`);
+  const modes = editor(page).getByRole('radiogroup', { name: 'Permissions' });
+  await modes.getByRole('radio', { name: 'Auto', exact: true }).click();
+  await expect(part(page, 'Permissions').getByRole('status')).toHaveText('the disk is full');
+  await expect(modes.getByRole('radio', { name: 'Ask', exact: true })).toBeChecked();
+});
