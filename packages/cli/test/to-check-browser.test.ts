@@ -5,7 +5,14 @@ import { pathToFileURL } from 'node:url';
 import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import { browserTests, groupsOf, playwrightsIn, reachedBy } from '../src/to-check-browser.js';
+import {
+  browserTests,
+  groupsOf,
+  heard,
+  playwrightsIn,
+  reachedBy,
+  type Alone,
+} from '../src/to-check-browser.js';
 import { findSandbox, openBox, type Box } from '../src/to-check-box.js';
 import type { BrowserTest } from '../src/to-check-report.js';
 import { playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
@@ -96,6 +103,42 @@ describe('groupsOf', () => {
       [1, 3],
       [2, 4],
     ]);
+  });
+});
+
+describe('heard: whose a failure is', () => {
+  const failed = (at: string) => test('opens', { state: 'failed', at });
+  const fails = (at: string) => ({ failed: failed(at) });
+  /** What the test does alone, in turn: with nothing broken, and with a break in it. */
+  function told(off: Awaited<ReturnType<Alone>>[], on: Awaited<ReturnType<Alone>>[]) {
+    const alone = vi.fn<Alone>((id) => Promise.resolve((id === 'off' ? off : on).shift() ?? {}));
+    return { alone, isBreaks: heard(alone) };
+  }
+
+  it('is the break’s when the test passes without it and fails with it again', async () => {
+    const { alone, isBreaks } = told([{}], [fails('a:20'), {}, fails('a:9')]);
+    expect(await isBreaks(1, failed('a:12'), '0')).toBe(true);
+    // Only once with it: chance, or a busy machine.
+    expect(await isBreaks(2, failed('a:12'), '0')).toBe(false);
+    // Whether it passes by itself is asked once.
+    expect(alone.mock.calls.map(([id]) => id)).toEqual(['off', 1, 2]);
+    // Where it failed by chance it says nothing any more, and is not asked again.
+    expect(await isBreaks(3, failed('a:12'), '0')).toBe(false);
+    expect(alone).toHaveBeenCalledTimes(3);
+  });
+
+  it('hears a test that fails by itself now and then, at another line and twice there', async () => {
+    const own = fails('a:249');
+    const { isBreaks } = told([own], [fails('a:237'), fails('a:240')]);
+    expect(await isBreaks(1, failed('a:249'), '0')).toBe(false);
+    expect(await isBreaks(1, failed('a:237'), '0')).toBe(true);
+    expect(await isBreaks(2, failed('a:237'), '0')).toBe(false);
+  });
+
+  it('is the break’s when the app does not start with it, never when it does not without it', async () => {
+    const gone = { error: 'Exit code 1' };
+    expect(await told([{}], [gone]).isBreaks(1, test('opens'), '0')).toBe(true);
+    expect(await told([gone], [gone]).isBreaks(1, failed('a:12'), '0')).toBe(false);
   });
 });
 

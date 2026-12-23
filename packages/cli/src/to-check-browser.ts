@@ -84,6 +84,44 @@ export function groupsOf<T extends Pick<CodeBreak, 'path' | 'name'>>(
   return groups.map((g) => g.list);
 }
 
+/** A test run alone, with a break in it or, `off`, with nothing broken. */
+export type Alone = (
+  on: number | 'off',
+  test: BrowserTest,
+  slot: string,
+) => Promise<{ failed?: BrowserTest; error?: string }>;
+
+/**
+ * Whether a test's failure is a break's: it passes without the break, and fails with it again. Many
+ * a browser test fails by itself now and then, on a busy machine most of all: where it did (`own`,
+ * by its key) it says nothing, and elsewhere it is heard when it fails at the same line twice.
+ */
+export function heard(alone: Alone, own: ReadonlyMap<string, string> = new Map()) {
+  const byItself = new Map<string, Promise<Set<string> | null>>();
+  const lines = async (test: BrowserTest, slot: string) => {
+    const { error, failed } = await alone('off', test, slot);
+    if (error !== undefined) return null;
+    const before = own.get(test.key);
+    return new Set([
+      ...(before === undefined ? [] : [before]),
+      ...(failed ? [placeOf(failed)] : []),
+    ]);
+  };
+  return async (id: number, test: BrowserTest, slot: string): Promise<boolean> => {
+    let asking = byItself.get(test.key);
+    if (!asking) byItself.set(test.key, (asking = lines(test, slot)));
+    const chance = await asking;
+    const at = placeOf(test);
+    if (!chance || chance.has(at)) return false;
+    const { error, failed } = await alone(id, test, slot);
+    if (error !== undefined) return true;
+    if (!failed) chance.add(at);
+    return !!failed && (chance.size === 0 || placeOf(failed) === at);
+  };
+}
+
+const placeOf = ({ at = '' }: BrowserTest) => at;
+
 export interface BrowserOptions {
   /** How many browsers run at once. */
   workers: number;
@@ -144,8 +182,7 @@ export function browserTests(
   let isBuilt = built;
   let tests: BrowserTest[] = [];
   let reached = new Map<number, BrowserTest[]>();
-  /** Whether a test passes alone with nothing broken, by its key. */
-  const sound = new Map<string, Promise<boolean>>();
+  let isBreaks = heard(alone);
 
   /** What the runs load, in the box and beside the project's configuration. */
   function prepare(): void {
@@ -153,7 +190,7 @@ export function browserTests(
     mkdirSync(notes, { recursive: true });
     writeFileSync(door, DOOR);
     writeFileSync(config, playwrightConfig(posix.basename(at.config)));
-    sound.clear();
+    isBreaks = heard(alone);
   }
 
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
@@ -226,7 +263,13 @@ export function browserTests(
       const few = { on: 'off', tests: run.failed, workers: Math.min(2, workers) } as const;
       const again = await attempt('again', few);
       const passed = new Set(again.tests.filter((t) => t.state === 'passed').map((t) => t.key));
-      for (const test of tests) if (passed.has(test.key)) test.state = 'passed';
+      const chance = new Map<string, string>();
+      for (const test of tests) {
+        if (!passed.has(test.key)) continue;
+        test.state = 'passed';
+        chance.set(test.key, placeOf(test));
+      }
+      isBreaks = heard(alone, chance);
     }
     const written = readdirSync(notes).filter((name) => name.endsWith('.txt'));
     reached = reachedBy(
@@ -325,7 +368,7 @@ export function browserTests(
       if (!failed && run.error === undefined) return undefined;
       const test = failed ?? left[0];
       if (!test || (!failed && !(await starts(slot, test)))) throw new NoStart(run.error);
-      if (await counts(slot, id, test)) {
+      if (await isBreaks(id, test, slot)) {
         const { key, name, path, line } = test;
         const by = { project: '', path, said: run.error ?? '', test: { id: key, name, line } };
         return { state: 'held', tests: 0, by };
@@ -344,19 +387,18 @@ export function browserTests(
     return false;
   }
 
-  /** Whether a failure is the break's: the test passes without it, and fails with it again. */
-  async function counts(slot: string, id: number, test: BrowserTest): Promise<boolean> {
-    const alone = { tests: [test], workers: 1 };
-    let asking = sound.get(test.key);
-    if (!asking) {
-      asking = attempt(slot, { on: 'off', ...alone }).then(
-        (run) => run.failed.length === 0 && run.error === undefined,
-      );
-      sound.set(test.key, asking);
-    }
-    if (!(await asking)) return false;
-    const again = await attempt(slot, { on: [id], ...alone });
-    return again.failed.length > 0 || again.error !== undefined;
+  /** One test alone, with a break in it or nothing broken. */
+  async function alone(...[on, test, slot]: Parameters<Alone>): ReturnType<Alone> {
+    const run = await attempt(slot, {
+      on: on === 'off' ? on : [on],
+      tests: [test],
+      workers: 1,
+    });
+    const [failed] = run.failed;
+    return {
+      ...(failed ? { failed } : {}),
+      ...(run.error === undefined ? {} : { error: run.error }),
+    };
   }
 
   /** Breaks tried at once, each with the tests left to it. Where none fails, none is noticed; a

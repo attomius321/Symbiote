@@ -14,6 +14,15 @@ export interface BrowserTest {
   from: number;
   ms: number;
   state: 'passed' | 'failed' | 'skipped';
+  /** Where it failed, as `<file>:<line>`: what it asked for there did not come. */
+  at?: string;
+}
+
+interface Result {
+  parallelIndex: number;
+  startTime: string;
+  duration: number;
+  errors?: { location?: { file: string; line: number } }[];
 }
 
 interface Suite {
@@ -26,7 +35,7 @@ interface Suite {
     tests: {
       projectName: string;
       status: string;
-      results: { parallelIndex: number; startTime: string; duration: number }[];
+      results: Result[];
     }[];
   }[];
   suites?: Suite[];
@@ -50,11 +59,13 @@ export function readReport(
     return undefined;
   }
   const tests: BrowserTest[] = [];
+  const inCopy = (path: string) => relative(copy, path).split(sep).join('/');
   const walk = (suite: Suite, file: string, names: readonly string[]) => {
-    const path = relative(copy, join(report.config.rootDir, file)).split(sep).join('/');
+    const path = inCopy(join(report.config.rootDir, file));
     for (const { title, line, column, tests: runs } of suite.specs ?? [])
       for (const { projectName, status, results } of runs) {
         const last = results.at(-1);
+        const place = last?.errors?.find((e) => e.location)?.location;
         const name = [...names, title].join(' › ');
         tests.push({
           key: [file, line, column, name, projectName].join('\t'),
@@ -70,6 +81,7 @@ export function readReport(
               : status === 'unexpected'
                 ? 'failed'
                 : 'passed',
+          ...(place ? { at: `${inCopy(place.file)}:${place.line}` } : {}),
         });
       }
     for (const inner of suite.suites ?? [])
