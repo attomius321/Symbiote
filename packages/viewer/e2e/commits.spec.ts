@@ -100,13 +100,17 @@ test('in a narrow column a row shows its first name and counts the others, never
     await expect(chips).toHaveText(['main', /^(hotfix|next|release)/, '+3']);
     for (const width of [700, 720, 900, 1120, 1280, 1600]) {
       await page.setViewportSize({ width, height: 900 });
+      // A second name is shown while there is room for some of it. Asked until it is so: the sidebar
+      // comes and goes a render after the window's width.
+      await expect(chips, `at ${width} px`).toHaveText(
+        width === 700 || width === 1280 ? ['main', /./, '+3'] : ['main', '+4'],
+      );
       const line = await about.evaluate((about) => {
         const shown = [...about.querySelectorAll<HTMLElement>('.commit-refs > *')].filter(
           (chip) => chip.offsetWidth > 0,
         );
         const name = shown[0]!.querySelector('.ref-name')!;
         return {
-          texts: shown.map((chip) => chip.textContent),
           chips: Math.max(...shown.map((chip) => chip.getBoundingClientRect().right)),
           title: about.querySelector('.commit-subject')!.getBoundingClientRect().left,
           cut: name.scrollWidth - name.clientWidth,
@@ -114,10 +118,6 @@ test('in a narrow column a row shows its first name and counts the others, never
       });
       expect(line.chips, `at ${width} px the chips end before the title`).toBeLessThan(line.title);
       expect(line.cut, `at ${width} px main is whole`).toBe(0);
-      // A second name is shown while there is room for some of it.
-      expect(line.texts, `at ${width} px`).toEqual(
-        width === 700 || width === 1280 ? ['main', expect.any(String), '+3'] : ['main', '+4'],
-      );
     }
     // Its tip names each of them.
     await page.setViewportSize({ width: 720, height: 900 });

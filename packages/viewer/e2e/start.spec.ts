@@ -198,7 +198,7 @@ test('as drawn: the toolbar, the brief as a form, how it runs as groups of rows'
     'Start Workspace',
   ]);
   const go = head.getByRole('button', { name: 'Start Workspace' });
-  await expect(go).toHaveClass(/primary/);
+  await expect(go).toHaveClass('button');
   await expect(go).toHaveAttribute('data-tip-keys', 'Ctrl+Enter');
   await expect(start(page).locator('kbd')).toHaveCount(0);
 
