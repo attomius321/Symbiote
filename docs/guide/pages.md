@@ -357,9 +357,9 @@ Claude usage is near its limit. The foot of the list shows today's classificatio
 
 ## Settings
 
-**Settings** (`s`) lists what you set. The list stands in the sidebar's place. To leave, click the
-button at the left of the toolbar, or press a page's key. To find an entry, type in the search at
-the top of the list: its name, an agent's prompt, or a config key such as `merge.checks`.
+**Settings** (`s`) lists what you set. The list stands in the sidebar's place. To leave, click
+**Back to** and the page's name over the list, or press a page's key. To find an entry, type in the
+search at the top of the list: its name, an agent's prompt, or a config key such as `merge.checks`.
 
 - **This repository** has two entries:
   - **Checks** holds the commands Symbiote runs before a merge lands. Hive runs the same ones each

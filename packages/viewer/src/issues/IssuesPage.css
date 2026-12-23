@@ -300,7 +300,7 @@
 }
 
 .issues-hive-head > .icon {
-  color: var(--hive-text);
+  color: var(--accent);
 }
 
 .issues-hive-head > h3 {

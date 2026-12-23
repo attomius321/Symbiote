@@ -159,7 +159,7 @@ export function HiveQuestion({
           </button>
           <button
             type="button"
-            className="button hive hq-turn-on"
+            className="button hq-turn-on"
             disabled={busy || !ready}
             onClick={onTurnOn}
           >

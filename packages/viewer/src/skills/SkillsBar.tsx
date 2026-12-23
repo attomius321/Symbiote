@@ -244,7 +244,7 @@ export function SkillsBar({
       line={<span {...tip(LINE, { side: 'bottom' })}>{LINE}</span>}
       back={
         onlyText
-          ? { label: 'Show the list and the inspector', onBack: () => onOnlyText(false) }
+          ? { label: 'Back to the list', onBack: () => onOnlyText(false) }
           : shown === 'picked'
             ? { label: 'All skills', onBack }
             : undefined

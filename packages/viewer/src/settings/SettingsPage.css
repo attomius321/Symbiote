@@ -810,7 +810,7 @@ section.settings-prompt textarea {
   flex: none;
   width: 24px;
   height: 24px;
-  color: var(--hive-text);
+  color: var(--accent);
 }
 
 .settings-about .group-name {

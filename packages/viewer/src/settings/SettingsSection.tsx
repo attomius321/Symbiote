@@ -1,23 +1,24 @@
 // What every section of Settings is made of (V119, decisions 1254, 1255): its toolbar over one pane,
 // its groups of rows in a column or two, and the lines that say what is wrong or what a save did.
 import { createContext, useContext, useId, type ReactNode } from 'react';
+import type { Back } from '../ui/BackButton.js';
 import { PageHead } from '../ui/PageHead.js';
 import { DoneIcon, FailedIcon, WarningIcon } from '../ui/icons.js';
 
 /** What Settings gives each of its sections. */
 export interface SettingsFrame {
   /** To the page before Settings. */
-  onBack: () => void;
+  back?: Back;
   /** Over the section's groups: what is wrong with the settings as they were read. */
   alerts?: ReactNode;
 }
 
-export const SettingsFrameContext = createContext<SettingsFrame>({ onBack: () => undefined });
+export const SettingsFrameContext = createContext<SettingsFrame>({});
 
 /**
- * A section of Settings: its name on the toolbar with the way back to the page before Settings, what
- * can be done to all of it at the right, its groups under it. The list is `SettingsPage`'s, in the
- * sidebar's place.
+ * A section of Settings: its name on the toolbar, what can be done to all of it at the right, its
+ * groups under it. The list is `SettingsPage`'s, in the sidebar's place, the way out of Settings over
+ * it.
  */
 export function SettingsSection({
   label,
@@ -42,19 +43,13 @@ export function SettingsSection({
   className?: string;
   children?: ReactNode;
 }) {
-  const { onBack, alerts } = useContext(SettingsFrameContext);
+  const { back, alerts } = useContext(SettingsFrameContext);
   return (
     <section
       className={`page under settings-editor${className ? ` ${className}` : ''}`}
       aria-label={label}
     >
-      <PageHead
-        title={title}
-        beside={beside}
-        line={line}
-        back={{ label: 'Back', onBack }}
-        actions={actions}
-      />
+      <PageHead title={title} beside={beside} line={line} back={back} actions={actions} />
       <div className="panes">
         <div className="pane">
           {reading || (

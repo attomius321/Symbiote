@@ -288,10 +288,6 @@
   background: var(--primary-hover);
 }
 
-.page-head .button.hive:not(.secondary, .ghost, .danger) {
-  background: var(--hive-primary);
-}
-
 /* With nothing to do it is grey: nothing picked, nothing to save. */
 .page-head .button:not(.secondary, .ghost, .danger):disabled {
   background: var(--hover);

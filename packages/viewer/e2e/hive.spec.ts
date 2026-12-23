@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { serveCommits, type RunningCommits } from './symbiote.js';
 
 // Hive mode (V82): a dangerous switch in Settings, asked before it turns on, kept per repository in
-// its `symbiote/` (decision 621), and the ink and crimson look on every page while it is on, from
+// its `symbiote/` (decision 621), and its look on every page while it is on, from
 // the first paint; Hive's look opens from the question's Mind as it turns on (V92, decision 874).
 let symbiote: RunningCommits | undefined;
 let other: RunningCommits | undefined;
@@ -65,9 +65,9 @@ const confirm = (page: Page) =>
 const turnOn = (page: Page) => editor(page).getByRole('button', { name: 'Turn on Hive mode' });
 /** The honeycomb V85 laid behind the page while Hive was on: gone since V88 (decision 815). */
 const comb = (page: Page) => page.locator('svg.hive-comb');
-/** The accent of the page's one filled button: the person's, or Hive's red (V119, decision 1266). */
+/** The accent of the page's one filled button: the person's in both modes (decision 1294). */
 const BLUE = '#0a6cff';
-const RED = '#d42238';
+const PURPLE = '#8246e0';
 const accent = (page: Page) =>
   page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(),
@@ -94,7 +94,7 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   await expect(html(page)).not.toHaveAttribute('data-hive');
   expect(await accent(page)).toBe(BLUE);
 
-  // Under This repository, the open entry; what it would do, in a note; Hive's crimson button (V88).
+  // Under This repository, the open entry; what it would do, in a note; the page's filled button (V88).
   const repository = page
     .getByRole('navigation', { name: 'Settings' })
     .getByRole('region', { name: 'This repository' });
@@ -107,7 +107,8 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   await expect(editor(page).getByRole('note')).toContainText(
     'Hive drives every workspace you start, from its brief to landed.',
   );
-  await expect(turnOn(page)).toHaveClass(/\bhive\b/);
+  // The section's one filled button, in the person's accent (decision 1294).
+  await expect(turnOn(page)).toHaveCSS('background-color', 'rgb(10, 108, 255)');
   await expect(editor(page).getByRole('group', { name: 'On or off' })).toHaveText(
     /Never committed.*symbiote\/hive\.json/,
   );
@@ -132,7 +133,7 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   await confirm(page).click();
   await expect(question(page)).toBeHidden();
   await expect(html(page)).toHaveAttribute('data-hive', 'on');
-  expect(await accent(page)).toBe(RED);
+  expect(await accent(page)).toBe(BLUE);
   await expect(editor(page).locator('.page-line')).toHaveText(/^On for .+ since /);
   // On, its entry stays under This repository, after the check (fix/settings-page).
   await expect(repository.getByRole('button', { name: 'Hive mode, on' })).toBeVisible();
@@ -157,7 +158,7 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   for (const path of ['git', 'skills', 'monitor']) {
     const response = await page.goto(`${symbiote!.url}${path}`);
     expect(await response?.text()).toContain('<html data-hive="on"');
-    expect(await accent(page)).toBe(RED);
+    expect(await accent(page)).toBe(BLUE);
     await expect(word(page)).toHaveText('Hive');
     await expect(word(page)).toBeVisible();
   }
@@ -176,7 +177,7 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   expect(JSON.parse(readFileSync(record(), 'utf8'))).toEqual({ on: false });
 });
 
-test('light: the window stays as it is, red its accent; the question is ink while off', async ({
+test('light: the window stays as it is, its accent too; the question is ink while off', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('symbiote.viewer.theme', 'light'));
@@ -195,11 +196,34 @@ test('light: the window stays as it is, red its accent; the question is ink whil
   expect(await colour(page, '[role="alertdialog"]', 'color')).toBe('rgb(236, 236, 238)');
   await confirm(page).click();
   await expect(html(page)).toHaveAttribute('data-hive', 'on');
-  // V119 (decision 1266): no ground of Hive's own; its accent alone.
-  expect(await accent(page)).toBe(RED);
+  // No ground and no accent of Hive's own (decision 1294).
+  expect(await accent(page)).toBe(BLUE);
   await expect(html(page)).not.toHaveAttribute('data-hive-arrival', { timeout: 3_000 });
   expect(await grounds()).toEqual(before);
   await expect(comb(page)).toHaveCount(0);
+});
+
+// Hive had a red of its own, whatever the person had picked, on pages where red says an error.
+test('Hive mode keeps the accent the person picked, in its question too (decision 1294)', async ({
+  page,
+}) => {
+  await serve();
+  await page.goto(`${symbiote!.url}settings?prompt=appearance`);
+  await page.getByRole('group', { name: 'Accent' }).getByRole('button', { name: 'Purple' }).click();
+  await expect.poll(() => accent(page)).toBe(PURPLE);
+  await hivePage(page);
+  await turnOn(page).click();
+  expect(
+    await question(page).evaluate((e) => getComputedStyle(e).getPropertyValue('--primary').trim()),
+  ).toBe(PURPLE);
+  // Once the question has read what must hold, and the button can be pressed.
+  await expect(confirm(page)).toHaveCSS('background-color', 'rgb(130, 70, 224)');
+  await confirm(page).click();
+  await expect(html(page)).toHaveAttribute('data-hive', 'on');
+  expect(await accent(page)).toBe(PURPLE);
+  await page.goto(`${symbiote!.url}overview`);
+  await expect(word(page)).toHaveText('Hive');
+  expect(await accent(page)).toBe(PURPLE);
 });
 
 /** A canvas's pixels, to tell whether it moved. */

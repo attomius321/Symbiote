@@ -10,6 +10,7 @@ import {
   revisionsLabel,
   routeOf,
   routeTitle,
+  wayOutOf,
   withDiffView,
 } from '../src/shell/pages.js';
 
@@ -295,5 +296,52 @@ describe("a diff's page (V60)", () => {
     expect(withDiffView('http://x/?graph=g.json#top', 'graph')).toBe(
       'http://x/?graph=g.json&view=graph#top',
     );
+  });
+});
+
+describe('wayOutOf (fix/settings-back)', () => {
+  const origin = 'http://127.0.0.1:4000';
+  const out = (...paths: string[]) =>
+    wayOutOf(
+      'settings',
+      paths.map((path) => (path.includes('://') ? path : `${origin}${path}`)),
+      origin,
+    );
+
+  it('goes to the page Settings was opened from, by its name', () => {
+    expect(out('/git', '/settings')).toEqual({ steps: 1, label: 'Git' });
+    expect(out('/git?branch=wip', '/settings')).toEqual({ steps: 1, label: 'Git' });
+    expect(out('/overview', '/settings?prompt=merger')).toEqual({ steps: 1, label: 'Overview' });
+    expect(out('/nucleus', '/settings')).toEqual({ steps: 1, label: 'Nucleus' });
+    expect(out('/skills', '/settings')).toEqual({ steps: 1, label: 'Skills' });
+    expect(out('/monitor?path=src', '/settings')).toEqual({ steps: 1, label: 'Monitor' });
+    expect(out('/issues?number=7', '/settings')).toEqual({ steps: 1, label: 'Issues' });
+    expect(out('/live', '/settings')).toEqual({ steps: 1, label: 'Live' });
+    expect(out('/workspace-history', '/settings')).toEqual({ steps: 1, label: 'History' });
+    expect(out('/start', '/settings')).toEqual({ steps: 1, label: 'New Workspace' });
+    expect(out('/?branch=feature%2Fx', '/settings')).toEqual({ steps: 1, label: 'Workspace' });
+    expect(out('/?merge=feature%2Fx', '/settings')).toEqual({ steps: 1, label: 'Merge' });
+  });
+
+  it("names a review and a comparison, which are not the shell's pages", () => {
+    expect(out('/review/feature%2Fx/', '/settings')).toEqual({ steps: 1, label: 'Review' });
+    expect(out('/diff/a..b/', '/settings')).toEqual({ steps: 1, label: 'Comparison' });
+  });
+
+  it('names Nucleus as Hive mode does', () => {
+    expect(
+      wayOutOf('settings', [`${origin}/nucleus`, `${origin}/settings`], origin, 'Alpha Ceph'),
+    ).toEqual({ steps: 1, label: 'Alpha Ceph' });
+  });
+
+  it('passes over the sections of Settings seen on the way', () => {
+    expect(out('/git', '/settings?prompt=merger', '/settings')).toEqual({ steps: 2, label: 'Git' });
+    expect(out('/git', '/settings', '/skills', '/settings')).toEqual({ steps: 1, label: 'Skills' });
+  });
+
+  it('has none where Settings was opened by its address, or from another site', () => {
+    expect(out('/settings')).toBeNull();
+    expect(out('/settings?prompt=merger', '/settings')).toBeNull();
+    expect(out('https://github.com/acme/widgets', '/settings')).toBeNull();
   });
 });

@@ -87,13 +87,16 @@ const without = (drafts: Partial<Record<PromptKey, string>>, key: PromptKey) =>
 export function SettingsPage({
   asked,
   visit,
+  from,
   onBack,
 }: {
   /** The section its address names. */
   asked?: string | undefined;
   /** Counts the ways here: the same section may be asked for again. */
   visit: number;
-  /** To the page before Settings. */
+  /** The page before Settings, by its name. */
+  from: string;
+  /** To it. */
   onBack: () => void;
 }) {
   const [settings, setSettings] = useState<PromptSettings | null>(null);
@@ -361,7 +364,7 @@ export function SettingsPage({
   const warning = settings?.warning;
   const frame = useMemo<SettingsFrame>(
     () => ({
-      onBack,
+      back: { label: `Back to ${from}`, onBack },
       alerts: (error !== null || warning !== undefined) && (
         <>
           {error && <SettingsAlert error>{error}</SettingsAlert>}
@@ -369,7 +372,7 @@ export function SettingsPage({
         </>
       ),
     }),
-    [onBack, error, warning],
+    [from, onBack, error, warning],
   );
 
   /** The section picked. */

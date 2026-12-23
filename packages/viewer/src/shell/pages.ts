@@ -287,3 +287,45 @@ export function backLink(referrer: string, origin: string): { href: string; labe
   }
   return { href: GIT_PAGE, label: 'Git' };
 }
+
+/** A page's name in "Back to …": the sidebar's; Nucleus's as the mode has it. */
+const PAGE_NAMES: Record<Route['page'], string> = {
+  overview: 'Overview',
+  git: 'Git',
+  nucleus: 'Nucleus',
+  skills: 'Skills',
+  monitor: 'Monitor',
+  issues: 'Issues',
+  live: 'Live',
+  'workspace-history': 'History',
+  settings: 'Settings',
+  workspace: 'Workspace',
+  merge: 'Merge',
+  start: 'New Workspace',
+};
+
+/**
+ * The way out of a page with a list of its own (Settings), from the addresses seen in this tab, the
+ * one shown last: how many steps back, and the page's name there. The page's own addresses are passed
+ * over, so one click leaves it whatever was read in it. Null with none before: opened by its address,
+ * or from another site.
+ */
+export function wayOutOf(
+  page: Route['page'],
+  seen: readonly (string | null)[],
+  origin: string,
+  nucleus = PAGE_NAMES.nucleus,
+): { steps: number; label: string } | null {
+  for (let steps = 1; steps < seen.length; steps += 1) {
+    const address = seen[seen.length - 1 - steps];
+    const url = address ? new URL(address) : null;
+    if (!url || url.origin !== origin) return null;
+    if (!inShell(url)) {
+      return { steps, label: url.pathname.startsWith('/diff/') ? 'Comparison' : 'Review' };
+    }
+    const { route } = routeOf(url.pathname, url.search);
+    if (route.page === page) continue;
+    return { steps, label: route.page === 'nucleus' ? nucleus : PAGE_NAMES[route.page] };
+  }
+  return null;
+}

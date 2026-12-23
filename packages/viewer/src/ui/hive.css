@@ -10,21 +10,16 @@
   color: var(--text);
 }
 
-/* The art's colours (decisions 665, 666): the Hive Mind's gunmetal and glass, the board's lamps,
-   read once by `hive-draw.ts` for each canvas: the question's and the arrival's. */
+/* The art's metal and glass (decisions 665, 666), read once by `hive-draw.ts` for each canvas, the
+   question's and the arrival's. What lights it is the person's accent (decision 1294). */
 .hive-art {
-  --art-ink: #0b0102;
-  --art-glow: #e81c2c;
-  --art-lamp: #ff283e;
-  --art-lamp-hot: #ff8c98;
-  --art-spec: #ffe2e6;
-  --art-heat: #ff8250;
-  --art-metal-lit: #3b2f34;
-  --art-metal: #1e1619;
-  --art-metal-deep: #0c0809;
-  --art-bevel: #d6bac2;
-  --art-glass: #050102;
-  --art-board: #0a0304;
+  --art-ink: #04060a;
+  --art-metal-lit: #32353c;
+  --art-metal: #181a1f;
+  --art-metal-deep: #08090c;
+  --art-bevel: #c2c7d1;
+  --art-glass: #020305;
+  --art-board: #05070b;
 }
 
 /* --- Hive's arrival (V92, decision 874; supersedes 816): 1.4 s in one View Transition --- */
@@ -54,9 +49,9 @@
   /* At about a third of the circle's last size: the line and its light are drawn that much
      thinner, and scale to the prototype's 1.5 px, 24 px and 40 px. */
   box-shadow:
-    0 0 0 0.5px rgb(255 120 140 / 90%),
-    0 0 8px 2px rgb(229 36 63 / 45%),
-    inset 0 0 14px 2px rgb(229 36 63 / 22%);
+    0 0 0 0.5px color-mix(in srgb, var(--accent-mark) 90%, #ffffff),
+    0 0 8px 2px color-mix(in srgb, var(--accent-mark) 45%, transparent),
+    inset 0 0 14px 2px color-mix(in srgb, var(--accent-mark) 22%, transparent);
 }
 
 /* The Mind's light: a gradient drawn once, faded in and out (no filter while it moves, 631). */
@@ -66,8 +61,8 @@
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgb(255 60 85 / 55%),
-    rgb(229 36 63 / 25%) 55%,
+    color-mix(in srgb, var(--accent-mark) 55%, transparent),
+    color-mix(in srgb, var(--accent-mark) 25%, transparent) 55%,
     transparent
   );
 }
@@ -259,7 +254,7 @@
 
 @keyframes hq-arm {
   to {
-    fill: rgb(229 36 63 / 30%);
+    fill: color-mix(in srgb, var(--accent-mark) 30%, transparent);
     stroke: #ff6a7e;
   }
 }
@@ -303,7 +298,7 @@
   animation-duration: 250ms;
 }
 
-/* --- The question (decision 615): ink and crimson whatever the theme and the mode --- */
+/* --- The question (decision 615): ink whatever the theme and the mode, the accent the person's --- */
 
 /* No blur behind it or in it while its art moves: in software (the app on WSL) the compositor blurs
    the whole window again each frame, a core's work at 16–31 fps (decision 631). So it has a ground of
@@ -437,7 +432,7 @@
 .hq-wire i {
   display: block;
   height: 100%;
-  background: var(--hive);
+  background: var(--accent-mark);
   transform: scaleX(0);
   transform-origin: left;
 }

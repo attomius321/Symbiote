@@ -5,9 +5,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { IMarker, Terminal } from '@xterm/xterm';
 import type { LogLine } from '@symbiote/core';
-import { BackIcon } from '../ui/icons.js';
+import { BackButton } from '../ui/BackButton.js';
 import { Reading } from '../ui/Nothing.js';
-import { tip } from '../ui/tip.js';
 import { followLog, type LogSource } from './log-stream.js';
 import { commandAt, logText, NO_TEXT, stepName, stepRuns, type LogState } from './merge-log.js';
 import { loadTerminalFont, TERMINAL_FONT, TERMINAL_FONT_SIZE, TERMINAL_THEME } from './terminal.js';
@@ -161,16 +160,7 @@ export function LogPane({
     >
       {back && (
         <header className="log-bar">
-          <button
-            type="button"
-            className="icon-button plain"
-            aria-label={back.label}
-            autoFocus
-            {...tip(back.label, { keys: 'Esc', side: 'bottom' })}
-            onClick={back.onBack}
-          >
-            <BackIcon />
-          </button>
+          <BackButton back={{ ...back, keys: 'Esc' }} autoFocus />
           <h2>{label}</h2>
           {many && (
             <select

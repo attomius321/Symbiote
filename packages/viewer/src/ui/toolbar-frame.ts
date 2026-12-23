@@ -10,6 +10,11 @@ export interface ToolbarFrame {
   lead?: ReactNode;
   /** An agent's ask through Symbiote (decision 1263): in place of the page's own activity. */
   middle?: ReactNode;
+  /**
+   * With a page's own list in the sidebar's place (`PageSidebar`): `top`, over that list, where the
+   * way out of the page stands; `beside`, the list is there to be seen, so the toolbar has none.
+   */
+  list?: { top: HTMLElement | null; beside: boolean };
   /** The window's buttons, where the person has them at the right. */
   trail?: ReactNode;
 }

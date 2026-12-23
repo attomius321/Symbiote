@@ -228,10 +228,9 @@ first. **Turning it off** asks first while Hive works
 on a workspace (writes, checks, reviews or lands), and says what happens to each. With nothing in
 flight it turns off at once.
 
-While Hive is on, the app keeps the background and the theme you chose. Crimson takes the place of
-your accent colour, and marks what is Hive's: the word **Hive** beside the project's name, and the
-main button of a page. States keep their colours in both modes: green for passed or landed, red for
-failed or stopped. Work in progress has a grey wheel.
+While Hive is on, the app keeps the background, the theme and the accent colour you chose. The word
+**Hive** beside the project's name says that it is on. States have the same colours in both modes:
+green for passed or landed, red for failed or stopped. Work in progress has a grey wheel.
 
 ![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](../images/hive-settings.png)
 
@@ -250,7 +249,7 @@ its page says so until **New Conversation**.
 
 The question shows traces that route into a Hive Mind and keep moving while it is open. Turning Hive
 on takes 1.4 seconds: the question's four steps light up, the question folds into its Mind, Hive's
-look opens from the Mind in a growing circle behind a crimson ring, and the word **Hive** by the
+look opens from the Mind in a growing circle behind a ring of light, and the word **Hive** by the
 project's name lights. In Settings, whose list stands in the sidebar's place, the word **On** by
 **Hive Mode** lights instead. If your system asks for reduced motion, the question shows one still
 picture and the look changes at once.

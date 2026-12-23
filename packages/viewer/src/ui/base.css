@@ -143,7 +143,7 @@
   --primary: #0a6cff;
   --primary-hover: #0b63e6;
   --primary-text: #ffffff;
-  /* What is under way, along a bar; the pages' icons in the sidebar. Grey in Hive (1266). */
+  /* What is under way, along a bar; the pages' icons in the sidebar. */
   --progress: var(--accent-mark);
   --page-icon: var(--accent);
   /* States (decision 1257), as words; a sign has the fill. The person's turn is the accent, work in
@@ -160,11 +160,6 @@
   --warning-fill: #f7c325;
   --warning-ink: #1d1d1f;
   --error-line: #cf2a2f;
-  /* Hive's crimson in normal mode too: its entry in Settings, Turn on Hive. */
-  --hive: #e33d50;
-  --hive-text: #ff9099;
-  --hive-primary: #d42238;
-  --hive-primary-hover: #c01c31;
   /* What a change did. */
   --added: #46d368;
   --removed: #ff8583;
@@ -295,10 +290,6 @@
   --warning-fill: #ffc929;
   --warning-ink: #1d1d1f;
   --error-line: #cf2a2f;
-  --hive: #d42238;
-  --hive-text: #bd1429;
-  --hive-primary: #d42238;
-  --hive-primary-hover: #c01c31;
   --added: #0f7a34;
   --removed: #cc1220;
   --modified: #a84600;
@@ -364,7 +355,8 @@
 
 /* The accent is the person's to pick, as in the Mac's settings (Settings › Appearance); each keeps
    white words on it at 4.5:1. */
-:root[data-accent='purple'] {
+:root[data-accent='purple'],
+:root[data-accent='purple'] .hive-ink {
   --accent-own: #c3a2ff;
   --mark-own: #a877ff;
   --accent-soft: #9a62ff38;
@@ -372,7 +364,8 @@
   --primary-hover: #7539d3;
 }
 
-:root[data-accent='pink'] {
+:root[data-accent='pink'],
+:root[data-accent='pink'] .hive-ink {
   --accent-own: #ff93bd;
   --mark-own: #ff5b98;
   --accent-soft: #ff4b8d33;
@@ -380,7 +373,8 @@
   --primary-hover: #c01f60;
 }
 
-:root[data-accent='red'] {
+:root[data-accent='red'],
+:root[data-accent='red'] .hive-ink {
   --accent-own: #ff9099;
   --mark-own: #ff5566;
   --accent-soft: #ff3f5533;
@@ -388,7 +382,8 @@
   --primary-hover: #c01c31;
 }
 
-:root[data-accent='orange'] {
+:root[data-accent='orange'],
+:root[data-accent='orange'] .hive-ink {
   --accent-own: #ffae66;
   --mark-own: #ff9433;
   --accent-soft: #ff8c2633;
@@ -396,7 +391,8 @@
   --primary-hover: #a54900;
 }
 
-:root[data-accent='green'] {
+:root[data-accent='green'],
+:root[data-accent='green'] .hive-ink {
   --accent-own: #6fdb8d;
   --mark-own: #3bcb62;
   --accent-soft: #35c75a33;
@@ -404,7 +400,8 @@
   --primary-hover: #186d33;
 }
 
-:root[data-accent='graphite'] {
+:root[data-accent='graphite'],
+:root[data-accent='graphite'] .hive-ink {
   --accent-own: #c5c5cb;
   --mark-own: #a2a2a9;
   --accent-soft: #a5a5ad33;
@@ -446,26 +443,6 @@
   --accent-own: #55555b;
   --mark-own: #6c6c73;
   --accent-soft: #6c6c7329;
-}
-
-/* Hive mode (V82; decision 1266), written by the server (`data-hive`): the same window, red its
-   accent whatever the person's; what is under way and the pages' icons grey, so red means Hive or
-   an error. Its question takes it in both modes. */
-:root[data-hive],
-.hive-ink {
-  --accent-own: #ff9099;
-  --mark-own: #ff5566;
-  --accent-soft: #ff3f5533;
-  --primary: #d42238;
-  --primary-hover: #c01c31;
-  --progress: var(--text);
-  --page-icon: var(--muted);
-}
-
-:root[data-theme='light'][data-hive] {
-  --accent-own: #bd1429;
-  --mark-own: #d42238;
-  --accent-soft: #d4223826;
 }
 
 * {

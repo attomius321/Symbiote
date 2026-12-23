@@ -30,9 +30,9 @@
   --tone: var(--warning);
 }
 
-/* Hive's own (its mode, a step it took): its words' red, its identity, never a state. */
+/* Hive's own: its mode, a step it took. No colour of Hive's (decision 1294). */
 .status-label[data-tone='hive'] {
-  --tone: var(--hive-text);
+  --tone: var(--accent);
 }
 
 /* The steps to a merge in a table's cell: a mark each, done, now, to come. */

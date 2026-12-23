@@ -51,6 +51,9 @@ const start = async (page: Page, what: string) => {
   await startPage(page).getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
   await expect(startPage(page)).toBeHidden();
 };
+/** Settings' way back, over its list in the sidebar's place. */
+const wayBack = (page: Page, to: string) =>
+  page.locator('.page-sidebar').getByRole('button', { name: `Back to ${to}`, exact: true });
 /** Marks the document: a navigation that keeps the mark did not load the page again. */
 const mark = (page: Page) =>
   page.evaluate(() => ((window as { symbioteMark?: number }).symbioteMark = 1));
@@ -114,8 +117,7 @@ test('a card opens its workspace from Git and Settings, in place; Back returns',
   const symbiote = await serve();
   await page.goto(`${symbiote.url}settings`);
   // Settings has its own sections in the sidebar's place (V119): its way back, then the start.
-  const back = page.locator('.page-head').getByRole('button', { name: 'Back' });
-  await back.click();
+  await wayBack(page, 'Overview').click();
   await start(page, 'Add a half function');
   await start(page, 'Add clamp');
   const half = 'feature/add-a-half-function';
@@ -126,7 +128,7 @@ test('a card opens its workspace from Git and Settings, in place; Back returns',
   await expect(page.getByRole('navigation', { name: 'Settings' })).toBeVisible();
   await expect(sidenav(page)).toBeHidden();
   await mark(page);
-  await back.click();
+  await wayBack(page, 'Workspace').click();
   await card(page, half).getByRole('button', { name: 'Add a half function' }).click();
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
   await expect(workspace(page, half)).toBeVisible();
@@ -143,6 +145,60 @@ test('a card opens its workspace from Git and Settings, in place; Back returns',
   await expect(page.locator('.commit').first()).toBeVisible();
   await page.goBack();
   await expect(workspace(page, half)).toBeVisible();
+});
+
+test("Settings' way back stands over its list and says where it goes; on the toolbar while the list is hidden", async ({
+  page,
+}) => {
+  const symbiote = await serve();
+  const toolbar = page.locator('.page-head');
+  const onToolbar = toolbar.getByRole('button', { name: /^Back/ });
+  const title = toolbar.getByRole('heading', { level: 1 });
+  await page.goto(`${symbiote.url}git`);
+  await expect(page.locator('.commit').first()).toBeVisible();
+  await page.keyboard.press('s');
+  await expect(title).toHaveText('Checks');
+  await expect(wayBack(page, 'Git')).toBeVisible();
+  await expect(wayBack(page, 'Git')).toHaveText('Back to Git');
+  // The section's name stands alone on the toolbar: nothing there leaves Settings.
+  await expect(onToolbar).toHaveCount(0);
+
+  // It stands while the list scrolls, clear of the button that hides the sidebar.
+  const [back, hide, find] = await Promise.all([
+    wayBack(page, 'Git').boundingBox(),
+    page.getByRole('button', { name: 'Hide the sidebar' }).boundingBox(),
+    page.getByRole('searchbox', { name: 'Find a setting' }).boundingBox(),
+  ]);
+  expect(back!.x + back!.width).toBeLessThanOrEqual(hide!.x);
+  expect(back!.y + back!.height).toBeLessThanOrEqual(find!.y);
+
+  // The list hidden, the way back is on the toolbar, and again over the list as it is shown.
+  await page.keyboard.press('[');
+  await expect(wayBack(page, 'Git')).toBeHidden();
+  await expect(onToolbar).toHaveAccessibleName('Back to Git');
+  await page.keyboard.press('[');
+  await expect(wayBack(page, 'Git')).toBeVisible();
+  await expect(onToolbar).toHaveCount(0);
+
+  // Whatever was seen in Settings, one click leaves it.
+  const list = page.getByRole('navigation', { name: 'Settings' });
+  await list.getByRole('button', { name: 'Merger' }).click();
+  await expect(title).toHaveText('Merger');
+  await expect(page).toHaveURL(`${symbiote.url}settings?prompt=merger`);
+  await page.keyboard.press('s');
+  await expect(page).toHaveURL(`${symbiote.url}settings`);
+  await wayBack(page, 'Git').click();
+  await expect(page).toHaveURL(`${symbiote.url}git`);
+  await expect(page.locator('.commit').first()).toBeVisible();
+
+  // In a narrow window the list opens over the page; the way back closes it as it leaves.
+  await page.setViewportSize({ width: 800, height: 760 });
+  await page.keyboard.press('s');
+  await expect(onToolbar).toHaveAccessibleName('Back to Git');
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await wayBack(page, 'Git').click();
+  await expect(page).toHaveURL(`${symbiote.url}git`);
+  await expect(page.locator('.shell.drawer-open')).toHaveCount(0);
 });
 
 test('keys: h and s go to the pages, w to the workspaces and the arrows between them, [ hides the sidebar', async ({

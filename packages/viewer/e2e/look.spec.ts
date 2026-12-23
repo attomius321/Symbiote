@@ -216,6 +216,82 @@ test('the sidebar is glass over the picture, a page nearly solid; with no pictur
   expect(solid.light).toBeGreaterThan(page_.light);
 });
 
+/** The colours along the toolbar, over its controls: a step every 40 px, `[red, green, blue]`. */
+async function alongToolbar(page: Page): Promise<number[][]> {
+  const { x, width } = (await page.locator('.page-head').first().boundingBox())!;
+  const clip = { x: Math.ceil(x) + 2, y: 3, width: Math.floor(width) - 20, height: 1 };
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width });
+    const paint = canvas.getContext('2d')!;
+    paint.drawImage(image, 0, 0);
+    const colours: number[][] = [];
+    for (let at = 0; at < image.width; at += 40) {
+      colours.push([...paint.getImageData(at, 0, 1, 1).data].slice(0, 3));
+    }
+    return colours;
+  }, png);
+}
+
+// Where a page scrolls under its toolbar, the toolbar lay over the page's own ground, nearly solid:
+// the same grey over any picture, beside toolbars that had the picture's colour (decision 1293).
+test('every page’s toolbar has the picture’s colour, the pages that scroll under it too', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces({ terminal: false });
+  let picture = '';
+  await page.route('**/backgrounds/own-*.webp*', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      headers: { 'cache-control': 'no-store' },
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50" fill="${picture}"/></svg>`,
+    }),
+  );
+  const PAGES = ['git', 'overview', 'settings', 'start', 'issues', 'skills'];
+  for (const theme of ['dark', 'light'] as const) {
+    await page.goto(`${symbiote.url}git`);
+    await page.evaluate((theme) => localStorage.setItem('symbiote.viewer.theme', theme), theme);
+    const colours = theme === 'dark' ? ['#0a2a4a', '#4a1a10'] : ['#b8d8f8', '#f8d0b8'];
+    for (const width of [1440, 1100]) {
+      await page.setViewportSize({ width, height: 900 });
+      const seen: Record<string, number[]> = {};
+      for (const [i, colour] of colours.entries()) {
+        picture = colour;
+        for (const path of PAGES) {
+          await page.goto(`${symbiote.url}${path}`);
+          await expect(page.locator('.page-head h1').first()).toBeVisible();
+          await page.evaluate(async (own) => {
+            const look = window.symbioteLook!;
+            look.show({ ...look.appearance, background: 'own', own });
+            const wall = /url\("(.*)"\)/.exec(
+              document.documentElement.style.getPropertyValue('--wall'),
+            );
+            const image = new Image();
+            image.src = wall![1]!;
+            await image.decode();
+          }, i + 1);
+          const along = await alongToolbar(page);
+          const at = `${path}, ${theme}, ${width} px, over ${colour}`;
+          const far = (a: number[], b: number[]) =>
+            Math.max(...a.map((value, n) => Math.abs(value - b[n]!)));
+          // One colour from end to end, over the inspector too; the one Git's has.
+          const uneven = Math.max(...along.map((one) => far(one, along[0]!)));
+          expect.soft(uneven, `${at}: its ends differ`).toBeLessThanOrEqual(3);
+          seen[`git ${i}`] ??= along[0]!;
+          expect
+            .soft(far(along[0]!, seen[`git ${i}`]!), `${at}: from Git's`)
+            .toBeLessThanOrEqual(8);
+        }
+      }
+      const [one, other] = [seen['git 0']!, seen['git 1']!];
+      expect(Math.max(...one.map((v, n) => Math.abs(v - other[n]!)))).toBeGreaterThan(8);
+    }
+  }
+});
+
 // The next page was sent before the pick was written: it came with the picture before.
 test('a background picked as the page is left is on the next page', async ({ page }) => {
   symbiote = await serveWorkspaces();
