@@ -10,7 +10,7 @@ export const HITS_PATH = '/__symbiote_breaks';
  * The switch as each rewritten file carries it, on one line: a program a test starts has no setup
  * file, and a page has no environment. In Node which break is on and the notes' file come from the
  * environment, in a page it stands in the browser's name: `Break/12`, `Break/12_40` for several at
- * once, `Break/0` for none, noting which are reached, `Break/off` for none and no notes.
+ * once, `Break/off` for none; `0` among them says to note which are reached.
  */
 export const PRELUDE = [
   `globalThis.${BREAK_SWITCH}??=(()=>{`,
@@ -23,7 +23,7 @@ export const PRELUDE = [
   `return(id)=>{if(notes&&!seen.has(id)){seen.add(id);`,
   `try{fs.appendFileSync(notes,id+'\\t'+(env.SYMBIOTE_BREAK_TEST??'')+'\\n')}catch{}}return on.has(id)}}`,
   `let fresh=[];`,
-  `return(id)=>{if(said==='0'&&!seen.has(id)){seen.add(id);if(fresh.push(id)===1)queueMicrotask(()=>{`,
+  `return(id)=>{if(on.has(0)&&!seen.has(id)){seen.add(id);if(fresh.push(id)===1)queueMicrotask(()=>{`,
   `const ids=fresh;fresh=[];`,
   `fetch('${HITS_PATH}',{method:'POST',body:ids.join(','),keepalive:true}).catch(()=>{})})}`,
   `return on.has(id)}})();`,

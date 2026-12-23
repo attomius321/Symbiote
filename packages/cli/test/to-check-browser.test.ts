@@ -2,12 +2,11 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
+import { breakFile, openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import {
   browserTests,
-  groupsOf,
   heard,
   playwrightsIn,
   reachedBy,
@@ -95,17 +94,6 @@ describe('reachedBy', () => {
   });
 });
 
-describe('groupsOf', () => {
-  it('puts no two breaks of one function together: the one could hide the other', () => {
-    const at = (id: number, name: string) => ({ id, path: 'a.ts', name }) as CodeBreak;
-    const groups = groupsOf([at(1, 'f'), at(2, 'f'), at(3, 'g'), at(4, 'h')], 2);
-    expect(groups.map((g) => g.map((b) => b.id))).toEqual([
-      [1, 3],
-      [2, 4],
-    ]);
-  });
-});
-
 describe('heard: whose a failure is', () => {
   const failed = (at: string) => test('opens', { state: 'failed', at });
   const fails = (at: string) => ({ failed: failed(at) });
@@ -190,25 +178,28 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
       tests: 3,
       failed: [{ name: 'was wrong already', path: 'e2e/page.spec.ts', line: 10 }],
     });
-    const ends = new Map<number, UnitResult>();
-    const why = await tests.breaks(
-      breaks.map((b) => b.id),
-      { onEnd: (id, end) => ends.set(id, end) },
-    );
-    expect(why).toBeUndefined();
-    const words = (state: string) =>
-      breaks.filter((b) => ends.get(b.id)?.state === state).map((b) => `${b.code} ${b.said}`);
-    expect(words('unrun')).toEqual([
-      "out.textContent = 'many' left out",
-      'never() does nothing',
-      "out.textContent = '' left out",
-    ]);
-    expect(words('open')).toEqual([
-      'count > 100 with >= for >',
-      'asked left empty',
-      'asked += 1 left out',
-    ]);
-    expect(words('held')).toContain('count += 1 left out');
-    expect(words('held')).toContain('greeting() does nothing');
+    // Each break alone, and all of them together from the start: they end the same.
+    for (const waves of [[3], []]) {
+      const ends = new Map<number, UnitResult>();
+      const why = await tests.breaks(
+        breaks.map((b) => b.id),
+        { waves, onEnd: (id, end) => ends.set(id, end) },
+      );
+      expect(why).toBeUndefined();
+      const words = (state: string) =>
+        breaks.filter((b) => ends.get(b.id)?.state === state).map((b) => `${b.code} ${b.said}`);
+      expect(words('unrun')).toEqual([
+        "out.textContent = 'many' left out",
+        'never() does nothing',
+        "out.textContent = '' left out",
+      ]);
+      expect(words('open')).toEqual([
+        'count > 100 with >= for >',
+        'asked left empty',
+        'asked += 1 left out',
+      ]);
+      expect(words('held')).toContain('count += 1 left out');
+      expect(words('held')).toContain('greeting() does nothing');
+    }
   }, 120_000);
 });
