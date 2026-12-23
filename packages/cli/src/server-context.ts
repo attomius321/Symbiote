@@ -32,6 +32,8 @@ import type { Merger } from './merges.js';
 import type { PromptSettingsService } from './prompt-settings.js';
 import type { CheckSettingService } from './check-setting.js';
 import type { AgentSettingService } from './agent-setting.js';
+import type { ToCheckService } from './to-check-service.js';
+import type { ToCheckSettingService } from './to-check-setting.js';
 import type { UsageService } from './usage.js';
 import type { LiveService } from './live-read.js';
 import type { NormalLiveService } from './normal-live-read.js';
@@ -127,6 +129,10 @@ export interface RepositoryOptions {
   settings?: PromptSettingsService;
   /** The check, one for the merger and Hive (fix/settings-page): `/api/settings/checks`. */
   checks?: CheckSettingService;
+  /** The changes' checks (V120): `./api/check` on a branch's review. */
+  toCheck?: ToCheckService;
+  /** Their two switches (V120): `/api/settings/to-check`. */
+  toCheckSetting?: ToCheckSettingService;
   /** The agents' permission mode, every start's first choice (V110): `/api/settings/agent`. */
   agentSetting?: AgentSettingService;
   /**

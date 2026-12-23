@@ -1,7 +1,7 @@
 import { openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import { readChange } from '../src/to-check-read.js';
+import { readChange, whyNotChecked } from '../src/to-check-read.js';
 
 let repo: TestRepo;
 afterEach(() => repo.cleanup());
@@ -99,5 +99,31 @@ export function clean(path: string) {
     const change = await read({ 'README.md': 'two\n' });
     expect(change.broken).toEqual([]);
     expect(change.facts.unread).toEqual([]);
+  });
+});
+
+describe('whyNotChecked (V120d)', () => {
+  const why = async (files: Record<string, string>, after: Record<string, string>) => {
+    repo = createRepo();
+    repo.write(files);
+    const base = repo.commit('base');
+    repo.write(after);
+    return whyNotChecked(await openRepo(repo.root), base, repo.commit('head'));
+  };
+  const tested = {
+    'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }),
+    'src/a.ts': 'export const a = 1;\n',
+    'README.md': 'one\n',
+  };
+
+  it('is nothing for a change of code under a Vitest', async () => {
+    expect(await why(tested, { 'src/a.ts': 'export const a = 2;\n' })).toBeNull();
+  });
+
+  it('says that no code changed, or that there is no Vitest', async () => {
+    expect(await why(tested, { 'README.md': 'two\n' })).toBe('No code changed.');
+    repo.cleanup();
+    const plain = { ...tested, 'package.json': '{}' };
+    expect(await why(plain, { 'src/a.ts': 'export const a = 2;\n' })).toMatch(/Vitest/);
   });
 });

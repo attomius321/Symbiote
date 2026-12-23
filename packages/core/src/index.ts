@@ -351,6 +351,7 @@ export {
   type WorkspaceRequest,
   type WorkspaceStart,
   type WorkspaceIssue,
+  type WorkspaceCheck,
   type WorkspaceSummary,
   type WorkspaceShell,
   type WorkspaceShells,

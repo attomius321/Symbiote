@@ -92,6 +92,30 @@ describe('rowWords', () => {
     expect(words).toMatchObject({ tone: 'you', word: 'Interrupted' });
   });
 
+  it('its change being checked (V120): still at work, by the check’s own clock', () => {
+    const checked = (check: WorkspaceSummary['check']) =>
+      rowWords(
+        row(
+          summary({
+            ahead: 3,
+            agent: { state: 'checking', kind: 'claude' },
+            activity: { since: ago(9) },
+            ...(check ? { check } : {}),
+          }),
+        ),
+        NOW,
+        { findings: { errors: 1, warnings: 0 } },
+      );
+    const running = checked({ state: 'running', since: ago(3) });
+    expect(running).toMatchObject({ tone: 'run', word: 'Checking', time: '3:00' });
+    expect(running.tip).toContain('Symbiote checks the change');
+    expect(rowState(running)).toBe('Checking');
+    // Another check or a merge runs: nothing counts yet.
+    const waits = checked({ state: 'waiting', since: ago(3) });
+    expect(waits).toMatchObject({ tone: 'run', word: 'Check queued' });
+    expect(waits).not.toHaveProperty('time');
+  });
+
   it('commits to review: your turn, the commits as the word', () => {
     const words = rowWords(
       row(

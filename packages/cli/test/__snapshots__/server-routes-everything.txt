@@ -160,6 +160,7 @@ GET /api/usage → 200 {"fake":"report"}
 GET /settings → 200 <!doctype html><title>viewer</title>
 GET /api/settings/prompts → 200 {"fake":"prompts"}
 GET /api/settings/checks → 200 {"fake":"read"}
+GET /api/settings/to-check → 200 {"fake":"read"}
 GET /api/merges → 200 {"fake":"list"}
 GET /api/merges/targets?branch=fix%2Fa → 200 {"fake":"targets"}
 GET /api/merges/log?id=m1&from=0 → 404 no merge m1
@@ -346,6 +347,7 @@ POST /api/usage → 405 method not allowed
 POST /settings → 405 method not allowed
 POST /api/settings/prompts → 400 key: one of start.feature, start.fix, start.refactor, start.chore, start.spike, plan.first, plan.dir
 POST /api/settings/checks → 400 version: as the check was read
+POST /api/settings/to-check → 400 check, agentFirst: true or false
 POST /api/merges → 400 branch: the branch to merge
 POST /api/merges/targets?branch=fix%2Fa → 405 method not allowed
 POST /api/merges/log?id=m1&from=0 → 405 method not allowed

@@ -120,6 +120,8 @@ export function normalSteps({
   switch (agent.state) {
     case 'working':
       return at(working, 'now', 'run', 'working', since);
+    case 'checking':
+      return at('Review', 'now', 'run', 'checking', workspace.check?.since);
     case 'needs-you':
       return at(working, 'you', 'you', agent.interrupted ? 'interrupted' : 'asks you', since);
     case 'plan-ready':

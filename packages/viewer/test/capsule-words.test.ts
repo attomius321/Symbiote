@@ -229,6 +229,30 @@ describe("the toolbar's middle in a workspace (V119)", () => {
     });
   });
 
+  it('its change being checked (V120): who checks, how, and since when', () => {
+    const agent = { state: 'checking', kind: 'claude', id: 's1' } as const;
+    expect(
+      capsule(
+        summary({
+          ahead: 2,
+          agent,
+          activity: { since: '2026-10-15T09:00:00.000Z' },
+          check: { state: 'running', since: SINCE },
+        }),
+      ),
+    ).toMatchObject({
+      tone: 'run',
+      word: 'Checking',
+      detail: 'the change',
+      since: SINCE,
+      title: 'Symbiote checks the change',
+      keys: [],
+    });
+    expect(
+      capsule(summary({ ahead: 2, agent, check: { state: 'waiting', since: SINCE } })),
+    ).toMatchObject({ tone: 'run', word: 'Check queued' });
+  });
+
   it('Hive drives the writer: who drives, and that typing reaches it too', () => {
     const model = capsule(summary({ hive: { step: 'writing', round: 2, rounds: 3 } }));
     expect(model).toMatchObject({

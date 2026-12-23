@@ -27,6 +27,7 @@ import {
   type ModelChange,
   type PageAgentTerminalRequest,
   type SuggestRequest,
+  type ToCheckSettingChange,
   type WorkKind,
   type WorkspaceReply,
   type WorkspaceRequest,
@@ -236,6 +237,25 @@ export function parseHiveChange(text: string): { on: boolean } {
   const value = JSON.parse(text) as Record<string, unknown> | null;
   if (typeof value?.on !== 'boolean') throw new Error('on: true or false');
   return { on: value.on };
+}
+
+/** `{ action }`: a branch's change checked, or its check stopped (V120). */
+export function parseCheckAction(text: string): { action: 'start' | 'stop' } {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  const action = value?.action;
+  if (action !== 'start' && action !== 'stop') throw new Error('action: start or stop');
+  return { action };
+}
+
+/** `{ check?, agentFirst? }`: the checks' switches in Settings (V120). */
+export function parseToCheckChange(text: string): ToCheckSettingChange {
+  const { check, agentFirst } = (JSON.parse(text) ?? {}) as Record<string, unknown>;
+  const change: ToCheckSettingChange = {
+    ...(typeof check === 'boolean' ? { check } : {}),
+    ...(typeof agentFirst === 'boolean' ? { agentFirst } : {}),
+  };
+  if (Object.keys(change).length === 0) throw new Error('check, agentFirst: true or false');
+  return change;
 }
 
 /** `{ group, on }`: one group of Alpha Ceph as orchestrator on or off (NU10, decision 1120). */

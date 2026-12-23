@@ -1,8 +1,56 @@
-// How `symbiote view` checks a change (V120): `symbiote to-check` in a process of its own, after all
-// else the machine does, which tells each step on its channel.
+// How `symbiote view` checks a change (V120d): `symbiote to-check` in a process of its own, after all
+// else the machine does. It tells each step on its channel and leaves its result in the store.
+import { spawn } from 'node:child_process';
+import { SymbioteError } from '@symbiote/core';
+import type { Pair } from './diffs.js';
 import type { ToCheckProgress } from './to-check.js';
 
-/** What the check's process tells `symbiote view`. */
+/** What the check's process tells `symbiote view`; `waiting`: another one runs on this machine. */
 export interface CheckMessage {
   check: ToCheckProgress | 'waiting';
+}
+
+/** Runs a change's check to its end; rejects with why there is none. */
+export type RunCheck = (
+  pair: Pair,
+  options: { signal: AbortSignal; onProgress: (progress: CheckMessage['check']) => void },
+) => Promise<void>;
+
+export function checkRunner({
+  command,
+  cwd,
+  env,
+}: {
+  /** The CLI: node and its script. */
+  command: readonly string[];
+  cwd: string;
+  env: Readonly<Record<string, string | undefined>>;
+}): RunCheck {
+  return ({ base, head }, { signal, onProgress }) =>
+    new Promise((resolve, reject) => {
+      signal.throwIfAborted();
+      const [file = '', ...args] = [
+        ...(process.platform === 'win32' ? [] : ['nice', '-n', '19']),
+        ...command,
+        ...['to-check', base, head, '--no-merge-base'],
+      ];
+      const child = spawn(file, args, { cwd, env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+      let stderr = '';
+      child.stderr?.on('data', (chunk: Buffer) => (stderr = (stderr + String(chunk)).slice(-8192)));
+      child.on('message', (message: Partial<CheckMessage> | null) => {
+        if (message?.check) onProgress(message.check);
+      });
+      const stop = () => void child.kill('SIGTERM');
+      signal.addEventListener('abort', stop, { once: true });
+      child.once('error', reject);
+      child.once('close', (code, killed) => {
+        signal.removeEventListener('abort', stop);
+        if (code === 0) return resolve();
+        const own = stderr.split('\n').filter((line) => line.startsWith('symbiote: '));
+        const said = own.map((line) => line.slice('symbiote: '.length)).join('\n');
+        // Killed from outside, it says nothing: most often the machine had no memory left.
+        const end = killed === null ? `exit code ${code}` : killed;
+        reject(new SymbioteError(said || `The check’s process ended with ${end}.`));
+      });
+    });
 }

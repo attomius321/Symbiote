@@ -54,6 +54,15 @@ describe('transitionNotice (V48)', () => {
     expect(transitionNotice(after, after, null)).toBeNull();
   });
 
+  it('says that an agent finished once its change is checked, not before (V120)', () => {
+    const checking = rows(
+      summary('feature/store', { state: 'checking', kind: 'claude' }, { ahead: 2 }),
+    );
+    expect(transitionNotice(rows(summary('feature/store', working)), checking, null)).toBeNull();
+    const ready = rows(summary('feature/store', { state: 'ready', kind: 'claude' }, { ahead: 2 }));
+    expect(transitionNotice(checking, ready, null)?.text).toBe('store finished: Ready for review');
+  });
+
   it('says a long, many-line ask on one short line: the bar stays one line high', () => {
     // The screenshot of 2026-11-15: a permission to run a 2 KB heredoc made the bar 11 lines.
     const command = `cat > $CLAUDE_JOB_DIR/tmp/gen.mjs <<'EOF'\n${"import { x } from 'node:fs';\n".repeat(60)}EOF`;

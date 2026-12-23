@@ -16,6 +16,7 @@ import {
   type GitRepo,
   type TestPlace,
 } from '@symbiote/core';
+import { vitestsIn } from './to-check-unit.js';
 
 /** The facts that are read, not run. */
 export type ReadFacts = Omit<CheckFacts, 'unit' | 'browser' | 'types'>;
@@ -111,6 +112,30 @@ export async function readChange(repo: GitRepo, base: string, head: string): Pro
     files: [...after.keys()],
     read: (path) => now.get(path),
   };
+}
+
+/** Why a change has no check, before anything runs: nothing in it to break or to run, or no tests
+ * that Symbiote can; null when it has one. */
+export async function whyNotChecked(
+  repo: GitRepo,
+  base: string,
+  head: string,
+): Promise<string | null> {
+  const names = parseNames(
+    await git(repo.root, ['diff', '--name-status', '-M', '-z', base, head, '--']),
+  );
+  const ignored = loadIgnores(repo.root);
+  const isCode = (path: string) => CODE.test(path) && !ignored(path);
+  if (![...names.changed, ...names.gone].some(isCode)) return 'No code changed.';
+  const files = await blobs(repo, head);
+  const manifests = await texts(
+    repo,
+    files,
+    [...files.keys()].filter((path) => MANIFEST.test(path)),
+  );
+  return vitestsIn(files.keys(), (path) => manifests.get(path)).length > 0
+    ? null
+    : 'The project has no Vitest that Symbiote can run.';
 }
 
 /** Every file of a commit and its blob. */

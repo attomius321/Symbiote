@@ -5,7 +5,7 @@ import type { BranchMerge, MergeEntry } from '@symbiote/core';
 import { clockWords } from './hive-live.js';
 import { AGENT_NAMES, shortAge, workspaceName } from './workspaces.js';
 import type { LandedRow, WorkspaceRow } from './workspace-groups.js';
-import { activityVerb, workspaceFacts } from './workspace-next.js';
+import { activityVerb, checkWords, workspaceFacts } from './workspace-next.js';
 import { runsOnWords } from './run-choices.js';
 import { plural } from '../ui/plural.js';
 
@@ -157,6 +157,12 @@ export function rowWords(
     }
     case 'working':
     case 'hive': {
+      if (workspace.agent.state === 'checking') {
+        // The check's own clock (V120), not its agent's turn's, which ended.
+        const { state, since: began } = workspace.check ?? {};
+        const ran = state === 'running' && began ? clockWords(now - Date.parse(began)) : undefined;
+        return words('run', checkWords(workspace.check).word, [], ran);
+      }
       const clock = since ? clockWords(now - Date.parse(since)) : undefined;
       const doing = workspace.activity?.doing;
       if (!doing || !next.doing) return words('run', 'Working', [], clock);

@@ -1221,6 +1221,7 @@ describe('replyMode', () => {
   it('sends to an agent that finished or waits for an answer; asks first when that ends its turn', () => {
     expect(replyMode(agent({ state: 'plan-ready' }))).toBe('send');
     expect(replyMode(agent({ state: 'ready' }))).toBe('send');
+    expect(replyMode(agent({ state: 'checking' }))).toBe('send');
     expect(replyMode(agent({ state: 'done' }))).toBe('send');
     expect(replyMode(agent({ state: 'stopped' }))).toBe('send');
     expect(replyMode(agent({ state: 'failed' }))).toBe('send');

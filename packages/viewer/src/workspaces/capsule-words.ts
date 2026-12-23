@@ -5,6 +5,7 @@ import type { AgentKind, MergeEntry, ThreadEntry, WorkspaceSummary } from '@symb
 import { plural } from '../ui/plural.js';
 import { liveWords } from './hive-live.js';
 import { mergeCapsule } from './merge-capsule.js';
+import { checkWords } from './workspace-next.js';
 import { rowWords } from './row-words.js';
 import { asksToDo } from './thread-items.js';
 import { hiveRowWords, type WorkspaceRow } from './workspace-groups.js';
@@ -256,6 +257,23 @@ export function capsuleOf({
         ...(next.doing ? { says: next.doing } : {}),
         keys: [],
         terminalKeys: true,
+      };
+    }
+    case 'checking': {
+      const { check } = workspace;
+      const { word, says } = checkWords(check);
+      return {
+        tone: 'run',
+        word,
+        detail: 'the change',
+        ...(check?.state === 'running' && check.since ? { since: check.since } : {}),
+        title: 'Symbiote checks the change',
+        says:
+          check?.state === 'waiting'
+            ? `${says}.`
+            : 'It breaks each changed line on purpose and runs the tests. What no test notices is ' +
+              'yours to look at.',
+        keys: [],
       };
     }
     case 'failed':

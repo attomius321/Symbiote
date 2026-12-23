@@ -42,6 +42,19 @@ export interface ToCheckAnswer {
   result?: ToCheckResult;
 }
 
+/** What `symbiote/config.json` says of checks (decision 1311), and what this machine lacks. */
+export interface ToCheckSetting {
+  /** `review.check`: an agent's change is checked by itself once it is done. */
+  check: boolean;
+  /** `review.agentFirst`: what no test holds goes to the agent before the person. */
+  agentFirst: boolean;
+  /** Why no change can be checked here: no sandbox. */
+  why?: string;
+}
+
+/** Either switch, or both. */
+export type ToCheckSettingChange = Partial<Pick<ToCheckSetting, 'check' | 'agentFirst'>>;
+
 export interface ToCheckResult {
   /** The two commits, whole. */
   base: string;

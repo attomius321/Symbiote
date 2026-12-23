@@ -133,6 +133,7 @@ export function workspaces(
     hive,
     stopWaitMs = 10_000,
     hivePacing,
+    toCheck,
   }: WorkspacesOptions,
 ): Workspaces {
   const hiveOn = async () => (await hive?.().catch(() => false)) ?? false;
@@ -177,6 +178,7 @@ export function workspaces(
     hive,
     stopWaitMs,
     hivePacing,
+    toCheck,
     hiveOn,
     place,
     config,

@@ -3,6 +3,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import type {
+  AgentStateName,
   BranchReviewInfo,
   ChangedBlob,
   ChangedFile,
@@ -13,6 +14,7 @@ import type {
 import type { Review } from '@symbiote/forge';
 import { pairKey, type Pair } from './diffs.js';
 import {
+  parseCheckAction,
   parseLocalReview,
   parseOpen,
   parsePair,
@@ -24,6 +26,7 @@ import {
 import { STATE_NAMES, type StateName } from './state.js';
 import { withHive } from './hive.js';
 import { ReviewRefused, type BranchReviews } from './reviews.js';
+import type { ToCheckService } from './to-check-service.js';
 import type {
   ChangeFiles,
   RepositoryOptions,
@@ -44,6 +47,9 @@ import {
 } from './server-http.js';
 import type { ServerHive } from './server-hive.js';
 import type { ServerAppearance } from './server-appearance.js';
+
+/** An agent in one of these is not done: its change is not checked for a review that opens. */
+const WORKING = new Set<AgentStateName>(['working', 'needs-you', 'plan-ready', 'checking']);
 
 /** Most a file's diff may weigh on the Files page (V60, decision 436): more would stall it. */
 const MAX_FILE_DIFF_BYTES = 5 * 2 ** 20;
@@ -97,15 +103,17 @@ function pairFiles(pair: Pair, files: ChangeFiles): SiteFiles {
 export function serverSites(
   ctx: Pick<ServerContext, 'viewerFiles' | 'pairSites' | 'opened' | 'reviewSites' | 'sites'> & {
     options: Pick<ViewServerOptions, 'open' | 'viewerDir'>;
-    repository: Pick<RepositoryOptions, 'name' | 'files' | 'state'> | undefined;
+    repository:
+      Pick<RepositoryOptions, 'name' | 'files' | 'state' | 'toCheck' | 'workspaces'> | undefined;
   },
   {
     writable,
+    written,
     refused,
     hiveOn,
     withLook,
     ownPicture,
-  }: Pick<ServerHttp, 'writable' | 'refused'> &
+  }: Pick<ServerHttp, 'writable' | 'written' | 'refused'> &
     Pick<ServerHive, 'hiveOn'> &
     Pick<ServerAppearance, 'withLook' | 'ownPicture'>,
 ) {
@@ -128,9 +136,14 @@ export function serverSites(
       return state(req, res, site, path.slice('/api/state/'.length));
     }
     if (path === '/api/open') return openFile(req, res, site);
+    const toCheck = branchReview ? repository?.toCheck : undefined;
+    if (toCheck && branchReview && path === '/api/check') {
+      return checkApi(req, res, toCheck, branchReview);
+    }
     if (req.method !== 'GET') return send(res, 405, 'method not allowed');
 
     if (path === '/api/capabilities') {
+      const check = branchReview ? await toCheck?.answer(branchReview).catch(() => null) : null;
       const capabilities = {
         sources: site !== undefined || diff,
         review: branchReview
@@ -148,6 +161,8 @@ export function serverSites(
         ...(repository ? { commits: true } : {}),
         ...(repository?.name ? { repo: repository.name } : {}),
         ...(branchReview ? { branchReview } : {}),
+        // Where its check is (V120): the page has its tab, and opens on it, from the first paint.
+        ...(check && check.state !== 'off' ? { toCheck: check.state } : {}),
       };
       return send(res, 200, JSON.stringify(capabilities), TYPES['.json']);
     }
@@ -185,6 +200,31 @@ export function serverSites(
     }
     if (path.startsWith('/api/')) return send(res, 404, 'not found');
     return serveFile(res, path);
+  }
+
+  /** `./api/check` (V120): where a branch's check is; `POST { action }`: begun, or stopped. */
+  async function checkApi(
+    req: IncomingMessage,
+    res: ServerResponse,
+    toCheck: ToCheckService,
+    { branch, base, head }: BranchReviewInfo,
+  ): Promise<void> {
+    const pair = { base, head };
+    if (req.method === 'GET') return json(res, 200, await toCheck.answer(pair));
+    return written(req, res, parseCheckAction, async ({ action }) =>
+      json(res, 200, await (action === 'start' ? toCheck.start(branch, pair) : toCheck.stop(pair))),
+    );
+  }
+
+  /** What a review that opens asks of its branch's workspace (V120). */
+  async function finishedWork({ branch, head, verdict }: BranchReviewInfo) {
+    const workspace = await repository?.workspaces?.summaryOf(branch);
+    if (!workspace) return null;
+    return {
+      hive: workspace.hive !== undefined,
+      done: !WORKING.has(workspace.agent.state),
+      judged: verdict?.head === head,
+    };
   }
 
   /**
@@ -294,8 +334,7 @@ export function serverSites(
         if (path === '/api/graph') return json(res, 404, { error: error.message });
         return serveSite(req, res, url, path, undefined, true);
       }
-      opened.set(branch, review);
-      repo.diffs.start(review.pair);
+      begin(repo, review);
     }
     return serveDiff(req, res, url, path, repo, review.pair, { info: review.info, reviews });
   }
@@ -347,9 +386,17 @@ export function serverSites(
       if (error instanceof ReviewRefused) return send(res, 400, error.message);
       throw error;
     }
-    opened.set(review.info.branch, review);
-    repo.diffs.start(review.pair);
+    begin(repo, review);
     return json(res, 200, { url: `/review/${encodeURIComponent(review.info.branch)}/` });
+  }
+
+  /** A review begins: its graph is analyzed; an agent's work done before Symbiote started, which
+   * was not checked by itself, is checked now (V120). */
+  function begin(repo: RepositoryOptions, review: { info: BranchReviewInfo; pair: Pair }): void {
+    const { info, pair } = review;
+    opened.set(info.branch, review);
+    repo.diffs.start(pair);
+    repo.toCheck?.opened(info.branch, pair, () => finishedWork(info)).catch(() => undefined);
   }
 
   function diffSite(repo: RepositoryOptions, graph: Graph): Site {

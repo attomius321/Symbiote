@@ -172,6 +172,34 @@ describe('which side of the spine (V119)', () => {
   });
 });
 
+describe('a change being checked (V120)', () => {
+  // The day's moment: this one's report waits for you.
+  const branch = 'fix/failed-merge-hides-workspace';
+  const since = '2026-11-03T18:25:00.000Z';
+  const checking = (state: 'running' | 'waiting') =>
+    changed(at('day'), branch, (w) => ({
+      agent: { ...w.agent, state: 'checking' },
+      check: { state, since },
+    }));
+
+  it('is at work, over the spine, and says no report to you yet', () => {
+    const before = at('day');
+    expect(normalGroups(before).find((g) => g.key === branch)?.waits).toBe(true);
+    expect(normalWiresDrawn(before).some((w) => w.group === branch && w.to === 'you')).toBe(true);
+    const m = checking('running');
+    expect(normalGroups(m).find((g) => g.key === branch)).not.toHaveProperty('waits');
+    expect(normalWiresDrawn(m).some((w) => w.group === branch && w.to === 'you')).toBe(false);
+    expect(normalGroupWords(m, branch)).toMatchObject({
+      status: { word: 'Checking', tone: 'run' },
+      live: { words: 'Symbiote checks the change', tone: 'run', since },
+      stations: { review: { state: 'now', fact: 'Checking', since } },
+    });
+    expect(normalGroupWords(checking('waiting'), branch)).toMatchObject({
+      status: { word: 'Check queued', tone: 'run' },
+    });
+  });
+});
+
 describe('the steps and the foot', () => {
   it('at 09:41: merging, at work, a plan waiting (proof a-4)', () => {
     const m = at('merge');

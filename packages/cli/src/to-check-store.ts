@@ -8,11 +8,14 @@ import { writeFileWhole } from './file-write.js';
 /** Another shape of answer has another number: an older one is asked for again. */
 const VERSION = 1;
 
+/** An answer as it is kept; one under way with the process that is at it. */
+export type KeptAnswer = ToCheckAnswer & { pid?: number };
+
 export interface ToCheckStore {
   /** The folder they are in. */
   folder: string;
-  read(base: string, head: string): Promise<ToCheckAnswer | null>;
-  write(base: string, head: string, answer: ToCheckAnswer): Promise<void>;
+  read(base: string, head: string): Promise<KeptAnswer | null>;
+  write(base: string, head: string, answer: KeptAnswer): Promise<void>;
   remove(base: string, head: string): Promise<void>;
 }
 
@@ -31,7 +34,7 @@ export function toCheckStore(stateDir: string, { most = 200 } = {}): ToCheckStor
       try {
         const kept = JSON.parse(await readFile(file, 'utf8')) as {
           version?: number;
-          answer: ToCheckAnswer;
+          answer: KeptAnswer;
         };
         return kept.version === VERSION ? kept.answer : null;
       } catch {

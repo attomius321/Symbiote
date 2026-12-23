@@ -356,6 +356,9 @@ describe('what a write touches (V94a)', () => {
     expect(partsOfRecord('nucleus-activity.jsonl')).toEqual(['nucleus']);
     expect(partsOfRecord('scribe.json')).toEqual(['scribe']);
     expect(partsOfRecord('merges.json')).toEqual(['merges', 'workspaces', 'reviews', 'hive']);
+    // A change's check (V120): its workspace's card says that it runs, and what it left.
+    expect(partsOfRecord('to-check/abc..def.json')).toEqual(['workspaces']);
+    expect(partsOfRecord('to-check/.abc..def.json.1.tmp')).toEqual([]);
     expect(partsOfRecord('config.json')).toEqual(['merges', 'workspaces', 'hive']);
     // What Symbiote writes on reads, or keeps for itself: nothing to tell.
     expect(partsOfRecord('claude-settings.json')).toEqual([]);

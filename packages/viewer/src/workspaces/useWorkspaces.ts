@@ -53,6 +53,7 @@ const live = (state: WorkspacesState) =>
     (f) =>
       f.agent.state === 'working' ||
       f.agent.state === 'needs-you' ||
+      f.agent.state === 'checking' ||
       (f.hive !== undefined && !f.hive.off && HIVE_AT_WORK.has(f.hive.step)),
   ) ??
     false) ||

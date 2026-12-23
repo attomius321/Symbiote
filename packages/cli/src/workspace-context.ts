@@ -38,6 +38,7 @@ import type { Codex } from './codex.js';
 import type { OpenFolder } from './editor.js';
 import type { ClaudeCode } from './claude-code.js';
 import type { HivePacing } from './hive-pacing.js';
+import type { ToCheckService } from './to-check-service.js';
 import { workspaceCodex } from './workspace-codex.js';
 import type { Terminals } from './terminal.js';
 import type { ReviewPlace } from './reviews.js';
@@ -236,6 +237,8 @@ export interface WorkspacesOptions {
    * runner starts it later. Without it, every start goes at once.
    */
   hivePacing?: Pick<HivePacing, 'hold'>;
+  /** The changes' checks (V120): told each workspace as it is read; without them, none. */
+  toCheck?: Pick<ToCheckService, 'seen'>;
 }
 
 /** What `workspaces()`'s modules share: its options, where things are kept, its lookups. */
