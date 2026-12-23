@@ -326,7 +326,7 @@ arrives, and I did not trace why. Opening the pick with the most lines, 452: 796
 **Live**, main-thread time a second: idle 9.6 → 4.9 ms, in Hive mode 9.3 → 5.3; with a hand-off
 every 2 s 37.4 → 37.8, in Hive mode 62.5 → 35.7.
 
-**Size**: stylesheets 23,046 → 16,681 lines, 313 → 230 KB. The page's script 1,427 → 1,431 KB. The
+**Size**: stylesheets 23,046 → 16,692 lines, 313 → 232 KB. The page's script 1,427 → 1,431 KB. The
 seven pictures are 148 KB in 28 files, and a page loads one of about 5 KB.
 `@fontsource-variable/inter` took the place of `@fontsource-variable/geist` (OFL-1.1): 48 KB of
 Latin instead of 29.

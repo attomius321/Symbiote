@@ -136,7 +136,7 @@ pages: each unfolds within 1 px of its button's middle, "What counts" from its c
 window's four corners are round on 99 pages and states at 1,440 px and 83 at 860, the sidebar and
 the inspector shown and hidden. The cost on the real window, against `main`'s build, is in the plan.
 
-The tests: `pnpm check`, 338 files and 4,817 tests (317 and 4,500 on `main`); in the browser, 671 of
+The tests: `pnpm check`, 338 files and 4,818 tests (317 and 4,500 on `main`); in the browser, 675 of
 the viewer (586 on `main`) and 41 of the projects window. Three earlier runs of the unit tests had
 one to four heavy tests just over their time limit, 5 s for most. Alone they pass, and `main`'s
 build slowed down in the same minutes. Live was also looked at in Symbiote's own window, in both
