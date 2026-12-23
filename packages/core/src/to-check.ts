@@ -11,7 +11,7 @@ export type ToCheckState =
   /** It could not be made: `why`. */
   | 'failed'
   | 'done'
-  /** There is none here: no Vitest, no sandbox, turned off. `why` says which. */
+  /** There can be none here: no sandbox, no Vitest, no code changed. `why` says which. */
   | 'off';
 
 /** What a running check does. */
@@ -148,7 +148,7 @@ export interface ChangedExpectation {
 }
 
 export interface NewTest extends TestPlace {
-  /** Whether it fails on the code as it was; absent when that was not tried (a browser test). */
+  /** Whether it fails on the code as it was; absent when it could not be tried there. */
   failsOnOld?: boolean;
 }
 

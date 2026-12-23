@@ -24,7 +24,7 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
 | Folder | What |
 |---|---|
 | `graph/` | The layout (`flow.ts`, the worker), the nodes, the ways of the picked symbol's lines (`routes.ts`), the canvas and the map |
-| `diff/` | A diff's page: `App.tsx`, its two pages (Files, Graph), its list in the sidebar's place, its two inspectors, Finish Review, opening a line |
+| `diff/` | A diff's page: `App.tsx`, its pages (To Check on a branch's review, Files, Graph), their list in the sidebar's place, their inspectors, Finish Review, opening a line |
 | `history/` | Git (History until V66): rows, lanes, branches, checkout, the row menu, branch reviews; a commit's details, the uncommitted changes, branch and tag dialogs, fetch/pull/push, search (V66); a file shown in the rows' place (V70) |
 | `overview/` | The Overview (V91), both modes: its pure derivations, the day read, the two bodies |
 | `workspaces/` | A workspace, its agent's terminal, its changes, merges, New Workspace, finished workspaces |
@@ -59,8 +59,9 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   findings counts, drawn above its name. It models the boxes map.css draws: `PROJECT_NAME`,
   `FILE_NAME` and `nameWidth` (Inter's advances, measured): change map.css's sizes and these
   together (`test/map-labels.test.ts` reads map.css).
-- `src/diff/App.tsx` — state, the page shown (Files first, Graph by `?view=graph`, `g` between
-  them; V60; `g` and the page switch follow the pick, `follow`, V104), the view to lay out,
+- `src/diff/App.tsx` — state, the page shown (To Check where a branch's check is done, else Files;
+  `?view=`, `diffPage` in `shell/pages.ts`; `g` between Files and Graph, `1` `2` `3` with To Check;
+  V60, V120; `g` and the page switch follow the pick, `follow`, V104), the view to lay out,
   toolbar; the Graph page's first view (V109): the riskiest finding's symbol, focused, set while
   App renders (`useFirstView.ts`, which binds `F`; `first-view.ts` pure); `Canvas.tsx` the canvas
   (map mode, reveal/fit; a pick's move, `pickView`, and every fit's cap, the reading zoom from
@@ -84,6 +85,13 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `file-order.ts` (pure: files with listed findings, code, tests, the rest), applied in
   `useReviewFiles` so `j`/`k` walk it. Never `files.ts`: `test/files.test.ts` is the file
   names' guard.
+- `src/diff/CheckPage.tsx` (V120) — To Check, a branch review's first page: the code that no test
+  holds, a place at a time (`CheckPlace.tsx`), what older tests expect now and the new tests
+  (`CheckTests.tsx`), the person's answer (`CheckAnswers.tsx`), its list (`CheckList.tsx`), what
+  Symbiote checked (`CheckFacts.tsx`). Pure: `to-check.ts` (the items, the answers as marks
+  `place:<id>`, the counts, which lines are shown) and `check-facts.ts` (the facts in words).
+  `useToCheck.ts` reads `./api/check`, `useCheckReview.ts` holds the item shown and answers it. The
+  engine counts the lines; the page only sums its places' (`docs/area/reviews.md`, To Check).
 - `src/diff/Sidebar.tsx` (V119, decision 1254) — a review's own list in the sidebar's place
   (`PageSidebar`), the same on both pages: Files (`FileList.tsx`: a workspace's `FileRow`, under each
   file its findings and its comments, `review-list.ts`, pure) or Changes (`ChangeList.tsx`, with its
@@ -488,14 +496,16 @@ Bitwarden's graph after any font change.
   and scrollers, and a floating window's corners, wide and narrow), `legible.spec.ts` (each word
   against the pixels behind it, over the worst picture), `targets.spec.ts` (24 px, whole focus
   rings), `unfold.spec.ts` (what opens comes from its button). A new page or panel goes into them.
-- E2E: `e2e/*.spec.ts` (Playwright, after `pnpm build`). `e2e/symbiote.ts` turns a fixture's base/head
-  into a repo and serves `symbiote view` (`serveFixture`, which opens `/diff/<pair>/`: its Files
-  page; a spec of the graph opens `?view=graph`), a fake forge pull request (`servePullRequest`),
-  five commits for History (`serveCommits`), or workspaces with a fake agent (`serveWorkspaces`).
-  Every spec checks there were no page errors. The page key reaches the servers as Playwright's
-  `extraHTTPHeaders`, which a request sent as the page goes (`pagehide`, `keepalive`) does not
-  carry: a spec that reloads or navigates right after a save calls `keepPageKey(page)`
-  (`e2e/page-key.ts`), so the page holds the key in storage as Symbiote's pages do.
+- E2E: `e2e/*.spec.ts` (Playwright, after `pnpm build`). `e2e/symbiote.ts` turns a fixture's
+  base/head into a repo and serves `symbiote view` (`serveFixture`, which opens `/diff/<pair>/`: its
+  Files page; a spec of the graph opens `?view=graph`), a fake forge pull request
+  (`servePullRequest`), five commits for History (`serveCommits`), or workspaces with a fake agent
+  (`serveWorkspaces`). `serveCheckedBranch` serves a branch with its check done, from
+  `e2e/to-check-data.ts` (V120). Every spec checks there were no page errors. The page key reaches
+  the servers as Playwright's `extraHTTPHeaders`, which a request sent as the page goes (`pagehide`,
+  `keepalive`) does not carry: a spec that reloads or navigates right after a save calls
+  `keepPageKey(page)` (`e2e/page-key.ts`), so the page holds the key in storage as Symbiote's pages
+  do.
 - Count minimap nodes, not DOM nodes: off-screen nodes are not in the DOM. The small map is off until
   the person ticks it (V119): the spec sets `symbiote.viewer.small-map` to `shown`.
 - An animation tied to the scroll (`animation-timeline`) is never over: a spec that waits for the

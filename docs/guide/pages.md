@@ -366,7 +366,10 @@ search at the top of the list: its name, an agent's prompt, or a config key such
     time an agent stops. They run in order until one fails. Add, remove or reorder them and save
     them as `merge.checks`. If you set none, Symbiote runs the check it finds in the project, such
     as `npm run test`, and this page shows it. If it finds none, each merge waits until you click
-    **Land** on its page. **Reset…** goes back to the check Symbiote found.
+    **Land** on its page. **Reset…** goes back to the check Symbiote found. **Before your review**
+    has two switches. With the first, Symbiote breaks an agent's new code on purpose and [finds
+    what no test holds](review-and-ci.md#start-with-the-code-no-test-holds). With the second, the
+    agent adds tests for it before you look.
   - **Hive Mode** has Hive's switch and its settings (see [Hive
     mode](../reference/configuration.md#hive-mode)). Its **Issues** group sets which label Hive
     watches, what the classifier reads about the project, and how many workspaces from issues may be

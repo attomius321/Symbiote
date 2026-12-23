@@ -11,15 +11,16 @@ explains the terms this page uses: workspace, merger, verdict, Nucleus and the o
 | `symbiote view [<base> [head]]` | Opens the app. Without revisions, it opens on the Overview (`/overview`), with your workspaces in the sidebar. With revisions, it opens on that comparison. It runs until you press Ctrl+C or close its window. It serves the pages it started with: after Symbiote is built again (`pnpm build`, `./install.sh`), start it again to get the new ones. |
 | `symbiote diff <base> [head]` | Compares `head` (default `HEAD`) with `base` and prints the changed symbols and the findings. |
 | `symbiote pr [<number>]` | Opens a GitHub pull request or a GitLab merge request for review. `symbiote mr` is the same command. |
+| `symbiote to-check <base> [head]` | Breaks the changed code on purpose, one small slip at a time, in a copy of the project, and runs its tests. Prints each place where no test failed, and what stands out beside them. The project needs Vitest, and the broken code runs in a sandbox, on Linux with bubblewrap. It takes minutes. See [Start with the code no test holds](../guide/review-and-ci.md#start-with-the-code-no-test-holds). |
 | `symbiote merge <branch>` | Merges the commit that your review of `branch` approved, as **Merge into** does in the app, and prints each step. |
 | `symbiote activity [<branch>]` | Prints a workspace's activity as one Markdown file, as its **Thread** view shows it, for you or an agent to read. Without a branch, the checked-out branch's workspace: an agent runs it in its worktree. With `--nucleus`, Nucleus's activity. No running `symbiote view` is needed. See [An exported activity](#an-exported-activity). |
 | `symbiote mcp` | Gives an agent of yours Symbiote's tools. See [Symbiote's tools for your own agent](#symbiotes-tools-for-your-own-agent). |
 | `symbiote app install` | Adds Symbiote's window to your desktop's apps, on Linux and WSL. `symbiote app uninstall` removes it. |
 | `symbiote-nexus` | Opens the [projects window](../guide/pages.md#the-projects-window): every `symbiote view` running on this machine as tabs of one window, the repositories it knows, and your home's folders as a tree. It starts a Symbiote in a repository, or makes a folder one with `git init` after asking you. It serves on port 7347; run it again and it opens the one running. It runs until you press Ctrl+C or close its window. Closing it stops no Symbiote, not even the ones it started. `./install.sh` adds it to `~/.local/bin`. |
 
-`symbiote diff` and `symbiote view` compare `head` with the *merge base*: the last commit that
-`head` and `base` share. A pull request is compared the same way. To compare with `base` itself,
-add `--no-merge-base`.
+`symbiote diff`, `symbiote view` and `symbiote to-check` compare `head` with the *merge base*: the
+last commit that `head` and `base` share. A pull request is compared the same way. To compare with
+`base` itself, add `--no-merge-base`.
 
 In a GitHub Actions or GitLab CI job for a pull or merge request, `symbiote pr` takes the number
 from the job.
@@ -142,7 +143,7 @@ says how many it left out, and `symbiote activity` gives all of it.
 
 | Option | Commands | What it does |
 |---|---|---|
-| `--json` | diff, pr | Prints the graph JSON: `diff` instead of its summary, `pr` instead of opening the app. The [graph schema](../graph-schema.md) describes it. |
+| `--json` | diff, pr, to-check | Prints the graph JSON: `diff` instead of its summary, `pr` instead of opening the app. The [graph schema](../graph-schema.md) describes it. `to-check` prints its own result as JSON. |
 | `--out <file>` | diff, pr, activity | Also writes the graph JSON to a file. `activity` writes its export to the file instead, and prints the file's path. |
 | `--format <format>` | activity | `markdown` (default) or `jsonl`. |
 | `--nucleus` | activity | Exports Nucleus's activity instead of a workspace's. |
@@ -152,7 +153,9 @@ says how many it left out, and `symbiote activity` gives all of it.
 | `--project <path>` | diff, view, pr | The tsconfig to load, relative to the repository root. Default: `tsconfig.json`. |
 | `--depth <n>` | diff, view, pr | How many steps of unchanged callers and callees to include. Default: 1. |
 | `--plugin <name\|path>` | diff, view, pr | Analyzes with a framework plugin, such as `angular` or `qwik`. You can repeat it. |
-| `--no-merge-base` | diff, view | Compares with `base` itself. |
+| `--no-merge-base` | diff, view, to-check | Compares with `base` itself. |
+| `--no-browser` | to-check | Leaves the browser tests out. The check takes minutes less, and more places are left to look at. |
+| `--no-sandbox` | to-check | Runs the broken code without a sandbox, for example on macOS. That code can then delete, send or stop anything your user can. |
 | `--port <n>` | view, pr, symbiote-nexus | The app's port. Default: any free port; 7347 for `symbiote-nexus` (`0` for any free one). When the projects window already serves on the port, `symbiote-nexus` opens it; when another program does, it says so and ends. |
 | `--browser` | view, pr, symbiote-nexus | Opens your browser instead of Symbiote's window. |
 | `--no-open` | view, pr, symbiote-nexus | Opens neither. Open the address it prints yourself: its end opens it once (see [The address it prints](#the-address-it-prints)). |
@@ -189,6 +192,18 @@ you had. A theme and an accent colour work the same way.
 The other keys work when the focus is not in a text box, but for Ctrl+S on Skills and Ctrl+Enter
 (below). A change's pages and Live list their keys under the **?** beside the page's title. Git
 lists its keys under **Keyboard Shortcuts**, in its **⋯** menu.
+
+In the review of a branch that Symbiote checks, `1`, `2` and `3` open **To Check**, **Files** and
+**Graph**. **To Check** has these keys:
+
+| Key | On To Check |
+|---|---|
+| j, k | Next or previous place |
+| y | The code is right; again, take the answer back |
+| t | Ask the agent for a test here; again, take it back |
+| c | Comment on the place |
+| o | Open the place in VS Code |
+| g | Show the place's lines on Files |
 
 | Key | On Git | A change's Files page | A change's Graph page |
 |---|---|---|---|

@@ -106,19 +106,21 @@ The sidebar lists your workspaces in groups, by what each one needs from you:
 | **Waiting for you** | Agents that wait for your answer: a plan to read, a question, a permission to give |
 | **To review** | Finished work: a branch to review, or one you approved and can merge |
 | **Not running** | Agents that failed, that you stopped, or that have not started |
-| **Working** | Agents at work, with what each one is doing right now |
+| **Working** | Agents at work, with what each one is doing right now, and finished work that Symbiote [checks](review-and-ci.md#start-with-the-code-no-test-holds) before your review |
 | **Done today**, **Earlier** | Workspaces whose branch is merged, ready to clean up. Click the group's name to unfold it |
 
 Each workspace is a row of two lines. The first has its sign, its title, and how long it has waited
 or worked. The second has its branch and its state in a few words, such as **Plan ready** or
-**Editing list.ts**. For a branch to review, the state counts Symbiote's
-[findings](review-and-ci.md#findings), the changes it thinks are risky: **1 error, 4 warnings**. The
-sign says whose turn it is:
+**Editing list.ts**. For a branch to review, the state says what is left for you to look at. After a
+[check](review-and-ci.md#start-with-the-code-no-test-holds), it counts the places in the code that
+no test holds: **5 to check**, or **Nothing to check**. Otherwise it counts Symbiote's
+[findings](review-and-ci.md#findings), the changes it thinks are risky: **1 error, 4 warnings**. An
+error stands there in both cases. The sign says whose turn it is:
 
 | Sign | Means |
 |---|---|
 | A dot in the accent colour, blue unless you chose another | It is your turn: something to answer, to review or to merge |
-| A turning wheel | Its agent works, or its merge is under way |
+| A turning wheel | Its agent works, Symbiote checks what it did, or its merge is under way |
 | A green check | It is merged |
 | A red circle | It failed, it conflicts with the branch it goes into, or its branch is gone |
 | A yellow triangle | Its worktree is gone, so its agent cannot start again. Its commits are still on its branch |
@@ -225,18 +227,25 @@ copies the agent's first prompt.
 
 ## Review the branch and tell the agent
 
-Once the branch has commits, the workspace's toolbar has the button **Review**. It opens the
-branch's change on two pages. **Files** has every changed file and its diff. **Graph** shows the
-change as a graph of its *symbols*: its functions, classes, methods and types. It also draws the
-unchanged code around them. The [review guide](review-and-ci.md) explains both pages and the
-findings. To review:
+When the agent has finished, Symbiote checks its work, if the project uses Vitest. It breaks the new
+code on purpose, runs the tests, and has the agent add the tests that are missing. The workspace
+says **Checking** meanwhile, and waits for you after that. The review guide says [how it works and
+what it needs](review-and-ci.md#start-with-the-code-no-test-holds).
 
-1. On **Files**, read each file's diff. Click a line to comment on it.
-2. Press `g` for the **Graph**. Click a symbol to see its diff and who uses it. Press `r` to mark it
+Once the branch has commits, the workspace's toolbar has the button **Review**. It opens the
+branch's change on three pages. **To Check** has the places in the new code that no test holds.
+**Files** has every changed file and its diff. **Graph** shows the change as a graph of its
+*symbols*: its functions, classes, methods and types. It also draws the unchanged code around them.
+The [review guide](review-and-ci.md) explains the pages and the findings. To review:
+
+1. On **To Check**, answer each place: `y` if the code is right, `t` to ask the agent for a test,
+   `c` to comment. A project without Vitest does not have this page.
+2. Press `2` for **Files**, and read each file's diff. Click a line to comment on it.
+3. Press `3` for the **Graph**. Click a symbol to see its diff and who uses it. Press `r` to mark it
    reviewed, or `c` to comment on it. The marks are for you: you can finish without them.
-3. Click **Finish Review…** in the toolbar. A panel opens. Pick **Comment**, **Approve** or
+4. Click **Finish Review…** in the toolbar. A panel opens. Pick **Comment**, **Approve** or
    **Request changes**, then click the button at the panel's foot, which has the same name.
-4. If you approved, [merge the branch](#merge) next. If you commented or requested changes, click
+5. If you approved, [merge the branch](#merge) next. If you commented or requested changes, click
    **Send to the Agent** in the same panel. Symbiote opens the workspace and types your decision
    into the agent's terminal. Press Enter to send it.
 

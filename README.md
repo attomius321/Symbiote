@@ -22,6 +22,8 @@ lists [what it sends over the network](#what-symbiote-writes-and-sends).
 - git, and Node 22.12 or newer. You need neither pnpm nor a compiler.
 - For workspaces: Claude Code or Codex, installed and logged in. Their work counts against your own
   subscription or API key. Reviewing needs no agent.
+- To [find the code no test holds](#see-what-no-test-holds): a project that uses Vitest, and
+  bubblewrap (`sudo apt install bubblewrap`). Without them, everything else works.
 
 ## Install
 
@@ -85,10 +87,12 @@ repository, run it there once and accept its trust prompt.
 3. The workspace's page opens on the agent's terminal. When the plan is ready, the middle of the
    toolbar says so. Click **Thread**, the conversation with the agent. Read the plan there and click
    **Approve Plan** under it.
-4. When the agent has finished, click **Review**. Read the changes, then click **Finish Review…**.
-   Pick **Approve**, then click the **Approve** button at the foot. To ask for changes instead, pick
-   **Request changes**, click the button at the foot, then click **Send to the Agent**. Symbiote
-   types your decision into the agent's terminal, and you press Enter to send it.
+4. When the agent has finished, click **Review**. If the project uses Vitest, the workspace may say
+   **Checking** first: Symbiote [breaks the new code on purpose](#see-what-no-test-holds). Read the
+   changes, then click **Finish Review…**. Pick **Approve**, then click the **Approve** button at
+   the foot. To ask for changes instead, pick **Request changes**, click the button at the foot,
+   then click **Send to the Agent**. Symbiote types your decision into the agent's terminal, and you
+   press Enter to send it.
 5. Click **Merge into main**, or into the branch the workspace started from. Symbiote merges the
    commit you approved and runs your project's tests, its *check*, on the result. If they pass, it
    *lands* the merge: it moves your local `main` to the merge commit, and does not push it. If they
@@ -125,6 +129,22 @@ lists each changed file with its diff, and `g` switches to the **Graph**. When y
 workspace's branch, comment on a line or a symbol, then give your verdict in **Finish Review…**. The
 [review guide](docs/guide/review-and-ci.md) explains the graph and each finding.
 
+### See what no test holds
+
+Tests that pass do not say which lines they watch. So when an agent has finished, Symbiote breaks
+its new code on purpose, one small slip at a time, in a copy of the project, and runs your tests.
+The places where no test fails go to the agent first: it adds a test for each, or says why the place
+needs none. Your review then opens on **To Check**, which shows you only the places that are left.
+Answer each one with a key: `y` if the code is right, `t` to ask for a test, `c` to comment.
+
+![To Check: one place that no test holds, with the broken code marked, what Symbiote broke, and the three answers](docs/images/to-check.png)
+
+On eight changes merged into Symbiote itself, 294 of 2,568 changed lines were left to read. A line
+that a test holds can still be wrong, so the page says where to look first, and not that the rest is
+right. This works in projects that use Vitest, and it runs Playwright's tests too. The [review
+guide](docs/guide/review-and-ci.md#start-with-the-code-no-test-holds) says how it works and what it
+cannot tell you. To print the places in a terminal, run `symbiote to-check main`.
+
 ### Pull and merge requests, and CI
 
 `symbiote pr 123` shows a GitHub pull request or a GitLab merge request the same way, and posts your
@@ -155,9 +175,10 @@ they do. In *normal mode*, when Hive mode is off, you decide each step:
 - **See what needs you**: the sidebar groups your workspaces by what each one needs from you. The
   **Overview** (`t`) lists what waits, the oldest first.
 - **Answer the agent** in its own terminal. The **Thread** view shows the conversation.
-- **Review** the branch's change. In **Finish Review…** you decide: comment, approve or request
-  changes. If you did not approve, **Send to the Agent** then types your decision into the agent's
-  terminal. Press Enter there, and the agent reads your comments.
+- **Review** the branch's change, first [what no test holds](#see-what-no-test-holds). In **Finish
+  Review…** you decide: comment, approve or request changes. If you did not approve, **Send to the
+  Agent** then types your decision into the agent's terminal. Press Enter there, and the agent reads
+  your comments.
 - **Merge**: Symbiote merges in a folder of its own and runs your project's check, the commands that
   test it. Symbiote finds them, or you set them in **Settings**. It lands the merge if the check
   passes. If the branch conflicts, an agent called the *merger* proposes a resolution for you to
@@ -282,7 +303,7 @@ Outside the repository, Symbiote writes the worktrees in `../<repo>.worktrees/`,
 `~/.cache/symbiote`, and your own choices, such as the background, in `~/.config/symbiote`. [Files
 Symbiote keeps](docs/reference/configuration.md#files-symbiote-keeps) lists everything.
 
-Symbiote itself uses the network for three things:
+Symbiote itself uses the network for four things:
 
 - **Your Claude usage.** It asks `api.anthropic.com` at most every 5 minutes, with the token Claude
   Code stored. To ask nothing, set `SYMBIOTE_USAGE=off`. Hive then cannot pause by usage.
@@ -295,6 +316,10 @@ Symbiote itself uses the network for three things:
   only if you set `merge.push` to `true` in `symbiote/config.json`. If you keep a [skill
   library](docs/reference/configuration.md#the-skill-library), a folder of skills for all your
   repositories, Symbiote pushes it only if you choose so in **Settings**.
+- **Your package manager.** Before Symbiote breaks an agent's code, it installs the project's
+  packages into its own copy, with the project's own command, such as `pnpm install`. The broken
+  code itself runs without a network. To have none of this, turn off **Check what agents change** in
+  **Settings**, **Checks**.
 
 The agents talk to their own services, as they do when you run them. Nucleus searches the web,
 unless you set `nucleus.web` to `false` in `symbiote/config.json` (see [Nucleus on the
@@ -307,7 +332,8 @@ web](docs/guide/pages.md#nucleus-on-the-web)). The app loads its pages, fonts an
   only.
 - The graph reads TypeScript, JavaScript, CSS and SCSS. Other files show as diffs on the **Files**
   page. Workspaces work in any git repository.
-- The analysis is static: it reads the code and does not run it.
+- The graph and the findings come from reading the code, not from running it. **To Check** runs it,
+  with your tests, in a sandbox. It needs Vitest, and Linux or WSL.
 - Symbiote is tested on Linux and WSL only.
 
 ## Documentation

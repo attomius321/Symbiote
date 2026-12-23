@@ -50,6 +50,11 @@ pipeline is given: each file and symbol goes to its own language's adapter.
   compatible, changing one is not. Every call goes through `runHook`: a throwing hook disables the
   plugin for that revision with a warning. Without plugins the adapter must behave exactly as
   before — `test/plugins.test.ts` checks it.
+- **To Check** (V120: `lang/typescript/breaks.ts`, `places.ts`, `refused.ts`, `test-cases.ts`,
+  `code-fit.ts`, `reaches.ts`, types in `src/to-check.ts`) is apart from the pipeline: no graph, no
+  adapter, text in and answers out. A break only inserts text, so breaks nest and one build has them
+  all. The compiler asked is ts-morph's own, its `lib.*.d.ts` read from its memory; a project's
+  `typescript` is never loaded here. How the CLI runs it: `docs/area/reviews.md`, To Check.
 - **Hive's words** (`src/hive-words.ts`, V112a): the viewer bundles this file at runtime
   (`@symbiote/core/hive-words`), so it imports nothing, not even a type; `test/hive-words.test.ts`
   refuses one.
