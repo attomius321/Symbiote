@@ -33,3 +33,15 @@ it folded", once, at 1,700 ms only.
   It now checks there that they are gone, and compares pictures only before.
 
 **Verification**: with 24 runs at once, 13 and then 12 of 24 failed before, and 24 of 24 pass after.
+
+## Fix — the contrast test reads the graph once it stands (2026-12-23, the same branch)
+
+CI's run 51302026053 on `main` failed `legible.spec.ts` "a review, its files, its graph…, light":
+one name at 1.66:1.
+
+**Learned**:
+- **A pick slides the canvas.** The picked name moved 40 px in about 260 ms, in 6 of 6 runs. The
+  test read where the words stand and then took its picture, so on a slow machine it measured the
+  name where it no longer was. It now waits until the canvas stands. The name's contrast is right.
+
+**Verification**: the slide measured frame by frame; the failure itself was not reproduced here.

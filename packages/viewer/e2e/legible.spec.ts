@@ -141,6 +141,15 @@ for (const theme of THEMES) {
     await page.locator('.list-link', { hasText: 'perimeter' }).click();
     await page.keyboard.press('r');
     await expect(page.locator('.symbol.selected.reviewed')).toBeVisible();
+    // The canvas slides to the pick for a quarter of a second: a word read then is measured where
+    // it no longer stands.
+    const canvas = () =>
+      page.locator('.react-flow__viewport').evaluate(async (el) => {
+        const from = getComputedStyle(el).transform;
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return getComputedStyle(el).transform === from;
+      });
+    await expect.poll(canvas).toBe(true);
     await expectLegible(page, 'a symbol reviewed', theme);
     await showMenu(page);
     await expectLegible(page, "the graph's Show menu", theme);
