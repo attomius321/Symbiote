@@ -1,0 +1,159 @@
+{
+  "branch": "feature/hive-reviewer-words",
+  "title": "The Hive running reviewer's words, thinking and calls in a workspace's Run and Thread tabs",
+  "lead": "Thread and Run now show everything the reviewer says and does.",
+  "table": {
+    "head": ["Where", "Before", "Now"],
+    "rows": [
+      {
+        "cells": ["Run, while it reviews", "Its current command", "All it says and does, live"],
+        "test": "a running review: its activity as it streams, Full log; the Thread’s live strip is its"
+      },
+      {
+        "cells": ["Run, when it has ended", "A log in a terminal", "The same, one click away"],
+        "test": "the Run tab: an ended review’s activity folded under it, read once; Full log"
+      },
+      {
+        "cells": ["Thread", "The writer only", "Both, in time order"],
+        "test": "the Thread: the reviewer's messages, its work folded apart, its end, in order with the writer's"
+      }
+    ]
+  },
+  "decide": [
+    {
+      "what": "Thread shows all the reviewer's work, not only its messages.",
+      "why": "You left this one to the agent. It makes the Thread longer.",
+      "change": "In the Thread, show only the reviewer's messages and its verdict."
+    },
+    {
+      "what": "Run has no live strip.",
+      "why": "Planned at the top. Its row already says the last call.",
+      "change": "Add the live strip to Run, as planned."
+    }
+  ],
+  "after": [],
+  "open": [
+    {
+      "kind": "Not tried",
+      "what": "a real Hive run, streaming"
+    },
+    {
+      "kind": "Left out",
+      "what": "the reviewer in History's Thread"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Read an ended log once",
+      "says": "A new address gives an ended review's newest 400 lines, without the commands' output.",
+      "check": "Another site is refused, as for the log itself.",
+      "path": [
+        {
+          "label": "The page asks",
+          "symbol": "startViewServer"
+        },
+        {
+          "label": "serverWorkspaces",
+          "symbol": "serverWorkspaces"
+        },
+        {
+          "label": "Newest 400 lines"
+        }
+      ],
+      "places": [
+        {
+          "file": "packages/cli/src/hive-workspace.ts",
+          "from": 118,
+          "to": 124
+        },
+        {
+          "file": "packages/cli/src/server-workspaces.ts",
+          "from": 105,
+          "to": 116
+        }
+      ]
+    },
+    {
+      "title": "Turn the log into rows",
+      "says": "Each line becomes a message, a call or a call's result. The log has no ids, so a result goes to the oldest open call.",
+      "check": "This is right only while calls never overlap. In 348 logged calls, none did.",
+      "path": [
+        {
+          "label": "withReviewers",
+          "symbol": "withReviewers"
+        },
+        {
+          "label": "reviewerEvents",
+          "symbol": "reviewerEvents"
+        },
+        {
+          "label": "Messages, calls, results"
+        }
+      ],
+      "places": [
+        {
+          "file": "packages/viewer/src/workspaces/activity/reviewer.ts",
+          "from": 187,
+          "to": 220
+        }
+      ]
+    },
+    {
+      "title": "Put both in time order",
+      "says": "The writer's and the reviewer's rows are merged by time. At the same moment, the writer's come first.",
+      "check": "A row without a time stays after the one before it.",
+      "path": [
+        {
+          "label": "Thread",
+          "symbol": "ThreadTab"
+        },
+        {
+          "label": "withReviewers",
+          "symbol": "withReviewers"
+        },
+        {
+          "label": "merged",
+          "symbol": "merged"
+        }
+      ],
+      "places": [
+        {
+          "file": "packages/viewer/src/workspaces/activity/reviewer.ts",
+          "from": 246,
+          "to": 275
+        }
+      ]
+    },
+    {
+      "title": "Read once, stream one",
+      "says": "The page keeps each ended log it has read, and streams only the running one.",
+      "check": "When a review ends, its streamed lines stay until the full read comes.",
+      "path": [
+        {
+          "label": "Thread",
+          "symbol": "ThreadTab"
+        },
+        {
+          "label": "useReviewerLogs",
+          "symbol": "useReviewerLogs"
+        },
+        {
+          "label": "useSaid",
+          "symbol": "useSaid"
+        }
+      ],
+      "places": [
+        {
+          "file": "packages/viewer/src/workspaces/useReviewerLogs.ts",
+          "from": 25,
+          "to": 41
+        },
+        {
+          "file": "packages/viewer/src/workspaces/useReviewerLogs.ts",
+          "from": 78,
+          "to": 102
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,608 @@
+/* The review guide, over the app's own stylesheet (app.css, as built from main). Tokens only. */
+.guide-shell {
+  --sidenav-open: 320px;
+}
+.guide-shell .back-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---- the steps, in the sidebar ---- */
+.guide-list,
+.guide-choices,
+.guide-facts,
+.guide-files,
+.guide-path {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--height-tab);
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-small);
+  line-height: 20px;
+  text-align: left;
+}
+.guide-row.plain {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.guide-num,
+.guide-end,
+.guide-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.guide-end {
+  font-size: var(--size-caption);
+}
+.guide-row:hover {
+  background: var(--hover);
+}
+.guide-row[aria-current] {
+  --muted: var(--muted-on);
+  background: var(--selected);
+}
+.guide-row:focus-visible,
+.guide-file:focus-visible,
+.guide-group:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---- the panes ---- */
+.guide-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
+}
+.guide-main {
+  flex: 0 1 clamp(460px, 50%, 880px);
+}
+.guide-you {
+  flex: 1 1 0;
+}
+.guide-you .guide-part {
+  max-width: 760px;
+}
+.guide-step {
+  flex: 0 0 clamp(320px, 30%, 520px);
+}
+.guide-read {
+  max-width: 820px;
+  padding: 30px 26px 40px 36px;
+}
+.guide-lead {
+  margin: 0;
+  font-size: var(--size-heading);
+  font-weight: 600;
+  line-height: calc(var(--size-heading) + 8px);
+  text-wrap: balance;
+}
+
+/* ---- in short: a picture, then the cases ---- */
+.guide-shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+.guide-shots figure {
+  min-width: 0;
+  margin: 0;
+}
+.guide-shots figcaption {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+.guide-shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.guide-main {
+  container: guide / inline-size;
+}
+/* Too narrow for two that can be read: one over the other, their names beside them. */
+@container guide (max-width: 760px) {
+  .guide-shots {
+    grid-template-columns: minmax(0, 460px);
+    gap: 10px;
+  }
+  .guide-shots figure {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+  }
+  .guide-shots figcaption {
+    margin: 0;
+  }
+}
+.guide-table {
+  margin-top: 26px;
+}
+.guide-tr {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0 20px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 22px;
+}
+.guide-table.three .guide-tr {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr);
+}
+.guide-tr.head {
+  padding: 0 0 6px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+.guide-tr .was {
+  color: var(--muted);
+}
+.guide-tr .now {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.guide-label {
+  display: none;
+}
+.guide-case {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.guide-case::after {
+  content: '';
+  position: absolute;
+  inset: -5px -4px;
+}
+.guide-case:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+}
+.guide-proof,
+.guide-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+.guide-next {
+  gap: 10px;
+  margin-top: 28px;
+}
+
+/* ---- for you ---- */
+.guide-part {
+  padding: 20px 14px 20px 24px;
+}
+.guide-you .guide-part:first-child {
+  padding-top: 30px;
+}
+.guide-part + .guide-part {
+  background: linear-gradient(var(--line), var(--line)) 24px 0 / calc(100% - 38px) 1px no-repeat;
+}
+.guide-part h3,
+.guide-check h3 {
+  margin: 0 0 10px;
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: 22px;
+}
+.guide-part p,
+.guide-check p {
+  margin: 0;
+}
+.guide-part .count {
+  margin-left: 4px;
+  font-size: var(--size-caption);
+}
+.guide-why {
+  display: block;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+.guide-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 18px;
+  align-items: start;
+  line-height: 22px;
+}
+.guide-choice + .guide-choice {
+  margin-top: 16px;
+}
+.guide-words > .guide-why {
+  margin-top: 1px;
+}
+.guide-answer {
+  justify-self: start;
+  margin-top: 1px;
+}
+.guide-text {
+  grid-column: 1 / -1;
+  width: 100%;
+  font-size: var(--size-small);
+}
+.guide-facts {
+  display: grid;
+  gap: 8px;
+  line-height: 22px;
+}
+.guide-facts > li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 9px;
+}
+.guide-facts .icon,
+.guide-reminder .icon {
+  margin-top: 3px;
+}
+.guide-reminder {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  margin: 12px 0 0;
+  line-height: calc(var(--size-small) + 6px);
+}
+.guide-reminder .icon {
+  margin-top: 1px;
+}
+
+/* ---- a step ---- */
+.guide-says {
+  margin: 10px 0 0;
+  line-height: 24px;
+  text-wrap: pretty;
+}
+.guide-path {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+  margin-top: 24px;
+}
+.guide-path > li {
+  position: relative;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: var(--size-small);
+  line-height: 20px;
+}
+.guide-path > li.guide-symbol {
+  font-family: var(--mono);
+}
+.guide-path > li + li::before {
+  content: '';
+  position: absolute;
+  top: -20px;
+  left: 19px;
+  width: 1.5px;
+  height: 14px;
+  background: var(--faint);
+}
+.guide-path > li + li::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 16px;
+  width: 6px;
+  height: 6px;
+  border: solid var(--faint);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.guide-check {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.guide-check h3 {
+  margin-bottom: 4px;
+}
+.guide-check .guide-text {
+  margin-top: 12px;
+}
+.guide-check .guide-next {
+  margin-top: 18px;
+}
+.guide-code .file-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--strip);
+}
+.guide-code .file-scroll {
+  background: var(--ground, var(--page));
+}
+.guide-code .file-code {
+  padding: 6px 0 18px;
+}
+.guide-code .file-code:last-child {
+  padding-bottom: 40px;
+}
+.guide-code .file-path {
+  margin: 0;
+}
+.guide-code .file-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guide-gap {
+  cursor: default;
+}
+.guide-here {
+  outline: 2px solid var(--accent-mark);
+  outline-offset: -2px;
+}
+
+/* ---- the rest ---- */
+.guide-groups {
+  margin-top: 20px;
+}
+.guide-group {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) 4.5em minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  line-height: 22px;
+  text-align: left;
+}
+.guide-group:hover {
+  background: var(--hover);
+}
+.guide-group[aria-current] {
+  --muted: var(--muted-on);
+  background: var(--selected);
+}
+.guide-count {
+  text-align: right;
+}
+.guide-bar {
+  height: 8px;
+}
+.guide-bar > i {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--muted);
+}
+.guide-files {
+  margin: 0 -10px;
+}
+.guide-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--height-tab);
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-small);
+  line-height: 22px;
+  text-align: left;
+}
+.guide-file:hover {
+  background: var(--hover);
+}
+.guide-folder {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Graph: a picture of today's ---- */
+.guide-graph {
+  position: relative;
+}
+.guide-graph > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+.guide-note {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: var(--size-small);
+}
+
+/* ---- narrow: the steps are away, one thing under the other ---- */
+.guide-show {
+  display: none;
+}
+.guide-shell.side-toggled {
+  --sidenav-width: 0px;
+}
+.guide-shell.side-toggled .sidenav {
+  display: none;
+}
+.guide-shell.side-toggled .guide-show {
+  display: inline-flex;
+}
+@media (max-width: 1240px) {
+  .guide-shell {
+    --sidenav-open: 264px;
+  }
+  .guide-read {
+    padding: 26px 20px 36px 24px;
+  }
+  .guide-part {
+    padding-inline: 18px 8px;
+  }
+  .guide-choice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-part + .guide-part {
+    background-position: 18px 0;
+    background-size: calc(100% - 28px) 1px;
+  }
+}
+@media (max-width: 1040px) {
+  .guide-shell {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template-areas: 'main';
+  }
+  .guide-shell .sidenav {
+    display: none;
+  }
+  .guide-shell .guide-show {
+    display: inline-flex;
+  }
+  .guide-shell.side-toggled .sidenav {
+    display: flex;
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(320px, 86vw);
+    background: var(--side-ground);
+    box-shadow: 14px 0 30px -14px var(--side-shade);
+  }
+}
+@media (max-width: 820px) {
+  .guide-panes {
+    flex-direction: column;
+    overflow: hidden auto;
+    background: var(--page);
+  }
+  .guide-panes > .pane {
+    background: none;
+  }
+  .guide-panes > :is(.guide-main, .guide-you, .guide-step, .guide-code) {
+    flex: none;
+    overflow: visible;
+  }
+  .guide-you .guide-part {
+    max-width: none;
+  }
+  .guide-panes > :is(.guide-main, .guide-you, .guide-step, .guide-code) + .pane {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .guide-panes :is(.guide-scroll, .guide-code .file-scroll) {
+    overflow: visible;
+  }
+  .guide-read {
+    max-width: none;
+    padding: 22px 16px 26px;
+  }
+  .guide-you .guide-part,
+  .guide-you .guide-part:first-child {
+    padding: 18px 16px;
+  }
+  .guide-part + .guide-part {
+    background-position: 16px 0;
+    background-size: calc(100% - 32px) 1px;
+  }
+  .guide-path {
+    grid-auto-flow: row;
+  }
+  .guide-code .file-head {
+    top: -1px;
+  }
+  .guide-row,
+  .guide-file,
+  .guide-group {
+    min-height: 44px;
+  }
+  .guide-row {
+    align-items: center;
+  }
+  .guide-shell :is(.button, .guide-answer, .guide-answer .scope) {
+    min-height: 36px;
+  }
+}
+@media (max-width: 560px) {
+  .guide-table.three .guide-tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2px 16px;
+  }
+  .guide-table.three .guide-tr.head {
+    display: none;
+  }
+  .guide-table.three .guide-tr > :first-child {
+    grid-column: 1 / -1;
+  }
+  .guide-label {
+    display: block;
+    color: var(--muted);
+    font-size: var(--size-caption);
+    font-style: normal;
+    font-weight: 400;
+    line-height: 18px;
+  }
+  .guide-group {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .guide-bar {
+    grid-column: 1 / -1;
+  }
+  .file-code .row {
+    grid-template-columns: calc(var(--digits, 4) * 1ch + 10px) 16px minmax(0, 1fr);
+  }
+  .file-code .ln:first-child {
+    display: none;
+  }
+  .file-code .ln {
+    padding-right: 6px;
+  }
+  .file-code > .fold > span {
+    margin-left: calc(var(--digits, 4) * 1ch + 26px);
+  }
+  .guide-folder {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .guide-shell .steps-track {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-shell * {
+    animation: none;
+    transition: none;
+  }
+}
