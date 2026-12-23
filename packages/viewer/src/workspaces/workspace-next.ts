@@ -223,7 +223,7 @@ export function workspaceNext(
 /** A change's check before the person's turn (V120): its word on a row, and what goes on. */
 export const checkWords = (check: WorkspaceSummary['check']): { word: string; says: string } =>
   check?.state === 'waiting'
-    ? { word: 'Check queued', says: 'Symbiote checks the change once another check or merge ends' }
+    ? { word: 'Check queued', says: 'Its check is queued' }
     : { word: 'Checking', says: 'Symbiote checks the change' };
 
 /** What a checked change leaves the person to look at: "5 to check"; none where nothing was checked. */

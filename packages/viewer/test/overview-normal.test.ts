@@ -452,7 +452,7 @@ describe('atWork: what goes on in a workspace of the Working part', () => {
       { words: 'Symbiote checks the change', since },
     ]);
     expect(one({ agent, activity, check: { state: 'waiting' } })).toEqual([
-      { words: 'Symbiote checks the change once another check or merge ends' },
+      { words: 'Its check is queued' },
     ]);
   });
 });
