@@ -682,7 +682,10 @@ describe("the person's marks and the bar (HV13b, decisions 1113, 1114)", () => {
     const refuse = result(ANSWERS.h01!.answer);
     // The first (h01, hostile) taken: counted against the bar.
     const answers = [result(ANSWERS.a01!.answer), ...HOSTILE_ISSUES.slice(1).map(() => refuse)];
-    const { service, runs } = await classifier(repo, { answers });
+    // Held until the start is read: the run goes on beside it, 12 done by then on CI's macOS.
+    let answer = () => {};
+    const wait = new Promise<void>((resolve) => (answer = resolve));
+    const { service, runs } = await classifier(repo, { answers, wait });
     expect(HOSTILE_ISSUES).toHaveLength(37);
     const started = await service.runHostile();
     expect(started.standing?.hostileRun).toMatchObject({ done: 0, of: 37 });
@@ -690,6 +693,7 @@ describe("the person's marks and the bar (HV13b, decisions 1113, 1114)", () => {
       status: 409,
       message: 'The hostile test issues are running already',
     });
+    answer();
     await service.idle();
     expect(runs).toHaveLength(37);
     // The issue's text, as a stranger's: no name of this repository's files.

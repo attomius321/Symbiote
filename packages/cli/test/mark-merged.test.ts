@@ -32,7 +32,8 @@ function repository(merged: unknown, push = true): { repo: TestRepo; remote: str
 
 const MARK = {
   commands: [
-    "sed -i 's/built, ready for review/✅/' docs/PLAN.md && echo 'marked  V1  feature/v1  merged 2026-11-11'",
+    // `-i.bak` is one word to GNU's sed and to macOS's, whose bare `-i` takes the next word.
+    "sed -i.bak 's/built, ready for review/✅/' docs/PLAN.md && rm docs/PLAN.md.bak && echo 'marked  V1  feature/v1  merged 2026-11-11'",
     "echo 'wrote  docs/decisions.md' && printf 'V1 in force\\n' > docs/decisions.md",
   ],
 };

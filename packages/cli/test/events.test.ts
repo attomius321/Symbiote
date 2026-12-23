@@ -647,6 +647,27 @@ describe('changes from outside (V94c, decisions 904–906)', () => {
     page.close();
   });
 
+  it('names files only in `touched`: a folder made under the records is not one', async () => {
+    const t = await outside(finished, { live: 60_000 });
+    mkdirSync(join(t.records, 'activity'));
+    const page = await listen(t.url);
+    await page.next('state');
+    await wait(50);
+    mkdirSync(join(t.records, 'activity', 'feature'));
+    await wait(50);
+    appendFileSync(join(t.records, 'activity', 'feature', 'x.jsonl'), '{}\n');
+    const paths = new Set<string>();
+    for (let i = 0; i < 50 && !paths.has('activity/feature/x.jsonl'); i++) {
+      await wait(20);
+      for (const e of page.events) {
+        if (e.name === 'touched')
+          for (const p of (e.data as { paths: string[] }).paths) paths.add(p);
+      }
+    }
+    expect([...paths]).toEqual(['activity/feature/x.jsonl']);
+    page.close();
+  });
+
   it("takes a hook's ping: a thread's read with Claude Code's list, a tool's without it", async () => {
     const t = await outside(finished, { live: 60_000 });
     const page = await listen(t.url);
