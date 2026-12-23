@@ -266,7 +266,9 @@ function End({
       <p>
         {given.length > 0
           ? `${said.join(', ')}.`
-          : 'A test fails for everything Symbiote broke in this change.'}
+          : result.lines.held > 0
+            ? 'A test fails for everything Symbiote broke in this change.'
+            : 'Symbiote found nothing to break in this change.'}
       </p>
     </Nothing>
   );

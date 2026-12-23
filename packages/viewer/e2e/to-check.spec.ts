@@ -232,6 +232,15 @@ test('says where nothing is left to look at', async ({ page }) => {
   );
 });
 
+test('says of a change of words alone that nothing in it can break', async ({ page }) => {
+  const words = { places: [], expectations: [], tests: [], lines: { check: 0, held: 0, quiet: 4 } };
+  symbiote.keep(done(words)(symbiote.base, symbiote.head));
+  await page.goto(review());
+  await expect(page.getByRole('heading', { name: 'Nothing to Check' })).toBeVisible();
+  await expect(shown(page)).toContainText('Symbiote found nothing to break in this change.');
+  await expect(shown(page)).not.toContainText('A test fails');
+});
+
 test('shows a check that goes on, one that failed, and starts one', async ({ page }) => {
   const now = new Date(Date.now() - 65_000).toISOString();
   let answer: object = { state: 'idle' };

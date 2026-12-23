@@ -84,7 +84,7 @@ describe('toCheck (V120)', () => {
     expect(result.expectations).toEqual([]);
     expect(result.facts).toMatchObject({
       unit: { tests: 2, failed: [] },
-      unused: [{ code: 'label' }],
+      unused: [],
     });
     expect(result.facts.browser).toBeUndefined();
     expect(result.facts.types).toBeUndefined();

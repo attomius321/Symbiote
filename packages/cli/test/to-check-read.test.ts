@@ -49,7 +49,7 @@ export function clean(path: string) {
         'src/look.css': `.a { color: blue; }\n.b { color: red; }\n`,
         'src/data.json': '{\n}\n',
         'src/types.d.ts': 'declare const x: number;\n',
-        'vite.config.ts': 'export default {};\n',
+        'vite.config.ts': `import './src/new';\n`,
         'fixtures/x.ts': 'export const x = 1;\n',
         'test/moved.test.ts': BEFORE['test/moved.test.ts']
           .replace("'../src/moved'", "'../src/away'")
