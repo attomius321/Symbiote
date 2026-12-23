@@ -42,12 +42,27 @@ const result = (more: Partial<ToCheckResult> = {}): ToCheckResult => ({
 });
 
 describe('toCheckText (V120)', () => {
-  it('names the first few of many failing tests', () => {
-    const failed = Array.from({ length: 14 }, (_, i) => ({ name: `t${i}`, path: 'a.ts', line: 1 }));
-    const facts = { ...result().facts, unit: { tests: 735, failed } };
-    expect(toCheckText(result({ facts }))).toContain(
-      '- 14 of 735 unit tests fail: t0 (a.ts:1), t1 (a.ts:1), t2 (a.ts:1), and 11 more\n',
+  it('names the first few of many tests that say the same', () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ name: `t${i}`, path: 'a.ts', line: 1 }));
+    const three = 't0 (a.ts:1), t1 (a.ts:1), t2 (a.ts:1)';
+    const text = toCheckText(
+      result({
+        facts: {
+          ...result().facts,
+          unit: { tests: 735, failed: many(14) },
+          removed: many(5),
+          off: many(3),
+        },
+        tests: many(12).map((t) => ({ ...t, failsOnOld: false })),
+      }),
     );
+    expect(text.split('\n').filter((line) => line.startsWith('- '))).toEqual([
+      `- 14 of 735 unit tests fail: ${three}, and 11 more`,
+      `- 12 new tests pass on the old code too: ${three}, and 9 more`,
+      `- 5 older tests are gone: ${three}, and 2 more`,
+      `- 3 older tests are switched off: ${three}`,
+    ]);
   });
 
   it('has a line for each place, file by file, with what was broken and how many tests ran', () => {

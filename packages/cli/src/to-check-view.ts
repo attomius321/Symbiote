@@ -60,12 +60,12 @@ export function repositoryChecks(
     return null;
   };
 
-  /** What git says of a pair never changes. */
+  /** What git says of a pair never changes; what the project leaves out may. */
   const pairs = new Map<string, Promise<string | null>>();
   const unable = async (pair: Pair): Promise<string | null> => {
     const missing = await machine();
     if (missing !== null) return missing;
-    const key = pairKey(pair);
+    const key = [pairKey(pair), ...readReviewConfig(repo.root).skip].join('\n');
     let why = pairs.get(key);
     if (!why) {
       why = whyNotChecked(repo, pair.base, pair.head);

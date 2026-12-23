@@ -73,9 +73,9 @@ function facts({ facts, tests }: ToCheckResult): string[] {
     ...(types && !types.ok
       ? [`The types do not fit (${types.command}):${under(types.output ?? '')}`]
       : []),
-    ...old.map((t) => `This new test passes on the old code too: ${testAt(t)}`),
-    ...facts.removed.map((t) => `An older test is gone: ${testAt(t)}`),
-    ...facts.off.map((t) => `An older test is switched off: ${testAt(t)}`),
+    ...named(old, 'This new test passes on the old code too', 'new tests pass on the old code too'),
+    ...named(facts.removed, 'An older test is gone', 'older tests are gone'),
+    ...named(facts.off, 'An older test is switched off', 'older tests are switched off'),
     ...facts.copies.map((c) => `A copy of ${codeAt(c.of)}: ${codeAt(c)}`),
     ...facts.unused.map((u) => `Nothing uses ${codeAt(u)}`),
     ...facts.cycles.map((files) => `These files import each other now: ${files.join(', ')}`),
@@ -105,16 +105,27 @@ function facts({ facts, tests }: ToCheckResult): string[] {
   ];
 }
 
-/** How many failing tests are named: the project's own run has them all. */
+/** How many tests of a kind are named: the page and `--json` have them all. */
 const NAMED = 3;
 
-function failing(kind: string, { tests, failed }: TestRun): string[] {
-  if (failed.length === 0) return [];
-  const count = `${failed.length} of ${plural(tests, `${kind} test`)}`;
-  const names = failed.slice(0, NAMED).map(testAt);
-  if (failed.length > NAMED) names.push(`and ${failed.length - NAMED} more`);
-  return [`${count} ${failed.length === 1 ? 'fails' : 'fail'}: ${names.join(', ')}`];
+function names(tests: readonly TestPlace[]): string {
+  const first = tests.slice(0, NAMED).map(testAt);
+  if (tests.length > NAMED) first.push(`and ${tests.length - NAMED} more`);
+  return first.join(', ');
 }
+
+/** Tests of which one thing is said, in a line: `one` of a single one, `many` behind their count. */
+const named = (tests: readonly TestPlace[], one: string, many: string): string[] =>
+  tests.length === 0
+    ? []
+    : [`${tests.length === 1 ? one : `${tests.length} ${many}`}: ${names(tests)}`];
+
+const failing = (kind: string, { tests, failed }: TestRun): string[] =>
+  named(
+    failed,
+    `1 of ${plural(tests, `${kind} test`)} fails`,
+    `of ${plural(tests, `${kind} test`)} fail`,
+  );
 
 /** What the browser tests could not say. */
 function untried({ lacking = 0, why }: Partial<BrowserRun> = {}): string[] {

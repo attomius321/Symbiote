@@ -50,7 +50,7 @@ interface Report {
 }
 
 /** What Playwright says of a browser that is not on this machine. */
-const NOT_INSTALLED = /Executable doesn't exist at/;
+const NOT_INSTALLED = /Executable doesn't exist at|distribution '[^']+' is not found at/;
 
 /** The tests of the report in `file`, their paths in `copy`; undefined when none was written. */
 export function readReport(

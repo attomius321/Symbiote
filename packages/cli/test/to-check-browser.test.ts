@@ -149,6 +149,35 @@ describe('playwrightConfig', () => {
     expect(await read(true)).toEqual([true, true]);
     rmSync(folder, { recursive: true });
   });
+
+  it('starts the app’s server every time, and builds the app once', async () => {
+    const folder = tempDir();
+    const command = async (own: string, built: boolean) => {
+      vi.stubEnv('SYMBIOTE_BREAK_BUILT', built ? '1' : undefined);
+      const name = `own-${Math.random()}.mjs`;
+      writeFileSync(
+        join(folder, name),
+        `export default ${JSON.stringify({ webServer: { command: own } })};`,
+      );
+      const path = join(folder, `planted-${name}`);
+      writeFileSync(path, playwrightConfig(name));
+      const { default: config } = (await import(pathToFileURL(path).href)) as {
+        default: { webServer: { command: string } };
+      };
+      vi.unstubAllEnvs();
+      return config.webServer.command;
+    };
+    const both = 'npm run build && vite build --config e2e && vite preview';
+    expect(await command(both, false)).toBe(both);
+    expect(await command(both, true)).toBe('vite preview');
+    // Where the server is what was built, it is no build.
+    expect(await command('npm run migrate && node build/index.js', true)).toBe(
+      'npm run migrate && node build/index.js',
+    );
+    expect(await command('npm run build && node build', true)).toBe('node build');
+    expect(await command('npm run build-and-serve', true)).toBe('npm run build-and-serve');
+    rmSync(folder, { recursive: true });
+  });
 });
 
 describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {

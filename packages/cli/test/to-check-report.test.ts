@@ -30,6 +30,14 @@ describe('readReport (V120)', () => {
               errors: [{ message: 'Test timeout of 30000ms exceeded.' }, { location: at(12) }],
             }),
             spec('stops', 20, 'unexpected', { errors: [{ message: 'The worker is gone.' }] }),
+            spec('prints', 40, 'unexpected', {
+              errors: [
+                {
+                  message:
+                    "Error: Chromium distribution 'chrome' is not found at /opt/chrome\nRun…",
+                },
+              ],
+            }),
             spec('sees', 30, 'unexpected', {
               errors: [
                 {
@@ -48,8 +56,9 @@ describe('readReport (V120)', () => {
       ['closes', 'app/e2e/cart.spec.ts', 9, 'failed', 'app/e2e/cart.spec.ts:12'],
       ['stops', 'app/e2e/cart.spec.ts', 20, 'failed', undefined],
       // No fault of the project's: its browser is not on this machine.
+      ['prints', 'app/e2e/cart.spec.ts', 40, 'skipped', undefined],
       ['sees', 'app/e2e/cart.spec.ts', 30, 'skipped', undefined],
     ]);
-    expect(tests.filter((t) => t.lacking).map((t) => t.name)).toEqual(['sees']);
+    expect(tests.filter((t) => t.lacking).map((t) => t.name)).toEqual(['prints', 'sees']);
   });
 });

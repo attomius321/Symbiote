@@ -135,8 +135,8 @@ export const CONFIG_NAME = '.symbiote-break.playwright.config.ts';
 
 /**
  * The project's Playwright configuration, for one run of Symbiote's: the break in the browser's name,
- * a report to read, no second tries. A server's command does not build again what is built, and what
- * listens on its port already is not the app that is broken.
+ * a report to read, no second tries. A server's command does not build again what is built; its last
+ * part is the server, whatever it is called. What listens on its port already is not the broken app.
  */
 export const playwrightConfig = (config: string): string => `import * as own from './${config}';
 const found = own.default?.default ?? own.default ?? own;
@@ -149,8 +149,9 @@ const chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like 
 const use = (of) => ({ ...of, userAgent: (of?.userAgent ?? found.use?.userAgent ?? chrome) + said, trace: 'off', screenshot: 'off', video: 'off' });
 const other = ({ use: of }) => /firefox|webkit/.test(of?.browserName ?? of?.defaultBrowserType ?? found.use?.browserName ?? '');
 const served = (server) => {
-  const parts = String(server.command).split('&&').filter((part) => !/\\bbuild\\b/.test(part));
-  const command = env.SYMBIOTE_BREAK_BUILT && parts.length > 0 ? parts.join('&&').trim() : server.command;
+  const parts = String(server.command).split('&&');
+  const starts = parts.filter((part, i) => i === parts.length - 1 || !/\\bbuild\\b/.test(part));
+  const command = env.SYMBIOTE_BREAK_BUILT ? starts.join('&&').trim() : server.command;
   return { ...server, command, reuseExistingServer: false };
 };
 export default {
