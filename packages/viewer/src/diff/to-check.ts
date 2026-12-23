@@ -1,0 +1,254 @@
+// To Check (V120): what of a change's check the person looks at, one item at a time, and their
+// answers. An answer is a mark of the review, `place:<id>` (decision 1305): right while the code
+// round the place is the same; a test asked for, or a comment sent, for this version only. Pure:
+// `test/to-check.test.ts`.
+import type { CheckPlace, ReviewFile, TestPlace, ToCheckResult } from '@symbiote/core';
+import { plural } from '../ui/plural.js';
+import type { Anchor, Draft } from './comments.js';
+import type { DiffRow } from './detail.js';
+import { PLACE_MARK, type Marks } from './review.js';
+
+export type CheckAnswer =
+  /** The person read it: it is right. */
+  | 'right'
+  /** The agent adds a test there. */
+  | 'test'
+  /** A comment of theirs is on it. */
+  | 'said';
+
+export type CheckItem =
+  | { kind: 'place'; key: string; place: CheckPlace }
+  /** What older tests expect now that they did not before. */
+  | { kind: 'older'; key: 'older' }
+  /** The change's new tests: to read, no answer asked. */
+  | { kind: 'new'; key: 'new' };
+
+/** The page behind the last item: nothing is left. */
+export const CHECK_END = 'end';
+
+/** More places than one reads in one go (decision 1306): the list names files. */
+export const MANY_PLACES = 15;
+
+export function checkItems({ places, expectations, tests }: ToCheckResult): CheckItem[] {
+  return [
+    ...places.map((place) => ({
+      kind: 'place' as const,
+      key: `${PLACE_MARK}${place.id}`,
+      place,
+    })),
+    ...(expectations.length > 0 ? [{ kind: 'older' as const, key: 'older' as const }] : []),
+    ...(tests.length > 0 ? [{ kind: 'new' as const, key: 'new' as const }] : []),
+  ];
+}
+
+export const itemAt = (items: readonly CheckItem[], key: string): CheckItem | undefined =>
+  items.find((item) => item.key === key);
+
+type Answers = ReadonlyMap<string, CheckAnswer>;
+
+/** The items that wait for the person's answer. */
+export const waiting = (items: readonly CheckItem[], answers: Answers): CheckItem[] =>
+  items.filter((item) => item.kind !== 'new' && !answers.has(item.key));
+
+/** The next that waits: after the one just answered, else from the top; the end when none does. */
+export function nextToCheck(
+  items: readonly CheckItem[],
+  answers: Answers,
+  after: string | null,
+): string {
+  const left = waiting(items, answers);
+  const at = items.findIndex((item) => item.key === after);
+  return (left.find((item) => items.indexOf(item) > at) ?? left[0])?.key ?? CHECK_END;
+}
+
+/** The item `by` steps away, answered or not; null when there is none that way. */
+export function stepItem(items: readonly CheckItem[], at: string, by: 1 | -1): string | null {
+  if (at === CHECK_END) return by === -1 ? (items.at(-1)?.key ?? null) : null;
+  return items[items.findIndex((item) => item.key === at) + by]?.key ?? null;
+}
+
+/* ---- the answers ---- */
+
+/** What older tests expect has one answer: under a name that is no place's id. */
+const markKey = (key: string) => (key === 'older' ? `${PLACE_MARK}older` : key);
+
+/** The mark that says `answer` of an item, as it holds for this check. */
+function markOf(result: ToCheckResult, key: string, answer: CheckAnswer): string {
+  if (answer !== 'right') return `${answer}:${result.head}`;
+  const place = result.places.find(({ id }) => `${PLACE_MARK}${id}` === key);
+  return `right:${place?.hash ?? textHash(JSON.stringify(result.expectations.map((e) => [e.gone, e.parts])))}`;
+}
+
+const ANSWERS: readonly CheckAnswer[] = ['right', 'test', 'said'];
+
+/** Each item's answer: its mark's, else a comment's on it. */
+export function answersOf(
+  result: ToCheckResult,
+  marks: Marks,
+  drafts: readonly Draft[],
+): Map<string, CheckAnswer> {
+  const answers = new Map<string, CheckAnswer>();
+  for (const item of checkItems(result)) {
+    if (item.kind === 'new') continue;
+    const mark = marks[markKey(item.key)];
+    const marked = ANSWERS.find((answer) => markOf(result, item.key, answer) === mark);
+    const said = commentsOn(item, result, drafts).length > 0 ? 'said' : undefined;
+    const answer = marked ?? said;
+    if (answer) answers.set(item.key, answer);
+  }
+  return answers;
+}
+
+/** The marks with `answer` to an item, or without it when it was that already. */
+export function toggleAnswer(
+  result: ToCheckResult,
+  marks: Marks,
+  key: string,
+  answer: CheckAnswer,
+): Marks {
+  if (marks[markKey(key)] !== markOf(result, key, answer))
+    return withAnswers(result, marks, [key], answer);
+  const next: Record<string, string> = { ...marks };
+  delete next[markKey(key)];
+  return next;
+}
+
+/** The marks with one answer to each of the items. */
+export const withAnswers = (
+  result: ToCheckResult,
+  marks: Marks,
+  keys: readonly string[],
+  answer: CheckAnswer,
+): Marks => ({
+  ...marks,
+  ...Object.fromEntries(keys.map((key) => [markKey(key), markOf(result, key, answer)])),
+});
+
+/** The marks once the review is sent: its comments are drafts no more, what they are on stays
+ * answered. */
+export function sentMarks(result: ToCheckResult, marks: Marks, drafts: readonly Draft[]): Marks {
+  const said = [...answersOf(result, marks, drafts)].filter(([, answer]) => answer === 'said');
+  const keys = said.map(([key]) => key);
+  return keys.length === 0 ? marks : withAnswers(result, marks, keys, 'said');
+}
+
+/** A short hash of a text (FNV-1a): only ever compared with one made the same way. */
+function textHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return (hash >>> 0).toString(16);
+}
+
+/* ---- the comments ---- */
+
+/** The person's comments on an item: on a place's lines, on a test that expects something else. */
+export function commentsOn(
+  item: CheckItem,
+  { expectations }: ToCheckResult,
+  drafts: readonly Draft[],
+): Draft[] {
+  if (item.kind === 'new') return [];
+  const isOn = ({ path, line }: Anchor) =>
+    item.kind === 'place'
+      ? path === item.place.path && line >= item.place.from && line <= item.place.to
+      : expectations.some((e) => e.tests.some((t) => t.path === path && t.line === line));
+  return drafts.filter(({ anchor }) => anchor?.side === 'head' && isOn(anchor));
+}
+
+/** Where a comment on an item goes: the first line broken, the first test that expects otherwise. */
+export function commentAnchor(
+  item: CheckItem,
+  { expectations }: ToCheckResult,
+  files: readonly ReviewFile[],
+): Anchor | null {
+  const at: Pick<TestPlace, 'path' | 'line'> | undefined =
+    item.kind === 'place'
+      ? { path: item.place.path, line: item.place.marks[0]?.line ?? item.place.from }
+      : item.kind === 'older'
+        ? expectations[0]?.tests[0]
+        : undefined;
+  if (!at) return null;
+  const before = files.find((file) => file.path === at.path)?.previousPath;
+  return { side: 'head', path: at.path, otherPath: before ?? at.path, line: at.line };
+}
+
+/* ---- a place, in words and in code ---- */
+
+const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+/** Its lines, for a list: "15", "12–15". */
+export const linesOf = ({ from, to }: CheckPlace): string =>
+  from === to ? String(from) : `${from}–${to}`;
+
+/** What it is, and where: code outside a function has its file's name. */
+export function itemPlace(place: CheckPlace): { name: string; where: string } {
+  const { path, name, from, to, file, lines } = place;
+  const at = file
+    ? plural(lines, 'changed line')
+    : from === to
+      ? `line ${from}`
+      : `lines ${from} to ${to}`;
+  return name === undefined
+    ? { name: fileName(path), where: at }
+    : { name, where: `${fileName(path)}, ${at}` };
+}
+
+/** What Symbiote did at a place, and what came of it. */
+export function heading({ tries, file }: CheckPlace, { facts }: ToCheckResult): string {
+  if (file) return 'No test runs this file.';
+  if (tries.some((t) => t.tests > 0))
+    return 'Symbiote broke the marked code on purpose. No test failed.';
+  // One that fails with nothing broken cannot say anything of it, and may well run it.
+  const failing = facts.unit.failed.length + (facts.browser?.failed.length ?? 0) > 0;
+  return failing ? 'No test that passes runs the marked code.' : 'No test runs the marked code.';
+}
+
+/** The places file by file, in their order. */
+export function byFile(
+  places: readonly CheckPlace[],
+): { path: string; name: string; places: CheckPlace[] }[] {
+  return [...new Set(places.map((place) => place.path))].map((path) => ({
+    path,
+    name: fileName(path),
+    places: places.filter((place) => place.path === path),
+  }));
+}
+
+/** The changed lines at the places not answered yet; a line two places share is one line. */
+export const linesToCheck = ({ places, lines }: ToCheckResult, answers: Answers): number =>
+  Math.min(
+    lines.check,
+    places
+      .filter(({ id }) => !answers.has(`${PLACE_MARK}${id}`))
+      .reduce((sum, place) => sum + place.lines, 0),
+  );
+
+/** The rows of a file's diff between two of its lines, with what was taken out there. */
+export function rowsRound(
+  rows: readonly DiffRow[],
+  [from, to]: readonly [number, number],
+): DiffRow[] {
+  const inside = ({ head }: DiffRow) => head !== undefined && head >= from && head <= to;
+  let start = rows.findIndex(inside);
+  if (start < 0) return [];
+  // Git has what a line replaced over it.
+  if (rows[start]?.type === 'add') while (rows[start - 1]?.type === 'del') start--;
+  return rows.slice(start, rows.findLastIndex(inside) + 1);
+}
+
+/** The broken code of a file: by line, its columns from 0, each once. */
+export function marksOn(
+  places: readonly CheckPlace[],
+  path: string,
+): Map<number, [number, number][]> {
+  const found = new Map<number, [number, number][]>();
+  const marks = places.filter((place) => place.path === path).flatMap((place) => place.marks);
+  for (const { line, from, to } of marks.sort((a, b) => a.from - b.from)) {
+    const spans = found.get(line) ?? [];
+    const last = spans.at(-1);
+    if (last && from <= last[1]) last[1] = Math.max(last[1], to);
+    else spans.push([from, to]);
+    found.set(line, spans);
+  }
+  return found;
+}
