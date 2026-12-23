@@ -38,6 +38,9 @@ export interface ToCheckAnswer {
   step?: ToCheckStep;
   count?: { done: number; of: number };
   since?: string;
+  /** Once Symbiote gave the list to its agent (decision 1308): it is at it now, or it has other
+   * commits since, and this is no longer the last word. */
+  agent?: 'working' | 'moved';
   /** Once it is done. */
   result?: ToCheckResult;
 }
@@ -104,7 +107,9 @@ export interface CheckPlace {
   hash: string;
   /** A whole file that no test runs: `from` to `to` are its first and last changed line. */
   file?: true;
-  /** Why it needs no test, in the agent's words. */
+  /** Its agent was asked for a test here, and ended its turn since (decision 1308). */
+  asked?: true;
+  /** Why it needs none, in the agent's words. */
   reason?: string;
 }
 

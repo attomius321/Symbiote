@@ -108,15 +108,17 @@ export interface ThreadQuestion {
 }
 
 /**
+ * Which of Symbiote's senders typed a message into a workspace's agent (AR2, decision 741);
+ * `check`: the change's check, with what no test holds (V120, decision 1308).
+ */
+export type SentBy = 'hive' | 'nucleus' | 'merger' | 'verdict' | 'check';
+
+/**
  * Who sent a prompt (AR2, decision 741), as the thread's reader labels it: Symbiote's start
  * prompt, the person, one of Symbiote's senders (from the note it wrote before sending), a
  * background job's end (`<task-notification>`), or a subagent's hand-back (`<agent-message`).
  */
-export type PromptFrom =
-  'start' | 'person' | 'hive' | 'nucleus' | 'merger' | 'verdict' | 'task' | 'subagent';
-
-/** Which of Symbiote's senders typed a message into a workspace's agent (AR2, decision 741). */
-export type SentBy = 'hive' | 'nucleus' | 'merger' | 'verdict';
+export type PromptFrom = 'start' | 'person' | SentBy | 'task' | 'subagent';
 
 /**
  * One entry of a workspace's thread (V18c), as Symbiote's hooks recorded it from its agent's

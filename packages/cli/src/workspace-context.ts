@@ -238,7 +238,7 @@ export interface WorkspacesOptions {
    */
   hivePacing?: Pick<HivePacing, 'hold'>;
   /** The changes' checks (V120): told each workspace as it is read; without them, none. */
-  toCheck?: Pick<ToCheckService, 'seen'>;
+  toCheck?: Pick<ToCheckService, 'seen' | 'forget'>;
 }
 
 /** What `workspaces()`'s modules share: its options, where things are kept, its lookups. */

@@ -1706,6 +1706,7 @@ describe('workspaces', () => {
     const { claude, listed } = fakeClaude();
     const git = await openRepo(repo.root);
     const asked: SeenChange[] = [];
+    const forget = vi.fn(() => Promise.resolve());
     let holds = true;
     const s = workspaces(git, cache, {
       claude: () => Promise.resolve(claude),
@@ -1720,6 +1721,7 @@ describe('workspaces', () => {
           const check = holds ? { state: 'running' as const } : { state: 'done' as const, left: 3 };
           return Promise.resolve({ check, holds });
         },
+        forget,
       },
     });
     const { workspace } = await s.start({ brief: 'One', branch: 'feature/one', planFirst: false });
@@ -1744,6 +1746,9 @@ describe('workspaces', () => {
       agent: { state: 'ready' },
       check: { state: 'done', left: 3 },
     });
+    // Nobody waits for it once the workspace is cleaned up.
+    await s.clean({ branch: 'feature/one', unmerged: true });
+    expect(forget).toHaveBeenCalledWith('feature/one');
   });
 
   it('lists a workspace recorded before V25, its symbiote/features/ moved; with both, says so', async () => {

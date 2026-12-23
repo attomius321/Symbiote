@@ -48,6 +48,7 @@ import { Nothing, Reading } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
 import { browserStore } from './store.js';
 import { useLayout } from '../graph/useLayout.js';
+import { openReview } from '../workspaces/review-open.js';
 import { DiffLine, DiffName, OpenAndMore, PageSwitch, RequestState, Steps } from './DiffHead.js';
 import { CanvasCard, DropZone } from './CanvasCard.js';
 import { firstBroken, itemAt, marksOn } from './to-check.js';
@@ -464,6 +465,10 @@ export function App() {
   if (inView === undefined) return null;
   const ready = state.status === 'ready' ? state : undefined;
   const branchReview = ready?.branchReview ?? analyzing?.branchReview;
+  /** An open review stays on the commits it was opened with: this is of the branch as it is now. */
+  const openNew = () => {
+    if (branchReview) openReview(branchReview.branch).catch(() => window.location.reload());
+  };
   // The review to post or finish, on either page.
   const reviewProps =
     forge && ready
@@ -792,6 +797,7 @@ export function App() {
             onAskForAll={askForAll}
             onFinish={finish}
             onReadFiles={() => showPage('files')}
+            onOpenNew={openNew}
           />
         )}
         {(ready || analyzing) &&

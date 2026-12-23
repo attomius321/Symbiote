@@ -460,7 +460,7 @@ function isSent(value: unknown): value is SentNote & { kind: 'sent' } {
     v.kind === 'sent' &&
     typeof v.at === 'string' &&
     typeof v.digest === 'string' &&
-    ['hive', 'nucleus', 'merger', 'verdict'].includes(v.by as string)
+    ['hive', 'nucleus', 'merger', 'verdict', 'check'].includes(v.by as string)
   );
 }
 

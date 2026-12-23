@@ -4,6 +4,7 @@
 // words: the viewer writes them (V117c), so `hive-words.ts` stays the viewer's one runtime import
 // from core (decision 1147). Apart from Hive's `live.ts`: neither imports the other
 // (`packages/cli/test/live-modes.test.ts`).
+import type { PromptFrom } from './workspace-activity.js';
 
 /** A workspace's stations, in its loop's order (decision 1221). */
 export type NormalStation = 'plan' | 'work' | 'review' | 'merge';
@@ -81,8 +82,7 @@ export interface NormalWire {
  * Who started a turn (decision 1222): you, the brief, one of Symbiote's senders, a background
  * task's notification, or a subagent's hand-back (AR2's labels, decision 741).
  */
-export type NormalTurnBy =
-  'you' | 'start' | 'nucleus' | 'merger' | 'verdict' | 'hive' | 'task' | 'subagent';
+export type NormalTurnBy = 'you' | Exclude<PromptFrom, 'person'>;
 
 /**
  * An open workspace's agent in a turn (decision 1233): since its prompt, and who sent it. A turn

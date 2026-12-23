@@ -439,8 +439,8 @@ const CHECK_TESTS = [
   '- Add a test that fails when that code breaks. Break it once yourself to see the test fail, ' +
     'then put it back. A test that only repeats the code is worth nothing.',
   '- Take the code out, if the change does not need it.',
-  '- Leave it, and say why it needs no test, on a line of its own in your last message: ' +
-    '`<path>:<line>: <why>`.',
+  '- Leave it, and say why it needs no test, on a line of its own in your last message, with its ' +
+    'path and line as above: `<path>:<line>: <why>`.',
   '',
   'Commit, then end your turn: Symbiote breaks the same code again.',
 ].join('\n');

@@ -4,6 +4,7 @@
 import type { ToCheckAnswer, ToCheckResult, WorkspaceCheck } from '@symbiote/core';
 import type { Logger } from '@symbiote/log';
 import type { Pair } from './diffs.js';
+import type { AgentFirst } from './to-check-agent.js';
 import type { RunCheck } from './to-check-runner.js';
 import type { KeptAnswer, ToCheckStore } from './to-check-store.js';
 
@@ -37,13 +38,15 @@ export interface ToCheckService {
   seen(change: SeenChange): Promise<{ check: WorkspaceCheck; holds: boolean } | null>;
   /** A review opened: an agent's finished change nobody checked yet is checked now. */
   opened(branch: string, pair: Pair, read: () => Promise<OpenedChange | null>): Promise<void>;
-  /** Where a change's check is. */
-  answer(pair: Pair): Promise<ToCheckAnswer>;
+  /** Where a change's check is; of a branch, with what its agent said of the places (V120f). */
+  answer(pair: Pair, branch?: string): Promise<ToCheckAnswer>;
   /** The person's press: checked next, again if it was. */
   start(branch: string, pair: Pair): Promise<ToCheckAnswer>;
   stop(pair: Pair): Promise<ToCheckAnswer>;
   /** Whether an agent's change is checked by itself (`review.check`). */
   byItself(): boolean;
+  /** Its workspace is cleaned up: nobody waits for its check, and what its agent was asked goes. */
+  forget(branch: string): Promise<void>;
   /** Stops what runs; the next `symbiote view` takes it up. */
   close(): Promise<void>;
 }
@@ -59,8 +62,8 @@ export interface ToCheckServiceOptions {
   busy: () => Promise<boolean>;
   /** A check began, ended or was dropped. */
   onChange?: () => void;
-  /** A check that began by itself is done: before its card is let go. */
-  onDone?: (branch: string, result: ToCheckResult) => Promise<void>;
+  /** The agent before the person (V120f): a check that began by itself is done, its card not let go. */
+  agent?: AgentFirst;
   /** How long an agent is quiet before its change is checked: many go on at once. */
   quietMs?: number;
   /** How often a check that waits for the merger or Hive looks again. */
@@ -105,7 +108,7 @@ export function toCheckService({
   unable,
   busy,
   onChange,
-  onDone,
+  agent,
   quietMs = 10_000,
   everyMs = 3_000,
   log,
@@ -214,7 +217,11 @@ export function toCheckService({
       const { result } = kept;
       const ms = Date.now() - began;
       log?.info({ branch, pair: short(pair), ms, lines: result?.lines }, 'check done');
-      if (job.own && result) await onDone?.(branch, result);
+      if (job.own && result && !stop.signal.aborted) {
+        await agent?.checked(branch, result).catch((error: unknown) => {
+          log?.warn({ branch, err: error }, 'the agent was not asked for tests');
+        });
+      }
     } catch (error) {
       // Dropped, its record is gone already; closing, the next `symbiote view` takes it up.
       if (stop.signal.aborted) return;
@@ -229,14 +236,14 @@ export function toCheckService({
     }
   }
 
-  async function answer(pair: Pair): Promise<ToCheckAnswer> {
+  async function answer(pair: Pair, branch?: string): Promise<ToCheckAnswer> {
     const job = jobOf(pair);
     if (job) return answerOf(job);
     const { kept } = await keptOf(pair);
     if (kept) {
       const said = { ...kept };
       delete said.pid;
-      return said;
+      return branch === undefined || !agent ? said : agent.told(branch, said);
     }
     const why = await unable(pair);
     return why === null ? { state: 'idle' } : { state: 'off', why };
@@ -305,6 +312,12 @@ export function toCheckService({
     },
 
     byItself,
+
+    async forget(branch) {
+      const job = jobs.get(branch);
+      if (job) await drop(job);
+      await agent?.forget(branch);
+    },
 
     async close() {
       closing.abort();

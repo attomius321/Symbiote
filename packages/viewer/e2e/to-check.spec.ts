@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import type { Verdict } from '@symbiote/core';
+import type { ToCheckAnswer, Verdict } from '@symbiote/core';
 import { keepPageKey } from './page-key.js';
 import { finishPanel } from './review-page.js';
-import { serveCheckedBranch, type RunningChecked } from './symbiote.js';
-import { done, FILES, place, PLACES } from './to-check-data.js';
+import { commitOn, serveCheckedBranch, type RunningChecked } from './symbiote.js';
+import { CART, done, FILES, place, PLACES } from './to-check-data.js';
 
 // To Check (V120): the first page of a branch's review once Symbiote broke its change's code and
 // some of it went unnoticed.
@@ -273,4 +273,52 @@ test('shows a check that goes on, one that failed, and starts one', async ({ pag
   // Done, the page shows it: it was the one asked for.
   await page.getByRole('button', { name: 'Try Again' }).click();
   await expect(shown(page).getByRole('heading', { level: 2 })).toHaveText(PLACES[0]?.name ?? '');
+});
+
+/** The check's answer, changed on its way to the page: what an agent said of the places, or is at. */
+const answered = (page: Page, change: (answer: ToCheckAnswer) => void) =>
+  page.route('**/review/agent/api/check', async (route) => {
+    const response = await route.fetch();
+    const answer = (await response.json()) as ToCheckAnswer;
+    change(answer);
+    return route.fulfill({ response, json: answer });
+  });
+
+test('says at a place what the agent said of it, or that it said nothing', async ({ page }) => {
+  await answered(page, ({ result }) => {
+    const [first, second] = result?.places ?? [];
+    Object.assign(first ?? {}, { asked: true, reason: 'The limit is the bank’s, not ours.' });
+    Object.assign(second ?? {}, { asked: true });
+  });
+  await open(page);
+  const said = shown(page).locator('.check-reason');
+  await expect(said).toHaveText('The agent: The limit is the bank’s, not ours.');
+  await page.keyboard.press('j');
+  await expect(said).toHaveText('The agent was asked for a test here, and did not say why not.');
+  // Nobody asked it about this one.
+  await page.keyboard.press('j');
+  await expect(shown(page).getByRole('heading', { level: 2 })).toHaveText('label');
+  await expect(said).toHaveCount(0);
+});
+
+test('says while the agent has the list, and opens what it did since', async ({ page }) => {
+  let agent: ToCheckAnswer['agent'] = 'working';
+  await answered(page, (answer) => {
+    if (agent) answer.agent = agent;
+  });
+  await page.clock.install();
+  await open(page);
+  const line = shown(page).locator('.check-agent');
+  await expect(line).toHaveText('The agent has this list now. What it leaves comes back to you.');
+  // It ends its turn with a commit of its own; the page finds out by itself.
+  commitOn(symbiote.repo, 'agent', { 'src/cart.ts': `${CART}// Tested now.\n` });
+  agent = 'moved';
+  await page.clock.fastForward(11_000);
+  await expect(line).toHaveText('The agent has other commits since. Open Them');
+  agent = undefined;
+  await line.getByRole('button', { name: 'Open Them' }).click();
+  // The branch as it is now, which nobody checked yet: its files.
+  await expect(pages(page).getByRole('tab', { selected: true })).toHaveText('Files');
+  await page.locator('.files-list .changes-file', { hasText: 'cart.ts' }).first().click();
+  await expect(page.locator('.file-code')).toContainText('Tested now.');
 });

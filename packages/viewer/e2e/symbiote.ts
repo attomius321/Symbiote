@@ -378,6 +378,25 @@ say({ type: 'result', subtype: 'success', result, is_error: false, usage: { inpu
   };
 }
 
+/** A commit of `files` on a branch, `main` checked out before and after; its SHA. */
+export function commitOn(
+  repo: string,
+  branch: string,
+  files: Readonly<Record<string, string>>,
+  { minutes = 4, subject = 'Agent: one more' } = {},
+): string {
+  git(repo, 'checkout', '-q', branch);
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  }
+  git(repo, 'add', '-A');
+  commitAt(repo, minutes, '-m', subject);
+  const sha = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'checkout', '-q', 'main');
+  return sha;
+}
+
 /** The `agent` branch with a check of its change (V120). */
 export interface RunningChecked extends RunningAgent {
   /** The review's commits. */
@@ -398,15 +417,7 @@ export async function serveCheckedBranch(
 ): Promise<RunningChecked> {
   const running = await serveAgentBranch();
   const { repo, cache, shas } = running;
-  git(repo, 'checkout', '-q', 'agent');
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(repo, path)), { recursive: true });
-    writeFileSync(join(repo, path), text);
-  }
-  git(repo, 'add', '-A');
-  commitAt(repo, 3, '-m', 'Agent: add a cart');
-  const head = git(repo, 'rev-parse', 'HEAD');
-  git(repo, 'checkout', '-q', 'main');
+  const head = commitOn(repo, 'agent', files, { minutes: 3, subject: 'Agent: add a cart' });
   const [base = ''] = shas;
   const folder = join(cache, 'state', (await openRepo(repo)).id, 'to-check');
   const file = join(folder, `${base}..${head}.json`);

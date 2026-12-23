@@ -1,7 +1,14 @@
 import type { CheckPlace } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROMPTS } from '../src/prompt-text.js';
-import { askedList, askedTests, askText } from '../src/to-check-ask.js';
+import {
+  askedBefore,
+  askedList,
+  askedPlaces,
+  askedTests,
+  askText,
+  reasonsIn,
+} from '../src/to-check-ask.js';
 
 const place = (more: Partial<CheckPlace>): CheckPlace => ({
   id: 'p1',
@@ -87,5 +94,70 @@ Thanks.`);
     });
     expect(ours).toContain('- line 4, total:');
     expect(ours).not.toMatch(/\{\w+\}/);
+  });
+});
+
+describe('a place that was asked about (V120f, decisions 1308 and 1310)', () => {
+  const asked = askedPlaces([
+    place({}),
+    place({ id: 'p2', path: 'src/tax.ts', from: 9, tries: [] }),
+  ]);
+
+  it('is found again by its id, and where a test holds a part of it since', () => {
+    expect(askedBefore(place({ from: 40 }), asked)).toMatchObject({ id: 'p1', line: 4 });
+    const left = place({ id: 'p9', tries: [{ code: 'count(sum)', said: 'left out', tests: 5 }] });
+    expect(askedBefore(left, asked)).toMatchObject({ id: 'p1' });
+    // Another break in the function, or the same one in another: nobody was asked about it.
+    const other = [{ code: 'sum < 0', said: 'left out', tests: 1 }];
+    expect(askedBefore(place({ id: 'p9', tries: other }), asked)).toBeUndefined();
+    expect(askedBefore(place({ ...left, name: 'refund' }), asked)).toBeUndefined();
+    expect(askedBefore(place({ ...left, path: 'src/tax.ts' }), asked)).toBeUndefined();
+  });
+
+  it('knows a place that no test ran on by what was broken there, which its message leaves out', () => {
+    const [one] = askedPlaces([
+      place({ tries: [{ code: 'sum > 100', said: 'with >= for >', tests: 0 }] }),
+    ]);
+    expect(one).toMatchObject({ breaks: [], tried: ['`sum > 100` with >= for >'] });
+    const run = place({
+      id: 'p9',
+      tries: [{ code: 'sum > 100', said: 'with >= for >', tests: 3 }],
+    });
+    expect(askedBefore(run, one ? [one] : [])).toMatchObject({ id: 'p1' });
+    // A verdict's are kept as they were sent: with none of it, only the id tells.
+    expect(
+      askedBefore(run, [{ id: 'p1', path: 'src/cart.ts', line: 4, name: 'total', breaks: [] }]),
+    ).toBeUndefined();
+  });
+
+  it('has its reason in the agent’s last message, on a line that names it', () => {
+    const said = (text: string) => Object.fromEntries(reasonsIn(text, asked));
+    expect(said('Done.\n\nsrc/cart.ts:4: The limit is the bank’s, not ours.\n')).toEqual({
+      p1: 'The limit is the bank’s, not ours.',
+    });
+    // As agents write it: a list, code, a link, bold, a dash.
+    for (const line of [
+      '- `src/cart.ts:4`: Only words.',
+      '- `src/cart.ts:4: Only words.`',
+      '* **src/cart.ts:4** — Only words.',
+      '1. [src/cart.ts:4](src/cart.ts#L4): Only words.',
+      '`src/cart.ts:4-6`: Only words.',
+    ])
+      expect(said(`I added two tests.\n${line}\nThat is all.`), line).toEqual({
+        p1: 'Only words.',
+      });
+    expect(said('src/cart.ts:4: Only words.\nsrc/tax.ts:9: Read by nobody yet.')).toEqual({
+      p1: 'Only words.',
+      p2: 'Read by nobody yet.',
+    });
+  });
+
+  it('has none where the line is another’s, or says nothing', () => {
+    const said = (text: string) => reasonsIn(text, asked).size;
+    expect(said('src/cart.ts:5: Only words.')).toBe(0);
+    expect(said('src/cart.ts:44: Only words.')).toBe(0);
+    expect(said('lib/src/cart.ts:4: Only words.')).toBe(0);
+    expect(said('src/cart.ts:4:')).toBe(0);
+    expect(said('The test for src/cart.ts:4: it fails when the limit moves.')).toBe(0);
   });
 });

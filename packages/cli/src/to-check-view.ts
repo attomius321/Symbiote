@@ -6,7 +6,9 @@ import type { Logger } from '@symbiote/log';
 import { pairKey, type Pair } from './diffs.js';
 import { readHives } from './hive-record.js';
 import { mergeQueue } from './merge-queue.js';
-import { reviewPlace } from './reviews.js';
+import { readPrompts } from './prompts.js';
+import { readReview, reviewPath, reviewPlace } from './reviews.js';
+import { agentFirst } from './to-check-agent.js';
 import { findSandbox } from './to-check-box.js';
 import { whyNotChecked } from './to-check-read.js';
 import { checkRunner } from './to-check-runner.js';
@@ -17,6 +19,7 @@ import {
   type ToCheckSettingService,
 } from './to-check-setting.js';
 import { toCheckStore } from './to-check-store.js';
+import type { Workspaces } from './workspace-context.js';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -31,6 +34,7 @@ export function repositoryChecks(
     cwd,
     env,
     hive,
+    workspaces,
     log,
   }: {
     /** The CLI: node and its script. */
@@ -39,6 +43,8 @@ export function repositoryChecks(
     env: Env;
     /** Whether Hive mode is on. */
     hive: () => Promise<boolean>;
+    /** Made after the checks are, which they read: asked for when one is needed. */
+    workspaces: () => Pick<Workspaces, 'summaryOf' | 'thread' | 'reply'>;
     log: Logger;
   },
 ): { service: ToCheckService; setting: ToCheckSettingService } {
@@ -69,8 +75,20 @@ export function repositoryChecks(
     return why;
   };
 
+  const store = toCheckStore(stateDir);
   const service = toCheckService({
-    store: toCheckStore(stateDir),
+    store,
+    agent: agentFirst({
+      folder: join(store.folder, 'asked'),
+      on: () => readReviewConfig(repo.root).agentFirst,
+      prompt: () => readPrompts(repo.root).text['check.tests'],
+      workspaces,
+      async review(branch) {
+        const { dir, reviewer } = await reviewPlace(repo, cacheDir);
+        return readReview(reviewPath(dir, branch, reviewer));
+      },
+      log,
+    }),
     run: checkRunner({ command, cwd, env }),
     byItself: () => readReviewConfig(repo.root).check,
     unable,

@@ -58,6 +58,7 @@ import { nucleus, nucleusBridgeArgs } from './nucleus.js';
 import { scribe } from './scribe.js';
 import { skillsService } from './skills.js';
 import { readClaudeUsage, readCodexUsage, usageService } from './usage.js';
+import type { Workspaces } from './workspace-context.js';
 import { workspaces } from './workspaces.js';
 import { dueAnswer, hiveAnsweringService } from './issue-answering.js';
 import { issueWatchService, readWatchConfig } from './issue-watch.js';
@@ -233,9 +234,10 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     cwd: repo.root,
     env: ctx.env,
     hive: () => hive.on(),
+    workspaces: () => repoWorkspaces,
     log: log.log,
   });
-  const repoWorkspaces = workspaces(repo, cacheDir, {
+  const repoWorkspaces: Workspaces = workspaces(repo, cacheDir, {
     claude: claudeOf,
     codex: codexOf,
     env: ctx.env,

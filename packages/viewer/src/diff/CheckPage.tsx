@@ -2,7 +2,7 @@
 // a time with the person's answer; then what older tests expect now, and the new tests. Before that,
 // the check itself: how far it is, why it failed, or the button that starts it.
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
-import type { ToCheckResult } from '@symbiote/core';
+import type { ToCheckAnswer, ToCheckResult } from '@symbiote/core';
 import { DoneIcon } from '../ui/icons.js';
 import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { plural } from '../ui/plural.js';
@@ -35,6 +35,7 @@ export function CheckPage({
   onAskForAll,
   onFinish,
   onReadFiles,
+  onOpenNew,
 }: {
   check: CheckReview;
   reading: Omit<CodeReading, 'open'>;
@@ -47,6 +48,8 @@ export function CheckPage({
   onAskForAll: (() => void) | undefined;
   onFinish: (() => void) | undefined;
   onReadFiles: () => void;
+  /** Opens the review anew, of the branch as it is now. */
+  onOpenNew: () => void;
 }) {
   const { result, items, at } = check;
   const { open, note } = useOpenNote();
@@ -77,6 +80,7 @@ export function CheckPage({
         )}
       </Counts>
       <div className="check-scroll" ref={scroller}>
+        <AgentLine agent={check.answer?.agent} onOpenNew={onOpenNew} />
         {at === null ? (
           <Reading>Reading your answers…</Reading>
         ) : (
@@ -91,6 +95,25 @@ export function CheckPage({
         )}
       </div>
     </section>
+  );
+}
+
+/** Where the list is with its agent (decision 1308): until it is done, or once it went on. */
+function AgentLine({ agent, onOpenNew }: { agent: ToCheckAnswer['agent']; onOpenNew: () => void }) {
+  if (!agent) return null;
+  return (
+    <p className="check-many check-agent" role="status">
+      {agent === 'working' ? (
+        'The agent has this list now. What it leaves comes back to you.'
+      ) : (
+        <>
+          The agent has other commits since.{' '}
+          <button type="button" className="link" onClick={onOpenNew}>
+            Open Them
+          </button>
+        </>
+      )}
+    </p>
   );
 }
 
@@ -181,10 +204,12 @@ function Item({
     );
   const { place } = item;
   const many = places.length > MANY_PLACES;
+  // It had its turn, or has it now: `AgentLine` says so.
+  const toAsk = !check.answer?.agent && !places.every((other) => other.asked);
   const near = places.filter((other) => other.path === place.path);
   return (
     <>
-      {many && places[0] === place && (
+      {many && toAsk && places[0] === place && (
         <p className="check-many">
           {places.length} places are a lot to read. Let the agent add tests first: only what is left
           comes back to you.

@@ -362,6 +362,15 @@ describe('the wires', () => {
       report(ago(5 * MIN)),
     ];
     expect(wiresOf({ groups: [group(later, plan)] }).wires.map((w) => w.kind)).toEqual(['plan']);
+    // Nor what Symbiote says after a check of its commits (V120): its report is of work.
+    const checked = [
+      report(ago(9 * MIN)),
+      prompt(ago(8 * MIN), 'Symbiote broke the code', 'check'),
+      report(ago(5 * MIN)),
+    ];
+    expect(wiresOf({ groups: [group(checked, plan)] }).wires.map((w) => w.kind)).toEqual([
+      'report',
+    ]);
     // After your OK, a report waits for your review; a verdict after it ends the wait.
     const ok = [report(ago(20 * MIN)), prompt(ago(19 * MIN), 'OK', 'person'), report(ago(5 * MIN))];
     expect(

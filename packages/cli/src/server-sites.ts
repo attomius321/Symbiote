@@ -215,7 +215,7 @@ export function serverSites(
     { branch, base, head }: BranchReviewInfo,
   ): Promise<void> {
     const pair = { base, head };
-    if (req.method === 'GET') return json(res, 200, await toCheck.answer(pair));
+    if (req.method === 'GET') return json(res, 200, await toCheck.answer(pair, branch));
     return written(req, res, parseCheckAction, async ({ action }) =>
       json(res, 200, await (action === 'start' ? toCheck.start(branch, pair) : toCheck.stop(pair))),
     );

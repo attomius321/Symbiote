@@ -63,6 +63,7 @@ async function serve(
     start: vi.fn(() => Promise.resolve({ state: 'waiting' })),
     stop: vi.fn(() => Promise.resolve({ state: 'idle' })),
     byItself: () => byItself,
+    forget: () => Promise.resolve(),
     close: () => Promise.resolve(),
   };
   const keys = serverKeys();
@@ -103,7 +104,8 @@ describe('a branch review’s check (V120d)', () => {
   it('is read, and begun and stopped at a press', async () => {
     const { toCheck, read, press } = await serve({ state: 'running', step: 'unit' });
     expect(await read('check')).toEqual({ state: 'running', step: 'unit' });
-    expect(toCheck.answer).toHaveBeenCalledWith(pair);
+    // Of its branch: what the agent said of the places stands at them (V120f).
+    expect(toCheck.answer).toHaveBeenCalledWith(pair, 'fix/a');
     expect(await (await press({ action: 'start' })).json()).toEqual({ state: 'waiting' });
     expect(toCheck.start).toHaveBeenCalledWith('fix/a', pair);
     expect(await (await press({ action: 'stop' })).json()).toEqual({ state: 'idle' });

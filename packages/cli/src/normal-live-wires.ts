@@ -64,6 +64,7 @@ const SENT: ReadonlySet<PromptFrom | undefined> = new Set<PromptFrom | undefined
   'merger',
   'verdict',
   'hive',
+  'check',
 ]);
 
 /** A prompt to Nucleus that is not yours (decision 1222): a background task's, an agent's. */

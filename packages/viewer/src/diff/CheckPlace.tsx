@@ -85,9 +85,15 @@ export function PlaceView({
             </tbody>
           </table>
         )}
-        {place.reason && (
+        {place.asked && (
           <p className="check-reason">
-            <b>The agent:</b> {place.reason}
+            {place.reason ? (
+              <>
+                <b>The agent:</b> {place.reason}
+              </>
+            ) : (
+              'The agent was asked for a test here, and did not say why not.'
+            )}
           </p>
         )}
         {children}

@@ -528,8 +528,9 @@ describe('activityGroups (V73)', () => {
         said(3, 'Rebase it.', 'nucleus'),
         said(4, 'Approved the branch feature/x', 'verdict'),
         said(5, 'Symbiote merged abc1234 into main', 'merger'),
-        said(6, '<agent-message from="a1"> [Subagent hand-back] Found it.', 'subagent'),
-        said(7, 'Thanks', 'person'),
+        said(6, 'Symbiote broke the code of feature/x', 'check'),
+        said(7, '<agent-message from="a1"> [Subagent hand-back] Found it.', 'subagent'),
+        said(8, 'Thanks', 'person'),
       ],
     );
     expect(groups.slice(1).map((g) => [g.kind, g.milestone, g.title])).toEqual([
@@ -538,6 +539,7 @@ describe('activityGroups (V73)', () => {
       ['message', true, 'Nucleus: Rebase it.'],
       ['message', true, 'The verdict: Approved the branch feature/x'],
       ['message', true, 'Symbiote: Symbiote merged abc1234 into main'],
+      ['message', true, 'Symbiote: Symbiote broke the code of feature/x'],
       ['notice', false, 'A subagent handed back its report'],
       ['message', true, 'You: Thanks'],
     ]);

@@ -343,6 +343,14 @@ describe('who sent a prompt (AR2, decision 741)', () => {
       text: 'Never sent.',
     });
     await appendThread(symbiote, 'feature/x', prompt(10, 'Is it done?'));
+    await appendSent(symbiote, 'feature/x', {
+      at: at(11),
+      session: 's1',
+      by: 'check',
+      key: 'check.tests',
+      text: 'No test failed here.',
+    });
+    await appendThread(symbiote, 'feature/x', prompt(12, 'No test failed here.'));
     const thread = await readThread(symbiote, 'feature/x');
     expect(thread.map((e) => e.kind)).not.toContain('sent');
     expect(await labels(symbiote)).toEqual([
@@ -351,6 +359,7 @@ describe('who sent a prompt (AR2, decision 741)', () => {
       ['Rebase it.', 'nucleus'],
       ['Rebase it.', 'person'],
       ['Is it done?', 'person'],
+      ['No test failed here.', 'check'],
     ]);
     const sent = (await readThread(symbiote, 'feature/x')).find(
       (e) => e.kind === 'prompt' && e.from === 'hive',

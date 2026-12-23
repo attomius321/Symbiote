@@ -264,4 +264,66 @@ describe('toCheckService (V120d)', () => {
     await store.write(sha(1), sha(2), { ...theirs, since: old });
     expect(await states(service, pair(2))).toBe('idle');
   });
+
+  describe('with the agent before the person (V120f)', () => {
+    const agent = () => ({
+      checked: vi.fn(() => Promise.resolve()),
+      told: vi.fn((_branch: string, answer: ToCheckAnswer) => Promise.resolve(answer)),
+      forget: vi.fn(() => Promise.resolve()),
+    });
+
+    it('gives the list to the agent before its card is let go, of a check that began by itself', async () => {
+      const first = agent();
+      let sent: () => void = () => undefined;
+      first.checked.mockImplementation(() => new Promise((resolve) => (sent = resolve)));
+      const { service, runs } = made({ agent: first });
+      await service.seen(seen(2));
+      await until(() => runs.length === 1);
+      await runs[0]?.end(4);
+      await until(() => first.checked.mock.calls.length === 1);
+      expect(first.checked).toHaveBeenCalledWith('feature/a', result(pair(2), 4));
+      expect((await service.seen(seen(2)))?.holds).toBe(true);
+      sent();
+      await until(async () => (await service.seen(seen(2)))?.holds === false);
+
+      // The person asked for this one: they read it themselves.
+      await service.start('feature/b', pair(3));
+      await until(() => runs.length === 2);
+      await runs[1]?.end(4);
+      await until(async () => (await states(service, pair(3))) === 'done');
+      expect(first.checked).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the check done when the agent cannot be asked', async () => {
+      const first = agent();
+      first.checked.mockRejectedValue(new Error('no session'));
+      const { service, runs } = made({ agent: first });
+      await service.seen(seen(2));
+      await until(() => runs.length === 1);
+      await runs[0]?.end(1);
+      await until(async () => (await service.seen(seen(2)))?.holds === false);
+      expect((await service.seen(seen(2)))?.check).toEqual({ state: 'done', left: 1 });
+    });
+
+    it('says what the agent said of a branch’s places, and forgets it with the workspace', async () => {
+      const first = agent();
+      first.told.mockImplementation((_, answer) =>
+        Promise.resolve({ ...answer, agent: 'working' }),
+      );
+      const { service, runs } = made({ agent: first });
+      await service.seen(seen(2));
+      await until(() => runs.length === 1);
+      await runs[0]?.end(1);
+      await until(async () => (await states(service, pair(2))) === 'done');
+      expect((await service.answer(pair(2))).agent).toBeUndefined();
+      expect((await service.answer(pair(2), 'feature/a')).agent).toBe('working');
+
+      await service.seen(seen(3));
+      await until(() => runs.length === 2);
+      await service.forget('feature/a');
+      expect(runs[1]?.signal.aborted).toBe(true);
+      expect(first.forget).toHaveBeenCalledWith('feature/a');
+      expect(await states(service, pair(3))).toBe('idle');
+    });
+  });
 });

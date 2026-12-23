@@ -12,6 +12,9 @@ const EVERY: Partial<Record<ToCheckState, number>> = {
   failed: 10_000,
 };
 
+/** How often while its agent has the list: the check is done, and what it says of it is not. */
+const EVERY_WORD = 10_000;
+
 export interface ToCheckRead {
   /** Null until it is read. */
   answer: ToCheckAnswer | null;
@@ -49,7 +52,9 @@ export function useToCheck(state: ToCheckState | undefined): ToCheckRead {
     };
   }, [state, ask]);
   useEffect(() => {
-    const every = state && EVERY[known.answer?.state ?? state];
+    const { answer } = known;
+    const every =
+      state && (answer?.agent === 'working' ? EVERY_WORD : EVERY[answer?.state ?? state]);
     if (!every) return;
     const timer = setInterval(() => {
       if (document.visibilityState !== 'hidden') ask(read);
