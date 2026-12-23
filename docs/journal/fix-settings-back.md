@@ -44,3 +44,5 @@ the background, they picked the button's place. Decisions 1292–1294, in
 
 **Not done**: the pictures in the README and the guides still show the arrow alone and Hive's red. The
 browser tab's icon is still the crimson S while Hive is on (decision 616, asked for by the person).
+
+Merged into main (2026-12-23).

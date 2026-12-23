@@ -488,5 +488,5 @@ What holds now: [The merger](area/merger.md) · its decisions: [the register](de
 | Fix | V119's "a long name…" browser test left a request handler running, and CI failed the test after it | ✅ | | [journal](journal/fix-late-route-answer.md) |
 | Fix | Six unit tests failed only on macOS: `touched` named folders beside files, a race in a test, a `sed` option | ✅ | | [journal](journal/fix-macos-unit-tests.md) |
 | Fix | A page opened right after a background was picked came with the one before | ✅ | | [journal](journal/fix-look-kept-on-leave.md) |
-| Fix | The way back in words and over a page's own list; toolbars that ignored the background; Hive's red gone, its accent the person's | Built, not merged | 1292–1294 | [journal](journal/fix-settings-back.md) |
+| Fix | The way back in words and over a page's own list; toolbars that ignored the background; Hive's red gone, its accent the person's | ✅ | 1292–1294 | [journal](journal/fix-settings-back.md) |
 | Fix | The merge check's two e2e failures, two product races: a workspace being cleaned up said "stopped: its branch is gone" (its branch went before its record was finished); a file viewed before the saved review arrived was unmarked when it did, and the saved marks overwritten | ✅ | | [journal](journal/fix-merge-check-races.md) |
