@@ -33,7 +33,8 @@ export interface TestSource {
 }
 
 export interface TestChanges {
-  fresh: TestPlace[];
+  /** With the test's last line: a runner may say another line of its first call. */
+  fresh: (TestPlace & { end: number })[];
   removed: TestPlace[];
   off: TestPlace[];
   expectations: ChangedExpectation[];
@@ -182,7 +183,7 @@ export function compareTests(
   const place = ({ name, path, line }: TestCase): TestPlace => ({ name, path, line });
   const tests = now.map(({ test }) => test);
   return {
-    fresh: tests.filter((t) => !before.has(t)).map(place),
+    fresh: tests.filter((t) => !before.has(t)).map((t) => ({ ...place(t), end: t.end })),
     removed: [...was].map(place),
     off: tests
       .filter((t) => {

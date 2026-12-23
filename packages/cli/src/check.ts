@@ -41,8 +41,10 @@ const LOCKFILES: [string, string][] = [
   ['bun.lockb', 'bun'],
 ];
 
-/** `package.json`'s `check` script, else its `test` script (not npm's placeholder). */
-async function packageScript(tree: Tree): Promise<CheckGuess | null> {
+/** The root `package.json`'s package manager, and its scripts; null when there is none. */
+export async function packageScripts(
+  tree: Tree,
+): Promise<{ manager: string; scripts: Record<string, string> } | null> {
   const text = await tree.read('package.json');
   if (text === null) return null;
   let value: unknown;
@@ -55,14 +57,22 @@ async function packageScript(tree: Tree): Promise<CheckGuess | null> {
     scripts?: Record<string, unknown>;
     packageManager?: unknown;
   };
-  const scripts = v.scripts && typeof v.scripts === 'object' ? v.scripts : {};
-  const script = ['check', 'test'].find(
-    (name) => typeof scripts[name] === 'string' && !PLACEHOLDER.test(scripts[name]),
+  const listed = Object.entries(v.scripts && typeof v.scripts === 'object' ? v.scripts : {});
+  const scripts = listed.filter(
+    (entry): entry is [string, string] =>
+      typeof entry[1] === 'string' && !PLACEHOLDER.test(entry[1]),
   );
-  if (!script) return null;
   const manager =
     managerOf(v.packageManager) ?? LOCKFILES.find(([file]) => tree.names.has(file))?.[1] ?? 'npm';
-  return { command: `${manager} run ${script}`, source: `package.json (scripts.${script})` };
+  return { manager, scripts: Object.fromEntries(scripts) };
+}
+
+/** `package.json`'s `check` script, else its `test` script (not npm's placeholder). */
+async function packageScript(tree: Tree): Promise<CheckGuess | null> {
+  const found = await packageScripts(tree);
+  const script = ['check', 'test'].find((name) => found?.scripts[name] !== undefined);
+  if (!found || !script) return null;
+  return { command: `${found.manager} run ${script}`, source: `package.json (scripts.${script})` };
 }
 
 /** A Makefile's `check` target, else its `test` target. */

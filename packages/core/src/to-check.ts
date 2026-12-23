@@ -134,6 +134,12 @@ export interface TestRun {
   failed: TestPlace[];
 }
 
+/** The browser tests, and `why` nothing was broken under them: they do not run here, or which of
+ * them runs what is not known. */
+export interface BrowserRun extends TestRun {
+  why?: string;
+}
+
 /** Code at a line, in a few words. */
 export interface CodeSite {
   path: string;
@@ -144,8 +150,8 @@ export interface CodeSite {
 /** What Symbiote saw itself: never what an agent says. */
 export interface CheckFacts {
   unit: TestRun;
-  /** Absent: the project has no Playwright. `why`: they could not run. */
-  browser?: TestRun | { why: string };
+  /** Absent: the project has no Playwright. */
+  browser?: BrowserRun;
   /** The project's own type check; absent: it has none. */
   types?: { command: string; ok: boolean; output?: string };
   /** Older tests taken out, and those switched off. */

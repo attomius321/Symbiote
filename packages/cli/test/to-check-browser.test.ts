@@ -1,0 +1,149 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
+import { afterEach, describe, expect, it } from 'vitest';
+import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
+import { browserTests, groupsOf, playwrightsIn, reachedBy } from '../src/to-check-browser.js';
+import { findSandbox, openBox, type Box } from '../src/to-check-box.js';
+import type { BrowserTest } from '../src/to-check-report.js';
+import { PRELUDE } from '../src/to-check-planted.js';
+import type { UnitResult } from '../src/to-check-unit.js';
+import { APP, installFrom, PAGE, project } from './to-check-project.js';
+
+const sandbox = await findSandbox(process.env);
+const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
+const { chromium } = createRequire(import.meta.url)('@playwright/test') as {
+  chromium: { executablePath(): string };
+};
+const browser = existsSync(chromium.executablePath());
+
+let repo: TestRepo | undefined;
+let box: Box | undefined;
+afterEach(() => {
+  box?.stop();
+  repo?.cleanup();
+  repo = box = undefined;
+});
+
+describe('playwrightsIn', () => {
+  const find = (files: Record<string, unknown>) =>
+    playwrightsIn(Object.keys(files), (path) => JSON.stringify(files[path]));
+  it('is each folder whose own script runs it, with the configuration it names', () => {
+    expect(
+      find({
+        'package.json': { scripts: { 'test:e2e': 'pnpm --filter app run test:e2e' } },
+        'app/package.json': { scripts: { 'test:e2e': 'playwright test' } },
+        'app/playwright.config.ts': '',
+        'site/package.json': { scripts: { e2e: 'playwright test -c e2e/pw.config.mjs' } },
+        'site/e2e/pw.config.mjs': '',
+        'spikes/x/playwright.config.ts': '',
+      }),
+    ).toEqual([
+      { folder: 'app', config: 'playwright.config.ts' },
+      { folder: 'site', config: 'e2e/pw.config.mjs' },
+    ]);
+  });
+  it('is the root’s when only its check names it', () => {
+    expect(
+      find({
+        'package.json': { scripts: { e2e: 'npx playwright test' } },
+        'playwright.config.js': '',
+      }),
+    ).toEqual([{ folder: '', config: 'playwright.config.js' }]);
+    // A script without a configuration beside it has nothing to run.
+    expect(find({ 'package.json': { scripts: { e2e: 'playwright test' } } })).toEqual([]);
+  });
+});
+
+const test = (name: string, more: Partial<BrowserTest> = {}): BrowserTest => ({
+  key: name,
+  name,
+  path: 'e2e/a.spec.ts',
+  line: 1,
+  who: '0',
+  from: 0,
+  ms: 100,
+  state: 'passed',
+  ...more,
+});
+
+describe('reachedBy', () => {
+  it('gives a note to the test its worker ran then, and one without a worker to all that ran', () => {
+    const a = test('a', { from: 1_000 });
+    const b = test('b', { from: 5_000 });
+    const c = test('c', { who: '1', from: 900, ms: 5_000 });
+    const reached = reachedBy(
+      [a, b, c],
+      [
+        { who: '0', text: '1050\t1,2\n5050\t2\n20000\t9\n' },
+        { who: '1', text: '950\t3\n' },
+        // The server the whole run shares: whoever was at work.
+        { who: '-', text: '1060\t4\n' },
+      ],
+    );
+    const names = (id: number) => (reached.get(id) ?? []).map((t) => t.name).sort();
+    expect([1, 2, 3, 4, 9].map(names)).toEqual([['a'], ['a', 'b'], ['c'], ['a', 'c'], []]);
+  });
+});
+
+describe('groupsOf', () => {
+  it('puts no two breaks of one function together: the one could hide the other', () => {
+    const at = (id: number, name: string) => ({ id, path: 'a.ts', name }) as CodeBreak;
+    const groups = groupsOf([at(1, 'f'), at(2, 'f'), at(3, 'g'), at(4, 'h')], 2);
+    expect(groups.map((g) => g.map((b) => b.id))).toEqual([
+      [1, 3],
+      [2, 4],
+    ]);
+  });
+});
+
+describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
+  it('runs them once, then each break under those that reach it, in the page and its server', async () => {
+    const made = project(PAGE, { 'src/app.mjs': APP });
+    repo = made.repo;
+    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      env: process.env,
+      bwrap: bwrap ?? '',
+    });
+    await box.checkout(made.head);
+    installFrom(box.copy, ['@playwright/test']);
+    const { copy } = box;
+    let first = 1;
+    const breaks = ['src/app.mjs', 'src/words.mjs'].flatMap((path) => {
+      const text = readFileSync(join(copy, path), 'utf8');
+      const lines = new Set(text.split('\n').map((_, i) => i + 1));
+      const broken = breakFile(path, text, lines, { first, prelude: PRELUDE });
+      first += broken.breaks.length;
+      writeFileSync(join(copy, path), broken.text);
+      return broken.breaks;
+    });
+    const at = { folder: '', config: 'playwright.config.ts' };
+    const tests = browserTests(box, at, { workers: 2, apart: true, built: false, breaks });
+    const base = await tests.base();
+    expect(base).toEqual({
+      tests: 3,
+      failed: [{ name: 'was wrong already', path: 'e2e/page.spec.ts', line: 10 }],
+    });
+    const ends = new Map<number, UnitResult>();
+    const why = await tests.breaks(
+      breaks.map((b) => b.id),
+      { onEnd: (id, end) => ends.set(id, end) },
+    );
+    expect(why).toBeUndefined();
+    const words = (state: string) =>
+      breaks.filter((b) => ends.get(b.id)?.state === state).map((b) => `${b.code} ${b.said}`);
+    expect(words('unrun')).toEqual([
+      "out.textContent = 'many' left out",
+      'never() does nothing',
+      "out.textContent = '' left out",
+    ]);
+    expect(words('open')).toEqual([
+      'count > 100 with >= for >',
+      'asked left empty',
+      'asked += 1 left out',
+    ]);
+    expect(words('held')).toContain('count += 1 left out');
+    expect(words('held')).toContain('greeting() does nothing');
+  }, 120_000);
+});

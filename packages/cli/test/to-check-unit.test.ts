@@ -1,0 +1,169 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
+import { afterEach, describe, expect, it } from 'vitest';
+import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
+import { findSandbox, openBox, type Box } from '../src/to-check-box.js';
+import { PRELUDE } from '../src/to-check-planted.js';
+import { unitTests, vitestsIn } from '../src/to-check-unit.js';
+import { BASE, HEAD, installFrom, project } from './to-check-project.js';
+
+const sandbox = await findSandbox(process.env);
+const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
+
+let repo: TestRepo | undefined;
+let box: Box | undefined;
+afterEach(() => {
+  box?.stop();
+  repo?.cleanup();
+  repo = box = undefined;
+});
+
+/** The change's copy with every line of `path` broken, and its unit tests. */
+async function broken(head = HEAD, use?: string) {
+  const path = 'src/cart.ts';
+  const made = project(BASE, head);
+  repo = made.repo;
+  box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    env: process.env,
+    ...(use ? { bwrap: use } : {}),
+  });
+  await box.checkout(made.head);
+  installFrom(box.copy);
+  const text = readFileSync(join(box.copy, path), 'utf8');
+  const lines = new Set(text.split('\n').map((_, i) => i + 1));
+  const { breaks, text: rewritten } = breakFile(path, text, lines, { prelude: PRELUDE });
+  writeFileSync(join(box.copy, path), rewritten);
+  return { breaks, tests: unitTests(box, { folder: '' }, { workers: 2 }) };
+}
+const words = (breaks: CodeBreak[], ids: Iterable<number>) =>
+  [...ids].map((id) => breaks.find((b) => b.id === id)).map((b) => `${b?.code} ${b?.said}`);
+
+describe('vitestsIn', () => {
+  const find = (files: Record<string, unknown>) =>
+    vitestsIn(Object.keys(files), (path) => {
+      const file = files[path];
+      return typeof file === 'string' ? file : JSON.stringify(file);
+    });
+  const uses = { devDependencies: { vitest: '^5' } };
+  it('is the root’s, with the configuration its script names', () => {
+    expect(find({ 'package.json': { scripts: { test: 'vitest run' } } })).toEqual([{ folder: '' }]);
+    expect(
+      find({ 'package.json': { scripts: { test: 'vitest --config=conf/unit.ts --run' } } }),
+    ).toEqual([{ folder: '', config: 'conf/unit.ts' }]);
+    // The root's runs the packages' too: they are its projects.
+    expect(
+      find({
+        'package.json': uses,
+        'vitest.config.ts': '',
+        'packages/a/package.json': { scripts: { test: 'vitest' } },
+        'packages/a/vitest.config.ts': '',
+      }),
+    ).toEqual([{ folder: '' }]);
+  });
+  it('is each package’s where the root has none', () => {
+    expect(
+      find({
+        'package.json': { ...uses, scripts: { test: 'pnpm -r test' } },
+        'packages/a/package.json': { scripts: { test: 'vitest' } },
+        'packages/b/package.json': uses,
+        'packages/b/vite.config.ts': '',
+        'packages/c/package.json': {},
+        'packages/c/vite.config.ts': '',
+      }),
+    ).toEqual([{ folder: 'packages/a' }, { folder: 'packages/b' }]);
+    expect(find({ 'package.json': { scripts: { test: 'jest' } } })).toEqual([]);
+  });
+});
+
+describe('unitTests (V120)', () => {
+  it.each(bwrap ? [undefined, bwrap] : [undefined])(
+    'runs every test once, then each break under the tests that reach it (sandbox: %s)',
+    async (use) => {
+      const { breaks, tests } = await broken(HEAD, use);
+      const base = await tests.base();
+      expect(base.run).toEqual({ tests: 2, failed: [] });
+      const ends = await tests.breaks(breaks.map((b) => b.id));
+      const by = (state: string) =>
+        words(
+          breaks,
+          [...ends].filter(([, end]) => end.state === state).map(([id]) => id),
+        );
+      expect(by('open')).toEqual(['sum > 100 with >= for >']);
+      expect(by('unrun')).toEqual(
+        words(
+          breaks,
+          breaks.filter((b) => b.name === 'label').map((b) => b.id),
+        ),
+      );
+      expect(by('held')).toHaveLength(breaks.length - by('open').length - by('unrun').length);
+      const discount = breaks.find((b) => b.code === 'sum -= discount' && b.kind === 'line');
+      expect(ends.get(discount?.id ?? 0)).toMatchObject({
+        state: 'held',
+        by: { path: 'test/cart.test.ts', test: { name: 'takes the discount off over 100' } },
+      });
+    },
+    60_000,
+  );
+
+  it('counts no failure that comes without the break too', async () => {
+    const { breaks, tests } = await broken({
+      ...HEAD,
+      // Fails before the change is broken, and the second one at its second run only.
+      'test/bad.test.ts': `import { existsSync, writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { label } from '../src/cart';
+it('was wrong already', () => { expect(label(1)).toBe('1'); });
+it('fails later on', () => {
+  const again = existsSync('ran');
+  writeFileSync('ran', 'x');
+  if (again) expect(label(2)).toBe('never');
+  label(0);
+});
+`,
+      'test/gone.test.ts': `import '../src/gone';\n`,
+    });
+    const base = await tests.base();
+    expect(base.run.tests).toBe(4);
+    expect(base.run.failed.map((t) => `${t.path}:${t.line} ${t.name}`)).toEqual([
+      'test/bad.test.ts:4 was wrong already',
+      'test/gone.test.ts:1 The file does not load',
+    ]);
+    const label = breaks.filter((b) => b.name === 'label').map((b) => b.id);
+    const ends = await tests.breaks(label);
+    expect([...ends.values()].map((end) => end.state)).toEqual(label.map(() => 'open'));
+  }, 60_000);
+
+  it('takes a break that never ends as noticed, and goes on', async () => {
+    const { breaks, tests } = await broken({
+      ...HEAD,
+      'src/cart.ts': `export function total(prices: number[]): number {
+  let at = 0;
+  let sum = 0;
+  while (at < prices.length) {
+    sum += prices[at] ?? 0;
+    at += 1;
+  }
+  return sum;
+}
+`,
+      'test/cart.test.ts': BASE['test/cart.test.ts'] ?? '',
+    });
+    await tests.base();
+    const step = breaks.find((b) => b.code === 'at += 1' && b.kind === 'line');
+    const ends = await tests.breaks(
+      breaks.map((b) => b.id),
+      { graceMs: 1_500 },
+    );
+    expect(ends.get(step?.id ?? 0)).toMatchObject({ state: 'held' });
+    expect(ends.size).toBe(breaks.length);
+  }, 60_000);
+
+  it('says why when the project’s Vitest does not start', async () => {
+    const { tests } = await broken({
+      ...HEAD,
+      'vitest.config.ts': 'throw new Error("no config");',
+    });
+    await expect(tests.base()).rejects.toThrow('no config');
+  }, 60_000);
+});

@@ -559,6 +559,7 @@ export {
 export { codeFit, newPackages, type CodeTree } from './lang/typescript/code-fit.js';
 export { newReaches } from './lang/typescript/reaches.js';
 export { refusedBreaks } from './lang/typescript/refused.js';
+export { workspaceEntries } from './lang/typescript/project.js';
 export { checkPlaces, type BreakEnd, type BrokenFile } from './lang/typescript/places.js';
 export {
   compareTests,

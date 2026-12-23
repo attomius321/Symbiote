@@ -332,7 +332,39 @@ export function workspacePaths(root: string): Record<string, string[]> {
   return paths;
 }
 
-export function sourceEntry(dir: string, pkg: Record<string, unknown>): string | undefined {
+/**
+ * The workspace's packages by name, each with the source file it stands for, read from the texts of
+ * its manifests: paths of `files`, repo-relative (V120).
+ */
+export function workspaceEntries(
+  manifests: Iterable<readonly [path: string, text: string]>,
+  files: { has(path: string): boolean },
+): Map<string, string> {
+  const entries = new Map<string, string>();
+  const posixPath = (path: string) => path.replaceAll('\\', '/');
+  for (const [path, text] of manifests) {
+    const dir = path.slice(0, Math.max(0, path.lastIndexOf('/')));
+    const pkg = parseManifest(text);
+    if (dir === '' || typeof pkg?.name !== 'string') continue;
+    const entry = sourceEntry(dir, pkg, (file) => files.has(posixPath(file)));
+    if (entry) entries.set(pkg.name, posixPath(entry));
+  }
+  return entries;
+}
+
+function parseManifest(text: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(text) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+}
+
+export function sourceEntry(
+  dir: string,
+  pkg: Record<string, unknown>,
+  exists: (file: string) => boolean = existsSync,
+): string | undefined {
   const candidates = [
     pkg.source,
     exportsEntry(pkg.exports),
@@ -344,11 +376,11 @@ export function sourceEntry(dir: string, pkg: Record<string, unknown>): string |
   for (const candidate of candidates) {
     if (typeof candidate !== 'string') continue;
     for (const path of sourceCandidates(candidate)) {
-      if (existsSync(join(dir, path))) return join(dir, path);
+      if (exists(join(dir, path))) return join(dir, path);
     }
   }
   for (const path of ['src/index.ts', 'src/index.tsx', 'index.ts', 'src/index.js', 'index.js']) {
-    if (existsSync(join(dir, path))) return join(dir, path);
+    if (exists(join(dir, path))) return join(dir, path);
   }
   return undefined;
 }

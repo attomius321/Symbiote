@@ -10,7 +10,10 @@ import { configPaths, readJson, referencedConfigs, workspacePaths } from './proj
 /** Something is not used any more: no error of the code that is. */
 const UNUSED = new Set([6133, 6192, 6196, 6198]);
 
-/** The ids of the breaks among `files` that add an error to their file; `root` holds the files. */
+/**
+ * The ids of the breaks among `files` that add an error to their file. `root` holds the project's
+ * files; those given are read as they are given, whatever stands there.
+ */
 export function refusedBreaks(
   root: string,
   files: readonly BrokenFile[],
@@ -25,11 +28,8 @@ export function refusedBreaks(
     if (config) byConfig.set(config, [...(byConfig.get(config) ?? []), file]);
   }
   for (const [config, held] of byConfig) {
-    const project = openProject(
-      config,
-      workspace,
-      new Map(held.map((f) => [join(root, f.path), f.text])),
-    );
+    const texts = new Map(files.map((f) => [join(root, f.path), f.text]));
+    const project = openProject(config, workspace, texts);
     if (!project) continue;
     for (const { path, text, breaks } of held) {
       const file = join(root, path);

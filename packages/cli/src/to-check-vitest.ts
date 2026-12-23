@@ -1,0 +1,302 @@
+// A project's own Vitest, run for `symbiote to-check` (V120): every test once with nothing broken,
+// noting which test reaches which break; then a break at a time under the tests that reach it, in one
+// warm process. A process of its own in the project's copy, inside the sandbox (to-check-unit.ts
+// starts it): it imports nothing of Symbiote.
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, relative, sep } from 'node:path';
+import { Writable } from 'node:stream';
+import { pathToFileURL } from 'node:url';
+import type {
+  AskedFile,
+  FromVitest,
+  ToVitest,
+  UnitFailure,
+  UnitFile,
+  UnitReach,
+  UnitTest,
+} from './to-check-unit.js';
+
+// What is used of Vitest's Node API, the same from 3.0 to 5.1 but where a comment says so.
+interface Failed {
+  message?: string;
+}
+interface Test {
+  id: string;
+  fullName: string;
+  location?: { line: number };
+  result(): { state: string; errors?: readonly Failed[] };
+  diagnostic(): { duration: number; flaky: boolean } | undefined;
+}
+interface Module {
+  id: string;
+  moduleId: string;
+  project: { name: string };
+  ok(): boolean;
+  errors(): readonly Failed[];
+  diagnostic(): { duration: number } & Record<string, number>;
+  children: { allTests(state?: string): Iterable<Test> };
+}
+interface Spec {
+  moduleId: string;
+  project: Project;
+  pool: string;
+}
+interface Project {
+  name: string;
+  config: {
+    setupFiles: string[];
+    includeTaskLocation?: boolean;
+    retry?: unknown;
+    bail?: number;
+    browser?: { enabled?: boolean };
+  };
+  createSpecification(moduleId: string, only?: number[] | { testIds: string[] }): Spec;
+}
+interface Vitest {
+  version: string;
+  config: Project['config'];
+  projects: Project[];
+  provide(key: string, value: unknown): void;
+  globTestSpecifications(): Promise<Spec[]>;
+  runTestSpecifications(
+    specs: Spec[],
+    all: boolean,
+  ): Promise<{ testModules: Module[]; unhandledErrors: unknown[] }>;
+  state: { filesMap: Map<string, unknown>; idMap: Map<string, unknown>; clearErrors(): void };
+}
+
+const [root = '', copy = '', setup = '', workers = '1', config = ''] = process.argv.slice(2);
+process.chdir(root);
+// As Vitest's own command sets them: a project's configuration may read them.
+process.env.TEST = 'true';
+process.env.VITEST = 'true';
+process.env.NODE_ENV ??= 'test';
+
+const send = (message: FromVitest) => void process.send?.(message);
+const pathOf = (file: string) => relative(copy, file).split(sep).join('/');
+const nothing = () =>
+  new Writable({
+    write: (_chunk, _encoding, done) => done(),
+  });
+
+let onModule: (() => void) | undefined;
+
+async function open(): Promise<Vitest> {
+  const require = createRequire(join(root, 'package.json'));
+  const node = (await import(pathToFileURL(require.resolve('vitest/node')).href)) as {
+    createVitest(...args: unknown[]): Promise<Vitest>;
+  };
+  const one = workers === '1';
+  const vitest = await node.createVitest(
+    'test',
+    {
+      root,
+      ...(config ? { config } : {}),
+      run: true,
+      watch: false,
+      silent: true,
+      isolate: true,
+      reporters: [{ onTestModuleEnd: () => onModule?.() }],
+      coverage: { enabled: false },
+      typecheck: { enabled: false },
+      includeTaskLocation: true,
+      minWorkers: 1,
+      maxWorkers: Number(workers),
+      ...(one ? { fileParallelism: false } : {}),
+    },
+    {},
+    { stdout: nothing(), stderr: nothing() },
+  );
+  for (const { config } of vitest.projects) {
+    config.setupFiles = [setup, ...config.setupFiles];
+    config.includeTaskLocation = true;
+    if (one) config.retry = 0;
+  }
+  return vitest;
+}
+
+/** Runs `specs` alone: the runner keeps every file it ever ran and hands them all back. */
+async function run(vitest: Vitest, specs: Spec[], all: boolean) {
+  vitest.state.filesMap.clear();
+  vitest.state.idMap.clear();
+  vitest.state.clearErrors();
+  return vitest.runTestSpecifications(specs, all);
+}
+
+const messageOf = (error: unknown) =>
+  String((error as Failed | null)?.message ?? error).slice(0, 300);
+
+/** Every test once with nothing broken; which break each reaches is read from what it noted. */
+async function base(vitest: Vitest, specs: Spec[], notes: string): Promise<FromVitest> {
+  vitest.provide('symbioteBreak', { on: 0, notes });
+  let done = 0;
+  onModule = () => send({ done: ++done, of: specs.length });
+  const { testModules, unhandledErrors } = await run(vitest, specs, true);
+  onModule = undefined;
+  const files: UnitFile[] = [];
+  const at = new Map<string, number>();
+  for (const module of testModules) {
+    const tests = [...module.children.allTests()].map((test): UnitTest => {
+      const { state } = test.result();
+      const time = test.diagnostic();
+      return {
+        id: test.id,
+        name: test.fullName,
+        ...(test.location ? { line: test.location.line } : {}),
+        ms: Math.round(time?.duration ?? 0),
+        state: state === 'passed' || state === 'failed' ? state : 'skipped',
+        ...(time?.flaky ? { flaky: true } : {}),
+      };
+    });
+    const { duration, ...rest } = module.diagnostic();
+    const load = Object.entries(rest).reduce(
+      (sum, [k, ms]) => sum + (/Duration$/.test(k) ? ms : 0),
+      0,
+    );
+    const [error] = module.errors();
+    at.set(module.id, files.length);
+    files.push({
+      project: module.project.name,
+      path: pathOf(module.moduleId),
+      ms: Math.round(load || duration),
+      tests,
+      ...(error ? { error: messageOf(error) } : {}),
+    });
+  }
+  return {
+    base: { files, reach: reached(notes, files, at), errors: unhandledErrors.map(messageOf) },
+  };
+}
+
+/** The notes of a run, as which tests of which file reach each break; no tests: the whole file. */
+function reached(notes: string, files: UnitFile[], at: Map<string, number>): UnitReach[] {
+  const by = new Map<number, Map<number, Set<string> | null>>();
+  for (const name of readdirSync(notes)) {
+    const lines = readFileSync(join(notes, name), 'utf8').split('\n');
+    const file = at.get(lines.find((l) => l.startsWith('F\t'))?.slice(2) ?? '');
+    if (file === undefined) continue;
+    const of = files[file];
+    const known = new Set(of?.tests.map((t) => t.id));
+    const whole = lines.includes('*');
+    if (of && whole) of.together = true;
+    for (const line of lines) {
+      const [id = '', test = ''] = line.split('\t');
+      if (!/^\d+$/.test(id)) continue;
+      const reach = by.get(Number(id)) ?? new Map<number, Set<string> | null>();
+      by.set(Number(id), reach);
+      const tests = reach.get(file);
+      if (tests === null) continue;
+      if (whole || !known.has(test)) reach.set(file, null);
+      else reach.set(file, (tests ?? new Set()).add(test));
+    }
+  }
+  return [...by].map(([id, of]) => ({
+    id,
+    files: [...of].map(([file, tests]) => ({ file, ...(tests ? { tests: [...tests] } : {}) })),
+  }));
+}
+
+/** One break under the files asked, in their order, up to the first test that fails. */
+async function broken(
+  vitest: Vitest,
+  specs: Spec[],
+  id: number,
+  asked: readonly AskedFile[],
+): Promise<{ ran: number; by?: UnitFailure }> {
+  vitest.provide('symbioteBreak', { on: id });
+  let ran = 0;
+  for (const { project, path, tests, of, together } of asked) {
+    const spec = specs.find((s) => s.project.name === project && pathOf(s.moduleId) === path);
+    if (!spec) continue;
+    const go = async (only: AskedFile['tests'], bail: number) => {
+      vitest.config.bail = bail;
+      for (const { config } of vitest.projects) config.bail = bail;
+      const result = await run(vitest, [chosen(vitest, spec, only)], false);
+      return { count: counted(result.testModules), by: failure(result, project, path) };
+    };
+    // Stopped at the first failure, tests that run at the same time lose it (Vitest 4 and 5).
+    let end = await go(tests, together ? 0 : 1);
+    // Fewer than asked ran and none failed: all of them then, or that none fails would not be known.
+    if (!end.by && end.count < (tests?.length ?? of)) end = await go(undefined, 0);
+    ran += end.count;
+    if (end.by) return { ran, by: end.by };
+  }
+  return { ran };
+}
+
+/** A file's run, of the tests asked: before 4.1 a run takes lines, the cases of one `it.each` together. */
+function chosen({ version }: Vitest, { project, moduleId }: Spec, tests: AskedFile['tests']): Spec {
+  if (!tests) return project.createSpecification(moduleId);
+  if (takesIds(version))
+    return project.createSpecification(moduleId, { testIds: tests.map((t) => t.id) });
+  return project.createSpecification(moduleId, [
+    ...new Set(tests.flatMap((t) => (t.line === undefined ? [] : [t.line]))),
+  ]);
+}
+
+const takesIds = (version: string) => {
+  const [major = 0, minor = 0] = version.split('.').map(Number);
+  return major > 4 || (major === 4 && minor >= 1);
+};
+
+const counted = (modules: Module[]) =>
+  modules.reduce(
+    (sum, m) =>
+      sum + [...m.children.allTests()].filter((t) => /passed|failed/.test(t.result().state)).length,
+    0,
+  );
+
+function failure(
+  { testModules, unhandledErrors }: { testModules: Module[]; unhandledErrors: unknown[] },
+  project: string,
+  path: string,
+): UnitFailure | undefined {
+  const bad = testModules.find((m) => !m.ok());
+  if (!bad && unhandledErrors.length === 0) return undefined;
+  const [test] = bad?.children.allTests('failed') ?? [];
+  const said = messageOf(
+    test?.result().errors?.[0] ?? bad?.errors()[0] ?? unhandledErrors[0] ?? '',
+  );
+  return {
+    project,
+    path,
+    said,
+    ...(test
+      ? {
+          test: {
+            id: test.id,
+            name: test.fullName,
+            ...(test.location ? { line: test.location.line } : {}),
+          },
+        }
+      : {}),
+    ...(/timed out/i.test(said) ? { slow: true as const } : {}),
+  };
+}
+
+try {
+  const vitest = await open();
+  const specs = (await vitest.globTestSpecifications()).filter(
+    (s) => !s.project.config.browser?.enabled && s.pool !== 'typescript',
+  );
+  process.on('message', (message: ToVitest) => {
+    void (async () => {
+      try {
+        if ('notes' in message) {
+          const { notes, only } = message;
+          const some = only ? specs.filter((s) => only.includes(pathOf(s.moduleId))) : specs;
+          return send(await base(vitest, some, notes));
+        }
+        const started = Date.now();
+        const end = await broken(vitest, specs, message.id, message.files);
+        send({ id: message.id, ms: Date.now() - started, ...end });
+      } catch (error) {
+        send({ failed: (error as Error).stack ?? String(error) });
+      }
+    })();
+  });
+  send({ ready: vitest.version });
+} catch (error) {
+  send({ failed: (error as Error).stack ?? String(error) });
+}

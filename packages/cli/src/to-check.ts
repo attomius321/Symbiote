@@ -1,0 +1,277 @@
+// `symbiote to-check` (V120): a change broken on purpose, one small slip at a time, in a copy of the
+// project, and what none of its tests noticed: the code worth a person's eyes. Everything it says it
+// saw itself.
+import { writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { join } from 'node:path';
+import {
+  breakFile,
+  checkPlaces,
+  refusedBreaks,
+  SymbioteError,
+  type BrokenFile,
+  type BrowserRun,
+  type CheckFacts,
+  type GitRepo,
+  type NewTest,
+  type TestPlace,
+  type TestRun,
+  type ToCheckAnswer,
+  type ToCheckResult,
+} from '@symbiote/core';
+import { openBox, type Box } from './to-check-box.js';
+import { browserTests, playwrightsIn, type BrowserTests } from './to-check-browser.js';
+import { runOnOldCode, type OldCodeRun } from './to-check-old.js';
+import { PRELUDE } from './to-check-planted.js';
+import {
+  buildUnchecked,
+  checkTypes,
+  projectCommands,
+  runCommand,
+  type ProjectCommands,
+} from './to-check-project.js';
+import { readChange, type ChangeRead } from './to-check-read.js';
+import type { BrowserTest } from './to-check-report.js';
+import { unitTests, vitestsIn, type UnitResult, type VitestAt } from './to-check-unit.js';
+
+/** Where a running check is. */
+export type ToCheckProgress = Required<Pick<ToCheckAnswer, 'step'>> & Pick<ToCheckAnswer, 'count'>;
+
+export interface ToCheckRequest {
+  repo: GitRepo;
+  /** The two commits, whole. */
+  base: string;
+  head: string;
+  /** Its box: the copy, kept from one check to the next, and what its runs write. */
+  folder: string;
+  env: Readonly<Record<string, string | undefined>>;
+  /** bubblewrap; without it what is broken runs unconfined. */
+  bwrap?: string;
+  /** False: the unit tests alone. */
+  browser?: boolean;
+  /** How many tests run at once, and how many browsers; else what the machine has room for. */
+  workers?: number;
+  browsers?: number;
+  signal?: AbortSignal;
+  onProgress?: (progress: ToCheckProgress) => void;
+  /** Puts the packages in the copy, in place of the project's own command (tests). */
+  install?: (copy: string) => Promise<void>;
+}
+
+/** There is no check for this change here, and why: nothing went wrong. */
+export class NoCheck extends SymbioteError {
+  override name = 'NoCheck';
+}
+
+/** Breaks `head`'s changes of `base` and says what no test noticed. */
+export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
+  const { repo, base, head, signal } = request;
+  const started = Date.now();
+  const change = await readChange(repo, base, head);
+  const answer = ({ ran, ...found }: Checked): ToCheckResult => ({
+    base,
+    head,
+    at: new Date().toISOString(),
+    ms: Date.now() - started,
+    ...found,
+    expectations: change.expectations,
+    facts: { ...ran, ...change.facts },
+  });
+  // Words, looks and configuration: nothing to break, and no test the change is about.
+  if (change.broken.length === 0 && change.tests.size === 0) {
+    const nothing = { places: [], lines: { check: 0, held: 0, quiet: 0 }, tests: [] };
+    return answer({ ...nothing, ran: { unit: { tests: 0, failed: [] } } });
+  }
+  const vitests = vitestsIn(change.files, change.read);
+  if (vitests.length === 0)
+    throw new NoCheck('Symbiote breaks code under Vitest’s tests, and this project has none.');
+  const box = await openBox(repo, request.folder, request);
+  const { stop } = box;
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    return answer(await inBox(request, box, change, vitests));
+  } finally {
+    signal?.removeEventListener('abort', stop);
+    stop();
+  }
+}
+
+/** What a check finds by running the change. */
+type Checked = Pick<ToCheckResult, 'places' | 'lines' | 'tests'> & {
+  ran: Pick<CheckFacts, 'unit' | 'browser' | 'types'>;
+};
+
+async function inBox(
+  request: ToCheckRequest,
+  box: Box,
+  change: ChangeRead,
+  vitests: readonly VitestAt[],
+): Promise<Checked> {
+  const { repo, base, head, signal, onProgress, install } = request;
+  const { copy } = box;
+  const workers = request.workers ?? room(0.7, 8);
+  const stopped = signal ? { signal } : {};
+  const say = (step: ToCheckProgress['step'], done?: number, of?: number) => {
+    signal?.throwIfAborted();
+    const count = done === undefined || of === undefined ? {} : { count: { done, of } };
+    onProgress?.({ step, ...count });
+  };
+  say('copy');
+  await box.checkout(head);
+  const commands = await projectCommands(repo, change, head);
+  await (install ? install(copy) : installPackages(commands, copy, signal));
+  if (commands.types) say('types');
+  const types = commands.types ? await checkTypes(commands.types, copy, signal) : undefined;
+
+  const files = breakAll(change, copy);
+  const breaks = files.flatMap((f) => f.breaks);
+  const ends = new Map<number, UnitResult>();
+  const left = () => breaks.map((b) => b.id).filter((id) => ends.get(id)?.state !== 'held');
+  const end = (id: number, result: UnitResult) => ends.set(id, together(ends.get(id), result));
+  /** The project built with the breaks in it, once: why it does not build, if so. */
+  let building: Promise<string | undefined> | undefined;
+  const build = () => (building ??= buildBroken(commands, change, copy, signal));
+
+  const unit: TestRun = { tests: 0, failed: [] };
+  const units: OldCodeRun['units'][number][] = [];
+  let unitsBuild = false;
+  for (const at of vitests) {
+    const tests = unitTests(box, at, { workers, ...stopped });
+    const count = (done: number, of: number) => say('unit', done, of);
+    say('unit');
+    let run = await tests.base(count);
+    // Some projects' tests load what the project builds, and there is nothing built in a copy.
+    if (!building && commands.build && run.files.some((f) => f.error !== undefined)) {
+      unitsBuild = true;
+      await build();
+      run = await tests.base(count);
+    }
+    add(unit, run.run);
+    const ran = new Set(run.files.map((f) => f.path));
+    units.push({ at, files: pathsOf(change.fresh).filter((path) => ran.has(path)) });
+    const asked = left();
+    if (asked.length === 0) continue;
+    let done = 0;
+    say('breaks', done, asked.length);
+    const onDone = () => say('breaks', ++done, asked.length);
+    const found = await tests.breaks(asked, { own: change.tests, onDone });
+    for (const [id, result] of found) end(id, result);
+  }
+
+  // What the compiler refuses cannot be written by a slip.
+  const open = new Set(left());
+  for (const id of refusedBreaks(copy, files, (id) => open.has(id)))
+    end(id, { state: 'held', tests: 0 });
+
+  const played = playwrightsIn(change.files, change.read);
+  const browsers: { tests: BrowserTests; fresh: BrowserTest[] }[] = [];
+  let browser: BrowserRun | undefined;
+  if (played.length > 0) browser = { tests: 0, failed: [] };
+  if (browser && request.browser === false) browser.why = 'They were not asked for.';
+  else if (browser) {
+    say('browser');
+    const why = await build();
+    if (why !== undefined) browser.why = why;
+    for (const at of why === undefined ? played : []) {
+      const tests = browserTests(box, at, {
+        workers: request.browsers ?? room(1.2, 5),
+        apart: request.bwrap !== undefined,
+        built: commands.build !== undefined,
+        breaks,
+        ...stopped,
+      });
+      const run = await tests.base((done, of) => say('browser', done, of));
+      add(browser, run);
+      const fresh = tests.tests().filter((t) => change.fresh.some((f) => isAt(f, t)));
+      browsers.push({ tests, fresh });
+      const asked = left();
+      let done = 0;
+      if (run.why === undefined && asked.length > 0) {
+        say('browser-breaks', done, asked.length);
+        run.why = await tests.breaks(asked, {
+          own: change.tests,
+          onEnd: (id, result) => {
+            end(id, result);
+            say('browser-breaks', ++done, asked.length);
+          },
+        });
+      }
+      if (run.why !== undefined) browser.why ??= run.why;
+    }
+  }
+
+  const { places, lines } = checkPlaces(files, ends);
+  let tests: NewTest[] = change.fresh.map(({ name, path, line }) => ({ name, path, line }));
+  if (tests.length > 0) {
+    say('old-code');
+    const built = unitsBuild || browsers.some((b) => b.fresh.length > 0);
+    const old = { base, head, change, units, workers, browsers, ...stopped };
+    tests = await runOnOldCode(box, {
+      ...old,
+      ...(built && commands.build ? { build: commands.build } : {}),
+    });
+  }
+  signal?.throwIfAborted();
+  const ran = { unit, ...(browser ? { browser } : {}), ...(types ? { types } : {}) };
+  return { places, lines, tests, ran };
+}
+
+const pathsOf = (tests: readonly TestPlace[]) => [...new Set(tests.map((t) => t.path))];
+
+/** Whether a browser test is one of the change's new ones. */
+const isAt = ({ path, line, end }: ChangeRead['fresh'][number], test: BrowserTest) =>
+  test.path === path && test.line >= line && test.line <= end;
+
+function add(to: TestRun, run: TestRun): void {
+  to.tests += run.tests;
+  to.failed.push(...run.failed);
+}
+
+async function installPackages(
+  { installs }: ProjectCommands,
+  copy: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  for (const command of installs) {
+    const { ok, output } = await runCommand(command, copy, signal);
+    if (!ok)
+      throw new SymbioteError(`The project’s packages do not install (${command}):\n${output}`);
+  }
+}
+
+async function buildBroken(
+  { build }: ProjectCommands,
+  { files }: ChangeRead,
+  copy: string,
+  signal?: AbortSignal,
+): Promise<string | undefined> {
+  if (!build) return undefined;
+  buildUnchecked(copy, files);
+  const { ok, output } = await runCommand(build, copy, signal);
+  return ok ? undefined : `The project does not build (${build}):\n${output}`;
+}
+
+/** Every changed line broken, each file rewritten in the copy with its breaks off. */
+function breakAll({ broken }: ChangeRead, copy: string): BrokenFile[] {
+  let first = 1;
+  return broken.map(({ path, text, lines }) => {
+    const { breaks, text: rewritten } = breakFile(path, text, lines, { first, prelude: PRELUDE });
+    first += breaks.length;
+    if (breaks.length > 0) writeFileSync(join(copy, path), rewritten);
+    return { path, text, lines, breaks };
+  });
+}
+
+/** A break under some tests, then under others. */
+function together(before: UnitResult | undefined, end: UnitResult): UnitResult {
+  if (!before || end.state === 'held' || before.state === 'unrun') return end;
+  if (end.state === 'unrun') return before;
+  return { state: 'open', tests: before.tests + end.tests };
+}
+
+/** How many runs that take `gigabytes` each the machine has room for, beside what goes on in it. */
+function room(gigabytes: number, most: number): number {
+  const free = process.availableMemory() / 1024 ** 3 - 1.5;
+  const cores = Math.floor(availableParallelism() / 3);
+  return Math.max(1, Math.min(most, cores, Math.floor(free / gigabytes)));
+}

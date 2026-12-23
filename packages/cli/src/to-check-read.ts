@@ -1,0 +1,170 @@
+// What `symbiote to-check` reads of a change before it runs anything (V120): the code to break, what
+// its tests expect now, and the facts that stand in the code itself. From git alone.
+import {
+  codeFit,
+  compareTests,
+  git,
+  gitInput,
+  isTestFile,
+  listChangedLines,
+  loadIgnores,
+  newPackages,
+  newReaches,
+  workspaceEntries,
+  type ChangedExpectation,
+  type CheckFacts,
+  type GitRepo,
+  type TestPlace,
+} from '@symbiote/core';
+
+/** The facts that are read, not run. */
+export type ReadFacts = Omit<CheckFacts, 'unit' | 'browser' | 'types'>;
+
+export interface ChangeRead {
+  /** The changed code, with its changed lines (1-based). */
+  broken: { path: string; text: string; lines: Set<number> }[];
+  /** The test files it adds or changes. */
+  tests: Set<string>;
+  /** The tests it adds, to their last line. */
+  fresh: (TestPlace & { end: number })[];
+  expectations: ChangedExpectation[];
+  facts: ReadFacts;
+  /** The head's files, and the text of a manifest or a code file of it. */
+  files: string[];
+  read: (path: string) => string | undefined;
+}
+
+const CODE = /(?<!\.d)\.[cm]?[jt]sx?$/;
+const CONFIG = /(^|\/)(\.[^/]*|[^/]*\.config)\.[cm]?[jt]s$/;
+/** Words, and what programs write: nothing for a person to check here. */
+const NOT_CODE =
+  /\.(mdx?|txt|rst|lock|snap|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|pdf|map)$|(^|\/)(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|bun\.lockb?|LICENSE|CODEOWNERS|\.[^/]*ignore)$|\.d\.[cm]?ts$/;
+const MANIFEST = /(^|\/)package\.json$/;
+/** A bundle someone committed: read, it would only take time. */
+const LARGE = 1_000_000;
+
+/** What `head` changes of `base`, both whole commits. */
+export async function readChange(repo: GitRepo, base: string, head: string): Promise<ChangeRead> {
+  const [before, after, names, lines] = await Promise.all([
+    blobs(repo, base),
+    blobs(repo, head),
+    git(repo.root, ['diff', '--name-status', '-M', '-z', base, head, '--']),
+    listChangedLines(repo, base, head),
+  ]);
+  const { changed, gone, from } = parseNames(names);
+  const ignored = loadIgnores(repo.root);
+  const wanted = (path: string) => (CODE.test(path) || MANIFEST.test(path)) && !ignored(path);
+  const now = await texts(repo, after, [...after.keys()].filter(wanted));
+  const was = await texts(
+    repo,
+    before,
+    [...gone, ...[...changed].map((path) => from.get(path) ?? path)].filter(wanted),
+  );
+
+  const isProduct = (path: string) => CODE.test(path) && !isTestFile(path);
+  const product = (of: Map<string, string>, only?: Set<string>) =>
+    new Map([...of].filter(([path]) => isProduct(path) && (!only || only.has(path))));
+  const tests = (of: Map<string, string>, only?: Set<string>) =>
+    [...of]
+      .filter(([path]) => CODE.test(path) && isTestFile(path) && (!only || only.has(path)))
+      .map(([path, text]) => {
+        const old = from.get(path);
+        return { path, text, ...(old ? { from: old } : {}) };
+      });
+  const manifests = (of: Map<string, string>) =>
+    [...of].filter(([path]) => MANIFEST.test(path)).map(([, text]) => text);
+  const list = (of: Map<string, string>) => [...of].map(([path, text]) => ({ path, text }));
+
+  const compared = compareTests(tests(was), tests(now, changed));
+  const fit = codeFit({
+    head: product(now),
+    base: product(was),
+    changed: new Set([...changed].filter(isProduct)),
+    packages: workspaceEntries(
+      [...now].filter(([path]) => MANIFEST.test(path)),
+      after,
+    ),
+  });
+  const breakable = (path: string) =>
+    isProduct(path) && !CONFIG.test(path) && !ignored(path) && now.has(path);
+  const byPath = [...lines.head].sort(([a], [b]) => (a < b ? -1 : 1));
+  return {
+    broken: byPath
+      .filter(([path]) => breakable(path))
+      .map(([path, at]) => ({ path, text: now.get(path) ?? '', lines: new Set(at) })),
+    tests: new Set([...changed].filter((path) => CODE.test(path) && isTestFile(path))),
+    fresh: compared.fresh,
+    expectations: compared.expectations,
+    facts: {
+      removed: compared.removed,
+      off: compared.off,
+      ...fit,
+      packages: newPackages(manifests(was), manifests(now)),
+      ...newReaches(list(product(was)), list(product(now, changed))),
+      unread: byPath
+        .filter(
+          ([path]) =>
+            !breakable(path) && !isTestFile(path) && !NOT_CODE.test(path) && !ignored(path),
+        )
+        .map(([path, at]) => ({ path, lines: at.length })),
+    },
+    files: [...after.keys()],
+    read: (path) => now.get(path),
+  };
+}
+
+/** Every file of a commit and its blob. */
+async function blobs(repo: GitRepo, sha: string): Promise<Map<string, string>> {
+  const out = await git(repo.root, ['ls-tree', '-r', '-z', '--full-tree', sha]);
+  return new Map(
+    out.split('\0').flatMap((line) => {
+      const [, blob, path] = /^\d+ blob ([0-9a-f]+)\t(.*)$/s.exec(line) ?? [];
+      return blob && path ? [[path, blob] as const] : [];
+    }),
+  );
+}
+
+/** The text of some of a commit's files, read in one go; a very large one is left out. */
+async function texts(
+  repo: GitRepo,
+  of: Map<string, string>,
+  paths: readonly string[],
+): Promise<Map<string, string>> {
+  const asked = paths.filter((path) => of.has(path));
+  if (asked.length === 0) return new Map();
+  const input = asked.map((path) => `${of.get(path) ?? ''}\n`).join('');
+  const out = await gitInput(repo.root, ['cat-file', '--batch'], input);
+  const found = new Map<string, string>();
+  let at = 0;
+  for (const path of asked) {
+    const end = out.indexOf(10, at);
+    const size = Number(out.toString('utf8', at, end).split(' ')[2] ?? 0);
+    if (size <= LARGE) found.set(path, out.toString('utf8', end + 1, end + 1 + size));
+    at = end + 1 + size + 1;
+  }
+  return found;
+}
+
+/** `git diff --name-status -z`: the head's changed paths, the base's gone ones, and where a moved
+ * file was. */
+function parseNames(out: string): {
+  changed: Set<string>;
+  gone: string[];
+  from: Map<string, string>;
+} {
+  const changed = new Set<string>();
+  const gone: string[] = [];
+  const from = new Map<string, string>();
+  const words = out.split('\0');
+  for (let i = 0; i + 1 < words.length;) {
+    const status = words[i++] ?? '';
+    const path = words[i++] ?? '';
+    if (/^[RC]/.test(status)) {
+      const to = words[i++] ?? '';
+      changed.add(to);
+      if (status.startsWith('R')) from.set(to, path);
+    } else if (status === 'D') gone.push(path);
+    else changed.add(path);
+  }
+  return { changed, gone, from };
+}
