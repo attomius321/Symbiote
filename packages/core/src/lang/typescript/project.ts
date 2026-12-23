@@ -268,7 +268,10 @@ export function repoPath(root: string, path: string): string | undefined {
 }
 
 /** All tsconfig files reachable through `references`, depth first, without repeats. */
-function referencedConfigs(configPath: string, seen = new Set<string>([configPath])): string[] {
+export function referencedConfigs(
+  configPath: string,
+  seen = new Set<string>([configPath]),
+): string[] {
   const config = readJson(configPath) as { references?: { path?: unknown }[] } | undefined;
   const found: string[] = [];
   for (const { path } of config?.references ?? []) {
@@ -283,7 +286,7 @@ function referencedConfigs(configPath: string, seen = new Set<string>([configPat
 }
 
 /** The config's own `paths`, made absolute, so they can be merged with workspace paths. */
-function configPaths(configPath: string): Record<string, string[]> {
+export function configPaths(configPath: string): Record<string, string[]> {
   const parsed = ts.getParsedCommandLineOfConfigFile(
     configPath,
     {},
@@ -309,7 +312,7 @@ function configPaths(configPath: string): Record<string, string[]> {
  * sources in this revision, so cross-package imports resolve here even when the package's
  * `types` point at an unbuilt `dist/` or `node_modules` links to another checkout.
  */
-function workspacePaths(root: string): Record<string, string[]> {
+export function workspacePaths(root: string): Record<string, string[]> {
   const patterns = workspacePatterns(root);
   if (patterns.length === 0) return {};
   const member = workspaceMatcher(patterns);

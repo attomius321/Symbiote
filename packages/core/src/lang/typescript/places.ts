@@ -1,0 +1,275 @@
+// The places of a change to look at (V120, decision 1295): the breaks that no test noticed, those of
+// one function close to each other together, each with the code worth showing round it.
+import { ts } from 'ts-morph';
+import type { CheckLines, CheckMark, CheckPlace } from '../../to-check.js';
+import { hash } from '../hash.js';
+import { parseCode, type BreakKind, type CodeBreak } from './breaks.js';
+
+/** How a break ended. */
+export interface BreakEnd {
+  /** A test or the compiler noticed it; its tests ran and none failed; or no test runs it. */
+  state: 'held' | 'open' | 'unrun';
+  /** The tests that ran on it. */
+  tests: number;
+}
+
+export interface BrokenFile {
+  path: string;
+  /** The file before it was broken. */
+  text: string;
+  /** Its changed lines, 1-based. */
+  lines: ReadonlySet<number>;
+  breaks: readonly CodeBreak[];
+}
+
+/** Breaks this many lines apart in one function are one place. */
+const NEAR = 6;
+/** A function this long is shown whole. */
+const WHOLE = 20;
+/** More lines than this are cut round the place. */
+const MOST = 26;
+/** A file that no test runs, with more places than this, is one place. */
+const FEW = 3;
+/** Over this many places the page is read file by file, the fullest file first. */
+const MANY = 15;
+
+/** Those that hold what is inside them: a smaller break there says nothing new. */
+const HOLDS = new Set<BreakKind>(['line', 'function', 'value', 'field', 'half']);
+/** What does something, then what decides, then what holds a value. */
+const RANK: Record<BreakKind, number> = {
+  function: 0,
+  line: 0,
+  condition: 1,
+  half: 1,
+  limit: 1,
+  sum: 1,
+  value: 2,
+  field: 2,
+  fallback: 2,
+};
+
+interface Left extends CodeBreak {
+  open: boolean;
+  tests: number;
+  from: number;
+  to: number;
+}
+
+/** The places left in a change's broken files, and what became of its changed lines. */
+export function checkPlaces(
+  files: readonly BrokenFile[],
+  ends: ReadonlyMap<number, BreakEnd>,
+): { places: CheckPlace[]; lines: CheckLines } {
+  const lines: CheckLines = { check: 0, held: 0, quiet: 0 };
+  const found: { place: CheckPlace; rank: number }[] = [];
+  for (const file of files) {
+    const source = parseCode(file.path, file.text);
+    const lineOf = (at: number) => source.getLineAndCharacterOfPosition(at).line + 1;
+    const span = (b: CodeBreak): [number, number] => {
+      const from = lineOf(b.at[0]);
+      return [from, b.kind === 'function' ? from : Math.max(from, lineOf(b.at[1]))];
+    };
+    const left: Left[] = [];
+    const held: [number, number][] = [];
+    for (const b of file.breaks) {
+      const end = ends.get(b.id);
+      const [from, to] = span(b);
+      if (end && end.state !== 'held')
+        left.push({ ...b, open: end.state === 'open', tests: end.tests, from, to });
+      // A function that does nothing is noticed for all it does: it says nothing of each line.
+      else if (end && b.kind !== 'function') held.push([from, to]);
+    }
+    count(file.lines, left, held, lines);
+    const groups = grouped(left);
+    if (groups.length > FEW && ends.size > 0 && file.breaks.every((b) => unrun(ends.get(b.id)))) {
+      found.push({ place: wholeFile(file), rank: 0 });
+      continue;
+    }
+    for (const group of groups)
+      found.push({
+        place: placeOf(file, source, group),
+        rank: Math.min(...group.map((b) => RANK[b.kind])),
+      });
+  }
+  return { places: inOrder(found), lines };
+}
+
+const unrun = (end: BreakEnd | undefined) => end?.state === 'unrun';
+
+/** Each changed line, counted: to check wins over held, held over quiet. */
+function count(
+  changed: ReadonlySet<number>,
+  left: readonly Left[],
+  held: readonly [number, number][],
+  into: CheckLines,
+): void {
+  const within = (line: number, spans: readonly (readonly [number, number])[]) =>
+    spans.some(([from, to]) => line >= from && line <= to);
+  const open = left.map((b) => [b.from, b.to] as const);
+  for (const line of changed)
+    into[within(line, open) ? 'check' : within(line, held) ? 'held' : 'quiet']++;
+}
+
+/** The breaks left, without those inside a bigger one, in groups close to each other. */
+function grouped(left: readonly Left[]): Left[][] {
+  const inside = (b: Left, o: Left) =>
+    o !== b &&
+    HOLDS.has(o.kind) &&
+    o.at[0] <= b.at[0] &&
+    o.at[1] >= b.at[1] &&
+    o.at[1] - o.at[0] > b.at[1] - b.at[0] &&
+    // Tests run the bigger one, and none this: that is news.
+    (!o.open || b.open || o.kind === 'line');
+  const groups: Left[][] = [];
+  for (const b of left
+    .filter((x) => !left.some((o) => inside(x, o)))
+    .sort((x, y) => x.at[0] - y.at[0])) {
+    const last = groups.at(-1);
+    const to = last && Math.max(...last.map((x) => x.to));
+    if (last && to !== undefined && last[0]?.name === b.name && b.from - to <= NEAR) last.push(b);
+    else groups.push([b]);
+  }
+  return groups;
+}
+
+function placeOf(file: BrokenFile, source: ts.SourceFile, breaks: readonly Left[]): CheckPlace {
+  const [first] = breaks as readonly [Left];
+  const from = Math.min(...breaks.map((b) => b.from));
+  const to = Math.max(...breaks.map((b) => b.to));
+  const around = shownRound(source, first.at, from, to);
+  return {
+    id: hash([file.path, first.name ?? '', ...breaks.map((b) => b.key)]),
+    path: file.path,
+    ...(first.name ? { name: first.name } : {}),
+    from,
+    to,
+    around,
+    gist: [...new Set(breaks.map((b) => gistOf(b.code)))].join(', '),
+    tries: breaks.map(({ code, said, tests }) => ({ code, said, tests })),
+    marks: breaks.flatMap((b) => marksOf(source, b)),
+    hash: textHash(source, around),
+  };
+}
+
+/** A file that no test runs at all, as one place. */
+function wholeFile(file: BrokenFile): CheckPlace {
+  const changed = [...file.lines].sort((a, b) => a - b);
+  const all = file.text.split('\n');
+  const [from = 1, to = from] = [changed[0], changed.at(-1)];
+  return {
+    id: hash([file.path, 'file']),
+    path: file.path,
+    from,
+    to,
+    around: [from, to],
+    gist: 'No test runs this file',
+    tries: [],
+    marks: [],
+    hash: hash(changed.map((line) => all[line - 1] ?? '')),
+    file: true,
+  };
+}
+
+/** A break's code without the operator that says which half it was. */
+const gistOf = (code: string) =>
+  code
+    .replace(/^(?:&&|\|\||\?\?|return|await) | (?:&&|\|\|)$/g, '')
+    .replace(/^!(?=[\w(])/, '')
+    .replace(/^\((.*)\)$/, '$1');
+
+/** The broken code's columns on each of its lines; of a function its first line only. */
+function marksOf(source: ts.SourceFile, b: Left): CheckMark[] {
+  const lines = source.getLineStarts();
+  const marks: CheckMark[] = [];
+  for (let line = b.from; line <= b.to; line++) {
+    const start = lines[line - 1] ?? 0;
+    const text = source.text.slice(start, lines[line] ?? source.text.length).trimEnd();
+    const from = Math.max(b.at[0] - start, text.search(/\S/));
+    const to = b.kind === 'function' ? text.length : Math.min(b.at[1] - start, text.length);
+    if (from >= 0 && to > from) marks.push({ line, from, to });
+  }
+  return marks;
+}
+
+function textHash(source: ts.SourceFile, [from, to]: readonly [number, number]): string {
+  return hash([
+    source.text
+      .split('\n')
+      .slice(from - 1, to)
+      .join('\n'),
+  ]);
+}
+
+/**
+ * The lines worth showing round a place: a short function whole, else the statements that hold it
+ * and the short ones beside them.
+ */
+function shownRound(
+  source: ts.SourceFile,
+  at: readonly [number, number],
+  from: number,
+  to: number,
+): [number, number] {
+  const lineOf = (pos: number) => source.getLineAndCharacterOfPosition(pos).line + 1;
+  const start = (node: ts.Node) => lineOf(node.getStart(source));
+  const last = source.getLineAndCharacterOfPosition(source.end).line + 1;
+  let whole: [number, number] | undefined;
+  let holder: readonly ts.Statement[] | undefined;
+  const visit = (node: ts.Node): void => {
+    if (node.pos > at[0] || node.end < at[1]) return;
+    if (ts.isFunctionLike(node) && 'body' in node && node.body && isNamed(node))
+      whole = [start(node), lineOf(node.end)];
+    if (ts.isBlock(node) || ts.isSourceFile(node) || ts.isCaseOrDefaultClause(node)) {
+      const [one] = node.statements;
+      const end = node.statements.at(-1);
+      if (one && end && start(one) <= from && lineOf(end.end) >= to) holder = node.statements;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  if (whole && whole[1] - whole[0] <= WHOLE && whole[0] <= from && whole[1] >= to) return whole;
+  const cut = (a: number, z: number): [number, number] => [Math.max(1, a), Math.min(last, z)];
+  if (!holder) return cut(from - 8, to + 8);
+  const first = holder.findIndex((s) => lineOf(s.end) >= from);
+  const end = holder.findLastIndex((s) => start(s) <= to);
+  const height = (s: ts.Statement) => lineOf(s.end) - start(s) + 1;
+  const [before, own, ownEnd, after] = [first - 1, first, end, end + 1].map((i) => holder?.[i]);
+  let a = own ? start(own) : from;
+  let z = ownEnd ? lineOf(ownEnd.end) : to;
+  if (before && height(before) <= 4) a = start(before);
+  if (after && height(after) <= 6) z = lineOf(after.end);
+  return z - a > MOST ? cut(Math.max(a, from - 7), Math.min(z, to + 7)) : cut(a, z);
+}
+
+/** A function with a name, or that something with a name holds. */
+function isNamed(node: ts.Node): boolean {
+  const { parent } = node;
+  return (
+    (node as ts.FunctionLikeDeclaration).name !== undefined ||
+    ts.isConstructorDeclaration(node) ||
+    ts.isVariableDeclaration(parent) ||
+    ts.isPropertyAssignment(parent) ||
+    ts.isPropertyDeclaration(parent)
+  );
+}
+
+/** File by file: the one whose place does the most first, with many places the fullest one. */
+function inOrder(found: readonly { place: CheckPlace; rank: number }[]): CheckPlace[] {
+  const best = new Map<string, number>();
+  const many = new Map<string, number>();
+  for (const { place, rank } of found) {
+    best.set(place.path, Math.min(best.get(place.path) ?? rank, rank));
+    many.set(place.path, (many.get(place.path) ?? 0) + 1);
+  }
+  const of = (map: Map<string, number>, path: string) => map.get(path) ?? 0;
+  const byFile = (a: string, b: string) =>
+    (found.length > MANY ? 0 : of(best, a) - of(best, b)) ||
+    of(many, b) - of(many, a) ||
+    (a < b ? -1 : a > b ? 1 : 0);
+  return [...found]
+    .sort(
+      (a, b) =>
+        byFile(a.place.path, b.place.path) || a.rank - b.rank || a.place.from - b.place.from,
+    )
+    .map(({ place }) => place);
+}

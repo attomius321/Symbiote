@@ -1,0 +1,168 @@
+// To Check (V120): a change whose code Symbiote broke on purpose, one small slip at a time, and what
+// no test noticed. What `symbiote to-check` and `symbiote view` answer and the viewer reads. Types only.
+
+/** Where a change's check is. */
+export type ToCheckState =
+  /** Nobody asked for it yet. */
+  | 'idle'
+  /** It waits for another check, a merge or Hive to end. */
+  | 'waiting'
+  | 'running'
+  /** It could not be made: `why`. */
+  | 'failed'
+  | 'done'
+  /** There is none here: no Vitest, no sandbox, turned off. `why` says which. */
+  | 'off';
+
+/** What a running check does. */
+export type ToCheckStep =
+  /** The copy, and its packages. */
+  | 'copy'
+  /** The project's own type check, before anything is broken. */
+  | 'types'
+  /** The unit tests that reach the change, nothing broken. */
+  | 'unit'
+  /** Each break under its unit tests. */
+  | 'breaks'
+  /** The app built, and its browser tests, nothing broken. */
+  | 'browser'
+  /** What is left, under its browser tests. */
+  | 'browser-breaks'
+  /** The change's new tests on the code as it was. */
+  | 'old-code';
+
+export interface ToCheckAnswer {
+  state: ToCheckState;
+  why?: string;
+  /** While it runs: the step, how much of it is done where that is counted, and since when. */
+  step?: ToCheckStep;
+  count?: { done: number; of: number };
+  since?: string;
+  /** Once it is done. */
+  result?: ToCheckResult;
+}
+
+export interface ToCheckResult {
+  /** The two commits, whole. */
+  base: string;
+  head: string;
+  /** When it ended, and how long it took. */
+  at: string;
+  ms: number;
+  lines: CheckLines;
+  places: CheckPlace[];
+  /** What older tests expect now that they did not before. */
+  expectations: ChangedExpectation[];
+  tests: NewTest[];
+  facts: CheckFacts;
+}
+
+/** The changed lines of code. */
+export interface CheckLines {
+  /** Broken, and no test failed. */
+  check: number;
+  /** Broken, and a test failed or the compiler refused it. */
+  held: number;
+  /** Nothing to break: words, types, looks, brackets. */
+  quiet: number;
+}
+
+/** One place to look at: broken code that no test noticed. */
+export interface CheckPlace {
+  /** The same place in the next round has the same id, wherever its lines went. */
+  id: string;
+  path: string;
+  /** The function, a method with its class; absent at a file's top level. */
+  name?: string;
+  /** The lines broken, 1-based, in the head's file. */
+  from: number;
+  to: number;
+  /** The lines worth showing round them. */
+  around: [number, number];
+  /** Its code in a few words: a list's row. */
+  gist: string;
+  tries: CheckTry[];
+  marks: CheckMark[];
+  /** The code round it, as a hash: an answer holds while it is the same. */
+  hash: string;
+  /** A whole file that no test runs: `from` to `to` are its first and last changed line. */
+  file?: true;
+  /** Why it needs no test, in the agent's words. */
+  reason?: string;
+}
+
+/** What Symbiote did at a place, and how many tests ran on it; none of them failed. */
+export interface CheckTry {
+  code: string;
+  said: string;
+  tests: number;
+}
+
+/** Broken code on a line: its columns, from 0, the end not in it. */
+export interface CheckMark {
+  line: number;
+  from: number;
+  to: number;
+}
+
+/** Where a test stands. */
+export interface TestPlace {
+  /** Its title, with the blocks round it: `Settings › saves`. */
+  name: string;
+  path: string;
+  line: number;
+}
+
+/** An expectation of tests that were there before, as one small difference. */
+export interface ChangedExpectation {
+  /** It is expected no more, and nothing in its place. */
+  gone?: true;
+  parts: { kind: 'same' | 'old' | 'new'; text: string }[];
+  /** The tests whose expectation changed this way. */
+  tests: TestPlace[];
+}
+
+export interface NewTest extends TestPlace {
+  /** Whether it fails on the code as it was; absent when that was not tried (a browser test). */
+  failsOnOld?: boolean;
+}
+
+/** Tests as they ran with nothing broken. */
+export interface TestRun {
+  tests: number;
+  /** Those that failed. */
+  failed: TestPlace[];
+}
+
+/** Code at a line, in a few words. */
+export interface CodeSite {
+  path: string;
+  line: number;
+  code: string;
+}
+
+/** What Symbiote saw itself: never what an agent says. */
+export interface CheckFacts {
+  unit: TestRun;
+  /** Absent: the project has no Playwright. `why`: they could not run. */
+  browser?: TestRun | { why: string };
+  /** The project's own type check; absent: it has none. */
+  types?: { command: string; ok: boolean; output?: string };
+  /** Older tests taken out, and those switched off. */
+  removed: TestPlace[];
+  off: TestPlace[];
+  /** New functions that are another one's copy. */
+  copies: (CodeSite & { of: CodeSite })[];
+  /** New exports that nothing uses. */
+  unused: CodeSite[];
+  /** New rings of files that import each other. */
+  cycles: string[][];
+  /** Packages the change adds, by the name in `package.json`. */
+  packages: string[];
+  /** New code that deletes files, starts programs, ends them, or calls the network. */
+  reaches: (CodeSite & { kind: 'deletes' | 'runs' | 'ends' | 'network' })[];
+  /** A type or lint check switched off for a line. */
+  silenced: CodeSite[];
+  /** Changed lines of files Symbiote does not break: styles, and code in other languages. */
+  unread: { path: string; lines: number }[];
+}

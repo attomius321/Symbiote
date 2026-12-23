@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { breakFile, checkPlaces, type BreakEnd, type CodeBreak } from '../src/index.js';
+
+/** A file broken on `lines`, and how each break ended: `end` for it, held for the rest. */
+function check(
+  text: string,
+  end: (b: CodeBreak) => BreakEnd | null,
+  { path = 'src/a.ts', lines }: { path?: string; lines?: number[] } = {},
+) {
+  const changed = new Set(lines ?? text.split('\n').map((_, i) => i + 1));
+  const { breaks } = breakFile(path, text, changed);
+  const ends = new Map(breaks.map((b) => [b.id, end(b) ?? { state: 'held' as const, tests: 1 }]));
+  return checkPlaces([{ path, text, lines: changed, breaks }], ends);
+}
+const open = (tests = 3): BreakEnd => ({ state: 'open', tests });
+const unrun: BreakEnd = { state: 'unrun', tests: 0 };
+
+const SAVE = `export function save(items: string[], max: number) {
+  if (items.length === 0) return;
+  if (items.length <= max && ready) {
+    write(items);
+  }
+  done();
+}`;
+
+describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
+  it('has a place for what no test noticed, with its words, its marks and the function round it', () => {
+    const { places, lines } = check(SAVE, (b) =>
+      b.code === 'items.length <= max &&' ? open() : null,
+    );
+    expect(places).toEqual([
+      {
+        id: expect.any(String) as string,
+        path: 'src/a.ts',
+        name: 'save',
+        from: 3,
+        to: 3,
+        around: [1, 7],
+        gist: 'items.length <= max',
+        tries: [{ code: 'items.length <= max &&', said: 'left out', tests: 3 }],
+        marks: [{ line: 3, from: 6, to: 25 }],
+        hash: expect.any(String) as string,
+      },
+    ]);
+    // The function's first line and the two `}` have nothing of their own to break.
+    expect(lines).toEqual({ check: 1, held: 3, quiet: 3 });
+  });
+
+  it('says nothing of a break inside a bigger one that went unnoticed too', () => {
+    const { places } = check(SAVE, (b) => (b.kind === 'function' ? open(9) : open(2)));
+    expect(places).toHaveLength(1);
+    expect(places[0]).toMatchObject({
+      name: 'save',
+      from: 1,
+      to: 1,
+      gist: 'save()',
+      tries: [{ code: 'save()', said: 'does nothing', tests: 9 }],
+      marks: [{ line: 1, from: 0, to: 52 }],
+    });
+  });
+
+  it('keeps the smaller one that no test runs in a bigger one whose tests ran', () => {
+    const { places } = check(SAVE, (b) =>
+      b.code === '&& ready' ? unrun : b.kind === 'function' ? open(9) : null,
+    );
+    expect(places.flatMap((p) => p.tries.map((t) => [t.code, t.tests]))).toEqual([
+      ['save()', 9],
+      ['&& ready', 0],
+    ]);
+  });
+
+  it('makes breaks of one function within six lines one place, and further ones two', () => {
+    const far = `function run() {
+  first();
+  second();
+  // 4
+  // 5
+  // 6
+  // 7
+  // 8
+  // 9
+  // 10
+  third();
+}`;
+    const { places } = check(far, (b) => (b.kind === 'line' ? open() : null));
+    expect(places.map((p) => [p.from, p.to, p.gist])).toEqual([
+      [2, 3, 'first(), second()'],
+      [11, 11, 'third()'],
+    ]);
+  });
+
+  it('is one place for a file that no test runs, when it would be many', () => {
+    const script = Array.from({ length: 6 }, (_, i) => `function f${i}() {\n  go(${i});\n}`).join(
+      '\n',
+    );
+    const { places, lines } = check(script, () => unrun, { path: 'scripts/go.ts' });
+    expect(places).toEqual([
+      {
+        id: expect.any(String) as string,
+        path: 'scripts/go.ts',
+        from: 1,
+        to: 18,
+        around: [1, 18],
+        gist: 'No test runs this file',
+        tries: [],
+        marks: [],
+        hash: expect.any(String) as string,
+        file: true,
+      },
+    ]);
+    expect(lines).toEqual({ check: 12, held: 0, quiet: 6 });
+    // One test that runs a part of it, and it is no whole file any more.
+    const some = check(script, (b) => (b.name === 'f0' ? open() : unrun), {
+      path: 'scripts/go.ts',
+    });
+    expect(some.places.map((p) => p.name)).toEqual(['f0', 'f1', 'f2', 'f3', 'f4', 'f5']);
+  });
+
+  it('shows the statements round a place in a long function, not the whole of it', () => {
+    const long = `function long(x: number) {
+${Array.from({ length: 30 }, (_, i) => `  step${i}(x);`).join('\n')}
+  if (x > 3) {
+    other(x);
+  }
+  last(x);
+}`;
+    const { places } = check(long, (b) => (b.code === 'step20(x)' ? open() : null));
+    expect(places[0]).toMatchObject({ from: 22, to: 22, around: [21, 23] });
+  });
+
+  it('knows a place again when lines moved, and that the code round it changed', () => {
+    const pick = (b: CodeBreak) => (b.code === '&& ready' ? open() : null);
+    const [before] = check(SAVE, pick).places;
+    const [moved] = check(`// A line more.\n${SAVE}`, pick).places;
+    expect([moved?.id, moved?.hash]).toEqual([before?.id, before?.hash]);
+    const [round] = check(SAVE.replace('done();', 'done(items);'), pick).places;
+    expect(round?.id).toBe(before?.id);
+    expect(round?.hash).not.toBe(before?.hash);
+  });
+
+  it('puts first the file whose place does something, and in it what does over what holds a value', () => {
+    const values = `export function value() {\n  return one ?? two;\n}`;
+    const acts = `export function act() {\n  const a = read();\n\n\n\n\n\n\n\n  go();\n}`;
+    const files = [
+      { path: 'src/a.ts', text: values },
+      { path: 'src/b.ts', text: acts },
+    ];
+    let first = 1;
+    const broken = files.map(({ path, text }) => {
+      const lines = new Set(text.split('\n').map((_, i) => i + 1));
+      const { breaks } = breakFile(path, text, lines, { first });
+      first += breaks.length;
+      return { path, text, lines, breaks };
+    });
+    const ends = new Map(
+      broken.flatMap((f) =>
+        f.breaks.map((b) => [
+          b.id,
+          b.kind === 'function' ? { state: 'held' as const, tests: 1 } : open(),
+        ]),
+      ),
+    );
+    const { places } = checkPlaces(broken, ends);
+    expect(places.map((p) => p.gist)).toEqual(['go()', 'a', 'one ?? two']);
+  });
+});

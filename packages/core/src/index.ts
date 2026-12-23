@@ -549,3 +549,22 @@ export {
   type LiveWire,
 } from './live.js';
 export type * from './normal-live.js';
+export {
+  BREAK_SWITCH,
+  breakFile,
+  type BreakKind,
+  type BreakOptions,
+  type CodeBreak,
+} from './lang/typescript/breaks.js';
+export { codeFit, newPackages, type CodeTree } from './lang/typescript/code-fit.js';
+export { newReaches } from './lang/typescript/reaches.js';
+export { refusedBreaks } from './lang/typescript/refused.js';
+export { checkPlaces, type BreakEnd, type BrokenFile } from './lang/typescript/places.js';
+export {
+  compareTests,
+  testCases,
+  type TestCase,
+  type TestChanges,
+  type TestSource,
+} from './lang/typescript/test-cases.js';
+export type * from './to-check.js';
