@@ -2,9 +2,7 @@
 // project, and what none of its tests noticed: the code worth a person's eyes. Everything it says it
 // saw itself.
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join } from 'node:path';
 import {
   breakFile,
   checkPlaces,
@@ -126,7 +124,8 @@ async function inBox(
   const types = commands.types ? await checkTypes(box, commands.types) : undefined;
   signal?.throwIfAborted();
 
-  const files = breakAll(change, copy);
+  const { files, texts } = breakAll(change);
+  await box.write(texts);
   const breaks = files.flatMap((f) => f.breaks);
   const ends = new Map<number, UnitResult>();
   const left = () => breaks.map((b) => b.id).filter((id) => ends.get(id)?.state !== 'held');
@@ -239,20 +238,22 @@ async function buildBroken(
   { files }: ChangeRead,
 ): Promise<string | undefined> {
   if (!build) return undefined;
-  buildUnchecked(box.copy, files);
+  await buildUnchecked(box, files);
   const { ok, output } = await runCommand(box, build);
   return ok ? undefined : `The project does not build (${build}):\n${output}`;
 }
 
-/** Every changed line broken, each file rewritten in the copy with its breaks off. */
-function breakAll({ broken }: ChangeRead, copy: string): BrokenFile[] {
+/** Every changed line broken, and the text of each file with its breaks in it, all of them off. */
+function breakAll({ broken }: ChangeRead): { files: BrokenFile[]; texts: Map<string, string> } {
   let first = 1;
-  return broken.map(({ path, text, lines }) => {
+  const texts = new Map<string, string>();
+  const files = broken.map(({ path, text, lines }) => {
     const { breaks, text: rewritten } = breakFile(path, text, lines, { first, prelude: PRELUDE });
     first += breaks.length;
-    if (breaks.length > 0) writeFileSync(join(copy, path), rewritten);
+    if (breaks.length > 0) texts.set(path, rewritten);
     return { path, text, lines, breaks };
   });
+  return { files, texts };
 }
 
 /** A break under some tests, then under others. */

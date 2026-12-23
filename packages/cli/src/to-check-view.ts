@@ -9,7 +9,7 @@ import { mergeQueue } from './merge-queue.js';
 import { readPrompts } from './prompts.js';
 import { readReview, reviewPath, reviewPlace } from './reviews.js';
 import { agentFirst } from './to-check-agent.js';
-import { findSandbox } from './to-check-box.js';
+import { findSandbox } from './to-check-sandbox.js';
 import { whyNotChecked } from './to-check-read.js';
 import { checkRunner } from './to-check-runner.js';
 import { toCheckService, type ToCheckService } from './to-check-service.js';

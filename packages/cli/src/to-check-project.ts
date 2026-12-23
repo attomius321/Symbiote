@@ -1,6 +1,6 @@
 // The project's own commands in `symbiote to-check`'s copy (V120): its type check and its build. They
 // run in the sandbox, as its tests do: nobody has read this change yet, and it may change them too.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { SymbioteError, type CheckFacts } from '@symbiote/core';
@@ -75,25 +75,29 @@ export async function checkTypes(
  * Tells the project's TypeScript to build without checking: a break leaves the types behind it
  * wrong, and types are not what is asked. TypeScript knows the option from 5.6.
  */
-export function buildUnchecked(copy: string, files: readonly string[]): void {
+export async function buildUnchecked(box: Box, files: readonly string[]): Promise<void> {
+  const { copy } = box;
   if (!knowsNoCheck(copy)) return;
+  const written = new Map<string, string>();
   for (const path of files) {
     if (!/(^|\/)[^/]*tsconfig[^/]*\.json$/.test(path) || !existsSync(join(copy, path))) continue;
     const text = readFileSync(join(copy, path), 'utf8');
     const open = /"compilerOptions"\s*:\s*\{/;
-    writeFileSync(
-      join(copy, path),
+    written.set(
+      path,
       open.test(text)
         ? text.replace(open, (found) => `${found}"noCheck":true,`)
         : text.replace('{', '{"compilerOptions":{"noCheck":true},'),
     );
   }
+  await box.write(written);
 }
 
 function knowsNoCheck(copy: string): boolean {
   try {
-    const require = createRequire(join(copy, 'package.json'));
-    const { version } = require('typescript/package.json') as { version: string };
+    // Read, never loaded: what a package says its manifest is may be a program.
+    const manifest = createRequire(join(copy, 'package.json')).resolve('typescript/package.json');
+    const { version } = JSON.parse(readFileSync(manifest, 'utf8')) as { version: string };
     const [major = 0, minor = 0] = version.split('.').map(Number);
     return major > 5 || (major === 5 && minor >= 6);
   } catch {

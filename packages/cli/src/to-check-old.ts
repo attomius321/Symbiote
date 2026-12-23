@@ -1,6 +1,6 @@
 // A change's new tests on the code as it was (V120): one that passes there too says nothing of the
 // change. The copy is put at the base, with the head's tests over it.
-import { git, type NewTest } from '@symbiote/core';
+import type { NewTest } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
 import type { BrowserTests } from './to-check-browser.js';
 import { buildUnchecked, runCommand } from './to-check-project.js';
@@ -39,7 +39,7 @@ export async function runOnOldCode(box: Box, asked: OldCodeRun): Promise<NewTest
   await box.checkout(base);
   await putTests(box, base, head);
   if (build) {
-    buildUnchecked(box.copy, change.files);
+    await buildUnchecked(box, change.files);
     await runCommand(box, build);
     signal?.throwIfAborted();
   }
@@ -76,10 +76,13 @@ export async function runOnOldCode(box: Box, asked: OldCodeRun): Promise<NewTest
 }
 
 /** The head's tests, and what they are made of, over the base's code. */
-async function putTests({ copy }: Box, base: string, head: string): Promise<void> {
+async function putTests(box: Box, base: string, head: string): Promise<void> {
   const args = ['--name-only', '--no-renames', '--diff-filter=AM', '-z', base, head, '--'];
-  const over = (await git(copy, ['diff', ...args])).split('\0').filter((path) => TESTS.test(path));
-  if (over.length > 0) await git(copy, ['checkout', '--quiet', head, '--', ...over]);
+  const changed = (await box.git(['diff', ...args])).split('\0');
+  await box.take(
+    head,
+    changed.filter((path) => TESTS.test(path)),
+  );
 }
 
 /** Whether a file does not load for want of the change's own code; a package that only the change

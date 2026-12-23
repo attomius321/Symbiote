@@ -6,7 +6,7 @@ import { defaultCacheDir, openRepo, resolveRevisions, SymbioteError } from '@sym
 import { parse, UsageError } from './command-args.js';
 import type { CliContext } from './command-context.js';
 import { pidLock } from './pid-lock.js';
-import { findSandbox } from './to-check-box.js';
+import { findSandbox } from './to-check-sandbox.js';
 import { toCheckStore } from './to-check-store.js';
 import { toCheckText } from './to-check-text.js';
 import { toCheck, type ToCheckProgress } from './to-check.js';

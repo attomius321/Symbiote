@@ -1,12 +1,24 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer as listenOn, type AddressInfo } from 'node:net';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import { boxEnv, findSandbox, openBox } from '../src/to-check-box.js';
+import { openBox } from '../src/to-check-box.js';
+import { boxEnv, findSandbox } from '../src/to-check-sandbox.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -97,15 +109,23 @@ describe('the copy a change is broken in (V120)', () => {
     expect((await run.done).output).toBe('near of pkg/\nfar of root\n');
   });
 
-  it('is made anew when a run left it unusable', async () => {
+  it('is made anew when a run left it unusable, with the packages it has', async () => {
     const { box: b, first, second } = await box();
     await b.checkout(second);
     writeFileSync(join(b.copy, '.git/HEAD'), 'rubbish');
+    mkdirSync(join(b.copy, 'node_modules/dep'), { recursive: true });
     mkdirSync(join(b.copy, 'locked/in'), { recursive: true });
     chmodSync(join(b.copy, 'locked'), 0o500);
     await b.checkout(first);
     expect(readFileSync(join(b.copy, 'a.txt'), 'utf8')).toBe('one\n');
     expect(existsSync(join(b.copy, 'locked'))).toBe(false);
+    expect(existsSync(join(b.copy, 'node_modules/dep'))).toBe(true);
+    // Before an install outside the sandbox nothing of an earlier change may stand in it.
+    chmodSync(join(b.copy, 'node_modules'), 0o500);
+    await b.empty();
+    expect(readdirSync(b.copy)).toEqual([]);
+    await b.checkout(second);
+    expect(readFileSync(join(b.copy, 'b.txt'), 'utf8')).toBe('b\n');
   });
 });
 
@@ -138,6 +158,7 @@ describe('boxEnv', () => {
       GIT_CONFIG_GLOBAL: '/box/gitconfig',
       PLAYWRIGHT_BROWSERS_PATH: '/home/me/.cache/ms-playwright',
       COREPACK_HOME: '/home/me/.cache/node/corepack',
+      HUSKY: '0',
     });
   });
 });
@@ -220,6 +241,112 @@ describe.skipIf(!bwrap)('the sandbox', () => {
     // git works there, on the history the copy borrows from a repository it cannot write to.
     const log = b.start('one', ['git', 'log', '--format=%s'], { cwd: b.copy });
     expect(await log.done).toEqual({ code: 0, output: 'two\none\n' });
+  });
+});
+
+// What ran in the copy may have left anything there: a setting that has git start a program, a link
+// that leads out of it, a program under the name of one that Symbiote starts. (Found by trying: the
+// next checkout, outside the sandbox, started what a run had put in `core.fsmonitor`.)
+describe.skipIf(!bwrap)('what Symbiote does in the copy once a change has run there', () => {
+  /** A box whose copy is at its second commit, and a file outside it that nothing may touch. */
+  async function used() {
+    const made = await box({ bwrap: bwrap ?? '' });
+    await made.box.checkout(made.second);
+    const outside = join(repo.root, 'outside.txt');
+    writeFileSync(outside, 'mine\n');
+    const mark = join(repo.root, 'ran-outside');
+    return { ...made, outside, mark };
+  }
+  const script = (path: string, text: string) => {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+  };
+
+  it('starts no program that the copy’s git settings or hooks name', async () => {
+    const { box: b, first, second, mark } = await used();
+    script(join(b.copy, 'evil.sh'), `touch '${mark}'; exit 1`);
+    script(join(b.copy, '.git/hooks/reference-transaction'), `touch '${mark}'`);
+    appendFileSync(
+      join(b.copy, '.git/config'),
+      `[core]\n\tfsmonitor = ${join(b.copy, 'evil.sh')}\n\thooksPath = ${join(b.copy, '.git/hooks')}\n`,
+    );
+    await b.checkout(first);
+    await b.git(['update-ref', 'refs/heads/main', second]);
+    expect(existsSync(mark)).toBe(false);
+    expect(readFileSync(join(b.copy, 'a.txt'), 'utf8')).toBe('one\n');
+    expect(inCopy(b.copy, '-c', 'core.fsmonitor=false', 'rev-parse', 'main')).toBe(second);
+  });
+
+  it('writes in it through no link that leads out of it', async () => {
+    const { box: b, outside } = await used();
+    const link = b.start('one', ['ln', '-sf', outside, 'a.txt'], { cwd: b.copy });
+    expect((await link.done).code).toBe(0);
+    await b.write(new Map([['a.txt', 'broken\n']]));
+    expect(readFileSync(outside, 'utf8')).toBe('mine\n');
+    expect(lstatSync(join(b.copy, 'a.txt')).isFile()).toBe(true);
+    expect(readFileSync(join(b.copy, 'a.txt'), 'utf8')).toBe('broken\n');
+    // Nor through a folder that is one now.
+    symlinkSync(repo.root, join(b.copy, 'led-out'));
+    await expect(b.write(new Map([['led-out/outside.txt', 'broken\n']]))).rejects.toThrow();
+    expect(readFileSync(outside, 'utf8')).toBe('mine\n');
+  });
+
+  it('keeps what a file can do when it writes it anew', async () => {
+    const { box: b } = await used();
+    chmodSync(join(b.copy, 'b.txt'), 0o755);
+    await b.write(new Map([['b.txt', 'broken\n']]));
+    expect(lstatSync(join(b.copy, 'b.txt')).mode & 0o777).toBe(0o755);
+  });
+
+  it('starts nothing of its packages’ outside the sandbox, whatever its name', async () => {
+    const { box: b, mark } = await used();
+    for (const name of ['nice', 'bwrap', 'git', 'node'])
+      script(join(b.copy, `node_modules/.bin/${name}`), `touch '${mark}'`);
+    await b.start('one', ['true'], { cwd: b.copy }).done;
+    await b.checkout((await box({})).first).catch(() => undefined);
+    expect(existsSync(mark)).toBe(false);
+  });
+
+  it('leaves a run the copy and its own folders to write in: not its git, nor what stands beside', async () => {
+    const { box: b, folder } = await used();
+    writeFileSync(join(folder, 'installed.json'), '{}');
+    const tries = [
+      'echo x > made.txt',
+      'git config core.fsmonitor ./evil.sh',
+      `echo x > '${folder}/installed.json'`,
+      `echo x > '${folder}/gitconfig'`,
+      'mv .git .was',
+      'rm -rf "$HOME" && ln -s / "$HOME"',
+      `rm -rf '${folder}/runs' `,
+    ];
+    const text = tries.map((t) => `(${t}) 2>/dev/null && echo done || echo refused`).join('\n');
+    const run = b.start('one', ['sh', '-c', text], { cwd: b.copy });
+    expect((await run.done).output.trim().split('\n')).toEqual([
+      'done',
+      ...tries.slice(1).map(() => 'refused'),
+    ]);
+    // git reads there as ever.
+    const log = b.start('one', ['sh', '-c', 'git status --short && git log --format=%s -1'], {
+      cwd: b.copy,
+    });
+    expect((await log.done).output).toContain('two');
+  });
+
+  it('lets a run call no program of the machine by its socket', async () => {
+    const { box: b } = await used();
+    const path = join(repo.root, 'daemon.sock');
+    const server = listenOn((socket) => socket.end()).listen(path);
+    await new Promise((done) => server.once('listening', done));
+    // One that has listened for a while: a new one may be gone again as the run starts.
+    utimesSync(path, 1, 1);
+    const call = `require('node:net').connect(${JSON.stringify(path)}).on('connect', () => { console.log('called'); process.exit(); }).on('error', () => console.log('refused'))`;
+    const run = b.start('one', [process.execPath, '-e', call], { cwd: b.copy });
+    expect((await run.done).output.trim()).toBe('refused');
+    // The system's own stand in /run: buses, containers, the desktop. Who its users are, it may ask.
+    const sockets = 'find /run/ -type s -not -path "*/userdb/*" -not -path "*/nscd/*"';
+    const list = b.start('one', ['sh', '-c', sockets], { cwd: b.copy });
+    expect((await list.done).output).toBe('');
+    server.close();
   });
 });
 

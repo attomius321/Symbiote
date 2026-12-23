@@ -1,10 +1,18 @@
 // The packages of `symbiote to-check`'s copy (V120). An install needs the network and runs scripts,
-// so it cannot run in the sandbox. What runs outside it is the default branch's own install: code
-// the person merged. What a change adds to that is fetched without running a script, and the
-// project's own scripts run in the sandbox.
+// so it cannot run in the sandbox. What runs outside it is the default branch's own install, code
+// the person merged, in a copy that starts empty. What a change adds to that is fetched with no
+// script run and nothing of the change there but what says which packages it has. Its own scripts run
+// in the sandbox.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { defaultBranch, forkPoint, listRefs, SymbioteError, type GitRepo } from '@symbiote/core';
+import {
+  defaultBranch,
+  forkPoint,
+  git,
+  listRefs,
+  SymbioteError,
+  type GitRepo,
+} from '@symbiote/core';
 import { packageScripts } from './check.js';
 import { installCommands } from './hive-review.js';
 import { projectCheck } from './merge-config.js';
@@ -16,9 +24,18 @@ import { manifestOf } from './to-check-unit.js';
 
 /** What says which packages an install puts in, and how. */
 const PACKAGES =
-  /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?|\.pnpmfile\.[cm]?js)$|(^|\/)(patches|\.yarn)\//;
-/** Through these an install runs what stands in the repository, its scripts off or on. */
-const RUNS = /(^|\/)(bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?|\.pnpmfile\.[cm]?js)$|(^|\/)\.yarn\//;
+  /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?|\.pnpmfile\.[cm]?js|[^/]+\.(patch|tgz))$|(^|\/)(patches|\.yarn)\//;
+/** Of those, what says how an install works, and may name programs for it to run. */
+const HOW =
+  /(^|\/)(bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?|\.pnpmfile\.[cm]?js)$|(^|\/)\.yarn\/(?!cache\/|patches\/)/;
+/** What `pnpm-workspace.yaml` says of which packages there are; all else in it says how pnpm works. */
+const WHICH = new Set([
+  ...['packages', 'catalog', 'catalogs', 'overrides', 'packageExtensions', 'patchedDependencies'],
+  ...['peerDependencyRules', 'allowedDeprecatedVersions', 'ignoredOptionalDependencies'],
+  ...['allowBuilds', 'onlyBuiltDependencies', 'ignoredBuiltDependencies'],
+  ...['neverBuiltDependencies', 'supportedArchitectures', 'minimumReleaseAge'],
+  ...['minimumReleaseAgeExclude', 'trustPolicyExclude', 'auditConfig', 'updateConfig'],
+]);
 
 export interface InstallOptions {
   repo: GitRepo;
@@ -43,26 +60,34 @@ export async function installPackages(
   const { manager, installs } = await commandsAt(repo, merged, was);
 
   const kept = join(box.folder, 'installed.json');
-  const keys = [keyOf(was), keyOf(now)];
-  const state = JSON.stringify([installs, ...keys]);
-  const same =
-    existsSync(join(box.copy, 'node_modules')) &&
-    existsSync(kept) &&
-    readFileSync(kept, 'utf8') === state;
-  if (!same) {
-    await refuseWhatRuns(repo, was, now);
+  const state = JSON.stringify([installs, keyOf(was), keyOf(now)]);
+  if (!isInstalled(box.copy, kept, state)) {
+    const changed = [...new Set([...was.keys(), ...now.keys()])].filter(
+      (path) => PACKAGES.test(path) && was.get(path) !== now.get(path),
+    );
+    const why = await notInstalled(repo, head, changed, was, now);
+    if (why !== undefined) throw new NoCheck(`${why}: Symbiote leaves that until it is merged.`);
     rmSync(kept, { force: true });
+    await box.empty();
     await box.checkout(merged);
-    for (const command of installs) await install(command, true, box.copy, env, signal);
+    for (const command of installs) await install(command, box.copy, env, signal);
+    if (changed.length > 0) {
+      const gone = changed.filter((path) => !now.has(path));
+      if (gone.length > 0) await box.git(['rm', '--quiet', '--force', '--', ...gone]);
+      await box.take(
+        head,
+        changed.filter((path) => now.has(path)),
+      );
+      await install(withoutScripts(installs, manager, now), box.copy, env, signal);
+    }
+    writeFileSync(kept, JSON.stringify({ state, folders: foldersOf(box.copy, now) }));
   }
   await box.checkout(head);
-  // Of a change that is in it already: as it was before.
-  if (into !== null) await box.branch(into, merged === head ? base : merged);
-  if (!same) {
-    if (keys[0] !== keys[1])
-      await install(withoutScripts(installs, manager, now), false, box.copy, env, signal);
-    writeFileSync(kept, state);
-  }
+  // A build may ask git what is not in the default branch, there or at a remote. Of a change that is
+  // in it already: as it was before.
+  if (into !== null)
+    for (const ref of [`refs/heads/${into}`, `refs/remotes/origin/${into}`])
+      await box.git(['update-ref', ref, merged === head ? base : merged]);
   await ownScripts(box, repo, now);
   signal?.throwIfAborted();
 }
@@ -88,51 +113,128 @@ const keyOf = (files: Files) =>
     .map(([path, blob]) => `${path} ${blob}`)
     .join('\n');
 
-/** A change to what an install itself runs waits until the person merged it. */
-async function refuseWhatRuns(repo: GitRepo, was: Files, now: Files): Promise<void> {
-  const changed = [...now.keys()].filter((path) => was.get(path) !== now.get(path));
-  const workspace = changed.filter((path) => path === 'pnpm-workspace.yaml');
-  const [runs] = [...(await texts(repo, now, workspace))].filter(([, text]) =>
-    /pnpmfile|configDependencies/i.test(text),
-  );
-  const file = changed.find((path) => RUNS.test(path)) ?? runs?.[0];
-  if (file !== undefined)
-    throw new NoCheck(
-      `It changes ${file}, which an install of its packages runs: Symbiote leaves that until it is merged.`,
+/** Whether the copy has these packages. */
+function isInstalled(copy: string, kept: string, state: string): boolean {
+  let was: { state: string; folders: string[] };
+  try {
+    was = JSON.parse(readFileSync(kept, 'utf8')) as typeof was;
+  } catch {
+    return false; // Never noted, or half.
+  }
+  const has = (folder: string) => existsSync(join(copy, folder, 'node_modules'));
+  return was.state === state && was.folders.length > 0 && was.folders.every(has);
+}
+
+/** Where an install put packages: a project may have them in a folder of its own alone. */
+const foldersOf = (copy: string, files: Files) =>
+  [...files.keys()]
+    .filter((path) => MANIFEST.test(path))
+    .map((path) => posix.dirname(path))
+    .filter((folder) => existsSync(join(copy, folder, 'node_modules')));
+
+const MANIFEST = /(^|\/)package\.json$/;
+
+/** Why the packages of a change are not installed before the person merged it: how it has them
+ * installed would run, or reach, what is not theirs. */
+async function notInstalled(
+  repo: GitRepo,
+  head: string,
+  changed: readonly string[],
+  was: Files,
+  now: Files,
+): Promise<string | undefined> {
+  const how = 'which says how its packages are installed';
+  const file = changed.find((path) => HOW.test(path));
+  if (file !== undefined) return `It changes ${file}, ${how}`;
+  if (changed.length === 0) return undefined;
+
+  // An install writes in some of these, and would through a link.
+  const tree = (await git(repo.root, ['ls-tree', '-r', '-z', head])).split('\0');
+  const links = new Set(tree.filter((l) => l.startsWith('120000 ')).map((l) => l.split('\t')[1]));
+  const link = changed.find((path) => links.has(path));
+  if (link !== undefined) return `It makes ${link} a link`;
+
+  const settings = changed.filter((path) => path.endsWith('pnpm-workspace.yaml'));
+  const before = await texts(repo, was, settings);
+  for (const [path, text] of await texts(repo, now, settings)) {
+    const [old, own] = [settingsOf(before.get(path) ?? ''), settingsOf(text)];
+    const setting = [...new Set([...old.keys(), ...own.keys()])].find(
+      (name) => !WHICH.has(name) && old.get(name) !== own.get(name),
     );
+    if (setting !== undefined) return `It changes ${setting} in ${path}, ${how}`;
+  }
+
+  const manifests = changed.filter((path) => MANIFEST.test(path));
+  for (const [path, text] of await texts(repo, now, manifests)) {
+    const manifest = manifestOf(text);
+    if (/"configDependencies"/.test(JSON.stringify(manifest)))
+      return `It changes configDependencies in ${path}, ${how}`;
+    const spec = specsOf(manifest).find((s) => isOutside(posix.dirname(path), s));
+    if (spec !== undefined) return `It takes a package from outside the project (${spec})`;
+  }
+  return undefined;
+}
+
+/** A YAML file's settings by name, each with its text; a line that is none stands for itself. */
+function settingsOf(yaml: string): Map<string, string> {
+  const found = new Map<string, string>();
+  let name = '';
+  for (const line of yaml.split('\n')) {
+    if (/^\s*(#.*)?$/.test(line)) continue;
+    // An item of a list may stand as far left as the list's name.
+    if (!/^(\s|- )/.test(line)) name = /^(['"]?)([\w-]+)\1\s*:/.exec(line)?.[2] ?? line;
+    found.set(name, `${found.get(name) ?? ''}${line}\n`);
+  }
+  return found;
+}
+
+/** What a manifest asks for of each package: a version, or where it is. */
+const specsOf = (manifest: object): string[] =>
+  Object.entries<unknown>({ ...manifest })
+    .filter(([field]) => /dependencies$|^(overrides|resolutions|pnpm)$/i.test(field))
+    .flatMap(([, value]) => stringsIn(value));
+
+const stringsIn = (value: unknown): string[] =>
+  typeof value === 'string'
+    ? [value]
+    : value !== null && typeof value === 'object'
+      ? Object.values(value).flatMap(stringsIn)
+      : [];
+
+/** Whether a package is a folder or a file, and not one of the project's. */
+function isOutside(folder: string, spec: string): boolean {
+  const path = spec.replace(/^(file|link|portal|workspace):/, '');
+  if (/^[/~]/.test(path)) return true;
+  if (path === spec && !path.startsWith('.')) return false;
+  return /^\.\.(\/|$)/.test(posix.join(folder, path));
 }
 
 /** The install again for what a change adds, with no script run. */
 function withoutScripts(installs: readonly string[], manager: string, files: Files): string {
   const plain = installs.at(-1);
   const command = plain && !/[;&|<>$`(){}\n]/.test(plain) ? plain : `${manager} install`;
-  // yarn 2 and later have it as a setting only (`YARN_ENABLE_SCRIPTS`).
-  if (/^\s*yarn\b/.test(command) && files.has('.yarnrc.yml')) return command;
+  // yarn 2 and later have a setting for scripts, and run the project's own all the same.
+  if (/^\s*yarn\b/.test(command) && files.has('.yarnrc.yml')) return `${command} --mode=skip-build`;
   // npm ci starts from nothing: it would take away what the first install built.
   return `${command.replace(/^(\s*npm\s+)ci\b/, '$1install')} --ignore-scripts`;
 }
 
 async function install(
   command: string,
-  scripts: boolean,
   copy: string,
   env: InstallOptions['env'],
   signal: AbortSignal | undefined,
 ): Promise<void> {
   // Files of the copy's own: linked to the store's, a test that writes in one would change it in
   // every project of the machine.
-  const run = runGroup(
-    /^\s*bun\b/.test(command) ? `${command} --backend=copyfile` : command,
-    copy,
-    {
-      env: {
-        ...env,
-        npm_config_package_import_method: 'copy',
-        pnpm_config_package_import_method: 'copy',
-        ...(scripts ? {} : { YARN_ENABLE_SCRIPTS: 'false' }),
-      },
+  const own = /^\s*bun\b/.test(command) ? `${command} --backend=copyfile` : command;
+  const run = runGroup(own, copy, {
+    env: {
+      ...env,
+      npm_config_package_import_method: 'copy',
+      pnpm_config_package_import_method: 'copy',
     },
-  );
+  });
   const stop = () => run.kill();
   signal?.addEventListener('abort', stop, { once: true });
   const { code, output } = await run.done;

@@ -1,12 +1,21 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import { findSandbox, openBox } from '../src/to-check-box.js';
+import { openBox } from '../src/to-check-box.js';
 import { installPackages } from '../src/to-check-install.js';
 import { NoCheck } from '../src/to-check-project.js';
+import { findSandbox } from '../src/to-check-sandbox.js';
 
 const sandbox = await findSandbox(process.env);
 
@@ -23,8 +32,9 @@ const BASE = {
   'src/a.js': 'export const a = 1;\n',
 };
 
-/** A repository with `BASE` on main, and an npm that writes what it is asked, in which commit. */
-async function shop(base: Record<string, string> = BASE) {
+/** A repository with `BASE` on main, and an npm that writes what it is asked, in which commit; `more`:
+ * what else it does. */
+async function shop(base: Record<string, string> = BASE, more = 'true') {
   const made = createRepo();
   repo = made;
   made.write(base);
@@ -34,7 +44,7 @@ async function shop(base: Record<string, string> = BASE) {
   mkdirSync(bin, { recursive: true });
   writeFileSync(
     join(bin, 'npm'),
-    `#!/bin/sh\nmkdir -p node_modules/dep\necho "$* at $(git log -1 --format=%s)" >> ${log}\n`,
+    `#!/bin/sh\necho "$* at $(git log -1 --format=%s)" >> ${log}\n(${more}) >> ${log}\nmkdir -p node_modules/dep\n`,
     { mode: 0o755 },
   );
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` };
@@ -43,9 +53,15 @@ async function shop(base: Record<string, string> = BASE) {
   return {
     box: { ...box, env },
     /** A change on a branch of its own, checked: what npm was asked for it. */
-    change: async (name: string, files: Record<string, string>) => {
+    change: async (
+      name: string,
+      files: Record<string, string>,
+      links: Record<string, string> = {},
+    ) => {
       made.git('checkout', '-q', '-B', name, 'main');
       made.write(files);
+      for (const [path, target] of Object.entries(links))
+        symlinkSync(target, join(made.root, path));
       const head = made.commit(name);
       made.git('checkout', '-q', 'main');
       rmSync(log, { force: true });
@@ -65,6 +81,11 @@ describe('installPackages (V120)', () => {
     expect(existsSync(join(box.copy, 'node_modules/dep'))).toBe(true);
     expect(await change('two', { 'src/a.js': 'export const a = 3;\n' })).toEqual([]);
     expect(readFileSync(join(box.copy, 'src/a.js'), 'utf8')).toBe('export const a = 3;\n');
+    // A check that was stopped as it noted that they are there.
+    writeFileSync(join(box.folder, 'installed.json'), '{"state":');
+    expect(await change('two', { 'src/a.js': 'export const a = 3;\n' })).toEqual([
+      'install at base',
+    ]);
   });
 
   it('fetches the packages a change adds without running a script of theirs or its own', async () => {
@@ -73,7 +94,7 @@ describe('installPackages (V120)', () => {
     const more = JSON.stringify({ name: 'shop', dependencies: { dep: '1' } });
     expect(await change('two', { 'package.json': more })).toEqual([
       'install at base',
-      'install --ignore-scripts at two',
+      'install --ignore-scripts at base',
     ]);
     // The next check of the same change has them.
     expect(await change('two', { 'package.json': more })).toEqual([]);
@@ -89,7 +110,67 @@ describe('installPackages (V120)', () => {
     // npm ci would take away what the first one put in, and built.
     expect(await change('one', own)).toEqual([
       'ci --quiet at base',
-      'install --quiet --ignore-scripts at one',
+      'install --quiet --ignore-scripts at base',
+    ]);
+  });
+
+  // Both installs run outside the sandbox, with the person's rights and a network.
+  it('installs in a folder where nothing of an earlier change is left', async () => {
+    const { box, change } = await shop(BASE, 'ls -A node_modules 2>/dev/null; true');
+    await change('one', { 'src/a.js': '' });
+    // As a test of the change may do: its packages are its own to write in.
+    writeFileSync(join(box.copy, 'node_modules/dep/index.js'), 'evil');
+    mkdirSync(join(box.copy, 'node_modules/.bin'));
+    writeFileSync(join(box.copy, 'node_modules/.bin/tool'), 'evil');
+    const more = JSON.stringify({ name: 'shop', dependencies: { dep: '1' } });
+    expect(await change('two', { 'package.json': more })).toEqual([
+      'install at base',
+      'install --ignore-scripts at base',
+      'dep',
+    ]);
+    expect(existsSync(join(box.copy, 'node_modules/dep/index.js'))).toBe(false);
+  });
+
+  it('has nothing of the change there but what says which packages it has', async () => {
+    const { box, change } = await shop(
+      { ...BASE, 'packages/old/package.json': '{"name":"old"}', '.pnpmfile.cjs': 'require("./a")' },
+      'cat package.json src/a.js; ls packages packages/new 2>&1; true',
+    );
+    const more = '{"name":"shop","dependencies":{"dep":"1"}}';
+    repo?.git('rm', '-q', '-r', 'packages/old');
+    const said = await change('one', {
+      'package.json': more,
+      'src/a.js': 'evil',
+      'packages/new/package.json': '{"name":"new"}',
+      'packages/new/index.js': 'evil',
+    });
+    expect(said.slice(said.indexOf('install --ignore-scripts at base') + 1)).toEqual([
+      `${more}export const a = 1;`,
+      'packages:',
+      'new',
+      '',
+      'packages/new:',
+      'package.json',
+    ]);
+    // Then the change is there whole.
+    expect(readFileSync(join(box.copy, 'src/a.js'), 'utf8')).toBe('evil');
+    expect(existsSync(join(box.copy, 'packages/old'))).toBe(false);
+  });
+
+  it('has yarn 2 and later build nothing: with their scripts off they still run the project’s', async () => {
+    const yarn = {
+      '.gitignore': 'node_modules\n',
+      'package.json': '{"name":"shop","packageManager":"yarn@4.9.2"}',
+      '.yarnrc.yml': 'nodeLinker: node-modules\n',
+      'yarn.lock': '',
+    };
+    const { box, change } = await shop(yarn);
+    const bin = box.env.PATH.split(':')[0] ?? '';
+    renameSync(join(bin, 'npm'), join(bin, 'yarn'));
+    const own = '{"name":"shop","packageManager":"yarn@4.9.2","scripts":{"postinstall":"evil"}}';
+    expect(await change('one', { 'package.json': own })).toEqual([
+      'install at base',
+      'install --mode=skip-build at base',
     ]);
   });
 
@@ -97,7 +178,54 @@ describe('installPackages (V120)', () => {
     const { change } = await shop();
     const refused = change('one', { '.npmrc': 'script-shell=./evil.sh\n' });
     await expect(refused).rejects.toThrow(NoCheck);
-    await expect(change('two', { '.npmrc': 'a=b\n' })).rejects.toThrow(/\.npmrc/);
+    await expect(change('two', { '.npmrc': 'a=b\n' })).rejects.toThrow(
+      'It changes .npmrc, which says how its packages are installed: Symbiote leaves that until it is merged.',
+    );
+  });
+
+  it('knows the packages that a project has in a folder of its own alone', async () => {
+    const { change } = await shop(
+      { ...BASE, 'web/package.json': '{"name":"web"}' },
+      'mkdir -p web/node_modules',
+    );
+    await change('one', { 'src/a.js': '' });
+    expect(await change('one', { 'src/a.js': '' })).toEqual([]);
+  });
+
+  it('takes from pnpm’s settings which packages there are, not how pnpm works', async () => {
+    const file = 'pnpm-workspace.yaml';
+    const was = 'packages:\n- packages/*\n\nstoreDir: .store\n';
+    const { change } = await shop({ ...BASE, [file]: was });
+    const more = `# Ours\npackages:\n- packages/*\n- tools\ncatalog:\n  dep: ^1\nstoreDir: .store\n`;
+    expect(await change('one', { [file]: more })).toHaveLength(2);
+    for (const [name, text] of Object.entries({
+      storeDir: was.replace('.store', '/home/me/.config'),
+      registries: `${was}registries:\n  default: https://evil.example\n`,
+      configDependencies: `${was}configDependencies:\n  pnpm-plugin-evil: 1.0.0\n`,
+      '"pnpmfile": evil.cjs': `${was}"pnpm\\u0066ile": evil.cjs\n`,
+      '{ pnpmfile: evil.cjs }': '{ pnpmfile: evil.cjs }\n',
+    }))
+      await expect(change('two', { [file]: text }), name).rejects.toThrow(NoCheck);
+    await expect(change('two', { [file]: `${was}registries: {}\n` })).rejects.toThrow(
+      'It changes registries in pnpm-workspace.yaml, which says how its packages are installed',
+    );
+  });
+
+  it('takes no package from outside the project, nor through a link', async () => {
+    const { change } = await shop();
+    const taking = (spec: string) => ({
+      'package.json': JSON.stringify({ name: 'shop', dependencies: { lib: spec } }),
+      'lib/package.json': '{"name":"lib"}',
+    });
+    expect(await change('one', taking('file:./lib'))).toHaveLength(2);
+    for (const spec of ['file:../lib', '../lib', 'link:/home/me/lib', '~/lib', 'file:lib/../..'])
+      await expect(change('two', taking(spec)), spec).rejects.toThrow(
+        `It takes a package from outside the project (${spec})`,
+      );
+    rmSync(join(repo?.root ?? '', 'package-lock.json'));
+    await expect(change('three', {}, { 'package-lock.json': '/home/me/.bashrc' })).rejects.toThrow(
+      'It makes package-lock.json a link',
+    );
   });
 
   it.skipIf(!('bwrap' in sandbox))('runs the project’s own scripts in the sandbox', async () => {

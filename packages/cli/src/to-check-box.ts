@@ -1,6 +1,7 @@
-// Where `symbiote to-check` breaks a change (V120): a copy of the project, and the sandbox its tests
-// run in. Code broken on purpose may delete, send or stop what it should not. In the box it has the
-// copy, a temp folder and a home of its own, no network and none of the machine's other programs.
+// Where `symbiote to-check` breaks a change (V120): a copy of the project, a repository of its own,
+// and what runs in it, in the sandbox (to-check-sandbox.ts). Once a change's code has run there,
+// anything may stand in the copy: a link that leads out of it, a setting that has git start a program.
+// So Symbiote's own work in it is done from inside the sandbox as well.
 import { spawn, type ChildProcess } from 'node:child_process';
 import {
   chmodSync,
@@ -11,58 +12,18 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { delimiter, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, gitInput, type GitRepo } from '@symbiote/core';
-import { localHost, onPath } from './editor.js';
-import { killGroup, runProgram } from './programs.js';
-
-type Env = Readonly<Record<string, string | undefined>>;
-
-/** bubblewrap where it can make a sandbox, else why there is none, as a sentence. */
-export async function findSandbox(
-  env: Env,
-  platform: NodeJS.Platform = process.platform,
-): Promise<{ bwrap: string } | { why: string }> {
-  const only = 'Broken code runs in a sandbox only';
-  if (platform !== 'linux') return { why: `${only}, which Symbiote has on Linux only for now.` };
-  const bwrap = await onPath(localHost(env), 'bwrap');
-  if (!bwrap) return { why: `${only}: install bubblewrap (bwrap).` };
-  // Some systems refuse a sandbox to a program that is not root's.
-  const args = ['--ro-bind', '/', '/', '--unshare-pid', '--unshare-net', '--proc', '/proc', 'true'];
-  const tried = await runProgram(bwrap, args, { cwd: '/', timeoutMs: 10_000 });
-  if (tried.code === 0) return { bwrap };
-  const said =
-    tried.stderr
-      .trim()
-      .split('\n')[0]
-      ?.replace(/^bwrap: /, '') || 'it says nothing';
-  return { why: `${only}, and bubblewrap cannot make one here: ${said}.` };
-}
-
-/** Secrets, the person's sessions and sockets, another git's folders, Symbiote's own settings. */
-const NOT_KEPT =
-  /token|secret|passw|credential|api_?key|private_?key|access_?key|^(ssh|gpg|git|symbiote|xdg|wsl|dbus|aws)_|^wslenv$|^(wayland_)?display$/i;
-
-/** The environment of what runs in the box: the person's, without what is theirs alone. */
-export function boxEnv(
-  env: Env,
-  { home, tmp, gitconfig }: { home: string; tmp: string; gitconfig: string },
-): Record<string, string> {
-  const kept = Object.entries(env).filter(
-    (entry): entry is [string, string] => entry[1] !== undefined && !NOT_KEPT.test(entry[0]),
-  );
-  return {
-    ...Object.fromEntries(kept),
-    HOME: home,
-    TMPDIR: tmp,
-    GIT_CONFIG_GLOBAL: gitconfig,
-    // Playwright's browsers stay where they are, and the package managers corepack has.
-    PLAYWRIGHT_BROWSERS_PATH: browsersPath(env),
-    COREPACK_HOME: env.COREPACK_HOME ?? join(env.HOME ?? homedir(), '.cache/node/corepack'),
-  };
-}
+import { git, GitError, gitInput, SymbioteError, type GitRepo } from '@symbiote/core';
+import { killGroup, spawnGroup } from './programs.js';
+import {
+  boxEnv,
+  browsersPath,
+  confine,
+  corepackHome,
+  machineProgram,
+  type Env,
+} from './to-check-sandbox.js';
 
 /** pnpm would fetch the version the project names, and wait for a network it has not. npm, told of
  * the setting, warns that it does not know it. */
@@ -73,9 +34,6 @@ function pnpmStays(copy: string): Record<string, string> {
     ? { npm_config_manage_package_manager_versions: 'false' }
     : {};
 }
-
-const browsersPath = (env: Env) =>
-  env.PLAYWRIGHT_BROWSERS_PATH ?? join(env.HOME ?? homedir(), '.cache/ms-playwright');
 
 /** A program running in the box. */
 export interface BoxRun {
@@ -102,14 +60,21 @@ export interface BoxStart {
 export interface Box {
   /** The copy of the project, a repository of its own. */
   copy: string;
-  /** What Symbiote writes for its runs, beside the copy. */
+  /** What Symbiote writes for its runs, beside the copy: they read it. */
   folder: string;
   /** Puts the copy at a commit: its files alone, but for the packages it has. */
   checkout(sha: string): Promise<void>;
-  /** Has the copy's branch of this name at a commit, its own and its remote's: a build may ask git
-   * what is not in `main`. */
-  branch(name: string, sha: string): Promise<void>;
-  /** Starts a program; runs of the same `name` share a home and a temp folder. */
+  /** git in the copy, with `input` on its stdin; its paths are names, not patterns. */
+  git(args: readonly string[], input?: string): Promise<string>;
+  /** Puts files as they are at another commit over the copy's. */
+  take(sha: string, paths: readonly string[]): Promise<void>;
+  /** Writes files of the copy's, by their paths in it. */
+  write(files: ReadonlyMap<string, string>): Promise<void>;
+  /** Takes everything out of the copy, before something runs in it outside the sandbox. */
+  empty(): Promise<void>;
+  /** The folder where the runs of this name leave what they report. */
+  out(name: string): string;
+  /** Starts a program; runs of the same `name` share a home, a temp folder and `out`. */
   start(name: string, argv: readonly string[], options: BoxStart): BoxRun;
   /** Stops everything it started. */
   stop: () => void;
@@ -134,7 +99,8 @@ export async function openBox(
     repo.root,
     (await git(repo.root, ['rev-parse', '--git-path', 'objects'])).trim(),
   );
-  await mkdir(folder, { recursive: true });
+  const nice = process.platform === 'win32' ? null : await machineProgram(env, 'nice');
+  await mkdir(copy, { recursive: true });
   await clear(runs);
   // Tests that commit need a name; the person's own stays out of them.
   writeFileSync(
@@ -142,51 +108,113 @@ export async function openBox(
     '[user]\n\tname = Symbiote\n\temail = symbiote@localhost\n[init]\n\tdefaultBranch = main\n',
   );
   const live = new Set<BoxRun>();
+  /** Seen in the box also where they stand in `/tmp`. */
+  const seen = [
+    ...[folder, repo.root, objects, dirname(process.execPath), HERE],
+    ...[browsersPath(env), corepackHome(env)],
+  ];
+
+  /** A folder of the runs of this name, made where it is not. */
+  const own = (name: string, part: 'home' | 'tmp' | 'out') => {
+    const path = join(runs, name, part);
+    mkdirSync(path, { recursive: true });
+    return path;
+  };
+
+  /** What starts a program in the box, after everything else the machine does. `path`: where it finds
+   * others. It is given inside: here, a command of the copy's packages would run in the place of the
+   * machine's. `itsGit`: it may change the copy's repository. */
+  const enclosed = (
+    name: string,
+    argv: readonly string[],
+    { cwd, path, itsGit = false }: { cwd: string; path: string; itsGit?: boolean },
+  ): { program: string; args: string[]; cwd: string; env: Record<string, string> } => {
+    const [home, tmp, out] = [own(name, 'home'), own(name, 'tmp'), own(name, 'out')];
+    const given = boxEnv(env, { home, tmp: bwrap ? '/tmp' : tmp, gitconfig });
+    const gits = [join(copy, '.git')].filter((at) => !itsGit && existsSync(at));
+    const sandbox = { cwd, tmp, writes: [copy, home, out], keeps: gits, seen };
+    const [program = '', ...args] = [
+      ...(nice ? [nice] : []),
+      ...(bwrap ? [bwrap, ...confine(sandbox), '--setenv', 'PATH', path, '--'] : []),
+      ...argv,
+    ];
+    return bwrap
+      ? { program, args, cwd: folder, env: given }
+      : { program, args, cwd, env: { ...given, PATH: path } };
+  };
+
+  /** Symbiote's own work in the copy, from inside the box: what it says. */
+  const ownWork = async (argv: readonly string[], input: string, more = {}) => {
+    const {
+      program,
+      args,
+      cwd,
+      env: given,
+    } = enclosed('symbiote', argv, {
+      ...{ cwd: copy, path: env.PATH ?? '', itsGit: true },
+    });
+    const options = { cwd, input, timeoutMs: OWN_WORK_MS, env: { ...given, ...more } };
+    return spawnGroup(program, args, options).done;
+  };
+
+  const inGit: Box['git'] = async (args, input = '') => {
+    // The project's hooks would run here too, and git-lfs would ask a remote the copy has not.
+    const all = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args];
+    const { code, stdout, stderr } = await ownWork(['git', ...all], input, {
+      ...{ LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' },
+      GIT_LFS_SKIP_SMUDGE: '1',
+    });
+    if (code === 0) return stdout;
+    throw new GitError(args, code, stderr);
+  };
+
+  const write: Box['write'] = async (files) => {
+    if (files.size === 0) return;
+    const argv = [process.execPath, '-e', WRITE];
+    const { code, stderr } = await ownWork(argv, JSON.stringify([...files]));
+    if (code !== 0) throw new SymbioteError(`Symbiote could not write in its copy:\n${stderr}`);
+  };
 
   const checkout = async (sha: string) => {
-    // The person's hooks would run here too, and git-lfs would ask a remote the copy has not.
-    const own = (args: string[]) =>
-      git(copy, ['-c', 'core.hooksPath=/dev/null', ...args], { env: { GIT_LFS_SKIP_SMUDGE: '1' } });
-    await mkdir(copy, { recursive: true });
-    if (!existsSync(join(copy, '.git'))) await own(['init', '--quiet']);
-    writeFileSync(join(copy, '.git/objects/info/alternates'), `${objects}\n`);
-    await own(['checkout', '--quiet', '--force', '--detach', sha]);
-    await own(['clean', '-ffdxq', '--exclude=node_modules']);
+    if (!existsSync(join(copy, '.git'))) await inGit(['init', '--quiet']);
+    await write(new Map([['.git/objects/info/alternates', `${objects}\n`]]));
+    await inGit(['checkout', '--quiet', '--force', '--detach', sha]);
+    await inGit(['clean', '-ffdxq', '--exclude=node_modules']);
   };
 
   return {
     copy,
     folder,
+    git: inGit,
+    take: async (sha, paths) => {
+      if (paths.length === 0) return;
+      const listed = ['--pathspec-from-file=-', '--pathspec-file-nul'];
+      await inGit(['checkout', '--quiet', sha, ...listed], paths.join('\0'));
+    },
+    write,
     checkout: async (sha) => {
       await wholeCommit(repo.root, sha);
       try {
         await checkout(sha);
       } catch {
-        // A run may leave anything behind it.
-        await clear(copy);
+        // A folder that a test locked, or a check stopped while git worked. Its packages stay.
+        unlock(copy, ['node_modules']);
+        await rm(join(copy, '.git'), { recursive: true, force: true });
         await checkout(sha);
       }
     },
-    branch: async (name, sha) => {
-      for (const ref of [`refs/heads/${name}`, `refs/remotes/origin/${name}`])
-        await git(copy, ['update-ref', ref, sha]);
+    empty: async () => {
+      await clear(copy);
+      await mkdir(copy, { recursive: true });
     },
+    out: (name) => own(name, 'out'),
     start: (name, argv, options) => {
-      const home = join(runs, name, 'home');
-      const own = join(runs, name, 'tmp');
-      for (const path of [home, own]) mkdirSync(path, { recursive: true });
-      const seen = [repo.root, objects, browsersPath(env), dirname(process.execPath), HERE];
-      const confined = bwrap
-        ? [bwrap, ...confine({ folder, tmp: own, cwd: options.cwd, seen }), '--', ...argv]
-        : [...argv];
-      const run = startGroup(confined, {
+      const path = withOwnCommands(copy, options.cwd, env.PATH);
+      const { program, args, cwd, env: given } = enclosed(name, argv, { cwd: options.cwd, path });
+      const run = startGroup(program, args, {
         ...options,
-        env: {
-          ...boxEnv(env, { home, tmp: bwrap ? '/tmp' : own, gitconfig }),
-          PATH: withOwnCommands(copy, options.cwd, env.PATH),
-          ...pnpmStays(copy),
-          ...options.env,
-        },
+        cwd,
+        env: { ...given, ...pnpmStays(copy), ...options.env },
       });
       live.add(run);
       void run.done.then(() => live.delete(run));
@@ -197,6 +225,18 @@ export async function openBox(
     },
   };
 }
+
+/** How long Symbiote's own work in the copy may take: putting a large project at a commit. */
+const OWN_WORK_MS = 10 * 60_000;
+
+/** Writes the files on its stdin, each a path and a text: a link in the place of one goes. */
+const WRITE = `
+const { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+for (const [path, text] of JSON.parse(readFileSync(0, 'utf8'))) {
+  mkdirSync(require('node:path').dirname(path), { recursive: true });
+  if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) rmSync(path);
+  writeFileSync(path, text);
+}`;
 
 /** The path a package manager gives a script in `cwd`: its packages' own commands first, the nearest
  * before the root's. A test's configuration names them alone (`vite preview`). */
@@ -228,31 +268,8 @@ async function wholeCommit(root: string, sha: string): Promise<void> {
 /** Symbiote's own scripts: what a run starts of them must be seen in the box. */
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-/** Sockets that reach the machine's containers. */
-const SOCKETS = ['/run/docker.sock', '/run/podman/podman.sock', '/run/containerd/containerd.sock'];
-
-/**
- * bubblewrap's arguments: the file system read only, the box writable, a temp folder of its own (its
- * path short: a test may show it), devices, processes and a loopback of its own. `/run/user` has the
- * desktop's sockets and `/run/WSL` those that start Windows programs. `seen`: read though in `/tmp`.
- */
-function confine(box: { folder: string; tmp: string; cwd: string; seen: string[] }): string[] {
-  const hidden = ['/run/user', '/run/WSL'].filter((path) => existsSync(path));
-  const seen = box.seen.filter((path) => path.startsWith('/tmp/') && existsSync(path));
-  return [
-    ...['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc'],
-    ...['--unshare-pid', '--unshare-net', '--unshare-ipc', '--die-with-parent'],
-    ...hidden.flatMap((path) => ['--tmpfs', path]),
-    ...SOCKETS.filter((path) => existsSync(path)).flatMap((s) => ['--ro-bind', '/dev/null', s]),
-    ...['--bind', box.tmp, '/tmp'],
-    ...seen.flatMap((path) => ['--ro-bind', path, path]),
-    ...['--bind', box.folder, box.folder, '--chdir', box.cwd],
-  ];
-}
-
-/** Starts a program in a process group of its own, after everything else the machine does. */
-function startGroup(argv: readonly string[], options: BoxStart): BoxRun {
-  const [program = '', ...args] = process.platform === 'win32' ? argv : ['nice', ...argv];
+/** Starts a program in a process group of its own, without a terminal that it could type in. */
+function startGroup(program: string, args: readonly string[], options: BoxStart): BoxRun {
   let output = '';
   const child = spawn(program, args, {
     cwd: options.cwd,
@@ -293,8 +310,8 @@ async function clear(folder: string): Promise<void> {
   }
 }
 
-function unlock(folder: string): void {
+function unlock(folder: string, but: readonly string[] = []): void {
   chmodSync(folder, 0o700);
   for (const entry of readdirSync(folder, { withFileTypes: true }))
-    if (entry.isDirectory()) unlock(join(folder, entry.name));
+    if (entry.isDirectory() && !but.includes(entry.name)) unlock(join(folder, entry.name), but);
 }

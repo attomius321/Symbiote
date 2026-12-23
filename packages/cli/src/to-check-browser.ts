@@ -131,8 +131,8 @@ interface Attempt {
   on: readonly number[];
   tests: readonly BrowserTest[] | 'all';
   workers: number;
-  /** A folder for what its tests reach, of all the breaks. */
-  notes?: string;
+  /** Has it note what its tests reach, of all the breaks. */
+  notes?: boolean;
   /** Ends it at the first failure. */
   stop?: boolean;
   /** One file's tests run side by side too, whatever the project says: what fails is tried alone. */
@@ -161,9 +161,10 @@ export function browserTests(
 ) {
   const root = join(box.copy, at.folder);
   const key = at.folder.replaceAll('/', '-') || 'root';
-  const out = join(box.folder, 'browser', key);
-  const door = join(out, 'door.mjs');
-  const config = join(root, posix.dirname(at.config), CONFIG_NAME);
+  const runName = (slot: string) => `browser-${key}-${slot}`;
+  const notesOf = (slot: string) => join(box.out(runName(slot)), 'notes');
+  const door = join(box.folder, `door-${key}.mjs`);
+  const config = posix.join(at.folder, posix.dirname(at.config), CONFIG_NAME);
   const byId = new Map(all.map((b) => [b.id, b]));
   /** Runs side by side, each with a server of its own. */
   const slots = apart ? workers : 1;
@@ -174,30 +175,30 @@ export function browserTests(
   let isBreaks = heard(alone);
 
   /** What the runs load, in the box and beside the project's configuration. */
-  function prepare(): void {
-    rmSync(out, { recursive: true, force: true });
-    mkdirSync(out, { recursive: true });
+  async function prepare(): Promise<void> {
     writeFileSync(door, DOOR);
-    writeFileSync(config, playwrightConfig(posix.basename(at.config)));
+    await box.write(new Map([[config, playwrightConfig(posix.basename(at.config))]]));
     isBreaks = heard(alone);
   }
 
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
     const { on, tests: some, workers: count, notes, stop, each, onOutput } = asked;
-    const report = join(out, `${slot}.json`);
+    const out = box.out(runName(slot));
+    const report = join(out, 'report.json');
     rmSync(report, { force: true });
     if (notes) {
-      rmSync(notes, { recursive: true, force: true });
-      mkdirSync(notes);
+      rmSync(notesOf(slot), { recursive: true, force: true });
+      mkdirSync(notesOf(slot));
     }
     const known = some === 'all' ? [] : some;
     const longest = Math.max(0, ...known.map((t) => t.ms));
     const sum = known.reduce((ms, t) => ms + t.ms, 0);
     const cli = createRequire(join(root, 'package.json')).resolve('@playwright/test/cli');
     const run = box.start(
-      `browser-${key}-${slot}`,
+      runName(slot),
       [
-        ...[process.execPath, cli, 'test', '--config', config, `--workers=${count}`],
+        ...[process.execPath, cli, 'test', '--config', join(box.copy, config)],
+        `--workers=${count}`,
         ...(stop ? ['-x'] : []),
         ...new Set(known.map((t) => `/${escaped(t.path)}:${t.line}`)),
       ],
@@ -206,11 +207,11 @@ export function browserTests(
         env: {
           SYMBIOTE_BREAK: [...(notes ? [0] : []), ...on].join('_') || 'off',
           SYMBIOTE_BREAK_REPORT: report,
-          SYMBIOTE_BREAK_OUT: join(out, slot),
+          SYMBIOTE_BREAK_OUT: join(out, 'results'),
           NODE_OPTIONS:
             `${process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(door).href}`.trim(),
           ...(each ? { SYMBIOTE_BREAK_EACH: '1' } : {}),
-          ...(notes ? { SYMBIOTE_BREAK_DOOR: notes } : {}),
+          ...(notes ? { SYMBIOTE_BREAK_DOOR: notesOf(slot) } : {}),
           ...(isBuilt ? { SYMBIOTE_BREAK_BUILT: '1' } : {}),
           // What waits for something broken waits in vain: a test has five times its own time.
           ...(some === 'all' ? {} : { SYMBIOTE_BREAK_LIMIT: String(10_000 + 5 * longest) }),
@@ -249,13 +250,12 @@ export function browserTests(
   /** Every test once with nothing broken: the project's own result, and which test reaches what.
    * With a `why` nothing can be broken under them. */
   async function base(onProgress?: (done: number, of: number) => void): Promise<BrowserRun> {
-    prepare();
-    const notes = join(out, 'notes');
+    await prepare();
     const run = await attempt('base', {
       on: [],
       tests: 'all',
       workers,
-      notes,
+      notes: true,
       onOutput: (chunk) => {
         const [, done, of] = [...chunk.matchAll(/\[(\d+)\/(\d+)\]/g)].at(-1) ?? [];
         if (done && of) onProgress?.(Number(done), Number(of));
@@ -277,6 +277,7 @@ export function browserTests(
       }
       isBreaks = heard(alone, chance);
     }
+    const notes = notesOf('base');
     reached = reachedBy(tests, notesIn(notes));
     const lacking = tests.filter((t) => t.lacking).length;
     const count = tests.filter((t) => t.state !== 'skipped').length;
@@ -362,16 +363,15 @@ export function browserTests(
     ids: readonly number[],
     asked: readonly BrowserTest[],
   ): Promise<GroupRun> {
-    const notes = join(out, 'group-notes');
     const run = await attempt('group', {
       on: ids,
       tests: asked,
       workers,
-      notes,
+      notes: true,
       stop: true,
       each: true,
     });
-    const by = reachedBy(run.tests, notesIn(notes));
+    const by = reachedBy(run.tests, notesIn(notesOf('group')));
     return {
       passed: run.tests.filter((t) => t.state === 'passed'),
       failed: run.failed,
@@ -425,7 +425,7 @@ export function browserTests(
   /** Tests of the base run, tried on other code in the copy, a file at a time: whether each passes
    * there, by its key. One that could not be tried is not in it. */
   async function passing(asked: readonly BrowserTest[]): Promise<Map<string, boolean>> {
-    prepare();
+    await prepare();
     const passed = new Map<string, boolean>();
     const tryFile = async (path: string, slot: string) => {
       const mine = asked.filter((t) => t.path === path);

@@ -12,7 +12,8 @@ import {
   reachedBy,
   type Alone,
 } from '../src/to-check-browser.js';
-import { findSandbox, openBox, type Box } from '../src/to-check-box.js';
+import { openBox, type Box } from '../src/to-check-box.js';
+import { findSandbox } from '../src/to-check-sandbox.js';
 import type { BrowserTest } from '../src/to-check-report.js';
 import { playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
 import type { UnitResult } from '../src/to-check-unit.js';

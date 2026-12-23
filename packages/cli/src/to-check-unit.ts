@@ -1,7 +1,7 @@
 // The unit tests' part of `symbiote to-check` (V120): the project's Vitests found, every test run
 // once with nothing broken, then a break at a time under the tests that reach it, in a few warm
 // runners (to-check-vitest.ts). A failure counts only when the same test passes without the break.
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SymbioteError, type BreakEnd, type TestPlace, type TestRun } from '@symbiote/core';
@@ -236,12 +236,13 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     onProgress?: (done: number, of: number) => void,
     only?: string[],
   ): Promise<{ run: TestRun; files: UnitFile[] }> {
-    const notes = join(box.folder, 'notes', key);
+    const name = `unit-${key}`;
+    const notes = join(box.out(name), 'notes');
     rmSync(notes, { recursive: true, force: true });
-    mkdirSync(notes, { recursive: true });
-    writeFileSync(setup, SETUP);
+    mkdirSync(notes);
+    await box.write(new Map([[posix.join(at.folder, SETUP_NAME), SETUP]]));
     sound.clear();
-    const runner = await open(`unit-${key}`, workers, onProgress);
+    const runner = await open(name, workers, onProgress);
     try {
       const said = await runner.ask({ notes, ...(only ? { only } : {}) });
       signal?.throwIfAborted();
