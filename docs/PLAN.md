@@ -142,7 +142,7 @@ passed ([what is left to build](journal/chore-hive-issue-loop-gaps.md)).
 | [V107](plan/v107-back-in-the-panel.md) | Back after following a link in the detail panel (Alt+←); its neighbour rows one line at every width | ✅ | 982, 999 | [journal](journal/v107-back-in-the-panel.md) |
 | [V109](plan/v109-open-on-the-risk.md) | The Graph page opens on the riskiest finding, focused and readable; `F` the whole change, the choice kept | ✅ | 986 | [journal](journal/v109-open-on-the-risk.md) |
 | [Spike](../spikes/human-review-graph/README.md) | Spike: the review graph's words and how it reads — about 30 words a reviewer must decode ("12 users" are callers), half the small fix's first view not the change, no screen saying what a change is for; a glossary, four directions rendered on three merges (A lanes, B sentences, C paths, D a walk with a summary), crossings counted (today 30–71, D 0); D recommended: a summary card, the words, own code only and one count first, then the walk, then doc comments | measured | | [journal](journal/spike-human-review-graph.md) |
-| [V118](plan/v118-review-graph-plain.md) | The review graph says what a change is for: a summary card, the glossary's words, only the change's own code, one findings count, code first in the panel | built | 1247–1252 | [journal](journal/v118-review-graph-plain.md) |
+| [V118](plan/v118-review-graph-plain.md) | The review graph says what a change is for: a summary card, the glossary's words, only the change's own code, one findings count, code first in the panel | ✅ | 1247–1252 | [journal](journal/v118-review-graph-plain.md) |
 
 ### History
 
@@ -390,7 +390,7 @@ What holds now: [The merger](area/merger.md) · its decisions: [the register](de
 | [Chore](plan/chore-remove-koi-intro.md) | Remove the first-time intro, the koi: the engine, its record and `/api/intro`, Settings' entry; the app's audio and WebGL switches | ✅ | 1157–1158 | [journal](journal/chore-remove-koi-intro.md) |
 | [V114](plan/v114-hive-reviewer-words.md) | The Hive running reviewer's words, thinking and calls in a workspace's Thread (in time order with the writer's, drawn as the writer's) and Run tab (live, and folded under an ended review) | ✅ | 1203–1210 | [journal](journal/v114-hive-reviewer-words.md) |
 | Fix | V114's Thread e2e read the senders once, as the first showed: the reviewer's rows, three reads later, were missing in 2 of 24 runs under load (`main`'s merge check of V115–V116); now retried until the list matches | ✅ | | [journal](journal/fix-hive-reviewer-thread-race.md) |
-| [V119](plan/v119-mac-glass.md) | One Mac window in glass, on every page and in both modes: a full-height sidebar, one toolbar whose middle says what waits, panes and an inspector; the background behind it the person's own — Symbiote's pictures, one of theirs, or none | built | 1253–1291 | [journal](journal/v119-mac-glass.md) |
+| [V119](plan/v119-mac-glass.md) | One Mac window in glass, on every page and in both modes: a full-height sidebar, one toolbar whose middle says what waits, panes and an inspector; the background behind it the person's own — Symbiote's pictures, one of theirs, or none | ✅ | 1253–1291 | [journal](journal/v119-mac-glass.md) |
 
 ### Native window
 
@@ -462,7 +462,7 @@ What holds now: [The merger](area/merger.md) · its decisions: [the register](de
 | Chore | Living docs' gaps: a root `AGENTS.md` for Codex; a decision lookup that finds its replacement before `consolidate.mjs` marks it; a note for an area page whose code changed after it; Prettier leaves Symbiote's local files out | ✅ | | [journal](journal/chore-living-docs-gaps.md) |
 | [Fix](plan/fix-ci-green.md) | CI green again: the review-place test's git identity, lint's heap on macOS | ✅ | | [journal](journal/fix-ci-green.md) |
 | [Chore](plan/chore-keys-v.md) | The `v` key in commands.md's keys table | planned | | |
-| [Chore](plan/chore-dependency-bumps.md) | Electron 44.11.5 and every patch and minor bump: `pnpm audit` clear; the majors listed | ready for review | | [journal](journal/chore-dependency-bumps.md) |
+| [Chore](plan/chore-dependency-bumps.md) | Electron 44.11.5 and every patch and minor bump: `pnpm audit` clear; the majors listed | ✅ | | [journal](journal/chore-dependency-bumps.md) |
 | [Fix](plan/fix-macos-install.md) | ./install.sh on macOS: the app step skipped with a note | planned | | |
 | [Refactor](plan/refactor-cli-services.md) | The CLI's large files in modules with an explicit context: the server, the MCP, workspaces, Hive's runner, the merger, the commands, the page agents, the prompts, and core's workspace types | ✅ | 961–965 | [journal](journal/refactor-cli-services.md) |
 | [Chore](plan/chore-e2e-waits.md) | e2e specs poll instead of fixed waits | planned | | |

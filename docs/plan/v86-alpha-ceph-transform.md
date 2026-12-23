@@ -101,11 +101,11 @@ measurements; docs.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 730 | When it plays | **After `arrive()` resolves (the shutter gone and the streak over), only when this window ran the arrival; never at load, with Hive already on, or with reduced motion** | the brief: "after its arrival", "never on a reload or a new window" |
-| 731 | Nucleus between the swap and the play | **Held as Nucleus everywhere (name and icon), then Alpha Ceph everywhere as the sidenav starts to play; only the sidenav animates** | one name on screen at a time; the page head and Settings are out of the brief's scope to animate |
-| 732 | The icon's motion | **CSS animations on the SVG's elements: the ring breaks into six arcs onto the ring cells, the dot ignites into the core, the cells boot clockwise with the Mind's flicker; 1.2 s, ending on the still icon's values** | the brief's own sketch; nothing drawn once it ends; no canvas next to the arrival's |
-| 733 | The name's motion | **Letters scramble and lock left to right into "Alpha Ceph" in about 850 ms; `aria-label` and tooltip the new name from the start** | "the name's letters changing over"; the machined, circuit look of decision 665 |
-| 734 | Turning Hive off | **The sidenav at once, under today's fade; the conversation as when it turns on (750)** | the person's answer: "Mirror the turn-on" |
+| 730 | When it plays *(superseded by 1278 of V119)* | **After `arrive()` resolves (the shutter gone and the streak over), only when this window ran the arrival; never at load, with Hive already on, or with reduced motion** | the brief: "after its arrival", "never on a reload or a new window" |
+| 731 | Nucleus between the swap and the play *(superseded by 1278 of V119)* | **Held as Nucleus everywhere (name and icon), then Alpha Ceph everywhere as the sidenav starts to play; only the sidenav animates** | one name on screen at a time; the page head and Settings are out of the brief's scope to animate |
+| 732 | The icon's motion *(superseded by 1278 of V119)* | **CSS animations on the SVG's elements: the ring breaks into six arcs onto the ring cells, the dot ignites into the core, the cells boot clockwise with the Mind's flicker; 1.2 s, ending on the still icon's values** | the brief's own sketch; nothing drawn once it ends; no canvas next to the arrival's |
+| 733 | The name's motion *(superseded by 1278 of V119)* | **Letters scramble and lock left to right into "Alpha Ceph" in about 850 ms; `aria-label` and tooltip the new name from the start** | "the name's letters changing over"; the machined, circuit look of decision 665 |
+| 734 | Turning Hive off *(superseded by 1278 of V119)* | **The sidenav at once, under today's fade; the conversation as when it turns on (750)** | the person's answer: "Mirror the turn-on" |
 
 **Not in V86 (later)**: the change on Nucleus's page head and in Settings; a transform in other
 windows of the same repository when Hive turns on elsewhere (they learn it on reload today).

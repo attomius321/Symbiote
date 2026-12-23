@@ -149,7 +149,7 @@ its type; the title bar's 38 px (the window's own).
 | 709 | Code and terminals | **`--size-code` 13, `--size-term` 14** | VS Code's editor and terminal 14; code beside 13 px words |
 | 710 | Controls | **`--control-h` 26 px** | VS Code's buttons ~26 |
 | 711 | Rows | **`--row-h` 22 (lists, Git), `--nav-row-h` 26 (the sidenav)** | VS Code's 22; the sidenav's icons need a little more |
-| 712 | Heads | **`--card-head` 35, `--page-head` 36, the status bar 22** | VS Code's tabs 35, status bar 22 |
+| 712 | Heads *(superseded by 1254 of V119)* | **`--card-head` 35, `--page-head` 36, the status bar 22** | VS Code's tabs 35, status bar 22 |
 | 713 | Margins | **`--page-pad` 12, `--page-gap` 8, `--card-pad` 12, fields 4 / 14** | VS Code's 8–12 spacing |
 | 714 | Guard | **No px height from 22 up outside the tokens (`tokens.test.ts`)** | 16 stylesheets held their own heights |
 | 715 | The graph | **Keeps V32's type and its node sizes** | its layout estimates widths from them |

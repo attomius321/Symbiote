@@ -128,10 +128,10 @@ Layout tokens on `:root` in `ui/base.css` (not colours: one value for both theme
 | # | Decision | Choice | Why |
 |---|---|---|---|
 | 507 | Where a page stands | **The whole main area, at every width; no centring, nothing added above on a tall window** (replaces 378, 446's centring, 454's 1,312 px) | the person: "i don't like … some pages are not on full page, and in the middle" |
-| 508 | The spacing | **16 px from the edges, 16 between cards, 16 in, card heads 48; a label 8 over its field, 20 to the next** (replaces V61's 8 px gutters and 458's 24 / 16) | the person's choice of three (16 / 16, Settings' 24 / 16, Git's 8 / 8); one number from the edge to the words |
-| 509 | The page head | **One `PageHead`: icon, title, its line, actions; the title at x 60, the cards from y 76 on every page** | the mockups' head (V62–V64) on every page |
+| 508 | The spacing *(superseded by 1255 of V119)* | **16 px from the edges, 16 between cards, 16 in, card heads 48; a label 8 over its field, 20 to the next** (replaces V61's 8 px gutters and 458's 24 / 16) | the person's choice of three (16 / 16, Settings' 24 / 16, Git's 8 / 8); one number from the edge to the words |
+| 509 | The page head *(superseded by 1254 of V119)* | **One `PageHead`: icon, title, its line, actions; the title at x 60, the cards from y 76 on every page** | the mockups' head (V62–V64) on every page |
 | 510 | Scout's model and effort | **The terminal card's head**, not the page's | the page head wrapped at 1440 (80 px); they act on the conversation in the card |
-| 511 | A workspace's, a merge's and a review's head | **Two lines, as every page's** | the person's choice: one line kept the titles and cards out of line, for ~1 row of terminal |
+| 511 | A workspace's, a merge's and a review's head *(superseded by 1254 of V119)* | **Two lines, as every page's** | the person's choice: one line kept the titles and cards out of line, for ~1 row of terminal |
 | 512 | Long text on a wide window | **It fills its card** | the person's choice; a cap would leave ground beside it |
 
 ## As built (V72)

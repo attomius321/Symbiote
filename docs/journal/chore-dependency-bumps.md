@@ -74,3 +74,5 @@ in four commits (runtime, viewer, tooling, then `@ts-morph/common` on its own).
   both; the same 389 page elements; no page error. Today's machine is faster than the plan's
   307–340 ms day; the two builds are the same within noise. The screenshot shows the graph,
   the findings and the side panel as before.
+
+Merged into main (2026-11-20).

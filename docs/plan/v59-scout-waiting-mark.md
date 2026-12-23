@@ -83,7 +83,7 @@ link's size (nothing moves), the other links, the window's title.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 422 | How a page's agent waiting on the person is drawn in the sidenav | **The whole link as Waiting for you's band: amber wash, 1 px ring as a shadow, amber icon, words at full strength, "Waits" for the dot; folded, the band and the dot** | The person asked for the whole item; one amber already means "your move" there (V48); a ring as a shadow moves nothing |
+| 422 | How a page's agent waiting on the person is drawn in the sidenav *(superseded by 1263 of V119)* | **The whole link as Waiting for you's band: amber wash, 1 px ring as a shadow, amber icon, words at full strength, "Waits" for the dot; folded, the band and the dot** | The person asked for the whole item; one amber already means "your move" there (V48); a ring as a shadow moves nothing |
 | 423 | Motion | **One 1.2 s flash when it starts to wait, then still; none with reduced motion** | The person: "2. a"; waiting stays still as V48 decided, the flash only catches the eye |
 | 424 | Which links | **Scout's and Skills' (Scribe's `needs-you`)** | The person: "1. b"; Scribe asks for permissions the same way |
 | 425 | The window's title | **As it is: it counts waiting workspaces only** | The person: "3. a" |

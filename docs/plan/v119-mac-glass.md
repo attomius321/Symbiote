@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v119-mac-glass.md)
 
-**Status:** built (2026-12-23), on branch `milestone/v119-mac-glass` (from `main` at `12595c6f`).
+**Status:** merged into `main` on 2026-12-23; built (2026-12-23), on branch `milestone/v119-mac-glass` (from `main` at `12595c6f`).
 What differs from this plan is in [As built](#as-built-v119).
 
 **Problem** (asked: "I want to change the design of the entire application. It looks now like an AI

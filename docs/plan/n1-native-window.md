@@ -163,7 +163,7 @@ the title bar and the dialog.
 | 191 | What the app is | **A window on `symbiote view`'s server, which stays a child on the person's Node** | The server and its API unchanged; inside Electron node-pty would need Electron's ABI |
 | 192 | What `symbiote view` opens | **The app when it is set up; `--browser` for a tab** (OK'd with the plan) | "Not something you open in a browser" |
 | 193 | Closing the window | **Stops its server, as Ctrl+C** (OK'd with the plan) | Agents outlive the server (decision 95); a tray icon is hidden on GNOME without an extension |
-| 194 | The title bar | **Symbiote's own row: the sidenav's part (mark, repository, fold, back and forward), the page's tabs, the OS's buttons on Symbiote's colour** (confirmed: "Unified strip", the screenshot, "the OS's, in our colours") | The OS's buttons keep Windows 11's snap layouts and each desktop's behaviour |
+| 194 | The title bar *(superseded by 1254 of V119)* | **Symbiote's own row: the sidenav's part (mark, repository, fold, back and forward), the page's tabs, the OS's buttons on Symbiote's colour** (confirmed: "Unified strip", the screenshot, "the OS's, in our colours") | The OS's buttons keep Windows 11's snap layouts and each desktop's behaviour |
 | 195 | A Windows build | **Later (N2), after the person tries the WSLg window** (OK'd with the plan) | One Linux build serves Linux and this machine; Electron has Windows binaries, no cross-compiling, when one is wanted |
 | 196 | Electron's binary | **Fetched by `pnpm app:setup`, not by `pnpm install`** | ~100 MB for every install and CI run otherwise |
 | 197 | A launcher's environment | **Node, the CLI and `PATH` recorded by `symbiote app install`, again by each `symbiote view` that opens the app** | Launchers do not read `.bashrc` (nvm); the server finds the agents on the `PATH` |
@@ -173,7 +173,7 @@ the title bar and the dialog.
 | 201 | Processes (made in N1a) | **Each `symbiote view` its own app process, with a profile of its own; the launcher's one process, single instance** | The process ties the window to its command: closing one ends the other, Ctrl+C reaches both, with no protocol between them. Two processes on one Chromium profile would fight over its storage |
 | 202 | Keys (N1a) | **Zoom and the inspector taken by the app before the page; back, forward and reload only where the page leaves them** | The agent's terminal needs Ctrl+R (a shell's search) and Alt+arrows; it stops them first |
 | 203 | Electron's version (N1a) | **44.9.0, not the newest 44.9.2** | 44.9.2 was out that day: the repository's minimum release age refused it, and `pnpm install` added an exclusion of its own, removed. 44.9.0 is 3 days old |
-| 204 | The workspace's tabs (N1c) | **Moved up into the title bar, the head strip under it kept** | The reference's tabs live in its title bar; the head strip holds the state and the actions (Stop, Merge, Review), which have no place there |
+| 204 | The workspace's tabs (N1c) *(superseded by 1254 of V119; partly by 1264 of V119)* | **Moved up into the title bar, the head strip under it kept** | The reference's tabs live in its title bar; the head strip holds the state and the actions (Stop, Merge, Review), which have no place there |
 
 **Not in N1 (later)**: a Windows build (N2); the server inside Electron (one process); updates and
 packages (`.deb`, `.AppImage`, `.dmg`); a tray icon; a command search in the title bar.

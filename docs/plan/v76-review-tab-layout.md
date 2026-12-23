@@ -128,11 +128,11 @@ Merge                              ← branch reviews with a target only
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 557 | How is the Review tab organised? | **Three sections with heads — Comments, Your review, Merge — 16 px in, a hairline between, V72's form rhythm; no word of today's changed** | The person: "the inputs are all around there"; one column at one spacing |
+| 557 | How is the Review tab organised? *(superseded by 1285 of V119)* | **Three sections with heads — Comments, Your review, Merge — 16 px in, a hairline between, V72's form rhythm; no word of today's changed** | The person: "the inputs are all around there"; one column at one spacing |
 | 558 | Merge into in a narrow panel? | **A grid: the button and the branch on one line, how it lands under them across the section; from 300 px of section both dropdowns stacked beside the button; cut with an ellipsis, never wider than the panel; 240 px at most in a workspace's head** | A select is as wide as its longest branch: 423 px in a 298 px panel; beside the button at 300 px, "with a merge commit" had 160 px |
 | 559 | The sidebar's tabs wider than the sidebar? | **The strip scrolls on its own; the panel never moves; the default width stays 300 px** | Picking Review on the Graph page slid the panel 26 px left; a wider default narrows every canvas |
-| 560 | How does the result of a finished review show? | **A box tinted in its state (added, muted, error), its buttons on one row** | Green words among the fields read as one more field; the merge's state is a tinted box already |
-| 568 | Where do a review's Files and Graph go so they do not move? | **At the head's end: `PageHead`'s `end`, after the actions, on the title's line at every width; the actions before it wrap under the title on their own** | Among the actions, the Graph page's toggles moved it 293 px left at 1440 px, and 46 px down where its actions wrapped and the Files page's did not |
+| 560 | How does the result of a finished review show? *(superseded by 1285 of V119)* | **A box tinted in its state (added, muted, error), its buttons on one row** | Green words among the fields read as one more field; the merge's state is a tinted box already |
+| 568 | Where do a review's Files and Graph go so they do not move? *(superseded by 1285 of V119)* | **At the head's end: `PageHead`'s `end`, after the actions, on the title's line at every width; the actions before it wrap under the title on their own** | Among the actions, the Graph page's toggles moved it 293 px left at 1440 px, and 46 px down where its actions wrapped and the Files page's did not |
 
 **Not in V76 (later)**: a segmented control for the verdict ("Request changes" does not fit
 three to a row in 268 px); a wider default sidebar.

@@ -199,7 +199,7 @@ and the arrival; verification and docs.
 | 868 | Hive's sidenav groups (supersedes 774's Hive and Done; replaces 698's Hive group) | **In flight, Stopped, Landed today; Earlier folded** | proof 01; 850's today |
 | 869 | Hive's rows and its pill (amends 822) | **Two lines; the Hive pill by the project's name** | kit.css `.ws`; proof 02 |
 | 870 | Settings' Hive mode page | **Grouped rows: Landing, Limits, Running reviewer; the reviewer's model and effort moved there; "since"** | proofs 04, 11; choices 1, 3 |
-| 871 | Start in Hive mode | **New goal, Start goal, Hive's check, Where and who, How Hive runs it** | proof 05; choice 4 |
+| 871 | Start in Hive mode *(partly superseded by 1269 of V119)* | **New goal, Start goal, Hive's check, Where and who, How Hive runs it** | proof 05; choice 4 |
 | 872 | Readiness | **A check set and no normal-mode workspace block; limits shown; full access a warning** | the brief; only what Symbiote can know |
 | 873 | The question | **The circuit art kept; the steps; Before it starts; Turn on Hive off while one blocks** | the person: "I like the animation from the dialog" |
 | 874 | The arrival (supersedes 816; replaces 632's and 673's shutter) | **1.4 s of opacity, transform and one clip-path in a View Transition; at once with reduced motion** | the README's timings; 631 |

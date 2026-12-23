@@ -128,17 +128,17 @@ question keeps its circuit art and its layout and takes the warm ink.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 812 | The colours (supersedes 437, 614) | **The kits' tokens: normal mode cool ink and the S's violet, Hive warm ink; light a grey ground with white cards; the light line darkened to 1.2:1** | the person's designs (`spikes/*-redesign`); the test asks 1.2 on the ground |
-| 813 | The states (supersedes 467; replaces V61's amber for waiting, 422's amber band, 504's running cyan, 698's crimson) | **Amber the agent's turn and in progress, violet the person's turn in both modes, green passed, red failed, cyan paused; amber `--warning` only for a real warning** | the person, 2 November: "violet = the person's turn and amber = the agent's" |
+| 812 | The colours (supersedes 437, 614) *(superseded by 1253 of V119)* | **The kits' tokens: normal mode cool ink and the S's violet, Hive warm ink; light a grey ground with white cards; the light line darkened to 1.2:1** | the person's designs (`spikes/*-redesign`); the test asks 1.2 on the ground |
+| 813 | The states (supersedes 467; replaces V61's amber for waiting, 422's amber band, 504's running cyan, 698's crimson) *(superseded by 1256 of V119)* | **Amber the agent's turn and in progress, violet the person's turn in both modes, green passed, red failed, cyan paused; amber `--warning` only for a real warning** | the person, 2 November: "violet = the person's turn and amber = the agent's" |
 | 814 | Hive's crimson | **Identity only: the mark, the mode, the picked tab, its accent's text, one constructive primary a page; never a state or a surface** | Hive Control's README; red stood for Hive, the primary and failure at once |
 | 815 | The honeycomb and the light over the pages (supersedes 701, 702, 703, 704, 706, 707; replaces 624's and 673's streak, 698's cells) | **None: no comb, sheen, streak, glow or gloss** | the person: "the honeycomb goes" |
 | 816 | The arrival without them (amends 730) *(superseded by 874 of V92)* | **The Mind, the shutter closing, the swap, the shutter opening onto the page; then Alpha Ceph's becoming** | the brief: keep it working; its 1.4 s redesign is later |
-| 817 | A status | **`StatusLabel`: an icon and a word, tinted, 22 px; `.badge` its shape** | never colour alone (the kit's `.pill`) |
-| 818 | The stage track | **`StageTrack` in `src/ui`, placed by the later briefs** | no page shows these steps today; the brief: only a like-for-like swap |
+| 817 | A status *(superseded by 1257 of V119)* | **`StatusLabel`: an icon and a word, tinted, 22 px; `.badge` its shape** | never colour alone (the kit's `.pill`) |
+| 818 | The stage track *(superseded by 1257 of V119)* | **`StageTrack` in `src/ui`, placed by the later briefs** | no page shows these steps today; the brief: only a like-for-like swap |
 | 819 | Buttons (supersedes 613's danger button; replaces 404's Clean up as the head's primary) | **One constructive primary a page (violet, dark words; crimson, white words in Hive); secondary raised; ghost; destructive a secondary with red words (Clean up, Delete, Turn off Hive); Turn on Hive crimson in both modes** | the kits; the person's yes to the plan |
 | 820 | The page head and a card's head | **The icon on a 28 px tile; a card head 37 px, its title 15 px at 600** | the kit's `.head` and `.card-head` at today's tested heights |
 | 821 | The taskbar dot | **Violet, as Waiting for you** | the person's yes to the plan |
-| 822 | The sidenav's top (added while building) | **The S and the project's name alone; "Symbiote ·" stays in its tip and its accessible name, for the rail** | the person: "remove the Symbiote name from the top of sidenav. We'll only keep the project name"; the kits draw it so |
+| 822 | The sidenav's top (added while building) *(superseded by 1266 of V119)* | **The S and the project's name alone; "Symbiote ·" stays in its tip and its accessible name, for the rail** | the person: "remove the Symbiote name from the top of sidenav. We'll only keep the project name"; the kits draw it so |
 
 **Not in V88 (later briefs)**: the workspace page's and the terminal view's new layout, reviews,
 the two Overview pages, Hive's pages and sidenav groups, turning Hive on in 1.4 s, Approve plan, the

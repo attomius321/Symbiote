@@ -147,11 +147,11 @@ review page, the costs, the docs and the README's screenshots.
 | 876 | Normal mode's sidenav cards (supersedes 576, 579, 580; replaces 662's card row and V48's Respond on the card) *(partly superseded by 1217 of V116)* | **Two-line rows: icon, title; state's word, facts, time; the rest in the tip; Respond on the Overview, the terminal's bar and Enter** | `nkit.js`; choice 2 |
 | 877 | A group's heading (replaces V44's group icon and 859's kept Done icon) | **A faint name and a count pill; no icon, no box** | the proofs; choice 3 |
 | 878 | The sidenav's chrome | **`kit.css`'s top row, pages, hairline, Workspaces' head and foot** | the proofs |
-| 879 | The status bar | **Branch and commit, wait for you, agents working; in Hive mode Hive on, in flight, landed today** | the proofs; from reads already made |
+| 879 | The status bar *(superseded by 1254 of V119)* | **Branch and commit, wait for you, agents working; in Hive mode Hive on, in flight, landed today** | the proofs; from reads already made |
 | 880 | The Merge page | **Head, track with Queue and Time, Steps timeline, Log and Changes** | proof 05 |
 | 881 | What the merger writes | **The check's start and each command's time and result; the merge step's time** | choice 8: read-only for the merger |
 | 882 | Which review approved | **The verdict's number and text in the review list** | "your review, 2nd" |
-| 883 | Start in normal mode | **Proof 06's layout; What happens next; no Clear, art or tip** | proof 06 |
+| 883 | Start in normal mode *(superseded by 1269 of V119)* | **Proof 06's layout; What happens next; no Clear, art or tip** | proof 06 |
 | 884 | A workspace's steps (amends 823) | **The pipeline card on 02, 03, 07** | choice 4 |
 | 885 | The side card (amends V89's 256) *(partly superseded by 1195 of fix-small-fixes)* | **300 px, the proof's sections** | choice 5 |
 | 886 | A picked symbol in the graph | **The canvas framed as the proof; no zoom to the symbol** | choice 6 |

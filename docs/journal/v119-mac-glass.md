@@ -147,3 +147,4 @@ main part.
 desktop window's file dialog; the new pages over a real GitHub or GitLab. Why a large review paints
 14 ms later is not traced.
 
+Merged into main (2026-12-23).

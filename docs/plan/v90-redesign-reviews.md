@@ -132,8 +132,8 @@ mark reviewed, pan.
 | 838 | The graph's view toggles | **Compact toggles at the legend bar's right end; the keys in the head's Help** | the person's choice 4a |
 | 839 | The review's head line | **git's lines where served, else the symbol counts; errors and warnings as pills** | the proof; what a row counts is git's (432) |
 | 840 | The sidebar | **The progress row in words, finding cards (message and rule), a foot with the drafts and Finish review** | the proof; a finding records one message |
-| 841 | The detail | **Head, alerts, uses by side, signature, members, code, comment box last** | the proof's order |
-| 842 | The Files page's list (replaces 435's tabs) | **One card: the files, then Your review** | proof 04 |
+| 841 | The detail *(superseded by 1252 of V118)* | **Head, alerts, uses by side, signature, members, code, comment box last** | the proof's order |
+| 842 | The Files page's list (replaces 435's tabs) *(superseded by 1284 of V119)* | **One card: the files, then Your review** | proof 04 |
 | 843 | A file viewed | **A `file:<path>` mark keyed by its blob from `git diff --raw`** | the person's choice 1a: exact, and a change since shows |
 | 844 | Comments on lines | **Cards "You · on X · draft" with Edit and Delete; Ctrl/⌘ ↵ in the summary finishes** | the proof |
 | 845 | Syntax colours *(superseded by 889 of V93)* | **None** | the person's choice 3b |

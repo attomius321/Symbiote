@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v118-review-graph-plain.md)
 
-**Status:** built (2026-12-01), on branch `feature/review-graph-plain` (the workspace's, from
+**Status:** merged into `main` on 2026-12-01; built (2026-12-01), on branch `feature/review-graph-plain` (the workspace's, from
 `main` at 8cf050a). Plan approved by the person on 2026-12-01, with the first option of each open
 choice.
 

@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [The audit](../journal/chore-improvement-audit.md) (finding R4)
 
-**Status:** built (2026-11-20), ready for review, on branch `chore/dependency-bumps`. Planned
+**Status:** built (2026-11-20), merged into `main` on 2026-11-20, on branch `chore/dependency-bumps`. Planned
 (2026-11-06) by the improvement audit (`chore/improvement-audit`); replanned on `main` a77e9ee
 (2026-11-20), the table below as measured that day.
 

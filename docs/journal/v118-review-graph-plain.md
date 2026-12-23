@@ -76,3 +76,5 @@ the old titles):
 Not verified: a person's first read of the words (the spike's five-minute check); the walk and
 plain sentences (step 2); a real pull request's description on GitHub or GitLab (the fakes'
 only).
+
+Merged into main (2026-12-01).
