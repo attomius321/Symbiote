@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openRepo } from '@symbiote/core';
@@ -40,7 +41,7 @@ async function shop(base: Record<string, string> = BASE) {
   const opened = await openRepo(made.root);
   const box = await openBox(opened, join(tempDir(), 'box'), { env, ...sandbox });
   return {
-    box,
+    box: { ...box, env },
     /** A change on a branch of its own, checked: what npm was asked for it. */
     change: async (name: string, files: Record<string, string>) => {
       made.git('checkout', '-q', '-B', name, 'main');
@@ -112,6 +113,21 @@ describe('installPackages (V120)', () => {
       join(box.copy, 'packages/a'),
     );
     expect(existsSync(outside)).toBe(false);
+  });
+
+  it('gives the copy the default branch, where the change left it, for what asks git for it', async () => {
+    const { box, change } = await shop();
+    const main = repo?.git('rev-parse', 'main').trim() ?? '';
+    const inCopy = (name: string) =>
+      execFileSync('git', ['rev-parse', name], { cwd: box.copy, encoding: 'utf8' }).trim();
+    await change('one', { 'src/a.js': 'export const a = 2;\n' });
+    expect([inCopy('main'), inCopy('origin/main')]).toEqual([main, main]);
+    // A change that is in it already: as it was before.
+    repo?.write({ 'src/a.js': 'export const a = 3;\n' });
+    const head = repo?.commit('merged') ?? '';
+    const opened = await openRepo(repo?.root ?? '');
+    await installPackages(box, { repo: opened, base: main, head, env: box.env });
+    expect([inCopy('main'), inCopy('HEAD')]).toEqual([main, head]);
   });
 
   it('says what an install said when it fails', async () => {

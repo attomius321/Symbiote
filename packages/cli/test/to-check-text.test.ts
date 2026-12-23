@@ -42,6 +42,14 @@ const result = (more: Partial<ToCheckResult> = {}): ToCheckResult => ({
 });
 
 describe('toCheckText (V120)', () => {
+  it('names the first few of many failing tests', () => {
+    const failed = Array.from({ length: 14 }, (_, i) => ({ name: `t${i}`, path: 'a.ts', line: 1 }));
+    const facts = { ...result().facts, unit: { tests: 735, failed } };
+    expect(toCheckText(result({ facts }))).toContain(
+      '- 14 of 735 unit tests fail: t0 (a.ts:1), t1 (a.ts:1), t2 (a.ts:1), and 11 more\n',
+    );
+  });
+
   it('has a line for each place, file by file, with what was broken and how many tests ran', () => {
     const text = toCheckText(
       result({

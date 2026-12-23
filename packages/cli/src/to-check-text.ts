@@ -105,12 +105,16 @@ function facts({ facts, tests }: ToCheckResult): string[] {
   ];
 }
 
-const failing = (kind: string, { tests, failed }: TestRun): string[] =>
-  failed.length === 0
-    ? []
-    : [
-        `${failed.length} of ${plural(tests, `${kind} test`)} ${failed.length === 1 ? 'fails' : 'fail'}: ${failed.map(testAt).join(', ')}`,
-      ];
+/** How many failing tests are named: the project's own run has them all. */
+const NAMED = 3;
+
+function failing(kind: string, { tests, failed }: TestRun): string[] {
+  if (failed.length === 0) return [];
+  const count = `${failed.length} of ${plural(tests, `${kind} test`)}`;
+  const names = failed.slice(0, NAMED).map(testAt);
+  if (failed.length > NAMED) names.push(`and ${failed.length - NAMED} more`);
+  return [`${count} ${failed.length === 1 ? 'fails' : 'fail'}: ${names.join(', ')}`];
+}
 
 const silent = (browser: BrowserRun | undefined): string[] =>
   browser?.why === undefined ? [] : [`The browser tests say nothing: ${indented(browser.why)}`];

@@ -83,8 +83,8 @@ async function putTests({ copy }: Box, base: string, head: string): Promise<void
 }
 
 /** Whether a file does not load for want of the change's own code; a package that only the change
- * has says nothing of the old code. */
-const needsChange = ({ error, tests }: UnitFile) =>
+ * has, or one that is not built, says nothing of the old code. */
+export const needsChange = ({ error, tests }: UnitFile) =>
   error !== undefined &&
   tests.length === 0 &&
-  !/Cannot find package|resolve import "[^."/]/.test(error);
+  !/Cannot find package|resolve (?:import|entry for package) "[^."/]/.test(error);

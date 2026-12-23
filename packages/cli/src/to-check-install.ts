@@ -56,6 +56,8 @@ export async function installPackages(
     for (const command of installs) await install(command, true, box.copy, env, signal);
   }
   await box.checkout(head);
+  // Of a change that is in it already: as it was before.
+  if (into !== null) await box.branch(into, merged === head ? base : merged);
   if (!same) {
     if (keys[0] !== keys[1])
       await install(withoutScripts(installs, manager, now), false, box.copy, env, signal);

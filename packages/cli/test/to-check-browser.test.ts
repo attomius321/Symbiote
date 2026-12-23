@@ -172,7 +172,8 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
       return broken.breaks;
     });
     const at = { folder: '', config: 'playwright.config.ts' };
-    const tests = browserTests(box, at, { workers: 2, apart: true, built: false, breaks });
+    // The project's own build ran too, and made something else.
+    const tests = browserTests(box, at, { workers: 2, apart: true, breaks });
     const base = await tests.base();
     expect(base).toEqual({
       tests: 3,

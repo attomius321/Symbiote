@@ -66,6 +66,22 @@ describe('the copy a change is broken in (V120)', () => {
     expect(['node_modules/x/index.js', 'pkg/node_modules/y.js'].filter(there)).toHaveLength(2);
   });
 
+  it('has every file, where the person’s clone left them at its remote', async () => {
+    repo = createRepo();
+    repo.write({ 'a.txt': 'a\n', 'pkg/b.txt': 'b\n' });
+    const sha = repo.commit('one');
+    for (const allowed of ['allowFilter', 'allowAnySHA1InWant'])
+      repo.git('config', `uploadpack.${allowed}`, 'true');
+    const clone = join(tempDir(), 'clone');
+    const args = ['clone', '--quiet', '--filter=blob:none', '--no-checkout'];
+    execFileSync('git', [...args, `file://${repo.root}`, clone]);
+    const folder = join(tempDir(), 'box');
+    const b = await openBox(await openRepo(clone), folder, { env: process.env });
+    await b.checkout(sha);
+    expect(readFileSync(join(b.copy, 'pkg/b.txt'), 'utf8')).toBe('b\n');
+    expect(inCopy(b.copy, 'remote')).toBe('');
+  });
+
   it('is made anew when a run left it unusable', async () => {
     const { box: b, first, second } = await box();
     await b.checkout(second);

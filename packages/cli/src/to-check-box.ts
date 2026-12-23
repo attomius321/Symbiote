@@ -14,7 +14,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, type GitRepo } from '@symbiote/core';
+import { git, gitInput, type GitRepo } from '@symbiote/core';
 import { localHost, onPath } from './editor.js';
 import { killGroup, runProgram } from './programs.js';
 
@@ -106,6 +106,9 @@ export interface Box {
   folder: string;
   /** Puts the copy at a commit: its files alone, but for the packages it has. */
   checkout(sha: string): Promise<void>;
+  /** Has the copy's branch of this name at a commit, its own and its remote's: a build may ask git
+   * what is not in `main`. */
+  branch(name: string, sha: string): Promise<void>;
   /** Starts a program; runs of the same `name` share a home and a temp folder. */
   start(name: string, argv: readonly string[], options: BoxStart): BoxRun;
   /** Stops everything it started. */
@@ -155,6 +158,7 @@ export async function openBox(
     copy,
     folder,
     checkout: async (sha) => {
+      await wholeCommit(repo.root, sha);
       try {
         await checkout(sha);
       } catch {
@@ -162,6 +166,10 @@ export async function openBox(
         await clear(copy);
         await checkout(sha);
       }
+    },
+    branch: async (name, sha) => {
+      for (const ref of [`refs/heads/${name}`, `refs/remotes/origin/${name}`])
+        await git(copy, ['update-ref', ref, sha]);
     },
     start: (name, argv, options) => {
       const home = join(runs, name, 'home');
@@ -187,6 +195,22 @@ export async function openBox(
       for (const run of live) run.kill();
     },
   };
+}
+
+/** A partial clone leaves files at its remote until they are read, and the copy has no remote to ask:
+ * the repository gets what it lacks of a commit first. */
+async function wholeCommit(root: string, sha: string): Promise<void> {
+  const promisors = ['config', '--get-regexp', '^remote\\..*\\.promisor$'];
+  const said = await git(root, promisors).catch(() => '');
+  const remote = /^remote\.(.+)\.promisor true$/m.exec(said)?.[1];
+  if (remote === undefined) return;
+  const all = await git(root, ['rev-list', '--objects', '--missing=print', '--max-count=1', sha]);
+  const missing = [...all.matchAll(/^\?(\w+)$/gm)].map(([, id = '']) => `${id}\n`);
+  if (missing.length === 0) return;
+  // As git itself asks a remote for objects it lacks, all of them in one go.
+  const quiet = ['--quiet', '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no'];
+  const fetch = ['-c', 'fetch.negotiationAlgorithm=noop', 'fetch', ...quiet, '--filter=blob:none'];
+  await gitInput(root, [...fetch, '--stdin', remote], missing.join(''));
 }
 
 /** Symbiote's own scripts: what a run starts of them must be seen in the box. */

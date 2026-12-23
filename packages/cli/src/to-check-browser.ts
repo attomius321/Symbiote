@@ -112,8 +112,6 @@ export interface BrowserOptions {
   workers: number;
   /** Each run has a network of its own: several apps may take the same port at once. */
   apart: boolean;
-  /** The project's own build ran: its server's command need not. */
-  built: boolean;
   breaks: readonly CodeBreak[];
   signal?: AbortSignal;
 }
@@ -159,7 +157,7 @@ type OnEnd = (id: number, end: UnitResult) => void;
 export function browserTests(
   box: Box,
   at: PlaywrightAt,
-  { workers, apart, built, breaks: all, signal }: BrowserOptions,
+  { workers, apart, breaks: all, signal }: BrowserOptions,
 ) {
   const root = join(box.copy, at.folder);
   const key = at.folder.replaceAll('/', '-') || 'root';
@@ -169,7 +167,8 @@ export function browserTests(
   const byId = new Map(all.map((b) => [b.id, b]));
   /** Runs side by side, each with a server of its own. */
   const slots = apart ? workers : 1;
-  let isBuilt = built;
+  /** Its server's own command ran once, whole: what it builds stands there for the runs after. */
+  let isBuilt = false;
   let tests: BrowserTest[] = [];
   let reached = new Map<number, BrowserTest[]>();
   let isBreaks = heard(alone);
@@ -418,7 +417,7 @@ export function browserTests(
   async function passing(asked: readonly BrowserTest[]): Promise<Map<string, boolean>> {
     prepare();
     const passed = new Map<string, boolean>();
-    await inTurn([...new Set(asked.map((t) => t.path))], slots, async (path, slot) => {
+    const tryFile = async (path: string, slot: string) => {
       const mine = asked.filter((t) => t.path === path);
       const run = await attempt(slot, { on: [], tests: mine, workers: 1 });
       for (const { key, state } of run.tests)
@@ -426,7 +425,13 @@ export function browserTests(
       // What it imports of the change is not there yet.
       if (/Cannot find module '?[./]|not provide an export/.test(run.error ?? ''))
         for (const { key } of mine) passed.set(key, false);
-    });
+    };
+    // The first alone: its server builds the other code.
+    const [first, ...files] = new Set(asked.map((t) => t.path));
+    isBuilt = false;
+    if (first !== undefined) await tryFile(first, '0');
+    isBuilt = true;
+    await inTurn(files, slots, tryFile);
     return passed;
   }
 

@@ -179,7 +179,6 @@ async function inBox(
       const tests = browserTests(box, at, {
         workers: request.browsers ?? room(1.2, 5),
         apart: request.bwrap !== undefined,
-        built: commands.build !== undefined,
         breaks,
         ...stopped,
       });

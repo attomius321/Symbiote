@@ -66,9 +66,10 @@ it('takes the discount off over 100', () => {
 `,
 };
 
-/** A page with a server of its own, and its browser tests: one fails whatever the code does. */
+/** A page whose server's own command makes what it serves, and its browser tests: one fails whatever
+ * the code does. */
 export const PAGE: Record<string, string> = {
-  '.gitignore': 'node_modules\n',
+  '.gitignore': 'node_modules\ndist\n',
   'package.json': JSON.stringify({
     name: 'page',
     type: 'module',
@@ -80,15 +81,18 @@ export default defineConfig({
   retries: 1,
   expect: { timeout: 1_000 },
   use: { baseURL: 'http://localhost:4178' },
-  webServer: { command: 'echo build && node server.mjs', url: 'http://localhost:4178' },
+  webServer: { command: 'node build.mjs && node server.mjs', url: 'http://localhost:4178' },
 });
+`,
+  'build.mjs': `import { cpSync } from 'node:fs';
+cpSync('src/app.mjs', 'dist/app.mjs');
 `,
   'server.mjs': `import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { greeting } from './src/words.mjs';
 createServer((req, res) => {
   if (req.url === '/greeting') return void res.end(greeting('you'));
-  if (req.url === '/app.mjs') return void res.writeHead(200, { 'content-type': 'text/javascript' }).end(readFileSync('src/app.mjs'));
+  if (req.url === '/app.mjs') return void res.writeHead(200, { 'content-type': 'text/javascript' }).end(readFileSync('dist/app.mjs'));
   res.writeHead(200, { 'content-type': 'text/html' }).end('<button>Add</button><output>0</output><script type="module" src="/app.mjs"></script>');
 }).listen(4178);
 `,

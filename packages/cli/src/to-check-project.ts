@@ -18,7 +18,10 @@ export interface ProjectCommands {
   build?: string;
 }
 
-const TYPES = ['typecheck', 'type-check', 'check-types', 'check:types', 'types:check', 'tsc'];
+const TYPES = [
+  ...['typecheck', 'type-check', 'check-types', 'check:types', 'types:check', 'type:check'],
+  ...['test:types', 'lint:types', 'ts:check', 'tsc'],
+];
 
 /** What the project's own scripts are at the change's head. */
 export async function projectCommands(
