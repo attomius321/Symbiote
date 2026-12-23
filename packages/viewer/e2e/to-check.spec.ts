@@ -147,6 +147,44 @@ test('says how many older tests expect something else, and starts a long name at
   expect(await link.evaluate((el) => getComputedStyle(el).textAlign)).toBe('left');
 });
 
+test('keeps a line number of three digits on one line, also where it opens VS Code', async ({
+  page,
+}) => {
+  const above = 120;
+  const [first] = PLACES;
+  const marks = (first?.marks ?? []).map((mark) => ({ ...mark, line: mark.line + above }));
+  const far = place('far', { from: 132, to: 132, around: [128, 134], marks });
+  symbiote.stop();
+  symbiote = await serveCheckedBranch(
+    { ...FILES, 'src/cart.ts': '// One more line.\n'.repeat(above) + CART },
+    done({ places: [far] }),
+  );
+  await page.goto(review());
+  const numbers = shown(page).locator('.check-rows .ln:not(:empty)');
+  const inLines = () =>
+    numbers.evaluateAll((all) =>
+      all.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return `${el.textContent} in ${range.getClientRects().length}`;
+      }),
+    );
+  const right = [
+    '128 in 1',
+    '129 in 1',
+    '130 in 1',
+    '131 in 1',
+    '132 in 1',
+    '133 in 1',
+    '134 in 1',
+  ];
+  await expect(numbers).toHaveCount(7);
+  expect(await inLines()).toEqual(right);
+  // Once its graph is there, a number is a button.
+  await expect(shown(page).locator('.check-rows .ln-open')).toHaveCount(7, { timeout: 30_000 });
+  expect(await inLines()).toEqual(right);
+});
+
 test('takes an answer with one key and goes on to the next', async ({ page }) => {
   await open(page);
   const title = shown(page).getByRole('heading', { level: 2 });
