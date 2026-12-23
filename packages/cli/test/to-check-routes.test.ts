@@ -207,8 +207,12 @@ describe('a branch review’s check (V120d)', () => {
   });
 
   it('is nowhere but on a branch’s review', async () => {
-    const { url } = await serve({ state: 'done' });
-    const diff = `${url}diff/${pair.base}..${pair.head}/api/check`;
-    expect((await fetch(diff)).status).toBe(404);
+    const { url, toCheck } = await serve({ state: 'done' });
+    for (const site of [url, `${url}diff/${pair.base}..${pair.head}/`]) {
+      expect((await fetch(`${site}api/check`)).status).toBe(404);
+      const can = await fetch(`${site}api/capabilities`);
+      expect(await can.json()).not.toHaveProperty('toCheck');
+    }
+    expect(toCheck.answer).not.toHaveBeenCalled();
   });
 });
