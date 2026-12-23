@@ -29,7 +29,11 @@ export type BreakKind =
   /** An object's field or a component's prop left out. */
   | 'field'
   /** What stands after a `??` left out. */
-  | 'fallback';
+  | 'fallback'
+  /** An item of a list left out. */
+  | 'item'
+  /** A pattern that matches nothing. */
+  | 'pattern';
 
 export interface CodeBreak {
   /** Its number: what the switch is asked. */
@@ -123,6 +127,9 @@ export function breakFile(
     wrap(node.getStart(sf), node.end, `(!!${on} !== !!(`, '))');
   };
   const isFlag = (node: ts.Node) => flags.has(source(node).replace(/^!/, ''));
+  /** Many new rows with no function among them are a table: data, broken as a whole. */
+  const isTable = (node: ts.Node) =>
+    partsOf(node).filter(starts).length > TABLE && !partsOf(node).some(holdsFunction);
 
   /** A code's words: on one line, a call too long for `room` without what it is given. */
   function shortened(node: ts.Node, room: number): string {
@@ -263,6 +270,7 @@ export function breakFile(
     if (
       isEmpty(value) ||
       ts.isStringLiteralLike(value) ||
+      ts.isRegularExpressionLiteral(value) ||
       hasOwnBreaks(value) ||
       isWords(value) ||
       flags.has(source(value))
@@ -279,6 +287,22 @@ export function breakFile(
     const on = add('field', node, [node.name.text, 'left out']);
     const text = `: (${on} ? undefined : ${node.name.text})`;
     inserts.push({ at: node.end, text, opens: false, from: node.end, to: node.end, depth });
+  }
+
+  function breakItems(node: ts.ArrayLiteralExpression): void {
+    for (const item of node.elements) {
+      if (!starts(item) || ts.isOmittedExpression(item) || isEmpty(item) || isWords(item)) continue;
+      if (ts.isRegularExpressionLiteral(item)) continue;
+      const on = add('item', item, [shortened(item, 56), 'left out'], { other: '...[]' });
+      wrap(item.getStart(sf), item.end, `...(${on} ? [] : [`, '])');
+    }
+  }
+
+  function breakPattern(node: ts.RegularExpressionLiteral): void {
+    if (!starts(node)) return;
+    const words = [shortened(node, 52), 'matches nothing'] as const;
+    const how = node.text.slice(node.text.lastIndexOf('/') + 1);
+    swap(node, add('pattern', node, words), `/(?!)/${how}`);
   }
 
   /** A statement left out; whether it was. */
@@ -309,13 +333,15 @@ export function breakFile(
     else if (ts.isVariableDeclaration(node)) breakVariable(node);
     else if (ts.isPropertyAssignment(node)) breakField(node, node.initializer);
     else if (ts.isShorthandPropertyAssignment(node)) breakShorthand(node);
+    else if (ts.isArrayLiteralExpression(node)) breakItems(node);
+    else if (ts.isRegularExpressionLiteral(node)) breakPattern(node);
     else if (ts.isJsxAttribute(node) && node.initializer && ts.isJsxExpression(node.initializer)) {
       if (node.initializer.expression) breakField(node, node.initializer.expression);
     }
   }
 
   const visit = (node: ts.Node): void => {
-    if (isLeftAlone(node)) return;
+    if (isLeftAlone(node) || isTable(node)) return;
     const name = isFunction(node) ? functionName(node, sf) : '';
     if (name) names.push(name);
     depth++;
@@ -410,7 +436,8 @@ function scriptKind(path: string): ts.ScriptKind {
   return /\.[cm]?ts$/.test(path) ? ts.ScriptKind.TS : ts.ScriptKind.JSX;
 }
 
-/** Types, imports, enums and decorators: no logic there, or read before anything runs; log lines. */
+/** Types, imports, enums and decorators: no logic there, or read before anything runs; log lines;
+ * and what a hook only watches. */
 function isLeftAlone(node: ts.Node): boolean {
   return (
     ts.isTypeNode(node) ||
@@ -421,11 +448,36 @@ function isLeftAlone(node: ts.Node): boolean {
     ts.isExportDeclaration(node) ||
     ts.isEnumDeclaration(node) ||
     ts.isDecorator(node) ||
+    isWatched(node) ||
     (ts.canHaveModifiers(node) &&
       (ts.getModifiers(node) ?? []).some((m) => m.kind === K.DeclareKeyword)) ||
     (ts.isExpressionStatement(node) && isLogLine(node.expression))
   );
 }
+
+/** `useEffect(…, [a, b])`: one of these left out is the linter's to say. */
+function isWatched(node: ts.Node): boolean {
+  const call = node.parent as ts.Node | undefined;
+  if (!call || !ts.isArrayLiteralExpression(node) || !ts.isCallExpression(call)) return false;
+  const given = call.arguments;
+  if (given.at(-1) !== node || !given.slice(0, -1).some(functionOrClass)) return false;
+  const { expression: callee } = call;
+  return /^use[A-Z]/.test(
+    ts.isPropertyAccessExpression(callee) ? callee.name.text : textOf(callee),
+  );
+}
+const textOf = (node: ts.Expression) => (ts.isIdentifier(node) ? node.text : '');
+
+/** How many new parts a list or an object may have before it is a table. */
+const TABLE = 40;
+const partsOf = (node: ts.Node): readonly ts.Node[] =>
+  ts.isArrayLiteralExpression(node)
+    ? node.elements
+    : ts.isObjectLiteralExpression(node)
+      ? node.properties
+      : [];
+const holdsFunction = (node: ts.Node): boolean =>
+  ts.isFunctionLike(node) || (ts.forEachChild(node, (child) => holdsFunction(child)) ?? false);
 
 /** What of a node is read as values: never where an assignment puts its value. */
 function read(node: ts.Node): ts.Node[] {

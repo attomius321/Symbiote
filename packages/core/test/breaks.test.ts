@@ -68,6 +68,60 @@ describe('breakFile (V120, decision 1296)', () => {
     expect(new Set(breaks.map((b) => b.name))).toEqual(new Set(['price']));
   });
 
+  it('breaks the items of a list, and a pattern', () => {
+    const { breaks } = broken(`const KINDS = new Set(['unit', 'browser']);
+const CODE = /\\.[jt]sx?$/i;
+const all = [first, ...rest, 'Two words', undefined, , { id: 1 }];
+const clean = (text) => text.replace(/x+/g, '');
+const [one, two] = pair;
+[one, two] = [two, one];`);
+    expect(words(breaks)).toEqual([
+      'value: KINDS left empty',
+      "item: 'unit' left out",
+      "item: 'browser' left out",
+      'pattern: /\\.[jt]sx?$/i matches nothing',
+      'value: all left empty',
+      'item: first left out',
+      'item: ...rest left out',
+      'item: { id: 1 } left out',
+      'field: id left out',
+      'function: clean() does nothing',
+      'pattern: /x+/g matches nothing',
+      'value: [one, two] left empty',
+      'line: [one, two] = [two, one] left out',
+      'item: two left out',
+      'item: one left out',
+    ]);
+    // One new name in a list that was there: the change is that name.
+    const text = `const TRACKED = [
+  'getOffsetForIndex',
+  'isAtEnd',
+];`;
+    expect(words(broken(text, 'src/a.ts', [3]).breaks)).toEqual(["item: 'isAtEnd' left out"]);
+  });
+
+  it('leaves alone what a hook only watches, and a table of data', () => {
+    const watches = `useEffect(() => save(a), [a, b]);
+const sum = React.useMemo(() => a + b, [a, b]);`;
+    expect(words(broken(watches).breaks).filter((w) => w.startsWith('item'))).toEqual([]);
+    const rows = Array.from({ length: 60 }, (_, i) => `  { id: ${i}, on: read(${i}) },`);
+    const table = ['const ROWS = [', ...rows, '];'].join('\n');
+    expect(words(broken(table).breaks)).toEqual(['value: ROWS left empty']);
+    // A few rows more in it are read as code.
+    expect(words(broken(table, 'src/a.ts', [4]).breaks)).toEqual([
+      'item: { id: 2, on: read(2) } left out',
+      'field: id left out',
+      'field: on left out',
+    ]);
+    // Many functions in an object are no table.
+    const acts = Array.from({ length: 60 }, (_, i) => `  act${i}: () => run(${i}),`);
+    expect(broken(['const ACTS = {', ...acts, '};'].join('\n')).breaks.length).toBeGreaterThan(60);
+    const words60 = Array.from({ length: 60 }, (_, i) => `  k${i}: ${i},`);
+    expect(words(broken(['const BY = {', ...words60, '};'].join('\n')).breaks)).toEqual([
+      'value: BY left empty',
+    ]);
+  });
+
   it('breaks nothing that the change did not touch, also beside what it did', () => {
     const text = `function close(store, all, open, more) {
   if (
@@ -294,6 +348,12 @@ export function named() {
   const Made = class {};
   return [inner.name, Local.name, Made.name];
 }
+const KINDS = ['one', 'two'] as const;
+export function lists(kind: string, more: string[]) {
+  const all: string[] = [...KINDS, kind, ...more];
+  const [first = ''] = all;
+  return [all.join(), first.replace(/n/g, 'm'), all.map((k) => [k, k.length])];
+}
 export function loops(max: number) {
   let n = 0;
   do n++; while (n < max);
@@ -332,6 +392,7 @@ export function loops(max: number) {
       ],
     ],
     ['named', []],
+    ['lists', ['three', ['four']]],
     ['loops', [5]],
     ['loops', [0]],
   ];

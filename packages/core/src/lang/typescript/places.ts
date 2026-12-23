@@ -36,7 +36,7 @@ const FEW = 3;
 const MANY = 15;
 
 /** Those that hold what is inside them: a smaller break there says nothing new. */
-const HOLDS = new Set<BreakKind>(['line', 'function', 'value', 'field', 'half']);
+const HOLDS = new Set<BreakKind>(['line', 'function', 'value', 'field', 'half', 'item']);
 /** What does something, then what decides, then what holds a value. */
 const RANK: Record<BreakKind, number> = {
   function: 0,
@@ -45,9 +45,11 @@ const RANK: Record<BreakKind, number> = {
   half: 1,
   limit: 1,
   sum: 1,
+  pattern: 1,
   value: 2,
   field: 2,
   fallback: 2,
+  item: 2,
 };
 
 interface Left extends CodeBreak {

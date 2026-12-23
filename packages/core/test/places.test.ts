@@ -25,6 +25,24 @@ const SAVE = `export function save(items: string[], max: number) {
 }`;
 
 describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
+  it('says once that an item of a list goes unnoticed, not of each field in it', () => {
+    const text = `export const STEPS = [
+  { id: one(), name: first },
+  { id: two(), name: second },
+];`;
+    const { places, lines } = check(text, (b) => (b.code.includes('second') ? open() : null), {
+      lines: [3],
+    });
+    expect(places.map((p) => p.tries.map((t) => `${t.code} ${t.said}`))).toEqual([
+      ['{ id: two(), name: second } left out'],
+    ]);
+    expect(lines).toEqual({ check: 1, held: 0, quiet: 0 });
+    const all = check(text, () => open(), { lines: [3] });
+    expect(all.places.flatMap((p) => p.tries.map((t) => t.code))).toEqual([
+      '{ id: two(), name: second }',
+    ]);
+  });
+
   it('has a place for what no test noticed, with its words, its marks and the function round it', () => {
     const { places, lines } = check(SAVE, (b) =>
       b.code === 'items.length <= max &&' ? open() : null,
