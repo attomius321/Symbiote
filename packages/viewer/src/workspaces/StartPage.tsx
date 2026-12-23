@@ -484,7 +484,7 @@ function StartForm({
             </button>
             <button
               type="button"
-              className={hive ? 'button primary hive' : 'button primary'}
+              className={hive ? 'button hive' : 'button'}
               disabled={!ready}
               {...tip(waiting ?? (running ? undefined : startWords), {
                 side: 'bottom',

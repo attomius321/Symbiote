@@ -117,7 +117,7 @@ export function InspectorButton({
   return (
     <button
       type="button"
-      className="icon-button inspector-toggle"
+      className="icon-button"
       aria-label={label}
       aria-pressed={state.shown && !disabled}
       disabled={disabled}

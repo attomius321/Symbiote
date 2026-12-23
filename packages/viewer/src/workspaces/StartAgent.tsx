@@ -91,13 +91,7 @@ export function StartAgent({
   return (
     <Group
       title="Agent"
-      end={
-        agent.account && (
-          <span className="start-account" {...tip(agent.account)}>
-            {agent.account}
-          </span>
-        )
-      }
+      end={agent.account && <span {...tip(agent.account)}>{agent.account}</span>}
       note={
         agent.apiKey && (
           <p className="start-said warned">

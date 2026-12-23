@@ -79,14 +79,22 @@
   border-top: 1px solid var(--line);
 }
 
+/* As wide as its words ask for, up to its text's own width; wider than that, it scrolls by itself. */
 .markdown table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: auto;
   border-collapse: collapse;
   font-size: var(--size-small);
 }
 
+/* No word is broken for the column beside it: the text around a table breaks anywhere, and a column
+   of names would be as narrow as a letter (V119). */
 .markdown th,
 .markdown td {
   padding: 3px 8px;
+  overflow-wrap: break-word;
   border: 1px solid var(--line);
   text-align: left;
 }

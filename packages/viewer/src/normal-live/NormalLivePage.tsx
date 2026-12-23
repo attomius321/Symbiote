@@ -123,7 +123,7 @@ export function NormalLivePage() {
       heard={normal !== null}
       hover={hover}
       nothing={
-        <Nothing title="No Workspace Open">
+        <Nothing title="No Open Workspaces">
           <p>The next one you start stands here, with its steps.</p>
         </Nothing>
       }

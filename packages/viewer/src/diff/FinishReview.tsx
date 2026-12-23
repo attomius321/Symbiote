@@ -132,7 +132,7 @@ export function FinishReview({
     <div className="finish-box" ref={box}>
       <button
         type="button"
-        className="button finish-button"
+        className="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         {...tip(open ? undefined : 'A summary, your verdict, and how it merges', {

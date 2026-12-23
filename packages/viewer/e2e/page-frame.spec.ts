@@ -49,6 +49,10 @@ interface Frame {
   scrolls: { name: string; room: number; left: number; right: number; layer: string }[];
   /** Each strip over a pane and each section of an inspector: where its first word is. */
   heads: { name: string; height: number; inset: number }[];
+  /** From the toolbar's last command to its right edge; null with none there. */
+  end: number | null;
+  /** In a list of rows with lines under their names: each group's name from its first row's. */
+  groups: { name: string; from: number }[];
 }
 
 function frame(page: Page): Promise<Frame> {
@@ -73,6 +77,12 @@ function frame(page: Page): Promise<Frame> {
       range.selectNodeContents(text);
       return range.getBoundingClientRect().x;
     };
+    const controls = [
+      ...bar.querySelectorAll(':is(.page-actions, .page-end) :is(button, a, input)'),
+    ]
+      .filter(shown)
+      .map((el) => (el.closest('.find-field, .segmented, .tools') ?? el).getBoundingClientRect())
+      .map(({ right }) => right);
     const scrolls = [...panes.querySelectorAll<HTMLElement>('*')].filter((el) => {
       const { overflowY } = getComputedStyle(el);
       const { width, height } = el.getBoundingClientRect();
@@ -109,6 +119,14 @@ function frame(page: Page): Promise<Frame> {
         const border = parseFloat(getComputedStyle(el).borderLeftWidth);
         return { name: name(el), height, inset: (firstWord(el) ?? x) - x - border };
       }),
+      end: controls.length > 0 ? bar.getBoundingClientRect().right - Math.max(...controls) : null,
+      groups: [...own.querySelectorAll('.list-group')]
+        .map((el) => ({ el, row: el.parentElement!.querySelector('.list-row.tall') }))
+        .filter(({ el, row }) => row && shown(el) && shown(row))
+        .map(({ el, row }) => ({
+          name: el.textContent ?? '',
+          from: (firstWord(el) ?? 0) - (firstWord(row!) ?? 0),
+        })),
     };
   });
 }
@@ -150,6 +168,8 @@ function expectFrame(f: Frame, page: string, panes: readonly string[]) {
     if (head.name.startsWith('.card-head')) near(`${head.name}'s height`, head.height, 36);
     near(`${head.name}: its first word`, head.inset, 16);
   }
+  if (f.end !== null) near("the toolbar's last command from the edge", f.end, 12);
+  for (const group of f.groups) near(`${group.name} over its rows' names`, group.from, 0);
 }
 
 /** Symbiote's window floating: its corners are round, whatever stands in them. */

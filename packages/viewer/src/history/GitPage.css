@@ -135,15 +135,30 @@
   will-change: scroll-position;
 }
 
-/* The commit's subject, whole however long, and what one does with it. */
+/* The commit's subject, whole however long, and what one does with it: under it beside the commits,
+   where the pane is narrow, and beside it under them. */
 .git-details-head {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
+  gap: 6px;
+}
+
+.commits-main.below .git-details-head {
+  flex-direction: row;
   gap: 12px;
 }
 
+@container git-page (max-width: 1120px) {
+  .git-details-head {
+    flex-direction: row;
+    gap: 12px;
+  }
+}
+
 .git-details-title {
-  flex: 1;
+  flex: 1 1 auto;
+  align-self: stretch;
   min-width: 0;
   margin: 0;
   padding: 3px 0;

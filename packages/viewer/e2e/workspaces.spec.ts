@@ -296,7 +296,7 @@ const prompted = (page: Page, branch: string) =>
 test('the workspaces view: what each workspace needs, as its agent goes on', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}`);
-  await expect(page.getByText('No workspaces yet')).toBeVisible();
+  await expect(page.getByText('No open workspaces.')).toBeVisible();
   await startFrom(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   const row = workspaceRow(page, branch);
@@ -679,7 +679,7 @@ test('while a workspace is made, its card says it starts; its own card takes its
   });
   await page.goto(`${symbiote.url}`);
   await expect(page.locator('.sidenav .workspace-skeleton')).toBeVisible();
-  await expect(page.getByText('No workspaces yet')).toBeVisible(POLL);
+  await expect(page.getByText('No open workspaces.')).toBeVisible(POLL);
   held = false;
   // The start held: its card, starting.
   await page.route('**/api/workspaces', async (route) => {
@@ -1111,7 +1111,7 @@ test('Clean up: once merged, its sessions, worktree and branch go, and so does t
   expect(symbiote.removed()).toEqual(['fake0']);
   expect(existsSync(symbiote.folder(branch))).toBe(false);
   expect(git('branch', '--list', branch)).toBe('');
-  await expect(page.getByText('No workspaces yet')).toBeVisible();
+  await expect(page.getByText('No open workspaces.')).toBeVisible();
   // Its page gone, the Overview (V91; Git before).
   await expect(page).toHaveURL(`${symbiote.url}overview`);
   await expect(said(page)).toContainText(`Cleaned up ${branch}: its worktree is removed.`);
@@ -1189,7 +1189,7 @@ test("a done row's bin cleans it up from the sidebar: on hover or focus, without
   await expect(workspaceRow(page, other)).toHaveCount(0, POLL);
   // The one shown gives way to the Overview (V91; Git before).
   await expect(page).toHaveURL(`${symbiote.url}overview`);
-  await expect(page.getByText('No workspaces yet')).toBeVisible();
+  await expect(page.getByText('No open workspaces.')).toBeVisible();
 });
 
 /** Holds the requests to `path` until `release()`: what the page shows while the server works. */
@@ -1338,7 +1338,7 @@ test("Clean Up from a workspace's head: Cleaning Up…, and its card disabled un
   // Its page gone, the Overview (V91; Git before).
   await expect(page).toHaveURL(`${symbiote.url}overview`, POLL);
   await expect(card).toHaveCount(0, POLL);
-  await expect(page.getByText('No workspaces yet')).toBeVisible();
+  await expect(page.getByText('No open workspaces.')).toBeVisible();
 });
 
 // The agent's terminal (V21): Claude Code's own interface, `claude attach` on the server, in the
@@ -1743,6 +1743,10 @@ test("a workspace's shells: each its own, kept across tabs and a reload, closed 
   await expect(screen(page, branch)).not.toContainText('two-4');
   await typeLine(page, NAP);
   await expect.poll(sleeps).toBe(1);
+  // The inspector names what it runs, as a terminal writes it.
+  const runs = here.locator('.inspector .fact-list dd', { hasText: 'sleep' });
+  await expect(runs).toHaveText('sleep', POLL);
+  await expect(runs).toHaveCSS('font-family', /Geist Mono/);
   await here.getByRole('tab', { name: 'Thread' }).click();
   // Its Terminal view comes back to the terminal it showed.
   await here.getByRole('tab', { name: 'Terminal' }).click();
@@ -1857,7 +1861,7 @@ test("the records' folder before V25 left beside today's: Workspaces says so (V2
     writeFileSync(join(symbiote.repo, 'symbiote', folder, 'notes.txt'), folder);
   }
   await page.goto(symbiote.url);
-  await expect(page.getByText('No workspaces yet')).toBeVisible();
+  await expect(page.getByText('No open workspaces.')).toBeVisible();
   await expect(page.locator('.sidenav-note').first()).toHaveText(
     'symbiote/features/, where workspaces were kept before, is still here: Symbiote reads symbiote/workspaces/.',
   );

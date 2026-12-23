@@ -78,9 +78,7 @@ export function ExportMenu({ from }: { from: string }) {
         onClick={() => setOpen((o) => !o)}
       >
         {said === 'Copied' ? <CheckIcon /> : <DownloadIcon />}
-        <span className="activity-export-label" aria-live="polite">
-          {said ?? 'Export'}
-        </span>
+        <span aria-live="polite">{said ?? 'Export'}</span>
       </button>
       {open && (
         <div ref={glassRim} className="more-menu over" role="menu" aria-label="Export">

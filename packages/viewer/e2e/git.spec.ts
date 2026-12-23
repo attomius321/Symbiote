@@ -80,6 +80,52 @@ test("a commit's details: its message, people, parent and files, a file's diff (
   );
 });
 
+// A merge's subject is long: beside the button it had 226 px of the pane's 400 and seven lines (V119).
+test("a commit's title has the details' whole width beside the commits, its button under it", async ({
+  page,
+}) => {
+  const long =
+    'Merge feature/review-graph: The review graph says what a change is for: summary card, plain words';
+  await page.route('**/api/git/commit?*', async (route) => {
+    const response = await route.fetch();
+    const { subject, ...rest } = (await response.json()) as { subject: string };
+    await route.fulfill({
+      response,
+      json: { ...rest, subject: subject === 'Add cube' ? long : subject },
+    });
+  });
+  const title = pane(page).locator('.git-details-title');
+  const review = pane(page).getByRole('button', { name: 'Review This Commit' });
+  const places = async () => {
+    const [text, button, body] = await Promise.all([
+      title.boundingBox(),
+      review.boundingBox(),
+      pane(page).boundingBox(),
+    ]);
+    return { title: text!, button: button!, pane: body! };
+  };
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto(`${symbiote.url}git`);
+  // Under the title for a short one too: it stays where it is from commit to commit.
+  for (const [subject, said] of [
+    ['Add cube', long],
+    ['Add square', 'Add square'],
+  ] as const) {
+    await row(page, subject).click();
+    await expect(title).toHaveText(said);
+    const at = await places();
+    expect(at.title.width).toBeCloseTo(at.pane.width - 1 - 2 * 18, 0);
+    expect(at.button.y).toBeGreaterThanOrEqual(at.title.y + at.title.height);
+    expect(at.button.x).toBeCloseTo(at.title.x, 0);
+  }
+  // Under the commits there is room beside it, as drawn.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await row(page, 'Add cube').click();
+  await expect(title).toHaveText(long);
+  const at = await places();
+  expect(at.button.x).toBeGreaterThan(at.title.x + at.title.width);
+});
+
 test('the details on the right, or below the commits from Settings → Appearance (V66b)', async ({
   page,
 }) => {

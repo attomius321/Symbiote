@@ -175,12 +175,7 @@ export function BackgroundPart({
           }}
         />
       </Row>
-      <Row
-        name="Glass"
-        id="glass-name"
-        about="How much of the background shows through"
-        className="glass-row"
-      >
+      <Row name="Glass" id="glass-name" about="How much of the background shows through">
         <span className="slider-ends">
           <span aria-hidden="true">Clear</span>
           <input

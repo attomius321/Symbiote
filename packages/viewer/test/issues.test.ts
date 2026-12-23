@@ -56,7 +56,7 @@ describe('the Issues page (IS1)', () => {
   });
 
   it('heads each problem', () => {
-    expect(problemTitle({ kind: 'no-origin', message: '' })).toBe('No origin');
+    expect(problemTitle({ kind: 'no-origin', message: '' })).toBe('No Remote Named origin');
     expect(problemTitle({ kind: 'no-forge', message: '' })).toBe(
       'Origin is not on GitHub or GitLab',
     );

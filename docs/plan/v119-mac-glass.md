@@ -213,8 +213,8 @@ What differs from the plan above, and why. Where nothing is said, the page is as
 **The window**
 - **The toolbar follows its page's width** (1273), not the window's. A workspace's toolbar has its
   next step alone; what else it can do is in the ⋯ menu and in ⌘K.
-- **The title stands still.** A page that still reads the line under its title keeps the line's room.
-  On five pages the title had moved up 8.5 px each time they opened.
+- **The title stands still.** A page that still reads the line under its title keeps the line's
+  room. On five pages the title had moved up 8.5 px each time they opened.
 - **Under 900 px** the sidebar opens over the page. Its list ends at a hairline once it is scrolled.
 - **What opens** unfolds from the button pressed (1272), and no tooltip covers an open menu.
 - **Notifications** (1264) stand one under the other, below a toolbar of one line or two. "Open from
@@ -243,7 +243,9 @@ What differs from the plan above, and why. Where nothing is said, the page is as
 - **Live** was drawn once. Built, it says whose turn it is by where a group stands (1279). It has
   5,800 lines fewer, its tests counted.
 - **Git** keeps every command: comparing two commits, going to HEAD and the keys' help are in the ⋯
-  menu. Names that do not fit on a commit's row fold into a count.
+  menu. Names that do not fit on a commit's row fold into a count. **Review This Commit** stands
+  beside a commit's title, as drawn, when the details are under the commits. When they are beside
+  the commits it stands under the title, which had 188 px of the pane's 400.
 - **Issues**: Start Workspace, new on this page, opens the form with the issue as its brief. It asks
   before it replaces a brief already begun.
 - **The Monitor** has no "Changed in 9 commits": its data does not say it.
@@ -258,7 +260,8 @@ What differs from the plan above, and why. Where nothing is said, the page is as
 (1266).
 
 **Words**: `findingMessage` turns a finding into the page's sentence, and `apostrophes.test.ts`
-reads every string of the viewer (1276).
+reads every string of the viewer (1276). With no workspace open, the sidebar, the Overview and Live
+say "No open workspaces": the sidebar's "No workspaces yet" stood there with 233 finished.
 
 **Gone because nothing used it**: 26 icons, the vendors' marks and those of the five kinds of work
 among them; the figures and their bars; the tables' and the badges' styles.

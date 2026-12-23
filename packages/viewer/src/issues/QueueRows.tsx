@@ -58,7 +58,7 @@ export function QueueRows({
           <p>{emptyQueueWords(queue)}</p>
         </Nothing>
       ) : (
-        <div className="list-rows issues-scroll">
+        <div className="list-rows">
           <ol className="issues-rows issues-queue-rows" aria-label="The queue">
             {queue.entries.map((entry) => {
               const chip = queueChip(entry);

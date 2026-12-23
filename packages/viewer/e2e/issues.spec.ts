@@ -308,7 +308,10 @@ test('origin on neither forge: the page says so', async ({ page }) => {
   await expect(
     card.getByRole('heading', { name: 'Origin is not on GitHub or GitLab' }),
   ).toBeVisible();
-  await expect(card).toContainText('cannot tell whether git.example.com is GitHub or GitLab');
+  // What the heading does not say, as a sentence (V119).
+  await expect(card.locator('p').first()).toHaveText(
+    /^Cannot tell whether git\.example\.com is GitHub or GitLab; .*SYMBIOTE_FORGE/,
+  );
 });
 
 test('no origin: the page says so', async ({ page }) => {
@@ -316,8 +319,11 @@ test('no origin: the page says so', async ({ page }) => {
   git(symbiote.repo, 'remote', 'remove', 'origin');
   await page.goto(`${symbiote.url}issues`);
   const card = page.getByRole('region', { name: 'Issues' });
-  await expect(card.getByRole('heading', { name: 'No origin' })).toBeVisible();
-  await expect(card).toContainText('the repository has no remote named origin');
+  await expect(card.getByRole('heading', { name: 'No Remote Named origin' })).toBeVisible();
+  // The heading says it: the server's words for it would say it once more (V119).
+  await expect(card.locator('p')).toHaveText([
+    'The Issues page reads the issues of the GitHub or GitLab repository that origin points to.',
+  ]);
 });
 
 test('GitLab: the list and one issue with its notes; without a token, the notes need one', async ({

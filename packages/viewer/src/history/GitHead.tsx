@@ -80,7 +80,6 @@ export function GitHead({
             <BranchIcon />
           </button>
           <select
-            className="git-scope"
             aria-label="Commits of"
             value={scope}
             onChange={(event) => {

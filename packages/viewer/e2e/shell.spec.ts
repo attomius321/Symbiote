@@ -85,7 +85,7 @@ test('symbiote view opens the Overview: the pages, then the workspaces; a start 
     'page',
   );
   await expect(page.locator('.overview')).toBeVisible();
-  await expect(sidenav(page)).toContainText('No workspaces yet');
+  await expect(sidenav(page)).toContainText('No open workspaces');
   // No status bar (V119): nothing to say, nothing shown.
   await expect(page.getByRole('status')).toHaveCount(0);
   await expect(page.locator('.notice')).toHaveCount(0);

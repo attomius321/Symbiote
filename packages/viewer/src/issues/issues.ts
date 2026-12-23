@@ -95,11 +95,18 @@ export function emptyWords(state: IssueFilter, search: string): string {
   return words ? `No ${kind} with “${words}” in their title.` : `No ${kind}.`;
 }
 
-/** A problem's heading; its message says the rest. */
+/** A problem's heading; `problemWords` say the rest. */
 export function problemTitle(problem: IssueProblem, forge?: keyof typeof FORGE_NAMES): string {
-  if (problem.kind === 'no-origin') return 'No origin';
+  if (problem.kind === 'no-origin') return 'No Remote Named origin';
   if (problem.kind === 'no-forge') return 'Origin is not on GitHub or GitLab';
   return `${forge ? FORGE_NAMES[forge] : 'The forge'} did not answer`;
+}
+
+/** What a problem's message says that its heading does not, as a sentence (V119). */
+export function problemWords({ kind, message }: IssueProblem): string | undefined {
+  if (kind === 'no-origin') return undefined;
+  const rest = message.replace(/^origin is not a GitHub or GitLab repository(: |$)/, '');
+  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : undefined;
 }
 
 /** What the comments' end says: none, more on the forge, or a token they need. */

@@ -111,7 +111,7 @@ export function NormalOverview() {
           ) : none ? (
             <Nothing
               icon={<BranchIcon />}
-              title="No Workspaces"
+              title="No Open Workspaces"
               action={
                 <button
                   type="button"

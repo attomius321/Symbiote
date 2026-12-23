@@ -25,6 +25,7 @@ import {
   listAddress,
   pageLine,
   problemTitle,
+  problemWords,
   projectWords,
   STATES,
   tokenNote,
@@ -256,16 +257,17 @@ export function IssuesPage({
   );
 
   if (problem && problem.kind !== 'forge') {
+    const why = problemWords(problem);
     return (
       <div className="page issues">
         {head(undefined, false)}
         <div className="panes">
           <section className="pane issues-problem" aria-label="Issues">
             <Nothing icon={<IssuesIcon />} title={problemTitle(problem)}>
-              <p>{problem.message}</p>
+              {why && <p>{why}</p>}
               <p>
-                The Issues page reads the issues of the GitHub or GitLab repository the remote named
-                origin points to.
+                The Issues page reads the issues of the GitHub or GitLab repository that origin
+                points to.
               </p>
             </Nothing>
           </section>

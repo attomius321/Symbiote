@@ -97,6 +97,15 @@ choose, and ⌘K finds anything. Decisions 1253–1290. What was built and its r
   "No agent is at work" before one agent was read. With none answered, the title stood at another
   height on five of them, so it had moved at every opening. The notice for a page without the key
   was found by opening the wrong address.
+- **Look at each page over a real repository's records.** The demo's titles are short and its tables
+  small. A copy of this repository, with 233 finished workspaces, showed at once what every test and
+  every picture had passed. A merge's title had seven lines beside its button. In a report's table a
+  name was broken in two, with 1,000 px to spare in the column beside it. "No origin" stood three
+  times on one page.
+- **A removed rule leaves its name behind.** Symbiote's review of this branch named 40 rules as
+  removed and still used. All 40 were names alone: most are for tests, and the ones nothing reads
+  are gone now. Every other class without a rule was looked up as well, and one was a style lost:
+  the inspector no longer set the program a shell runs in the terminal's font.
 
 **Learned**, about the guides:
 - **Readers find what a check of facts does not.** Fresh agents read each guide alone and answered

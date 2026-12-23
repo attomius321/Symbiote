@@ -415,9 +415,9 @@ export function FileView({
               if (writing?.editing === draft.id) return null;
               const node = draft.symbol === undefined ? undefined : nodes.get(draft.symbol);
               return (
-                <div key={draft.id} className="file-draft">
+                <div key={draft.id}>
                   <div className="draft-where">
-                    <span className="draft-who">
+                    <span>
                       <strong>You</strong> {node ? `on ${label(node)}` : 'on this line'}, not sent
                       yet
                     </span>

@@ -39,7 +39,7 @@ export function LiveZoom({
     </button>
   );
   return (
-    <span className="tools live-zoom" role="group" aria-label="Zoom">
+    <span className="tools" role="group" aria-label="Zoom">
       {button('Zoom out', '−', <MinusIcon />, () => void zoomOut({ duration: 150 }), least)}
       <span className="live-zoom-value">{Math.round(zoom * 100)} %</span>
       {button('Zoom in', '+', <PlusIcon />, () => void zoomIn({ duration: 150 }), most)}

@@ -262,7 +262,7 @@ export function FilesOnly({
           }
         : {})}
     >
-      <h2 className="list-group files-alone">
+      <h2 className="list-group">
         Files <span className="count">{files.length > 0 && files.length}</span>
       </h2>
       <FileList

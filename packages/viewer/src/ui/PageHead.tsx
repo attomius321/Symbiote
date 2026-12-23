@@ -38,7 +38,8 @@ export function PageHead({
   activity?: ReactNode;
   /** At the toolbar's right: views, then commands. */
   actions?: ReactNode;
-  /** After the actions: what must not move while they change, page to page (V76c). */
+  /** After the actions: what must not move while they change, page to page (V76c); false or null on
+   * a page that has none now, and nothing keeps its place. */
   end?: ReactNode;
   /** The page's own class: its rules and its tests find the toolbar by it. */
   className?: string;
@@ -79,7 +80,7 @@ export function PageHead({
       </div>
       {middle}
       {actions && <div className="page-actions">{actions}</div>}
-      {end !== undefined && <div className="page-end">{end}</div>}
+      {end && <div className="page-end">{end}</div>}
       {frame.trail}
     </header>
   );

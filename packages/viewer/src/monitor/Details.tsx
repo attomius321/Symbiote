@@ -104,7 +104,7 @@ export function Details({
         ...folderFacts(concentration(folder)),
         [
           'Commit',
-          <span key="commit" className="monitor-commit" {...tip(commit.commit, { code: true })}>
+          <span key="commit" {...tip(commit.commit, { code: true })}>
             {commit.branch ? `${commit.branch}, ` : ''}
             {commit.commit.slice(0, 7)}
           </span>,

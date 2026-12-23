@@ -42,6 +42,11 @@
   margin-top: 0;
 }
 
+/* Over rows with lines under their names, which stand 12 px in: over their names. */
+.list-group:has(+ ul > li > .list-row.tall) {
+  padding: 0 12px;
+}
+
 .list-group > .count {
   margin-left: auto;
   font-weight: 400;

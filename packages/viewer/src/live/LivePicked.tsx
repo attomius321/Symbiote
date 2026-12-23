@@ -161,7 +161,7 @@ export function LivePicked<K, J extends LiveJumpWords>({
   const { title, branch, state, about, jumps, sections } = card;
   return (
     <>
-      <section className="inspector-section live-picked-top" ref={fromTheTop}>
+      <section className="inspector-section" ref={fromTheTop}>
         <div className="live-picked-head">
           <h2>{title}</h2>
           {onClose && (

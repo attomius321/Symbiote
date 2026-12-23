@@ -96,7 +96,7 @@ export function IssueRows({
     );
   }
   return (
-    <div className="list-rows issues-scroll" aria-busy={list.reading === 'first'}>
+    <div className="list-rows" aria-busy={list.reading === 'first'}>
       <ul className="issues-rows">
         {list.issues.map((issue) => (
           <li key={issue.number}>

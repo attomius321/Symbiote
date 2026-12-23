@@ -508,7 +508,7 @@ function GroupRowView({
       {group.sha && <code className="activity-sha">{group.sha.slice(0, 7)}</code>}
       {(facts.length > 0 || group.task) && (
         <span className="activity-summary">
-          {group.task && <span className="activity-task">{group.task}</span>}
+          {group.task}
           {facts.map((fact, i) => (
             <Fragment key={i}>
               {(i > 0 || group.task) && ', '}

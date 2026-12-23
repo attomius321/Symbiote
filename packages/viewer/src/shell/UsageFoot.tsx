@@ -44,9 +44,7 @@ export function UsageFoot() {
                   {windowTitle(w.minutes)} <b>{Math.round(w.usedPercent)} %</b>
                 </span>
               ))}
-              {showsAge(subscription) && (
-                <span className="usage-age">{relativeDate(subscription.at, now)}</span>
-              )}
+              {showsAge(subscription) && <span>{relativeDate(subscription.at, now)}</span>}
             </li>
           );
         })}

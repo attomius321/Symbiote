@@ -46,11 +46,7 @@ export function MergeCheck({
 }) {
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
   if (!answer) {
-    return (
-      <Loading className="merge-check merge-checking">
-        Checking whether it merges into {into}…
-      </Loading>
-    );
+    return <Loading className="merge-check">Checking whether it merges into {into}…</Loading>;
   }
   if ('failed' in answer || 'error' in answer) {
     return (
@@ -62,7 +58,7 @@ export function MergeCheck({
   }
   if ('clean' in answer) {
     return (
-      <p className="merge-check merge-check-clean">
+      <p className="merge-check">
         <DoneIcon />
         <span>Merges cleanly into {answer.into}.</span>
       </p>

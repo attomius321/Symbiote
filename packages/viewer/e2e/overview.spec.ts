@@ -65,7 +65,7 @@ test('the root opens the Overview, first in the sidebar; t comes back to it; emp
   await expect(pages.first()).toHaveAttribute('aria-current', 'page');
   // Where the checkout is, the status bar's words until V119.
   await expect(overview(page).locator('.page-line')).toHaveText(/^main [0-9a-f]{7}/, POLL);
-  await expect(part(page, 'Waiting for you')).toContainText('No Workspaces');
+  await expect(part(page, 'Waiting for you')).toContainText('No Open Workspaces');
   await expect(part(page, 'Waiting for you')).toContainText(
     'What it needs from you shows up here.',
   );

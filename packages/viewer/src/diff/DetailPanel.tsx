@@ -736,7 +736,7 @@ function Neighbours({
               <span className="neighbour-where">
                 {/* Where it is, then its link's verb when not a call (V118, decision 1248). Its
                     folder gives way first: the file and the line say more. */}
-                {path?.folder && <span className="neighbour-folder">{path.folder}/</span>}
+                {path?.folder && <span>{path.folder}/</span>}
                 <span className="neighbour-at">
                   {[
                     decl ? `${path?.name}:${decl.range.start.line}` : (verb ?? 'calls'),

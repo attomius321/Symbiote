@@ -190,7 +190,7 @@ export function GroupNode({ data }: NodeProps<Node<LiveGroupData>>) {
         <span className="live-branch" {...(branch ? tip(branch) : {})}>
           {branch ?? `#${issue}, no branch yet`}
         </span>
-        {words?.round && <span className="live-round">{words.round}</span>}
+        {words?.round && <span>{words.round}</span>}
       </span>
       {track.map((t) => (
         <i

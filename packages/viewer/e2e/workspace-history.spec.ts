@@ -36,12 +36,13 @@ function put(path: string, text: string) {
 
 const lines = (values: unknown[]) => values.map((v) => `${JSON.stringify(v)}\n`).join('');
 
+const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
 /**
  * A fix finished two days ago, before V77 (no `tip`): its brief, a report in its thread, one
  * recorded command; its branch gone, never merged.
  */
 function oldFix() {
-  const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
   put(
     `workspaces/${OLD}.json`,
     JSON.stringify({
@@ -106,6 +107,61 @@ const list = (page: Page) => page.getByRole('navigation', { name: 'Finished work
 const rowOf = (page: Page, branch: string) => list(page).locator(`[data-branch="${branch}"]`);
 const picked = (page: Page, branch: string) =>
   page.getByRole('region', { name: `Workspace ${branch}` });
+
+// V119: a cell's text broke anywhere, so a table gave a name of 17 letters half its width while the
+// column beside it had 1,000 px to spare; on a real report, "settings.spec:100" as "…:100" and "6".
+test("a report's table: no name is broken in two, and one wider than the pane scrolls by itself", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  oldFix();
+  const table = (cells: string[][]) =>
+    [cells[0]!, cells[0]!.map(() => '---'), ...cells.slice(1)]
+      .map((row) => `| ${row.join(' | ')} |`)
+      .join('\n');
+  const words =
+    'a wait of its own for the page it had just left, and then the next test’s own page';
+  const paths = Array.from({ length: 6 }, (_, i) => `\`theNameOfAFunctionThatTellsAllItDoes${i}\``);
+  put(
+    `threads/${OLD}.jsonl`,
+    lines([
+      { at: at(49.9), session: 's', kind: 'prompt', text: 'Fix the level.' },
+      {
+        at: at(49),
+        session: 's',
+        kind: 'report',
+        text: [
+          'What failed:',
+          table([
+            ['Test', 'Why'],
+            ['`settings.spec:1006`', [words, words, words, words].join('; ')],
+            ['`orchestrator.spec:214`', words],
+          ]),
+          'Where:',
+          table([paths, paths]),
+        ].join('\n\n'),
+      },
+    ]),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${symbiote.url}workspace-history?branch=${encodeURIComponent(OLD)}`);
+  const tables = picked(page, OLD).locator('.spine-text table');
+  await expect(tables).toHaveCount(2, POLL);
+  const lines_ = await tables
+    .first()
+    .locator('td:first-child code')
+    .evaluateAll((names) => names.map((name) => name.getClientRects().length));
+  expect(lines_, 'the lines each name takes').toEqual([1, 1]);
+  const [text, first, wide] = await Promise.all(
+    [picked(page, OLD).locator('.spine-text').last(), tables.first(), tables.last()].map((it) =>
+      it.evaluate((el) => ({ shown: el.clientWidth, whole: el.scrollWidth })),
+    ),
+  );
+  expect(first!.whole, 'the first fits').toBeLessThanOrEqual(first!.shown + 1);
+  expect(wide!.whole, 'the second is wider than the pane').toBeGreaterThan(text!.shown);
+  expect(wide!.shown, 'and scrolls in it').toBeLessThanOrEqual(text!.shown);
+  expect(text!.whole, 'the message itself does not').toBeLessThanOrEqual(text!.shown);
+});
 
 test('History, under Monitor: the cleaned-up workspaces, the picked one read only (V77)', async ({
   page,

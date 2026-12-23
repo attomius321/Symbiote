@@ -431,14 +431,14 @@ export function Sidenav({
           </p>
         )}
         {refresh.state === 'done' && (
-          <span className="refresh-said unseen" role="status">
+          <span className="unseen" role="status">
             Workspaces read just now
           </span>
         )}
         {/* In Hive mode, In flight says it (V92): "Nothing yet: start a goal". */}
         {empty && !hiveMode && (
           <p className="sidenav-note">
-            No workspaces yet.
+            No open workspaces.
             <Help label="About workspaces">
               Start one (<kbd>n</kbd>): describe the work, and Symbiote makes its branch and
               worktree and starts an agent there. Or start one from a commit in Git.
