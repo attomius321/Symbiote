@@ -109,6 +109,54 @@ Symbiote checked
 `);
   });
 
+  it('says which test files do not load, and why', () => {
+    const why = 'Error: Failed to resolve import "zone.js"\n  Plugin: vite';
+    const facts = (names: string[]) => ({
+      ...result().facts,
+      unit: { tests: 2, failed: [], unloaded: names.map((n) => ({ path: `src/${n}.ts`, why })) },
+    });
+    expect(toCheckText(result({ facts: facts(['a', 'b', 'c', 'd']) }))).toContain(`Symbiote checked
+- 4 test files do not load: src/a.ts, src/b.ts, src/c.ts, and 1 more
+    Error: Failed to resolve import "zone.js"
+      Plugin: vite
+- 2 unit tests pass
+`);
+    expect(toCheckText(result({ facts: facts(['a']) }))).toContain(
+      '- 1 test file does not load: src/a.ts\n    Error:',
+    );
+    // A whole suite that does not start, of several or the only one beside browser tests.
+    const off = (tests: number) => {
+      const unit = { tests, failed: [], why: 'The project’s Vitest did not start:\nError: No x.' };
+      return toCheckText(result({ facts: { ...result().facts, unit } }));
+    };
+    expect(off(2)).toContain(
+      '- Not all unit tests ran: The project’s Vitest did not start:\n    Error: No x.\n- 2 unit',
+    );
+    expect(off(0)).toContain('- The unit tests did not run: The project’s Vitest did not start:\n');
+  });
+
+  it('has the end of what a program wrote: the page and --json have more of it', () => {
+    const lines = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => `line ${from + i}`);
+    const output = lines(1, 60).join('\n');
+    const why = `The project does not build (npm run build):\n${output}`;
+    const text = toCheckText(
+      result({
+        facts: {
+          ...result().facts,
+          browser: { tests: 0, failed: [], why },
+          types: { command: 'tsc', ok: false, output: lines(1, 12).join('\n') },
+        },
+      }),
+    );
+    const under = (some: string[]) => some.map((line) => `    ${line}\n`).join('');
+    expect(text).toContain(
+      `the browser tests: The project does not build (npm run build):\n    …\n${under(lines(49, 60))}- `,
+    );
+    // It is whole where it is no longer than that.
+    expect(text).toContain(`- The types do not fit (tsc):\n${under(lines(1, 12))}- `);
+  });
+
   it('speaks of the unit tests alone where only they had their say', () => {
     const tries = [{ code: 'label()', said: 'does nothing', tests: 0 }];
     const said = (more: Partial<CheckPlace>) => toCheckText(result({ places: [place(more)] }));
@@ -140,7 +188,7 @@ Symbiote checked
         ],
         facts: {
           ...result().facts,
-          unit: { tests: 12, failed: [test('breaks', 30)] },
+          unit: { tests: 12, failed: [{ ...test('breaks', 30), said: 'expected 1 to be 2' }] },
           browser: {
             tests: 0,
             failed: [],
@@ -170,6 +218,7 @@ Older tests expect something else now
 
 Symbiote checked
 - 1 of 12 unit tests fails: breaks (test/a.test.ts:30)
+    expected 1 to be 2
 - 3 browser tests did not run: their browser is not installed (npx playwright install)
 - Lines were not tried with the browser tests: The project does not build:
     error TS1

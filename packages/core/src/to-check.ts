@@ -154,17 +154,24 @@ export interface NewTest extends TestPlace {
   failsOnOld?: boolean;
 }
 
+/** A test that failed with nothing broken, and what it said. */
+export interface FailedTest extends TestPlace {
+  said?: string;
+}
+
 /** Tests as they ran with nothing broken. */
 export interface TestRun {
   tests: number;
   /** Those that failed. */
-  failed: TestPlace[];
+  failed: FailedTest[];
+  /** Files whose tests did not run: they do not load here. Absent: none. */
+  unloaded?: { path: string; why: string }[];
+  /** Why they do not run here, all or one of several suites: nothing was broken under these. */
+  why?: string;
 }
 
-/** The browser tests, and `why` nothing was broken under them: they do not run here, or which of
- * them runs what is not known. */
+/** The browser tests; `why` also where which of them runs what is not known. */
 export interface BrowserRun extends TestRun {
-  why?: string;
   /** How many did not run: the browser they need is not installed. */
   lacking?: number;
 }

@@ -7,6 +7,7 @@ import {
   breakFile,
   checkPlaces,
   refusedBreaks,
+  SymbioteError,
   type BrokenFile,
   type BrowserRun,
   type CheckFacts,
@@ -139,6 +140,7 @@ async function inBox(
   let building: Promise<string | undefined> | undefined;
   const build = () => (building ??= buildBroken(box, commands, change));
 
+  const played = playwrightsIn(change.files, change.read);
   const unit: TestRun = { tests: 0, failed: [] };
   const units: OldCodeRun['units'][number][] = [];
   let unitsBuild = false;
@@ -146,15 +148,18 @@ async function inBox(
     const tests = unitTests(box, at, { workers, ...stopped });
     const count = (done: number, of: number) => say('unit', done, of);
     say('unit');
-    let run = await tests.base(count);
-    // Some projects' tests load what the project builds, and there is nothing built in a copy.
-    if (!building && commands.build && run.files.some((f) => f.error !== undefined)) {
+    let { run, files: loaded } = await tests.base(count);
+    // Some projects' tests need what the project builds, their Vitest too, and there is nothing
+    // built in a copy.
+    const isWhole = () => run.why === undefined && !run.unloaded;
+    if (!(isWhole() && run.failed.length === 0) && !building && commands.build) {
       unitsBuild = true;
-      await build();
-      run = await tests.base(count);
+      const why = await build();
+      ({ run, files: loaded } = await tests.base(count));
+      if (why !== undefined && !isWhole()) run.why = [run.why, why].filter(Boolean).join('\n');
     }
-    add(unit, run.run);
-    const ran = new Set(run.files.map((f) => f.path));
+    add(unit, run, vitests.length > 1 ? at.folder || at.config : undefined);
+    const ran = new Set(loaded.map((f) => f.path));
     units.push({ at, files: pathsOf(change.fresh).filter((path) => ran.has(path)) });
     const asked = left();
     if (asked.length === 0) continue;
@@ -165,12 +170,13 @@ async function inBox(
     for (const [id, result] of found) end(id, result);
   }
 
+  if (played.length === 0 || request.browser === false) mustPass(unit);
+
   // What the compiler refuses cannot be written by a slip.
   const open = new Set(left());
   for (const id of refusedBreaks(copy, files, (id) => open.has(id)))
     end(id, { state: 'held', tests: 0, refused: true });
 
-  const played = playwrightsIn(change.files, change.read);
   const browsers: { tests: BrowserTests; fresh: BrowserTest[] }[] = [];
   let browser: BrowserRun | undefined;
   if (played.length > 0) browser = { tests: 0, failed: [] };
@@ -188,7 +194,6 @@ async function inBox(
         ...stopped,
       });
       const run = await tests.base((done, of) => say('browser', done, of), until);
-      add(browser, run);
       const fresh = tests.tests().filter((t) => change.fresh.some((f) => isAt(f, t)));
       browsers.push({ tests, fresh });
       const asked = left();
@@ -205,12 +210,10 @@ async function inBox(
         });
       }
       if (run.lacking) browser.lacking = (browser.lacking ?? 0) + run.lacking;
-      if (run.why === undefined) continue;
-      // Of several, which: the others may have been asked.
-      const which = played.length > 1 ? `${at.folder || at.config}: ` : '';
-      browser.why = [browser.why, which + run.why].filter(Boolean).join('\n');
+      add(browser, run, played.length > 1 ? at.folder || at.config : undefined);
     }
   }
+  mustPass(unit, browser);
 
   const partly = browser?.why !== undefined || (browser?.lacking ?? 0) > 0;
   const { places, lines } = checkPlaces(files, ends, { partly });
@@ -235,9 +238,42 @@ const pathsOf = (tests: readonly TestPlace[]) => [...new Set(tests.map((t) => t.
 const isAt = ({ path, line, end }: ChangeRead['fresh'][number], test: BrowserTest) =>
   test.path === path && test.line >= line && test.line <= end;
 
-function add(to: TestRun, run: TestRun): void {
+/** One suite's run to its kind's; `which` it is, of several: the others may well have run. */
+function add(to: TestRun, run: TestRun, which?: string): void {
   to.tests += run.tests;
   to.failed.push(...run.failed);
+  if (run.unloaded) to.unloaded = [...(to.unloaded ?? []), ...run.unloaded];
+  if (run.why === undefined) return;
+  const why = which === undefined ? run.why : `${which}: ${run.why}`;
+  to.why = to.why === undefined ? why : `${to.why}\n${why}`;
+}
+
+/** Where none of the project's tests passes here nothing is known: that none notices means nothing. */
+function mustPass(unit: TestRun, browser?: BrowserRun): void {
+  const pass = ({ tests, failed }: TestRun) => tests > failed.length;
+  if (pass(unit) || (browser && pass(browser))) return;
+  const { unloaded = [] } = unit;
+  const [file] = unloaded;
+  const files = unloaded.length === 1 ? '1 test file does' : `${unloaded.length} test files do`;
+  const fail = (kind: string, { tests, failed: [first] }: TestRun) =>
+    first
+      ? [
+          `${tests} of ${tests} ${kind} ${tests === 1 ? 'test fails' : 'tests fail'}.\n` +
+            `${first.name} (${first.path}:${first.line}): ${first.said ?? 'It says nothing.'}`,
+        ]
+      : [];
+  const why = [
+    ...fail('unit', unit),
+    ...(file ? [`${files} not load.\n${file.path}: ${file.why}`] : []),
+    ...(unit.why === undefined ? [] : [unit.why]),
+    ...(browser ? fail('browser', browser) : []),
+    ...(browser?.lacking ? ['The browser of its tests is not installed.'] : []),
+    ...(browser?.why === undefined ? [] : [browser.why]),
+  ];
+  // A project may have no test: then none notices anything, and that is the answer.
+  if (why.length === 0) return;
+  const each = [...new Set(why)].join('\n\n');
+  throw new SymbioteError(`None of the project’s tests passes here: ${each}`);
 }
 
 async function buildBroken(

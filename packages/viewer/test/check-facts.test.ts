@@ -30,7 +30,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
           { ...test('opens the page', 50) },
         ],
         facts: {
-          unit: { tests: 3871, failed: [test('sums', 3)] },
+          unit: { tests: 3871, failed: [{ ...test('sums', 3), said: 'expected 1 to be 2\n+ 2' }] },
           browser: { tests: 505, failed: [test('a', 1), test('b', 2)] },
           types: {
             command: 'pnpm typecheck',
@@ -80,9 +80,17 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: 1 line in another language, not checked',
     ]);
     const of = (start: string) => facts.find((f) => f.words.includes(start));
+    // What the first of them said, and each in its link's tooltip.
+    expect(of('unit tests')).toMatchObject({ note: 'expected 1 to be 2', code: true });
     expect(of('unit tests')?.sites).toEqual([
-      { words: 'sums', at: { side: 'head', path: 'test/cart.test.ts', line: 3 } },
+      {
+        words: 'sums',
+        tip: 'expected 1 to be 2\n+ 2\n\ntest/cart.test.ts, line 3',
+        at: { side: 'head', path: 'test/cart.test.ts', line: 3 },
+      },
     ]);
+    expect(of('browser tests')).not.toHaveProperty('note');
+    expect(of('browser tests')?.sites?.[0]).not.toHaveProperty('tip');
     // An older test that is gone stands in the file as it was.
     expect(of('removed')?.sites?.[0]?.at).toEqual({
       side: 'base',
@@ -119,8 +127,8 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: No type check to run',
       'idle: No new test',
     ]);
-    // Symbiote's own words, not a program's.
-    expect(facts[1]?.note).toBe('The app does not build:');
+    // Symbiote's own words, not a program's, and what the program says is wrong.
+    expect(facts[1]?.note).toBe('The app does not build: error TS1');
     expect(facts[1]).not.toHaveProperty('code');
     expect(facts[1]?.tip).toBe('The app does not build:\nerror TS1');
     // One suite of two ran: what it says is said, and why the other did not.
@@ -143,6 +151,56 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: No new test',
     ]);
     expect(words(one)).toContain('ok: 3,871 unit tests pass');
+  });
+
+  it('says which test files do not load, and why, apart from the tests that fail', () => {
+    const why = 'Error: Failed to resolve import "zone.js"\n  Plugin: vite';
+    const unit = {
+      tests: 12,
+      failed: [test('sums', 3)],
+      unloaded: ['src/a.spec.ts', 'src/in/b.spec.ts'].map((path) => ({ path, why })),
+    };
+    const facts = checkFacts(checked({ facts: { unit } }));
+    expect(facts.slice(0, 2).map((f) => `${f.tone}: ${f.words}`)).toEqual([
+      'error: 1 of 12 unit tests fails',
+      'error: 2 test files do not load',
+    ]);
+    expect(facts[1]).toMatchObject({
+      note: 'Error: Failed to resolve import "zone.js"',
+      tip: why,
+      sites: [
+        { words: 'a.spec.ts', tip: 'src/a.spec.ts', at: { path: 'src/a.spec.ts', line: 1 } },
+        { words: 'b.spec.ts', tip: 'src/in/b.spec.ts', at: { path: 'src/in/b.spec.ts' } },
+      ],
+    });
+    // Its Vitest does not start: none of them ran, and the browser tests did.
+    const none = `The project’s Vitest did not start:\nSome words.\nError: Cannot find module 'x'`;
+    const off = (tests: number) =>
+      checkFacts(checked({ facts: { unit: { tests, failed: [], why: none } } }));
+    expect(off(0)[0]).toMatchObject({
+      tone: 'error',
+      words: 'The unit tests did not run',
+      note: "The project’s Vitest did not start: Error: Cannot find module 'x'",
+      tip: none,
+    });
+    expect(off(0).map((f) => f.words)).toContain('505 browser tests pass');
+    // One of several packages' alone.
+    expect(off(12)[0]?.words).toBe('Not all unit tests ran');
+    expect(off(12).map((f) => f.words)).toContain('12 unit and 505 browser tests pass');
+  });
+
+  it('says what a program’s words end with where none of them is an error', () => {
+    const noted = (why: string) => {
+      const facts = checkFacts(checked({ facts: { browser: { tests: 0, failed: [], why } } }));
+      return facts.find((f) => f.words.startsWith('Lines not tried'))?.note;
+    };
+    expect(noted('The project does not build (make):\none\n\ntwo\n')).toBe(
+      'The project does not build (make): two',
+    );
+    expect(noted('The project does not build (make):\n')).toBe(
+      'The project does not build (make):',
+    );
+    expect(noted('They were not asked for.')).toBe('They were not asked for.');
   });
 
   it('says how many type errors there are, where there is more than the one it shows', () => {

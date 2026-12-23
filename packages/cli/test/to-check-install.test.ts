@@ -157,6 +157,17 @@ describe('installPackages (V120)', () => {
     expect(existsSync(join(box.copy, 'packages/old'))).toBe(false);
   });
 
+  it('has no install tidy the machine’s browsers: a Playwright deletes those it thinks unused', async () => {
+    const { change } = await shop(BASE, 'echo "keeps them: $PLAYWRIGHT_SKIP_BROWSER_GC"');
+    const more = JSON.stringify({ name: 'shop', dependencies: { dep: '1' } });
+    expect(await change('one', { 'package.json': more })).toEqual([
+      'install at base',
+      'keeps them: 1',
+      'install --ignore-scripts at base',
+      'keeps them: 1',
+    ]);
+  });
+
   it('has yarn 2 and later build nothing: with their scripts off they still run the project’s', async () => {
     const yarn = {
       '.gitignore': 'node_modules\n',

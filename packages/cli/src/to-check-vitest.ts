@@ -22,21 +22,33 @@ import type {
 interface Failed {
   message?: string;
 }
+/** A file or a `describe`: `errors` are its hooks'. */
+interface Block {
+  type: 'module' | 'suite';
+  errors(): readonly Failed[];
+  children: { allTests(state?: string): Iterable<Test> };
+}
+interface Suite extends Block {
+  type: 'suite';
+  name: string;
+  parent: Suite | Module;
+}
 interface Test {
   id: string;
-  fullName: string;
+  name: string;
+  parent: Suite | Module;
   location?: { line: number };
   result(): { state: string; errors?: readonly Failed[] };
   diagnostic(): { duration: number; flaky: boolean } | undefined;
 }
-interface Module {
+interface Module extends Block {
+  type: 'module';
   id: string;
   moduleId: string;
   project: { name: string };
   ok(): boolean;
-  errors(): readonly Failed[];
   diagnostic(): { duration: number } & Record<string, number>;
-  children: { allTests(state?: string): Iterable<Test> };
+  children: Block['children'] & { allSuites(): Iterable<Suite> };
 }
 interface Spec {
   moduleId: string;
@@ -132,6 +144,26 @@ async function run(vitest: Vitest, specs: Spec[], all: boolean) {
 const messageOf = (error: unknown) =>
   String((error as Failed | null)?.message ?? error).slice(0, 300);
 
+/** A test's title, with the blocks round it. */
+function titleOf({ name, parent }: Test): string {
+  const names = [name];
+  for (let at: Suite | Module = parent; at.type === 'suite'; at = at.parent) names.unshift(at.name);
+  return names.join(' › ');
+}
+
+/** The tests that a failing hook kept from running, and what it said: Vitest calls them skipped, as
+ * it does then those that would have been. */
+function kept(module: Module): Map<string, string> {
+  const by = new Map<string, string>();
+  for (const block of [module, ...module.children.allSuites()]) {
+    const [error] = block.errors();
+    const tests = [...block.children.allTests()];
+    if (!error || tests.some((t) => /passed|failed/.test(t.result().state))) continue;
+    for (const { id } of tests) by.set(id, messageOf(error));
+  }
+  return by;
+}
+
 /** Every test once with nothing broken; which break each reaches is read from what it noted. */
 async function base(vitest: Vitest, specs: Spec[], notes: string): Promise<FromVitest> {
   vitest.provide('symbioteBreak', { on: 0, notes });
@@ -142,15 +174,18 @@ async function base(vitest: Vitest, specs: Spec[], notes: string): Promise<FromV
   const files: UnitFile[] = [];
   const at = new Map<string, number>();
   for (const module of testModules) {
+    const idle = kept(module);
     const tests = [...module.children.allTests()].map((test): UnitTest => {
-      const { state } = test.result();
+      const { state, errors = [] } = test.result();
       const time = test.diagnostic();
+      const said = idle.get(test.id) ?? (state === 'failed' ? messageOf(errors[0]) : undefined);
       return {
         id: test.id,
-        name: test.fullName,
+        name: titleOf(test),
         ...(test.location ? { line: test.location.line } : {}),
         ms: Math.round(time?.duration ?? 0),
-        state: state === 'passed' || state === 'failed' ? state : 'skipped',
+        state: said !== undefined ? 'failed' : state === 'passed' ? state : 'skipped',
+        ...(said === undefined ? {} : { said }),
         ...(time?.flaky ? { flaky: true } : {}),
       };
     });
@@ -280,7 +315,7 @@ function failure(
       ? {
           test: {
             id: test.id,
-            name: test.fullName,
+            name: titleOf(test),
             ...(test.location ? { line: test.location.line } : {}),
           },
         }

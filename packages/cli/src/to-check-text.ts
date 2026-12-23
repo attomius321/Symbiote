@@ -71,6 +71,7 @@ function facts({ facts, tests }: ToCheckResult): string[] {
   };
   const wrong = [
     ...failing('unit', unit),
+    ...unloaded(unit),
     ...(browser ? failing('browser', browser) : []),
     ...untried(browser),
     ...(types && !types.ok
@@ -128,12 +129,32 @@ const named = (tests: readonly TestPlace[], one: string, many: string): string[]
     ? []
     : [`${tests.length === 1 ? one : `${tests.length} ${many}`}: ${names(tests)}`];
 
+/** The tests that fail with nothing broken, and what the first of them said. */
 const failing = (kind: string, { tests, failed }: TestRun): string[] =>
   named(
     failed,
     `1 of ${plural(tests, `${kind} test`)} fails`,
     `of ${plural(tests, `${kind} test`)} fail`,
-  );
+  ).map((line) => line + under(failed[0]?.said ?? ''));
+
+/** The unit tests that did not run, and why. */
+function unloaded({ tests, unloaded: files = [], why }: TestRun): string[] {
+  const paths = files.slice(0, NAMED).map(({ path }) => path);
+  if (files.length > NAMED) paths.push(`and ${files.length - NAMED} more`);
+  const [first] = files;
+  return [
+    ...(first
+      ? [
+          `${plural(files.length, 'test file')} ${files.length === 1 ? 'does' : 'do'} not load: ${paths.join(', ')}${under(first.why)}`,
+        ]
+      : []),
+    ...(why === undefined
+      ? []
+      : [
+          `${tests > 0 ? 'Not all unit tests ran' : 'The unit tests did not run'}: ${indented(why)}`,
+        ]),
+  ];
+}
 
 /** What the browser tests could not say. */
 function untried({ lacking = 0, why }: Partial<BrowserRun> = {}): string[] {
@@ -144,5 +165,16 @@ function untried({ lacking = 0, why }: Partial<BrowserRun> = {}): string[] {
   ];
 }
 
-const indented = (text: string) => text.trimEnd().split('\n').join('\n    ');
-const under = (text: string) => (text.trim() ? `\n    ${indented(text)}` : '');
+/** How much is shown of what a program wrote: the page and `--json` have more of it. */
+const SHOWN = 12;
+
+/** A text that starts in a line and goes on under it: its first line, and its end. */
+function indented(text: string): string {
+  const [first = '', ...rest] = text.trimEnd().split('\n');
+  return [first, ...lastOf(rest)].join('\n    ');
+}
+
+const under = (text: string) =>
+  text.trim() ? `\n    ${lastOf(text.trimEnd().split('\n')).join('\n    ')}` : '';
+
+const lastOf = (lines: string[]) => (lines.length > SHOWN ? ['…', ...lines.slice(-SHOWN)] : lines);

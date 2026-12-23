@@ -141,6 +141,9 @@ async function install(
       ...env,
       npm_config_package_import_method: 'copy',
       pnpm_config_package_import_method: 'copy',
+      // A Playwright that installs its browser deletes the machine's others that no project it knows
+      // of uses, and it does not know all.
+      PLAYWRIGHT_SKIP_BROWSER_GC: '1',
     },
   });
   const stop = () => run.kill();

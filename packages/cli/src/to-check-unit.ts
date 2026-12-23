@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SymbioteError, type BreakEnd, type TestPlace, type TestRun } from '@symbiote/core';
+import { SymbioteError, type BreakEnd, type FailedTest, type TestRun } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
 import { SETUP, SETUP_NAME } from './to-check-planted.js';
 import { lastLines } from './to-check-project.js';
@@ -43,6 +43,8 @@ export interface UnitTest extends AskedTest {
   name: string;
   ms: number;
   state: 'passed' | 'failed' | 'skipped';
+  /** What it said as it failed, or the hook that kept it from running. */
+  said?: string;
   /** It passed at a second try. */
   flaky?: true;
 }
@@ -176,6 +178,11 @@ interface Waiting {
 const withoutStack = (said: string) =>
   lastLines(said.replace(/^\s+at .*\n?/gm, '')).trim() || 'It says nothing.';
 
+/** A Vitest that does not start, or ends before its tests do: `message` says why. */
+class NoRun extends SymbioteError {
+  override name = 'NoRun';
+}
+
 /** How long a Vitest may take to start. */
 const START_MS = 180_000;
 
@@ -231,7 +238,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     if (!first || !('ready' in first)) {
       run.kill();
       const said = first && 'failed' in first ? first.failed : run.output();
-      throw new SymbioteError(`The project’s Vitest did not start:\n${withoutStack(said)}`);
+      throw new NoRun(`The project’s Vitest did not start:\n${withoutStack(said)}`);
     }
     return {
       ask: (message, waiting) => {
@@ -243,11 +250,36 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     };
   }
 
-  /** Every test once with nothing broken: the project's own result, and which test reaches what. */
+  /** Every test once with nothing broken: the project's own result, and which test reaches what.
+   * With a `why` none ran. */
   async function runBase(
     onProgress?: (done: number, of: number) => void,
     only?: string[],
   ): Promise<{ run: TestRun; files: UnitFile[] }> {
+    base = { files: [], reach: [], errors: [] };
+    try {
+      await runAll(onProgress, only);
+    } catch (error) {
+      if (!(error instanceof NoRun)) throw error;
+      return { run: { tests: 0, failed: [], why: error.message }, files: [] };
+    }
+    const { files } = base;
+    const ran = files.flatMap((f) => f.tests.filter((t) => t.state !== 'skipped'));
+    const unloaded = files.flatMap(({ path, error, tests }) =>
+      error !== undefined && tests.length === 0 ? [{ path, why: withoutStack(error) }] : [],
+    );
+    const run = {
+      tests: ran.length,
+      failed: failures(),
+      ...(unloaded.length > 0 ? { unloaded } : {}),
+    };
+    return { run, files };
+  }
+
+  async function runAll(
+    onProgress: ((done: number, of: number) => void) | undefined,
+    only: string[] | undefined,
+  ): Promise<void> {
     const name = `unit-${key}`;
     const notes = join(box.out(name), 'notes');
     rmSync(notes, { recursive: true, force: true });
@@ -260,15 +292,13 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       signal?.throwIfAborted();
       if (!said || !('base' in said)) {
         const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
-        throw new SymbioteError(`The project’s Vitest failed:\n${withoutStack(why)}`);
+        throw new NoRun(`The project’s Vitest failed:\n${withoutStack(why)}`);
       }
       base = said.base;
       await tryAgain(runner);
     } finally {
       runner.stop();
     }
-    const ran = base.files.flatMap((f) => f.tests.filter((t) => t.state !== 'skipped'));
-    return { run: { tests: ran.length, failed: failures() }, files: base.files };
   }
 
   /** What failed once more, a test at a time: many at once can starve one that is sound. */
@@ -289,15 +319,15 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     }
   }
 
-  const failures = (): TestPlace[] =>
-    base.files.flatMap((file) => [
-      ...(file.error !== undefined && file.tests.length === 0
-        ? [{ name: 'The file does not load', path: file.path, line: 1 }]
-        : []),
-      ...file.tests
+  const failures = (): FailedTest[] =>
+    base.files.flatMap(({ path, tests }) =>
+      tests
         .filter((t) => t.state === 'failed')
-        .map((t) => ({ name: t.name, path: file.path, line: t.line ?? 1 })),
-    ]);
+        .map(({ name, line = 1, said }) => ({
+          ...{ name, path, line },
+          ...(said ? { said: withoutStack(said) } : {}),
+        })),
+    );
 
   /** The files that reach a break, the quickest first; a slow file's quickest tests before the rest. */
   function jobOf(id: number, own: ReadonlySet<string>): Job | undefined {

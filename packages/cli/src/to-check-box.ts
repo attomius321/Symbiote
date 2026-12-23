@@ -11,7 +11,7 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { delimiter, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { git, GitError, gitInput, SymbioteError, type GitRepo } from '@symbiote/core';
@@ -95,10 +95,12 @@ export async function openBox(
   const copy = join(folder, 'copy');
   const runs = join(folder, 'runs');
   const gitconfig = join(folder, 'gitconfig');
-  const objects = resolve(
-    repo.root,
-    (await git(repo.root, ['rev-parse', '--git-path', 'objects'])).trim(),
-  );
+  const asked = ['rev-parse', '--git-path', 'objects', '--git-common-dir'];
+  const [objects = '', common = ''] = (await git(repo.root, asked))
+    .trim()
+    .split('\n')
+    .map((path) => resolve(repo.root, path));
+  const modules = await modulesIn(common);
   const nice = process.platform === 'win32' ? null : await machineProgram(env, 'nice');
   await mkdir(copy, { recursive: true });
   await clear(runs);
@@ -110,7 +112,7 @@ export async function openBox(
   const live = new Set<BoxRun>();
   /** Seen in the box also where they stand in `/tmp`. */
   const seen = [
-    ...[folder, repo.root, objects, dirname(process.execPath), HERE],
+    ...[folder, repo.root, objects, ...modules, dirname(process.execPath), HERE],
     ...[browsersPath(env), corepackHome(env)],
   ];
 
@@ -157,16 +159,17 @@ export async function openBox(
     return spawnGroup(program, args, options).done;
   };
 
-  const inGit: Box['git'] = async (args, input = '') => {
+  const runGit = async (args: readonly string[], input = '', more = {}) => {
     // The project's hooks would run here too, and git-lfs would ask a remote the copy has not.
     const all = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args];
     const { code, stdout, stderr } = await ownWork(['git', ...all], input, {
       ...{ LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' },
-      GIT_LFS_SKIP_SMUDGE: '1',
+      ...{ GIT_LFS_SKIP_SMUDGE: '1', ...more },
     });
     if (code === 0) return stdout;
     throw new GitError(args, code, stderr);
   };
+  const inGit: Box['git'] = (args, input) => runGit(args, input);
 
   const write: Box['write'] = async (files) => {
     if (files.size === 0) return;
@@ -175,11 +178,37 @@ export async function openBox(
     if (code !== 0) throw new SymbioteError(`Symbiote could not write in its copy:\n${stderr}`);
   };
 
+  const clean = ['clean', '-ffdxq', '--exclude=node_modules'];
+
   const checkout = async (sha: string) => {
     if (!existsSync(join(copy, '.git'))) await inGit(['init', '--quiet']);
-    await write(new Map([['.git/objects/info/alternates', `${objects}\n`]]));
+    const stores = [objects, ...modules].map((path) => `${path}\n`).join('');
+    await write(new Map([['.git/objects/info/alternates', stores]]));
     await inGit(['checkout', '--quiet', '--force', '--detach', sha]);
-    await inGit(['clean', '-ffdxq', '--exclude=node_modules']);
+    await inGit(clean);
+    await putModules(sha, '');
+  };
+
+  /** The files of the submodules that a commit names, each in an index of its own: the copy's git
+   * reads them from the person's clone as it reads the rest. One that is not there stays empty. */
+  const putModules = async (sha: string, folder: string): Promise<void> => {
+    if (modules.length === 0) return;
+    const tree = await inGit(['ls-tree', '-r', '-z', sha]);
+    for (const [, id = '', path = ''] of tree.matchAll(/160000 commit (\w+)\t([^\0]+)/g)) {
+      const at = join(folder, path);
+      const places = [`--git-dir=${join(copy, '.git')}`, `--work-tree=${join(copy, at)}`];
+      const index = { GIT_INDEX_FILE: join(copy, '.git/symbiote-module') };
+      const inModule = (args: string[]) => runGit([...places, ...args], '', index);
+      const isHere = await inModule(['read-tree', id])
+        .then(() => inModule(['checkout-index', '--all', '--force', '--quiet']))
+        .then(
+          () => true,
+          () => false,
+        );
+      if (!isHere) await inModule(['read-tree', '--empty']);
+      await inModule(clean);
+      if (isHere) await putModules(id, at);
+    }
   };
 
   return {
@@ -263,6 +292,26 @@ async function wholeCommit(root: string, sha: string): Promise<void> {
   const quiet = ['--quiet', '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no'];
   const fetch = ['-c', 'fetch.negotiationAlgorithm=noop', 'fetch', ...quiet, '--filter=blob:none'];
   await gitInput(root, [...fetch, '--stdin', remote], missing.join(''));
+}
+
+/** Where a repository keeps the objects of its submodules, and of theirs; its worktrees have their
+ * own. */
+async function modulesIn(common: string): Promise<string[]> {
+  const found: string[] = [];
+  const look = async (folder: string): Promise<void> => {
+    const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+    const names = entries.filter((entry) => entry.isDirectory()).map(({ name }) => name);
+    // A module's name may have folders in it: the first that has objects is one's.
+    if (!names.includes('objects')) for (const name of names) await look(join(folder, name));
+    else {
+      found.push(join(folder, 'objects'));
+      await look(join(folder, 'modules'));
+    }
+  };
+  await look(join(common, 'modules'));
+  for (const name of await readdir(join(common, 'worktrees')).catch(() => []))
+    await look(join(common, 'worktrees', name, 'modules'));
+  return found;
 }
 
 /** Symbiote's own scripts: what a run starts of them must be seen in the box. */

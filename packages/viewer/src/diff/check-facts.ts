@@ -38,6 +38,7 @@ export interface CheckSite {
 
 const count = (n: number) => n.toLocaleString('en-US');
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+const firstLine = (text: string) => text.split('\n')[0] ?? '';
 
 const testSite =
   (side: 'base' | 'head') =>
@@ -143,6 +144,7 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
   ].filter(({ run }) => run.tests > 0);
   const lacking = browser?.lacking ?? 0;
   const untried: CheckFact[] = [
+    ...unloaded(unit),
     ...(lacking > 0
       ? [{ ...LACKING, words: `${plural(lacking, 'browser test')} did not run` }]
       : []),
@@ -172,10 +174,44 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
         : {
             tone: 'error',
             words: `${count(failed.length)} of ${count(tests)} ${word} ${failed.length === 1 ? 'fails' : 'fail'}`,
-            sites: failed.map(testSite('head')),
+            ...(failed[0]?.said ? { note: firstLine(failed[0].said), code: true } : {}),
+            sites: failed.map(({ said, ...test }) => ({
+              ...testSite('head')(test),
+              ...(said ? { tip: `${said}\n\n${test.path}, line ${test.line}` } : {}),
+            })),
           };
     }),
     ...untried,
+  ];
+}
+
+/** The unit tests that did not run, and why. */
+function unloaded({ tests, unloaded: files = [], why }: TestRun): CheckFact[] {
+  const [first] = files;
+  return [
+    ...(first
+      ? [
+          {
+            tone: 'error' as const,
+            words: `${plural(files.length, 'test file')} ${files.length === 1 ? 'does' : 'do'} not load`,
+            ...said(first.why),
+            sites: files.map(({ path }) => ({
+              words: fileName(path),
+              tip: path,
+              at: { side: 'head' as const, path, line: 1 },
+            })),
+          },
+        ]
+      : []),
+    ...(why === undefined
+      ? []
+      : [
+          {
+            tone: 'error' as const,
+            words: tests > 0 ? 'Not all unit tests ran' : 'The unit tests did not run',
+            ...said(why),
+          },
+        ]),
   ];
 }
 
@@ -218,10 +254,15 @@ function notChecked(
   ];
 }
 
-/** A program's words: their first line, the whole in the tooltip when there is more. */
+/** A program's words: their first line, the whole in the tooltip when there is more. A first line of
+ * Symbiote's own that leads to them has the one that says what is wrong behind it. */
 function said(text: string): Pick<CheckFact, 'note' | 'tip'> {
   const whole = text.trim();
-  const [note = ''] = whole.split('\n');
+  const [first = '', ...rest] = whole.split('\n');
+  const wrong = first.endsWith(':')
+    ? (rest.find((line) => /error/i.test(line)) ?? rest.findLast((line) => line.trim() !== ''))
+    : undefined;
+  const note = wrong === undefined ? first : `${first} ${wrong.trim()}`;
   return { ...(note ? { note } : {}), ...(whole !== note ? { tip: whole } : {}) };
 }
 

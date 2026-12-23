@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import type { BrowserRun, CodeBreak } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
 import { CONFIG_NAME, DOOR, PAGES_NAME, playwrightConfig } from './to-check-planted.js';
+import { plainText } from './to-check-project.js';
 import { readReport, type BrowserTest } from './to-check-report.js';
 import { inTurn, together, type GroupRun } from './to-check-together.js';
 import { manifestOf, type UnitResult } from './to-check-unit.js';
@@ -233,7 +234,7 @@ export function browserTests(
     signal?.throwIfAborted();
     const read = readReport(report, box.copy);
     const ran = read?.tests.filter((t) => t.state !== 'skipped') ?? [];
-    const lines = output.trim().split('\n');
+    const lines = plainText(output).trim().split('\n');
     const said = lines.slice(-20).join('\n');
     // Playwright says that the server did not start, and the server why.
     const server = lines.filter((line) => line.startsWith('[WebServer]')).slice(-15);
@@ -299,7 +300,7 @@ export function browserTests(
       tests: count,
       failed: tests
         .filter((t) => t.state === 'failed')
-        .map(({ name, path, line }) => ({ name, path, line })),
+        .map(({ name, path, line, said }) => ({ name, path, line, ...(said ? { said } : {}) })),
       ...(lacking > 0 ? { lacking } : {}),
       // No page came by a server with the door in it: what none noted may be reached all the same.
       ...(existsSync(join(notes, PAGES_NAME)) || lacking > 0

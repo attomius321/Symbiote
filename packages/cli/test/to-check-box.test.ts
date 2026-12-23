@@ -94,6 +94,72 @@ describe('the copy a change is broken in (V120)', () => {
     expect(inCopy(b.copy, 'remote')).toBe('');
   });
 
+  it.each(bwrap ? [undefined, bwrap] : [undefined])(
+    'has the files of the submodules that the person’s clone has, as the commit has them (sandbox: %s)',
+    async (use) => {
+      const [inner, lib] = [createRepo(), createRepo()];
+      const moduleOf = (of: TestRepo, from: TestRepo, path: string) =>
+        of.git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', from.root, path);
+      inner.write({ 'inner.txt': 'inner\n' });
+      inner.commit('inner');
+      lib.write({ 'lib.txt': 'old\n', 'only-old.txt': '' });
+      moduleOf(lib, inner, 'in/ner');
+      lib.commit('old');
+      repo = createRepo();
+      repo.write({ 'a.txt': 'a\n' });
+      const without = repo.commit('one');
+      moduleOf(repo, lib, 'vendor/lib');
+      const update = ['submodule', '--quiet', 'update', '--init', '--recursive'];
+      repo.git('-c', 'protocol.file.allow=always', ...update);
+      const first = repo.commit('with lib');
+      lib.git('rm', '-q', 'only-old.txt');
+      lib.write({ 'lib.txt': 'new\n' });
+      const next = lib.commit('new');
+      const inLib = (...args: string[]) =>
+        execFileSync('git', args, { cwd: join(repo.root, 'vendor/lib') });
+      inLib('fetch', '-q');
+      inLib('checkout', '-q', next);
+      const second = repo.commit('lib moved');
+      const b = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+        env: process.env,
+        ...(use ? { bwrap: use } : {}),
+      });
+      const at = (path: string) => join(b.copy, 'vendor/lib', path);
+
+      await b.checkout(first);
+      expect(readFileSync(at('lib.txt'), 'utf8')).toBe('old\n');
+      expect(readFileSync(at('in/ner/inner.txt'), 'utf8')).toBe('inner\n');
+      for (const path of ['made.txt', 'node_modules/x.js']) {
+        mkdirSync(dirname(at(path)), { recursive: true });
+        writeFileSync(at(path), '');
+      }
+      await b.checkout(second);
+      expect(readFileSync(at('lib.txt'), 'utf8')).toBe('new\n');
+      expect(readdirSync(at('')).sort()).toEqual(['.gitmodules', 'in', 'lib.txt', 'node_modules']);
+      expect(readdirSync(at('in/ner'))).toEqual(['inner.txt']);
+      expect(inCopy(b.copy, 'status', '--porcelain')).toBe('');
+      await b.checkout(without);
+      expect(existsSync(at('lib.txt'))).toBe(false);
+      for (const made of [inner, lib]) made.cleanup();
+    },
+  );
+
+  it('leaves a submodule empty that the person’s clone does not have', async () => {
+    const lib = createRepo();
+    lib.write({ 'lib.txt': 'lib\n' });
+    lib.commit('lib');
+    const whole = createRepo();
+    whole.git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', lib.root, 'lib');
+    const sha = whole.commit('one');
+    const clone = join(tempDir(), 'clone');
+    execFileSync('git', ['clone', '--quiet', whole.root, clone]);
+    repo = whole;
+    const b = await openBox(await openRepo(clone), join(tempDir(), 'box'), { env: process.env });
+    await b.checkout(sha);
+    expect(readdirSync(join(b.copy, 'lib'))).toEqual([]);
+    lib.cleanup();
+  });
+
   it('has its packages’ own commands at hand, as a script has: the nearest first', async () => {
     const { box: b, second } = await box();
     await b.checkout(second);

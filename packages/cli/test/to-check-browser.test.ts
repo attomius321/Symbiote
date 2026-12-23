@@ -243,7 +243,12 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     const base = await tests.base();
     expect(base).toEqual({
       tests: 3,
-      failed: [{ name: 'was wrong already', path: 'e2e/page.spec.ts', line: 10 }],
+      failed: [
+        {
+          ...{ name: 'was wrong already', path: 'e2e/page.spec.ts', line: 10 },
+          said: expect.stringMatching(/^Error: expect\(locator\)\.toHaveText[^|]*"Add"$/) as string,
+        },
+      ],
     });
     // Each break alone, and all of them together from the start: they end the same.
     for (const waves of [[3], []]) {

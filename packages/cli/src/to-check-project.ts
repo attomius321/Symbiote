@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { SymbioteError, type CheckFacts } from '@symbiote/core';
 import { packageScripts } from './check.js';
 import type { Box } from './to-check-box.js';
@@ -59,8 +60,15 @@ export async function runCommand(
   return { ok: code === 0, output: lastLines(output) };
 }
 
+/** What a program wrote, without its colours; of a line that it wrote over, what it said last. */
+export const plainText = (output: string) =>
+  stripVTControlCharacters(output)
+    .replace(/\r+\n/g, '\n')
+    .replace(/^.*\r(?=.)/gm, '');
+
 /** The end of what a command wrote: what went wrong stands there. */
-export const lastLines = (output: string) => output.trimEnd().split('\n').slice(-60).join('\n');
+export const lastLines = (output: string) =>
+  plainText(output).trimEnd().split('\n').slice(-60).join('\n');
 
 /** The project's own type check of the change, before anything in it is broken. */
 export async function checkTypes(

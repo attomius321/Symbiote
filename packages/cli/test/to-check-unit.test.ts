@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { breakFile, openRepo, SymbioteError, type CodeBreak } from '@symbiote/core';
+import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { openBox, type Box } from '../src/to-check-box.js';
@@ -109,15 +109,12 @@ describe('unitTests (V120)', () => {
   it('says why the project’s Vitest does not start, without where in its code', async () => {
     const config = `import preset from './no-such-preset.js';\nexport default preset;\n`;
     const { tests } = await broken({ ...HEAD, 'vitest.config.ts': config });
-    const said = await tests.base().then(
-      () => null,
-      (error: unknown) => error,
-    );
-    expect(said).toBeInstanceOf(SymbioteError);
-    const { message } = said as SymbioteError;
-    expect(message).toMatch(/^The project’s Vitest did not start:\n/);
-    expect(message).toContain('no-such-preset');
-    expect(message).not.toMatch(/^\s+at /m);
+    const { run, files } = await tests.base();
+    expect(files).toEqual([]);
+    expect(run).toMatchObject({ tests: 0, failed: [] });
+    expect(run.why).toMatch(/^The project’s Vitest did not start:\n/);
+    expect(run.why).toContain('no-such-preset');
+    expect(run.why).not.toMatch(/^\s+at /m);
   });
 
   it.each(bwrap ? [undefined, bwrap] : [undefined])(
@@ -170,11 +167,42 @@ it('fails later on', () => {
     expect(base.run.tests).toBe(4);
     expect(base.run.failed.map((t) => `${t.path}:${t.line} ${t.name}`)).toEqual([
       'test/bad.test.ts:4 was wrong already',
-      'test/gone.test.ts:1 The file does not load',
+    ]);
+    expect(base.run.unloaded).toEqual([
+      { path: 'test/gone.test.ts', why: expect.stringContaining('src/gone') as string },
     ]);
     const label = breaks.filter((b) => b.name === 'label').map((b) => b.id);
     const ends = await tests.breaks(label);
     expect([...ends.values()].map((end) => end.state)).toEqual(label.map(() => 'open'));
+  }, 60_000);
+
+  it('has the tests that a failing hook keeps from running among those that fail, and why', async () => {
+    const { tests } = await broken({
+      ...HEAD,
+      'test/hook.test.ts': `import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+describe('a > b', () => {
+  beforeAll(() => { throw new Error('no such place'); });
+  describe('within', () => {
+    it('never runs', () => {});
+  });
+});
+describe('after', () => {
+  afterAll(() => { throw new Error('too late'); });
+  it('runs', () => {});
+  it.skip('is skipped', () => {});
+});
+it('fails', () => { throw new Error('No\\nway'); });
+`,
+    });
+    const { run } = await tests.base();
+    const path = 'test/hook.test.ts';
+    expect(run).toEqual({
+      tests: 5,
+      failed: [
+        { name: 'a > b › within › never runs', path, line: 5, said: 'no such place' },
+        { name: 'fails', path, line: 13, said: 'No\nway' },
+      ],
+    });
   }, 60_000);
 
   it.each([
@@ -275,13 +303,5 @@ it('is nothing for no prices', () => expect(total([])).toBe(0));
       by: { path: 'test/cart.test.ts' },
     });
     expect(ends.size).toBe(breaks.length);
-  }, 60_000);
-
-  it('says why when the project’s Vitest does not start', async () => {
-    const { tests } = await broken({
-      ...HEAD,
-      'vitest.config.ts': 'throw new Error("no config");',
-    });
-    await expect(tests.base()).rejects.toThrow('no config');
   }, 60_000);
 });

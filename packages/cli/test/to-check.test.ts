@@ -165,6 +165,123 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
   }, 60_000);
 
+  it('builds first when a test fails for want of it: it may start what the project builds', async () => {
+    const cli = (...lines: string[]) => ({
+      'src/cli.mjs': ['const [a, b] = process.argv.slice(2).map(Number);', ...lines, ''].join('\n'),
+    });
+    const { result } = await check(
+      {
+        ...cli('process.stdout.write(String(a));'),
+        '.gitignore': 'node_modules\ndist\n',
+        'package.json': JSON.stringify({
+          ...(JSON.parse(MANIFEST) as object),
+          scripts: { test: 'vitest run', build: 'mkdir -p dist && cp src/cli.mjs dist/cli.mjs' },
+        }),
+        'test/cli.test.ts': `import { execFileSync } from 'node:child_process';
+import { expect, it } from 'vitest';
+it('prints the sum', () => {
+  const said = execFileSync(process.execPath, ['dist/cli.mjs', '1', '2'], { encoding: 'utf8' });
+  expect(said).toBe('3');
+});
+`,
+      },
+      cli('let sum = a + b;', 'if (a > 100) sum = 100;', 'process.stdout.write(String(sum));'),
+    );
+    expect(result.facts.unit).toEqual({ tests: 1, failed: [] });
+    expect(result.places.map((p) => p.tries.map((t) => [t.code, t.tests]))).toEqual([
+      [
+        ['a > 100', 1],
+        ['sum = 100', 0],
+      ],
+    ]);
+    expect(result.lines).toEqual({ check: 1, held: 2, quiet: 0 });
+  }, 60_000);
+
+  it('builds first when the project’s Vitest itself starts only on what the project builds', async () => {
+    const manifest = JSON.stringify({
+      ...(JSON.parse(MANIFEST) as object),
+      scripts: { test: 'vitest run', build: 'mkdir -p dist && cp conf.js dist/conf.js' },
+    });
+    const from = (files: Record<string, string>) => ({
+      ...files,
+      '.gitignore': 'node_modules\ndist\n',
+      'package.json': manifest,
+      'conf.js': "export default { test: { include: ['test/**/*.test.ts'] } };\n",
+      'vitest.config.js': "export { default } from './dist/conf.js';\n",
+    });
+    const { result, steps } = await check(from(BASE), from(HEAD));
+    expect(steps).toEqual(['copy', 'unit', 'breaks', 'old-code']);
+    expect(result.facts.unit).toEqual({ tests: 2, failed: [] });
+    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+    expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
+  }, 60_000);
+
+  it('says which tests do not load, and why, and goes on with the others', async () => {
+    const { result } = await check(BASE, {
+      ...HEAD,
+      'test/gone.test.ts': "import '../src/gone';\n",
+    });
+    expect(result.facts.unit).toEqual({
+      tests: 2,
+      failed: [],
+      unloaded: [{ path: 'test/gone.test.ts', why: expect.stringContaining('src/gone') as string }],
+    });
+    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+  }, 60_000);
+
+  it('goes on with the other packages’ tests where one’s Vitest does not start', async () => {
+    const vitest = { devDependencies: { vitest: '*' }, scripts: { test: 'vitest run' } };
+    const inA = (files: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(files).map(([path, text]) => [
+          path.startsWith('.') ? path : `packages/a/${path}`,
+          text,
+        ]),
+      );
+    const { result } = await check(
+      {
+        ...inA(BASE),
+        'package.json': JSON.stringify({ type: 'module', workspaces: ['packages/*'] }),
+        'packages/b/package.json': JSON.stringify(vitest),
+        'packages/b/vitest.config.mjs': "import './no-such-preset.mjs';\nexport default {};\n",
+      },
+      inA(HEAD),
+    );
+    expect(result.facts.unit).toEqual({
+      tests: 2,
+      failed: [],
+      why: expect.stringMatching(
+        /^packages\/b: The project’s Vitest did not start:\n[^]*no-such-preset/,
+      ) as string,
+    });
+    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+  }, 60_000);
+
+  it('gives no answer where no test runs at all: that none notices would mean nothing', async () => {
+    const setup = {
+      'vitest.config.js': "export default { test: { setupFiles: ['test/setup.ts'] } };\n",
+      'test/setup.ts': "import 'zone.js';\n",
+    };
+    const ended = check({ ...BASE, ...setup }, HEAD);
+    await expect(ended).rejects.toThrow(
+      /^None of the project’s tests passes here: 1 test file does not load\.\ntest\/cart\.test\.ts: [^]*zone\.js/,
+    );
+  }, 60_000);
+
+  it('gives none where every test fails anyway', async () => {
+    const setup = {
+      'vitest.config.js': "export default { test: { setupFiles: ['test/setup.ts'] } };\n",
+      'test/setup.ts': `import { beforeEach } from 'vitest';
+beforeEach(() => { throw new Error('getaddrinfo EAI_AGAIN api.test'); });
+`,
+    };
+    const ended = check({ ...BASE, ...setup }, HEAD);
+    await expect(ended).rejects.toThrow(
+      'None of the project’s tests passes here: 2 of 2 unit tests fail.\n' +
+        'adds the prices (test/cart.test.ts:3): getaddrinfo EAI_AGAIN api.test',
+    );
+  }, 60_000);
+
   /** The page, with a unit test beside its browser tests. */
   const page = {
     ...PAGE,
@@ -221,7 +338,12 @@ test('starts at none', async ({ page }) => {
       expect(result.facts.unit).toEqual({ tests: 1, failed: [] });
       expect(result.facts.browser).toEqual({
         tests: 5,
-        failed: [{ name: 'was wrong already', path: 'e2e/page.spec.ts', line: 10 }],
+        failed: [
+          {
+            ...{ name: 'was wrong already', path: 'e2e/page.spec.ts', line: 10 },
+            said: expect.stringMatching(/^Error: expect\(locator\)\.toHaveText/) as string,
+          },
+        ],
       });
       expect(result.tests.map((t) => [t.name, t.failsOnOld])).toEqual([
         ['counts on', true],
@@ -229,6 +351,31 @@ test('starts at none', async ({ page }) => {
       ]);
     },
     120_000,
+  );
+
+  it.skipIf(!browser)(
+    'says once that the project does not build where no test runs for it',
+    async () => {
+      const manifest = JSON.parse(page['package.json']) as { scripts: object };
+      const scripts = { ...manifest.scripts, build: 'echo No such theme >&2; exit 1' };
+      const said = await check(
+        {
+          ...page,
+          'package.json': JSON.stringify({ ...manifest, scripts }),
+          'test/words.test.js': "import '../dist/words.mjs';\n",
+        },
+        change,
+        { ...sandbox, install: withPlaywright },
+      ).then(
+        () => 'an answer',
+        (error: unknown) => (error as Error).message,
+      );
+      expect(said).toMatch(
+        /^None of the project’s tests passes here: 1 test file does not load\.\ntest\/words\.test\.js: /,
+      );
+      expect(said.match(/^The project does not build \(npm run build\):$/gm)).toHaveLength(1);
+    },
+    60_000,
   );
 
   it.skipIf(!browser)(

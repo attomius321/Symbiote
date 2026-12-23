@@ -1,6 +1,7 @@
 // Playwright's JSON report as `symbiote to-check` reads it (V120).
 import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { plainText } from './to-check-project.js';
 
 /** A browser test as it ran with nothing broken. */
 export interface BrowserTest {
@@ -16,6 +17,8 @@ export interface BrowserTest {
   state: 'passed' | 'failed' | 'skipped';
   /** Where it failed, as `<file>:<line>`: what it asked for there did not come. */
   at?: string;
+  /** What it said as it failed. */
+  said?: string;
   /** It did not run: the browser it needs is not installed here. */
   lacking?: true;
 }
@@ -52,6 +55,14 @@ interface Report {
 /** What Playwright says of a browser that is not on this machine. */
 const NOT_INSTALLED = /Executable doesn't exist at|distribution '[^']+' is not found at/;
 
+/** What a test said as it failed; Playwright shows the test's own code behind it, and its stack. */
+const withoutCode = (message: string) =>
+  plainText(message)
+    .replace(/\n\s*(?:>\s*)?\d+ \|[^]*$/, '')
+    .replace(/^\s+at .*\n?/gm, '')
+    .slice(0, 600)
+    .trim();
+
 /** The tests of the report in `file`, their paths in `copy`; undefined when none was written. */
 export function readReport(
   file: string,
@@ -73,6 +84,13 @@ export function readReport(
         const place = last?.errors?.find((e) => e.location)?.location;
         const name = [...names, title].join(' › ');
         const lacking = last?.errors?.some((e) => NOT_INSTALLED.test(e.message ?? '')) ?? false;
+        const state =
+          !last || status === 'skipped' || lacking
+            ? 'skipped'
+            : status === 'unexpected'
+              ? 'failed'
+              : 'passed';
+        const said = state === 'failed' ? withoutCode(last?.errors?.[0]?.message ?? '') : '';
         tests.push({
           key: [file, line, column, name, projectName].join('\t'),
           name,
@@ -81,12 +99,8 @@ export function readReport(
           who: String(last?.parallelIndex ?? ''),
           from: last ? Date.parse(last.startTime) : 0,
           ms: last?.duration ?? 0,
-          state:
-            !last || status === 'skipped' || lacking
-              ? 'skipped'
-              : status === 'unexpected'
-                ? 'failed'
-                : 'passed',
+          state,
+          ...(said ? { said } : {}),
           ...(place && !lacking ? { at: `${inCopy(place.file)}:${place.line}` } : {}),
           ...(lacking ? { lacking } : {}),
         });
@@ -95,9 +109,5 @@ export function readReport(
       walk(inner, file, inner.title && inner.title !== file ? [...names, inner.title] : names);
   };
   for (const suite of report.suites) walk(suite, suite.file, []);
-  return { tests, errors: (report.errors ?? []).map((e) => plain(e.message ?? '')) };
+  return { tests, errors: (report.errors ?? []).map((e) => plainText(e.message ?? '')) };
 }
-
-/** Without a terminal's colours. */
-// eslint-disable-next-line no-control-regex
-const plain = (text: string) => text.replace(/\u001b\[[0-9;]*m/g, '');

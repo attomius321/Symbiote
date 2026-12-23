@@ -27,9 +27,17 @@ describe('readReport (V120)', () => {
             spec('opens', 3, 'expected', { errors: [] }),
             // What timed out says so first, without a place.
             spec('closes', 9, 'unexpected', {
-              errors: [{ message: 'Test timeout of 30000ms exceeded.' }, { location: at(12) }],
+              errors: [
+                {
+                  message:
+                    'Test timeout of 30000ms exceeded.\n\n   9 | test(…\n> 10 |   await x;\n    at /tmp/a.ts:10',
+                },
+                { location: at(12) },
+              ],
             }),
-            spec('stops', 20, 'unexpected', { errors: [{ message: 'The worker is gone.' }] }),
+            spec('stops', 20, 'unexpected', {
+              errors: [{ message: '\x1b[31mThe worker is gone.\x1b[39m' }],
+            }),
             spec('prints', 40, 'unexpected', {
               errors: [
                 {
@@ -60,5 +68,9 @@ describe('readReport (V120)', () => {
       ['sees', 'app/e2e/cart.spec.ts', 30, 'skipped', undefined],
     ]);
     expect(tests.filter((t) => t.lacking).map((t) => t.name)).toEqual(['prints', 'sees']);
+    expect(tests.map((t) => t.said)).toEqual([
+      ...[undefined, 'Test timeout of 30000ms exceeded.', 'The worker is gone.'],
+      ...[undefined, undefined],
+    ]);
   });
 });

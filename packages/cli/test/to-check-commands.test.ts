@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectCommands } from '../src/to-check-project.js';
+import { lastLines, projectCommands } from '../src/to-check-project.js';
 
 describe('projectCommands (V120)', () => {
   const of = (scripts: Record<string, string>) =>
@@ -21,5 +21,19 @@ describe('projectCommands (V120)', () => {
   });
   it('has none of a watcher', async () => {
     expect(await of({ 'typecheck:watch': 'tsc -w' })).toEqual({});
+  });
+});
+
+describe('lastLines', () => {
+  it('is the end of what a command wrote, as plain text', () => {
+    const lines = Array.from({ length: 100 }, (_, i) => `line ${i}`);
+    expect(lastLines(`${lines.join('\n')}\n\n`).split('\n')).toEqual(lines.slice(-60));
+    const coloured =
+      '\x1b[31m✘ \x1b[41;31m[\x1b[41;97mERROR\x1b[41;31m]\x1b[0m \x1b[1mCould not resolve\x1b[0m\r\n';
+    expect(lastLines(coloured)).toBe('✘ [ERROR] Could not resolve');
+    const link = '\x1b]8;;https://a.test\x07here\x1b]8;;\x07';
+    expect(lastLines(link)).toBe('here');
+    // A line that a program wrote over and over is what it said last.
+    expect(lastLines('10 %\r50 %\r100 %\ndone')).toBe('100 %\ndone');
   });
 });
