@@ -116,6 +116,22 @@ describe('codeFit (V120, decision 1307)', () => {
     expect(unused).toEqual([{ path: 'src/a.ts', line: 1, code: 'alone' }]);
   });
 
+  it('says so only where one can see who takes what: not of what a framework loads by its place', () => {
+    const page = `export const metadata = {};\nexport default () => null;`;
+    const with_ = (other: string) => fit({}, { 'app/page.tsx': page, 'app/a.ts': other }).unused;
+    expect(fit({}, { 'app/page.tsx': page }).unused).toEqual([]);
+    // Whoever has the whole module may take anything of it.
+    for (const whole of [
+      `const lazy = () => import('./page');`,
+      `const page = require("./page.js");`,
+      `import * as page from './page';\nregister(page);`,
+      `export * as page from './page';`,
+    ])
+      expect(with_(whole), whole).toEqual([]);
+    for (const some of [`import page from './page';`, `export { default } from './page';`])
+      expect(with_(some), some).toEqual([{ path: 'app/page.tsx', line: 1, code: 'metadata' }]);
+  });
+
   it('finds a new ring of imports, across packages too, types apart', () => {
     const base = {
       'packages/core/src/index.ts': `export * from './a.js';`,

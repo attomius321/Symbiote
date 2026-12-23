@@ -118,25 +118,32 @@ const same = (a: OwnFunction, b: OwnFunction) => a.path === b.path && a.line ===
 const holds = (a: OwnFunction, b: OwnFunction) =>
   a.path === b.path && a.line <= b.line && a.body.includes(b.body);
 
-/** New exports whose name stands nowhere else; what a package gives away is for others. */
-function unusedExports({ head, base, changed }: CodeTree): CheckFacts['unused'] {
+/** What imports a module, for something of it; and what takes it whole. */
+const IMPORTS = /\b(?:from|import)\s*['"]([^'"]+)['"]/g;
+const WHOLE = /(?:\b(?:import|require)\s*\(|\*\s*(?:as\s+[\w$]+\s*)?from)\s*['"]([^'"]+)['"]/g;
+
+/**
+ * New exports whose name stands nowhere else, where one can see who takes what: of a module that
+ * others import. What a package gives away is for others, whoever has a module whole may take
+ * anything of it, and one that nothing imports is loaded by its place: a framework's page, a script.
+ */
+function unusedExports({ head, base, changed, packages }: CodeTree): CheckFacts['unused'] {
   const before = new Set([...base].flatMap(([p, text]) => exportsOf(p, text).map((e) => e.name)));
-  const given = new Set<string>();
-  for (const [path, text] of head)
-    for (const [to] of text.matchAll(
-      /export\s*(?:type\s*)?\*\s*(?:as\s+\w+\s*)?from\s*['"]([^'"]+)['"]/g,
-    )) {
-      const from = /['"]([^'"]+)['"]\s*$/.exec(to)?.[1] ?? '';
-      const file = resolveImport(head, path, from);
-      if (file) given.add(file);
-    }
+  const filesOf = (specifiers: RegExp) =>
+    new Set(
+      [...head].flatMap(([path, text]) =>
+        [...text.matchAll(specifiers)].map(([, to = '']) => resolveImport(head, path, to)),
+      ),
+    );
+  const [imported, given] = [filesOf(IMPORTS), filesOf(WHOLE)];
+  for (const entry of packages.values()) given.add(entry);
   const names = new Map<string, number>();
   const count = (text: string) => {
     for (const [word] of text.matchAll(/[\p{ID_Start}$_][\p{ID_Continue}$]*/gu))
       names.set(word, (names.get(word) ?? 0) + 1);
   };
   const fresh = [...changed].flatMap((path) =>
-    given.has(path) || isEntry(path)
+    !imported.has(path) || given.has(path) || isEntry(path)
       ? []
       : exportsOf(path, head.get(path) ?? '')
           .filter((e) => !before.has(e.name))
