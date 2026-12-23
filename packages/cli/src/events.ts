@@ -438,13 +438,14 @@ export function eventStream(options: EventStreamOptions): EventStream {
 
   /**
    * Files a page reads beside the parts (a thread, an activity, Nucleus's activity), named when
-   * they change (`touched`): a part's JSON may not change with them (V94c).
+   * they change (`touched`): a part's JSON may not change with them (V94c). Never their folders,
+   * which the watch names when they are made (macOS: when a file in them is).
    */
   const touchedPaths = new Set<string>();
   let touching: ReturnType<typeof setTimeout> | undefined;
   function touch(rel: string): void {
     const path = rel.split(sep).join('/');
-    if (!/^(threads|activity|hive)\/|^(nucleus|scribe)[^/]*\.jsonl$/.test(path)) return;
+    if (!/^(threads|activity|hive)\/.+\.jsonl?$|^(nucleus|scribe)[^/]*\.jsonl$/.test(path)) return;
     if (closed || !listening()) return;
     touchedPaths.add(path);
     touching ??= setTimeout(() => {

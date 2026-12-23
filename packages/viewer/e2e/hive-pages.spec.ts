@@ -472,7 +472,7 @@ const layersDrawn = (page: Page) =>
 
 // Fix (hive-question-reappears): the question folds into its Mind by 0.53 s, the Mind and its glow
 // are gone by 0.84 s, the dim by 0.86 s, the ring by 1.18 s; none is drawn again, though their live
-// elements stay until the word Hive's light ends (1.54 s). Each frame from the fold to the end is drawn
+// elements stay until the word Hive's light ends (1.54 s). Each frame from the fold until then is drawn
 // twice under Playwright's clock: as it is, and with what is gone by then hidden. The same pixels:
 // it is not drawn.
 test('the question is never drawn again once it folded: every 50 ms from 550 to 1700 ms', async ({
@@ -496,9 +496,16 @@ test('the question is never drawn again once it folded: every 50 ms from 550 to 
   for (let t = 550; t <= 1700; t += 50) {
     const transitionOver = await seek(page, t);
     if (transitionOver) await expect.poll(() => layersDrawn(page)).toBe(false);
+    // Out of the page from here on: nothing left to hide, and two pictures of the still page may
+    // differ under load (33 values by 7 of 255 at most, at a field's edge).
     if (t >= 1550) {
       await expect(page.locator('html')).not.toHaveAttribute('data-hive-arriving');
-      await expect(page.locator('.hq-backdrop')).toHaveCount(0);
+      await expect(
+        page.locator(
+          '.hq, .hq-backdrop, .hive-arrival-mind, .hive-arrival-glow, .hive-arrival-ring',
+        ),
+      ).toHaveCount(0);
+      continue;
     }
     await holdStill(page);
     const gone = [

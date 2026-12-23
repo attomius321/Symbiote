@@ -78,6 +78,13 @@ describe('how Symbiote looks on this machine (V119, decision 1261)', () => {
     });
   });
 
+  it('is read with the changes asked for before it: a page loaded right after a pick shows it', async () => {
+    const service = appearanceIn(folder());
+    void service.set({ background: 'sea' });
+    void service.set({ background: 'none' });
+    expect(await service.read()).toMatchObject({ background: 'none' });
+  });
+
   it('reads what it does not know as the default, field by field, and a broken file as none', async () => {
     const kept = folder();
     mkdirSync(kept, { recursive: true });

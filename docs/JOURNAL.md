@@ -549,3 +549,5 @@ merge commit.
 - 2026-12-22 [V119 spike — one Mac window in glass: the design, its cost and its legibility](journal/v119-mac-glass.md)
 - 2026-12-23 [V119 — one Mac window in glass, on every page](journal/v119-mac-glass.md)
 - 2026-12-23 [Fix: a browser test's late answer failed the test after it](journal/fix-late-route-answer.md)
+- 2026-12-23 [Fix: six unit tests that failed only on macOS](journal/fix-macos-unit-tests.md)
+- 2026-12-23 [Fix: a page opened right after a background was picked came with the one before](journal/fix-look-kept-on-leave.md)
