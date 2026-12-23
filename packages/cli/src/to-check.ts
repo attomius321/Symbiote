@@ -18,7 +18,12 @@ import {
   type ToCheckResult,
 } from '@symbiote/core';
 import { openBox, type Box } from './to-check-box.js';
-import { browserTests, playwrightsIn, type BrowserTests } from './to-check-browser.js';
+import {
+  browserTests,
+  LONGEST_BROWSER_MS,
+  playwrightsIn,
+  type BrowserTests,
+} from './to-check-browser.js';
 import { installPackages } from './to-check-install.js';
 import { runOnOldCode, type OldCodeRun } from './to-check-old.js';
 import { PRELUDE } from './to-check-planted.js';
@@ -174,6 +179,7 @@ async function inBox(
     say('browser');
     const why = await build();
     if (why !== undefined) browser.why = why;
+    const until = Date.now() + LONGEST_BROWSER_MS;
     for (const at of why === undefined ? played : []) {
       const tests = browserTests(box, at, {
         workers: request.browsers ?? room(1.2, 5),
@@ -181,7 +187,7 @@ async function inBox(
         breaks,
         ...stopped,
       });
-      const run = await tests.base((done, of) => say('browser', done, of));
+      const run = await tests.base((done, of) => say('browser', done, of), until);
       add(browser, run);
       const fresh = tests.tests().filter((t) => change.fresh.some((f) => isAt(f, t)));
       browsers.push({ tests, fresh });
@@ -191,6 +197,7 @@ async function inBox(
         say('browser-breaks', done, asked.length);
         run.why = await tests.breaks(asked, {
           own: change.tests,
+          until,
           onEnd: (id, result) => {
             end(id, result);
             say('browser-breaks', ++done, asked.length);
@@ -205,7 +212,8 @@ async function inBox(
     }
   }
 
-  const { places, lines } = checkPlaces(files, ends);
+  const partly = browser?.why !== undefined || (browser?.lacking ?? 0) > 0;
+  const { places, lines } = checkPlaces(files, ends, { partly });
   let tests: NewTest[] = change.fresh.map(({ name, path, line }) => ({ name, path, line }));
   if (tests.length > 0) {
     say('old-code');

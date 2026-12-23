@@ -206,7 +206,8 @@ the same command as a process of its own, at the lowest priority, first to go wh
    under the rest, each run stopped at its first failure. The project's `build` runs once before,
    and in the first run the server's own command whole: it may build another app. Later runs leave
    out its parts that say "build", never its last part, which is the server. Tests whose browser is
-   not installed count as not run (`lacking`).
+   not installed count as not run (`lacking`). An hour is the most they get (`LONGEST_BROWSER_MS`):
+   what was not tried by then stays as the unit tests left it, and `why` says so.
 6. **The new tests on the old code** (`to-check-old.ts`): each should fail there.
 
 Everything but step 2 runs in a sandbox (`to-check-sandbox.ts`): bubblewrap, with no network, and
@@ -517,7 +518,7 @@ when a later decision or a fix changed it.
 | 1295–1297, 1323 | What is worth the person's eyes is the code that no test holds. Logic only is broken, the items of a list and patterns with it; all breaks stand in one build, each behind a switch | [V120](../plan/v120-to-check.md) |
 | 1298, 1317 | Vitest 3 or later, then Playwright where there is one; without such a Vitest a change has no check, and Symbiote says why | V120 |
 | 1299, 1312–1314 | A process of its own, at the lowest priority, one at a time on a machine; everything but the default branch's own install in a sandbox, without which nothing is checked; a copy that shares nothing (replaces 1299's worktree) | V120 |
-| 1300, 1315–1316 | A failure counts only when the same test passes without the break. A browser test that fails by itself now and then is heard only where it fails at another line, twice. What the likeliest 12 tests do not notice runs with others, up to 12 at once | V120 |
+| 1300, 1315–1316, 1324 | A failure counts only when the same test passes without the break. A browser test that fails by itself now and then is heard only where it fails at another line, twice. What the likeliest 12 tests do not notice runs with others, up to 12 at once. They stop after an hour; then, and where a browser is not installed, the words are "no unit test" | V120 |
 | 1301–1302 | By itself once a normal-mode agent is done with commits, on a press for any other branch, never for a pull request or in Hive mode; the card says **Checking**, then **Ready for review** | V120 |
 | 1303 | A branch's review opens on To Check once its check is done, else on Files (replaces 431's default for branch reviews) | V120 |
 | 1304–1306, 1318 | One place at a time: **It’s Right**, **Ask for a Test**, **Comment…**. The first two are marks, a comment is a draft. Over 15 places a row a file. A function that nobody notices counts with all its changed code | V120 |

@@ -109,6 +109,13 @@ Symbiote checked
 `);
   });
 
+  it('speaks of the unit tests alone where only they had their say', () => {
+    const tries = [{ code: 'label()', said: 'does nothing', tests: 0 }];
+    const said = (more: Partial<CheckPlace>) => toCheckText(result({ places: [place(more)] }));
+    expect(said({ tries, unit: true })).toContain('- line 4: no unit test runs it\n');
+    expect(said({ tries })).toContain('- line 4: no test runs it\n');
+  });
+
   it('says when nothing is left, and what stands out beside it', () => {
     const at = (code: string, line: number) => ({ path: 'src/a.ts', line, code });
     const test = (name: string, line: number) => ({ name, path: 'test/a.test.ts', line });

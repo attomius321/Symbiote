@@ -75,6 +75,10 @@ describe('a test asked for (V120, decisions 1304 and 1309)', () => {
 
 src/tax.ts
 - line 1: no test runs it`);
+    // Browser tests that had no say may well run it.
+    const partly = askedTests([place({ tries: [], unit: true })]);
+    expect(partly).toMatchObject([{ breaks: [], unit: true }]);
+    expect(askedList(partly)).toBe('src/cart.ts\n- line 4, total: no unit test runs it');
   });
 
   it('asks in the project’s own words, or Symbiote’s, with the places in them', () => {

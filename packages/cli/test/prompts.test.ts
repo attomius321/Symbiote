@@ -162,7 +162,8 @@ describe('with no prompts set (V28)', () => {
           '\n## Tests asked for\n\n' +
           '`tests` on a verdict: places of your change where Symbiote broke the code on purpose, one small\n' +
           "slip at a time, and no test failed. Each has its `path`, its `line` in `head`, the function's\n" +
-          '`name` and `breaks`, what was broken there (empty: no test runs it). For each, do one of these:\n\n' +
+          '`name` and `breaks`, what was broken there. When `breaks` is empty, no test runs the code; with\n' +
+          '`unit`, no unit test does, and the browser tests could not be asked. For each, do one of these:\n\n' +
           '- Add a test that fails when that code breaks. Break it once yourself to see the test fail.\n' +
           '- Take the code out, if the change does not need it.\n' +
           '- Leave it, and say why it needs no test, on a line of its own in your last message:\n' +

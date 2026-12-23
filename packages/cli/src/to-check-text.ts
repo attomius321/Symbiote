@@ -8,6 +8,7 @@ import type {
   TestRun,
   ToCheckResult,
 } from '@symbiote/core';
+import { noTest } from './to-check-ask.js';
 
 export function toCheckText(result: ToCheckResult): string {
   const { base, head, lines, ms, places, expectations } = result;
@@ -41,13 +42,14 @@ const piece = ({ kind, text }: { kind: 'same' | 'old' | 'new'; text: string }) =
 const testAt = ({ name, path, line }: TestPlace) => `${name} (${path}:${line})`;
 const codeAt = ({ code, path, line }: CodeSite) => `\`${code}\` (${path}:${line})`;
 
-function placeLine({ from, to, name, tries, reason }: CheckPlace): string {
+function placeLine({ from, to, name, tries, unit, reason }: CheckPlace): string {
   const at = `${from === to ? `line ${from}` : `lines ${from}–${to}`}${name ? `, ${name}` : ''}`;
+  const nobody = noTest(unit);
   const what = tries.every((t) => t.tests === 0)
-    ? 'no test runs it'
+    ? nobody
     : tries
         .map(({ code, said, tests }) => {
-          const ran = tests === 0 ? 'no test runs it' : `${plural(tests, 'test')} ran`;
+          const ran = tests === 0 ? nobody : `${plural(tests, 'test')} ran`;
           return `\`${code}\` ${said}, ${ran}`;
         })
         .join('; ');

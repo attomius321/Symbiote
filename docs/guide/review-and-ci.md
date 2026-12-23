@@ -80,8 +80,10 @@ the lines with nothing to break in them, such as words and types.
 - **Never** for a pull or merge request, and not in Hive mode.
 
 A check takes minutes, and most of them are the project's browser tests. You can read **Files** and
-**Graph** meanwhile. The machine runs one check at a time, after everything else it does. If the
-agent commits again, the check stops and starts anew for the new commits.
+**Graph** meanwhile. The browser tests get an hour at most. If that is not enough for a large
+change, the review says that some lines were not tried with them. The machine runs one check at a
+time, after everything else it does. If the agent commits again, the check stops and starts anew for
+the new commits.
 
 This is not the project's own *check*, the commands that run before a merge lands. Those still run.
 

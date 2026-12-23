@@ -5,12 +5,12 @@ import { breakFile, checkPlaces, type BreakEnd, type CodeBreak } from '../src/in
 function check(
   text: string,
   end: (b: CodeBreak) => BreakEnd | null,
-  { path = 'src/a.ts', lines }: { path?: string; lines?: number[] } = {},
+  { path = 'src/a.ts', lines, partly }: { path?: string; lines?: number[]; partly?: true } = {},
 ) {
   const changed = new Set(lines ?? text.split('\n').map((_, i) => i + 1));
   const { breaks } = breakFile(path, text, changed);
   const ends = new Map(breaks.map((b) => [b.id, end(b) ?? { state: 'held' as const, tests: 1 }]));
-  return checkPlaces([{ path, text, lines: changed, breaks }], ends);
+  return checkPlaces([{ path, text, lines: changed, breaks }], ends, partly ? { partly } : {});
 }
 const open = (tests = 3): BreakEnd => ({ state: 'open', tests });
 const unrun: BreakEnd = { state: 'unrun', tests: 0 };
@@ -155,6 +155,12 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
     expect(lines.check).toBe(2);
   });
 
+  it('says where only the unit tests had their say', () => {
+    const left = (b: CodeBreak) => (b.code === 'items.length <= max &&' ? open() : null);
+    expect(check(SAVE, left, { partly: true }).places.map((p) => p.unit)).toEqual([true]);
+    expect(check(SAVE, left).places[0]).not.toHaveProperty('unit');
+  });
+
   it('is one place for a file that no test runs, when it would be many', () => {
     const script = Array.from({ length: 6 }, (_, i) => `function f${i}() {\n  go(${i});\n}`).join(
       '\n',
@@ -176,6 +182,11 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
       },
     ]);
     expect(lines).toEqual({ check: 12, held: 0, quiet: 6 });
+    // The browser tests could not say whether they do.
+    const partly = check(script, () => unrun, { path: 'scripts/go.ts', partly: true });
+    expect(partly.places.map((p) => [p.gist, p.unit])).toEqual([
+      ['No unit test runs this file', true],
+    ]);
     // One test that runs a part of it, and it is no whole file any more.
     const some = check(script, (b) => (b.name === 'f0' ? open() : unrun), {
       path: 'scripts/go.ts',

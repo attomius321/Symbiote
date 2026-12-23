@@ -19,6 +19,7 @@ export const askedTests = (places: readonly CheckPlace[]): AskedTest[] =>
     ...(place.name === undefined ? {} : { name: place.name }),
     // Where no test runs any of it, that is what there is to say.
     breaks: place.tries.some((t) => t.tests > 0) ? triesOf(place) : [],
+    ...(place.unit ? { unit: true as const } : {}),
   }));
 
 export const askedPlaces = (places: readonly CheckPlace[]): AskedPlace[] =>
@@ -82,11 +83,14 @@ export function askedList(tests: readonly AskedTest[]): string {
     .join('\n\n');
 }
 
-function lineOf({ line, name, breaks }: AskedTest): string {
+/** How it is said that no test runs a place. */
+export const noTest = (unit?: true) => `no ${unit ? 'unit test' : 'test'} runs it`;
+
+function lineOf({ line, name, breaks, unit }: AskedTest): string {
   const last = breaks.at(-1);
   const what =
     last === undefined
-      ? 'no test runs it'
+      ? noTest(unit)
       : breaks.length === 1
         ? last
         : `${breaks.slice(0, -1).join(', ')}, and ${last}`;

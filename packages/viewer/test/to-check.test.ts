@@ -1,4 +1,4 @@
-import type { ReviewFile } from '@symbiote/core';
+import type { CheckPlace, ReviewFile } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { Draft } from '../src/diff/comments.js';
 import type { DiffRow } from '../src/diff/detail.js';
@@ -145,6 +145,15 @@ describe('what To Check shows (V120, decision 1304)', () => {
     expect(heading(place('a', { tries: [], file: true }), checked())).toBe(
       'No test runs this file.',
     );
+  });
+
+  it('speaks of the unit tests alone where only they had their say', () => {
+    const tries = [{ code: 'x', said: 'left out', tests: 0 }];
+    const said = (more: Partial<CheckPlace>) =>
+      heading(place('a', { ...more, unit: true }), checked());
+    expect(said({ tries })).toBe('No unit test runs the marked code.');
+    expect(said({ tries: [], file: true })).toBe('No unit test runs this file.');
+    expect(said({})).toBe('Symbiote broke the marked code on purpose. No test failed.');
   });
 
   it('groups the places by file, in their order', () => {

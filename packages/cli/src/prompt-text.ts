@@ -140,7 +140,8 @@ line, absent when none does. Without \`line\` it is about the whole symbol.
 
 \`tests\` on a verdict: places of your change where Symbiote broke the code on purpose, one small
 slip at a time, and no test failed. Each has its \`path\`, its \`line\` in \`head\`, the function's
-\`name\` and \`breaks\`, what was broken there (empty: no test runs it). For each, do one of these:
+\`name\` and \`breaks\`, what was broken there. When \`breaks\` is empty, no test runs the code; with
+\`unit\`, no unit test does, and the browser tests could not be asked. For each, do one of these:
 
 - Add a test that fails when that code breaks. Break it once yourself to see the test fail.
 - Take the code out, if the change does not need it.

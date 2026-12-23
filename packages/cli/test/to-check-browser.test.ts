@@ -262,5 +262,18 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
       expect(words('held')).toContain('count += 1 left out');
       expect(words('held')).toContain('greeting() does nothing');
     }
+    // A large change would have the machine for a day: what is not tried in time has no end.
+    const ended: number[] = [];
+    const late = { until: Date.now(), onEnd: (id: number) => ended.push(id) };
+    const reached = breaks.filter((b) => b.code === 'count += 1').map((b) => b.id);
+    expect(await tests.breaks(reached, late)).toBe(
+      'Symbiote stops after an hour of browser tests.',
+    );
+    expect(await tests.breaks(reached, { ...late, waves: [] })).toMatch(/after an hour/);
+    expect(ended).toEqual([]);
+    expect(await tests.base(undefined, Date.now() + 50)).toEqual({
+      ...{ tests: 0, failed: [] },
+      why: 'Symbiote stops after an hour of browser tests.',
+    });
   }, 120_000);
 });

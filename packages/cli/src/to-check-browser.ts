@@ -118,6 +118,8 @@ export interface BrowserOptions {
 
 /** How breaks are tried. */
 interface Trying {
+  /** When it is enough: what was not tried by then has no end. */
+  until?: number;
   /** The test files the change touches. */
   own?: ReadonlySet<string>;
   /** How many tests a break has alone, wave by wave, before it joins others. */
@@ -137,6 +139,8 @@ interface Attempt {
   stop?: boolean;
   /** One file's tests run side by side too, whatever the project says: what fails is tried alone. */
   each?: boolean;
+  /** When it is stopped. */
+  until?: number;
   onOutput?: (chunk: string) => void;
 }
 
@@ -147,8 +151,13 @@ interface Outcome {
   error?: string;
 }
 
-/** The app does not start with nothing broken in it. */
-class NoStart extends Error {}
+/** The app does not start with nothing broken in it, or the time is up. */
+class NoMore extends Error {}
+
+/** How long the browser tests may run for one change: one of some thousand lines would keep the
+ * machine at it for a day. */
+export const LONGEST_BROWSER_MS = 60 * 60_000;
+const TIME_IS_UP = 'Symbiote stops after an hour of browser tests.';
 
 export type BrowserTests = ReturnType<typeof browserTests>;
 type OnEnd = (id: number, end: UnitResult) => void;
@@ -182,7 +191,7 @@ export function browserTests(
   }
 
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
-    const { on, tests: some, workers: count, notes, stop, each, onOutput } = asked;
+    const { on, tests: some, workers: count, notes, stop, each, until, onOutput } = asked;
     const out = box.out(runName(slot));
     const report = join(out, 'report.json');
     rmSync(report, { force: true });
@@ -217,7 +226,9 @@ export function browserTests(
           ...(some === 'all' ? {} : { SYMBIOTE_BREAK_LIMIT: String(10_000 + 5 * longest) }),
         },
         ...(some === 'all'
-          ? {}
+          ? until === undefined
+            ? {}
+            : { timeoutMs: Math.max(0, until - Date.now()) }
           : { timeoutMs: 90_000 + (6 * sum + 10_000 * known.length) / count }),
         ...(onOutput ? { onOutput } : {}),
       },
@@ -249,19 +260,26 @@ export function browserTests(
 
   /** Every test once with nothing broken: the project's own result, and which test reaches what.
    * With a `why` nothing can be broken under them. */
-  async function base(onProgress?: (done: number, of: number) => void): Promise<BrowserRun> {
+  async function base(
+    onProgress?: (done: number, of: number) => void,
+    until?: number,
+  ): Promise<BrowserRun> {
     await prepare();
     const run = await attempt('base', {
       on: [],
       tests: 'all',
       workers,
       notes: true,
+      ...(until === undefined ? {} : { until }),
       onOutput: (chunk) => {
         const [, done, of] = [...chunk.matchAll(/\[(\d+)\/(\d+)\]/g)].at(-1) ?? [];
         if (done && of) onProgress?.(Number(done), Number(of));
       },
     });
-    if (run.error !== undefined) return { tests: 0, failed: [], why: run.error };
+    if (run.error !== undefined) {
+      const isUp = until !== undefined && Date.now() >= until;
+      return { tests: 0, failed: [], why: isUp ? TIME_IS_UP : run.error };
+    }
     isBuilt = true;
     tests = run.tests;
     // What failed once more, a few at a time and without notes: a busy machine starves a sound one.
@@ -317,15 +335,18 @@ export function browserTests(
       return undefined;
     } catch (error) {
       signal?.throwIfAborted();
-      if (error instanceof NoStart) return error.message;
+      if (error instanceof NoMore) return error.message;
       throw error;
     }
   }
 
   async function each(
     ids: readonly number[],
-    { own = new Set(), waves = [3, 9], onEnd: end }: Trying,
+    { own = new Set(), waves = [3, 9], until = Infinity, onEnd: end }: Trying,
   ): Promise<void> {
+    const inTime = () => {
+      if (Date.now() >= until) throw new NoMore(TIME_IS_UP);
+    };
     const alone = waves.reduce((sum, n) => sum + n, 0);
     const reach = new Map(ids.map((id) => [id, ranked(id, own)]));
     const testsOf = (id: number) => reach.get(id) ?? [];
@@ -343,6 +364,7 @@ export function browserTests(
     await inTurn(queue, slots, async (id, slot) => {
       let from = 0;
       for (const size of waves) {
+        inTime();
         const by = await noticed(slot, id, testsOf(id).slice(from, from + size));
         if (by) return end(id, by);
         from += size;
@@ -352,7 +374,10 @@ export function browserTests(
     });
     await together(new Map(later.map((id) => [id, testsOf(id).slice(alone)])), {
       slots,
-      run: groupRun,
+      run: (group, asked) => {
+        inTime();
+        return groupRun(group, asked);
+      },
       noticed: (id, asked, slot) => noticed(slot, id, asked),
       end: (id, by) => end(id, by ?? { state: 'open', tests: testsOf(id).length }),
     });
@@ -392,7 +417,7 @@ export function browserTests(
       const [failed] = run.failed;
       if (!failed && run.error === undefined) return undefined;
       const test = failed ?? left[0];
-      if (!test || (!failed && !(await starts(slot, test)))) throw new NoStart(run.error);
+      if (!test || (!failed && !(await starts(slot, test)))) throw new NoMore(run.error);
       if (await isBreaks(id, test, slot)) {
         const { key, name, path, line } = test;
         const by = { project: '', path, said: run.error ?? '', test: { id: key, name, line } };

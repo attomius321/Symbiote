@@ -251,6 +251,9 @@ the plan above, and why:
 - **Vitest 3.0 to 5.1** (1317). An older one has another interface: the review says why there is no
   check.
 - **New browser tests are tried on the old code too**, not only unit tests.
+- **The browser tests stop after an hour** (1324). What was not tried by then stays as the unit
+  tests left it. The page, the terminal and the agent then say "no unit test runs this", as they do
+  where a browser is not installed: the tests that had no say may well run it.
 - **Nothing is carried over from the last round.** The plan kept breaks whose files had not changed.
   The whole unit part takes 1 to 5 minutes here, and a kept answer could be wrong when a helper
   changed.
@@ -285,4 +288,5 @@ the plan above, and why:
 | 1321 | New commits while a review is open | **It stays on its commits; the page offers the new ones** | An answer must hold for what was read |
 | 1322 | How often the agent is asked | **Once for a place; its answer to the list is the person's to read, whatever it leaves** (says 1308 in full) | Two machines would pass a place back and forth |
 | 1323 | Lists, patterns and tables | **An item on a changed line is left out, a pattern matches nothing; not what a hook only watches; more than 40 new rows without a function are data, broken as a whole** (adds to 1296) | A fix can be one name in a list; a table would be hundreds of breaks that say one thing |
+| 1324 | A change too large for its browser tests | **They stop after an hour; the page says that some lines were not tried with them, and speaks of unit tests alone** (adds to 1316) | A change of some thousand lines would keep the machine at it for most of a day; an answer about half the tests must not say "no test" |
 

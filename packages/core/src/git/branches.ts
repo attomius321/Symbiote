@@ -47,6 +47,8 @@ export interface AskedTest {
   name?: string;
   /** What was broken there, in words; none where no test runs it. */
   breaks: string[];
+  /** Only the unit tests had their say (`CheckPlace.unit`). */
+  unit?: true;
 }
 
 /**

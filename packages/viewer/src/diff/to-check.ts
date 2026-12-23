@@ -216,13 +216,14 @@ export function itemPlace(place: CheckPlace): { name: string; where: string } {
 
 /** What Symbiote did at a place, and what came of it. */
 export function heading(place: CheckPlace, { facts }: ToCheckResult): string {
-  if (place.file) return 'No test runs this file.';
+  const test = place.unit ? 'unit test' : 'test';
+  if (place.file) return `No ${test} runs this file.`;
   if (place.tries.some((t) => t.tests > 0))
     return 'Symbiote broke the marked code on purpose. No test failed.';
   // One that fails with nothing broken cannot say anything of it, and may well run it.
   const failing = facts.unit.failed.length + (facts.browser?.failed.length ?? 0) > 0;
   const code = place.function ? 'this function' : 'the marked code';
-  return failing ? `No test that passes runs ${code}.` : `No test runs ${code}.`;
+  return failing ? `No ${test} that passes runs ${code}.` : `No ${test} runs ${code}.`;
 }
 
 /** The places file by file, in their order. */

@@ -62,10 +62,12 @@ interface Left extends CodeBreak {
   last: number;
 }
 
-/** The places left in a change's broken files, and what became of its changed lines. */
+/** The places left in a change's broken files, and what became of its changed lines. `partly`: some
+ * browser tests had no say. */
 export function checkPlaces(
   files: readonly BrokenFile[],
   ends: ReadonlyMap<number, BreakEnd>,
+  { partly = false }: { partly?: boolean } = {},
 ): { places: CheckPlace[]; lines: CheckLines } {
   const lines: CheckLines = { check: 0, held: 0, quiet: 0 };
   const found: { place: CheckPlace; rank: number }[] = [];
@@ -95,7 +97,7 @@ export function checkPlaces(
     lines.quiet += file.lines.size - all;
     const groups = grouped(left);
     if (groups.length > FEW && ends.size > 0 && file.breaks.every((b) => unrun(ends.get(b.id)))) {
-      found.push({ place: wholeFile(file, toCheck.size), rank: 0 });
+      found.push({ place: wholeFile(file, toCheck.size, partly), rank: 0 });
       continue;
     }
     const shares = sharesOf(toCheck, groups);
@@ -106,7 +108,8 @@ export function checkPlaces(
       }),
     );
   }
-  return { places: inOrder(found), lines };
+  const places = inOrder(found);
+  return { places: partly ? places.map((p) => ({ ...p, unit: true as const })) : places, lines };
 }
 
 const unrun = (end: BreakEnd | undefined) => end?.state === 'unrun';
@@ -185,7 +188,7 @@ function placeOf(
 }
 
 /** A file that no test runs at all, as one place. */
-function wholeFile(file: BrokenFile, lines: number): CheckPlace {
+function wholeFile(file: BrokenFile, lines: number, partly: boolean): CheckPlace {
   const changed = [...file.lines].sort((a, b) => a - b);
   const all = file.text.split('\n');
   const [from = 1, to = from] = [changed[0], changed.at(-1)];
@@ -196,7 +199,7 @@ function wholeFile(file: BrokenFile, lines: number): CheckPlace {
     to,
     around: [from, to],
     lines,
-    gist: 'No test runs this file',
+    gist: `No ${partly ? 'unit test' : 'test'} runs this file`,
     tries: [],
     marks: [],
     hash: hash(changed.map((line) => all[line - 1] ?? '')),

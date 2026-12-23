@@ -110,6 +110,8 @@ export interface CheckPlace {
   function?: true;
   /** A whole file that no test runs: `from` to `to` are its first and last changed line. */
   file?: true;
+  /** Only the unit tests had their say: a browser test that was not tried may well notice. */
+  unit?: true;
   /** Its agent was asked for a test here, and ended its turn since (decision 1308). */
   asked?: true;
   /** Why it needs none, in the agent's words. */
