@@ -25,9 +25,9 @@ test.afterEach(() => {
 
 const POLL = { timeout: 15_000 };
 const TOOLBAR = 52;
-/** The title from the main area's left; after the way back, where a page has one. */
+/** The title from the main area's left, or from the way back, where a page's toolbar has one. */
 const TITLE_AT = 16;
-const TITLE_AFTER_BACK = 60;
+const TITLE_AFTER_BACK = 10;
 /** What a scrollbar takes, in the room a pane keeps for it (`--scrollbar`). */
 const BAR = 10;
 const SIZES = [
@@ -41,7 +41,8 @@ interface Frame {
   page: Box;
   bar: Box;
   title: Box;
-  back: boolean;
+  /** Where the way back ends, on the toolbar; null with none there. */
+  back: number | null;
   /** Its panes pass under the toolbar. */
   under: boolean;
   /** From the left to the right: its panes, its inspector. */
@@ -101,7 +102,7 @@ function frame(page: Page): Promise<Frame> {
       page: box(own),
       bar: box(bar),
       title: box(bar.querySelector('h1')!),
-      back: bar.querySelector('.page-back') !== null,
+      back: bar.querySelector('.back-button')?.getBoundingClientRect().right ?? null,
       under: own.classList.contains('under'),
       panes: [...panes.children]
         .filter((el) => shown(el) && !el.classList.contains('resizer'))
@@ -142,7 +143,8 @@ function expectFrame(f: Frame, page: string, panes: readonly string[]) {
   near("the toolbar's height", f.bar.height, TOOLBAR);
   near("the toolbar's width", f.bar.width, f.main.width);
   near("the toolbar's top", f.bar.y - f.main.y, 0);
-  near('the title', f.title.x - f.main.x, f.back ? TITLE_AFTER_BACK : TITLE_AT);
+  if (f.back === null) near('the title', f.title.x - f.main.x, TITLE_AT);
+  else near('the title after the way back', f.title.x - f.back, TITLE_AFTER_BACK);
   const names = f.panes.map((pane) => pane.name).join(' ');
   for (const pane of panes) expect(names, `${page}: ${pane} shown`).toContain(pane);
   // From edge to edge, each beginning where the one before it ends.
@@ -255,10 +257,13 @@ test('the pages: the whole main area, one toolbar, panes from edge to edge', asy
   await expectPage(page, 'History', 'workspace-history', ['.history-list', '.history-workspace']);
 });
 
-test("Settings' sections: the same frame, the way back before the title", async ({ page }) => {
+test("Settings' sections: the same frame, the way back over the list", async ({ page }) => {
   symbiote = await serveWorkspaces({ terminal: false });
   for (const section of ['', '?prompt=appearance', '?prompt=library', '?prompt=hive']) {
     await expectPage(page, `Settings${section}`, `settings${section}`, ['.pane']);
+    // Beside the list, the title stands where every page's does (fix/settings-back). Looked at again:
+    // the page was narrow, its way back on the toolbar, until just now.
+    await expect.poll(async () => (await frame(page)).back).toBeNull();
   }
 });
 

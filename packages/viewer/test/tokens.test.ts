@@ -45,30 +45,24 @@ const DARK = ":root, :root[data-theme='dark'], .hive-ink";
 const LIGHT = ":root[data-theme='light']";
 const ACCENTS = ['blue', 'purple', 'pink', 'red', 'orange', 'green', 'graphite'] as const;
 
-/** The tokens in force in a theme, a material, an accent and a mode: the cascade of the blocks. */
+/** The tokens in force in a theme, a material and an accent: the cascade of the blocks. */
 function theme({
   light = false,
   glass = false,
   pane = false,
   accent = 'blue',
-  hive = false,
 }: {
   light?: boolean;
   glass?: boolean;
   /** On a pane of glass (the sidebar, the toolbar, the inspector, what opens), not on the page. */
   pane?: boolean;
   accent?: (typeof ACCENTS)[number];
-  hive?: boolean;
 }): Tokens {
   const layers = [tokens(':root'), tokens(DARK)];
   if (light) layers.push(tokens(LIGHT));
   if (accent !== 'blue') {
-    layers.push(tokens(`:root[data-accent='${accent}']`));
+    layers.push(tokens(`:root[data-accent='${accent}'], :root[data-accent='${accent}'] .hive-ink`));
     if (light) layers.push(tokens(`:root[data-theme='light'][data-accent='${accent}']`));
-  }
-  if (hive) {
-    layers.push(tokens(':root[data-hive], .hive-ink'));
-    if (light) layers.push(tokens(":root[data-theme='light'][data-hive]"));
   }
   if (glass) {
     layers.push(tokens(':root[data-glass]'));
@@ -305,12 +299,12 @@ describe('the tokens (V29b, V119)', () => {
     });
   }
 
-  // V119 (decision 1256): the accent is the person's to pick, as in the Mac's settings; Hive's is red.
-  for (const look of [...ACCENTS.map((accent) => ({ accent })), { hive: true }]) {
-    const named = 'accent' in look ? look.accent : 'Hive';
-    it(`${named}: white words on it at 4.5:1, its own words 4.5:1, its marks 3:1, both themes`, () => {
+  // V119 (decision 1256): the accent is the person's to pick, as in the Mac's settings, in Hive mode
+  // too (decision 1294).
+  for (const accent of ACCENTS) {
+    it(`${accent}: white words on it at 4.5:1, its own words 4.5:1, its marks 3:1, both themes`, () => {
       const low = THEMES.flatMap(([name, light]) => {
-        const all = theme({ light, ...look });
+        const all = theme({ light, accent });
         const page = colour(all, 'var(--bg)');
         const grounds = ['--bg', '--side', '--toolbar', '--inspector', '--raised', '--menu'].map(
           (token) => [token, over(colour(all, `var(${token})`), page)] as [string, Rgba],
@@ -328,17 +322,14 @@ describe('the tokens (V29b, V119)', () => {
     });
   }
 
-  it('turn Hive on in its crimson, whatever the mode: white words at 4.5:1', () => {
-    const low = THEMES.flatMap(([, light]) => {
-      const all = theme({ light });
-      return under(
-        new Map([...all, ['--white', '#ffffff']]),
-        ['--white'],
-        ['--hive-primary', '--hive-primary-hover'].map((t) => [t, colour(all, `var(${t})`)]),
-        4.5,
-      );
-    });
-    expect(low).toEqual([]);
+  // Decision 1294 (supersedes 1266): Hive had a red of its own, on a page where red is an error.
+  it('gives Hive mode no colour of its own', () => {
+    const recoloured = rules.filter(
+      ({ selector, body }) =>
+        selector.includes('data-hive') && /--(accent|mark|primary|you|progress)/.test(body),
+    );
+    expect(recoloured.map(({ selector }) => selector)).toEqual([]);
+    expect(withoutNotes).not.toMatch(/--hive(-text|-primary[\w-]*)?\s*[:)]/);
   });
 });
 
@@ -372,9 +363,8 @@ describe('glass over any background in the band', () => {
     '--glass-page',
   ];
   for (const [name, light] of THEMES) {
-    for (const look of [...ACCENTS.map((accent) => ({ accent })), { hive: true }]) {
-      const named = 'accent' in look ? look.accent : 'Hive';
-      it(`${name}, ${named}: every word at 4.5:1 and every sign at 3:1`, () => {
+    for (const accent of ACCENTS) {
+      it(`${name}, ${accent}: every word at 4.5:1 and every sign at 3:1`, () => {
         const end = light ? BAND.light : BAND.dark;
         const pictures = [
           [end, end, end] as const,
@@ -382,7 +372,7 @@ describe('glass over any background in the band', () => {
         ].map((c): Rgba => [...c, 1]);
         const low = new Map<string, number>();
         for (const pane of PANES) {
-          const all = theme({ light, glass: true, pane: pane !== '--glass-page', ...look });
+          const all = theme({ light, glass: true, pane: pane !== '--glass-page', accent });
           for (const g of [0, 0.3, 1]) {
             const glass = colour(all, `var(${pane})`, g);
             for (const [layer, words, marks] of LAYERS) {
@@ -491,7 +481,7 @@ describe('colour is for state (V31, decision 214)', () => {
 
   // V119 (decision 1257): a state is a sign and its word, not a word on a wash of its colour.
   it('says no state on a tinted pill', () => {
-    const tone = '(?:ok|error|warning|run|you|info|hive-text|tone|badge)';
+    const tone = '(?:ok|error|warning|run|you|info|tone|badge)';
     const wash = new RegExp(`background(?:-color)?:[^;]*color-mix\\([^;]*var\\(--${tone}\\)`);
     const pills = rules
       .filter((rule) => wash.test(rule.body) && /border-radius:\s*9999px/.test(rule.body))

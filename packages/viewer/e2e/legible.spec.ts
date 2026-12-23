@@ -179,6 +179,10 @@ for (const theme of THEMES) {
     await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
     await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
     await expect(start).toBeHidden();
+    // What Symbiote says of the start, held open by the focus: it goes after 6 seconds, and one that went
+    // between its words' reading and the picture was read against the bare screen.
+    const close = page.getByRole('button', { name: 'Close the notice' });
+    await close.focus();
     const branch = 'feature/add-a-half-function';
     // What it did, one of it failed, a commit and its report: a thread with every kind of row.
     const tool = (event: string, id: string, input: object, rest: object = {}) =>
@@ -199,6 +203,10 @@ for (const theme of THEMES) {
     served.report(branch, '**Done**: `half()` in src/half.ts.\n\n- One test\n- No new packages');
     await expect(row).toContainText('Ready for review', POLL);
     const here = page.getByRole('region', { name: `Workspace ${branch}` });
+    await expect(here.locator('.inspector')).toContainText('half.ts', POLL);
+    await expectLegible(page, 'a notice', theme);
+    await close.click();
+    await expect(close).toHaveCount(0);
     await here.getByRole('tab', { name: 'Thread' }).click();
     await expect(here.locator('.spine-message').last()).toContainText('One test', POLL);
     await expectLegible(page, 'a workspace’s thread', theme);

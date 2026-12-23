@@ -245,9 +245,9 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   setCheck(['pnpm check', 'pnpm test']);
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
   const editor = page.getByRole('region', { name: 'Hive mode' });
-  // Off: what Hive does, and the crimson Turn On Hive Mode.
+  // Off: what Hive does, and the filled Turn On Hive Mode.
   await expect(editor.locator('.page-line')).toHaveText(/^Off for /);
-  await expect(editor.getByRole('button', { name: 'Turn on Hive mode' })).toHaveClass(/\bhive\b/);
+  await expect(editor.getByRole('button', { name: 'Turn on Hive mode' })).toHaveClass('button');
   const rows = (group: string) => editor.getByRole('group', { name: group });
   await expect(rows('Landing')).toContainText('Lands through');
   await expect(rows('Landing')).toContainText('The check');
@@ -285,7 +285,7 @@ test('Start in Hive mode: a new goal, the check Hive will run, how Hive runs it'
   await page.goto(`${symbiote.url}start`);
   const start = page.getByRole('region', { name: 'New Goal' });
   await expect(start.getByRole('heading', { level: 1 })).toHaveText('New Goal');
-  await expect(start.getByRole('button', { name: 'Start Goal' })).toHaveClass(/\bhive\b/);
+  await expect(start.getByRole('button', { name: 'Start Goal' })).toHaveClass('button');
   await expect(start.getByLabel('Plan first')).toHaveCount(0);
   const check = start.getByRole('note', { name: 'Hive’s check' });
   await expect(check).toHaveText(

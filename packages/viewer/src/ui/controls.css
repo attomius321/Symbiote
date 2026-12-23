@@ -332,8 +332,7 @@ input[type='checkbox'][role='switch']:checked::after {
 }
 
 /* Push buttons: `.button` is the one filled (the view's next step), in the accent; `.secondary` and
-   `.ghost` (backing out) stand on the control's own ground; `.danger` has red words, never a fill.
-   Turn on Hive is Hive's red in both modes (`.hive`, decision 814). */
+   `.ghost` (backing out) stand on the control's own ground; `.danger` has red words, never a fill. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -362,18 +361,10 @@ input[type='checkbox'][role='switch']:checked::after {
 }
 
 /* With nothing to do the filled one is grey, as on the toolbar (page.css): nothing staged, no name. */
-.button:not(.secondary, .ghost, .danger, .hive):disabled {
+.button:not(.secondary, .ghost, .danger):disabled {
   background: var(--control);
   box-shadow: var(--control-shadow);
   color: var(--text);
-}
-
-.button.hive {
-  background: var(--hive-primary);
-}
-
-.button.hive:hover:not(:disabled) {
-  background: var(--hive-primary-hover);
 }
 
 .button.secondary,
@@ -433,6 +424,37 @@ input[type='checkbox'][role='switch']:checked::after {
 
 .link:disabled {
   color: var(--muted);
+}
+
+/* The way back (BackButton.tsx): an arrow and where it goes, the same on a toolbar, over a page's own
+   list and on a pane's strip. Its words are cut last of all. */
+.back-button {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 3px;
+  min-width: 34px;
+  height: var(--height-control);
+  padding: 0 12px 0 7px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hover);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-small);
+  line-height: var(--leading);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.back-button:hover {
+  background: var(--fill-2);
+}
+
+.back-button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* A key: as a menu writes it, on a wash where it stands in a sentence. */

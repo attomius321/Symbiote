@@ -30,7 +30,8 @@ version. I really like it as it is." It replaced V61–V88's near-black cards an
 3. **Greys without a tint, one accent.** The accent is what the person acts with: the filled button,
    the focus, a link, what is on, and their turn. Not decoration. The person picks it (blue, purple,
    pink, red, orange, green, graphite), so never write a colour: use the token. Work in progress is
-   grey. Green, yellow and red are done, a warning, an error. In Hive mode the accent is red.
+   grey. Green, yellow and red are done, a warning, an error: red says nothing else.
+   Hive mode has no colour of its own (decision 1294).
 4. **A state is a sign and its word**: a blue dot waits for the person, a grey wheel is at work, a green
    check is done, a ring is not yet, a yellow triangle warns, a red circle is an error, a red octagon
    stopped (`StatusLabel`, the signs in `ui/icons.tsx`). Never a tinted pill, never a colour alone,
@@ -87,7 +88,10 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
   own names both: `container-name: page mine`.
 - **A page's commands are ⌘K's too**: `MoreActions` offers its lines by itself; a toolbar's own button is
   offered with `useCommands('page', [{ label, onSelect, findAs? }])` (`ui/commands.ts`).
-- **A way back is a link**: `back={{ label, href }}`; `{ label, onBack }` only where it has no address.
+- **A way back is a link and says where it goes** (decision 1292): `back={{ label: 'Back to Git', href }}`;
+  `{ label, onBack }` only where it has no address. `PageHead` draws it over the page's own list
+  (`PageSidebar`) while that shows, on the toolbar otherwise; on a pane's strip take `BackButton`.
+  Never an arrow alone.
 
 ## Constraints the style keeps
 
@@ -145,6 +149,9 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
   a pane that changes the one does not change the other. Declare both there.
 - **The states' colours on glass** are a step stronger than a page's, inside `.sidenav, .page-head,
   .inspector, .git-details, .over`. What stands on glass elsewhere joins that list in `ui/glass.css`.
+- **Under a toolbar that a page scrolls under there is no ground** (decision 1293): `ui/glass.css` starts
+  the `.pane`'s and the `.inspector`'s below it. Another part of `.panes` with a ground of its own there
+  makes the toolbar one grey over any picture (`e2e/look.spec.ts`).
 - **A focus ring** needs 4 px free round the control. In a scroller, a rounded box or a line cut with "…",
   draw it inside (`outline-offset: -3px`) or on the box that clips.
 - **Two flexible items that share a shrink** each lose a hundredth of a pixel, and a name ends in "…":

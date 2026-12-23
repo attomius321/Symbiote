@@ -17,6 +17,7 @@ import {
   inShell,
   routeOf,
   routeTitle,
+  wayOutOf,
   type Route,
 } from './pages.js';
 import { NucleusPage } from '../nucleus/NucleusPage.js';
@@ -52,6 +53,18 @@ function routeHere(): Route {
   const { route, moved } = routeOf(pathname, search);
   if (moved) window.history.replaceState(null, '', `${moved}${hash}`);
   return route;
+}
+
+const ORIGIN = window.location.origin;
+
+/** The addresses seen in this tab, the one shown last; none where the browser does not say. */
+function seenHere(): (string | null)[] {
+  const here = window.navigation?.currentEntry;
+  if (!here) return [];
+  return window.navigation
+    .entries()
+    .slice(0, here.index + 1)
+    .map((entry) => entry.url);
 }
 
 const sameRoute = (a: Route, b: Route) => hrefOf(a) === hrefOf(b);
@@ -121,14 +134,22 @@ export function Shell({ repo }: { repo?: string | undefined }) {
     (sha?: string) => navigate({ page: 'start', ...(sha ? { at: sha } : {}) }),
     [navigate],
   );
-  // Leaving the start page or Settings: back to the page of Symbiote's it was opened from, else the
-  // Overview, the page `/` opens (V91; Git before).
+  // Leaving the start page: back to the page of Symbiote's it was opened from, else the Overview, the
+  // page `/` opens (V91; Git before).
   const goBack = useCallback(() => {
     const here = window.navigation?.currentEntry;
     const before = here ? window.navigation?.entries()[here.index - 1] : undefined;
     if (before?.url && new URL(before.url).origin === window.location.origin) window.history.back();
     else navigate({ page: 'overview' }, { replace: true });
   }, [navigate]);
+  // Out of Settings, whatever was read in it: to the page before it, by its name.
+  const nucleus = useNucleusName();
+  const out = route.page === 'settings' ? wayOutOf('settings', seenHere(), ORIGIN, nucleus) : null;
+  const steps = out?.steps;
+  const leaveSettings = useCallback(() => {
+    if (steps) window.history.go(-steps);
+    else navigate({ page: 'overview' }, { replace: true });
+  }, [steps, navigate]);
 
   // Back and Forward: the route at the address.
   useEffect(() => {
@@ -241,7 +262,12 @@ export function Shell({ repo }: { repo?: string | undefined }) {
           {route.page === 'live' && <LiveRoute />}
           {route.page === 'workspace-history' && <WorkspaceHistory branch={route.branch} />}
           {route.page === 'settings' && (
-            <SettingsPage asked={route.prompt} visit={visit} onBack={goBack} />
+            <SettingsPage
+              asked={route.prompt}
+              visit={visit}
+              from={out?.label ?? 'Overview'}
+              onBack={leaveSettings}
+            />
           )}
           {route.page === 'workspace' && <WorkspaceView key={route.branch} branch={route.branch} />}
           {route.page === 'merge' && <MergeView key={route.branch} branch={route.branch} />}

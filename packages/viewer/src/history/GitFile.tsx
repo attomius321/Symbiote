@@ -7,7 +7,8 @@ import { GitDiff, type Staging } from './GitDiff.js';
 import { FileBlameView, FileHistory } from './FileLog.js';
 import { Lines } from '../workspaces/ChangesPanel.js';
 import { linesOf, splitPath, statusWords } from '../workspaces/changes.js';
-import { BackIcon, ChevronIcon, EditorIcon } from '../ui/icons.js';
+import { BackButton } from '../ui/BackButton.js';
+import { ChevronIcon, EditorIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 
 /** The Open in VS Code button's id: `o` clicks it, as on the Files page. */
@@ -71,15 +72,7 @@ export function GitFile({
   return (
     <section className="git-shown" aria-label={`Changes to ${file.path}`}>
       <header className="card-head git-shown-head">
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Back to the commits"
-          {...tip('Back to the commits', { keys: 'Esc' })}
-          onClick={onClose}
-        >
-          <BackIcon />
-        </button>
+        <BackButton back={{ label: 'Back to the commits', onBack: onClose, keys: 'Esc' }} />
         {/* Its folders, then its name (V119: as a review's file); the folders are cut when narrow. */}
         <h2 className="git-shown-path" {...tip(file.path, { code: true })}>
           {folder && (

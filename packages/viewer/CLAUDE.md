@@ -332,14 +332,15 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   `styles.css` say why). Class names are global: check a new one is not taken
   (`grep -rn '^\.name' src --include='*.css'`; the sidebar's review bar is `.progress`). Shared
   controls are in `src/ui/controls.css`.
-- The page frame (V72, V119; decisions 1254, 1255): `ui/PageHead.tsx` is every page's toolbar (the way
-  back, its title and the line under it, its middle, its views and commands, `end`) and `ui/page.css`
-  its rules, its panes' and what a narrow page says less of. There is no title bar, no status bar and
-  no card on a ground: `.page` > `PageHead` + `.panes` > `.pane`s, then `Inspector`. `.under` on the
-  page lets its one scroller go under the toolbar (`--under-bar`). A page that has not read its
-  content draws its frame and `Reading`, one that cannot read it `Unread`, and one that found nothing
-  `Nothing` (`ui/Nothing.tsx`; `e2e/unread.spec.ts`). `e2e/page-frame.spec.ts` measures every page: a
-  new one joins it. How to build with these parts: the `symbiote-style` skill.
+- The page frame (V72, V119; decisions 1254, 1255): `ui/PageHead.tsx` is every page's toolbar (the
+  way back, over the page's own list where that has the sidebar's place, decision 1292; its title
+  and the line under it, its middle, its views and commands, `end`) and `ui/page.css` its rules,
+  its panes' and what a narrow page says less of. There is no title bar, no status bar and no card
+  on a ground: `.page` > `PageHead` + `.panes` > `.pane`s, then `Inspector`. `.under` on the page
+  lets its one scroller go under the toolbar (`--under-bar`). A page that has not read its content
+  draws its frame and `Reading`, one that cannot read it `Unread`, and one that found nothing
+  `Nothing` (`ui/Nothing.tsx`; `e2e/unread.spec.ts`). `e2e/page-frame.spec.ts` measures every page:
+  a new one joins it. How to build with these parts: the `symbiote-style` skill.
 - **Glass** (V119, decision 1253; `ui/glass.css`) lies over the solid tokens under
   `:root[data-glass]`, set by `public/look.js` before the first paint with the background, the accent
   and the window's side for buttons (`appearance.ts` shows and keeps a change). The picture behind the

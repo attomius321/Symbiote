@@ -72,6 +72,7 @@ function Frame({
   const [ownHidden, setOwnHidden] = useState(false);
   const [navAsked, setNavAsked] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [top, setTop] = useState<HTMLElement | null>(null);
   const take = useCallback(() => {
     setTaken((n) => n + 1);
     setOwnHidden(false);
@@ -194,6 +195,7 @@ function Frame({
         }
       : {}),
     ...(middle ? { middle } : {}),
+    ...(own ? { list: { top, beside: showsOwn && !away } } : {}),
     trail: <WindowButtons side="right" />,
   };
   return (
@@ -216,6 +218,8 @@ function Frame({
         <aside className="sidenav page-sidebar" hidden={!showsOwn}>
           <div className="sidenav-top">
             <WindowButtons side="left" />
+            {/* The way out of the page, which its toolbar draws here (PageHead.tsx). */}
+            <div className="page-sidebar-back" ref={setTop} />
             <button
               type="button"
               className="icon-button sidenav-hide"

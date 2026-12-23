@@ -81,9 +81,10 @@ async function expectSame(inBrowser: Page, inApp: Page, selector: string): Promi
 const PAGE = '.shell-main, .shell-main *';
 /** Without its toolbar, whose words make room for the window's buttons with the sidebar away. */
 const PANES = `:is(${PAGE}):not(.page-head *)`;
-/** The sidebar, but for the project's name, which makes room for them with it there. */
+/** The sidebar, but for the project's name, or a page's way back in its place: they make room for
+    the window's buttons with it there. */
 const SIDEBAR =
-  '.sidenav, .sidenav *:not(.window-buttons, .window-buttons *, .sidenav-brand, .sidenav-brand *)';
+  '.sidenav, .sidenav *:not(.window-buttons, .window-buttons *, .sidenav-brand, .sidenav-brand *, .page-sidebar-back, .page-sidebar-back *)';
 
 const buttons = (page: Page) => page.getByRole('group', { name: 'Window', exact: true });
 /** Where the window's three are drawn: each a circle of 12 px, 20 px apart. */
@@ -189,6 +190,11 @@ test('every page of the shell: the browser’s page', async ({ browser }) => {
       }
       await expectSame(inBrowser, inApp, PAGE);
       await expectSame(inBrowser, inApp, SIDEBAR);
+      if (path !== 'settings') return;
+      // The way back over Settings' list: after the window's buttons, as the project's name is.
+      const back = (page: Page) => page.locator('.page-sidebar-back .back-button').boundingBox();
+      expect(await back(inBrowser)).toMatchObject({ x: 10, y: 12, height: 28 });
+      expect(await back(inApp)).toMatchObject({ x: 90, y: 12, height: 28 });
     });
   }
 });

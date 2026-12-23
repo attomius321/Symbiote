@@ -1,9 +1,9 @@
 # Tokens
 
 `packages/viewer/src/ui/base.css` declares every token with its **solid** value, dark then light, then the
-accents and Hive. `ui/glass.css` gives some of them other values under `:root[data-glass]`, dark then
+accents. `ui/glass.css` gives some of them other values under `:root[data-glass]`, dark then
 light. A rule names a role and is right in both. `test/tokens.test.ts` holds each pair of colours:
-words 4.5:1, signs 3:1, in both themes, all seven accents and Hive, in glass over the lightest and the
+words 4.5:1, signs 3:1, in both themes, all seven accents, in glass over the lightest and the
 darkest picture the band allows.
 
 | Role | Token | Notes |
@@ -23,7 +23,6 @@ darkest picture the band allows.
 | The filled button | `--primary`, `--primary-hover`, `--primary-text` | One a view |
 | States, as words | `--you`, `--run`, `--ok`, `--warning`, `--error`, `--info` | Beside a sign, always; `--error-on` for a destructive button's |
 | States, as fills of a sign | `--ok-fill`, `--warning-fill`, `--error-fill`, `--progress` | Through the signs |
-| Hive's own | `--hive`, `--hive-text`, `--hive-primary` | Its word and its settings, in both modes |
 | A change | `--added`, `--removed`, `--modified`, `--moved`, `--context`, and `-ground`, `-gutter`, `-word` | A diff's lines and counts |
 | Code | `--syntax-*` | |
 | Git's lines | `--lane-0` to `--lane-6` | |

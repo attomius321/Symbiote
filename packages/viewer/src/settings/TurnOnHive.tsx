@@ -9,7 +9,7 @@ import { getJson } from '../ui/http.js';
 import { HexagonIcon } from '../ui/icons.js';
 import { HiveQuestion } from './HiveQuestion.js';
 
-/** Turn on Hive: Hive's crimson button; `onError` hears why it could not, and the page says it. */
+/** Turn on Hive: its section's filled button; `onError` hears why it could not, and the page says it. */
 export function TurnOnHive({
   label,
   onError,
@@ -52,7 +52,7 @@ export function TurnOnHive({
 
   return (
     <>
-      <button type="button" className="button hive" disabled={busy} onClick={() => void ask()}>
+      <button type="button" className="button" disabled={busy} onClick={() => void ask()}>
         <HexagonIcon />
         {label}
       </button>

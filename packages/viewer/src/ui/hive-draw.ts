@@ -1,10 +1,10 @@
 // Hive mode's art drawn on a canvas (V82; decisions 665–666, 673): the machined Hive Mind, its
-// plates lit from the upper left and its chambers lit crimson from within;
+// plates lit from the upper left and its chambers lit from within in the person's accent;
 // the question's circuit board (the arrival's shutter went in V92, decision 874). The colours are
-// `hive.css`'s (`.hive-art`), read once.
+// `hive.css`'s (`.hive-art`) and the accent's, read once.
 import { pointAt, TAIL, type Path, type Mind, type QuestionScene, type Trace } from './hive-art.js';
 
-/** Hive's art colours, `#rrggbb`, from `hive.css`'s custom properties on the canvas. */
+/** Hive's art colours, `#rrggbb`: its metal from `hive.css`, its light from the accent. */
 export interface Palette {
   ink: string;
   glow: string;
@@ -20,31 +20,45 @@ export interface Palette {
   board: string;
 }
 
-const PROPERTIES: Record<keyof Palette, string> = {
+const PROPERTIES = {
   ink: '--art-ink',
-  glow: '--art-glow',
-  lamp: '--art-lamp',
-  lampHot: '--art-lamp-hot',
-  spec: '--art-spec',
-  heat: '--art-heat',
+  glow: '--primary',
+  lamp: '--mark-own',
   metalLit: '--art-metal-lit',
   metal: '--art-metal',
   metalDeep: '--art-metal-deep',
   bevel: '--art-bevel',
   glass: '--art-glass',
   board: '--art-board',
-};
+} satisfies Partial<Record<keyof Palette, string>>;
 
-/** The palette `hive.css` gives `element` (black for a colour it lacks: still drawn, never thrown). */
+/** `hex` with `share` of white in it (0–1): a light, hotter. */
+function hotter(hex: string, share: number): string {
+  const parts = [1, 3, 5].map((i) => {
+    const value = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(value + (255 - value) * share)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${parts.join('')}`;
+}
+
+/** The palette the styles give `element` (black for a colour it lacks: still drawn, never thrown). */
 export function readPalette(element: Element): Palette {
   const style = getComputedStyle(element);
   const read = (name: string) => {
     const value = style.getPropertyValue(name).trim();
     return /^#[0-9a-f]{6}$/i.test(value) ? value : '#000000';
   };
-  return Object.fromEntries(
+  const own = Object.fromEntries(
     Object.entries(PROPERTIES).map(([key, name]) => [key, read(name)]),
-  ) as unknown as Palette;
+  ) as Record<keyof typeof PROPERTIES, string>;
+  return {
+    ...own,
+    heat: hotter(own.lamp, 0.25),
+    lampHot: hotter(own.lamp, 0.45),
+    spec: hotter(own.lamp, 0.87),
+  };
 }
 
 const TAU = Math.PI * 2;
@@ -78,7 +92,7 @@ function span(ctx: CanvasRenderingContext2D, line: Path, a: number, b: number): 
   ctx.lineTo(x1, y1);
 }
 
-/** How Hive's machine takes the light: gunmetal, bevelled; crimson lamps; white-hot at the core. */
+/** How Hive's machine takes the light: gunmetal, bevelled; the accent's lamps; white-hot at the core. */
 export class Painter {
   private readonly palette: Palette;
   private readonly glow: string;
@@ -180,7 +194,7 @@ export class Painter {
 
   /**
    * The Hive Mind (decision 666): its aura, then each cell a gunmetal plate (lit from the upper
-   * left, its edges bevelled) round a chamber of dark glass lit crimson from within; the core's
+   * left, its edges bevelled) round a chamber of dark glass lit from within; the core's
    * chamber white-hot at its lens.
    */
   mind(ctx: CanvasRenderingContext2D, mind: Mind, t: number): void {

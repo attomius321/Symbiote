@@ -77,6 +77,17 @@
   margin-left: auto;
 }
 
+/* The way out of the page, over its list: its edge where the list's field and rows have theirs. */
+.page-sidebar-back {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sidenav-top > .page-sidebar-back:first-child {
+  margin-left: -10px;
+}
+
 .page-sidebar-place {
   display: flex;
   flex: 1;

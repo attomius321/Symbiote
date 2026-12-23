@@ -197,6 +197,27 @@
     inset 0 0 0 0.75px var(--lit-2);
 }
 
+/* Under the toolbar a page has no ground, so that the toolbar has the picture's colour there as on
+   every page (decision 1293): over a ground nearly solid it was one grey, whatever the picture. What
+   scrolls still passes under it. */
+:root[data-glass] .page.under > .panes > .pane {
+  background: linear-gradient(transparent var(--under-bar), var(--page) 0);
+}
+
+:root[data-glass] .page.under > .panes > .inspector {
+  background: linear-gradient(transparent var(--under-bar), var(--inspector) 0);
+}
+
+/* Open over the page it has a ground of its own, opaque: it starts under the toolbar. */
+:root[data-glass] .page.under > .panes > .inspector.floats {
+  top: var(--under-bar);
+  background: var(--inspector-ground);
+}
+
+:root[data-glass] .page.under > .panes > .inspector.floats > * {
+  --under-bar: 0px;
+}
+
 /* The toolbar over what scrolls under it, one of the two live blurs. On a layer of its own: blur
    inside a blurred element would see that element only, and it would hold every fixed child. */
 :root[data-glass] .under > .page-head {

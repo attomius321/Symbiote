@@ -551,3 +551,4 @@ merge commit.
 - 2026-12-23 [Fix: a browser test's late answer failed the test after it](journal/fix-late-route-answer.md)
 - 2026-12-23 [Fix: six unit tests that failed only on macOS](journal/fix-macos-unit-tests.md)
 - 2026-12-23 [Fix: a page opened right after a background was picked came with the one before](journal/fix-look-kept-on-leave.md)
+- 2026-12-23 [Fix: the way back, toolbars in the picture's colour, Hive without a colour of its own](journal/fix-settings-back.md)

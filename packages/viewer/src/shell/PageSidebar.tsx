@@ -15,8 +15,8 @@ export const SidebarPlaceContext = createContext<SidebarPlace | null>(null);
 
 /**
  * A page's own list in the sidebar's place (V119, decision 1254): Settings' sections, a review's
- * files. The pages and the workspaces come back when the page goes; its toolbar has Back. The frame
- * draws the top (the window's buttons, the button that hides it) and the place itself.
+ * files. The pages and the workspaces come back when the page goes. The frame draws the top (the
+ * window's buttons, the page's `back`, the button that hides it) and the place itself.
  */
 export function PageSidebar({
   label,

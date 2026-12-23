@@ -185,7 +185,7 @@ test('keeps drafts across prompts, asks before leaving with one, and refuses a s
   // way out since V119, and by a page's key.
   const asking = page.getByRole('alertdialog', { name: 'Leave Settings?' });
   for (const leave of [
-    () => editor(page).getByRole('button', { name: 'Back', exact: true }).click(),
+    () => page.getByRole('button', { name: /^Back to / }).click(),
     () => page.keyboard.press('g'),
   ]) {
     await leave();

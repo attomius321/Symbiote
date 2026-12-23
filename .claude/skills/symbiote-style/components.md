@@ -32,7 +32,7 @@ page's copy of it.
 | `.inspector-section` > `.section-head` | Its sections, a hairline between; the name, `.count` after it, `.end` at the right |
 | `.fact-list` (`dl`) | Facts: the name right-aligned in 92 px, the value beside it |
 | `Resizer` | The handle over a pane's hairline (`ui/Resizer.tsx`) |
-| `PageSidebar` | A page's own list in the sidebar's place: Settings' sections, a review's files (`shell/PageSidebar.tsx`); the page's toolbar has `back` |
+| `PageSidebar` | A page's own list in the sidebar's place: Settings' sections, a review's files (`shell/PageSidebar.tsx`); the page's `back` stands over it |
 
 ## A list one walks (`ui/lists.css`)
 
@@ -85,6 +85,7 @@ the table's own; cells `.cell-2` (a title over a branch), `.cell-line`, `.cell-t
 
 | What | Class |
 |---|---|
+| The way back: an arrow and where it goes | `BackButton` (`ui/BackButton.tsx`); a page gives `PageHead` its `back` |
 | The filled button; push buttons; back out; destructive | `.button`; `.button.secondary`; `.button.ghost`; `.button.danger` |
 | An icon button, 24 px in a row, 28 in the toolbar | `.icon-button` (`.plain` with no ground) |
 | A text field, a text area, what finds | `.field`; `FindField` |
