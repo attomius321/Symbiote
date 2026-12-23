@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { keepPageKey } from './page-key.js';
 import { showSide } from './review-page.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
@@ -213,6 +214,38 @@ test('the sidebar is glass over the picture, a page nearly solid; with no pictur
   const [solid, page_] = [await ground('.sidenav'), await ground('.pane')];
   expect([solid.alpha, page_.alpha]).toEqual([1, 1]);
   expect(solid.light).toBeGreaterThan(page_.light);
+});
+
+// The next page was sent before the pick was written: it came with the picture before.
+test('a background picked as the page is left is on the next page', async ({ page }) => {
+  symbiote = await serveWorkspaces();
+  await keepPageKey(page);
+  for (const [name, id] of [
+    ['Sea', 'sea'],
+    ['None', 'none'],
+    ['Forest', 'forest'],
+    ['Dunes', 'dunes'],
+    ['Aurora', 'aurora'],
+  ] as const) {
+    await page.goto(`${symbiote.url}settings?prompt=appearance`);
+    const pick = page.getByRole('button', { name, exact: true });
+    await expect(pick).toBeVisible();
+    await pick.evaluate((button: HTMLElement, to) => {
+      button.click();
+      window.location.assign(to);
+    }, `${symbiote.url}git`);
+    await page.waitForURL('**/git');
+    const shown = () =>
+      page.evaluate(
+        () =>
+          JSON.parse(document.documentElement.dataset.appearance ?? '{}') as { background: string },
+      );
+    expect.soft((await shown()).background, `the page after ${name}`).toBe(id);
+    const kept = await page.request.get(`${symbiote.url}api/appearance`);
+    expect
+      .soft(((await kept.json()) as { background: string }).background, `${name} kept`)
+      .toBe(id);
+  }
 });
 
 test("History in Symbiote's style: names in the text's font, HEAD a tint, menus and dialogs that float", async ({

@@ -127,7 +127,11 @@ export function appearanceIn(folder: string): AppearanceService {
   }
 
   return {
-    read: async () => lookOf(await kept()),
+    // After the changes asked for before it: the page loaded right after a pick shows the pick.
+    read: async () => {
+      await queue;
+      return lookOf(await kept());
+    },
     set: (change) =>
       queued(async () => {
         if (change.background === 'own' && lookOf(await kept()).own === undefined) {
