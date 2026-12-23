@@ -152,6 +152,36 @@ describe('playwrightConfig', () => {
 });
 
 describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
+  it('counts apart the tests whose browser is not installed', async () => {
+    const made = project(PAGE, { 'src/app.mjs': APP });
+    repo = made.repo;
+    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: tempDir() },
+      bwrap: bwrap ?? '',
+    });
+    await box.checkout(made.head);
+    installFrom(box.copy, ['@playwright/test']);
+    const at = { folder: '', config: 'playwright.config.ts' };
+    const tests = browserTests(box, at, { workers: 2, apart: true, breaks: [] });
+    // One asks the server alone, and needs none.
+    expect(await tests.base()).toEqual({ tests: 1, failed: [], lacking: 2 });
+  }, 60_000);
+
+  it('says what the app’s server said when it does not start', async () => {
+    const made = project(PAGE, { 'server.mjs': "throw new Error('no such port');\n" });
+    repo = made.repo;
+    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      env: process.env,
+      bwrap: bwrap ?? '',
+    });
+    await box.checkout(made.head);
+    installFrom(box.copy, ['@playwright/test']);
+    const at = { folder: '', config: 'playwright.config.ts' };
+    const run = await browserTests(box, at, { workers: 2, apart: true, breaks: [] }).base();
+    expect(run).toMatchObject({ tests: 0, failed: [] });
+    expect(run.why).toMatch(/webServer was not able to start[^]*Error: no such port/);
+  }, 60_000);
+
   it('runs them once, then each break under those that reach it, in the page and its server', async () => {
     const made = project(PAGE, { 'src/app.mjs': APP });
     repo = made.repo;

@@ -30,6 +30,13 @@ describe('readReport (V120)', () => {
               errors: [{ message: 'Test timeout of 30000ms exceeded.' }, { location: at(12) }],
             }),
             spec('stops', 20, 'unexpected', { errors: [{ message: 'The worker is gone.' }] }),
+            spec('sees', 30, 'unexpected', {
+              errors: [
+                {
+                  message: "Error: browserType.launch: Executable doesn't exist at /b/chrome\nRun…",
+                },
+              ],
+            }),
           ],
         },
       ],
@@ -40,6 +47,9 @@ describe('readReport (V120)', () => {
       ['opens', 'app/e2e/cart.spec.ts', 3, 'passed', undefined],
       ['closes', 'app/e2e/cart.spec.ts', 9, 'failed', 'app/e2e/cart.spec.ts:12'],
       ['stops', 'app/e2e/cart.spec.ts', 20, 'failed', undefined],
+      // No fault of the project's: its browser is not on this machine.
+      ['sees', 'app/e2e/cart.spec.ts', 30, 'skipped', undefined],
     ]);
+    expect(tests.filter((t) => t.lacking).map((t) => t.name)).toEqual(['sees']);
   });
 });

@@ -136,18 +136,29 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
 function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
   const runs = [
     { kind: 'unit', run: unit },
-    ...(browser && browser.why === undefined ? [{ kind: 'browser', run: browser }] : []),
+    ...(browser ? [{ kind: 'browser', run: browser }] : []),
   ].filter(({ run }) => run.tests > 0);
-  const silent: CheckFact[] =
-    browser?.why === undefined
+  const lacking = browser?.lacking ?? 0;
+  const untried: CheckFact[] = [
+    ...(lacking > 0
+      ? [{ ...LACKING, words: `${plural(lacking, 'browser test')} did not run` }]
+      : []),
+    ...(browser?.why === undefined
       ? []
-      : [{ tone: 'idle', words: 'Browser tests say nothing here', ...said(browser.why) }];
-  if (runs.length === 0) return [{ tone: 'idle', words: 'No test ran' }, ...silent];
+      : [
+          {
+            tone: 'idle' as const,
+            words: 'Lines not tried with browser tests',
+            ...said(browser.why),
+          },
+        ]),
+  ];
+  if (runs.length === 0) return [{ tone: 'idle', words: 'No test ran' }, ...untried];
   const passing = runs.filter(({ run }) => run.failed.length === 0);
   if (passing.length === runs.length) {
     const words = runs.map(({ kind, run }) => `${count(run.tests)} ${kind}`).join(' and ');
     const only = runs.length === 1 && runs[0]?.run.tests === 1;
-    return [{ tone: 'ok', words: `${words} ${only ? 'test passes' : 'tests pass'}` }, ...silent];
+    return [{ tone: 'ok', words: `${words} ${only ? 'test passes' : 'tests pass'}` }, ...untried];
   }
   return [
     ...runs.map(({ kind, run }): CheckFact => {
@@ -161,9 +172,14 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
             sites: failed.map(testSite('head')),
           };
     }),
-    ...silent,
+    ...untried,
   ];
 }
+
+const LACKING = {
+  tone: 'idle' as const,
+  ...{ note: 'Their browser is not installed', tip: 'To install it: npx playwright install' },
+};
 
 /** Whether the change's tests notice the change: each should fail on the code as it was. */
 function newTests(tests: ToCheckResult['tests']): CheckFact[] {

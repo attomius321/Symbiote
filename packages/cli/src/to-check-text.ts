@@ -69,7 +69,7 @@ function facts({ facts, tests }: ToCheckResult): string[] {
   const wrong = [
     ...failing('unit', unit),
     ...(browser ? failing('browser', browser) : []),
-    ...silent(browser),
+    ...untried(browser),
     ...(types && !types.ok
       ? [`The types do not fit (${types.command}):${under(types.output ?? '')}`]
       : []),
@@ -116,8 +116,14 @@ function failing(kind: string, { tests, failed }: TestRun): string[] {
   return [`${count} ${failed.length === 1 ? 'fails' : 'fail'}: ${names.join(', ')}`];
 }
 
-const silent = (browser: BrowserRun | undefined): string[] =>
-  browser?.why === undefined ? [] : [`The browser tests say nothing: ${indented(browser.why)}`];
+/** What the browser tests could not say. */
+function untried({ lacking = 0, why }: Partial<BrowserRun> = {}): string[] {
+  const absent = `their browser is not installed (npx playwright install)`;
+  return [
+    ...(lacking > 0 ? [`${plural(lacking, 'browser test')} did not run: ${absent}`] : []),
+    ...(why === undefined ? [] : [`Lines were not tried with the browser tests: ${indented(why)}`]),
+  ];
+}
 
 const indented = (text: string) => text.trimEnd().split('\n').join('\n    ');
 const under = (text: string) => (text.trim() ? `\n    ${indented(text)}` : '');

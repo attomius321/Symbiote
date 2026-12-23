@@ -16,13 +16,15 @@ export interface BrowserTest {
   state: 'passed' | 'failed' | 'skipped';
   /** Where it failed, as `<file>:<line>`: what it asked for there did not come. */
   at?: string;
+  /** It did not run: the browser it needs is not installed here. */
+  lacking?: true;
 }
 
 interface Result {
   parallelIndex: number;
   startTime: string;
   duration: number;
-  errors?: { location?: { file: string; line: number } }[];
+  errors?: { message?: string; location?: { file: string; line: number } }[];
 }
 
 interface Suite {
@@ -47,6 +49,9 @@ interface Report {
   errors?: { message?: string }[];
 }
 
+/** What Playwright says of a browser that is not on this machine. */
+const NOT_INSTALLED = /Executable doesn't exist at/;
+
 /** The tests of the report in `file`, their paths in `copy`; undefined when none was written. */
 export function readReport(
   file: string,
@@ -67,6 +72,7 @@ export function readReport(
         const last = results.at(-1);
         const place = last?.errors?.find((e) => e.location)?.location;
         const name = [...names, title].join(' › ');
+        const lacking = last?.errors?.some((e) => NOT_INSTALLED.test(e.message ?? '')) ?? false;
         tests.push({
           key: [file, line, column, name, projectName].join('\t'),
           name,
@@ -76,12 +82,13 @@ export function readReport(
           from: last ? Date.parse(last.startTime) : 0,
           ms: last?.duration ?? 0,
           state:
-            !last || status === 'skipped'
+            !last || status === 'skipped' || lacking
               ? 'skipped'
               : status === 'unexpected'
                 ? 'failed'
                 : 'passed',
-          ...(place ? { at: `${inCopy(place.file)}:${place.line}` } : {}),
+          ...(place && !lacking ? { at: `${inCopy(place.file)}:${place.line}` } : {}),
+          ...(lacking ? { lacking } : {}),
         });
       }
     for (const inner of suite.suites ?? [])

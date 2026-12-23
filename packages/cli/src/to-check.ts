@@ -198,7 +198,11 @@ async function inBox(
           },
         });
       }
-      if (run.why !== undefined) browser.why ??= run.why;
+      if (run.lacking) browser.lacking = (browser.lacking ?? 0) + run.lacking;
+      if (run.why === undefined) continue;
+      // Of several, which: the others may have been asked.
+      const which = played.length > 1 ? `${at.folder || at.config}: ` : '';
+      browser.why = [browser.why, which + run.why].filter(Boolean).join('\n');
     }
   }
 

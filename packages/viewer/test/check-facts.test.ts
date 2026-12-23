@@ -115,12 +115,22 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     });
     expect(facts.slice(0, 4).map((f) => `${f.tone}: ${f.words}`)).toEqual([
       'idle: No test ran',
-      'idle: Browser tests say nothing here',
+      'idle: Lines not tried with browser tests',
       'idle: No type check to run',
       'idle: No new test',
     ]);
     expect(facts[1]?.note).toBe('The app does not build:');
     expect(facts[1]?.tip).toBe('The app does not build:\nerror TS1');
+    // One suite of two ran: what it says is said, and why the other did not.
+    const some = checked({
+      facts: { browser: { tests: 40, failed: [], lacking: 2, why: 'app: Its server ends.' } },
+    });
+    expect(words(some)).toContain('ok: 3,871 unit and 40 browser tests pass');
+    expect(words(some).slice(0, 2)).toEqual([
+      'idle: 2 browser tests did not run',
+      'idle: Lines not tried with browser tests',
+    ]);
+    expect(checkFacts(some)[0]?.note).toBe('Their browser is not installed');
     // Only one kind there: the other is not spoken of.
     const { browser, ...unit } = checked().facts;
     expect(browser).toBeDefined();

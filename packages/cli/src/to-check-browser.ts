@@ -225,13 +225,20 @@ export function browserTests(
     signal?.throwIfAborted();
     const read = readReport(report, box.copy);
     const ran = read?.tests.filter((t) => t.state !== 'skipped') ?? [];
-    const said = output.trim().split('\n').slice(-20).join('\n');
+    const lines = output.trim().split('\n');
+    const said = lines.slice(-20).join('\n');
+    // Playwright says that the server did not start, and the server why.
+    const server = lines.filter((line) => line.startsWith('[WebServer]')).slice(-15);
     // Tests that were asked for and skipped themselves are no sign of an app that does not start.
-    const skipped = some !== 'all' && read?.errors.length === 0 && read.tests.length > 0;
+    const skipped =
+      read?.errors.length === 0 &&
+      (some === 'all' ? read.tests.some((t) => t.lacking) : read.tests.length > 0);
     const error =
       ran.length > 0 || skipped
         ? undefined
-        : ((read ? read.errors[0] : said) ?? 'None of them ran.');
+        : read
+          ? [read.errors[0] ?? 'None of them ran.', ...server].join('\n')
+          : said;
     return {
       tests: read?.tests ?? [],
       failed: ran.filter((t) => t.state === 'failed'),
@@ -271,13 +278,16 @@ export function browserTests(
       isBreaks = heard(alone, chance);
     }
     reached = reachedBy(tests, notesIn(notes));
+    const lacking = tests.filter((t) => t.lacking).length;
+    const count = tests.filter((t) => t.state !== 'skipped').length;
     return {
-      tests: tests.filter((t) => t.state !== 'skipped').length,
+      tests: count,
       failed: tests
         .filter((t) => t.state === 'failed')
         .map(({ name, path, line }) => ({ name, path, line })),
+      ...(lacking > 0 ? { lacking } : {}),
       // No page came by a server with the door in it: what none noted may be reached all the same.
-      ...(existsSync(join(notes, PAGES_NAME))
+      ...(existsSync(join(notes, PAGES_NAME)) || lacking > 0
         ? {}
         : { why: 'Symbiote cannot see which code their pages run.' }),
     };

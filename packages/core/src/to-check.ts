@@ -163,6 +163,8 @@ export interface TestRun {
  * them runs what is not known. */
 export interface BrowserRun extends TestRun {
   why?: string;
+  /** How many did not run: the browser they need is not installed. */
+  lacking?: number;
 }
 
 /** Code at a line, in a few words. */

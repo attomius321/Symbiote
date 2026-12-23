@@ -156,9 +156,7 @@ async function ownScripts(box: Box, repo: GitRepo, files: Files): Promise<void> 
     for (const name of ['postinstall', 'prepare']) {
       const script = scripts[name];
       if (typeof script !== 'string') continue;
-      const bins = [folder, ''].map((at) => join(box.copy, at, 'node_modules/.bin'));
-      const env = { PATH: [...bins, process.env.PATH ?? ''].join(':') };
-      await runCommand(box, script, { folder, env, timeoutMs: 120_000 });
+      await runCommand(box, script, { folder, timeoutMs: 120_000 });
     }
   }
 }

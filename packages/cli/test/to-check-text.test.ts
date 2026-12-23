@@ -119,7 +119,12 @@ Symbiote checked
         facts: {
           ...result().facts,
           unit: { tests: 12, failed: [test('breaks', 30)] },
-          browser: { tests: 0, failed: [], why: 'The project does not build:\nerror TS1' },
+          browser: {
+            tests: 0,
+            failed: [],
+            lacking: 3,
+            why: 'The project does not build:\nerror TS1',
+          },
           types: { command: 'pnpm typecheck', ok: false, output: 'src/a.ts(1,1): error' },
           removed: [test('gone', 40)],
           copies: [{ ...at('sum()', 1), of: { path: 'src/b.ts', line: 5, code: 'add()' } }],
@@ -143,7 +148,8 @@ Older tests expect something else now
 
 Symbiote checked
 - 1 of 12 unit tests fails: breaks (test/a.test.ts:30)
-- The browser tests say nothing: The project does not build:
+- 3 browser tests did not run: their browser is not installed (npx playwright install)
+- Lines were not tried with the browser tests: The project does not build:
     error TS1
 - The types do not fit (pnpm typecheck):
     src/a.ts(1,1): error

@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { git, gitInput, type GitRepo } from '@symbiote/core';
 import { localHost, onPath } from './editor.js';
@@ -183,6 +183,7 @@ export async function openBox(
         ...options,
         env: {
           ...boxEnv(env, { home, tmp: bwrap ? '/tmp' : own, gitconfig }),
+          PATH: withOwnCommands(copy, options.cwd, env.PATH),
           ...pnpmStays(copy),
           ...options.env,
         },
@@ -195,6 +196,17 @@ export async function openBox(
       for (const run of live) run.kill();
     },
   };
+}
+
+/** The path a package manager gives a script in `cwd`: its packages' own commands first, the nearest
+ * before the root's. A test's configuration names them alone (`vite preview`). */
+function withOwnCommands(copy: string, cwd: string, path = ''): string {
+  const inCopy = relative(copy, cwd);
+  const parts = inCopy === '' || inCopy.startsWith('..') ? [] : inCopy.split(sep);
+  const bins = [...parts.keys(), parts.length]
+    .reverse()
+    .map((n) => join(copy, ...parts.slice(0, n), 'node_modules/.bin'));
+  return [...bins, path].join(delimiter);
 }
 
 /** A partial clone leaves files at its remote until they are read, and the copy has no remote to ask:

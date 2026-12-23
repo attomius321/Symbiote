@@ -82,6 +82,21 @@ describe('the copy a change is broken in (V120)', () => {
     expect(inCopy(b.copy, 'remote')).toBe('');
   });
 
+  it('has its packages’ own commands at hand, as a script has: the nearest first', async () => {
+    const { box: b, second } = await box();
+    await b.checkout(second);
+    for (const at of ['', 'pkg/']) {
+      const bin = join(b.copy, `${at}node_modules/.bin`);
+      mkdirSync(bin, { recursive: true });
+      for (const name of at ? ['near'] : ['near', 'far'])
+        writeFileSync(join(bin, name), `#!/bin/sh\necho ${name} of ${at || 'root'}\n`, {
+          mode: 0o755,
+        });
+    }
+    const run = b.start('one', ['sh', '-c', 'near; far'], { cwd: join(b.copy, 'pkg') });
+    expect((await run.done).output).toBe('near of pkg/\nfar of root\n');
+  });
+
   it('is made anew when a run left it unusable', async () => {
     const { box: b, first, second } = await box();
     await b.checkout(second);
