@@ -14,14 +14,23 @@ function folder(config?: string): { root: string; text: () => string } {
 
 describe('the checks’ switches (V120d)', () => {
   it('are on unless the project says no', () => {
-    const on = { check: true, agentFirst: true };
+    const on = { check: true, agentFirst: true, skip: [] };
     expect(readReviewConfig(folder().root)).toEqual(on);
     expect(readReviewConfig(folder('{ "merge": { "push": true } }').root)).toEqual(on);
     expect(readReviewConfig(folder('not JSON').root)).toEqual(on);
     expect(readReviewConfig(folder('{ "review": { "check": false } }').root)).toEqual({
+      ...on,
       check: false,
-      agentFirst: true,
     });
+  });
+
+  it('leave out what the project says, as .symbioteignore’s patterns', () => {
+    const skip = (value: string) =>
+      readReviewConfig(folder(`{ "review": { "skip": ${value} } }`).root).skip;
+    expect(skip('["spikes/**", "scripts/"]')).toEqual(['spikes/**', 'scripts/']);
+    // Anything else says nothing.
+    expect(skip('"spikes"')).toEqual([]);
+    expect(skip('[1, "a", null]')).toEqual(['a']);
   });
 
   it('write an off, and take it out again', async () => {

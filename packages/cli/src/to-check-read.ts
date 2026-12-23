@@ -5,6 +5,7 @@ import {
   compareTests,
   git,
   gitInput,
+  ignoreMatcher,
   isTestFile,
   listChangedLines,
   loadIgnores,
@@ -14,8 +15,10 @@ import {
   type ChangedExpectation,
   type CheckFacts,
   type GitRepo,
+  type IgnoreMatcher,
   type TestPlace,
 } from '@symbiote/core';
+import { readReviewConfig } from './to-check-setting.js';
 import { vitestsIn } from './to-check-unit.js';
 
 /** The facts that are read, not run. */
@@ -44,6 +47,12 @@ const MANIFEST = /(^|\/)package\.json$/;
 /** A bundle someone committed: read, it would only take time. */
 const LARGE = 1_000_000;
 
+/** What a change's check leaves out: what the review does, and the project's `review.skip`. */
+function leftOut(root: string): IgnoreMatcher {
+  const [ignored, skipped] = [loadIgnores(root), ignoreMatcher(readReviewConfig(root).skip)];
+  return (path) => ignored(path) || skipped(path);
+}
+
 /** What `head` changes of `base`, both whole commits. */
 export async function readChange(repo: GitRepo, base: string, head: string): Promise<ChangeRead> {
   const [before, after, names, lines] = await Promise.all([
@@ -53,13 +62,16 @@ export async function readChange(repo: GitRepo, base: string, head: string): Pro
     listChangedLines(repo, base, head),
   ]);
   const { changed, gone, from } = parseNames(names);
-  const ignored = loadIgnores(repo.root);
+  const ignored = leftOut(repo.root);
   const wanted = (path: string) => (CODE.test(path) || MANIFEST.test(path)) && !ignored(path);
   const now = await texts(repo, after, [...after.keys()].filter(wanted));
+  // Every manifest, for a package is new only where none asked for it before.
+  const manifestsBefore = [...before.keys()].filter((path) => MANIFEST.test(path));
+  const changedBefore = [...gone, ...[...changed].map((path) => from.get(path) ?? path)];
   const was = await texts(
     repo,
     before,
-    [...gone, ...[...changed].map((path) => from.get(path) ?? path)].filter(wanted),
+    [...new Set([...changedBefore, ...manifestsBefore])].filter(wanted),
   );
 
   const isProduct = (path: string) => CODE.test(path) && !isTestFile(path);
@@ -104,8 +116,12 @@ export async function readChange(repo: GitRepo, base: string, head: string): Pro
       ...newReaches(list(product(was)), list(product(now, changed))),
       unread: byPath
         .filter(
-          ([path]) =>
-            !breakable(path) && !isTestFile(path) && !NOT_CODE.test(path) && !ignored(path),
+          ([path, at]) =>
+            at.length > 0 &&
+            !breakable(path) &&
+            !isTestFile(path) &&
+            !NOT_CODE.test(path) &&
+            !ignored(path),
         )
         .map(([path, at]) => ({ path, lines: at.length })),
     },
@@ -124,7 +140,7 @@ export async function whyNotChecked(
   const names = parseNames(
     await git(repo.root, ['diff', '--name-status', '-M', '-z', base, head, '--']),
   );
-  const ignored = loadIgnores(repo.root);
+  const ignored = leftOut(repo.root);
   const isCode = (path: string) => CODE.test(path) && !ignored(path);
   if (![...names.changed, ...names.gone].some(isCode)) return 'No code changed.';
   const files = await blobs(repo, head);

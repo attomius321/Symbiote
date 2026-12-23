@@ -6,9 +6,10 @@ import { readChange, whyNotChecked } from '../src/to-check-read.js';
 let repo: TestRepo;
 afterEach(() => repo.cleanup());
 
+const CORE = { name: '@x/core', main: './src/index.ts', dependencies: { 'is-odd': '^3.0.0' } };
 const BEFORE = {
   'package.json': JSON.stringify({ name: 'root', workspaces: ['packages/*'] }),
-  'packages/core/package.json': JSON.stringify({ name: '@x/core', main: './src/index.ts' }),
+  'packages/core/package.json': JSON.stringify(CORE),
   'packages/core/src/index.ts': `export const size = (list: string[]) => list.length;\n`,
   'src/old.ts': `export const a = (n: number) => n + 1;\n`,
   'src/moved.ts': `import { a } from './old';\nexport const b = (n: number) => a(n) * 2;\nexport const c = 'x';\n`,
@@ -57,7 +58,8 @@ export function clean(path: string) {
         'package.json': JSON.stringify({
           name: 'root',
           workspaces: ['packages/*'],
-          dependencies: { 'left-pad': '^1.0.0' },
+          // The project had one of the two, in a manifest this change leaves alone.
+          dependencies: { 'left-pad': '^1.0.0', 'is-odd': '^3.0.0' },
         }),
         'README.md': 'two\n',
         'pnpm-lock.yaml': 'a: 2\n',
@@ -95,10 +97,25 @@ export function clean(path: string) {
     expect(change.read('package.json')).toContain('left-pad');
   });
 
-  it('finds nothing to break where only words changed', async () => {
+  it('leaves out what the project says is not checked, and a file that only lost lines', async () => {
+    const change = await read({
+      'symbiote/config.json': JSON.stringify({ review: { skip: ['spikes/', 'src/tr*.ts'] } }),
+      'spikes/draw.ts': `import { rmSync } from 'node:fs';\nexport const x = () => rmSync('x');\n`,
+      'spikes/draw.css': '.a { color: red; }\n',
+      'src/try.ts': 'export const y = 1 + 1;\n',
+      'src/old.ts': `export const a = (n: number) => n + 2;\n`,
+      'src/look.css': '',
+    });
+    expect(change.broken.map((f) => f.path)).toEqual(['src/old.ts']);
+    expect(change.facts.reaches).toEqual([]);
+    expect(change.facts.unread).toEqual([{ path: 'symbiote/config.json', lines: 1 }]);
+  });
+
+  it('finds nothing to break where only words changed, and no new package', async () => {
     const change = await read({ 'README.md': 'two\n' });
     expect(change.broken).toEqual([]);
     expect(change.facts.unread).toEqual([]);
+    expect(change.facts.packages).toEqual([]);
   });
 });
 
@@ -125,5 +142,10 @@ describe('whyNotChecked (V120d)', () => {
     repo.cleanup();
     const plain = { ...tested, 'package.json': '{}' };
     expect(await why(plain, { 'src/a.ts': 'export const a = 2;\n' })).toMatch(/Vitest/);
+    repo.cleanup();
+    const skips = { 'symbiote/config.json': '{ "review": { "skip": ["spikes/**"] } }' };
+    expect(await why({ ...tested, ...skips }, { 'spikes/a.ts': 'export const a = 2;\n' })).toBe(
+      'No code changed.',
+    );
   });
 });

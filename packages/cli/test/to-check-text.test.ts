@@ -21,6 +21,7 @@ const result = (more: Partial<ToCheckResult> = {}): ToCheckResult => ({
   at: '2026-12-23T10:00:00.000Z',
   ms: 12_400,
   lines: { check: 1, held: 0, quiet: 0 },
+  expected: 'none',
   places: [],
   expectations: [],
   tests: [],
