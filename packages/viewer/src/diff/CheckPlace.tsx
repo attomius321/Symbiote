@@ -115,7 +115,7 @@ function PlaceCode({ place, reading }: { place: CheckPlace; reading: CodeReading
     return { rows: all.slice(0, MOST_ROWS), more: all.length > MOST_ROWS };
   }, [rows, place]);
   const file = files.find((f) => f.path === path) ?? { path, status: 'modified' as const };
-  const digits = Math.max(3, String(around[1]).length);
+  const digits = String(around[1]).length;
   const label = `${path}, ${from === to ? `line ${from}` : `lines ${from} to ${to}`}`;
   if (state.status === 'loading')
     return (
@@ -138,7 +138,7 @@ function PlaceCode({ place, reading }: { place: CheckPlace; reading: CodeReading
       className="code file-code check-rows"
       role="table"
       aria-label={label}
-      style={{ '--digits': digits } as CSSProperties}
+      {...(digits > 4 ? { style: { '--digits': digits } as CSSProperties } : {})}
     >
       {drawn.rows.map((fold) => {
         if (fold.kind === 'gap')
