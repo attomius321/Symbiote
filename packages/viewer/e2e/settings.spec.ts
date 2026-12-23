@@ -1211,3 +1211,71 @@ test('Workspace Agents: a save that fails says why, and the mode saved before st
   await expect(part(page, 'Permissions').getByRole('status')).toHaveText('the disk is full');
   await expect(modes.getByRole('radio', { name: 'Ask', exact: true })).toBeChecked();
 });
+
+test('before your review: what agents change is checked, and they add tests first, each a switch (V120)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  // This machine may have no sandbox (CI's): said in the next test.
+  await page.route('**/api/settings/to-check', async (route) => {
+    const response = await route.fetch();
+    const setting = (await response.json()) as { why?: string };
+    delete setting.why;
+    return route.fulfill({ response, json: setting });
+  });
+  await page.goto(`${symbiote.url}settings?prompt=checks`);
+  const before = editor(page).getByRole('region', { name: 'Before your review' });
+  const checked = before.getByRole('switch', { name: 'Check what agents change' });
+  const first = before.getByRole('switch', { name: 'Let the agent add tests first' });
+  // Both are on without a word in the config.
+  await expect(checked).toBeChecked();
+  await expect(first).toBeChecked();
+  await expect(before.getByRole('alert')).toHaveCount(0);
+  const review = section<Record<string, unknown>>('review');
+
+  await first.click();
+  await expect(first).not.toBeChecked();
+  await expect.poll(review).toEqual({ agentFirst: false });
+  // Nothing is checked: nothing goes to an agent.
+  await checked.click();
+  await expect(checked).not.toBeChecked();
+  await expect(first).toBeDisabled();
+  await expect.poll(review).toEqual({ check: false, agentFirst: false });
+
+  // The file changed under the commands: theirs are saved as before, not refused as stale.
+  await command(page, 1).fill('git diff --check');
+  await save(page).click();
+  await expect(editor(page).locator('.settings-actions').getByRole('status')).toHaveText(
+    'Saved. The next merge runs it.',
+  );
+  expect(review()).toEqual({ check: false, agentFirst: false });
+
+  // Kept; and on again is how it is without a word.
+  await page.reload();
+  await expect(checked).not.toBeChecked();
+  await checked.click();
+  await expect(first).toBeEnabled();
+  await first.click();
+  await expect(first).toBeChecked();
+  await expect.poll(review).toBeUndefined();
+});
+
+test('before your review: why nothing is checked on this machine, and a save that fails (V120)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const why = 'Broken code runs in a sandbox only: install bubblewrap (bwrap).';
+  await page.route('**/api/settings/to-check', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+      : route.fulfill({ json: { check: true, agentFirst: true, why } }),
+  );
+  await page.goto(`${symbiote.url}settings?prompt=checks`);
+  const before = editor(page).getByRole('region', { name: 'Before your review' });
+  await expect(before).toContainText(`Not on this machine. ${why}`);
+  // The project's word holds for everyone who has it: it can be set here too.
+  const checked = before.getByRole('switch', { name: 'Check what agents change' });
+  await checked.click();
+  await expect(before.getByRole('status')).toHaveText('the disk is full');
+  await expect(checked).toBeChecked();
+});
