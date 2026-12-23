@@ -14,6 +14,7 @@ function check(
 }
 const open = (tests = 3): BreakEnd => ({ state: 'open', tests });
 const unrun: BreakEnd = { state: 'unrun', tests: 0 };
+const refused: BreakEnd = { state: 'held', tests: 0, refused: true };
 
 const SAVE = `export function save(items: string[], max: number) {
   if (items.length === 0) return;
@@ -50,14 +51,52 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
   it('says nothing of a break inside a bigger one that went unnoticed too', () => {
     const { places } = check(SAVE, (b) => (b.kind === 'function' ? open(9) : open(2)));
     expect(places).toHaveLength(1);
+    // All of the function is to read; its first line is marked.
     expect(places[0]).toMatchObject({
       name: 'save',
       from: 1,
-      to: 1,
+      to: 7,
+      around: [1, 7],
+      lines: 5,
       gist: 'save()',
       tries: [{ code: 'save()', said: 'does nothing', tests: 9 }],
       marks: [{ line: 1, from: 0, to: 52 }],
+      function: true,
     });
+  });
+
+  it('counts all the code of a function no test runs, what the compiler refuses in it too', () => {
+    const inIt = (b: CodeBreak) => (b.kind === 'line' ? refused : unrun);
+    const { places, lines } = check(SAVE, inIt);
+    // Its two `}` alone have nothing to break.
+    expect(lines).toEqual({ check: 5, held: 0, quiet: 2 });
+    expect(places.map((p) => p.lines)).toEqual([5]);
+    // Where a test notices the function, what the compiler refuses is held.
+    const noticed = check(SAVE, (b) => (b.kind === 'line' ? refused : null));
+    expect(noticed.lines).toEqual({ check: 0, held: 4, quiet: 3 });
+  });
+
+  it('leaves out what a test holds in a function that could do nothing', () => {
+    const { places, lines } = check(SAVE, (b) =>
+      b.kind === 'function' ? open(9) : b.code === 'write(items)' ? refused : null,
+    );
+    expect(lines).toEqual({ check: 2, held: 3, quiet: 2 });
+    expect(places.map((p) => p.lines)).toEqual([2]);
+  });
+
+  it('has each line to check in one place', () => {
+    const steps = Array.from({ length: 30 }, (_, i) => `  step${i}(x);`);
+    const long = ['function long(x: number) {', ...steps, '}'].join('\n');
+    const { places, lines } = check(long, (b) =>
+      b.kind === 'function' ? open(9) : b.code === 'step20(x)' ? unrun : open(),
+    );
+    expect(lines).toEqual({ check: 31, held: 0, quiet: 1 });
+    expect(places.map((p) => [p.gist, p.from, p.to, p.lines])).toEqual([
+      ['long()', 1, 32, 30],
+      ['step20(x)', 22, 22, 1],
+    ]);
+    // However long, a function nobody notices is shown whole.
+    expect(places[0]?.around).toEqual([1, 32]);
   });
 
   it('keeps the smaller one that no test runs in a bigger one whose tests ran', () => {

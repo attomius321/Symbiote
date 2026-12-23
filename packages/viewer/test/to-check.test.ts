@@ -16,6 +16,7 @@ import {
   linesToCheck,
   marksOn,
   nextToCheck,
+  placeRows,
   rowsRound,
   sentMarks,
   stepItem,
@@ -133,6 +134,14 @@ describe('what To Check shows (V120, decision 1304)', () => {
     expect(heading(unrun, checked({ facts: { unit: { tests: 9, failed } } }))).toBe(
       'No test that passes runs the marked code.',
     );
+    const all = { from: 3, to: 9, function: true as const };
+    const nobody = [{ code: 'total()', said: 'does nothing', tests: 0 }];
+    expect(heading(place('a', { ...all, tries: nobody }), checked())).toBe(
+      'No test runs this function.',
+    );
+    expect(heading(place('a', all), checked())).toBe(
+      'Symbiote broke the marked code on purpose. No test failed.',
+    );
     expect(heading(place('a', { tries: [], file: true }), checked())).toBe(
       'No test runs this file.',
     );
@@ -145,12 +154,9 @@ describe('what To Check shows (V120, decision 1304)', () => {
     ]);
   });
 
-  it('counts the lines still to check, never more than there are', () => {
+  it('counts the lines still to check', () => {
     expect(linesToCheck(three, new Map())).toBe(5);
     expect(linesToCheck(three, answers({ 'place:b': 'test' }))).toBe(2);
-    // Two places on one line: it is one line.
-    const shared = { ...three, lines: { ...three.lines, check: 4 } };
-    expect(linesToCheck(shared, new Map())).toBe(4);
     const all = answers({ 'place:a': 'right', 'place:b': 'right', 'place:c': 'right' });
     expect(linesToCheck(three, all)).toBe(0);
   });
@@ -265,6 +271,22 @@ describe('a place’s code (V120)', () => {
     expect(rowsRound(rows, [3, 4]).map((r) => r.text)).toEqual(['c', 'd', 'e']);
     expect(rowsRound(rows, [1, 99]).map((r) => r.text)).toEqual(['a', 'b', 'B', 'c', 'd', 'e']);
     expect(rowsRound([], [1, 9])).toEqual([]);
+  });
+
+  it('is shown whole, but for what did not change in a long function or a whole file', () => {
+    const rows: DiffRow[] = Array.from({ length: 40 }, (_, i) => ({
+      type: i === 0 || i === 30 ? 'add' : 'same',
+      text: `line ${i + 1}`,
+      head: i + 1,
+    }));
+    const shown = (more: Parameters<typeof place>[1]) =>
+      placeRows(place('a', more), rows).map((f) => (f.kind === 'gap' ? 'gap' : f.row.head));
+    expect(shown({ around: [1, 27] })).toEqual(Array.from({ length: 27 }, (_, i) => i + 1));
+    const folded = [1, 2, 3, 4, 'gap', 28, 29, 30, 31, 32, 33, 34, 'gap'];
+    expect(shown({ around: [1, 40], function: true })).toEqual(folded);
+    expect(shown({ around: [1, 40], file: true })).toEqual(folded);
+    // A short file nobody tests is folded too: only its changes are to read.
+    expect(shown({ around: [1, 10], file: true })).toEqual([1, 2, 3, 4, 'gap']);
   });
 
   it('has the broken code marked, on Files too', () => {

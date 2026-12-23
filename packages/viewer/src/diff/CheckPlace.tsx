@@ -7,9 +7,9 @@ import { Loading } from '../ui/Loading.js';
 import type { Anchor } from './comments.js';
 import { LineNumber } from './DetailPanel.js';
 import { hangOf, type DiffRow } from './detail.js';
-import { foldRows, rowKey } from './file-diff.js';
+import { rowKey } from './file-diff.js';
 import { rowOpen, type OpenTarget } from './open.js';
-import { firstBroken, heading, itemPlace, marksOn, rowsRound } from './to-check.js';
+import { firstBroken, heading, itemPlace, marksOn, placeRows } from './to-check.js';
 import { useFileDiff } from './useFileDiff.js';
 
 /** The most rows of a file nobody tests: the whole of it is on Files. */
@@ -110,12 +110,10 @@ function PlaceCode({ place, reading }: { place: CheckPlace; reading: CodeReading
   const rows = state.status === 'ready' && state.diff.kind === 'rows' ? state.diff.rows : NO_ROWS;
   const tokens = useTokens(rows, path);
   const marks = useMemo(() => marksOn([place], path), [place, path]);
-  // A place shows all of its lines; a whole file, its changes.
   const drawn = useMemo(() => {
-    const near = rowsRound(rows, around);
-    const all = foldRows(near, new Set(), place.file ? undefined : near.length);
+    const all = placeRows(place, rows);
     return { rows: all.slice(0, MOST_ROWS), more: all.length > MOST_ROWS };
-  }, [rows, around, place.file]);
+  }, [rows, place]);
   const file = files.find((f) => f.path === path) ?? { path, status: 'modified' as const };
   const digits = Math.max(3, String(around[1]).length);
   const label = `${path}, ${from === to ? `line ${from}` : `lines ${from} to ${to}`}`;

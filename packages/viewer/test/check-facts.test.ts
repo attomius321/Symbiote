@@ -133,6 +133,19 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     expect(words(one)).toContain('ok: 3,871 unit tests pass');
   });
 
+  it('says how many type errors there are, where there is more than the one it shows', () => {
+    const words = (output: string) => {
+      const types = { command: 'tsc', ok: false, output };
+      const [first] = checkFacts(checked({ facts: { types } }));
+      return [first?.words, first?.note];
+    };
+    const one = 'src/a.ts(4,7): error TS2322: No.';
+    expect(words(`> tsc\n${one}\n  Because.`)).toEqual(['The types do not fit', one]);
+    const two = `${one}\nsrc/b.ts:9:1 - error TS2554: Expected 2 arguments, but got 1.\n\n9 f(1)`;
+    expect(words(two)).toEqual(['The types do not fit, 2 errors', one]);
+    expect(words('tsc: not found')).toEqual(['The types do not fit', 'tsc: not found']);
+  });
+
   it('speaks of one new test as one', () => {
     const one = [{ ...test('counts', 30), failsOnOld: true }];
     expect(words(checked({ tests: one }))).toContain('ok: New tests fail on the old code');

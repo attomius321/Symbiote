@@ -60,7 +60,7 @@ describe('toCheck (V120)', () => {
       {
         name: 'label',
         from: 8,
-        to: 8,
+        to: 11,
         gist: 'label()',
         tries: [{ code: 'label()', said: 'does nothing', tests: 0 }],
       },

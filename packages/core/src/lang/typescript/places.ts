@@ -11,6 +11,8 @@ export interface BreakEnd {
   state: 'held' | 'open' | 'unrun';
   /** The tests that ran on it. */
   tests: number;
+  /** The compiler noticed it: no test did. */
+  refused?: true;
 }
 
 export interface BrokenFile {
@@ -52,7 +54,10 @@ interface Left extends CodeBreak {
   open: boolean;
   tests: number;
   from: number;
+  /** Where its code ends; of a function its first line, which alone is marked. */
   to: number;
+  /** Where all of it ends. */
+  last: number;
 }
 
 /** The places left in a change's broken files, and what became of its changed lines. */
@@ -65,62 +70,77 @@ export function checkPlaces(
   for (const file of files) {
     const source = parseCode(file.path, file.text);
     const lineOf = (at: number) => source.getLineAndCharacterOfPosition(at).line + 1;
-    const span = (b: CodeBreak): [number, number] => {
-      const from = lineOf(b.at[0]);
-      return [from, b.kind === 'function' ? from : Math.max(from, lineOf(b.at[1]))];
-    };
     const left: Left[] = [];
-    const held: [number, number][] = [];
+    const held: (Lines & { b: CodeBreak; refused: boolean })[] = [];
     for (const b of file.breaks) {
       const end = ends.get(b.id);
-      const [from, to] = span(b);
+      const from = lineOf(b.at[0]);
+      const last = Math.max(from, lineOf(b.at[1]));
+      const to = b.kind === 'function' ? from : last;
       if (end && end.state !== 'held')
-        left.push({ ...b, open: end.state === 'open', tests: end.tests, from, to });
+        left.push({ ...b, open: end.state === 'open', tests: end.tests, from, to, last });
       // A function that does nothing is noticed for all it does: it says nothing of each line.
-      else if (end && b.kind !== 'function') held.push([from, to]);
+      else if (end && b.kind !== 'function')
+        held.push({ b, from, to, refused: end.refused === true });
     }
-    count(file.lines, left, held, lines);
+    // Nobody notices when such a function does nothing: what the compiler refuses in it is as open.
+    const unnoticed = left.filter((b) => b.kind === 'function');
+    const loose = held.filter((h) => h.refused && unnoticed.some((f) => holds(f, h.b)));
+    const toCheck = linesOf(file.lines, [...left, ...loose]);
+    const all = linesOf(file.lines, [...left, ...held]).size;
+    lines.check += toCheck.size;
+    lines.held += all - toCheck.size;
+    lines.quiet += file.lines.size - all;
     const groups = grouped(left);
     if (groups.length > FEW && ends.size > 0 && file.breaks.every((b) => unrun(ends.get(b.id)))) {
-      found.push({ place: wholeFile(file, within(file.lines, left)), rank: 0 });
+      found.push({ place: wholeFile(file, toCheck.size), rank: 0 });
       continue;
     }
-    for (const group of groups)
+    const shares = sharesOf(toCheck, groups);
+    groups.forEach((group, i) =>
       found.push({
-        place: placeOf(file, source, group),
+        place: placeOf(file, source, group, shares[i] ?? 0),
         rank: Math.min(...group.map((b) => RANK[b.kind])),
-      });
+      }),
+    );
   }
   return { places: inOrder(found), lines };
 }
 
 const unrun = (end: BreakEnd | undefined) => end?.state === 'unrun';
 
-/** Each changed line, counted: to check wins over held, held over quiet. */
-function count(
-  changed: ReadonlySet<number>,
-  left: readonly Left[],
-  held: readonly [number, number][],
-  into: CheckLines,
-): void {
-  const inside = (line: number, spans: readonly (readonly [number, number])[]) =>
-    spans.some(([from, to]) => line >= from && line <= to);
-  const open = left.map((b) => [b.from, b.to] as const);
-  for (const line of changed)
-    into[inside(line, open) ? 'check' : inside(line, held) ? 'held' : 'quiet']++;
+/** Whether one break's code is inside another's. */
+const holds = (outer: CodeBreak, inner: CodeBreak) =>
+  outer.at[0] <= inner.at[0] && outer.at[1] >= inner.at[1];
+
+interface Lines {
+  from: number;
+  to: number;
 }
 
-/** How many of the changed lines the breaks stand on. */
-const within = (changed: ReadonlySet<number>, breaks: readonly Left[]): number =>
-  [...changed].filter((line) => breaks.some((b) => line >= b.from && line <= b.to)).length;
+/** Those of the changed lines that some of the spans stand on. */
+const linesOf = (changed: ReadonlySet<number>, spans: readonly Lines[]): Set<number> =>
+  new Set([...changed].filter((line) => spans.some((s) => line >= s.from && line <= s.to)));
+
+/** How many of the lines to check each group stands for: a line is the smallest one's round it. */
+function sharesOf(toCheck: ReadonlySet<number>, groups: readonly Left[][]): number[] {
+  const shares = groups.map(() => 0);
+  const spans = groups
+    .flatMap((group, i) => group.map(({ from, last }) => ({ i, from, last })))
+    .sort((a, b) => a.last - a.from - (b.last - b.from));
+  for (const line of toCheck) {
+    const mine = spans.find((s) => line >= s.from && line <= s.last);
+    if (mine) shares[mine.i] = (shares[mine.i] ?? 0) + 1;
+  }
+  return shares;
+}
 
 /** The breaks left, without those inside a bigger one, in groups close to each other. */
 function grouped(left: readonly Left[]): Left[][] {
   const inside = (b: Left, o: Left) =>
     o !== b &&
     HOLDS.has(o.kind) &&
-    o.at[0] <= b.at[0] &&
-    o.at[1] >= b.at[1] &&
+    holds(o, b) &&
     o.at[1] - o.at[0] > b.at[1] - b.at[0] &&
     // Tests run the bigger one, and none this: that is news.
     (!o.open || b.open || o.kind === 'line');
@@ -136,10 +156,15 @@ function grouped(left: readonly Left[]): Left[][] {
   return groups;
 }
 
-function placeOf(file: BrokenFile, source: ts.SourceFile, breaks: readonly Left[]): CheckPlace {
+function placeOf(
+  file: BrokenFile,
+  source: ts.SourceFile,
+  breaks: readonly Left[],
+  lines: number,
+): CheckPlace {
   const [first] = breaks as readonly [Left];
   const from = Math.min(...breaks.map((b) => b.from));
-  const to = Math.max(...breaks.map((b) => b.to));
+  const to = Math.max(...breaks.map((b) => b.last));
   const around = shownRound(source, first.at, from, to);
   return {
     id: hash([file.path, first.name ?? '', ...breaks.map((b) => b.key)]),
@@ -148,11 +173,12 @@ function placeOf(file: BrokenFile, source: ts.SourceFile, breaks: readonly Left[
     from,
     to,
     around,
-    lines: within(file.lines, breaks),
+    lines,
     gist: [...new Set(breaks.map((b) => gistOf(b.code)))].join(', '),
     tries: breaks.map(({ code, said, tests }) => ({ code, said, tests })),
     marks: breaks.flatMap((b) => marksOf(source, b)),
     hash: textHash(source, around),
+    ...(breaks.some((b) => b.kind === 'function') ? { function: true as const } : {}),
   };
 }
 

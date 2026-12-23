@@ -77,7 +77,7 @@ export interface ToCheckResult {
 
 /** The changed lines of code. */
 export interface CheckLines {
-  /** Broken, and no test failed. */
+  /** Broken, and no test failed; and all the code of a function where nobody notices any of it. */
   check: number;
   /** Broken, and a test failed or the compiler refused it. */
   held: number;
@@ -92,12 +92,13 @@ export interface CheckPlace {
   path: string;
   /** The function, a method with its class; absent at a file's top level. */
   name?: string;
-  /** The lines broken, 1-based, in the head's file. */
+  /** The lines broken, 1-based, in the head's file; of a function all of it, its first line marked. */
   from: number;
   to: number;
   /** The lines worth showing round them. */
   around: [number, number];
-  /** How many changed lines it stands for: its share of `CheckLines.check`. */
+  /** How many changed lines it stands for: its share of `CheckLines.check`, which the places' add up
+   * to. */
   lines: number;
   /** Its code in a few words: a list's row. */
   gist: string;
@@ -105,6 +106,8 @@ export interface CheckPlace {
   marks: CheckMark[];
   /** The code round it, as a hash: an answer holds while it is the same. */
   hash: string;
+  /** A whole function: nobody notices when it does nothing. */
+  function?: true;
   /** A whole file that no test runs: `from` to `to` are its first and last changed line. */
   file?: true;
   /** Its agent was asked for a test here, and ended its turn since (decision 1308). */

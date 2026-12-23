@@ -82,7 +82,9 @@ export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
   }
   const vitests = vitestsIn(change.files, change.read);
   if (vitests.length === 0)
-    throw new NoCheck('Symbiote breaks code under Vitest’s tests, and this project has none.');
+    throw new NoCheck(
+      'Symbiote breaks code under Vitest’s tests, and this project has no Vitest of version 3 or later.',
+    );
   const box = await openBox(repo, request.folder, request);
   const { stop } = box;
   signal?.addEventListener('abort', stop, { once: true });
@@ -162,7 +164,7 @@ async function inBox(
   // What the compiler refuses cannot be written by a slip.
   const open = new Set(left());
   for (const id of refusedBreaks(copy, files, (id) => open.has(id)))
-    end(id, { state: 'held', tests: 0 });
+    end(id, { state: 'held', tests: 0, refused: true });
 
   const played = playwrightsIn(change.files, change.read);
   const browsers: { tests: BrowserTests; fresh: BrowserTest[] }[] = [];

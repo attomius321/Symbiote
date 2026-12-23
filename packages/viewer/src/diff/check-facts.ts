@@ -68,7 +68,7 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
       ? { tone: 'idle', words: 'No type check to run' }
       : types.ok
         ? { tone: 'ok', words: 'Types fit, at every caller', tip: types.command }
-        : { tone: 'error', words: 'The types do not fit', ...said(errorIn(types.output)) },
+        : { tone: 'error', ...typeErrors(types.output) },
     ...newTests(tests),
     ...(facts.removed.length + facts.off.length === 0
       ? [{ tone: 'ok' as const, words: 'No older test removed or switched off' }]
@@ -206,11 +206,15 @@ function said(text: string): Pick<CheckFact, 'note' | 'tip'> {
   return { ...(note ? { note } : {}), ...(whole !== note ? { tip: whole } : {}) };
 }
 
-/** A compiler's output from its first error on: before it is what the script printed. */
-function errorIn(output = ''): string {
+/** A type check's output from its first error on: before it is what the script printed. */
+function typeErrors(output = ''): Pick<CheckFact, 'words' | 'note' | 'tip'> {
   const lines = output.split('\n');
   const at = lines.findIndex((line) => /\berror\b/i.test(line));
-  return lines.slice(Math.max(0, at)).join('\n');
+  const errors = lines.filter((line) => /\berror TS\d+:/.test(line)).length;
+  return {
+    words: `The types do not fit${errors > 1 ? `, ${errors} errors` : ''}`,
+    ...said(lines.slice(Math.max(0, at)).join('\n')),
+  };
 }
 
 /** A check's steps, in their order. */
