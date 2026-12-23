@@ -1154,6 +1154,8 @@ test("a long name leaves the toolbar's middle its few words, whole", async ({ pa
       .evaluate((el) => el.scrollWidth - el.clientWidth);
     expect.soft(cut, `at ${width} px`).toBe(0);
   }
+  // The page still polls: an answer in flight as the test ends would be an error of the next one.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test("a done row's bin cleans it up from the sidebar: on hover or focus, without opening it (V55)", async ({
