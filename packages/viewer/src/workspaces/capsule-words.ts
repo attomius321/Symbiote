@@ -5,7 +5,7 @@ import type { AgentKind, MergeEntry, ThreadEntry, WorkspaceSummary } from '@symb
 import { plural } from '../ui/plural.js';
 import { liveWords } from './hive-live.js';
 import { mergeCapsule } from './merge-capsule.js';
-import { checkWords } from './workspace-next.js';
+import { checkWords, leftWords } from './workspace-next.js';
 import { rowWords } from './row-words.js';
 import { asksToDo } from './thread-items.js';
 import { hiveRowWords, type WorkspaceRow } from './workspace-groups.js';
@@ -335,7 +335,9 @@ function reviewCapsule({ workspace, next }: WorkspaceRow): CapsuleModel {
   const commits = plural(workspace.ahead, 'commit');
   const [said = next.text, then] = next.text.split(': ');
   if (next.text === 'Ready for review' || next.text === 'Review in progress') {
-    return { ...yours, word: next.text, detail: commits, title: `${next.text}, ${commits}` };
+    const left = next.text === 'Ready for review' ? leftWords(workspace.check) : undefined;
+    const detail = left?.toLowerCase() ?? commits;
+    return { ...yours, word: next.text, detail, title: `${next.text}, ${commits}` };
   }
   return {
     ...yours,

@@ -5,7 +5,14 @@ import { approveBranch, queueMerge } from './approve.js';
 import { squareCorners } from './corners.js';
 import { hiveMocks, manyRows, mockOverview, normalMocks } from './overview-data.js';
 import { unevenRows } from './rows.js';
-import { serveAgentBranch, serveLongHistory, serveWorkspaces, type Running } from './symbiote.js';
+import {
+  serveAgentBranch,
+  serveCheckedBranch,
+  serveLongHistory,
+  serveWorkspaces,
+  type Running,
+} from './symbiote.js';
+import { done, FILES } from './to-check-data.js';
 
 // One frame for every page (V72, decision 507; V119, decisions 1254, 1255): the whole main area; one
 // toolbar, 52 px, its title at one x; under it panes that meet at a hairline and end at the window's
@@ -329,6 +336,26 @@ test('a review, its files and its graph: the same frame, the way back before the
   await page.keyboard.press('Escape');
   await expect(page.getByRole('complementary', { name: 'This change' })).toBeVisible(POLL);
   expectFrame(await frame(page), "a review's facts", ['.canvas-pane', '.review-facts']);
+});
+
+test('To Check, its places, its tests and its end: the same frame', async ({ page }) => {
+  symbiote = await serveCheckedBranch(FILES, done());
+  const panes = ['.check-page', '.inspector'];
+  await expectPage(page, 'To Check', 'review/agent/', panes);
+  const item = (name: RegExp) =>
+    page.getByRole('navigation', { name: 'To Check' }).getByRole('button', { name }).click();
+  for (const [name, row] of [
+    ['its older tests', /^Older tests/],
+    ['its new tests', /^New tests/],
+  ] as const) {
+    await item(row);
+    expectFrame(await frame(page), name, panes);
+    expect.soft(await unevenRows(page), `${name}: each row on one line`).toEqual([]);
+  }
+  await item(/^total: sum/);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('y');
+  await expect(page.getByRole('heading', { name: 'Nothing Left to Check' })).toBeVisible();
+  expectFrame(await frame(page), 'its end', panes);
 });
 
 // A table's head stands over the rows that scroll under it, and its columns are theirs.

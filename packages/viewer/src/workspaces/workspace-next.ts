@@ -226,6 +226,14 @@ export const checkWords = (check: WorkspaceSummary['check']): { word: string; sa
     ? { word: 'Check queued', says: 'Symbiote checks the change once another check or merge ends' }
     : { word: 'Checking', says: 'Symbiote checks the change' };
 
+/** What a checked change leaves the person to look at: "5 to check"; none where nothing was checked. */
+export const leftWords = (check: WorkspaceSummary['check']): string | undefined =>
+  check?.state !== 'done' || check.left === undefined
+    ? undefined
+    : check.left > 0
+      ? `${check.left} to check`
+      : 'Nothing to check';
+
 /**
  * What a waiting agent asks (V48): its recorded ask in the thread's words, else what it said as it
  * began to wait (Codex on its app server); none when nothing was recorded, or for a plan (its first

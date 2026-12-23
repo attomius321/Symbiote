@@ -72,14 +72,21 @@ export function stepItem(items: readonly CheckItem[], at: string, by: 1 | -1): s
 /** What older tests expect has one answer: under a name that is no place's id. */
 const markKey = (key: string) => (key === 'older' ? `${PLACE_MARK}older` : key);
 
-/** The mark that says `answer` of an item, as it holds for this check. */
-function markOf(result: ToCheckResult, key: string, answer: CheckAnswer): string {
+/** The mark that says `answer` of an item, as it holds for this check; `asked`: a test asked for
+ * in a review that was sent. */
+function markOf(result: ToCheckResult, key: string, answer: CheckAnswer | 'asked'): string {
   if (answer !== 'right') return `${answer}:${result.head}`;
   const place = result.places.find(({ id }) => `${PLACE_MARK}${id}` === key);
-  return `right:${place?.hash ?? textHash(JSON.stringify(result.expectations.map((e) => [e.gone, e.parts])))}`;
+  return `right:${place?.hash ?? result.expected}`;
 }
 
-const ANSWERS: readonly CheckAnswer[] = ['right', 'test', 'said'];
+/** What an item's mark says of it now: an older version's answers say nothing. */
+function marked(result: ToCheckResult, marks: Marks, key: string): CheckAnswer | undefined {
+  const mark = marks[markKey(key)];
+  const answers = ['right', 'test', 'asked', 'said'] as const;
+  const answer = answers.find((one) => markOf(result, key, one) === mark);
+  return answer === 'asked' ? 'test' : answer;
+}
 
 /** Each item's answer: its mark's, else a comment's on it. */
 export function answersOf(
@@ -90,10 +97,8 @@ export function answersOf(
   const answers = new Map<string, CheckAnswer>();
   for (const item of checkItems(result)) {
     if (item.kind === 'new') continue;
-    const mark = marks[markKey(item.key)];
-    const marked = ANSWERS.find((answer) => markOf(result, item.key, answer) === mark);
     const said = commentsOn(item, result, drafts).length > 0 ? 'said' : undefined;
-    const answer = marked ?? said;
+    const answer = marked(result, marks, item.key) ?? said;
     if (answer) answers.set(item.key, answer);
   }
   return answers;
@@ -106,8 +111,7 @@ export function toggleAnswer(
   key: string,
   answer: CheckAnswer,
 ): Marks {
-  if (marks[markKey(key)] !== markOf(result, key, answer))
-    return withAnswers(result, marks, [key], answer);
+  if (marked(result, marks, key) !== answer) return withAnswers(result, marks, [key], answer);
   const next: Record<string, string> = { ...marks };
   delete next[markKey(key)];
   return next;
@@ -118,25 +122,38 @@ export const withAnswers = (
   result: ToCheckResult,
   marks: Marks,
   keys: readonly string[],
-  answer: CheckAnswer,
+  answer: CheckAnswer | 'asked',
 ): Marks => ({
   ...marks,
   ...Object.fromEntries(keys.map((key) => [markKey(key), markOf(result, key, answer)])),
 });
 
-/** The marks once the review is sent: its comments are drafts no more, what they are on stays
- * answered. */
-export function sentMarks(result: ToCheckResult, marks: Marks, drafts: readonly Draft[]): Marks {
-  const said = [...answersOf(result, marks, drafts)].filter(([, answer]) => answer === 'said');
-  const keys = said.map(([key]) => key);
-  return keys.length === 0 ? marks : withAnswers(result, marks, keys, 'said');
-}
+/** The places, by id, where the person asks for a test that no review sent yet. */
+export const testsToAsk = (result: ToCheckResult, marks: Marks): string[] =>
+  result.places
+    .map(({ id }) => id)
+    .filter((id) => {
+      const key = `${PLACE_MARK}${id}`;
+      return marks[key] === markOf(result, key, 'test');
+    });
 
-/** A short hash of a text (FNV-1a): only ever compared with one made the same way. */
-function textHash(text: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-  return (hash >>> 0).toString(16);
+/** The marks once the review is sent: its comments are drafts no more, what they are on stays
+ * answered; the tests it asked for, by their places, are not asked for again. */
+export function sentMarks(
+  result: ToCheckResult,
+  marks: Marks,
+  { drafts, tests }: { drafts: readonly Draft[]; tests: readonly string[] },
+): Marks {
+  const said = [...answersOf(result, marks, drafts)].filter(([, answer]) => answer === 'said');
+  if (said.length + tests.length === 0) return marks;
+  const spoken = withAnswers(
+    result,
+    marks,
+    said.map(([key]) => key),
+    'said',
+  );
+  const asked = tests.map((id) => `${PLACE_MARK}${id}`);
+  return withAnswers(result, spoken, asked, 'asked');
 }
 
 /* ---- the comments ---- */
@@ -163,7 +180,7 @@ export function commentAnchor(
 ): Anchor | null {
   const at: Pick<TestPlace, 'path' | 'line'> | undefined =
     item.kind === 'place'
-      ? { path: item.place.path, line: item.place.marks[0]?.line ?? item.place.from }
+      ? { path: item.place.path, line: firstBroken(item.place) }
       : item.kind === 'older'
         ? expectations[0]?.tests[0]
         : undefined;
@@ -175,6 +192,9 @@ export function commentAnchor(
 /* ---- a place, in words and in code ---- */
 
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+/** The first line Symbiote broke there. */
+export const firstBroken = ({ marks, from }: CheckPlace): number => marks[0]?.line ?? from;
 
 /** Its lines, for a list: "15", "12–15". */
 export const linesOf = ({ from, to }: CheckPlace): string =>

@@ -219,6 +219,16 @@ describe("the toolbar's middle in a workspace (V119)", () => {
     expect(
       capsule(summary({ ahead: 2, agent: { state: 'ready', kind: 'claude', id: 's1' } })),
     ).toMatchObject({ tone: 'you', word: 'Ready for review', detail: '2 commits' });
+    const checked = (left: number) =>
+      capsule(
+        summary({
+          ahead: 2,
+          agent: { state: 'ready', kind: 'claude', id: 's1' },
+          check: { state: 'done', left },
+        }),
+      );
+    expect(checked(5)).toMatchObject({ word: 'Ready for review', detail: '5 to check' });
+    expect(checked(0)).toMatchObject({ word: 'Ready for review', detail: 'nothing to check' });
     expect(capsule(summary({ agent: { state: 'ready', kind: 'claude', id: 's1' } }))).toMatchObject(
       { tone: 'you', word: 'Finished', detail: 'without commits' },
     );

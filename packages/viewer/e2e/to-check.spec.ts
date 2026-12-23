@@ -1,0 +1,276 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import type { Verdict } from '@symbiote/core';
+import { keepPageKey } from './page-key.js';
+import { finishPanel } from './review-page.js';
+import { serveCheckedBranch, type RunningChecked } from './symbiote.js';
+import { done, FILES, place, PLACES } from './to-check-data.js';
+
+// To Check (V120): the first page of a branch's review once Symbiote broke its change's code and
+// some of it went unnoticed.
+let symbiote: RunningChecked;
+const errors: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  symbiote = await serveCheckedBranch(FILES, done());
+  await keepPageKey(page);
+  errors.length = 0;
+  page.on('pageerror', (error) => errors.push(error.message));
+});
+
+test.afterEach(() => {
+  symbiote.stop();
+  expect(errors).toEqual([]);
+});
+
+const review = (view = '') => `${symbiote.url}review/agent/${view}`;
+const list = (page: Page) => page.getByRole('navigation', { name: 'To Check' });
+const pages = (page: Page) => page.getByRole('tablist', { name: 'Page' });
+const shown = (page: Page) => page.getByRole('region', { name: 'To check' });
+const counts = (page: Page) => page.locator('.check-counts');
+
+/** The review opened, its first place there: a key pressed sooner has nothing to answer. */
+async function open(page: Page) {
+  await page.goto(review());
+  await expect(shown(page).getByRole('heading', { level: 2 })).toHaveText('total');
+}
+
+test('opens on the code no test holds, one place at a time', async ({ page }) => {
+  await page.goto(review());
+  await expect(pages(page).getByRole('tab')).toHaveText(['To Check4', 'Files', 'Graph']);
+  await expect(pages(page).getByRole('tab', { selected: true })).toHaveText(/To Check/);
+  await expect(counts(page)).toContainText('3 lines to check');
+  await expect(counts(page)).toContainText('14 held by tests');
+  await expect(counts(page)).toContainText('21 words, types and looks');
+
+  // The list: file by file, a line a place, then the tests.
+  await expect(list(page).locator('.list-group')).toHaveText(['cart.ts', 'label.ts']);
+  await expect(list(page).getByRole('button')).toHaveText([
+    'sum > 10012',
+    'line.price * line.count11',
+    'count === 15',
+    'Older tests, changed1',
+    'New tests2',
+  ]);
+  const place = shown(page);
+  await expect(place.getByRole('heading', { level: 2 })).toHaveText('total');
+  await expect(place.locator('.check-place')).toContainText('cart.ts, line 12');
+  // Its code, what was broken marked in it.
+  await expect(place.locator('.check-rows .row')).toHaveCount(7);
+  await expect(place.locator('.check-rows mark')).toHaveText('sum > 100');
+  await expect(place).toContainText('Symbiote broke the marked code on purpose. No test failed.');
+  await expect(place.getByRole('row').filter({ hasText: 'with >= for >' })).toContainText('2');
+
+  // What Symbiote saw itself stands beside it: what is wrong first.
+  const checked = page.getByRole('complementary', { name: 'Symbiote checked' });
+  await expect(checked.locator('.check-facts > li').first()).toContainText(
+    '1 of 86 browser tests fails',
+  );
+  await expect(checked).toContainText('Types fit, at every caller');
+});
+
+test('takes an answer with one key and goes on to the next', async ({ page }) => {
+  await open(page);
+  const title = shown(page).getByRole('heading', { level: 2 });
+  await page.keyboard.press('y');
+  await expect(shown(page).locator('.check-place')).toContainText('line 11');
+  await expect(counts(page)).toContainText('2 lines to check');
+  await page.keyboard.press('t');
+  await expect(title).toHaveText('label');
+  await expect(shown(page)).toContainText('No test that passes runs the marked code.');
+
+  // A comment is written at the place, and goes on too: once the change is analyzed.
+  await expect(shown(page).getByRole('button', { name: 'Comment…' })).toBeEnabled();
+  await page.keyboard.press('c');
+  const comment = page.getByRole('textbox', { name: 'Comment' });
+  await expect(comment).toBeFocused();
+  await comment.fill('Use the plural rules.');
+  await page.keyboard.press('Control+Enter');
+  await expect(title).toHaveText('Older tests expect something else now');
+  await expect(shown(page).locator('ins')).toHaveText('80');
+  await expect(shown(page).locator('del')).toHaveText('70');
+  await shown(page).getByRole('button', { name: 'It’s Right' }).click();
+  await expect(page.getByRole('heading', { name: 'Nothing Left to Check' })).toBeVisible();
+  await expect(shown(page)).toContainText('2 right, 1 test asked for, 1 comment.');
+  await expect(counts(page)).toContainText('0 lines to check');
+  await expect(pages(page).getByRole('tab').first()).toHaveText('To Check');
+
+  // Its signs say so in the list, and all of it is there after a reload.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Nothing Left to Check' })).toBeVisible();
+  const row = (name: string) => list(page).getByRole('button', { name });
+  await expect(row('total: sum > 100, line 12, right')).toBeVisible();
+  await expect(row('total: line.price * line.count, line 11, a test asked for')).toBeVisible();
+  await expect(row('label: count === 1, line 5, your comment on it')).toBeVisible();
+
+  // The same key again takes an answer back, and stays.
+  await row('total: sum > 100, line 12, right').click();
+  await expect(shown(page).getByRole('button', { name: 'It’s Right' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('y');
+  await expect(row('total: sum > 100, line 12, to check')).toHaveAttribute('aria-current', 'step');
+  await expect(counts(page)).toContainText('1 line to check');
+});
+
+test('sends the tests asked for with the review, once', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('t');
+  await expect(shown(page).locator('.check-place')).toContainText('line 11');
+  const panel = await finishPanel(page);
+  await expect(panel.locator('.finish-drafted')).toHaveText('1 test asked for');
+  // An approval leaves it out, and says what was not looked at.
+  await panel.getByRole('radio', { name: 'Approve' }).check();
+  await expect(panel).toContainText('You asked for 1 test: Approve leaves it out.');
+  await expect(panel).toContainText('2 places are not looked at.');
+  await panel.getByRole('radio', { name: 'Request changes' }).check();
+  await panel.getByRole('button', { name: 'Request Changes' }).click();
+  await expect(panel).toContainText('Changes requested');
+
+  const file = join(symbiote.repo, 'symbiote/reviews/agent/reviewer@example.com.json');
+  const { verdicts } = JSON.parse(readFileSync(file, 'utf8')) as { verdicts: Verdict[] };
+  expect(verdicts.at(-1)?.tests).toEqual([
+    {
+      id: 'discount',
+      path: 'src/cart.ts',
+      line: 12,
+      name: 'total',
+      breaks: ['`sum > 100` with >= for >', '`&& sum > 100` left out'],
+    },
+  ]);
+  // It stays answered, and the next review does not ask for it again.
+  await page.keyboard.press('Escape');
+  await expect(list(page).getByRole('button').first()).toHaveAccessibleName(/a test asked for/);
+  await page.reload();
+  await expect((await finishPanel(page)).locator('.finish-drafted')).toHaveText('No comments yet');
+});
+
+test('asks for every test at one press', async ({ page }) => {
+  await page.goto(review());
+  await shown(page).getByRole('button', { name: 'Ask for All Tests' }).click();
+  const panel = page.getByRole('dialog', { name: 'Finish the review' });
+  await expect(panel.locator('.finish-drafted')).toHaveText('3 tests asked for');
+  await expect(panel.getByRole('radio', { name: 'Request changes' })).toBeChecked();
+  await expect(panel).toContainText('The agent adds each test you ask for, in new commits.');
+  await expect(shown(page).getByRole('button', { name: 'Ask for All Tests' })).toHaveCount(0);
+});
+
+test('goes to a place in Files and back, by keys and by the address', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('j');
+  await page.keyboard.press('j');
+  await expect(shown(page).getByRole('heading', { level: 2 })).toHaveText('label');
+  await shown(page).getByRole('button', { name: 'Show in Files' }).click();
+  await expect(pages(page).getByRole('tab', { selected: true })).toHaveText('Files');
+  expect(new URL(page.url()).searchParams.get('view')).toBe('files');
+  const file = page.locator('.file-code');
+  await expect(file.locator('mark')).toHaveText('count === 1');
+  await page.keyboard.press('1');
+  await expect(shown(page).getByRole('heading', { level: 2 })).toHaveText('label');
+  await page.keyboard.press('3');
+  await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
+  await expect(page.locator('.panel-title')).toHaveText('label');
+  await page.keyboard.press('2');
+  await expect(file).toBeVisible();
+  // The page named in the address opens, whatever the check says.
+  await page.goto(review('?view=files'));
+  await expect(pages(page).getByRole('tab', { selected: true })).toHaveText('Files');
+});
+
+test('keeps its toolbar whole in a narrow window', async ({ page }) => {
+  await open(page);
+  // The last command's distance from the window's right edge.
+  const last = () =>
+    page.locator('.page-head').evaluate((head) => {
+      const shown = [...head.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+      return Math.round(innerWidth - Math.max(...shown.map((box) => box.right)));
+    });
+  for (const width of [1440, 1100, 940, 880, 861, 830, 800, 770, 745, 720]) {
+    await page.setViewportSize({ width, height: 760 });
+    await expect.poll(last, `at ${width}`).toBe(12);
+  }
+});
+
+test('names files, not places, where they are many, and offers the agent first', async ({
+  page,
+}) => {
+  const many = Array.from({ length: 16 }, (_, i) =>
+    place(`p${i}`, { path: i < 12 ? 'src/cart.ts' : 'src/label.ts' }),
+  );
+  symbiote.keep(
+    done({ places: many, lines: { check: 16, held: 1, quiet: 1 } })(symbiote.base, symbiote.head),
+  );
+  await page.goto(review());
+  await expect(shown(page)).toContainText('16 places are a lot to read.');
+  await expect(list(page).getByRole('button')).toHaveText([
+    'cart.ts12',
+    'label.ts4',
+    'Older tests, changed1',
+    'New tests2',
+  ]);
+  await expect(shown(page).locator('.check-place')).toContainText('line 12, 1 of 12');
+  await page.keyboard.press('y');
+  await expect(list(page).getByRole('button').first()).toHaveText('cart.ts11');
+});
+
+test('says where nothing is left to look at', async ({ page }) => {
+  symbiote.keep(
+    done({ places: [], expectations: [], lines: { check: 0, held: 17, quiet: 21 } })(
+      symbiote.base,
+      symbiote.head,
+    ),
+  );
+  await page.goto(review());
+  await expect(page.getByRole('heading', { name: 'Nothing to Check' })).toBeVisible();
+  await expect(shown(page)).toContainText('A test fails for everything Symbiote broke');
+  await shown(page).getByRole('button', { name: 'Read the New Tests' }).click();
+  await expect(shown(page)).toContainText('1 of 2 do.');
+  await expect(shown(page).locator('.check-promises li').nth(1)).toContainText(
+    'Passes on the old code too',
+  );
+});
+
+test('shows a check that goes on, one that failed, and starts one', async ({ page }) => {
+  const now = new Date(Date.now() - 65_000).toISOString();
+  let answer: object = { state: 'idle' };
+  const count = { done: 24, of: 58 };
+  const next = [
+    { state: 'running', step: 'breaks', count, since: now },
+    done()(symbiote.base, symbiote.head),
+  ];
+  const pressed: unknown[] = [];
+  await page.route('**/api/capabilities', async (route) => {
+    const response = await route.fetch();
+    const answered = (await response.json()) as object;
+    await route.fulfill({ response, json: { ...answered, toCheck: 'idle' } });
+  });
+  await page.route('**/review/agent/api/check', async (route) => {
+    if (route.request().method() === 'POST') {
+      pressed.push(route.request().postDataJSON());
+      answer = next.shift() ?? answer;
+    }
+    await route.fulfill({ json: answer });
+  });
+  await page.goto(review());
+  // Nothing was checked: the review opens on its files, To Check a press away.
+  await expect(pages(page).getByRole('tab', { selected: true })).toHaveText('Files');
+  await page.keyboard.press('1');
+  await page.getByRole('button', { name: 'Check This Change' }).click();
+  expect(pressed).toEqual([{ action: 'start' }]);
+  const checking = page.getByRole('region', { name: 'Checking the change' });
+  await expect(checking).toContainText(
+    'Step 4 of 7: breaking its code under the unit tests, 24 of 58.',
+  );
+  await expect(checking.locator('.opening-clock')).toHaveText(/^1:0\d$/);
+  await expect(pages(page).getByRole('tab').first().locator('.spin')).toBeVisible();
+  // The review's own list stays beside it, and leads to the files.
+  await expect(page.getByRole('navigation', { name: 'Review' })).toBeVisible();
+
+  answer = { state: 'failed', why: 'The project does not build.' };
+  await expect(page.getByText('The project does not build.')).toBeVisible();
+  // Done, the page shows it: it was the one asked for.
+  await page.getByRole('button', { name: 'Try Again' }).click();
+  await expect(shown(page).getByRole('heading', { level: 2 })).toHaveText(PLACES[0]?.name ?? '');
+});

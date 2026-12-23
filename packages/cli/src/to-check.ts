@@ -1,6 +1,7 @@
 // `symbiote to-check` (V120): a change broken on purpose, one small slip at a time, in a copy of the
 // project, and what none of its tests noticed: the code worth a person's eyes. Everything it says it
 // saw itself.
+import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
@@ -71,6 +72,7 @@ export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
     ms: Date.now() - started,
     ...found,
     expectations: change.expectations,
+    expected: hashOf(change.expectations.map(({ gone, parts }) => [gone, parts])),
     facts: { ...ran, ...change.facts },
   });
   // Words, looks and configuration: nothing to break, and no test the change is about.
@@ -261,3 +263,6 @@ function room(gigabytes: number, most: number): number {
   const cores = Math.floor(availableParallelism() / 3);
   return Math.max(1, Math.min(most, cores, Math.floor(free / gigabytes)));
 }
+
+const hashOf = (value: unknown) =>
+  createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 12);

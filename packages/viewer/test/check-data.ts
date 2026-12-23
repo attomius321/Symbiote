@@ -35,6 +35,7 @@ export function checked({
     lines: { check: places.reduce((n, p) => n + p.lines, 0), held: 16, quiet: 40 },
     places,
     expectations: [],
+    expected: 'none',
     tests: [],
     ...more,
     facts: {

@@ -52,15 +52,16 @@ export function useReview(graph: Graph | undefined, store: Store | undefined) {
   // reads viewed through its symbols only.
   const known = useMemo(() => (files.length > 0 || !graph ? files : graph.files), [files, graph]);
   const marks = useMemo(() => (graph ? derivedMarks(graph, known, own) : own), [graph, known, own]);
+  // Read before the graph is there where the store is (V120): To Check's answers need no graph.
+  const [marksRead, setMarksRead] = useState(false);
   useEffect(() => {
-    if (!graph || !store) return;
+    if (!store) return;
     let live = true;
     // None until the saved ones arrive: what is marked meanwhile is kept with them.
     const none: Marks = {};
     setOwn(none);
-    setDraft({ drafts: [], body: '' });
-    setVerdict('comment');
-    void Promise.all([store.load('review'), store.load('drafts')]).then(([marks, drafts]) => {
+    setMarksRead(false);
+    void store.load('review').then((marks) => {
       if (!live) return;
       const savedMarks = asMarks(marks);
       setOwn((current) => {
@@ -70,20 +71,43 @@ export function useReview(graph: Graph | undefined, store: Store | undefined) {
         if (next !== savedMarks) store.save('review', next);
         return next;
       });
-      // Under `symbiote pr`, drafts may come from an earlier push of the change.
-      const saved = asReviewDraft(drafts);
-      const loaded = { ...saved, drafts: refreshDrafts(graph, saved.drafts) };
-      setDraft((current) => {
-        const next = withEarlyEdits(loaded, current);
-        // Typed before it arrived: saved again with both (the person's save had only theirs).
-        if (next !== loaded) store.save('drafts', next);
-        return next;
-      });
+      setMarksRead(true);
     });
     return () => {
       live = false;
     };
-  }, [graph, store]);
+  }, [store]);
+  // The saved draft, until the graph is there to look its lines up in.
+  const [saved, setSaved] = useState<ReviewDraft>();
+  const [draftsRead, setDraftsRead] = useState(false);
+  useEffect(() => {
+    if (!store) return;
+    let live = true;
+    setDraft({ drafts: [], body: '' });
+    setSaved(undefined);
+    setDraftsRead(false);
+    setVerdict('comment');
+    void store.load('drafts').then((drafts) => {
+      if (!live) return;
+      setSaved(asReviewDraft(drafts));
+      setDraftsRead(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [store]);
+  useEffect(() => {
+    if (!graph || !store || !saved) return;
+    // Under `symbiote pr`, drafts may come from an earlier push of the change.
+    const loaded = { ...saved, drafts: refreshDrafts(graph, saved.drafts) };
+    setSaved(undefined);
+    setDraft((current) => {
+      const next = withEarlyEdits(loaded, current);
+      // Typed before it arrived: saved again with both (the person's save had only theirs).
+      if (next !== loaded) store.save('drafts', next);
+      return next;
+    });
+  }, [graph, store, saved]);
 
   /** `delay`: typing a summary saves once it pauses. */
   const updateDraft = useCallback(
@@ -130,6 +154,18 @@ export function useReview(graph: Graph | undefined, store: Store | undefined) {
     [graph, store, known],
   );
 
+  /** To Check's answers (V120, decision 1305): marks of the review too. */
+  const updateMarks = useCallback(
+    (change: (current: Marks) => Marks) => {
+      setOwn((current) => {
+        const next = change(current);
+        if (next !== current) store?.save('review', next);
+        return next;
+      });
+    },
+    [store],
+  );
+
   const addDraft = useCallback(
     (symbol: string, anchor: Anchor | null, body: string) => {
       const node = graph?.nodes.find((n) => n.id === symbol);
@@ -161,6 +197,9 @@ export function useReview(graph: Graph | undefined, store: Store | undefined) {
   );
   return {
     marks,
+    updateMarks,
+    /** What To Check's answers are read from, as soon as the store is there (V120). */
+    given: { read: marksRead && draftsRead, drafts: saved?.drafts ?? draft.drafts },
     draft,
     updateDraft,
     verdict,

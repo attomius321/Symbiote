@@ -265,6 +265,7 @@ export function workspaceSummary(
     if (workspace.agent?.effort) agent = { ...agent, effort: workspace.agent.effort };
     if (workspace.agent?.model) agent = { ...agent, model: workspace.agent.model };
     if (runsOn) agent = { ...agent, runsOn };
+    const reviewed = () => readReview(reviewPath(where.dir, workspace.branch, where.reviewer));
     // Its change checked before the person is called (V120): begun by the read that finds it done.
     const checked =
       toCheck && tip && ahead > 0 && !workspace.hive
@@ -273,7 +274,8 @@ export function workspaceSummary(
             pair: { base, head: tip },
             done: agent.state === 'ready',
             ...(acted ? { at: acted } : {}),
-            judged: async () => merged || (await judgedAt(where, workspace.branch)) === tip,
+            judged: async () => merged || (await reviewed())?.verdicts.at(-1)?.head === tip,
+            marks: async () => (await reviewed())?.marks ?? {},
           })
         : null;
     if (checked?.holds && agent.state === 'ready') agent = { ...agent, state: 'checking' };
@@ -307,12 +309,6 @@ export function workspaceSummary(
       ...(workspace.hive ? await hiveOf(where, workspace.branch) : {}),
       ...(checked ? { check: checked.check } : {}),
     };
-  }
-
-  /** The commit its review's last verdict is on. */
-  async function judgedAt(where: ReviewPlace, branch: string): Promise<string | undefined> {
-    const review = await readReview(reviewPath(where.dir, branch, where.reviewer));
-    return review?.verdicts.at(-1)?.head;
   }
 
   /** Where Hive is with a workspace it drives (HV2), as its card reads it; none without a record. */

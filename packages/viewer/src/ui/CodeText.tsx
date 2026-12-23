@@ -1,7 +1,7 @@
 // A diff's code in its colours (V93, decision 889): each row's text as `syntax.ts` tokenizes it,
 // the rows of one file read in order, so a block comment carries to the next row.
-import { useMemo } from 'react';
-import { languageOf, tokenizeLines, type Token } from './syntax.js';
+import { useMemo, type ReactNode } from 'react';
+import { languageOf, markedRuns, tokenizeLines, type Token } from './syntax.js';
 
 /** Each row's tokens, by the row, for the rows of `path`; none for a language not read. */
 export function useTokens<Row extends { text: string }>(
@@ -19,19 +19,35 @@ export function useTokens<Row extends { text: string }>(
   }, [rows, path]);
 }
 
-/** A row's text: its tokens as spans of their kind, else the text alone. */
-export function CodeText({ text, tokens }: { text: string; tokens?: Token[] | undefined }) {
-  if (!tokens) return <span className="text">{text}</span>;
+const inColour = (tokens: readonly Token[]): ReactNode[] =>
+  tokens.map((token, i) =>
+    token.kind ? (
+      <span key={i} className={`tok-${token.kind}`}>
+        {token.text}
+      </span>
+    ) : (
+      token.text
+    ),
+  );
+
+/**
+ * A row's text: its tokens as spans of their kind, else the text alone; with `marks`, those columns
+ * marked (V120: what a check broke there).
+ */
+export function CodeText({
+  text,
+  tokens,
+  marks,
+}: {
+  text: string;
+  tokens?: Token[] | undefined;
+  marks?: readonly (readonly [number, number])[] | undefined;
+}) {
+  if (!marks?.length) return <span className="text">{tokens ? inColour(tokens) : text}</span>;
   return (
     <span className="text">
-      {tokens.map((token, i) =>
-        token.kind ? (
-          <span key={i} className={`tok-${token.kind}`}>
-            {token.text}
-          </span>
-        ) : (
-          token.text
-        ),
+      {markedRuns(tokens ?? [{ text }], marks).map((run, i) =>
+        run.marked ? <mark key={i}>{inColour(run.tokens)}</mark> : inColour(run.tokens),
       )}
     </span>
   );

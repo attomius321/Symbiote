@@ -1,6 +1,6 @@
 import type { TestPlace } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { checkFacts } from '../src/diff/check-facts.js';
+import { checkFacts, checkingWords } from '../src/diff/check-facts.js';
 import { checked } from './check-data.js';
 
 const test = (name: string, line: number): TestPlace => ({ name, path: 'test/cart.test.ts', line });
@@ -139,6 +139,23 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     const passes = [{ ...test('counts', 30), failsOnOld: false }];
     expect(words(checked({ tests: passes }))).toContain(
       'idle: 1 new test passes on the old code too',
+    );
+  });
+});
+
+describe('what a check does now, in words (V120)', () => {
+  it('is its step, and how much of it is done where that is counted', () => {
+    expect(checkingWords({ state: 'waiting' })).toBe('It starts in a moment.');
+    expect(checkingWords({ state: 'running' })).toBe('Starting.');
+    expect(checkingWords({ state: 'running', step: 'types' })).toBe(
+      'Step 2 of 7: checking its types.',
+    );
+    const count = { done: 1024, of: 3871 };
+    expect(checkingWords({ state: 'running', step: 'unit', count })).toBe(
+      'Step 3 of 7: running the unit tests, 1,024 of 3,871.',
+    );
+    expect(checkingWords({ state: 'running', step: 'old-code' })).toBe(
+      'Step 7 of 7: running the new tests on the old code.',
     );
   });
 });

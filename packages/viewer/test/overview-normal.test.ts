@@ -205,6 +205,22 @@ describe('the inbox', () => {
 
   const of = (branch: string) => rows.find((r) => r.branch === branch);
 
+  it('says what a checked change leaves to look at (V120)', () => {
+    const checked = (workspace: typeof toReview, left: number) => ({
+      ...workspace,
+      check: { state: 'done' as const, left },
+    });
+    const found = inbox(
+      workspaceGroups([checked(toReview, 5), checked(again, 0)], reviewList),
+      [],
+      reviewList,
+    );
+    expect(found.map((row) => [row.words, row.detail])).toEqual([
+      ['Review again', '2 commits since your review, nothing to check'],
+      ['Ready to review', '5 to check'],
+    ]);
+  });
+
   it("says what each waits on in the sidebar's words, and how much there is", () => {
     const said = Object.fromEntries(rows.map((r) => [r.branch, [r.words, r.detail]]));
     expect(said).toEqual({

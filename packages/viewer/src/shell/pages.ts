@@ -1,4 +1,4 @@
-import type { Graph } from '@symbiote/core';
+import type { Graph, ToCheckState } from '@symbiote/core';
 
 /**
  * `symbiote view`'s pages and what its sidenav opens (V29a): the Overview (V91), Git (History until
@@ -128,18 +128,50 @@ export function diffTitle(graph: Graph, reviewOf?: string): string {
   return pageTitle(`Review of ${reviewOf}`);
 }
 
-/** A diff's two pages (V60): its files, the default, and the graph. */
-export type DiffView = 'files' | 'graph';
+/** A diff's pages: its files and the graph (V60); before them, on a branch's review, To Check (V120). */
+export type DiffView = 'check' | 'files' | 'graph';
+
+const DIFF_VIEWS: readonly DiffView[] = ['check', 'files', 'graph'];
 
 /** The page a diff's address asks for (`?view=graph`); null: the default. */
-export function diffView(search: string): 'graph' | null {
-  return new URLSearchParams(search).get('view') === 'graph' ? 'graph' : null;
+export function diffView(search: string): DiffView | null {
+  const view = new URLSearchParams(search).get('view');
+  return DIFF_VIEWS.find((known) => known === view) ?? null;
 }
 
-/** `href` showing `view`: Graph in `?view=graph`, Files without it; the rest of it kept. */
-export function withDiffView(href: string, view: DiffView): string {
+/**
+ * The page a diff shows: the one asked for; else To Check, where its check was done as the page
+ * opened (V120, decision 1303); else Files (431), or Graph where no diff is served (a graph opened
+ * from a file). While the change is analyzed Graph is its steps (V90), in the place of a page that
+ * cannot be read yet.
+ */
+export function diffPage({
+  asked,
+  check,
+  analyzing,
+  files,
+}: {
+  /** By the address, or since by the person. */
+  asked: DiffView | null;
+  /** Where the check was as the page opened; undefined: this diff has none. */
+  check: ToCheckState | undefined;
+  analyzing: boolean;
+  /** The files' diffs are served. */
+  files: boolean;
+}): DiffView {
+  const wanted = asked ?? (check === 'done' ? 'check' : null);
+  if (wanted === 'check' && check) return 'check';
+  if (wanted === 'graph' || !files) return 'graph';
+  return analyzing && wanted !== 'files' ? 'graph' : 'files';
+}
+
+/**
+ * `href` showing `view`: Graph in `?view=graph`, Files without it, or `named` where Files is not
+ * always the default (a review with To Check); the rest of it kept.
+ */
+export function withDiffView(href: string, view: DiffView, { named = false } = {}): string {
   const url = new URL(href);
-  if (view === 'graph') url.searchParams.set('view', 'graph');
+  if (view !== 'files' || named) url.searchParams.set('view', view);
   else url.searchParams.delete('view');
   return url.toString();
 }

@@ -35,8 +35,12 @@ export interface ReviewProps {
    * Finish clears (fix-ci-green: a summary's, 300 ms after its typing).
    */
   onSending?: () => void;
-  /** The review was posted: its drafts are done. */
-  onPosted: () => void;
+  /** The review was posted, with a test asked for at these places: its drafts are done. */
+  onPosted: (tests: readonly string[]) => void;
+  /** To Check (V120): the places, by id, where the person asks for a test in this review. */
+  tests: readonly string[];
+  /** To Check's places without an answer. */
+  unseen: number;
   /** A branch review (V16). */
   local?: ReviewedBranch;
 }
@@ -70,11 +74,31 @@ const VERDICTS: { value: ReviewEvent; label: string; button: string }[] = [
 
 const short = (sha: string) => sha.slice(0, 7);
 
+/** What a review has so far: "2 comments drafted", "2 comments, 5 tests asked for". */
+function drafted(comments: number, tests: number): string {
+  if (tests === 0)
+    return comments === 0 ? 'No comments yet' : `${plural(comments, 'comment')} drafted`;
+  const said = comments > 0 ? `${plural(comments, 'comment')}, ` : '';
+  return `${said}${plural(tests, 'test')} asked for`;
+}
+
 /** What each verdict asks of the agent on a branch review (areas/reviews.md's table). */
-function verdictHint(value: ReviewEvent, into: string | undefined): string {
-  if (value === 'comment') return 'The agent answers each comment.';
-  if (value === 'request-changes') return 'The agent fixes each comment in new commits.';
-  return into ? `Symbiote’s merger merges it into ${into}.` : 'These commits may be pushed.';
+function verdictHint(
+  value: ReviewEvent,
+  into: string | undefined,
+  { comments, tests }: { comments: number; tests: number },
+): string {
+  if (value === 'approve')
+    return into ? `Symbiote’s merger merges it into ${into}.` : 'These commits may be pushed.';
+  const answers = value === 'comment';
+  if (tests === 0)
+    return answers
+      ? 'The agent answers each comment.'
+      : 'The agent fixes each comment in new commits.';
+  if (comments === 0) return 'The agent adds each test you ask for, in new commits.';
+  return answers
+    ? 'The agent adds the tests and answers each comment.'
+    : 'The agent adds the tests and fixes each comment, in new commits.';
 }
 
 export function FinishReview({
@@ -91,7 +115,7 @@ export function FinishReview({
   open: boolean;
   onOpen: (open: boolean) => void;
 }) {
-  const { forge, draft, verdict, local } = review;
+  const { forge, draft, verdict, local, tests } = review;
   const [submission, setSubmission] = useState<Submission>({
     status: local?.approved ? 'approved' : 'writing',
   });
@@ -106,24 +130,27 @@ export function FinishReview({
     setSubmission({ status: 'sending' });
     try {
       const { drafts, body } = draft;
+      const asked = toLocalReview(drafts, verdict, body, tests);
       setSubmission(
         forge === 'local'
-          ? {
-              status: 'finished',
-              result: await finishReview(toLocalReview(drafts, verdict, body)),
-            }
+          ? { status: 'finished', result: await finishReview(asked) }
           : {
               status: 'posted',
               url: (await postReview(toReview(graph, drafts, verdict, body))).url,
             },
       );
-      review.onPosted();
+      review.onPosted(asked.tests ?? []);
     } catch (error) {
       setSubmission({ status: 'failed', error: (error as Error).message });
     }
   };
-  // What a review did stands until something new is written.
-  const written = draft.drafts.length > 0 || draft.body.trim() !== '';
+  // What a review did stands until something new is written. An approval sent no test asked for: they
+  // are still there, and nothing new.
+  const approved =
+    submission.status === 'approved' ||
+    (submission.status === 'finished' && submission.result.verdict.event === 'approve');
+  const written =
+    draft.drafts.length > 0 || draft.body.trim() !== '' || (tests.length > 0 && !approved);
   const sent = !written && submission.status in SENT;
   const site = forge === 'gitlab' ? 'GitLab' : 'GitHub';
   const mergeable = { answer: merge, canOpen };
@@ -195,10 +222,13 @@ function ReviewForm({
   onCancel: () => void;
   onSend: () => void;
 }) {
-  const { forge, draft, verdict, local } = review;
+  const { forge, draft, verdict, local, tests, unseen } = review;
   const id = useId();
-  const drafts = draft.drafts.length;
-  const ready = !sending && (local ? canFinish : canSubmit)(draft.drafts, verdict, draft.body);
+  const ready =
+    !sending &&
+    (local
+      ? canFinish(draft.drafts, verdict, draft.body, tests)
+      : canSubmit(draft.drafts, verdict, draft.body));
   return (
     <form
       className="finish-form"
@@ -247,7 +277,10 @@ function ReviewForm({
             <span className="verdict-name">{option.label}</span>
             {local && (
               <span className="verdict-hint" id={`${id}-${option.value}`}>
-                {verdictHint(option.value, local.into)}
+                {verdictHint(option.value, local.into, {
+                  comments: draft.drafts.length,
+                  tests: tests.length,
+                })}
               </span>
             )}
           </label>
@@ -258,6 +291,20 @@ function ReviewForm({
           GitLab gets a note marked “Changes requested”, and your approval is withdrawn.
         </p>
       )}
+      {verdict === 'approve' && tests.length + unseen > 0 && (
+        <p className="finish-note">
+          {[
+            ...(tests.length > 0
+              ? [
+                  `You asked for ${plural(tests.length, 'test')}: Approve leaves ${tests.length === 1 ? 'it' : 'them'} out.`,
+                ]
+              : []),
+            ...(unseen > 0
+              ? [`${unseen === 1 ? '1 place is' : `${unseen} places are`} not looked at.`]
+              : []),
+          ].join(' ')}
+        </p>
+      )}
       {local?.into && <MergeCheck into={local.into} {...merge} />}
       {error && (
         <p className="error" role="alert">
@@ -265,9 +312,7 @@ function ReviewForm({
         </p>
       )}
       <div className="finish-foot">
-        <span className="finish-drafted">
-          {drafts === 0 ? 'No comments yet' : `${plural(drafts, 'comment')} drafted`}
-        </span>
+        <span className="finish-drafted">{drafted(draft.drafts.length, tests.length)}</span>
         <button type="button" className="button secondary" onClick={onCancel}>
           Cancel
         </button>
@@ -339,6 +384,8 @@ function Sent({
         <>
           <p className="finish-note">
             The agent finds your review in {`symbiote/reviews/${local.branch}/`}.
+            {result?.again &&
+              ' When it is done, Symbiote breaks the same code again. Only what still goes unnoticed comes back to you.'}
           </p>
           <TellAgent branch={local.branch} text={result?.text} />
         </>

@@ -213,3 +213,34 @@ function htmlLine(line: string, from: State): { tokens: Token[]; state: State } 
   flush();
   return { tokens, state: 'code' };
 }
+
+/** A line's tokens in runs, marked or not. */
+export interface MarkedRun {
+  marked: boolean;
+  tokens: Token[];
+}
+
+/**
+ * A line's tokens cut where a mark starts and ends (V120: the code a check broke): `spans` are the
+ * marked columns, from 0, the end not in them; in order, apart.
+ */
+export function markedRuns(
+  tokens: readonly Token[],
+  spans: readonly (readonly [number, number])[],
+): MarkedRun[] {
+  const runs: MarkedRun[] = [];
+  let start = 0;
+  for (const { text, ...kind } of tokens) {
+    const end = start + text.length;
+    const edges = [start, ...spans.flat().filter((cut) => cut > start && cut < end), end];
+    for (const [i, from] of edges.slice(0, -1).entries()) {
+      const part = { ...kind, text: text.slice(from - start, (edges[i + 1] ?? end) - start) };
+      const marked = spans.some((span) => span[0] <= from && from < span[1]);
+      const last = runs.at(-1);
+      if (last?.marked === marked) last.tokens.push(part);
+      else runs.push({ marked, tokens: [part] });
+    }
+    start = end;
+  }
+  return runs;
+}

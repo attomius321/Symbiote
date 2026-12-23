@@ -19,6 +19,7 @@ import {
   rowsRound,
   sentMarks,
   stepItem,
+  testsToAsk,
   toggleAnswer,
   waiting,
   withAnswers,
@@ -45,6 +46,7 @@ const three = checked({
     place('c', { path: 'src/tax.ts' }),
   ],
   expectations: expects,
+  expected: 'hash of older',
   tests: fresh,
 });
 const draft = (path: string, line: number, more: Partial<Draft> = {}): Draft => ({
@@ -184,9 +186,9 @@ describe('the answers (V120, decision 1305)', () => {
 
   it('hold for what older tests expect while they expect the same', () => {
     const marks = toggleAnswer(three, {}, 'older', 'right');
-    expect(Object.keys(marks)).toEqual(['place:older']);
+    expect(marks).toEqual({ 'place:older': 'right:hash of older' });
     expect(answersOf({ ...three, head: '3'.repeat(40) }, marks, []).get('older')).toBe('right');
-    const more = { ...three, expectations: [...expects, { ...expects[0]!, gone: true as const }] };
+    const more = { ...three, expected: 'other' };
     expect(answersOf(more, marks, []).get('older')).toBeUndefined();
   });
 
@@ -214,13 +216,32 @@ describe('the answers (V120, decision 1305)', () => {
     expect(commentsOn(older!, three, drafts).map((d) => d.id)).toEqual(['test/cart.test.ts:12']);
   });
 
-  it('stay once the comments are sent, for this version', () => {
-    const marks = toggleAnswer(three, {}, 'place:a', 'right');
-    const sent = sentMarks(three, marks, [draft('src/cart.ts', 11), draft('src/cart.ts', 4)]);
-    expect(sent).toEqual({ 'place:a': 'right:hash of a', 'place:b': `said:${HEAD}` });
-    expect(answersOf(three, sent, []).get('place:b')).toBe('said');
+  it('stay once the review is sent, for this version, and are not sent again', () => {
+    const right = toggleAnswer(three, {}, 'place:a', 'right');
+    const marks = toggleAnswer(three, right, 'place:c', 'test');
+    expect(testsToAsk(three, marks)).toEqual(['c']);
+    const drafts = [draft('src/cart.ts', 11), draft('src/cart.ts', 4)];
+    const sent = sentMarks(three, marks, { drafts, tests: ['c'] });
+    expect(sent).toEqual({
+      'place:a': 'right:hash of a',
+      'place:b': `said:${HEAD}`,
+      'place:c': `asked:${HEAD}`,
+    });
+    expect([...answersOf(three, sent, [])]).toEqual([
+      ['place:a', 'right'],
+      ['place:b', 'said'],
+      ['place:c', 'test'],
+    ]);
+    expect(testsToAsk(three, sent)).toEqual([]);
+    // Pressed again, it is taken back as any other, and asked for anew.
+    const back = toggleAnswer(three, sent, 'place:c', 'test');
+    expect(back).not.toHaveProperty('place:c');
+    expect(testsToAsk(three, toggleAnswer(three, back, 'place:c', 'test'))).toEqual(['c']);
+    // An approval asks nobody for a test: it is still to be asked for.
+    const approved = sentMarks(three, marks, { drafts, tests: [] });
+    expect(testsToAsk(three, approved)).toEqual(['c']);
     // Nothing was said: the same marks.
-    expect(sentMarks(three, marks, [])).toBe(marks);
+    expect(sentMarks(three, right, { drafts: [], tests: [] })).toBe(right);
   });
 });
 

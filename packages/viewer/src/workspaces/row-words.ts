@@ -5,7 +5,7 @@ import type { BranchMerge, MergeEntry } from '@symbiote/core';
 import { clockWords } from './hive-live.js';
 import { AGENT_NAMES, shortAge, workspaceName } from './workspaces.js';
 import type { LandedRow, WorkspaceRow } from './workspace-groups.js';
-import { activityVerb, checkWords, workspaceFacts } from './workspace-next.js';
+import { activityVerb, checkWords, leftWords, workspaceFacts } from './workspace-next.js';
 import { runsOnWords } from './run-choices.js';
 import { plural } from '../ui/plural.js';
 
@@ -24,8 +24,11 @@ export interface RowWords {
   time?: string;
   /** The rest, for the row's tip: its name, its state whole, kind and branch, model, facts. */
   tip: string;
-  /** A review row's findings, when the graph of its change is known (decision 892). */
-  findings?: RowFindings;
+  /**
+   * What a review row says in their place: its change's findings, when its graph is known (decision
+   * 892); once it was checked, its errors and what waits for the person (V120).
+   */
+  counted?: string[];
 }
 
 export interface RowFindings {
@@ -37,14 +40,8 @@ export interface RowFindings {
  * The state in the few words a row has room for beside its branch (V119): "Editing list.ts",
  * "1 error, 4 warnings", "Merged into main", "Check failed, pnpm check".
  */
-export function rowState({ word, object, detail, findings }: RowWords): string {
-  const counted = findings
-    ? [
-        ...(findings.errors > 0 ? [plural(findings.errors, 'error')] : []),
-        ...(findings.warnings > 0 ? [plural(findings.warnings, 'warning')] : []),
-      ]
-    : [];
-  if (counted.length > 0) return counted.join(', ');
+export function rowState({ word, object, detail, counted }: RowWords): string {
+  if (counted) return counted.join(', ');
   if (object) return `${word} ${object}`;
   const [first] = detail;
   if (first === undefined) return word;
@@ -128,15 +125,18 @@ export function rowWords(
       return words('you', 'Waiting', [], age);
     }
     case 'review': {
-      const counted = findings
-        ? [
-            ...(findings.errors > 0 ? [plural(findings.errors, 'error')] : []),
-            ...(findings.warnings > 0 ? [plural(findings.warnings, 'warning')] : []),
-          ]
-        : [];
+      const ready = next.text === 'Ready for review';
+      const again = /^(\d+) commits? since your review/.exec(next.text);
+      const left = ready || again ? leftWords(workspace.check) : undefined;
+      const { errors, warnings } = findings ?? { errors: 0, warnings: 0 };
+      const counted = [
+        ...(errors > 0 ? [plural(errors, 'error')] : []),
+        ...(left === undefined && warnings > 0 ? [plural(warnings, 'warning')] : []),
+        ...(left !== undefined && (errors === 0 || workspace.check?.left) ? [left] : []),
+      ];
       const review = (word: string, detail: string[]) => ({
         ...words('you', word, detail, age),
-        ...(findings ? { findings } : {}),
+        ...(counted.length > 0 ? { counted } : {}),
       });
       const commits = plural(workspace.ahead, 'commit');
       if (workspace.ahead === 0) {
@@ -145,13 +145,12 @@ export function rowWords(
           ? review('Answered', workspace.kind === 'spike' ? [] : ['no commits'])
           : review('Finished', ['no commits']);
       }
-      const again = /^(\d+) commits? since your review/.exec(next.text);
       if (again) return review('Review again', [`${plural(Number(again[1]), 'commit')} since`]);
       if (next.text.startsWith('Approved')) return review('Approved', [commits]);
       if (next.text.startsWith('Changes requested')) return review('Changes requested', [commits]);
       if (next.text.startsWith('Commented')) return review('Commented', [commits]);
       if (next.text === 'Review in progress') return review('In review', [commits]);
-      if (next.text === 'Ready for review') return review(commits, counted);
+      if (ready) return review(left ?? commits, left === undefined ? counted : []);
       const [word, rest] = split(next.text);
       return review(word, rest);
     }

@@ -1717,9 +1717,7 @@ describe('workspaces', () => {
         seen: (change) => {
           asked.push(change);
           if (!change.done) return Promise.resolve(null);
-          const check = holds
-            ? { state: 'running' as const }
-            : { state: 'done' as const, places: 3 };
+          const check = holds ? { state: 'running' as const } : { state: 'done' as const, left: 3 };
           return Promise.resolve({ check, holds });
         },
       },
@@ -1737,13 +1735,14 @@ describe('workspaces', () => {
     for (const session of listed) session.state = 'done';
     const [checking] = (await s.list()).workspaces;
     expect(checking).toMatchObject({ agent: { state: 'checking' }, check: { state: 'running' } });
-    const { pair, judged } = asked.at(-1) ?? {};
+    const { pair, judged, marks } = asked.at(-1) ?? {};
     expect(pair).toEqual({ base: workspace.base, head: checking?.tip });
     expect(await judged?.()).toBe(false);
+    expect(await marks?.()).toEqual({});
     holds = false;
     expect((await s.list()).workspaces[0]).toMatchObject({
       agent: { state: 'ready' },
-      check: { state: 'done', places: 3 },
+      check: { state: 'done', left: 3 },
     });
   });
 

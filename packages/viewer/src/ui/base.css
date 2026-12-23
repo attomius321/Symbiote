@@ -137,6 +137,7 @@
   --accent: var(--accent-own);
   --mark-own: #2e8bff;
   --accent-mark: var(--mark-own);
+  --code-mark: color-mix(in srgb, var(--accent-mark) 14%, transparent);
   --accent-soft: #0a84ff38;
   --focus: var(--accent-mark);
   --ring: var(--accent-soft);
@@ -272,6 +273,7 @@
   --accent: var(--accent-own);
   --mark-own: #0a6cff;
   --accent-mark: var(--mark-own);
+  --code-mark: color-mix(in srgb, var(--accent-mark) 14%, transparent);
   --accent-soft: #0a6cff2b;
   --focus: var(--accent-mark);
   --ring: var(--accent-soft);

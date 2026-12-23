@@ -142,6 +142,19 @@ describe('toLocalReview (V16)', () => {
     expect(canFinish([], 'request-changes', ' ')).toBe(false);
     expect(canFinish(drafts, 'request-changes', '')).toBe(true);
     expect(canFinish([], 'comment', 'A thought.')).toBe(true);
+    // Tests asked for on To Check are something to say (V120).
+    expect(canFinish([], 'request-changes', '', ['p1'])).toBe(true);
+  });
+
+  it('names the places where a test is asked for, but not in an approval (V120)', () => {
+    expect(toLocalReview([], 'request-changes', '', ['p1', 'p2'])).toEqual({
+      event: 'request-changes',
+      body: '',
+      comments: [],
+      tests: ['p1', 'p2'],
+    });
+    expect(toLocalReview([], 'approve', '', ['p1'])).not.toHaveProperty('tests');
+    expect(toLocalReview([], 'comment', 'Hm.', [])).not.toHaveProperty('tests');
   });
 });
 

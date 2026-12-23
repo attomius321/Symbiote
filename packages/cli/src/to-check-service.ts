@@ -18,6 +18,8 @@ export interface SeenChange {
   at?: string;
   /** Whether the person's last verdict is on this very commit: asked only when it matters. */
   judged: () => Promise<boolean>;
+  /** Their review's marks: what they answered before is among them. */
+  marks: () => Promise<Readonly<Record<string, string>>>;
 }
 
 /** What a review that opens asks of its branch's workspace. */
@@ -40,6 +42,8 @@ export interface ToCheckService {
   /** The person's press: checked next, again if it was. */
   start(branch: string, pair: Pair): Promise<ToCheckAnswer>;
   stop(pair: Pair): Promise<ToCheckAnswer>;
+  /** Whether an agent's change is checked by itself (`review.check`). */
+  byItself(): boolean;
   /** Stops what runs; the next `symbiote view` takes it up. */
   close(): Promise<void>;
 }
@@ -76,6 +80,16 @@ interface Job {
   since: string;
   now: Omit<ToCheckAnswer, 'since'>;
   stop: AbortController;
+}
+
+/** What of a check waits for the person, but for what they called right (the viewer's `to-check.ts`). */
+function leftToCheck(
+  { places, expectations, expected }: ToCheckResult,
+  marks: Readonly<Record<string, string>>,
+): number {
+  const waits = (id: string, hash: string) => marks[`place:${id}`] !== `right:${hash}`;
+  const older = expectations.length > 0 && waits('older', expected) ? 1 : 0;
+  return places.filter(({ id, hash }) => waits(id, hash)).length + older;
 }
 
 /** No check takes this long: one said to run since then has nobody at it. */
@@ -229,7 +243,7 @@ export function toCheckService({
   }
 
   return {
-    async seen({ branch, pair, done, at, judged }) {
+    async seen({ branch, pair, done, at, judged, marks }) {
       const job = jobs.get(branch);
       if (job) {
         const gone = !same(job.pair, pair) || (!done && current !== job && job.own);
@@ -249,7 +263,7 @@ export function toCheckService({
         const check: WorkspaceCheck = {
           state,
           ...(under && since ? { since } : {}),
-          ...(result ? { places: result.places.length } : {}),
+          ...(result ? { left: leftToCheck(result, await marks()) } : {}),
         };
         return { check, holds: under };
       }
@@ -289,6 +303,8 @@ export function toCheckService({
       if (job) await drop(job);
       return answer(pair);
     },
+
+    byItself,
 
     async close() {
       closing.abort();

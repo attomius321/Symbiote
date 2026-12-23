@@ -1,10 +1,12 @@
-// A diff's keys (V6, V60): j/k, r, R, f, p, c, o, /, Esc, g and Alt+←, on the Graph page and on Files.
+// A diff's keys (V6, V60): j/k, r, R, f, p, c, o, /, Esc, g and Alt+←, on the Graph page and on Files;
+// on a branch's review 1, 2 and 3 between its pages, and y, t and c on To Check (V120).
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { ReviewFile } from '@symbiote/core';
 import type { DiffView } from '../shell/pages.js';
 import { stepFile, type FileFocus } from './file-diff.js';
 import { nextProject, stepChange, type FileChanges } from './review.js';
 import type { State } from './useDiffGraph.js';
+import type { CheckReview } from './useCheckReview.js';
 import type { useReview } from './useReview.js';
 
 type Review = ReturnType<typeof useReview>;
@@ -13,7 +15,8 @@ type Review = ReturnType<typeof useReview>;
  * Keyboard review: j/k walk the changes, r marks reviewed (R: the pick's whole file, V108), f focuses, p (P) shows the next
  * (previous) project only, c comments, o opens in VS Code, / searches, Esc closes, g switches
  * between the pages, following the pick (V104). On the Files page, j/k walk the files and c
- * comments on the first change.
+ * comments on the first change; on To Check j/k walk the places, y says it is right, t asks for a
+ * test (V120, decision 1304).
  */
 export function useDiffKeys({
   state,
@@ -35,6 +38,7 @@ export function useDiffKeys({
   setProject,
   changes,
   back,
+  check,
 }: {
   state: State;
   /** The pair's files are served: Files can be shown while it is analyzed. */
@@ -60,8 +64,14 @@ export function useDiffKeys({
   changes: FileChanges[];
   /** Back in the detail panel (V107, decision 982), while it has a trail. */
   back: (() => void) | null;
+  /** To Check, on a branch's review that has it (V120). */
+  check: Pick<CheckReview, 'step' | 'give'> | undefined;
 }): void {
+  // No diff is shown on the shell's other pages, which have keys of their own: a state set by these
+  // draws the page again before its own listener is asked, which is then a new one, and the key lost.
+  const shown = state.status === 'ready' || state.status === 'analyzing';
   useEffect(() => {
+    if (!shown) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target;
       const typing =
@@ -81,14 +91,24 @@ export function useDiffKeys({
         if (event.key === 'Escape') target.blur();
         return;
       }
-      if (
-        event.key === 'g' &&
-        (state.status === 'ready' || (state.status === 'analyzing' && served))
-      ) {
+      const pages = state.status === 'ready' || (state.status === 'analyzing' && served);
+      if (event.key === 'g' && pages) {
         follow(page === 'files' ? 'graph' : 'files');
+      } else if (check && pages && ['1', '2', '3'].includes(event.key)) {
+        follow((['check', 'files', 'graph'] as const)[Number(event.key) - 1] ?? page);
       } else if (event.key === '/' && state.status === 'ready') {
         event.preventDefault();
         findChange();
+      } else if (page === 'check') {
+        if (event.key === 'j' || event.key === 'k') check?.step(event.key === 'j' ? 1 : -1)?.();
+        else if (event.key === 'y') check?.give('right');
+        else if (event.key === 't') check?.give('test');
+        else if (event.key === 'c') {
+          event.preventDefault();
+          const input = document.getElementById('comment-input');
+          if (input) input.focus();
+          else document.getElementById('check-comment')?.click();
+        } else if (event.key === 'o') document.getElementById('open-in-editor')?.click();
       } else if (page === 'files') {
         if (event.key === 'j' || event.key === 'k') {
           setOpenFile((path) =>
@@ -134,6 +154,7 @@ export function useDiffKeys({
     selected,
     toggleReviewed,
     toggleViewed,
+    shown,
     state.status,
     page,
     follow,
@@ -143,5 +164,6 @@ export function useDiffKeys({
     openFile,
     findChange,
     back,
+    check,
   ]);
 }

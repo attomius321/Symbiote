@@ -312,7 +312,17 @@ describe('the tokens (V29b, V119)', () => {
         const fills = ['--primary', '--primary-hover'].map(
           (token) => [token, colour(all, `var(${token})`)] as [string, Rgba],
         );
+        // The code Symbiote broke with no test failing (V120), marked on any line of a change.
+        const marks = ['--bg', '--added-ground', '--removed-ground'].map(
+          (token): [string, Rgba] => {
+            const line = over(colour(all, `var(${token})`), page);
+            return [`the mark on ${token}`, over(colour(all, 'var(--code-mark)'), line)];
+          },
+        );
+        // A comment in it is written as the rest of its line.
+        const code = [...all.keys()].filter((token) => /^--syntax-(?!comment)/.test(token));
         return [
+          ...under(all, ['--text', ...code], marks, 4.5),
           ...under(all, ['--primary-text'], fills, 4.5),
           ...under(all, ['--accent', '--you'], grounds, 4.5),
           ...under(all, ['--accent-mark', '--focus'], grounds, 3),

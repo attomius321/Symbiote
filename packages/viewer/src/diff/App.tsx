@@ -4,15 +4,25 @@ import type { BranchReviewInfo, Finding, Graph } from '@symbiote/core';
 import { AnalysisActivity, AnalysisCommands, DiffProgress, pairLabel } from './DiffProgress.js';
 import { useDiffGraph } from './useDiffGraph.js';
 import { useReview } from './useReview.js';
-import { backLink, diffTitle, diffView, withDiffView, type DiffView } from '../shell/pages.js';
+import {
+  backLink,
+  diffPage,
+  diffTitle,
+  diffView,
+  withDiffView,
+  type DiffView,
+} from '../shell/pages.js';
 import { DiffShell } from './DiffShell.js';
 import { PageSidebar } from '../shell/PageSidebar.js';
 import { Shell } from '../shell/Shell.js';
 import { AloneFrame } from '../shell/WindowFrame.js';
 import { DetailPanel } from './DetailPanel.js';
 import { FilesKeys, FileView, useReviewFiles } from './FilesPage.js';
+import { CheckFacts } from './CheckFacts.js';
+import { CheckList } from './CheckList.js';
+import { CheckKeys, CheckPage } from './CheckPage.js';
 import { symbolAt, type Anchor, type Draft } from './comments.js';
-import { anchorKey, symbolFocus, type FileFocus } from './file-diff.js';
+import { anchorKey, fileAt, symbolFocus, type FileFocus } from './file-diff.js';
 import { decorate, label, onCanvas } from '../graph/flow.js';
 import {
   changeList,
@@ -40,7 +50,9 @@ import { browserStore } from './store.js';
 import { useLayout } from '../graph/useLayout.js';
 import { DiffLine, DiffName, OpenAndMore, PageSwitch, RequestState, Steps } from './DiffHead.js';
 import { CanvasCard, DropZone } from './CanvasCard.js';
+import { firstBroken, itemAt, marksOn } from './to-check.js';
 import { useAbout } from './useAbout.js';
+import { useCheckReview } from './useCheckReview.js';
 import { useDiffKeys } from './useDiffKeys.js';
 import { useFirstView } from './useFirstView.js';
 import { useTrail } from './useTrail.js';
@@ -51,6 +63,10 @@ const WIDTHS = { min: 320, max: Infinity, room: 240 };
 /** Whether each page's inspector shows, as this browser keeps it (`useInspector`). */
 const FACTS_KEY = 'symbiote.viewer.review.facts';
 const SYMBOL_KEY = 'symbiote.viewer.review.symbol';
+const CHECKED_KEY = 'symbiote.viewer.review.checked';
+
+/** What the toolbar's arrows step through on each page. */
+const STEPS: Record<DiffView, string> = { check: 'place', files: 'file', graph: 'change' };
 
 /** Whether the branch's last verdict approves the tip reviewed. */
 const approves = ({ verdict, head }: BranchReviewInfo) =>
@@ -81,7 +97,7 @@ export function App() {
   const [project, setProject] = useState<string | null>(null);
   /** Projects (by folder) folded in the change list. */
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  /** The page asked for (V60): Graph by `?view=graph`; null, the default (Files, if it can be). */
+  /** The page asked for (V60): Graph by `?view=graph`; null, the default (`diffPage`). */
   const [asked, setAsked] = useState<DiffView | null>(() => diffView(window.location.search));
   /** The file the Files page shows (null: the first), its tab, and a line to bring into view. */
   const [openFile, setOpenFile] = useState<string | null>(null);
@@ -96,7 +112,9 @@ export function App() {
 
   const graph = state.status === 'ready' ? state.graph : undefined;
   const forge = state.status === 'ready' ? state.forge : null;
-  const store = state.status === 'ready' ? state.store : undefined;
+  const opened = state.status === 'ready' || state.status === 'analyzing' ? state : undefined;
+  const store = opened?.store;
+  const review = useReview(graph, store);
   const {
     marks,
     draft,
@@ -109,29 +127,31 @@ export function App() {
     addLineDraft,
     editDraft,
     removeDraft,
-  } = useReview(graph, store);
+  } = review;
+  // A branch's review (V120): the code no test holds, before its files.
+  const toCheck = opened?.toCheck;
+  const check = useCheckReview(toCheck, review);
   const analyzing = state.status === 'analyzing' ? state : undefined;
   const analyzedPair = analyzing?.loaded.pair;
-  const served = (state.status === 'ready' || state.status === 'analyzing') && state.files;
+  const served = !!opened?.files;
   // While the pair is analyzed, git's files from it (V90, decision 847).
   const files = useReviewFiles(
     graph,
     served,
     analyzedPair && `${analyzedPair.base}..${analyzedPair.head}`,
   );
-  // Files first (decision 431), unless the address asks for Graph or there is no diff to show:
-  // a graph opened from a file has no server. While it is analyzed, the steps (V90) unless the
-  // Files page is asked for and its files are served.
-  const page: DiffView = analyzing
-    ? asked === 'files' && served
-      ? 'files'
-      : 'graph'
-    : (asked ?? (state.status === 'ready' && !state.files ? 'graph' : 'files'));
-  const showPage = useCallback((next: DiffView) => {
-    setAsked(next);
-    setFileLine(null);
-    window.history.replaceState(window.history.state, '', withDiffView(window.location.href, next));
-  }, []);
+  const page = diffPage({ asked, check: toCheck, analyzing: !!analyzing, files: served });
+  const showPage = useCallback(
+    (next: DiffView) => {
+      setAsked(next);
+      setFileLine(null);
+      // The list is another there: it takes the focus for a find only when asked again.
+      if (next === 'check') setFind(0);
+      const href = withDiffView(window.location.href, next, { named: toCheck !== undefined });
+      window.history.replaceState(window.history.state, '', href);
+    },
+    [toCheck],
+  );
   /** The findings listed and the settled signature changes folded (V100, decisions 968–969). */
   const findings = useMemo(() => foldFindings(graph?.findings ?? [], graph?.projects), [graph]);
   // The Graph page's first view (V109, decision 986): with an error or a warning, its riskiest
@@ -193,6 +213,17 @@ export function App() {
     setOpenFile(path);
     setFileFocus(null);
   }, []);
+  /** A line of the change, in its file on the Files page. */
+  const showLine = useCallback(
+    (at: Pick<Anchor, 'side' | 'path' | 'line'>) => {
+      const file = fileAt(files, at);
+      if (!file) return;
+      showPage('files');
+      setOpenFile(file.path);
+      setFileFocus({ path: file.path, key: `${at.side}:${at.line}` });
+    },
+    [files, showPage],
+  );
   /**
    * What a comment in the review tab is on: a line, in its file on the Files page; a symbol's
    * comment on the Graph page, or one on no line, in the symbol's panel.
@@ -205,15 +236,9 @@ export function App() {
         setSelected(d.symbol);
         return;
       }
-      const file =
-        at &&
-        files.find((f) => (at.side === 'head' ? f.path : (f.previousPath ?? f.path)) === at.path);
-      if (!at || !file) return;
-      showPage('files');
-      setOpenFile(file.path);
-      setFileFocus({ path: file.path, key: `${at.side}:${at.line}` });
+      if (at) showLine(at);
     },
-    [page, files, showPage],
+    [page, showLine, showPage],
   );
   /**
    * A finding or a changed symbol picked in the list: on Graph its card, on Files its first changed
@@ -226,11 +251,11 @@ export function App() {
       const node = graph?.nodes.find((n) => n.id === id);
       const at = node && symbolFocus(node, files);
       if (!at) return;
-      setFileLine(null);
+      showPage('files');
       setOpenFile(at.path);
       setFileFocus(at);
     },
-    [page, graph, files],
+    [page, graph, files, showPage],
   );
   /** A file picked in the list: on Graph its first changed symbol; one without is read on Files. */
   const showFile = useCallback(
@@ -250,6 +275,9 @@ export function App() {
     },
     [showSymbol],
   );
+  /** To Check's place, when one is shown. */
+  const item = check.at === null ? undefined : itemAt(check.items, check.at);
+  const place = item?.kind === 'place' ? item.place : undefined;
   /** Where the picked symbol's lines are on Files (V104): its file and its lines there. */
   const pickedLines = useMemo(() => {
     const node = selected === null ? undefined : graph?.nodes.find((n) => n.id === selected);
@@ -258,11 +286,17 @@ export function App() {
   /**
    * The other page, following the pick (V104, decision 977): Files at the picked symbol's first
    * changed row; Graph with the symbol holding the line last clicked on Files picked, while that
-   * line's file is shown. Without either, the page as it was left.
+   * line's file is shown; either at To Check's place (V120). Without one, the page as it was left.
    */
   const follow = useCallback(
     (next: DiffView) => {
-      if (next !== page && next === 'files' && pickedLines) {
+      if (page === 'check' && place) {
+        const { path } = place;
+        const line = firstBroken(place);
+        if (next === 'files') return showLine({ side: 'head', path, line });
+        const node = next === 'graph' && graph && symbolAt(graph, 'head', path, line);
+        if (node) setSelected(node.id);
+      } else if (next !== page && next === 'files' && pickedLines) {
         setOpenFile(pickedLines.path);
         setFileFocus(pickedLines);
       } else if (next !== page && next === 'graph' && graph && fileLine) {
@@ -275,7 +309,7 @@ export function App() {
       }
       showPage(next);
     },
-    [page, pickedLines, graph, fileLine, files, openFile, showPage],
+    [page, place, showLine, pickedLines, graph, fileLine, files, openFile, showPage],
   );
   const toggleCollapsed = useCallback((folder: string) => {
     setCollapsed((current) => {
@@ -286,9 +320,11 @@ export function App() {
   }, []);
 
   const findChange = useCallback(() => {
+    // To Check's list has no changes to find.
+    if (page === 'check') showPage('files');
     setTab('changes');
     setFind((n) => n + 1);
-  }, []);
+  }, [page, showPage]);
 
   const trail = useTrail(selected, setSelected);
   useDiffKeys({
@@ -311,6 +347,7 @@ export function App() {
     setProject,
     changes,
     back: trail.previous === null ? null : trail.back,
+    check: toCheck && check,
   });
 
   const load = useCallback(async (file: File) => {
@@ -405,11 +442,13 @@ export function App() {
     away: true,
   });
   const symbolState = useInspector(SYMBOL_KEY, 'panel', { off: !graph || page !== 'graph' });
+  const checked = check.result;
+  const checkedState = useInspector(CHECKED_KEY, 'panel', { off: !checked || page !== 'check' });
+  const inspectors = { check: checkedState, files: factsState, graph: symbolState };
   const inspector = {
-    ...(page === 'files' ? factsState : symbolState),
+    ...inspectors[page],
     resize: (width: number | null) => {
-      factsState.resize(width);
-      symbolState.resize(width);
+      for (const each of Object.values(inspectors)) each.resize(width);
     },
   };
   // No room beside the canvas: a pick opens its details over it, and they go with it.
@@ -434,8 +473,11 @@ export function App() {
           onBody: (body: string) => updateDraft((d) => ({ ...d, body }), 300),
           verdict,
           onVerdict: setVerdict,
+          tests: check.tests,
+          unseen: check.unseen,
           onSending: () => store?.cancel('drafts'),
-          onPosted: () => {
+          onPosted: (tests: readonly string[]) => {
+            check.sent(tests);
             updateDraft(() => ({ drafts: [], body: '' }));
             setVerdict('comment');
           },
@@ -458,6 +500,7 @@ export function App() {
   const picked = selected === null ? undefined : graph?.nodes.find((n) => n.id === selected);
   /** What the toolbar's arrow goes to: the file, or the change, `by` rows away; none past the end. */
   const step = (by: 1 | -1) => {
+    if (page === 'check') return check.step(by);
     if (page === 'files') {
       const next = files[at + by];
       return next && (() => openTheFile(next.path));
@@ -476,14 +519,39 @@ export function App() {
     line.itemsLeft,
     items.find((item) => selected !== null && item.includes(selected))?.[0] ?? null,
   );
+  const comments = reviewProps && {
+    drafts: draft.drafts,
+    unchanged: forge === 'local',
+    onAdd: addLineDraft,
+    onEdit: editDraft,
+    onRemove: removeDraft,
+  };
+  // The panel with what was asked for: a review that asks for something asks for changes.
+  const finish =
+    reviewProps &&
+    (() => {
+      const asks = check.tests.length + draft.drafts.length > 0;
+      if (asks && verdict === 'comment') setVerdict('request-changes');
+      setFinishing(true);
+    });
+  const askForAll =
+    reviewProps && check.unseen > 0
+      ? () => {
+          check.askForAll();
+          setVerdict('request-changes');
+          setFinishing(true);
+        }
+      : undefined;
+  const head = graph
+    ? (graph.revisions.head.sha ?? graph.revisions.head.ref)
+    : (analyzedPair?.head ?? '');
   const fileView = shownFile && (
     <FileView
       key={shownFile.path}
       graph={graph}
-      head={
-        graph ? (graph.revisions.head.sha ?? graph.revisions.head.ref) : (analyzedPair?.head ?? '')
-      }
+      head={head}
       file={shownFile}
+      broken={checked && marksOn(checked.places, shownFile.path)}
       position={{ at: at + 1, of: files.length }}
       viewed={viewedIn(marks, shownFile.path)}
       onToggleViewed={reviewProps && (() => toggleViewed(shownFile))}
@@ -491,20 +559,14 @@ export function App() {
       canOpen={!!ready?.open}
       opener={opener}
       findings={findings.shown}
-      comments={
-        reviewProps && {
-          drafts: draft.drafts,
-          unchanged: forge === 'local',
-          onAdd: addLineDraft,
-          onEdit: editDraft,
-          onRemove: removeDraft,
-        }
-      }
+      comments={comments}
       focus={fileFocus?.path === shownFile.path ? fileFocus : null}
       line={fileLine}
       onLine={graph && setFileLine}
     />
   );
+  /** To Check's own list stands in the review's place. */
+  const listed = page === 'check' && checked !== undefined;
   const facts = ready && (
     <ChangeFacts
       graph={ready.graph}
@@ -539,7 +601,9 @@ export function App() {
             <>
               <RequestState graph={ready.graph} />
               <Help label="This page’s keys">
-                {page === 'files' ? (
+                {page === 'check' ? (
+                  <CheckKeys canOpen={ready.open} />
+                ) : page === 'files' ? (
                   <>
                     <FilesKeys review={Boolean(forge)} canOpen={ready.open} />
                     {/* In a review a click opens the comment's box, which takes the keys. */}
@@ -584,51 +648,62 @@ export function App() {
                 page={page}
                 onPage={follow}
                 building={analyzing?.loaded.kind === 'progress'}
+                check={
+                  toCheck && {
+                    left: checked && check.left,
+                    running: check.answer?.state === 'running' || check.answer?.state === 'waiting',
+                  }
+                }
               />
             )}
-            {(ready || (analyzing && page === 'files')) && (
+            {(ready || (analyzing && page !== 'graph')) && (
               <Steps
-                before={{
-                  label: page === 'files' ? 'The file before' : 'The change before',
-                  keys: 'k',
-                  onStep: step(-1),
-                }}
-                after={{
-                  label: page === 'files' ? 'The file after' : 'The change after',
-                  keys: 'j',
-                  onStep: step(1),
-                }}
+                before={{ label: `The ${STEPS[page]} before`, keys: 'k', onStep: step(-1) }}
+                after={{ label: `The ${STEPS[page]} after`, keys: 'j', onStep: step(1) }}
               />
             )}
             {ready && (
               <OpenAndMore
                 open={
                   ready.open
-                    ? page === 'files'
+                    ? page === 'check'
                       ? {
-                          what: `Open ${shownFile?.path ?? 'a file'} in VS Code at its first change`,
-                          onOpen: shownFile && (() => opener.current?.()),
+                          what: place
+                            ? `Open ${place.path} in VS Code at this place`
+                            : 'Pick a place to open it in VS Code',
+                          onOpen: place && (() => opener.current?.()),
                         }
-                      : {
-                          what: picked
-                            ? `Open ${label(picked)} in VS Code`
-                            : 'Pick a symbol to open it in VS Code',
-                          onOpen: picked && (() => opener.current?.()),
-                        }
+                      : page === 'files'
+                        ? {
+                            what: `Open ${shownFile?.path ?? 'a file'} in VS Code at its first change`,
+                            onOpen: shownFile && (() => opener.current?.()),
+                          }
+                        : {
+                            what: picked
+                              ? `Open ${label(picked)} in VS Code`
+                              : 'Pick a symbol to open it in VS Code',
+                            onOpen: picked && (() => opener.current?.()),
+                          }
                     : undefined
                 }
                 actions={[
-                  page === 'files'
+                  page === 'check'
                     ? {
-                        label: 'Next File Not Viewed',
-                        disabled: nextFile === null,
-                        onSelect: () => nextFile !== null && openTheFile(nextFile),
+                        label: 'Ask for All Tests',
+                        disabled: !askForAll,
+                        onSelect: () => askForAll?.(),
                       }
-                    : {
-                        label: 'Next Change Not Reviewed',
-                        disabled: nextChange === null,
-                        onSelect: () => setSelected(nextChange),
-                      },
+                    : page === 'files'
+                      ? {
+                          label: 'Next File Not Viewed',
+                          disabled: nextFile === null,
+                          onSelect: () => nextFile !== null && openTheFile(nextFile),
+                        }
+                      : {
+                          label: 'Next Change Not Reviewed',
+                          disabled: nextChange === null,
+                          onSelect: () => setSelected(nextChange),
+                        },
                 ]}
               />
             )}
@@ -646,9 +721,10 @@ export function App() {
             )}
           </>
         }
-        end={ready && <InspectorButton state={inspector} />}
+        end={(page === 'check' ? checked : ready) && <InspectorButton state={inspector} />}
       />
-      {ready && (
+      {listed && <CheckList check={check} />}
+      {ready && !listed && (
         <Sidebar
           graph={ready.graph}
           files={files}
@@ -684,7 +760,7 @@ export function App() {
       )}
       {/* Its place taken from the start: the window's own list does not come and go. */}
       {state.status === 'loading' && <PageSidebar label="Review">{null}</PageSidebar>}
-      {analyzing && served && (
+      {analyzing && served && !listed && (
         <FilesOnly
           files={files}
           shownFile={page === 'files' ? (shownFile?.path ?? null) : null}
@@ -705,6 +781,18 @@ export function App() {
           <section className="pane">
             <DropZone error={state.error} onFile={(file) => void load(file)} />
           </section>
+        )}
+        {page === 'check' && (
+          <CheckPage
+            check={check}
+            reading={{ head, files, served, onShow: showLine }}
+            canOpen={!!ready?.open}
+            opener={opener}
+            comments={comments}
+            onAskForAll={askForAll}
+            onFinish={finish}
+            onReadFiles={() => showPage('files')}
+          />
         )}
         {(ready || analyzing) &&
           page === 'files' &&
@@ -749,6 +837,16 @@ export function App() {
               under={inspector.shown && inspector.floats ? inspector : null}
             />
           </ReactFlowProvider>
+        )}
+        {checked && page === 'check' && (
+          <Inspector state={inspector} label="Symbiote checked" {...WIDTHS}>
+            <CheckFacts
+              result={checked}
+              files={files}
+              onOpen={showLine}
+              onNewTests={() => check.show('new')}
+            />
+          </Inspector>
         )}
         {ready && page === 'files' && (
           <Inspector state={inspector} label="This change" className="review-facts" {...WIDTHS}>

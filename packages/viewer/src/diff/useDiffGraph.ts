@@ -2,7 +2,7 @@
 // analyzed, how that goes, read again every 500 ms; opened anew, analyzed again. Also what the
 // server offers, read first.
 import { useCallback, useEffect, useState } from 'react';
-import type { BranchReviewInfo, Graph } from '@symbiote/core';
+import type { BranchReviewInfo, Graph, ToCheckState } from '@symbiote/core';
 import { fetchGraph, startDiff } from '../history/api.js';
 import type { Loaded, Pair } from '../history/commits.js';
 import { browserStore, serverStore, type Store } from './store.js';
@@ -26,6 +26,9 @@ export type State =
       seen: Seen;
       /** The server gives the pair's files meanwhile (`./api/files`, `./api/file`; V90). */
       files: boolean;
+      /** A branch review's answers, kept before its graph is there (V120). */
+      store?: Store;
+      toCheck?: ToCheckState;
     }
   /**
    * `sources`: opened through `symbiote view`, so `/api/source` exists. `forge`: opened through
@@ -45,6 +48,8 @@ export type State =
       files: boolean;
       /** A branch's review (V15): what it covers, and what came since the last one. */
       branchReview?: BranchReviewInfo;
+      /** Where its check was as the page opened (V120); absent: it has none. */
+      toCheck?: ToCheckState;
     };
 
 /** Where a review goes: a forge (`symbiote pr`), or the repository itself (a branch review, V16).
@@ -64,6 +69,8 @@ interface Capabilities {
   files?: boolean;
   /** `symbiote view`: this page is a branch's review (V15). */
   branchReview?: BranchReviewInfo;
+  /** `symbiote view`: where that review's check is (V120); absent: there is none here. */
+  toCheck?: ToCheckState;
   /** `symbiote view`: the repository's folder name (V29a). */
   repo?: string;
 }
@@ -119,13 +126,21 @@ export function useDiffGraph() {
       // asked for, and nothing is drawn until then.
       if (live && (!view || DIFF_PATH.test(window.location.pathname))) setInView(view);
       let opened = attempt === 0;
-      const review = capabilities?.branchReview ? { branchReview: capabilities.branchReview } : {};
+      const { branchReview, toCheck } = capabilities ?? {};
+      const review = {
+        ...(branchReview ? { branchReview } : {}),
+        ...(branchReview && toCheck ? { toCheck } : {}),
+      };
+      // One for the page: what is saved while the graph is built and after goes in turn.
+      const kept = capabilities?.state ? serverStore() : undefined;
+      const early = branchReview && kept ? { store: kept } : {};
       let seen: Seen = {};
       const analyzing = (loaded: Exclude<Loaded, { kind: 'graph' }>) => {
         if (loaded.kind === 'progress') {
           seen = seePhase(seen, loaded.phase, performance.now(), loaded.queued);
         }
-        setState({ status: 'analyzing', loaded, ...review, seen, files: !!capabilities?.files });
+        const files = !!capabilities?.files;
+        setState({ status: 'analyzing', loaded, ...review, ...early, seen, files });
       };
       const poll = async (): Promise<void> => {
         const loaded = await fetchGraph(url);
@@ -138,7 +153,7 @@ export function useDiffGraph() {
             graph,
             sources: served,
             forge: capabilities?.review?.forge ?? null,
-            store: capabilities?.state ? serverStore() : browserStore(graph),
+            store: kept ?? browserStore(graph),
             commits: !!capabilities?.commits,
             open: !!capabilities?.open,
             files: !!capabilities?.files,

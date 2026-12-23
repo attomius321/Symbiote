@@ -97,7 +97,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
   ]);
   // The first is open: the check.
   await expect(entry(page, /^Checks/)).toHaveAttribute('aria-current', 'true');
-  await expect(list(page).locator('.settings-fold-head')).toHaveText(['Workspaces8', 'Reviews5']);
+  await expect(list(page).locator('.settings-fold-head')).toHaveText(['Workspaces8', 'Reviews6']);
   // An entry's name under its group's, as the sidebar's rows stand.
   const heading = await wordsAt(list(page).getByRole('heading', { name: 'This repository' }));
   const first = await wordsAt(entry(page, /^Checks/).locator('.list-name'));
@@ -1083,7 +1083,7 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
   // The prompts' groups folded, Hive's first; the open entry's group opens with it.
   const prompts = list(page).getByRole('region', { name: 'Prompts' });
   const heads = prompts.locator('.settings-fold-head');
-  await expect(heads).toHaveText(['Hive12', 'Workspaces8', 'Reviews5']);
+  await expect(heads).toHaveText(['Hive12', 'Workspaces8', 'Reviews6']);
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'false');
   await heads.first().click();
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'true');

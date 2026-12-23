@@ -2,6 +2,7 @@ import type { Graph } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
   backLink,
+  diffPage,
   diffTitle,
   diffView,
   hrefOf,
@@ -282,12 +283,14 @@ describe('History (V77)', () => {
   });
 });
 
-describe("a diff's page (V60)", () => {
-  it('reads Graph from the address; anything else is the default', () => {
+describe("a diff's page (V60, V120)", () => {
+  it('reads the page from the address; anything else is the default', () => {
     expect(diffView('?view=graph')).toBe('graph');
     expect(diffView('?graph=g.json&view=graph')).toBe('graph');
+    expect(diffView('?view=check')).toBe('check');
+    expect(diffView('?view=files')).toBe('files');
     expect(diffView('')).toBeNull();
-    expect(diffView('?view=files')).toBeNull();
+    expect(diffView('?view=toString')).toBeNull();
   });
 
   it('writes the page into the address, keeping the rest of it', () => {
@@ -296,6 +299,44 @@ describe("a diff's page (V60)", () => {
     expect(withDiffView('http://x/?graph=g.json#top', 'graph')).toBe(
       'http://x/?graph=g.json&view=graph#top',
     );
+    // Beside To Check, which page an address without one opens on depends on the check: Files is
+    // named too.
+    const review = 'http://x/review/wip/';
+    expect(withDiffView(review, 'files', { named: true })).toBe(`${review}?view=files`);
+    expect(withDiffView(`${review}?view=files`, 'check', { named: true })).toBe(
+      `${review}?view=check`,
+    );
+  });
+
+  const shown = (more: Partial<Parameters<typeof diffPage>[0]>) =>
+    diffPage({ asked: null, check: undefined, analyzing: false, files: true, ...more });
+
+  it('opens on Files, or on what the address asks for', () => {
+    expect(shown({})).toBe('files');
+    expect(shown({ asked: 'graph' })).toBe('graph');
+    // A graph opened from a file: no diff is served.
+    expect(shown({ files: false })).toBe('graph');
+  });
+
+  it('opens on To Check once the change was checked (V120, decision 1303)', () => {
+    expect(shown({ check: 'done' })).toBe('check');
+    expect(shown({ check: 'done', asked: 'files' })).toBe('files');
+    // One that is still to come, or failed, is a press away.
+    for (const check of ['idle', 'waiting', 'running', 'failed'] as const) {
+      expect(shown({ check })).toBe('files');
+      expect(shown({ check, asked: 'check' })).toBe('check');
+    }
+    // An address that names it where there is none.
+    expect(shown({ asked: 'check' })).toBe('files');
+  });
+
+  it('shows the steps while the change is analyzed, unless a page can be read meanwhile', () => {
+    expect(shown({ analyzing: true })).toBe('graph');
+    expect(shown({ analyzing: true, asked: 'files' })).toBe('files');
+    expect(shown({ analyzing: true, asked: 'files', files: false })).toBe('graph');
+    expect(shown({ analyzing: true, check: 'done' })).toBe('check');
+    expect(shown({ analyzing: true, check: 'running' })).toBe('graph');
+    expect(shown({ analyzing: true, asked: 'check' })).toBe('graph');
   });
 });
 

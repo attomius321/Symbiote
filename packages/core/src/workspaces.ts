@@ -129,8 +129,11 @@ export interface WorkspaceCheck {
   state: 'waiting' | 'running' | 'done' | 'failed';
   /** While it waits or runs: since when. */
   since?: string;
-  /** Once done: how many places no test holds. */
-  places?: number;
+  /**
+   * Once done: how much of it waits for the person, the places no test holds and, as one, what older
+   * tests expect now; without what they called right in an earlier round.
+   */
+  left?: number;
 }
 
 /**

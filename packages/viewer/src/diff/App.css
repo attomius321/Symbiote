@@ -34,16 +34,32 @@
   min-width: calc(3em + 26px);
 }
 
+.page-switch .count {
+  color: inherit;
+}
+
 .page-switch > .scope > .icon {
   width: 14px;
   height: 14px;
 }
 
-/* In the narrowest window the list and the keys (`j`, `k`) step, so the last button stays whole; but
-   for a toolbar in two lines (ui/page.css), which has the room. */
+/* In the narrowest window the list and the keys (`j`, `k`) step, so the last button stays whole,
+   beside three pages (To Check) sooner; but for a toolbar in two lines (ui/page.css), which has the
+   room. */
 @media (width < 760px) {
   .page-head .steps-track {
     display: none;
+  }
+}
+
+@container page (740px < width <= 860px) {
+  .page-head:has(.page-switch > .scope:nth-child(3)) .steps-track {
+    display: none;
+  }
+
+  .page-switch > .scope {
+    min-width: 0;
+    padding: 0 10px;
   }
 }
 

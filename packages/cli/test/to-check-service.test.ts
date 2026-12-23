@@ -15,7 +15,8 @@ const result = ({ base, head }: Pair, places: number) =>
     base,
     head,
     lines: { check: places, held: 3, quiet: 1 },
-    places: Array.from({ length: places }, (_, i) => ({ id: `p${i}` })),
+    places: Array.from({ length: places }, (_, i) => ({ id: `p${i}`, hash: `h${i}` })),
+    expectations: [],
   }) as unknown as ToCheckResult;
 
 const services: { close(): Promise<void> }[] = [];
@@ -67,13 +68,20 @@ function made(options: Partial<ToCheckServiceOptions> = {}, folder = join(tempDi
 /** What a workspace's summary asks, its agent done unless told otherwise. */
 const seen = (
   head: number,
-  more: { branch?: string; done?: boolean; judged?: boolean; at?: string } = {},
+  more: {
+    branch?: string;
+    done?: boolean;
+    judged?: boolean;
+    at?: string;
+    marks?: Record<string, string>;
+  } = {},
 ) => ({
   branch: more.branch ?? 'feature/a',
   pair: pair(head),
   done: more.done ?? true,
   at: more.at ?? new Date(Date.now() + 1000).toISOString(),
   judged: () => Promise.resolve(more.judged ?? false),
+  marks: () => Promise.resolve(more.marks ?? {}),
 });
 
 const until = (check: () => unknown) =>
@@ -104,8 +112,11 @@ describe('toCheckService (V120d)', () => {
     await until(async () => (await service.seen(seen(2)))?.holds === false);
     expect(await service.seen(seen(2))).toEqual({
       holds: false,
-      check: { state: 'done', places: 4 },
+      check: { state: 'done', left: 4 },
     });
+    // What the person called right in an earlier round does not wait for them again.
+    const marks = { 'place:p0': 'right:h0', 'place:p1': 'right:other', 'place:p2': 'test:abc' };
+    expect((await service.seen(seen(2, { marks })))?.check).toEqual({ state: 'done', left: 3 });
     expect(await service.answer(pair(2))).toMatchObject({
       state: 'done',
       result: { lines: { check: 4 } },

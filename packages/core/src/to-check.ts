@@ -66,6 +66,8 @@ export interface ToCheckResult {
   places: CheckPlace[];
   /** What older tests expect now that they did not before. */
   expectations: ChangedExpectation[];
+  /** A hash of that: the person's answer to it holds while it is the same. */
+  expected: string;
   tests: NewTest[];
   facts: CheckFacts;
 }

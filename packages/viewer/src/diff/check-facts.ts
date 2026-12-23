@@ -1,7 +1,15 @@
 // What Symbiote checked of a change by itself (V120, decision 1307), in words for the inspector: what
 // is wrong first, then what deserves a look or was not checked, then what is well. Never what an
-// agent says. Pure: `test/check-facts.test.ts`.
-import type { BrowserRun, CodeSite, TestPlace, TestRun, ToCheckResult } from '@symbiote/core';
+// agent says. And what a check that goes on does now. Pure: `test/check-facts.test.ts`.
+import type {
+  BrowserRun,
+  CodeSite,
+  TestPlace,
+  TestRun,
+  ToCheckAnswer,
+  ToCheckResult,
+  ToCheckStep,
+} from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 import type { Anchor } from './comments.js';
 
@@ -202,4 +210,25 @@ function errorIn(output = ''): string {
   const lines = output.split('\n');
   const at = lines.findIndex((line) => /\berror\b/i.test(line));
   return lines.slice(Math.max(0, at)).join('\n');
+}
+
+/** A check's steps, in their order. */
+const STEPS: [ToCheckStep, string][] = [
+  ['copy', 'copying the change'],
+  ['types', 'checking its types'],
+  ['unit', 'running the unit tests'],
+  ['breaks', 'breaking its code under the unit tests'],
+  ['browser', 'running the browser tests'],
+  ['browser-breaks', 'breaking what is left under the browser tests'],
+  ['old-code', 'running the new tests on the old code'],
+];
+
+/** What a check that goes on does now: "Step 3 of 7: running the unit tests, 24 of 58." */
+export function checkingWords({ state, step, count: counted }: ToCheckAnswer): string {
+  if (state === 'waiting') return 'It starts in a moment.';
+  const at = STEPS.findIndex(([name]) => name === step);
+  const [, words] = STEPS[at] ?? [];
+  if (words === undefined) return 'Starting.';
+  const far = counted ? `, ${count(counted.done)} of ${count(counted.of)}` : '';
+  return `Step ${at + 1} of ${STEPS.length}: ${words}${far}.`;
 }

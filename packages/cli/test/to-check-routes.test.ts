@@ -51,7 +51,7 @@ const place = (id: string, more: Partial<CheckPlace> = {}): CheckPlace => ({
 async function serve(
   answer: ToCheckAnswer,
   workspace?: Partial<WorkspaceSummary>,
-  { analyzed = false } = {},
+  { analyzed = false, byItself = true } = {},
 ) {
   const finish = vi.fn<
     (info: unknown, review: LocalReview, read: unknown, asked?: AskedTest[]) => Promise<unknown>
@@ -62,6 +62,7 @@ async function serve(
     answer: vi.fn(() => Promise.resolve(answer)),
     start: vi.fn(() => Promise.resolve({ state: 'waiting' })),
     stop: vi.fn(() => Promise.resolve({ state: 'idle' })),
+    byItself: () => byItself,
     close: () => Promise.resolve(),
   };
   const keys = serverKeys();
@@ -162,6 +163,31 @@ describe('a branch review’s check (V120d)', () => {
     for (const tests of ['p1', [1], ['']])
       expect((await post('review', { ...review, tests })).status).toBe(400);
     expect(finish.mock.calls).toHaveLength(calls);
+  });
+
+  it('says when what was asked for comes back checked', async () => {
+    const result = { places: [place('p1')] } as unknown as ToCheckResult;
+    const send = async (
+      workspace?: Partial<WorkspaceSummary>,
+      byItself?: boolean,
+      tests = ['p1'],
+    ) => {
+      await server?.close();
+      const { post } = await serve({ state: 'done', result }, workspace, {
+        analyzed: true,
+        ...(byItself === undefined ? {} : { byItself }),
+      });
+      const review = { event: 'request-changes', body: 'Rename it.', comments: [] };
+      return (await post('review', { ...review, ...(tests.length > 0 ? { tests } : {}) })).json();
+    };
+    const agents: Partial<WorkspaceSummary> = { agent: { state: 'not-running' } };
+    expect(await send(agents)).toEqual({ text: 'sent', again: true });
+    // Switched off, no agent's branch, Hive's own, or no test asked for: nothing is promised.
+    expect(await send(agents, false)).toEqual({ text: 'sent' });
+    expect(await send()).toEqual({ text: 'sent' });
+    const hive = { ...agents, hive: {} } as unknown as Partial<WorkspaceSummary>;
+    expect(await send(hive)).toEqual({ text: 'sent' });
+    expect(await send(agents, true, [])).toEqual({ text: 'sent' });
   });
 
   it('is nowhere but on a branch’s review', async () => {

@@ -358,8 +358,13 @@ export function serverSites(
       site = {
         ...shared,
         state: reviews.state(info),
-        finish: async (review) =>
-          reviews.finish(info, review, shared.readSource, await askedOf(repo, info, review.tests)),
+        finish: async (review) => {
+          const asked = await askedOf(repo, info, review.tests);
+          const result = await reviews.finish(info, review, shared.readSource, asked);
+          return asked && (await checkedAgain(repo, info.branch))
+            ? { ...result, again: true as const }
+            : result;
+        },
         merge: () => reviews.merge(info),
         worktree: async () =>
           (await repo.refs()).branches.find((b) => b.name === info.branch)?.worktree,
@@ -382,6 +387,16 @@ export function serverSites(
     if (asked.length < new Set(ids).size)
       throw new ReviewRefused('The change was checked again since: reload the review.');
     return askedTests(asked);
+  }
+
+  /** Whether what an agent commits next on a branch is checked by itself (V120): never in Hive's. */
+  async function checkedAgain(
+    { toCheck, workspaces }: RepositoryOptions,
+    branch: string,
+  ): Promise<boolean> {
+    if (!toCheck?.byItself()) return false;
+    const workspace = await workspaces?.summaryOf(branch);
+    return !!workspace && workspace.hive === undefined;
   }
 
   /** `GET`: the reviewer's branch reviews. `POST { ref }`: starts one; answers where it is. */

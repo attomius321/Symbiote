@@ -244,7 +244,10 @@ function Inbox({
                   </p>
                 ))}
               {row.kind === 'review' && (
-                <Findings found={findingsOf(tips.get(row.branch) ?? null, graphs)} />
+                <Findings
+                  found={findingsOf(tips.get(row.branch) ?? null, graphs)}
+                  checked={row.checked}
+                />
               )}
               <div className="inbox-acts">
                 <Acts row={row} first={i === 0} />
@@ -258,8 +261,14 @@ function Inbox({
 }
 
 /** A review's first findings, its warnings summed (decision 1268). */
-function Findings({ found }: { found: WorkspaceFindings['graphs'][number] | undefined }) {
-  const lines = findingLines(found);
+function Findings({
+  found,
+  checked,
+}: {
+  found: WorkspaceFindings['graphs'][number] | undefined;
+  checked: boolean | undefined;
+}) {
+  const lines = findingLines(found, checked);
   if (lines.length === 0) return null;
   return (
     <ul className="inbox-findings" aria-label="Findings">

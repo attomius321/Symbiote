@@ -84,6 +84,8 @@ export interface LocalReview {
 export interface FinishResult {
   verdict: Verdict;
   text: string;
+  /** It asks for tests, and once the agent is done the change is checked again by itself (V120). */
+  again?: true;
 }
 
 /** Whether a merge would go through: clean, the conflicting paths, or why git could not say. */
