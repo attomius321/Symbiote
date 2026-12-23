@@ -181,6 +181,7 @@ parallel, each its own branch into this one; then ⌘K, the last polish, the che
 | 1288 | What is 100 % on the graph? | **The zoom at which its code is as large as on Files** (amends 967) | One size for code in one review |
 | 1289 | Where are findings and the small map? | **Findings in the head of the symbol's details and under their file in the list; the small map is off until the person asks for it** (amends 968, 974, 1252) | A finding was named in the head and said further down |
 | 1290 | A finding's count and its file's name on the map? | **Never one over the other: where the name would run past the card, the count stands just under it** (amends 970) | The count hid the middle of the name whenever a file's first symbol had a finding |
+| 1291 | How tall is a line of text? | **Whole pixels: a length, not a factor. `--leading`, 20 px, and what sets its own adds px to its size** (refines 764) | At 1.4 a line was 18.2 or 19.6 px, and two sizes in one row were drawn a pixel apart on 62 of 93 pages and states. In lines of 20 px, 13, 14 and 15 px stand on one line |
 
 **Not in V119 (later)**: the desktop showing through on a Mac (`vibrancy` or an add-on for the new
 glass); the Mac's own accent; ⌘K over the content of files; Live and the review's graph taking the
@@ -258,6 +259,13 @@ What differs from the plan above, and why. Where nothing is said, the page is as
 
 **Hive** has no ground of its own: red is its accent, and the word Hive stands by the project
 (1266).
+
+**Text**
+- **A row's words stand on one line** (1291). The drawings had lines of whole pixels. The app
+  had a factor, 1.4, and a name and the time beside it stood a pixel apart. A browser test reads the
+  texts of every row, on the pages of the frame's test, in Hive's Run view, on a merge and in ⌘K.
+- **Markdown has one look.** The Brief kept its own: other lists, other lines, and a chip under each
+  name of code. It is set as the thread beside it is now, and so is New Workspace's preview.
 
 **Words**: `findingMessage` turns a finding into the page's sentence, and `apostrophes.test.ts`
 reads every string of the viewer (1276). With no workspace open, the sidebar, the Overview and Live

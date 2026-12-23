@@ -288,7 +288,7 @@ function FromTheAgent({ from }: { from: FromWorkspace }) {
             The agent’s report
             <span className="end">{[agent, timeOfDay(report.at)].filter(Boolean).join(', ')}</span>
           </h2>
-          <div className="markdown doc opening-report">{text(report.text)}</div>
+          <div className="markdown opening-report">{text(report.text)}</div>
         </section>
       )}
       {commits && commits.count > 0 && (
@@ -310,7 +310,7 @@ function FromTheAgent({ from }: { from: FromWorkspace }) {
       {brief && (
         <section>
           <h2 className="opening-section-head">The brief</h2>
-          <div className="markdown doc opening-brief">{text(brief)}</div>
+          <div className="markdown opening-brief">{text(brief)}</div>
         </section>
       )}
     </>

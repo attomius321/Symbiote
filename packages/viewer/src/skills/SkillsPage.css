@@ -202,6 +202,7 @@
 .skills-pane > .skills-where {
   flex: none;
   color: var(--muted);
+  line-height: calc(var(--size-body) + 7px);
   overflow-wrap: anywhere;
 }
 

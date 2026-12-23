@@ -703,6 +703,13 @@ export const AppearanceIcon = () => (
   </Icon>
 );
 
+/** A colour: a drop of it. */
+export const ColourIcon = () => (
+  <Icon>
+    <path d="M10 2.6c1 2.9 5.4 5.4 5.4 9.4a5.4 5.4 0 0 1-10.8 0c0-4 4.4-6.5 5.4-9.4z" />
+  </Icon>
+);
+
 /** Keys. */
 export const KeyboardIcon = () => (
   <Icon>

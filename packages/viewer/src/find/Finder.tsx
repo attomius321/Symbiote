@@ -27,6 +27,7 @@ import { glassRim } from '../ui/glass-rim.js';
 import {
   AppearanceIcon,
   CheckIcon,
+  ColourIcon,
   DoneIcon,
   FailedIcon,
   GitIcon,
@@ -88,7 +89,7 @@ const SIGNS: Record<Exclude<FindSign, 'picture'>, () => ReactNode> = {
   start: PlusIcon,
   background: ImageIcon,
   theme: AppearanceIcon,
-  accent: AppearanceIcon,
+  accent: ColourIcon,
   setting: SettingsIcon,
   search: SearchIcon,
   command: MoreIcon,

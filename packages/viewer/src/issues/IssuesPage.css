@@ -231,7 +231,7 @@
 }
 
 .issues-plain {
-  line-height: 1.6;
+  line-height: calc(1em + 9px);
   white-space: pre-wrap;
 }
 
@@ -239,7 +239,7 @@
   margin: 18px 0 6px;
   font-size: var(--size-body);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: calc(var(--size-body) + 9px);
 }
 
 .issues-comments-head > .count {
@@ -347,13 +347,13 @@
 
 .issues-hive-line {
   margin: 0;
-  line-height: 1.5;
+  line-height: calc(1em + 7px);
 }
 
 .issues-hive-reasons {
   margin: 6px 0 0;
   padding-left: 22px;
-  line-height: 1.5;
+  line-height: calc(1em + 7px);
 }
 
 .issues-hive-reasons > li + li {
@@ -368,7 +368,7 @@
 .issues-hive-question > p {
   margin: 2px 0 0;
   font-size: var(--size-body);
-  line-height: 1.5;
+  line-height: calc(var(--size-body) + 7px);
   overflow-wrap: anywhere;
 }
 

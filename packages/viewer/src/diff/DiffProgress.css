@@ -27,7 +27,7 @@
   margin: 0;
   font-size: var(--size-heading);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: calc(var(--size-heading) + 6px);
 }
 
 .opening-clock {
@@ -103,7 +103,7 @@
   overflow: auto;
   border-radius: 12px;
   background: var(--raised);
-  font: var(--size-small) / 1.5 var(--mono);
+  font: var(--size-small) / calc(var(--size-small) + 7px) var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

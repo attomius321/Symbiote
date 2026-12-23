@@ -62,7 +62,7 @@ textarea.field,
 .git-commit-message {
   padding: 8px 10px;
   font-size: var(--size-body);
-  line-height: 1.4;
+  line-height: calc(var(--size-body) + 6px);
   field-sizing: content;
   min-height: calc(3lh + 16px);
   max-height: 50vh;
@@ -612,14 +612,14 @@ details[open] > summary::before {
   margin: 0 0 8px;
   font-size: var(--size-body);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: calc(var(--size-body) + 5px);
   overflow-wrap: anywhere;
 }
 
 .dialog p {
   margin: 0 0 8px;
   font-size: var(--size-small);
-  line-height: 1.45;
+  line-height: calc(var(--size-small) + 6px);
 }
 
 .dialog pre {

@@ -161,7 +161,7 @@ function HandBackRow({ event }: { event: PromptEvent }) {
     >
       {() =>
         lexer ? (
-          <div className="activity-detail markdown doc">{markdownNodes(lexer(text))}</div>
+          <div className="activity-detail markdown">{markdownNodes(lexer(text))}</div>
         ) : (
           <div className="activity-detail plain">{text}</div>
         )

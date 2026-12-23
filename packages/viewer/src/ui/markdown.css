@@ -1,6 +1,9 @@
-/* Markdown drawn as the page's own elements: an agent's report, a workspace's brief. */
+/* Markdown drawn as the page's own elements: an agent's report, a workspace's brief, an issue, a
+   skill. One look (V119), for a text one reads from top to bottom: its headings are the text's own
+   size, a line above them. Its lines are a length, 9 px more than its text. */
 .markdown {
   cursor: auto;
+  line-height: calc(1em + 9px);
   white-space: normal;
 }
 
@@ -21,21 +24,23 @@
   margin: 0 0 8px;
 }
 
-.markdown h3,
-.markdown h4,
-.markdown h5,
-.markdown h6 {
-  margin: 12px 0 6px;
+.markdown :is(h3, h4, h5, h6) {
+  margin: 18px 0 4px;
   font-size: var(--size-body);
+  font-weight: 600;
 }
 
 .markdown h3 {
   font-size: var(--size-title);
 }
 
-.markdown ul,
-.markdown ol {
-  padding-left: 20px;
+.markdown :is(ul, ol) {
+  padding-left: 24px;
+}
+
+.markdown li {
+  margin: 4px 0;
+  padding-left: 4px;
 }
 
 .markdown li > ul,
@@ -43,14 +48,7 @@
   margin: 2px 0 0;
 }
 
-.markdown li + li {
-  margin-top: 2px;
-}
-
 .markdown code {
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
   font-family: var(--mono);
   font-size: var(--size-code);
 }
@@ -60,11 +58,10 @@
   overflow: auto;
   border-radius: 8px;
   background: color-mix(in srgb, var(--text) 6%, transparent);
+  line-height: calc(var(--size-code) + 7px);
 }
 
 .markdown pre code {
-  padding: 0;
-  background: none;
   white-space: pre;
 }
 
@@ -116,42 +113,4 @@
 
 .markdown ul ul ul {
   list-style: square;
-}
-
-/* A text one reads from top to bottom in a pane (V119): an issue, a skill. Its headings are the
-   text's own size, a line above them. */
-.markdown.doc {
-  line-height: 1.6;
-}
-
-.markdown.doc :is(h3, h4, h5, h6) {
-  margin: 18px 0 4px;
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.markdown.doc h3 {
-  font-size: var(--size-title);
-}
-
-.markdown.doc > :first-child {
-  margin-top: 0;
-}
-
-.markdown.doc :is(ul, ol) {
-  padding-left: 24px;
-}
-
-.markdown.doc li {
-  margin: 4px 0;
-  padding-left: 4px;
-}
-
-.markdown.doc :not(pre) > code {
-  padding: 0;
-  background: none;
-}
-
-.markdown.doc pre {
-  line-height: 1.5;
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { FinishedWorkspace, IssueListAnswer } from '@symbiote/core';
 import { mockOverview, normalMocks } from './overview-data.js';
+import { unevenRows } from './rows.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // ⌘K (V119, decision 1265): Ctrl+K here. What waits for the person before a word is typed; then
@@ -128,6 +129,12 @@ test('Ctrl+K lists what waits, then the commands; Return opens the first; Escape
   );
   // Nothing typed: the forge is not asked.
   expect(asked).toEqual([]);
+  // The three looks one can try, each by a sign of its own.
+  const signs = ['Background…', 'Theme…', 'Accent Colour…'].map((name) =>
+    option(page, name).locator('svg').first().innerHTML(),
+  );
+  expect(new Set(await Promise.all(signs)).size).toBe(3);
+  expect(await unevenRows(page)).toEqual([]);
 
   await page.keyboard.press('Escape');
   await expect(find(page)).toHaveCount(0);

@@ -76,7 +76,7 @@
 .run-says {
   margin: 0;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: calc(1em + 6px);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -138,9 +138,11 @@
   color: var(--faint);
 }
 
+/* On one line with the words beside it, as a commit's id (ui/lists.css). */
 .run-group code {
   flex: 0 1 auto;
   min-width: 0;
+  padding-top: 2px;
   overflow: hidden;
   font-family: var(--mono);
   font-size: var(--size-caption);

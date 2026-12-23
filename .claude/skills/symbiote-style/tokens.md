@@ -35,7 +35,8 @@ darkest picture the band allows.
 
 **Sizes** (`--size-*`): caps 12, caption 13, small 14, body 15, title 17, field 19 (⌘K's), heading 22, code 14; a step
 smaller or larger by `data-text-size`. Controls, tables and a file's row are `small`; names and body
-text `body`; a subtitle, a time, a count, a section's name `caption`.
+text `body`; a subtitle, a time, a count, a section's name `caption`. `--leading` 20 is the line they
+inherit (18 and 21 a step either way).
 
 **Heights** (`--height-*`): row 24 (an icon button in a row), control 28 (buttons, fields, a list's row),
 tall 30 (the toolbar's), tab 32, bar 36 (a strip over a pane), foot 44 (the sidebar's foot, a settings

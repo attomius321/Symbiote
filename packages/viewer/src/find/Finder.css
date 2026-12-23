@@ -33,7 +33,7 @@
   box-shadow: none;
   color: var(--text);
   font-size: var(--size-field);
-  line-height: 1.5;
+  line-height: calc(var(--size-field) + 9px);
   caret-color: var(--accent-mark);
 }
 
@@ -58,10 +58,9 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 6px 12px 6px 10px;
+  padding: 7px 12px 7px 10px;
   border-radius: 8px;
   font-size: var(--size-body);
-  line-height: 1.5;
 }
 
 .finder-row:hover {

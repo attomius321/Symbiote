@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { approveBranch, queueMerge } from './approve.js';
+import { unevenRows } from './rows.js';
 import { serveAgentBranch, type RunningAgent } from './symbiote.js';
 
 // Symbiote's merger agent (V26c): a conflict answered region by region by a fake Claude Code,
@@ -691,6 +692,7 @@ test('a merge that landed: its steps, where it landed, its commits, and its log 
   // Beside it, when it landed and as what.
   const facts = entry.getByRole('region', { name: 'Landed' });
   await expect(facts.locator('dt')).toHaveText(['At', 'Took', 'Commit']);
+  expect(await unevenRows(page)).toEqual([]);
 
   // Its log fills the page to its end, at any height.
   await tab(entry, 'Log').click();

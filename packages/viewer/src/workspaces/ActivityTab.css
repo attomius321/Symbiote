@@ -270,7 +270,7 @@ summary.activity-line:hover {
   padding: 10px 14px;
   color: var(--text);
   font-size: var(--size-small);
-  line-height: 1.5;
+  line-height: calc(var(--size-small) + 7px);
   overflow-wrap: anywhere;
 }
 
@@ -345,7 +345,7 @@ summary.activity-line:hover {
   padding: 6px 12px 2px 36px;
   color: var(--muted);
   font-size: var(--size-small);
-  line-height: 1.5;
+  line-height: calc(var(--size-small) + 7px);
 }
 
 .activity-events > li + .activity-thought {
@@ -471,7 +471,7 @@ summary.activity-line:hover {
   border-radius: 8px;
   background: var(--hover);
   color: var(--text);
-  font: var(--size-caption) / 1.5 var(--mono);
+  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -640,7 +640,7 @@ summary.activity-line:hover {
 .spine-text {
   overflow-wrap: anywhere;
   font-size: var(--size-body);
-  line-height: 1.6;
+  line-height: calc(var(--size-body) + 9px);
 }
 
 .spine-text.plain {

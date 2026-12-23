@@ -10,6 +10,7 @@ import {
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { approveBranch } from './approve.js';
+import { noStream } from './overview-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { textAt } from './terminal.js';
 import { finishReview } from './review-page.js';
@@ -1115,6 +1116,44 @@ test('Clean up: once merged, its sessions, worktree and branch go, and so does t
   // Its page gone, the Overview (V91; Git before).
   await expect(page).toHaveURL(`${symbiote.url}overview`);
   await expect(said(page)).toContainText(`Cleaned up ${branch}: its worktree is removed.`);
+});
+
+// It gave way to 150 px, and beside a long name "Merged into main" ended in "into …" (V119).
+test("a long name leaves the toolbar's middle its few words, whole", async ({ page }) => {
+  symbiote = await serveWorkspaces();
+  const at = 'feature/saved-carts';
+  const started = await page.request.post(`${symbiote.url}api/workspaces`, {
+    headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
+    data: {
+      kind: 'feature',
+      title:
+        'Save a cart on every device, and say what became of it when the catalog changed since',
+      parts: { goal: 'Return a / 2.' },
+      branch: at,
+      planFirst: false,
+    },
+  });
+  expect(started.ok()).toBe(true);
+  await noStream(page);
+  await page.route(/\/api\/workspaces(\?|$)/, async (route) => {
+    const body = (await (await route.fetch()).json()) as { workspaces: { agent: object }[] };
+    const workspaces = body.workspaces.map((it) => ({
+      ...it,
+      merged: true,
+      agent: { ...it.agent, state: 'stopped' },
+    }));
+    await route.fulfill({ json: { ...body, workspaces } });
+  });
+  await page.goto(`${symbiote.url}?branch=${encodeURIComponent(at)}&thread`);
+  const words = page.locator('.agent-capsule .capsule-says');
+  await expect(words).toHaveText('Mergedinto main');
+  for (const width of [1120, 1200, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const cut = await words
+      .locator('.capsule-detail')
+      .evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect.soft(cut, `at ${width} px`).toBe(0);
+  }
 });
 
 test("a done row's bin cleans it up from the sidebar: on hover or focus, without opening it (V55)", async ({

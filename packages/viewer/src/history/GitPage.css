@@ -146,25 +146,27 @@
 
 .commits-main.below .git-details-head {
   flex-direction: row;
+  align-items: baseline;
   gap: 12px;
 }
 
 @container git-page (max-width: 1120px) {
   .git-details-head {
     flex-direction: row;
+    align-items: baseline;
     gap: 12px;
   }
 }
 
 .git-details-title {
   flex: 1 1 auto;
-  align-self: stretch;
+  width: 100%;
   min-width: 0;
   margin: 0;
   padding: 3px 0;
   font-size: var(--size-title);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: calc(var(--size-title) + 5px);
   overflow-wrap: anywhere;
 }
 
@@ -176,7 +178,7 @@
 .git-details-message {
   margin: 6px 0 0;
   font-size: var(--size-small);
-  line-height: 1.5;
+  line-height: calc(var(--size-small) + 7px);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -295,6 +297,7 @@
 
 .git-details-name > .git-details-title {
   flex: none;
+  width: auto;
   max-width: 100%;
 }
 
@@ -405,7 +408,7 @@
 
 .git-details-error {
   margin: 0;
-  font: var(--size-caption) / 1.5 var(--mono);
+  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -594,7 +597,7 @@
 }
 
 .git-hunk-button {
-  font: var(--size-caption) / 1.5 var(--sans);
+  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--sans);
 }
 
 /* A changed line's mark picks it: a button drawn as the mark, at the top of a line that wraps. */
@@ -707,7 +710,7 @@
   padding: 0 8px 0 var(--pad);
   overflow: hidden;
   color: var(--muted);
-  font: var(--size-caption) / 1.6 var(--sans);
+  font: var(--size-caption) / var(--code-line) var(--sans);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -795,7 +798,7 @@
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--hover);
-  font: var(--size-caption) / 1.5 var(--mono);
+  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--mono);
   overflow-wrap: anywhere;
   tab-size: 2;
   text-align: left;

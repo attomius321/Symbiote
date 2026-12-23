@@ -22,7 +22,7 @@ export function SkillPreview({
   };
   const description = said('description');
   return (
-    <div className="skills-preview markdown doc" tabIndex={0}>
+    <div className="skills-preview markdown" tabIndex={0}>
       <h2>{said('name') || name}</h2>
       {description && <p className="skills-preview-about">{description}</p>}
       {read.body.trim() === '' ? (

@@ -553,7 +553,7 @@
   padding-left: 20px;
   color: var(--muted);
   font-size: var(--size-small);
-  line-height: 1.45;
+  line-height: calc(var(--size-small) + 6px);
 }
 
 .hive-off-list strong {

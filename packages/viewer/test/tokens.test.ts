@@ -611,6 +611,19 @@ describe('the type scale (V32)', () => {
     expect(off).toEqual([]);
   });
 
+  // V119: 1.4 times 13 and 14 px are lines of 18.2 and 19.6 px, and two sizes in one row were drawn a
+  // pixel apart (e2e/rows.ts reads it on every page). The graph has a scale, and factors, of its own.
+  it('gives no line of text a part of a pixel: a length, not a factor, but on the graph', () => {
+    const factors = sources(/^(?!graph\/).*\.css$/).flatMap(([file, text]) =>
+      [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) =>
+        [...m[2]!.matchAll(/(?:line-height:|font:[^;]*?\/)\s*([\d.]+)(?=[\s;])/g)]
+          .filter((line) => line[1] !== '1' && !m[1]!.includes('.react-flow'))
+          .map((line) => `${file}: ${m[1]!.trim().split('\n')[0]}: ${line[1]}`),
+      ),
+    );
+    expect(factors).toEqual([]);
+  });
+
   // V61 (decision 438): the graph keeps V32's sizes. A node's width is estimated from its
   // characters (flow.ts's nodeWidth, 9.4 px a character at 13 px), so a bigger font would cut its
   // labels or move every layout; the graph zooms instead.
@@ -643,8 +656,8 @@ describe('the type scale (V32)', () => {
   });
 
   // V87c (decision 763): Settings' text size moves the scale a step either side of design B
-  // (Compact is design A); only the sizes: the heights, the graph and the terminal stay.
-  it("moves only the sizes for Settings' text size: Compact 14 px, Large 16 px", () => {
+  // (Compact is design A), and the line with it (V119); the heights, the graph and the terminal stay.
+  it("moves only the sizes and their line for Settings' text size: Compact 14 px, Large 16 px", () => {
     expect(Object.fromEntries(tokens(":root[data-text-size='compact']"))).toEqual({
       '--size-caps': '12px',
       '--size-caption': '12px',
@@ -654,6 +667,7 @@ describe('the type scale (V32)', () => {
       '--size-field': '18px',
       '--size-heading': '20px',
       '--size-code': '14px',
+      '--leading': '18px',
     });
     expect(Object.fromEntries(tokens(":root[data-text-size='large']"))).toEqual({
       '--size-caps': '13px',
@@ -664,6 +678,7 @@ describe('the type scale (V32)', () => {
       '--size-field': '20px',
       '--size-heading': '24px',
       '--size-code': '15px',
+      '--leading': '21px',
     });
   });
 

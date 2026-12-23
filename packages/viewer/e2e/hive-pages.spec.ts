@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { hiveMocks, mockOverview } from './overview-data.js';
 import { LANDED, LIVE, STOPPED, mockHivePages, restartedPages } from './hive-pages-data.js';
+import { unevenRows } from './rows.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // Hive's pages (V92, decisions 860–874), as spikes/hive-redesign's proofs draw them: the Run tab
@@ -104,6 +105,7 @@ test("the Run view while Hive checks: the round's steps, each command's time, wh
   const defect = round(page, 1).getByRole('group', { name: 'Proven defect' });
   await expect(defect).toContainText('node --test test/webhook-410.test.ts');
   await expect(step(round(page, 1), 'Check')).toContainText('7:02');
+  expect(await unevenRows(page)).toEqual([]);
 
   // The inspector: the run's facts and its spend; the toolbar's middle: the command it is at.
   const side = page.locator('.workspace-inspector');

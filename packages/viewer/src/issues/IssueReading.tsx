@@ -108,7 +108,7 @@ export function IssueReading({
 
   const text = (body: string) =>
     lexer ? (
-      <div className="markdown doc issues-text">{markdownNodes(issueTokens(lexer(body)))}</div>
+      <div className="markdown issues-text">{markdownNodes(issueTokens(lexer(body)))}</div>
     ) : (
       <div className="issues-text issues-plain">{body}</div>
     );

@@ -28,7 +28,7 @@ Not verified: a real Mac; the cost in WSLg's own window.
 
 The spike's glass drawings built in the whole app: every page in both modes and both themes, the
 desktop window, the projects window and the app's start page. The background is the person's to
-choose, and ⌘K finds anything. Decisions 1253–1290. What was built and its results are in the
+choose, and ⌘K finds anything. Decisions 1253–1291. What was built and its results are in the
 [plan](../plan/v119-mac-glass.md#as-built-v119).
 
 **Learned**, about glass:
@@ -102,6 +102,13 @@ choose, and ⌘K finds anything. Decisions 1253–1290. What was built and its r
   every picture had passed. A merge's title had seven lines beside its button. In a report's table a
   name was broken in two, with 1,000 px to spare in the column beside it. "No origin" stood three
   times on one page.
+- **A line height is a length, or two sizes in a row part by a pixel.** At 1.4 a 14 px text has a
+  line of 19.6 px and a 13 px text one of 18.2. Centred in one row they end on other fractions of a
+  pixel, and the browser draws each at its own. Of 93 pages and states 62 had such a row, 518 pairs
+  of texts in all, and no picture showed it before one was enlarged. The drawings had lines in px,
+  the app a factor. With one inherited line of 20 px, Inter at 13, 14 and 15 px stands on
+  the same line. Geist Mono stands a pixel higher, so a commit's id has 2 px over it. The last count
+  is 0.
 - **A removed rule leaves its name behind.** Symbiote's review of this branch named 40 rules as
   removed and still used. All 40 were names alone: most are for tests, and the ones nothing reads
   are gone now. Every other class without a rule was looked up as well, and one was a style lost:

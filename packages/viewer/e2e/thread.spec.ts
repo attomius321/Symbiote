@@ -549,6 +549,47 @@ test("a background task's end: a row in its phase, in its call's words; the comm
   await expect(facts).toContainText('Exit code0');
 });
 
+/** How a Markdown text is set: its size, its lines, what stands around its code. */
+const setting = (text: Locator) =>
+  text.evaluate((el) => {
+    const words = getComputedStyle(el.querySelector('p')!);
+    const code = getComputedStyle(el.querySelector('p code')!);
+    const list = getComputedStyle(el.querySelector('ul')!);
+    return {
+      size: words.fontSize,
+      line: words.lineHeight,
+      code: `${code.fontSize} ${code.backgroundColor} ${code.padding}`,
+      list: list.paddingLeft,
+    };
+  });
+
+test('the brief is set as the thread is: its lines, its lists, its code', async ({ page }) => {
+  symbiote = await serveWorkspaces();
+  const said = 'Halve a number with `half()`.\n\n- `src/half.ts`\n- `test/half.test.ts`';
+  const started = await page.request.post(`${symbiote.url}api/workspaces`, {
+    headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
+    data: {
+      kind: 'feature',
+      title: 'Add a half function',
+      parts: { goal: said },
+      branch: BRANCH,
+      planFirst: false,
+    },
+  });
+  expect(started.ok()).toBe(true);
+  symbiote.report(BRANCH, said);
+  const thread = await openThread(page);
+  const report = thread.locator('.side-agent .spine-text');
+  await expect(report).toContainText('Halve a number', POLL);
+  const asReport = await setting(report);
+  // Whole pixels: a line of 22.5 px is drawn 22 and 23 px tall by turns.
+  expect(asReport.line).toMatch(/^\d+px$/);
+  await page.getByRole('tab', { name: 'Brief' }).click();
+  const brief = page.locator('.workspace-brief .markdown');
+  await expect(brief).toContainText('Halve a number');
+  expect(await setting(brief)).toEqual(asReport);
+});
+
 test('a thread that cannot be read says so and tries again; one read stays when a later read fails', async ({
   page,
 }) => {

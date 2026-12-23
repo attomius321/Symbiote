@@ -93,6 +93,10 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
 
 - **Text** (the person's eyes, two 27-inch screens at 100 %): 15 px body, nothing under 12, every size a
   `--size-*` token; Settings moves the scale a step. Never shrink text to make it fit.
+- **A line of text is whole pixels** (decision 1291): `--leading` (20 px) by inheritance, or its size and
+  px, `calc(var(--size-body) + 7px)` for a text of several lines, never a factor. 13, 14 and 15 px then
+  stand on one line in a row. Geist Mono stands a pixel higher: `padding-top: 2px` on it, or
+  `align-items: baseline` (`e2e/rows.ts` reads every row).
 - **Contrast**: words 4.5:1, signs 3:1, in both themes, all seven accents, solid and glass. In glass the
   picture behind the window is kept in a band of light, so the tokens hold over any picture
   (`ui/glass.css`'s head, decision 1260): never lay a word on glass on a wash of your own.

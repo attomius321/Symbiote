@@ -208,7 +208,7 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: var(--size-caption);
-  line-height: 1.4;
+  line-height: calc(var(--size-caption) + 5px);
   overflow-wrap: anywhere;
 }
 
@@ -343,7 +343,8 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   background: var(--hover);
 }
 
-/* A commit's line: its id, its subject, when. */
+/* A commit's line: its id, its subject, when. The code's font stands a pixel higher in its line than
+   Inter: 2 px over it bring it down to the words beside it. */
 .commit-line {
   display: flex;
   align-items: center;
@@ -354,6 +355,7 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
 
 .commit-line > code {
   flex: none;
+  padding-top: 2px;
   color: var(--muted);
   font-family: var(--mono);
   font-size: var(--size-caption);
@@ -473,7 +475,7 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   margin: 0;
   font-size: var(--size-heading);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: calc(var(--size-heading) + 6px);
   overflow-wrap: anywhere;
 }
 
@@ -481,7 +483,7 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   max-width: 400px;
   margin: 0;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: calc(var(--size-body) + 6px);
   text-wrap: balance;
 }
 

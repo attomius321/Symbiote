@@ -399,7 +399,7 @@ function MilestoneDetail({ group, lexer }: { group: ActivityGroup; lexer: Lexer 
   }
   if (group.detail === undefined) return null;
   if ((group.kind === 'report' || group.kind === 'verdict') && lexer) {
-    return <div className="activity-detail markdown doc">{markdownNodes(lexer(group.detail))}</div>;
+    return <div className="activity-detail markdown">{markdownNodes(lexer(group.detail))}</div>;
   }
   return <div className="activity-detail plain">{group.detail}</div>;
 }

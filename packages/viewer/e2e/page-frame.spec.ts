@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { approveBranch, queueMerge } from './approve.js';
 import { squareCorners } from './corners.js';
 import { hiveMocks, manyRows, mockOverview, normalMocks } from './overview-data.js';
+import { unevenRows } from './rows.js';
 import { serveAgentBranch, serveLongHistory, serveWorkspaces, type Running } from './symbiote.js';
 
 // One frame for every page (V72, decision 507; V119, decisions 1254, 1255): the whole main area; one
@@ -196,6 +197,7 @@ async function expectPage(page: Page, name: string, path: string, panes: readonl
     await expect(page.locator('.nothing.reading')).toHaveCount(0, POLL);
     await page.evaluate(() => document.fonts.ready);
     expectFrame(await frame(page), `${name} at ${width}`, panes);
+    expect.soft(await unevenRows(page), `${name} at ${width}: each row on one line`).toEqual([]);
     if (width === SIZES[0][0]) await expectCorners(page, name);
   }
   await expectNarrowCorners(page, name);

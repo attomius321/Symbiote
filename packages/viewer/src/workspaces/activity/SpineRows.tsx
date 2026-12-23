@@ -33,7 +33,7 @@ function lexed(lexer: Lexer, text: string): Token[] {
 /** Words drawn as Markdown once the lexer is loaded; as written until then. */
 function Words({ text, lexer }: { text: string; lexer: Lexer | null }) {
   return lexer ? (
-    <div className="spine-text markdown doc">{markdownNodes(lexed(lexer, text))}</div>
+    <div className="spine-text markdown">{markdownNodes(lexed(lexer, text))}</div>
   ) : (
     <div className="spine-text plain">{text}</div>
   );
