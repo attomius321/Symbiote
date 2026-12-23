@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { ToCheckAnswer, Verdict } from '@symbiote/core';
 import { keepPageKey } from './page-key.js';
 import { finishPanel } from './review-page.js';
@@ -68,6 +68,26 @@ test('opens on the code no test holds, one place at a time', async ({ page }) =>
     '1 of 86 browser tests fails',
   );
   await expect(checked).toContainText('Types fit, at every caller');
+});
+
+test('says in words, not as code, that no test runs a file, and which tests had no say', async ({
+  page,
+}) => {
+  const words = 'No unit test runs this file';
+  const file = place('file', { file: true, unit: true, gist: words, tries: [], marks: [] });
+  const late = done({ places: [file, ...PLACES] })(symbiote.base, symbiote.head);
+  const { result } = late;
+  if (result)
+    result.facts.browser = { tests: 86, failed: [], why: 'Symbiote stops after an hour.' };
+  symbiote.keep(late);
+  await page.goto(review());
+  const face = (at: Locator) => at.evaluate((el) => getComputedStyle(el).fontFamily);
+  const text = await face(page.locator('body'));
+  const name = (label: string) => list(page).locator('.list-name', { hasText: label });
+  await expect(shown(page)).toContainText('No unit test runs this file.');
+  expect(await face(name(words))).toBe(text);
+  expect(await face(name('count === 1'))).not.toBe(text);
+  expect(await face(page.getByText('Symbiote stops after an hour.'))).toBe(text);
 });
 
 test('takes an answer with one key and goes on to the next', async ({ page }) => {

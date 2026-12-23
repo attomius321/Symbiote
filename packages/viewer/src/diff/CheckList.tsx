@@ -21,7 +21,12 @@ export function CheckList({ check }: { check: CheckReview }) {
   const { result, items, answers, at, show } = check;
   if (!result) return null;
   const files = byFile(result.places);
-  const row = (key: string, name: string, end: string | number, words = name) => {
+  const row = (
+    key: string,
+    name: string,
+    end: string | number,
+    { words = name, code = false } = {},
+  ) => {
     const [Sign, state] = SIGNS[answers.get(key) ?? 'waits'];
     return (
       <li key={key}>
@@ -33,7 +38,7 @@ export function CheckList({ check }: { check: CheckReview }) {
           onClick={() => show(key)}
         >
           <Sign />
-          <span className={`list-name${words === name ? '' : ' mono'}`}>{name}</span>
+          <span className={`list-name${code ? ' mono' : ''}`}>{name}</span>
           <span className="list-end">{end}</span>
         </button>
       </li>
@@ -78,7 +83,9 @@ export function CheckList({ check }: { check: CheckReview }) {
               {places.map((place) => {
                 const lines = linesOf(place);
                 const words = `${place.name ?? name}: ${place.gist}, line ${lines}`;
-                return row(`${PLACE_MARK}${place.id}`, place.gist, lines, words);
+                // Of a whole file it says that no test runs it, in words.
+                const face = { words, code: !place.file };
+                return row(`${PLACE_MARK}${place.id}`, place.gist, lines, face);
               })}
             </ul>
           </section>

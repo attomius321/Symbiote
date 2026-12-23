@@ -97,7 +97,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     expect(of('copied')?.sites?.[0]?.tip).toBe('A copy of sum(), sum.ts line 5');
     expect(of('styles')?.sites?.map((s) => s.words)).toEqual(['cart.css, 21', 'page.scss, 10']);
     expect(of('do not fit')?.note).toBe('src/cart.ts(4,7): error TS2322: Type x is not y.');
-    expect(of('import cycle')?.note).toBe('src/a.ts, src/b.ts');
+    expect(of('import cycle')).toMatchObject({ note: 'src/a.ts, src/b.ts', code: true });
     expect(of('old code too')?.item).toBe('new');
     expect(of('not tried')?.item).toBe('new');
   });
@@ -119,7 +119,9 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: No type check to run',
       'idle: No new test',
     ]);
+    // Symbiote's own words, not a program's.
     expect(facts[1]?.note).toBe('The app does not build:');
+    expect(facts[1]).not.toHaveProperty('code');
     expect(facts[1]?.tip).toBe('The app does not build:\nerror TS1');
     // One suite of two ran: what it says is said, and why the other did not.
     const some = checked({

@@ -17,8 +17,10 @@ export interface CheckFact {
   /** Wrong; not wrong, but worth a look, or not checked; well. */
   tone: 'error' | 'idle' | 'ok';
   words: string;
-  /** One line more of it, in a program's own words. */
+  /** One line more of it. */
   note?: string;
+  /** That line is code: a compiler's words, files. */
+  code?: true;
   tip?: string;
   /** Where it is, a link to each. */
   sites?: CheckSite[];
@@ -112,6 +114,7 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
                   tone: 'idle' as const,
                   words: plural(facts.cycles.length, 'new import cycle'),
                   ...said(facts.cycles.map((files) => files.join(', ')).join('\n')),
+                  code: true as const,
                 },
               ]
             : []),
@@ -223,13 +226,14 @@ function said(text: string): Pick<CheckFact, 'note' | 'tip'> {
 }
 
 /** A type check's output from its first error on: before it is what the script printed. */
-function typeErrors(output = ''): Pick<CheckFact, 'words' | 'note' | 'tip'> {
+function typeErrors(output = ''): Pick<CheckFact, 'words' | 'note' | 'tip' | 'code'> {
   const lines = output.split('\n');
   const at = lines.findIndex((line) => /\berror\b/i.test(line));
   const errors = lines.filter((line) => /\berror TS\d+:/.test(line)).length;
   return {
     words: `The types do not fit${errors > 1 ? `, ${errors} errors` : ''}`,
     ...said(lines.slice(Math.max(0, at)).join('\n')),
+    code: true,
   };
 }
 

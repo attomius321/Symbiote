@@ -39,7 +39,7 @@ export function CheckFacts({ result, ...links }: { result: ToCheckResult } & Lin
 }
 
 function Fact({
-  fact: { tone, words, note, tip: more, sites = [], item },
+  fact: { tone, words, note, code, tip: more, sites = [], item },
   files,
   onOpen,
   onNewTests,
@@ -62,7 +62,7 @@ function Fact({
             </>
           )}
         </p>
-        {note && <p className="check-note mono">{note}</p>}
+        {note && <p className={`check-note${code ? ' mono' : ''}`}>{note}</p>}
         {sites.length > 0 && (
           <ul className="check-sites">
             {shown.map((site) => (
