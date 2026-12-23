@@ -16,14 +16,19 @@ export function useRowsInView({
   first: HistoryPage | null;
   rows: number;
 }) {
-  const [view, setView] = useState({ top: 0, height: 0 });
+  /** `bar`: the scrollbar's width, which the columns' names over the box leave free too (V119). */
+  const [view, setView] = useState({ top: 0, height: 0, bar: 0 });
   const scroller = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   // Which rows are in view: the list starts below the title, inside the scrolled box.
   const measure = useCallback(() => {
     const box = scroller.current;
     if (box)
-      setView({ top: box.scrollTop - (list.current?.offsetTop ?? 0), height: box.clientHeight });
+      setView({
+        top: box.scrollTop - (list.current?.offsetTop ?? 0),
+        height: box.clientHeight,
+        bar: box.offsetWidth - box.clientWidth,
+      });
   }, []);
   useLayoutEffect(() => {
     measure();

@@ -150,7 +150,16 @@ export function normalMocks(now = overviewNow(), { empty = false } = {}): Overvi
     summary('feature/saved-carts', 'Save a cart for later', ago(30), {
       planFirst: true,
       agent: { state: 'plan-ready', kind: 'claude' },
-      activity: { since: iso(ago(4)) },
+      activity: {
+        since: iso(ago(4)),
+        // V119: the plan's first words, under its name.
+        report: {
+          at: iso(ago(4)),
+          text: '# Save a cart for later',
+          about:
+            'One saved cart an account, its lines and its code kept as JSON; `PUT /carts/:account` saves it, `GET` loads it. A product removed since is dropped, with a note.',
+        },
+      },
     }),
     summary('fix/shipping-tax', 'Charge tax on shipping', ago(25), {
       agent: { state: 'needs-you', kind: 'claude' },
@@ -161,7 +170,9 @@ export function normalMocks(now = overviewNow(), { empty = false } = {}): Overvi
           session: 's1',
           kind: 'asks',
           tool: 'AskUserQuestion',
-          questions: [{ question: 'Tax shipping for EU orders only?', options: [] }],
+          questions: [
+            { question: 'Tax shipping for EU orders only?', options: ['EU only', 'Everywhere'] },
+          ],
         },
       },
     }),
@@ -170,7 +181,13 @@ export function normalMocks(now = overviewNow(), { empty = false } = {}): Overvi
       tip: 'd'.repeat(40),
       ahead: 3,
       agent: { state: 'ready', kind: 'claude' },
-      activity: { since: iso(ago(6)) },
+      activity: {
+        since: iso(ago(6)),
+        report: {
+          at: iso(ago(6)),
+          text: 'A code takes a percentage off the order total, from a minimum. An unknown code is refused.',
+        },
+      },
     }),
     summary('spike/catalog-search', 'Which search library fits the catalog?', ago(20), {
       agent: { state: 'done', kind: 'claude' },
@@ -266,6 +283,24 @@ export function normalMocks(now = overviewNow(), { empty = false } = {}): Overvi
             started: iso(now - 12_000),
           },
         }),
+        // The last check that passed, 40 s: how far the one that runs is (decision 881).
+        merge({
+          branch: 'feature/receipt',
+          title: 'Merge feature/receipt: Email a receipt after checkout',
+          state: 'landed',
+          queued: iso(ago(62)),
+          updated: iso(ago(60)),
+          landed: iso(ago(60)),
+          merge: sha('3c1e0f2'),
+          pushed: { ok: true, remote: 'origin' },
+          check: {
+            commands: ['npm test'],
+            source: 'symbiote/config.json',
+            started: iso(ago(61)),
+            steps: [{ command: 'npm test', ok: true, ms: 40_000 }],
+            ok: true,
+          },
+        }),
       ],
     },
     day: {
@@ -307,7 +342,24 @@ export function normalMocks(now = overviewNow(), { empty = false } = {}): Overvi
       hive: [],
     },
     usage: usage(now, 34, 58),
-    findings: { graphs: [{ base: 'a'.repeat(40), head: 'd'.repeat(40), errors: 1, warnings: 2 }] },
+    findings: {
+      graphs: [
+        {
+          base: 'a'.repeat(40),
+          head: 'd'.repeat(40),
+          errors: 1,
+          warnings: 4,
+          first: [
+            {
+              severity: 'error',
+              message: 'applyPercent was removed but is still used by receiptLines',
+              names: ['applyPercent', 'receiptLines'],
+            },
+          ],
+          rules: { 'orphan-added': 3, 'signature-changed': 1 },
+        },
+      ],
+    },
   };
 }
 

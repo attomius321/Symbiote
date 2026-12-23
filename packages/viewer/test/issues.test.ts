@@ -2,11 +2,11 @@
 import type { Issue, IssueSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
+  authorName,
   commentsWords,
   emptyWords,
   forgeIssuesUrl,
   issueAddress,
-  issueLine,
   labelColour,
   listAddress,
   problemTitle,
@@ -15,7 +15,6 @@ import {
   tokenNote,
 } from '../src/issues/issues.js';
 
-const NOW = Date.parse('2026-11-08T12:00:00Z');
 const issue: IssueSummary = {
   forge: 'github',
   number: 12,
@@ -38,14 +37,9 @@ describe('the Issues page (IS1)', () => {
     expect(issueAddress(12)).toBe('/api/issues/12');
   });
 
-  it('says who, when and how many comments', () => {
-    expect(issueLine(issue, NOW)).toBe('ada · updated 3 hours ago · 3 comments');
-    expect(issueLine({ ...issue, comments: 1, author: { login: 'bot', bot: true } }, NOW)).toBe(
-      'bot (bot) · updated 3 hours ago · 1 comment',
-    );
-    expect(issueLine({ ...issue, comments: 0, updated: '2026-11-08T11:59:30Z' }, NOW)).toBe(
-      'ada · updated just now',
-    );
+  it('names an author, and says that a bot is one', () => {
+    expect(authorName(issue.author)).toBe('ada');
+    expect(authorName({ login: 'renovate', bot: true })).toBe('renovate (bot)');
   });
 
   it('names a role, and none for no standing', () => {
@@ -62,9 +56,9 @@ describe('the Issues page (IS1)', () => {
   });
 
   it('heads each problem', () => {
-    expect(problemTitle({ kind: 'no-origin', message: '' })).toBe('No origin');
+    expect(problemTitle({ kind: 'no-origin', message: '' })).toBe('No Remote Named origin');
     expect(problemTitle({ kind: 'no-forge', message: '' })).toBe(
-      'origin is not on GitHub or GitLab',
+      'Origin is not on GitHub or GitLab',
     );
     expect(problemTitle({ kind: 'forge', message: '' }, 'gitlab')).toBe('GitLab did not answer');
   });

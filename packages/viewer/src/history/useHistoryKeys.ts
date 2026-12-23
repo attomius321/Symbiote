@@ -24,6 +24,7 @@ export function useHistoryKeys({
   confirm,
   refAction,
   branchMenu,
+  tagMenu,
   stashMenu,
   question,
   fileShown,
@@ -39,8 +40,7 @@ export function useHistoryKeys({
   findRef,
   onComparing,
   pickRow,
-  list,
-  openMenu,
+  checkOutHere,
   setPanelOpen,
   filterRef,
   panelOpen,
@@ -55,6 +55,7 @@ export function useHistoryKeys({
   confirm: Menus['confirm'];
   refAction: Menus['refAction'];
   branchMenu: Menus['branchMenu'];
+  tagMenu: Menus['tagMenu'];
   stashMenu: Menus['stashMenu'];
   question: Menus['question'];
   fileShown: Shown['fileShown'];
@@ -70,8 +71,8 @@ export function useHistoryKeys({
   findRef: RefObject<HTMLInputElement | null>;
   onComparing: (comparing: boolean) => void;
   pickRow: (row: number) => void;
-  list: RefObject<HTMLOListElement | null>;
-  openMenu: Menus['openMenu'];
+  /** Opens what the cursor's commit offers to check out. */
+  checkOutHere: () => void;
   setPanelOpen: Dispatch<SetStateAction<boolean>>;
   filterRef: RefObject<HTMLInputElement | null>;
   panelOpen: boolean;
@@ -89,8 +90,8 @@ export function useHistoryKeys({
   useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // Typing (the search, the commit's message), and the menus and dialogs: their own keys.
-      if (keyIsTaken(event) || menu || confirm || refAction || branchMenu || stashMenu || question)
-        return;
+      const asked = menu || confirm || refAction || branchMenu || tagMenu || stashMenu || question;
+      if (keyIsTaken(event) || asked) return;
       // A file shown in the rows' place (V70): j/k step the files, o opens its diff in VS Code,
       // Esc goes back to the rows; the rows' own keys wait under it.
       if (fileShown && shownHere) {
@@ -115,19 +116,16 @@ export function useHistoryKeys({
         const next = Math.max(top, Math.min(rows - 1, cursor + (event.key === 'j' ? 1 : -1)));
         setCursor(next);
         reveal(next);
-      } else if (event.key === 'd') pane.onOpen(!pane.open);
+      } else if (event.key === 'd' || event.key === ']') pane.onOpen(!pane.open);
       else if (event.key === 'f') {
         event.preventDefault();
         findRef.current?.focus();
       } else if (event.key === 'x') {
         onComparing(true);
         pickRow(cursor);
-      } else if (event.key === 'c') {
-        const box = list.current?.querySelector('.commit.cursor')?.getBoundingClientRect();
-        // `c` checks out: straight to the targets.
-        if (box) openMenu(cursor, box.left + 48, box.bottom, 'checkout');
-      } else if (event.key === '/') {
-        // Finds a branch: the panel's filter (shown first under 900 px).
+      } else if (event.key === 'c') checkOutHere();
+      else if (event.key === '/') {
+        // Finds a branch: the pane's filter (shown first where the page has no room for it).
         event.preventDefault();
         setPanelOpen(true);
         requestAnimationFrame(() => filterRef.current?.focus());
@@ -161,13 +159,14 @@ export function useHistoryKeys({
     menu,
     confirm,
     openWorkspace,
-    openMenu,
+    checkOutHere,
     comparing,
     onComparing,
     stopComparing,
     panelOpen,
     refAction,
     branchMenu,
+    tagMenu,
     stashMenu,
     question,
     working,

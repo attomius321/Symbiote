@@ -11,7 +11,7 @@
       "to": "hive",
       "tone": "fail",
       "icon": "bug",
-      "words": "1 defect proven by failing tests",
+      "words": "1 defect proven by a failing test",
       "at": "2026-11-02T08:48:19.109Z"
     },
     {

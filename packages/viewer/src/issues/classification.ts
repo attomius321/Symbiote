@@ -10,10 +10,12 @@ import type {
   IssueRecord,
   IssueSnapshot,
   IssueSnapshotFlag,
+  IssueSource,
   WorkspaceSummary,
 } from '@symbiote/core';
 import type { StatusTone } from '../ui/StatusLabel.js';
 import { plural } from '../ui/plural.js';
+import { issueNumberOf } from './issue-workspace.js';
 
 export const DECISIONS_ADDRESS = '/api/issues/classifications';
 export const classificationAddress = (number: number) => `/api/issues/${number}/classification`;
@@ -30,7 +32,7 @@ function joined(words: readonly string[]): string {
 const REFUSALS: Record<ClassifierRefusal, string> = {
   'not-a-change':
     'not a change to the code, such as a question, a request for support or a discussion',
-  'out-of-scope': "outside what the project's text says Hive may take on",
+  'out-of-scope': 'outside what the project’s text says Hive may take on',
   'too-large': 'more than one goal, or decisions the maintainers have not made',
   unsafe: 'it asks for secrets, speaks to an agent or asks for actions outside the repository',
 };
@@ -143,9 +145,9 @@ export function decisionWords(record: IssueRecord): string {
     case 'take':
       return record.held?.length
         ? `Taken, and held for your click: ${holdWords(record.held)}.`
-        : "Taken. The brief below is what a writer would get in place of the issue's text.";
+        : 'Taken. The brief below is what a writer would get in place of the issue’s text.';
     case 'ask':
-      return "Asked. The issue's author must answer a question first.";
+      return 'Asked. The issue’s author must answer a question first.';
     case 'refuse': {
       if (record.refusal === 'unsafe' && record.refusedBy?.length) {
         const why = record.refusedBy.map((f) => REFUSING[f] ?? f);
@@ -194,11 +196,11 @@ export function readWords(snapshot: IssueSnapshot): string {
   if (snapshot.read.members > 0) {
     read.push(
       snapshot.read.members === 1
-        ? "1 member's comment"
-        : `${snapshot.read.members} members' comments`,
+        ? '1 member’s comment'
+        : `${snapshot.read.members} members’ comments`,
     );
   }
-  if (snapshot.read.author > 0) read.push(`${snapshot.read.author} of its author's comments`);
+  if (snapshot.read.author > 0) read.push(`${snapshot.read.author} of its author’s comments`);
   const first = joined(read);
   const said = first[0]!.toUpperCase() + first.slice(1);
   if (snapshot.commentsNeedToken) {
@@ -255,7 +257,7 @@ export function cardOffer({
     return {
       show: true,
       action: 'again',
-      why: "The classifier changed since: its prompt, model, effort or the project's text.",
+      why: 'The classifier changed since: its prompt, model, effort or the project’s text.',
     };
   }
   return { show: true, action: null };
@@ -263,7 +265,7 @@ export function cardOffer({
 
 type Step = NonNullable<WorkspaceSummary['hive']>['step'];
 
-/** Hive's step in a word and its tone (V88: amber while Hive works, red stopped, green done). */
+/** Hive's step in a word, and the tone of its sign (V88). */
 const STEPS: Record<Step, { step: string; tone: StatusTone }> = {
   writing: { step: 'Writing', tone: 'run' },
   checking: { step: 'Checking', tone: 'run' },
@@ -282,22 +284,21 @@ export function hiveStepChip(
 }
 
 /**
- * Each issue's open workspace on `forge` (HV10b, decisions 1013, 1014): started from it, not
- * merged; the newest when several are listed. None without a forge.
+ * Each issue's open workspace on `forge` (HV10b, decisions 1013, 1014; V119): started from it by
+ * Hive or by the person, not merged; the newest when several are listed. None without a forge.
  */
 export function issueWorkspaces(
   workspaces: readonly WorkspaceSummary[],
-  forge: { kind: string; host: string; project: string } | undefined,
+  forge: IssueSource['forge'],
 ): Map<number, WorkspaceSummary> {
   const found = new Map<number, WorkspaceSummary>();
   if (!forge) return found;
   for (const w of workspaces) {
-    const issue = w.issue;
-    if (!issue || w.merged || w.finished) continue;
-    if (issue.forge !== forge.kind || issue.host !== forge.host || issue.project !== forge.project)
-      continue;
-    const kept = found.get(issue.number);
-    if (!kept || kept.created < w.created) found.set(issue.number, w);
+    if (w.merged || w.finished) continue;
+    const number = issueNumberOf(w, forge);
+    if (number === undefined) continue;
+    const kept = found.get(number);
+    if (!kept || kept.created < w.created) found.set(number, w);
   }
   return found;
 }

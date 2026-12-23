@@ -31,7 +31,7 @@ export const HINTS: Record<BriefPart, string> = {
   where: 'Files, folders, functions, or code to follow.',
   outOfScope: 'What not to change.',
   notes: 'Anything else: links, constraints, people to ask.',
-  doneWhen: 'How will you know it works? A check the agent can run.',
+  doneWhen: 'How will you know it works? A check the agent can run',
 };
 
 /** What each kind is for, in a line: the start page's info beside the kinds. */
@@ -47,6 +47,9 @@ export const KIND_ABOUT: Record<WorkKind, string> = {
 export function checkWords(guess: CheckGuess | null): string {
   return guess ? `\`${guess.command}\` passes` : "the project's checks pass";
 }
+
+/** The file a check is written in: "package.json" of "package.json (scripts.test), after an install". */
+export const checkFile = (source: string): string => source.replace(/ \(.*$/, '');
 
 /** Done when's text for a kind until the person changes it; empty for a kind without one. */
 export function doneWhenDefault(spec: WorkKindSpec, guess: CheckGuess | null): string {
@@ -132,6 +135,9 @@ export function briefLength(form: BriefForm, spec: WorkKindSpec): number {
   }
   return `${sections.join('\n\n')}\n`.length;
 }
+
+/** The brief's length is said from three quarters of what a brief holds: until then it does not matter. */
+export const nearLimit = (length: number, most: number): boolean => length >= most * 0.75;
 
 /** A title and the required part: what a start needs. */
 export function formReady(form: BriefForm): boolean {

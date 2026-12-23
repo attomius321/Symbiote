@@ -71,8 +71,11 @@ export interface WorkspaceActivity {
   since?: string;
   /** While it waits: what this turn asked (a question, or a permission and its tool's input). */
   asks?: Extract<ThreadEntry, { kind: 'asks' }>;
-  /** Its newest report: when, and its first line, at most 200 characters. */
-  report?: { at: string; text: string };
+  /**
+   * Its newest report: when, its first line, at most 200 characters, and `about`, its first words of
+   * prose, at most 400, as written (V119); absent when its first line is all it says.
+   */
+  report?: { at: string; text: string; about?: string };
   /**
    * While it works and its tools are recorded (V48f): the newest tool started this turn and not
    * ended, or none running (`thinking`).
@@ -83,6 +86,19 @@ export interface WorkspaceActivity {
    * started this turn; absent when none.
    */
   tools?: number;
+  /**
+   * While it works and its tools are recorded (V119): the last three it finished this turn, the
+   * oldest first; absent when none. Live's cards say them.
+   */
+  recent?: DoneActivity[];
+}
+
+/** A tool an agent finished (V119): when it ended, the lines an edit moved, and whether it failed. */
+export interface DoneActivity extends ToolActivity {
+  at: string;
+  added?: number;
+  removed?: number;
+  failed?: true;
 }
 
 /** A question an agent asked (`AskUserQuestion`), with its options' labels. */

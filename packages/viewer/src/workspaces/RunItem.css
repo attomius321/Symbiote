@@ -1,0 +1,188 @@
+/* What a run did, step by step (RunItem.tsx, V92; V119): Hive's Run tab and a merge's page. */
+
+/* The pane's one scroller, under the toolbar. */
+.run-steps {
+  flex: 1;
+  min-height: 0;
+  padding: calc(var(--under-bar) + 20px) calc(26px - var(--scrollbar)) 40px 26px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
+  scroll-padding-top: var(--under-bar);
+}
+
+.run-steps::-webkit-scrollbar-track {
+  margin-top: var(--under-bar);
+}
+
+.run-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A step: its sign, then its line and what is under it. */
+.run-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 9px 0 12px;
+}
+
+.run-item > .icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.run-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.run-line > h3 {
+  flex: none;
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: calc(var(--size-body) + 7px);
+}
+
+.is-todo > .run-body > .run-line > h3 {
+  color: var(--muted);
+}
+
+.run-words {
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--size-small);
+  overflow-wrap: anywhere;
+}
+
+.run-end {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* What was said: an approval's words, a question, why it failed. */
+.run-says {
+  margin: 0;
+  color: var(--muted);
+  line-height: calc(1em + 6px);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.is-you > .run-body > .run-says {
+  color: var(--text);
+}
+
+/* Its commands, its commits: rows of a group, lower than a setting's. */
+.run-group {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-group .group-row {
+  width: 100%;
+  min-height: var(--height-tab);
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--size-small);
+  text-align: left;
+}
+
+/* A hairline between two rows, in from the sides as a group's. */
+.run-group > * + * {
+  position: relative;
+}
+
+.run-group > * + *::before {
+  content: '';
+  position: absolute;
+  inset: 0 14px auto;
+  height: 1px;
+  background: var(--line);
+}
+
+.run-group button.group-row:hover {
+  background: var(--hover);
+}
+
+.run-group button.group-row:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.run-group .group-row > .icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.run-group .group-row > .icon.chevron {
+  width: 12px;
+  height: 12px;
+  margin-left: -4px;
+  color: var(--faint);
+}
+
+/* On one line with the words beside it, as a commit's id (ui/lists.css). */
+.run-group code {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-top: 2px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: var(--size-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.is-waiting, .is-skipped) > .group-row > code {
+  color: var(--muted);
+}
+
+.run-time {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The last lines it wrote, under its row: cut at the pane's edge while it runs, so that they do not move
+   what is under them; whole once it failed. */
+.run-wrote {
+  margin: 0;
+  padding: 10px 14px 12px 41px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 7px);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.is-failed > .run-wrote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Under a step with no rows: the merger agent's, a review's. */
+.run-group > .run-wrote:first-child {
+  padding-left: 14px;
+  border-top: 0;
+}

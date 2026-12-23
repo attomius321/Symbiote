@@ -103,6 +103,10 @@ function byPointer(rect: Box, side: TipSide, point: Point | null): Box {
   return { left, top, width, height };
 }
 
+/** An open menu takes the pointer, as the system's do: only its own lines say more. */
+const behindMenu = (element: Element) =>
+  !element.closest('[role="menu"]') && document.querySelector('[role="menu"]') !== null;
+
 const same = (a: Shown, b: Shown) =>
   a.text === b.text && a.keys === b.keys && a.tone === b.tone && a.side === b.side;
 
@@ -166,7 +170,7 @@ export function Tooltips() {
       else place();
     };
     const show = (element: Element, warm: boolean) =>
-      set(read(element, warm, byFocus ? null : pointer));
+      set(behindMenu(element) ? null : read(element, warm, byFocus ? null : pointer));
     const ask = (element: Element | null) => {
       if (element === on) return;
       on = element;

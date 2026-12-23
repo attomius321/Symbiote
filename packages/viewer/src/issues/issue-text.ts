@@ -109,6 +109,46 @@ function htmlPieces(html: string): Token[] {
   return pieces;
 }
 
+/** Characters that show nothing: zero-width and bidirectional ones (the classifier's list too). */
+const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g;
+/** Fenced code and inline code, which a comment inside is part of. */
+const CODE =
+  /(^ {0,3}(?:```|~~~)[^\n]*\n[\s\S]*?(?:^ {0,3}(?:```|~~~)[ \t]*$|(?![\s\S]))|(`+)(?!`)[^\n]*?[^`\n]\2(?!`))/m;
+
+/** `<https://…>`, Markdown's own way to write a link: no tag. */
+const AUTOLINK = /<(https?:\/\/[^\s<>]+)>/gi;
+
+/**
+ * An issue's Markdown as a brief takes it (V119): without what its page does not show (comments,
+ * scripts, styles, invisible characters), its images links, no tags, so the person reads all an
+ * agent will. Code stays as written. As the classifier's `cleanIssueText` (HV9b).
+ */
+export function shownMarkdown(markdown: string): string {
+  const pieces = markdown.replace(INVISIBLE, '').split(CODE);
+  // split's groups: the code, then the inline code's backticks (undefined for a fence).
+  let text = '';
+  for (let i = 0; i < pieces.length; i += 3) {
+    text += withoutHtml(pieces[i] ?? '') + (pieces[i + 1] ?? '');
+  }
+  return text
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Text outside code: its HTML as `htmlPieces` reads it, in Markdown. */
+function withoutHtml(text: string): string {
+  return text
+    .replace(COMMENT, '')
+    .replace(WHOLE, '')
+    .replace(AUTOLINK, '$1')
+    .replace(TAG, (tag) => {
+      if (/^<br\b/i.test(tag)) return '\n';
+      const src = /^<img\b/i.test(tag) && attribute(tag, 'src');
+      return src ? `[${attribute(tag, 'alt')?.trim() || 'image'}](${src})` : '';
+    });
+}
+
 /** A tag's attribute, quoted or not, its entities decoded. */
 function attribute(tag: string, name: string): string | undefined {
   const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);

@@ -4,12 +4,12 @@ import {
   againstOptions,
   baseTitle,
   commitTitle,
+  fileEnd,
   fileTitle,
   linesOf,
   moreText,
   sinceText,
   splitPath,
-  statusLetter,
 } from '../src/workspaces/changes.js';
 
 // A workspace's changes panel (V29d): the words of its rows.
@@ -19,22 +19,32 @@ const file = (over: Partial<WorkspaceFileChange>): WorkspaceFileChange => ({
   ...over,
 });
 
-describe('statusLetter', () => {
-  it("gives each status the letter VS Code's source control shows", () => {
-    expect(
-      (
-        [
-          'added',
-          'modified',
-          'deleted',
-          'renamed',
-          'copied',
-          'type-changed',
-          'untracked',
-          'conflicted',
-        ] as const
-      ).map(statusLetter),
-    ).toEqual(['A', 'M', 'D', 'R', 'C', 'T', 'U', '!']);
+describe('fileEnd (V119)', () => {
+  it('says the lines, or a word where they are not known or do not say it', () => {
+    expect(fileEnd(file({ added: 12, removed: 3 }))).toEqual({ added: 12, removed: 3 });
+    expect(fileEnd(file({ status: 'added', added: 52, removed: 0 }))).toEqual({
+      added: 52,
+      removed: 0,
+    });
+    expect(fileEnd(file({ status: 'untracked' }))).toEqual({ word: 'New', tone: 'added' });
+    expect(fileEnd(file({ status: 'added' }))).toEqual({ word: 'New', tone: 'added' });
+    expect(fileEnd(file({ status: 'deleted', added: 0, removed: 4 }))).toEqual({
+      word: 'Deleted',
+      tone: 'removed',
+    });
+    expect(fileEnd(file({ status: 'conflicted' }))).toEqual({
+      word: 'In conflict',
+      tone: 'removed',
+    });
+    expect(fileEnd(file({ binary: true }))).toEqual({ word: 'Binary' });
+    expect(fileEnd(file({}))).toEqual({ word: 'Modified' });
+    expect(fileEnd(file({ status: 'renamed', added: 0, removed: 0 }))).toEqual({
+      word: 'Renamed',
+    });
+    expect(fileEnd(file({ status: 'renamed', added: 1, removed: 0 }))).toEqual({
+      added: 1,
+      removed: 0,
+    });
   });
 });
 
@@ -60,7 +70,7 @@ describe('linesOf', () => {
 describe('fileTitle', () => {
   it('names the file, its status and lines, and what a click does: its diff, a deleted one too (V43)', () => {
     expect(fileTitle(file({ added: 1, removed: 0 }))).toBe(
-      'src/a.ts · modified · +1 −0. Opens its changes in VS Code',
+      'src/a.ts, modified, +1 −0. Opens its changes in VS Code',
     );
     expect(
       fileTitle(
@@ -72,26 +82,26 @@ describe('fileTitle', () => {
           removed: 0,
         }),
       ),
-    ).toBe('src/a.ts → src/b.ts · renamed · +0 −0. Opens its changes in VS Code');
+    ).toBe('src/a.ts → src/b.ts, renamed, +0 −0. Opens its changes in VS Code');
     expect(fileTitle(file({ status: 'untracked', path: 'notes.md' }))).toBe(
-      'notes.md · new, not tracked by git yet. Opens its changes in VS Code',
+      'notes.md, new, not tracked by git yet. Opens its changes in VS Code',
     );
     expect(fileTitle(file({ status: 'deleted', added: 0, removed: 4 }))).toBe(
-      'src/a.ts · deleted · +0 −4. Opens its changes in VS Code',
+      'src/a.ts, deleted, +0 −4. Opens its changes in VS Code',
     );
     expect(fileTitle(file({ status: 'conflicted' }))).toBe(
-      'src/a.ts · in conflict. Opens its changes in VS Code',
+      'src/a.ts, in conflict. Opens its changes in VS Code',
     );
     expect(fileTitle(file({ binary: true }))).toBe(
-      'src/a.ts · modified · binary. Opens its changes in VS Code',
+      'src/a.ts, modified, binary. Opens its changes in VS Code',
     );
   });
 });
 
 describe('sinceText, moreText and commitTitle', () => {
   it('says where the commits start, how many are not listed, and a commit in full', () => {
-    expect(sinceText('main')).toBe('since main');
-    expect(sinceText(undefined)).toBe('since it started');
+    expect(sinceText('main')).toBe('Since main');
+    expect(sinceText(undefined)).toBe('Since it started');
     expect(moreText(301, 300)).toBe('and 1 more');
     expect(moreText(2, 2)).toBeNull();
     expect(

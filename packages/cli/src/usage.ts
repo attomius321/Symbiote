@@ -261,9 +261,9 @@ export async function readClaudeUsage({
   };
 
   const token = await claudeToken(dir, platform, run);
-  if (!token) return failed("Claude Code's token could not be read");
+  if (!token) return failed('Claude Code’s token could not be read');
   if (token.expiresAt <= now()) {
-    return failed("Claude Code's token has expired (Symbiote never renews it)");
+    return failed('Claude Code’s token has expired (Symbiote never renews it)');
   }
   let response: Response;
   try {
@@ -275,13 +275,13 @@ export async function readClaudeUsage({
       signal: AbortSignal.timeout(10_000),
     });
   } catch (error) {
-    return failed(`Claude's usage did not answer: ${(error as Error).message}`);
+    return failed(`Claude’s usage did not answer: ${(error as Error).message}`);
   }
-  if (response.status === 429) return failed("Claude's usage asked to wait (429)", true);
-  if (!response.ok) return failed(`Claude's usage answered ${response.status}`);
+  if (response.status === 429) return failed('Claude’s usage asked to wait (429)', true);
+  if (!response.ok) return failed(`Claude’s usage answered ${response.status}`);
   const windows = claudeWindows(await response.json().catch(() => null));
   if (windows.length === 0)
-    return failed("Claude's usage answered without a window Symbiote reads");
+    return failed('Claude’s usage answered without a window Symbiote reads');
   const subscription: UsageSubscription = {
     agent: 'claude',
     ...(plan ? { plan } : {}),
@@ -413,7 +413,7 @@ export async function readCodexUsage({
       at: found.at,
       source: 'cached',
       ...(limited ? { limited: true as const } : {}),
-      note: "Codex's app server did not answer: the numbers of its last session",
+      note: 'Codex’s app server did not answer: the numbers of its last session',
     },
   };
 }

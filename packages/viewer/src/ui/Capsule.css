@@ -1,0 +1,185 @@
+/* The toolbar's middle (Capsule.tsx): one round line that says what waits or what goes on; its words
+   in full under it. */
+.capsule-box {
+  position: relative;
+  display: flex;
+  /* It gives way before the page's name does: at 1,000 times its size the name still lost 0.06 px of
+     148, and ended in "…". */
+  flex: 0 100000 380px;
+  min-width: 150px;
+  /* A few words stay whole beside a long name: "Merged into main" ended in "into …". */
+  min-width: calc-size(max-content, min(size, 200px));
+}
+
+/* A state that stands, with no clock, needs only its words: what it has to spare goes to the line under
+   the page's name first. What runs keeps its width, as its words change every few seconds. */
+@container page (min-width: 861px) {
+  .capsule-box:not(:has(.capsule-at)) {
+    flex: 1 100000 max-content;
+    max-width: 380px;
+  }
+}
+
+/* Between the page's title and its commands. */
+.page-title + :is(.capsule-box, .asks) {
+  margin-right: auto;
+}
+
+.capsule {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--height-tall);
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--hover);
+}
+
+.capsule-says {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: var(--text);
+  font-size: var(--size-small);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.capsule-says:not(:disabled):hover {
+  --muted: var(--muted-on);
+
+  background: var(--hover);
+}
+
+/* The ring around the capsule, which cuts what is round its parts. */
+.capsule-says:focus-visible {
+  outline: none;
+}
+
+.capsule:has(> .capsule-says:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.capsule-says > .icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+/* Whole while the line has room for it after its sign: sharing the shrink with its detail, it lost a
+   hundredth of a pixel and ended in "…". */
+.capsule-says > b {
+  flex: none;
+  max-width: calc(100% - 23px);
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.capsule-detail {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+.capsule-at {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How far, along its foot. */
+.capsule-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--progress);
+}
+
+/* What answers it in one click: inside its end. */
+.page-head .capsule.with-buttons .button {
+  flex: none;
+  height: var(--height-row);
+  margin-right: 3px;
+  padding: 0 11px;
+  border-radius: 12px;
+  font-size: var(--size-caption);
+}
+
+.capsule.with-buttons .capsule-says {
+  padding-right: 8px;
+}
+
+.capsule-pop {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  z-index: 8;
+  width: 400px;
+  max-width: calc(100vw - 24px);
+  padding: 15px 18px 16px;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+  translate: -50%;
+}
+
+.capsule-pop h2 {
+  margin: 0 0 4px;
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: calc(var(--size-body) + 5px);
+  overflow-wrap: anywhere;
+}
+
+.capsule-pop p {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.capsule-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.capsule-buttons > .muted {
+  margin-right: auto;
+  font-size: var(--size-caption);
+}
+
+/* The toolbar's own round buttons are for the bar: in a pop-over a push button is a push button. */
+.page-head .capsule-pop .button {
+  height: auto;
+  min-height: var(--height-control);
+  padding: 0 14px;
+  border-radius: 7px;
+  font-weight: 400;
+}
+
+.page-head .capsule-pop .button:is(.secondary, .ghost) {
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+}
+
+.page-head .capsule-pop .button:not(.secondary, .ghost, .danger) {
+  background: var(--primary);
+  font-weight: 500;
+}

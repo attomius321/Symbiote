@@ -8,6 +8,10 @@
     "symbiote-nexus": "./dist/bin.js"
   },
   "exports": {
+    "./appearance": {
+      "types": "./dist/appearance.d.ts",
+      "default": "./dist/appearance.js"
+    },
     "./registry": {
       "types": "./dist/registry.d.ts",
       "default": "./dist/registry.js"

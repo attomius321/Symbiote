@@ -1,0 +1,69 @@
+/* A merge's or a Hive run's log (LogPane.tsx, V46a; V119): a read-only terminal that fills its pane, dark in
+   both themes; opened from a step, the way back and the steps to go to over it. */
+.log-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* Under the toolbar nothing is written: a terminal's ground there would only darken it. */
+  margin-top: var(--under-bar);
+}
+
+.log-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: var(--height-bar);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--strip);
+}
+
+.log-bar > h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--size-small);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-bar > select {
+  flex: none;
+  max-width: 45%;
+}
+
+.log-screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 0 10px 14px;
+  background: var(--term);
+}
+
+/* What xterm opens in: the screen's content box, its padding outside (`.agent-terminal-fit`). */
+.log-fit {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Being read: in the terminal's own colours, its ground dark in both themes. */
+.log-screen > .nothing {
+  position: absolute;
+  inset: 0;
+}
+
+.log-screen > .reading .loading {
+  color: #b4b4ba;
+}
+
+/* Nothing was written, and why: the page's to say, on the page's ground. */
+.log-screen:has(> .nothing:not(.reading)) {
+  background: var(--page);
+}

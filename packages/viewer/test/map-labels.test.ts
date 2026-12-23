@@ -3,6 +3,7 @@ import type { Graph } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
   layoutFlow,
+  sized,
   type FileFlowNode,
   type FlowLayout,
   type FlowNode,
@@ -12,6 +13,7 @@ import { workerLayouts } from '../src/graph/layouts.js';
 import {
   FILE_NAME,
   PROJECT_NAME,
+  clearOfName,
   coveredLabels,
   fileNameBox,
   mapLabels,
@@ -38,8 +40,7 @@ const frame = (
   id,
   type: 'project',
   position: { x: at.x, y: at.y },
-  width: at.width,
-  height: at.height,
+  ...sized(at.width, at.height),
   selectable: false,
   data: { name, folder: id.replace('project:', ''), changed },
 });
@@ -53,8 +54,7 @@ const file = (
   id,
   type: 'file',
   position: { x: at.x, y: at.y },
-  width: at.width,
-  height: at.height,
+  ...sized(at.width, at.height),
   selectable: false,
   ...(parentId ? { parentId, extent: 'parent' as const } : {}),
   data: { label: id.replace('group:file:', ''), changed: true, ...data },
@@ -107,26 +107,26 @@ const story = file(
 const nodes: FlowNode[] = [desktop, storybook, first, below, right, story];
 
 describe("a project's name on the map (V96, decision 938)", () => {
-  it("measures a name in Geist's widths: never narrower than Chromium draws it", () => {
+  it("measures a name in Inter's widths: never narrower than Chromium draws it", () => {
     // Chromium's widths in px on Linux (whole pixels a glyph), at 28 px weight 600 and at 14 px
-    // weight 500 (V96 journal).
+    // weight 500 (V96 journal; Inter's since V119).
     const drawn: Record<string, [number, number]> = {
-      web: [57, 29],
-      desktop: [112, 56],
+      web: [58, 29],
+      desktop: [109, 55],
       '@bitwarden/common': [292, 143],
-      storybook: [138, 70],
-      '@bitwarden/components': [344, 169],
+      storybook: [136, 67],
+      '@bitwarden/components': [343, 169],
       '@acme/admin': [195, 96],
-      'qwik-monorepo': [213, 105],
-      '@bitwarden/key-management': [413, 204],
+      'qwik-monorepo': [213, 104],
+      '@bitwarden/key-management': [412, 202],
     };
     for (const [name, [big, small]] of Object.entries(drawn)) {
       expect(nameWidth(name, false), name).toBeGreaterThanOrEqual(big);
-      expect(nameWidth(name, false), name).toBeLessThanOrEqual(big * 1.05);
+      expect(nameWidth(name, false), name).toBeLessThanOrEqual(big * 1.06);
       expect(nameWidth(name, true), name).toBeGreaterThanOrEqual(small);
       expect(nameWidth(name, true), name).toBeLessThanOrEqual(small * 1.09);
     }
-    // Past Geist's table: an em a character.
+    // Past Inter's table: an em a character.
     expect(nameWidth('日本', false)).toBe(56);
   });
 
@@ -266,12 +266,53 @@ describe('findings counts on the map (V96, keeping V100)', () => {
     const labelled = mapLabels(layoutWith([desktop, counted, alone]));
     const byId = new Map(labelled.nodes.map((n) => [n.id, n]));
     const project = byId.get(desktop.id) as ProjectFlowNode;
+    // And clear of the file's own name, which reaches the first card's corner on the whole map (V119).
     expect(project.data.counts).toEqual([
-      { symbol: 'a#b', x: 220, y: 76, count: 2, severity: 'warning' },
+      {
+        symbol: 'a#b',
+        x: 220,
+        y: 76,
+        count: 2,
+        severity: 'warning',
+        clear: { below: 29.5 / 30, at: 30.5, y: 30 },
+      },
     ]);
     expect((byId.get(counted.id) as FileFlowNode).data.counts).toBeUndefined();
     // A box in no frame draws its own, as before.
     expect((byId.get(alone.id) as FileFlowNode).data.counts).toEqual(alone.data.counts);
+  });
+});
+
+describe('a count beside its file’s name on the map (V119)', () => {
+  const math = { label: 'src/math.ts', changed: true };
+
+  it('goes under the name where the name, as large at every zoom, would reach it', () => {
+    // The first card's corner: 79 px of name and count are 100 of the graph's at 0.79; the name's
+    // line and the count's half, 29.5 px, are 40 at 0.74. On the whole map it stands under the name.
+    const clear = clearOfName({ x: 100, y: 40 }, math, 900);
+    expect(clear?.below).toBeCloseTo(29.5 / 40, 5);
+    expect(clear?.at).toBeCloseTo(21.5 + 8 + 1, 5);
+    expect(clear?.y).toBe(40);
+  });
+
+  it('stays at its card’s corner until then: far along the line, or rows below', () => {
+    expect(clearOfName({ x: 600, y: 40 }, math, 900)?.below).toBeCloseTo(78.8 / 600, 5);
+    expect(clearOfName({ x: 100, y: 400 }, math, 900)?.below).toBeCloseTo(29.5 / 400, 5);
+  });
+
+  it('has nothing to clear at any zoom of the canvas', () => {
+    expect(clearOfName({ x: 100, y: 700 }, math, 900)).toBeUndefined();
+    expect(clearOfName({ x: 2000, y: 40 }, math, 4000)).toBeUndefined();
+  });
+
+  it('stays at the end of a name its box cuts there: the box’s last card', () => {
+    expect(clearOfName({ x: 184, y: 40 }, math, 200)).toBeUndefined();
+    expect(clearOfName({ x: 180, y: 40 }, math, 200)).toBeDefined();
+  });
+
+  it('knows a quiet file’s name is smaller', () => {
+    const quiet = clearOfName({ x: 100, y: 40 }, { ...math, changed: false }, 900);
+    expect(quiet?.at).toBeCloseTo(19 + 8 + 1, 5);
   });
 });
 

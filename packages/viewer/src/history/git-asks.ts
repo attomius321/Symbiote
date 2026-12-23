@@ -20,7 +20,7 @@ export function gitAsks(onto: string) {
   const askCherryPick = (sha: string): Ask => ({
     title: `Cherry-pick ${shortSha(sha)} onto ${onto}?`,
     note: `Its changes made again on ${onto}, a new commit. ${stopsNote}`,
-    verb: 'Cherry-pick',
+    verb: 'Cherry-Pick',
     run: async () =>
       stoppedNotice(await cherryPick(sha), `Cherry-picked ${shortSha(sha)} onto ${onto}`),
     after: 'afresh',
@@ -34,7 +34,7 @@ export function gitAsks(onto: string) {
   });
   const askReset = (sha: string): Ask => ({
     title: `Reset ${onto} to ${shortSha(sha)}?`,
-    note: `${onto} moves to ${shortSha(sha)}. The changes of the commits it leaves stay on disk, and the commits stay in git's reflog: nothing is lost.`,
+    note: `${onto} moves to ${shortSha(sha)}. The changes of the commits it leaves stay on disk, and the commits stay in git’s reflog: nothing is lost.`,
     verb: 'Reset',
     choices: [
       { value: 'mixed', label: 'Mixed', note: 'their changes not staged' },
@@ -54,21 +54,21 @@ export function gitAsks(onto: string) {
   });
   const askMerge = (name: string): Ask => ({
     title: `Merge ${name} into ${onto}?`,
-    note: `git's merge: a fast-forward when ${onto} has no commit of its own, else a merge commit. ${stopsNote}`,
+    note: `git’s merge: a fast-forward when ${onto} has no commit of its own, else a merge commit. ${stopsNote}`,
     verb: 'Merge',
     run: async () => stoppedNotice(await merge(name), `Merged ${name} into ${onto}`),
     after: 'afresh',
   });
   const askRebase = (name: string): Ask => ({
     title: `Rebase ${onto} onto ${name}?`,
-    note: `${onto}'s own commits are made again on top of ${name}; local changes must be committed or stashed first. On a conflict it stops at that commit: the conflicts are in the uncommitted changes.`,
+    note: `${onto}’s own commits are made again on top of ${name}; local changes must be committed or stashed first. On a conflict it stops at that commit: the conflicts are in the uncommitted changes.`,
     verb: 'Rebase',
     run: async () => stoppedNotice(await rebase(name), `Rebased ${onto} onto ${name}`),
     after: 'afresh',
   });
   const askDeleteRemote = (name: string, remote: string): Ask => ({
     title: `Delete ${name} from ${remote}?`,
-    note: `The branch goes from ${remote}, for everyone who fetches it; local branches stay. ${remote}'s default branch is refused.`,
+    note: `The branch goes from ${remote}, for everyone who fetches it; local branches stay. ${remote}’s default branch is refused.`,
     verb: 'Delete',
     danger: true,
     run: async () => {

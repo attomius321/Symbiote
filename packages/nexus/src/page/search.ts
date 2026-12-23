@@ -36,8 +36,6 @@ export type GroupKey = 'running' | 'pinned' | 'opened' | 'home' | 'hits' | 'othe
 export interface Group {
   key: GroupKey;
   name: string;
-  /** How its rows are ordered, in words. */
-  order: string;
   /** The rows drawn. */
   rows: Row[];
   /** The rows past the limit, not drawn (Home's, searched). */
@@ -59,16 +57,9 @@ export function shownPath(path: string, home: string): string {
   return path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
 }
 
-const group = (
-  key: GroupKey,
-  name: string,
-  order: string,
-  rows: Row[],
-  limit = Infinity,
-): Group => ({
+const group = (key: GroupKey, name: string, rows: Row[], limit = Infinity): Group => ({
   key,
   name,
-  order,
   rows: rows.slice(0, limit),
   rest: rows.slice(limit),
   more: Math.max(0, rows.length - limit),
@@ -141,18 +132,12 @@ export function groupsOf({
     .sort((a, b) => (b.opened ?? '').localeCompare(a.opened ?? ''));
   for (const row of opened) shown.add(row.path);
   const homeGroup = flat
-    ? group(
-        'home',
-        'Home',
-        'by path',
-        tree.filter((row) => !shown.has(row.path)).sort(byPath),
-        HOME_LIMIT,
-      )
-    : group('home', 'Home', 'its folders', [...tree]);
+    ? group('home', 'Home', tree.filter((row) => !shown.has(row.path)).sort(byPath), HOME_LIMIT)
+    : group('home', 'Home', [...tree]);
   return [
-    group('running', 'Running', 'by name, as the tabs', running),
-    group('pinned', 'Pinned', 'by name', pinnedRows),
-    group('opened', 'Opened before', 'last opened first', opened),
+    group('running', 'Running', running),
+    group('pinned', 'Pinned', pinnedRows),
+    group('opened', 'Opened before', opened),
     homeGroup,
   ];
 }
@@ -247,7 +232,7 @@ export function searched(groups: readonly Group[], query: string, home: string):
       const named = hits.filter((row) => holds(row.name));
       const ranked = [...named, ...hits.filter((row) => !named.includes(row))];
       const limit = g.key === 'home' ? HOME_LIMIT : Infinity;
-      return { ...group(g.key, g.name, g.order, ranked, limit), all: g.all };
+      return { ...group(g.key, g.name, ranked, limit), all: g.all };
     })
     .filter((g) => g.rows.length > 0);
 }

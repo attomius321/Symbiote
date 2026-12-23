@@ -1,180 +1,513 @@
-/* ---- detail panel ------------------------------------------------------------------- */
+/* A diff's rows, wherever code is drawn (Git's too), then the picked symbol's details in the review's
+   inspector (DetailPanel.tsx; V90, V119). */
 
-.panel {
-  flex: 0 1 auto;
-  /* 376 px at first since fix/small-fixes (336 from V93, decision 887; 400 from V90, 520 before). */
-  width: var(--panel-width, min(376px, 36vw));
-  min-width: min(320px, 45vw);
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+/* ---- a diff's rows ---- */
+
+.code {
+  /* Whole pixels at every text size: a row's ground meets the next one's. */
+  --code-line: calc(var(--size-code) + 7px);
+
+  overflow-x: auto;
+  tab-size: 2;
+  font: var(--size-code) / var(--code-line) var(--mono);
 }
 
-/* The picked symbol's head (V90, decision 841; proof 03's `.detail-head`): its kind in caps, its
-   name in mono, its kind of change as a pill; where it is under them. */
+/* Its line on both sides, what happened to it, its code: a long line wraps, and goes on under its own
+   indent (`--hang`; V103, decision 975). */
+.row {
+  display: grid;
+  grid-template-columns: 3.4em 3.4em 22px minmax(0, 1fr);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.row > .text {
+  min-width: 0;
+  padding-left: var(--hang, 0);
+  text-indent: calc(-1 * var(--hang, 0));
+  cursor: auto;
+}
+
+.row-add {
+  background: var(--added-ground);
+}
+
+.row-del {
+  background: var(--removed-ground);
+}
+
+.row-add > .ln {
+  background: var(--added-gutter);
+}
+
+.row-del > .ln {
+  background: var(--removed-gutter);
+}
+
+.ln {
+  padding-right: 8px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: var(--code-line);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+.row > .mark {
+  color: var(--muted);
+  text-align: center;
+  user-select: none;
+}
+
+/* A line number that opens its line in VS Code: at the top of a wrapped row, as its text. */
+.ln-open {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding-top: 0;
+  padding-bottom: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+}
+
+.ln-open:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* The ring inside: at the edge of what scrolls. */
+:is(.ln-open, .neighbour-open):focus-visible {
+  outline-offset: -3px;
+}
+
+/* A click on it writes a comment; the one a comment goes on, or the one asked for. */
+.row.pickable:hover > .mark {
+  color: var(--text);
+}
+
+.row.pickable:hover > .text {
+  background: linear-gradient(var(--hover), var(--hover));
+}
+
+.row.anchored {
+  outline: 1px solid var(--accent-mark);
+  outline-offset: -1px;
+}
+
+/* In the panel a comment has a line before one is picked: ringed only while it is written. */
+.panel:not(:has(.comment-input:focus)) .symbol-code:not(.line-picked) .row.anchored {
+  outline: none;
+}
+
+.more {
+  width: 100%;
+  min-height: var(--height-control);
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: var(--size-small) var(--sans);
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+/* What opening in VS Code said. */
+.open-note {
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.open-note:empty {
+  display: none;
+}
+
+.open-note.open-error {
+  color: var(--error);
+}
+
+/* ---- the picked symbol ---- */
+
+.inspector:is(.panel, .review-facts) {
+  width: var(--inspector-width, 376px);
+}
+
+/* Its name, there while its details scroll: a line under it only then. */
 .panel-head {
+  display: flex;
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 10px var(--card-pad) 10px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-
-.panel-head-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-}
-
-.panel-kind {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
+  align-items: baseline;
+  gap: 10px;
+  container-type: scroll-state;
+  /* As far from the right as its sections: the scrollbar's room is in it, where the pane keeps one. */
+  padding: 12px calc(var(--pad) - var(--scrollbar, 0px)) 8px var(--pad);
+  background: var(--inspector-ground);
 }
 
 .panel-title {
+  flex: 1;
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font: 600 var(--size-body) var(--mono);
+  font: 600 var(--size-body) / calc(var(--size-body) + 5px) var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.panel-title.removed {
-  text-decoration: line-through;
-  text-decoration-color: var(--removed);
+@container scroll-state(stuck: top) {
+  .panel-head::after {
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--line);
+    content: '';
+  }
 }
 
-/* Its kind of change: the kind's colour, tinted, as a badge (an icon-less status: the word says
-   it). */
-.kind-pill {
-  flex: none;
-  margin-left: auto;
-  padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
-  color: var(--tone);
-  font-size: var(--size-caption);
-  font-weight: 500;
-  line-height: calc(1em + 7px);
-  white-space: nowrap;
+.panel-head + .inspector-section {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 0;
 }
 
-.kind-pill.tone-context,
-.kind-pill.tone-external,
-.kind-pill.tone-unknown {
+.panel-about > p {
+  max-width: 100%;
+  margin: 0;
+}
+
+.panel-about > .panel-where {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
-.panel-where {
+.panel-about > .panel-changed {
+  margin-top: -8px;
   color: var(--muted);
-  font-size: var(--size-caption);
+  overflow-wrap: anywhere;
 }
 
-.panel-file {
-  display: inline;
-  color: var(--muted);
-  font: var(--size-caption) var(--mono);
-  word-break: break-all;
-}
-
-.panel-project {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.panel-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-/* A block of the panel: under a hairline, the card's inset. */
-.panel-block {
-  padding: 10px var(--card-pad) 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.panel-block:last-child {
-  border-bottom: 0;
-}
-
-.panel h3 {
+.panel-about > .stale-note {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 4px 0 8px;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  gap: 8px;
+  padding: 0;
+  color: var(--text);
 }
 
-.neighbours-group + .neighbours-group h3 {
-  margin-top: 12px;
-}
-
-/* Close, and Back while the panel has a trail (V107, decision 982): icon buttons of a row's
-   height. */
-.close,
 .panel-back {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  width: var(--height-row);
-  height: var(--height-row);
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.close:hover,
-.panel-back:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.sig {
-  display: block;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--bg);
+  gap: 5px;
+  max-width: 100%;
   font-size: var(--size-small);
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 
-.sig + .sig {
+.panel-back > .icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* A finding on it, as a sentence with its sign. */
+.finding {
+  display: flex;
+  gap: 9px;
+}
+
+.finding > .finding-icon {
+  margin-top: 2px;
+}
+
+.finding + .finding {
+  margin-top: 10px;
+}
+
+.panel-about > .finding {
+  margin: 0;
+}
+
+.panel-about > .finding:first-of-type {
   margin-top: 4px;
 }
 
+.finding-message {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+  overflow-wrap: anywhere;
+}
+
+/* Its code, as wide as the panel's words, on the ground code has on the Files page: on the glass
+   itself its colours are not read over every picture (V119, decision 1260). */
+.symbol-code {
+  --code-line: calc(var(--size-caption) + 7px);
+
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--page);
+  font-size: var(--size-caption);
+}
+
+.symbol-code > .row {
+  grid-template-columns: 4.6ch 4.6ch 16px minmax(0, 1fr);
+}
+
+.symbol-code.one-side > .row {
+  grid-template-columns: 4.6ch 16px minmax(0, 1fr);
+}
+
+.symbol-code .ln {
+  padding-right: 6px;
+  font-size: var(--size-caps);
+}
+
+.symbol-code .text {
+  padding-right: 6px;
+}
+
+.panel-no-code {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+/* ---- a comment on it ---- */
+
+.comment-input {
+  display: block;
+  width: 100%;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+.section-head > .comment-on {
+  color: var(--muted);
+}
+
+.comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Where it goes: a long path is cut, never the buttons. */
+.comment-actions > .comment-on {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark-reviewed {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: auto;
+  font-size: var(--size-small);
+}
+
+.comments > .draft {
+  margin-bottom: 12px;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+/* ---- what it is linked to: a row each ---- */
+
+.neighbours {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+  container: neighbours / inline-size;
+}
+
+.neighbours li {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--height-control);
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: var(--size-small);
+}
+
+.neighbours li:hover {
+  background: var(--hover);
+}
+
+.neighbour-icon {
+  display: grid;
+  flex: none;
+}
+
+.neighbour-icon > .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* The name whole while there is room: its place gives way first. */
+.neighbour {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: var(--height-control);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole row picks it. */
+.neighbour::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.neighbour:disabled {
+  color: var(--muted);
+}
+
+/* The folder and the file on one line; where both do not fit, the file alone: the lines of the box go
+   up from its foot, the file's then the one at the top, and the box is one line high. */
+.neighbour-where {
+  display: flex;
+  flex: 1 100000 0;
+  flex-wrap: wrap-reverse;
+  align-content: flex-end;
+  min-width: 0;
+  height: calc(var(--size-small) + 6px);
+  overflow: hidden;
+  color: var(--muted);
+  line-height: calc(var(--size-small) + 6px);
+  white-space: nowrap;
+}
+
+.neighbour-at {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.neighbours li > .symbol-mark {
+  margin-left: auto;
+}
+
+/* Not on the canvas (V101): its words where there is room for them (V107, decision 999). */
+.neighbour-away {
+  display: inline-flex;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.neighbour-away > .icon {
+  width: 15px;
+  height: 15px;
+}
+
+@container neighbours (width < 440px) {
+  .neighbour-away-words {
+    display: none;
+  }
+}
+
+/* Its use, in VS Code: there while the row is under the pointer or has the focus, over the end of a
+   long path. A comma before the ground: in the glass it is layers of its own. */
+.neighbour-open {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  z-index: 1;
+  min-width: var(--height-row);
+  height: var(--height-row);
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  background: linear-gradient(var(--hover), var(--hover)), var(--inspector-ground);
+  color: var(--muted);
+  opacity: 0;
+}
+
+.neighbour-open > .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.neighbour-open:hover:not(:disabled) {
+  background: linear-gradient(var(--fill-2), var(--fill-2)), var(--inspector-ground);
+  color: var(--text);
+}
+
+.neighbours li:is(:hover, :focus-within) > .neighbour-open {
+  opacity: 1;
+}
+
+.inspector-section > .neighbours-hint {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+/* What it calls outside the repository's code (V118, decision 1249). */
+.outside-code > p + p {
+  margin-top: 4px;
+}
+
+.outside-code code {
+  font-family: var(--mono);
+  font-size: 0.93em;
+  overflow-wrap: anywhere;
+}
+
+/* ---- its signature: what was taken out struck, what was put in marked (V103, decision 976) ---- */
+
+.sig {
+  display: block;
+  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  cursor: auto;
+}
+
+.sig + .sig {
+  margin-top: 6px;
+}
+
+.sig-del,
+.sig-add {
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
 .sig-del {
-  background: color-mix(in srgb, var(--removed) 18%, var(--panel));
+  background: var(--removed-ground);
 }
 
 .sig-add {
-  background: color-mix(in srgb, var(--added) 16%, var(--panel));
+  background: var(--added-ground);
 }
 
-/* A changed signature as one (V103, decision 976): its removed words struck, its added words
-   marked; a run cut by the wrap keeps its corners on each line. */
-.sig del,
-.sig ins {
+.sig :is(del, ins) {
   border-radius: 4px;
   box-decoration-break: clone;
 }
@@ -195,531 +528,6 @@
 }
 
 .sig-whole {
-  min-height: 24px;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.code {
-  overflow-x: auto;
-  tab-size: 2;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  font: var(--size-code)/1.5 var(--mono);
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 3.2em 3.2em 1.4em auto;
-  white-space: pre;
-}
-
-/* The panel's code wraps at its width (V103, decision 975, keeps 887's 336 px): a wrapped line
-   goes on under its own code, at its indent (`--hang`, from `hangOf`), and its row keeps its
-   colour and gutter on every line. */
-.symbol-code .row {
-  grid-template-columns: 3.2em 3.2em 1.4em minmax(0, 1fr);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.symbol-code .text {
-  padding-left: var(--hang, 0ch);
-  text-indent: calc(-1 * var(--hang, 0ch));
-}
-
-/* A button centres its number in a wrapped row's height: at the top, beside the line's start. */
-.symbol-code .ln-open {
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-}
-
-.row-add {
-  background: var(--added-ground);
-}
-
-.row-del {
-  background: var(--removed-ground);
-}
-
-.row-add .ln,
-.row-add .mark {
-  background: var(--added-gutter);
-}
-
-.row-del .ln,
-.row-del .mark {
-  background: var(--removed-gutter);
-}
-
-.ln {
-  padding-right: 6px;
-  color: var(--muted);
-  text-align: right;
-  user-select: none;
-}
-
-.mark {
-  color: var(--muted);
-  text-align: center;
-  user-select: none;
-}
-
-/* A finding as an alert in its severity's tint (V90; proof 03's `.alert`). */
-.finding {
-  --severity: var(--info);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--severity) 7%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--severity) 28%, var(--line));
-}
-
-.finding + .finding {
-  margin-top: 6px;
-}
-
-.finding-error {
-  --severity: var(--error);
-}
-
-.finding-warning {
-  --severity: var(--warning);
-}
-
-.finding-message {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--size-small);
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-.finding-message .finding-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  height: calc(var(--size-small) * 1.45);
-  color: var(--severity);
-}
-
-.finding-message .finding-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-.finding-rule {
-  padding-left: 22px;
-  color: var(--muted);
-  font: var(--size-caps) / 1.4 var(--mono);
-}
-
-/* Used by, Uses: rows, not a bulleted list (V37). One line each at every width (V107, decision
-   999): the place gives way first, then the name is cut; the chip and Open stay whole. */
-.neighbours {
-  margin: 0 -8px;
-  padding: 0;
-  list-style: none;
-  container: neighbours / inline-size;
-}
-
-.neighbours li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  padding: 4px 8px;
-  border-radius: 8px;
-}
-
-.neighbours li:hover {
-  background: var(--hover);
-}
-
-.neighbours li > .muted {
-  /* Shrinks before the name: by its weight it takes the whole cut until it is gone. */
-  flex: 0 100000 auto;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A neighbour not on the canvas (V101): a quiet chip after its name, never cut with its place. */
-.neighbour-away {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  align-self: center;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  white-space: nowrap;
-}
-
-/* Its icon only where the words would leave the name a few characters (V107, decision 999): a
-   list under 440 px, a panel under about 450 px (the Resizer's 320 and the default 336 included). */
-.neighbour-away .icon {
-  display: none;
-  width: 14px;
-  height: calc(var(--size-caption) * 1.5);
-}
-
-@container neighbours (width < 440px) {
-  .neighbour-away {
-    padding: 0 4px;
-  }
-
-  .neighbour-away .icon {
-    display: block;
-  }
-
-  .neighbour-away-words {
-    display: none;
-  }
-}
-
-/* What draws them: Focus's key (V101). */
-.neighbours-hint {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-/* What it calls outside the repository's code (V118): lines, not cards. */
-.outside-code {
-  margin-top: 10px;
-  font-size: var(--size-caption);
-}
-
-.outside-code p {
-  margin: 4px 0 0;
-  overflow-wrap: anywhere;
-}
-
-.outside-code code {
-  font-family: var(--mono);
-}
-
-.neighbour-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  align-self: center;
-}
-
-.neighbour-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-.group-error .neighbour-icon {
-  color: var(--error);
-}
-
-.group-ok .neighbour-icon {
-  color: var(--ok);
-}
-
-.neighbours-count {
-  display: inline-block;
-  min-width: 18px;
-  margin-left: 2px;
-  padding: 0 5px;
-  border-radius: 9999px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-  line-height: calc(var(--size-caption) + 3px);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-/* A symbol's name as a link: as code. */
-.neighbours .link,
-.finding .link {
-  font: var(--size-code) var(--mono);
-}
-
-/* A row's name on one line, cut with an ellipsis; its tip says it whole (decision 999). */
-.neighbours .link {
-  min-width: 0;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.panel-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.mark-reviewed kbd {
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  color: var(--muted);
-  font: var(--size-caption) var(--mono);
-}
-
-.mark-reviewed.done {
-  color: var(--ok);
-}
-
-.mark-reviewed svg {
-  width: 14px;
-  height: 14px;
-}
-
-.review {
-  height: var(--height-row);
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--input-bg);
-  box-shadow: var(--shadow-lift);
-  color: var(--text);
-  font-size: var(--size-small);
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.review:hover:not(:disabled) {
-  background: var(--hover);
-}
-
-.review.done {
-  border-color: var(--ok);
-  color: var(--ok);
-}
-
-.more {
-  width: 100%;
-  padding: 6px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: none;
-  color: var(--muted);
-  font-size: var(--size-small);
-  cursor: pointer;
-}
-
-.more:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-/* ---- comments and the review to post ------------------------------------------------ */
-
-.row.pickable {
-  cursor: pointer;
-}
-
-.row.pickable:hover {
-  outline: 1px solid var(--selected-line);
-  outline-offset: -1px;
-}
-
-.row.anchored {
-  box-shadow: inset 0 0 0 1px var(--muted);
-}
-
-.comment-input {
-  display: block;
-  width: 100%;
-  font-size: var(--size-small);
-}
-
-.comment-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
   margin-top: 6px;
   font-size: var(--size-small);
-}
-
-.comment-actions > button {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* Where the comment goes: a long path breaks, never pushes Add comment out of the panel. */
-.comment-actions > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.panel-actions > .comments {
-  width: 100%;
-}
-
-.panel-actions .comments h3 {
-  margin-top: 0;
-}
-
-.review:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* ---- open in VS Code ---------------------------------------------------------------- */
-
-/* The symbol's actions in its head (V104): its lines on Files, VS Code. */
-.panel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.open-editor {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 6px 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--input-bg);
-  box-shadow: var(--shadow-lift);
-  color: var(--text);
-  font-size: var(--size-small);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.open-editor:hover {
-  background: var(--hover);
-}
-
-.open-icon {
-  flex: none;
-}
-
-/* The key that does the same. */
-.open-editor kbd {
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: none;
-  color: var(--muted);
-  font: var(--size-caption) var(--mono);
-}
-
-/* A row's line number, as a button that opens that line. */
-.ln-open {
-  padding: 0 6px 0 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.ln-open:hover {
-  color: var(--text);
-  text-decoration: underline;
-}
-
-.open-note {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.open-note:empty {
-  display: none;
-}
-
-.open-note.open-error {
-  color: var(--error);
-}
-
-/* A use's Open ↗ (V93, decision 888): at its row's end, a link's look without `.link` (that
-   class is the use's name). */
-.neighbour-open {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--size-caption);
-  cursor: pointer;
-}
-
-.neighbour-open:hover {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.neighbour-open .icon {
-  width: 12px;
-  height: 12px;
-}
-
-/* Its findings within one click, under its head, however long its code (V118, decision 1252). */
-.panel-findings-jump {
-  --severity: var(--info);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  height: 26px;
-  margin-top: 8px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--severity) 10%, transparent);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--size-small);
-  cursor: pointer;
-}
-
-.panel-findings-jump[data-severity='error'] {
-  --severity: var(--error);
-}
-
-.panel-findings-jump[data-severity='warning'] {
-  --severity: var(--warning);
-}
-
-.panel-findings-jump:hover {
-  background: color-mix(in srgb, var(--severity) 16%, transparent);
-}
-
-.panel-findings-jump svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-
-.panel-findings-jump svg:first-child {
-  color: var(--severity);
-}
-
-/* No code to draw (a graph opened from a file): one quiet line under its signature. */
-.panel-no-code {
-  margin: 0;
-  font-size: var(--size-caption);
 }

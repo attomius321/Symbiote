@@ -146,7 +146,7 @@ test('records a conversation and shows it on the Activity tab, live and after a 
     );
     // The web: a search and the page read, its address and status.
     const web = group(page, 'web');
-    await expect(web.locator('.activity-summary')).toHaveText('1 search · 1 page');
+    await expect(web.locator('.activity-summary')).toHaveText('1 search, 1 page');
     await web.locator('summary').first().click();
     const fetched = web.locator('.activity-event').nth(1);
     await fetched.locator('summary').click();
@@ -160,12 +160,12 @@ test('records a conversation and shows it on the Activity tab, live and after a 
   await shown();
 
   // The raw stream: every line, the gate's decisions among them.
-  await nucleusPage(page).getByRole('button', { name: 'Raw events' }).click();
+  const more = nucleusPage(page).getByRole('button', { name: 'More actions' });
+  await more.click();
+  await page.getByRole('menuitemcheckbox', { name: 'Show Raw Events' }).click();
   await expect(nucleusPage(page).locator('.activity-raw-line').first()).toBeVisible();
   const recorded = readFileSync(activityFile(), 'utf8').trimEnd().split('\n').length;
-  await expect(nucleusPage(page).locator('.activity-counts')).toHaveText(
-    `${recorded} lines recorded`,
-  );
+  await expect(nucleusPage(page).locator('.activity-raw-line')).toHaveCount(recorded);
 
   // Kept across a restart of `symbiote view`.
   const url = await symbiote.restart();
@@ -174,10 +174,10 @@ test('records a conversation and shows it on the Activity tab, live and after a 
   await shown();
 
   // Exported as a workspace's is (V84): its message, the gate's refusal, the Confirm declined.
-  await nucleusPage(page).getByRole('button', { name: 'Export' }).click();
+  await more.click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('menuitem', { name: 'Download Markdown' }).click(),
+    page.getByRole('menuitem', { name: 'Export Activity as Markdown' }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^activity-.+-nucleus-\d{4}-\d{2}-\d{2}\.md$/);
   const text = readFileSync(await download.path(), 'utf8');
@@ -193,11 +193,8 @@ test('records a conversation and shows it on the Activity tab, live and after a 
 test('says nothing is recorded yet, and the terminal is one tab away', async ({ page }) => {
   symbiote = await serveWorkspaces({ terminal: false });
   await page.goto(`${symbiote.url}nucleus?activity`);
-  await expect(nucleusPage(page).locator('.activity-empty')).toContainText(
-    'Nothing recorded yet',
-    POLL,
-  );
+  await expect(nucleusPage(page).locator('.nothing')).toContainText('Nothing Recorded Yet', POLL);
   await tab(page, 'Terminal').click();
   await expect(page).toHaveURL(/\/nucleus$/);
-  await expect(nucleusPage(page)).toContainText('runs in a terminal, and none runs here');
+  await expect(nucleusPage(page).locator('.nothing')).toContainText('Nucleus runs in a terminal');
 });

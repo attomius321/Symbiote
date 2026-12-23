@@ -1,0 +1,264 @@
+/* Glass (V119, decision 1253): the solid window in macOS 27's material. Nothing here applies without
+   `data-glass` on <html>: it is there with any background but None, unless the system asks for less
+   transparency (shell/appearance.ts).
+
+   Apple's rules, kept: glass is for what floats over the content (the sidebar, the toolbar, the
+   inspector, what opens), never for the content; no glass on glass. `--g` is the system's slider: 0
+   clear, 1 tinted.
+
+   The picture stands behind the whole window, already soft (shell/background-picture.ts,
+   scripts/viewer/backgrounds.py), so what is still over it costs no blur. Its light is kept in a
+   band; with the least tint below, every word is 4.5:1 or more over any picture in it
+   (test/tokens.test.ts). At `--g` 0.3, the default, this is the glass the person was shown. */
+:root[data-glass] {
+  --g: 0.3;
+  --glass-side: rgb(20 24 31 / max(0.675 + 0.1 * var(--g), 0.6 + 0.35 * var(--g)));
+  --glass-inspector: rgb(17 20 26 / max(0.655 + 0.223 * var(--g), 0.62 + 0.34 * var(--g)));
+  --glass-bar: rgb(26 30 37 / max(0.7 + 0.063 * var(--g), 0.62 + 0.33 * var(--g)));
+  --glass-over: rgb(34 38 46 / max(0.745, 0.62 + 0.33 * var(--g)));
+  --glass-page: rgb(18 20 24 / calc(0.86 + 0.14 * var(--g)));
+  --glass-term: rgb(13 14 17 / calc(0.84 + 0.16 * var(--g)));
+  /* Light on an edge: from above, all round, on the corner across; the dark around a control. */
+  --lit: rgb(255 255 255 / 0.42);
+  --lit-2: rgb(255 255 255 / 0.09);
+  --lit-3: rgb(255 255 255 / 0.24);
+  --rim-tint: rgb(70 80 96 / 0.34);
+  --rim-edge: rgb(0 0 0 / 0.46);
+  /* What is blurred live under a bar or a pop-over: dimmed too, so a white screen stays dark. */
+  --under: saturate(2.6) contrast(0.7) brightness(0.6);
+
+  --wall-tone: #20262e;
+  --bg: transparent;
+  --page: var(--glass-page);
+  --side: var(--glass-side);
+  --toolbar: var(--glass-bar);
+  --inspector: var(--glass-inspector);
+  --menu: var(--glass-over);
+  --term: var(--glass-term);
+  --strip: var(--veil);
+  /* The page's own pixels, opaque: the picture where the page has it, under the page's tint; so the
+     sidebar and the inspector open over a page and nothing of it shows through. */
+  --ground:
+    linear-gradient(var(--glass-page), var(--glass-page)),
+    var(--wall) center / cover fixed var(--wall-tone);
+  --side-ground:
+    linear-gradient(var(--glass-side), var(--glass-side)),
+    var(--wall) center / cover fixed var(--wall-tone);
+  --inspector-ground:
+    linear-gradient(var(--glass-inspector), var(--glass-inspector)),
+    var(--wall) center / cover fixed var(--wall-tone);
+  --raised: rgb(255 255 255 / 0.06);
+  --veil: rgb(255 255 255 / 0.045);
+  --hover: rgb(255 255 255 / 0.09);
+  --selected: rgb(255 255 255 / 0.13);
+  --fill-2: rgb(255 255 255 / 0.15);
+  --fill-3: rgb(255 255 255 / 0.22);
+  --input-bg: rgb(255 255 255 / 0.08);
+  --control: rgb(255 255 255 / 0.165);
+  --lifted: rgb(255 255 255 / 0.145);
+  --line: rgb(255 255 255 / 0.11);
+  --line-side: rgb(0 0 0 / 0.42);
+  --line-2: rgb(255 255 255 / 0.2);
+  --field-line: rgb(255 255 255 / 0.12);
+  --text: #f4f5f8;
+  --muted: #cbced6;
+  --muted-on: #eceef2;
+  --text-on: #ffffff;
+  --error-on: #ffa8a6;
+  --faint: #a4a8b2;
+  --edge: #a4a8b2;
+  --accent: color-mix(in srgb, var(--accent-own) 66%, #ffffff);
+  --accent-mark: color-mix(in srgb, var(--mark-own) 76%, #ffffff);
+  --control-shadow:
+    inset 0 1px 0 -0.25px var(--lit), 0 0 0 0.75px var(--rim-edge), 0 1px 3px rgb(0 0 0 / 0.16);
+  --primary-shadow:
+    inset 0 1px 0 -0.25px rgb(255 255 255 / 0.6), 0 0 0 0.75px var(--rim-edge),
+    0 2px 8px rgb(0 0 0 / 0.22);
+  --shadow-lift: inset 0 1px 0 -0.25px var(--lit), 0 1px 3px rgb(0 0 0 / 0.28);
+  --shadow-floating:
+    0 16px 40px rgb(0 0 0 / 0.34), 0 2px 8px rgb(0 0 0 / 0.2), 0 0 0 0.75px var(--rim-edge);
+  /* A control that lies on a bar, lit from above, dark at its rim. */
+  --bar-control-shadow:
+    inset 0 1px 0 -0.25px var(--lit), inset 0 0 0 0.75px var(--lit-2), 0 0 0 0.75px var(--rim-edge),
+    0 2px 5px rgb(0 0 0 / 0.14);
+}
+
+:root[data-glass][data-theme='light'] {
+  --glass-side: rgb(247 249 251 / max(0.575 + 0.33 * var(--g), 0.56 + 0.38 * var(--g)));
+  --glass-inspector: rgb(250 251 252 / calc(0.62 + 0.34 * var(--g)));
+  --glass-bar: rgb(247 249 251 / calc(0.8 + 0.18 * var(--g)));
+  --glass-over: rgb(250 251 253 / calc(0.66 + 0.3 * var(--g)));
+  --glass-page: rgb(255 255 255 / calc(0.86 + 0.14 * var(--g)));
+  --glass-term: rgb(17 19 23 / calc(0.92 + 0.08 * var(--g)));
+  --lit: rgb(255 255 255 / 0.95);
+  --lit-2: rgb(255 255 255 / 0.5);
+  --lit-3: rgb(255 255 255 / 0.8);
+  --rim-tint: rgb(255 255 255 / 0.5);
+  --rim-edge: rgb(20 40 60 / 0.2);
+  --under: saturate(1.8);
+  --wall-tone: #dfe5ea;
+  --raised: rgb(255 255 255 / 0.5);
+  --veil: rgb(20 40 60 / 0.035);
+  --hover: rgb(255 255 255 / 0.42);
+  --selected: rgb(20 40 60 / 0.11);
+  --fill-2: rgb(20 40 60 / 0.11);
+  --fill-3: rgb(20 40 60 / 0.18);
+  --input-bg: rgb(255 255 255 / 0.7);
+  --control: rgb(255 255 255 / 0.92);
+  --lifted: rgb(255 255 255 / 0.92);
+  --line: rgb(20 40 60 / 0.13);
+  --line-side: rgb(20 40 60 / 0.16);
+  --line-2: rgb(20 40 60 / 0.22);
+  --field-line: rgb(20 40 60 / 0.16);
+  --text: #15171a;
+  --muted: #43474e;
+  --muted-on: #2b2f35;
+  --text-on: #15171a;
+  --faint: #5c616a;
+  --edge: #5c616a;
+  --ok: #0b6a2b;
+  --error: #bd0f1c;
+  --error-on: #bd0f1c;
+  --added: #0b6a2b;
+  --removed: #bd0f1c;
+  --moved: #086c7b;
+  --accent: color-mix(in srgb, var(--accent-own) 78%, #000000);
+  --accent-mark: color-mix(in srgb, var(--mark-own) 88%, #000000);
+  --control-shadow:
+    inset 0 1px 0 -0.25px var(--lit), 0 0 0 0.75px var(--rim-edge), 0 1px 3px rgb(20 40 60 / 0.12);
+  --shadow-lift: inset 0 1px 0 -0.25px var(--lit), 0 1px 3px rgb(20 40 60 / 0.2);
+  --shadow-floating:
+    0 12px 30px rgb(20 40 60 / 0.16), 0 1px 5px rgb(20 40 60 / 0.1), 0 0 0 0.75px var(--rim-edge);
+  --bar-control-shadow:
+    inset 0 1px 0 -0.25px var(--lit), inset 0 0 0 0.75px var(--lit-2), 0 0 0 0.75px var(--rim-edge),
+    0 2px 5px rgb(20 40 60 / 0.08);
+}
+
+/* What opens over the terminal, dark in both themes: through a clear rim its black was a grimy edge. */
+:root[data-glass][data-theme='light']:has(.term-half, .log-screen) {
+  --rim-tint: rgb(250 251 253 / 0.84);
+}
+
+/* On a page, nearly white, a wash is dark as in the solid window: a row under the pointer, a
+   segmented control's track, a search field, what is set apart from the page. */
+:root[data-glass][data-theme='light'] .pane {
+  --hover: rgb(20 40 60 / 0.06);
+  --raised: rgb(20 40 60 / 0.045);
+}
+
+/* A state's word on the glass itself: a step further from a ground that is never quite even. On a
+   page, nearly solid, the colours are the solid ones. */
+:root[data-glass] :is(.sidenav, .page-head, .inspector, .git-details, .over) {
+  --ok: #8be8a2;
+  --error: #ffc2bf;
+  --error-on: #ffcbc8;
+  --warning: #f8d770;
+  --added: var(--ok);
+  --removed: var(--error);
+  --modified: #ffc68f;
+  --moved: #8fe0ef;
+}
+
+:root[data-glass][data-theme='light'] :is(.sidenav, .page-head, .inspector, .git-details, .over) {
+  --ok: #064a1e;
+  --error: #8a0a15;
+  --error-on: #8a0a15;
+  --warning: #573900;
+  --modified: #6f2e00;
+  --moved: #004c58;
+}
+
+/* The picture, behind the whole window: the shell's, and a page of its own (`symbiote pr`, the
+   projects window). Until it is read, and where it cannot be, its middle tone. */
+:root[data-glass] :is(.shell, .nexus) {
+  background: var(--wall) center / cover no-repeat var(--wall-tone);
+}
+
+/* A page in the projects window's frame: the window behind it has the picture. */
+:root[data-glass][data-framed] .shell {
+  background: none;
+}
+
+/* The light on the edge of what is glass from side to side. */
+:root[data-glass] .sidenav {
+  box-shadow: inset -1px 0 0 var(--lit-2);
+}
+
+:root[data-glass] .page-head {
+  box-shadow: inset 0 -1px 0 var(--lit-2);
+}
+
+/* The row picked in the sidebar, a segment: a pane of the same glass, its edge lit from above. */
+:root[data-glass] .sidenav-pages a[aria-current='page'],
+:root[data-glass] .sidenav .workspace-row.picked,
+:root[data-glass] .page-sidebar-list :is(.picked, [aria-current], [aria-selected='true']) {
+  box-shadow:
+    inset 0 1px 0 -0.25px var(--lit),
+    inset 0 0 0 0.75px var(--lit-2);
+}
+
+/* The toolbar over what scrolls under it, one of the two live blurs. On a layer of its own: blur
+   inside a blurred element would see that element only, and it would hold every fixed child. */
+:root[data-glass] .under > .page-head {
+  background: none;
+}
+
+:root[data-glass] .under > .page-head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glass-bar);
+  backdrop-filter: blur(14px) var(--under);
+}
+
+/* What lies on the toolbar is lit from above, dark at its rim. */
+:root[data-glass] .page-head :is(.scopes, .tools, .capsule, select),
+:root[data-glass] .page-head .find-field > input:not(:focus-visible),
+:root[data-glass] .page-head > .icon-button:not(.plain),
+:root[data-glass] .page-head :is(.page-actions, .page-end) > .icon-button:not(.plain),
+:root[data-glass] .page-head .button.secondary:where(:not(.over *)) {
+  box-shadow: var(--bar-control-shadow);
+}
+
+:root[data-glass] .page-head .button:not(.secondary, .ghost) {
+  box-shadow: var(--primary-shadow);
+}
+
+/* What opens: frost in its middle, a lens at its rim (ui/glass-rim.ts), the light on two corners.
+   The lens and the frost are layers behind the words, for the same reasons. */
+:root[data-glass] .over {
+  isolation: isolate;
+  background: none;
+}
+
+:root[data-glass] .over::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-over);
+  backdrop-filter: blur(18px) var(--under);
+}
+
+:root[data-glass] .over::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+:root[data-glass] .rimmed::before {
+  mask: var(--frost) 0 0 / 100% 100%;
+}
+
+:root[data-glass] .rimmed::after {
+  background: var(--rim-tint);
+  box-shadow:
+    inset 1px 1px 1px -0.5px var(--lit),
+    inset -1px -1px 1px -0.5px var(--lit-3);
+  backdrop-filter: var(--rim) blur(2.5px) saturate(1.6);
+}

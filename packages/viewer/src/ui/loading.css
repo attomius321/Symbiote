@@ -1,9 +1,8 @@
-/* Whatever is under way moves (fix/static-loadings); still without motion. Until this fix the
-   loader arc turned only in a sidenav row, and a loading line was its words alone. */
+/* Whatever is under way moves (fix/static-loadings); still without motion. */
 
-/* The loader arc (`SpinIcon`), wherever it is drawn: a turn a second. */
+/* The wheel (`SpinIcon`), wherever it is drawn: a spoke at a time, as the system's. */
 .icon.spin {
-  animation: icon-spin 1s linear infinite;
+  animation: icon-spin 0.8s steps(8) infinite;
 }
 
 @keyframes icon-spin {
@@ -12,15 +11,15 @@
   }
 }
 
-/* A loading line (`Loading`): the arc before its words, as tall as their text. */
+/* A loading line (`Loading`): the wheel before its words, as tall as their text. */
 .loading > .icon.spin {
-  width: 1.15em;
-  height: 1.15em;
+  width: 1.1em;
+  height: 1.1em;
   margin-right: 0.5em;
   vertical-align: -0.2em;
 }
 
-/* In a button or a flex row, its gap places the arc. */
+/* In a button or a flex row, its gap places the wheel. */
 .button .loading > .icon.spin,
 .button.loading > .icon.spin {
   margin-right: 0;

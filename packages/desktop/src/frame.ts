@@ -11,37 +11,53 @@ export function frameOf(platform: string): Frame {
   return platform === 'linux' ? 'own' : 'system';
 }
 
-/** The window's background before the page paints: the viewer's `--bg`, in its theme (V31, V61). */
-const BACKGROUND = { dark: '#090a0d', light: '#f3f4f7' };
+/** The title bar's height: the viewer's toolbar is it (V119, decision 1254). */
+export const TITLE_BAR = 52;
+
+/** The look the page will paint: its theme, and whether it is glass over a picture. */
+export interface PageLook {
+  light: boolean;
+  glass: boolean;
+}
 
 /**
- * The title bar (N1c): Symbiote draws it, 38 px, in the viewer's `--side`; on Windows the system's
- * buttons lie over its right end in that colour, `--text` for their symbols.
+ * The window before its page paints, in the viewer's colours (V119): its `--page`; its `--toolbar`
+ * and `--text`, for the system's buttons that lie over the toolbar on Windows, until the page says
+ * what its look makes of it (`paintTitleBar`). In glass, each tint over the middle tone of the
+ * picture, at the glass one first has.
  */
-export const TITLE_BAR = {
-  height: 38,
-  dark: { color: '#0d0f13', symbolColor: '#eef0f5' },
-  light: { color: '#f9fafc', symbolColor: '#0f1320' },
+const COLORS = {
+  solid: {
+    dark: { page: '#1c1c1e', toolbar: '#242427', text: '#ececee' },
+    light: { page: '#ffffff', toolbar: '#f8f8fa', text: '#1d1d1f' },
+  },
+  glass: {
+    dark: { page: '#13161a', toolbar: '#1c2028', text: '#f4f5f8' },
+    light: { page: '#fcfcfd', toolbar: '#f3f6f9', text: '#15171a' },
+  },
 };
+
+/** Where macOS draws its buttons: in the middle of the toolbar's height, as in Apple's windows. */
+const TRAFFIC_LIGHTS = { x: 20, y: 20 };
 
 type FrameOptions = Pick<
   BrowserWindowConstructorOptions,
   'titleBarStyle' | 'transparent' | 'backgroundColor' | 'titleBarOverlay' | 'trafficLightPosition'
 >;
 
-/** The window's frame on `platform`, in the theme the page will paint (`light` or dark). */
-export function frameOptions(platform: string, light: boolean): FrameOptions {
+/** The window's frame on `platform`, in the look the page will paint. */
+export function frameOptions(platform: string, { light, glass }: PageLook): FrameOptions {
   if (frameOf(platform) === 'own') {
     // Clear around the page's rounded root, which carries the background.
     return { titleBarStyle: 'hidden', transparent: true, backgroundColor: '#00000000' };
   }
-  const backgroundColor = light ? BACKGROUND.light : BACKGROUND.dark;
+  const { page, toolbar, text } = COLORS[glass ? 'glass' : 'solid'][light ? 'light' : 'dark'];
   if (platform === 'darwin') {
-    return { titleBarStyle: 'hidden', backgroundColor, trafficLightPosition: { x: 14, y: 12 } };
+    return { titleBarStyle: 'hidden', backgroundColor: page, trafficLightPosition: TRAFFIC_LIGHTS };
   }
   return {
     titleBarStyle: 'hidden',
-    backgroundColor,
-    titleBarOverlay: { ...(light ? TITLE_BAR.light : TITLE_BAR.dark), height: TITLE_BAR.height },
+    backgroundColor: page,
+    titleBarOverlay: { color: toolbar, symbolColor: text, height: TITLE_BAR },
   };
 }

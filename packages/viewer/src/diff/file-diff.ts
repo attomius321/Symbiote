@@ -149,6 +149,9 @@ const STATUS: Record<ReviewFile['status'], string> = {
   'type-changed': 'type changed',
 };
 
+/** A line of its own opens with a capital. */
+export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
 /** What changed in a file, in words: its status (a rename's old path), binary, not analyzed. */
 export function changeWords(file: ReviewFile): string {
   const status =

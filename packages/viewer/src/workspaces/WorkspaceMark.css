@@ -1,47 +1,15 @@
-/* A workspace's mark: what its agent is doing; on badges, a link to the workspace. */
-/* A tinted round badge of its tone (V37: a box drawn in the tone read as a form control). */
+/* A workspace's mark on its branch (Git's branches and chips): what its agent is doing, a link to the
+   workspace. A sign, as in the sidebar (V119; a glyph in a tinted pill before). */
 .workspace-mark {
-  --workspace-tone: var(--context);
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  margin-right: 5px;
-  padding: 0 4px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--workspace-tone) 16%, transparent);
-  color: var(--workspace-tone);
-  font-size: var(--size-caps);
-  font-weight: 700;
-  line-height: 1;
-  text-decoration: none;
-  vertical-align: -3px;
+  border-radius: 6px;
+  color: var(--muted);
 }
 
-a.workspace-mark:hover {
-  background: color-mix(in srgb, var(--workspace-tone) 30%, transparent);
-}
-
-.workspace-mark-working {
-  --workspace-tone: var(--run);
-}
-
-/* Hive at work (decision 698): in progress's amber, as the sidenav's dot (V88; crimson before). */
-.workspace-mark-hive {
-  --workspace-tone: var(--run);
-}
-
-/* As the sidenav's dot (V48): ready for review in the person's violet, green only once merged. */
-.workspace-mark-waiting,
-.workspace-mark-ready {
-  --workspace-tone: var(--you);
-}
-
-.workspace-mark-failed {
-  --workspace-tone: var(--error);
-}
-
-.workspace-mark-done {
-  --workspace-tone: var(--ok);
+.workspace-mark .icon {
+  width: 14px;
+  height: 14px;
 }

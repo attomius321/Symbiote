@@ -63,17 +63,6 @@ export function useNow(): number {
   return useSyncExternalStore(minutes.subscribe, minutes.snapshot);
 }
 
-/** How long since `iso`, in words for a heading: "12 min", "2 h 5 min", "1 d 2 h". */
-export function longAge(iso: string, now: number): string {
-  const total = Math.floor((now - Date.parse(iso)) / 60_000);
-  if (total < 1) return 'under a minute';
-  if (total < 60) return `${total} min`;
-  const hours = Math.floor(total / 60);
-  if (hours < 24) return total % 60 === 0 ? `${hours} h` : `${hours} h ${total % 60} min`;
-  const days = Math.floor(hours / 24);
-  return hours % 24 === 0 ? `${days} d` : `${days} d ${hours % 24} h`;
-}
-
 const seconds = makeClock(1000);
 
 /**

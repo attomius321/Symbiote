@@ -53,11 +53,11 @@ describe('real records', () => {
       // #14's workspace starts at 15:17:40: until then its group is its issue.
       ['15:16:52', '#14', 'classifier → issues', '#14 taken'],
       ['15:17:10', I13, 'write → hive', 'Turn ended'],
-      ['15:17:10', I13, 'write → limits', 'Spend read: $0.01'],
+      ['15:17:10', I13, 'write → limits', 'Spent $0.01'],
       ['15:17:13', I13, 'write → forge', 'Pushed · 97ea058'],
       ['15:17:13', I13, 'hive → check', 'Check started · 97ea058'],
       ['15:17:13', I13, 'check → hive', 'Check passed'],
-      ['15:17:14', I13, 'hive → review', 'Running review started · 97ea058'],
+      ['15:17:14', I13, 'hive → review', 'Review started · 97ea058'],
     ]);
   });
 
@@ -116,7 +116,7 @@ describe('real records', () => {
     ]);
     // Its stop is from before HV11's kinds (decision 1072): it says no more than "Stopped".
     expect(rows(await partAt('hv4', '2026-11-02T08:48:30.000Z'))).toEqual([
-      ['08:48:19', H, 'review → hive', '1 defect proven by failing tests'],
+      ['08:48:19', H, 'review → hive', '1 defect proven by a failing test'],
       ['08:48:19', H, 'hive → write', 'Stopped'],
     ]);
   });

@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { keepPageKey } from './page-key.js';
+import { expectProgress, expectShown, showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // The detectors fixture: a removed method still called (error), two orphans (warnings), a
@@ -15,6 +17,10 @@ test.afterAll(() => symbiote.stop());
 test.beforeEach(async ({ page }) => {
   // The whole change first (V109): this spec starts from it, not from the riskiest finding.
   await wholeFirst(page);
+  // Only nodes on screen are in the page; the small map (the Show menu's, V119) draws every one.
+  await page.addInitScript(() => localStorage.setItem('symbiote.viewer.small-map', 'shown'));
+  // A mark made just before a reload is sent as the page goes, with the key its storage holds.
+  await keepPageKey(page);
   errors.length = 0;
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(graphPage(symbiote.url));
@@ -31,48 +37,47 @@ const symbol = (page: Page, name: string) =>
 test('shows the change summary and every changed symbol', async ({ page }) => {
   // The commits compared are the head's title on a plain diff (V72); the counts its line.
   await expect(page.locator('.bar .revisions')).toContainText('HEAD~1');
-  // The findings are the head's pills (V90); each symbol's kind a word on its card (V118).
-  await expect(page.locator('.bar .finding-pill.pill-error')).toHaveText('1 error');
-  await expect(page.locator('.bar .finding-pill.pill-warning')).toHaveText('2 warnings');
+  // The findings are among the change's facts (V119); each symbol's kind a word on its card (V118).
+  const facts = page.getByRole('complementary', { name: 'This change' });
+  await expect(facts.locator('[data-severity=error]')).toHaveText('1 error');
+  await expect(facts.locator('[data-severity=warning]')).toHaveText('2 warnings');
   await expect(symbol(page, 'Canvas.clear').locator('.symbol')).toHaveClass(/tone-removed/);
-  await expect(symbol(page, 'Canvas.clear').locator('.symbol-mark')).toHaveText('removed');
+  await expect(symbol(page, 'Canvas.clear').locator('.symbol-mark')).toHaveText('Removed');
   await expect(symbol(page, 'perimeter').locator('.symbol')).toHaveClass(/tone-added/);
-  await expect(symbol(page, 'perimeter').locator('.symbol-mark')).toHaveText('added');
+  await expect(symbol(page, 'perimeter').locator('.symbol-mark')).toHaveText('Added');
 });
 
 test('opens a finding and shows the code that changed', async ({ page }) => {
-  await page.getByRole('tab', { name: /Findings/ }).click();
-  await page.locator('.finding-row', { hasText: 'removed-still-referenced' }).click();
+  await showSide(page, 'Files');
+  await page.locator('.finding-row', { hasText: 'Canvas.clear was removed' }).click();
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
   await expect(panel.locator('.panel-title')).toHaveText('Canvas.clear');
-  await expect(panel).toContainText('was removed but is still used by 1 symbol: render');
+  await expect(panel).toContainText('was removed but is still used by render');
   await expect(panel.locator('.row-del')).toHaveText(/clear\(\): void \{\}/);
-  await panel.getByRole('button', { name: 'render' }).click();
+  await panel.getByRole('button', { name: 'render', exact: true }).click();
   await expect(panel.locator('.panel-title')).toHaveText('render');
 });
 
 test('walks the changes with the keyboard and remembers reviewed symbols', async ({ page }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  // How far the review is, in words under the tabs (V90).
+  await showSide(page, 'Changes');
+  // How far the review is, in words at the list's foot (V119).
   const changes = page.locator('.review-progress');
-  await expect(changes).toContainText('0 of ');
+  await expect(changes).toHaveText('0 of 8 changes reviewed');
   await page.keyboard.press('j');
   const first = await page.locator('.panel-title').innerText();
   await page.keyboard.press('r');
-  await expect(changes).toContainText('1 of ');
+  await expect(changes).toHaveText('1 of 8 changes reviewed');
   await page.keyboard.press('j');
   await expect(page.locator('.panel-title')).not.toHaveText(first);
   await page.keyboard.press('k');
   await expect(page.locator('.panel-title')).toHaveText(first);
-  await expect(page.getByRole('button', { name: 'Reviewed', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Reviewed', exact: true })).toBeChecked();
 
   await page.reload();
-  await expect(page.locator('.review-progress')).toContainText('1 of ');
-  await page.keyboard.press('Escape');
+  await expectProgress(page, '0 of 2', '1 of 8');
 });
 
 test('focus shows only the neighbourhood of the selection', async ({ page }) => {
-  // Only nodes on screen are in the page; the minimap draws every node of the graph.
   const drawn = page.locator('.react-flow__minimap-node');
   const all = await drawn.count();
   await symbol(page, 'render').click();
@@ -122,7 +127,7 @@ test('focus draws every link of the pick, type references included', async ({ pa
   await expect(panel.locator('.neighbour-away')).toHaveCount(0);
   await expect(panel.locator('.neighbours-hint')).toHaveCount(0);
   // The toggle is left as it was.
-  await expect(page.getByLabel('Type uses')).not.toBeChecked();
+  await expectShown(page, 'Type uses', false);
   await page.keyboard.press('f');
   await expect(symbol(page, 'area')).toHaveCount(0);
   await expect(typeReferences(page)).toHaveCount(2);

@@ -1,6 +1,6 @@
 // The view server's workspaces (V18): `/api/workspaces…`, and a Hive workspace's tab (HV3).
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { WorkspaceRequest } from '@symbiote/core';
+import type { StartCheck, WorkspaceRequest } from '@symbiote/core';
 import {
   parseDocument,
   parseDraft,
@@ -202,7 +202,12 @@ export function serverWorkspaces(
       if (req.method !== 'GET') return send(res, 405, 'method not allowed');
       const at = url.searchParams.get('at');
       if (!at) return send(res, 400, 'at: the commit a workspace starts from');
-      return answer(res, () => workspaces.check(at).then((guess) => guess ?? {}));
+      return answer(res, async (): Promise<StartCheck> => {
+        // The commit is checked first: only a commit's own files are read.
+        const guess = await workspaces.check(at);
+        const merge = await workspaces.mergeCheck(at);
+        return { ...guess, ...(merge ? { merge } : {}) };
+      });
     }
     if (url.pathname === '/api/workspaces/start') {
       return onBranch(req, res, (branch) => startingOne(res, () => workspaces.startAgent(branch)));

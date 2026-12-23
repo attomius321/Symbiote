@@ -1854,6 +1854,12 @@ describe('symbiote view: workspaces (V18)', () => {
         : at === 'x'
           ? Promise.reject(new WorkspaceRefused('the commit must be a full SHA: x', 400))
           : Promise.resolve(null),
+    mergeCheck: (at) =>
+      Promise.resolve(
+        at === C
+          ? { commands: ['pnpm test'], source: 'symbiote/config.json (merge.checks)' }
+          : null,
+      ),
     stopAgent: (branch) => {
       stopped.push(branch);
       return branch === 'feature/csv'
@@ -2255,6 +2261,7 @@ describe('symbiote view: workspaces (V18)', () => {
     expect(await (await get(`/api/workspaces/check?at=${C}`)).json()).toEqual({
       command: 'pnpm run check',
       source: 'package.json (scripts.check)',
+      merge: { commands: ['pnpm test'], source: 'symbiote/config.json (merge.checks)' },
     });
     expect(await (await get(`/api/workspaces/check?at=${'d'.repeat(40)}`)).json()).toEqual({});
     expect((await get('/api/workspaces/check?at=x')).status).toBe(400);

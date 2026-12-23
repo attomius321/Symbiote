@@ -27,9 +27,29 @@ describe('layoutLanes', () => {
     expect(layoutLanes([[1], [3, 2], [3], [4], []], 0)).toEqual([
       row(0, [], [], [0], 1),
       row(0, [], [0], [0, 1], 2), // M: the merge opens a lane for F
-      row(1, [0], [1], [0], 2), // F: its parent is B, where lane 0 goes next
-      row(0, [], [0], [0], 1),
+      row(1, [0], [1], [1], 2), // F: its parent B is the next row, where its line ends
+      row(0, [], [0, 1], [0], 2),
       row(0, [], [0], [], 1),
+    ]);
+  });
+
+  it('ends each line in its parent’s own row when that is the next one (V119)', () => {
+    // T1 and T2 (two commits), both from B, with HEAD on it: two lines come into B's dot.
+    expect(layoutLanes([[3], [2], [3], []], 3)).toEqual([
+      row(1, [], [], [1], 2),
+      row(2, [1], [], [2], 3),
+      row(2, [1], [2], [2], 3),
+      row(0, [], [1, 2], [], 3),
+    ]);
+  });
+
+  it('joins a line already going to the parent when that is further below', () => {
+    // T1 and T2 fork from B, three rows below T1: T2's line joins T1's, and frees its lane.
+    expect(layoutLanes([[3], [3], [3], []], 2)).toEqual([
+      row(1, [], [], [1], 2),
+      row(2, [1], [], [1], 3),
+      row(0, [1], [], [0], 2),
+      row(0, [], [0, 1], [], 2),
     ]);
   });
 
@@ -47,8 +67,8 @@ describe('layoutLanes', () => {
       row(0, [], [], [0, 1, 2], 3),
       row(0, [1, 2], [0], [0], 3),
       row(1, [0, 2], [1], [0], 3),
-      row(2, [0], [2], [0], 3),
-      row(0, [], [0], [], 1),
+      row(2, [0], [2], [2], 3),
+      row(0, [], [0, 2], [], 3),
     ]);
   });
 
@@ -57,7 +77,7 @@ describe('layoutLanes', () => {
     const rows = layoutLanes([[2], [2], [4], [4], []], 1);
     expect(rows[0]?.lane).toBe(1);
     expect(rows[2]).toEqual(row(0, [], [0, 1], [0], 2));
-    expect(rows[3]).toEqual(row(1, [0], [], [0], 2));
+    expect(rows[3]).toEqual(row(1, [0], [], [1], 2));
   });
 
   it('keeps lines to a parent not listed yet open, joined when it is the same', () => {
@@ -65,7 +85,8 @@ describe('layoutLanes', () => {
     expect(layoutLanes([[1], [-7], [-7]], 0)).toEqual([
       row(0, [], [], [0], 1),
       row(0, [], [0], [0], 1),
-      row(1, [0], [], [0], 2),
+      // The last one listed: its parent may be the next row, and is drawn so.
+      row(1, [0], [], [1], 2),
     ]);
   });
 

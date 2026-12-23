@@ -80,7 +80,11 @@ function client(args: string[], cwd: string, env: Record<string, string> = {}) {
   return { request, call };
 }
 
+/** The ask in the toolbar's middle (V119), which opens by itself: who asks is its name. */
 const ask = (page: Page) => page.getByRole('region', { name: /asks$/ });
+/** Its line in the toolbar: who asks, what, and how long is left or how far it is. */
+const inBar = (page: Page, part: 'says > b' | 'detail' | 'at') =>
+  page.locator(`.asks .capsule-${part}`);
 const nucleusLink = (page: Page) =>
   page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Nucleus/ });
 const POLL = { timeout: 15_000 };
@@ -121,10 +125,11 @@ test("Nucleus reviews a branch, approves it and queues its merge, each on the pe
   });
   await expect(ask(page)).toBeVisible(POLL);
   await expect(ask(page)).toHaveAccessibleName('Nucleus asks');
-  await expect(ask(page).locator('.ask-words')).toHaveText(
-    `Nucleus asks: Approve agent at ${head.slice(0, 7)}: it is to be merged into main`,
-  );
-  await expect(ask(page).locator('.ask-left')).toHaveText('10 min left');
+  const words = `Approve agent at ${head.slice(0, 7)}: it is to be merged into main`;
+  await expect(ask(page).locator('.ask-words')).toHaveText(words);
+  await expect(inBar(page, 'says > b')).toHaveText('Nucleus asks');
+  await expect(inBar(page, 'detail')).toHaveText(words);
+  await expect(inBar(page, 'at')).toHaveText('10 min left');
   await expect(nucleusLink(page)).toHaveAttribute('data-tip', 'Nucleus\nWaits for you');
   await ask(page).getByRole('button', { name: 'Confirm' }).click();
   await expect(ask(page)).toHaveCount(0);
@@ -147,7 +152,7 @@ test("Nucleus reviews a branch, approves it and queues its merge, each on the pe
   // Its merge: declined, nothing is queued; confirmed, it is.
   const declined = nucleus.call('queue_merge', { branch: 'agent' });
   await expect(ask(page).locator('.ask-words')).toHaveText(
-    `Nucleus asks: Merge agent at ${head.slice(0, 7)} into main`,
+    `Merge agent at ${head.slice(0, 7)} into main`,
     POLL,
   );
   await ask(page).getByRole('button', { name: 'Decline' }).click();
@@ -184,7 +189,7 @@ test("an agent of the person's starts a workspace through symbiote mcp, on their
   const folder = running.repo.split('/').at(-1) ?? '';
   await expect(ask(page)).toHaveAccessibleName(`e2e-agent in ${folder} asks`, POLL);
   await expect(ask(page).locator('.ask-words')).toHaveText(
-    `e2e-agent in ${folder} asks: Start fix/discount, "The discount", with Claude Code, in Ask mode, plan first`,
+    'Start fix/discount, "The discount", with Claude Code, in Ask mode, plan first',
   );
   // Not Nucleus's: its mark stays.
   await expect(nucleusLink(page)).not.toHaveAttribute('data-tip', 'Nucleus\nWaits for you');
@@ -222,10 +227,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
     planFirst: true,
   });
   const setting = join(running.repo, 'symbiote', 'nucleus-start.json');
-  const toggle = () =>
-    page
-      .getByRole('region', { name: 'Starting' })
-      .getByRole('switch', { name: 'Start workspaces without a Confirm' });
+  const toggle = () => page.getByRole('switch', { name: 'Start workspaces without a Confirm' });
 
   // Off, as by default: the start waits for the person, as before.
   expect(await startDescription()).toContain("Waits for the person's Confirm");
@@ -234,7 +236,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
   await expect(toggle()).toBeEnabled();
   const asked = nucleus.call('start_workspace', brief('fix/asked', 'Asked first'));
   await expect(ask(page).locator('.ask-words')).toHaveText(
-    'Nucleus asks: Start fix/asked, "Asked first", with Claude Code, in Ask mode, plan first',
+    'Start fix/asked, "Asked first", with Claude Code, in Ask mode, plan first',
     POLL,
   );
   await ask(page).getByRole('button', { name: 'Confirm' }).click();
@@ -244,7 +246,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
   // On, in Settings: kept out of git, and Nucleus's start goes at once.
   await toggle().click();
   await expect(toggle()).toBeChecked();
-  await expect(page.locator('.settings-start-confirm .settings-row-note')).toContainText(
+  await expect(page.locator('.settings-start-confirm .group-about')).toContainText(
     'Nucleus starts a workspace at once',
   );
   expect(JSON.parse(readFileSync(setting, 'utf8'))).toMatchObject({ on: true });
@@ -256,6 +258,8 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
     withoutConfirm: 'setting',
   });
   await expect(ask(page)).toHaveCount(0);
+  // Settings' list stands where the workspaces do (V119).
+  await page.goto(`${running.url}git`);
   await expect(page.locator('.sidenav [data-branch="fix/at-once"]')).toBeVisible(POLL);
 
   // Every other asked tool still waits: restarting its agent is declined.
@@ -292,7 +296,7 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
     await page.reload();
     await expect(toggle()).toBeChecked();
     await expect(toggle()).toBeDisabled();
-    await expect(page.locator('.settings-start-confirm .settings-row-note')).toContainText(
+    await expect(page.locator('.settings-start-confirm .group-about')).toContainText(
       'Your own choice (off) holds again when Hive is off.',
     );
   } finally {
@@ -305,8 +309,8 @@ test("Nucleus starts a workspace without the person's Confirm once they turn it 
 
 // MC3: one Confirm for many starts or clean-ups (decisions 987, 988), and a Confirm that lapses
 // (decision 994), through Nucleus's bridge and the fake agent.
-/** The bar, waiting ("… asks") or past it ("… asked"). */
-const bar = (page: Page) => page.locator('section.ask-bar');
+/** The ask, waiting ("… asks") or past it ("… asked"). */
+const asks = (page: Page) => page.locator('section.asks');
 
 const brief3 = (branch: string, title: string) => ({
   kind: 'fix',
@@ -336,23 +340,18 @@ test('Nucleus starts three workspaces with one Confirm, one unticked, and cleans
       brief3('fix/three', 'Three'),
     ],
   });
-  await expect(bar(page).locator('.ask-head .ask-words')).toHaveText(
-    'Nucleus asks: Start 3 workspaces',
-    POLL,
-  );
-  const rows = bar(page).locator('.ask-item');
+  await expect(asks(page).locator('.ask-words')).toHaveText('Start 3 workspaces', POLL);
+  const rows = asks(page).locator('.ask-item');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('fix/one');
   await expect(rows.nth(0)).toContainText('“One”, with Claude Code, in Ask mode, plan first');
   await expect(rows.nth(1)).toContainText('“Two”, with Claude Code, in Auto mode, plan first');
-  await expect(bar(page).getByRole('button', { name: 'Confirm 3' })).toBeEnabled();
-  await bar(page)
+  await expect(asks(page).getByRole('button', { name: 'Confirm 3' })).toBeEnabled();
+  await asks(page)
     .getByRole('checkbox', { name: /fix\/three/ })
     .uncheck();
-  await expect(bar(page).locator('.ask-note')).toHaveText(
-    'Unticked ones are declined when you confirm.',
-  );
-  await bar(page).getByRole('button', { name: 'Confirm 2' }).click();
+  await expect(asks(page)).toContainText('Unticked ones are declined when you confirm.');
+  await asks(page).getByRole('button', { name: 'Confirm 2' }).click();
   const started = await starting;
   expect(started.isError).toBe(false);
   expect(started.value).toMatchObject({
@@ -368,8 +367,8 @@ test('Nucleus starts three workspaces with one Confirm, one unticked, and cleans
     return args[args.indexOf('--permission-mode') + 1];
   };
   expect([modeOf('fix/one'), modeOf('fix/two')]).toEqual(['manual', 'auto']);
-  // All done: the bar goes, the cards say it.
-  await expect(bar(page)).toHaveCount(0, POLL);
+  // All done: the ask goes, the rows say it.
+  await expect(asks(page)).toHaveCount(0, POLL);
   await expect(page.locator('.sidenav [data-branch="fix/one"]')).toBeVisible(POLL);
   await expect(page.locator('.sidenav [data-branch="fix/two"]')).toBeVisible(POLL);
   await expect(page.locator('.sidenav [data-branch="fix/three"]')).toHaveCount(0);
@@ -380,16 +379,13 @@ test('Nucleus starts three workspaces with one Confirm, one unticked, and cleans
     branches: ['fix/one', 'fix/two'],
     unmerged: true,
   });
-  await expect(bar(page).locator('.ask-head .ask-words')).toContainText(
-    'Nucleus asks: Clean up 2 workspaces',
-    POLL,
-  );
-  await expect(bar(page).getByRole('checkbox', { name: /fix\/one/ })).toBeDisabled();
+  await expect(asks(page).locator('.ask-words')).toContainText('Clean up 2 workspaces', POLL);
+  await expect(asks(page).getByRole('checkbox', { name: /fix\/one/ })).toBeDisabled();
   await expect(rows.nth(0).locator('.ask-item-why')).toHaveText(
     'Can’t: 1 file not committed in its worktree: commit or remove it first',
   );
   await expect(rows.nth(1)).toContainText('not merged: its branch stays');
-  await bar(page).getByRole('button', { name: 'Confirm 1' }).click();
+  await asks(page).getByRole('button', { name: 'Confirm 1' }).click();
   expect((await cleaning).value).toMatchObject({
     results: [
       { branch: 'fix/one', outcome: 'cant' },
@@ -397,15 +393,15 @@ test('Nucleus starts three workspaces with one Confirm, one unticked, and cleans
     ],
   });
   // Kept to be read: one could not be done.
-  await expect(bar(page).locator('.ask-tally')).toHaveText('1 cleaned up, 1 can’t', POLL);
+  await expect(inBar(page, 'at')).toHaveText('1 cleaned up, 1 can’t', POLL);
   await expect(rows.nth(1).locator('.ask-item-state')).toHaveText('Cleaned up');
-  await bar(page).getByRole('button', { name: 'Close' }).click();
-  await expect(bar(page)).toHaveCount(0, POLL);
+  await asks(page).getByRole('button', { name: 'Close' }).click();
+  await expect(asks(page)).toHaveCount(0, POLL);
   await expect(page.locator('.sidenav [data-branch="fix/two"]')).toHaveCount(0, POLL);
   await expect(page.locator('.sidenav [data-branch="fix/one"]')).toBeVisible();
 });
 
-test("a Confirm nobody answers lapses and stays on the person's bar; confirmed late it is done, dismissed it goes (MC3)", async ({
+test('a Confirm nobody answers lapses and stays in the toolbar; confirmed late it is done, dismissed it goes (MC3)', async ({
   page,
 }) => {
   const running = await serveWorkspaces({ env: { SYMBIOTE_ASK_MS: '1500' } });
@@ -420,25 +416,25 @@ test("a Confirm nobody answers lapses and stays on the person's bar; confirmed l
   const lapsing = await nucleus.call('start_workspace', brief3('fix/late', 'Late'));
   expect(lapsing.isError).toBe(true);
   expect(lapsing.text).toContain('the ask stays on their Symbiote bar for 24 hours');
-  await expect(bar(page)).toHaveClass(/lapsed/, POLL);
-  await expect(bar(page)).toHaveAccessibleName('Nucleus asked');
-  await expect(bar(page).locator('.ask-words')).toContainText(
+  await expect(asks(page)).toHaveAccessibleName('Nucleus asked', POLL);
+  await expect(asks(page).locator('.ask-words')).toHaveText(
     'Start fix/late, "Late", with Claude Code, in Ask mode, plan first',
   );
-  await expect(bar(page).locator('.ask-words .ask-who')).toHaveText(/^Nucleus asked at .+:$/);
-  await expect(bar(page).locator('.ask-left')).toHaveText('No answer in time: nothing done yet');
+  await expect(inBar(page, 'says > b')).toHaveText('Nucleus asked');
+  await expect(inBar(page, 'at')).toHaveText(/^\d\d:\d\d$/);
+  await expect(asks(page)).toContainText('No answer in time: nothing done yet');
   // Still the person's to answer: Nucleus's mark says so.
   await expect(nucleusLink(page)).toHaveAttribute('data-tip', 'Nucleus\nWaits for you');
-  await bar(page).getByRole('button', { name: 'Confirm' }).click();
-  await expect(bar(page)).toHaveCount(0, POLL);
+  await asks(page).getByRole('button', { name: 'Confirm' }).click();
+  await expect(asks(page)).toHaveCount(0, POLL);
   await expect(page.locator('.sidenav [data-branch="fix/late"]')).toBeVisible(POLL);
   expect((await nucleus.call('overview')).value.lapsed).toMatchObject([{ now: 'done' }]);
 
   // Another lapses; Dismiss ends it, nothing done.
   await nucleus.call('start_workspace', brief3('fix/never', 'Never'));
-  await expect(bar(page)).toHaveClass(/lapsed/, POLL);
-  await bar(page).getByRole('button', { name: 'Dismiss' }).click();
-  await expect(bar(page)).toHaveCount(0, POLL);
+  await expect(asks(page)).toHaveAccessibleName('Nucleus asked', POLL);
+  await asks(page).getByRole('button', { name: 'Dismiss' }).click();
+  await expect(asks(page)).toHaveCount(0, POLL);
   await expect(page.locator('.sidenav [data-branch="fix/never"]')).toHaveCount(0);
   expect((await nucleus.call('overview')).value.lapsed).toMatchObject([
     { now: 'done' },

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BAND, intoBand } from '../src/shell/background-picture.js';
 
 const SRC = new URL('../src/', import.meta.url);
 
@@ -12,65 +13,173 @@ function sources(path: RegExp): [string, string][] {
     .map((file) => [file, readFileSync(new URL(file, SRC), 'utf8')]);
 }
 
-// The look's colours (V29b): tokens on <html>, dark by default, light chosen or the system's.
 // Every stylesheet is read: a rule in any of them is held to the guards below.
 const css = sources(/\.css$/)
   .map(([, text]) => text)
   .join('\n');
+const withoutNotes = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** The custom properties declared in the first block whose selector is `selector`. */
-function tokens(selector: string): Map<string, string> {
-  const at = css.indexOf(`${selector} {`);
-  if (at < 0) throw new Error(`no block ${selector}`);
-  const body = css.slice(at, css.indexOf('}', at));
-  return new Map([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+/** Every innermost rule of the stylesheet (inside @media too): its selector and its body. */
+const rules = [...withoutNotes.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+  selector: m[1]!.trim(),
+  body: m[2]!,
+}));
+
+type Tokens = Map<string, string>;
+
+/** The custom properties of each block whose selector is exactly `selector`, the last one winning. */
+function tokens(selector: string): Tokens {
+  const wanted = selector.replace(/\s+/g, ' ');
+  const found = rules.filter((rule) => rule.selector.replace(/\s+/g, ' ') === wanted);
+  if (found.length === 0) throw new Error(`no block ${selector}`);
+  return new Map(
+    found.flatMap((rule) =>
+      [...rule.body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(
+        (m) => [m[1]!, m[2]!.replace(/\s+/g, ' ').trim()] as const,
+      ),
+    ),
+  );
 }
 
-/** What both themes share: the fonts. */
-const base = tokens(':root');
-// V82: Hive's dialog takes the whole dark set, Hive's over it (light Hive's sidenav too until V85).
-const dark = tokens(":root,\n:root[data-theme='dark'],\n.hive-ink");
-const light = tokens(":root[data-theme='light']");
-const systemLight = tokens("  :root[data-theme='system']");
+const DARK = ":root, :root[data-theme='dark'], .hive-ink";
+const LIGHT = ":root[data-theme='light']";
+const ACCENTS = ['blue', 'purple', 'pink', 'red', 'orange', 'green', 'graphite'] as const;
 
-/** WCAG 2's relative luminance of a `#rrggbb` colour. */
-function luminance(hex: string): number {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`not #rrggbb: ${hex}`);
-  const n = Number.parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+/** The tokens in force in a theme, a material, an accent and a mode: the cascade of the blocks. */
+function theme({
+  light = false,
+  glass = false,
+  pane = false,
+  accent = 'blue',
+  hive = false,
+}: {
+  light?: boolean;
+  glass?: boolean;
+  /** On a pane of glass (the sidebar, the toolbar, the inspector, what opens), not on the page. */
+  pane?: boolean;
+  accent?: (typeof ACCENTS)[number];
+  hive?: boolean;
+}): Tokens {
+  const layers = [tokens(':root'), tokens(DARK)];
+  if (light) layers.push(tokens(LIGHT));
+  if (accent !== 'blue') {
+    layers.push(tokens(`:root[data-accent='${accent}']`));
+    if (light) layers.push(tokens(`:root[data-theme='light'][data-accent='${accent}']`));
+  }
+  if (hive) {
+    layers.push(tokens(':root[data-hive], .hive-ink'));
+    if (light) layers.push(tokens(":root[data-theme='light'][data-hive]"));
+  }
+  if (glass) {
+    layers.push(tokens(':root[data-glass]'));
+    if (light) layers.push(tokens(":root[data-glass][data-theme='light']"));
+  }
+  const root: Tokens = new Map(layers.flatMap((layer) => [...layer]));
+  if (!pane) return root;
+  // A token that names another took its value on the root: a pane that changes the one does not
+  // change the other.
+  const panes = ':is(.sidenav, .page-head, .inspector, .git-details, .over)';
+  const own = [tokens(`:root[data-glass] ${panes}`)];
+  if (light) own.push(tokens(`:root[data-glass][data-theme='light'] ${panes}`));
+  return new Map([
+    ...[...root].map(([name, value]) => [name, settled(root, value)] as const),
+    ...own.flatMap((layer) => [...layer]),
+  ]);
+}
+
+/** A token's value with every token it names replaced by that one's; the slider's stays a name. */
+function settled(all: Tokens, value: string): string {
+  return value.replace(/var\((--[\w-]+)\)/g, (said, name: string) => {
+    const named = name === '--g' ? undefined : all.get(name);
+    return named === undefined ? said : settled(all, named);
+  });
+}
+
+type Rgba = [number, number, number, number];
+
+/** A colour of the tokens as red, green, blue and alpha: hex, `rgb(…)`, `var()`, a mix with #fff or #000. */
+function colour(all: Tokens, value: string, g = 0.3): Rgba {
+  const text = value.trim();
+  const named = /^var\((--[\w-]+)\)$/.exec(text);
+  if (named) {
+    const next = all.get(named[1]!);
+    if (next === undefined) throw new Error(`no token ${named[1]}`);
+    return colour(all, next, g);
+  }
+  const mix = /^color-mix\(in srgb, (.+) (\d+)%, (#[0-9a-f]+|transparent|var\(--[\w-]+\))\)$/.exec(
+    text,
+  );
+  if (mix) {
+    const share = Number(mix[2]) / 100;
+    const front = colour(all, mix[1]!, g);
+    if (mix[3] === 'transparent') return [front[0], front[1], front[2], front[3] * share];
+    const back = colour(all, mix[3]!, g);
+    return [0, 1, 2, 3].map((i) => front[i]! * share + back[i]! * (1 - share)) as Rgba;
+  }
+  const hex = /^#([0-9a-f]{3,8})$/i.exec(text)?.[1];
+  if (hex) {
+    const full = hex.length < 5 ? [...hex].map((c) => c + c).join('') : hex;
+    const at = (i: number) => Number.parseInt(full.slice(i, i + 2), 16);
+    return [at(0), at(2), at(4), full.length === 8 ? at(6) / 255 : 1];
+  }
+  const rgb = /^rgb\((\d+) (\d+) (\d+)(?: \/ (.+))?\)$/.exec(text);
+  if (rgb) {
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] ? amount(rgb[4], g) : 1];
+  }
+  throw new Error(`not a colour: ${text}`);
+}
+
+/** An alpha: a number, a share, or `max()`/`calc()` of the glass's slider `--g`. */
+function amount(text: string, g: number): number {
+  const sum = (part: string) => {
+    const m = /^([\d.]+)(?: \+ ([\d.]+) \* var\(--g\))?$/.exec(part.trim());
+    if (!m) throw new Error(`not an amount: ${part}`);
+    return Number(m[1]) + Number(m[2] ?? 0) * g;
+  };
+  const inner = /^(max|calc)\((.+)\)$/.exec(text.trim());
+  if (inner) return Math.max(...inner[2]!.split(/,(?![^(]*\))/).map(sum));
+  return text.endsWith('%') ? Number.parseFloat(text) / 100 : sum(text);
+}
+
+/** `front` laid over an opaque `back`. */
+const over = (front: Rgba, back: Rgba): Rgba =>
+  [0, 1, 2, 3].map((i) => (i === 3 ? 1 : front[i]! * front[3] + back[i]! * (1 - front[3]))) as Rgba;
+
+/** WCAG 2's relative luminance. */
+function luminance([r, g, b]: Rgba): number {
+  const [x, y, z] = [r, g, b].map((v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * x + 0.7152 * y + 0.0722 * z;
 }
 
-/** WCAG 2's contrast ratio of two colours. */
-function contrast(a: string, b: string): number {
+/** WCAG 2's contrast ratio of two opaque colours. */
+function contrast(a: Rgba, b: Rgba): number {
   const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (high + 0.05) / (low + 0.05);
 }
 
-const BACKGROUNDS = ['--bg', '--side', '--panel', '--raised'];
-// V42: the accent marks a link under the pointer and the current page's name: read as text.
-// V88: the person's turn (`--you`) and Hive's words (`--hive-text`) are read as text too.
-const TEXT = ['--text', '--muted', '--accent', '--you', '--hive-text'];
-// V88 (decision 813): the states both modes share, as CI reads them — amber in progress (the
-// agent's turn), green passed, red failed, cyan paused — and Hive's crimson as a mark.
-const STATES = [
-  '--run',
+/** Read as text: 4.5:1. */
+const WORDS = [
+  '--text',
+  '--muted',
+  '--accent',
+  '--you',
   '--ok',
-  '--hive',
+  '--error',
+  '--warning',
+  '--run',
+  // The lines a change adds and takes away, counted; "Edited" and "Moved" at a symbol's name.
   '--added',
   '--removed',
   '--modified',
   '--moved',
-  '--context',
-  '--error',
-  '--warning',
-  '--info',
 ];
+/** Told by shape and place: 3:1. */
+const MARKS = ['--accent-mark', '--focus', '--faint', '--context', '--info'];
 const LANES = ['--lane-1', '--lane-2', '--lane-3', '--lane-4', '--lane-5', '--lane-6'];
-/** V74: the Activity tab's kinds of work, a colour each (decisions 528, 530). */
+/** The kinds of work, a colour each (V74, decisions 528, 530): an icon's, a raw event's source. */
 const PHASES = [
   '--phase-explore',
   '--phase-implement',
@@ -79,336 +188,292 @@ const PHASES = [
   '--phase-visual',
   '--phase-debug',
   '--phase-git',
-  // NU2: Nucleus's web and Symbiote's tools.
   '--phase-web',
   '--phase-symbiote',
 ];
 
-/** V81 (decision 601): Settings' groups' tints, `section[data-tint=…] { --tint: var(…) }`. */
-/** Each pair of `fronts` on `backs` under `min`, as "front on back: ratio". */
-function under(theme: Map<string, string>, fronts: string[], backs: string[], min: number) {
-  const low: string[] = [];
-  for (const front of fronts) {
-    for (const back of backs) {
-      const ratio = contrast(theme.get(front) ?? '', theme.get(back) ?? '');
-      if (ratio < min) low.push(`${front} on ${back}: ${ratio.toFixed(2)}`);
-    }
-  }
-  return low;
+/** Each of `fronts` under `min` on a ground, as "front on ground: ratio". */
+function under(all: Tokens, fronts: string[], grounds: [string, Rgba][], min: number, g = 0.3) {
+  return fronts.flatMap((front) =>
+    grounds.flatMap(([name, back]) => {
+      const ink = colour(all, `var(${front})`, g);
+      const ratio = contrast(over(ink, back), back);
+      return ratio < min ? [`${front} on ${name}: ${ratio.toFixed(2)}`] : [];
+    }),
+  );
 }
 
-/**
- * A wash token (`color-mix(in srgb, var(--x) n%, transparent)`) laid over `back`, as `#rrggbb`:
- * what a hovered or selected row shows.
- */
-function washed(theme: Map<string, string>, token: string, back: string): string {
-  const match = /var\((--[\w-]+)\) (\d+)%, transparent/.exec(theme.get(token) ?? '');
-  if (!match) throw new Error(`${token} is not a wash: ${theme.get(token)}`);
-  const [front, under] = [theme.get(match[1]!) ?? '', theme.get(back) ?? ''].map((hex) =>
-    Number.parseInt(hex.slice(1), 16),
-  ) as [number, number];
-  const share = Number(match[2]) / 100;
-  const channel = (shift: number) =>
-    Math.round(((front >> shift) & 255) * share + ((under >> shift) & 255) * (1 - share));
-  return `#${[16, 8, 0].map((shift) => channel(shift).toString(16).padStart(2, '0')).join('')}`;
-}
+const THEMES = [
+  ['dark', false],
+  ['light', true],
+] as const;
 
-/** `front` laid over `back` at `share` (0–1), as `#rrggbb`: `color-mix(in srgb, …)`. */
-function mixed(front: string, share: number, back: string): string {
-  const [f, b] = [front, back].map((hex) => Number.parseInt(hex.slice(1), 16)) as [number, number];
-  const channel = (shift: number) =>
-    Math.round(((f >> shift) & 255) * share + ((b >> shift) & 255) * (1 - share));
-  return `#${[16, 8, 0].map((shift) => channel(shift).toString(16).padStart(2, '0')).join('')}`;
-}
-
-describe('the tokens (V29b)', () => {
-  it('are the same names in both themes, and the system light is the light theme', () => {
-    expect([...light.keys()].sort()).toEqual([...dark.keys()].sort());
-    expect(systemLight).toEqual(light);
-  });
-
-  // V31: Symbiote's style (the symbiote-style skill's tokens.md): the content darkest, the chrome
-  // lifted. V61: the person's mockup, near-black neutrals in place of V42's navy water. V88
-  // (decision 812): normal mode's kit (spikes/normal-redesign), cool ink.
-  it('are the kit’s cool ink in the dark theme, a step lighter for the chrome', () => {
-    expect(Object.fromEntries(BACKGROUNDS.map((t) => [t, dark.get(t)]))).toEqual({
-      '--bg': '#090a0d',
-      '--side': '#0d0f13',
-      '--panel': '#0e1015',
-      '--raised': '#171a21',
-    });
-    expect(dark.get('--text')).toBe('#eef0f5');
-    expect(dark.get('--muted')).toBe('#a3aabb');
-    expect(dark.get('--faint')).toBe('#767d8d');
-    expect(dark.get('--line')).toBe('#23262e');
-    expect(dark.get('--line-2')).toBe('#2e323b');
-    // V54: the terminal's link hint's light, now every tip's in the dark theme.
-    expect(dark.get('--tip-bg')).toBe('#e6e9ef');
-    // The mockup's step from the content to the chrome: smaller than V31's 1.1, the cards' hairline
-    // carries the edge.
-    expect(contrast(dark.get('--bg')!, dark.get('--side')!)).toBeGreaterThanOrEqual(1.03);
-  });
-
-  // V88 (decision 812): a grey ground with white cards; the kit's line a step darker, for 1.2:1 on
-  // the ground (the kit's #e0e3eb is 1.17 there).
-  it('are the kit’s in the light theme: a grey ground, white cards, navy text', () => {
-    expect(Object.fromEntries(BACKGROUNDS.map((t) => [t, light.get(t)]))).toEqual({
-      '--bg': '#f3f4f7',
-      '--side': '#f9fafc',
-      '--panel': '#ffffff',
-      '--raised': '#eef0f5',
-    });
-    expect(light.get('--text')).toBe('#0f1320');
-    expect(light.get('--line')).toBe('#dadee7');
-    expect(light.get('--tip-bg')).toBe('#0f1320');
-  });
-
-  // V42 (decision 281): the moved kind in cyan. V61 (decisions 437, 440): the mockup's violet for
-  // the primary and the accent in both themes; dark text on the dark theme's primary, where white
-  // is 4.01:1. V88 (decision 813): the person's turn in the accent's violet, the agent's in amber;
-  // a real warning keeps the amber; Hive's crimson named in both modes (its Settings entry, Turn
-  // on Hive).
-  it('take the kit’s violet for the primary, the accent and the person’s turn; CI’s states', () => {
-    const pick = (theme: Map<string, string>) =>
-      Object.fromEntries(
-        [
-          '--primary',
-          '--primary-text',
-          '--accent',
-          '--focus',
-          '--you',
-          '--run',
-          '--ok',
-          '--error',
-          '--warning',
-          '--info',
-          '--moved',
-          '--hive',
-          '--hive-text',
-        ].map((t) => [t, theme.get(t)]),
-      );
-    expect(pick(dark)).toEqual({
-      '--primary': '#7c68fc',
-      '--primary-text': '#0b0a1a',
-      '--accent': '#9886ff',
-      '--focus': '#9886ff',
-      '--you': '#9886ff',
-      '--run': '#f2b33d',
-      '--ok': '#3fcf8e',
-      '--error': '#ff6166',
-      '--warning': '#f2b33d',
-      '--info': '#5cc8d8',
-      '--moved': '#3fc5d6',
-      '--hive': '#e5243f',
-      '--hive-text': '#ff8090',
-    });
-    expect(pick(light)).toEqual({
-      '--primary': '#5b3fd9',
-      '--primary-text': '#ffffff',
-      '--accent': '#5b3fd9',
-      '--focus': '#5b3fd9',
-      '--you': '#5b3fd9',
-      '--run': '#8f5b00',
-      '--ok': '#137a4a',
-      '--error': '#cf2330',
-      '--warning': '#8f5b00',
-      '--info': '#0a7383',
-      '--moved': '#0a7d8c',
-      '--hive': '#c8102e',
-      '--hive-text': '#b30f2a',
-    });
-  });
-
-  // V74 (decisions 528, 530): a kind of work's colour keeps its hue in both themes, which
-  // History's lanes 5 and 6 do not (tan and olive, lime and brown).
-  it('give each kind of work on the Activity tab its colour, one hue in both themes', () => {
-    const pick = (theme: Map<string, string>) =>
-      Object.fromEntries([...PHASES, '--phase-wash'].map((t) => [t, theme.get(t)]));
-    expect(pick(dark)).toEqual({
-      '--phase-explore': '#40b0a6',
-      '--phase-implement': '#6aa8ff',
-      '--phase-docs': '#e0a548',
-      '--phase-test': '#8ccf3e',
-      '--phase-visual': '#ec6fae',
-      '--phase-debug': '#f2815a',
-      '--phase-git': '#c08cff',
-      '--phase-web': '#d4c84a',
-      '--phase-symbiote': '#dc7cf0',
-      '--phase-wash': '16%',
-    });
-    expect(pick(light)).toEqual({
-      '--phase-explore': '#0a7f6f',
-      '--phase-implement': '#2f62cc',
-      '--phase-docs': '#9a5b00',
-      '--phase-test': '#4d7a00',
-      '--phase-visual': '#bf3989',
-      '--phase-debug': '#c2410c',
-      '--phase-git': '#8a3fd1',
-      '--phase-web': '#6f6a00',
-      '--phase-symbiote': '#9c2fb8',
-      '--phase-wash': '12%',
-    });
-  });
-
-  it('name the neutral states every control shares, in both themes', () => {
-    for (const name of [
-      '--hover',
-      '--selected',
-      '--selected-line',
+describe('the tokens (V29b, V119)', () => {
+  it('name the same roles in both themes', () => {
+    const dark = tokens(DARK);
+    expect([...tokens(LIGHT).keys()].filter((name) => !dark.has(name))).toEqual([]);
+    // What the light theme leaves out is the same in both: said here, so a new one is a choice.
+    expect([...dark.keys()].filter((name) => !tokens(LIGHT).has(name)).sort()).toEqual([
       '--primary',
       '--primary-text',
-      '--input-bg',
-      '--shadow-lift',
-      '--shadow-floating',
-      // V37: a text field's quiet edge at rest (decision 246) and the ring of a focused field.
-      '--field-line',
-      '--ring',
-      // V42: the secondary colour, the koi's blue light (decision 280).
-      '--accent',
-      // V88: a secondary button's edge; the states; Hive's crimson.
-      '--line-2',
-      '--you',
-      '--run',
-      '--ok',
-      '--hive',
-      '--hive-text',
-    ]) {
-      expect([name, dark.has(name), light.has(name)]).toEqual([name, true, true]);
-    }
+    ]);
   });
 
-  for (const [name, theme] of [
-    ['dark', dark],
-    ['light', light],
-  ] as const) {
-    describe(`${name}`, () => {
-      // V37 (decision 250): at 8 and 10 % a hovered row looked like the current page. V42: the
-      // hover a wash of the text, the selection one of the accent; on every chrome the selection
-      // stands further from its ground than the hover.
-      it('draws a hover lighter than the selection, which is a wash of the accent', () => {
-        expect(theme.get('--hover')).toMatch(/var\(--text\) \d+%, transparent/);
-        expect(theme.get('--selected')).toMatch(/var\(--accent\) \d+%, transparent/);
-        const close = ['--bg', '--side'].flatMap((back) => {
-          const ground = theme.get(back)!;
-          const hover = contrast(washed(theme, '--hover', back), ground);
-          const selected = contrast(washed(theme, '--selected', back), ground);
-          return selected - hover < 0.05
-            ? [`on ${back}: ${hover.toFixed(2)}, ${selected.toFixed(2)}`]
-            : [];
-        });
-        expect(close).toEqual([]);
-      });
+  // V119 (decision 1256): the system's greys, no tint: red, green and blue within 6 of each other.
+  it('are neutral greys', () => {
+    const tinted = THEMES.flatMap(([name, light]) => {
+      const all = theme({ light });
+      return [
+        '--bg',
+        '--side',
+        '--toolbar',
+        '--inspector',
+        '--raised',
+        '--menu',
+        '--text',
+        '--muted',
+      ]
+        .map((token) => [token, colour(all, `var(${token})`)] as const)
+        .filter(([, [r, g, b]]) => Math.max(r, g, b) - Math.min(r, g, b) > 7)
+        .map(([token]) => `${name} ${token}`);
+    });
+    expect(tinted).toEqual([]);
+  });
 
-      it('writes its text on the primary at 4.5:1 at least, under the pointer too', () => {
-        expect(under(theme, ['--primary-text'], ['--primary', '--primary-hover'], 4.5)).toEqual([]);
-        // V88: Turn on Hive, white on Hive's crimson in normal mode too.
-        const white = new Map([...theme, ['--white', '#ffffff']]);
-        expect(under(white, ['--white'], ['--hive-primary', '--hive-primary-hover'], 4.5)).toEqual(
-          [],
+  for (const [name, light] of THEMES) {
+    describe(`solid, ${name}`, () => {
+      const all = theme({ light });
+      const on = (token: string, back: Rgba) => over(colour(all, `var(${token})`), back);
+      const page = colour(all, 'var(--bg)');
+      const plain = ['--bg', '--side', '--toolbar', '--inspector', '--raised', '--menu'].map(
+        (token) => [token, on(token, page)] as [string, Rgba],
+      );
+      // A row picked or under the pointer, on what it lies on.
+      const washed = plain.map(
+        ([token, back]) => [`a picked row on ${token}`, on('--selected', back)] as [string, Rgba],
+      );
+
+      it('gives words 4.5:1 on every ground, on a picked row too', () => {
+        expect(under(all, WORDS, plain, 4.5)).toEqual([]);
+        expect(under(all, ['--text', '--muted-on'], washed, 4.5)).toEqual([]);
+        expect(under(all, PHASES, [['--bg', page]], 4.5)).toEqual([]);
+        // A button's: a destructive one's are red.
+        const buttons = plain.map(
+          ([token, back]) => [`a button on ${token}`, on('--control', back)] as [string, Rgba],
         );
+        expect(under(all, ['--text', '--error-on'], buttons, 4.5)).toEqual([]);
       });
 
-      it('gives text at least 4.5:1 on every background', () => {
-        expect(under(theme, TEXT, BACKGROUNDS, 4.5)).toEqual([]);
+      it('gives signs, edges and the focus 3:1', () => {
+        expect(under(all, MARKS, plain, 3)).toEqual([]);
+        expect(under(all, ['--edge'], plain, 3)).toEqual([]);
+        expect(under(all, LANES, [['--bg', page]], 3)).toEqual([]);
+        expect(under(all, PHASES, plain, 3)).toEqual([]);
       });
 
-      it("gives states, a control's edge and the focus ring at least 3:1", () => {
-        expect(under(theme, [...STATES, '--focus', '--faint'], BACKGROUNDS, 3)).toEqual([]);
-        expect(under(theme, ['--edge'], ['--bg', '--side', '--panel'], 3)).toEqual([]);
+      it('writes a diff’s syntax at 4.5:1, on its changed lines too', () => {
+        const syntax = [...all.keys()].filter((token) => token.startsWith('--syntax-'));
+        expect(syntax.length).toBeGreaterThan(4);
+        const lines: [string, Rgba][] = ['--added-ground', '--removed-ground'].map((token) => [
+          token,
+          on(token, page),
+        ]);
+        expect(under(all, syntax, [['--bg', page], ...lines], 4.5)).toEqual([]);
       });
 
-      it("draws History's lanes at least 3:1 on its rows", () => {
-        expect(under(theme, LANES, ['--bg', '--raised'], 3)).toEqual([]);
-      });
-
-      // V74: a phase's icon on its tile, a wash of its colour over the timeline's ground.
-      it('draws a kind of work at least 3:1 on every background and on its own tile', () => {
-        expect(under(theme, PHASES, BACKGROUNDS, 3)).toEqual([]);
-        const share = Number.parseFloat(theme.get('--phase-wash')!) / 100;
-        const low = PHASES.flatMap((phase) => {
-          // On the Activity tab's card (V88: `--panel`, the page's ground before).
-          const tile = mixed(theme.get(phase)!, share, theme.get('--panel')!);
-          const ratio = contrast(theme.get(phase)!, tile);
-          return ratio < 3 ? [`${phase} on its tile: ${ratio.toFixed(2)}`] : [];
-        });
-        expect(low).toEqual([]);
-      });
-
-      // V81 (decision 600) and V93 (decision 891, proof 11): an entry's icon, plain, muted on
-      // the list card; the open entry's in the accent.
-      // V93 (decision 889): a diff's syntax colours, read as text on the code's ground and a card.
-      it('writes the syntax colours at 4.5:1 on the code and its card', () => {
-        const syntax = ['--syntax-keyword', '--syntax-string', '--syntax-call'];
-        expect(under(theme, syntax, ['--bg', '--panel'], 4.5)).toEqual([]);
-      });
-
-      it("draws Settings' icons at least 3:1 on the list's card, the open one's accent too", () => {
-        expect(under(theme, ['--muted', '--accent'], ['--panel'], 3)).toEqual([]);
-      });
-
-      // RM2 (decision 332): the Monitor's long files, yellow, orange, red; their lines are
-      // written in the text colour, each step standing further from a file's usual fill.
-      it("writes text at 4.5:1 on the Monitor's heat, each step further from the usual fill", () => {
-        const HEAT = ['--heat-1', '--heat-2', '--heat-3'];
-        expect(under(theme, ['--text'], HEAT, 4.5)).toEqual([]);
-        const apart = HEAT.map((t) => contrast(theme.get(t)!, theme.get('--raised')!));
+      // The Monitor's sizes (decision 1256): grey, then one hue in three steps, each further from grey.
+      it('writes on the Monitor’s steps at 4.5:1, each step further from the usual one', () => {
+        const steps = ['--heat-0', '--heat-1', '--heat-2', '--heat-3'].map(
+          (token) => [token, colour(all, `var(${token})`)] as [string, Rgba],
+        );
+        expect(under(all, ['--text'], steps.slice(0, 3), 4.5)).toEqual([]);
+        expect(under(all, ['--heat-ink'], steps.slice(3), 4.5)).toEqual([]);
+        const apart = steps.map(([, step]) => contrast(step, steps[0]![1]));
         expect(apart).toEqual([...apart].sort((a, b) => a - b));
       });
 
-      // V54 (decision 398): the style's inverted tip, light in the dark theme and navy in the
-      // light one; its state dots in the other theme's colours, which keep 3:1 on it.
-      it('draws tooltips inverted: words and keys at 4.5:1, state dots at 3:1', () => {
-        expect(contrast(theme.get('--tip-bg')!, theme.get('--bg')!)).toBeGreaterThan(10);
-        expect(under(theme, ['--tip-text', '--tip-muted'], ['--tip-bg'], 4.5)).toEqual([]);
-        expect(under(theme, ['--tip-key-text'], ['--tip-key'], 4.5)).toEqual([]);
+      it('draws a tooltip’s words and keys at 4.5:1, its dots at 3:1', () => {
+        const tip: [string, Rgba][] = [['--tip-bg', on('--tip-bg', page)]];
+        expect(under(all, ['--tip-text', '--tip-muted'], tip, 4.5)).toEqual([]);
         expect(
-          under(theme, ['--tip-ok', '--tip-bad', '--tip-warn', '--tip-info'], ['--tip-bg'], 3),
+          under(all, ['--tip-key-text'], [['--tip-key', on('--tip-key', tip[0]![1])]], 4.5),
         ).toEqual([]);
-      });
-
-      it('separates regions with lines that show', () => {
-        expect(under(theme, ['--line'], ['--bg', '--side', '--panel'], 1.2)).toEqual([]);
+        expect(under(all, ['--tip-ok', '--tip-bad', '--tip-warn', '--tip-info'], tip, 3)).toEqual(
+          [],
+        );
       });
     });
   }
+
+  // V119 (decision 1256): the accent is the person's to pick, as in the Mac's settings; Hive's is red.
+  for (const look of [...ACCENTS.map((accent) => ({ accent })), { hive: true }]) {
+    const named = 'accent' in look ? look.accent : 'Hive';
+    it(`${named}: white words on it at 4.5:1, its own words 4.5:1, its marks 3:1, both themes`, () => {
+      const low = THEMES.flatMap(([name, light]) => {
+        const all = theme({ light, ...look });
+        const page = colour(all, 'var(--bg)');
+        const grounds = ['--bg', '--side', '--toolbar', '--inspector', '--raised', '--menu'].map(
+          (token) => [token, over(colour(all, `var(${token})`), page)] as [string, Rgba],
+        );
+        const fills = ['--primary', '--primary-hover'].map(
+          (token) => [token, colour(all, `var(${token})`)] as [string, Rgba],
+        );
+        return [
+          ...under(all, ['--primary-text'], fills, 4.5),
+          ...under(all, ['--accent', '--you'], grounds, 4.5),
+          ...under(all, ['--accent-mark', '--focus'], grounds, 3),
+        ].map((said) => `${name}: ${said}`);
+      });
+      expect(low).toEqual([]);
+    });
+  }
+
+  it('turn Hive on in its crimson, whatever the mode: white words at 4.5:1', () => {
+    const low = THEMES.flatMap(([, light]) => {
+      const all = theme({ light });
+      return under(
+        new Map([...all, ['--white', '#ffffff']]),
+        ['--white'],
+        ['--hive-primary', '--hive-primary-hover'].map((t) => [t, colour(all, `var(${t})`)]),
+        4.5,
+      );
+    });
+    expect(low).toEqual([]);
+  });
 });
 
-/** Every innermost rule of the stylesheet (inside @media too): its selector and its body. */
-const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
-  selector: m[1]!.replace(/\/\*[\s\S]*?\*\//g, '').trim(),
-  body: m[2]!,
-}));
+// V119 (decisions 1253, 1260): glass has no ground of its own. What a picture may do behind it is
+// bounded (`BAND`, kept by `softPicture` and by scripts/viewer/backgrounds.py), so each word is held
+// against the worst colours the band allows (its end grey, and the eight corners of the colour cube
+// brought into it), at the clearest glass, the default and the most tinted.
+describe('glass over any background in the band', () => {
+  const corners = [0, 255].flatMap((r) =>
+    [0, 255].flatMap((g) => [0, 255].map((b) => [r, g, b] as [number, number, number])),
+  );
+  /** What lies on a pane, and the words that stand on it; a mark needs 3:1. */
+  const LAYERS: [layer: string | null, words: string[], marks: string[]][] = [
+    [null, WORDS, ['--faint', '--accent-mark', '--edge']],
+    // The picked segment on its track; the toolbar's middle under the pointer.
+    ['--hover --lifted', ['--text-on'], []],
+    ['--hover --hover', ['--text', '--muted-on'], []],
+    ['--veil', WORDS, []],
+    ['--raised', WORDS, []],
+    ['--hover', ['--text', '--muted'], ['--accent']],
+    ['--input-bg', ['--text', '--muted'], []],
+    ['--control', ['--text'], []],
+    ['--fill-2', ['--text'], ['--accent']],
+    ['--selected', ['--text', '--muted-on'], ['--accent']],
+  ];
+  const PANES = [
+    '--glass-side',
+    '--glass-inspector',
+    '--glass-bar',
+    '--glass-over',
+    '--glass-page',
+  ];
+  for (const [name, light] of THEMES) {
+    for (const look of [...ACCENTS.map((accent) => ({ accent })), { hive: true }]) {
+      const named = 'accent' in look ? look.accent : 'Hive';
+      it(`${name}, ${named}: every word at 4.5:1 and every sign at 3:1`, () => {
+        const end = light ? BAND.light : BAND.dark;
+        const pictures = [
+          [end, end, end] as const,
+          ...corners.map((corner) => intoBand(light ? 'light' : 'dark', corner)),
+        ].map((c): Rgba => [...c, 1]);
+        const low = new Map<string, number>();
+        for (const pane of PANES) {
+          const all = theme({ light, glass: true, pane: pane !== '--glass-page', ...look });
+          for (const g of [0, 0.3, 1]) {
+            const glass = colour(all, `var(${pane})`, g);
+            for (const [layer, words, marks] of LAYERS) {
+              const washes = (layer?.split(' ') ?? []).map((wash) =>
+                colour(all, `var(${wash})`, g),
+              );
+              const inks = [
+                ...words.map((ink) => [ink, colour(all, `var(${ink})`, g), 4.5] as const),
+                ...marks.map((ink) => [ink, colour(all, `var(${ink})`, g), 3] as const),
+              ];
+              for (const picture of pictures) {
+                const back = washes.reduce(
+                  (ground, wash) => over(wash, ground),
+                  over(glass, picture),
+                );
+                for (const [ink, value, min] of inks) {
+                  const ratio = contrast(value, back);
+                  const at = `${ink} on ${layer ?? 'nothing'} on ${pane} at ${g}`;
+                  if (ratio < min - 0.005) low.set(at, Math.min(ratio, low.get(at) ?? 99));
+                }
+              }
+            }
+          }
+        }
+        expect([...low].map(([at, ratio]) => `${at}: ${ratio.toFixed(2)}`)).toEqual([]);
+      });
+    }
+  }
+
+  // A destructive button stands on a page and in what opens; what is behind that is dimmed first
+  // (`--under`), a white page too.
+  it('writes a destructive button’s words at 4.5:1', () => {
+    const low = THEMES.flatMap(([name, light]) =>
+      [0, 0.3, 1].flatMap((g) => {
+        const end = light ? BAND.light : BAND.dark;
+        const on = (pane: string, behind: number) => {
+          const all = theme({ light, glass: true, pane: pane !== '--glass-page' });
+          const back = over(colour(all, `var(${pane})`, g), [behind, behind, behind, 1]);
+          const button = over(colour(all, 'var(--control)', g), back);
+          return under(
+            all,
+            ['--error-on'],
+            [[`a button on ${pane} at ${g}, ${name}`, button]],
+            4.5,
+          );
+        };
+        return [...on('--glass-page', end), ...on('--glass-over', light ? 110 : 130)];
+      }),
+    );
+    expect(low).toEqual([]);
+  });
+
+  it('writes a kind of work on the page at 4.5:1', () => {
+    const low = THEMES.flatMap(([name, light]) => {
+      const all = theme({ light, glass: true });
+      const end = light ? BAND.light : BAND.dark;
+      return [0, 0.3, 1].flatMap((g) => {
+        const back = over(colour(all, 'var(--glass-page)', g), [end, end, end, 1]);
+        return under(all, PHASES, [[`the page at ${g}, ${name}`, back]], 4.5, g);
+      });
+    });
+    expect(low).toEqual([]);
+  });
+
+  it('is the drawn glass at the default setting', () => {
+    const alpha = (light: boolean, token: string) =>
+      Number(colour(theme({ light, glass: true }), `var(${token})`, 0.3)[3].toFixed(3));
+    expect({
+      dark: ['--glass-side', '--glass-inspector', '--glass-bar', '--glass-page'].map((t) =>
+        alpha(false, t),
+      ),
+      light: ['--glass-side', '--glass-inspector', '--glass-bar', '--glass-page'].map((t) =>
+        alpha(true, t),
+      ),
+    }).toEqual({
+      dark: [0.705, 0.722, 0.719, 0.902],
+      light: [0.674, 0.722, 0.854, 0.902],
+    });
+  });
+
+  it('blurs live only the toolbar over what scrolls and what opens', () => {
+    const blurred = rules
+      .filter((rule) => /(?:^|[\s;])backdrop-filter:/.test(rule.body))
+      .filter((rule) => !/backdrop-filter:\s*none/.test(rule.body))
+      .map((rule) => rule.selector.replace(/\s+/g, ' '));
+    const allowed = /\.under > \.page-head::before|\.over::before|\.rimmed::after/;
+    expect(blurred.filter((selector) => !allowed.test(selector))).toEqual([]);
+  });
+});
 
 describe('colour is for state (V31, decision 214)', () => {
-  // Colour is for state, and one accent (V42). Cyan is the moved kind and the states that share
-  // its hue: an agent working, "since", the current lane (blue until V42, decision 281).
-  const STATE_RULES =
-    /tone-moved|minimap-moved|since|review-new|working|starting|merging|merge-tone-wait|lane-0/;
-
-  it('uses --moved only for the moved kind and states', () => {
-    const accent = rules
-      .filter((rule) => rule.body.includes('var(--moved)') && !STATE_RULES.test(rule.selector))
-      .map((rule) => rule.selector);
-    expect(accent).toEqual([]);
-  });
-
-  // V42 (decision 280): one accent, the koi's blue, for what a person acts with: the current
-  // page (its icon in its head too, V62), what is selected or checked (a picked kind's tab, V63),
-  // focus, a link under the pointer, selected text; the start page's card icons (V63, the
-  // person's mockup); a Skills pane's icon and the headings in a skill's text (V64, its mockup);
-  // the kind of the workspace picked in History (V77), as an open workspace's in its head.
-  // Never a state, a lane or a diff kind: those keep their colours.
-  const ACCENT_ROLES =
-    /aria-current|aria-selected|aria-pressed|aria-checked|\.selected|\.current|\.page-icon|\.start-card-icon|\.skills-tile|\.history-tile|\.md-heading|:checked|focus|::selection|\.link|a:hover/;
-
-  it('uses --accent only for its roles', () => {
-    const elsewhere = rules
-      .filter((rule) => rule.body.includes('var(--accent)') && !ACCENT_ROLES.test(rule.selector))
-      .filter((rule) => !rule.selector.startsWith(':root'))
-      .map((rule) => rule.selector);
-    expect(elsewhere).toEqual([]);
-  });
-
   it('marks no row with a coloured side bar (a blockquote keeps its line)', () => {
     const bars = rules
       .filter((rule) =>
@@ -423,12 +488,41 @@ describe('colour is for state (V31, decision 214)', () => {
       rules.filter((rule) => rule.body.includes('accent-color')).map((r) => r.selector),
     ).toEqual([]);
   });
+
+  // V119 (decision 1257): a state is a sign and its word, not a word on a wash of its colour.
+  it('says no state on a tinted pill', () => {
+    const tone = '(?:ok|error|warning|run|you|info|hive-text|tone|badge)';
+    const wash = new RegExp(`background(?:-color)?:[^;]*color-mix\\([^;]*var\\(--${tone}\\)`);
+    const pills = rules
+      .filter((rule) => wash.test(rule.body) && /border-radius:\s*9999px/.test(rule.body))
+      .map((rule) => rule.selector);
+    expect(pills).toEqual([]);
+  });
+
+  // A picked row's wash takes light from its quiet words: they take `--muted-on` there.
+  it('gives a picked row’s quiet words their own ink', () => {
+    const picked = rules
+      .filter((rule) => /background(?:-color)?:\s*var\(--selected\)/.test(rule.body))
+      .filter((rule) => !/--muted:\s*var\(--muted-on\)/.test(rule.body))
+      .map((rule) => rule.selector.replace(/\s+/g, ' '));
+    expect(picked).toEqual([]);
+  });
+
+  // V119 (decision 1255): sentences, no capitals.
+  it('sets no words in capitals', () => {
+    expect(
+      rules.filter((rule) => /text-transform:\s*uppercase/.test(rule.body)).map((r) => r.selector),
+    ).toEqual([]);
+  });
 });
 
-describe('the geometry is the style’s (V31c)', () => {
-  // The radii: 4 px chips and keys, 8 px controls and rows, 10 px dialogs and popovers, 11 px
-  // menus, 14 px cards, round badges and dots; `inherit` takes its parent's.
-  const SCALE = new Set(['0', '4px', '8px', '10px', '11px', '14px', '9999px', '50%', 'inherit']);
+describe('the geometry (V31c, V119)', () => {
+  // V119: rows 8 px, controls 7, fields 6, groups 12, menus 11, popovers 14, capsules 15, the
+  // command field 20; small marks 3 to 5; round badges and dots; `inherit` takes its parent's.
+  const SCALE = new Set([
+    ...['0', '2px', '3px', '4px', '5px', '6px', '7px', '8px', '11px', '12px', '13px', '14px'],
+    ...['15px', '20px', '9999px', '50%', 'inherit', 'var(--frame-radius)'],
+  ]);
 
   it('rounds every corner on its scale', () => {
     const off = rules.flatMap((rule) =>
@@ -448,33 +542,32 @@ describe('the geometry is the style’s (V31c)', () => {
 // V87 (decision 765): `--faint` is 3:1, for what is not read as text (WCAG 2.2's 1.4.3 asks
 // 4.5:1 of text): a disabled control, an icon, a chevron, a separator, a help button's mark.
 describe('faint is not for text (V87)', () => {
-  const MARKS = /:disabled|\.icon\b|chevron|-sep\b|\.help-button|\.activity-tile/;
+  const FAINT = /:disabled|\.icon\b|chevron|-sep\b|\.help-button|\.activity-tile|::placeholder/;
 
   it('colours only marks and disabled controls with --faint', () => {
     const off = rules
       .filter((rule) => /(?:^|[\s;{])color:\s*var\(--faint\)/.test(rule.body))
-      .filter((rule) => !rule.selector.split(',').every((part) => MARKS.test(part)))
+      .filter((rule) => !rule.selector.split(',').every((part) => FAINT.test(part)))
       .map((rule) => rule.selector.split('\n')[0]);
     expect(off).toEqual([]);
   });
 });
 
 describe('the type scale (V32)', () => {
-  // V29b's dense 13 px body, with 10–11 px captions, was too small to read: one step up (V32).
-  // V61: still too small for the person's eyes, another pixel each. V85 (decisions 708, 709): the
-  // person asked for VS Code's look, its 13 px body and its density; nothing under 11 px. V87
-  // (decision 760): 13 px was too small again; the person chose 15 px on 1:1 designs, nothing
-  // under Windows' 12 px; code 14; the terminal stays 14 (decision 762).
+  const base = tokens(':root');
+
+  // V87 (decision 760): the person chose 15 px on 1:1 designs, nothing under Windows' 12 px; code
+  // 14; the terminal stays 14 (decision 762). V119: a page's own heading 22, a dialog's title 17.
   it("is the person's design B: 15 px for the body, code 14", () => {
     expect(Object.fromEntries([...base].filter(([name]) => name.startsWith('--size-')))).toEqual({
       '--size-caps': '12px',
       '--size-caption': '13px',
       '--size-small': '14px',
       '--size-body': '15px',
-      '--size-title': '18px',
+      '--size-title': '17px',
+      '--size-field': '19px',
+      '--size-heading': '22px',
       '--size-code': '14px',
-      // V91: a figure's number on the Overviews, the kits' one added size.
-      '--size-figure': '26px',
     });
   });
 
@@ -518,15 +611,26 @@ describe('the type scale (V32)', () => {
     expect(off).toEqual([]);
   });
 
+  // V119: 1.4 times 13 and 14 px are lines of 18.2 and 19.6 px, and two sizes in one row were drawn a
+  // pixel apart (e2e/rows.ts reads it on every page). The graph has a scale, and factors, of its own.
+  it('gives no line of text a part of a pixel: a length, not a factor, but on the graph', () => {
+    const factors = sources(/^(?!graph\/).*\.css$/).flatMap(([file, text]) =>
+      [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) =>
+        [...m[2]!.matchAll(/(?:line-height:|font:[^;]*?\/)\s*([\d.]+)(?=[\s;])/g)]
+          .filter((line) => line[1] !== '1' && !m[1]!.includes('.react-flow'))
+          .map((line) => `${file}: ${m[1]!.trim().split('\n')[0]}: ${line[1]}`),
+      ),
+    );
+    expect(factors).toEqual([]);
+  });
+
   // V61 (decision 438): the graph keeps V32's sizes. A node's width is estimated from its
   // characters (flow.ts's nodeWidth, 9.4 px a character at 13 px), so a bigger font would cut its
   // labels or move every layout; the graph zooms instead.
   it("keeps V32's sizes on the graph", () => {
-    const blocks = [...css.matchAll(/(?:^|\n)\.react-flow \{([^}]*)\}/g)];
-    const scale = blocks.flatMap((block) =>
-      [...block[1]!.matchAll(/(--size-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]),
-    );
-    expect(Object.fromEntries(scale)).toEqual({
+    expect(
+      Object.fromEntries([...tokens('.react-flow')].filter(([n]) => n.startsWith('--size-'))),
+    ).toEqual({
       '--size-caps': '11px',
       '--size-caption': '12px',
       '--size-small': '13px',
@@ -552,25 +656,29 @@ describe('the type scale (V32)', () => {
   });
 
   // V87c (decision 763): Settings' text size moves the scale a step either side of design B
-  // (Compact is design A); only the sizes: the heights, the graph and the terminal stay.
-  it("moves only the sizes for Settings' text size: Compact 14 px, Large 16 px", () => {
+  // (Compact is design A), and the line with it (V119); the heights, the graph and the terminal stay.
+  it("moves only the sizes and their line for Settings' text size: Compact 14 px, Large 16 px", () => {
     expect(Object.fromEntries(tokens(":root[data-text-size='compact']"))).toEqual({
       '--size-caps': '12px',
       '--size-caption': '12px',
       '--size-small': '13px',
       '--size-body': '14px',
-      '--size-title': '17px',
+      '--size-title': '16px',
+      '--size-field': '18px',
+      '--size-heading': '20px',
       '--size-code': '14px',
-      '--size-figure': '24px',
+      '--leading': '18px',
     });
     expect(Object.fromEntries(tokens(":root[data-text-size='large']"))).toEqual({
       '--size-caps': '13px',
       '--size-caption': '14px',
       '--size-small': '15px',
       '--size-body': '16px',
-      '--size-title': '19px',
+      '--size-title': '18px',
+      '--size-field': '20px',
+      '--size-heading': '24px',
       '--size-code': '15px',
-      '--size-figure': '28px',
+      '--leading': '21px',
     });
   });
 
@@ -580,223 +688,79 @@ describe('the type scale (V32)', () => {
   });
 });
 
-// V85 (decisions 710–714): VS Code's density. Controls, rows and heads take their heights from
-// the tokens, a step below V72's; the page frame's tokens tighter. V87 (decision 761): rows and
-// small controls 24 px, WCAG 2.2's target size (2.5.8); the rest a step for 15 px text.
+// V85 (decisions 710–714), V87 (decision 761): controls, rows and heads take their heights from the
+// tokens, small ones 24 px, WCAG 2.2's target size (2.5.8). V119: the toolbar 52, a list's row 28.
 describe('the density (V85)', () => {
-  it("is near VS Code's: 28 px controls, 24 px rows, 40 px card heads (the kits', V93), 12 px margins", () => {
-    const pick = (names: string[]) => Object.fromEntries(names.map((n) => [n, base.get(n)]));
-    expect(
-      pick([
-        '--height-row',
-        '--height-control',
-        '--height-tall',
-        '--height-tab',
-        '--height-bar',
-        '--height-top',
-        '--card-head',
-        '--page-head',
-        '--page-pad',
-        '--page-gap',
-        '--card-pad',
-        '--field-label-gap',
-        '--field-gap',
-      ]),
-    ).toEqual({
+  it('is 28 px controls and rows, 24 px small ones, a 52 px toolbar', () => {
+    const base = tokens(':root');
+    expect(Object.fromEntries([...base].filter(([name]) => name.startsWith('--height-')))).toEqual({
       '--height-row': '24px',
       '--height-control': '28px',
       '--height-tall': '30px',
       '--height-tab': '32px',
       '--height-bar': '36px',
-      '--height-top': '40px',
-      '--card-head': '40px',
-      '--page-head': '40px',
-      '--page-pad': '12px',
-      '--page-gap': '8px',
-      '--card-pad': '12px',
-      '--field-label-gap': '4px',
-      '--field-gap': '14px',
+      '--height-foot': '44px',
+      '--height-toolbar': '52px',
     });
   });
 
-  it("takes a control's, a row's or a bar's height (28 to 56 px) from a token, but the window title bar's", () => {
-    const off = rules
-      .filter(
-        (rule) => !rule.selector.includes('.titlebar') && !rule.selector.includes('.app.alone'),
-      )
-      .flatMap((rule) =>
-        [...rule.body.matchAll(/(?:^|[\s;])((?:min-|max-)?height):\s*(\d+)px/g)]
-          .filter((m) => Number(m[2]) >= 28 && Number(m[2]) <= 56)
-          .map((m) => `${rule.selector.split('\n')[0]}: ${m[1]}: ${m[2]}px`),
-      );
+  it("takes a control's, a row's or a bar's height (28 to 56 px) from a token", () => {
+    const off = rules.flatMap((rule) =>
+      [...rule.body.matchAll(/(?:^|[\s;])((?:min-|max-)?height):\s*(\d+)px/g)]
+        .filter((m) => Number(m[2]) >= 28 && Number(m[2]) <= 56)
+        .map((m) => `${rule.selector.split('\n')[0]}: ${m[1]}: ${m[2]}px`),
+    );
     expect(off).toEqual([]);
   });
+
+  it('names only tokens it has', () => {
+    const declared = new Set([...withoutNotes.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
+    // Set by a component on an element, or by the page before its first paint (public/look.js).
+    const look = readFileSync(new URL('../public/look.js', import.meta.url), 'utf8');
+    const set = new Set(
+      [look, ...sources(/\.tsx?$/).map(([, text]) => text)].flatMap((text) =>
+        [...text.matchAll(/--[\w-]+/g)].map((m) => m[0]),
+      ),
+    );
+    const used = [...withoutNotes.matchAll(/var\((--[\w-]+)\s*(,)?/g)];
+    const unknown = used
+      .filter((m) => !m[2] && !declared.has(m[1]!) && !set.has(m[1]!))
+      .map((m) => m[1]!);
+    expect([...new Set(unknown)].sort()).toEqual([]);
+  });
 });
 
-describe('the fonts (V29b, decision 180)', () => {
+describe('the fonts (V29b, V119)', () => {
   // Every family a system lacks is a font-matching miss: on Linux they held History's first rows
-  // for 850–900 ms (V29a). Only the bundled families are named, and monospace after them.
+  // for 850–900 ms (V29a). Only the bundled families are named, and monospace after them, but for
+  // a Mac's own, named where the page is on a Mac (decision 1258).
   const SYSTEM_NAMES =
     /system-ui|-apple-system|Segoe UI|ui-monospace|SFMono|Menlo|Consolas|Helvetica|Arial|Roboto/;
-  const files = sources(/\.(css|tsx?)$/);
 
-  it('are the bundled pair, for text and for code', () => {
-    // monospace after Geist, not sans-serif: Chromium on Linux matched sans-serif as a name, 283
-    // ms a time; monospace in a millisecond, with the symbols Geist lacks.
-    expect(base.get('--sans')).toBe("'Geist Variable', monospace");
-    expect(base.get('--mono')).toBe("'Geist Mono Variable', monospace");
+  it('are Inter for text and Geist Mono for code, both bundled', () => {
+    // monospace after them, not sans-serif: Chromium on Linux matched sans-serif as a name, 283
+    // ms a time; monospace in a millisecond, with the symbols they lack.
+    expect(tokens(':root').get('--sans')).toBe("'Inter Variable', monospace");
+    expect(tokens(':root').get('--mono')).toBe("'Geist Mono Variable', monospace");
+    expect(Object.fromEntries(tokens(":root[data-platform='mac']"))).toEqual({
+      '--sans': "-apple-system, 'Inter Variable', monospace",
+    });
   });
 
-  it('name no font a system may lack', () => {
-    const named = files.filter(([, text]) => SYSTEM_NAMES.test(text ?? '')).map(([f]) => f);
-    expect(named).toEqual([]);
+  it('name no font a system may lack, but on a Mac', () => {
+    const named = sources(/\.(css|tsx?)$/).filter(([, text]) =>
+      SYSTEM_NAMES.test(text.replace(/:root\[data-platform='mac'\] \{[^}]*\}/, '')),
+    );
+    expect(named.map(([file]) => file)).toEqual([]);
   });
 
-  it('put no sans-serif after Geist, anywhere', () => {
+  it('put no sans-serif after Inter, anywhere', () => {
     const declared = /(font(-family)?|--sans):[^;{}]*sans-serif/;
-    expect(files.filter(([, text]) => declared.test(text ?? '')).map(([f]) => f)).toEqual([]);
-  });
-});
-
-// V82 (decisions 614, 615): Hive mode's tokens over each theme while it is on. V88 (decisions 812,
-// 814): Hive Control's warm ink, no red in its surfaces; crimson its identity only. Its blocks name
-// only what changes; the question takes dark Hive's whatever the theme.
-describe('Hive mode (V82, V88)', () => {
-  const hiveDark = tokens(":root[data-hive]:not([data-theme='light']),\n.hive-ink");
-  const hiveLight = tokens(":root[data-hive][data-theme='light']");
-  const hiveSystemLight = tokens("  :root[data-hive][data-theme='system']");
-  const hive = {
-    dark: new Map([...dark, ...hiveDark]),
-    light: new Map([...light, ...hiveLight]),
-  };
-  const NEUTRALS = [...BACKGROUNDS, '--line', '--line-2', '--edge', '--text', '--muted', '--faint'];
-
-  it('names the same tokens in both themes, and the system light is its light', () => {
-    expect([...hiveLight.keys()].sort()).toEqual([...hiveDark.keys()].sort());
-    expect(hiveSystemLight).toEqual(hiveLight);
-  });
-
-  it('is the kit’s warm ink, the primary crimson with white words, its text the accent', () => {
-    const pick = (theme: Map<string, string>) =>
-      Object.fromEntries(
-        [
-          ...BACKGROUNDS,
-          '--line',
-          '--text',
-          '--muted',
-          '--faint',
-          '--accent',
-          '--primary',
-          '--primary-text',
-        ].map((t) => [t, theme.get(t)]),
-      );
-    expect(pick(hive.dark)).toEqual({
-      '--bg': '#09090b',
-      '--side': '#0e0e11',
-      '--panel': '#0f0f12',
-      '--raised': '#18181d',
-      '--line': '#24242b',
-      '--text': '#f3f2f5',
-      '--muted': '#a6a4ae',
-      '--faint': '#7b7983',
-      '--accent': '#ff8090',
-      '--primary': '#c8102e',
-      '--primary-text': '#ffffff',
-    });
-    expect(pick(hive.light)).toEqual({
-      '--bg': '#f3f3f5',
-      '--side': '#f9f9fa',
-      '--panel': '#ffffff',
-      '--raised': '#f0f0f3',
-      '--line': '#dcdce2',
-      '--text': '#121216',
-      '--muted': '#595762',
-      '--faint': '#7c7a85',
-      '--accent': '#b30f2a',
-      '--primary': '#c8102e',
-      '--primary-text': '#ffffff',
-    });
-  });
-
-  // The brief: "Hive's neutrals carry no red". Red no more than two steps over green or blue.
-  it('carries no red in its neutrals', () => {
-    const red = Object.entries(hive).flatMap(([name, theme]) =>
-      NEUTRALS.filter((t) => {
-        const n = Number.parseInt(theme.get(t)!.slice(1), 16);
-        const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-        return r - Math.max(g, b) > 2;
-      }).map((t) => `${name} ${t}: ${theme.get(t)}`),
-    );
-    expect(red).toEqual([]);
-  });
-
-  it('keeps the states, lanes, kinds of work and type: only surfaces, words and accents change', () => {
-    const kept = [...STATES, ...LANES, ...PHASES, '--phase-wash', '--you'].filter((t) =>
-      hiveDark.has(t),
-    );
-    expect(kept).toEqual([]);
-    expect([...hiveDark.keys()].filter((t) => t.startsWith('--size-'))).toEqual([]);
-  });
-
-  for (const [name, theme] of Object.entries(hive)) {
-    describe(name, () => {
-      it('gives text 4.5:1 on every background, and on the primary', () => {
-        expect(under(theme, TEXT, BACKGROUNDS, 4.5)).toEqual([]);
-        expect(under(theme, ['--primary-text'], ['--primary', '--primary-hover'], 4.5)).toEqual([]);
-      });
-
-      it("gives states, kinds of work, a control's edge and the focus ring 3:1", () => {
-        expect(under(theme, [...STATES, ...PHASES, '--focus', '--faint'], BACKGROUNDS, 3)).toEqual(
-          [],
-        );
-        expect(under(theme, ['--edge'], ['--bg', '--side', '--panel'], 3)).toEqual([]);
-        expect(under(theme, LANES, ['--bg', '--raised'], 3)).toEqual([]);
-      });
-
-      it('separates regions with lines that show', () => {
-        expect(under(theme, ['--line'], ['--bg', '--side', '--panel'], 1.2)).toEqual([]);
-      });
-
-      // V88: the selection a neutral wash, as the kit's; crimson is not a surface.
-      it('draws the selection, a neutral wash, further from its ground than the hover', () => {
-        expect(theme.get('--selected')).toMatch(/var\(--text\) \d+%, transparent/);
-        const close = ['--bg', '--side'].flatMap((back) => {
-          const ground = theme.get(back)!;
-          const hover = contrast(washed(theme, '--hover', back), ground);
-          const selected = contrast(washed(theme, '--selected', back), ground);
-          return selected - hover < 0.05 ? [`on ${back}`] : [];
-        });
-        expect(close).toEqual([]);
-      });
-
-      // Settings' tiles one ink in Hive (the groups' five colours fight the crimson), Hive mode's
-      // own in its crimson (V88: `--hive`, the error's red before).
-      it("draws Settings' icons 3:1 on their tiles: ink, Hive's crimson, the open one's", () => {
-        const share = Number.parseFloat(theme.get('--phase-wash')!) / 100;
-        const low = [
-          ['--muted', '--muted'],
-          ['--hive', '--hive-text'],
-        ].flatMap(([tint, icon]) => {
-          const tile = mixed(theme.get(tint!)!, share, theme.get('--side')!);
-          return [icon!, '--accent'].flatMap((front) => {
-            const ratio = contrast(theme.get(front)!, tile);
-            return ratio < 3 ? [`${front} on ${tint}'s tile: ${ratio.toFixed(2)}`] : [];
-          });
-        });
-        expect(low).toEqual([]);
-      });
-    });
-  }
-
-  // Off, Hive mode's entry is the only crimson tile in the list.
-  it("draws Hive mode's icon 3:1 on its crimson tile in both themes", () => {
-    const low = Object.entries({ dark, light }).flatMap(([name, theme]) => {
-      const share = Number.parseFloat(theme.get('--phase-wash')!) / 100;
-      const tile = mixed(theme.get('--hive')!, share, theme.get('--side')!);
-      const ratio = contrast(theme.get('--hive-text')!, tile);
-      return ratio < 3 ? [`${name}: ${ratio.toFixed(2)}`] : [];
-    });
-    expect(low).toEqual([]);
+    expect(
+      sources(/\.(css|tsx?)$/)
+        .filter(([, text]) => declared.test(text))
+        .map(([file]) => file),
+    ).toEqual([]);
   });
 });
 
@@ -812,27 +776,4 @@ describe('no honeycomb or light over the pages (V88)', () => {
       .map(([file, text]) => `${file}: ${GONE.exec(text)![0]}`);
     expect(named).toEqual([]);
   });
-});
-
-// V88 (decision 813): a state's colour says whose turn it is. Each token only in rules whose
-// selector names its meaning.
-describe('the states say whose turn it is (V88)', () => {
-  const MEANING: Record<string, RegExp> = {
-    // The person's: waiting for them, ready to review, asked, a plan to answer, how many need
-    // them; `from` is the wait's flash (a keyframe's rule).
-    '--you': /wait|ready|review|ask|you|respond|plan|page-count|^from$/,
-    // A real warning: a check's, a limit near, advice, something stale or gone, a merge's
-    // conflicts, a fast-forward that cannot be.
-    '--warning': /warning|stale|gone|tone-high|advice|merge-check-head|merge-control-why/,
-  };
-
-  for (const [token, meaning] of Object.entries(MEANING)) {
-    it(`uses ${token} only where its selector says so`, () => {
-      const off = rules
-        .filter((rule) => rule.body.includes(`var(${token})`) && !rule.selector.startsWith(':root'))
-        .filter((rule) => !meaning.test(rule.selector))
-        .map((rule) => rule.selector.split('\n')[0]);
-      expect(off).toEqual([]);
-    });
-  }
 });

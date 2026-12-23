@@ -1,219 +1,20 @@
-// Live's details card (V112d, decisions 1174–1175): what the picked group, station, participant or
-// Hive said last, and its jumps. Beside the canvas when the window is 2000 px or wider, always there
-// (Hive's card when nothing else is picked); narrower, over the canvas's right while something else
-// is picked. A group's card reads its records for the station shown — its activity, Hive's detail,
-// its review's log — while it shows; the words are `live-card.ts`'s.
+// Hive's Live: the details of the picked group, participant or Hive (V112d, decisions 1174–1175;
+// V119), in the words of `live-card.ts`, drawn by the engine's `LivePicked`. A group's read its
+// records for the step shown — its activity, Hive's detail, its review's log — while they show; a
+// forming group's, its classification.
 import { useEffect, useMemo, useState } from 'react';
-import type { IssueRecord } from '@symbiote/core';
+import type { IssueRecord, LiveShared, LiveStation } from '@symbiote/core';
 import { classificationAddress } from '../issues/classification.js';
-import {
-  CloseIcon,
-  ExternalIcon,
-  GitIcon,
-  HexagonIcon,
-  IssuesIcon,
-  MergeIcon,
-  NucleusIcon,
-  SettingsIcon,
-  TerminalIcon,
-} from '../ui/icons.js';
-import { StatusLabel, type StatusTone } from '../ui/StatusLabel.js';
-import { tip } from '../ui/tip.js';
 import { useTools } from '../workspaces/activity/api.js';
 import { useReviewLines } from '../workspaces/RunLog.js';
 import { useHiveDetail } from '../workspaces/useHiveDetail.js';
-import {
-  liveCard,
-  liveCardReads,
-  liveFormingRead,
-  type LiveCardInput,
-  type LiveCardSection,
-  type LiveJump,
-} from './live-card.js';
-import { keyOfJump, type LivePick } from './hive-live-spec.js';
-import type { LiveTone } from './live-words.js';
-import { Since } from './LiveNodes.js';
-import { MARKS, SaidLine } from './LiveSaid.js';
-
-/** A tone as `StatusLabel` takes it; Hive's head its own mark. */
-const STATUS: Record<LiveTone | 'hive', StatusTone> = {
-  hive: 'hive',
-  run: 'run',
-  ok: 'ok',
-  fail: 'error',
-  info: 'info',
-  idle: 'idle',
-  you: 'you',
-};
-const HEX = '8,1 14.5,4.75 14.5,12.25 8,16 1.5,12.25 1.5,4.75';
-
-/** A jump's icon: what it opens. */
-function JumpIcon({ jump }: { jump: LiveJump }) {
-  if (jump.kind === 'terminal') return <TerminalIcon />;
-  if (jump.kind === 'run') return <HexagonIcon />;
-  if (jump.kind === 'issue') return <IssuesIcon />;
-  if (jump.external) return <ExternalIcon />;
-  if (jump.href.startsWith('/nucleus')) return <NucleusIcon />;
-  if (jump.href.startsWith('/settings')) return <SettingsIcon />;
-  if (jump.href.startsWith('/git')) return <GitIcon />;
-  if (jump.href.startsWith('/?merge')) return <MergeIcon />;
-  return <IssuesIcon />;
-}
-
-/** A section's label, its end at the right; a clock that counts on, when something runs. */
-function SectionHead({ section }: { section: LiveCardSection }) {
-  const since = section.kind === 'said' ? section.since : undefined;
-  return (
-    <div className="live-details-label">
-      <span>{section.label}</span>
-      {(section.end || since) && (
-        <span className="live-details-label-end">
-          {section.end}
-          {section.end && since ? ' · ' : ''}
-          {since && <Since at={since} clock />}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Section({
-  section,
-  onPick,
-  groupKey,
-}: {
-  section: LiveCardSection;
-  onPick: (pick: LivePick) => void;
-  groupKey?: string;
-}) {
-  const body = (() => {
-    switch (section.kind) {
-      case 'said':
-        return (
-          <>
-            {section.lead && <p className="live-details-lead">{section.lead}</p>}
-            {section.lines.length > 0 ? (
-              <ol className="live-said">
-                {section.lines.map((line, i) => (
-                  <SaidLine key={i} line={line} />
-                ))}
-              </ol>
-            ) : (
-              <p className="live-details-none">{section.none}</p>
-            )}
-          </>
-        );
-      case 'loop':
-        return (
-          <ul className="live-loop">
-            {section.rows.map((row) => (
-              <li key={row.station}>
-                <button
-                  type="button"
-                  className="live-loop-row"
-                  data-state={row.state}
-                  aria-pressed={row.shown}
-                  onClick={() =>
-                    groupKey !== undefined &&
-                    onPick({ kind: 'group', key: groupKey, station: row.station })
-                  }
-                >
-                  <svg className="live-loop-hex" viewBox="0 0 16 17" aria-hidden="true">
-                    <polygon points={HEX} />
-                  </svg>
-                  <span className="live-loop-name">{row.name}</span>
-                  <span className="live-loop-fact">{row.fact ?? ''}</span>
-                  <span className="live-loop-time">
-                    {row.since && <Since at={row.since} clock />}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        );
-      case 'rows':
-        return section.rows.length > 0 ? (
-          <ul className="live-rows">
-            {section.rows.map((row, i) => {
-              const Mark = MARKS[row.tone];
-              const inner = (
-                <>
-                  <span className="live-row-mark" data-tone={row.tone}>
-                    <Mark />
-                  </span>
-                  <span className="live-row-words">{row.words}</span>
-                  {row.end && <span className="live-row-end">{row.end}</span>}
-                </>
-              );
-              return (
-                <li key={i}>
-                  {row.pick ? (
-                    <button
-                      type="button"
-                      className="live-row"
-                      onClick={() => onPick(row.pick!)}
-                      {...tip(`Pick it on the canvas`)}
-                    >
-                      {inner}
-                    </button>
-                  ) : (
-                    <div className="live-row">{inner}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="live-details-none">Nothing</p>
-        );
-      case 'facts':
-        return (
-          <>
-            {section.facts.length > 0 && (
-              <dl className="live-facts">
-                {section.facts.map((fact, i) => (
-                  <div key={i} className="live-fact">
-                    <dt>{fact.name}</dt>
-                    <dd>{fact.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            {section.words && <p className="live-details-words">{section.words}</p>}
-          </>
-        );
-      case 'text':
-        return <pre className="live-details-text">{section.text}</pre>;
-      case 'meters':
-        return (
-          <div className="live-meters">
-            {section.meters.map((meter) => (
-              <div key={meter.name} className="live-meter">
-                <div className="live-meter-head">
-                  <span>{meter.name}</span>
-                  <span className="live-meter-value">{meter.value}</span>
-                </div>
-                <div className="live-meter-bar" data-tone={meter.tone}>
-                  <i style={{ width: `${Math.min(100, meter.percent)}%` }} />
-                  {meter.mark !== undefined && <b style={{ left: `${meter.mark}%` }} />}
-                </div>
-              </div>
-            ))}
-          </div>
-        );
-    }
-  })();
-  return (
-    <section className="live-details-section" aria-label={section.label}>
-      <SectionHead section={section} />
-      {body}
-    </section>
-  );
-}
+import { liveCard, liveCardReads, liveFormingRead, type LiveCardInput } from './live-card.js';
+import type { LiveDetailsAt } from './LiveFrame.js';
+import { LivePicked } from './LivePicked.js';
 
 /**
  * A forming group's classification, as the Issues page reads it (V112e, decision 1184): read once
- * while its card shows; null until read, or with none.
+ * while its details show; null until read, or with none.
  */
 function useClassification(issue: number | null): IssueRecord | null {
   const [read, setRead] = useState<{ issue: number; record: IssueRecord | null } | null>(null);
@@ -231,28 +32,18 @@ function useClassification(issue: number | null): IssueRecord | null {
   return read && read.issue === issue ? read.record : null;
 }
 
-export interface LiveDetailsProps {
-  /** The card's input: the pick, the parts' words, the wires and the page's clock. */
+export interface LiveDetailsProps extends Omit<
+  LiveDetailsAt<LiveShared, LiveStation, 'hive'>,
+  'pick'
+> {
+  /** What the words are made of: the pick, the parts' words, the wires and the page's clock. */
   input: Omit<LiveCardInput, 'tools' | 'detail' | 'review' | 'classification'>;
   /** What makes a group's records read again: the workspace list's read. */
   version: unknown;
-  floating: boolean;
-  onPick: (pick: LivePick) => void;
-  /** Its ×: Hive picked again. Absent where Hive's card has nothing to close. */
-  onClose?: () => void;
-  /** Hears the card's jumps as drawn, for the keys that open them (V112e, decision 1179). */
-  onJumps?: (jumps: readonly LiveJump[]) => void;
 }
 
-/** The details card: see the file's head. */
-export function LiveDetails({
-  input,
-  version,
-  floating,
-  onPick,
-  onClose,
-  onJumps,
-}: LiveDetailsProps) {
+/** The details: see the file's head. */
+export function LiveDetails({ input, version, onPick, onClose, onJumps }: LiveDetailsProps) {
   const { pick } = input;
   const workspace =
     pick.kind === 'group'
@@ -277,73 +68,6 @@ export function LiveDetails({
       }),
     [input, own, reads?.tools, reads?.log, tools, review, classification],
   );
-  useEffect(() => onJumps?.(card.jumps), [card.jumps, onJumps]);
-  return (
-    <aside
-      className="live-details"
-      aria-label="Details"
-      {...(floating ? { 'data-floating': '' } : {})}
-    >
-      <div className="live-details-head">
-        <StatusLabel tone={STATUS[card.head.tone]} className="live-details-state">
-          {card.head.word}
-        </StatusLabel>
-        {card.head.more && <span className="live-details-more">· {card.head.more}</span>}
-        {onClose && (
-          <button
-            type="button"
-            className="icon-button live-details-close"
-            aria-label="Close"
-            {...tip('Close: Hive picked again')}
-            onClick={onClose}
-          >
-            <CloseIcon />
-          </button>
-        )}
-      </div>
-      <div className="live-details-body">
-        <div className="live-details-top">
-          <h2 className="live-details-title">{card.title}</h2>
-          {(card.branch || card.facts.length > 0) && (
-            <div className="live-details-sub">
-              {card.branch && <span className="mono">{card.branch}</span>}
-              {card.facts.map((fact, i) => (
-                <span key={i}>{fact}</span>
-              ))}
-            </div>
-          )}
-          {card.jumps.length > 0 && (
-            <div className="live-details-jumps">
-              {card.jumps.map((jump) => {
-                // Its key's hint (V112e, decision 1179): the key that opens it from the canvas.
-                const key = keyOfJump(jump, card.jumps);
-                return (
-                  <a
-                    key={jump.href}
-                    className="button secondary live-jump"
-                    data-jump={jump.kind}
-                    href={jump.href}
-                    {...(jump.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-                    {...(key ? tip(jump.label, { keys: key }) : {})}
-                  >
-                    <JumpIcon jump={jump} />
-                    {jump.label}
-                    {key && <kbd aria-hidden="true">{key}</kbd>}
-                  </a>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        {card.sections.map((section) => (
-          <Section
-            key={section.label}
-            section={section}
-            onPick={onPick}
-            {...(pick.kind === 'group' ? { groupKey: pick.key } : {})}
-          />
-        ))}
-      </div>
-    </aside>
-  );
+  useEffect(() => onJumps(card.jumps), [card.jumps, onJumps]);
+  return <LivePicked card={card} onPick={onPick} {...(onClose ? { onClose } : {})} />;
 }

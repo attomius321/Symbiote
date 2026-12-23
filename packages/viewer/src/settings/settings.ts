@@ -2,6 +2,7 @@
 // says. The prompts and Symbiote's texts come from `symbiote view` (`/api/settings/prompts`).
 import type { PromptKey, PromptSetting, PromptSettings } from '@symbiote/core';
 import { nucleusName } from '../shell/names.js';
+import { titleCase } from '../ui/title-case.js';
 
 /**
  * The agents Symbiote brings, by their prompts' group: each one entry under "Prebuilt agents" and
@@ -131,10 +132,10 @@ const setting = (key: EntryKey, name: string, terms: readonly string[]): NavEntr
 });
 const REPOSITORY: NavEntry[] = [
   setting(CHECKS, 'Checks', ['merge.checks', 'tests', 'commands']),
-  setting(HIVE, 'Hive mode', ['hive.lands', 'landing', 'limits', 'budget', 'pause', 'rounds']),
+  setting(HIVE, 'Hive Mode', ['hive.lands', 'landing', 'limits', 'budget', 'pause', 'rounds']),
 ];
 /** Not a prompt's: listed first among the agents, with or without the prompts. */
-const WORKSPACE_AGENTS_ENTRY = setting(WORKSPACE_AGENTS, 'Workspace agents', [
+const WORKSPACE_AGENTS_ENTRY = setting(WORKSPACE_AGENTS, 'Workspace Agents', [
   'agent.permissionMode',
   'permission mode',
   'permissions',
@@ -142,8 +143,19 @@ const WORKSPACE_AGENTS_ENTRY = setting(WORKSPACE_AGENTS, 'Workspace agents', [
   'accept edits',
   'auto',
 ]);
-const MACHINE = [setting(LIBRARY, 'Skill library', ['skills', 'folder'])];
-const BROWSER = [setting(APPEARANCE, 'Appearance', ['theme', 'dark', 'light', 'text size'])];
+const MACHINE = [
+  setting(LIBRARY, 'Skill Library', ['skills', 'folder']),
+  setting(APPEARANCE, 'Appearance', [
+    'background',
+    'theme',
+    'dark',
+    'light',
+    'accent colour',
+    'text size',
+    'commit details',
+    'window buttons',
+  ]),
+];
 
 /** The agents in the list's order: the person's own first, Hive's reviewer after Symbiote's. */
 const AGENT_ORDER: readonly PrebuiltAgent[] = ['Nucleus', 'Merger', 'Scribe', 'Reviewer'];
@@ -152,25 +164,22 @@ const AGENT_ORDER: readonly PrebuiltAgent[] = ['Nucleus', 'Merger', 'Scribe', 'R
  * Settings' list (fix/settings-page) by what is set, in both modes: This repository (its check,
  * one for the merger and Hive, and Hive mode), Agents (the workspaces' agents first, V110; each
  * its page; Suggest settings', the advisor's, last), Prompts in folding groups (Hive's first while
- * it is on), This machine, This browser. Without the prompts (`null`), the settings that are not
- * prompts.
+ * it is on), This machine. Without the prompts (`null`), the settings that are not prompts.
  */
 export function settingsNav(
   prompts: readonly PromptSetting[] | null,
   { hive = false, alpha = hive }: { hive?: boolean; alpha?: boolean } = {},
 ): NavSection[] {
   const repository = { name: 'This repository', entries: REPOSITORY, folds: [] };
-  const rest = [
-    { name: 'This machine', entries: MACHINE, folds: [] },
-    { name: 'This browser', entries: BROWSER, folds: [] },
-  ];
+  const machine = { name: 'This machine', entries: MACHINE, folds: [] };
   if (!prompts) {
-    return [repository, { name: 'Agents', entries: [WORKSPACE_AGENTS_ENTRY], folds: [] }, ...rest];
+    return [repository, { name: 'Agents', entries: [WORKSPACE_AGENTS_ENTRY], folds: [] }, machine];
   }
   const agents: NavEntry[] = [];
   const advisor: NavEntry[] = [];
   const folds: NavFold[] = [];
-  for (const { group, entries } of promptGroups(prompts, { hive, alpha })) {
+  for (const { group, entries: prompted } of promptGroups(prompts, { hive, alpha })) {
+    const entries = prompted.map((e) => ({ ...e, name: titleCase(e.name) }));
     const own = entries.filter((e) => !e.agent && e.key !== 'advisor');
     agents.push(...entries.filter((e) => e.agent));
     advisor.push(...entries.filter((e) => e.key === 'advisor'));
@@ -185,7 +194,7 @@ export function settingsNav(
       folds: [],
     },
     { name: 'Prompts', entries: [], folds },
-    ...rest,
+    machine,
   ];
 }
 
@@ -272,11 +281,39 @@ export function sizeOf(prompt: PromptSetting, text: string): string {
   return `${n(text.length)} of ${n(prompt.max)} characters, about ${n(Math.ceil(text.length / 4))} tokens`;
 }
 
+/** Whose prompt it is, by its group. */
+const OF_GROUP: Record<string, string> = {
+  Workspaces: 'A workspace’s prompt',
+  Reviews: 'A review’s prompt',
+};
+
+/** What a prompt's page says under its name (V119): whose it is, and whose words they are. */
+export const promptLine = (group: string, changed: boolean): string =>
+  `${OF_GROUP[group] ?? `${group}’s prompt`}, ${
+    changed ? 'changed in this project' : 'as Symbiote wrote it'
+  }`;
+
+/** What the config file's state in git means for `what` is kept in it, on the file's own row. */
+export function keptNote(git: PromptSettings['git'], what: string): string {
+  switch (git) {
+    case 'none':
+      return `Written by a save; commit it to share ${what}`;
+    case 'new':
+      return `Not committed; commit it to share ${what} with everyone who uses this repository`;
+    case 'changed':
+      return `Changed since its last commit; commit it to share ${what}`;
+    case 'committed':
+      return `Committed as it is: ${what} are shared`;
+    case 'ignored':
+      return `Ignored by git here: ${what} stay on this machine`;
+  }
+}
+
 /** What the config file's state in git means for the prompts in it. */
 export function gitNote({ file, git }: PromptSettings): string {
   switch (git) {
     case 'none':
-      return "No prompt changed: every agent is told Symbiote's text.";
+      return 'No prompt changed: every agent is told Symbiote’s text.';
     case 'new':
       return (
         `Saved in ${file}, not committed: commit it to share the prompts with everyone who uses ` +

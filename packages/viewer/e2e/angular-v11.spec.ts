@@ -1,12 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectProgress, showFacts, showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // `symbiote view --plugin angular` on an Angular 11 app (NgModule, `templateUrl`, `*ngFor`,
 // `*ngIf`): HeroService.getHeroes takes a limit, HeroesComponent.onSelect became select() but the
 // template still calls onSelect, and a new button calls add(). What the analysis found is what
-// the viewer draws: the header's counts, each symbol in its file's box in its status colour with
-// its kind, signature and findings, and the template's own diff, `@` in its text included (plain
-// text before Angular 17's blocks).
+// the viewer draws: the change's facts, each symbol in its file's box in its status colour with
+// its signature and findings, and the template's own diff, `@` in its text included (plain text
+// before Angular 17's blocks).
 let symbiote: Running;
 const errors: string[] = [];
 
@@ -19,13 +20,13 @@ interface Changed {
   label: string;
   kind: string;
   tone: 'added' | 'removed' | 'modified';
-  /** The node's second line: its head signature, or its base one when removed. */
+  /** The card's second line (V119): its head signature after its name, or its base one's. */
   signature: string;
   /** What changed in a modified symbol. */
   delta: string[];
   /** Severity of its one finding. */
   finding?: 'error' | 'warning' | 'info';
-  /** Its finding is a settled signature change: in the tab's fold, no count on its card (1251). */
+  /** Its finding is a settled signature change: in the list's fold, no count on its card (1251). */
   settled?: true;
 }
 
@@ -36,7 +37,7 @@ const CHANGED: Changed[] = [
     label: 'HeroService.getHeroes',
     kind: 'method',
     tone: 'modified',
-    signature: 'getHeroes(limit: number): Hero[]',
+    signature: '(limit: number): Hero[]',
     delta: ['signature', 'body'],
     finding: 'info',
     settled: true,
@@ -54,7 +55,7 @@ const CHANGED: Changed[] = [
     label: 'HeroesComponent',
     kind: 'class',
     tone: 'modified',
-    signature: 'class HeroesComponent implements OnInit',
+    signature: 'class implements OnInit',
     delta: ['body'],
   },
   {
@@ -62,7 +63,7 @@ const CHANGED: Changed[] = [
     label: 'HeroesComponent.ngOnInit',
     kind: 'method',
     tone: 'modified',
-    signature: 'ngOnInit(): void',
+    signature: '(): void',
     delta: ['body'],
   },
   {
@@ -70,7 +71,7 @@ const CHANGED: Changed[] = [
     label: 'HeroesComponent.onSelect',
     kind: 'method',
     tone: 'removed',
-    signature: 'onSelect(hero: Hero): void',
+    signature: '(hero: Hero): void',
     delta: [],
     finding: 'error',
   },
@@ -79,7 +80,7 @@ const CHANGED: Changed[] = [
     label: 'HeroesComponent.select',
     kind: 'method',
     tone: 'added',
-    signature: 'select(hero: Hero): void',
+    signature: '(hero: Hero): void',
     delta: [],
     finding: 'warning',
   },
@@ -88,10 +89,13 @@ const CHANGED: Changed[] = [
     label: 'HeroesComponent.add',
     kind: 'method',
     tone: 'added',
-    signature: 'add(name: string): void',
+    signature: '(name: string): void',
     delta: [],
   },
 ];
+
+/** How each tone reads on a card and in the panel (V118, decision 1248). */
+const WORDS = { added: 'Added', removed: 'Removed', modified: 'Edited' } as const;
 
 const fileOf = (id: string) => id.slice(0, id.indexOf('#'));
 const node = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
@@ -104,7 +108,7 @@ const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Review' })
 
 /** Opens a symbol from the change list; the canvas zooms to it. */
 async function open(page: Page, label: string): Promise<void> {
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await sidebar(page).getByRole('button', { name: label, exact: true }).click();
   await expect(panel(page).locator('.panel-title')).toHaveText(label);
 }
@@ -159,44 +163,42 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('the header counts the change and its findings', async ({ page }) => {
-  const summary = page.locator('.summary');
+test("the change's facts count its files, lines and findings", async ({ page }) => {
   // The commits compared are the head's title when no branch or request names the diff (V72).
   await expect(page.locator('.bar .revisions')).toHaveText(
     /^HEAD~1 \([0-9a-f]{7}\) → HEAD \([0-9a-f]{7}\)$/,
   );
   // git's files and lines (V90, decision 839).
-  await expect(summary.locator('.summary-files')).toHaveText('3 files');
-  await expect(summary.locator('.file-totals')).toHaveText(/^\+\d+ −\d+$/);
-  // The info, a signature change whose only user was updated, is folded in the Findings tab:
-  // no pill (V100, decisions 968–969).
-  await expect(page.locator('.bar .finding-pill')).toHaveText(['1 error', '1 warning']);
+  const facts = await showFacts(page);
+  await expect(facts.locator('.summary-files')).toHaveText('3');
+  await expect(facts.locator('.file-totals')).toHaveText(/^\+\d+ −\d+$/);
+  await expect(facts.locator('.summary-symbols')).toHaveText('2 added, 4 edited, 1 removed');
+  // The info, a signature change whose only user was updated, is folded in the list: not counted
+  // (V100, decisions 968–969).
+  await expect(facts.locator('.finding-count')).toHaveText(['1 error', '1 warning']);
 });
 
-test('findings open first, worst first, and lead to their symbol', async ({ page }) => {
-  await expect(page.getByRole('tab', { name: /Findings/ })).toHaveAttribute(
+test('findings under their files, worst first, lead to their symbol', async ({ page }) => {
+  // The files are first (V119); the settled signature change in a fold below (V100, decision 969).
+  await expect(sidebar(page).getByRole('tab', { name: 'Files' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  // What it lists; the settled signature change in a fold below (V100, decision 969).
-  await expect(page.getByRole('tab', { name: /Findings/ })).toContainText('2');
   const rows = page.locator('.finding-row');
   // Each severity an icon, named for a reader (V90).
   for (const [i, severity] of ['error', 'warning'].entries()) {
     await expect(rows.nth(i).locator('.finding-icon')).toHaveAttribute('aria-label', severity);
   }
-  await expect(rows.locator('.finding-row-rule')).toHaveText([
-    'removed-still-referenced',
-    'orphan-added',
-    'signature-changed',
-  ]);
+  // The rule that found it is its tip (V119).
+  for (const [i, rule] of ['removed-still-referenced', 'orphan-added'].entries())
+    await expect(rows.nth(i)).toHaveAttribute('data-tip', rule);
   await expect(rows.locator('.finding-row-message')).toHaveText([
-    'HeroesComponent.onSelect was removed but is still used by 1 symbol: heroes.component.html',
+    'HeroesComponent.onSelect was removed but is still used by heroes.component.html',
     'HeroesComponent.select is new and nothing references it',
     '1 signature change, nothing left to update',
   ]);
   await page.locator('.finding-fold').click();
-  await expect(rows.nth(3).locator('.finding-icon')).toHaveAttribute('aria-label', 'info');
+  await expect(rows.nth(3).locator('.finding-icon')).toHaveAttribute('aria-label', 'note');
   await expect(rows.nth(3).locator('.finding-row-message')).toHaveText(
     'HeroService.getHeroes changed its signature; its only user was updated',
   );
@@ -205,23 +207,27 @@ test('findings open first, worst first, and lead to their symbol', async ({ page
   await rows.first().click();
   const detail = panel(page);
   await expect(detail.locator('.panel-title')).toHaveText('HeroesComponent.onSelect');
-  await expect(detail.locator('.panel-kind')).toHaveText('method');
-  await expect(detail.locator('.kind-pill')).toHaveText('Removed');
-  await expect(detail.locator('.panel-tags .tag')).toHaveCount(0);
-  await expect(detail.locator('.finding')).toContainText('removed-still-referenced');
+  await expect(detail.locator('.panel-kind')).toHaveText('Method');
+  await expect(detail.locator('.panel-head .symbol-mark')).toHaveText('Removed');
+  await expect(detail.locator('.panel-changed')).toHaveCount(0);
+  await expect(detail.locator('.finding-message')).toHaveText(
+    'It was removed but is still used by heroes.component.html',
+  );
+  await expect(detail.locator('.finding-message')).toHaveAttribute(
+    'data-tip',
+    'Found by removed-still-referenced',
+  );
   await expect(detail.locator('.sig')).toHaveText('onSelect(hero: Hero): void');
   // The template still calls it: by the finding, it still uses it (V90, decision 841).
   const still = group(page, /^Still calls it/);
-  await expect(still.locator('li .link')).toHaveText(['heroes.component.html']);
+  await expect(still.locator('.neighbour-name')).toHaveText(['heroes.component.html']);
   await expect(node(page, CHANGED[4]!.id).locator('.symbol')).toHaveClass(/selected/);
 });
 
 test('the change list holds every changed symbol, by file, in its colour', async ({ page }) => {
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await expect(page.getByRole('tab', { name: /Changes/ })).toContainText(`${CHANGED.length}`);
-  await expect(sidebar(page).locator('.review-progress')).toContainText(
-    `0 of ${CHANGED.length} symbols reviewed`,
-  );
+  await expectProgress(page, '0 of 3', `0 of ${CHANGED.length}`);
   await expect(sidebar(page).locator('.list-file-name')).toHaveText([SERVICE, HTML, HEROES]);
   await expect(sidebar(page).locator('.list-link')).toHaveText(CHANGED.map((s) => s.label));
   const items = sidebar(page).locator('.list-item');
@@ -295,19 +301,20 @@ test('zoomed in, each symbol reads as what changed in it', async ({ page }) => {
     // Close enough to read: not the map.
     await expect(page.locator('.react-flow.map')).toHaveCount(0);
     await expect(drawn.locator('.symbol')).toHaveClass(/\bselected\b/);
-    await expect(drawn.locator('.symbol-kind')).toHaveText(symbol.kind);
     await expect(drawn.locator('.symbol-name')).toHaveText(symbol.label);
     await expect(drawn.locator('.symbol-name')).toBeVisible();
-    await expect(drawn.locator('.symbol-file')).toContainText(symbol.signature);
-    // Its kind a mark, its findings one count (V90, decision 835); what changed in it, the panel's.
-    await expect(drawn.locator('.symbol-mark')).toHaveClass(new RegExp(`mark-${symbol.tone}`));
-    const counted = symbol.finding && !symbol.settled;
-    await expect(drawn.locator('.symbol-count')).toHaveText(counted ? ['1'] : []);
-    if (counted) {
-      await expect(drawn.locator('.symbol-count')).toHaveClass(
-        new RegExp(`count-${symbol.finding}`),
-      );
-    }
+    await expect(drawn.locator('.symbol-signature')).toHaveText(symbol.signature);
+    // How it changes in a word, its worst finding a sign (V119); its kind is in its tip, what
+    // changed in it the panel's.
+    await expect(drawn.locator('.symbol-mark')).toHaveText(WORDS[symbol.tone]);
+    await expect(drawn.locator('.symbol')).toHaveAttribute(
+      'data-tip',
+      new RegExp(`\\n${symbol.kind}`),
+    );
+    const found = drawn.locator('.symbol-count');
+    if (symbol.finding && !symbol.settled)
+      await expect(found).toHaveAccessibleName(`1 ${symbol.finding}`);
+    else await expect(found).toHaveCount(0);
     const decoration = await drawn
       .locator('.symbol-name')
       .evaluate((el) => getComputedStyle(el).textDecorationLine);
@@ -316,9 +323,11 @@ test('zoomed in, each symbol reads as what changed in it', async ({ page }) => {
     );
 
     const detail = panel(page);
-    await expect(detail.locator('.panel-kind')).toHaveText(symbol.kind);
-    await expect(detail.locator('.kind-pill')).toHaveClass(new RegExp(`\\btone-${symbol.tone}\\b`));
-    await expect(detail.locator('.panel-tags .tag')).toHaveText(symbol.delta);
+    await expect(detail.locator('.panel-kind')).toHaveText(new RegExp(`^${symbol.kind}$`, 'i'));
+    await expect(detail.locator('.panel-head .symbol-mark')).toHaveText(WORDS[symbol.tone]);
+    await expect(detail.locator('.panel-changed')).toHaveText(
+      symbol.delta.length > 0 ? [`Its ${symbol.delta.join(' and ')} changed.`] : [],
+    );
     await expect(detail.locator('.panel-file')).toHaveText(fileOf(symbol.id));
   }
   await test
@@ -343,7 +352,7 @@ test('a changed signature reads once, the added parameter marked, with the line 
     '  getHeroes(limit: number): Hero[] {',
     '    return this.heroes.slice(0, limit);',
   ]);
-  await expect(group(page, /^What calls it/).locator('li .link')).toHaveText([
+  await expect(group(page, /^What calls it/).locator('.neighbour-name')).toHaveText([
     'HeroesComponent.ngOnInit',
   ]);
 });
@@ -351,8 +360,8 @@ test('a changed signature reads once, the added parameter marked, with the line 
 test('an Angular 11 template opens with its own diff and what it uses', async ({ page }) => {
   await open(page, 'heroes.component.html');
   const detail = panel(page);
-  await expect(detail.locator('.kind-pill')).toHaveText('Edited');
-  await expect(detail.locator('.panel-tags .tag')).toHaveText(['body']);
+  await expect(detail.locator('.panel-head .symbol-mark')).toHaveText('Edited');
+  await expect(detail.locator('.panel-changed')).toHaveText('Its body changed.');
   await expect(detail.locator('.sig')).toHaveText('template of HeroesComponent');
 
   // Lines added and removed, in the file's own numbering; `@` in text is text in Angular 11.
@@ -371,13 +380,13 @@ test('an Angular 11 template opens with its own diff and what it uses', async ({
   await expect(row('same', '(click)="onSelect(hero)"').locator('.ln')).toHaveText(['3', '5']);
 
   // The error on the method it still calls is mentioned here too.
-  await expect(detail.locator('.finding')).toContainText(
-    'HeroesComponent.onSelect was removed but is still used by 1 symbol: heroes.component.html',
+  await expect(detail).toContainText(
+    'HeroesComponent.onSelect was removed but is still used by heroes.component.html',
   );
 
   // What the template places, binds and calls: onSelect is gone, so its call no longer resolves.
   // By side (V90): what it uses now, a new use said so; what it no longer does apart.
-  await expect(group(page, /^What it calls or uses/).locator('li .link')).toHaveText([
+  await expect(group(page, /^What it calls or uses/).locator('.neighbour-name')).toHaveText([
     'HeroDetailComponent',
     'HeroDetailComponent.hero',
     'HeroesComponent.add',
@@ -388,8 +397,8 @@ test('an Angular 11 template opens with its own diff and what it uses', async ({
   await expect(detail.locator('.outside-code')).toContainText('1 call Symbiote cannot trace');
   await expect(
     group(page, /^What it calls or uses/).locator('li', { hasText: 'HeroesComponent.add' }),
-  ).toContainText('· added here');
-  await expect(group(page, /^No longer calls or uses/).locator('li .link')).toHaveText([
+  ).toContainText('added here');
+  await expect(group(page, /^No longer calls or uses/).locator('.neighbour-name')).toHaveText([
     'HeroesComponent.onSelect',
   ]);
   await test.info().attach('template', { body: await page.screenshot(), contentType: 'image/png' });

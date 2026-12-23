@@ -1,75 +1,11 @@
-/* ---- settings: every agent's prompts (V28b) ----------------------------------------- */
+/* Settings (SettingsPage.tsx; V119, decisions 1254, 1255): its list in the sidebar's place, and a
+   section's groups of rows under the toolbar, as System Settings has them. The groups and the list's
+   rows are every page's (`ui/lists.css`). */
 
-/* The person's mockup (V62, decision 446), in the page frame since V72 (decision 507): the head,
-   then two cards that fill the main area to its bottom, the list and the open page, each
-   scrolling on its own; the whole area at any width (it stood centred past 1,400 px). Skills has
-   rules of its own since V56. */
-.settings {
-  flex: 1;
+/* ---- the list --------------------------------------------------------------------------------- */
+
+.settings-find {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-}
-
-.settings > .settings-warning,
-.settings > .commits-error,
-.settings > .hint {
-  flex: none;
-  margin: 0 var(--page-pad) 12px;
-  padding: 0;
-}
-
-.settings-git,
-.settings-warning {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.settings-warning {
-  color: var(--warning);
-}
-
-.settings-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  /* 310 px since fix/small-fixes (270 from V93, proof 11; 300 from V81, 280 before): an icon
-     before each name, the longest name ("Changes or comments") still whole. */
-  grid-template-columns: 310px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: var(--page-gap);
-  padding: 0 var(--page-pad) var(--page-pad);
-}
-
-/* The list (decision 448; V93, decision 891: proof 11): a card, its groups a muted heading over
-   their entries, each an icon (no tile) and its name on a 30 px row; the open one on the
-   selection's wash, its icon in the accent. */
-.settings-list {
-  min-height: 0;
-  overflow: auto;
-  /* An entry scrolled to stops clear of the card's edge. */
-  scroll-padding: 16px 0;
-  padding: 10px 6px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.settings-list > section + section {
-  margin-top: 8px;
-}
-
-.settings-list section h2 {
-  display: flex;
-  align-items: center;
-  min-height: var(--height-row);
-  margin: 0 0 2px;
-  padding: 0 8px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
 }
 
 .settings-list ul {
@@ -78,689 +14,805 @@
   list-style: none;
 }
 
-.settings-list li + li {
-  margin-top: 1px;
-}
-
-.settings-list button {
+/* A group of prompts: its name folds it, the arrow right after the name; its own prompts a step in. */
+.settings-fold-head > .list-name {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: var(--height-tall);
-  /* Its icon under the group's name, as proofs 04 and 11 indent it (V93). */
-  padding: 0 6px 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    color 150ms;
+  gap: 4px;
 }
 
-.settings-list button:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-/* The open entry: the selection's wash, its words in the text's colour, its icon the accent's. */
-.settings-list button[aria-current='true'] {
-  background: var(--selected);
-  color: var(--text);
-}
-
-/* An entry's icon (V81's, decision 600; on a tinted tile until V93): plain, muted. */
-.settings-tile {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
+.settings-fold-head .icon {
+  width: 14px;
+  height: 14px;
   color: var(--muted);
 }
 
-.settings-tile .icon {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.75;
-}
-
-.settings-list button[aria-current='true'] .settings-tile {
-  color: var(--accent);
-}
-
-.settings-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-mark {
-  flex: none;
-  margin-left: auto;
-  font-size: var(--size-caption);
-  font-weight: 400;
-}
-
-.settings-mark.changed {
-  color: var(--modified);
+.settings-fold ul .list-row {
+  padding-left: 24px;
 }
 
 .settings-mark.unsaved {
-  color: var(--modified);
+  color: var(--accent);
 }
 
 .settings-mark.warning {
   color: var(--warning);
 }
 
-/* Hive mode's entry: On or Off as a small pill, as proofs 04 and 11 (V93). */
-.settings-mark.hive-on,
-.settings-mark.hive-off {
-  padding: 1px 7px;
-  border-radius: 9999px;
-  font-weight: 500;
-}
-
-.settings-mark.hive-off {
-  box-shadow: inset 0 0 0 1px var(--line-2);
+.settings-none {
+  margin: 0;
+  padding: 0 10px;
   color: var(--muted);
+  font-size: var(--size-small);
 }
 
-/* The list's filter (fix/settings-page): Skills' search, at the list's top. */
-.settings-find {
-  position: relative;
+/* ---- a section: its groups, in one column or two ---------------------------------------------- */
+
+/* It scrolls under the toolbar. */
+.settings-form {
+  container: settings / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: calc(var(--under-bar) + 24px) calc(28px - var(--scrollbar)) 40px 28px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
+  scroll-padding: calc(var(--under-bar) + 24px) 0 40px;
+}
+
+.settings-form::-webkit-scrollbar-track {
+  margin-top: var(--under-bar);
+}
+
+.settings-form > * {
+  flex: none;
+}
+
+/* Two columns where each has room for 620 px. */
+.settings-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(620px, 40%)), 1fr));
+  gap: 20px 36px;
+  align-items: start;
+}
+
+.settings-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+/* A name and what it does, its control beside them; under them where the column is narrow. */
+.settings-form .group-name {
   display: flex;
   align-items: center;
-  margin: 0 2px 8px;
+  gap: 4px;
 }
 
-.settings-find .icon {
-  position: absolute;
-  left: 11px;
-  color: var(--muted);
-  pointer-events: none;
+.settings-form :is(.group-name, .group-title) .help-button {
+  height: calc(var(--size-body) + 5px);
 }
 
-.settings-find input {
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--height-control);
-  padding: 0 10px 0 34px;
-  font-size: var(--size-small);
+.settings-form .group-about {
+  text-wrap: pretty;
 }
 
-/* Esc clears it: no browser cross. */
-.settings-find input::-webkit-search-cancel-button {
-  appearance: none;
+.settings-form .group-end {
+  max-width: 60%;
 }
 
-.settings-none {
-  margin: 8px;
-  color: var(--muted);
-  font-size: var(--size-small);
+@container settings (max-width: 520px) {
+  .settings-form .group-row:has(> .group-end) {
+    flex-wrap: wrap;
+  }
+
+  .settings-form .group-words {
+    flex-basis: 100%;
+  }
+
+  .settings-form .group-end {
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .settings-form .scopes {
+    flex-wrap: wrap;
+    height: auto;
+  }
 }
 
-/* Prompts' groups (fix/settings-page): each a row that folds it, its chevron where an entry's icon
-   is, its count at the end, its entries under it as the sections' are. */
-.settings-fold + .settings-fold {
-  margin-top: 1px;
+/* A save takes a moment: what it holds still is not dimmed for so short a time. */
+.settings-form :is(select, input, textarea, button):disabled {
+  transition: opacity 0s 150ms;
 }
 
-.settings-list .settings-fold-head {
+/* A value that is a file, as its name is written. */
+.settings-file {
   color: var(--text);
 }
 
-.settings-fold-head .icon.chevron {
-  flex: none;
-  width: 16px;
-  height: 16px;
+.settings-form :is(.group-about, .group-note, .settings-alert, .settings-facts) code {
+  color: var(--text);
+}
+
+.settings-codes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.settings-codes code {
+  color: var(--text);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 6px);
+  overflow-wrap: anywhere;
+}
+
+/* Facts under a row's words, one a line. */
+.settings-facts {
+  margin: 4px 0 0;
+  padding: 0;
   color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 6px);
+  list-style: none;
 }
 
-.settings-fold-head .settings-mark + .settings-count {
-  margin-left: 8px;
+/* ---- what is wrong, and what a save said: a sign and its words -------------------------------- */
+
+.settings-alert,
+.settings-notice,
+.settings-sign {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
 }
 
-.settings-count {
+.settings-alert {
+  padding: 0 14px;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+.settings-notice {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+:is(.settings-alert, .settings-notice, .settings-sign) > .icon {
   flex: none;
-  margin-left: auto;
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 9999px;
-  background: var(--raised);
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--warning);
+}
+
+.settings-notice > .icon {
+  color: var(--ok);
+}
+
+:is(.settings-alert, .settings-notice).error > .icon {
+  color: var(--error);
+}
+
+:is(.settings-alert, .settings-notice).error {
+  color: var(--text);
+}
+
+/* In a group it is one of its rows; under a row's words, a line of them. */
+.group > .settings-alert {
+  padding: 10px 14px;
+}
+
+.group-words > :is(.settings-notice, .settings-codes, .settings-sign) {
+  margin-top: 4px;
+}
+
+.group-note > * + * {
+  margin-top: 4px;
+}
+
+.group-note > p {
+  margin-bottom: 0;
+}
+
+.group-note > p:first-child {
+  margin-top: 0;
+}
+
+/* ---- fields ----------------------------------------------------------------------------------- */
+
+.settings-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-inline .field {
+  width: 20ch;
+}
+
+.settings-inline .settings-amount {
+  width: 10ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-form .field[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.settings-form .field[aria-invalid='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--error),
+    0 0 0 3px color-mix(in srgb, var(--error) 30%, transparent);
+}
+
+/* A field for a path or an address: half its row. */
+.settings-wide-field > .group-end {
+  flex: 0 1 50%;
+}
+
+.settings-wide-field .field {
+  width: 100%;
+}
+
+/* The levels stand on one line under their stops. */
+.settings-effort > .group-end {
+  flex: 0 1 360px;
+}
+
+.settings-effort .effort-stepper {
+  flex: 1;
+}
+
+@container settings (max-width: 520px) {
+  .settings-wide-field > .group-end,
+  .settings-effort > .group-end {
+    flex-basis: 100%;
+  }
+}
+
+/* A text under its row's words, its count or its rule at its foot. */
+.settings-text {
+  margin-top: 8px;
+}
+
+.settings-text > textarea {
+  display: block;
+  width: 100%;
+}
+
+.settings-text-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--height-control);
+  margin-top: 6px;
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
-/* A group's entries indented under its name, their icons under its words. */
-.settings-fold > ul {
-  margin: 1px 0 4px;
-  padding-left: 16px;
+/* What is said, from where a group's words start, then Revert and Save, at the end of what they
+   save. */
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: 14px;
 }
 
-/* The check's commands (fix/settings-page): a numbered row each, the command a field in mono (it
-   is literal), its order and removal as icon buttons at its end. */
-.checks-list {
+.settings-actions > :is(.settings-size, .settings-notice) {
+  flex: 1 1 240px;
+}
+
+.settings-size {
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+@container settings (max-width: 520px) {
+  .settings-actions > :is(.settings-size, .settings-notice) {
+    flex-basis: 100%;
+  }
+}
+
+/* ---- a pair: a prompt and what is filled into it, an agent and its file ----------------------- */
+
+.settings-pair {
   display: grid;
-  gap: 6px;
-  margin: 0 0 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px 36px;
+  align-items: start;
+}
+
+@container settings (min-width: 860px) {
+  .settings-pair {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+@container settings (min-width: 1276px) {
+  .settings-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* ---- a prompt --------------------------------------------------------------------------------- */
+
+/* Whose words a part's text is, beside its name. */
+.settings-whose {
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 400;
+}
+
+/* As tall as its text, up to where Save under it is still in the window; an agent's stands under its
+   model and its effort. */
+.settings-prompt textarea {
+  display: block;
+  width: 100%;
+  max-height: max(12lh, calc(100vh - 250px));
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+
+section.settings-prompt textarea {
+  max-height: max(12lh, calc(100vh - 460px));
+}
+
+.settings-prompt .settings-alert {
+  margin-bottom: 8px;
+}
+
+.settings-prompt .settings-actions {
+  margin-top: 10px;
+}
+
+.settings-prompt .settings-actions + .settings-notice {
+  margin: 8px 14px 0;
+}
+
+/* Text that is read, not changed: what Symbiote adds, what it wrote. */
+.settings-prompt pre {
+  max-height: 40vh;
+  margin: 0;
+  padding: 10px 14px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.settings-default > summary {
+  height: var(--height-control);
+  margin-left: 10px;
+  font-weight: 600;
+}
+
+.settings-default[open] > summary {
+  margin-bottom: 6px;
+}
+
+/* A placeholder: the whole row puts it at the cursor. */
+.settings-token {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.settings-token:hover {
+  background: var(--hover);
+}
+
+.settings-token > code {
+  flex: 0 0 96px;
+  font-size: var(--size-code);
+}
+
+.settings-token-about {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.settings-token > .icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+
+/* ---- the checks: a list one adds to, takes from and orders, as a Mac's list box --------------- */
+
+.checks-list {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .checks-row {
   display: flex;
+  position: relative;
   align-items: center;
-  gap: 8px;
+  height: var(--height-bar);
+  padding-left: 14px;
+}
+
+.checks-row + .checks-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 14px auto;
+  height: 1px;
+  background: var(--line);
+}
+
+.checks-row.picked::before,
+.checks-row.picked + .checks-row::before {
+  opacity: 0;
 }
 
 .checks-step {
   flex: none;
-  width: 20px;
+  min-width: 21px;
   color: var(--muted);
-  font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .checks-command {
   flex: 1;
   min-width: 0;
-  box-sizing: border-box;
-  height: var(--height-control);
-  padding: 0 10px;
-  font-family: var(--mono);
-  font-size: var(--size-small);
-}
-
-.checks-command[aria-invalid='true'] {
-  border-color: var(--error);
-}
-
-.checks-tools {
-  flex: none;
-  display: inline-flex;
-  gap: 2px;
-}
-
-.checks-tools .icon-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.checks-tools .icon-button:disabled:hover {
+  height: 100%;
+  padding: 0 14px 0 0;
+  border: 0;
   background: none;
-  color: var(--muted);
+  color: inherit;
+  font-family: var(--mono);
+  font-size: var(--size-code);
 }
 
-.checks-add {
-  margin-left: 28px;
+.checks-command:focus {
+  outline: none;
 }
 
-.checks-source {
-  margin: 0 0 10px;
+/* The one the buttons act on: in the accent while the keyboard is in the list, grey otherwise. */
+.checks-row.picked {
+  --muted: var(--muted-on);
+
+  background: var(--selected);
 }
 
-/* The open page (decision 449): one card, its head over a hairline, its body scrolling under it. */
-.settings-editor {
+.checks-list:focus-within > .checks-row.picked {
+  --muted: var(--primary-text);
+
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.checks-list:focus-within .picked > .checks-command::selection {
+  background: rgb(255 255 255 / 0.3);
+  color: inherit;
+}
+
+.checks-foot {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.settings-head {
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  /* The proofs' head: 56 px, its title 16 px in (V93). */
-  padding: 12px calc(var(--card-pad) + 4px);
-  border-bottom: 1px solid var(--line);
+  gap: 6px;
+  min-height: var(--height-foot);
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
 }
 
-.settings-head h2,
-.settings-part-head h3 {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  min-width: 0;
-  margin: 0;
+.checks-foot > .button {
+  width: var(--height-control);
+  height: var(--height-control);
+  padding: 0;
 }
 
-.settings-head h2 {
-  font-size: var(--size-title);
-  font-weight: 600;
+.checks-foot > .button > .icon {
+  width: 14px;
+  height: 14px;
 }
 
-.settings-page {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--card-pad);
+.checks-foot > .checks-up {
+  margin-left: auto;
 }
 
-.settings-page > :first-child {
-  margin-top: 0;
-}
-
-/* Whose text it is: Symbiote's a quiet chip, the project's a badge of the change (V51). */
-.settings-state {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 9999px;
-  background: var(--raised);
+.checks-problem {
+  padding-left: 6px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-weight: 500;
 }
 
-.settings-state.changed {
-  --badge: var(--modified);
-  border: 1px solid color-mix(in srgb, var(--badge) 25%, transparent);
-  background: color-mix(in srgb, var(--badge) 10%, transparent);
-  color: var(--badge);
+/* ---- the permission modes: one of them, each with what it does -------------------------------- */
+
+.settings-mode > input {
+  flex: none;
 }
 
-.settings-editor .settings-warning {
-  margin: 0 0 12px;
-}
+/* ---- the appearance --------------------------------------------------------------------------- */
 
-/* A page's sections, each its heading and a line of what it is (the mockup). */
-.settings-section + .settings-section {
-  margin-top: 20px;
-}
-
-.settings-section h3,
-.settings-section h4 {
-  margin: 0;
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.settings-about {
-  margin: 2px 0 10px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-p.settings-section.settings-about {
-  margin-bottom: 0;
-}
-
-/* Nucleus's own rows under its Model and Effort (NU8): one list, a hairline between. */
-.settings-rows + .settings-rows {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-/* The switch with its words beside it (NU8). */
-.settings-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* A prebuilt agent's prompts (fix/scout-merger-scribe-settings): sections of its page under its
-   Model and Effort, a hairline between; the name, the chip and Reset on the first line. Suggest
-   settings' page (V75c): an agent's name over its Model and Effort, each agent a section. */
-.settings-rows + .settings-prompt,
-.settings-prompt + .settings-prompt,
-.settings-advisor + .settings-advisor,
-.settings-advisor + .settings-prompt {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-
-.settings-part-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.settings-part-head h3,
-.settings-advisor > h3 {
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.settings-advisor > h3 {
-  margin: 0 0 12px;
-}
-
-.settings-part > .settings-notice {
-  margin: 8px 0 0;
-}
-
-/* Settings as rows (V51, the start page's run): the name and its "?" at the left in --muted, the
-   control beside it, what it says under the control, a hairline between rows. The names' column
-   follows the text size (V87): at 104 px, "Commit details" wrapped from 15 px. */
-.settings-rows > .settings-part {
+/* The backgrounds, over the whole of their row: each a picture with a small window over it, its sidebar
+   as clear as the glass is set. */
+.settings-form .wall-row {
   display: grid;
-  grid-template-columns: calc(8 * var(--size-body)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
   align-items: center;
-  column-gap: 12px;
-  row-gap: 4px;
-  min-height: var(--height-control);
-  margin: 0;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
+  padding-block: 10px 14px;
 }
 
-.settings-rows > .settings-part:first-child {
-  padding-top: 0;
-  border-top: 0;
+.wall-row > .group-words {
+  display: contents;
 }
 
-.settings-rows > .settings-part:last-child {
-  padding-bottom: 0;
+.settings-form .wall-row > .group-end {
+  grid-area: 1 / 2 / span 2;
+  max-width: none;
 }
 
-.settings-rows > .settings-part > :is(h3, h4) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-body);
-  font-weight: 500;
-}
-
-.settings-rows > .settings-part > :not(h3, h4) {
-  grid-column: 2;
-  justify-self: start;
-  margin: 0;
-}
-
-/* The stepper wants the room of its six words: under its name, as on the start page. */
-.settings-rows > .settings-effort {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.settings-rows > .settings-effort > :not(h3, h4) {
-  grid-column: 1;
-  justify-self: stretch;
-}
-
-/* An agent's model (V47): its agent's list, as wide as the effort stepper. */
-.settings-rows select {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 360px;
-  min-width: 0;
-  text-overflow: ellipsis;
-}
-
-.settings-rows > .settings-part > select {
-  justify-self: stretch;
-}
-
-.settings-row-note {
-  color: var(--muted);
-  font-size: var(--size-small);
-  overflow-wrap: anywhere;
-}
-
-/* The agents' permission mode (V110): each mode a row of the control's column, its radio, its
-   name and what it does beside it, the names in one column; a row's hover a wash of the text, as a
-   list's. The radio stays at the column's start: the row's padding is taken back on the left. */
-.settings-rows > .settings-part > .settings-modes {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  row-gap: 2px;
-  justify-self: stretch;
-  margin-left: -8px;
-}
-
-.settings-mode {
+.wall-choices {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: baseline;
-  column-gap: 10px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 150ms;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px 12px;
+  margin-top: 14px;
 }
 
-.settings-mode:hover {
-  background: var(--hover);
-}
+.wall-picture {
+  --side: rgb(20 24 31 / calc(0.36 + 0.56 * var(--g)));
+  --page: rgb(18 20 24 / calc(0.8 + 0.2 * var(--g)));
+  --words: rgb(255 255 255 / 0.28);
 
-/* The row's name on the first mode's line, not centred on the three. */
-.settings-rows > .settings-permissions {
-  align-items: start;
-}
-
-.settings-rows > .settings-permissions > h3 {
-  padding-top: 4px;
-}
-
-/* On the name's first line, however its words wrap. */
-.settings-mode > input {
-  align-self: start;
-  margin-top: calc((1lh - 16px) / 2);
-}
-
-.settings-mode-name {
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.settings-mode-says {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.settings-editor textarea {
-  display: block;
-  box-sizing: border-box;
+  position: relative;
   width: 100%;
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-.settings-size {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.settings-size.error {
-  color: var(--error);
-}
-
-.settings-fixed p {
-  margin: 12px 0 4px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.settings-fixed pre,
-.settings-default pre {
-  max-height: 40vh;
-  margin: 4px 0 0;
-  padding: 8px 10px;
-  overflow: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   border-radius: 8px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  font: var(--size-code)/1.45 var(--mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  background: var(--dark) center / cover;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
-/* Two columns, filled down then across (the mockup's), one in a narrow card. */
-.settings-placeholders ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  columns: 320px 2;
-  column-gap: 32px;
-  font-size: var(--size-body);
+:root[data-theme='light'] .wall-picture {
+  --side: rgb(247 249 251 / calc(0.36 + 0.56 * var(--g)));
+  --page: rgb(255 255 255 / calc(0.8 + 0.2 * var(--g)));
+  --words: rgb(20 40 60 / 0.2);
+
+  background-image: var(--light);
 }
 
-/* The chip, then what it stands for; a wrapped line goes on under the words, not the chip. */
-.settings-placeholders li {
+.wall-window {
+  position: absolute;
+  inset: 20% 13% -1px;
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    0 3px 10px rgb(0 0 0 / 0.28);
+}
+
+.wall-window > i {
+  background: var(--side);
+}
+
+.wall-window > b {
+  position: relative;
+  background: var(--page);
+}
+
+.wall-window > b::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 54%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--primary);
+  box-shadow:
+    0 12px var(--words),
+    0 24px var(--words);
+}
+
+/* None: the solid window, on no picture. */
+.wall-picture.none {
+  --side: #323236;
+  --page: #1c1c1e;
+
+  background: #5a5a60;
+}
+
+:root[data-theme='light'] .wall-picture.none {
+  --side: #e6e6ea;
+  --page: #ffffff;
+
+  background: #c6c6cc;
+}
+
+.wall-row.dropping .wall-choices {
+  border-radius: 8px;
+  outline: 3px solid var(--accent-mark);
+  outline-offset: 6px;
+}
+
+.slider-ends {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 3px 0;
-  break-inside: avoid;
-}
-
-/* Each a button that inserts it (V31): a round chip in the accent's wash, as one acts with it. */
-.settings-placeholders .link {
-  flex: none;
-  padding: 1px 10px;
-  border: 1px solid transparent;
-  border-radius: 9999px;
-  background: var(--selected);
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: var(--size-caption);
-  line-height: calc(var(--size-caption) + 7px);
-  text-decoration: none;
-}
-
-.settings-placeholders .link:hover:not(:disabled) {
-  border-color: var(--selected-line);
-}
-
-/* The footer: where a save goes (or what the last one did) at the left, Cancel and Save changes at
-   the right. */
-.settings-actions {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px 12px;
-  margin-top: 20px;
-  font-size: var(--size-body);
-}
-
-.settings-actions .settings-git,
-.settings-notice {
-  flex: 1 1 240px;
-  color: var(--muted);
+  gap: 10px;
+  width: 320px;
+  max-width: 100%;
   font-size: var(--size-small);
 }
 
-.settings-notice.error {
-  color: var(--error);
+/* The three themes as small pictures of the window, in their own colours whatever the theme is. */
+.settings-form .settings-themes {
+  padding-block: 14px;
 }
 
-.settings-default {
-  margin-top: 16px;
-  font-size: var(--size-body);
+.settings-themes > .group-end {
+  flex: 0 1 380px;
+  align-items: flex-start;
+  max-width: 100%;
 }
 
-.settings-default summary {
+:is(.theme-choice, .wall-choice) {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
-  cursor: pointer;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }
 
-.settings-back {
-  display: none;
-}
-
-/* The skill library (SK1): what it is under the head; its folder and repository fields as wide as
-   their paths need, what is at the folder under them. */
-.library-about {
-  margin: 0 0 16px;
-}
-
-.settings-rows > .settings-part > .library-field {
-  justify-self: stretch;
-  box-sizing: border-box;
+.theme-picture {
+  position: relative;
   width: 100%;
-  max-width: 560px;
-  height: var(--height-control);
-  padding: 0 10px;
+  height: 76px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
-.library-probe.error {
-  color: var(--error);
+.theme-picture > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34px;
+  background: #e6e6ea;
 }
 
-/* Its choices keep their words on one line; in a narrow card, each row's control goes under its
-   name, as the effort stepper's does. */
-.library-settings .scopes {
-  flex-wrap: wrap;
+.theme-picture > b {
+  position: absolute;
+  top: 12px;
+  right: 22px;
+  left: 44px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--primary);
+  box-shadow:
+    0 14px #cfcfd4,
+    0 28px #cfcfd4;
 }
 
-.library-settings .scope {
-  white-space: nowrap;
+.theme-picture.dark {
+  background: #1c1c1e;
 }
 
-@media (max-width: 520px) {
-  .library-settings .settings-rows > .settings-part,
-  .settings-rows > .settings-permissions {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .library-settings .settings-rows > .settings-part > :not(h3),
-  .settings-rows > .settings-permissions > :not(h3) {
-    grid-column: 1;
-  }
-
-  /* A phone (V110): what a mode does under its name. */
-  .settings-rows > .settings-part > .settings-modes {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .settings-mode-says {
-    grid-column: 2;
-  }
+.theme-picture.dark > i {
+  background: #323236;
 }
 
-/* A narrow screen: the list, or the page with All settings, one card at a time, the page
-   scrolling as a whole. */
-@media (max-width: 899px) {
-  .settings-body {
-    display: block;
-    flex: none;
-  }
+.theme-picture.dark > b {
+  box-shadow:
+    0 14px #4a4a4e,
+    0 28px #4a4a4e;
+}
 
-  .settings-list,
-  .settings-editor,
-  .settings-page {
-    overflow: visible;
-  }
+.theme-picture.system {
+  background: linear-gradient(105deg, #ffffff 0 52%, #1c1c1e 52%);
+}
 
-  .settings-body.picked .settings-list,
-  .settings-body:not(.picked) .settings-editor {
-    display: none;
-  }
+:is(.theme-choice, .wall-choice)[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: 500;
+}
 
-  .settings-back {
-    display: inline-flex;
-    align-self: flex-start;
-    margin: 8px 0 0 var(--card-pad);
-  }
+:is(.theme-choice, .wall-choice)[aria-pressed='true'] > :is(.theme-picture, .wall-picture) {
+  box-shadow: 0 0 0 3px var(--accent-mark);
+}
 
-  .settings-head {
-    min-height: 0;
-  }
+/* The accents: a dot each, a white centre in the one in use. */
+.accent-choices {
+  display: flex;
+  gap: 9px;
+}
+
+.accent-choice {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.27);
+}
+
+.accent-choice[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.27),
+    inset 0 0 0 6.5px var(--dot),
+    inset 0 0 0 10px #ffffff;
+}
+
+.accent-choice.blue {
+  --dot: #0a6cff;
+}
+
+.accent-choice.purple {
+  --dot: #8246e0;
+}
+
+.accent-choice.pink {
+  --dot: #d3286d;
+}
+
+.accent-choice.red {
+  --dot: #d42238;
+}
+
+.accent-choice.orange {
+  --dot: #e07b1c;
+}
+
+.accent-choice.green {
+  --dot: #2f9e50;
+}
+
+.accent-choice.graphite {
+  --dot: #7a7a82;
+}
+
+/* ---- Hive Mode -------------------------------------------------------------------------------- */
+
+/* What it does, or the access it has: said first. */
+.settings-form .settings-about {
+  align-items: flex-start;
+  gap: 14px;
+  padding-block: 12px;
+}
+
+.settings-about > .icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--hive-text);
+}
+
+.settings-about .group-name {
+  font-weight: 600;
 }

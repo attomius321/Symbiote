@@ -24,8 +24,8 @@ export function viewAfterF(selected: string | null): FirstView {
 
 /**
  * The symbol of the change's riskiest finding: the first error listed, else the first warning,
- * whose symbol the graph holds. `shown` is the Findings tab's list (`foldFindings`), so the head's
- * first pill and the tab's first row are about it. None for a change with only infos, or none.
+ * whose symbol the graph holds. `shown` is the list's own findings (`foldFindings`), so the first
+ * count of "This change" is about it. None for a change with only infos, or none.
  */
 export function riskiest(
   shown: readonly Finding[],

@@ -93,12 +93,15 @@ function serve(
   });
 }
 
-/** `symbiote view` in `repo`, with the spec's cache. */
-export function startView(repo: string, cache: string): Promise<Served> {
+/**
+ * `symbiote view` in `repo`, with the spec's cache; `config` the settings folder it shares with the
+ * nexus (its background, V119), else one of its own.
+ */
+export function startView(repo: string, cache: string, config?: string): Promise<Served> {
   return serve(
     [cli, 'view', '--no-open'],
     repo,
-    { SYMBIOTE_CACHE_DIR: cache },
+    { SYMBIOTE_CACHE_DIR: cache, ...(config ? { XDG_CONFIG_HOME: config } : {}) },
     // The bare address: the printed one's open token (SC1) is not the specs'.
     /Symbiote viewer: ([^\s#]+)/,
   );
@@ -106,7 +109,7 @@ export function startView(repo: string, cache: string): Promise<Served> {
 
 /**
  * `symbiote-nexus --no-open` on the spec's cache; `home` is the home its folders start from (NX2),
- * `config` the settings folder its pins are kept in (NX4), else ones of its own: Symbiotes lists a
+ * `config` the settings folder its pins are kept in (NX4), else ones of its own: Projects lists a
  * folder as it opens (decision 626), never the person's.
  */
 export function startNexus(cache: string, home?: string, config?: string): Promise<Served> {

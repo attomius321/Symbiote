@@ -1,171 +1,108 @@
-/* The Graph page's summary card (V118, decision 1247): what the branch does, what it touches and
-   what to check first, a band at the canvas card's top as the legend is at its foot. */
+/* What the branch does, over the Graph page's canvas (SummaryCard.tsx; V118, decision 1247): a band of
+   the pane's own ground, a hairline under it. */
+
 .summary-card {
+  display: grid;
   flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  justify-items: start;
+  gap: 2px;
   max-height: 40%;
-  container-type: inline-size;
+  padding: 13px 14px 14px 20px;
   overflow: auto;
-  padding: 10px var(--card-pad) 12px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
-  font-size: var(--size-small);
-  line-height: 1.5;
 }
 
 .summary-card.folded {
-  padding-bottom: 10px;
+  padding-block: 9px;
 }
 
-.summary-card-head {
+.summary-lead {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
 }
 
-/* A part's name: the style's 12 px uppercase label (rule 4). */
-.summary-card-label {
+.summary-lead > p {
+  flex: 1;
+  min-width: 0;
+  max-width: 120ch;
   margin: 0;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  line-height: 1.4;
-  text-transform: uppercase;
+  line-height: calc(var(--size-body) + 7px);
+  overflow-wrap: anywhere;
 }
 
-.summary-card-from {
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caps);
-  line-height: 1.5;
-}
-
-.summary-card-folded-title {
-  min-width: 0;
+.folded > .summary-lead > p {
+  max-width: none;
   overflow: hidden;
-  color: var(--text);
-  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.summary-card-fold {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  margin-left: auto;
-  padding: 0 6px 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
+.summary-name {
+  font-weight: 600;
 }
 
-.summary-card-fold:hover {
+.summary-lead > .summary-fold {
+  min-width: var(--height-row);
+  height: var(--height-row);
+  min-height: 0;
+  margin: -1px 0 -1px auto;
+  padding: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.summary-lead > .summary-fold:hover {
   background: var(--hover);
   color: var(--text);
 }
 
-.summary-card-fold svg {
-  width: 14px;
-  height: 14px;
-}
-
-.summary-card-title {
+.summary-facts,
+.summary-check {
+  max-width: 130ch;
   margin: 0;
-  color: var(--text);
-  font-size: var(--size-body);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.summary-card-about p {
-  display: inline;
-  margin: 0;
-}
-
-.summary-card-about {
-  max-width: 120ch;
-}
-
-.summary-card-more {
-  margin-left: 6px;
   color: var(--muted);
-  text-decoration: underline;
-}
-
-.summary-card-whole {
   font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }
 
-.summary-card-whole > :first-child {
-  margin-top: 0;
+/* What to check first: its sign and its sentence; a click picks it. */
+.summary-check {
+  display: flex;
+  gap: 7px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
 }
 
-.summary-card-subjects {
-  margin: 0;
-  padding-left: 18px;
+.summary-check-first {
+  flex: none;
   color: var(--muted);
 }
 
-/* What it touches and what to check first, side by side, a hairline above them. */
-.summary-card-parts {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 24px;
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-.summary-card-part p {
-  margin: 2px 0 0;
-}
-
-.summary-card-check {
-  --severity: var(--error);
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+.summary-check > .finding-icon {
   margin-top: 2px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--severity) 8%, transparent);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
-.summary-card-check[data-severity='warning'] {
-  --severity: var(--warning);
+.summary-check:hover > :last-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.summary-card-check:hover {
-  background: color-mix(in srgb, var(--severity) 14%, transparent);
+.summary-whole {
+  max-width: 100ch;
+  margin: 6px 0 8px;
 }
 
-.summary-card-check svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  color: var(--severity);
-}
-
-@container (max-width: 720px) {
-  .summary-card-parts {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
+.summary-subjects {
+  margin: 2px 0 6px;
+  padding-left: 18px;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }

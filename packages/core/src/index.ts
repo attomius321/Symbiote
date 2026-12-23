@@ -332,6 +332,7 @@ export {
   type BriefPart,
   type BriefParts,
   type CheckGuess,
+  type StartCheck,
   type FinishedHiveCost,
   type FinishedWorkspace,
   type WorkspaceAgainst,
@@ -403,6 +404,7 @@ export {
 } from './workspace-day.js';
 export {
   type ActivityEntry,
+  type DoneActivity,
   type ToolActivity,
   type WorkspaceActivity,
   type WorkspaceThread,

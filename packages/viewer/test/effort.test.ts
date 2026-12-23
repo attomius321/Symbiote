@@ -9,7 +9,7 @@ const claude: { kind: 'claude'; efforts: AgentEfforts } = {
 };
 
 describe('the effort stepper (fix/scout-effort-level)', () => {
-  it("puts a level at its stop, and anything it does not offer at the agent's default", () => {
+  it('puts a level at its stop, and anything it does not offer at the agent’s default', () => {
     const choices = effortChoices(claude);
     expect(stopOf(choices, '')).toBe(0);
     expect(stopOf(choices, 'low')).toBe(1);
@@ -19,7 +19,7 @@ describe('the effort stepper (fix/scout-effort-level)', () => {
   });
 
   it("names the agent's own level Default under the track, a level by its word", () => {
-    expect(stopWord({ value: '', label: "Codex's default (medium)" })).toBe('Default');
+    expect(stopWord({ value: '', label: 'Codex’s default (medium)' })).toBe('Default');
     expect(stopWord({ value: 'low', label: 'low' })).toBe('Low');
     expect(stopWord({ value: 'max', label: 'max' })).toBe('Max');
   });

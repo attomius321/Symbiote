@@ -17,7 +17,7 @@ export type PromptKey =
   | 'verdict.where'
   | 'reviews'
   | 'merger'
-  /** What Send to the agent types into a branch's workspace when its merge's check failed (AR2). */
+  /** What Send to the Agent types into a branch's workspace when its merge's check failed (AR2). */
   | 'merge.failed'
   /**
    * Nucleus's instructions, its system prompt (V35, V50); `prompts.scout` before NU1, still read

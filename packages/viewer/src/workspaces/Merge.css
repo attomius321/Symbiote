@@ -1,830 +1,278 @@
-/* The merge queue (V26a): one row per merge, its tone on the label beside its branches. */
-.merge-row {
-  padding: 8px 14px;
-  border-top: 1px solid var(--line);
+/* A merge (V26a; V119): its page's own parts. Its steps: `RunItem.css`; its log: `LogPane.css`; the reply at
+   its foot: `Workspace.css`. */
+
+/* ---- its conflicts (MergeConflicts.tsx, V46c) ------------------------------------------------ */
+
+.merge-conflicts {
+  container: conflicts / inline-size;
 }
 
-.merge-row:first-child {
-  border-top: 0;
+.merge-conflicts > section + section {
+  margin-top: 34px;
 }
 
-.merge-tone-wait {
-  --merge-tone: var(--run);
+/* What the merger agent asks, over its files. */
+.merge-conflicts > .run-items {
+  margin-bottom: 14px;
 }
 
-.merge-tone-you {
-  --merge-tone: var(--you);
-}
-
-.merge-tone-done {
-  --merge-tone: var(--ok);
-}
-
-.merge-tone-bad {
-  --merge-tone: var(--error);
-}
-
-/* A file whose resolution has lines the agent wrote (V46c), as its "new" count. */
-.merge-tone-new {
-  --merge-tone: var(--modified);
-}
-
-/* How it lands, when not with a merge commit (V67). */
-.merge-how {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-/* Where it is and what it merges (V69, the mockup): in the text's colour, on the head's 16 px
-   second line (V85). */
-.merge-row-state,
-.merge-title {
-  min-width: 0;
-  margin: 0;
-  color: var(--text);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 4px);
-  overflow-wrap: anywhere;
-}
-
-/* The head's branch, target and state (V69, the person's mockup): one chip, tinted by its colour
-   as History's HEAD is (a 12 % fill, a 30 % edge as a shadow, the colour as its words); the
-   target's an arrow before its name, the state's its tone's icon. A long name is cut. */
-.merge-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--merge-chip) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--merge-chip) 30%, transparent);
-  color: var(--merge-chip);
-  font-size: var(--size-small);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.merge-chip .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.merge-chip-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.merge-ref-ours,
-.merge-ref-theirs {
-  --merge-chip: var(--merge-side);
-}
-
-.merge-label {
-  --merge-chip: var(--merge-tone, var(--faint));
-}
-
-/* A merge's sides keep a colour on its page: the target cyan, the branch magenta (purple until
-   V61, whose first lane went blue: too near the target's cyan). */
-.merge-ref-ours,
-.merge-row .from-ours {
-  --merge-side: var(--info);
-}
-
-.merge-ref-theirs,
-.merge-row .from-theirs {
-  --merge-side: var(--lane-4);
-}
-
-.merge-row .from-both,
-.merge-row .from-base {
-  --merge-side: var(--muted);
-}
-
-.merge-row .from-new {
-  --merge-side: var(--modified);
-}
-
-/* The lines just above and below a region, which stay in the file: dim, untinted. */
-.merge-row .from-around {
-  --merge-side: var(--faint);
-}
-
-.merge-row-actions {
+.conflict-file {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-left: auto;
-}
-
-/* Three actions on a phone: a button goes to the next line rather than break its label. */
-.merge-row-actions .button {
-  white-space: nowrap;
-}
-
-/* A failed check, command by command, and the toggle for its output. */
-.merge-run {
-  display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
-  margin: 6px 0 0;
+  gap: 8px;
+  margin: 6px 0 8px;
+  font-size: var(--size-title);
+  font-weight: 600;
+  line-height: calc(var(--size-title) + 5px);
+}
+
+.conflict-file > .icon {
+  flex: none;
+  align-self: center;
+  width: 18px;
+  height: 18px;
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
-.merge-output {
-  max-height: 240px;
-  margin: 6px 0 0;
-  padding: 6px 8px;
-  overflow: auto;
-  border-radius: 8px;
-  background: var(--bg);
+.conflict-file > .changes-folder {
+  flex: 0 1 auto;
+  margin: 0;
   font-size: var(--size-small);
-  white-space: pre-wrap;
+  font-weight: 400;
 }
 
-/*
- * A resolution to review (V26c; remade from the Oct 20 mockup): what it lost or added in words,
- * the resolution with each line's side in its gutter, the dropped lines, the raw conflict folded.
- */
-.merge-regions {
-  margin: 12px 0 0;
+.conflict-file > .run-end {
+  font-weight: 400;
+}
+
+.conflict-regions {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.merge-region {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
+.conflict-regions > li {
+  padding: 9px 0 16px;
 }
 
-/* Its number, as the merger agent's prompt gave it (its question names it), then where it is. */
-.merge-region-where {
+.conflict-asked {
+  color: var(--you);
+  font-size: var(--size-small);
+}
+
+.conflict-flags {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  margin: 0 0 8px;
-}
-
-.merge-region-number {
+  gap: 2px 18px;
+  margin: 2px 0 0;
+  padding: 0;
   font-size: var(--size-small);
-  font-weight: 600;
+  list-style: none;
 }
 
-.merge-file {
-  font-family: var(--mono);
-  font-size: var(--size-code);
-  font-weight: 600;
-}
-
-.merge-note {
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-style: italic;
-}
-
-.merge-verdict {
+.conflict-flags > li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 7px;
+  min-height: 24px;
+  overflow-wrap: anywhere;
 }
 
-.merge-flag {
-  padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--merge-flag) 30%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--merge-flag) 12%, transparent);
-  color: var(--merge-flag);
-  font-size: var(--size-small);
-  font-weight: 500;
+.conflict-flags .icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
 }
 
-.merge-flag-ok {
-  --merge-flag: var(--ok);
+/* Lines of the agent's own: nothing wrong, and worth a look. */
+:is(.conflict-flags > .is-new, .conflict-row.is-new) > .icon {
+  color: var(--accent-mark);
 }
 
-.merge-flag-bad {
-  --merge-flag: var(--error);
-}
+/* The lines, each with its side in the gutter: it fits the longest name (at most 24 characters, whose size
+   takes about 0.8 of the code's `ch`). */
+.conflict-code {
+  --conflict-from: max(72px, calc(var(--conflict-gutter, 0) * 0.8ch + 18px));
 
-.merge-flag-new {
-  --merge-flag: var(--modified);
-}
-
-/* The region the merger agent's question names: the person's turn. */
-.merge-flag-you {
-  --merge-flag: var(--you);
-}
-
-.merge-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-left: auto;
-  color: var(--muted);
-}
-
-.merge-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.merge-count::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--merge-side);
-}
-
-.merge-count b {
-  color: var(--text);
-  font-weight: 600;
-}
-
-/*
- * The gutter fits the longest side name, `--merge-gutter` characters (at most 24): its caption
- * size takes about 0.8 of the code's `ch`.
- */
-.merge-code {
-  --merge-gutter-width: max(88px, calc(var(--merge-gutter, 0) * 0.8ch + 16px));
-
+  margin-top: 8px;
+  padding: 7px 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
   font-size: var(--size-small);
 }
 
-.merge-line {
+.conflict-line {
   display: grid;
-  grid-template-columns: var(--merge-gutter-width) minmax(0, 1fr) auto;
-  min-height: 20px;
-  background: color-mix(in srgb, var(--merge-side, transparent) 10%, transparent);
-}
-
-.merge-line.from-blank,
-.merge-line.from-around {
-  background: none;
-}
-
-.merge-line.from-around .merge-line-text {
-  color: var(--muted);
+  grid-template-columns: var(--conflict-from) minmax(0, 1fr) auto;
+  line-height: calc(var(--size-small) + 7px);
 }
 
 /* A name too long for it is cut at its start: a branch's last part tells it apart. */
-.merge-line-from {
+.conflict-from {
+  padding: 0 8px 0 14px;
   overflow: hidden;
-  padding: 1px 8px;
-  color: var(--merge-side, var(--muted));
+  color: var(--muted);
   font-size: var(--size-caption);
-  font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
   direction: rtl;
 }
 
-.merge-line-text {
-  padding: 1px 8px;
+.conflict-line > code {
+  padding-right: 14px;
   font-family: var(--mono);
-  white-space: pre-wrap;
+  font-size: var(--size-code);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-.merge-twice {
-  outline: 1px solid var(--removed);
-  outline-offset: -1px;
+.conflict-line.from-around > code {
+  color: var(--muted);
 }
 
-.merge-line-tag {
-  padding: 1px 8px;
-  color: var(--removed);
+/* The agent's own, a copy, a line lost: what to look at. */
+.conflict-line.from-new {
+  background: color-mix(in srgb, var(--accent-mark) 14%, transparent);
+}
+
+.conflict-line.from-new > .conflict-from {
+  color: var(--you);
+}
+
+:is(.conflict-line.is-copy, .conflict-dropped .conflict-line) {
+  background: color-mix(in srgb, var(--removed) 12%, transparent);
+}
+
+.conflict-tag {
+  padding-right: 14px;
+  color: var(--error);
   font-size: var(--size-caption);
-  font-weight: 600;
 }
 
-.merge-dropped .merge-line {
-  --merge-side: var(--removed);
-}
-
-.merge-dropped .merge-line-text {
+.conflict-sub {
+  margin: 12px 0 0;
   color: var(--muted);
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--removed) 60%, transparent);
-}
-
-.merge-sub {
-  margin: 10px 0 4px;
-  color: var(--removed);
   font-size: var(--size-small);
-  font-weight: 500;
 }
 
-/* A side's lines rewritten into lines the agent wrote, every word kept: nothing lost. */
-.merge-sub-rewritten {
-  color: var(--muted);
-}
-
-.merge-rewritten .merge-line-text {
-  color: var(--muted);
-}
-
-.merge-more {
+.conflict-more {
   margin: 0;
-  padding: 2px 8px 2px calc(var(--merge-gutter-width) + 8px);
+  padding: 2px 14px 2px var(--conflict-from);
   color: var(--muted);
+  font-size: var(--size-caption);
 }
 
-.merge-conflict {
-  margin: 8px 0 0;
+.conflict-raw {
+  margin-top: 12px;
 }
 
-.merge-region-sides {
+.conflict-raw > summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+.conflict-raw > summary:hover {
+  color: var(--text);
+}
+
+/* The two sides next to each other, what both changed under them; beside them where there is room. */
+.conflict-sides {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 8px;
+  gap: 10px;
   margin-top: 8px;
 }
 
-/* A region asked about: the lines below it under its sides. */
-.merge-region-sides + .merge-code {
-  margin-top: 8px;
+@container conflicts (min-width: 480px) {
+  .conflict-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .conflict-sides > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
 }
 
-.merge-side {
+@container conflicts (min-width: 1100px) {
+  .conflict-sides:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .conflict-sides > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+.conflict-sides > figure {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.merge-side figcaption {
-  padding: 3px 8px;
+.conflict-sides figcaption {
+  padding: 6px 14px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--merge-side) 10%, transparent);
-  color: var(--merge-side);
+  font-size: var(--size-caption);
   font-weight: 600;
-}
-
-.merge-side pre {
-  max-height: 200px;
-  margin: 0;
-  padding: 6px 8px;
-  overflow: auto;
-  background: var(--bg);
-  font-size: var(--size-small);
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 640px) {
-  .merge-code {
-    --merge-gutter-width: max(
-      64px,
-      min(calc(var(--merge-gutter, 0) * 0.8ch + 16px), calc(12ch + 16px))
-    );
-  }
-
-  .merge-counts {
-    margin-left: 0;
-  }
+.conflict-sides pre {
+  max-height: 260px;
+  margin: 0;
+  padding: 8px 14px;
+  overflow: auto;
+  font: var(--size-code) / calc(var(--size-code) + 7px) var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-.merge-change {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
+/* ---- its inspector (MergeInspector.tsx) ------------------------------------------------------- */
+
+.fact-list + .inspector-words {
   margin-top: 8px;
 }
 
-.merge-change textarea {
-  flex: 1;
-  min-width: 0;
-}
-
-/* A merge in the main area (V29a), under a 44 px head as every page has (V37: its sides and actions
-   sat loose at the top). A column (V69): its log takes what is left, down to 16 px above the end. */
-.merge-view {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  overflow: auto;
-  padding: 0 0 var(--page-pad);
-}
-
-.merge-view .hint {
-  padding: 0;
-}
-
-.merge-view > .hint {
-  margin: 12px var(--page-pad) 0;
-}
-
-.merge-view .merge-row {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  padding: 0 var(--page-pad);
+/* A conflicting file: its sign, its name and folder, its regions; what its resolution did under it. */
+.conflict-row {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+  padding: 5px 6px;
   border: 0;
-}
-
-/* The page frame's head (V72), across the row's padding; it stays while the page scrolls. */
-.merge-view .merge-row-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  margin: 0 calc(-1 * var(--page-pad));
-  background: var(--panel);
-}
-
-/* The branch and its target as the title: chips, not the title's size. */
-.merge-row-head h1 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* A conflicted merge's two views (V46c): line tabs since V69, as a workspace's Terminal, Thread
-   and Brief (V61, decision 445): the picked one in the text's colour on a lifted ground, the
-   primary's line under it; the strip's hairline on the page's ground. */
-.merge-tabs {
-  display: flex;
-  gap: 2px;
-  margin-top: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.merge-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--height-tab);
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: 6px;
   background: none;
-  color: var(--muted);
-  font-size: var(--size-body);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    color 150ms;
-}
-
-.merge-tabs button:hover {
-  background: var(--hover);
   color: var(--text);
-}
-
-.merge-tabs button[aria-selected='true'] {
-  position: relative;
-  background: var(--tab-picked);
-  color: var(--text);
-}
-
-.merge-tabs button[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  bottom: 0;
-  left: 8px;
-  height: 3px;
-  border-radius: 4px 4px 0 0;
-  background: var(--primary);
-}
-
-.merge-tabs button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-/* The view not picked stays, its log streaming: hidden, not gone. */
-.merge-log[hidden],
-.merge-fileview[hidden] {
-  display: none;
-}
-
-/* Its files beside the picked file's regions. */
-.merge-fileview {
-  display: grid;
-  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  margin-top: 12px;
-}
-
-.merge-filelist {
-  position: sticky;
-  top: 56px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A file: its tone's dot, its name and folder, its regions' count; what its resolution did under. */
-.merge-filerow {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px 8px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-
-.merge-filerow:hover {
-  background: var(--hover);
-}
-
-.merge-filerow[aria-current='true'] {
-  background: var(--selected);
-}
-
-.merge-filerow:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.merge-filerow.unresolved .merge-step-dot {
-  border: 1px solid var(--faint);
-  background: transparent;
-}
-
-.merge-filerow-name {
-  overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.merge-filerow-folder {
-  color: var(--muted);
   font-size: var(--size-small);
-  font-weight: 400;
+  text-align: left;
 }
 
-.merge-filerow-count {
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
+.conflict-row:hover {
+  background: var(--hover);
 }
 
-.merge-filerow-what {
+.conflict-row > .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+.conflict-row > .changes-folder {
+  margin: 0;
+}
+
+.conflict-what {
   grid-column: 2 / -1;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
   overflow-wrap: anywhere;
-}
-
-/* What a file lost or doubled reads in its tone: apart from a file that lost nothing. */
-.merge-filerow.merge-tone-bad .merge-filerow-what {
-  color: var(--merge-tone);
-}
-
-.merge-fileview .merge-regions {
-  margin: 0;
-}
-
-.merge-fileview .merge-region:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.merge-fileview-why {
-  margin: 0;
-}
-
-/* Narrow: the files above the picked file's regions. */
-@media (max-width: 699px) {
-  .merge-fileview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .merge-filelist {
-    position: static;
-  }
-}
-
-/* ---- The Merge page (V93, decision 880; proof 05-merge) ------------------------------------ */
-
-.merge-view .merge-page {
-  gap: var(--page-gap);
-}
-
-/* The head's own bottom padding is the gap under it, as on every page (page-frame.spec). */
-.merge-view .merge-page > .merge-row-head {
-  margin-bottom: calc(-1 * var(--page-gap));
-}
-
-/* The title's target, light (the proof's "→ main"). */
-.merge-into {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.merge-row-head .merge-branch {
-  font-family: var(--mono);
-  font-size: var(--size-caption);
-  /* Its own line box no taller than the line's: the mono font's metrics would add 3 px. */
-  line-height: 1;
-}
-
-/* The branch as a link to its workspace: underlined on hover only, as every `.link`. */
-.merge-row-head a.merge-branch {
-  text-decoration: none;
-}
-
-/* The Steps card and the log beside it, taking what is left of the page's height. */
-.merge-body {
-  display: grid;
-  flex: 1 0 380px;
-  grid-template-columns: 400px minmax(0, 1fr);
-  gap: var(--page-gap);
-  min-height: 0;
-}
-
-.merge-steps-card,
-.merge-output-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow-lift, none);
-}
-
-.merge-rules-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.merge-rules-file .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.merge-items {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 14px 16px 0;
-}
-
-.merge-items .run-quote {
-  margin: 0;
-}
-
-/* The merge's commits: the approved one into the target at its tip, then the merge. */
-.merge-commit-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0;
-  font-size: var(--size-small);
-}
-
-.merge-commit-line .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-.merge-commit-line code {
-  color: var(--muted);
-  font: var(--size-caption) / 1.4 var(--mono);
-}
-
-.merge-arrow {
-  color: var(--muted);
-}
-
-/* What a failed check does (the kits' `.rules`). */
-.merge-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 16px 14px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.merge-note .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
-/* The log's card: its tabs a card head, the terminal under them, edge to edge. */
-.merge-output-card .merge-tabs {
-  flex: none;
-  align-items: stretch;
-  min-height: var(--card-head);
-  margin: 0;
-  padding: 0 var(--card-pad);
-}
-
-.merge-output-card .merge-tabs button {
-  height: auto;
-  font-size: var(--size-small);
-}
-
-.merge-output-card .merge-tabs .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.merge-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.merge-live .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--run);
-}
-
-.merge-output-card .merge-log.merge-log-bare {
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-}
-
-.merge-log-bare > .merge-steps {
-  display: none;
-}
-
-.merge-log-bare .merge-terminal {
-  padding: 14px 0 14px 16px;
-  border: 0;
-  border-radius: 0;
-}
-
-.merge-output-card .merge-changes {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 8px;
-  overflow: auto;
-  list-style: none;
-}
-
-.merge-output-card .merge-fileview {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 12px;
-  overflow: auto;
-}
-
-@media (max-width: 1100px) {
-  .merge-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* The state in full, for screen readers: the pill, the pipeline and the steps say it. */
-.merge-page .merge-row-head .merge-said {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

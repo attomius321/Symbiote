@@ -1,71 +1,61 @@
-// The Skills page's form for a new skill (V41a): its name, its description, where it goes.
-import { useState } from 'react';
+// The Skills page's form for a new skill (V41a; V119): its name, its description, where it goes. Its
+// button, Create, stands on the toolbar, in Save's place.
 import { Help } from '../ui/Help.js';
-import { BackIcon, PlusIcon } from '../ui/icons.js';
-import { newSkillProblem } from './skills.js';
 import { tip } from '../ui/tip.js';
-import { PaneHead } from './PaneHead.js';
-import type { Notice } from './SkillEditor.js';
+import type { NewSkillDraft, newSkillProblems } from './skills.js';
+
+/** The form's id: the toolbar's Create submits it. */
+export const NEW_SKILL_FORM = 'new-skill';
+
+export interface NewSkillForm extends NewSkillDraft {
+  where: 'checkout' | 'library';
+}
 
 /**
  * A new skill: its name and description, written as its frontmatter in `.claude/skills/`, or in the
  * skill library's folder (SK1) when one is set and the person picks it.
  */
 export function NewSkill({
-  busy,
-  notice,
+  form,
   library,
-  taken,
+  problems,
+  refused,
+  onForm,
   onCreate,
   onScribe,
-  onBack,
 }: {
-  busy: boolean;
-  notice: Notice | null;
+  form: NewSkillForm;
   /** The library's folder, when a skill can be made there. */
   library: string | undefined;
-  taken: (name: string, where: 'checkout' | 'library') => boolean;
-  onCreate: (name: string, description: string, where: 'checkout' | 'library') => Promise<boolean>;
+  problems: ReturnType<typeof newSkillProblems>;
+  /** Why the server did not make it. */
+  refused: string | null;
+  onForm: (form: NewSkillForm) => void;
+  onCreate: () => void;
   onScribe: () => void;
-  onBack: () => void;
 }) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [picked, setPicked] = useState<'checkout' | 'library'>('checkout');
-  const where = library ? picked : 'checkout';
-  const problem = newSkillProblem(
-    name,
-    description,
-    (n) => taken(n, where),
-    where === 'library' && library ? library : '.claude/skills',
-  );
-  // Said once something is typed: an empty form is not wrong yet.
-  const shown = name === '' && description === '' ? null : problem;
+  const { name, description, where } = form;
+  // A field left empty is not wrong yet: Create waits for it, and says so.
+  const nameWrong = name !== '' && problems.name;
+  const descriptionWrong = description !== '' && problems.description;
   return (
     <form
-      className="skills-pane skills-new"
+      id={NEW_SKILL_FORM}
+      className="pane skills-pane skills-new"
       aria-label="New skill"
       onSubmit={(event) => {
         event.preventDefault();
-        if (problem || busy) return;
-        void onCreate(name, description, where).then((made) => {
-          if (made) {
-            setName('');
-            setDescription('');
-          }
-        });
+        onCreate();
       }}
     >
-      <button type="button" className="button ghost skills-back" onClick={onBack}>
-        <BackIcon /> All skills
-      </button>
-      <PaneHead icon={<PlusIcon />} title="New skill">
-        Its name and description here, its instructions in the editor next; or{' '}
+      <h2>New skill</h2>
+      <p className="skills-where">
+        Its name and description here, its instructions next; or{' '}
         <button type="button" className="link" onClick={onScribe}>
           ask Scribe to write it
         </button>
         .
-      </PaneHead>
+      </p>
       {library && (
         <div className="skills-field">
           <span className="field-label" id="skill-where">
@@ -78,10 +68,10 @@ export function NewSkill({
                 type="button"
                 className={where === place ? 'scope active' : 'scope'}
                 aria-pressed={where === place}
-                {...tip(place === 'library' ? library : 'This checkout, read by its agents')}
-                onClick={() => setPicked(place)}
+                {...tip(place === 'library' ? library : '.claude/skills, read by its agents')}
+                onClick={() => onForm({ ...form, where: place })}
               >
-                {place === 'library' ? 'Library' : '.claude/skills'}
+                {place === 'library' ? 'Library' : 'This Checkout'}
               </button>
             ))}
           </span>
@@ -91,9 +81,9 @@ export function NewSkill({
         <span className="field-label">
           <label htmlFor="skill-name">Name</label>
           <Help label="About the name">
-            Lowercase letters, digits and hyphens, 64 at most: the folder&apos;s name in
-            .claude/skills or the library, and the /command in Claude Code. Say the activity:
-            release-notes, reviewing-migrations.
+            Lowercase letters, digits and hyphens, 64 at most: the folder’s name in .claude/skills
+            or the library, and the /command in Claude Code. Say the activity: release-notes,
+            reviewing-migrations.
           </Help>
         </span>
         <input
@@ -102,8 +92,16 @@ export function NewSkill({
           autoComplete="off"
           spellCheck={false}
           placeholder="release-notes"
-          onChange={(event) => setName(event.target.value)}
+          aria-describedby="skill-name-said"
+          aria-invalid={nameWrong ? true : undefined}
+          onChange={(event) => onForm({ ...form, name: event.target.value })}
         />
+        <p id="skill-name-said" className={nameWrong ? 'skills-said error' : 'skills-said'}>
+          {nameWrong ||
+            (name === ''
+              ? 'Lowercase letters, digits and hyphens'
+              : `Its folder: ${where === 'library' && library ? library : '.claude/skills'}/${name}`)}
+        </p>
       </div>
       <div className="skills-field">
         <span className="field-label">
@@ -118,22 +116,22 @@ export function NewSkill({
           id="skill-description"
           rows={4}
           value={description}
-          onChange={(event) => setDescription(event.target.value)}
+          aria-describedby="skill-description-said"
+          aria-invalid={descriptionWrong ? true : undefined}
+          onChange={(event) => onForm({ ...form, description: event.target.value })}
         />
-        <p className={`skills-size${shown ? ' error' : ''}`}>
-          {shown ?? `${description.length.toLocaleString('en-US')} of 1,024 characters`}
+        <p
+          id="skill-description-said"
+          className={descriptionWrong ? 'skills-said error' : 'skills-said'}
+        >
+          {descriptionWrong || `${description.length.toLocaleString('en-US')} of 1,024 characters`}
         </p>
       </div>
-      <div className="skills-actions">
-        {notice && (
-          <span className={`skills-notice${notice.error ? ' error' : ''}`} role="status">
-            {notice.text}
-          </span>
-        )}
-        <button type="submit" className="button" disabled={busy || problem !== null}>
-          Create
-        </button>
-      </div>
+      {refused && (
+        <p className="skills-said error" role="alert">
+          {refused}
+        </p>
+      )}
     </form>
   );
 }

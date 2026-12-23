@@ -46,7 +46,7 @@ describe('routeOf (V29a: no Workspaces page)', () => {
     });
   });
 
-  it('opens Start a workspace at /start, at a commit with ?at= (V30a)', () => {
+  it('opens New Workspace at /start, at a commit with ?at= (V30a)', () => {
     const sha = 'a'.repeat(40);
     expect(routeOf('/start', '')).toEqual({ route: { page: 'start' } });
     expect(routeOf('/start', `?at=${sha}`)).toEqual({ route: { page: 'start', at: sha } });
@@ -82,17 +82,20 @@ describe('hrefOf', () => {
   it('gives each route its address, the one routeOf reads', () => {
     expect(hrefOf({ page: 'git' })).toBe('/git');
     expect(hrefOf({ page: 'settings' })).toBe('/settings');
-    // An entry of Settings (SK1's Skill library): the page reads it from the address, as Skills
-    // reads ?skill=; the shell's route is Settings.
+    // An entry of Settings (SK1's Skill library), and the words ⌘K hands to the issues' search (V119).
     expect(hrefOf({ page: 'settings', prompt: 'skill-library' })).toBe(
       '/settings?prompt=skill-library',
     );
-    expect(routeOf('/settings', '?prompt=skill-library')).toEqual({ route: { page: 'settings' } });
+    expect(routeOf('/settings', '?prompt=skill-library')).toEqual({
+      route: { page: 'settings', prompt: 'skill-library' },
+    });
     expect(hrefOf({ page: 'workspace', branch: 'feature/x' })).toBe('/?branch=feature%2Fx');
     expect(hrefOf({ page: 'merge', branch: 'fix/y' })).toBe('/?merge=fix%2Fy');
     expect(hrefOf({ page: 'start' })).toBe('/start');
     expect(hrefOf({ page: 'start', at: 'b'.repeat(40) })).toBe(`/start?at=${'b'.repeat(40)}`);
     for (const route of [
+      { page: 'issues', search: 'tax & shipping' },
+      { page: 'issues', number: 48 },
       { page: 'start', at: 'c'.repeat(40) },
       { page: 'workspace', branch: 'a b/c' },
       { page: 'merge', branch: 'chore/z' },
@@ -159,7 +162,7 @@ describe('pageTitle and routeTitle (N1a: the window names its page)', () => {
     expect(routeTitle({ page: 'merge', branch: 'fix/x' }, undefined)).toBe(
       'Merge fix/x — Symbiote',
     );
-    expect(routeTitle({ page: 'start' }, 'ky')).toBe('Start a workspace · ky — Symbiote');
+    expect(routeTitle({ page: 'start' }, 'ky')).toBe('New Workspace · ky — Symbiote');
   });
 
   it('leaves out what is not known', () => {

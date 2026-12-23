@@ -1,13 +1,6 @@
-// A merge's log on its page (V46a): its steps, each with its mark and time, and the text its
-// read-only terminal is given. Pure.
-import type {
-  HiveLogStep,
-  LogLine,
-  MergeAgentEvent,
-  MergeEntry,
-  MergeLogLine,
-  MergeStep,
-} from '@symbiote/core';
+// A log of steps (V46a; Hive's runs since decision 700): its steps, each with its mark and time, the
+// text its read-only terminal is given, and the last lines of the step that runs. Pure.
+import type { HiveLogStep, LogLine, MergeAgentEvent, MergeEntry, MergeStep } from '@symbiote/core';
 import { duration } from './merges.js';
 
 /** How a step went: it runs, passed or failed; waits its turn; did not run; or never ended. */
@@ -52,10 +45,6 @@ export function stepName(step: Pick<LogStep, 'step' | 'title'>): string {
   }
 }
 
-/** Whether a step's name is a command, drawn as code. */
-export const isCommand = (step: Pick<LogStep, 'step'>) =>
-  step.step === 'check' || step.step === 'install';
-
 /** What a log's steps need besides its lines: whether it runs, and the check's commands. */
 export interface LogState {
   /** It runs now: a step without its end is running, not stopped. */
@@ -70,19 +59,17 @@ export interface LogState {
 const RUNNING = new Set<MergeEntry['state']>(['merging', 'resolving', 'checking']);
 
 /**
- * The log's runs and their steps. A step without its end runs while the entry does, else it
- * stopped. In the last run, the check's commands not started yet wait while it checks, and those
- * after a failed one did not run (as `failedCheck` says).
+ * How a merge's log is read: a step without its end runs while the entry does, else it stopped; the check's
+ * commands not started yet wait while it checks, and those after a failed one did not run (as `failedCheck`
+ * says).
  */
-export function logRuns(lines: readonly MergeLogLine[], entry: MergeEntry): LogRun[] {
-  return stepRuns(lines, {
-    running: RUNNING.has(entry.state),
-    checking: entry.state === 'checking',
-    ...(entry.check?.commands ? { commands: entry.check.commands } : {}),
-  });
-}
+export const mergeLogState = (entry: MergeEntry): LogState => ({
+  running: RUNNING.has(entry.state),
+  checking: entry.state === 'checking',
+  ...(entry.check ? { commands: entry.check.commands } : {}),
+});
 
-/** A log's runs and their steps (a merge's, `logRuns`; a Hive run's, decision 700). */
+/** A log's runs and their steps (a merge's, `mergeLogState`; a Hive run's, decision 700). */
 export function stepRuns(lines: readonly LogLine<string>[], state: LogState): LogRun[] {
   const runs: LogRun[] = [];
   let current: LogRun | null = null;
@@ -206,7 +193,7 @@ export function logText(
   if ('run' in line) {
     const runs = state.runs + 1;
     return {
-      text: `${close}\n${BOLD}▸ Run ${runs} · ${line.run}${RESET}\n`,
+      text: `${close}\n${BOLD}▸ Run ${runs}: ${line.run}${RESET}\n`,
       state: { ...settled, open: false, any: true, runs },
     };
   }
@@ -258,4 +245,55 @@ function agentText(
   if ('tool' in event) return line(`${CYAN}●${RESET} ${event.tool} ${DIM}${event.input}${RESET}`);
   if ('result' in event) return line(`${DIM}  ⎿ ${event.result}${RESET}`);
   return line(`${DIM}${'start' in event ? event.start : event.note}${RESET}`);
+}
+
+/**
+ * The heading (`LogStep.index`) a log opens at for the check's command `command`, by its place among
+ * them, in the log's last run; none for its last heading's: that one opens at its end, where it runs
+ * or failed.
+ */
+export function commandAt(
+  lines: readonly LogLine<string>[],
+  state: LogState,
+  command: number | undefined,
+): number | undefined {
+  if (command === undefined) return undefined;
+  const steps = stepRuns(lines, state).at(-1)?.steps ?? [];
+  const at = steps.filter((s) => s.step === 'check')[command]?.index;
+  const last = steps.findLast((s) => s.index !== undefined)?.index;
+  return at === last ? undefined : at;
+}
+
+/** What the running step of a log wrote so far, as its terminal is given it. */
+export interface Tail {
+  text: string;
+  state: TextState;
+}
+
+export const NO_TAIL: Tail = { text: '', state: NO_TEXT };
+
+/** The characters of a step kept for its last lines. */
+const TAIL_KEPT = 8_000;
+
+/** The tail after a line: a step's or a run's start begins it again. */
+export function tailText(before: Tail, line: LogLine<string>): Tail {
+  if ('step' in line || 'run' in line) return NO_TAIL;
+  if ('end' in line) return before;
+  const { text, state } = logText(line, before.state);
+  return { text: (before.text + text).slice(-TAIL_KEPT), state };
+}
+
+// ESC [ … a letter: a log's colours and cursor moves, left out of its tail.
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
+
+/** The last `count` lines of what a command wrote: no colours, no blank ones, one written over itself
+ * as it reads last. */
+export function lastLines(text: string, count = 6): string[] {
+  return text
+    .replace(ANSI, '')
+    .split('\n')
+    .map((line) => (line.replace(/\r+$/, '').split('\r').at(-1) ?? '').trimEnd())
+    .filter((line) => line !== '')
+    .slice(-count);
 }

@@ -145,12 +145,12 @@ export function landedLine(landing: HiveLanding | undefined, request?: HiveReque
     const sign = `${FORGES[request.forge].sign}${request.number}`;
     const pulled =
       request.pulled && !request.pulled.ok
-        ? ` · ${request.into} not brought up: ${request.pulled.error ?? 'not fetched'}`
+        ? `, ${request.into} not brought up: ${request.pulled.error ?? 'not fetched'}`
         : '';
-    return `Landed in ${landing.into} on ${FORGES[request.forge].name} · ${sign}${pulled}`;
+    return `Landed in ${landing.into} on ${FORGES[request.forge].name}, ${sign}${pulled}`;
   }
   const { pushed } = landing;
-  const push = !pushed ? '' : pushed.ok ? ' · pushed' : ` · not pushed: ${pushed.error}`;
+  const push = !pushed ? '' : pushed.ok ? ', pushed' : `, not pushed: ${pushed.error}`;
   return `Landed in ${landing.into}${push}`;
 }
 
@@ -230,6 +230,13 @@ export function pauseWords(pause: HivePause, now: number): string {
   return `Paused: ${used}${pause.until ? `, goes on ${goesOnWords(pause.until, now)}` : ''}`;
 }
 
+/** A pause in few words, for a row or a card's foot: until when, where that is known. */
+export function pauseShort(pause: HivePause, now: number): string {
+  if (pause.reason === 'trust') return 'Paused, its folder is not trusted';
+  if (pause.reason === 'unknown') return 'Paused, usage not known';
+  return pause.until ? `Paused, goes on ${goesOnWords(pause.until, now)}` : 'Paused for usage';
+}
+
 /**
  * What a workspace spent (HV5, decision 801): "Spent $47.20: the writer $29.18, 8 reviews
  * $18.02"; with a budget, "Spent $47.20 of a $60.00 budget: …".
@@ -258,7 +265,7 @@ export function stepWords(detail: WorkspaceHiveDetail, now = Date.now()): string
   if (detail.pause) return `${pauseWords(detail.pause, now)} (${round})`;
   switch (detail.step) {
     case 'writing':
-      return `The writer's turn, ${round}`;
+      return `The writer’s turn, ${round}`;
     case 'checking':
       return `Running the check, ${round}`;
     case 'reviewing':

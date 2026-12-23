@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MenuChoice } from './checkout.js';
+import { menuLines } from '../ui/menu-lines.js';
 import { tip } from '../ui/tip.js';
+import { useRimmed } from '../ui/useRimmed.js';
 
 /** A ref's name, drawn as the row's badges draw it (V14). */
 export function RefBadge({ target, className }: { target: MenuChoice['ref']; className?: string }) {
@@ -15,10 +17,17 @@ export function RefBadge({ target, className }: { target: MenuChoice['ref']; cla
 }
 
 /**
- * An entry of a row's menu: with a submenu, "Check out ▸" (V14), "Review ▸" (V15); or an action,
- * "Start a workspace here" (V18).
+ * An entry of a row's menu: with a submenu, "Check Out ▸" (V14); or an action, "Start a Workspace
+ * Here" (V18), its words red when it takes something away (V119). A `null` between two is a line that
+ * parts them.
  */
-export type RowMenuItem = SubmenuItem | { label: string; onSelect: () => void };
+export type RowMenuItem = SubmenuItem | ActionItem | null;
+
+interface ActionItem {
+  label: string;
+  danger?: boolean;
+  onSelect: () => void;
+}
 
 interface SubmenuItem {
   label: string;
@@ -28,7 +37,7 @@ interface SubmenuItem {
 }
 
 const hasSubmenu = (item: RowMenuItem | undefined): item is SubmenuItem =>
-  item !== undefined && 'choices' in item;
+  !!item && 'choices' in item;
 
 const firstEnabled = (item: RowMenuItem | undefined) =>
   hasSubmenu(item) ? item.choices.findIndex((c) => !c.disabled) : -1;
@@ -40,7 +49,7 @@ const firstEnabled = (item: RowMenuItem | undefined) =>
  * entries say why.
  */
 export function RowMenu({
-  items,
+  items: given,
   at,
   open: opened,
   onClose,
@@ -51,6 +60,7 @@ export function RowMenu({
   open?: number;
   onClose: () => void;
 }) {
+  const items = useMemo(() => menuLines(given), [given]);
   const menu = useRef<HTMLDivElement>(null);
   const parents = useRef<(HTMLButtonElement | null)[]>([]);
   const targets = useRef<HTMLDivElement>(null);
@@ -67,7 +77,8 @@ export function RowMenu({
   useLayoutEffect(() => {
     const box = menu.current;
     if (!box) return;
-    const { width, height } = box.getBoundingClientRect();
+    // Its own size: it is drawn smaller while it unfolds.
+    const { offsetWidth: width, offsetHeight: height } = box;
     setPlace({
       x: Math.max(8, Math.min(at.x, window.innerWidth - width - 8)),
       y: at.y + height > window.innerHeight - 8 ? Math.max(8, at.y - height) : at.y,
@@ -78,18 +89,18 @@ export function RowMenu({
   // Beside the menu, its first choice level with its entry, inside the window. Measured at the
   // window's left edge, where nothing narrows it.
   useLayoutEffect(() => {
-    const box = menu.current?.getBoundingClientRect();
-    const item = open === null ? undefined : parents.current[open]?.getBoundingClientRect();
+    const box = menu.current;
+    const item = open === null ? undefined : parents.current[open];
     const sub = targets.current;
-    const first = sub?.firstElementChild?.getBoundingClientRect();
+    const first = sub?.querySelector<HTMLElement>('.menu-item');
     if (!box || !item || !sub) {
       setSubPlace(null);
       return;
     }
-    const size = sub.getBoundingClientRect();
-    const right = box.right - 2;
-    const x = right + size.width > window.innerWidth - 8 ? box.left - size.width + 2 : right;
-    const y = item.top - (first ? first.top - size.top : 0);
+    const size = { width: sub.offsetWidth, height: sub.offsetHeight };
+    const right = place.x + box.offsetWidth - 2;
+    const x = right + size.width > window.innerWidth - 8 ? place.x - size.width + 2 : right;
+    const y = place.y + item.offsetTop - (first?.offsetTop ?? 0);
     setSubPlace({
       x: Math.max(8, x),
       y:
@@ -107,6 +118,8 @@ export function RowMenu({
     return () => window.removeEventListener('mousedown', away);
   }, [onClose]);
 
+  const box = useRimmed(menu);
+  const subBox = useRimmed(targets);
   const openItem = (index: number) => {
     const item = items[index];
     if (item && !hasSubmenu(item)) return item.onSelect();
@@ -125,11 +138,16 @@ export function RowMenu({
   };
   return (
     <div
-      ref={menu}
-      className="checkout-menu"
+      ref={box}
+      className={opened === undefined ? 'checkout-menu over' : 'checkout-menu over still'}
       role="menu"
       tabIndex={-1}
-      style={{ left: place.x, top: place.y }}
+      // It unfolds from the pointer, wherever the window's edges moved it (V119).
+      style={{
+        left: place.x,
+        top: place.y,
+        transformOrigin: `${at.x - place.x}px ${at.y - place.y}px`,
+      }}
       onKeyDown={(event) => {
         const key = event.key;
         if (key === 'Escape') onClose();
@@ -145,15 +163,21 @@ export function RowMenu({
           } else return;
         } else if (key === 'ArrowRight' || key === 'Enter' || key === ' ') openItem(parent);
         else if (key === 'ArrowDown' || key === 'ArrowUp') {
+          const step = key === 'ArrowDown' ? 1 : -1;
+          let next = parent;
+          do next = (next + step + items.length) % items.length;
+          while (items[next] === null);
           setOpen(null);
-          setParent((parent + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
+          setParent(next);
         } else return;
         event.preventDefault();
         event.stopPropagation();
       }}
     >
       {items.map((item, i) =>
-        hasSubmenu(item) ? (
+        item === null ? (
+          <hr key={`line ${i}`} />
+        ) : hasSubmenu(item) ? (
           <div key={item.label} role="none" className="menu-host">
             <button
               ref={(element) => {
@@ -177,8 +201,8 @@ export function RowMenu({
             </button>
             {open === i && (
               <div
-                ref={targets}
-                className="checkout-menu submenu"
+                ref={subBox}
+                className="checkout-menu over submenu"
                 role="menu"
                 aria-label={item.label}
                 style={
@@ -187,27 +211,29 @@ export function RowMenu({
                     : { left: 0, top: 0, visibility: 'hidden' }
                 }
               >
-                {item.choices.map((choice, j) => (
-                  <button
-                    key={choice.label}
-                    type="button"
-                    role="menuitem"
-                    aria-label={choice.label}
-                    className={inside && j === active ? 'menu-item active' : 'menu-item'}
-                    disabled={!!choice.disabled}
-                    onMouseEnter={() => {
-                      setInside(true);
-                      if (!choice.disabled) setActive(j);
-                    }}
-                    onClick={() => item.onChoose(j)}
-                  >
-                    <span className="menu-target">
-                      <RefBadge target={choice.ref} />{' '}
-                      <span className="menu-kind">{choice.note}</span>
-                    </span>
-                    {choice.disabled && <span className="menu-note">{choice.disabled}</span>}
-                  </button>
-                ))}
+                <div role="none" className="submenu-list">
+                  {item.choices.map((choice, j) => (
+                    <button
+                      key={choice.label}
+                      type="button"
+                      role="menuitem"
+                      aria-label={choice.label}
+                      className={inside && j === active ? 'menu-item active' : 'menu-item'}
+                      disabled={!!choice.disabled}
+                      onMouseEnter={() => {
+                        setInside(true);
+                        if (!choice.disabled) setActive(j);
+                      }}
+                      onClick={() => item.onChoose(j)}
+                    >
+                      <span className="menu-target">
+                        <RefBadge target={choice.ref} />{' '}
+                        <span className="menu-kind">{choice.note}</span>
+                      </span>
+                      {choice.disabled && <span className="menu-note">{choice.disabled}</span>}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -219,7 +245,9 @@ export function RowMenu({
               }}
               type="button"
               role="menuitem"
-              className={!inside && parent === i ? 'menu-item active' : 'menu-item'}
+              className={['menu-item', item.danger && 'danger', !inside && parent === i && 'active']
+                .filter(Boolean)
+                .join(' ')}
               onMouseEnter={() => {
                 setParent(i);
                 setOpen(null);

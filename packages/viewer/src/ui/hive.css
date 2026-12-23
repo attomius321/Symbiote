@@ -1,8 +1,8 @@
-/* Hive mode's look (V82, decisions 614–616; V88: nothing over the pages, decision 815): the
-   question, the art and Hive's own page; its tokens are in `ui/base.css`. Everything here is
-   under `:root[data-hive]`, but Hive mode's own page and question, which look the same whether
-   it is on: off, the interface is main's. Last in the
-   cascade (`styles.css`). */
+/* Hive mode's look (V82, decisions 614–616; V88: nothing over the pages, decision 815): the art, the
+   arrival and the question; its tokens are in `ui/base.css`. Everything here is under
+   `:root[data-hive]`, but the question, which looks the same whether Hive is on: off, the interface
+   is main's. Its settings are Settings' (`settings/SettingsPage.css`). Last in the cascade but for
+   the glass (`styles.css`). */
 
 /* The dialog is ink: its words take its own tokens, not the colour the page's body passed down.
    (Light Hive's sidenav was ink too until V85, decision 704.) */
@@ -25,242 +25,6 @@
   --art-bevel: #d6bac2;
   --art-glass: #050102;
   --art-board: #0a0304;
-}
-
-/* Alpha Ceph's icon (decision 684): the Mind's gunmetal a step lighter than the art's, so its
-   plates read at 16–28 px on the ink and on white; its chambers the art's lamps. */
-.hive-mind-icon {
-  --art-icon-metal-lit: #8a767d;
-  --art-icon-metal: #4f4045;
-  --art-icon-metal-deep: #241b1e;
-  --art-icon-bevel: #d6bac2;
-  --art-icon-lamp-hot: #ff8c98;
-  --art-icon-lamp: #ff283e;
-  --art-icon-glow: #b8101f;
-  --art-icon-spec: #ffe2e6;
-}
-
-.hive-mind-icon .plate {
-  stroke: var(--art-icon-bevel);
-  stroke-opacity: 0.35;
-  stroke-width: 0.45;
-}
-
-.hive-mind-icon .chamber {
-  stroke: none;
-}
-
-.hive-mind-icon .metal-lit {
-  stop-color: var(--art-icon-metal-lit);
-}
-
-.hive-mind-icon .metal {
-  stop-color: var(--art-icon-metal);
-}
-
-.hive-mind-icon .metal-deep {
-  stop-color: var(--art-icon-metal-deep);
-}
-
-.hive-mind-icon .lamp-hot {
-  stop-color: var(--art-icon-lamp-hot);
-}
-
-.hive-mind-icon .lamp {
-  stop-color: var(--art-icon-lamp);
-}
-
-.hive-mind-icon .glow {
-  stop-color: var(--art-icon-glow);
-}
-
-.hive-mind-icon .spec {
-  stop-color: var(--art-icon-spec);
-}
-
-.hive-mind-icon .white {
-  stop-color: #ffffff;
-}
-
-/* --- Nucleus becoming Alpha Ceph (V86, decision 732): 1.2 s in the sidenav after the arrival ---
-   Nucleus's ring breaks into six arcs on the ring cells and contracts onto them, its dot ignites
-   into the white-hot core, the ring cells boot clockwise with the Mind's flicker (`FLICKER`,
-   hive-art.ts). Every animation ends on the still icon; all end by `BECOMING_MS` (alpha-ceph.ts,
-   checked by alpha-ceph-becoming.test.ts), when the still icon takes their place. */
-.hive-mind-icon.becoming .was-ring {
-  fill: none;
-  stroke: currentColor;
-  transform-origin: 12px 12px;
-  animation: alpha-ceph-ring 760ms cubic-bezier(0.4, 0, 0.2, 1) 0ms both;
-}
-
-.hive-mind-icon.becoming .was-dot {
-  fill: currentColor;
-  stroke: currentColor;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: alpha-ceph-dot 520ms ease-in 0ms both;
-}
-
-.hive-mind-icon.becoming .cell {
-  animation: alpha-ceph-boot 260ms step-end calc(340ms + var(--k) * 80ms) both;
-}
-
-.hive-mind-icon.becoming .cell.core {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: alpha-ceph-land 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms both;
-}
-
-.hive-mind-icon.becoming .flare {
-  stroke: none;
-  animation: alpha-ceph-flare 950ms ease-out 250ms both;
-}
-
-/* The ring: whole, then six arcs centred on the ring cells (each 10 of its 60 units, a cell every
-   60°, the first at three o'clock), shrinking onto them as they come. */
-@keyframes alpha-ceph-ring {
-  0% {
-    stroke-dasharray: 10 0;
-    stroke-dashoffset: 5;
-    transform: scale(1);
-    opacity: 1;
-  }
-
-  35% {
-    stroke-dasharray: 5 5;
-    stroke-dashoffset: 2.5;
-    transform: scale(0.8);
-    opacity: 1;
-  }
-
-  70% {
-    stroke-dasharray: 2 8;
-    stroke-dashoffset: 1;
-    transform: scale(0.75);
-    opacity: 0.8;
-  }
-
-  100% {
-    stroke-dasharray: 1 9;
-    stroke-dashoffset: 0.5;
-    transform: scale(0.75);
-    opacity: 0;
-  }
-}
-
-/* The dot swells and heats to the lamp's crimson, then is gone into the core's white-hot flare. */
-@keyframes alpha-ceph-dot {
-  0% {
-    transform: scale(1);
-    fill: currentColor;
-    stroke: currentColor;
-    opacity: 1;
-  }
-
-  55% {
-    transform: scale(2.2);
-    fill: var(--art-icon-lamp);
-    stroke: var(--art-icon-lamp);
-    opacity: 1;
-  }
-
-  100% {
-    transform: scale(2.6);
-    fill: var(--art-icon-lamp-hot);
-    stroke: var(--art-icon-lamp-hot);
-    opacity: 0;
-  }
-}
-
-/* The core lands: grown from a third, a touch past, then its size. */
-@keyframes alpha-ceph-land {
-  0% {
-    transform: scale(0.35);
-    opacity: 0;
-  }
-
-  60% {
-    transform: scale(1.08);
-    opacity: 1;
-  }
-
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-/* A ring cell boots: the Mind's flicker, held at each step. */
-@keyframes alpha-ceph-boot {
-  0% {
-    opacity: 0;
-  }
-
-  12% {
-    opacity: 1;
-  }
-
-  25% {
-    opacity: 0.15;
-  }
-
-  37% {
-    opacity: 0.9;
-  }
-
-  50% {
-    opacity: 0;
-  }
-
-  62% {
-    opacity: 0.55;
-  }
-
-  75% {
-    opacity: 1;
-  }
-
-  87% {
-    opacity: 0.35;
-  }
-
-  100% {
-    opacity: 1;
-  }
-}
-
-/* The whole core white-hot as it ignites (its chamber's gradient over its plate), cooling, one pulse as the last cells boot, then its rest. */
-@keyframes alpha-ceph-flare {
-  0% {
-    opacity: 0;
-  }
-
-  12% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.2;
-  }
-
-  78% {
-    opacity: 0.65;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hive-mind-icon.becoming * {
-    animation: none;
-  }
-
-  .hive-mind-icon.becoming :is(.flare, .was-ring, .was-dot) {
-    display: none;
-  }
 }
 
 /* --- Hive's arrival (V92, decision 874; supersedes 816): 1.4 s in one View Transition --- */
@@ -346,7 +110,7 @@
 }
 
 /* Gone, never drawn again: the live question, its dim, the Mind, its glow and the ring stay until
-   the pill has lit (1.54 s), their layers only to 1.18 s, when the transition ends. Each goes out
+   the word Hive has lit (1.54 s), their layers only to 1.18 s, when the transition ends. Each goes out
    where its layer did, the layer already at 0 then; the question's replaces `.dialog`'s float-in,
    long ended. */
 :root[data-hive-arriving] .hq {
@@ -518,31 +282,12 @@
   }
 }
 
-/* The Hive pill lights (1.16–1.54 s): it comes up, a light sweeps it. */
-:root[data-hive-arriving] .sidenav .hive-pill {
-  animation: hive-pill-on 380ms 1160ms both;
+/* The word Hive at the sidebar's top lights (1.16–1.54 s). */
+:root[data-hive-arriving] .sidenav .hive-word {
+  animation: hive-word-on 380ms 1160ms both;
 }
 
-:root[data-hive-arriving] .sidenav .hive-pill::after {
-  animation: hive-pill-sweep 380ms 1160ms ease-in-out both;
-}
-
-.sidenav .hive-pill {
-  position: relative;
-  overflow: hidden;
-}
-
-.sidenav .hive-pill::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 34px;
-  background: linear-gradient(90deg, transparent, rgb(255 210 216 / 85%), transparent);
-  opacity: 0;
-  transform: translateX(-40px) skewX(-20deg);
-}
-
-@keyframes hive-pill-on {
+@keyframes hive-word-on {
   from {
     opacity: 0.35;
   }
@@ -552,317 +297,33 @@
   }
 }
 
-@keyframes hive-pill-sweep {
-  from {
-    opacity: 1;
-    transform: translateX(-40px) skewX(-20deg);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(100px) skewX(-20deg);
-  }
-}
-
 /* Off: the page fades to main's look (a view transition). */
 :root[data-hive-leaving]::view-transition-old(root),
 :root[data-hive-leaving]::view-transition-new(root) {
   animation-duration: 250ms;
 }
 
-/* Settings' tiles one ink in Hive: the groups' five colours fight the crimson. */
-:root[data-hive] .settings-list section[data-tint] {
-  --tint: var(--muted);
-}
-
-/* --- Hive mode's page (decision 613), the same whether it is on --- */
-
-/* Settings' Hive mode page (V92, decision 870; proofs 04-settings and normal mode's
-   11-settings-hive): a callout, then grouped rows — a name and one line of help at the left, the
-   control at the right — in one bordered box a group, a hairline between rows. */
-.hive-page .settings-head .hive-for {
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 400;
-}
-
-.hive-page .settings-head .button .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.hive-callout {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 20px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.hive-callout > .icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--muted);
-}
-
-.hive-callout p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-  line-height: 1.5;
-}
-
-.hive-callout strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* Hive's four steps, at rest: hexagons on a line. */
-.hive-callout-track {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-
-.hive-callout-track svg {
-  width: 13px;
-  height: 14px;
-  fill: none;
-  stroke: var(--line-2);
-  stroke-width: 1.2;
-}
-
-.hive-group-set {
-  margin: 0 0 18px;
-}
-
-.hive-group-set h3 {
-  margin: 0 0 8px;
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.hive-group-set h3 span {
-  margin-left: 6px;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 400;
-}
-
-.hive-settings {
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.hive-setting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: var(--height-tall);
-  padding: 10px 14px;
-}
-
-.hive-setting + .hive-setting {
-  border-top: 1px solid var(--line);
-}
-
-.hive-setting-words {
-  display: flex;
-  flex: 1 1 280px;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.hive-setting-name {
-  font-weight: 500;
-}
-
-.hive-setting-help {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.hive-setting-help.is-fail {
-  color: var(--error);
-}
-
-.hive-setting-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.hive-setting-control select {
-  min-width: 116px;
-  /* As narrow as proofs 04 and 11 draw them (V93): a long choice is cut. */
-  max-width: 168px;
-  text-overflow: ellipsis;
-}
-
-.hive-setting-control .scope .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.hive-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.hive-value .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.hive-value.is-ok {
-  color: var(--ok);
-}
-
-.hive-value.is-warning {
-  color: var(--warning);
-}
-
-/* The project's text (HV9c): the field under its words, the row's whole width. */
-.hive-about-form {
-  display: flex;
-  flex: 1 1 100%;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.hive-about textarea {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font: inherit;
-  letter-spacing: inherit;
-}
-
-.hive-about textarea[aria-invalid='true'] {
-  border-color: var(--error);
-}
-
-.hive-about-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: var(--height-control);
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.hive-about-foot .is-fail {
-  color: var(--error);
-}
-
-/* The standing's facts under its help (decision 1059), one a line. */
-.hive-standing-facts {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hive-standing-facts li + li {
-  margin-top: 2px;
-}
-
-.hive-commands {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.hive-commands code {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--size-caption);
-}
-
-.hive-foot {
-  display: flex;
-  gap: 8px;
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.hive-foot > .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-}
-
-.hive-budget {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hive-budget-sign {
-  color: var(--muted);
-}
-
-.hive-budget input {
-  box-sizing: border-box;
-  width: 12ch;
-  height: var(--height-control);
-  padding: 0 10px;
-  font: inherit;
-  letter-spacing: inherit;
-  font-variant-numeric: tabular-nums;
-}
-
-.hive-budget input[aria-invalid='true'] {
-  border-color: var(--error);
-}
-
 /* --- The question (decision 615): ink and crimson whatever the theme and the mode --- */
 
 /* No blur behind it or in it while its art moves: in software (the app on WSL) the compositor blurs
-   the whole window again each frame, a core's work at 16–31 fps (decision 631). */
-.dialog-backdrop.hive {
-  background: var(--overlay);
-  backdrop-filter: none;
-}
-
-.dialog.hive-ink {
-  position: relative;
-  overflow: hidden;
-  padding-top: 0;
-  border-color: var(--line-2);
-  background: var(--panel);
-  box-shadow:
-    0 24px 80px rgb(0 0 0 / 70%),
-    inset 0 1px 0 rgb(255 255 255 / 6%);
-  backdrop-filter: none;
-}
-
-/* V92 (decision 873; proof 09-turn-on): 600 px, the art its head, the words under it, a foot. */
-.dialog.hive-ink.hq {
+   the whole window again each frame, a core's work at 16–31 fps (decision 631). So it has a ground of
+   its own, in glass too, and none of the glass's layers. */
+.dialog-backdrop.hive > .dialog.hive-ink {
+  display: flex;
+  flex-direction: column;
   width: min(600px, 100%);
+  max-height: 100%;
   padding: 0;
-  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--shadow-floating);
+}
+
+.dialog-backdrop.hive > .dialog.hive-ink::before,
+.dialog-backdrop.hive > .dialog.hive-ink::after {
+  content: none;
 }
 
 .hq > * {
@@ -872,6 +333,7 @@
 /* The art: the dialog's width, faded at its lower edge into the question. */
 .hive-joining {
   display: block;
+  flex: none;
   width: 100%;
   height: auto;
   aspect-ratio: 520 / 128;
@@ -882,20 +344,25 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 6px 24px 18px;
+  min-height: 0;
+  padding: 6px 24px 20px;
+  overflow: hidden auto;
+}
+
+.hq-body > * {
+  flex: none;
 }
 
 .hq-title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
 }
 
-.dialog.hive-ink .hq-title h2 {
+.hq .hq-title h2 {
   margin: 0;
   font-size: var(--size-title);
-  font-weight: 600;
 }
 
 .hq-title span {
@@ -903,10 +370,9 @@
   font-size: var(--size-small);
 }
 
-.dialog.hive-ink .hq-lede {
-  margin: -6px 0 0;
+.hq .hq-lede {
+  margin: -8px 0 0;
   color: var(--muted);
-  line-height: 1.5;
 }
 
 /* What Hive will do: the four steps on hexagons, a wire to the next. */
@@ -978,48 +444,48 @@
 
 .hq-step b {
   font-size: var(--size-small);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .hq-step span {
   color: var(--muted);
   font-size: var(--size-caption);
-  line-height: 1.4;
+  line-height: calc(var(--size-caption) + 5px);
 }
 
-.dialog.hive-ink h3.hq-label {
-  margin: 2px 0 -6px;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.hq h3.hq-label {
+  margin: 4px 0 -6px;
+  font-size: var(--size-caption);
+  font-weight: 600;
 }
 
-/* Before it starts: a row a check, its mark, its words, what it found. */
+/* Before it starts, a group of rows: a check's sign, its words, what it found. */
 .hq-ready {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 12px;
+  background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
   list-style: none;
 }
 
 .hq-r {
   display: grid;
+  position: relative;
   grid-template-columns: 16px auto minmax(0, 1fr);
   align-items: center;
   column-gap: 10px;
-  min-height: var(--height-control);
-  padding: 7px 12px;
-  border-top: 1px solid var(--line);
+  min-height: var(--height-bar);
+  padding: 8px 14px;
   font-size: var(--size-small);
 }
 
-.hq-r:first-child {
-  border-top: 0;
+.hq-r + .hq-r::before {
+  content: '';
+  position: absolute;
+  inset: 0 14px auto;
+  height: 1px;
+  background: var(--line);
 }
 
 .hq-mark {
@@ -1027,8 +493,8 @@
 }
 
 .hq-mark .icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .hq-r.is-ok .hq-mark {
@@ -1040,11 +506,7 @@
 }
 
 .hq-r.is-warn .hq-mark {
-  color: var(--error);
-}
-
-.hq-r.is-fail {
-  background: color-mix(in srgb, var(--error) 7%, transparent);
+  color: var(--warning);
 }
 
 .hq-r-detail {
@@ -1061,7 +523,7 @@
   margin-top: 6px;
 }
 
-.dialog.hive-ink .hq-note {
+.hq .hq-note {
   margin: -4px 0 0;
   color: var(--muted);
   font-size: var(--size-caption);
@@ -1069,23 +531,18 @@
 
 .hq-foot {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px 12px 24px;
+  padding: 14px 24px 16px;
   border-top: 1px solid var(--line);
-  background: var(--side);
 }
 
 .hq-foot > span {
   margin-right: auto;
   color: var(--muted);
   font-size: var(--size-caption);
-}
-
-.hq-foot .button .icon {
-  width: 14px;
-  height: 14px;
 }
 
 /* HV4 (decision 771): what turning Hive off does to each workspace at work. */
@@ -1095,21 +552,11 @@
   margin: 0 0 8px;
   padding-left: 20px;
   color: var(--muted);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
 }
 
 .hive-off-list strong {
   color: var(--text);
-  font-weight: 600;
-}
-
-/* Its mark in the list while it is on. */
-.settings-mark.hive-on {
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
-}
-
-/* The label watch's label (HV13a): a name, wider than a budget. */
-.hive-watch-label input {
-  width: 20ch;
-  font-variant-numeric: normal;
+  font-weight: 500;
 }

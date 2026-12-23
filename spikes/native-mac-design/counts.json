@@ -1,0 +1,133 @@
+{
+ "window": "1440x900",
+ "measured": "22 December 2026, main at 12595c6f, the same sample project, one function (measure-page.mjs)",
+ "columns": [
+  "page",
+  "boxes today",
+  "boxes proposed",
+  "state pills today",
+  "state pills proposed",
+  "texts cut today",
+  "texts cut proposed"
+ ],
+ "pages": [
+  [
+   "Overview",
+   8,
+   5,
+   8,
+   0,
+   16,
+   0
+  ],
+  [
+   "Terminal",
+   4,
+   1,
+   5,
+   0,
+   2,
+   0
+  ],
+  [
+   "Plan",
+   8,
+   3,
+   7,
+   0,
+   0,
+   0
+  ],
+  [
+   "Review, files",
+   9,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   "Review, graph",
+   21,
+   5,
+   4,
+   1,
+   2,
+   0
+  ],
+  [
+   "Git",
+   10,
+   1,
+   3,
+   0,
+   5,
+   0
+  ],
+  [
+   "Live",
+   4,
+   10,
+   23,
+   0,
+   10,
+   0
+  ],
+  [
+   "Hive, Overview",
+   8,
+   2,
+   6,
+   0,
+   17,
+   0
+  ],
+  [
+   "Hive, a run",
+   6,
+   2,
+   7,
+   0,
+   3,
+   3
+  ],
+  [
+   "New Workspace",
+   15,
+   13,
+   3,
+   0,
+   0,
+   0
+  ],
+  [
+   "Settings",
+   7,
+   4,
+   4,
+   0,
+   0,
+   0
+  ],
+  [
+   "Monitor",
+   30,
+   13,
+   3,
+   0,
+   0,
+   0
+  ]
+ ],
+ "terminalRows": {
+  "today": {
+   "1440x900": 37,
+   "2560x1360": 62
+  },
+  "proposed": {
+   "1440x900": 46,
+   "2560x1360": 71
+  }
+ }
+}

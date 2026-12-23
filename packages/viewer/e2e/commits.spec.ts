@@ -1,8 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { showGraph, serveCommits, wholeFirst, type RunningCommits } from './symbiote.js';
+import { compareBar, gitMenu, scopeOf, startComparing } from './git-page.js';
 
 // `symbiote view` without revisions (V9): the commits page, the history of every branch as a graph
 // (V10); picked pairs are analyzed on demand, each at /diff/<base>..<head>/.
@@ -60,6 +62,72 @@ const symbol = (page: Page, name: string) =>
     has: page.locator('.symbol-name', { hasText: name }),
   });
 
+// The labels of a row take half of its line: the long ones give way, `main` stays `main` (V119).
+test('a short branch name is whole beside long ones', async ({ page }) => {
+  const names = ['fix/rounding', 'work/saved-carts', 'work/search-and-filters-of-the-catalog'];
+  const branch = (...args: string[]) =>
+    execFileSync('git', ['branch', ...args], { cwd: symbiote.repo });
+  for (const name of names) branch(name, 'main');
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${symbiote.url}git`);
+    const refs = row(page, 'Add half').locator('.ref');
+    await expect(refs).toHaveText(['main', 'work/search-and-filters-of-the-catalog', '+2']);
+    const cut = await refs
+      .locator('.ref-name')
+      .evaluateAll((all) => all.map((name) => name.scrollWidth - name.clientWidth));
+    expect(cut[0], 'main is whole').toBe(0);
+    expect(cut[1], 'the long one gives way').toBeGreaterThan(0);
+  } finally {
+    branch('-D', ...names);
+  }
+});
+
+// Three short names are wider than half of a narrow column (V119): they lay under the title. There
+// the first name is shown, whole, and the others counted.
+test('in a narrow column a row shows its first name and counts the others, never over its title', async ({
+  page,
+}) => {
+  const names = ['hotfix', 'next', 'release/2.4', 'release/2.5'];
+  const branch = (...args: string[]) =>
+    execFileSync('git', ['branch', ...args], { cwd: symbiote.repo });
+  for (const name of names) branch(name, 'main');
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${symbiote.url}git`);
+    const about = row(page, 'Add half').locator('.commit-about');
+    const chips = about.locator('.commit-refs > :visible');
+    await expect(chips).toHaveText(['main', /^(hotfix|next|release)/, '+3']);
+    for (const width of [700, 720, 900, 1120, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+      // A second name is shown while there is room for some of it. Asked until it is so: the sidebar
+      // comes and goes a render after the window's width.
+      await expect(chips, `at ${width} px`).toHaveText(
+        width === 700 || width === 1280 ? ['main', /./, '+3'] : ['main', '+4'],
+      );
+      const line = await about.evaluate((about) => {
+        const shown = [...about.querySelectorAll<HTMLElement>('.commit-refs > *')].filter(
+          (chip) => chip.offsetWidth > 0,
+        );
+        const name = shown[0]!.querySelector('.ref-name')!;
+        return {
+          chips: Math.max(...shown.map((chip) => chip.getBoundingClientRect().right)),
+          title: about.querySelector('.commit-subject')!.getBoundingClientRect().left,
+          cut: name.scrollWidth - name.clientWidth,
+        };
+      });
+      expect(line.chips, `at ${width} px the chips end before the title`).toBeLessThan(line.title);
+      expect(line.cut, `at ${width} px main is whole`).toBe(0);
+    }
+    // Its tip names each of them.
+    await page.setViewportSize({ width: 720, height: 900 });
+    const tip = (await chips.last().getAttribute('data-tip')) ?? '';
+    expect(tip.split('\n').sort()).toEqual(names);
+  } finally {
+    branch('-D', ...names);
+  }
+});
+
 test('lists every branch as a graph, the current branch on the left', async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit-subject')).toHaveText([
@@ -71,8 +139,9 @@ test('lists every branch as a graph, the current branch on the left', async ({ p
     'head',
     'base',
   ]);
-  // HEAD stands out: one solid badge with its branch, a tinted row, a ringed dot.
-  await expect(row(page, 'Add half').locator('.ref')).toHaveText(['HEAD → main']);
+  // HEAD stands out: its branch's chip in the accent, a bold subject, a hollow dot (V119).
+  await expect(row(page, 'Add half').locator('.ref')).toHaveText(['main']);
+  await expect(page.locator('.ref-head')).toHaveCount(1);
   await expect(page.locator('.commit.head .commit-subject')).toHaveText(/^Add half/);
   await expect(row(page, 'Add half').locator('.head-ring')).toHaveCount(1);
   await expect(page.locator('.head-ring')).toHaveCount(1);
@@ -97,21 +166,21 @@ test('lists every branch as a graph, the current branch on the left', async ({ p
     await expect(row(page, subject).locator('.commit-dot')).not.toHaveClass(/lane-0/);
   }
   await expect(page.locator('.commit.cursor .commit-subject')).toHaveText(/^Add half/);
-  // The title's "HEAD → main" goes back to HEAD from anywhere.
+  // "Go to HEAD" goes back to it from anywhere.
   await page.keyboard.press('j');
   await page.keyboard.press('j');
   await expect(page.locator('.commit.cursor .commit-subject')).toHaveText('Add square');
-  await page.getByRole('button', { name: 'HEAD → main' }).click();
+  await gitMenu(page, 'Go to HEAD');
   await expect(page.locator('.commit.cursor .commit-subject')).toHaveText(/^Add half/);
   // One commit is compared with its parent by picking it alone: no button per row (the details
-  // pane's "Review this commit" is not one, V66b).
+  // pane's "Review This Commit" is not one, V66b).
   await expect(page.getByRole('button', { name: 'This commit', exact: true })).toHaveCount(0);
   // A long subject is cut, not the page: no sideways scroll, every row's end and Compare in view.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
   await expect(row(page, 'Add half').locator('.commit-date')).toBeInViewport();
-  await page.getByRole('button', { name: 'Compare mode' }).click();
+  await startComparing(page);
   await expect(page.getByRole('button', { name: 'Compare', exact: true })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
@@ -121,23 +190,29 @@ test('lists every branch as a graph, the current branch on the left', async ({ p
 test('opens in browse mode: a click selects a row and picks nothing', async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit')).toHaveCount(7);
-  await expect(page.getByRole('button', { name: 'Compare mode' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  // The keys behind the toolbar's "?" (V29b): shown on a click, gone with Escape.
-  const keys = page.getByRole('button', { name: "Git's keys" });
-  await expect(page.locator('.commits-help')).toBeHidden();
-  await keys.click();
-  await expect(page.locator('.commits-help')).toBeVisible();
-  await expect(page.locator('.commits-help')).toHaveText(
-    'j/k move · c checks out · x picks to compare · / finds a branch · f finds a commit · d shows or folds the details · a branch: double-click checks it out, right-click for more · a file shown: j/k its files, o its diff in VS Code, Esc back',
+  // The page's keys, from the ⋯ menu (V119; behind a "?" since V29b): gone with Escape.
+  const keys = page.getByRole('dialog', { name: 'Keyboard Shortcuts' });
+  await expect(keys).toHaveCount(0);
+  await gitMenu(page, 'Keyboard Shortcuts');
+  for (const [key, does] of [
+    ['j', 'The next and the previous commit'],
+    ['f', 'Find a commit'],
+    ['c', 'Check out what is at the commit'],
+    ['d', 'Hide or show the details'],
+    ['/', 'Filter the branches'],
+    ['x', 'Pick the commit to compare; pick another, or one with its parent'],
+    ['o', 'Open its changes in VS Code'],
+  ] as const) {
+    await expect(keys.getByRole('definition').filter({ hasText: does })).toHaveCount(1);
+    await expect(keys.getByText(key, { exact: true }).first()).toBeVisible();
+  }
+  await expect(keys).toContainText(
+    'A branch at the left: a double-click checks it out, a right-click has what else it does.',
   );
   await page.keyboard.press('Escape');
-  await expect(page.locator('.commits-help')).toBeHidden();
-  await expect(keys).toHaveAttribute('aria-expanded', 'false');
+  await expect(keys).toHaveCount(0);
   await expect(page.locator('.commit-pick')).toHaveCount(0);
-  await expect(page.locator('.compare-bar')).toHaveCount(0);
+  await expect(compareBar(page)).toHaveCount(0);
   // Clicking rows to look at them moves the selection (the cursor) only.
   for (const subject of ['Add cube', 'head', 'Try a wobble']) {
     await row(page, subject).click();
@@ -155,15 +230,11 @@ test('opens in browse mode: a click selects a row and picks nothing', async ({ p
   await expect(page.locator('.commit.picked')).toHaveCount(0);
 });
 
-test('compare mode: a toggle, picks, and Escape to leave', async ({ page }) => {
+test('compare mode: from the menu, picks, and Escape to leave', async ({ page }) => {
   const [, head, , cube] = symbiote.shas;
   await page.goto(`${symbiote.url}git`);
-  const toggle = page.getByRole('button', { name: 'Compare mode' });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.commits-help')).toHaveText(
-    'Pick two to compare them, or one against its parent · x picks, Enter compares, Esc leaves',
-  );
+  await startComparing(page);
+  await expect(compareBar(page)).toBeVisible();
   await expect(page.locator('.commit-pick')).toHaveCount(7);
   await expect(page.locator('.compare-label')).toHaveText(
     'Pick two commits, or one to compare with its parent',
@@ -172,59 +243,54 @@ test('compare mode: a toggle, picks, and Escape to leave', async ({ page }) => {
   await row(page, 'head').click();
   await expect(page.locator('.commit.picked')).toHaveCount(2);
   await expect(page.locator('.compare-label')).toHaveText(
-    `${short(head)} → ${short(cube)} · 2 commits`,
+    `${short(head)} → ${short(cube)}, 2 commits`,
   );
   // Escape leaves, and the picks go with it.
   await page.keyboard.press('Escape');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('.compare-bar')).toHaveCount(0);
+  await expect(compareBar(page)).toHaveCount(0);
   await expect(page.locator('.commit-pick')).toHaveCount(0);
   await expect(page.locator('.commit.picked')).toHaveCount(0);
-  // Back in: nothing picked; the toggle leaves too.
-  await toggle.click();
-  await expect(page.locator('.commit.picked')).toHaveCount(0);
-  await row(page, 'Add cube').click();
-  await expect(page.locator('.commit.picked')).toHaveCount(1);
-  await toggle.click();
-  await expect(page.locator('.commit.picked')).toHaveCount(0);
-  await expect(page.locator('.compare-bar')).toHaveCount(0);
+  // Back in: nothing picked; the menu's entry and the bar's Cancel leave too (V119).
+  for (const leave of [
+    () => gitMenu(page, 'Stop Comparing'),
+    () => compareBar(page).getByRole('button', { name: 'Cancel' }).click(),
+  ]) {
+    await startComparing(page);
+    await expect(page.locator('.commit.picked')).toHaveCount(0);
+    await row(page, 'Add cube').click();
+    await expect(page.locator('.commit.picked')).toHaveCount(1);
+    await leave();
+    await expect(page.locator('.commit.picked')).toHaveCount(0);
+    await expect(compareBar(page)).toHaveCount(0);
+  }
   // A menu takes Escape first: compare mode stays.
-  await toggle.click();
+  await startComparing(page);
   await row(page, 'Add cube').click({ button: 'right' });
   await expect(page.getByRole('menu')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(compareBar(page)).toBeVisible();
 });
 
-test("compare mode's toggle sits at the header's right, in line with the list, and stays", async ({
-  page,
-}) => {
+test("compare mode moves nothing on the toolbar or in the table's head", async ({ page }) => {
   for (const width of [1280, 760]) {
     await page.setViewportSize({ width, height: 720 });
     await page.goto(`${symbiote.url}git`);
-    const toggle = page.getByRole('button', { name: 'Compare mode' });
-    const place = async () => {
-      const button = (await toggle.boundingBox())!;
-      const list = (await page.locator('.commit-list').boundingBox())!;
-      // The rows run edge to edge (V29b): in line with what they show, inside their padding.
-      const inset = await page
-        .locator('.commit')
-        .first()
-        .evaluate((row) => parseFloat(getComputedStyle(row).paddingRight));
-      return {
-        right: Math.round(button.x + button.width),
-        y: button.y,
-        listRight: list.x + list.width - inset,
-      };
-    };
-    const off = await place();
-    expect(Math.abs(off.right - off.listRight)).toBeLessThanOrEqual(1);
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    const on = await place();
-    expect(on.right).toBe(off.right);
-    expect(on.y).toBe(off.y);
+    await expect(page.locator('.commit')).toHaveCount(7);
+    const places = () =>
+      page
+        .locator('.git-bar :is(button, select, input), .commits-columns > *')
+        .evaluateAll((parts) =>
+          parts.map((part) => {
+            const { x, y, width: wide } = part.getBoundingClientRect();
+            return [x, y, wide].map(Math.round);
+          }),
+        );
+    const off = await places();
+    expect(off.length).toBeGreaterThan(8);
+    await startComparing(page);
+    await expect(compareBar(page)).toBeVisible();
+    expect(await places(), `at ${width} px`).toEqual(off);
   }
 });
 
@@ -234,27 +300,21 @@ test('x turns compare mode on and picks the selected row', async ({ page }) => {
   await expect(page.locator('.commit')).toHaveCount(7);
   // The cursor starts on HEAD.
   await page.keyboard.press('x');
-  await expect(page.getByRole('button', { name: 'Compare mode' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(compareBar(page)).toBeVisible();
   await expect(page.locator('.commit.picked .commit-subject')).toHaveText(/^Add half/);
   await expect(page.locator('.compare-label')).toHaveText(
-    `${short(cube)} → ${short(half)} · 1 commit`,
+    `${short(cube)} → ${short(half)}, 1 commit`,
   );
 });
 
 test('a scope switch keeps compare mode and clears the picks', async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('button', { name: 'Compare mode' }).click();
+  await startComparing(page);
   await row(page, 'Add cube').click();
   await expect(page.locator('.commit.picked')).toHaveCount(1);
-  await page.getByRole('button', { name: 'This branch (main)' }).click();
+  await scopeOf(page).selectOption({ label: 'This Branch (main)' });
   await expect(page.locator('.commit')).toHaveCount(5);
-  await expect(page.getByRole('button', { name: 'Compare mode' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(compareBar(page)).toBeVisible();
   await expect(page.locator('.commit-pick')).toHaveCount(5);
   await expect(page.locator('.commit.picked')).toHaveCount(0);
 });
@@ -268,28 +328,28 @@ test('shows errors under the title, with no compare bar', async ({ page }) => {
 
 test("narrows to the current branch's commits, kept in the URL", async ({ page }) => {
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('button', { name: 'This branch (main)' }).click();
+  await expect(scopeOf(page)).toHaveValue('all');
+  await scopeOf(page).selectOption({ label: 'This Branch (main)' });
   await expect(page).toHaveURL(`${symbiote.url}git?scope=current`);
   await expect(page.locator('.commit')).toHaveCount(5);
   await page.reload();
   await expect(page.locator('.commit')).toHaveCount(5);
-  await expect(page.getByRole('button', { name: 'This branch (main)' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'All branches' }).click();
+  await expect(scopeOf(page)).toHaveValue('current');
+  await scopeOf(page).selectOption({ label: 'All Branches' });
   await expect(page).toHaveURL(`${symbiote.url}git`);
   await expect(page.locator('.commit')).toHaveCount(7);
 });
 
 test('picks two commits, analyzes them, and goes back', async ({ page }) => {
   const [, head, , cube] = symbiote.shas;
+  // The whole change first (V109): this spec starts from it, not from the riskiest finding.
+  await wholeFirst(page);
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('button', { name: 'Compare mode' }).click();
+  await startComparing(page);
   await row(page, 'Add cube').click();
   await row(page, 'head').click();
   await expect(page.locator('.compare-label')).toHaveText(
-    `${short(head)} → ${short(cube)} · 2 commits`,
+    `${short(head)} → ${short(cube)}, 2 commits`,
   );
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
 
@@ -304,7 +364,10 @@ test('picks two commits, analyzes them, and goes back', async ({ page }) => {
   await expect(symbol(page, 'cube').locator('.symbol')).toHaveClass(/tone-added/);
   await expect(symbol(page, 'half')).toHaveCount(0);
   // The commits page's styles leave the review sidebar's own progress bar alone.
-  await expect(page.locator('.sidebar .progress')).toHaveCSS('margin-top', '0px');
+  await expect(page.getByRole('progressbar', { name: 'Review progress' })).toHaveCSS(
+    'margin-top',
+    '0px',
+  );
 
   // Kept: a reload shows it at once.
   await page.reload();
@@ -315,17 +378,13 @@ test('picks two commits, analyzes them, and goes back', async ({ page }) => {
   await expect(page).toHaveURL(`${symbiote.url}git`);
   await expect(page.locator('.commit')).toHaveCount(7);
   // Back in browse mode.
-  await expect(page.getByRole('button', { name: 'Compare mode' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  await expect(page.locator('.compare-bar')).toHaveCount(0);
+  await expect(compareBar(page)).toHaveCount(0);
 });
 
 test('compares one commit with its parent, from the keyboard too', async ({ page }) => {
   const [, , , cube, half] = symbiote.shas;
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('button', { name: 'Compare mode' }).click();
+  await startComparing(page);
   await row(page, 'Add half').click();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(page).toHaveURL(`${symbiote.url}diff/${cube}..${half}/`);
@@ -339,7 +398,7 @@ test('compares one commit with its parent, from the keyboard too', async ({ page
   // The cursor starts on HEAD.
   await page.keyboard.press('x');
   await expect(page.locator('.compare-label')).toHaveText(
-    `${short(cube)} → ${short(half)} · 1 commit`,
+    `${short(cube)} → ${short(half)}, 1 commit`,
   );
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(`${symbiote.url}diff/${cube}..${half}/`);
@@ -348,7 +407,7 @@ test('compares one commit with its parent, from the keyboard too', async ({ page
 test('stops an analysis', async ({ page }) => {
   const [base, , , , half] = symbiote.shas;
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('button', { name: 'Compare mode' }).click();
+  await startComparing(page);
   await row(page, 'base').click();
   await row(page, 'Add half').click();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();

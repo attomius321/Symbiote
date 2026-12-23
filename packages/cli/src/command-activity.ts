@@ -12,7 +12,7 @@ import { agentFinder, codexFinder } from './command-agents.js';
 
 const ACTIVITY_HELP = `Usage: symbiote activity [<branch>] [options]
 
-Prints a workspace's activity as Symbiote recorded it, as its Activity tab shows it: the
+Prints a workspace's activity as Symbiote recorded it, as its Thread view shows it: the
 brief, its agent's messages, reports and questions, every call it made (a failed one with
 its input and output), its commits and its review's verdict. Markdown, for you or an agent
 to read whole; secrets redacted. Without a branch, the checked-out branch's workspace: run

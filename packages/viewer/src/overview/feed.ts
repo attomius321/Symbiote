@@ -5,7 +5,7 @@ import type { DayEvent, MergeEntry, WorkspaceDay, WorkspaceSummary } from '@symb
 import { hiveWords, type HiveIcon, type HiveTone } from '@symbiote/core/hive-words';
 import { workspaceName } from '../workspaces/workspaces.js';
 import { modelName } from '../workspaces/run-choices.js';
-import { isToday } from './day.js';
+import { isToday } from '../ui/day.js';
 import type { MergedRow } from './normal-overview.js';
 
 /** The feed's icons and tones are Hive's words' (decision 1147). */
@@ -25,7 +25,7 @@ export interface FeedItem {
 
 const short = (sha: unknown) => (typeof sha === 'string' ? sha.slice(0, 7) : undefined);
 const joined = (...parts: (string | undefined | false)[]) =>
-  parts.filter((part): part is string => !!part).join(' · ');
+  parts.filter((part): part is string => !!part).join(', ');
 const newestFirst = (items: FeedItem[]) =>
   items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.key.localeCompare(b.key));
 
@@ -111,11 +111,7 @@ export function normalFeed(
       icon: 'merge',
       tone: 'ok',
       what: `Merged into ${row.into}${row.pushed ? ', pushed' : ''}`,
-      about: joined(
-        row.title,
-        short(row.sha),
-        row.by === 'you' ? 'you approved' : row.by === 'hive' && 'Hive approved',
-      ),
+      about: row.title,
     });
   }
   return newestFirst(items);
@@ -160,8 +156,6 @@ function aboutOf(event: DayEvent, name: string): string {
       return joined(name, short(data.commit));
     case 'landed':
       return joined(name, short(data.merge));
-    case 'stuck':
-      return joined(name, text('note'));
     default:
       return name;
   }

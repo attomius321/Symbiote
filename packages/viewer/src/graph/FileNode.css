@@ -1,21 +1,30 @@
-/* ---- file boxes --------------------------------------------------------------------- */
+/* ---- a file's box around its symbols (FileNode.tsx) ------------------------------------ */
 
-/* A file's frame (V90, decision 837; normal.css's `.frame`): the card's ground, a hairline, its
-   path quiet at the top. A changed file is told by its symbols' marks, not a coloured edge. */
+/* Its path quiet at the top (V90, decision 837). A changed file is told by its symbols' words, not a
+   coloured edge. The lines are under it (canvas.css): its ground is a wash that comes out as
+   `--node-file` on the canvas, and its name has that ground whole. */
 .file-box {
   height: 100%;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--panel) 70%, transparent);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 
 .file-label {
   direction: rtl;
-  text-align: left;
-  padding: 7px 10px;
-  color: var(--muted);
-  font: var(--size-caps) / 1.3 var(--mono);
+  padding: 7px 11px 0;
   overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caps);
+  line-height: calc(var(--size-caps) + 6px);
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Nothing under the words: a line's head stands between them and the first card. */
+.file-label > span {
+  margin: 0 -4px;
+  padding: 2px 4px 0;
+  background: var(--node-file);
 }

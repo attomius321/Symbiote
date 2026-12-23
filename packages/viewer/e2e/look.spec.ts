@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // The look (V29b): dark by default, light or the system's chosen in Settings for this browser;
-// the bundled fonts, served by Symbiote; the sidenav's cards. Symbiote's style since V31.
+// the bundled fonts, served by Symbiote; the sidebar's rows. A Mac's, on glass, since V119.
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
 
@@ -17,10 +18,13 @@ test.afterEach(() => {
 });
 
 const POLL = { timeout: 12_000 };
-const DARK = 'rgb(9, 10, 13)';
-const LIGHT = 'rgb(243, 244, 247)';
-const background = (page: Page) =>
-  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+/** The theme as it is painted: light words are the dark one's. */
+const painted = (page: Page) =>
+  page.evaluate(() => {
+    const [red = 0] = getComputedStyle(document.body).color.match(/\d+/g)?.map(Number) ?? [];
+    const { colorScheme } = getComputedStyle(document.documentElement);
+    return colorScheme === (red > 128 ? 'dark' : 'light') ? colorScheme : 'mixed';
+  });
 // Settings' Appearance (V51: an entry of its own, no longer in the head) and its Theme.
 const appearance = (page: Page) => page.getByRole('group', { name: 'Theme' });
 const openAppearance = (page: Page) =>
@@ -37,7 +41,7 @@ test('dark by default; Appearance in Settings makes it light, kept for this brow
   await page.goto(`${symbiote.url}git`);
   // Dark even where the system is light: the reference's (decision 179).
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  expect(await background(page)).toBe(DARK);
+  expect(await painted(page)).toBe('dark');
 
   await page.getByRole('link', { name: 'Settings' }).click();
   await openAppearance(page);
@@ -47,7 +51,7 @@ test('dark by default; Appearance in Settings makes it light, kept for this brow
   );
   await appearance(page).getByRole('button', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  expect(await background(page)).toBe(LIGHT);
+  expect(await painted(page)).toBe('light');
 
   // Set by the page's own script before React runs, as the document is parsed: no dark flash.
   await page.addInitScript(() => {
@@ -60,13 +64,13 @@ test('dark by default; Appearance in Settings makes it light, kept for this brow
   expect(
     await page.evaluate(() => (window as { symbioteFirstTheme?: string }).symbioteFirstTheme),
   ).toBe('light');
-  expect(await background(page)).toBe(LIGHT);
+  expect(await painted(page)).toBe('light');
 
   // A diff's page and its graph follow.
   const [base, head] = symbiote.shas;
   await page.goto(`${symbiote.url}diff/${base}..${head}/?view=graph`);
   await expect(page.locator('.react-flow')).toHaveClass(/\blight\b/, POLL);
-  expect(await background(page)).toBe(LIGHT);
+  expect(await painted(page)).toBe('light');
 });
 
 // V87c (decision 763): the text a step smaller or larger, in Settings' Appearance, for this
@@ -129,17 +133,17 @@ test('Appearance sets the text size: Compact, Default, Large, kept for this brow
   expect(await body()).toBe('15px');
 });
 
-test("System follows the system's scheme", async ({ page }) => {
+test("Auto follows the system's scheme", async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}settings?prompt=appearance`);
-  await appearance(page).getByRole('button', { name: 'System' }).click();
+  await appearance(page).getByRole('button', { name: 'Auto' }).click();
   await page.emulateMedia({ colorScheme: 'light' });
-  expect(await background(page)).toBe(LIGHT);
+  await expect.poll(() => painted(page)).toBe('light');
   await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await background(page)).toBe(DARK);
+  await expect.poll(() => painted(page)).toBe('dark');
 });
 
-test("the fonts are Symbiote's: every request goes to its server, and History fetches at most 55 KB of them", async ({
+test("the fonts are Symbiote's: every request goes to its server, and Git fetches at most 75 KB of them", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -156,39 +160,59 @@ test("the fonts are Symbiote's: every request goes to its server, and History fe
   const loaded = await page.evaluate(() =>
     [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
   );
-  expect(new Set(loaded)).toEqual(new Set(['Geist Variable', 'Geist Mono Variable']));
-  expect(await page.locator('body').evaluate((b) => getComputedStyle(b).fontFamily)).toBe(
-    '"Geist Variable", monospace',
+  // Inter, whose letters are the closest to San Francisco's (V119, decision 1258); a Mac has its own.
+  expect(new Set(loaded)).toEqual(new Set(['Inter Variable', 'Geist Mono Variable']));
+  expect(await page.locator('body').evaluate((b) => getComputedStyle(b).fontFamily)).toMatch(
+    /^"Inter Variable"/,
   );
   expect(
     await page
       .locator('.commit-sha')
       .first()
       .evaluate((c) => getComputedStyle(c).fontFamily),
-  ).toBe('"Geist Mono Variable", monospace');
+  ).toMatch(/^"Geist Mono Variable"/);
   expect(requests.filter((url) => !url.startsWith(origin))).toEqual([]);
   const bytes = (await Promise.all(fonts)).reduce((sum, n) => sum + n, 0);
   expect(bytes).toBeGreaterThan(0);
-  expect(bytes).toBeLessThanOrEqual(55_000);
+  // Inter's Latin 48 KB, Geist Mono's 23; 52 KB with Geist until V119.
+  expect(bytes).toBeLessThanOrEqual(75_000);
 });
 
-test('the chrome is lifted above the content: the sidenav and the status bar', async ({ page }) => {
+// V119 (decision 1253): the sidebar clear over the picture, what is read nearly solid; without a
+// picture both are solid, the sidebar a step over the page.
+test('the sidebar is glass over the picture, a page nearly solid; with no picture both are solid', async ({
+  page,
+}) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit').first()).toBeVisible();
-  const colour = (selector: string) =>
+  /** A ground's colour: its light, 0 to 255, and how much it lets through. */
+  const ground = (selector: string) =>
     page
       .locator(selector)
       .first()
-      .evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(await background(page)).toBe(DARK);
-  expect(await colour('.sidenav')).toBe('rgb(13, 15, 19)');
-  expect(await colour('.statusbar')).toBe('rgb(13, 15, 19)');
-  // The current page is a wash of the accent, the new S's violet (V61).
+      .evaluate((e) => {
+        const [red = 0, , , alpha = 1] =
+          getComputedStyle(e)
+            .backgroundColor.match(/[\d.]+/g)
+            ?.map(Number) ?? [];
+        return { light: red, alpha };
+      });
+  const [side, content] = [await ground('.sidenav'), await ground('.pane')];
+  expect(side.alpha).toBeLessThan(0.8);
+  expect(content.alpha).toBeGreaterThan(0.85);
+  // The page shown: a wash of the text, no colour of its own.
   const current = page.getByRole('link', { name: 'Git' });
-  expect(await current.evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(
-    /^(rgba?\(152, 134, 255|color\(srgb 0\.596)/,
-  );
+  await expect(current).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.13)');
+
+  await page.goto(`${symbiote.url}settings?prompt=appearance`);
+  await page.getByRole('button', { name: 'None', exact: true }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-glass');
+  await page.goto(`${symbiote.url}git`);
+  await expect(page.locator('.commit').first()).toBeVisible();
+  const [solid, page_] = [await ground('.sidenav'), await ground('.pane')];
+  expect([solid.alpha, page_.alpha]).toEqual([1, 1]);
+  expect(solid.light).toBeGreaterThan(page_.light);
 });
 
 test("History in Symbiote's style: names in the text's font, HEAD a tint, menus and dialogs that float", async ({
@@ -204,8 +228,10 @@ test("History in Symbiote's style: names in the text's font, HEAD a tint, menus 
       .first()
       .evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), property);
   // A branch's name is a name, not code: the text's font, in the panel and on the row.
-  expect(await style('.branches-name', 'font-family')).toBe('"Geist Variable", monospace');
-  expect(await style('.commit .ref', 'font-family')).toBe('"Geist Variable", monospace');
+  const text = await style('body', 'font-family');
+  expect(await style('.branches-name', 'font-family')).toBe(text);
+  expect(await style('.commit .ref', 'font-family')).toBe(text);
+  expect(await style('.commit-sha', 'font-family')).not.toBe(text);
   // HEAD stands out by a tint of its colour, not a solid fill.
   /** A computed colour's opacity: `rgba(r, g, b, a)` or `color(srgb r g b / a)`; 1 without. */
   const alpha = (colour: string) => {
@@ -272,8 +298,9 @@ test('no text under 12 px on any page; the body at 15 px and the terminal at 14 
   await expect(appearance(page)).toBeVisible();
   expect(await small()).toEqual([]);
 
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  // Settings' list stands where the pages are (V119).
+  await page.goto(`${symbiote.url}start`);
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function, with a test');
   expect(await small()).toEqual([]);
   await form.getByRole('textbox', { name: 'Goal' }).fill('Half of a number.');
@@ -294,7 +321,7 @@ test('no text under 12 px on any page; the body at 15 px and the terminal at 14 
   await page.keyboard.press('j');
   await expect(page.locator('.panel-title')).toBeVisible();
   expect(await small()).toEqual([]);
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await showSide(page, 'Changes');
   expect(await small()).toEqual([]);
   // The Files page (V60): the list and a file's diff, a fold.
   await page.keyboard.press('g');
@@ -338,10 +365,10 @@ test("fields and buttons take the page's font and spacing on every page", async 
   await expect(page.locator('.commit').first()).toBeVisible(POLL);
   expect(await unlike()).toEqual([]);
 
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
-  await form.getByRole('button', { name: /^More:/ }).click();
+  await form.locator('.start-more').click();
   expect(await unlike()).toEqual([]);
 
   await page.getByRole('link', { name: 'Settings' }).click();
@@ -353,9 +380,9 @@ test("fields and buttons take the page's font and spacing on every page", async 
   await expect(page.locator('.settings-editor textarea')).toBeVisible();
   expect(await unlike()).toEqual([]);
 
-  await page.getByRole('link', { name: 'Nucleus' }).click();
+  await page.goto(`${symbiote.url}nucleus`);
   // Its terminal (V50), drawn by xterm.js: its own look, not the page's.
-  await expect(page.locator('.nucleus-page .agent-terminal .xterm-rows')).toContainText(
+  await expect(page.locator('.page.nucleus .agent-terminal .xterm-rows')).toContainText(
     'Fake Claude Code',
     POLL,
   );
@@ -373,39 +400,41 @@ test("fields and buttons take the page's font and spacing on every page", async 
   expect(await unlike()).toEqual([]);
 });
 
-// V37 (decision 246): a field's edge is quiet at rest, the 3:1 edge on hover, the focus colour and a
-// ring on focus; fields and selects their row's height; no resize grip, a textarea grows with its
-// text.
-test('text fields: a quiet edge, a stronger one on hover, a ring on focus, one height', async ({
+// V37 (decision 246), as a Mac's since V119: a field's edge a hairline, the same under the pointer;
+// the focus colour and a ring on focus; fields and selects one height; no resize grip: the goal fills
+// its pane, and scrolls what does not fit.
+test('text fields: a hairline, a ring on focus, one height; the goal fills its pane', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   const title = form.getByRole('textbox', { name: 'Title' });
   const goal = form.getByRole('textbox', { name: 'Goal' });
   await expect(title).toBeVisible();
   const style = (field: typeof title, property: string) =>
     field.evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), property);
-  const EDGE = 'rgb(92, 99, 115)';
   await page.mouse.move(0, 0);
-  expect(await style(goal, 'border-top-color')).not.toBe(EDGE);
+  const rest = await style(goal, 'box-shadow');
+  expect(rest).toMatch(/0px 0px 0px 1px inset$/);
   await goal.hover();
-  await expect.poll(() => style(goal, 'border-top-color')).toBe(EDGE);
+  expect(await style(goal, 'box-shadow')).toBe(rest);
   await title.focus();
   expect(await style(title, 'outline-style')).toBe('none');
   await expect.poll(() => style(title, 'box-shadow')).toContain('0px 0px 0px 3px');
-  // V93 (proof 06): the brief's fields 32 px, the run's rows 30 (28 on the page before).
+  // A control's 28 px, whichever it is; the title, in larger text, 32.
   expect((await title.boundingBox())?.height).toBe(32);
-  expect((await form.getByRole('textbox', { name: 'Branch name' }).boundingBox())?.height).toBe(30);
+  expect((await form.getByRole('textbox', { name: 'Branch name' }).boundingBox())?.height).toBe(28);
   for (const select of await form.getByRole('combobox').all()) {
-    expect((await select.boundingBox())?.height).toBe(30);
+    expect((await select.boundingBox())?.height).toBe(28);
   }
   expect(await style(goal, 'resize')).toBe('none');
-  const before = (await goal.boundingBox())?.height ?? 0;
-  await goal.fill('One\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight\nNine\nTen');
-  expect((await goal.boundingBox())?.height ?? 0).toBeGreaterThan(before);
+  const height = (await goal.boundingBox())?.height ?? 0;
+  expect(height).toBeGreaterThan(300);
+  await goal.fill('A line.\n'.repeat(40));
+  expect((await goal.boundingBox())?.height).toBe(height);
+  expect(await goal.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
 });
 
 // V37: help behind a "?" on every page: hidden at rest, a tooltip on hover or focus, inside the
@@ -430,7 +459,7 @@ test('help texts wait behind a "?": a tooltip on hover, inside the window', asyn
   await expect(page.locator('.react-flow__node').first()).toBeVisible(POLL);
   await expect(page.getByText('next/previous')).toBeHidden();
   await expect(page.getByText('a group to show its symbols')).toBeHidden();
-  const keys = page.getByRole('button', { name: "This page's keys" });
+  const keys = page.getByRole('button', { name: 'This page’s keys' });
   await keys.hover();
   await expect(tip).toBeVisible();
   await expect(tip).toContainText('next/previous');
@@ -452,11 +481,9 @@ test('help texts wait behind a "?": a tooltip on hover, inside the window', asyn
   await expect(tip).toBeHidden();
 });
 
-// V93 (decision 876; the proofs' `.ws`): a row of two lines — its icon and its title, cut with
-// "…", whole in its tip; its state's word and the rest — 6 × 10 px in, the rows touching. V79's
-// card of four rows (V83: five) on 20 px lines, 6 px apart, it replaces. V116: its branch between
-// them, a third line.
-test('a row in the sidenav: the title cut with its tip whole, its branch, its state, the rows touching (V93, V116)', async ({
+// V93 (decision 876), V116 (its branch), V119: a row of two lines, its sign beside both: the title, cut
+// with "…", whole in its tip; the branch, cut the same way, and the state after it. The rows touch.
+test('a row in the sidebar: the title cut with its tip whole, its branch and its state in one line, the rows touching (V93, V116, V119)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -467,8 +494,8 @@ test('a row in the sidenav: the title cut with its tip whole, its branch, its st
     ['Add a half function, with a test and its docs, and a note in the README on rounding', long],
     ['Add a double function', 'feature/add-a-double-function'],
   ] as const) {
-    await page.getByRole('link', { name: 'Start a workspace' }).click();
-    const form = page.getByRole('region', { name: 'Start a workspace' });
+    await page.getByRole('link', { name: 'New Workspace' }).click();
+    const form = page.getByRole('region', { name: 'New Workspace' });
     await form.getByRole('textbox', { name: 'Title' }).fill(title);
     await form.getByRole('textbox', { name: 'Goal' }).fill('Half of a number.');
     await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -490,26 +517,22 @@ test('a row in the sidenav: the title cut with its tip whole, its branch, its st
       getComputedStyle(e).textOverflow,
       e.getBoundingClientRect().height,
     ]),
-  ).toEqual([true, 'ellipsis', 21]);
+  ).toEqual([true, 'ellipsis', 20]);
   await expect(row).toHaveAttribute('data-tip', /Add a half function, with a test and its docs/);
-  // 6 × 10 px in; the state's line 18 px: 6 + 21 + 18 + 7.
-  expect(
-    await row.evaluate((e) => [getComputedStyle(e).paddingTop, getComputedStyle(e).paddingLeft]),
-  ).toEqual(['6px', '10px']);
-  await expect(row.locator('.ws-row-state')).toHaveCSS('line-height', '18px');
-  // V116: the branch between the title and the state, in Geist Mono, muted, cut with "…".
+  // Under it, the branch, which gives way to the state at the line's end.
   const branch = row.locator('.ws-row-branch');
   await expect(branch).toHaveText(long);
-  await expect(branch).toHaveCSS('line-height', '18px');
-  await expect(branch).toHaveCSS('font-family', /^"Geist Mono Variable"/);
   await expect(branch).toHaveCSS('text-overflow', 'ellipsis');
-  const titleBox = (await title.boundingBox())!;
-  const branchBox = (await branch.boundingBox())!;
-  const stateBox = (await row.locator('.ws-row-state').boundingBox())!;
-  expect(Math.round(branchBox.y - (titleBox.y + titleBox.height))).toBe(0);
-  expect(Math.round(stateBox.y - (branchBox.y + branchBox.height))).toBe(0);
-  // 6 + 21 + 18 + 18 + 7.
-  expect(Math.round((await row.boundingBox())?.height ?? 0)).toBe(70);
+  const [rowBox, titleBox, branchBox, stateBox] = await Promise.all(
+    [row, title, branch, row.locator('.ws-row-state')].map(
+      async (part) => (await part.boundingBox())!,
+    ),
+  );
+  expect(Math.round(branchBox!.y - (titleBox!.y + titleBox!.height))).toBe(0);
+  expect([stateBox!.y, stateBox!.height]).toEqual([branchBox!.y, branchBox!.height]);
+  expect(stateBox!.x).toBeGreaterThan(branchBox!.x + branchBox!.width);
+  // 6 + 20 + 18 + 7: three lines and 70 px until V119.
+  expect(Math.round(rowBox!.height)).toBe(51);
   // The next row of its group, right under it, once the rows stop moving: measured mid-move on
   // CI, 21 px over it (fix-ci-green).
   await expect
@@ -520,42 +543,34 @@ test('a row in the sidenav: the title cut with its tip whole, its branch, its st
     .toBe(0);
 });
 
-// V37: Terminal, Thread and Brief are flat buttons on the chrome's strip, the picked one a wash of
-// the text (they were folder tabs, the picked one joining the terminal's black: a black block on
-// light chrome).
-test("a workspace's views: the picked one a wash on the chrome, readable in light", async ({
+// V37, a segmented control in the toolbar since V119: Terminal, Thread and Brief, the picked one on a
+// lifted piece of its own.
+test("a workspace's views: the picked one lifted, every word readable in light", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}git`);
   await page.evaluate(() => localStorage.setItem('symbiote.viewer.theme', 'light'));
   await page.reload();
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await form.getByRole('textbox', { name: 'Goal' }).fill('Half of a number.');
   await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
-  const tab = page.getByRole('tab', { name: 'Claude Code' });
-  await expect(tab).toHaveAttribute('aria-selected', 'true', POLL);
-  await expect(page.locator('.xterm-screen')).toBeVisible(POLL);
-  // The tabs' card head (V89: the tablist inside it, beside Split and Focus).
-  const strip = await page
-    .locator('.workspace-views')
-    .evaluate((e) => getComputedStyle(e).backgroundColor);
-  // V88: the card's ground, white in the light theme.
-  expect(strip).toBe('rgb(255, 255, 255)');
-  const [color, under] = await tab.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return [style.color, style.backgroundColor];
-  });
-  expect(under).not.toBe('rgb(0, 0, 0)');
-  // WCAG's contrast of the label on the strip: at least 4.5:1 (the wash only darkens it a little).
-  const luminance = (rgb: string) => {
-    const [r = 0, g = 0, b = 0] = (rgb.match(/\d+/g) ?? []).map((c) => {
-      const s = Number(c) / 255;
-      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  expect((luminance(strip) + 0.05) / (luminance(color) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  const tabs = page.getByRole('tablist', { name: 'Views' }).getByRole('tab');
+  await expect(tabs).toHaveText(['Terminal', 'Thread', 'Brief'], POLL);
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+  const [picked, ...others] = await tabs.evaluateAll((all) =>
+    all.map((tab) => {
+      const { backgroundColor, boxShadow, color } = getComputedStyle(tab);
+      const [red = 255] = color.match(/\d+/g)?.map(Number) ?? [];
+      return { ground: backgroundColor, lifted: boxShadow !== 'none', word: red };
+    }),
+  );
+  expect(picked?.lifted).toBe(true);
+  for (const other of others) {
+    expect(other).toMatchObject({ ground: 'rgba(0, 0, 0, 0)', lifted: false });
+  }
+  // Dark words on light glass: its ground is over 200 of 255 whatever the picture (tokens.test).
+  for (const { word } of [picked!, ...others]) expect(word).toBeLessThan(90);
 });

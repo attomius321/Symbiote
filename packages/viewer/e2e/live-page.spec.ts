@@ -3,11 +3,11 @@ import type { LiveWire } from '@symbiote/core';
 import { moment, partsOf, sendChange, serveMoment } from './live-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
-// Live, the page (V112e): its entry second in the sidenav and the key `l` (decision 1178), its keys
-// and their hints (1179), the head's line and Hive's figures (1180), how forming, landed, stopped,
-// your turn and Hive off groups look (1181, 1182), nothing in flight, and the narrow window (1183).
-// Each moment's parts come from V112c's stand-in for the page's stream (`live-data.ts`), real
-// records, the page's clock at the moment; the entry's first test runs on the real stream.
+// Live, the page (V112e, V119): its entry second in the sidebar and the key `l` (decision 1178), its
+// keys (1179), Hive's figures in the toolbar's line (1180), how forming, landed, stopped, your turn
+// and Hive off groups look (1181, 1182), nothing in flight, and the narrow window (1183). Each
+// moment's parts come from V112c's stand-in for the page's stream (`live-data.ts`), real records,
+// the page's clock at the moment; the entry's first test runs on the real stream.
 
 test.use({ timezoneId: 'UTC' });
 
@@ -29,14 +29,10 @@ const canvas = (page: Page) => page.locator('.live-flow');
 const group = (page: Page, key: string) => canvas(page).locator(`.live-group[data-group="${key}"]`);
 const node = (page: Page, id: string) => canvas(page).locator(`.react-flow__node[data-id="${id}"]`);
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Pages' });
-const figures = (page: Page) =>
-  page
-    .locator('.live-figure')
-    .evaluateAll((all) =>
-      all
-        .filter((f) => f.getBoundingClientRect().width > 0)
-        .map((f) => `${f.querySelector('dt')?.textContent} ${f.querySelector('dd')?.textContent}`),
-    );
+/** Under the page's title: Hive's figures, in words. */
+const line = (page: Page) => page.locator('.live-head .page-line');
+const details = (page: Page) => page.getByRole('complementary', { name: 'Details' });
+const topOf = async (at: ReturnType<typeof canvas>) => (await at.boundingBox())!.y;
 
 async function open(page: Page, name: string, width = 2560, height = 1360) {
   await page.setViewportSize({ width, height });
@@ -65,150 +61,155 @@ test('Live is on l from any page; second in the sidenav in Hive mode (1178)', as
   await page.goto(`${symbiote.url}git`);
   await expect(page.locator('.commit').first()).toBeVisible();
 
-  // Hive on: second, under the Overview, its key shown; the page in Hive's look.
+  // Hive on: second, under the Overview, its key in its tooltip; the page in Hive's look.
   await post(page, '/api/hive', { on: true });
   await page.goto(`${symbiote.url}git`);
   const links = nav(page).getByRole('link');
   await expect(links.nth(1)).toHaveAccessibleName('Live');
   await expect(links.nth(0)).toHaveAccessibleName('Overview');
-  await expect(links.nth(1).locator('kbd')).toHaveText('l');
+  await expect(links.nth(1)).toHaveAttribute('data-tip-keys', 'l');
   await page.keyboard.press('l');
   await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.live-off')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'New goal' })).toBeVisible();
-  // Nothing in flight: slot 1 says what starts a group.
-  await expect(canvas(page).locator('.live-free')).toContainText('Nothing in flight');
-  // The rail keeps it.
+  await expect(line(page)).toHaveText('Nothing in flight');
+  await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
+  // Nothing in flight: over the spine, what starts a workspace.
+  await expect(page.locator('.live-nothing')).toContainText('No Hive Workspace Open');
+  await expect(page.locator('.live-nothing')).toContainText('A new goal starts one here.');
+  // The sidebar put away and brought back lists it still.
   await page.keyboard.press('[');
-  await expect(page.locator('.sidenav.rail')).toBeVisible();
+  await expect(nav(page).getByRole('link', { name: 'Live' })).toBeHidden();
+  await page.keyboard.press('[');
   await expect(nav(page).getByRole('link', { name: 'Live' })).toBeVisible();
   await post(page, '/api/hive', { on: false });
 });
 
-test('the head: its line and Hive’s four figures at each moment (1180)', async ({ page }) => {
+test('the toolbar’s line has Hive’s figures at each moment, and its details how it is set (1180)', async ({
+  page,
+}) => {
   symbiote = await serveWorkspaces();
-  const at: [string, string[], RegExp][] = [
-    [
-      'hv13b-151520',
-      ['In flight 0', 'Your turn 0', 'Landed today 0', 'Spent today $0.00'],
-      /watches the label symbiote every 30 s/,
-    ],
-    [
-      'hv13b-151724',
-      ['In flight 1', 'Your turn 0', 'Issues waiting 1', 'Spent today $0.00'],
-      /lands in main through the merge queue/,
-    ],
-    [
-      'hv13b-151737',
-      ['In flight 0', 'Issues waiting 1', 'Landed today 1', 'Spent today $0.00'],
-      /Hive on/,
-    ],
-    [
-      'hv12-130240',
-      ['Hive Paused · usage', 'In flight 3', 'Your turn 2', 'Spent today $0.00'],
-      /Hive on/,
-    ],
-    ['hv4-084830', ['In flight 0', 'Your turn 0', 'Stopped 1', 'Spent today $0.00'], /Hive on/],
-    [
-      'off-194930',
-      ['Hive Off', 'Paused 3', 'Your turn 0', 'Spent today $0.00'],
-      // Its parts a dot apart, drawn by CSS.
-      /^Hive offeach workspace keeps its stepnothing is read, classified or started$/,
-    ],
+  const at: [string, string][] = [
+    ['hv13b-151520', 'Nothing in flight'],
+    ['hv13b-151724', '1 in flight, 1 issue waiting'],
+    ['hv13b-151737', 'Nothing in flight, 1 issue waiting'],
+    ['hv12-130240', 'Paused for usage, 3 in flight, 2 wait for you'],
+    ['hv4-084830', 'Nothing in flight, 1 stopped'],
+    ['off-194930', 'Hive is off, 3 workspaces keep their step'],
   ];
-  for (const [name, shown, line] of at) {
+  for (const [name, words] of at) {
     await open(page, name);
-    await expect.poll(() => figures(page), { message: name }).toEqual(shown);
-    await expect(page.locator('.live-head .page-line')).toHaveText(line);
+    await expect(line(page), name).toHaveText(words);
   }
-  // A 1440 window: the first two (proof 16b); a narrow one: none.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect.poll(() => figures(page)).toEqual(['Hive Off', 'Paused 3']);
-  await page.setViewportSize({ width: 800, height: 900 });
-  await expect.poll(() => figures(page)).toEqual([]);
+  // How it is set, in its own details: where it lands, its budget, the label it watches.
+  await open(page, 'hv13b-151520');
+  const set = details(page).getByRole('region', { name: 'Set to' });
+  await expect(set).toContainText('main, by the merge queue');
+  await expect(set).toContainText('symbiote, every 30 s');
+  // The line is whole in every window: under the title, cut by nothing.
+  for (const width of [1440, 800]) {
+    await open(page, 'off-194930', width, 900);
+    await expect(line(page)).toHaveText('Hive is off, 3 workspaces keep their step');
+    expect(await line(page).evaluate((l) => l.scrollWidth - l.clientWidth)).toBeLessThanOrEqual(0);
+  }
 });
 
-test('forming dashed, landed green until its 30 s, a star of main’s (1181)', async ({ page }) => {
+test('forming in quiet words, landed until its 30 s, main’s count (1181)', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await open(page, 'hv13b-151724');
-  await expect(group(page, '#14')).toHaveAttribute('data-look', 'forming');
-  expect(
-    await group(page, '#14').evaluate((g) => getComputedStyle(g, '::before').borderTopStyle),
-  ).toBe('dashed');
+  const forming = group(page, '#14');
+  await expect(forming).toHaveAttribute('data-look', 'forming');
+  await expect(forming.locator('.live-now')).toHaveText('Waits for #13: 1 at once');
+  const inkOf = (key: string) =>
+    group(page, key)
+      .locator('.live-group-title')
+      .evaluate((t) => getComputedStyle(t).color);
   await expect(group(page, I13)).not.toHaveAttribute('data-look');
+  expect(await inkOf('#14')).not.toBe(await inkOf(I13));
 
-  // 15:17:37: #13 landed at 15:17:36; its line counts down to its leaving, main counts its star.
+  // 15:17:37: #13 landed at 15:17:36; its line counts down to its leaving, main counts it.
   await open(page, 'hv13b-151737');
   await expect(group(page, I13)).toHaveAttribute('data-look', 'landed');
+  await expect(group(page, I13).locator('.live-now-words')).toHaveText('Landed in main');
   // Counting down from 30 s; the moment's clock runs while the page opens (to 14 s under load).
   await expect(group(page, I13).locator('.live-now-age')).toHaveText(
     /^leaves in ([1-9]|[12]\d|30) s$/,
   );
   await expect(
-    canvas(page).locator('.live-participant[data-participant="main"] .live-stars i'),
-  ).toHaveCount(1);
+    canvas(page).locator('.live-participant[data-participant="main"] .live-participant-line'),
+  ).toHaveText('1 landed today');
   // At its 30 s it leaves with nothing sent: the page's clock moves for it.
   await page.clock.runFor(31_000);
   await expect(group(page, I13)).toHaveCount(0);
   await expect(canvas(page).locator('.live-group')).toHaveCount(1);
 });
 
-test('stopped red with who stopped it; your turn violet (1181)', async ({ page }) => {
+test('what waits for you stands under the spine, a stop with its reason; all else over it (1181, V119)', async ({
+  page,
+}) => {
   symbiote = await serveWorkspaces();
+  const disc = canvas(page).locator('.live-participant[data-participant="hive"] .live-disc');
   await open(page, 'hv4-084830');
   const hv4 = group(page, 'feature/hive-pull-requests');
   await expect(hv4).toHaveAttribute('data-look', 'stopped');
-  await expect(hv4.locator('.live-now')).toContainText(
-    'Reviewer' + 'the reviewer proved defects in 3 rounds',
-  );
+  await expect(hv4.locator('.live-now')).toHaveText('The reviewer proved defects in 3 rounds');
+  expect(await topOf(hv4)).toBeGreaterThan(await topOf(disc));
   await open(page, 'hv12-130240');
-  await expect(group(page, 'fix/1-parse-1h-30m-throws-a')).toHaveAttribute('data-look', 'you');
-  await expect(group(page, 'feature/2-support-days-d-in-parse')).toHaveAttribute(
-    'data-look',
-    'you',
-  );
+  for (const key of ['fix/1-parse-1h-30m-throws-a', 'feature/2-support-days-d-in-parse']) {
+    await expect(group(page, key)).toHaveAttribute('data-look', 'you');
+    await expect(group(page, key).locator('.live-now-words')).toHaveText(
+      /^Merge pull request #\d+$/,
+    );
+    expect(await topOf(group(page, key)), key).toBeGreaterThan(await topOf(disc));
+  }
+  expect(await topOf(group(page, 'fix/8-dur-exits-0-when-an'))).toBeLessThan(await topOf(disc));
 });
 
-test('Hive off keeps the page: paused at each step, the spine grey, the strip, Turn on Hive asks (1182)', async ({
+test('Hive off keeps the page: paused at each step, the spine quiet, Turn On Hive asks (1182)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   await open(page, 'off-194930');
-  await expect(page.locator('.live-off')).toHaveText(
-    'Hive is off.Each group keeps its step; Turn on Hive goes on from it.',
-  );
+  await expect(line(page)).toHaveText('Hive is off, 3 workspaces keep their step');
   // Listed in normal mode while Hive's workspaces are open.
   await expect(nav(page).getByRole('link', { name: 'Live' })).toHaveAttribute(
     'aria-current',
     'page',
   );
   await expect(canvas(page).locator('.live-group[data-look="off"]')).toHaveCount(3);
-  await expect(canvas(page).locator('g.live-wire[data-kind="tether"]')).toHaveCount(0);
+  // No quiet line to Hive: it says nothing to a group now.
+  await expect(canvas(page).locator('g.live-wire[data-quiet]')).toHaveCount(0);
   await expect(
     node(page, 's:feature/redesign-of-the-app:check').locator('.live-station'),
   ).toHaveAttribute('data-state', 'off');
   await expect(
     node(page, 's:spike/hv6-graph-measurement:write').locator('.live-station'),
   ).toHaveAttribute('data-state', 'off');
-  await expect(group(page, 'feature/redesign-of-the-app').locator('.live-now')).toContainText(
-    'its check is stopped; on again, the check runs again',
+  await expect(group(page, 'feature/redesign-of-the-app').locator('.live-now')).toHaveText(
+    'Its check is stopped',
   );
   const spine = (name: string) =>
     canvas(page).locator(`.live-participant[data-participant="${name}"]`);
   await expect(spine('hive')).toHaveAttribute('data-quiet', '');
+  await expect(spine('hive').locator('.live-participant-line')).toHaveText('Off');
   await expect(spine('alpha').locator('.live-participant-name')).toHaveText('Nucleus');
-  // Hive's card, beside the canvas at 2560: what it paused, each row picking its group.
-  const card = page.getByRole('complementary', { name: 'Details' });
-  await expect(card.locator('.live-details-title')).toHaveText('Hive is off');
-  await expect(card.getByRole('region', { name: 'Paused by Hive off' })).toContainText(
-    'redesign of the app',
-  );
-  // Turn on Hive asks Settings' question; Cancel leaves it off.
-  await page.getByRole('button', { name: 'Turn on Hive' }).click();
-  const question = page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
+  // Hive's details, beside the canvas at 2560: what it paused, each row picking its group, whose
+  // details have the rest of its words.
+  const card = details(page);
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText('Hive');
+  await expect(card.locator('.live-picked-state')).toHaveText('Off');
+  await expect(card.locator('.live-picked-about')).toContainText('Each workspace keeps its step');
+  await card
+    .getByRole('region', { name: 'Paused' })
+    .getByRole('button', { name: /redesign of the app/ })
+    .click();
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText('redesign of the app');
+  await expect(card).toContainText('on again, the check runs again');
+  // Turn On Hive asks Settings' question; Cancel leaves it off.
+  await page.getByRole('button', { name: 'Turn On Hive' }).click();
+  const question = page.getByRole('alertdialog');
   await expect(question).toBeVisible();
   await question.getByRole('button', { name: 'Cancel' }).click();
   await expect(question).toBeHidden();
+  await expect(line(page)).toContainText('Hive is off');
 });
 
 test('the keys: j and k the groups, the arrows along a group then the spine, y, Esc, f, + and −, ? (1179)', async ({
@@ -217,7 +218,7 @@ test('the keys: j and k the groups, the arrows along a group then the spine, y, 
   symbiote = await serveWorkspaces();
   await open(page, 'hv13b-151724');
   const picked = (id: string) => node(page, id);
-  const title = page.getByRole('complementary', { name: 'Details' }).locator('.live-details-title');
+  const title = details(page).getByRole('heading', { level: 2 });
   await page.keyboard.press('j');
   await expect(picked(`g:${I13}`)).toHaveClass(/live-picked/);
   await page.keyboard.press('j');
@@ -235,7 +236,8 @@ test('the keys: j and k the groups, the arrows along a group then the spine, y, 
   await page.keyboard.press('ArrowLeft');
   await expect(picked(`s:${I13}:land`)).toHaveClass(/live-picked/);
   await page.keyboard.press('Escape');
-  await expect(title).toHaveText('1 in flight');
+  await expect(title).toHaveText('Hive');
+  await expect(details(page).getByRole('region', { name: 'In progress' })).toBeVisible();
 
   // f: the first view again after a pan; + and − zoom, their keys in their tips.
   const viewport = () => canvas(page).locator('.react-flow__viewport').getAttribute('style');
@@ -258,14 +260,16 @@ test('the keys: j and k the groups, the arrows along a group then the spine, y, 
     'aria-keyshortcuts',
     '+',
   );
-  await expect(page.getByRole('button', { name: 'Fit both rows and the spine' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Show all of it' })).toHaveAttribute(
     'aria-keyshortcuts',
     'f',
   );
-  // ?: every key, in the foot's Help; Esc closes it and picks nothing.
+  // ?: every key and what each sign says, behind the "?" by the title; Esc closes it and picks
+  // nothing.
   await page.keyboard.press('?');
   const help = page.locator('.help-tip.pinned');
-  await expect(help).toContainText('the next or previous group');
+  await expect(help).toContainText('the next or previous workspace');
+  await expect(help.locator('.live-signs')).toContainText('Waits for you');
   await page.keyboard.press('Escape');
   await expect(help).toHaveCount(0);
 
@@ -279,7 +283,7 @@ test('the keys: j and k the groups, the arrows along a group then the spine, y, 
   await expect(picked('g:fix/1-parse-1h-30m-throws-a')).toHaveClass(/live-picked/);
 });
 
-test('the jumps’ keys: ↵, r, o and ⇧O open what the card’s buttons open, each showing its key (1179)', async ({
+test('the jumps’ keys: ↵, r, o and ⇧O open what the details’ buttons open, each key in its tooltip (1179)', async ({
   page,
   context,
 }) => {
@@ -289,12 +293,14 @@ test('the jumps’ keys: ↵, r, o and ⇧O open what the card’s buttons open,
   );
   await open(page, 'hv13b-151724');
   await page.keyboard.press('j');
-  const card = page.getByRole('complementary', { name: 'Details' });
-  const hint = (kind: string) => card.locator(`.live-jump[data-jump="${kind}"] kbd`);
-  await expect(hint('terminal')).toHaveText('↵');
-  await expect(hint('run')).toHaveText('r');
-  await expect(hint('issue')).toHaveText('o');
-  await expect(hint('forge')).toHaveText('⇧O');
+  const jump = (kind: string) => details(page).locator(`.live-jumps a[data-jump="${kind}"]`);
+  for (const [kind, key] of [
+    ['terminal', '↵'],
+    ['run', 'r'],
+    ['issue', 'o'],
+    ['forge', '⇧O'],
+  ] as const)
+    await expect(jump(kind)).toHaveAttribute('data-tip-keys', key);
 
   // ↵ on a button is the button's: the zoom, not the terminal.
   await page.getByRole('button', { name: 'Zoom in' }).focus();
@@ -322,7 +328,7 @@ test('the jumps’ keys: ↵, r, o and ⇧O open what the card’s buttons open,
   await expect(page).toHaveURL(/\/issues\?number=13$/);
 });
 
-test('a narrow window: slot 1 whole, the foot’s keys and legend shed, the drawer lists Live, the card inside the canvas (1183)', async ({
+test('a narrow window: the first card whole, the toolbar whole, the sidebar over the page lists Live, the details over the canvas (1183)', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -330,25 +336,152 @@ test('a narrow window: slot 1 whole, the foot’s keys and legend shed, the draw
   const stage = (await canvas(page).boundingBox())!;
   const first = (await group(page, I13).boundingBox())!;
   expect(first.x).toBeGreaterThanOrEqual(stage.x);
-  // The foot fits: the `?` alone of the keys, the legend's icons without their words.
-  const foot = page.locator('.live-foot');
-  expect(await foot.evaluate((f) => f.scrollWidth - f.clientWidth)).toBeLessThanOrEqual(1);
-  await expect(foot.locator('.live-hint:visible')).toHaveCount(1);
-  await expect(foot.locator('.live-legend .status-word:visible')).toHaveCount(0);
-  await expect(page.locator('.live-figures')).toBeHidden();
-  // The drawer's sidenav lists it.
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
+  expect(first.x + first.width).toBeLessThanOrEqual(stage.x + stage.width);
+  // The toolbar has every control still, inside the window.
+  const head = page.locator('.live-head');
+  expect(await head.evaluate((f) => f.scrollWidth - f.clientWidth)).toBeLessThanOrEqual(1);
+  for (const name of ['Zoom in', 'Zoom out', 'Show all of it', 'New Goal', 'Show the inspector'])
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  // The sidebar, over the page, lists it.
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
   await expect(nav(page).getByRole('link', { name: 'Live' })).toBeVisible();
   await page.locator('.shell-scrim').click({ position: { x: 700, y: 450 } });
   await expect(page.locator('.shell.drawer-open')).toHaveCount(0);
-  // A pick floats its card over the canvas, inside it.
+  // A pick opens its details over the canvas, inside it, and Close puts them away.
   await page.keyboard.press('j');
-  const card = page.getByRole('complementary', { name: 'Details' });
-  await expect(card).toHaveAttribute('data-floating', '');
+  const card = details(page);
+  await expect(card).toHaveClass(/live-over/);
   const shown = (await card.boundingBox())!;
-  const area = (await page.locator('.live-card').boundingBox())!;
-  expect(shown.x).toBeGreaterThanOrEqual(area.x);
-  expect(shown.x + shown.width).toBeLessThanOrEqual(area.x + area.width + 0.5);
+  expect(shown.x).toBeGreaterThanOrEqual(stage.x);
+  expect(shown.x + shown.width).toBeLessThanOrEqual(stage.x + stage.width + 0.5);
+  expect(shown.y + shown.height).toBeLessThanOrEqual(stage.y + stage.height + 0.5);
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test('the details: beside the canvas from 2,000 px, over it for a pick in a narrower window; ] keeps the person’s choice (V119)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const card = details(page);
+  const lays = async () => Number(await page.locator('.live-stage').getAttribute('data-layouts'));
+  // Wide: beside it, Hive's when nothing is picked.
+  await open(page, 'hv13b-151724', 2560, 1360);
+  await expect(card).toHaveClass(/inspector/);
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText('Hive');
+  await page.keyboard.press(']');
+  await expect(card).toHaveCount(0);
+  // Put away, a pick still tells: over the canvas, which stays as it is.
+  const stage = await canvas(page).boundingBox();
+  const laid = await lays();
+  expect(laid).toBeGreaterThan(0);
+  await page.keyboard.press('j');
+  await expect(card).toHaveClass(/live-over/);
+  expect(await canvas(page).boundingBox()).toEqual(stage);
+  expect(await lays()).toBe(laid);
+  await page.reload();
+  await expect(card).toHaveClass(/live-over/);
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+
+  // Not chosen: away in a window under 2,000 px, beside the canvas once it is that wide.
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await open(page, 'hv13b-151724', 1440, 900);
+  await expect(card).toHaveCount(0);
+  await page.setViewportSize({ width: 2560, height: 1360 });
+  await expect(card).toHaveClass(/inspector/);
+});
+
+test('it fills the window: the canvas from the toolbar to the foot, the details beside it with no gap (V119)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const box = async (at: string) => (await page.locator(at).boundingBox())!;
+  for (const [width, height] of [
+    [2560, 1360],
+    [1440, 900],
+    [1100, 800],
+  ] as const) {
+    await open(page, 'hv13b-151724', width, height);
+    const [side, head, pane, stage] = [
+      await box('.sidenav:not([hidden])'),
+      await box('.live-head'),
+      await box('.live .pane'),
+      await box('.live-stage'),
+    ];
+    const details = width >= 2000 ? await box('.live .inspector') : null;
+    // No gap, no margin: each begins where the last ends.
+    expect(head.y).toBe(0);
+    // One line; two on a page too narrow for one (`ui/page.css`).
+    if (width > 1100) expect(head.height).toBe(52);
+    expect(Math.abs(head.x - (side.x + side.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(head.x + head.width - width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(pane.x - head.x)).toBeLessThanOrEqual(1);
+    expect(pane.y).toBe(head.height);
+    expect(pane.y + pane.height).toBe(height);
+    expect(stage).toEqual(pane);
+    const right = pane.x + pane.width;
+    if (details) {
+      expect(Math.abs(details.x - right)).toBeLessThanOrEqual(1);
+      expect(Math.abs(details.x + details.width - width)).toBeLessThanOrEqual(1);
+      expect(details.y + details.height).toBe(height);
+    } else expect(Math.abs(right - width)).toBeLessThanOrEqual(1);
+  }
+});
+
+// A pane keeps its scrollbar's room as part of its right inset (`--scrollbar`, `ui/page.css`): over the
+// canvas the details stood 6 px from the right and 16 from the left, and 16 once they scrolled.
+test('the details’ words stand as far from the right as from the left, beside the canvas and over it, long or short (V119)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const measure = () =>
+    details(page).evaluate(async (card) => {
+      // Once it stands: over the canvas it grows as it opens.
+      await Promise.all(card.getAnimations().map((each) => each.finished));
+      const body = card.querySelector('.inspector-section')!.parentElement!;
+      const { left, right } = card.getBoundingClientRect();
+      const { borderLeftWidth, borderRightWidth } = getComputedStyle(card);
+      const [from, to] = [left + parseFloat(borderLeftWidth), right - parseFloat(borderRightWidth)];
+      // What a scroll cuts: past its body's own width, its scrollbar's room is not in it.
+      const start = body.getBoundingClientRect().left;
+      const end = start + body.clientWidth;
+      return {
+        scrolls: body.scrollHeight > body.clientHeight,
+        insets: [...body.querySelectorAll('.inspector-section')].map((section) => {
+          const box = section.getBoundingClientRect();
+          const { paddingLeft, paddingRight } = getComputedStyle(section);
+          return [
+            Math.round(box.left + parseFloat(paddingLeft) - from),
+            Math.round(to - (box.right - parseFloat(paddingRight))),
+          ];
+        }),
+        cut: [...body.querySelectorAll('.live-step, .live-row, button, a')]
+          .filter((each) => {
+            const box = each.getBoundingClientRect();
+            return box.left < start - 0.5 || box.right > end + 0.5;
+          })
+          .map((each) => each.textContent || each.getAttribute('aria-label')),
+      };
+    });
+  for (const width of [2560, 1440]) {
+    await open(page, 'hv13b-151724', width, 600);
+    // A group's are longer than this window, a participant's a few lines.
+    for (const [picked, scrolls] of [
+      [group(page, I13).locator('.live-group-title'), true],
+      [canvas(page).locator('.live-participant[data-participant="alpha"]'), false],
+    ] as const) {
+      await picked.click();
+      await expect(details(page).locator('.inspector-section').nth(1)).toBeVisible();
+      const seen = await measure();
+      expect(seen.scrolls, `${width}: it scrolls`).toBe(scrolls);
+      expect.soft(seen.insets, `${width}: its insets`).toEqual(seen.insets.map(() => [16, 16]));
+      expect.soft(seen.cut, `${width}: cut at its edge`).toEqual([]);
+    }
+  }
 });
 
 test('light: each state drawn in the light theme’s tokens', async ({ page }) => {
@@ -363,11 +496,9 @@ test('light: each state drawn in the light theme’s tokens', async ({ page }) =
     await open(page, name, 1440, 900);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(group(page, key)).toHaveAttribute('data-look', look);
+    // A card is white on the canvas's grey.
+    await expect(group(page, key)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   }
-  // The strip on the card's ground, white in light.
-  expect(
-    await page.locator('.live-off').evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe('rgb(255, 255, 255)');
 });
 
 // Found by V112e's real run: on a live stream a pulse started again up to six times, each part's

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { finishReview } from './review-page.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // AR2 (decision 742): a merge whose check failed is sent to the branch's agent on the person's
@@ -22,12 +23,12 @@ test.afterEach(() => {
 
 const POLL = { timeout: 15_000 };
 
-test("a failed merge check: Send to the agent types it into the branch's agent, as Symbiote's", async ({
+test("a failed merge check: Send to the Agent types it into the branch's agent, as Symbiote's", async ({
   page,
 }) => {
   symbiote = await serveWorkspaces({ terminal: false });
   await page.goto(`${symbiote.url}start`);
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -55,17 +56,16 @@ test("a failed merge check: Send to the agent types it into the branch's agent, 
   await page.goto(`${symbiote.url}${at}`);
   const panel = page.getByRole('region', { name: `Workspace ${branch}` });
   await panel.getByRole('button', { name: 'Review', exact: true }).click();
-  // The review is under the files on the Files page (V90): nothing to open.
-  await expect(page.locator('.files-side .review-tab')).toBeVisible();
-  await page.getByLabel('Approve').check();
-  await page.getByRole('button', { name: 'Finish review' }).click();
+  await finishReview(page, 'Approve');
   await expect(page.locator('.finished')).toContainText('Approved', POLL);
   await page.goto(`${symbiote.url}${at}`);
-  await panel.getByRole('button', { name: 'Merge into', exact: true }).click();
+  await panel.getByRole('button', { name: 'Merge into main', exact: true }).click();
 
   await page.goto(`${symbiote.url}?merge=${encodeURIComponent(branch)}`);
   const entry = page.getByRole('region', { name: `Merge of ${branch}` });
-  await expect(entry.locator('.merge-row-state')).toContainText('test -f never-there.txt', POLL);
+  // Its state in the toolbar's capsule; the command that failed among its steps (V119).
+  await expect(entry.locator('.merge-capsule .capsule-says > b')).toHaveText('Check failed', POLL);
+  await expect(entry.getByRole('main').or(entry)).toContainText('test -f never-there.txt');
   // Failed, the workspace is its own card again beside its merge's row in Merging: its agent fixes
   // it (fix/failed-merge-hides-workspace; V93 showed it in Merging alone, failed too).
   await expect(page.locator(`.workspace-row[data-branch="${branch}"]`)).toBeVisible(POLL);
@@ -81,19 +81,19 @@ test("a failed merge check: Send to the agent types it into the branch's agent, 
   const shots = process.env.AR2_SHOTS;
   if (shots) {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await entry.getByRole('button', { name: 'Send to the agent' }).waitFor();
+    await entry.getByRole('button', { name: 'Send to the Agent' }).waitFor();
     await page.screenshot({ path: join(shots, 'merge-send-dark.png') });
     await page.evaluate(() => localStorage.setItem('symbiote.viewer.theme', 'light'));
     await page.reload();
-    await entry.getByRole('button', { name: 'Send to the agent' }).waitFor();
+    await entry.getByRole('button', { name: 'Send to the Agent' }).waitFor();
     await page.screenshot({ path: join(shots, 'merge-send-light.png') });
     await page.evaluate(() => localStorage.setItem('symbiote.viewer.theme', 'dark'));
     await page.reload();
   }
   const before = symbiote.calls().length;
-  await entry.getByRole('button', { name: 'Send to the agent' }).click();
-  await expect(page.getByRole('contentinfo', { name: 'Status bar' })).toContainText(
-    `Sent the failed check to ${branch}'s agent`,
+  await entry.getByRole('button', { name: 'Send to the Agent' }).click();
+  await expect(page.locator('.notices .notice-text')).toContainText(
+    `Sent the failed check to ${branch}’s agent`,
     POLL,
   );
   // Sent, its workspace's page opens: the agent answers there.

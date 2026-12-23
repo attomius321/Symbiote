@@ -1,8 +1,8 @@
-// V93 (decisions 876, 877): normal mode's sidenav rows as the proofs' `.ws` — the state's icon and
-// the title, then the state's word, its facts and its time — and Done today apart from Earlier.
+// V93 (decisions 876, 877), V119: a sidenav row's words — its sign by whose turn it is, its state in
+// few words beside its branch, its time — and Done today apart from Earlier.
 import type { MergeEntry, WorkspaceSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { doneGroups, mergeRowWords, rowWords } from '../src/workspaces/row-words.js';
+import { doneGroups, mergeRowWords, rowState, rowWords } from '../src/workspaces/row-words.js';
 import type { WorkspaceRow } from '../src/workspaces/workspace-groups.js';
 import { workspaceNext } from '../src/workspaces/workspace-next.js';
 
@@ -33,16 +33,16 @@ const row = (workspace: WorkspaceSummary): WorkspaceRow => ({
 });
 
 describe('rowWords', () => {
-  it('a plan ready: the bell, violet, "Plan ready" and how long it has waited', () => {
+  it('a plan ready: your turn, "Plan ready" and how long it has waited', () => {
     const words = rowWords(
       row(summary({ agent: { state: 'plan-ready', kind: 'claude' }, activity: { since: ago(4) } })),
       NOW,
     );
-    expect(words).toMatchObject({ icon: 'bell', tone: 'you', word: 'Plan ready', time: '4m' });
+    expect(words).toMatchObject({ tone: 'you', word: 'Plan ready', time: '4m' });
     expect(words.detail).toEqual([]);
   });
 
-  it('a question: the speech bubble, "Asked a question"', () => {
+  it('a question: "Asks a question", the question in its tip', () => {
     const words = rowWords(
       row(
         summary({
@@ -60,15 +60,14 @@ describe('rowWords', () => {
       NOW,
     );
     expect(words).toMatchObject({
-      icon: 'question',
       tone: 'you',
-      word: 'Asked a question',
+      word: 'Asks a question',
       time: '1m',
     });
     expect(words.tip).toContain('Tax shipping for EU orders only?');
   });
 
-  it('a permission: the bell, "Asks permission", the command in its tip', () => {
+  it('a permission: "Asks permission", the command in its tip', () => {
     const words = rowWords(
       row(
         summary({
@@ -81,7 +80,7 @@ describe('rowWords', () => {
       ),
       NOW,
     );
-    expect(words).toMatchObject({ icon: 'bell', word: 'Asks permission', time: '2m' });
+    expect(words).toMatchObject({ word: 'Asks permission', time: '2m' });
     expect(words.tip).toContain('Permission to run npm install pg');
   });
 
@@ -90,10 +89,10 @@ describe('rowWords', () => {
       row(summary({ agent: { state: 'needs-you', kind: 'claude', interrupted: true } })),
       NOW,
     );
-    expect(words).toMatchObject({ icon: 'bell', tone: 'you', word: 'Interrupted' });
+    expect(words).toMatchObject({ tone: 'you', word: 'Interrupted' });
   });
 
-  it('commits to review: the eye, the commits as the word', () => {
+  it('commits to review: your turn, the commits as the word', () => {
     const words = rowWords(
       row(
         summary({
@@ -104,9 +103,8 @@ describe('rowWords', () => {
       ),
       NOW,
     );
-    // No time on a row of commits (the proof's "3 commits · 1 error · 2 warnings").
-    expect(words).toMatchObject({ icon: 'eye', tone: 'you', word: '3 commits' });
-    expect(words.time).toBeUndefined();
+    // Its clock stands on its title's line (V119): how long it has waited, as on the Overview.
+    expect(words).toMatchObject({ tone: 'you', word: '3 commits', time: '6m' });
   });
 
   it('findings join a review row when known', () => {
@@ -119,7 +117,7 @@ describe('rowWords', () => {
     expect(words.findings).toEqual({ errors: 1, warnings: 2 });
   });
 
-  it('an answered spike: "Answered", its kind', () => {
+  it('an answered spike: "Answered" alone, its kind in its tip', () => {
     const words = rowWords(
       row(
         summary({
@@ -131,8 +129,9 @@ describe('rowWords', () => {
       ),
       NOW,
     );
-    expect(words).toMatchObject({ icon: 'eye', word: 'Answered', time: '2m' });
-    expect(words.detail).toEqual(['spike']);
+    expect(words).toMatchObject({ word: 'Answered', time: '2m' });
+    expect(words.detail).toEqual([]);
+    expect(words.tip).toContain('spike, spike/catalog-search');
   });
 
   it('a review asked again, approved, changes requested', () => {
@@ -156,7 +155,7 @@ describe('rowWords', () => {
     expect(again.detail).toEqual(['2 commits since']);
   });
 
-  it('working: the spinner, the tool as the word, its subject short, the turn as a clock', () => {
+  it('working: at work, the tool as the word, its subject short, the turn as a clock', () => {
     const editing = rowWords(
       row(
         summary({
@@ -168,9 +167,8 @@ describe('rowWords', () => {
       ),
       NOW,
     );
-    // Its subject joins the verb, no dot between: "Editing list.ts · 7:40".
+    // Its subject joins the verb, no dot between: "Editing list.ts, 7:40".
     expect(editing).toMatchObject({
-      icon: 'spin',
       tone: 'run',
       word: 'Editing',
       object: 'list.ts',
@@ -198,12 +196,12 @@ describe('rowWords', () => {
   it('stopped, failed, not started, no agent, branch gone', () => {
     expect(
       rowWords(row(summary({ agent: { state: 'stopped', kind: 'claude' } })), NOW),
-    ).toMatchObject({ icon: 'idle', tone: 'idle', word: 'Stopped' });
+    ).toMatchObject({ tone: 'idle', word: 'Stopped' });
     const failed = rowWords(
       row(summary({ agent: { state: 'failed', kind: 'claude', error: 'exit 1\nmore' } })),
       NOW,
     );
-    expect(failed).toMatchObject({ icon: 'alert', tone: 'fail', word: 'Failed' });
+    expect(failed).toMatchObject({ tone: 'fail', word: 'Failed' });
     expect(failed.detail).toEqual(['exit 1']);
     expect(
       rowWords(
@@ -236,9 +234,8 @@ describe('rowWords', () => {
     expect(gone).toMatchObject({ word: 'Worktree gone', tone: 'gone' });
   });
 
-  it('merged: the check, green, done', () => {
+  it('merged: done', () => {
     expect(rowWords(row(summary({ merged: true, ahead: 2 })), NOW)).toMatchObject({
-      icon: 'check',
       tone: 'ok',
       word: 'Merged',
     });
@@ -258,10 +255,42 @@ describe('rowWords', () => {
     expect(words.tip.split('\n')).toEqual([
       'Save a cart for later',
       'Ready for review',
-      'feature · feature/saved-carts',
-      'Claude Code · Opus 5.5 · xhigh effort',
-      '3 commits · 2 files not committed yet',
+      'feature, feature/saved-carts',
+      'Claude Code, Opus 5.5, xhigh effort',
+      '3 commits, 2 files not committed yet',
     ]);
+  });
+});
+
+describe('rowState', () => {
+  const said = (over: Partial<WorkspaceSummary>, found = {}) =>
+    rowState(rowWords(row(summary(over)), NOW, found));
+
+  it('is the state in the few words beside the branch', () => {
+    const done = { state: 'done', kind: 'claude' } as const;
+    expect(said({ agent: { state: 'plan-ready', kind: 'claude' } })).toBe('Plan ready');
+    expect(said({ ahead: 3, agent: done })).toBe('3 commits');
+    expect(said({ agent: done })).toBe('Finished, no commits');
+    expect(said({ merged: true, ahead: 2 })).toBe('Merged into main');
+    expect(said({ agent: { state: 'failed', kind: 'claude', error: 'exit 1' } })).toBe(
+      'Failed, exit 1',
+    );
+    expect(
+      said({ activity: { doing: { tool: 'Edit', subject: 'src/orders/list.ts' } as never } }),
+    ).toBe('Editing list.ts');
+    expect(
+      said(
+        { ahead: 2, agent: done },
+        { merge: { into: 'main', conflicts: ['a.ts', 'b.ts'] } as never },
+      ),
+    ).toBe('2 conflicts with main');
+  });
+
+  it("a review says its change's findings instead, once they are known", () => {
+    const review = { ahead: 3, agent: { state: 'done', kind: 'claude' } } as const;
+    expect(said(review, { findings: { errors: 1, warnings: 4 } })).toBe('1 error, 4 warnings');
+    expect(said(review, { findings: { errors: 0, warnings: 1 } })).toBe('1 warning');
+    expect(said(review, { findings: { errors: 0, warnings: 0 } })).toBe('3 commits');
   });
 });
 
@@ -278,7 +307,7 @@ const entry = (over: Partial<MergeEntry> = {}): MergeEntry => ({
 });
 
 describe('mergeRowWords', () => {
-  it('checking: the merge icon, amber, the command, the check as a clock', () => {
+  it('checking: the check as a clock, its command in the tip', () => {
     const words = mergeRowWords(
       entry({
         state: 'checking',
@@ -291,9 +320,9 @@ describe('mergeRowWords', () => {
       'Fix order total rounding',
       NOW,
     );
-    expect(words).toMatchObject({ icon: 'merge', tone: 'run', word: 'Checking', time: '0:12' });
-    expect(words.detail).toEqual(['npm test']);
-    expect(words.object).toBeUndefined();
+    expect(words).toMatchObject({ tone: 'run', word: 'Checking', time: '0:12' });
+    expect(words.detail).toEqual([]);
+    expect(words.tip).toContain('Checking: npm test');
     expect(words.title).toBe('Fix order total rounding');
   });
 
@@ -323,11 +352,10 @@ describe('mergeRowWords', () => {
         'T',
         NOW,
       ),
-    ).toMatchObject({ word: 'Check failed', tone: 'fail', icon: 'alert' });
+    ).toMatchObject({ word: 'Check failed', tone: 'fail' });
     expect(mergeRowWords(entry({ state: 'landed', landed: ago(3) }), 'T', NOW)).toMatchObject({
       word: 'Landed',
       tone: 'ok',
-      icon: 'check',
     });
     expect(mergeRowWords(entry({ state: 'needs-you' }), 'T', NOW)).toMatchObject({
       word: 'Needs you',

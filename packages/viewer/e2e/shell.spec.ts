@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   graphPage,
   serveFixture,
@@ -10,8 +10,8 @@ import {
 } from './symbiote.js';
 import { noStream } from './overview-data.js';
 
-// The shell (V29a): no Workspaces page; a sidenav with the pages and, under them, the workspaces;
-// the main area shows what is picked; a status bar along the bottom.
+// The window (V29a, V119): a sidebar with the pages and, under them, the workspaces; the main area
+// shows what is picked, and a notification says what was done.
 let running: { stop(): void }[] = [];
 const errors: string[] = [];
 const serve = async (): Promise<RunningWorkspaces> => {
@@ -34,7 +34,7 @@ test.afterEach(() => {
 const POLL = { timeout: 12_000 };
 const sidenav = (page: Page) => page.getByRole('complementary', { name: 'Pages and workspaces' });
 const pages = (page: Page) => sidenav(page).getByRole('navigation', { name: 'Pages' });
-/** Settings: the sidenav's last row, under the workspaces. */
+/** Settings: at the sidebar's foot, under the workspaces. */
 const settingsLink = (page: Page) =>
   sidenav(page).locator(':scope > :last-child').getByRole('link', { name: 'Settings' });
 const card = (page: Page, branch: string) =>
@@ -42,10 +42,10 @@ const card = (page: Page, branch: string) =>
 const group = (page: Page, name: string) => sidenav(page).getByRole('region', { name });
 const workspace = (page: Page, branch: string) =>
   page.getByRole('region', { name: `Workspace ${branch}` });
-const statusBar = (page: Page) => page.getByRole('contentinfo', { name: 'Status bar' });
-const startPage = (page: Page) => page.getByRole('region', { name: 'Start a workspace' });
+const notice = (page: Page) => page.locator('.notices');
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Workspace' });
 const start = async (page: Page, what: string) => {
-  await sidenav(page).getByRole('link', { name: 'Start a workspace' }).click();
+  await sidenav(page).getByRole('link', { name: 'New Workspace' }).click();
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill(what);
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill(what);
   await startPage(page).getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -57,7 +57,7 @@ const mark = (page: Page) =>
 const marked = (page: Page) =>
   page.evaluate(() => (window as { symbioteMark?: number }).symbioteMark === 1);
 
-test('symbiote view opens the Overview in the shell: the pages, then the workspaces, and a status bar', async ({
+test('symbiote view opens the Overview: the pages, then the workspaces; a start says so in a notification', async ({
   page,
 }) => {
   const symbiote = await serve();
@@ -85,8 +85,10 @@ test('symbiote view opens the Overview in the shell: the pages, then the workspa
     'page',
   );
   await expect(page.locator('.overview')).toBeVisible();
-  await expect(sidenav(page)).toContainText('No workspaces yet');
-  await expect(statusBar(page)).toBeVisible();
+  await expect(sidenav(page)).toContainText('No open workspaces');
+  // No status bar (V119): nothing to say, nothing shown.
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page.locator('.notice')).toHaveCount(0);
 
   // Started from the sidenav: the new workspace opens in the main area, its card in its group.
   await mark(page);
@@ -96,7 +98,7 @@ test('symbiote view opens the Overview in the shell: the pages, then the workspa
   await expect(workspace(page, branch)).toBeVisible();
   await expect(group(page, 'Working').locator(`[data-branch="${branch}"]`)).toBeVisible();
   await expect(card(page, branch)).toHaveClass(/picked/);
-  await expect(statusBar(page).getByRole('status')).toHaveText(
+  await expect(notice(page).getByRole('status')).toContainText(
     /^Started feature\/add-a-half-function: Claude Code is working in /,
   );
   await expect(pages(page).getByRole('link', { name: 'Overview' })).not.toHaveAttribute(
@@ -111,6 +113,9 @@ test('a card opens its workspace from Git and Settings, in place; Back returns',
 }) => {
   const symbiote = await serve();
   await page.goto(`${symbiote.url}settings`);
+  // Settings has its own sections in the sidebar's place (V119): its way back, then the start.
+  const back = page.locator('.page-head').getByRole('button', { name: 'Back' });
+  await back.click();
   await start(page, 'Add a half function');
   await start(page, 'Add clamp');
   const half = 'feature/add-a-half-function';
@@ -119,7 +124,9 @@ test('a card opens its workspace from Git and Settings, in place; Back returns',
   await settingsLink(page).click();
   await expect(page).toHaveURL(`${symbiote.url}settings`);
   await expect(page.getByRole('navigation', { name: 'Settings' })).toBeVisible();
+  await expect(sidenav(page)).toBeHidden();
   await mark(page);
+  await back.click();
   await card(page, half).getByRole('button', { name: 'Add a half function' }).click();
   await expect(page).toHaveURL(`${symbiote.url}?branch=feature%2Fadd-a-half-function`);
   await expect(workspace(page, half)).toBeVisible();
@@ -138,7 +145,7 @@ test('a card opens its workspace from Git and Settings, in place; Back returns',
   await expect(workspace(page, half)).toBeVisible();
 });
 
-test('keys: h and s go to the pages, w to the workspaces and the arrows between them, [ folds the sidenav', async ({
+test('keys: h and s go to the pages, w to the workspaces and the arrows between them, [ hides the sidebar', async ({
   page,
 }) => {
   const symbiote = await serve();
@@ -168,23 +175,22 @@ test('keys: h and s go to the pages, w to the workspaces and the arrows between 
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\?branch=feature%2F/);
 
-  // [ folds the sidenav to a rail of icons and dots, kept across a reload.
+  // [ hides the sidebar whole (V119), kept across a reload; the toolbar brings it back.
   await page.locator('body').click({ position: { x: 600, y: 1 } });
   await page.keyboard.press('g');
   await expect(page).toHaveURL(`${symbiote.url}git`);
   await page.keyboard.press('[');
-  await expect(sidenav(page)).toHaveClass(/rail/);
-  await expect(pages(page).getByRole('link', { name: 'Git' })).toBeVisible();
-  const before = (await sidenav(page).boundingBox())?.width ?? 0;
-  expect(before).toBeLessThanOrEqual(56);
+  await expect(sidenav(page)).toBeHidden();
+  expect((await page.locator('.shell-main').boundingBox())?.x).toBe(0);
   await page.reload();
-  await expect(sidenav(page)).toHaveClass(/rail/);
-  await sidenav(page).getByRole('button', { name: 'Open the sidenav' }).click();
-  await expect(sidenav(page)).not.toHaveClass(/rail/);
+  await expect(page.locator('.commit').first()).toBeVisible();
+  await expect(sidenav(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await expect(sidenav(page)).toBeVisible();
   expect((await sidenav(page).boundingBox())?.width ?? 0).toBeGreaterThan(200);
 });
 
-test('Settings at the sidenav’s bottom, under the workspaces: open, folded, and when the list scrolls', async ({
+test('Settings at the sidenav’s bottom, under the workspaces, when the list scrolls too', async ({
   page,
 }) => {
   const symbiote = await serve();
@@ -205,20 +211,50 @@ test('Settings at the sidenav’s bottom, under the workspaces: open, folded, an
     if (!side || !link || !shown) throw new Error('Not drawn');
     expect(side.y + side.height - (link.y + link.height)).toBeLessThanOrEqual(12);
     expect(link.y).toBeGreaterThanOrEqual(shown.y + shown.height);
-    return link;
   };
   await atTheBottom();
-  // A page's link as before: it opens Settings and says it is the page shown.
   await settingsLink(page).click();
   await expect(page).toHaveURL(`${symbiote.url}settings`);
-  await expect(settingsLink(page)).toHaveAttribute('aria-current', 'page');
+});
 
-  // Folded to the rail: its icon at the bottom, where the pages' icons are across.
-  await sidenav(page).getByRole('button', { name: 'Fold the sidenav' }).click();
-  await expect(sidenav(page)).toHaveClass(/rail/);
-  const link = await atTheBottom();
-  const history = await pages(page).getByRole('link', { name: 'Git' }).boundingBox();
-  expect([link.x, link.width]).toEqual([history?.x, history?.width]);
+// A row cut under the words over it read as one word on another (V119): the list starts below them,
+// and a hairline is its edge while it is scrolled.
+test('a scrolled list of the sidebar ends at a hairline, clear of the words over it', async ({
+  page,
+}) => {
+  const symbiote = await serve();
+  await page.setViewportSize({ width: 1440, height: 560 });
+  await page.goto(`${symbiote.url}git`);
+  for (const what of ['Add a half function', 'Add clamp', 'Add a sum', 'Add a max'])
+    await start(page, what);
+  // Set at each look: the list brings the picked row into view by itself too.
+  const edge = (list: Locator, top: number) =>
+    list.evaluate(async (list, top) => {
+      list.scrollTop = top;
+      await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
+      return getComputedStyle(list, '::before').backgroundColor;
+    }, top);
+  const none = 'rgba(0, 0, 0, 0)';
+
+  const workspaces = sidenav(page).locator('.sidenav-list');
+  await expect(workspaces.locator('.workspace-row')).toHaveCount(4, POLL);
+  const words = await sidenav(page)
+    .getByRole('heading', { name: 'Workspaces' })
+    .evaluate((heading) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      return range.getBoundingClientRect().bottom;
+    });
+  expect((await workspaces.boundingBox())!.y).toBeGreaterThanOrEqual(words);
+  await expect.poll(() => edge(workspaces, 0)).toBe(none);
+  await expect.poll(() => edge(workspaces, 17)).not.toBe(none);
+
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await page.goto(`${symbiote.url}settings`);
+  const sections = page.locator('.page-sidebar-list');
+  await expect(sections.getByRole('button', { name: 'Appearance' })).toBeAttached();
+  await expect.poll(() => edge(sections, 0)).toBe(none);
+  await expect.poll(() => edge(sections, 17)).not.toBe(none);
 });
 
 test('a card keeps the focus when its workspace moves to another group', async ({ page }) => {
@@ -286,30 +322,19 @@ test('a workspace whose agent is still starting is at work, never "No agent" (fi
   expect(seen.filter((s) => s.startsWith('Not running') || s.includes('No agent'))).toEqual([]);
 });
 
-/** A colour token as the page computes it (`rgb(…)`), to compare with a computed style. */
-const tokenColour = (page: Page, token: string) =>
-  page.evaluate((name) => {
-    const probe = document.createElement('i');
-    probe.style.color = `var(${name})`;
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, token);
-
-// V88: the sidenav's top is the S and the project's name alone, as the redesign's kits draw it; the
-// tip and the link's name keep Symbiote's, for the rail where only the S shows.
-test("the sidenav's top names the project alone, beside the S", async ({ page }) => {
+// The sidebar's top is the project's name alone (V88), without the S since V119: its tip and the
+// link's name keep Symbiote's.
+test("the sidenav's top names the project alone", async ({ page }) => {
   const symbiote = await serve();
   await page.goto(`${symbiote.url}git`);
   const brand = sidenav(page).locator('.sidenav-brand');
   const project = basename(symbiote.repo);
   await expect(brand).toHaveText(project);
-  await expect(brand).toHaveAccessibleName(`Symbiote · ${project}`);
-  await expect(brand.locator('img')).toBeVisible();
+  await expect(brand).toHaveAccessibleName(`Symbiote, ${project}`);
+  await expect(brand.locator('img, svg')).toHaveCount(0);
 });
 
-test("each group is a name and a count; each row its state's icon, in its colour (V93)", async ({
+test("each group is a name and a count; each row its state's sign (V93, V119)", async ({
   page,
 }) => {
   const symbiote = await serve();
@@ -363,46 +388,34 @@ test("each group is a name and a count; each row its state's icon, in its colour
   symbiote.session(toReview!, { state: 'done' });
   symbiote.session(stopped!, { state: 'stopped' });
 
-  const tones = [
-    // V88 (decision 813): the agent's turn amber, the person's violet, done green; not running a
-    // faint mark (V93, decision 876).
-    ['Merging', '--run'],
-    ['Waiting for you', '--you'],
-    ['To review', '--you'],
-    ['Not running', '--faint'],
-    ['Working', '--run'],
-    ['Done today', '--ok'],
+  // Its sign by shape and colour (V119, decision 1257): what works turns, what waits for the person
+  // is a dot in the accent, one that does not run an empty ring, what is done green.
+  const signs = [
+    ['Merging', 'wheel'],
+    ['Waiting for you', 'sign-wait'],
+    ['To review', 'sign-wait'],
+    ['Not running', 'sign-idle'],
+    ['Working', 'wheel'],
+    ['Done today', 'sign-ok'],
   ] as const;
-  for (const [name, tone] of tones) {
+  for (const [name, sign] of signs) {
     // No group icon (decision 877): its name and its count.
     await expect(group(page, name).locator('h3 svg.icon:not(.chevron)')).toHaveCount(0, POLL);
-    await expect(group(page, name).locator('h3 .branches-count')).toBeVisible();
-    // Each row its state's icon, in its tone.
-    const icon = group(page, name).locator('.ws-row-icon').first();
-    await expect(icon).toBeVisible(POLL);
-    await expect(icon).toHaveCSS('color', await tokenColour(page, tone));
+    await expect(group(page, name).locator('h3 .group-count')).toHaveText('1');
+    await expect(group(page, name).locator(`.ws-row-icon > .icon.${sign}`)).toBeVisible(POLL);
   }
   // The merges first, above Waiting for you, whatever waits (fix/merging-status).
   await expect(sidenav(page).locator('.workspace-group h3 .sidenav-label')).toHaveText(
-    tones.map(([name]) => name),
+    signs.map(([name]) => name),
   );
-  // At work, its arc turns; a merge at work is its merge icon in amber (the proofs).
+  // At work, its wheel turns.
   await expect(group(page, 'Working').locator('.ws-row-icon .icon.spin')).toHaveCSS(
     'animation-name',
     'icon-spin',
   );
-
-  // Folded to the rail: each row its icon, named in its tooltip; a group a hairline.
-  await sidenav(page).getByRole('button', { name: 'Fold the sidenav' }).click();
-  await expect(sidenav(page)).toHaveClass(/rail/);
-  for (const [name] of tones) {
-    await expect(group(page, name).locator('h3 .sidenav-label')).toBeHidden();
-    await expect(group(page, name).locator('.ws-row-icon').first()).toBeVisible();
-    await expect(group(page, name).locator('.ws-row-state')).toHaveCount(0);
-  }
 });
 
-test('the terminal fills the main area, down to the status bar', async ({ page }) => {
+test('the terminal fills the main area, down to the window’s end', async ({ page }) => {
   const symbiote = await serve();
   await page.goto(`${symbiote.url}git`);
   await start(page, 'Add a half function');
@@ -415,57 +428,56 @@ test('the terminal fills the main area, down to the status bar', async ({ page }
       .at(-1)
       ?.slice(1)
       .map(Number) ?? [0, 0];
-  // Without the branch's changes beside it (V29d; changes.spec measures it with them).
-  await workspace(page, branch).getByRole('button', { name: 'Changes' }).click();
-  await expect.poll(async () => (await size())[0], POLL).toBeGreaterThanOrEqual(118);
-  const [, rows = 0] = await size();
-  // Most of the window. 53.3 % since fix/small-fixes (the sidenav 400 px). In Geist Mono
-  // at 15 px (V61) a cell is 9 x 19 px: 58.9 % of the window since V89's bar under the terminal
-  // (37 px); 119 x 38 since V79's 300 px sidenav, 59.7 %; 124 x 38 and 62 % since V72 (the page frame's
-  // 16 px margins, its two-line head, the tabs' 48 px head); 127 x 40 and 67 % before; at 14 px (V32) 8 x 18, 148 x 44; 46 rows at 13 px
-  // (V29b), 58 in the fallback font's 13 px lines (V29a), 41 on `main` then.
-  expect(rows).toBeGreaterThanOrEqual(38);
+  // Without the inspector beside it (V29d, V119; changes.spec measures it with it).
+  await workspace(page, branch).getByRole('button', { name: 'Hide the inspector' }).click();
+  // 120 x 46 of 8.4 x 18 px, 64 % of the window (V119; 117 x 37 and 50.5 % with the cards, bars and
+  // margins that stood around it).
+  await expect.poll(async () => (await size())[0], POLL).toBeGreaterThanOrEqual(120);
+  expect((await size())[1]).toBeGreaterThanOrEqual(45);
   const box = await workspace(page, branch).locator('.xterm-screen').boundingBox();
-  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.53);
-  // Down to the bar under it (V89), and that bar down to the status bar.
-  const under = await workspace(page, branch)
-    .getByRole('region', { name: 'Agent status' })
-    .boundingBox();
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan((under?.y ?? 0) - 20);
-  const bar = await statusBar(page).boundingBox();
-  expect((under?.y ?? 0) + (under?.height ?? 0)).toBeGreaterThan((bar?.y ?? 0) - 40);
+  expect(((box?.width ?? 0) * (box?.height ?? 0)) / (1440 * 900)).toBeGreaterThan(0.62);
+  // Down to the window's end: no bar of the window's or of its own under it.
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(900 - 24);
 });
 
-test('narrow: the sidenav is a drawer, closed once a workspace is picked', async ({ page }) => {
+test('narrow: the sidebar is a drawer, closed once a workspace is picked', async ({ page }) => {
   const symbiote = await serve();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${symbiote.url}git`);
   await expect(sidenav(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
   await expect(sidenav(page)).toBeVisible();
   await start(page, 'Add a half function');
   const branch = 'feature/add-a-half-function';
   await expect(workspace(page, branch)).toBeVisible();
   await expect(sidenav(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
   await pages(page).getByRole('link', { name: 'Git' }).click();
   await expect(page).toHaveURL(`${symbiote.url}git`);
   await expect(sidenav(page)).toBeHidden();
 });
 
-test('narrow: a diff opens its sidenav from the strip at the top (V29b)', async ({ page }) => {
+test('narrow: a review opens its list from the toolbar, and w the workspaces', async ({ page }) => {
   const diff = await serveFixture('callers');
   running.push(diff);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(graphPage(diff.url));
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
-  await expect(sidenav(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
-  await expect(sidenav(page)).toBeVisible();
-  await expect(pages(page).getByRole('link', { name: 'Git' })).toBeVisible();
+  // Its list stands in the sidebar's place (V119): away here, over the page once asked for.
+  const list = page.getByRole('navigation', { name: 'Review' });
+  await expect(list).toBeHidden();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await expect(list).toBeVisible();
   // A click beside the drawer closes it.
   await page.locator('.shell-scrim').click({ position: { x: 370, y: 400 } });
+  await expect(list).toBeHidden();
+  // The pages and the workspaces are one key away, and Esc gives the page back.
+  await page.keyboard.press('w');
+  await expect(sidenav(page)).toBeVisible();
+  await expect(pages(page).getByRole('link', { name: 'Git' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(sidenav(page)).toBeHidden();
+  await expect(list).toBeHidden();
 });
 
 test('old addresses: a workspace to its address today, the rest to the Overview', async ({
@@ -484,13 +496,10 @@ test('old addresses: a workspace to its address today, the rest to the Overview'
   // History's address before V66: Git, its scope kept.
   await page.goto(`${symbiote.url}history?scope=current`);
   await expect(page).toHaveURL(`${symbiote.url}git?scope=current`);
-  await expect(page.getByRole('button', { name: /^This branch/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('combobox', { name: 'Commits of' })).toHaveValue('current');
 });
 
-test('a diff of symbiote view: the sidenav as a rail beside its canvas, [ opens it', async ({
+test("a review: its list in the sidebar's place, [ hides it, w shows the workspaces", async ({
   page,
 }) => {
   const diff = await serveFixture('callers');
@@ -499,20 +508,36 @@ test('a diff of symbiote view: the sidenav as a rail beside its canvas, [ opens 
   await wholeFirst(page);
   await page.goto(graphPage(diff.url));
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
-  await expect(sidenav(page)).toHaveClass(/rail/);
-  expect((await sidenav(page).boundingBox())?.width ?? 0).toBeLessThanOrEqual(56);
-  // The canvas keeps nearly all of its width: 1,140 px at 1440 without the rail (V29 spike); the
-  // cards' gutters take 24 (V61), 48 and the card's edge 2 since V72's 16 px margins (1,042); the
-  // review sidebar 40 more since fix/small-fixes (994).
-  expect((await page.locator('.react-flow').boundingBox())?.width ?? 0).toBeGreaterThan(990);
-  await expect(statusBar(page)).toBeVisible();
+  // One column at the left (V119): the pages' strip of icons and the review's own list until then.
+  // At the right what the change is (376 px); without it the canvas has 1,040 px of 1,440, 994
+  // before.
+  const list = page.getByRole('navigation', { name: 'Review' });
+  const canvas = async () =>
+    Math.round((await page.locator('.react-flow').boundingBox())?.width ?? 0);
+  await expect(list).toBeVisible();
+  await expect(sidenav(page)).toHaveCount(0);
+  expect(await canvas()).toBe(664);
+  await page.keyboard.press(']');
+  await expect.poll(canvas).toBe(1040);
 
-  await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } });
+  // Hidden, the canvas has the whole window.
   await page.keyboard.press('[');
-  await expect(sidenav(page)).not.toHaveClass(/rail/);
-  await page.reload();
-  await expect(sidenav(page)).not.toHaveClass(/rail/);
-  // A page picked here loads the shell.
+  await expect(list).toBeHidden();
+  await expect.poll(canvas).toBe(1440);
+  await page.keyboard.press('[');
+  await expect(list).toBeVisible();
+  await expect.poll(canvas).toBe(1040);
+
+  // The pages and the workspaces in its place while w asked for them: Esc gives it back.
+  await page.keyboard.press('w');
+  await expect(sidenav(page)).toBeVisible();
+  await expect(list).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeVisible();
+  await expect(sidenav(page)).toHaveCount(0);
+
+  // A page picked there loads the shell.
+  await page.keyboard.press('w');
   await pages(page).getByRole('link', { name: 'Git' }).click();
   await expect(page).toHaveURL(new URL('/git', diff.url).href);
   await expect(page.locator('.commit').first()).toBeVisible();

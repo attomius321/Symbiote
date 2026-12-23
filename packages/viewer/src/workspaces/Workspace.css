@@ -1,863 +1,293 @@
-/* A workspace in the main area (Workspace.tsx): its head, its tabs, its brief and thread. */
+/* A workspace's page (Workspace.tsx): its toolbar's own parts, its terminals, its brief, its reply. */
 
-/* A workspace's kind (V24c), on its card and before its name in its panel: the style's metadata
-   chip (V53), neutral, as colour on a card is its state's. */
-.kind-tag {
+/* ---- the toolbar ---------------------------------------------------------------------------- */
+
+.page-line .ref-branch {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-line a.ref-branch:hover,
+.workspace-issue:hover {
+  color: var(--text);
+}
+
+.workspace-issue {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Merge into main, and at its right what opens how (MergeButton.tsx). */
+.split-button {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  height: 22px;
-  margin-right: 6px;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font: 500 var(--size-caption) / calc(var(--size-caption) + 9px) var(--sans);
-  vertical-align: 1px;
-}
-
-/* The open workspace's kind (V61, the mockup): the current one's, in a wash of the accent. */
-/* HV10b: the issue a workspace was started from, before its name; a link to the Issues page. */
-.workspace-top .workspace-issue {
-  margin-right: 8px;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.workspace-top .kind-tag,
-.workspace-about[aria-current] + .kind-tag {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
-}
-
-/* What its agent runs on (V83), after its kind in its head: the style's metadata chip, as the
-   kind's at rest, with the Start page's Model icon. Short of room it gives way before the title
-   (at 390 px the title kept 5 letters beside it), its words cut, its tip whole. */
-.runs-on {
-  display: inline-flex;
-  flex: 0 100 auto;
-  align-items: center;
-  gap: 6px;
-  min-width: 30px;
-  height: 22px;
-  padding: 0 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font: 500 var(--size-caption) / calc(var(--size-caption) + 9px) var(--sans);
-  white-space: nowrap;
-}
-
-.runs-on .icon {
   flex: none;
-  width: 14px;
-  height: 14px;
 }
 
-/* Its words, in the head and on a card: one line, cut with "…". */
-.runs-on-words {
-  min-width: 0;
+.split-button > .button:first-child {
+  max-width: 240px;
+  padding-right: 10px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The kind's own space after it is the line's gap when the chip follows it. */
-.workspace-top .page-name-line .kind-tag {
-  margin-right: 0;
+.split-button > .split-more,
+.page-head .split-button > .split-more {
+  min-width: 0;
+  width: 24px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
-/* The agent's mark before what it does (V53), on the card's line and the heading's. */
-.workspace-state .agent-mark {
-  margin-right: 5px;
-  vertical-align: -2px;
+.split-button > .split-more::before {
+  content: '';
+  position: absolute;
+  inset: 6px auto 6px 0;
+  width: 1px;
+  background: currentcolor;
+  opacity: 0.2;
 }
 
-.workspace-brief {
+.split-button > .split-more {
+  position: relative;
+}
+
+.split-more .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.split-pop {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 8;
+  width: 320px;
+  padding: 14px 16px;
+}
+
+/* A merge's branch and how it lands, in the pop-over and in the panel that finishes a review. */
+.merge-choices {
+  display: grid;
+  gap: 8px;
+  font-size: var(--size-small);
+  transform-origin: calc(100% - 12px) 0;
+}
+
+.merge-choices > label {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.merge-choices > label > span {
+  color: var(--muted);
+  text-align: right;
+}
+
+.merge-choices > p {
   margin: 0;
+  line-height: calc(var(--size-small) + 6px);
+  overflow-wrap: anywhere;
+}
+
+/* What the toolbar's middle opens: a question's choices, a command as the terminal writes it. */
+.capsule-pop pre {
+  margin: 0 0 8px;
   padding: 8px 10px;
-  overflow: auto;
-  border-radius: 10px;
-  background: var(--bg);
-  font: inherit;
-  font-size: var(--size-body);
+  overflow-x: auto;
+  border-radius: 7px;
+  background: var(--raised);
+  font: var(--size-small) / calc(var(--size-small) + 6px) var(--mono);
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-/* How its agent was started (V30b), above the brief. */
-.workspace-started {
+.capsule-question ul {
   margin: 0 0 8px;
+  padding: 0 0 0 18px;
+}
+
+/* ---- its terminals (V21, V45; V119) ---------------------------------------------------------- */
+
+/* The terminal has a ground of its own, dark in both themes: none of the page's under it. */
+.workspace-main.on-terminal {
+  background: none;
+}
+
+/* The terminals' tabs, once there is a second one: each as wide as the others, as Terminal's. */
+.terminal-tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: var(--height-bar);
+  padding: 0 6px;
+  overflow-x: auto;
+  scroll-padding: 0 40px 0 6px;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--toolbar);
+}
+
+.terminal-tab {
+  position: relative;
+  display: flex;
+  flex: 1 0 120px;
+  align-items: center;
+  min-width: 0;
+  height: var(--height-control);
+  border-radius: 14px;
   color: var(--muted);
+}
+
+.terminal-tab:hover {
+  background: var(--hover);
+}
+
+.terminal-tab.on {
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+/* Side by side, the one the keys do not go to. */
+.terminal-tab.beside {
+  background: var(--hover);
+}
+
+.terminal-tab > [role='tab'] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 28px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
   font-size: var(--size-small);
-  white-space: normal;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-tab-close {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  display: grid;
+  width: var(--height-row);
+  height: var(--height-row);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.terminal-tab-close > .icon {
+  width: 11px;
+  height: 11px;
+}
+
+:is(.terminal-tab:hover, .terminal-tab.on) > .terminal-tab-close,
+.terminal-tab-close:focus-visible {
+  opacity: 1;
+}
+
+.terminal-tab-close:hover {
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.terminal-new {
+  position: sticky;
+  right: 0;
+  flex: none;
+}
+
+/* The agent's terminal, a shell's, or both side by side, each fitted to its own half. */
+.term-halves {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-height: 0;
+}
+
+/* A half clips its terminal: one fitted before a line showed over it overflowed. */
+.term-half {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--term);
+}
+
+/* The seam on the terminal's own ground, dark in both themes. */
+.term-half + .term-half {
+  border-left: 1px solid color-mix(in srgb, var(--term-text) 14%, transparent);
+}
+
+/* A question in place of a terminal is the page's to ask: on the page's ground. */
+.term-half:has(> .nothing) {
+  background: var(--page);
+}
+
+.term-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  color: var(--term-text);
+  font-size: var(--size-small);
+}
+
+/* ---- its brief ------------------------------------------------------------------------------ */
+
+.workspace-brief {
+  flex: 1;
+  min-height: 0;
+  padding: calc(var(--under-bar) + 24px) calc(28px - var(--scrollbar)) 40px 28px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
+  scroll-padding-top: var(--under-bar);
+}
+
+.workspace-brief::-webkit-scrollbar-track {
+  margin-top: var(--under-bar);
+}
+
+/* How its agent was started (V30b), above it. */
+.workspace-started {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
 }
 
 .workspace-brief-text {
   white-space: pre-wrap;
 }
 
-.workspace-said {
-  color: var(--muted);
-  font-size: var(--size-body);
-}
-
-.workspace-confirm {
-  font-size: var(--size-body);
-}
-
-/* The composer (V93, proof 02): one card, the text without a frame of its own, Attach at the
-   left of its foot, the words and the buttons at the right. */
-.reply {
-  margin: 12px var(--card-pad) var(--card-pad);
-  border: 1px solid var(--line-2);
-  border-radius: 10px;
-  background: var(--raised);
-}
-
-.reply:focus-within {
-  border-color: var(--focus);
-}
-
-.reply textarea {
-  box-sizing: border-box;
-  width: 100%;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  font-size: var(--size-body);
-}
-
-.reply textarea:focus-visible {
-  box-shadow: none;
-}
-
-.reply-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px 8px;
-  padding: 6px 8px 8px;
-  font-size: var(--size-body);
-}
-
-.reply-actions .button .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.reply-attach {
-  margin-right: auto;
-}
-
-/* Its words beside the buttons: none of a page hint's 24 px (it made the foot 82 px). */
-.reply-actions .hint {
-  padding: 0 8px 0 0;
-}
-
-/* The key in Approve plan (the proof's `.kbd`). */
-.reply-keys {
-  margin-left: 2px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 4px;
-  background: color-mix(in srgb, currentcolor 14%, transparent);
-  color: inherit;
-  font-size: var(--size-caps);
-  line-height: 1.5;
-  box-shadow: none;
-}
-
-/* The session tabs (V21, V45; named since V89, decision 827, term.css's `.stabs`): the agent's
-   terminal by its agent's name with a dot for its state, its views, then its shells with what
-   runs in them; the main card's head (V72), `--card-head` high with its hairline. The tabs scroll
-   sideways when many; attaching images, Split and Focus stay at the strip's end. */
-.workspace-views {
-  gap: 4px;
-  padding: 0 calc(var(--card-pad) - 10px);
-  background: var(--panel);
-}
-
-.workspace-tabs {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* The picked tab scrolls into sight clear of the + over the strip's end. */
-  scroll-padding-inline-end: 36px;
-}
-
-.workspace-tabs > * {
-  flex: none;
-}
-
-.workspace-tabs .stab,
-.workspace-views > [role='tab'] {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 150ms;
-}
-
-.workspace-tabs .stab .icon,
-.workspace-views > [role='tab'] .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.workspace-tabs .stab:hover,
-.workspace-tabs .stab.selected,
-.workspace-views > [role='tab']:hover,
-.workspace-views > [role='tab'][aria-selected='true'] {
-  color: var(--text);
-}
-
-/* The picked tab's line, in the identity's colour (V88). Two are picked in Split. History's and
-   Nucleus's tabs, straight in the strip, take the same (V93: they had lost it with V89's strip). */
-.workspace-tabs .stab.selected::after,
-.workspace-views > [role='tab'][aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  bottom: -1px;
-  left: 8px;
-  height: 3px;
-  border-radius: 4px 4px 0 0;
-  background: var(--primary);
-}
-
-/* What runs in it, after its name: the writer's agent, a shell's foreground program. */
-.stab-what {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--size-caps);
-  font-weight: 400;
-}
-
-/* Its state (decision 813): violet the person's turn, amber the agent's, green a program runs. */
-.stab-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.stab-dot[data-state='you'] {
-  background: var(--you);
-}
-
-.stab-dot[data-state='run'] {
-  background: var(--run);
-}
-
-.views-divider {
-  align-self: center;
-  width: 1px;
-  height: 16px;
-  margin: 0 6px;
-  background: var(--line-2);
-}
-
-/* A shell's tab: its × after its words, faint until hovered or picked (term.css's `.stab .x`). */
-.shell-tab {
-  position: relative;
-  display: flex;
-}
-
-.workspace-tabs .shell-tab > .stab {
-  padding-right: 32px;
-}
-
-.workspace-tabs .shell-close {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 4px;
-  color: var(--muted);
-  transform: translateY(-50%);
-}
-
-.workspace-tabs .shell-close .icon {
-  width: 12px;
-  height: 12px;
-}
-
-.shell-tab:hover > .shell-close,
-.shell-tab > .stab.selected + .shell-close {
-  color: var(--text);
-}
-
-/* + stays at the strip's end when the tabs scroll under it. */
-.shell-new-end {
-  position: sticky;
-  right: 0;
-  display: flex;
-  align-items: center;
-  padding-left: 4px;
-  background: var(--panel);
-}
-
-.workspace-tabs .shell-new {
-  width: var(--height-row);
-  height: var(--height-row);
-  padding: 0;
-  border-radius: 8px;
-}
-
-.workspace-tabs .shell-new:disabled {
-  background: none;
-  color: var(--faint);
-  cursor: default;
-}
-
-.workspace-views-end {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.workspace-views-end .icon-button[aria-pressed='true'] {
-  background: var(--selected);
-  color: var(--accent);
-}
-
-/* The tab's content takes the rest of the main area's height (V29a). */
-.workspace-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.workspace-body > .workspace-brief {
-  margin: var(--card-pad);
-}
-
-.workspace-terminal,
-.workspace-thread,
-.workspace-terminal .agent-terminal {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.workspace-body .workspace-brief {
-  flex: 1;
-  min-height: 0;
-}
-
-/* Where one answers (V61, the mockup's composer): a field's frame, its icon in a raised tile;
-   under the Thread's timeline, the card's inset round it. */
-.thread-readonly {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 var(--card-pad) var(--card-pad);
-  padding: 8px 12px 8px 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--muted);
-  font-size: var(--size-body);
-}
-
-.thread-readonly-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--height-row);
-  height: var(--height-row);
-  border-radius: 8px;
-  background: var(--raised);
-  color: var(--text);
-}
-
-/* A workspace in the main area: its head on the page's ground, then cards (V61, the person's
-   mockup): the strip of what it waits on, its tabs with the tab's content to the bottom, and its
-   branch's changes at the right (V29d), where its area has room for both. */
-.workspace {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  container: workspace / inline-size;
-}
-
-/* The pipeline card (V93, decision 884): the page's margins, `--page-gap` over the tabs' card. */
-.workspace > .card.pipeline {
-  margin: 0 var(--page-pad) var(--page-gap);
-}
-
-.workspace-split {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  padding: 0 var(--page-pad) var(--page-pad);
-}
-
-.workspace-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.icon-button.changes-toggle[aria-pressed='true'] {
-  color: var(--text);
-}
-
-/* The head (V72, decision 511): the page frame's, in two lines as every page's — its kind's icon
-   and its name, then its branch, its state and how long. */
-.workspace-ref {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* The branch as git names it, first on the line. */
-.workspace-ref .ref-branch {
-  min-width: 0;
-  overflow: hidden;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  /* In git's mono, as the proofs write a branch (V93). */
-  font: var(--size-small) / 1 var(--mono);
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-ref a.ref-branch:hover {
-  color: var(--text);
-}
-
-/* The branch, then what is next and its facts, then how long the state has lasted (V48), kept
-   whole; the branch gives way first. */
-.workspace-state-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: var(--size-small);
-}
-
-.workspace-state-line > .state-dot {
-  flex: none;
-}
-
-/* What is next and its facts, then how long the state has lasted (V48), kept whole. */
-.workspace-now {
-  display: flex;
-  align-items: baseline;
-  min-width: 0;
-}
-
-.workspace-top .workspace-state {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--size-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-top .state-for {
-  flex: none;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.workspace-top .workspace-state strong {
-  color: var(--state-tone, var(--text));
-  font-weight: 500;
-}
-
-.workspace-top.tone-working {
-  --state-tone: var(--run);
-}
-
-/* As the sidenav's dot: ready for review in the person's violet, green only once merged. */
-.workspace-top.tone-waiting,
-.workspace-top.tone-ready {
-  --state-tone: var(--you);
-}
-
-.workspace-top.tone-done {
-  --state-tone: var(--ok);
-}
-
-.workspace-top.tone-failed {
-  --state-tone: var(--error);
-}
-
-.workspace-said {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.workspace-top .merge-control {
-  margin: 0;
-  font-size: var(--size-small);
-}
-
-/* A branch's name past 240 px is cut (V76): as wide as its longest branch, the dropdown took the
-   workspace's state down to "Approved: as…". The button's tip names the whole branch. */
-.workspace-top .merge-control-target {
-  max-width: 240px;
-}
-
-/* The steps in the head (V89, decision 823; term.css's `.steps-inline`): the track, the step's
-   word in its state's colour and what it waits on, then the figures; one line. */
-.head-steps {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--height-tab);
-  padding: 0 12px 0 10px;
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--text);
-  font-size: var(--size-small);
-  white-space: nowrap;
-}
-
-.head-steps-word {
-  font-weight: 500;
-  color: var(--step-tone, var(--text));
-}
-
-.head-steps[data-tone='run'] {
-  --step-tone: var(--run);
-}
-
-.head-steps[data-tone='you'] {
-  --step-tone: var(--you);
-}
-
-.head-steps[data-tone='error'] {
-  --step-tone: var(--error);
-}
-
-.head-steps[data-tone='ok'] {
-  --step-tone: var(--ok);
-}
-
-.head-steps[data-tone='info'] {
-  --step-tone: var(--info);
-}
-
-.head-steps[data-tone='idle'] {
-  --step-tone: var(--muted);
-}
-
-.head-steps-k {
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-.head-steps b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.head-steps-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--line-2);
-}
-
-.head-steps-spend {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Where the main area is narrow, the figures give way: the steps and the word stay. */
-@container workspace (max-width: 1100px) {
-  .head-steps-sep,
-  .head-steps-sep ~ * {
-    display: none;
-  }
-}
-
-/* The line under the title: the branch, where it started, when, and what runs it. */
-.workspace-from,
-.workspace-since {
-  flex: none;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.workspace-from .mono {
-  font-family: var(--mono);
-  line-height: 1;
-}
-
-/* The branch kept whole as long as it can be: what runs it takes only the room left (flex
-   shrinks in proportion, so a factor cannot make it give way first), then the branch gives way. */
-.workspace-state-line > .workspace-ref {
-  flex: 0 1 auto;
-}
-
-/* What runs it, plain on the line as the proofs write it: no chip, the line stays its height. */
-.workspace-state-line > .runs-on {
-  flex: 1 1 0;
-  min-width: 0;
-  height: auto;
-  padding: 0;
-  background: none;
-  font: inherit;
-}
-
-.workspace-state-line > * + *::before {
-  content: '·';
-  margin-right: 8px;
-  color: var(--muted);
-}
-
-.workspace-state-line > .runs-on::before {
-  content: none;
-}
-
-/* The bar under the terminal (V89, decisions 828, 829; replaces V48's strip; term.css's
-   `.tty-bar`): what waits, in the agent's words, tinted the person's violet, and the keys that
-   answer it; or what the agent does, or who drives. */
-.term-bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--height-bar);
-  padding: 0 8px 0 14px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--size-small);
-  white-space: nowrap;
-}
-
-.term-bar[data-tone='you'] {
-  --bar-tone: var(--you);
-  background: color-mix(in srgb, var(--you) 9%, var(--panel));
-}
-
-.term-bar[data-tone='run'] {
-  --bar-tone: var(--run);
-}
-
-.term-bar[data-tone='error'] {
-  --bar-tone: var(--error);
-  background: color-mix(in srgb, var(--error) 7%, var(--panel));
-}
-
-.term-bar[data-tone='ok'] {
-  --bar-tone: var(--ok);
-}
-
-.term-bar[data-tone='info'] {
-  --bar-tone: var(--info);
-}
-
-.term-bar[data-tone='hive'] {
-  --bar-tone: var(--hive-text, var(--text));
-}
-
-.term-bar-icon {
-  flex: none;
-  display: inline-flex;
-  color: var(--bar-tone, var(--faint));
-}
-
-.term-bar-icon .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.term-bar-text {
-  flex: 0 1 auto;
-  min-width: 8em;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-
-.term-bar-detail {
-  flex: 0 3 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-}
-
-.term-bar-end {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.term-bar-note {
-  max-width: 28em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.term-bar-key,
-.term-bar .button {
-  flex: none;
-}
-
-.term-bar-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.term-bar .button {
-  height: var(--height-row);
-  font-size: var(--size-small);
-}
-
-/* Where the bar is narrow, the agent's keys stay and Symbiote's give way to its words. */
-@container workspace (max-width: 900px) {
-  .term-bar-note,
-  .term-bar-detail,
-  .term-bar-next {
-    display: none;
-  }
-}
-
-/* The terminals (V89, decision 831; term.css's `.panes`): one, or the agent's and a shell's side
-   by side in Split, each fitted to its own pane; stacked where the area is narrow. */
-.term-panes {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  background: #22252c;
-}
-
-.term-panes.split {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1px;
-}
-
-@container workspace (max-width: 760px) {
-  .term-panes.split {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-/* A pane clips its terminal: a terminal fitted before a line above it showed (its open failed:
-   a gone worktree) overflowed onto the bar under it. */
-.term-pane {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: #050608;
-}
-
-/* A pane's slim head in Split: what it is and what runs in it, in the terminal's own colours. */
-.term-pane-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--height-tall);
-  padding: 0 4px 0 14px;
-  border-bottom: 1px solid #22252c;
-  color: #8a909c;
-  font-size: var(--size-caption);
-  white-space: nowrap;
-}
-
-.term-pane-name {
-  color: #e3e6ec;
-  font-weight: 500;
-}
-
-.term-pane-what {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.term-pane-head .icon-button {
-  margin-left: auto;
-  color: #8a909c;
-}
-
-.term-pane-head .icon-button:hover {
-  background: rgb(255 255 255 / 8%);
-  color: #e3e6ec;
-}
-
-/* The plan that waits (V89, decision 833): its report as a document, the composer under it. An
-   agent's headings start at h3 (`ui/markdown.ts`): its title, then its sections in capitals. */
-.reply-where {
-  font-size: var(--size-small);
-}
-
-.workspace > .workspace-confirm {
-  margin: 0 var(--page-pad) var(--page-gap);
-  padding: 8px var(--card-pad);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.workspace .reply {
-  flex: none;
-  padding: 0;
-}
-
-/* The files given with the brief (V40), under it: where they are, then their names. */
+/* The files given with it (V40): where they are, then their names. */
 .workspace-documents {
-  margin-top: 16px;
-  padding-top: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
-  white-space: normal;
 }
 
 .workspace-documents h2 {
@@ -866,16 +296,19 @@
   font-weight: 600;
 }
 
+.workspace-documents h2 .count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .workspace-documents-folder {
-  margin: 4px 0 8px;
+  margin: 2px 0 8px;
   color: var(--muted);
   font-size: var(--size-small);
   overflow-wrap: anywhere;
 }
 
 .workspace-documents ul {
-  display: grid;
-  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -885,20 +318,64 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--height-control);
+  font-size: var(--size-small);
   overflow-wrap: anywhere;
 }
 
 .workspace-documents .icon {
-  color: var(--faint);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
 }
 
-/* The head's icon buttons boxed, as the proofs draw them (V93; the kits' `.icon-button.boxed`). */
-.workspace-top .page-actions .icon-button {
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  background: var(--raised);
+/* ---- the reply, at the foot of its thread (ReplyForm.tsx) -------------------------------------- */
+
+.reply {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--strip);
 }
 
-.workspace-top .page-actions .icon-button:hover,
-.workspace-top .page-actions .icon-button[aria-expanded='true'] {
-  background: var(--hover);
+.reply[hidden] {
+  display: none;
+}
+
+/* One line in a narrow window too: a field grows with what is in it, its hint among it. */
+.reply > textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply > textarea {
+  flex: 1;
+  field-sizing: content;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--height-tall);
+  max-height: 40vh;
+  padding: 5px 14px;
+  border-radius: 15px;
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 5px);
+  resize: none;
+}
+
+.reply > .button {
+  height: var(--height-tall);
+}
+
+/* It is answered elsewhere: in its terminal, or not at all. */
+.reply-elsewhere {
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--size-small);
 }

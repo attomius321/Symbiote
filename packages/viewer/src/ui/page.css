@@ -1,58 +1,196 @@
-/* ---- the page frame (V72, decisions 507–509) -------------------------------------------- */
+/* ---- a page: its toolbar and its panes (V119, decisions 1254, 1255) ------------------------- */
 
-/* A page's head (`PageHead`; V93: the kits' `.head`): 64 px, its icon on a 30 px tile, its title
-   and the line under it centred in it, its actions at the right; 2 px further in than the cards
-   (`--page-pad` and the kits' 2), and `--page-gap` over them. On every page the title stands at
-   x 56 and the cards start at y 72 (52 and 64 from V87 to V92; 50 and 60 in V85, 60 and 76
-   before). The actions go under the title when the title would have less than 200 px. */
-.page-head {
-  flex: none;
+/* What every page is: `.page` holds its toolbar (`PageHead`) and its panes, edge to edge, a hairline
+   where two meet. `.under`: what scrolls first scrolls under the toolbar, so its scroller takes the
+   toolbar's height as padding (`--under-bar`). */
+.page {
+  --under-bar: 0px;
+
+  position: relative;
+  /* Its own width says what its toolbar has room for. */
+  container: page / inline-size;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  box-sizing: border-box;
-  min-height: calc(var(--height-head) + var(--page-gap));
-  margin: 0;
-  padding: 0 calc(var(--page-pad) + 2px) var(--page-gap);
-}
-
-/* With an end (V76c) the icon, title and actions are in `.page-head-main`. */
-/* Its icon on a tile (V88, decision 820; the kits' `.head .tile`): raised, a hairline drawn inside,
-   the icon in the accent (the S's violet; Hive's crimson words in Hive). 30 px, the kits' (V93; 28
-   before). */
-:is(.page-head, .page-head-main) > .page-icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--height-tall);
-  height: var(--height-tall);
-  border-radius: 8px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--accent);
-}
-
-:is(.page-head, .page-head-main) > .page-icon .icon {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.75;
-}
-
-/* An image in its place (Symbiote's S on Start a workspace): the tile's size, no tile. */
-:is(.page-head, .page-head-main) > .page-icon:has(> img) {
-  background: none;
-  box-shadow: none;
-}
-
-.page-title {
-  flex: 1 1 200px;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
-  min-height: var(--page-head);
+  min-height: 0;
+}
+
+.page.under {
+  --under-bar: var(--height-toolbar);
+}
+
+/* The panes: a row; the inspector, where there is one, is the last. */
+.panes {
+  position: relative;
   display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.pane + .pane,
+.pane + .resizer + .pane {
+  border-left: 1px solid var(--line);
+}
+
+/* The inspector (Inspector.tsx): what the page is about, in sections; the toolbar's last button hides
+   it, its left edge resizes it. */
+.inspector {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: var(--inspector-width, 340px);
+  max-width: 60%;
+  min-height: 0;
+  border-left: 1px solid var(--line-side);
+  background: var(--inspector);
+}
+
+.inspector-body {
+  flex: 1;
+  min-width: 0;
+  padding-top: var(--under-bar);
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
+  scroll-padding-top: var(--under-bar);
+}
+
+.inspector-body::-webkit-scrollbar-track {
+  margin-top: var(--under-bar);
+}
+
+.inspector > .resizer {
+  position: absolute;
+  inset: 0 auto 0 -5px;
+  margin: 0;
+}
+
+/* No room beside the page (under 1,280 px): over its right side, on a ground of its own. */
+.inspector.floats {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 5;
+  max-width: calc(100% - 60px);
+  background: var(--inspector-ground);
+  box-shadow: -14px 0 30px -14px var(--side-shade);
+}
+
+.resizing-panes {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* A section: its words `--inset` from the pane's edges, and over each but the first a hairline as long. */
+.inspector-section {
+  --inset: var(--pad);
+
+  padding: 12px calc(var(--inset) - var(--scrollbar)) 14px var(--inset);
+}
+
+.inspector-section + .inspector-section {
+  padding-top: 13px;
+  background: linear-gradient(var(--line), var(--line)) var(--inset) 0 /
+    calc(100% - 2 * var(--inset) + var(--scrollbar)) 1px no-repeat;
+}
+
+/* A section's name, and what stands at its line's end. */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  margin: 0 0 8px;
+  font-size: var(--size-caption);
+  font-weight: 600;
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.section-head > .count {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-head > .end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.inspector-section > p {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+}
+
+.inspector-section > p.small {
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.inspector-words {
+  overflow-wrap: anywhere;
+}
+
+/* ---- the toolbar ------------------------------------------------------------------------------ */
+
+/* One line of 52 px on every page: back, the title and its line, what waits or happens in the
+   middle, the views, the commands. It moves the window where Symbiote's app shows it. */
+.page-head {
+  position: relative;
+  z-index: 6;
+  anchor-name: --toolbar; /* the notifications are under it, one line or two (Notices.css) */
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: var(--height-toolbar);
+  margin: 0;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line-side);
+  background: var(--toolbar);
+}
+
+/* What it opens is over a notification that stays (Notices.css): "Could not push" says to pull. */
+.page-head:has(.over) {
+  z-index: 41;
+}
+
+.page.under > .page-head {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* As the toolbar narrows, the line under the name is cut first, then the middle shrinks (Capsule.css),
+   then the name is cut. Room to spare goes to the line, then to both sides of the middle; without one,
+   before the commands. */
+.page-title {
+  display: flex;
+  flex: 1000000 1 min-content; /* the name's width: its line, which wraps anywhere, asks for none */
   flex-direction: column;
   justify-content: center;
+  min-width: 120px;
+  max-width: max-content;
+}
+
+.page-title + * {
+  margin-left: auto;
 }
 
 .page-name-line {
@@ -60,82 +198,247 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: calc(var(--size-title) + 4px);
 }
 
 .page-name-line h1 {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--size-title);
+  font-size: var(--size-body);
   font-weight: 600;
-  line-height: calc(var(--size-title) + 4px);
+  line-height: calc(var(--size-body) + 4px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The 2 px round it are for the ring of a link in it. */
 .page-line {
-  margin: 0;
+  display: -webkit-box;
+  margin: -2px;
+  padding: 2px;
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 4px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 4px);
+  word-break: break-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
 }
 
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 12px;
-  margin-left: auto;
+.page-line :focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
 }
 
-/* A head with an end (V76c, decision 568): what must not move between pages (a diff's Files and
-   Graph). The icon, title and actions wrap as any head's, in a box of their own; the end stays at
-   the right of the title's line at every width, whatever the actions before it are. */
-.page-head-end {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  /* Its title's line centred in the 64 px head as every page's (V93: it stood at the top). */
-  padding-top: calc((var(--height-head) - var(--page-head)) / 2);
+/* The "?" beside a title: no ground of its own, and the line stays as tall as its words. */
+.page-head .page-name-line > .icon-button {
+  min-width: var(--height-row);
+  height: var(--height-row);
+  margin: -3px 0 -3px -4px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
 }
 
-.page-head-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
+.page-actions,
 .page-end {
-  flex: none;
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 12px;
-  min-height: var(--page-head);
+  gap: 8px;
 }
 
-/* A card's head: its tabs, or its title and actions, `--card-head` high with the hairline under
-   it. Every card's head takes it (V88, decision 820), with its own class for what differs: its
-   title 15 px at 600 (the kits' `.card-head h2`), its actions at the end. */
-.card-head {
+/* A command on the toolbar: round, on a wash; the one next step filled. In what opens from it (`.over`)
+   a push button is a push button. */
+.page-head :is(.button, .icon-button):where(:not(.over *)) {
+  min-width: 34px;
+  height: var(--height-control);
+  min-height: 0;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--hover);
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.page-head .icon-button:where(:not(.over *)) {
+  padding: 0 8px;
+}
+
+.page-head .button.ghost:where(:not(.over *)) {
+  background: none;
+}
+
+.page-head :is(.button, .icon-button):where(:not(.over *)):hover:not(:disabled) {
+  background: var(--fill-2);
+  filter: none;
+}
+
+.page-head .button:not(.secondary, .ghost, .danger):where(:not(.over *)) {
+  height: var(--height-tall);
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-weight: 500;
+}
+
+.page-head .button:not(.secondary, .ghost, .danger):where(:not(.over *)):hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.page-head .button.hive:not(.secondary, .ghost, .danger) {
+  background: var(--hive-primary);
+}
+
+/* With nothing to do it is grey: nothing picked, nothing to save. */
+.page-head .button:not(.secondary, .ghost, .danger):disabled {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.page-head .button.danger {
+  color: var(--error);
+}
+
+/* A pop-up on the toolbar: what is shown, as wide as its words; one of the system's, or a button over a
+   menu of checks (MoreActions.tsx). */
+.page-head :is(select, .pop-up-button:where(:not(.over *))) {
+  height: var(--height-tall);
+  padding: 0 28px 0 14px;
+  border-radius: 15px;
+  background: var(--hover) var(--chevron) right 9px center / 14px no-repeat;
+  box-shadow: none;
+  field-sizing: content;
+}
+
+.page-head :is(select, .pop-up-button:where(:not(.over *))):hover:not(:disabled) {
+  background-color: var(--fill-2);
+  filter: none;
+}
+
+/* Commands that belong together, in one track. */
+.tools {
+  display: inline-flex;
   flex: none;
-  display: flex;
   align-items: center;
-  gap: 8px 12px;
-  min-height: var(--card-head);
-  padding: 0 var(--card-pad);
+  gap: 2px;
+  padding: 1px;
+  border-radius: 15px;
+  background: var(--hover);
+}
+
+.page-head .tools .icon-button {
+  background: none;
+}
+
+.page-head .tools .icon-button:hover:not(:disabled) {
+  background: var(--fill-2);
+}
+
+.page-head .icon-button[aria-pressed='true'],
+.page-head .icon-button.active {
+  color: var(--accent);
+}
+
+/* ---- a narrow toolbar: the page's own width decides ---- */
+
+/* "Merge into main" is Merge: its tooltip and what it opens say into what. Beside it, what the ⋯ menu has
+   too leaves the bar. */
+@container page (max-width: 1010px) {
+  .page-head .merge-into {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .page-actions:has(.merge-button) .in-menu-too {
+    display: none;
+  }
+}
+
+/* What the ⋯ menu has too leaves the bar to the rest; the middle says a sign and a word. */
+@container page (max-width: 860px) {
+  .page-head .in-menu-too {
+    display: none;
+  }
+
+  .page-head .capsule-box {
+    flex-basis: auto;
+    min-width: 34px;
+  }
+
+  .capsule-says > :is(.capsule-detail, .capsule-at) {
+    display: none;
+  }
+}
+
+/* Its sign alone, the word a screen reader's; what answers it is in what it opens. */
+@container page (max-width: 760px) {
+  .page-head .capsule-box {
+    flex: none;
+  }
+
+  .capsule-says {
+    padding: 0 10px;
+  }
+
+  .capsule-says > b {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .page-head .capsule > .button {
+    display: none;
+  }
+}
+
+/* Two lines: the title, what goes on and the inspector's button; the views and the commands, but one
+   alone. Nothing scrolls under it. */
+@container page (max-width: 740px) {
+  .page-head {
+    flex-wrap: wrap;
+    row-gap: 7px;
+    height: auto;
+    min-height: var(--height-toolbar);
+    padding-block: 7px;
+  }
+
+  .page.under > .page-head {
+    position: relative;
+  }
+
+  .page.under > * {
+    --under-bar: 0px;
+  }
+
+  .page-title {
+    flex: 1 1 0;
+    max-width: none;
+  }
+
+  .page-actions:has(> :nth-child(2)) {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    order: 1;
+    margin-left: 0;
+  }
+}
+
+/* A pane's own strip: its title or its views, and what it can do. */
+.card-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--height-bar);
+  padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
 }
 
 .card-head h2 {
   margin: 0;
-  font-size: var(--size-body);
+  font-size: var(--size-caption);
   font-weight: 600;
 }
 

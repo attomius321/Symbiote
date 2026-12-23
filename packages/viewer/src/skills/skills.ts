@@ -1,7 +1,18 @@
 // The Skills page (V41): pure helpers for the list, the editor and its checks. The skills come from
 // `symbiote view` (`/api/skills`); the checks run here, as the person types (decision 274): only
 // what the open standard, Anthropic's API or an agent would refuse, or a limit passed.
-import type { FileGitState, Skill, SkillFolder, SkillsState } from '@symbiote/core';
+import type {
+  FileGitState,
+  LibraryState,
+  PageAgentConversation,
+  Skill,
+  SkillFolder,
+  SkillsState,
+} from '@symbiote/core';
+import { plural } from '../ui/plural.js';
+import type { StatusTone } from '../ui/StatusLabel.js';
+import { AGENT_NAMES } from '../workspaces/workspaces.js';
+import { folderOf } from './library.js';
 
 /**
  * A frontmatter value as Symbiote's small YAML reader takes it: text (plain, quoted or a block),
@@ -82,7 +93,7 @@ function valueOf(rest: string, more: string[], line: number): FieldValue {
   if (head === '&' || head === '*' || head === '!') {
     return { kind: 'unknown', why: 'an anchor, an alias or a tag', line };
   }
-  if ('@`%'.includes(head)) return invalid(`YAML keeps ${head} for itself at a value's start`);
+  if ('@`%'.includes(head)) return invalid(`YAML keeps ${head} for itself at a value’s start`);
   if (rest === '-' || rest.startsWith('- ') || rest.startsWith('? ') || rest.startsWith(': ')) {
     return invalid('a plain value cannot start with "- ", "? " or ": "');
   }
@@ -211,16 +222,14 @@ const MAX_LINES = 500;
 const n = (value: number) => value.toLocaleString('en-US');
 
 /** What is wrong with a skill's name, as the standard has it (as `symbiote view` checks it). */
-export function skillNameProblem(name: string): string | null {
-  if (name === '') return 'a name cannot be empty';
-  if (name.length > MAX_NAME) return `a name is at most ${MAX_NAME} characters`;
-  if (!/^[a-z0-9-]+$/.test(name)) return 'a name holds only lowercase letters, digits and hyphens';
-  if (name.startsWith('-') || name.endsWith('-')) return 'a name cannot start or end with a hyphen';
-  if (name.includes('--')) return 'a name cannot hold two hyphens in a row';
+function skillNameProblem(name: string): string | null {
+  if (name === '') return 'A name cannot be empty';
+  if (name.length > MAX_NAME) return `A name is at most ${MAX_NAME} characters`;
+  if (!/^[a-z0-9-]+$/.test(name)) return 'A name holds only lowercase letters, digits and hyphens';
+  if (name.startsWith('-') || name.endsWith('-')) return 'A name cannot start or end with a hyphen';
+  if (name.includes('--')) return 'A name cannot hold two hyphens in a row';
   return null;
 }
-
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * What the page says of `text` as the `SKILL.md` of the skill in folder `name`, with `files`
@@ -279,11 +288,11 @@ export function skillChecks(
   if (!name) {
     checks.push({
       level: 'warning',
-      text: `No name: Claude Code takes the folder's (${skill.name}); Codex and the standard need one.`,
+      text: `No name: Claude Code takes the folder’s (${skill.name}); Codex and the standard need one.`,
     });
   } else if (name.kind === 'text') {
     const problem = skillNameProblem(name.value);
-    if (problem) checks.push({ level: 'warning', text: `${capital(problem)} (the standard).` });
+    if (problem) checks.push({ level: 'warning', text: `${problem} (the standard).` });
     if (name.value !== skill.name) {
       checks.push({
         level: 'warning',
@@ -293,7 +302,7 @@ export function skillChecks(
     if (/claude|anthropic/.test(name.value)) {
       checks.push({
         level: 'warning',
-        text: 'A name holding "claude" or "anthropic" is refused by Anthropic\'s API and claude.ai; Claude Code and Codex take it.',
+        text: 'A name holding "claude" or "anthropic" is refused by Anthropic’s API and claude.ai; Claude Code and Codex take it.',
       });
     }
   }
@@ -307,7 +316,7 @@ export function skillChecks(
       checks.push({
         level: 'warning',
         text:
-          "No description: it is how an agent picks the skill. Claude Code uses the body's first " +
+          'No description: it is how an agent picks the skill. Claude Code uses the body’s first ' +
           'line; Codex and the standard need one.',
       });
     }
@@ -328,7 +337,7 @@ export function skillChecks(
     if (/[<>]/.test(description)) {
       checks.push({
         level: 'warning',
-        text: "The description holds < or >: Anthropic's API and claude.ai refuse it; Claude Code and Codex take it.",
+        text: 'The description holds < or >: Anthropic’s API and claude.ai refuse it; Claude Code and Codex take it.',
       });
     }
   }
@@ -395,31 +404,39 @@ function missingLinks(body: string, files: readonly string[]): string[] {
   return missing;
 }
 
+/** A skill not made yet: what its form holds. */
+export interface NewSkillDraft {
+  name: string;
+  description: string;
+}
+
 /**
  * What the server would refuse of a new skill (as `symbiote view` checks it) in `folder`, the
- * checkout's `.claude/skills` or the skill library's (SK1); null when nothing.
+ * checkout's `.claude/skills` or the skill library's (SK1): of its name and of its description, each
+ * null when it would take it.
  */
-export function newSkillProblem(
-  name: string,
-  description: string,
+export function newSkillProblems(
+  { name, description }: NewSkillDraft,
   taken: (name: string) => boolean,
   folder = '.claude/skills',
-): string | null {
-  const problem = skillNameProblem(name);
-  if (problem) return problem;
-  if (name === 'synced' || name === 'anthropic-skills') {
-    return `${name} is a folder Claude Code keeps for itself`;
-  }
-  if (taken(name)) return `${folder}/${name} is there already`;
-  if (description.trim() === '') {
-    return 'a description cannot be empty: it is how an agent finds the skill';
-  }
-  if (description.length > MAX_DESCRIPTION) {
-    return `a description is at most ${n(MAX_DESCRIPTION)} characters`;
-  }
-  if (/[<>]/.test(description))
-    return 'a description cannot hold < or >: the Claude API refuses them';
-  return null;
+): { name: string | null; description: string | null } {
+  return {
+    name:
+      skillNameProblem(name) ??
+      (name === 'synced' || name === 'anthropic-skills'
+        ? `${name} is a folder Claude Code keeps for itself`
+        : taken(name)
+          ? `${folder}/${name} is there already`
+          : null),
+    description:
+      description.trim() === ''
+        ? 'A description cannot be empty: it is how an agent finds the skill'
+        : description.length > MAX_DESCRIPTION
+          ? `A description is at most ${n(MAX_DESCRIPTION)} characters`
+          : /[<>]/.test(description)
+            ? 'A description cannot hold < or >: the Claude API refuses them'
+            : null,
+  };
 }
 
 /** What a skill's state in git means for it. */
@@ -439,9 +456,9 @@ export function skillGitNote(git: FileGitState): string {
 }
 
 /**
- * The checkout's skills by folder, in the server's order (V64, decision 459): Claude Code's as
- * "Skills", Codex's own folder as "Codex skills". Who reads a skill is on its path line; the
- * library's (SK1) are drawn in a section of their own.
+ * The checkout's skills by folder, in the server's order (V64, decision 459; V119): Claude Code's,
+ * which Codex reads too through its link, then those in Codex's own folder. The library's (SK1) are
+ * drawn in a section of their own.
  */
 export function skillGroups(
   state: SkillsState,
@@ -454,10 +471,120 @@ export function skillGroups(
       group.skills.push(skill);
       continue;
     }
-    const title = skill.folder === '.agents/skills' ? 'Codex skills' : 'Skills';
+    const title = skill.folder === '.agents/skills' ? 'This checkout, for Codex' : 'This checkout';
     groups.push({ folder: skill.folder, title, skills: [skill] });
   }
   return groups;
+}
+
+/** The description in a skill's frontmatter; nothing when it has none Symbiote reads. */
+function descriptionOf(text: string | undefined): string {
+  if (text === undefined) return '';
+  const read = readSkill(text);
+  if (read.frontmatter === 'none' || read.frontmatter === 'open') return '';
+  const description = read.frontmatter.fields.get('description');
+  return description?.kind === 'text' ? description.value : '';
+}
+
+/** Under a skill's name in the list (V119): what it is for, its description in one line. */
+export function skillAbout(skill: Skill): string {
+  if (skill.tooLarge) return 'Too large to edit here';
+  return descriptionOf(skill.text).replace(/\s+/g, ' ').trim() || 'No description';
+}
+
+/** At a skill's row's end (V119): that it is not saved, else what git has not. */
+export function skillMark(git: FileGitState, edited: boolean): string | null {
+  if (edited) return 'Not saved';
+  return git === 'new' ? 'New' : git === 'changed' ? 'Changed' : null;
+}
+
+/** Its lines, and about how many tokens (4 characters each). */
+function lengthWords(text: string): string {
+  const lines = text.replace(/\n$/, '').split('\n').length;
+  const tokens = Math.ceil(text.length / 4);
+  return `${n(lines)} ${lines === 1 ? 'line' : 'lines'}, ${n(tokens)} ${tokens === 1 ? 'token' : 'tokens'}`;
+}
+
+/** Whether git shares a skill, as the inspector says it. */
+function sharedWords(skill: Skill): string {
+  switch (skill.git) {
+    case 'new':
+      return 'Not committed yet';
+    case 'changed':
+      return 'Changes not committed';
+    case 'committed':
+      return 'Committed as it is';
+    case 'ignored':
+      return 'No, git ignores it';
+    case 'none':
+      return skill.folder === 'library' ? 'No, a plain folder' : 'Not in git';
+  }
+}
+
+/**
+ * The inspector's facts of a skill (V119; the line under its name until then): its folder, who reads
+ * it, whether git shares it, how long its `text` is; `more` for its tooltip.
+ */
+export function skillFacts(
+  skill: Skill,
+  text: string,
+  library: LibraryState | undefined,
+): { name: string; value: string; more?: string }[] {
+  return [
+    { name: 'File', value: `${folderOf(skill, library)}/${skill.name}` },
+    skill.folder === 'library'
+      ? { name: 'Kept in', value: 'Your skill library' }
+      : { name: 'Read by', value: skill.agents.map((a) => AGENT_NAMES[a]).join(' and ') },
+    { name: 'Shared', value: sharedWords(skill) },
+    ...(skill.tooLarge
+      ? []
+      : [
+          { name: 'Length', value: lengthWords(text), more: 'About one token for four characters' },
+        ]),
+  ];
+}
+
+/** What deleting a skill does, before it is asked: git keeps what was committed, nothing else. */
+export function deleteWords(skill: Skill, library: LibraryState | undefined): string {
+  const files = skill.files.length;
+  // Not every file is listed: no number then.
+  const count = skill.moreFiles ? 'other files' : plural(files, 'other file').replace(/^1 /, '');
+  const what = `It deletes ${folderOf(skill, library)}/${skill.name}${files > 0 ? ` and its ${count}` : ''}.`;
+  switch (skill.git) {
+    case 'committed':
+      return `${what} Git keeps it.`;
+    case 'changed':
+      return `${what} Git keeps it as last committed.`;
+    default:
+      return `${what} It is not committed: it is gone for good.`;
+  }
+}
+
+/**
+ * How Scribe is, under its name in the list (V119): a sign and its word while it works, waits or has
+ * answered; null while it only waits to be asked.
+ */
+export function scribeState(
+  conversation: Pick<PageAgentConversation, 'state'> | null,
+): { tone: StatusTone; words: string } | null {
+  switch (conversation?.state) {
+    case 'working':
+      return { tone: 'run', words: 'Answering' };
+    case 'needs-you':
+      return { tone: 'you', words: 'Waiting for you' };
+    case 'interrupted':
+      return { tone: 'you', words: 'Interrupted' };
+    case 'answered':
+      return { tone: 'ok', words: 'Answered' };
+    case 'failed':
+      return { tone: 'error', words: 'Failed' };
+    case 'gone':
+      return { tone: 'idle', words: 'Its session is gone' };
+    case 'stopped':
+      return { tone: 'idle', words: 'Stopped' };
+    default:
+      return null;
+  }
 }
 
 /**
@@ -468,11 +595,7 @@ export function skillMatches(skill: Skill, query: string): boolean {
   const asked = query.trim().toLowerCase();
   if (asked === '') return true;
   if (skill.name.toLowerCase().includes(asked)) return true;
-  if (skill.text === undefined) return false;
-  const read = readSkill(skill.text);
-  if (read.frontmatter === 'none' || read.frontmatter === 'open') return false;
-  const description = read.frontmatter.fields.get('description');
-  return description?.kind === 'text' && description.value.toLowerCase().includes(asked);
+  return descriptionOf(skill.text).toLowerCase().includes(asked);
 }
 
 /** A check's lead, drawn in the text's colour, and the rest, muted: split at its first ": ". */
@@ -489,10 +612,4 @@ export const isSkillEdited = (skill: Skill, draft: string | undefined): boolean 
 export function skillOfUrl(search: string, paths: readonly string[]): string | null {
   const asked = new URLSearchParams(search).get('skill');
   return paths.find((path) => path === asked) ?? paths[0] ?? null;
-}
-
-/** Lines, and about how many tokens (4 characters each). */
-export function skillSize(text: string): string {
-  const lines = text.replace(/\n$/, '').split('\n').length;
-  return `${n(lines)} lines, about ${n(Math.ceil(text.length / 4))} tokens`;
 }

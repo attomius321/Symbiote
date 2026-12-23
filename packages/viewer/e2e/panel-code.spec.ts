@@ -22,7 +22,8 @@ test.afterEach(() => expect(errors).toEqual([]));
 async function pick(page: Page, name: string) {
   await page.goto(graphPage(symbiote.url));
   await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  // The key shows the list where the window has no room for it (700 px).
+  await page.keyboard.press('/');
   await page.locator('.list-link', { hasText: new RegExp(`^${name}$`) }).click();
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
   await expect(panel.locator('.code .row').first()).toBeVisible();
@@ -127,6 +128,9 @@ test('a changed signature shows once, the removed parameter struck', async ({ pa
   await expect(signature.locator('del')).toHaveText([', verbose: boolean']);
   await expect(signature.locator('ins')).toHaveCount(0);
   await expect(signature.locator('del')).toHaveCSS('text-decoration-line', 'line-through');
+  // The text beam over what is read and copied, where the window's pointer is the arrow (V119).
+  await expect(signature).toHaveCSS('cursor', 'auto');
+  await expect(panel.locator('.symbol-code .text').first()).toHaveCSS('cursor', 'auto');
 });
 
 test('a long signature folds to the words around its change, and shows whole on a click', async ({
@@ -144,4 +148,22 @@ test('a long signature folds to the words around its change, and shows whole on 
   await expect(signature.locator('.sig-gap')).toHaveCount(0);
   await expect(signature).toContainText("'p10'");
   await expect(panel.getByRole('button', { name: 'Show the whole signature' })).toHaveCount(0);
+});
+
+test('says so when the code cannot be read, and reads it again at the next pick', async ({
+  page,
+}) => {
+  await page.route('**/api/source?*', (route) => route.fulfill({ status: 500, body: 'gone' }));
+  await page.goto(graphPage(symbiote.url));
+  const panel = page.getByRole('complementary', { name: 'Symbol detail' });
+  const symbol = page.locator('.list-link', { hasText: /^summary$/ });
+  await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
+  await page.keyboard.press('/');
+  await symbol.click();
+  await expect(panel).toContainText('Its code cannot be read.');
+  await page.unroute('**/api/source?*');
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await symbol.click();
+  await expect(panel.locator('.code .row').first()).toBeVisible();
 });

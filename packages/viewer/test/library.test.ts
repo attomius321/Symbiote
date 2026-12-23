@@ -5,6 +5,7 @@ import {
   libraryGitText,
   libraryName,
   librarySync,
+  libraryWords,
   probeText,
   skillPlace,
 } from '../src/skills/library.js';
@@ -72,13 +73,30 @@ describe('the library in words', () => {
     );
   });
 
+  it('says under its name what waits in it, in a few words (V119)', () => {
+    const git = (over: Partial<NonNullable<LibraryState['git']>>) =>
+      libraryWords({ ...HELD, git: { ...HELD.git!, ...over } });
+    const change = { path: 'a/SKILL.md', state: 'new' } as const;
+    expect(libraryWords(PLAIN)).toBe('A plain folder, no git');
+    expect(libraryWords({ ...PLAIN, exists: false })).toBe('Its folder is not there');
+    expect(git({})).toBe('On main');
+    expect(git({ branch: undefined })).toBe('On no branch');
+    expect(git({ changes: [change] })).toBe('On main, 1 file not committed');
+    // What is not committed first: a commit comes before a push.
+    expect(git({ changes: [change, { ...change, path: 'b' }], ahead: 1 })).toBe(
+      'On main, 2 files not committed',
+    );
+    expect(git({ ahead: 2 })).toBe('On main, 2 commits to push');
+    expect(git({ behind: 1 })).toBe('On main, 1 commit to pull');
+  });
+
   it('says how far it is from its upstream', () => {
     expect(librarySync(HELD.git!)).toBe('');
     expect(librarySync({ ...HELD.git!, ahead: 1 })).toBe('1 commit to push');
     expect(librarySync({ ...HELD.git!, ahead: 2, behind: 3 })).toBe(
-      '2 commits to push · 3 to pull, as git last knew',
+      '2 commits to push, 3 to pull as git last knew',
     );
-    expect(librarySync({ ...HELD.git!, behind: 1 })).toBe('1 commit to pull, as git last knew');
+    expect(librarySync({ ...HELD.git!, behind: 1 })).toBe('1 commit to pull as git last knew');
   });
 });
 

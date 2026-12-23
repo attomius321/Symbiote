@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { moment, serveMoment } from './live-data.js';
 import { normalMoment, serveNormalMoment } from './normal-live-data.js';
+import { cutRings } from './rings.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { collectTargets, crowded } from './targets.js';
 
@@ -25,8 +26,21 @@ const POLL = { timeout: 15_000 };
 /** The page's targets that fail 2.5.8, said per page (`expect.soft`: every page in one run). */
 async function expectTargets(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
+  // What opens over the page unfolds from 96 % of its size (V119): measured once it is open.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   const failing = crowded(await page.evaluate(collectTargets));
   expect.soft(failing, `${name}: targets under 24 px and too near another`).toEqual([]);
+  // An open menu closes when the focus leaves it: its page's rings are read without it.
+  if (await page.getByRole('menu').first().isVisible()) return;
+  const cut = await page.evaluate(cutRings);
+  expect.soft(cut, `${name}: controls whose focus ring is missing or cut`).toEqual([]);
 }
 
 /** A page of the shell, opened and checked once `ready` shows. */
@@ -50,9 +64,13 @@ for (const size of ['default', 'compact', 'large'] as const) {
     }, size);
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    await visit(page, 'the Overview', 'overview', '.overview-card.inbox');
+    await visit(page, 'the Overview', 'overview', '.page.overview .nothing');
     await visit(page, 'Git', 'git', '.commit');
-    await page.locator('.commit').nth(1).click();
+    // The check knows a row by what it takes, not by a cursor (V119).
+    const rows = (await page.evaluate(collectTargets)).filter((t) => t.name.includes('.commit'));
+    expect(rows.length).toBeGreaterThan(0);
+    // On its words: at the large text the row's middle is its ⋯ button.
+    await page.locator('.commit-subject').nth(1).click();
     await expect(page.locator('.git-details')).toBeVisible(POLL);
     await expectTargets(page, 'Git, a commit picked');
     await page.locator('.commit').nth(1).click({ button: 'right' });
@@ -60,12 +78,12 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await expectTargets(page, "Git, a commit's menu");
     await page.keyboard.press('Escape');
 
-    await visit(page, 'Start a workspace', 'start', '.start-brief');
-    await visit(page, 'Nucleus', 'nucleus', '.nucleus-card');
+    await visit(page, 'New Workspace', 'start', '.start-brief');
+    await visit(page, 'Nucleus', 'nucleus', '.page.nucleus .nothing');
     await visit(page, 'Skills', 'skills', '.skills-list');
-    await visit(page, 'the Monitor', 'monitor', '.monitor-side');
+    await visit(page, 'the Monitor', 'monitor', '.monitor-numbers');
     await visit(page, 'Issues', 'issues', '.issues-problem');
-    await visit(page, 'Live', 'live', '.normal-live .live-flow');
+    await visit(page, 'Live', 'live', '.page.live .live-flow');
     await visit(page, 'History', 'workspace-history', '.history-none');
     await visit(page, 'Settings', 'settings', '.settings-list');
     await page
@@ -77,7 +95,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
 
     // A workspace and its review.
     await page.goto(`${symbiote.url}start`);
-    const start = page.getByRole('region', { name: 'Start a workspace' });
+    const start = page.getByRole('region', { name: 'New Workspace' });
     await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
     await start.getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
     await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -98,20 +116,28 @@ for (const size of ['default', 'compact', 'large'] as const) {
     const card = page.locator(`.workspace-row[data-branch="${branch}"]`);
     await expect(card).toContainText('Ready for review', POLL);
     // The Overview with a row to review: its action in the inbox (V91).
-    await visit(page, 'the Overview, a review waiting', 'overview', '.inbox .table-row');
-    await visit(page, 'A workspace', `?branch=${encodeURIComponent(branch)}`, '.workspace-main');
+    await visit(page, 'the Overview, a review waiting', 'overview', '.inbox > .inbox-item');
+    await visit(page, 'A workspace', `?branch=${encodeURIComponent(branch)}`, '.agent-capsule');
     const panel = page.getByRole('region', { name: `Workspace ${branch}` });
     await panel.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.locator('.file-view')).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, Files");
     await page.goto(`${page.url().split('?')[0]}?view=graph`);
-    await expect(page.locator('nav.sidebar')).toBeVisible(POLL);
+    await expect(page.getByRole('navigation', { name: 'Review' })).toBeVisible(POLL);
     await expect(page.locator('.react-flow__node').first()).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, Graph");
-    // A symbol picked: the detail panel, "Show its lines" among its actions (V104).
+    // A symbol picked: the detail panel, "Show in the file" beside its code (V104, V119).
     await page.locator('.finding-row').first().click();
-    await expect(page.getByRole('button', { name: 'Show its lines' })).toBeVisible(POLL);
+    await expect(page.getByRole('button', { name: 'Show in the file' })).toBeVisible(POLL);
     await expectTargets(page, "A workspace's review, a symbol picked");
+    // What opens over it (V119).
+    await page.getByRole('button', { name: 'Show', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Small map' })).toBeVisible();
+    await expectTargets(page, "A workspace's review, what the graph shows");
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Finish Review…' }).click();
+    await expect(page.getByRole('radio', { name: 'Approve' })).toBeVisible();
+    await expectTargets(page, 'Finish Review');
   });
 }
 
@@ -130,7 +156,7 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await serveMoment(page, moment('hv13b-151724'));
     await visit(page, 'Live', 'live', '.live-flow .live-group');
     await page.keyboard.press('j');
-    await expect(page.locator('.live-details[data-floating]')).toBeVisible(POLL);
+    await expect(page.locator('.live-over')).toBeVisible(POLL);
     await expectTargets(page, 'Live, a group picked');
   });
 }
@@ -150,15 +176,15 @@ for (const size of ['default', 'compact', 'large'] as const) {
     }, size);
     await page.setViewportSize({ width: 1440, height: 900 });
     await serveNormalMoment(page, normalMoment('merge'));
-    await visit(page, 'Live', 'live', '.normal-live .live-flow .live-group');
+    await visit(page, 'Live', 'live', '.page.live .live-flow .live-group');
     await page.keyboard.press('j');
-    await expect(page.locator('.normal-live-details[data-floating]')).toBeVisible(POLL);
+    await expect(page.locator('.live-over')).toBeVisible(POLL);
     await expectTargets(page, "Normal mode's Live, a group picked");
   });
 }
 
-// V89: the terminal view's new parts (the session tabs, Split, Focus, the bar under the terminal,
-// a pane's head), with terminals, at the default and the large text.
+// V89, V119: the terminal view's own parts (Split, the terminals' tabs, Focus, the foot under the
+// terminal), with terminals, at the default and the large text.
 for (const size of ['default', 'large'] as const) {
   test(`the terminal view's targets are 24 px or spaced, the text ${size}`, async ({ page }) => {
     symbiote = await serveWorkspaces();
@@ -187,9 +213,12 @@ for (const size of ['default', 'large'] as const) {
     });
     await visit(page, 'The terminal view', '?branch=feature%2Ftargets', '.agent-terminal');
     await page.getByRole('button', { name: 'Split' }).click();
-    await expect(page.locator('.term-pane-head')).toHaveCount(2, POLL);
+    await expect(page.locator('.term-half')).toHaveCount(2, POLL);
     await expectTargets(page, 'Split');
-    await page.getByRole('button', { name: 'Focus' }).click();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expectTargets(page, "The terminal view's menu");
+    await page.getByRole('menuitemcheckbox', { name: 'Focus' }).click();
+    await expect(page.locator('.inspector')).toHaveCount(0);
     await expectTargets(page, 'Split in Focus');
   });
 }

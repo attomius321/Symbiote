@@ -1,76 +1,36 @@
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { hrefOf, type Route } from '../shell/pages.js';
 import { ShellContext, type Notice, type Shell } from '../shell/shell-context.js';
-import { DrawerStrip, Sidenav, useSidenavWidth } from '../shell/Sidenav.js';
-import { desktop } from '../shell/desktop.js';
-import { StatusBar } from '../shell/StatusBar.js';
-import { AskBar } from '../shell/AskBar.js';
-import { TitleBar } from '../shell/TitleBar.js';
+import { WindowFrame } from '../shell/WindowFrame.js';
 import { useTellApp, useWaiting } from '../shell/useWaiting.js';
 import { waitingCount } from '../shell/waiting.js';
-import { readStored, writeStored } from '../ui/stored.js';
-
-const FOLD_KEY = 'symbiote.viewer.sidenav.diff';
-
-/** On a diff the sidenav starts as a rail (decision 182): the canvas keeps its width. */
-function loadFolded(): boolean {
-  return readStored(FOLD_KEY) !== 'open';
-}
-
-function saveFolded(folded: boolean): void {
-  writeStored(FOLD_KEY, folded ? 'rail' : 'open');
-}
+import { keyIsTaken } from '../ui/keys.js';
 
 /**
- * A diff's page under `symbiote view` (V29a): the shell's sidenav, as a rail unless the person
- * opens it, and its status bar around the diff. A diff is its own document (`/diff/<pair>/`), so a
- * page or a workspace picked here loads the shell.
+ * A diff's page under `symbiote view` (V29a): the window's frame around the diff, its sidebar hidden
+ * unless the person shows it (decision 182). A diff is its own document (`/diff/<pair>/`), so a page
+ * or a workspace picked here loads the shell.
  */
 export function DiffShell({ repo, children }: { repo?: string | undefined; children: ReactNode }) {
-  const [folded, setFolded] = useState(loadFolded);
-  const sidenav = useSidenavWidth(folded);
-  // Under 900 px the sidenav is a drawer, opened from the strip at the top (V29b).
-  const [drawer, setDrawer] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const fold = useCallback(
-    () =>
-      setFolded((current) => {
-        saveFolded(!current);
-        return !current;
-      }),
-    [],
-  );
+  const unsay = useCallback(() => setNotice(null), []);
   const navigate = useCallback((route: Route) => window.location.assign(hrefOf(route)), []);
-  // Start a workspace is the shell's page (V30a): a diff is its own document, so it loads it.
+  // New Workspace is the shell's page (V30a): a diff is its own document, so it loads it.
   const startWorkspace = useCallback(
     (sha?: string) => navigate({ page: 'start', ...(sha ? { at: sha } : {}) }),
     [navigate],
   );
 
-  // [ folds and opens the sidenav, n starts a workspace; the diff's own keys are the rest.
+  // n starts a workspace; the frame has the sidebar's keys, the diff's own are the rest.
   useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (
-        (event.key !== '[' && event.key !== 'n') ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      )
-        return;
-      const target = event.target;
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLElement && target.isContentEditable)
-      )
-        return;
+      if (event.key !== 'n' || keyIsTaken(event)) return;
       event.preventDefault();
-      if (event.key === 'n') startWorkspace();
-      else fold();
+      startWorkspace();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fold, startWorkspace]);
+  }, [startWorkspace]);
 
   const shell = useMemo<Shell>(
     () => ({
@@ -86,19 +46,16 @@ export function DiffShell({ repo, children }: { repo?: string | undefined; child
   );
   return (
     <ShellContext.Provider value={shell}>
-      <div
-        className={`shell diff-shell${folded ? ' folded' : ''}${drawer ? ' drawer-open' : ''}${sidenav.resizing ? ' resizing' : ''}`}
-        style={sidenav.style}
+      <WindowFrame
+        repo={repo}
+        keptAs="symbiote.viewer.sidenav.diff"
+        notice={notice}
+        onUnsay={unsay}
+        className="diff-shell"
       >
-        {desktop && <TitleBar />}
-        <DrawerStrip open={drawer} onToggle={() => setDrawer((open) => !open)} />
-        <Sidenav repo={repo} folded={folded} onFold={fold} flashed={null} />
-        {sidenav.handle}
         <div className="shell-main">{children}</div>
-        <StatusBar notice={notice} />
-        <AskBar />
         <TellApp />
-      </div>
+      </WindowFrame>
     </ShellContext.Provider>
   );
 }

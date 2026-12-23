@@ -3,6 +3,7 @@
 // phases, the marks that stand. Its list, its scroll and what is open are its owner's.
 import type { ReactNode, UIEvent } from 'react';
 import type { Lexer } from '../../ui/markdown.js';
+import { dayHeading } from '../../ui/when-words.js';
 import type { ToolCall } from './events.js';
 import type { ActivityGroup } from './group-parts.js';
 import { GroupRow } from './GroupRow.js';
@@ -11,8 +12,6 @@ import { FoldRow, isLoneNotice, LoneNoticeRow, MessageRow } from './SpineRows.js
 import { CallsContext } from './TaskRow.js';
 
 const dayOf = (at: string) => new Date(at).toDateString();
-const dayText = (at: string) =>
-  new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** A line of the list: a day's row, a row of the spine, or a phase of an open fold. */
 type Line =
@@ -60,11 +59,12 @@ export function SpineList({
   const days = new Set(groups.flatMap((g) => (g.start ? [dayOf(g.start)] : [])));
   const rows: Line[] = [];
   let day: string | null = null;
+  const now = Date.now();
   for (const row of spine) {
     const start = startOf(row);
     if (days.size > 1 && start && dayOf(start) !== day) {
       day = dayOf(start);
-      rows.push({ key: `day:${day}`, day: dayText(start) });
+      rows.push({ key: `day:${day}`, day: dayHeading(start, now) });
     }
     rows.push({ key: row.key, row });
     if (row.kind === 'work' && open.has(row.key)) {
@@ -84,9 +84,7 @@ export function SpineList({
           if ('day' in line) {
             return (
               <li key={line.key} className="activity-day">
-                <span className="activity-when" />
-                <span className="activity-rail" aria-hidden="true" />
-                <span className="activity-day-text">{line.day}</span>
+                {line.day}
               </li>
             );
           }

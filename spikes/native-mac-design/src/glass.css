@@ -1,0 +1,65 @@
+/* Glass: the same window in macOS 27's material. Nothing here applies without data-glass.
+   Apple's rules, kept: glass is for what floats over the content (sidebar, toolbar, what opens), never
+   for the content; no glass on glass; the sidebar and the toolbar run to the window's edges. One
+   number, --g, is the system's slider: 0 is clear, 1 is tinted. */
+[data-glass] {
+  --g: .3; --wall: url(wall-dark-soft.webp); --wall-size: cover; --wall-at: 50% 50%;
+  --g-side: rgb(20 24 31 / calc(.60 + .35 * var(--g))); --g-insp: rgb(17 20 26 / calc(.62 + .34 * var(--g)));
+  --g-bar: rgb(26 30 37 / calc(.62 + .33 * var(--g))); --g-over: rgb(34 38 46 / calc(.62 + .33 * var(--g)));
+  --g-page: rgb(18 20 24 / calc(.86 + .14 * var(--g))); --g-term: rgb(13 14 17 / calc(.84 + .16 * var(--g)));
+  --lit: rgb(255 255 255 / .42); --lit-2: rgb(255 255 255 / .09); --lit-3: rgb(255 255 255 / .24); --g-rim: rgb(70 80 96 / .34); --edge: rgb(0 0 0 / .46);
+  --text: #f4f5f8; --text2: #cbced6; --text2-on: #e4e6eb; --text3: #a4a8b2; --under: saturate(2.6) contrast(.7) brightness(.6); --drop: 0 16px 40px rgb(0 0 0 / .34), 0 2px 8px rgb(0 0 0 / .2);
+  --veil: rgb(255 255 255 / .045); --fill-on: rgb(255 255 255 / .13); --fill: rgb(255 255 255 / .09); --fill-2: rgb(255 255 255 / .15); --fill-3: rgb(255 255 255 / .22);
+  --control-bg: rgb(255 255 255 / .165); --sep: rgb(255 255 255 / .11); --sep-side: rgb(0 0 0 / .42);
+  --own: var(--accent-text); --red: #ff9c98; --menu: var(--g-over); --group: rgb(255 255 255 / .06); --field: rgb(255 255 255 / .08);
+}
+[data-glass][data-theme='light'] {
+  --wall: url(wall-light-soft.webp);
+  --g-side: rgb(247 249 251 / calc(.56 + .38 * var(--g))); --g-insp: rgb(250 251 252 / calc(.62 + .34 * var(--g)));
+  --g-bar: rgb(247 249 251 / calc(.80 + .18 * var(--g))); --g-over: rgb(250 251 253 / calc(.66 + .30 * var(--g)));
+  --g-page: rgb(255 255 255 / calc(.86 + .14 * var(--g))); --g-term: rgb(17 19 23 / calc(.92 + .08 * var(--g)));
+  --lit: rgb(255 255 255 / .95); --lit-2: rgb(255 255 255 / .5); --lit-3: rgb(255 255 255 / .8); --g-rim: rgb(255 255 255 / .5); --edge: rgb(20 40 60 / .2);
+  --text: #15171a; --text2: #43474e; --text2-on: #33373d; --text3: #6a6f78; --under: saturate(1.8); --drop: 0 12px 30px rgb(20 40 60 / .16), 0 1px 5px rgb(20 40 60 / .1); --green: #075c25; --red: #a50d19;
+  --veil: rgb(20 40 60 / .035); --fill-on: rgb(20 40 60 / .11); --fill: rgb(255 255 255 / .42); --fill-2: rgb(20 40 60 / .11); --fill-3: rgb(20 40 60 / .18);
+  --control-bg: rgb(255 255 255 / .92); --sep: rgb(20 40 60 / .13); --sep-side: rgb(20 40 60 / .16);
+  --group: rgb(255 255 255 / .5); --field: rgb(255 255 255 / .7);
+}
+/* Words in the chosen accent, a step further from a ground that is never quite even. */
+[data-glass] body { --accent-text: color-mix(in srgb, var(--own) 73%, #fff); }
+[data-glass][data-theme='light'] body { --accent-text: color-mix(in srgb, var(--own) 84%, #000); }
+/* The picture stands behind the whole window, already soft: what is still over it costs no blur. */
+[data-glass] .win { background: var(--wall) var(--wall-at) / var(--wall-size) no-repeat; position: relative; }
+[data-glass] .side { background: var(--g-side); box-shadow: inset -1px 0 0 var(--lit-2); }
+[data-glass] .insp { background: var(--g-insp); }
+[data-glass] .panes { background: var(--g-page); }
+[data-glass] .panes:has(> .insp) { background: none; } [data-glass] .panes > :not(.insp) { background: var(--g-page); }
+[data-glass] .termpane { background: var(--g-term) !important; }
+/* A page's own strips lie on the page: a veil, not a second glass. */
+[data-glass] :is(.tabs, .reply, .gitmain .detail) { background: var(--veil); } [data-glass] .path { background: none; }
+[data-glass] .projwin > .main > .pane { background: var(--g-page); }
+
+/* The toolbar lies over the page, and what scrolls under it shows through: the one live blur. */
+[data-glass] .bar { background: var(--g-bar); border-bottom: 1px solid var(--sep-side); box-shadow: inset 0 -1px 0 var(--lit-2); }
+[data-glass] .main.under { grid-template-rows: minmax(0, 1fr); position: relative; }
+[data-glass] .under > .bar { position: absolute; inset: 0 0 auto; z-index: 3; background: none; }
+/* On a layer of its own: blur inside a blurred element would see only that element. */
+[data-glass] .under > .bar::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--g-bar); -webkit-backdrop-filter: blur(14px) var(--under); backdrop-filter: blur(14px) var(--under); }
+[data-glass] .under .insp { padding-top: var(--bar); } [data-glass] .under .todos { padding-top: calc(var(--bar) + 22px); }
+[data-glass] .under > .panes > .termpane { padding-top: 0; } [data-glass] .under > .panes > .termpane > .term { padding-top: calc(var(--bar) + 10px); } [data-glass] .term { outline: 0; }
+
+/* A control on the toolbar: lit from above, dark at its rim. */
+[data-glass] :is(.act, .seg, .tools, .bar > .tb:not(.plain, .go), .find, .bar .barpop) { box-shadow: inset 0 1px 0 -.25px var(--lit), inset 0 0 0 .75px var(--lit-2), 0 0 0 .75px var(--edge), 0 2px 5px rgb(0 0 0 / .14); }
+[data-glass]:not([data-theme='light']) .btn.bad { color: #ffaeab; }
+[data-glass] .seg .on { box-shadow: inset 0 1px 0 -.25px var(--lit), 0 1px 3px rgb(0 0 0 / .28); }
+[data-glass] :is(.btn.go, .bar .go) { box-shadow: inset 0 1px 0 -.25px rgb(255 255 255 / .6), 0 0 0 .75px var(--edge), 0 2px 8px rgb(0 0 0 / .22); }
+[data-glass] .btn:not(.go) { box-shadow: inset 0 1px 0 -.25px var(--lit), 0 0 0 .75px var(--edge), 0 1px 3px rgb(0 0 0 / .16); }
+[data-glass] :is(.sl .on, .ws.on) { --text2: var(--text2-on); background: var(--fill-on); box-shadow: inset 0 1px 0 -.25px var(--lit), inset 0 0 0 .75px var(--lit-2); }
+[data-glass] .side-foot, [data-glass] .ws-bar { border-color: var(--sep); }
+
+/* What floats (a popover, a menu, a question): frost in its middle, a lens at its rim (glass.js), the light on two corners. */
+:where([data-glass]) :where(.over, .menu) { position: relative; }
+[data-glass] :is(.over, .menu) { isolation: isolate; background: none; box-shadow: var(--drop), 0 0 0 .75px var(--edge); }
+[data-glass] :is(.over, .menu)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--g-over); -webkit-backdrop-filter: blur(18px) var(--under); backdrop-filter: blur(18px) var(--under); }
+[data-glass] :is(.over, .menu)::after { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: inherit; pointer-events: none; }
+[data-glass] .rimmed::before { -webkit-mask: var(--frost) 0 0 / 100% 100%; mask: var(--frost) 0 0 / 100% 100%; }
+[data-glass] .rimmed::after { background: var(--g-rim); box-shadow: inset 1px 1px 1px -.5px var(--lit), inset -1px -1px 1px -.5px var(--lit-3); -webkit-backdrop-filter: var(--rim) blur(2.5px) saturate(1.6); backdrop-filter: var(--rim) blur(2.5px) saturate(1.6); }

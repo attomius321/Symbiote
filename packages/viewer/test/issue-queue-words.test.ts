@@ -127,20 +127,20 @@ describe('why it waits (decision 1115)', () => {
     expect(at('classifying')).toBe('Being classified: 10 to 20 seconds.');
     expect(at('take')).toBe('Starts next.');
     expect(at('starting')).toBe('Its workspace is being started.');
-    expect(at('held')).toBe('Held for your click: Start in Hive on its card.');
+    expect(at('held')).toBe('Held for your click: Start in Hive, on the issue.');
     expect(at('ask')).toBe(
       'Waits for its author’s answer: an answer by them or a member classifies it again.',
     );
-    expect(at('failed')).toBe('The classifier failed: Classify again on its card.');
+    expect(at('failed')).toBe('The classifier failed: Classify Again, on the issue.');
     expect(at('spent')).toBe(
-      'Classified 5 times since it was labelled: Classify again on its card to go on.',
+      'Classified 5 times since it was labelled: Classify Again, on the issue, to go on.',
     );
   });
 });
 
 describe('when, by whom, at what cost', () => {
   it('says when it was labelled and by whom, and what the classifier spent on it', () => {
-    expect(labelledWords(ENTRY, NOW)).toBe('Labelled 2 hours ago by ada');
+    expect(labelledWords(ENTRY, NOW)).toBe('labelled 2 hours ago by ada');
     expect(spentWords(ENTRY)).toBe('$0.031');
     expect(spentWords({ ...ENTRY, classifications: 3, cost: 0.09 })).toBe(
       '$0.090 over 3 classifications',
@@ -161,7 +161,7 @@ describe('the tab’s note (decisions 1107, 1112, 1115)', () => {
       'Hive starts a take with no click: 1 workspace from an issue at once.',
     );
     expect(queueNote({ ...ANSWER, meets: false })).toBe(
-      'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive on its card.',
+      'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive, on the issue.',
     );
     expect(queueNote({ ...ANSWER, meets: false, startBelowBar: true, atOnce: 2 })).toBe(
       'Hive starts a take with no click, below the precision bar (Settings, Start below the bar): 2 workspaces from issues at once.',
@@ -170,7 +170,7 @@ describe('the tab’s note (decisions 1107, 1112, 1115)', () => {
       'Hive mode is off: nothing is classified or started until it is on again.',
     );
     expect(queueNote({ ...ANSWER, watch: false, entries: [] })).toBe(
-      'The label watch is off: turn it on in Settings, Hive mode, for labelled issues to come in.',
+      'The label watch is off: turn it on in Settings, Hive Mode, for labelled issues to come in.',
     );
   });
 });

@@ -1,0 +1,240 @@
+/* Finish Review (FinishReview.tsx, ReviewMerge.tsx; V119, decision 1254): the panel under the toolbar's
+   filled button. */
+
+.finish-box {
+  position: relative;
+}
+
+.finish {
+  position: absolute;
+  top: calc(100% + 19px);
+  right: 6px;
+  z-index: 8;
+  width: 408px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 84px);
+  padding: 16px 18px 18px;
+  overflow: auto;
+  font-size: var(--size-small);
+  /* It unfolds from its button's middle (V119): half the button, which is as wide as its words. */
+  transform-origin: calc(100% + 3.5px - 4.25 * var(--size-body)) 0;
+}
+
+/* A toolbar in two lines (ui/page.css): its button is at the left there, so the panel hangs from the
+   toolbar, in the window whole. */
+@container page (max-width: 740px) {
+  .finish-box {
+    position: static;
+  }
+
+  .finish {
+    top: calc(100% + 8px);
+    right: auto;
+    left: 12px;
+    transform-origin: calc(225px + 10.25 * var(--size-body)) 0;
+  }
+}
+
+.finish-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: calc(var(--size-body) + 5px);
+}
+
+.finish-title > .icon-button {
+  min-width: var(--height-row);
+  height: var(--height-row);
+  min-height: 0;
+  margin: -2px -4px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.finish-title > .end {
+  margin-left: auto;
+  font-size: var(--size-caption);
+  font-weight: 400;
+}
+
+.finish-form > .comment-input {
+  min-height: 76px;
+}
+
+/* ---- the verdict: a row each, what it asks of the agent under its name ---- */
+
+.verdicts {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.verdict {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 0 10px;
+}
+
+.verdict > input {
+  margin-top: 2px;
+}
+
+.verdict-name {
+  font-size: var(--size-body);
+  font-weight: 500;
+  line-height: calc(var(--size-body) + 5px);
+}
+
+.verdict-hint {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.finish-note,
+.finish .error {
+  margin: 12px 0 0;
+  line-height: calc(var(--size-small) + 6px);
+  overflow-wrap: anywhere;
+}
+
+.finish-title + .finish-note {
+  margin-top: 0;
+}
+
+.finish-note code {
+  font-family: var(--mono);
+  font-size: 0.93em;
+}
+
+/* ---- whether it merges (V17) ---- */
+
+.merge-check {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.merge-check > .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.merge-check-head {
+  margin: 0;
+}
+
+/* One conflicting file a line: its name, its folder. */
+.merge-files {
+  margin: 4px -8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.merge-files li,
+.merge-files li > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--height-row);
+}
+
+.merge-files li:not(:has(> button)),
+.merge-files li > button {
+  padding: 0 8px;
+}
+
+.merge-files li > button {
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.merge-files li > button:hover {
+  background: var(--hover);
+}
+
+.merge-file {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merge-dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merge-check .open-note {
+  margin: 4px 0 0;
+}
+
+/* ---- what was sent, and what follows ---- */
+
+.sent > .merge-check {
+  margin-top: 10px;
+}
+
+.sent > .merge-choices {
+  margin-top: 14px;
+}
+
+.finish-tell {
+  display: flex;
+  gap: 16px;
+  margin: 12px 0 0;
+}
+
+.finish-tell:not(:has(> .link)) {
+  display: none;
+}
+
+.finish p.merge-control {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: calc(var(--size-small) + 6px);
+}
+
+/* The foot: what is drafted, then what sends it. */
+.finish-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.finish-foot > .finish-drafted {
+  flex: 1;
+}
+
+.finish-drafted {
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.finish-foot > .button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

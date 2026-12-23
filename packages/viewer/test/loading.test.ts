@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { AnalysisActivity } from '../src/diff/DiffProgress.js';
 import { SpinIcon } from '../src/ui/icons.js';
 import { Loading } from '../src/ui/Loading.js';
 import { StatusLabel } from '../src/ui/StatusLabel.js';
@@ -61,7 +62,7 @@ function moves(selector: string) {
 
 describe('the loader arc', () => {
   it('turns wherever it is drawn, not only in a sidenav row', () => {
-    expect(renderToStaticMarkup(createElement(SpinIcon))).toMatch(/^<svg class="icon lucide spin"/);
+    expect(renderToStaticMarkup(createElement(SpinIcon))).toMatch(/^<svg class="icon wheel spin"/);
     expect(moves('.icon.spin')).toEqual({ moves: true, stillWithoutMotion: true });
   });
 
@@ -69,7 +70,7 @@ describe('the loader arc', () => {
     const html = renderToStaticMarkup(
       createElement(StatusLabel, { tone: 'run', children: 'Analyzing' }),
     );
-    expect(html).toContain('<svg class="icon lucide spin"');
+    expect(html).toContain('<svg class="icon wheel spin"');
   });
 });
 
@@ -77,22 +78,22 @@ describe('a loading line', () => {
   it('is the turning arc and its words, a live region only when asked', () => {
     expect(
       renderToStaticMarkup(createElement(Loading, { className: 'hint', children: 'Reading…' })),
-    ).toMatch(/^<p class="loading hint"><svg class="icon lucide spin"[^]*<\/svg>Reading…<\/p>$/);
+    ).toMatch(/^<p class="loading hint"><svg class="icon wheel spin"[^]*<\/svg>Reading…<\/p>$/);
     expect(
       renderToStaticMarkup(createElement(Loading, { status: true, children: 'Laying out…' })),
-    ).toMatch(/^<p class="loading" role="status"><svg class="icon lucide spin"/);
+    ).toMatch(/^<p class="loading" role="status"><svg class="icon wheel spin"/);
   });
 
   it('inline, in a busy button or a list’s empty place: a span', () => {
     expect(
       renderToStaticMarkup(createElement(Loading, { inline: true, children: 'Working…' })),
-    ).toMatch(/^<span class="loading"><svg class="icon lucide spin"[^]*<\/svg>Working…<\/span>$/);
+    ).toMatch(/^<span class="loading"><svg class="icon wheel spin"[^]*<\/svg>Working…<\/span>$/);
   });
 
   // A phrase of something under way: "Reading the diff…", "Starting {name}…", "Working…".
   const UNDER_WAY = /\b[A-Z][a-z]+ing\b(?:[^'"`<>{}\n]|\{[^}\n]*\})*…/g;
 
-  it('is never words alone: every "…ing…" the pages draw is in a Loading', () => {
+  it('is never words alone: every "…ing…" the pages draw is in a Loading, or a pane’s Reading', () => {
     const bare = files
       .filter((file) => file.endsWith('.tsx'))
       .flatMap((file) => {
@@ -101,27 +102,50 @@ describe('a loading line', () => {
           .filter((match) => {
             const line = text.slice(text.lastIndexOf('\n', match.index) + 1, match.index).trim();
             if (/^(\/\/|\*|\/\*|\{\/\*)/.test(line)) return false;
-            return (
-              text.lastIndexOf('<Loading', match.index) <=
-              text.lastIndexOf('</Loading>', match.index)
+            // Given to what draws it: Live's frame in a Reading, the refresh button's turning sign.
+            if (/\breading: '$/.test(text.slice(0, match.index))) return false;
+            // `Reading` is a pane's Loading, in its middle (V119); `LiveReading` the page around one.
+            return ['Loading', 'Reading', 'LiveReading'].every(
+              (tag) =>
+                text.lastIndexOf(`<${tag}`, match.index) <=
+                text.lastIndexOf(`</${tag}>`, match.index),
             );
           })
           .map((match) => `${file}: ${match[0]}`);
       });
     expect(bare).toEqual([]);
   });
+
+  it('ends with an ellipsis on every page: “Reading the workspaces…” (V119)', () => {
+    const cut = files
+      .filter((file) => file.endsWith('.tsx'))
+      .flatMap((file) =>
+        [
+          ...read(file).matchAll(/<(?:Loading|\w*Reading)\b[^>]*>\s*([^<]*[^<\s])\s*<\//g),
+          ...read(file).matchAll(/\breading: '([^']*)'/g),
+        ]
+          .map((match) => match[1]!)
+          // Words made elsewhere: `{children}`, `{why}`.
+          .filter((words) => /^[A-Z]/.test(words) && !words.endsWith('…'))
+          .map((words) => `${file}: ${words}`),
+      );
+    expect(cut).toEqual([]);
+  });
 });
 
 describe('what else waits', () => {
-  it('the review page’s bar: its running step sweeps, still without motion', () => {
-    expect(moves('.opening-segment.mark-running::after')).toEqual({
-      moves: true,
-      stillWithoutMotion: true,
-    });
+  it('a review’s analysis: its sign in the toolbar is the turning arc, still once it ended', () => {
+    const sign = (loaded: Parameters<typeof AnalysisActivity>[0]['loaded']) =>
+      renderToStaticMarkup(createElement(AnalysisActivity, { loaded, seen: {} }));
+    const pair = { base: 'a'.repeat(40), head: 'b'.repeat(40) };
+    expect(sign({ kind: 'progress', phase: 'loadBase', queued: 0, elapsedMs: 0, pair })).toContain(
+      '<svg class="icon wheel spin"',
+    );
+    expect(sign({ kind: 'failed', error: 'No.', pair })).not.toContain('spin');
   });
 
   it('the workspaces’ first read and Git’s rows not read yet: their outlines pulse', () => {
-    expect(moves('.skeleton-card span')).toEqual({ moves: true, stillWithoutMotion: true });
+    expect(moves('.skeleton-row span')).toEqual({ moves: true, stillWithoutMotion: true });
     expect(moves('.loading-bar')).toEqual({ moves: true, stillWithoutMotion: true });
   });
 });

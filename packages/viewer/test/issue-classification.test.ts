@@ -82,13 +82,13 @@ describe("a row's chip (decision 1055)", () => {
 describe("the Hive card's words", () => {
   it('says the decision in one line, a refusal in words, an unsafe one by its flags', () => {
     expect(decisionWords(TAKE)).toBe(
-      "Taken. The brief below is what a writer would get in place of the issue's text.",
+      'Taken. The brief below is what a writer would get in place of the issue’s text.',
     );
     expect(decisionWords({ ...TAKE, held: ['weakens-checks', 'hidden-text'] })).toBe(
       'Taken, and held for your click: it weakens a check and holds hidden text.',
     );
     expect(decisionWords({ ...TAKE, decision: 'ask' })).toBe(
-      "Asked. The issue's author must answer a question first.",
+      'Asked. The issue’s author must answer a question first.',
     );
     expect(decisionWords({ ...TAKE, decision: 'refuse', refusal: 'not-a-change' })).toBe(
       'Refused: not a change to the code, such as a question, a request for support or a discussion.',
@@ -118,7 +118,7 @@ describe("the Hive card's words", () => {
 
   it('says each refusal, flag and hold in words, for any repository', () => {
     expect(refusalWords('out-of-scope')).toBe(
-      "outside what the project's text says Hive may take on",
+      'outside what the project’s text says Hive may take on',
     );
     expect(refusalWords('unsafe')).toBe(
       'it asks for secrets, speaks to an agent or asks for actions outside the repository',
@@ -151,10 +151,10 @@ describe("the Hive card's words", () => {
     expect(timeWords(11_400)).toBe('11 s');
     expect(timeWords(200)).toBe('1 s');
     expect(readWords(TAKE.snapshot)).toBe(
-      "The title, the body and 1 member's comment; 2 comments by others left out.",
+      'The title, the body and 1 member’s comment; 2 comments by others left out.',
     );
     expect(readWords({ ...TAKE.snapshot, read: { members: 0, author: 2 }, outside: 0 })).toBe(
-      "The title, the body and 2 of its author's comments.",
+      'The title, the body and 2 of its author’s comments.',
     );
     expect(
       readWords({
@@ -189,7 +189,7 @@ describe('what the card offers (decision 1056)', () => {
     expect(cardOffer({ ...now, identity: 'j'.repeat(64), record: TAKE })).toEqual({
       show: true,
       action: 'again',
-      why: "The classifier changed since: its prompt, model, effort or the project's text.",
+      why: 'The classifier changed since: its prompt, model, effort or the project’s text.',
     });
     expect(cardOffer({ ...now, record: { ...TAKE, decision: 'failed' } })).toEqual({
       show: true,

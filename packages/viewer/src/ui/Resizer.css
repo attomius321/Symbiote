@@ -1,6 +1,6 @@
-/* ---- resizing the panels ------------------------------------------------------------ */
+/* ---- resizing the panes: the hairline itself, 8 px to catch ------------------------------- */
 
-/* Takes no room: it straddles the panel's edge, over the border. */
+/* Takes no room: it straddles the hairline between two panes. */
 .resizer {
   position: relative;
   z-index: 5;
@@ -16,24 +16,13 @@
   position: absolute;
   inset: 0 3px;
   background: transparent;
-  transition: background 0.15s;
+  transition: background 150ms;
 }
 
 .resizer:hover::after,
 .resizer:focus-visible::after,
 .resizer.dragging::after {
-  background: var(--muted);
-}
-
-/* Between two cards (V61, V72): the gutter itself, `--page-gap` wide, its line in the middle; the
-   cards' container keeps no gap beside it. */
-.resizer.gutter {
-  width: var(--page-gap);
-  margin: 0;
-}
-
-.resizer.gutter::after {
-  inset: 0 calc(var(--page-gap) / 2 - 1px);
+  background: var(--accent-mark);
 }
 
 .resizer:focus-visible {

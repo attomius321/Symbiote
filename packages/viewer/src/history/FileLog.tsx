@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FileBlame, FileCommit } from '@symbiote/core';
 import { blameStarts } from './actions.js';
 import { fetchBlame, fetchFileHistory } from './git-api.js';
-import { longDate, relativeDate, shortSha } from './commits.js';
+import { shortSha, tableDate } from './commits.js';
+import { longDate } from '../ui/when-words.js';
 import { tip } from '../ui/tip.js';
-import { Loading } from '../ui/Loading.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 
 /** Lines drawn before "Show all", as the diff's. */
 const MAX_LINES = 2000;
@@ -46,12 +47,15 @@ export function FileHistory({
 }) {
   const read = useMemo(() => () => fetchFileHistory(path, sha), [path, sha]);
   const loaded = useRead(read);
-  if (loaded.status === 'loading')
-    return <Loading className="hint git-diff-note">Reading its history…</Loading>;
+  if (loaded.status === 'loading') return <Reading>Reading its history…</Reading>;
   if (loaded.status === 'failed')
-    return <p className="hint error git-diff-note">Could not read its history: {loaded.error}</p>;
+    return <Unread title="Its history cannot be read" why={loaded.error} />;
   if (loaded.value.length === 0)
-    return <p className="hint git-diff-note">Never committed: no history yet.</p>;
+    return (
+      <Nothing title="No History Yet">
+        <p>It was never committed.</p>
+      </Nothing>
+    );
   const now = Date.now();
   return (
     <ol className="git-file-history" aria-label={`History of ${path}`}>
@@ -66,12 +70,15 @@ export function FileHistory({
             )}
             onClick={() => onGo(commit)}
           >
-            <code className="git-file-sha">{shortSha(commit.sha)}</code>
-            <span className="git-file-subject">{commit.subject}</span>
-            {commit.path !== path && <span className="chip">{commit.path}</span>}
-            <span className="git-file-meta">
-              {commit.author} · {relativeDate(commit.date, now)}
+            <span className="git-file-subject">
+              {commit.subject}
+              {commit.path !== path && <span className="chip">{commit.path}</span>}
             </span>
+            <code className="commit-sha">{shortSha(commit.sha)}</code>
+            <span className="commit-author">{commit.author}</span>
+            <time className="commit-date" dateTime={commit.date}>
+              {tableDate(commit.date, now)}
+            </time>
           </button>
         </li>
       ))}
@@ -99,10 +106,9 @@ export function FileBlameView({
     () => (loaded.status === 'ready' ? blameStarts(loaded.value.lines) : new Set<number>()),
     [loaded],
   );
-  if (loaded.status === 'loading')
-    return <Loading className="hint git-diff-note">Reading its blame…</Loading>;
+  if (loaded.status === 'loading') return <Reading>Reading each line’s commit…</Reading>;
   if (loaded.status === 'failed')
-    return <p className="hint error git-diff-note">Could not blame it: {loaded.error}</p>;
+    return <Unread title="Its lines’ commits cannot be read" why={loaded.error} />;
   const { lines, commits } = loaded.value;
   const shown = all ? lines : lines.slice(0, MAX_LINES);
   const now = Date.now();
@@ -124,8 +130,8 @@ export function FileBlameView({
                     )}
                     onClick={() => onGo({ sha: line.sha as string, path: commit.path ?? path })}
                   >
-                    <code>{shortSha(line.sha)}</code> {commit.author} ·{' '}
-                    {relativeDate(commit.date, now)}
+                    <code>{shortSha(line.sha)}</code> {commit.author},{' '}
+                    {tableDate(commit.date, now).toLowerCase()}
                   </button>
                 ) : (
                   <span className="muted">Not committed yet</span>
@@ -138,7 +144,7 @@ export function FileBlameView({
       })}
       {!all && lines.length > MAX_LINES && (
         <button type="button" className="more" onClick={() => setAll(true)}>
-          Show all {lines.length} lines
+          Show All {lines.length} Lines
         </button>
       )}
     </div>

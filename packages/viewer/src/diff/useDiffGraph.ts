@@ -71,6 +71,9 @@ interface Capabilities {
 /** How often a diff's page asks how its analysis is going. */
 const POLL_MS = 500;
 
+/** `symbiote view`'s addresses of a diff: two commits, a branch's review. */
+const DIFF_PATH = /^\/(diff|review)\//;
+
 /** Where the graph comes from: `?graph=<url>`, else `symbiote view`'s API. */
 function graphUrl(): string {
   return new URLSearchParams(window.location.search).get('graph') ?? './api/graph';
@@ -93,9 +96,11 @@ async function fetchCapabilities(): Promise<Capabilities | null> {
  */
 export function useDiffGraph() {
   const [state, setState] = useState<State>({ status: 'loading' });
-  /** A diff of `symbiote view`: in the shell's sidenav and status bar (V29a), with the repository's
-   * name. */
-  const [inView, setInView] = useState<{ repo?: string } | null>(null);
+  /**
+   * A diff of `symbiote view`: in the shell's window (V29a), with the repository's name; null where
+   * the page stands alone (`symbiote pr`, a graph from a file), undefined until that is known.
+   */
+  const [inView, setInView] = useState<{ repo?: string } | null | undefined>(undefined);
   /** Bumped to load the page again: after "Analyze again". */
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -105,9 +110,14 @@ export function useDiffGraph() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     void (async () => {
       const capabilities = served ? await fetchCapabilities() : null;
-      if (live && capabilities?.commits) {
-        setInView(capabilities.repo ? { repo: capabilities.repo } : {});
-      }
+      const view = capabilities?.commits
+        ? capabilities.repo
+          ? { repo: capabilities.repo }
+          : {}
+        : null;
+      // The shell's own addresses have no diff: which page they show is known once the graph is
+      // asked for, and nothing is drawn until then.
+      if (live && (!view || DIFF_PATH.test(window.location.pathname))) setInView(view);
       let opened = attempt === 0;
       const review = capabilities?.branchReview ? { branchReview: capabilities.branchReview } : {};
       let seen: Seen = {};
@@ -120,6 +130,7 @@ export function useDiffGraph() {
       const poll = async (): Promise<void> => {
         const loaded = await fetchGraph(url);
         if (!live) return;
+        if (loaded.kind !== 'missing') setInView(view);
         if (loaded.kind === 'graph') {
           const { graph } = loaded;
           setState({

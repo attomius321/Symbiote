@@ -18,7 +18,7 @@ import { projectCheck } from './merge-config.js';
 
 /** Why `into` cannot fast-forward to `branch`'s approved commit (V67, decision 486). */
 export const cannotFastForward = (into: string, branch: string, behind: number) =>
-  `${into} has ${plural(behind, 'commit')} ${branch} does not: it cannot fast-forward. Merge with a merge commit, or bring ${into} into the branch and review it again`;
+  `${into} has ${plural(behind, 'commit')} ${branch} does not: it cannot fast-forward. Make a merge commit, or bring ${into} into the branch and review it again`;
 
 /** The merger's run steps. */
 export function mergeRun(

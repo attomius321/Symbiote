@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // A workspace's Thread tab (V18c; its Activity since V111, decisions 1131–1137): every message open
 // as Markdown, whoever sent it; the work between two messages folded to a line that opens to its
 // phases (V73), each opening to its events and each event to what was recorded of it; a background
-// task's end in its phase, in words; the raw stream; what runs now. Driven through the fake Claude
-// Code's hooks, which run Symbiote's own hook as the real one does.
+// task's end in its phase, in words; the raw stream. What runs now is in the toolbar's middle (V119).
+// Driven through the fake Claude Code's hooks, which run Symbiote's own hook as the real one does.
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
 
@@ -26,8 +26,8 @@ const BRANCH = 'feature/add-a-half-function';
 const startHalf = async (page: Page) => {
   symbiote = await serveWorkspaces();
   await page.goto(symbiote.url);
-  await page.getByRole('link', { name: 'Start a workspace' }).click();
-  const start = page.getByRole('region', { name: 'Start a workspace' });
+  await page.getByRole('link', { name: 'New Workspace' }).click();
+  const start = page.getByRole('region', { name: 'New Workspace' });
   await start.getByRole('textbox', { name: 'Title' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).fill('Add a half function');
   await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
@@ -57,6 +57,18 @@ const openThread = async (page: Page) => {
   await expect(page.getByRole('tab', { name: 'Activity' })).toHaveCount(0);
   return page.getByRole('list', { name: 'Thread' });
 };
+
+/** Something the page's ⋯ menu does: the raw stream, the exports (V119). */
+const more = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page
+    .getByRole('menu')
+    .getByRole(name === 'Show Raw Events' ? 'menuitemcheckbox' : 'menuitem', { name, exact: true })
+    .click();
+};
+
+/** What the agent does now, in the toolbar's middle. */
+const now = (page: Page) => page.locator('.agent-capsule');
 
 /** The fold of work before a row, opened when asked: its phases on the rail under its line. */
 const foldOf = (page: Page) => page.locator('.spine-fold').filter({ has: page.locator('button') });
@@ -135,10 +147,9 @@ test('phases from what the agent did; a phase opens to its events, an event to i
   const activity = await openThread(page);
   // The work after the brief, folded to one line of what it did.
   await expect(foldOf(page).locator('.spine-fold-words')).toHaveText(
-    'Explored 1 file · edited 1 file · ran tests 2× (1 failed) · 1 commit',
+    'Explored 1 file, edited 1 file, ran tests 2× (1 failed), 1 commit',
     POLL,
   );
-  await expect(foldOf(page).locator('.spine-fold-count')).toHaveText('3 phases');
   await expect(activity.locator('.activity-title')).toHaveText([
     /^Workspace made from main at [0-9a-f]{7}$/,
     'Claude Code started',
@@ -157,16 +168,14 @@ test('phases from what the agent did; a phase opens to its events, an event to i
     await expect(phase).not.toContainText(folder);
   }
   const implementation = groupOf(page, 'Implementation');
-  await expect(implementation.locator('.activity-summary')).toHaveText('1 file · +3 −0');
+  await expect(implementation.locator('.activity-summary')).toHaveText('1 file, +3 −0');
   const testing = groupOf(page, 'Testing');
-  await expect(testing.locator('.activity-status')).toHaveText('Failed');
-  await expect(testing.locator('.activity-summary')).toHaveText(
-    'pnpm test · 1 failed · 2 passed (exit 1)',
-  );
+  await expect(testing.locator('.activity-status')).toHaveText('1 failed');
+  await expect(testing.locator('.activity-summary')).toHaveText('pnpm test, 2 passed (exit 1)');
   const debugging = groupOf(page, 'Debugging');
   await expect(debugging.locator('.activity-status')).toHaveText('Passed');
   await expect(debugging.locator('.activity-summary')).toHaveText(
-    'pnpm test passed after 1 run · 1 edit',
+    'pnpm test passed after 1 run, 1 edit',
   );
   await expect(groupOf(page, 'Add half').locator('.activity-sha')).toHaveText(/^[0-9a-f]{7}$/);
 
@@ -207,7 +216,7 @@ test('the raw stream: every line recorded, in order, each opening to its JSON (V
   );
   await openThread(page);
   await expect(foldOf(page)).toBeVisible(POLL);
-  await page.getByRole('button', { name: 'Raw events' }).click();
+  await more(page, 'Show Raw Events');
   const raw = page.getByRole('list', { name: 'Raw events' });
   await expect(raw.locator('.activity-raw-what')).toHaveText([
     'made',
@@ -216,14 +225,13 @@ test('the raw stream: every line recorded, in order, each opening to its JSON (V
     'Bash start',
     'Bash end',
   ]);
-  await expect(page.locator('.activity-counts')).toHaveText('5 lines recorded');
   await raw.locator('.activity-raw-line').nth(4).locator('summary').click();
   const json = raw.locator('.activity-output');
   await expect(json).toContainText('"phase": "end"');
   await expect(json).toContainText('"output": "total 0"');
   await expect(json).toContainText('"ms": 12');
-  // Back to the timeline.
-  await page.getByRole('button', { name: 'Timeline' }).click();
+  // Its check taken away again: the timeline.
+  await more(page, 'Show Raw Events');
   await expect(page.getByRole('list', { name: 'Thread' })).toBeVisible();
 });
 
@@ -241,17 +249,9 @@ test('Export: the activity saved as Markdown or JSON Lines, or its Markdown copi
   );
   await openThread(page);
   await expect(foldOf(page)).toBeVisible(POLL);
-  const exporting = page.locator('.activity-bar').getByRole('button', { name: 'Export' });
-  const menu = page.getByRole('menu', { name: 'Export' });
-  await exporting.click();
-  await expect(menu.getByRole('menuitem')).toHaveText([
-    'Download Markdown',
-    'Download JSON Lines',
-    'Copy Markdown',
-  ]);
   const [markdown] = await Promise.all([
     page.waitForEvent('download'),
-    menu.getByRole('menuitem', { name: 'Download Markdown' }).click(),
+    more(page, 'Export Thread as Markdown'),
   ]);
   expect(markdown.suggestedFilename()).toMatch(
     /^activity-.+-feature-add-a-half-function-\d{4}-\d{2}-\d{2}\.md$/,
@@ -261,12 +261,11 @@ test('Export: the activity saved as Markdown or JSON Lines, or its Markdown copi
   expect(text).toContain('branch: "feature/add-a-half-function"');
   expect(text).toContain("Symbiote's prompt");
   expect(text).toContain('Bash · `ls -la` · 12 ms — List files');
-  await expect(menu).toBeHidden();
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
-  await exporting.click();
   const [lines] = await Promise.all([
     page.waitForEvent('download'),
-    menu.getByRole('menuitem', { name: 'Download JSON Lines' }).click(),
+    more(page, 'Export Thread as JSON Lines'),
   ]);
   expect(lines.suggestedFilename()).toMatch(/\.jsonl$/);
   const records = readFileSync(await lines.path(), 'utf8')
@@ -275,41 +274,34 @@ test('Export: the activity saved as Markdown or JSON Lines, or its Markdown copi
     .map((line) => (JSON.parse(line) as { record: string }).record);
   expect(records).toEqual(['export', 'workspace', 'thread', 'thread', 'tool', 'tool']);
 
-  // Copied, to paste into an agent's chat; the button says so for a moment.
+  // Copied, to paste into an agent's chat; a notification says so.
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await exporting.click();
-  await menu.getByRole('menuitem', { name: 'Copy Markdown' }).click();
-  await expect(page.locator('.activity-bar').getByRole('button', { name: 'Copied' })).toBeVisible();
+  await more(page, 'Copy Thread as Markdown');
+  await expect(page.locator('.notices')).toContainText('Copied the thread as Markdown');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/^---\nsymbiote-activity: 1\nof: workspace\n/);
   expect(copied).toContain('Bash · `ls -la` · 12 ms — List files');
 });
 
-test('what runs now: a live strip and a running phase, then into the timeline as it ends (V73)', async ({
+test("what runs now: the toolbar's middle and a running phase, then into the timeline as it ends (V73, V119)", async ({
   page,
 }) => {
   await startHalf(page);
   await openThread(page);
-  const now = page.getByRole('region', { name: 'Now' });
+  const [word, detail] = ['.capsule-says > b', '.capsule-detail'].map((part) =>
+    now(page).locator(part),
+  ) as [Locator, Locator];
   // Working, nothing running: thinking.
-  await expect(now).toContainText('Thinking', POLL);
+  await expect(word).toHaveText('Thinking', POLL);
   const folder = symbiote.folder(BRANCH);
   tool('PreToolUse', 'c1', 'Bash', {
     command: `cd ${folder} && pnpm check`,
     description: 'Run the full check',
   });
-  await expect(now).toContainText('Testing', POLL);
-  await expect(now).toContainText('Run the full check');
-  await expect(now.locator('.activity-live-command')).toHaveText('pnpm check');
-  // The terminal's side card counts this turn's tool calls (V93, decision 893; proof 08).
-  await page.getByRole('tab', { name: 'Claude Code' }).click();
-  await expect(page.getByRole('region', { name: 'What its agent does' })).toContainText(
-    '· 1 tool call',
-    POLL,
-  );
-  await page.getByRole('tab', { name: 'Thread' }).click();
-  await expect(now.locator('.activity-live-elapsed')).toHaveText(/^\d+:\d\d$/);
-  await expect(now.locator('.state-dot')).toHaveClass(/tone-working/);
+  await expect(word).toHaveText('Running', POLL);
+  await expect(detail).toHaveText('pnpm check');
+  await expect(now(page).locator('.capsule-at')).toHaveText(/^\d+:\d\d$/);
+  await expect(now(page).locator('.wheel.spin')).toBeVisible();
   // The work running now: its fold's line says so; opened, its phase runs.
   await expect(foldOf(page)).toHaveClass(/running/);
   await openFold(page);
@@ -317,7 +309,7 @@ test('what runs now: a live strip and a running phase, then into the timeline as
   await expect(testing.locator('.activity-status')).toHaveText('Running');
   const made = await page.locator('.activity-group').first().elementHandle();
 
-  // It ends: the strip says it thinks, the phase passed; the groups before it were kept.
+  // It ends: it thinks again, the phase passed; the groups before it were kept.
   tool(
     'PostToolUse',
     'c1',
@@ -325,19 +317,19 @@ test('what runs now: a live strip and a running phase, then into the timeline as
     { command: `cd ${folder} && pnpm check` },
     { tool_response: { stdout: '      Tests  42 passed (42)\n', stderr: '' }, duration_ms: 3000 },
   );
-  await expect(testing.locator('.activity-status')).toHaveText('Passed', POLL);
-  await expect(now).toContainText('Thinking');
-  await expect(testing.locator('.activity-summary')).toHaveText('pnpm check · 42 passed');
+  await expect(testing.locator('.activity-status')).toHaveText('42 passed', POLL);
+  await expect(word).toHaveText('Thinking');
+  await expect(testing.locator('.activity-summary')).toHaveText('pnpm check');
   expect(await made?.evaluate((row) => row.isConnected)).toBe(true);
 
   // Its turn ends with its plan: waiting on the person, still.
   symbiote.report(BRANCH, '# Plan\n\n1. Add half.');
-  await expect(now).toContainText('Plan ready: read it and answer', POLL);
-  await expect(now.locator('.state-dot')).toHaveClass(/tone-waiting/);
-  // The plan: the agent's report, open, typeset, tagged (decision 1137).
+  await expect(word).toHaveText('Plan ready', POLL);
+  await expect(detail).toHaveText('Read it and answer');
+  await expect(now(page).locator('.sign-wait')).toBeVisible();
+  // The plan: the agent's report, open, typeset, named (decision 1137).
   const plan = page.locator('.spine-message.spine-plan');
-  await expect(plan.locator('.spine-sender')).toHaveText('Claude Code', POLL);
-  await expect(plan.locator('.spine-tag')).toHaveText('Plan · waits for your OK');
+  await expect(plan.locator('.spine-sender')).toHaveText('Claude Code’s plan', POLL);
   await expect(plan.locator('h3')).toHaveText('Plan');
   await expect(plan.locator('ol li')).toHaveText('Add half.');
   await expect(foldOf(page)).not.toHaveClass(/running/);
@@ -371,13 +363,15 @@ test('what went wrong: a command stopped, a question waiting on you, a report as
   await openFold(page);
   const stopped = groupOf(page, 'Testing');
   await expect(stopped.locator('.activity-status')).toHaveText('Stopped', POLL);
-  await expect(stopped.locator('.activity-summary')).toHaveText('pnpm test:e2e · stopped');
-  // Its question: the agent's message, open, in the person's violet while it waits.
+  await expect(stopped.locator('.activity-summary')).toHaveText('pnpm test:e2e, stopped');
+  // Its question: the agent's message, open, in the accent while it waits.
   const asked = page.locator('.spine-message.kind-asks');
   await expect(asked.locator('.spine-status')).toHaveText('Waiting for you', POLL);
   await expect(asked.locator('.spine-questions')).toContainText('Which store?');
-  await expect(asked.locator('.chip')).toHaveText(['Redis', 'Postgres']);
-  await expect(page.getByRole('region', { name: 'Now' })).toContainText('Asks: Which store?');
+  await expect(asked.locator('.spine-questions')).toContainText('Redis');
+  await expect(asked.locator('.spine-questions')).toContainText('Postgres');
+  await expect(now(page)).toContainText('Asks a question');
+  await expect(now(page)).toContainText('Which store?');
 
   // Its report, open, as Markdown.
   symbiote.report(BRANCH, 'Added **half**, and its test.');
@@ -397,9 +391,7 @@ const colourOf = (page: Page, token: string) =>
     return colour;
   }, token);
 
-test('each phase in its colour, on a tile on the rail; your words in a bubble (V74)', async ({
-  page,
-}) => {
+test("each phase's sign in its colour; your words in a bubble (V74, V119)", async ({ page }) => {
   await startHalf(page);
   const folder = symbiote.folder(BRANCH);
   const check = `cd ${folder} && pnpm test`;
@@ -427,12 +419,6 @@ test('each phase in its colour, on a tile on the rail; your words in a bubble (V
 
   const activity = await openThread(page);
   await expect(messageOf(page, 'You')).toContainText('Round it down too', POLL);
-  // The fold's kinds of work as dots, each in its kind's colour.
-  const dots = foldOf(page).locator('.spine-fold-kinds > span');
-  await expect(dots).toHaveCount(3);
-  for (const [i, token] of ['--phase-explore', '--phase-test', '--phase-debug'].entries()) {
-    await expect(dots.nth(i)).toHaveCSS('background-color', await colourOf(page, token));
-  }
   await openFold(page);
   await expect(activity.locator('.activity-title')).toHaveText([
     /^Workspace made from main at [0-9a-f]{7}$/,
@@ -441,26 +427,22 @@ test('each phase in its colour, on a tile on the rail; your words in a bubble (V
     'Testing',
     'Debugging',
   ]);
-  // Each phase's tile, on the rail, in its kind's colour; a milestone's has none of a phase.
-  const tile = (title: string) => groupOf(page, title).locator('.activity-rail .activity-tile');
+  // Each phase's sign in its kind's colour, at the start of its line; a milestone's in none.
+  const sign = (title: string) => groupOf(page, title).locator('.activity-line > .activity-icon');
   for (const [title, token] of [
     ['Exploration', '--phase-explore'],
     ['Testing', '--phase-test'],
     ['Debugging', '--phase-debug'],
   ] as const) {
-    await expect(tile(title)).toHaveCSS('color', await colourOf(page, token));
+    await expect(sign(title)).toHaveCSS('color', await colourOf(page, token));
   }
-  // The kind's icon left the group's line for the rail; the chevron stays.
-  await expect(
-    groupOf(page, 'Exploration').locator('.activity-head .icon:not(.chevron)'),
-  ).toHaveCount(0);
-  // The status on the tile's ring and in the badge, with its icon.
-  const error = await colourOf(page, '--error');
-  expect(await tile('Testing').evaluate((el) => getComputedStyle(el).boxShadow)).toContain(error);
-  await expect(groupOf(page, 'Testing').locator('.activity-status .icon')).toHaveCount(1);
+  // How it went at the line's end, a sign and its word.
+  const failed = groupOf(page, 'Testing').locator('.activity-status');
+  await expect(failed).toHaveText('1 failed');
+  await expect(failed.locator('.sign-error')).toBeVisible();
   // Your words: a bubble, apart from the phases.
   const bubble = messageOf(page, 'You').locator('.spine-bubble');
-  await expect(bubble).toHaveCSS('border-radius', '10px');
+  await expect(bubble).toHaveCSS('border-radius', '12px');
   await expect(bubble).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   // Opened, each event's icon in its own call's colour: the edit an implementation's.
   const debugging = groupOf(page, 'Debugging');
@@ -471,12 +453,15 @@ test('each phase in its colour, on a tile on the rail; your words in a bubble (V
     'color',
     await colourOf(page, '--phase-implement'),
   );
-  // The raw stream: a tool's chip in its call's colour.
-  await page.getByRole('button', { name: 'Raw events' }).click();
+  // The raw stream: what a line came from, in its call's colour.
+  await more(page, 'Show Raw Events');
   const read = page
     .getByRole('list', { name: 'Raw events' })
     .locator('.activity-raw-line', { hasText: 'Read start' });
-  await expect(read.locator('.chip')).toHaveCSS('color', await colourOf(page, '--phase-explore'));
+  await expect(read.locator('.activity-raw-source')).toHaveCSS(
+    'color',
+    await colourOf(page, '--phase-explore'),
+  );
 });
 
 test('every message open as Markdown, the brief folded to its heading (V111, decision 1133)', async ({
@@ -494,11 +479,11 @@ test('every message open as Markdown, the brief folded to its heading (V111, dec
   await expect(yours.locator('strong')).toHaveText('round', POLL);
   await expect(yours.locator('li')).toHaveText(['floor', 'not ceil']);
   await expect(yours).not.toContainText('**');
-  const report = messageOf(page, 'Claude Code').filter({ hasText: 'Rounded' });
+  const report = page.locator('.spine-message.side-agent').filter({ hasText: 'Rounded' });
   await expect(report.locator('h4')).toHaveText('Done', POLL);
   await expect(report.locator('strong')).toHaveText('floor');
   // The brief: Symbiote's prompt on one line, its heading; opened, Markdown.
-  const brief = messageOf(page, "Symbiote's prompt");
+  const brief = messageOf(page, 'Symbiote’s prompt');
   await expect(brief.locator('.spine-heading')).toContainText('Add a half function');
   await expect(brief.locator('.spine-text')).toHaveCount(0);
   await brief.locator('summary').click();
@@ -562,4 +547,82 @@ test("a background task's end: a row in its phase, in its call's words; the comm
   await expect(facts.locator('pre')).toHaveText(e2e);
   await expect(facts).toContainText('Statuscompleted');
   await expect(facts).toContainText('Exit code0');
+});
+
+/** How a Markdown text is set: its size, its lines, what stands around its code. */
+const setting = (text: Locator) =>
+  text.evaluate((el) => {
+    const words = getComputedStyle(el.querySelector('p')!);
+    const code = getComputedStyle(el.querySelector('p code')!);
+    const list = getComputedStyle(el.querySelector('ul')!);
+    return {
+      size: words.fontSize,
+      line: words.lineHeight,
+      code: `${code.fontSize} ${code.backgroundColor} ${code.padding}`,
+      list: list.paddingLeft,
+    };
+  });
+
+test('the brief is set as the thread is: its lines, its lists, its code', async ({ page }) => {
+  symbiote = await serveWorkspaces();
+  const said = 'Halve a number with `half()`.\n\n- `src/half.ts`\n- `test/half.test.ts`';
+  const started = await page.request.post(`${symbiote.url}api/workspaces`, {
+    headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
+    data: {
+      kind: 'feature',
+      title: 'Add a half function',
+      parts: { goal: said },
+      branch: BRANCH,
+      planFirst: false,
+    },
+  });
+  expect(started.ok()).toBe(true);
+  symbiote.report(BRANCH, said);
+  const thread = await openThread(page);
+  const report = thread.locator('.side-agent .spine-text');
+  await expect(report).toContainText('Halve a number', POLL);
+  const asReport = await setting(report);
+  // Whole pixels: a line of 22.5 px is drawn 22 and 23 px tall by turns.
+  expect(asReport.line).toMatch(/^\d+px$/);
+  await page.getByRole('tab', { name: 'Brief' }).click();
+  const brief = page.locator('.workspace-brief .markdown');
+  await expect(brief).toContainText('Halve a number');
+  expect(await setting(brief)).toEqual(asReport);
+});
+
+test('a thread that cannot be read says so and tries again; one read stays when a later read fails', async ({
+  page,
+}) => {
+  await startHalf(page);
+  let whole = false;
+  await page.route('**/api/workspaces/thread?*', (route) =>
+    whole
+      ? route.fallback()
+      : route.fulfill({ status: 500, contentType: 'text/plain', body: 'the record is cut' }),
+  );
+  await page.goto(`${symbiote.url}?branch=${encodeURIComponent(BRANCH)}&thread`);
+  const alert = page.getByRole('main').getByRole('alert');
+  await expect(alert.getByRole('heading')).toHaveText('Its messages cannot be read');
+  await expect(alert).toContainText('the record is cut');
+  whole = true;
+  await expect(async () => {
+    if ((await alert.count()) > 0)
+      await alert.getByRole('button', { name: 'Try Again', exact: true }).click({ timeout: 1000 });
+    await expect(alert).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+  const thread = page.getByRole('list', { name: 'Thread' });
+  await expect(thread).toBeVisible();
+
+  whole = false;
+  const later = page.waitForResponse(
+    (response) => response.url().includes('/thread?') && response.status() === 500,
+  );
+  symbiote.hook(BRANCH, { hook_event_name: 'UserPromptSubmit', prompt: 'And a third one' });
+  await later;
+  // The page has had the answer for two frames.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await expect(thread).toBeVisible({ timeout: 1 });
+  await expect(alert).toHaveCount(0);
 });

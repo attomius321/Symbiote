@@ -119,7 +119,7 @@ describe('the Review tab’s head', () => {
     expect(stepWords(detail({ pause: pause(), on: false }), NOW)).toBe(
       'Hive is off: writing, round 2 of 3, waits',
     );
-    expect(stepWords(detail({}), NOW)).toBe("The writer's turn, round 2 of 3");
+    expect(stepWords(detail({}), NOW)).toBe('The writer’s turn, round 2 of 3');
   });
 });
 
@@ -203,7 +203,7 @@ describe('the notices', () => {
 describe("Settings' pacing", () => {
   it('offers never and the thresholds, the project’s own among them', () => {
     expect(pauseChoices(90).map((c) => c.label)).toEqual([
-      'Never: Hive does not pause by usage',
+      'Never',
       '50 %',
       '60 %',
       '70 %',
@@ -230,7 +230,7 @@ describe("Settings' pacing", () => {
       /^While any window of your Claude subscription .* is at 90 % or more, Hive starts no agent/,
     );
     expect(pauseAtWords({ pauseAt: false, read: true })).toBe(
-      "Hive starts agents whatever your subscription's usage says.",
+      'Hive starts agents whatever your subscription’s usage says.',
     );
     expect(pauseAtWords({ pauseAt: 90, read: false })).toBe(
       'Symbiote reads no usage here (SYMBIOTE_USAGE=off): Hive does not pause for it.',

@@ -16,6 +16,10 @@ export default defineConfig({
   reporter: process.env.CI ? 'list' : 'line',
   use: {
     viewport: { width: 1440, height: 900 },
-    launchOptions: existsSync(preinstalled) ? { executablePath: preinstalled } : {},
+    launchOptions: {
+      ...(existsSync(preinstalled) ? { executablePath: preinstalled } : {}),
+      // Letters as wide as the app draws them (V119), as the viewer's.
+      args: ['--font-render-hinting=slight'],
+    },
   },
 });

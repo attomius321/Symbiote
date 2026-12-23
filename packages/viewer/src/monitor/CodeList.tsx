@@ -1,50 +1,51 @@
-import type { KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { tip } from '../ui/tip.js';
 import {
   childRows,
-  heatOf,
+  count,
+  folderWithin,
   largestFiles,
   percent,
   type CodeNode,
-  type Colour,
   type ListRow,
 } from './codemap.js';
 
-export type ListTab = 'children' | 'files';
+/** What the list ranks: the files under the folder in view, or what is right inside it. */
+export type Ranked = 'files' | 'children';
 
-const count = (value: number) => value.toLocaleString('en-US');
+const RANKED: readonly { value: Ranked; label: string }[] = [
+  { value: 'files', label: 'Largest files' },
+  { value: 'children', label: 'In this folder' },
+];
 
 /**
- * The folder's numbers, ranked (RM1, decision 324): its children ("In this folder") or every file
- * under it ("Largest files"), each with a bar, its lines and its share, and a line where half of
- * the code is reached. The treemap's exact counterpart, and its way in by keyboard.
+ * The folder's numbers, ranked (RM1, decision 324): the largest files under it, or its own children;
+ * each with its lines and its share, and a line where half of the code is reached. The treemap's exact
+ * counterpart, and its way in by keyboard. A table of the inspector's (V119), which what it ranks heads.
  */
 export function CodeList({
   node,
-  colour,
-  tab,
-  onTab,
+  ranked,
+  onRank,
   hovered,
   selected,
   onHover,
   onPick,
 }: {
   node: CodeNode;
-  /** A file's bar takes its tile's colour (RM2). */
-  colour: Colour;
-  tab: ListTab;
-  onTab: (tab: ListTab) => void;
+  ranked: Ranked;
+  onRank: (ranked: Ranked) => void;
   hovered: string | null;
   selected: string | null;
   onHover: (node: CodeNode | null) => void;
   onPick: (node: CodeNode) => void;
 }) {
-  const rows: ListRow[] = tab === 'children' ? childRows(node) : largestFiles(node);
-  const widest = rows[0]?.share ?? 1;
-  const fill = (row: CodeNode) => {
-    if (!row.file) return 'kind-folder';
-    const heat = colour === 'lines' ? heatOf(row.lines) : 0;
-    return heat ? `kind-${row.file.kind} heat-${heat}` : `kind-${row.file.kind}`;
-  };
+  const rows: ListRow[] = ranked === 'children' ? childRows(node) : largestFiles(node);
+  const list = useRef<HTMLOListElement>(null);
+  // A file picked on the map shows in the list, where it is one of the listed.
+  useEffect(() => {
+    if (selected) list.current?.querySelector('.picked')?.scrollIntoView({ block: 'nearest' });
+  }, [selected, ranked]);
 
   /** The arrows move between the rows; Enter or Space picks one (they are buttons). */
   const onKeyDown = (event: KeyboardEvent<HTMLOListElement>) => {
@@ -62,60 +63,65 @@ export function CodeList({
 
   return (
     <section className="monitor-list" aria-label="Ranked">
-      <div className="card-head tabs" role="tablist" aria-label="What to rank">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'children'}
-          onClick={() => onTab('children')}
-        >
-          In this folder
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'files'}
-          onClick={() => onTab('files')}
-        >
-          Largest files
-        </button>
-      </div>
-      <ol className="monitor-rows" onKeyDown={onKeyDown} onMouseLeave={() => onHover(null)}>
-        {rows.map((row) => (
-          <li key={row.node.path} className={row.half ? 'half' : undefined}>
-            <button
-              type="button"
-              className={[
-                'monitor-row',
-                row.node.path === hovered ? 'hovered' : '',
-                row.node.path === selected ? 'selected' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onMouseEnter={() => onHover(row.node)}
-              onFocus={() => onHover(row.node)}
-              onClick={() => onPick(row.node)}
+      <div className="table-head monitor-columns">
+        <span>
+          <span className="pop-up">
+            {RANKED.find(({ value }) => value === ranked)?.label}
+            <select
+              aria-label="What to rank"
+              value={ranked}
+              onChange={(event) => onRank(event.target.value as Ranked)}
             >
-              <span className="monitor-row-name">
-                {tab === 'files' ? row.node.path : row.node.name}
-                {row.node.children ? '/' : ''}
-              </span>
-              <span className="monitor-row-bar" aria-hidden="true">
-                <span
-                  className={fill(row.node)}
-                  style={{ width: `${(row.share / widest) * 100}%` }}
-                />
-              </span>
-              <span className="monitor-row-lines">{count(row.node.lines)}</span>
-              <span className="monitor-row-share">{percent(row.share)}</span>
-            </button>
-            {row.half && (
-              <p className="monitor-half" aria-label="Half of the code is above this line">
-                half of the code
-              </p>
-            )}
-          </li>
-        ))}
+              {RANKED.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </span>
+        </span>
+        <span>Lines</span>
+        <span>Share</span>
+      </div>
+      <ol
+        ref={list}
+        className="monitor-rows"
+        onKeyDown={onKeyDown}
+        onMouseLeave={() => onHover(null)}
+      >
+        {rows.map((row) => {
+          const { node: child } = row;
+          const beside = child.children
+            ? `${count(child.files)} ${child.files === 1 ? 'file' : 'files'}`
+            : folderWithin(child.path, node.path);
+          const picked = child.path === selected;
+          return (
+            <li key={child.path}>
+              <button
+                type="button"
+                className={[
+                  'monitor-row monitor-columns',
+                  child.path === hovered ? 'hovered' : '',
+                  picked ? 'picked' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-current={picked ? 'true' : undefined}
+                onMouseEnter={() => onHover(child)}
+                onFocus={() => onHover(child)}
+                onClick={() => onPick(child)}
+              >
+                <span className="monitor-row-names" {...tip(`${child.name} ${beside}`.trim())}>
+                  <span className="monitor-row-name">{child.name}</span>
+                  {beside && <span className="monitor-row-beside">{beside}</span>}
+                </span>
+                <span>{count(child.lines)}</span>
+                <span className="monitor-row-share">{percent(row.share)}</span>
+              </button>
+              {row.half && <p className="monitor-half">Half of the lines are above</p>}
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

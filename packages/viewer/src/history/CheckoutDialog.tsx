@@ -1,7 +1,9 @@
 import type { WorkingState } from '@symbiote/core';
 import { changesNote, type CheckoutChoice } from './checkout.js';
 import { RefBadge } from './RowMenu.js';
+import { SymbioteMark } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /** How the confirmation names a target's kind. */
 const KINDS: Record<CheckoutChoice['ref']['kind'], string> = {
@@ -35,7 +37,8 @@ export function CheckoutDialog({
   return (
     <div className="dialog-backdrop">
       <div
-        className="dialog"
+        ref={glassRim}
+        className="dialog alert over"
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
@@ -47,6 +50,7 @@ export function CheckoutDialog({
           event.stopPropagation();
         }}
       >
+        <SymbioteMark size={56} />
         <h2 id="checkout-title">
           Check out {KINDS[choice.ref.kind]} <RefBadge target={choice.ref} className="dialog-ref" />
           ?
@@ -54,8 +58,8 @@ export function CheckoutDialog({
         <p>{choice.what}</p>
         {note && <p className={blocked ? 'error' : 'dialog-note'}>{note}</p>}
         {error && <pre className="error">{error}</pre>}
-        <div className="dialog-buttons">
-          <button type="button" className="button ghost" disabled={running} onClick={onCancel}>
+        <div className="alert-buttons">
+          <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>
           <button
@@ -65,7 +69,7 @@ export function CheckoutDialog({
             disabled={blocked || running}
             onClick={onConfirm}
           >
-            {running ? <Loading inline>Checking out…</Loading> : 'Check out'}
+            {running ? <Loading inline>Checking out…</Loading> : 'Check Out'}
           </button>
         </div>
       </div>

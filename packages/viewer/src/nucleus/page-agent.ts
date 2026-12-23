@@ -5,6 +5,9 @@ import type {
   PageAgentStateName,
   WorkspaceAgentState,
 } from '@symbiote/core';
+import { nucleusName } from '../shell/names.js';
+import type { LiveActivity } from '../workspaces/activity/live.js';
+import type { CapsuleModel } from '../workspaces/capsule-words.js';
 import { AGENT_NAMES } from '../workspaces/workspaces.js';
 
 /**
@@ -27,28 +30,92 @@ export function nextNucleusMark(
   return shown === 'working' || shown === 'answered' ? 'answered' : null;
 }
 
-/** Nucleus's state in words, as its page's head says it. */
-export function pageAgentStateText(conversation: PageAgentConversation): string {
+/** What stands in the toolbar's middle for a page agent, and in what that opens. */
+export interface PageAgentWords extends Pick<
+  CapsuleModel,
+  'tone' | 'word' | 'detail' | 'since' | 'says'
+> {
+  /** It goes on in its terminal. */
+  terminal?: true;
+  /** A new conversation is the way on. */
+  renew?: true;
+}
+
+/**
+ * A page agent in the toolbar's middle (V119, decision 1263): what it does or waits for, by its name
+ * (Nucleus on its page, Scribe on Skills); nothing while its terminal just takes the next question.
+ * A conversation started under another name says so once nothing is more urgent: Scout's (NU1,
+ * decision 591) keeps that one's tools, without the web; Alpha Ceph's and Nucleus's (decision 686)
+ * the name its prompt gave it. `live`: what it does now, where its activity is read.
+ */
+export function pageAgentCapsule(
+  conversation: PageAgentConversation | null,
+  name: string,
+  live?: LiveActivity | null,
+): PageAgentWords | null {
+  if (!conversation) return null;
+  const now = live
+    ? { detail: live.text, ...(live.since ? { since: live.since } : {}) }
+    : undefined;
   switch (conversation.state) {
-    case 'ready':
-      return 'Ready: ask in its terminal';
     case 'working':
-      return 'Answering';
-    case 'answered':
-      return 'Answered: ask more in its terminal';
+      return { tone: 'run', word: `${name} is answering`, ...now };
     case 'needs-you':
-      return 'Waiting for you in its terminal';
+      return {
+        tone: 'you',
+        word: `${name} waits for you`,
+        ...now,
+        says: 'Answer it in its terminal.',
+        terminal: true,
+      };
     case 'interrupted':
-      return 'Interrupted: waiting for you';
-    case 'stopped':
-      return 'Stopped: its terminal continues the conversation';
+      return {
+        tone: 'you',
+        word: `${name} was interrupted`,
+        says: 'It waits at its prompt, in its terminal.',
+        terminal: true,
+      };
     case 'failed':
-      return 'Failed: start a new conversation';
+      return {
+        tone: 'error',
+        word: `${name} failed`,
+        says: 'A new conversation starts it again.',
+        renew: true,
+      };
+    case 'unknown': {
+      const why = conversation.error?.trim();
+      return {
+        tone: 'error',
+        word: `What ${name} does is not known`,
+        ...(why ? { detail: why.split('\n')[0] ?? why, says: why } : {}),
+      };
+    }
+    // Its page opens the next by itself.
     case 'gone':
-      return 'Its session is gone: start a new conversation';
-    case 'unknown':
-      return conversation.error ? `Unknown: ${conversation.error}` : 'Unknown';
+      return null;
+    default:
+      break;
   }
+  const former = conversation.startedAs;
+  // Unnamed, it was started under its own name: Alpha Ceph is Nucleus's second.
+  const own = name === nucleusName(true) ? nucleusName(false) : name;
+  const started = former ?? conversation.name ?? own;
+  if (started !== name) {
+    return {
+      tone: 'note',
+      word: `Started as ${started}`,
+      ...(former ? { detail: 'without the web' } : {}),
+      says: `A new conversation starts ${name}.`,
+      renew: true,
+    };
+  }
+  if (conversation.state !== 'stopped') return null;
+  return {
+    tone: 'idle',
+    word: `${name} is stopped`,
+    says: 'Opening its terminal continues the conversation.',
+    terminal: true,
+  };
 }
 
 /**
@@ -70,32 +137,6 @@ export function runsOn(
   ]
     .filter((w) => w !== '')
     .join(' ');
-}
-
-/**
- * What the page says of a conversation started under the agent's former name (NU1, decision 591):
- * it keeps that one's tools, no web, until New conversation; null for any other.
- */
-export function formerText(
-  conversation: Pick<PageAgentConversation, 'startedAs'> | null,
-  name: string,
-): string | null {
-  if (!conversation?.startedAs) return null;
-  return `Started as ${conversation.startedAs}, without the web: New conversation starts ${name}.`;
-}
-
-/**
- * What Nucleus's page says of a conversation started under its other name (decision 686): Alpha
- * Ceph's, started while Hive mode was on, now off, or Nucleus's now on. It keeps the name its
- * prompt gave it until New conversation; null when the names agree, or for none.
- */
-export function otherNameText(
-  conversation: Pick<PageAgentConversation, 'name'> | null,
-  name: string,
-): string | null {
-  if (!conversation) return null;
-  const started = conversation.name ?? 'Nucleus';
-  return started === name ? null : `Started as ${started}: New conversation starts ${name}.`;
 }
 
 /**

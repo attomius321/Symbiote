@@ -1,23 +1,40 @@
-// A Hive workspace's Run tab (V92, decisions 861–866): each round as a timeline — the writer's
-// commits and time, the check's commands, the running review — the newest open and the others
-// folded to a line; and a stop or a landing in words. The rounds of the run Hive is on; each earlier
-// run (decision 1141: the rounds started again by the person's message or a landing sent back)
-// folded to one line, opening to its rounds. Pure: from Hive's detail and the branch's commits
-// (each with its lines), as recorded.
+// A Hive workspace's Run tab in words (V92, decisions 861–866; V119): each round's steps — what the writer
+// did, the check, the running review, the landing — the newest open and an older one as the one step it came
+// to; and why Hive stopped. The rounds of the run Hive is on; each earlier run (decision 1141: the rounds
+// started again by the person's message or a landing sent back) as one step too, opening to its rounds. Pure:
+// from Hive's detail and the branch's commits (each with its lines), as recorded.
 import type {
   HiveCheck,
   HiveLanding,
+  HiveRequest,
   HiveReview,
   HiveRunEnd,
   WorkspaceCommit,
   WorkspaceHiveDetail,
 } from '@symbiote/core';
 import { clockWords } from './hive-live.js';
-import { costWords } from './hive-rounds.js';
+import {
+  costWords,
+  landingOutcome,
+  requestName,
+  requestState,
+  reviewWords,
+  waitsForCheckout,
+} from './hive-rounds.js';
+import { modelName } from './run-choices.js';
+import type { ItemState, RunCommand } from './RunItem.js';
 import { plural } from '../ui/plural.js';
 
-/** A state's tone, as `StatusLabel` and the timeline's marks draw it. */
-export type RunTone = 'run' | 'ok' | 'fail' | 'warn';
+/** What a round or a run came to, as one step. */
+export interface Came {
+  name: string;
+  state: ItemState;
+  words?: string;
+  /** What it cost, else how long it took. */
+  end?: string;
+  /** The first defect proven, or why nobody answered. */
+  says?: string;
+}
 
 /**
  * A round's writer: its own commits (newest first), their lines, its time, what it did; a merge
@@ -41,13 +58,9 @@ export interface RunWriter {
 /** One round of the Run tab. */
 export interface RunRound {
   round: number;
-  /** The round Hive is on: open; the others fold to a line. */
+  /** The round Hive is on: open; the others fold to what they came to. */
   current: boolean;
-  status: { text: string; tone: RunTone };
-  /** The folded line's words: the first defect proven, else the command that failed. */
-  gist?: string;
-  /** "check 7:02 · review $0.44". */
-  facts: string;
+  came: Came;
   /** Its span, in ms since the epoch: the writer's start, the last run's end. */
   from?: number;
   to?: number;
@@ -57,13 +70,11 @@ export interface RunRound {
   review?: HiveReview;
 }
 
-/** An earlier run, folded to a line (decision 1142): how it ended, when, its rounds. */
+/** An earlier run, folded to one step (decision 1142): how it ended, when, its rounds. */
 export interface RunGroup {
   run: number;
-  /** How it ended: "Stopped after 3 rounds". */
-  status: { text: string; tone: RunTone };
-  /** Why, or its last round's verdict: "check failed". */
-  gist: string;
+  /** How it ended: "Stopped after 3 rounds", and why, or its last round's verdict. */
+  came: Came;
   /** When its last round ended, else when the rounds started again; ms since the epoch. */
   at?: number;
   /** Its rounds, the newest first, none current. */
@@ -84,38 +95,69 @@ function endOf(check: HiveCheck | undefined, review: HiveReview | undefined): nu
   return started + check.ms + (review?.ms ?? 0);
 }
 
-/** What the writer did in `round`, from what the round before it found, or what began its run. */
+/** What the writer did in `round` (`now`: does), from what the round before it found, or what began its run. */
 function writerWords(
   round: number,
   before: { check?: HiveCheck; review?: HiveReview },
   began: HiveRunEnd | undefined,
+  now: boolean,
 ): string {
+  const words = (does: string, did: string) => (now ? does : did);
   if (round === 1) {
-    if (!began) return 'wrote the goal';
-    return began.by === 'landing' ? 'went back to land' : 'worked on your message';
+    if (!began) return words('Works on the brief', 'Worked on the brief');
+    return began.by === 'landing'
+      ? words('Goes back to land', 'Went back to land')
+      : words('Works on your message', 'Worked on your message');
   }
   const proven = kept(before.review).length;
-  if (proven > 0) return `fixed the proven ${proven === 1 ? 'defect' : 'defects'}`;
-  if (before.check && !before.check.ok) return 'fixed the failing check';
-  return 'went on';
+  if (proven > 0) {
+    return `${words('Fixes', 'Fixed')} the proven ${proven === 1 ? 'defect' : 'defects'}`;
+  }
+  if (before.check && !before.check.ok) {
+    return `${words('Fixes', 'Fixed')} the failing check`;
+  }
+  return words('Goes on', 'Went on');
 }
 
-/** A round's verdict as its status says it. */
-function statusOf(
+/** What a round came to: the review's verdict, else the check's. */
+function cameTo(
   check: HiveCheck | undefined,
   review: HiveReview | undefined,
   running: boolean,
-): RunRound['status'] {
-  if (running) return { text: 'In progress', tone: 'run' };
-  if (review?.verdict === 'changes') {
-    return { text: `${plural(kept(review).length, 'defect')} proven`, tone: 'fail' };
+): Came {
+  if (running) return { name: 'In progress', state: 'run' };
+  const cost = review?.cost !== undefined ? { end: costWords(review.cost) } : {};
+  const proven = kept(review);
+  switch (review?.verdict) {
+    case 'changes':
+      return {
+        name: `Review found ${proven.length === 1 ? 'a defect' : plural(proven.length, 'defect')}`,
+        state: 'fail',
+        words: `Proven by ${proven.length === 1 ? 'a failing test' : 'failing tests'}`,
+        ...cost,
+        ...(proven[0] ? { says: proven[0].defect } : {}),
+      };
+    case 'approved':
+      return { name: 'Review approved it', state: 'ok', words: 'No defect proven', ...cost };
+    case 'failed':
+    case 'unavailable':
+      if (check && !check.ok) break;
+      return {
+        name: review.verdict === 'failed' ? 'Review gave no answer' : 'Not reviewed',
+        state: 'warning',
+        ...cost,
+        ...(review.error ? { says: review.error } : {}),
+      };
   }
-  if (review?.verdict === 'approved') return { text: 'Approved', tone: 'ok' };
-  if (check && !check.ok) return { text: 'Check failed', tone: 'fail' };
-  if (review?.verdict === 'failed') return { text: 'No answer', tone: 'warn' };
-  if (review?.verdict === 'unavailable') return { text: 'Not reviewed', tone: 'warn' };
-  if (check?.ok) return { text: 'Check passed', tone: 'ok' };
-  return { text: 'Not checked', tone: 'warn' };
+  if (!check) return { name: 'Not checked', state: 'warning' };
+  return check.ok
+    ? { name: 'Check passed', state: 'ok', end: clockWords(check.ms) }
+    : {
+        name: 'Check failed',
+        state: 'fail',
+        ...(check.failed ? { words: check.failed } : {}),
+        end: clockWords(check.ms),
+      };
 }
 
 /** Hive works on the round now: the writer writes, or the check or the review runs. */
@@ -143,36 +185,35 @@ export function mergeWords(
   const times = writer.merges.length > 1 ? ` ${writer.merges.length} times` : '';
   // "of its commits": the start branch's, never "1 of its commit".
   const brought = writer.brought > 0 ? `, with ${writer.brought} of its commits` : '';
-  return `merged ${into} in${times}${brought}`;
+  return `Merged ${into} in${times}${brought}`;
 }
 
-/** An earlier run's line (decision 1142): how it ended, and why or its last round's verdict. */
-function groupWords(
-  end: HiveRunEnd,
-  rounds: readonly RunRound[],
-): Pick<RunGroup, 'status' | 'gist'> {
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** An earlier run as one step (decision 1142): how it ended, and why or what its last round came to. */
+function groupCame(end: HiveRunEnd, rounds: readonly RunRound[]): Came {
   const count = plural(rounds.length, 'round');
-  const last = rounds[0]?.status.text ?? '';
-  const verdict = last.charAt(0).toLowerCase() + last.slice(1);
+  const last = rounds[0]?.came.name ?? '';
   if (end.by === 'landing') {
     const why =
       end.outcome === 'conflict'
-        ? 'it conflicted with the start branch'
+        ? 'It conflicted with the start branch'
         : end.outcome === 'check-failed'
-          ? "the merge's check failed"
+          ? 'The merge’s check failed'
           : end.outcome === 'closed'
-            ? 'its request was closed without a merge'
+            ? 'Its request was closed without a merge'
             : end.outcome
-              ? `its landing: ${end.outcome.replace(/-/g, ' ')}`
-              : 'its landing failed';
-    return { status: { text: `Sent back after ${count}`, tone: 'warn' }, gist: why };
+              ? `Its landing: ${end.outcome.replace(/-/g, ' ')}`
+              : 'Its landing failed';
+    return { name: `Sent back after ${count}`, state: 'warning', words: why };
   }
   if (end.after === 'stuck') {
-    return { status: { text: `Stopped after ${count}`, tone: 'fail' }, gist: verdict };
+    return { name: `Stopped after ${count}`, state: 'stop', ...(last ? { words: last } : {}) };
   }
   return {
-    status: { text: `Started again after ${count}`, tone: 'warn' },
-    gist: `your message; ${verdict}`,
+    name: `Started again after ${count}`,
+    state: 'paused',
+    words: `By your message${last ? `, its last round: ${lower(last)}` : ''}`,
   };
 }
 
@@ -240,22 +281,15 @@ export function runTimeline(
       const running = open && detail.live?.kind === 'check' ? detail.live : undefined;
       const started = running ? Date.parse(running.started) : startOf(check);
       const writer: RunWriter = {
-        words: writerWords(round, before, began),
+        words: writerWords(round, before, began, open && detail.step === 'writing'),
         ...writerOf(slice),
         ...(start !== undefined && started !== undefined ? { ms: started - start } : {}),
       };
-      const proven = kept(review)[0];
-      const facts = [
-        check ? `check ${clockWords(check.ms)}` : undefined,
-        review?.cost !== undefined ? `review ${costWords(review.cost)}` : undefined,
-      ].filter((fact): fact is string => fact !== undefined);
       const to = endOf(check, review);
       rounds.push({
         round,
         current: open,
-        status: statusOf(check, review, open && working(detail.step)),
-        ...(proven ? { gist: proven.defect } : check?.failed ? { gist: check.failed } : {}),
-        facts: facts.join(' · '),
+        came: cameTo(check, review, open && working(detail.step)),
         ...(start !== undefined ? { from: start } : {}),
         ...(to !== undefined ? { to } : {}),
         writer,
@@ -276,7 +310,7 @@ export function runTimeline(
       const at = rounds.find((r) => r.to !== undefined)?.to ?? Date.parse(end.at);
       return {
         run,
-        ...groupWords(end, rounds),
+        came: groupCame(end, rounds),
         ...(Number.isNaN(at) ? {} : { at }),
         rounds,
         landings: (detail.landings ?? []).filter(
@@ -303,32 +337,24 @@ export function runRounds(
   return runTimeline(detail, commits, created).current;
 }
 
-/** A finished check's command, as the Run tab lists it. */
-export interface CheckRow {
-  command: string;
-  mark: 'passed' | 'failed' | 'skipped';
-  /** "1:51"; "" for a command not run. */
-  time: string;
-}
-
 /**
  * A finished check's commands (decision 862): each one run with its time, those after a failure
  * not run; a check recorded before its steps (693), only the command that failed.
  */
-export function checkRows(check: HiveCheck): CheckRow[] {
+export function checkRows(check: HiveCheck): RunCommand[] {
   const steps = check.steps ?? [];
   if (steps.length === 0) {
     return check.failed
       ? [{ command: check.failed, mark: 'failed', time: clockWords(check.ms) }]
       : [];
   }
-  const ran: CheckRow[] = steps.map((step) => ({
+  const ran = steps.map((step): RunCommand => ({
     command: step.command,
     mark: step.ok ? 'passed' : 'failed',
     time: clockWords(step.ms),
   }));
   const rest = (check.commands ?? []).slice(steps.length);
-  return [...ran, ...rest.map((command): CheckRow => ({ command, mark: 'skipped', time: '' }))];
+  return [...ran, ...rest.map((command): RunCommand => ({ command, mark: 'skipped' }))];
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -346,7 +372,7 @@ export function stopWords(
   if (detail.round >= detail.rounds && detail.rounds > 0) {
     return {
       title: `Hive stopped after ${plural(detail.rounds, 'round')}`,
-      why: `${sentence(note)} Each failure went back to the writer; at the round cap Hive stops and records why, and changes nothing else.`,
+      why: `${sentence(note)} Each failure went back to the writer, and nothing landed.`,
     };
   }
   return { title: 'Hive stopped', why: sentence(note) };
@@ -354,33 +380,162 @@ export function stopWords(
 
 const short = (sha: string) => sha.slice(0, 7);
 
-/** Where and how Hive landed a workspace (decision 866); null while it has not. */
-export function landedWords(
-  detail: Pick<WorkspaceHiveDetail, 'branch' | 'step' | 'landings' | 'request'>,
-): { title: string; line: string; at?: string } | null {
-  const landing = detail.landings?.findLast((l) => l.outcome === 'landed');
-  if (!landing) return null;
-  const at = landing.ended ? { at: landing.ended } : {};
-  if (landing.via === 'request' && detail.request) {
-    const { request } = detail;
-    const forge = request.forge === 'github' ? 'GitHub' : 'GitLab';
-    const sign = request.forge === 'github' ? '#' : '!';
+/** A step's words, with its state, its end and what it says. */
+export interface RunStep {
+  state: ItemState;
+  words: string;
+  /** When it was, or its model, effort, time and cost. */
+  end?: string;
+  says?: string;
+}
+
+/** A round's running review (decision 864): to come, or what it came to. */
+export function reviewStep(review: HiveReview | undefined, check: HiveCheck | undefined): RunStep {
+  if (!review) {
     return {
-      title: `Landed in ${landing.into}`,
-      line: `Merged on ${forge} through ${sign}${request.number}`,
-      ...at,
+      state: 'todo',
+      words: check && !check.ok ? 'Not run, the check failed' : 'Starts when the check passes',
     };
   }
-  const merge = landing.merge ? ` as ${short(landing.merge)}` : '';
-  const pushed = landing.pushed;
-  const push = !pushed
-    ? ''
-    : pushed.ok
-      ? `; pushed ${landing.into} and ${detail.branch} to ${pushed.remote}`
-      : `; not pushed: ${pushed.error}`;
+  const proven = kept(review).length;
+  const end = [
+    review.model ? modelName(review.model) : undefined,
+    review.effort,
+    clockWords(review.ms),
+    review.cost !== undefined ? costWords(review.cost) : undefined,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const step = (state: ItemState, words: string): RunStep => ({ state, words, end });
+  switch (review.verdict) {
+    case 'approved':
+      return step('ok', 'No defect proven');
+    case 'changes':
+      return step(
+        'fail',
+        proven === 1
+          ? 'Proved a defect with a failing test'
+          : `Proved ${plural(proven, 'defect')} with failing tests`,
+      );
+    case 'failed':
+      return step('warning', 'Gave no answer');
+    default:
+      return step('warning', 'Not run');
+  }
+}
+
+/** A landing's step (HV4): what it will do, where it is, how it ended. */
+export interface LandStep {
+  state: ItemState;
+  words: string;
+  /** When it ended. */
+  at?: string;
+  says?: string;
+  /** The landing it is of: its log, its output. */
+  landing?: HiveLanding;
+}
+
+const FORGE = { github: 'GitHub', gitlab: 'GitLab' } as const;
+
+/** A landing on its way: in the queue, merging, checked, or waiting for the person. */
+function landingNow(landing: HiveLanding, request: HiveRequest | undefined): LandStep {
+  const { into, state } = landing;
+  if (landing.via === 'request' && request) {
+    const forge = FORGE[request.forge];
+    return {
+      state: 'you',
+      words: waitsForCheckout(request)
+        ? `Merged on ${forge}, ${into} waits for your checkout`
+        : `Waits for your merge on ${forge}`,
+    };
+  }
+  switch (state) {
+    case 'merging':
+      return { state: 'run', words: `Merges into ${into}` };
+    case 'checking':
+      return { state: 'run', words: `Checks the merge into ${into}` };
+    case 'ready':
+      return { state: 'you', words: `${into} waits for your checkout` };
+    default:
+      return { state: 'run', words: `In the merge queue, into ${into}` };
+  }
+}
+
+/** Where and how it landed (decision 866), and what was pushed. */
+function landedStep(landing: HiveLanding, request: HiveRequest | undefined): LandStep {
+  const { into, merge, pushed } = landing;
+  if (landing.via === 'request' && request) {
+    const { pulled } = request;
+    return {
+      state: pulled?.ok === false ? 'warning' : 'ok',
+      words: `Merged on ${FORGE[request.forge]}`,
+      ...(pulled?.ok === false
+        ? { says: `${into} was not brought up: ${pulled.error ?? 'not fetched'}` }
+        : {}),
+    };
+  }
+  const at = merge ? `${into} is at ${short(merge)}` : `In ${into}`;
+  if (!pushed) return { state: 'ok', words: at };
+  return pushed.ok
+    ? { state: 'ok', words: `${at}, pushed to ${pushed.remote} with its branch` }
+    : {
+        state: 'warning',
+        words: `${at}, not pushed to ${pushed.remote}`,
+        ...(pushed.error ? { says: pushed.error } : {}),
+      };
+}
+
+/**
+ * The landings of the run Hive is on, a step each, the last the one on its way or to come (HV4,
+ * decisions 774, 866).
+ */
+export function landSteps(
+  detail: Pick<WorkspaceHiveDetail, 'step' | 'run' | 'runs' | 'landings' | 'request'>,
+): LandStep[] {
+  const { request } = detail;
+  const landings = (detail.landings ?? []).filter(
+    (landing) => landingRun(detail, landing) === (detail.run ?? 1),
+  );
+  const steps = landings.map((landing): LandStep => {
+    const step =
+      landing.outcome === undefined
+        ? landingNow(landing, request)
+        : landing.outcome === 'landed'
+          ? landedStep(landing, request)
+          : { state: 'fail' as const, words: landingOutcome(landing, request) };
+    return { ...step, ...(landing.ended ? { at: landing.ended } : {}), landing };
+  });
+  const last = landings.at(-1);
+  // Failed and sent back: another is to come, unless Hive stopped there.
+  const more =
+    !last || (last.outcome !== undefined && last.outcome !== 'landed' && detail.step !== 'stuck');
+  if (!more) return steps;
+  return [
+    ...steps,
+    {
+      state: 'todo',
+      words:
+        detail.step === 'stuck'
+          ? 'Nothing landed'
+          : request
+            ? `After an approval: the ${request.forge === 'github' ? 'pull' : 'merge'} request into ${request.into}`
+            : 'After an approval: the merge queue, then push',
+    },
+  ];
+}
+
+/** Hive's pull or merge request (HV8) as a row under its landing. */
+export function requestRow(request: HiveRequest): {
+  name: string;
+  state: ItemState;
+  words: string;
+  about: string;
+} {
+  const { text, tone } = requestState(request);
   return {
-    title: `Landed in ${landing.into}`,
-    line: `Merged through the merge queue${merge}${push}`,
-    ...at,
+    name: requestName(request),
+    state: tone === 'ok' ? 'ok' : tone === 'bad' ? 'fail' : 'you',
+    words: text.replace(': ', ', '),
+    about: `At ${short(request.at)}. ${reviewWords(request)}`,
   };
 }

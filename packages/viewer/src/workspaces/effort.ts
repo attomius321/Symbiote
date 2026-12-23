@@ -17,8 +17,7 @@ export function stopOf(choices: readonly EffortChoice[], value: string | undefin
 
 /**
  * A stop's word under the track: Default for the agent's own (its label says whose), else the
- * level, capitalised as the person's mockup writes them (V63): Low, Max, an x before one kept
- * (xHigh).
+ * level with a capital, as the person writes them (V63): Low, Max, an x before one kept (xHigh).
  */
 export const stopWord = (choice: EffortChoice): string =>
   choice.value === ''

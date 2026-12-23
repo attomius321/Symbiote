@@ -1384,6 +1384,28 @@ describe('workspaces', () => {
     expect(await refused('0'.repeat(40))).toMatchObject({ status: 400, message: /not a commit/ });
   });
 
+  it('says what a merge runs there: merge.checks, else the command found after its install (V119)', async () => {
+    const { repo, shas } = fresh();
+    const s = await service(repo, null);
+    expect(await s.mergeCheck(shas.B)).toBeNull();
+    repo.write({ 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }) });
+    const C = repo.commit('C');
+    expect(await s.mergeCheck(C)).toEqual({
+      commands: ['npm install', 'npm run test'],
+      source: 'package.json (scripts.test), after an install',
+    });
+    // Set, it is what runs at every commit, whatever the commit's own files say.
+    repo.write({
+      'symbiote/config.json': JSON.stringify({ merge: { checks: ['npm ci', 'npm test'] } }),
+    });
+    const set = {
+      commands: ['npm ci', 'npm test'],
+      source: 'symbiote/config.json (merge.checks)',
+    };
+    expect(await s.mergeCheck(C)).toEqual(set);
+    expect(await s.mergeCheck(shas.B)).toEqual(set);
+  });
+
   it("keeps the start dialog's draft in Symbiote's cache, not in the repository (V24c)", async () => {
     const { repo } = fresh();
     const s = await service(repo, null);
@@ -2906,7 +2928,7 @@ describe('workspaces', () => {
         input: '{"command":"pnpm test"}',
       },
     });
-    // Its plan: since its report, the report's first line.
+    // Its plan: since its report, the report's first line, and what it is about (V119).
     await event(
       { hook_event_name: 'Stop', last_assistant_message: '# The plan\n\n1. Tests' },
       '2026-10-15T09:05:00.000Z',
@@ -2916,7 +2938,7 @@ describe('workspaces', () => {
     expect((await s.list()).workspaces[0]?.agent.state).toBe('plan-ready');
     expect(await activity()).toEqual({
       since: '2026-10-15T09:05:00.000Z',
-      report: { at: '2026-10-15T09:05:00.000Z', text: '# The plan' },
+      report: { at: '2026-10-15T09:05:00.000Z', text: '# The plan', about: 'Tests.' },
     });
   });
 

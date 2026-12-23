@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, DownloadIcon } from '../../ui/icons.js';
 import { tip } from '../../ui/tip.js';
+import { glassRim } from '../../ui/glass-rim.js';
 
 /** How long "Copied" stays on the button. */
 const SAID_MS = 2500;
@@ -16,7 +17,7 @@ export const exportAddress = (from: string, format: 'markdown' | 'jsonl') =>
  * The Markdown to the clipboard. Written as a promised item while it is read, so the click's
  * permission holds; a browser that takes no promised item is given the text once read.
  */
-async function copyFrom(address: string): Promise<void> {
+export async function copyFrom(address: string): Promise<void> {
   const read = fetch(address).then(async (response) => {
     if (!response.ok) throw new Error((await response.text()) || response.statusText);
     return response.text();
@@ -77,12 +78,10 @@ export function ExportMenu({ from }: { from: string }) {
         onClick={() => setOpen((o) => !o)}
       >
         {said === 'Copied' ? <CheckIcon /> : <DownloadIcon />}
-        <span className="activity-export-label" aria-live="polite">
-          {said ?? 'Export'}
-        </span>
+        <span aria-live="polite">{said ?? 'Export'}</span>
       </button>
       {open && (
-        <div className="more-menu" role="menu" aria-label="Export">
+        <div ref={glassRim} className="more-menu over" role="menu" aria-label="Export">
           <a
             role="menuitem"
             href={exportAddress(from, 'markdown')}

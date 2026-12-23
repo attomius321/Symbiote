@@ -1,19 +1,23 @@
 import type { CodeFile, FileKind } from '@symbiote/monitor';
 
-/** The kinds of file, in the chips' order, with their names (RM1, decision 323). */
-export const KINDS: readonly { kind: FileKind; label: string }[] = [
-  { kind: 'source', label: 'Source' },
-  { kind: 'test', label: 'Tests' },
-  { kind: 'docs', label: 'Docs' },
-  { kind: 'data', label: 'Data' },
+/**
+ * The kinds of file, in the menu's order, with their names (RM1, decision 323) and, where they have
+ * one, the words a sentence counts them by.
+ */
+export const KINDS: readonly { kind: FileKind; label: string; counted?: string }[] = [
+  { kind: 'source', label: 'Source', counted: 'source' },
+  { kind: 'test', label: 'Tests', counted: 'tests' },
+  { kind: 'docs', label: 'Docs', counted: 'docs' },
+  { kind: 'data', label: 'Data', counted: 'data' },
   { kind: 'other', label: 'Other' },
-  { kind: 'aside', label: 'Set aside' },
+  { kind: 'aside', label: 'Set Aside' },
 ];
 
 /**
- * Where a file's colour steps up (RM2, decision 332): from 250 lines of code yellow, from 500
- * orange, from 1,000 red. Fixed, so a file keeps its colour in every folder: measured on
- * Symbiote, Bitwarden and Qwik, 6–20 % of the files are 250 lines or more, 0.4–1.7 % 1,000.
+ * Where a file's colour steps up: at 250 lines of code, at 500 and at 1,000 (RM2, decision 332), one
+ * hue, stronger with each (V119, decision 1256: red is an error's). Fixed, so a file keeps its colour
+ * in every folder: measured on Symbiote, Bitwarden and Qwik, 6–20 % of the files are 250 lines or
+ * more, 0.4–1.7 % 1,000.
  */
 export const HEAT = [250, 500, 1000] as const;
 
@@ -180,29 +184,82 @@ export function concentration(node: CodeNode): Concentration {
   };
 }
 
-const count = (value: number) => value.toLocaleString('en-US');
-/** A share as "96 %", with a no-break space: a narrow page never wraps the number from its sign. */
-export const percent = (share: number) => `${Math.round(share * 100)}\u00a0%`;
+export const count = (value: number) => value.toLocaleString('en-US');
+/**
+ * A share as "96 %", with a no-break space: a narrow page never wraps the number from its sign. Of
+ * what is there and rounds to none, "<1 %".
+ */
+export const percent = (share: number) =>
+  `${share > 0 && share < 0.005 ? '<1' : Math.round(share * 100)}\u00a0%`;
 const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
+/** The kinds that count, as the toolbar's pop-up says them (V119). */
+export function kindsLabel(kinds: ReadonlySet<FileKind>): string {
+  const on = KINDS.filter(({ kind }) => kinds.has(kind));
+  if (on.length === 0) return 'No Kinds';
+  if (on.length === KINDS.length) return 'All Kinds';
+  return on.length > 2 ? `${on.length} Kinds` : on.map(({ label }) => label).join(' and ');
+}
+
+/** The kinds that count, in a sentence; nothing for three or more, and for what has no word. */
+function kindsWords(kinds: ReadonlySet<FileKind>): string | null {
+  const on = KINDS.filter(({ kind }) => kinds.has(kind));
+  if (on.length === 0 || on.length > 2 || on.some((kind) => !kind.counted)) return null;
+  return on.map((kind) => kind.counted).join(' and ');
+}
+
+/** How much of what counts there is: "4,282 lines of source in 12 files" (V119). */
+export function counted(
+  { lines, files }: Pick<CodeNode, 'lines' | 'files'>,
+  kinds: ReadonlySet<FileKind>,
+): string {
+  if (kinds.size === 0) return 'No kind of file is on';
+  const words = kindsWords(kinds);
+  const of = words ? ` of ${words}` : '';
+  if (files === 0) return `No lines${of}`;
+  return `${plural(lines, 'line', 'lines')}${of} in ${plural(files, 'file', 'files')}`;
+}
+
+/** The share `lines` are: of the folder in view, and inside a folder of all the `total` too. */
+export function shareWords(
+  lines: number,
+  folder: CodeNode,
+  total: number,
+  kinds: ReadonlySet<FileKind>,
+): string {
+  const words = kindsWords(kinds);
+  const ofAll = `${percent(lines / Math.max(1, total))} of ${words ? `the ${words}` : 'all lines'}`;
+  return folder.path
+    ? `${percent(lines / Math.max(1, folder.lines))} of ${folder.name}, ${ofAll}`
+    : ofAll;
+}
+
 /**
- * A folder's concentration in words (decision 325): its lines and files, how few files hold
- * half, what the largest tenth holds, and the child holding the most. `unit` is "lines of code",
- * or "lines" when kinds other than source and tests are counted.
+ * A folder's lines and files, and how its code is spread (decision 325): how few files hold half,
+ * what the largest tenth holds, and the child holding the most. A name and a value each (V119).
  */
-export function headline(c: Concentration, unit: string): string[] {
+export function folderFacts(c: Concentration): [name: string, value: string][] {
   if (c.files === 0) return [];
-  const singular = unit.replace(/^lines/, 'line');
-  const words = [`${plural(c.lines, singular, unit)} in ${plural(c.files, 'file', 'files')}.`];
-  if (c.files === 1) return words;
-  words.push(`Half of it is in ${plural(c.half, 'file', 'files')} (${percent(c.half / c.files)});`);
-  words.push(
+  const facts: [string, string][] = [
+    ['Lines', count(c.lines)],
+    ['Files', count(c.files)],
+  ];
+  if (c.files === 1) return facts;
+  const share = percent(c.half / c.files);
+  facts.push(['Half of it', `in ${plural(c.half, 'file', 'files')}, ${share} of them`]);
+  facts.push(
     c.tenth === 1
-      ? `the largest file holds ${percent(c.tenthShare)}.`
-      : `the largest 10\u00a0% of files (${count(c.tenth)}) hold ${percent(c.tenthShare)}.`,
+      ? ['Largest file', percent(c.tenthShare)]
+      : ['Largest 10\u00a0%', `${percent(c.tenthShare)}, in ${count(c.tenth)} files`],
   );
-  if (c.leader) words.push(`${c.leader.name} holds ${percent(c.leader.share)}.`);
-  return words;
+  if (c.leader) facts.push(['Most in', `${c.leader.name}, ${percent(c.leader.share)}`]);
+  return facts;
+}
+
+/** The folder of the file at `path`, from the `folder` in view: '' right inside it. */
+export function folderWithin(path: string, folder: string): string {
+  const own = path.slice(0, Math.max(0, path.lastIndexOf('/')));
+  return folder ? own.slice(folder.length + 1) : own;
 }
 
 function rows(nodes: readonly CodeNode[], total: number): ListRow[] {

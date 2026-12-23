@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type {
   CheckGuess,
+  StartCheck,
   PermissionMode,
   RefList,
   WorkKindSpec,
@@ -33,7 +34,9 @@ import {
 } from './run-choices.js';
 import { fileBase64, getJson, postJson } from '../ui/http.js';
 import { saves } from '../ui/saves.js';
-import { ArrowRightIcon, PlusIcon, HexagonIcon } from '../ui/icons.js';
+import { BranchIcon, FailedIcon } from '../ui/icons.js';
+import { Row } from '../ui/Group.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { PageHead } from '../ui/PageHead.js';
 import { reloadWorkspaces } from './useWorkspaces.js';
 import { beginStart, endStart } from './starting.js';
@@ -50,13 +53,13 @@ import { HiveHow, useHiveStart } from './StartHive.js';
 import { useHive } from '../shell/hive.js';
 import { StartDocuments } from './StartDocuments.js';
 import { StartKinds } from './StartKinds.js';
-import { SuggestButton, SuggestionCard, useSuggestion } from './StartSuggest.js';
+import { SuggestButton, Suggestion, useSuggestion } from './StartSuggest.js';
 import { suggestBlocked } from './suggest.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
 import { StartBrief } from './StartBrief.js';
 import { StartSource } from './StartSource.js';
-import { NextSteps } from './NextSteps.js';
+import { whatHappensNext } from './start-next.js';
 
 /** How long typing pauses before the draft is saved. */
 const SAVE_AFTER_MS = 400;
@@ -82,12 +85,21 @@ interface Loaded {
   draft: unknown;
 }
 
+/** The page's name and its line, by the mode: a workspace, or a goal Hive drives (V92, decision 871). */
+const headOf = (hive: boolean, into?: string) =>
+  hive
+    ? {
+        title: 'New Goal',
+        line: `Hive drives it from the brief to landed${into ? ` in ${into}` : ''}, and no step waits for you`,
+      }
+    : { title: 'New Workspace', line: 'An agent works on a branch of its own' };
+
 /**
- * "Start a workspace" (V18, V24c), a page of the shell since V30a: the kind of work, its title and
- * parts (what the server makes the agent's brief of) on the left; on the right where it starts
- * from (V33), the branch (named after the title until edited), the agent — picked among those
- * installed (V20a) — with its account and Claude Code's permission mode, plan first, and the
- * documents given with the brief (V40; a drop or a paste anywhere on the page adds them). Where it
+ * New Workspace (V18, V24c), a page of the shell since V30a, a form as a Mac's since V119: the kind of
+ * work, its title and parts (what the server makes the agent's brief of) and the files given with it
+ * (V40; a drop or a paste anywhere on the page adds them) on the left; how it runs at the right: where
+ * it starts from (V33), its branch (named after the title until edited), the agent — picked among those
+ * installed (V20a) — with its model, effort and Claude Code's permission mode, and plan first. Where it
  * starts is the commit `at` until a branch is picked, else the default branch's tip. The form is
  * kept as a draft by `symbiote view` until it starts, so leaving loses nothing. Ctrl+Enter starts;
  * Escape and Cancel `leave`.
@@ -103,6 +115,8 @@ export function StartPage({
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** Counts up with each Try Again. */
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -124,76 +138,50 @@ export function StartPage({
         setLoaded({ options, taken, draft });
       })
       .catch((e: unknown) => {
-        if (current) setFailed(`Could not read what a workspace needs: ${(e as Error).message}`);
+        if (current) setFailed((e as Error).message);
       });
     return () => {
       current = false;
     };
-  }, []);
+  }, [round]);
 
   const hive = useHive();
   if (loaded && (at || loaded.options.branches.length > 0)) {
     return <StartForm {...loaded} at={at} onStarted={onStarted} onLeave={onLeave} />;
   }
   return (
-    <section className="start-page" aria-labelledby="start-title">
-      <StartHead hive={hive}>
-        <button type="button" className="button secondary" onClick={onLeave}>
-          Cancel
-        </button>
-      </StartHead>
-      <div className="start-body">
-        {failed ? (
-          <p className="error">{failed}</p>
-        ) : loaded ? (
-          <p className="error">
-            No branch to start from: start the workspace from a commit (its menu in Git: Start a
-            workspace here).
-          </p>
-        ) : (
-          <Loading className="hint">Reading what a workspace needs…</Loading>
-        )}
+    <section className="page start-page" aria-labelledby="start-title">
+      <PageHead
+        {...headOf(hive)}
+        titleId="start-title"
+        actions={
+          <button type="button" className="button secondary" onClick={onLeave}>
+            Cancel
+          </button>
+        }
+      />
+      <div className="panes">
+        <div className="pane">
+          {failed ? (
+            <Unread
+              icon={<BranchIcon />}
+              title="What a workspace needs cannot be read"
+              why={failed}
+              onAgain={() => {
+                setFailed(null);
+                setRound((n) => n + 1);
+              }}
+            />
+          ) : loaded ? (
+            <Nothing icon={<BranchIcon />} title="No Branch to Start From">
+              <p>Start the workspace from a commit: New Workspace Here, in its menu in Git.</p>
+            </Nothing>
+          ) : (
+            <Reading>Reading what a workspace needs…</Reading>
+          )}
+        </div>
       </div>
     </section>
-  );
-}
-
-/**
- * The page's head (V63; the page frame's since V72; V93's proof 06): its icon, the title and its
- * line, then `children`, the buttons, at the right.
- */
-function StartHead({
-  hive,
-  from,
-  children,
-}: {
-  hive: boolean;
-  from?: string;
-  children: ReactNode;
-}) {
-  // Hive mode (V92, decision 871): a goal Hive drives to landed, no ground behind it (815).
-  if (hive) {
-    return (
-      <PageHead
-        className="start-top"
-        icon={<HexagonIcon />}
-        title="New goal"
-        titleId="start-title"
-        line={`Hive drives it from the brief to landed${from ? ` in ${from}` : ''}, and no step waits for you`}
-        actions={children}
-      />
-    );
-  }
-  // Normal mode (V93, proof 06): the + in its tile, what a workspace is in a line.
-  return (
-    <PageHead
-      className="start-top"
-      icon={<PlusIcon />}
-      title="Start a workspace"
-      titleId="start-title"
-      line="An agent works on a branch of its own; you review it before it merges"
-      actions={children}
-    />
   );
 }
 
@@ -217,9 +205,9 @@ function StartForm({
     () => readDraft(draft, kinds, null) ?? newForm(specOf('feature'), null),
   );
   const [guess, setGuess] = useState<CheckGuess | null>(null);
-  // The one file picker of the page: Documents' Add files, and the goal's 📎.
+  const [merge, setMerge] = useState<StartCheck['merge']>();
+  // The one file picker of the page: Attach Files….
   const picker = useRef<HTMLInputElement>(null);
-  // The kinds' info: while hovered or focused, or once tapped.
   // The run's choices as the draft kept them (V30b); else the agents installed, the default first
   // (V20a), at its own effort, Claude Code in its configured mode, plan first.
   const [run, setRun] = useState<RunChoices>(() =>
@@ -264,12 +252,15 @@ function StartForm({
   const [dropping, setDropping] = useState(false);
   const spec = specOf(form.kind);
 
-  // The check command, guessed at the commit it starts from (V24b); words until it comes.
+  // The check command, guessed at the commit it starts from (V24b); words until it comes. With it,
+  // what the merge runs: the checks set in Settings, whatever the commit has (V119).
   useEffect(() => {
     let current = true;
-    getJson<Partial<CheckGuess>>(`/api/workspaces/check?at=${base.sha}`)
+    getJson<StartCheck>(`/api/workspaces/check?at=${base.sha}`)
       .then((found) => {
-        if (!current || !found.command || !found.source) return;
+        if (!current) return;
+        setMerge(found.merge);
+        if (!found.command || !found.source) return;
         const next = { command: found.command, source: found.source };
         setGuess(next);
         setForm((f) => withCheck(f, specOf(f.kind), null, next));
@@ -427,21 +418,11 @@ function StartForm({
     if (kind.kind !== form.kind) edit(withKind(form, spec, kind, guess));
   };
   const mainHeading = heading(main);
-  const startWords = agent ? (hive ? 'Start goal' : 'Start workspace') : 'Make the branch';
-  // The documents: a row in the brief's card, as the proofs draw it (V92 in Hive mode; V93 both).
-  const documentsCard = (
-    <StartDocuments
-      entries={documents}
-      options={options.documents}
-      folder={options.documents.folder.replace('<branch>', branch)}
-      input={picker}
-      onAdd={addFiles}
-      onRemove={(key) => listDocuments(latest.current.documents.filter((d) => d.key !== key))}
-    />
-  );
+  const startWords = agent ? (hive ? 'Start Goal' : 'Start Workspace') : 'Make the Branch';
+  const into = base.from ?? 'its branch';
   return (
     <section
-      className="start-page"
+      className="page under start-page"
       aria-labelledby="start-title"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !running) onLeave();
@@ -482,43 +463,51 @@ function StartForm({
         addFiles(Array.from(event.dataTransfer.files));
       }}
     >
-      {dropping && <p className="start-drop">Drop to add them to the documents</p>}
-      <StartHead hive={hive} {...(base.from ? { from: base.from } : {})}>
-        <button type="button" className="button ghost" disabled={running} onClick={onLeave}>
-          Cancel
-        </button>
-        <SuggestButton
-          asking={suggestion.asked.state === 'asking'}
-          blocked={suggestBlocked({ agent, main: form.main, heading: mainHeading, running })}
-          onPress={() => void suggestion.ask(suggestRequest())}
-        />
-        <button
-          type="button"
-          className={hive ? 'button primary hive' : 'button primary'}
-          disabled={!ready}
-          {...tip(waiting ?? (running ? undefined : startWords), {
-            keys: waiting ? undefined : 'Ctrl+Enter',
-          })}
-          onClick={() => void start()}
-        >
-          {agent && !running && (hive ? <HexagonIcon /> : <ArrowRightIcon />)}
-          {running ? <Loading inline>Starting…</Loading> : startWords}
-          {agent && !running && (
-            <kbd className="start-keys" aria-hidden="true">
-              Ctrl ↵
-            </kbd>
-          )}
-        </button>
-      </StartHead>
-      {error && (
-        <pre className="error start-error" role="alert">
-          {error}
-        </pre>
-      )}
-      <div className="start-body">
-        <div className="start-columns">
-          {/* The brief (V93, proof 06): the kinds as line tabs in its head, its fields under. */}
-          <section className="start-brief" aria-label="The brief">
+      <PageHead
+        {...headOf(hive, base.from)}
+        titleId="start-title"
+        actions={
+          <>
+            <SuggestButton
+              asking={suggestion.asked.state === 'asking'}
+              blocked={suggestBlocked({ agent, main: form.main, heading: mainHeading, running })}
+              onPress={() => void suggestion.ask(suggestRequest())}
+            />
+            <button
+              type="button"
+              className="button secondary"
+              disabled={running}
+              {...tip('Cancel', { side: 'bottom', keys: 'Esc' })}
+              onClick={onLeave}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={hive ? 'button hive' : 'button'}
+              disabled={!ready}
+              {...tip(waiting ?? (running ? undefined : startWords), {
+                side: 'bottom',
+                keys: waiting ? undefined : 'Ctrl+Enter',
+              })}
+              onClick={() => void start()}
+            >
+              {running ? <Loading inline>Starting…</Loading> : startWords}
+            </button>
+          </>
+        }
+      />
+      <div className="panes">
+        <section className="pane start-brief" aria-label="The brief">
+          <div className="start-form">
+            {error && (
+              <div className="group start-error" role="alert">
+                <div className="group-row">
+                  <FailedIcon />
+                  <pre>{error}</pre>
+                </div>
+              </div>
+            )}
             <StartKinds kinds={kinds} current={spec} onPick={pick} />
             <StartBrief
               form={form}
@@ -528,19 +517,38 @@ function StartForm({
               main={main}
               mainHeading={mainHeading}
               heading={heading}
-              picker={picker}
               length={length}
               tooLong={tooLong}
-              guess={guess}
+              merge={merge}
               hive={hive}
               hiveCheck={hiveCheck}
               untrusted={untrusted}
-              documentsCard={documentsCard}
+              files={
+                <StartDocuments
+                  entries={documents}
+                  options={options.documents}
+                  folder={options.documents.folder.replace('<branch>', branch)}
+                  input={picker}
+                  onAdd={addFiles}
+                  onRemove={(key) =>
+                    listDocuments(latest.current.documents.filter((d) => d.key !== key))
+                  }
+                />
+              }
             />
-          </section>
-          <div className="start-run">
+          </div>
+        </section>
+        <aside className="inspector start-run" aria-label="How it runs">
+          <div className="inspector-body">
+            <Suggestion
+              asked={suggestion.asked}
+              agent={agent}
+              run={run}
+              current={{ model, effort, planFirst }}
+              onChoose={choose}
+              onClose={suggestion.close}
+            />
             <StartSource
-              hive={hive}
               options={options}
               at={at}
               base={base}
@@ -551,65 +559,48 @@ function StartForm({
               edit={edit}
               branch={branch}
               problem={problem}
+            />
+            <StartAgent
+              agents={offered}
+              hive={hive}
               agent={agent}
+              run={run}
+              mode={mode}
               model={model}
               models={models}
               effort={effort}
               efforts={efforts}
-            />
-            <SuggestionCard
-              asked={suggestion.asked}
-              agent={agent}
-              run={run}
-              current={{ model, effort, planFirst }}
               onChoose={choose}
-              onClose={suggestion.close}
             />
-            {hive && agent ? (
-              <HiveHow check={hiveCheck} into={base.from ?? 'its branch'} />
-            ) : (
-              <StartAgent
-                agents={offered}
-                hive={hive}
-                agent={agent}
-                run={run}
-                mode={mode}
-                model={model}
-                models={models}
-                effort={effort}
-                efforts={efforts}
-                onChoose={choose}
-                planFirst={
-                  !hive && (
-                    <div className="start-plan-first">
-                      <div>
-                        <label htmlFor="start-plan">Plan first and wait for my OK</label>
-                        <p className="start-card-note">
-                          The agent proposes a plan before it changes anything.
-                        </p>
-                      </div>
+            {hive && agent && <HiveHow check={hiveCheck} into={into} />}
+            {!hive && (
+              <div>
+                {agent && (
+                  <div className="group">
+                    <Row name="Plan first" control="start-plan">
                       <input
                         id="start-plan"
                         type="checkbox"
                         role="switch"
                         checked={planFirst}
+                        aria-describedby="start-next"
                         onChange={(event) => choose({ ...run, planFirst: event.target.checked })}
                       />
-                    </div>
-                  )
-                }
-              />
-            )}
-            {!hive && (
-              <NextSteps
-                planFirst={planFirst}
-                into={base.from ?? 'its branch'}
-                kind={form.kind}
-                agent={agent !== null}
-              />
+                    </Row>
+                  </div>
+                )}
+                <p id="start-next" className="group-note" aria-live="polite">
+                  {whatHappensNext({ planFirst, into, kind: form.kind, agent: agent !== null })}
+                </p>
+              </div>
             )}
           </div>
-        </div>
+        </aside>
+        {dropping && (
+          <div className="start-drop">
+            <p>Drop to attach the files</p>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -17,45 +17,47 @@ function cssUnder(dir: string): string {
 
 /** The viewer's classes the page's markup takes its look from. */
 const VIEWER_CLASSES = [
-  // The row's tabs: the viewer's session tabs since V89 (`.workspace-tabs .stab`, fix/fix-nexus-
-  // top-left); V61's `.workspace-views` buttons lost their look there.
-  'workspace-tabs',
-  'stab',
-  'selected',
-  'shell-tab',
-  'shell-close',
-  'count',
+  // V119: the toolbar, what stands on it, the panes, the inspector and its facts.
   'page-head',
-  'page-icon',
-  'page-title',
-  'page-name-line',
-  'page-line',
-  'symbiote-mark',
-  'icon',
-  'lucide',
-  'icon-button',
   'window-buttons',
-  'window-close',
+  'find-field',
+  'search-input',
+  'panes',
+  'pane',
+  'inspector',
+  'inspector-body',
+  'inspector-section',
+  'section-head',
+  'fact-list',
+  // Nothing to show, and what is being read: the wheel before its words (fix/static-loadings).
+  'nothing',
+  'reading',
+  'loading',
+  'wheel',
+  'spin',
+  // Icons and signs; the white of a sign on a row in the accent.
+  'icon',
+  'chevron',
+  'open',
+  'sign',
+  'sign-error',
+  'ground',
+  'mark',
+  'on-accent',
+  'icon-button',
   'button',
   'secondary',
-  'ghost',
+  'danger',
   'error',
-  // The list's field (NX2b's Go to folder before NX5); Stop's and git init's question.
-  'search-input',
+  // "⋯" and what opens; Stop's and git init's question, with Symbiote's mark.
+  'more-actions',
+  'more-menu',
+  'over',
   'dialog',
   'dialog-backdrop',
-  'dialog-buttons',
-  // NX3: the line between the row's groups, a Symbiote's state, a page head's actions.
-  'views-divider',
-  'state-dot',
-  'tone-idle',
-  'page-actions',
-  // fix/static-loadings: what is under way, the viewer's turning arc before its words.
-  'loading',
-  'spin',
-  // NX5: the card's status (`StatusLabel`, V88) and Stop, a secondary with red words.
-  'status-label',
-  'danger',
+  'alert',
+  'alert-buttons',
+  'symbiote-mark',
 ];
 
 describe("the nexus page's look", () => {
@@ -67,7 +69,7 @@ describe("the nexus page's look", () => {
   it("uses classes the viewer's stylesheet still has", () => {
     for (const name of VIEWER_CLASSES) {
       expect(viewer, name).toMatch(new RegExp(`\\.${name}(?![\\w-])`));
-      expect(page, name).toMatch(new RegExp(`['\`\\s]${name}['\`\\s]`));
+      expect(page, name).toMatch(new RegExp(`['"\`\\s]${name}['"\`\\s]`));
     }
   });
 
@@ -76,15 +78,14 @@ describe("the nexus page's look", () => {
     const sizes = [...css.matchAll(/font-size:\s*([^;]+);/g)].map((match) => match[1]);
     expect(sizes.length).toBeGreaterThan(0);
     for (const size of sizes) expect(size).toMatch(/^var\(--size-[a-z]+\)$/);
-    // Fonts are the viewer's (Geist): the nexus names none.
+    // Fonts are the viewer's (Inter): the nexus names none.
     expect(css).not.toMatch(/font-family|font:/);
   });
 
-  it('draws nothing under way as words alone: each "…ing…" is a loading, its arc turning', () => {
-    const bare = [...page.matchAll(/'([A-Z][a-z]+ing\b[^'\n]*…)'/g)]
-      .filter(
-        (match) => !page.slice(Math.max(0, match.index - 8), match.index).endsWith('loading('),
-      )
+  it('draws nothing under way as words alone: each "…ing…" is a loading, its wheel turning', () => {
+    // `reading(` is a pane's; `reading:` what the table reads (`Message`), drawn by `list-view.ts`.
+    const bare = [...page.matchAll(/['`]([A-Z][a-z]+ing\b[^'`\n]*…)['`]/g)]
+      .filter((match) => !/(loading\(|reading\(|reading: )$/.test(page.slice(0, match.index)))
       .map((match) => match[1]);
     expect(bare).toEqual([]);
   });

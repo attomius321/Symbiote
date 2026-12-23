@@ -2,6 +2,7 @@
 // is, its git in words, a commit's first message, and what is at a folder before it is set there.
 // Pure: the server reads and writes the library.
 import type { LibraryChange, LibraryGit, LibraryProbe, LibraryState, Skill } from '@symbiote/core';
+import { plural } from '../ui/plural.js';
 
 const lastOf = (path: string) =>
   path
@@ -32,7 +33,23 @@ export function libraryGitText(library: LibraryState): string {
   return `${where}, on ${git.branch}, ${git.upstream ? `tracking ${git.upstream}` : 'with no upstream'}.`;
 }
 
-const commits = (count: number) => `${count} commit${count === 1 ? '' : 's'}`;
+const commits = (count: number) => plural(count, 'commit');
+
+/** Under the library's name in the list (V119): its branch, and the first thing that waits in it. */
+export function libraryWords(library: LibraryState): string {
+  if (!library.exists) return 'Its folder is not there';
+  const { git } = library;
+  if (!git) return 'A plain folder, no git';
+  const waits =
+    git.changes.length > 0
+      ? `, ${plural(git.changes.length, 'file')} not committed`
+      : git.ahead > 0
+        ? `, ${commits(git.ahead)} to push`
+        : git.behind > 0
+          ? `, ${commits(git.behind)} to pull`
+          : '';
+  return `On ${git.branch ?? 'no branch'}${waits}`;
+}
 
 /** How far the library's branch is from its upstream; empty when even. */
 export function librarySync(git: LibraryGit): string {
@@ -41,7 +58,7 @@ export function librarySync(git: LibraryGit): string {
     ...(git.behind > 0 ? [`${git.ahead > 0 ? git.behind : commits(git.behind)} to pull`] : []),
   ];
   // Behind is what the last fetch saw: Symbiote does not fetch to show it.
-  return parts.join(' · ') + (git.behind > 0 ? ', as git last knew' : '');
+  return parts.join(', ') + (git.behind > 0 ? ' as git last knew' : '');
 }
 
 /** A commit's first message: the skills (a change's first folder) its changes are in. */

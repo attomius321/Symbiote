@@ -59,12 +59,22 @@ const hivePage = (page: Page) => page.goto(`${symbiote!.url}settings?prompt=hive
 const html = (page: Page) => page.locator('html');
 const editor = (page: Page) => page.getByRole('region', { name: 'Hive mode' });
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
-/** The question's own button (V92): Turn on Hive. */
+/** The question's own button (V92): Turn On Hive. */
 const confirm = (page: Page) =>
-  question(page).getByRole('button', { name: 'Turn on Hive', exact: true });
+  question(page).getByRole('button', { name: 'Turn On Hive', exact: true });
 const turnOn = (page: Page) => editor(page).getByRole('button', { name: 'Turn on Hive mode' });
 /** The honeycomb V85 laid behind the page while Hive was on: gone since V88 (decision 815). */
 const comb = (page: Page) => page.locator('svg.hive-comb');
+/** The accent of the page's one filled button: the person's, or Hive's red (V119, decision 1266). */
+const BLUE = '#0a6cff';
+const RED = '#d42238';
+const accent = (page: Page) =>
+  page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(),
+  );
+const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Pages and workspaces' });
+/** The word Hive beside the project, at the sidebar's top. */
+const word = (page: Page) => page.locator('.sidenav-top .hive-word');
 /** A computed colour of what `selector` finds. */
 const colour = (page: Page, selector: string, property: 'color' | 'backgroundColor') =>
   page
@@ -82,7 +92,7 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   other = await view();
   await hivePage(page);
   await expect(html(page)).not.toHaveAttribute('data-hive');
-  expect(await colour(page, 'body', 'backgroundColor')).toBe('rgb(9, 10, 13)');
+  expect(await accent(page)).toBe(BLUE);
 
   // Under This repository, the open entry; what it would do, in a note; Hive's crimson button (V88).
   const repository = page
@@ -92,12 +102,15 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
     'aria-current',
     'true',
   );
-  await expect(editor(page).getByRole('heading', { level: 2 })).toContainText('Hive mode Off');
+  await expect(editor(page).getByRole('heading', { level: 1 })).toHaveText('Hive Mode');
+  await expect(editor(page).locator('.page-line')).toHaveText(/^Off for /);
   await expect(editor(page).getByRole('note')).toContainText(
     'Hive drives every workspace you start, from its brief to landed.',
   );
   await expect(turnOn(page)).toHaveClass(/\bhive\b/);
-  await expect(editor(page)).toContainText('symbiote/hive.json, never committed.');
+  await expect(editor(page).getByRole('group', { name: 'On or off' })).toHaveText(
+    /Never committed.*symbiote\/hive\.json/,
+  );
 
   // Escape and a click beside the question cancel; Cancel is where the focus is.
   await turnOn(page).click();
@@ -114,17 +127,16 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   await expect(html(page)).not.toHaveAttribute('data-hive');
   expect(existsSync(record())).toBe(false);
 
-  // On: the look at once, the S crimson, no tendrils in the sidenav; kept.
+  // On: the look at once, the icon crimson, nothing drawn in the sidebar; kept.
   await turnOn(page).click();
   await confirm(page).click();
   await expect(question(page)).toBeHidden();
   await expect(html(page)).toHaveAttribute('data-hive', 'on');
-  expect(await colour(page, 'body', 'backgroundColor')).toBe('rgb(9, 9, 11)');
-  await expect(editor(page).getByRole('heading', { level: 2 })).toContainText('Hive mode On');
+  expect(await accent(page)).toBe(RED);
+  await expect(editor(page).locator('.page-line')).toHaveText(/^On for .+ since /);
   // On, its entry stays under This repository, after the check (fix/settings-page).
   await expect(repository.getByRole('button', { name: 'Hive mode, on' })).toBeVisible();
   await expect(page.locator('.sidenav canvas')).toHaveCount(0);
-  await expect(page.locator('.sidenav-brand img')).toHaveAttribute('src', /mark-hive/);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /favicon-hive/);
   expect(JSON.parse(readFileSync(record(), 'utf8'))).toMatchObject({ on: true });
   // Out of git; the machine's record as it was; another repository's Symbiote as it was.
@@ -145,40 +157,48 @@ test('Hive mode: a danger to press, asked first, kept for the repository, its lo
   for (const path of ['git', 'skills', 'monitor']) {
     const response = await page.goto(`${symbiote!.url}${path}`);
     expect(await response?.text()).toContain('<html data-hive="on"');
-    expect(await colour(page, 'body', 'backgroundColor')).toBe('rgb(9, 9, 11)');
+    expect(await accent(page)).toBe(RED);
+    await expect(word(page)).toHaveText('Hive');
+    await expect(word(page)).toBeVisible();
   }
 
-  // Off is the safe way: no question; main's look again, and after a reload.
+  // Off is the safe way: no question; normal mode's look again, and after a reload.
   await hivePage(page);
   await editor(page).getByRole('button', { name: 'Turn off Hive' }).click();
   await expect(html(page)).not.toHaveAttribute('data-hive');
   await expect(question(page)).toBeHidden();
-  expect(await colour(page, 'body', 'backgroundColor')).toBe('rgb(9, 10, 13)');
-  await expect(page.locator('.sidenav-brand img')).not.toHaveAttribute('src', /mark-hive/);
+  expect(await accent(page)).toBe(BLUE);
+  await expect(word(page)).toHaveCount(0);
+  await expect(page.locator('link[rel="icon"]')).not.toHaveAttribute('href', /favicon-hive/);
   await page.reload();
   await expect(turnOn(page)).toBeVisible();
   await expect(html(page)).not.toHaveAttribute('data-hive');
   expect(JSON.parse(readFileSync(record(), 'utf8'))).toEqual({ on: false });
 });
 
-test("light: the kit's warm grey ground, the sidenav light; the question is ink while off", async ({
+test('light: the window stays as it is, red its accent; the question is ink while off', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('symbiote.viewer.theme', 'light'));
   await serve();
   await hivePage(page);
+  const grounds = async () => [
+    await colour(page, 'body', 'color'),
+    await colour(page, '.sidenav', 'backgroundColor'),
+    await colour(page, '.sidenav', 'color'),
+    await colour(page, '.pane', 'backgroundColor'),
+  ];
+  const before = await grounds();
   await turnOn(page).click();
   // The question in Hive's dark ink though Hive is off and the theme light.
   await expect(question(page)).toBeVisible();
-  expect(await colour(page, '[role="alertdialog"]', 'color')).toBe('rgb(243, 242, 245)');
+  expect(await colour(page, '[role="alertdialog"]', 'color')).toBe('rgb(236, 236, 238)');
   await confirm(page).click();
   await expect(html(page)).toHaveAttribute('data-hive', 'on');
-  // V88 (decision 812): Hive Control's light set, no red in it.
-  expect(await colour(page, 'body', 'backgroundColor')).toBe('rgb(243, 243, 245)');
-  expect(await colour(page, 'body', 'color')).toBe('rgb(18, 18, 22)');
+  // V119 (decision 1266): no ground of Hive's own; its accent alone.
+  expect(await accent(page)).toBe(RED);
   await expect(html(page)).not.toHaveAttribute('data-hive-arrival', { timeout: 3_000 });
-  expect(await colour(page, '.sidenav', 'backgroundColor')).toBe('rgb(249, 249, 250)');
-  expect(await colour(page, '.sidenav', 'color')).toBe('rgb(18, 18, 22)');
+  expect(await grounds()).toEqual(before);
   await expect(comb(page)).toHaveCount(0);
 });
 
@@ -279,13 +299,14 @@ test("turning on, Hive's look opens from the question's Mind, then all is still 
   await expect(layers(page)).toHaveCount(0);
 });
 
-// V88 (decision 815): no honeycomb, sheen, streak or glow, after the arrival or a reload; the
-// sidenav and the narrow drawer opaque in Hive's ink.
+// V88 (decision 815): no honeycomb, sheen, streak or glow, after the arrival or a reload; the sidebar
+// on the window's own ground, and over the page on a narrow window with its own picture under it.
 test('after the arrival nothing lies over or behind the pages: no honeycomb, sheen or glow', async ({
   page,
 }) => {
   await serve();
   await hivePage(page);
+  const ground = await colour(page, '.sidenav', 'backgroundColor');
   await turnOn(page).click();
   await confirm(page).click();
   await expect(html(page)).toHaveAttribute('data-hive', 'on');
@@ -303,23 +324,26 @@ test('after the arrival nothing lies over or behind the pages: no honeycomb, she
   const none = { before: 'none', after: 'none', sidenav: 'none' };
   expect(await over()).toEqual(none);
   await expect(comb(page)).toHaveCount(0);
-  expect(await colour(page, '.sidenav', 'backgroundColor')).toBe('rgb(14, 14, 17)');
+  expect(await colour(page, '.sidenav', 'backgroundColor')).toBe(ground);
   await page.goto(`${symbiote!.url}git`);
-  await expect(page.locator('.sidenav')).toBeVisible();
+  await expect(sidebar(page)).toBeVisible();
   expect(await over()).toEqual(none);
   await expect(comb(page)).toHaveCount(0);
 
-  // Narrow: the drawer over the page opaque.
+  // Narrow: the sidebar over the page, nothing of the page through it.
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
-  await expect(page.locator('.sidenav')).toBeVisible();
-  expect(await colour(page, '.sidenav', 'backgroundColor')).toBe('rgb(14, 14, 17)');
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await expect(sidebar(page)).toBeVisible();
+  const picture = await sidebar(page).evaluate(
+    (element) => getComputedStyle(element).backgroundImage,
+  );
+  expect(picture).toContain('url(');
   await page.setViewportSize(size);
 
-  // Off: normal mode's ink.
+  // Off: as before.
   await hivePage(page);
   await editor(page).getByRole('button', { name: 'Turn off Hive' }).click();
   await expect(html(page)).not.toHaveAttribute('data-hive');
-  expect(await colour(page, '.sidenav', 'backgroundColor')).toBe('rgb(13, 15, 19)');
+  expect(await colour(page, '.sidenav', 'backgroundColor')).toBe(ground);
 });

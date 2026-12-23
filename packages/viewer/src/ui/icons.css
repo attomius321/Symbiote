@@ -1,25 +1,21 @@
-/* Icons (icons.tsx) and the icon button. */
+/* Icons (icons.tsx), the signs of a state, and the icon button (V119). */
 
 .icon {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* On lucide's 24-unit grid (V63): its stroke as wide on screen as the 16-unit icons'. */
-.icon.lucide {
-  stroke-width: 2.4;
-}
-
 /* Right when folded, down when open. */
 .icon.chevron {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
+  stroke-width: 2;
   transition: transform 0.12s;
 }
 
@@ -27,31 +23,100 @@
   transform: rotate(90deg);
 }
 
-/* An agent's mark (V53): filled in its vendor's colours, 14 px as in a dense row. */
-.agent-mark {
-  flex: none;
-  width: 14px;
-  height: 14px;
+/* A state's sign (decision 1257): its shape filled, its mark white on it. */
+.icon.sign {
+  width: 16px;
+  height: 16px;
+  stroke: none;
 }
 
-/* Symbiote's S (V61): an image cut round, on black; a hairline rings it on the chrome, as in the
-   person's mockup. */
+.sign .mark {
+  stroke: #ffffff;
+}
+
+.sign .mark-dot {
+  fill: #ffffff;
+}
+
+.sign .ring,
+.sign .bars {
+  stroke: var(--faint);
+  stroke-width: 1.5;
+}
+
+.sign .dot {
+  fill: var(--faint);
+}
+
+.sign-wait .ground,
+.sign-now .ground {
+  fill: var(--accent-mark);
+}
+
+.sign-now .ring {
+  stroke: var(--accent-mark);
+}
+
+.sign-ask .ground {
+  fill: var(--primary);
+}
+
+.sign-ok .ground {
+  fill: var(--ok-fill);
+}
+
+.sign-error .ground,
+.sign-stopped .ground {
+  fill: var(--error-fill);
+}
+
+.sign-warn .ground {
+  fill: var(--warning-fill);
+}
+
+/* On yellow the mark is dark. */
+.sign-warn .mark {
+  stroke: var(--warning-ink);
+}
+
+.sign-warn .mark-dot {
+  fill: var(--warning-ink);
+}
+
+/* The wheel: grey, whoever it turns for (loading.css turns it). */
+.icon.wheel {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  stroke-width: 2.1;
+}
+
+/* On a row picked where the keyboard is, filled with the accent, a sign keeps its shape in white. */
+:is(
+    .on-accent,
+    :root:not([data-window-focus='away'])
+      .panes:not(:has(> :not(.list-pane):focus-within))
+      .list-row:is(.picked, [aria-current], [aria-selected='true'])
+  )
+  .sign {
+  --accent-mark: #ffffff;
+  --primary: rgb(255 255 255 / 0.28);
+  --ok-fill: rgb(255 255 255 / 0.28);
+  --error-fill: rgb(255 255 255 / 0.28);
+  --warning-fill: rgb(255 255 255 / 0.28);
+  --warning-ink: #ffffff;
+  --faint: #ffffff;
+}
+
+/* Symbiote's S (V61): an image cut round, on black, at the size its element gives. */
 .symbiote-mark {
   flex: none;
   display: block;
-  width: var(--height-control);
-  height: var(--height-control);
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--line);
   user-select: none;
 }
 
-/* The start page's (V63): 48 px, from a 96 px image. */
-.symbiote-mark.large {
-  width: var(--height-bar);
-  height: var(--height-bar);
-}
-
+/* A button that is its icon: 24 px in a row, 28 in a bar (`page.css`). */
 .icon-button {
   flex: none;
   display: inline-flex;
@@ -61,25 +126,27 @@
   height: var(--height-row);
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: none;
   color: var(--muted);
-  cursor: pointer;
 }
 
-.icon-button {
-  transition:
-    background-color 150ms,
-    color 150ms;
+.icon-button > .icon:not(.chevron) {
+  width: 16px;
+  height: 16px;
 }
 
-.icon-button:hover,
+.icon-button:hover:not(:disabled),
 .icon-button[aria-expanded='true'] {
   background: var(--hover);
   color: var(--text);
 }
 
+.icon-button:disabled {
+  opacity: 0.4;
+}
+
+.icon-button[aria-pressed='true'],
 .icon-button[aria-current='page'] {
-  background: var(--selected);
   color: var(--accent);
 }

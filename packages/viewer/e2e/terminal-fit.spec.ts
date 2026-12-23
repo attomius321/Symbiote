@@ -95,7 +95,7 @@ async function sweep(page: Page, terminal: Locator, also?: (at: string) => Promi
   }
 }
 
-test("Scribe's terminal fits its pane at every height: no scrollbar comes and goes", async ({
+test('Scribe’s terminal fits its pane at every height: no scrollbar comes and goes', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
@@ -120,9 +120,42 @@ test("Nucleus's terminal fits its card at every height: its last row whole", asy
   symbiote = await serveWorkspaces();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${symbiote.url}nucleus`);
-  const terminal = page.locator('.nucleus-page .agent-terminal');
+  const terminal = page.locator('.page.nucleus .agent-terminal');
   await expect(terminal.locator('.xterm-rows')).toContainText('Fake Claude Code', POLL);
   await sweep(page, terminal);
+});
+
+// V119: xterm measures a character at its first and keeps the width. Geist Mono's lines and boxes
+// (─ │ ╭) have a file of their own, asked for only when one is drawn: they were measured with the
+// fallback's width, and Claude Code's long lines ended 5 % short of the terminal's edge.
+test('every character of the font is as wide as its cell: lines, accents, Cyrillic', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}nucleus`);
+  const terminal = page.locator('.page.nucleus .agent-terminal');
+  await expect(terminal.locator('.xterm-rows')).toContainText('Fake Claude Code', POLL);
+  await terminal.locator('.xterm-screen').click();
+  for (const word of ['─'.repeat(40), '╭│╰'.repeat(10), 'ștăđ'.repeat(10), 'дом'.repeat(10)]) {
+    await page.keyboard.insertText(word);
+    const drawn = () =>
+      terminal.evaluate((root, text) => {
+        const screen = root.querySelector('.xterm-screen')!;
+        const cell = Number(
+          screen.getBoundingClientRect().width /
+            Number(/\[(\d+)x/.exec(root.querySelector('.xterm-rows')?.textContent ?? '')?.[1]),
+        );
+        const spans = [...root.querySelectorAll('.xterm-rows span')].filter((span) =>
+          [...(span.textContent ?? '')].some((c) => text.includes(c)),
+        );
+        const all = spans.map((span) => span.textContent ?? '').join('');
+        const width = spans.reduce((sum, span) => sum + span.getBoundingClientRect().width, 0);
+        return { shown: all.length >= text.length, off: width / all.length - cell };
+      }, word);
+    await expect.poll(async () => (await drawn()).shown, POLL).toBe(true);
+    expect(Math.abs((await drawn()).off), `${word.slice(0, 4)}: off its cell`).toBeLessThan(0.05);
+    await page.keyboard.press('Enter');
+  }
 });
 
 // V89 (decision 831): in Split each terminal fits its own pane, the agent's and the shell's, at
@@ -150,7 +183,7 @@ test('in Split, the agent and a shell each fit their own pane at every height', 
   await page.goto(`${symbiote.url}?branch=feature%2Fsplit`);
   const workspace = page.getByRole('region', { name: 'Workspace feature/split' });
   await workspace.getByRole('button', { name: 'Split' }).click();
-  const panes = workspace.locator('.term-pane');
+  const panes = workspace.locator('.term-half');
   await expect(panes).toHaveCount(2, POLL);
   const agent = panes.nth(0).locator('.agent-terminal');
   const shell = panes.nth(1).locator('.agent-terminal');

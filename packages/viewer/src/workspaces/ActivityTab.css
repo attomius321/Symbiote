@@ -1,11 +1,11 @@
-/* A workspace's Activity tab (V48c; V73, ActivityTab.tsx and activity/): a bar with the counts and
-   Timeline / Raw events, the live strip while the agent works or waits, then the timeline — a time
-   column, a rail with a tile per group in its kind of work's colour (V74), each group's line and
-   summary; open, its events on one hairline surface, each opening to what was recorded of it. Its
-   insets are the page frame's (V72): `--card-pad` from the card's edges. */
+/* A workspace's Thread (V48c, V73, V111; V119): its messages from the first to the last, each its
+   sender and its time over its words, the work between two folded to one quiet line, what marks the
+   way a line too. No rail, no tiles: a line's icon says its kind in its colour (V74). Open, a stretch
+   shows its phases, a phase its events on one group, an event what was recorded of it. Nucleus's
+   Activity and a finished workspace's thread are this list too. */
 
-/* A kind of work's colour (V74, decision 528): a group's tile and count, an event's icon, a raw
-   line's chip take `--phase`; what has none falls back to the muted text's. */
+/* A kind of work's colour (V74, decision 528): a line's icon, an event's, a raw line's source take
+   `--phase`; what has none falls back to the muted text's. */
 .phase-explore {
   --phase: var(--phase-explore);
 }
@@ -43,16 +43,9 @@
   --phase: var(--phase-symbiote);
 }
 
-/* A group's tile (and the live strip's): its icon in the colour, on a wash of it over the ground. */
-.activity-tile {
+.activity-icon {
   flex: none;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--height-row);
-  height: var(--height-row);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--phase, var(--muted)) var(--phase-wash), var(--panel));
   color: var(--phase, var(--muted));
 }
 
@@ -64,176 +57,59 @@
   container: activity / inline-size;
 }
 
-.activity-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: var(--height-bar);
-  padding: 4px var(--card-pad);
-  border-bottom: 1px solid var(--line);
-}
+/* ---- the list ---------------------------------------------------------------------------------- */
 
-/* Timeline and Raw events keep one line each on a phone's width; the counts give way (NU2). */
-.activity-bar .scopes {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* Export (V84) before Timeline and Raw events; its menu under it, at its right. */
-.activity-bar-end {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-
-.activity-export-button {
-  padding: 0 10px;
-  white-space: nowrap;
-}
-
-/* Its menu opens from its left edge: Timeline and Raw events are at its right. */
-.activity-export .more-menu {
-  right: auto;
-  left: 0;
-}
-
-/* On a phone's width, the icon alone; its word stays its name. */
-@media (max-width: 520px) {
-  .activity-export-button {
-    width: var(--height-control);
-    padding: 0;
-  }
-
-  .activity-export-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-.activity-counts {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The live strip: what runs now, in one line; a spinner while it works, still while it waits. */
-.activity-live {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--height-tab);
-  margin: 12px var(--card-pad) 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  font-size: var(--size-small);
-}
-
-.activity-live.waiting {
-  border-color: color-mix(in srgb, var(--you) 30%, transparent);
-  background: color-mix(in srgb, var(--you) 5%, var(--panel));
-}
-
-.activity-live .state-dot {
-  margin: 0 2px;
-}
-
-.activity-live .activity-tile {
-  width: 24px;
-  height: 24px;
-}
-
-.activity-live-words {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-/* Who works, when not the workspace's agent: Hive's running review (V114). */
-.activity-live-who {
-  flex: none;
-  color: var(--muted);
-}
-
-.activity-live-phase {
-  flex: none;
-  color: var(--text);
-  font-weight: 600;
-}
-
-.activity-live-text {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  text-overflow: ellipsis;
-}
-
-.activity-live-command {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font: var(--size-caption) var(--mono);
-  text-overflow: ellipsis;
-}
-
-.activity-live-elapsed {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The timeline and the raw stream: the tab's scrolling part. */
+/* The part that scrolls, under the toolbar where the page has it so (`--under-bar`). */
 .activity,
 .activity-scroll {
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 12px var(--card-pad) 24px;
-  overflow: auto;
+  padding: calc(var(--under-bar, 0px) + 20px) calc(28px - var(--scrollbar)) 40px 28px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
+  scroll-padding-top: var(--under-bar, 0px);
   list-style: none;
   interpolate-size: allow-keywords;
 }
 
-/* Three columns: the time, the rail (28 px: its tiles, the 2 px line through their middles), the
-   group, a message or a fold (V111). The time's column fits "11:02 PM" over "12m 34s" in the
-   caption's size. */
-.activity-group,
-.spine-message,
-.spine-fold,
-.activity-day,
-.activity-note-row {
-  --activity-when: calc(5.5 * var(--size-caption));
-
-  display: grid;
-  grid-template-columns: var(--activity-when) 28px minmax(0, 1fr);
-  column-gap: 10px;
+.activity::-webkit-scrollbar-track,
+.activity-scroll::-webkit-scrollbar-track {
+  margin-top: var(--under-bar, 0px);
 }
 
-.activity-group,
-.spine-fold {
+/* Air between messages; lines that follow each other stand close. */
+.activity > li {
+  margin-top: 20px;
+}
+
+.activity > li:first-child {
+  margin-top: 0;
+}
+
+.activity
+  > :is(.activity-group, .spine-fold, .spine-notice)
+  + :is(.activity-group, .spine-fold, .spine-notice) {
+  margin-top: 2px;
+}
+
+.activity > .activity-group,
+.activity > .spine-fold {
+  /* Its wash reaches past its words, which keep the messages' edge: inside its own box, since a row
+     not drawn (`content-visibility`) cuts what stands out of it. */
+  margin-right: -8px;
+  margin-left: -8px;
   content-visibility: auto;
-  contain-intrinsic-size: auto 60px;
+  contain-intrinsic-size: auto 28px;
 }
 
-/* Added by a read after the tab opened: it fades in, the groups above stay where they are. */
+/* A phase of an open stretch: under the line it unfolds from. */
+.activity > .activity-group.in-fold {
+  margin-left: 16px;
+}
+
+/* Added by a read after the tab opened: it fades in, the rows above stay where they are. */
 .activity-group.fresh,
 .spine-message.fresh,
 .spine-fold.fresh {
@@ -246,325 +122,155 @@
   }
 }
 
-.activity-when {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  padding-top: 10px;
-  overflow: hidden;
+/* The day, where a thread spans several. */
+.activity-day {
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 600;
+}
+
+.activity-when,
+.activity-took {
+  flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
-  line-height: calc(var(--size-caption) + 3px);
   white-space: nowrap;
 }
 
-.activity-took {
-  color: var(--muted);
-}
+/* ---- a line: a stretch of work, a phase, what marks the way ------------------------------------- */
 
-.activity-rail {
-  position: relative;
-}
-
-.activity-rail::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 13px;
-  width: 2px;
-  background: color-mix(in srgb, var(--muted) 22%, transparent);
-}
-
-.activity > li:first-child .activity-rail::before {
-  top: 18px;
-}
-
-.activity > li:last-child .activity-rail::before {
-  bottom: auto;
-  height: 18px;
-}
-
-/* On the rail, a ring of the ground cuts the line round it. */
-.activity-rail .activity-tile {
-  position: absolute;
-  top: 4px;
-  left: 0;
-  box-shadow: 0 0 0 3px var(--panel);
-  transition: box-shadow 150ms;
-}
-
-/* A milestone: a stronger tile, its edge drawn; the person's words and the agent's in the text's
-   colour, a question in the person's violet (V88). */
-.activity-group.milestone {
-  --phase: var(--text);
-}
-
-.activity-group.kind-asks {
-  --phase: var(--you);
-}
-
-.activity-group.kind-commit {
-  --phase: var(--phase-git);
-}
-
-.activity-group.milestone .activity-rail .activity-tile {
-  box-shadow:
-    0 0 0 3px var(--panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--phase) 45%, transparent);
-}
-
-/* What only marks the way — the workspace made, a session's start and end, a notice — hollow. */
-.activity-group.kind-made .activity-tile,
-.activity-group.kind-session .activity-tile,
-.activity-group.kind-notice .activity-tile,
-.activity-group.kind-end .activity-tile,
-.activity-group.kind-unknown .activity-tile {
-  background: var(--bg);
-  color: var(--faint);
-  box-shadow:
-    0 0 0 3px var(--panel),
-    inset 0 0 0 1px var(--line);
-}
-
-/* The status, when there is news, on the tile's ring; the badge says it in words. */
-.activity-group.status-failed {
-  --status-ring: var(--error);
-}
-
-.activity-group.status-running {
-  --status-ring: var(--run);
-}
-
-.activity-group.status-waiting {
-  --status-ring: var(--you);
-}
-
-.activity-group.status-failed .activity-rail .activity-tile,
-.activity-group.status-running .activity-rail .activity-tile,
-.activity-group.status-waiting .activity-rail .activity-tile {
-  box-shadow:
-    0 0 0 3px var(--panel),
-    inset 0 0 0 1.5px var(--status-ring);
-}
-
-.activity-group.status-open .activity-rail .activity-tile {
-  outline: 1.5px dashed var(--faint);
-  outline-offset: -1.5px;
-}
-
-.activity-body {
+/* Its icon, its words, how it went when that is news, how long, when: read from the left, as wide as
+   its words, so its time stands beside them on a wide window too. */
+.activity-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
-  padding: 4px 0 12px;
+  min-height: var(--height-control);
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: var(--size-small);
+  text-align: left;
 }
 
-.activity-body > summary {
-  display: block;
-  margin: 0 -6px;
-  padding: 0 6px 2px;
-  border-radius: 8px;
-  transition: background-color 150ms;
+.activity-line > .icon,
+.activity-icon .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.activity-line > .chevron {
+  width: 13px;
+  height: 13px;
+  margin-left: -2px;
+  color: var(--faint);
+}
+
+button.activity-line:hover,
+summary.activity-line:hover {
+  background: var(--hover);
+}
+
+.activity-line:focus-visible,
+.activity-event summary:focus-visible,
+.activity-raw summary:focus-visible,
+.spine-brief > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .activity-body > summary::before {
   content: none;
 }
 
-.activity-body > summary:hover {
-  background: var(--hover);
-}
-
-.activity-body > summary:focus-visible,
-.activity-event summary:focus-visible,
-.activity-raw summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.activity-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--height-row);
-}
-
+/* Never cut for its summary, which gives way: shrinking both by their sizes cut "Testing" to
+   "Testi…" by a fraction of a pixel. */
 .activity-title {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
   color: var(--text);
-  font-size: var(--size-body);
-  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.activity-group.milestone .activity-title {
-  font-weight: 600;
-}
-
-/* What only marks the way — the workspace made, a session's start, a notice, an end — is quiet. */
-.activity-group.kind-made .activity-title,
-.activity-group.kind-session .activity-title,
-.activity-group.kind-notice .activity-title,
-.activity-group.kind-unknown .activity-title,
-.activity-group.kind-end.status-done .activity-title {
+/* What only marks the way — the workspace made, a session's start and end, a notice — is quiet. */
+.activity-group:is(.kind-made, .kind-session, .kind-notice, .kind-unknown, .kind-end.status-done)
+  .activity-title {
   color: var(--muted);
-  font-size: var(--size-small);
 }
 
-.activity-sha {
-  flex: none;
-  font-family: var(--mono);
-}
-
-.activity-fill {
-  flex: 1;
-}
-
-/* Its status (V88): the shared status label, its own icon in it. */
-.activity-status {
-  flex: none;
-}
-
-.activity-count {
-  flex: none;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--phase, var(--muted)) var(--phase-wash), transparent);
-  color: var(--phase, var(--muted));
-  font-size: var(--size-caption);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: calc(var(--size-caption) + 5px);
-  text-align: center;
-}
-
-.activity-head .chevron {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-/* The summary: facts in one line under the title, each part in its tone. */
-.activity-summary {
-  display: block;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Between parts: a dot in the quiet tone, whatever the part's own. */
-.activity-sep {
-  color: var(--faint);
-  white-space: pre;
-}
-
-.activity-part.tone-error {
-  color: var(--error);
-}
-
-.activity-part.tone-ok {
-  color: var(--ok);
-}
-
-.activity-part.tone-warning {
-  color: var(--warning);
-}
-
+.activity-sha,
 .activity-summary code,
 .activity-event-words code {
   font: var(--size-caption) var(--mono);
 }
 
-.activity-task {
-  margin-right: 8px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--text);
-  font-size: var(--size-caption);
+.activity-sha {
+  flex: none;
 }
 
-/* The conversation (V74, decision 531): the person's words and Symbiote's prompt in a bubble as
-   the Thread tab draws them, as wide as their words; theirs and the agent's reports two lines
-   before the cut. Opened, the bubble is the words' surface. */
-.activity-group.kind-message .activity-body,
-.activity-group.kind-prompt .activity-body {
-  justify-self: start;
-  max-width: 100%;
-  margin: 2px 0 12px;
-  padding: 0;
+.activity-status {
+  flex: none;
+}
+
+/* What it did, after its title; the first to be cut. */
+.activity-summary,
+.activity-tokens {
+  flex: 0 1000 auto;
+  min-width: 0;
   overflow: hidden;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--text) 7%, var(--panel));
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.activity-group.kind-message .activity-body > summary,
-.activity-group.kind-prompt .activity-body > summary {
-  margin: 0;
-  padding: 2px 12px 4px;
-  border-radius: 0;
+.activity-tokens {
+  font-variant-numeric: tabular-nums;
 }
 
-.activity-group.kind-message div.activity-body {
-  padding: 2px 12px 4px;
+:is(.activity-summary, .activity-facts, .spine-fold-words, .activity-event) .tone-error {
+  color: var(--error);
 }
 
-.activity-group.kind-message .activity-open,
-.activity-group.kind-prompt .activity-open {
-  padding: 0 12px 8px;
+.activity-summary .tone-ok {
+  color: var(--ok);
 }
 
-.activity-group.kind-message .activity-detail,
-.activity-group.kind-prompt .activity-detail {
-  margin: 0;
-  padding: 4px 0 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
+.activity-summary .tone-warning {
+  color: var(--warning);
 }
 
-.activity-group.kind-message .activity-title,
-.activity-group.kind-prompt .activity-summary,
-.activity-group.kind-report .activity-summary {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  white-space: normal;
+.activity-facts .tone-muted {
+  color: var(--muted);
 }
 
-.activity-group.kind-prompt .activity-summary,
-.activity-group.kind-report .activity-summary {
-  color: var(--text);
-}
+/* ---- open: a mark's words, or a phase's events -------------------------------------------------- */
 
-/* Open: a milestone's words, or the events on one surface, rows between hairlines. */
+/* Under its line's words. */
 .activity-open {
-  padding: 6px 0 2px;
+  padding: 4px 8px 12px 32px;
 }
 
 .activity-detail,
 .activity-events {
   margin: 0 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border-radius: 12px;
+  background: var(--raised);
 }
 
 .activity-detail {
-  padding: 10px 12px;
+  padding: 10px 14px;
   color: var(--text);
   font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 7px);
   overflow-wrap: anywhere;
 }
 
@@ -583,20 +289,21 @@
   margin: 0 0 6px;
 }
 
-.activity-questions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.activity-questions,
+.spine-questions {
+  display: grid;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* What it offers as an answer. */
 .activity-options {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-left: 8px;
+  margin: 4px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  list-style: disc;
 }
 
 .activity-events {
@@ -614,9 +321,8 @@
   align-items: center;
   gap: 8px;
   min-height: var(--height-control);
-  padding: 4px 10px;
+  padding: 0 12px;
   font-size: var(--size-small);
-  transition: background-color 150ms;
 }
 
 .activity-event > details > summary::before {
@@ -636,10 +342,10 @@
 .activity-thought {
   display: flex;
   gap: 8px;
-  padding: 6px 10px 2px 32px;
+  padding: 6px 12px 2px 36px;
   color: var(--muted);
   font-size: var(--size-small);
-  line-height: 1.45;
+  line-height: calc(var(--size-small) + 7px);
 }
 
 .activity-events > li + .activity-thought {
@@ -665,16 +371,8 @@
 }
 
 .activity-event-icon .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.activity-event.failed .activity-event-icon {
-  color: var(--error);
-}
-
-.activity-event.running .activity-event-icon {
-  color: var(--run);
+  width: 16px;
+  height: 16px;
 }
 
 .activity-event-words {
@@ -712,37 +410,37 @@
 .activity-lines {
   flex: none;
   display: inline-flex;
-  gap: 4px;
+  gap: 6px;
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
 
-.activity-exit {
-  flex: none;
-}
-
-.activity-exit.badge-info {
-  --badge: var(--run);
-}
-
+.activity-exit,
 .activity-event-took,
-.activity-event-time {
+.activity-event-time,
+.task-what {
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* An event open: what was recorded of it, labelled. */
 .activity-event-details {
-  padding: 2px 12px 12px 32px;
+  padding: 2px 12px 12px 36px;
+}
+
+.activity-event-details > .activity-detail {
+  padding: 0;
+  background: none;
 }
 
 .activity-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 6px 16px;
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-size: var(--size-small);
 }
 
@@ -770,21 +468,16 @@
   margin: 0;
   padding: 8px 10px;
   overflow: auto;
-  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--bg);
+  background: var(--hover);
   color: var(--text);
-  font: var(--size-caption) / 1.5 var(--mono);
+  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .activity-code pre {
   padding-right: 40px;
-}
-
-.activity-output.failed {
-  border-color: color-mix(in srgb, var(--error) 35%, var(--line));
 }
 
 .activity-copy {
@@ -799,31 +492,32 @@
   font-size: var(--size-caption);
 }
 
+/* NU2: the pages Nucleus read and a search's results, one a line. */
+.activity-pages {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-pages code {
+  overflow-wrap: anywhere;
+}
+
 .activity-all {
-  margin: 0 0 6px;
+  margin: 0 0 6px 12px;
   font-size: var(--size-small);
-}
-
-.activity-day {
-  margin: 6px 0 2px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 600;
-}
-
-.activity-day-text {
-  padding: 2px 0;
 }
 
 .activity-note-row {
-  display: block;
-  margin: 8px 0;
   font-size: var(--size-small);
 }
 
-/* The raw stream: one line a record, opening to its JSON. */
+/* ---- the raw stream: one line a record, opening to its JSON ------------------------------------- */
+
 .activity-raw {
-  margin: 0;
+  margin: 0 -8px;
   padding: 0;
   list-style: none;
   font-size: var(--size-small);
@@ -835,10 +529,10 @@
 }
 
 .activity-raw-line > details > summary {
-  gap: 8px;
-  min-height: var(--height-row);
-  padding: 2px 8px;
-  border-radius: 8px;
+  gap: 10px;
+  min-height: var(--height-control);
+  padding: 0 8px;
+  border-radius: 6px;
   white-space: nowrap;
 }
 
@@ -849,33 +543,32 @@
 .activity-raw-line time,
 .activity-raw-untimed {
   flex: none;
-  width: calc(6.5 * var(--size-caption));
+  width: calc(4.6 * var(--size-caption));
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
 
-.activity-raw-line .chip {
+.activity-raw-source {
   flex: none;
-  background: color-mix(in srgb, var(--phase, var(--muted)) var(--phase-wash), transparent);
+  width: calc(5.4 * var(--size-caption));
   color: var(--phase, var(--muted));
+  font-size: var(--size-caption);
 }
 
 .activity-raw-what {
   flex: none;
   color: var(--text);
-  font-weight: 500;
 }
 
-.activity-raw-phase {
+.activity-raw-phase,
+.activity-raw-gist {
   color: var(--muted);
-  font-weight: 400;
 }
 
 .activity-raw-gist {
   min-width: 0;
   overflow: hidden;
-  color: var(--muted);
   text-overflow: ellipsis;
 }
 
@@ -898,33 +591,154 @@
   height: auto;
 }
 
-/* A narrow panel: the durations go first, then the time column. */
-@container activity (width < 560px) {
-  .activity-group,
-  .spine-message,
-  .spine-fold,
-  .activity-day,
-  .activity-note-row {
-    --activity-when: calc(4 * var(--size-caption));
-  }
+/* ---- a message (V111, decisions 1131–1137) ------------------------------------------------------ */
 
+/* Who and when, then the words: the agent's on the page, the person's and Symbiote's on a quiet
+   ground as wide as they are. */
+.spine-who {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+}
+
+.spine-sender {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.spine-status {
+  flex: none;
+  align-self: center;
+}
+
+.spine-tokens {
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spine-bubble {
+  margin-top: 4px;
+}
+
+.spine-message:is(.side-person, .side-symbiote, .waiting) .spine-bubble {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.spine-text {
+  overflow-wrap: anywhere;
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 9px);
+}
+
+.spine-text.plain {
+  white-space: pre-wrap;
+}
+
+p.spine-text {
+  margin: 0;
+}
+
+p.spine-text > code {
+  font-family: var(--mono);
+  font-size: var(--size-code);
+}
+
+.spine-bubble > .activity-output {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 6px;
+}
+
+/* The brief (Symbiote's prompt), folded to its heading on one line; open, its words under it. */
+.spine-brief {
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.spine-brief > summary {
+  align-items: center;
+  min-height: var(--height-bar);
+  padding: 0 14px;
+  border-radius: 12px;
+}
+
+.spine-brief > summary::before {
+  content: none;
+}
+
+.spine-brief > summary:hover {
+  background: var(--hover);
+}
+
+.spine-brief > .spine-text {
+  padding: 2px 14px 14px;
+}
+
+.spine-heading {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spine-heading code {
+  font: var(--size-caption) var(--mono);
+}
+
+.spine-who > .chevron {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--faint);
+}
+
+/* The plan that waits (V89, decision 1137): a document, its title the page's largest words. */
+.spine-plan .spine-text > h3:first-child {
+  margin: 10px 0 14px;
+  font-size: var(--size-heading);
+  line-height: calc(var(--size-heading) + 6px);
+}
+
+/* A stretch of work folded to a line (decision 1134). */
+.spine-fold-words {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A narrow pane: the durations go first, then the clocks. */
+@container activity (width < 560px) {
   .activity-took,
   .activity-event-time,
-  .activity-live-command {
+  .task-what {
     display: none;
+  }
+
+  .activity,
+  .activity-scroll {
+    padding-right: calc(18px - var(--scrollbar));
+    padding-left: 18px;
   }
 }
 
 @container activity (width < 400px) {
-  .activity-group,
-  .spine-message,
-  .spine-fold,
-  .activity-day {
-    --activity-when: 0px;
-
-    column-gap: 4px;
-  }
-
   .activity-event-took {
     display: none;
   }
@@ -940,349 +754,5 @@
   .activity details::details-content,
   .activity-raw details::details-content {
     transition: none;
-  }
-}
-
-/* NU2: Nucleus's facts — the gate's refusal in the error's colour, the pages it read and a
-   search's results one a line, an answer's tokens quiet beside its words. */
-.activity-facts .tone-error {
-  color: var(--error);
-}
-
-.activity-facts .tone-muted {
-  color: var(--muted);
-}
-
-/* An answer's tokens and time, quiet on its title's line; when narrow they are cut, not the title. */
-.activity-tokens {
-  flex: 0 1000 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.activity-pages {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.activity-pages code {
-  overflow-wrap: anywhere;
-}
-
-/* The Thread's spine (V111, decisions 1131–1137): every message open on the rail, its sender's
-   mark on a tile in the text's colour; the agent's words on the ground as the Thread drew them,
-   the person's and Symbiote's senders' in the lighter bubble, as wide as their words (V74). */
-.spine-message {
-  --phase: var(--text);
-}
-
-.spine-message .activity-rail .activity-tile {
-  box-shadow:
-    0 0 0 3px var(--panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--phase) 45%, transparent);
-}
-
-.spine-message.waiting .activity-rail .activity-tile {
-  box-shadow:
-    0 0 0 3px var(--panel),
-    inset 0 0 0 1.5px var(--you);
-}
-
-.spine-body {
-  min-width: 0;
-  padding: 4px 0 14px;
-}
-
-.spine-who {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: var(--height-row);
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.spine-sender {
-  flex: none;
-  color: var(--text);
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.spine-tag {
-  flex: none;
-  padding: 0 8px;
-  border-radius: 9999px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: calc(var(--size-caption) + 7px);
-}
-
-.spine-status {
-  flex: none;
-}
-
-.spine-tokens {
-  min-width: 0;
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.spine-bubble {
-  margin-top: 4px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--bg);
-}
-
-.spine-message.side-person .spine-bubble,
-.spine-message.side-symbiote .spine-bubble {
-  width: fit-content;
-  max-width: 100%;
-  background: color-mix(in srgb, var(--text) 7%, var(--panel));
-}
-
-/* A question while the agent waits on it: the person's turn, in its violet. */
-.spine-message.waiting .spine-bubble {
-  border: 1px solid color-mix(in srgb, var(--you) 25%, transparent);
-  background: color-mix(in srgb, var(--you) 8%, transparent);
-}
-
-.spine-text {
-  overflow-wrap: anywhere;
-  font-size: var(--size-body);
-  line-height: 1.5;
-}
-
-.spine-text.plain {
-  white-space: pre-wrap;
-}
-
-.spine-questions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.spine-questions .activity-options {
-  margin: 4px 0 0;
-}
-
-/* The brief (Symbiote's prompt), folded to its heading on one line; open, its words under it. */
-.spine-brief {
-  margin: 2px 0 14px;
-  padding: 0;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--text) 5%, var(--panel));
-}
-
-.spine-brief > summary {
-  display: block;
-  padding: 2px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-
-.spine-brief > summary::before {
-  content: none;
-}
-
-.spine-brief > summary:hover {
-  background: var(--hover);
-}
-
-.spine-brief > summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.spine-brief > .spine-text {
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--line);
-}
-
-.spine-heading {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.spine-heading code {
-  font: var(--size-caption) var(--mono);
-}
-
-.spine-who .chevron {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-/* The plan that waits (V89, decision 1137): typeset as a document, no bubble. */
-.spine-plan .spine-bubble {
-  padding: 4px 0 8px;
-  background: none;
-}
-
-.spine-plan .markdown h3 {
-  margin: 6px 0 12px;
-  font-size: var(--size-title);
-  line-height: 1.3;
-}
-
-.spine-plan .markdown h4,
-.spine-plan .markdown h5 {
-  margin: 18px 0 6px;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.spine-plan .markdown p,
-.spine-plan .markdown li {
-  line-height: 1.6;
-}
-
-/* A stretch of work folded to a line (decision 1134): a hollow tile, as the marks of the way. */
-.spine-fold .activity-rail .activity-tile {
-  background: var(--bg);
-  color: var(--faint);
-  box-shadow:
-    0 0 0 3px var(--panel),
-    inset 0 0 0 1px var(--line);
-}
-
-.spine-fold.running .activity-rail .activity-tile {
-  color: var(--run);
-  box-shadow:
-    0 0 0 3px var(--panel),
-    inset 0 0 0 1.5px var(--run);
-}
-
-.spine-fold .activity-when {
-  padding-top: 7px;
-}
-
-.spine-fold-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: var(--height-row);
-  margin: 2px 0 12px;
-  padding: 2px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--size-small);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-
-.spine-fold-line:hover {
-  background: var(--hover);
-}
-
-.spine-fold-line:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.spine-fold.open .spine-fold-line {
-  border-color: var(--line-2);
-}
-
-/* Its kinds of work as dots in their colours (V74). */
-.spine-fold-kinds {
-  display: inline-flex;
-  flex: none;
-  gap: 3px;
-}
-
-.spine-fold-kinds > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: var(--phase);
-}
-
-.spine-fold-words {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.spine-fold-words .tone-error {
-  color: var(--error);
-}
-
-.spine-fold-count {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-.spine-fold-line .chevron {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-/* A task's end with no work beside it: its row in a box of its own on the rail. */
-.spine-notice-box {
-  margin: 2px 0 12px;
-}
-
-/* A background task's end (decision 1135): a small row among a phase's calls, its mark in its
-   state's colour, what it was quiet beside its words. */
-.task-end .task-mark {
-  color: var(--muted);
-}
-
-.task-end.task-ok .task-mark {
-  color: var(--ok);
-}
-
-.task-end.task-failed .task-mark {
-  color: var(--error);
-}
-
-.task-what {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  white-space: nowrap;
-}
-
-@container activity (width < 560px) {
-  .task-what {
-    display: none;
   }
 }

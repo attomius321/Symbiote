@@ -20,6 +20,7 @@ import type {
 } from '@symbiote/core';
 import { fetchBranches, fetchJson, fetchRows, fetchShape, StaleHistory } from './api.js';
 import { BLOCK, parentRows } from './commits.js';
+import { GRAPH_ROOM } from './GraphCell.js';
 import { laneSpacing, layoutLanes } from './lanes.js';
 
 /** One listing of `scope`: what is read of it and its lanes. */
@@ -103,7 +104,7 @@ export function useHistoryRows({
   const lanes = useMemo(() => layoutLanes(parents, headRow), [parents, headRow]);
   const widest = useMemo(() => lanes.reduce((w, row) => Math.max(w, row.width), 1), [lanes]);
   const spacing = laneSpacing(widest);
-  const graphWidth = Math.ceil(widest * spacing);
+  const graphWidth = Math.ceil(widest * spacing) + GRAPH_ROOM;
   const rows = lanes.length;
 
   /** Loads a block of rows' details, unless asked for already. */

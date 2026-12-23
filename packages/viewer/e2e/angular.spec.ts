@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishReview, showSide } from './review-page.js';
 import { graphPage, servePullRequest, type RunningPullRequest } from './symbiote.js';
 
 // `symbiote pr 7 --plugin angular` on the plugin's fixture: a template is a symbol with its own
@@ -28,13 +29,13 @@ test('reviews a template like code, and comments on its lines', async ({ page })
   const panel = page.getByRole('complementary', { name: 'Symbol detail' });
 
   // The finding names the template that still calls the removed method.
-  await page.getByRole('tab', { name: /Findings/ }).click();
-  await expect(page.locator('.finding-row', { hasText: 'removed-still-referenced' })).toContainText(
-    'still used by 1 symbol: article.component.html',
-  );
+  await showSide(page, 'Files');
+  await expect(
+    page.locator('.finding-row', { hasText: 'still used by article.component.html' }),
+  ).toHaveAttribute('data-tip', 'removed-still-referenced');
 
   // The template opens with its own diff: the button added in this change.
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await page.locator('.list-link', { hasText: 'article.component.html' }).click();
   await expect(panel.locator('.panel-title')).toHaveText('article.component.html');
   await expect(panel).toContainText('template of ArticleComponent');
@@ -43,15 +44,12 @@ test('reviews a template like code, and comments on its lines', async ({ page })
   await expect(panel).toContainText('ArticleComponent.toggle');
 
   await added.click();
-  await expect(panel.locator('.comment-actions')).toContainText(
-    'on line 5 of src/app/article.component.html',
-  );
+  await expect(panel.locator('.comment-on')).toHaveText('on line 5');
   await panel.getByLabel('Comment').fill('Should Toggle be hidden while loading?');
   await panel.getByRole('button', { name: 'Add comment' }).click();
 
-  await page.getByRole('tab', { name: /Review/ }).click();
-  await page.getByRole('button', { name: 'Submit review to GitHub' }).click();
-  await expect(page.locator('.posted')).toContainText('Review posted.');
+  await finishReview(page, 'Comment');
+  await expect(page.locator('.posted')).toContainText('Review posted');
   const posted = symbiote.requests.filter((r) => r.method === 'POST');
   expect(posted[0]?.body).toMatchObject({
     comments: [

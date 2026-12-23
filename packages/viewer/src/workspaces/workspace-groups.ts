@@ -3,6 +3,7 @@
 import {
   checkoutLine,
   landingLine,
+  pauseShort,
   pauseWords,
   requestName,
   waitsForCheckout,
@@ -120,7 +121,7 @@ export interface HiveRowWords {
   detail: string;
 }
 
-/** What a Hive row says under its title, at `now`: "Checking 4/4 · round 2 · 7:23". */
+/** What a Hive row says under its title, at `now`: "Checking 4/4, round 2, 7:23". */
 export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): HiveRowWords {
   const hive = workspace.hive;
   if (workspace.tip === null)
@@ -137,8 +138,8 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
   if (hive.step === 'landed' || mergedForCard(workspace)) {
     const into = hive.landing?.into ?? workspace.from ?? 'its branch';
     const by =
-      hive.landing?.via === 'request' && hive.request ? ` · ${requestName(hive.request)}` : '';
-    return { word: 'Landed', tone: 'ok', detail: `into ${into}${by}` };
+      hive.landing?.via === 'request' && hive.request ? `, ${requestName(hive.request)}` : '';
+    return { word: 'Landed', tone: 'ok', detail: `in ${into}${by}` };
   }
   if (hive.step === 'answered') return { word: 'Answered', tone: 'ok', detail: 'read its report' };
   if (hive.step === 'stuck') {
@@ -150,7 +151,7 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
         : note;
     return { word: 'Stopped', tone: 'fail', detail };
   }
-  if (hive.off) return { word: 'Hive off', tone: 'idle', detail: `paused · ${round}` };
+  if (hive.off) return { word: 'Hive off', tone: 'idle', detail: `paused, ${round}` };
   if (hive.pause && workspace.agent.state !== 'working') {
     return {
       word: 'Paused',
@@ -164,10 +165,10 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
       hive.live.commands.length > 1
         ? `Checking ${hive.live.step + 1}/${hive.live.commands.length}`
         : 'Checking';
-    return { word, tone: 'run', detail: `${round} · ${since(hive.live.started)}` };
+    return { word, tone: 'run', detail: `${round}, ${since(hive.live.started)}` };
   }
   if (hive.live?.kind === 'review') {
-    return { word: 'Reviewing', tone: 'run', detail: `${round} · ${since(hive.live.started)}` };
+    return { word: 'Reviewing', tone: 'run', detail: `${round}, ${since(hive.live.started)}` };
   }
   switch (hive.step) {
     case 'checking':
@@ -189,6 +190,29 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
     default:
       return { word: 'Writing', tone: 'run', detail: round };
   }
+}
+
+/**
+ * The same in a sidenav row (V119): the state beside its branch, in few words, its round from the
+ * second on; and how long what Hive runs now has taken, or its writer's turn.
+ */
+export function hiveRowState(
+  workspace: WorkspaceSummary,
+  now = Date.now(),
+): { state: string; time?: string } {
+  const { word, tone, detail } = hiveRowWords(workspace, now);
+  const hive = workspace.hive;
+  if (!hive || tone !== 'run') {
+    // Under "Stopped", why it stopped; a pause, until when.
+    if (word === 'Stopped') return { state: `${detail[0]?.toUpperCase() ?? ''}${detail.slice(1)}` };
+    return { state: word === 'Paused' && hive?.pause ? pauseShort(hive.pause, now) : word };
+  }
+  const round = hive.round > 1 && word !== 'Landing' ? `, round ${hive.round}` : '';
+  const since = hive.live?.started ?? (word === 'Writing' ? workspace.activity?.since : undefined);
+  return {
+    state: `${word.replace(/ (\d+)\/(\d+)$/, ' $1 of $2')}${round}`,
+    ...(since ? { time: clockWords(now - Date.parse(since)) } : {}),
+  };
 }
 
 /** Whether a workspace's card offers Clean up (V55): once it is merged, the Done group's. */

@@ -2,20 +2,28 @@
 // typed and picked, what starts or stopped. One object the page's parts share (decision 959).
 import type { Folder } from '../folders.js';
 import type { RepositoriesAnswer } from '../repositories.js';
-import type { Child } from './dom.js';
 import { folderFromHash } from './folders-tab.js';
 import type { Pick } from './pick.js';
 import type { Group, Row } from './search.js';
 import { selectedFrom, type Tab } from './tabs.js';
 import type { Tree } from './tree.js';
 
-/** What the list shows now: its groups and rows, what Tab would add, why there are none. */
+/**
+ * What the table says instead of rows: what is being read; why there is nothing, in a heading and a
+ * sentence; or, over the rows there are, a line.
+ */
+export type Message =
+  | { reading: string }
+  | { icon: 'folder' | 'search'; title: string; text: string }
+  | { line: string };
+
+/** What the table shows now: its groups and rows, what Tab would add, why there are none. */
 export interface View {
   groups: Group[];
   rows: Row[];
   ghost: string;
-  hint: string;
-  message: Child;
+  message: Message | null;
+  /** A first run: nothing runs, is pinned or was opened. */
   welcome: boolean;
   /** The folder's entries while a path is typed (what Tab completes from). */
   entries: Folder[] | null;
@@ -26,7 +34,7 @@ export interface View {
 /** The page's state. */
 export interface PageState {
   tabs: Tab[];
-  /** The open tab: a Symbiote's folder, or null: Symbiotes, the list. */
+  /** The open tab: a Symbiote's folder, or null: Projects, the table. */
   selected: string | null;
   /** The folder typed in the field (a path), kept in the address (`#folders:<path>`); null: none. */
   browsed: string | null;
@@ -35,9 +43,11 @@ export interface PageState {
   /** The folders whose tab was opened: their frames are kept, their tabs too once they stop. */
   opened: Set<string>;
   frames: Map<string, HTMLIFrameElement>;
+  /** The frames whose page is on its way: unseen until it is there. */
+  loading: Set<string>;
   failure: string | null;
   readOnce: boolean;
-  /** Why something asked on Symbiotes did not happen: a stop, a pin, a folder to scan, a copy. */
+  /** Why something asked on Projects did not happen: a stop, a pin, a folder to scan, a copy. */
   problem: string | null;
   /** What the nexus knows besides the running Symbiotes (NX5): null until read. */
   known: RepositoriesAnswer | null;
@@ -58,9 +68,11 @@ export interface PageState {
   /** The stopped tabs whose Symbiote is starting again, and why one did not. */
   restarting: Set<string>;
   restartFailure: { root: string; why: string } | null;
-  /** The path just copied, for the copy button's check. */
+  /** Home is being scanned again. */
+  scanning: boolean;
+  /** The path just copied: a check for a moment. */
   copied: string | null;
-  /** What the list showed when last drawn. */
+  /** What the table showed when last drawn. */
   lastView: View;
   /** The running Symbiotes' folders at the last read: a change reads what the nexus knows again. */
   runningKey: string;
@@ -78,6 +90,7 @@ export function pageState(): PageState {
     asked: browsed,
     opened: new Set<string>(),
     frames: new Map<string, HTMLIFrameElement>(),
+    loading: new Set<string>(),
     failure: null,
     readOnce: false,
     problem: null,
@@ -90,12 +103,12 @@ export function pageState(): PageState {
     failures: new Map<string, string>(),
     restarting: new Set<string>(),
     restartFailure: null,
+    scanning: false,
     copied: null,
     lastView: {
       groups: [],
       rows: [],
       ghost: '',
-      hint: 'slash',
       message: null,
       welcome: false,
       entries: null,

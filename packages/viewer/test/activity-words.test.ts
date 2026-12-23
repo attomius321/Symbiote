@@ -5,11 +5,11 @@ import type { ActivityEvent, RawLine, ToolCall } from '../src/workspaces/activit
 import type { ActivityGroup } from '../src/workspaces/activity/group-parts.js';
 import {
   durationText,
-  elapsedText,
   eventWords,
   groupPhase,
   phaseOf,
   rawPhase,
+  lineWords,
   statusWords,
   summaryParts,
 } from '../src/workspaces/activity/words.js';
@@ -31,20 +31,13 @@ const group = (over: Partial<ActivityGroup>): ActivityGroup => ({
   ...over,
 });
 
-describe('durationText and elapsedText (V73)', () => {
+describe('durationText (V73)', () => {
   it('says a duration briefly, in its scale', () => {
     expect(durationText(480)).toBe('480 ms');
     expect(durationText(4_210)).toBe('4.2 s');
     expect(durationText(42_400)).toBe('42 s');
     expect(durationText(132_000)).toBe('2m 12s');
     expect(durationText(3_725_000)).toBe('1h 2m');
-  });
-
-  it('says an elapsed time as a clock: minutes and seconds, hours when there are any', () => {
-    expect(elapsedText(42_000)).toBe('0:42');
-    expect(elapsedText(723_000)).toBe('12:03');
-    expect(elapsedText(3_723_000)).toBe('1:02:03');
-    expect(elapsedText(-5)).toBe('0:00');
   });
 });
 
@@ -74,7 +67,7 @@ describe('eventWords (V73)', () => {
       code: 'parseToken',
     });
     expect(eventWords(call({ tool: 'mcp__symbiote__review' }), W)).toEqual({
-      text: 'Used symbiote · review',
+      text: 'Used symbiote: review',
     });
     expect(eventWords(call({ tool: 'Mystery' }), W)).toEqual({ text: 'Used Mystery' });
   });
@@ -133,6 +126,39 @@ describe('statusWords and summaryParts (V73)', () => {
       { text: '', lines: { added: '+40', removed: '−2' } },
     ]);
     expect(summaryParts(group({ kind: 'implement' }))).toEqual([]);
+  });
+
+  it('a line says how its tests went once: the count beside the sign, not "passed" and Passed (V119)', () => {
+    expect(lineWords(group({ summary: 'npm test · 24 passed' }))).toEqual({
+      status: { text: '24 passed', tone: 'ok' },
+      parts: [{ text: 'npm test', code: true }],
+    });
+    expect(lineWords(group({ summary: 'npx tsc · passed' }))).toEqual({
+      status: { text: 'Passed', tone: 'ok' },
+      parts: [{ text: 'npx tsc', code: true }],
+    });
+    // Failed: what failed beside the sign, what passed stays in the summary.
+    expect(
+      lineWords(group({ status: 'failed', summary: 'npm test · 1 failed · 41 passed' })),
+    ).toEqual({
+      status: { text: '1 failed', tone: 'error' },
+      parts: [
+        { text: 'npm test', code: true },
+        { text: '41 passed', tone: 'ok' },
+      ],
+    });
+    // Nothing to say it with, or not a test: as they are.
+    expect(lineWords(group({ status: 'running', summary: 'npm test · 3 passed' }))).toEqual({
+      status: { text: 'Running', tone: 'run' },
+      parts: [
+        { text: 'npm test', code: true },
+        { text: '3 passed', tone: 'ok' },
+      ],
+    });
+    expect(lineWords(group({ kind: 'implement', summary: '3 files' }))).toEqual({
+      status: null,
+      parts: [{ text: '3 files' }],
+    });
   });
 });
 

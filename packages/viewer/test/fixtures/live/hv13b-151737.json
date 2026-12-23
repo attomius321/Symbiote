@@ -67,7 +67,7 @@
       "to": "limits",
       "tone": "idle",
       "icon": "spend",
-      "words": "Spend read: $0.01",
+      "words": "Spent $0.01",
       "at": "2026-11-15T15:17:10.466Z"
     },
     {
@@ -123,7 +123,7 @@
       "to": "review",
       "tone": "run",
       "icon": "review",
-      "words": "Running review started · 97ea058",
+      "words": "Review started · 97ea058",
       "at": "2026-11-15T15:17:14.002Z"
     },
     {

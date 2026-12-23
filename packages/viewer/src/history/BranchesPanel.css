@@ -1,230 +1,131 @@
-/* ---- branches panel (V10b) ------------------------------------------------------------ */
+/* ---- the Git page's branches, tags and stashes, at its left (V10b; V119) ------------------------ */
 
+/* 300 px (260 before fix/small-fixes). Its edge is its own: what is beside it, the commits over a
+   commit's details, is two panes. */
 .branches {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  /* 300 px (260 before fix/small-fixes). */
-  width: 300px;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  --list-width: 300px;
+
+  border-right: 1px solid var(--line);
 }
 
-/* As tall as History's toolbar beside it (48 px with the list's line). */
-.branches-filter {
-  flex: none;
-  height: var(--height-control);
-  margin: 8px 8px 7px;
-  padding: 0 10px;
-  font-size: var(--size-small);
-}
-
-.branches .hint {
-  padding: 12px;
-  font-size: var(--size-small);
-}
-
-.branches-list {
-  flex: 1;
-  margin: 0;
-  padding: 0 8px 12px;
-  border-top: 1px solid var(--line);
-  overflow: auto;
-  list-style: none;
-  font-size: var(--size-body);
-}
-
-.branches-section {
-  margin: 12px 0 4px;
-  padding: 0 8px;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-}
-
-.branches-folder,
-.branches-branch {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  height: 26px;
-  padding: 0 8px 0 6px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--text);
-  font-size: var(--size-small);
-  text-align: left;
-  cursor: pointer;
-}
-
-.branches-folder:hover,
-.branches-branch:hover {
-  background: var(--hover);
-}
-
-.branches-folder {
-  color: var(--muted);
-}
-
-.branches-caret {
+/* A group's name folds it; its arrow shows under the pointer, with the keyboard's focus, and while the
+   group is folded. */
+.branches-fold {
   display: inline-flex;
-  flex: none;
-  color: var(--muted);
-}
-
-/* Names are cut, the full name in the title. */
-.branches-name {
+  align-items: center;
+  gap: 4px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
 }
 
-.branches-count,
-.branches-track {
-  margin-left: auto;
+.branches-fold > .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+}
+
+.branches-section:hover .branches-fold > .icon,
+.branches-fold:focus-visible > .icon,
+.branches-fold[aria-expanded='false'] > .icon {
+  opacity: 1;
+}
+
+.branches-list .list-row > .icon {
   color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: normal;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.branches-section .branches-count {
-  margin-left: 4px;
+/* A folder's own arrow, at its row's end. */
+.branches-folder > .icon:last-child {
+  width: 14px;
+  height: 14px;
+  margin-left: -3px;
 }
 
-.branches-track.gone {
-  color: var(--removed);
-}
+/* The branch checked out: where HEAD is, not what is picked, so grey. */
+.branches-branch.current {
+  --muted: var(--muted-on);
 
-/* How long ago a workspace's agent last acted (V23), at the entry's end. */
-.branches-age {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.branches-track + .branches-age {
-  margin-left: 0;
+  background: var(--selected);
 }
 
 .branches-branch.current .branches-name {
   font-weight: 600;
 }
 
-.branches-current {
-  flex: none;
-  color: var(--added);
-  font-size: var(--size-caps);
-}
-
+/* Its commits are not in this clone, or it is hidden from the graph. */
 .branches-branch.unlisted {
   color: var(--muted);
-  cursor: default;
 }
 
 .branches-branch.unlisted:hover {
   background: none;
 }
 
-.branches-toggle {
-  display: none;
+.branches-track.gone {
+  color: var(--error);
+}
+
+/* Its workspace's mark is a link of its own over the row's end (no link inside a button). */
+.branches-list li {
+  position: relative;
+}
+
+.branches-list li.has-workspace > .list-row {
+  padding-right: 32px;
+}
+
+.branches-list .workspace-mark {
+  position: absolute;
+  top: calc(50% - var(--height-row) / 2);
+  right: 4px;
+  width: var(--height-row);
   height: var(--height-row);
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--input-bg);
-  box-shadow: var(--shadow-lift);
-  color: var(--text);
-  font-size: var(--size-small);
-  cursor: pointer;
 }
 
-.branches-toggle[aria-expanded='true'] {
-  background: var(--selected);
+/* The tags past the newest ten. */
+.branches-more {
+  padding-left: 36px;
+  color: var(--accent);
 }
 
-/* Over the rows, from a button in their head: in a window under 900 px, and where Git's body would
-   leave the rows under 400 px beside the panel (fix/small-fixes: the sidenav's 400 px left them
-   268 px in a 1,000 px window, their dates cut). The two blocks say the same. */
-@media (max-width: 899px) {
-  .branches {
-    display: none;
-  }
-
-  .branches.open {
-    display: flex;
-    position: absolute;
-    inset: 0 auto var(--page-pad) var(--page-pad);
-    z-index: 5;
-    max-width: calc(100% - 32px);
-    box-shadow: 4px 0 16px var(--shadow);
-  }
-
-  .branches-toggle {
-    display: inline-block;
-  }
-}
-
-@container git-body (max-width: 707px) {
-  .branches {
-    display: none;
-  }
-
-  .branches.open {
-    display: flex;
-    position: absolute;
-    inset: 0 auto var(--page-pad) var(--page-pad);
-    z-index: 5;
-    max-width: calc(100% - 32px);
-    box-shadow: 4px 0 16px var(--shadow);
-  }
-
-  .branches-toggle {
-    display: inline-block;
-  }
-}
-
-/* In the branches panel the mark is a link beside the entry (no link inside a button). */
-.branches-list li.has-workspace {
-  display: flex;
-  align-items: center;
-}
-
-.branches-list li.has-workspace .branches-branch {
-  flex: 1;
-  min-width: 0;
-}
-
-.branches-list li.has-workspace .workspace-mark {
-  flex: none;
-  margin: 0 8px 0 0;
-}
-
-/* A branch hidden from the graph (decision 645): a quiet chip after its name. */
-.branches-hidden {
-  flex: none;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-  line-height: calc(var(--size-caption) + 5px);
-}
-
-/* The stashes, at the panel's foot under a hairline (decision 639): the branches scroll above
-   them; many stashes scroll in their own third. A click opens a stash's menu. */
 .branches-stashes {
-  flex: none;
-  max-height: 33%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Shown and hidden from the toolbar where the commits need its room. */
+.git-bar .branches-toggle {
+  display: none;
+}
+
+.git-bar .branches-toggle[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+/* Over the commits, on the page's own ground (708 px: under it they had fewer than 400 beside it,
+   fix/small-fixes). */
+@container git-page (max-width: 707px) {
+  .git-bar .branches-toggle {
+    display: inline-flex;
+  }
+
+  .branches {
+    display: none;
+  }
+
+  .branches.open {
+    display: flex;
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 5;
+    max-width: calc(100% - 32px);
+    background: var(--ground);
+    box-shadow: 14px 0 30px -14px var(--side-shade);
+  }
 }

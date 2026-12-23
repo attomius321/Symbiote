@@ -1,43 +1,37 @@
 import { useEffect, useState } from 'react';
-import type { LibraryState } from '@symbiote/core';
+import type { LibraryChange, LibraryState } from '@symbiote/core';
 import { Help } from '../ui/Help.js';
-import { BackIcon, FolderIcon } from '../ui/icons.js';
+import { FileIcon, FolderIcon } from '../ui/icons.js';
+import { Nothing } from '../ui/Nothing.js';
 import { commitMessage, libraryGitText, libraryName, librarySync } from './library.js';
-import { PaneHead } from './PaneHead.js';
 
-/** What the page says after a change, under the pane. */
-export interface LibraryNotice {
-  text: string;
-  error?: boolean;
-}
-
-const STATES = { new: 'new', changed: 'changed', deleted: 'deleted' } as const;
+const STATES: Record<LibraryChange['state'], string> = {
+  new: 'New',
+  changed: 'Changed',
+  deleted: 'Deleted',
+};
 
 /**
- * The skill library's pane (SK1): where it is, its git and its changes; Commit, Push and Pull as
- * Settings allow (decision 428): none of them when git is left to the person.
+ * The skill library's pane (SK1; V119): where it is, its git and its changes; Commit, Push and Pull
+ * as Settings allow (decision 428): none of them when git is left to the person.
  */
 export function LibraryPane({
   library,
   skills,
   busy,
-  notice,
   onCommit,
   onPush,
   onPull,
   onSettings,
-  onBack,
 }: {
   library: LibraryState;
   /** How many skills it holds. */
   skills: number;
   busy: boolean;
-  notice: LibraryNotice | null;
   onCommit: (message: string) => void;
   onPush: () => void;
   onPull: () => void;
   onSettings: () => void;
-  onBack: () => void;
 }) {
   const { git } = library;
   const changes = git?.changes ?? [];
@@ -50,128 +44,130 @@ export function LibraryPane({
   }, [suggested, typed]);
   const pushes = library.commits === 'push';
   const sync = git ? librarySync(git) : '';
-  /** Symbiote commits here: the message, and Commit, Push and Pull on the line of actions. */
+  /** Symbiote commits here: Pull and Push, and with something to commit, its message and Commit. */
   const commits = git && library.commits !== 'none' ? git : null;
+  const pulls = pushes && commits?.upstream !== undefined;
+  const ahead = pushes && (commits?.ahead ?? 0) > 0;
+
+  const settings = (kind: 'link' | 'button secondary') => (
+    <button type="button" className={kind} onClick={onSettings}>
+      Change in Settings
+    </button>
+  );
+  if (!library.exists) {
+    return (
+      <section className="pane skills-pane skills-library" aria-label="Skill library">
+        <Nothing
+          icon={<FolderIcon />}
+          title="The library’s folder is not there"
+          action={settings('button secondary')}
+        >
+          <p>{library.folder}</p>
+        </Nothing>
+      </section>
+    );
+  }
 
   return (
-    <section className="skills-pane skills-library" aria-label="Skill library">
-      <button type="button" className="button ghost skills-back" onClick={onBack}>
-        <BackIcon /> All skills
-      </button>
-      <PaneHead
-        icon={<FolderIcon />}
-        title={
-          <>
-            {libraryName(library)}
-            <span className="skills-state">
-              {git ? (git.branch ?? 'No branch') : 'Plain folder'}
-            </span>
-          </>
-        }
-      >
-        <code>{library.folder}</code> · {libraryGitText(library)}
-        {sync && ` ${sync}.`}
-      </PaneHead>
+    <section className="pane skills-pane skills-library" aria-label="Skill library">
+      <h2>{libraryName(library)}</h2>
+      <p className="skills-where">
+        {!git && `${library.folder}. `}
+        {libraryGitText(library)}
+        {sync && ` ${sync}.`} {settings('link')}
+      </p>
       {library.checkout && (
-        <p className="skills-warning">
-          This is the checkout&apos;s own {library.checkout}: its skills are listed with the
-          checkout&apos;s.
+        <p className="skills-where">
+          This is the checkout’s own {library.checkout}: its skills are listed with the checkout’s.
         </p>
       )}
-      {library.exists && !library.checkout && skills === 0 && (
-        <p className="hint library-empty">
-          No skills in it yet: New skill makes one here, or ask Scribe for one.
+      {!library.checkout && skills === 0 && (
+        <p className="skills-where">
+          No skills in it yet: a new skill can be made here, or ask Scribe for one.
         </p>
       )}
       {git && (
         <>
-          <h3>Changes</h3>
+          <h3>Changes {changes.length > 0 && <span className="count">{changes.length}</span>}</h3>
           {changes.length > 0 ? (
-            <ul className="library-changes" aria-label="Changes">
+            <ul className="changes-list" aria-label="Changes">
               {changes.map((change) => (
-                <li key={change.path}>
-                  <code>{change.path}</code>
-                  <span className={`skills-mark ${change.state === 'new' ? 'added' : 'changed'}`}>
-                    {STATES[change.state]}
-                  </span>
+                <li key={change.path} className="changes-file">
+                  <FileIcon />
+                  <span className="changes-name">{change.path}</span>
+                  <span className="skills-change">{STATES[change.state]}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="hint library-clean">Nothing to commit.</p>
-          )}
-          {commits ? (
-            <form
-              id="library-commit"
-              className="library-commit"
-              aria-label="Commit"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (busy || changes.length === 0 || message.trim() === '') return;
-                onCommit(message.trim());
-                setTyped(false);
-              }}
-            >
-              <div className="skills-field">
-                <span className="field-label">
-                  <label htmlFor="library-message">Message</label>
-                  <Help label="About the commit">
-                    Commits only the library&apos;s folder, on {git.branch ?? 'no branch'}: anything
-                    else staged in that repository stays staged.
-                    {pushes && ' Then pushes to its upstream, else to origin.'}
-                  </Help>
-                </span>
-                <input
-                  id="library-message"
-                  value={message}
-                  autoComplete="off"
-                  onChange={(event) => {
-                    setMessage(event.target.value);
-                    setTyped(true);
-                  }}
-                />
-              </div>
-            </form>
-          ) : (
-            <p className="library-git-note">
-              Symbiote leaves this git to you: commit in <code>{git.root}</code>.{' '}
-              <button type="button" className="link" onClick={onSettings}>
-                Let Symbiote commit
-              </button>
-            </p>
+            <p className="muted">Nothing to commit.</p>
           )}
         </>
       )}
-      <div className="skills-actions">
-        {notice && (
-          <span className={`skills-notice${notice.error ? ' error' : ''}`} role="status">
-            {notice.text}
-          </span>
-        )}
-        <button type="button" className="button ghost" onClick={onSettings}>
-          Change in Settings
-        </button>
-        {commits && pushes && commits.upstream && (
-          <button type="button" className="button ghost" disabled={busy} onClick={onPull}>
-            Pull
+      {commits && changes.length > 0 && (
+        <form
+          id="library-commit"
+          aria-label="Commit"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (busy || message.trim() === '') return;
+            onCommit(message.trim());
+            setTyped(false);
+          }}
+        >
+          <div className="skills-field">
+            <span className="field-label">
+              <label htmlFor="library-message">Message</label>
+              <Help label="About the commit">
+                Commits only the library’s folder, on {commits.branch ?? 'no branch'}: anything else
+                staged in that repository stays staged.
+                {pushes && ' Then pushes to its upstream, else to origin.'}
+              </Help>
+            </span>
+            <input
+              id="library-message"
+              value={message}
+              autoComplete="off"
+              onChange={(event) => {
+                setMessage(event.target.value);
+                setTyped(true);
+              }}
+            />
+          </div>
+        </form>
+      )}
+      {git && !commits && (
+        <p className="library-git-note">
+          Symbiote leaves this git to you: commit in <code>{git.root}</code>.{' '}
+          <button type="button" className="link" onClick={onSettings}>
+            Let Symbiote commit
           </button>
-        )}
-        {commits && pushes && commits.ahead > 0 && (
-          <button type="button" className="button ghost" disabled={busy} onClick={onPush}>
-            Push
-          </button>
-        )}
-        {commits && (
-          <button
-            type="submit"
-            form="library-commit"
-            className="button"
-            disabled={busy || changes.length === 0 || message.trim() === '' || !commits.branch}
-          >
-            {pushes ? 'Commit and push' : 'Commit'}
-          </button>
-        )}
-      </div>
+        </p>
+      )}
+      {commits && (pulls || ahead || changes.length > 0) && (
+        <div className="skills-actions">
+          {pulls && (
+            <button type="button" className="button secondary" disabled={busy} onClick={onPull}>
+              Pull
+            </button>
+          )}
+          {ahead && (
+            <button type="button" className="button secondary" disabled={busy} onClick={onPush}>
+              Push
+            </button>
+          )}
+          {changes.length > 0 && (
+            <button
+              type="submit"
+              form="library-commit"
+              className="button"
+              disabled={busy || message.trim() === '' || !commits.branch}
+            >
+              {pushes ? 'Commit and Push' : 'Commit'}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

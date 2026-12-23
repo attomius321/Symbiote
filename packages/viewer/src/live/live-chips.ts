@@ -1,25 +1,24 @@
-// Live's chips (V112c, decision 1167): a route's chip says what travels on it and how long ago.
-// A group's chips share one row along its edge facing the spine (V112b leaves them at their ports,
-// 6 px apart where several leave one station); the spine's chips share a row of their own. Each
-// chip goes as near its port as the others let it, in the ports' order, `CHIP_APART` apart, inside
-// its row. When they do not fit, chips fold to their icon (their words in a tooltip): the faded
-// first, then the oldest, holds last; the newest keeps its words, cut to the room left as a last
-// resort. Pure: the words' widths come from Geist's advances as Chromium lays them out (whole
-// pixels on Linux), measured at the three caption sizes Settings' text size gives.
+// What was just said, on Live's wires (V112c, decision 1167; no pill and no icon beside the words
+// since V119): its words and how long ago, where its line meets its participant. Those of one side of
+// the spine share a row; two participants' stand between them. Each goes as near its line as the
+// others let it, in the lines' order, `CHIP_APART` apart, inside its row. When they do not fit, they
+// fold to an icon (their words in the hover card): the faded first, then the oldest; the newest
+// keeps its words, cut to the room left as a last resort. One alone in its row is whole or not
+// drawn. Pure: the words' widths come from Inter's advances, measured at the three caption sizes
+// Settings' text size gives.
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** What a chip carries into its row. */
 export interface ChipIn {
   /** Its route's key. */
   key: string;
-  /** Where its route leaves its group (or the middle of a spine route). */
+  /** Where its line meets its participant (or the middle of one between two). */
   anchor: number;
   words: string;
   /** Its age's words now ("12 s", "1:15"): only their form counts (`chipWidth`). */
   age: string;
-  /** Its route's newest wire's `at`: the older fold first. */
-  newest: string;
-  holds: boolean;
+  /** Its wire's `at`: the older fold first. */
+  at: string;
   faded: boolean;
 }
 
@@ -44,47 +43,52 @@ export interface ChipPlaced {
   cut?: number;
 }
 
-/** Two chips' least distance; a folded chip's width (its icon, 24 px round). */
-export const CHIP_APART = 4;
+/** Two chips' least distance; a folded chip's width: its icon and the ground around it. */
+export const CHIP_APART = 8;
 export const CHIP_FOLDED = 24;
-/** Around a chip's words: 7 px, the icon (14), 6 px; 6 px before the age; 9 px after. */
-const CHROME = 7 + 14 + 6 + 9;
+/** The ground at each side of a chip's words, and the gap before its age. */
+const CHROME = 5 + 5;
 const AGE_GAP = 6;
-/** Words cut under this would say nothing: the chip folds instead. */
+/** Words cut under this, or to less than this share, would say nothing: the chip folds instead. */
 const LEAST_WORDS = 40;
+const LEAST_SHARE = 2 / 3;
 
 /**
- * Geist's advances in whole pixels for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at
- * weight 500 (a chip's words), as Chromium lays them out on Linux at the caption's 12, 13 and 14
- * px. Measured with a span of 20 of each character (V112c journal); a string's width is their sum
- * within a pixel or two.
+ * Inter's advances for ' ' to '~', then `· ’ … → −`, a no-break space, `— –`, at weight 500 (a
+ * chip's words) and the caption's 12, 13 and 14 px. Chromium lays letters out in whole pixels in a
+ * headless browser, in fractions in the app and on a Mac: each is the wider of the two, to a tenth.
+ * Measured with a span of 20 of each character (V112c and V119 journals); a string's width is their
+ * sum, or a pixel or two under it.
  */
 const EXTRA = ['·', '’', '…', '→', '−', ' ', '—', '–'];
 const ADVANCES: Record<number, readonly number[]> = {
   12: [
-    3, 3, 4, 6, 8, 10, 8, 2, 3, 3, 5, 7, 3, 5, 3, 5, 8, 5, 8, 8, 8, 8, 7, 6, 7, 7, 4, 4, 7, 7, 7, 7,
-    11, 8, 8, 9, 8, 7, 7, 9, 9, 3, 7, 8, 7, 11, 9, 9, 8, 9, 8, 8, 7, 8, 8, 12, 8, 7, 7, 4, 5, 4, 5,
-    7, 3, 7, 7, 7, 7, 7, 4, 7, 7, 3, 3, 6, 3, 11, 7, 7, 7, 7, 5, 6, 5, 7, 7, 10, 6, 7, 7, 5, 3, 5,
-    6, 3, 3, 7, 7, 6, 3, 11, 7,
+    3.2, 4, 6, 8, 8, 12, 8, 4, 4.5, 4.5, 6.3, 8.1, 4, 6, 4, 4.5, 8, 5, 7.4, 8, 8, 7.3, 8, 7.1, 8, 8,
+    4, 4, 8.1, 8.1, 8.1, 6.4, 12, 9, 8, 9, 9, 7.3, 7.1, 9, 9, 3.3, 7, 8.3, 7, 11, 9.1, 9.2, 8, 9.3,
+    8, 8, 8, 9, 9, 12.4, 8.5, 8.4, 8, 4.5, 3.9, 4.5, 6, 6, 4.1, 7, 7.5, 7, 7.5, 7.1, 5, 7.5, 7.3,
+    3.1, 3.1, 7, 3.1, 11, 7.3, 7.3, 7.5, 7.5, 5, 6.5, 4.1, 7.3, 7, 10, 7, 7, 7, 5.3, 4.2, 5.3, 8.1,
+    4, 3.4, 11, 8, 8.1, 3.2, 12, 6,
   ],
   13: [
-    3, 3, 5, 7, 8, 11, 8, 2, 4, 4, 6, 7, 3, 5, 3, 5, 9, 4, 8, 8, 8, 8, 8, 7, 8, 8, 4, 4, 7, 7, 7, 7,
-    12, 9, 9, 9, 9, 8, 8, 9, 9, 4, 8, 9, 8, 12, 10, 10, 9, 10, 9, 9, 7, 9, 9, 13, 8, 8, 7, 5, 5, 5,
-    6, 7, 3, 7, 8, 7, 8, 7, 4, 8, 8, 3, 4, 7, 4, 12, 8, 8, 8, 8, 5, 7, 5, 8, 7, 11, 7, 7, 7, 5, 4,
-    5, 7, 3, 3, 8, 8, 7, 3, 12, 8,
+    3.5, 4, 6.5, 8.4, 8.4, 13, 9, 4.1, 5, 5, 7, 9, 4, 6.1, 4, 5, 8.4, 5.4, 8.1, 8.2, 9, 8, 8.2, 7.7,
+    8.2, 8.2, 4, 4.2, 9, 9, 9, 7, 13, 9.4, 9, 10, 9.4, 8, 8, 10, 10, 4, 7.5, 9, 7.4, 12, 10, 10,
+    8.4, 10, 8.5, 8.4, 8.5, 10, 9.4, 13.4, 9.2, 9.1, 8.4, 5, 4.3, 5, 6.2, 6.1, 4.4, 7.4, 8.1, 8,
+    8.1, 8, 4.5, 8.1, 8, 3.3, 3.3, 7.3, 3.3, 12, 8, 8, 8.1, 8.1, 5.2, 7.1, 4.4, 8, 7.5, 11, 7.3,
+    7.5, 7.3, 6, 5, 6, 9, 4, 4, 12, 9, 9, 3.5, 13, 7,
   ],
   14: [
-    3, 3, 5, 7, 9, 11, 9, 3, 4, 4, 6, 8, 3, 6, 3, 5, 9, 5, 9, 9, 9, 9, 8, 7, 9, 8, 4, 4, 8, 8, 8, 8,
-    13, 10, 10, 10, 10, 9, 8, 10, 10, 4, 9, 9, 8, 12, 10, 11, 9, 10, 10, 9, 8, 10, 10, 14, 9, 8, 8,
-    5, 5, 5, 6, 8, 4, 8, 9, 8, 9, 8, 5, 9, 8, 4, 4, 8, 4, 12, 8, 8, 9, 9, 5, 8, 5, 8, 8, 12, 8, 8,
-    8, 6, 4, 6, 7, 3, 3, 9, 8, 7, 3, 13, 8,
+    4, 4.3, 7, 9, 9.1, 14, 9.2, 4.4, 5.2, 5.2, 7.3, 9.4, 4.3, 6.5, 4.3, 5.2, 9.1, 6, 9, 9, 9.2, 8.5,
+    9, 8.3, 9, 9, 4.3, 4.5, 9.4, 9.4, 9.4, 7.4, 14, 10.2, 9.2, 10.3, 10.2, 8.5, 8.3, 10.5, 10.5, 4,
+    8.1, 10, 8, 13, 11, 11, 9, 11, 9.1, 9.1, 9.2, 10.4, 10.2, 14.4, 10, 10, 9, 5.2, 4.6, 5.2, 7,
+    6.5, 5, 8, 9, 8.1, 9, 8.3, 4.8, 9, 8.5, 4, 4, 8, 4, 12.5, 8.5, 8.5, 9, 9, 5.6, 8, 5, 8.5, 8.1,
+    12, 8, 8.1, 8, 6.2, 5, 6.2, 9.4, 4.3, 4, 13, 9, 9.4, 4, 14, 7,
   ],
 };
 /** An age's characters at weight 400 with tabular figures: a digit, the space, ':', 's'. */
 const AGE: Record<number, { digit: number; space: number; colon: number; s: number }> = {
-  12: { digit: 7, space: 3, colon: 4, s: 6 },
-  13: { digit: 8, space: 3, colon: 4, s: 7 },
-  14: { digit: 8, space: 4, colon: 4, s: 7 },
+  12: { digit: 8, space: 3.3, colon: 3.3, s: 6.4 },
+  13: { digit: 8.5, space: 3.5, colon: 3.5, s: 7 },
+  14: { digit: 9.1, space: 4, colon: 4, s: 7.4 },
 };
 
 const sizeOf = (size: number) => (size <= 12 ? 12 : size >= 14 ? 14 : 13);
@@ -119,7 +123,7 @@ function ageWidth(age: string, size: number): number {
   return digits * a.digit + colons * a.colon + (seconds ? a.space + a.s : 0);
 }
 
-/** A chip's width with its words, at the caption size `size`, a pixel or two over Chromium's. */
+/** A chip's width with its words, at the caption size `size`, a few pixels over Chromium's. */
 export function chipWidth(words: string, age: string, size = 13): number {
   const aged = ageWidth(age, size);
   return Math.ceil(CHROME + wordsWidth(words, size) + (aged ? AGE_GAP + aged : 0) + 2);
@@ -164,15 +168,17 @@ export function packChips(row: ChipRow, size = 13): ChipPlaced[] {
   if (chips.length === 0) return [];
   const room = row.to - row.from;
   const full = chips.map((c) => chipWidth(c.words, c.age, size));
+  // Alone on its line — between two discs —, whole or not there: an icon tells one from another
+  // (V119). The line has its colour, and the hover card its words.
+  if (chips.length === 1 && full[0]! > room) return [];
   const widths = [...full];
   const folded = chips.map(() => false);
   const need = () => widths.reduce((sum, w) => sum + w, 0) + CHIP_APART * (chips.length - 1);
   const byAge = (i: number, j: number) =>
-    chips[i]!.newest.localeCompare(chips[j]!.newest) || chips[i]!.key.localeCompare(chips[j]!.key);
-  // The newest message keeps its words: the newest that holds nothing, else the newest hold.
+    chips[i]!.at.localeCompare(chips[j]!.at) || chips[i]!.key.localeCompare(chips[j]!.key);
   const order = chips.map((_, i) => i).sort(byAge);
-  const newest = [...order].reverse().find((i) => !chips[i]!.holds) ?? order[order.length - 1]!;
-  const rank = (i: number) => (chips[i]!.holds ? 2 : chips[i]!.faded ? 0 : 1);
+  const newest = order[order.length - 1]!;
+  const rank = (i: number) => (chips[i]!.faded ? 0 : 1);
   const folds = order.filter((i) => i !== newest).sort((i, j) => rank(i) - rank(j) || byAge(i, j));
   for (const i of folds) {
     if (need() <= room) break;
@@ -182,8 +188,9 @@ export function packChips(row: ChipRow, size = 13): ChipPlaced[] {
   let cut: number | undefined;
   if (need() > room) {
     const c = chips[newest]!;
-    const words = full[newest]! - (need() - room) - (full[newest]! - wordsWidth(c.words, size));
-    if (words - 2 >= LEAST_WORDS) {
+    const whole = wordsWidth(c.words, size);
+    const words = whole - (need() - room);
+    if (words - 2 >= Math.max(LEAST_WORDS, LEAST_SHARE * whole)) {
       cut = Math.floor(words - 2);
       widths[newest] = full[newest]! - (need() - room);
     } else {

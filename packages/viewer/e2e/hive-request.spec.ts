@@ -30,8 +30,8 @@ const GITHUB = 'https://github.com/acme/app.git';
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const card = (page: Page) => page.locator(`.sidenav .workspace-row[data-branch="${BRANCH}"]`);
-// In Hive mode the start page is New goal (V92, decision 871).
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+// In Hive mode the start page is New Goal (V92, decision 871).
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 const hive = (page: Page, on: boolean) =>
   page.evaluate(async (on) => {
     const response = await fetch('/api/hive', {
@@ -78,7 +78,7 @@ test('by a pull request: opened at landing, waits for your merge with its link, 
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('One');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('one.txt says one.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
   const main = git(symbiote.repo, 'rev-parse', 'main');
 
@@ -95,33 +95,32 @@ test('by a pull request: opened at landing, waits for your merge with its link, 
   expect(forge.requests[0]?.body).toMatch(/Approved by Hive at [0-9a-f]{7}/);
 
   // The row: waiting for the person's merge, the person's turn (V92); the link is the Run tab's.
-  await expect(card(page).locator('.hive-row-state')).toHaveText(
-    'Waiting for your merge · #12 on GitHub',
-    { timeout: 20_000 },
-  );
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Waiting for your merge', {
+    timeout: 20_000,
+  });
   await expect(card(page)).toHaveAttribute('data-tone', 'you');
   // Nothing landed locally: main neither moved nor pushed.
   expect(git(symbiote.repo, 'rev-parse', 'main')).toBe(main);
   expect(git(forge.remote, 'rev-parse', 'main')).toBe(main);
 
-  // The Run tab: the request above the rounds, its link the forge's page.
+  // The Run view: the request with its landing, a link to the forge's page.
   await card(page).getByRole('button', { name: 'One' }).click();
-  const tabs = page.getByRole('tablist', { name: 'Talk to the agent' });
-  await tabs.getByRole('tab', { name: 'Run' }).click();
-  const request = page.locator('.run-tab').getByLabel('Pull request #12 on GitHub');
-  await expect(request).toContainText('Open: waiting for your merge');
-  const link = request.getByRole('link', { name: '#12 on GitHub' });
+  await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Run' }).click();
+  const land = page
+    .getByRole('region', { name: 'Round 1' })
+    .getByRole('listitem', { name: 'Land', exact: true });
+  await expect(land).toHaveClass(/is-you/);
+  const link = land.getByRole('link', { name: /#12/ });
   await expect(link).toHaveAttribute('href', 'https://github.com/acme/app/pull/12');
   await expect(link).toHaveAttribute('target', '_blank');
 
   // The person merges it on the forge: landed, main fast-forwarded to the forge's merge.
   const merge = forge.merge(12);
   const today = page.locator('.sidenav').getByRole('region', { name: 'Landed today' });
-  await expect(today.locator('.hive-row')).toHaveCount(1, { timeout: 20_000 });
+  await expect(today.locator('.ws-row')).toHaveCount(1, { timeout: 20_000 });
   expect(git(symbiote.repo, 'rev-parse', 'main')).toBe(merge);
-  await expect(
-    page.locator('.run-tab').getByRole('status', { name: 'Landed in main' }),
-  ).toContainText('Merged on GitHub through #12');
+  await expect(land).toHaveClass(/is-ok/);
+  await expect(land).toContainText(/on GitHub.*#12/);
   expect(forge.requests).toHaveLength(1);
 });
 
@@ -146,9 +145,9 @@ test('Settings: Hive lands by, with the forge origin names and whether a token i
   await request.click();
   await expect(request).toHaveAttribute('aria-pressed', 'true');
   await expect(part).toContainText('your merge lands it');
-  await expect(requests).toContainText('origin names no GitHub or GitLab project');
-  await expect(requests.locator('.hive-value.is-warning')).toContainText(
-    'origin is not a GitHub or GitLab repository',
+  // V119: said once, as what is wrong, with the warning's sign.
+  await expect(requests.locator('.settings-sign')).toHaveText(
+    /origin is not a GitHub or GitLab repository/,
   );
   expect(JSON.parse(readFileSync(config(), 'utf8'))).toMatchObject({ hive: { lands: 'request' } });
 
@@ -156,7 +155,7 @@ test('Settings: Hive lands by, with the forge origin names and whether a token i
   await page.reload();
   await expect(request).toHaveAttribute('aria-pressed', 'true');
   await expect(requests).toContainText('origin is acme/app on GitHub');
-  await expect(requests.locator('.hive-value.is-ok')).toHaveText('A token is found');
+  await expect(requests.locator('.status-label[data-tone="ok"]')).toHaveText('A token is found');
   await queue.click();
   await expect(queue).toHaveAttribute('aria-pressed', 'true');
   await expect(part).toContainText('both branches are pushed');

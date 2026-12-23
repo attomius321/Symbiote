@@ -44,6 +44,7 @@ import type {
   ServerContext,
 } from './server-context.js';
 import { read, answer, fromAnotherSite, redirect, send, serverHttp } from './server-http.js';
+import { serverAppearance } from './server-appearance.js';
 import { serverLogs } from './server-logs.js';
 import { serverKeys, type ServerKeys } from './server-keys.js';
 import { serverSession } from './server-session.js';
@@ -232,7 +233,8 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   const { requestLine, pageError } = serverLogs(ctx, http);
   const hive = serverHive(ctx, http);
   const { hiveApi, hiveState } = hive;
-  const sitesOf = serverSites(ctx, { ...http, ...hive });
+  const look = serverAppearance(ctx, http);
+  const sitesOf = serverSites(ctx, { ...http, ...hive, ...look });
   const { serveSite, serveDiff, serveReview, reviewsApi, startDiff, stopDiff } = sitesOf;
   const { gitApi, checkoutTarget } = serverGit(http);
   const { monitorOpen } = serverPages(ctx, http);
@@ -278,6 +280,10 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname === '/api/logs') return pageError(req, res);
     if (url.pathname.startsWith('/api/session')) return sessionRoute(req, res, url);
+    // The look (V119), this machine's: asked for at the root from every page.
+    if (look.appearance && url.pathname.startsWith('/api/appearance')) {
+      return look.appearanceApi(req, res, url.pathname, look.appearance);
+    }
     if (events && url.pathname === '/api/events') {
       if (req.method !== 'GET') return send(res, 405, 'method not allowed');
       if (!sameSite(req)) return send(res, 403, 'forbidden');

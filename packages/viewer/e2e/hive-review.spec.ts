@@ -22,8 +22,8 @@ test.afterEach(() => {
 
 const BRANCH = 'feature/one';
 const TEST = 'grep -qx one one.txt || { echo "FAIL one says one"; exit 1; }\n';
-// In Hive mode the start page is New goal (V92, decision 871).
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+// In Hive mode the start page is New Goal (V92, decision 871).
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 const card = (page: Page) => page.locator(`.sidenav .workspace-row[data-branch="${BRANCH}"]`);
 const hive = (page: Page, on: boolean) =>
   page.evaluate(async (on) => {
@@ -91,8 +91,8 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('one.txt says one.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
   // Hive mode: no plan first to wait for (HV4).
-  await expect(startPage(page).getByLabel('Plan first and wait for my OK')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
 
   // The check passes; the reviewer proves the defect; its test reaches the writer.
@@ -105,25 +105,23 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   const [review] = symbiote.reviewCalls();
   expect(review?.input).toContain('one.txt says one.');
   expect(review?.cwd).not.toBe(symbiote.folder(BRANCH));
-  await expect(card(page).locator('.hive-row-state')).toContainText('round 2');
+  await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
 
-  // The Review tab shows round 1: the check passed, the defect proven, its test.
+  // The Run view (V92): round 2 with its steps, round 1 as what it came to; opened, its check passed
+  // and its defect with its test.
   await card(page).click();
-  const tabs = page.getByRole('tablist', { name: 'Talk to the agent' });
-  // The Run tab (V92): round 2 open, round 1 folded to a line; opened, its check passed and
-  // its defect a card with its test.
-  await tabs.getByRole('tab', { name: 'Run' }).click();
-  const folded1 = page.locator('.run-tab').getByRole('button', { name: /^Round 1\b/ });
-  await expect(folded1).toContainText('1 defect proven');
-  await folded1.click();
+  await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Run' }).click();
   const round1 = page.getByRole('region', { name: 'Round 1' });
-  await expect(round1.getByRole('listitem', { name: 'Check' })).toContainText('passed on');
-  await expect(round1).toContainText('one.txt says uno, not one');
-  await expect(round1.locator('.run-defect .status-label')).toHaveText('Proven');
-  await round1.getByText('one.test.sh', { exact: true }).click();
-  await expect(round1.locator('.run-defect pre').first()).toContainText('grep -qx one one.txt');
+  await expect(round1).toContainText('Review found a defect');
+  await round1.getByRole('button', { name: /^Round 1\b/ }).click();
+  await expect(round1.getByRole('listitem', { name: 'Check', exact: true })).toHaveClass(/is-ok/);
+  const defect = round1.getByRole('group', { name: 'Proven defect' });
+  await expect(defect).toContainText('one.txt says uno, not one');
+  await defect.getByText('one.test.sh', { exact: true }).click();
+  await expect(defect.locator('pre').first()).toContainText('grep -qx one one.txt');
   // No branch review, no Land, no Merge into in Hive mode: Hive lands it (HV4).
-  const head = page.locator('.workspace-top');
+  const head = page.getByRole('region', { name: `Workspace ${BRANCH}` }).locator('.page-head');
+  await expect(head).toBeVisible();
   await expect(head.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
   await expect(head.getByRole('button', { name: 'Land' })).toHaveCount(0);
   await expect(head.getByRole('button', { name: /^Merge/ })).toHaveCount(0);
@@ -137,20 +135,20 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('landed');
   // Landed today (V92, decision 868), its time at the row's end.
   const today = page.locator('.sidenav').getByRole('region', { name: 'Landed today' });
-  await expect(today.locator('.hive-row')).toHaveCount(1, { timeout: 20_000 });
-  await expect(today.locator('.hive-row-time')).toHaveText(/^\d\d:\d\d$/);
+  await expect(today.locator('.ws-row')).toHaveCount(1, { timeout: 20_000 });
+  await expect(today.locator('.ws-row-when')).toHaveText(/^\d\d:\d\d$/);
   expect(record().reviews.map((r) => r.verdict)).toEqual(['changes', 'approved']);
   expect(symbiote.reviewCalls()[1]?.input).toContain('In round 1, a reviewer proved');
   const round2 = page.getByRole('region', { name: 'Round 2' });
-  await expect(round2).toContainText('Approved');
-  const landed = page.locator('.run-tab').getByRole('status', { name: 'Landed in main' });
-  await expect(landed).toContainText('Merged through the merge queue as');
-  await expect(landed).toContainText(`pushed main and ${BRANCH} to origin`);
+  await expect(round2.getByRole('listitem', { name: 'Review', exact: true })).toHaveClass(/is-ok/);
+  const land = round2.getByRole('listitem', { name: 'Land', exact: true });
+  await expect(land).toHaveClass(/is-ok/);
+  await expect(land).toContainText(/main.*pushed/i);
   // Nothing more reached the writer.
   expect(sent()).toHaveLength(1);
 });
 
-test("Settings: the running reviewer's model and effort on the Hive mode page, Opus at high by default; its prompt on its page", async ({
+test('Settings: the running reviewer’s model and effort on the Hive mode page, Opus at high by default; its prompt on its page', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();

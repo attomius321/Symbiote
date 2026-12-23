@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectShown, showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // V99 (decisions 966–967): a pick lands readable. A finding, a row of the change list, j/k or a
 // name in the detail panel whose symbol's name would be drawn under 11 px comes to the reading
-// zoom, the person's body size over the graph's 12 px names; a readable pick in view moves nothing
-// (886), and one out of view pans at the person's zoom. The first fit is no closer than it.
+// zoom, the size of code (V119; the body's before) over the graph's 12 px names; a readable pick in
+// view moves nothing (886), and one out of view pans at the person's zoom. The first fit is no
+// closer than it.
 let symbiote: Running;
 const errors: string[] = [];
 
@@ -25,6 +27,8 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 const LEGACY = 'src/math.ts#legacy';
 const TRIPLE = 'src/math.ts#triple';
+/** Names at 14 px: what the zoom's control calls 100 %. */
+const READING = 14 / 12;
 
 const viewport = (page: Page) => page.locator('.react-flow__viewport');
 const symbol = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
@@ -133,39 +137,39 @@ async function open(page: Page, size?: 'compact' | 'large') {
   await rested(page);
 }
 
-/** Picks the finding on `id` in the Findings tab. */
+/** Picks the finding on `id` in the list, under its file. */
 async function pickFinding(page: Page, id: string) {
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await showSide(page, 'Files');
   const name = id.split('#')[1] ?? id;
   await page.locator('.finding-row', { hasText: name }).first().click();
   await expect(page.locator('.panel-title')).toHaveText(name);
 }
 
-test('a small change opens whole, at most at the reading zoom: its names at 15 px, not 12', async ({
+test('a small change opens whole, at most at the reading zoom: its names at 14 px, not 12', async ({
   page,
 }) => {
   const ids = [LEGACY, TRIPLE, 'src/math.ts#add', 'src/app.ts#total', 'src/app.ts#old'];
   // Where it has room, at the reading zoom (V93 stopped at 1×).
   await page.setViewportSize({ width: 1920, height: 1080 });
   await open(page);
-  expect((await view(page)).zoom).toBeCloseTo(1.25, 3);
-  expect(await namePx(page, LEGACY)).toBe(15);
+  expect((await view(page)).zoom).toBeCloseTo(READING, 3);
+  await expect(page.locator('.react-flow__controls-fitview')).toHaveText('100 %');
+  expect(await namePx(page, LEGACY)).toBe(14);
   for (const id of ids) expect(await inView(page, id), id).toBe(true);
 
-  // Where it has not, whole: closer than 1× still.
+  // Where it has not, whole.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await expect(symbol(page, LEGACY)).toBeVisible();
   const { zoom } = await rested(page);
-  expect(zoom).toBeLessThan(1.25);
-  expect(zoom).toBeGreaterThan(1);
+  expect(zoom).toBeLessThan(READING);
   for (const id of ids) expect(await inView(page, id), id).toBe(true);
 });
 
 for (const [size, px] of [
-  [undefined, 15],
+  [undefined, 14],
   ['compact', 14],
-  ['large', 16],
+  ['large', 15],
 ] as const) {
   test(`zoomed out to 0.6, a finding's symbol lands at ${px} px (${size ?? 'default'} text)`, async ({
     page,
@@ -213,18 +217,18 @@ test('from the map, a pick lands at the reading zoom, not at 1', async ({ page }
 
   await pickFinding(page, TRIPLE);
   await expect(page.locator('.react-flow.map')).toHaveCount(0);
-  expect((await rested(page)).zoom).toBeCloseTo(1.25, 3);
-  expect(await namePx(page, TRIPLE)).toBe(15);
+  expect((await rested(page)).zoom).toBeCloseTo(READING, 3);
+  expect(await namePx(page, TRIPLE)).toBe(14);
   expect(await inView(page, TRIPLE)).toBe(true);
 });
 
 test('a row of the change list zooms once; j then walks at that zoom', async ({ page }) => {
   await open(page);
   await zoomTo(page, 0.6);
-  await page.getByRole('tab', { name: /Changes/ }).click();
+  await showSide(page, 'Changes');
   await page.locator('.list-link', { hasText: 'legacy' }).click();
   await expect(page.locator('.panel-title')).toHaveText('legacy');
-  expect((await rested(page)).zoom).toBeCloseTo(1.25, 3);
+  expect((await rested(page)).zoom).toBeCloseTo(READING, 3);
   expect(await inView(page, LEGACY)).toBe(true);
 
   // Readable now: each next symbol is only brought into view, at the same zoom.
@@ -232,7 +236,7 @@ test('a row of the change list zooms once; j then walks at that zoom', async ({ 
     const before = await page.locator('.panel-title').textContent();
     await page.keyboard.press('j');
     await expect(page.locator('.panel-title')).not.toHaveText(before ?? '');
-    expect((await rested(page)).zoom).toBeCloseTo(1.25, 3);
+    expect((await rested(page)).zoom).toBeCloseTo(READING, 3);
   }
 });
 
@@ -243,7 +247,7 @@ test('Focus fits the neighbourhood no closer than the reading zoom (1.1 before)'
   await open(page);
   await pickFinding(page, LEGACY);
   await page.keyboard.press('f');
-  await expect(page.getByLabel('Only its links', { exact: true })).toBeChecked();
-  expect((await rested(page)).zoom).toBeCloseTo(1.25, 3);
-  expect(await namePx(page, LEGACY)).toBe(15);
+  await expectShown(page, 'Only its links', true);
+  expect((await rested(page)).zoom).toBeCloseTo(READING, 3);
+  expect(await namePx(page, LEGACY)).toBe(14);
 });

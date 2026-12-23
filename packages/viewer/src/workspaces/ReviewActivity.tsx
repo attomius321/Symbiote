@@ -1,7 +1,15 @@
-// A running review's activity in the Run tab (V114, decision 1210): what the reviewer said, its
-// thinking and its calls, drawn with the Thread's rows — streaming under the running review, and
-// folded under an ended one as "What it did", read when first opened.
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from 'react';
+// A running review's activity in the Run view (V114, decision 1210): what the reviewer said, its thinking and
+// its calls, drawn with the Thread's rows — streaming under the running review, and a row to open under an
+// ended one, "What it did", read when it first opens.
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type UIEvent,
+} from 'react';
 import type { HiveReview } from '@symbiote/core';
 import { useMarkdown } from '../ui/markdown.js';
 import { Loading } from '../ui/Loading.js';
@@ -61,10 +69,8 @@ function ReviewRows({ source, label }: { source: ReviewerLog; label: string }) {
   const fresh = useCallback(() => false, []);
   if (spine.length === 0) {
     return (
-      <p className="run-why">
-        {source.live
-          ? 'Nothing said yet: its words and calls show here.'
-          : 'Its log holds none of its words.'}
+      <p className="run-wrote run-ran">
+        {source.live ? 'It said nothing yet.' : 'Its log holds none of its words.'}
       </p>
     );
   }
@@ -103,10 +109,13 @@ export function LiveReviewActivity({
   branch,
   log,
   round,
+  children,
 }: {
   branch: string;
   log: string;
   round: number;
+  /** The rows after it, in its group. */
+  children: ReactNode;
 }) {
   const lines = useReviewLines(branch, log);
   const source = useMemo(
@@ -114,8 +123,16 @@ export function LiveReviewActivity({
       lines ? { log, round, live: true, lines, sender: 'Reviewer' } : null,
     [lines, log, round],
   );
-  if (!source) return <Loading inline>Reading its log…</Loading>;
-  return <ReviewRows source={source} label={`The running review of round ${round}, now`} />;
+  return (
+    <div className="group run-group">
+      {source ? (
+        <ReviewRows source={source} label={`The running review of round ${round}, now`} />
+      ) : (
+        <Loading className="run-wrote">Reading its log…</Loading>
+      )}
+      {children}
+    </div>
+  );
 }
 
 /** An ended review's activity, read once its section first opens. */
@@ -136,7 +153,7 @@ function EndedRows({ branch, review }: { branch: string; review: HiveReview & { 
         : null,
     [said, review],
   );
-  if (!source) return <Loading inline>Reading its log…</Loading>;
+  if (!source) return <Loading className="run-wrote">Reading its log…</Loading>;
   return <ReviewRows source={source} label={`The running review of round ${review.round}`} />;
 }
 
@@ -151,12 +168,11 @@ export function EndedReviewActivity({
   const [opened, setOpened] = useState(false);
   return (
     <details
-      className="hive-more run-review-more"
       onToggle={(event) => {
         if (event.currentTarget.open) setOpened(true);
       }}
     >
-      <summary>What it did</summary>
+      <summary className="group-row">What it did</summary>
       {opened && <EndedRows branch={branch} review={review} />}
     </details>
   );

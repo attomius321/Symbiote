@@ -1,4 +1,5 @@
-// Git's branches panel (V10b): over the rows under 900 px, its filter, and a branch gone to from it.
+// Git's branches pane (V10b): over the rows where the page has no room for both (V119), its filter,
+// and a branch gone to from it.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HistoryRefs, HistoryScope, HistoryShape } from '@symbiote/core';
 
@@ -22,7 +23,7 @@ export function useBranchesPanel({
   goTo: string | null;
   onArrived: () => void;
 }) {
-  // The panel over the rows under 900 px.
+  // The pane over the rows, where there is no room beside them.
   const [panelOpen, setPanelOpen] = useState(false);
   const filterRef = useRef<HTMLInputElement>(null);
   // A row gone to from the panel flashes.

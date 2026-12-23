@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { IssueQueueAnswer } from '@symbiote/core';
-import { longDate } from '../history/commits.js';
-import { dayStart } from '../overview/day.js';
+import { longDate } from '../ui/when-words.js';
+import { dayStart } from '../ui/day.js';
 import { getJson } from '../ui/http.js';
-import { Loading } from '../ui/Loading.js';
+import { Nothing } from '../ui/Nothing.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { tip } from '../ui/tip.js';
 import {
@@ -13,7 +13,6 @@ import {
   queueChip,
   queueNote,
   spentWords,
-  todayWords,
   waitWords,
 } from './queue.js';
 
@@ -37,9 +36,9 @@ export function useQueue(round: number, changes: number): IssueQueueAnswer | nul
 }
 
 /**
- * The Queue tab's rows (decision 1115): each issue in the order of its label, its place, its
- * state and why it waits, when it was labelled and by whom, what the classifier spent on it;
- * today's spend at its end. A row picks the issue, as the list's do.
+ * The queue's rows (decision 1115): each issue in the order of its label, its place, its state and
+ * why it waits, when it was labelled and by whom, what the classifier spent on it. A row picks the
+ * issue, as the list's do. Under them what holds the queue, or how work starts from it.
  */
 export function QueueRows({
   queue,
@@ -47,61 +46,68 @@ export function QueueRows({
   now,
   onPick,
 }: {
-  queue: IssueQueueAnswer | null;
+  queue: IssueQueueAnswer;
   picked: number | undefined;
   now: number;
   onPick: (number: number) => void;
 }) {
-  if (!queue) return <Loading className="issues-state">Reading the queue…</Loading>;
   return (
-    <div className="issues-scroll">
-      <p className="issues-note issues-queue-note" role="note">
-        {queueNote(queue)}
-      </p>
-      {queue.problem && <p className="error issues-queue-problem">{queue.problem}</p>}
+    <>
       {queue.entries.length === 0 ? (
-        <p className="issues-state issues-muted">{emptyQueueWords(queue)}</p>
+        <Nothing title="The queue is empty">
+          <p>{emptyQueueWords(queue)}</p>
+        </Nothing>
       ) : (
-        <ol className="issues-rows issues-queue-rows" aria-label="The queue">
-          {queue.entries.map((entry) => {
-            const chip = queueChip(entry);
-            const spent = spentWords(entry);
-            return (
-              <li key={entry.number}>
-                <button
-                  type="button"
-                  className="issues-row"
-                  aria-current={entry.number === picked ? 'true' : undefined}
-                  onClick={() => onPick(entry.number)}
-                >
-                  <span className="count issues-queue-place" aria-label={`Place ${entry.place}`}>
-                    {entry.place}
-                  </span>
-                  <span className="issues-row-text">
-                    <span className="issues-row-line">
-                      <span className="issues-row-number">#{entry.number}</span>
-                      <span className="issues-row-title">
-                        {entry.title ?? `Issue ${entry.number}`}
+        <div className="list-rows">
+          <ol className="issues-rows issues-queue-rows" aria-label="The queue">
+            {queue.entries.map((entry) => {
+              const chip = queueChip(entry);
+              const spent = spentWords(entry);
+              return (
+                <li key={entry.number}>
+                  <button
+                    type="button"
+                    className="list-row tall issues-row"
+                    aria-current={entry.number === picked ? 'true' : undefined}
+                    onClick={() => onPick(entry.number)}
+                  >
+                    <span className="issues-queue-place" aria-label={`Place ${entry.place}`}>
+                      {entry.place}
+                    </span>
+                    <span className="issues-queue-text">
+                      <span className="list-line">
+                        <span className="list-name" {...tip(entry.title)}>
+                          {entry.title ?? `Issue ${entry.number}`}
+                        </span>
+                        <StatusLabel tone={chip.tone} className="issues-queue-state">
+                          {chip.word}
+                        </StatusLabel>
                       </span>
-                      <StatusLabel tone={chip.tone} className="issues-queue-state">
-                        {chip.word}
-                      </StatusLabel>
+                      <span className="list-more">
+                        <span className="issues-row-by">
+                          <span className="issues-row-number">#{entry.number}</span>
+                          {', '}
+                          <span className="issues-row-meta">
+                            <span {...tip(longDate(entry.labelledAt))}>
+                              {labelledWords(entry, now)}
+                            </span>
+                            {spent && `, ${spent}`}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="issues-queue-why">{waitWords(entry, now)}</span>
                     </span>
-                    <span className="issues-queue-why">{waitWords(entry, now)}</span>
-                    <span className="issues-row-meta">
-                      <span {...tip(longDate(entry.labelledAt))}>{labelledWords(entry, now)}</span>
-                      {spent && ` · ${spent}`}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
-      <div className="issues-end">
-        <span className="issues-muted issues-queue-today">{todayWords(queue.today)}</span>
+      <div className="list-note issues-queue-note" role="note">
+        {queueNote(queue)}
       </div>
-    </div>
+      {queue.problem && <p className="list-note error">{queue.problem}</p>}
+    </>
   );
 }

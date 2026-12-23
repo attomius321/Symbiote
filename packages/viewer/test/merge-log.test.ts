@@ -7,15 +7,22 @@ import type {
 } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
-  logRuns,
+  commandAt,
+  lastLines,
   logText,
+  mergeLogState,
+  NO_TAIL,
   NO_TEXT,
   stepName,
   stepRuns,
+  tailText,
   type LogStep,
   type TextState,
 } from '../src/workspaces/merge-log.js';
 
+/** A merge's log read as its page reads it. */
+const logRuns = (lines: readonly MergeLogLine[], of: MergeEntry) =>
+  stepRuns(lines, mergeLogState(of));
 const entry = (fields: Partial<MergeEntry> = {}): MergeEntry => ({
   id: 'm1',
   branch: 'topic',
@@ -190,8 +197,8 @@ describe("a merge's log in its terminal (V46a)", () => {
   });
 
   it('numbers each run after the first, with why', () => {
-    expect(textOf([step('check', 'x'), end(false, 1), run('Retry')])).toContain(
-      '\n\x1b[1m▸ Run 2 · Retry\x1b[0m\n',
+    expect(textOf([step('check', 'x'), end(false, 1), run('Try again')])).toContain(
+      '\n\x1b[1m▸ Run 2: Try again\x1b[0m\n',
     );
   });
 
@@ -294,5 +301,86 @@ describe("a Hive run's steps, from its log (decision 700)", () => {
     ]);
     const [stopped] = stepRuns(lines, { running: false, checking: false });
     expect(stopped?.steps.at(-1)?.mark).toBe('stopped');
+  });
+});
+
+describe('the last lines a running step wrote (decision 863, V119)', () => {
+  const tail = (lines: readonly MergeLogLine[], count?: number) =>
+    lastLines(lines.reduce(tailText, NO_TAIL).text, count);
+
+  it("a command's own, in no colours, begun again at each step", () => {
+    expect(
+      tail([
+        step('check', 'pnpm install'),
+        out('installed\n'),
+        end(true, 5_000),
+        step('check', 'pnpm test'),
+        out('\x1b[32m✓\x1b[39m adds 12.40\n\n'),
+        out('  ✓ rounds half'),
+        out(' a cent\r\n'),
+      ]),
+    ).toEqual(['✓ adds 12.40', '  ✓ rounds half a cent']);
+    expect(tail([step('check', 'a'), out('1\n2\n3\n4\n5\n6\n7\n')])).toEqual([
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+    ]);
+    expect(tail([step('check', 'a'), out('1\n2\n3\n')], 2)).toEqual(['2', '3']);
+    // Run again: nothing of the run before.
+    expect(tail([step('check', 'a'), out('1\n'), run('check again')])).toEqual([]);
+  });
+
+  it('a line written over itself is as it reads last', () => {
+    expect(tail([step('check', 'a'), out('10 %\r50 %\r100 %\ndone\n')])).toEqual(['100 %', 'done']);
+  });
+
+  it("what the merger agent thinks, reads and answers, as its log's", () => {
+    expect(
+      tail([
+        step('resolve', 'Merger agent'),
+        agent({ think: 'Both sides ' }),
+        agent({ think: 'add a function.' }),
+        agent({ tool: 'Read', input: 'src/math.ts' }),
+        agent({ result: '42 lines' }),
+        agent({ say: '{"regions":' }),
+        agent({ say: '{"1":"x"}}' }),
+      ]),
+    ).toEqual([
+      '∴ Both sides add a function.',
+      '● Read src/math.ts',
+      '  ⎿ 42 lines',
+      'Writing its answer: 21 characters',
+    ]);
+  });
+});
+
+describe('where a log opens (V119)', () => {
+  const state = { running: false, checking: false };
+  const lines = [
+    step('merge', 'Merge topic into main'),
+    end(true, 400),
+    step('check', 'pnpm install'),
+    end(true, 5_000),
+    step('check', 'pnpm test'),
+    end(false, 41_000),
+  ];
+
+  it("at the pressed command's heading, in its last run; at the end for the last one", () => {
+    expect(commandAt(lines, state, 0)).toBe(1);
+    // The last heading: the log's own end, where it runs or failed.
+    expect(commandAt(lines, state, 1)).toBeUndefined();
+    expect(commandAt(lines, state, undefined)).toBeUndefined();
+    const again = [
+      ...lines,
+      run('check again'),
+      step('check', 'pnpm install'),
+      end(true, 5_000),
+      step('check', 'pnpm test'),
+    ];
+    expect(commandAt(again, { running: true, checking: true }, 0)).toBe(3);
+    expect(commandAt(again, { running: true, checking: true }, 1)).toBeUndefined();
   });
 });

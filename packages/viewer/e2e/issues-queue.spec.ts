@@ -166,7 +166,7 @@ const post = (page: Page, address: string, body: unknown) =>
     { address, body },
   );
 
-test('the Queue tab: classified in the order of the labels, why each waits; the person’s mark', async ({
+test('the queue: classified in the order of the labels, why each waits; the person’s mark', async ({
   page,
 }) => {
   const running = await serve(
@@ -181,11 +181,12 @@ test('the Queue tab: classified in the order of the labels, why each waits; the 
   await queued(page, running.url, { 1: 'take', 2: 'ask' });
   await page.reload();
 
-  await page.getByRole('tab', { name: /^Queue/ }).click();
+  // One of the lists the toolbar's pop-up picks (V119).
+  await page.getByRole('combobox', { name: 'Which issues' }).selectOption({ label: 'Queue (2)' });
   const rows = page.locator('.issues-queue-rows .issues-row');
   await expect(rows).toHaveCount(2);
   await expect(page.locator('.issues-queue-note')).toHaveText(
-    'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive on its card.',
+    'Below the precision bar, Hive classifies each issue and you start the work: Start in Hive, on the issue.',
   );
   const first = rows.nth(0);
   await expect(first.locator('.issues-queue-place')).toHaveText('1');
@@ -194,7 +195,9 @@ test('the Queue tab: classified in the order of the labels, why each waits; the 
   await expect(first.locator('.issues-queue-why')).toHaveText(
     'Waits for its author’s answer: an answer by them or a member classifies it again.',
   );
-  await expect(first.locator('.issues-row-meta')).toContainText('by maintainer · $0.031');
+  await expect(first.locator('.issues-row-meta')).toHaveText(
+    /^labelled .+ by maintainer, \$0\.031$/,
+  );
   const second = rows.nth(1);
   await expect(second).toContainText('#1');
   await expect(second.locator('.issues-queue-state')).toHaveText('Taken');
@@ -207,7 +210,7 @@ test('the Queue tab: classified in the order of the labels, why each waits; the 
 
   // The card: its place, why it waits, and the person's mark.
   await second.click();
-  const card = page.getByRole('region', { name: "Hive's decision on #1" });
+  const card = page.getByRole('region', { name: 'Hive’s decision on #1' });
   await expect(card.locator('.issues-hive-queued')).toHaveText(
     '2nd in the queue. Waits for your Start in Hive: the precision bar is not met (0 of 20 takes judged, 20 more right needed).',
   );
@@ -337,12 +340,13 @@ test('Settings: issues at once and Start below the bar; lifted, a take starts wi
   await expect(page.getByRole('status')).toContainText('Saved. 2 workspaces from issues at once.');
 
   const below = page.getByRole('group', { name: 'Start below the bar', exact: true });
-  await expect(below.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
+  const lifted = below.getByRole('switch', { name: 'Start below the bar' });
+  await expect(lifted).not.toBeChecked();
   await expect(below).toContainText(
     'Off: until the precision bar is met, Hive classifies each labelled issue and you start the work.',
   );
   expect(starts()).toEqual([]);
-  await below.getByRole('button', { name: 'On' }).click();
+  await lifted.click();
   await expect(page.getByRole('status')).toContainText(
     'Saved. A take starts with no click, below the bar.',
   );
@@ -364,7 +368,7 @@ test('Hive off’s dialog lists the issues waiting in the queue', async ({ page 
   await open(page, running, 'settings?prompt=hive-mode');
   await queued(page, running.url, { 1: 'ask' });
   await page.reload();
-  await page.getByRole('button', { name: 'Turn off Hive', exact: true }).click();
+  await page.getByRole('button', { name: 'Turn Off Hive…', exact: true }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Turn off Hive mode?' });
   await expect(dialog).toContainText('Hive’s queue holds 1 issue. Turning it off:');
   await expect(dialog).toContainText(

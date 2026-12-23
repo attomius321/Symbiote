@@ -2,10 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { serveCommits, type RunningCommits } from './symbiote.js';
 import { noStream } from './overview-data.js';
 
-// A diff's or a review's page while its pair is analyzed (V90, decision 846; V71 before): the six
-// steps as a timeline with their times, Stop; beside them what needs no graph — the files (git's,
-// served from the pair), and for a workspace's branch its report, commits and brief. Each state is
-// served by routing `api/graph`; the files are the real server's.
+// A diff's or a review's page while its pair is analyzed (V90, decision 846; V119): how far it is in
+// the toolbar's middle, with Stop beside it; on the page the six steps with their times; and what needs
+// no graph: the files in the review's own list (git's, served from the pair), and for a workspace's
+// branch its report, commits and brief. Each state is served by routing `api/graph`; the files are the
+// real server's.
 let symbiote: RunningCommits;
 const errors: string[] = [];
 
@@ -84,16 +85,19 @@ const NAMES = [
   'Look for findings',
 ];
 
-test('draws a running analysis as six steps on a timeline, the arcs gone', async ({ page }) => {
+/** The analysis in the toolbar's middle. */
+const state = (page: Page) => page.locator('.analysis-state');
+
+test('draws a running analysis as six steps, its line in the toolbar', async ({ page }) => {
   await open(page, [[202, running]]);
   const { base, head } = pair();
   await expect(page.locator('.page-name-line h1')).toContainText(`${short(base)} → ${short(head)}`);
-  await expect(page.locator('.analysis-state')).toHaveText('Analyzing · step 5 of 6');
-  await expect(page.locator('.analysis-state')).toHaveAttribute('data-tone', 'run');
+  await expect(state(page)).toHaveText(/^Analyzing\s*step 5 of 6$/);
+  await expect(state(page)).toHaveClass(/mark-running/);
   await expect(page.locator('.opening-clock')).toHaveText('0:14');
   // The live region says the step and how far it is; the clock stays out of it.
-  const status = page.locator('.opening-now [role="status"]');
-  await expect(status).toHaveText('Find references · 4 done, 1 to come');
+  const status = page.locator('.opening-now[role="status"]');
+  await expect(status).toHaveText('Find references, 4 done, 1 to come');
 
   const steps = page.locator('.opening-step');
   await expect(steps.locator('.opening-step-name')).toHaveText(NAMES);
@@ -104,16 +108,15 @@ test('draws a running analysis as six steps on a timeline, the arcs gone', async
   await expect(steps.nth(4)).toHaveClass(/mark-running/);
   await expect(steps.nth(4)).toHaveAttribute('aria-current', 'step');
   await expect(steps.nth(5)).toHaveClass(/mark-next/);
-  await expect(page.locator('.opening-segment.mark-done')).toHaveCount(4);
-  // What runs moves (fix/static-loadings): the bar's running segment sweeps, its step's arc, the
-  // head's label's and the Graph tab's turn; without motion, all still.
+  // Four of its six steps along the toolbar's line.
+  await expect(state(page).locator('.capsule-line')).toHaveAttribute('style', 'width: 67%;');
+  // What runs moves (fix/static-loadings): its step's sign, the toolbar's and the Graph tab's; without
+  // motion, all still.
   const moving = [
-    page.locator('.opening-segment.mark-running'),
     steps.nth(4).locator('.icon'),
-    page.locator('.analysis-state .icon'),
+    state(page).locator('.icon'),
     page.getByRole('tab', { name: 'Graph', exact: true }).locator('.icon'),
   ];
-  // Its own and its pseudo-elements' (the sweep is the segment's ::after).
   const animations = (locator: (typeof moving)[number]) =>
     locator.evaluate((node) => node.getAnimations({ subtree: true }).length);
   for (const locator of moving) expect(await animations(locator)).toBeGreaterThan(0);
@@ -121,11 +124,9 @@ test('draws a running analysis as six steps on a timeline, the arcs gone', async
   for (const locator of moving) expect(await animations(locator)).toBe(0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
-  // Stop is not the primary; no arcs, no comet, no card in the middle.
+  // Stop is not the primary: reading the files meanwhile is.
   await expect(page.getByRole('button', { name: 'Stop' })).toHaveClass(/secondary/);
-  await expect(page.locator('.ground, .ground-ring, .analysis-orbit, .analysis-card')).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole('button', { name: 'Read the files' })).not.toHaveClass(/secondary/);
   // Graph is the steps meanwhile: a spinner beside its name.
   await expect(page.getByRole('tab', { name: 'Graph', exact: true })).toHaveAttribute(
     'aria-selected',
@@ -163,21 +164,19 @@ test('waits for the analyses before it', async ({ page }) => {
   );
   await expect(steps.first()).toHaveAttribute('aria-current', 'step');
   await expect(page.locator('.opening-step.mark-next')).toHaveCount(6);
-  await expect(page.locator('.analysis-state')).toHaveText('Waiting to analyze');
+  await expect(state(page)).toHaveText('Waiting to analyze');
 });
 
 test('lists the files at once, read on the Files page meanwhile, comments waiting', async ({
   page,
 }) => {
   await open(page, [[202, running]]);
-  // git's files, from the pair: the real server's, before any graph.
-  const ready = page.locator('.opening-ready');
-  await expect(ready.locator('.changes-file')).toHaveCount(1);
-  await expect(ready.locator('.changes-file')).toContainText('math.ts');
+  // git's files, from the pair: the real server's, before any graph, in the review's own list (V119).
+  const list = page.getByRole('navigation', { name: 'Review' });
+  await expect(list.locator('.changes-file')).toHaveCount(1);
+  await expect(list.locator('.changes-file')).toContainText('math.ts');
   await expect(page.locator('.bar .page-line')).toContainText('1 file');
-  await expect(page.locator('.opening-note')).toContainText(
-    'The files do not wait for it: start with them.',
-  );
+  await expect(page.locator('.opening-note')).toContainText('The files do not wait for it.');
 
   await page.getByRole('button', { name: 'Read the files' }).click();
   await expect(page.getByRole('tab', { name: 'Files', exact: true })).toHaveAttribute(
@@ -251,20 +250,25 @@ test("shows a workspace's report, commits and brief while its review is analyzed
     }),
   );
   await open(page, [[202, running]], true);
-  await expect(page.locator('.page-name-line h1')).toHaveText(`Review of ${BRANCH}`);
-  await expect(page.locator('.bar .page-line')).toContainText('into main');
-  await expect(page.locator('.bar .page-line')).toContainText(`${short(base)} → ${short(head)}`);
+  // The workspace's own name, a link to it (V119); its branch and where it goes under it, the commits
+  // compared in that line's tooltip.
+  await expect(page.locator('.page-name-line h1')).toHaveText('Add a discount code');
+  await expect(page.locator('.diff-line')).toHaveText(`${BRANCH} into main`);
+  await expect(page.locator('.diff-line')).toHaveAttribute(
+    'data-tip',
+    `${short(base)} → ${short(head)}`,
+  );
 
   const agent = page.locator('.opening-agent');
-  await expect(agent.locator('.opening-agent-head')).toContainText('Claude Code');
+  await expect(agent.locator('.opening-section-head')).toContainText('Claude Code');
   await expect(agent.locator('.opening-report')).toHaveText(
     'Done. SAVE10 takes 10 % off the subtotal.',
   );
-  await expect(agent.locator('.opening-commits li')).toHaveCount(1);
-  await expect(agent.locator('.opening-commits li')).toContainText('Add square');
+  await expect(page.locator('.opening-commits li')).toHaveCount(1);
+  await expect(page.locator('.opening-commits li')).toContainText('Add square');
   await expect(page.locator('.opening-brief strong')).toHaveText('discount code');
   await expect(page.locator('.opening-note')).toContainText(
-    "The files, the commits and the agent's report do not wait for it",
+    'The files, the commits and the agent’s report do not wait for it',
   );
 });
 
@@ -321,31 +325,35 @@ test('shows a failure where it was seen to fail, the error, Analyze again', asyn
     [202, running],
     [502, { error: 'Error: it broke\n    at references (references.ts:1:1)' }],
   ]);
-  await expect(page.locator('.analysis-state')).toHaveText('Failed at Find references');
-  await expect(page.locator('.analysis-state')).toHaveAttribute('data-tone', 'error');
+  await expect(state(page)).toHaveText('Failed at Find references');
+  await expect(state(page)).toHaveClass(/mark-failed/);
   await expect(page.locator('.opening-step.mark-done')).toHaveCount(4);
   await expect(page.locator('.opening-step').nth(4)).toHaveClass(/mark-failed/);
   await expect(page.locator('.opening-error')).toContainText('Error: it broke');
   const again = page.getByRole('button', { name: 'Analyze again' });
   await expect(again).not.toHaveClass(/secondary|ghost/);
+  // The one filled button: the files are read by the other. Nothing runs, so nothing turns.
+  await expect(page.getByRole('button', { name: 'Read the files' })).toHaveClass(/secondary/);
+  await expect(page.getByRole('tab', { name: 'Graph', exact: true }).locator('svg')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Back to Git' }).first()).toBeVisible();
   // Again: it runs.
   await answer(page, [[202, running]]);
   await again.click();
   await expect(page.locator('.opening-step')).toHaveCount(6);
-  await expect(page.locator('.analysis-state')).toHaveText('Analyzing · step 5 of 6');
+  await expect(state(page)).toHaveText(/^Analyzing\s*step 5 of 6$/);
 });
 
 test('shows a failure opened after it ended: the error, no steps', async ({ page }) => {
   await open(page, [[502, { error: 'Error: it broke' }]]);
-  await expect(page.locator('.analysis-state')).toHaveText('Failed');
+  await expect(state(page)).toHaveText('Failed');
   await expect(page.locator('.opening-steps')).toHaveCount(0);
   await expect(page.locator('.opening-error')).toContainText('Error: it broke');
 });
 
 test('shows a stopped analysis', async ({ page }) => {
   await open(page, [[404, {}]]);
-  await expect(page.locator('.analysis-state')).toHaveText('Stopped');
-  await expect(page.locator('.opening-now')).toContainText('Its analysis was stopped.');
+  await expect(state(page)).toHaveText('Stopped');
+  await expect(page.locator('.opening-head')).toHaveText('The analysis was stopped');
+  await expect(page.locator('.opening-now')).toContainText('The graph was not built yet.');
   await expect(page.getByRole('button', { name: 'Analyze again' })).toBeVisible();
 });

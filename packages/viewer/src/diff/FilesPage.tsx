@@ -1,42 +1,33 @@
+// The Files page (V60; V119): one file's diff on the page's own ground, its comments under their lines
+// and its findings on them. The list of the files is the review's own (`Sidebar.tsx`).
 import {
   Fragment,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
-import type { Graph, ReviewFile } from '@symbiote/core';
-import { findingCount, label } from '../graph/flow.js';
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CheckIcon,
-  CommentIcon,
-  ReviewIcon,
-  RunningIcon,
-} from '../ui/icons.js';
+import type { Finding, Graph, ReviewFile } from '@symbiote/core';
+import { label } from '../graph/flow.js';
+import { SeveritySign } from '../graph/SeveritySign.js';
+import { whyNot } from '../ui/http.js';
+import { FileIcon } from '../ui/icons.js';
+import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { fetchChangeFiles, readChangeFiles } from './change-files.js';
-import {
-  changeList,
-  foldFindings,
-  leftAfter,
-  progressLine,
-  reviewStatus,
-  viewedIn,
-  type Marks,
-} from './review.js';
-import { ReviewProgress } from './ReviewProgress.js';
 import { CodeText, useTokens } from '../ui/CodeText.js';
+import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
-import { FileRow, Lines } from '../workspaces/ChangesPanel.js';
-import { fileFacts } from '../workspaces/changes.js';
+import { Lines } from '../workspaces/FileRow.js';
 import { describeAnchor, type Anchor, type Draft, type Side } from './comments.js';
-import type { DiffRow } from './detail.js';
+import { hangOf, type DiffRow } from './detail.js';
 import { LineNumber } from './DetailPanel.js';
 import {
+  capital,
   anchorKey,
   changeWords,
   draftsByLine,
@@ -50,11 +41,11 @@ import {
   type FileFocus,
   type Fold,
 } from './file-diff.js';
-import { fileFindings, riskOrder } from './file-order.js';
+import { riskOrder } from './file-order.js';
+import { findingMessage } from './finding-message.js';
 import { describeOpen, openInEditor, type OpenTarget } from './open.js';
-import { OpenIcon } from './OpenIcon.js';
-import { ReviewTab, type ReviewProps } from './ReviewTab.js';
-import { Loading } from '../ui/Loading.js';
+import { findingsByRow, onItsLine } from './review-list.js';
+import { Keys } from './Sidebar.js';
 
 /** Rows drawn before "Show all" (decision 436): a generated file's diff stays quick to draw. */
 const MAX_ROWS = 2000;
@@ -115,7 +106,7 @@ function fetchFileDiff(head: string, path: string): Promise<FileDiff> {
   if (!diff) {
     diff = fetch(`./api/file?path=${encodeURIComponent(path)}`).then(async (response) => {
       if (response.status === 413) throw new Error('Too large to draw here: a diff over 5 MB.');
-      if (!response.ok) throw new Error(`Could not read its diff (${response.status}).`);
+      if (!response.ok) throw new Error(await whyNot(response));
       return parseFileDiff(await response.text());
     });
     // A failed read is tried again the next time the file is opened.
@@ -143,214 +134,6 @@ function useFileDiff(head: string, path: string, served: boolean): DiffState {
   return state;
 }
 
-interface Props {
-  /** Absent while the pair is analyzed: the page reads git's files and diffs only (V90). */
-  graph: Graph | undefined;
-  /** The commit reviewed. */
-  head: string;
-  files: readonly ReviewFile[];
-  /** The file shown, by path; null for the first. */
-  open: string | null;
-  onOpenFile: (path: string) => void;
-  /** `./api/file` gives each file's diff. */
-  served: boolean;
-  /** The server opens files in VS Code (`/api/open`). */
-  canOpen: boolean;
-  /**
-   * The review's marks as both pages read them (`derivedMarks`, V108): a file viewed is one
-   * (`file:<path>`, V90), its own or through its symbols.
-   */
-  marks: Marks;
-  /** Marks a file viewed, or not; absent where the page takes no review. */
-  onToggleViewed?: ((file: ReviewFile) => void) | undefined;
-  /** Present where the page takes a review: its section under the files, and comments on lines. */
-  review?: ReviewProps | undefined;
-  comments?: FileComments | undefined;
-  /** Shows what a comment in the review tab is on. */
-  onOpenDraft: (draft: Draft) => void;
-  /** What to show: a comment's line, or a picked symbol's first changed row (V104). */
-  focus: FileFocus | null;
-  /** The line last clicked or commented on (V104): `g` picks the symbol holding it. */
-  line?: Anchor | null;
-  onLine?: ((anchor: Anchor) => void) | undefined;
-  /** The list's resize handle, drawn between it and the diff. */
-  handle: ReactNode;
-}
-
-/**
- * The Files page (V60, decision 431; one card since V90, decision 842): the change's files at the
- * left, each with its viewed state, and the review under them; the file picked, its diff, beside
- * them.
- */
-export function FilesPage({
-  graph,
-  head,
-  files,
-  open,
-  onOpenFile,
-  served,
-  canOpen,
-  marks,
-  onToggleViewed,
-  review,
-  comments,
-  onOpenDraft,
-  focus,
-  line = null,
-  onLine,
-  handle,
-}: Props) {
-  const shown = files.find((file) => file.path === open) ?? files[0];
-  // Each file's listed findings (V102, decision 974), counted on its row.
-  const risks = useMemo(() => (graph ? fileFindings(files, graph) : null), [files, graph]);
-  const commented = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const file of files) {
-      const n = [...draftsByLine(comments?.drafts ?? [], file).values()].flat().length;
-      if (n > 0) counts.set(file.path, n);
-    }
-    return counts;
-  }, [files, comments?.drafts]);
-  const at = shown ? files.indexOf(shown) : -1;
-  // The line Graph shows too (V108, decision 984), from the marks both pages read.
-  const whole = useMemo(
-    () =>
-      graph && {
-        list: changeList(graph),
-        listed: foldFindings(graph.findings, graph.projects).shown,
-      },
-    [graph],
-  );
-  const progress = useMemo(() => {
-    if (!graph || !whole) return null;
-    const { reviewed } = reviewStatus(graph, marks);
-    return progressLine(files, whole.list, reviewed, whole.listed);
-  }, [graph, whole, files, marks]);
-  const nextLeft = progress
-    ? leftAfter(
-        files.map((f) => f.path),
-        progress.filesLeft,
-        shown?.path ?? null,
-      )
-    : null;
-  return (
-    <>
-      <nav className="sidebar files-side" aria-label="Files">
-        {progress && (
-          <ReviewProgress
-            progress={progress}
-            next={
-              nextLeft === null
-                ? undefined
-                : { label: 'Next file left', onNext: () => onOpenFile(nextLeft) }
-            }
-          />
-        )}
-        <div className="list files-scroll">
-          {files.length === 0 ? (
-            <p className="muted pad">No file changed.</p>
-          ) : (
-            <ul className="changes-list files-list">
-              {files.map((file) => {
-                const count = commented.get(file.path);
-                const findings = risks?.get(file.path);
-                const risk = findings && findingCount(findings);
-                const viewed = viewedIn(marks, file.path);
-                const current = file === shown;
-                return (
-                  <li key={file.path} className="files-item">
-                    <span
-                      className={`files-state${viewed ? ' viewed' : current ? ' reviewing' : ''}`}
-                      {...(viewed ? { 'aria-label': 'Viewed' } : {})}
-                    >
-                      {viewed ? <CheckIcon /> : current ? <ReviewIcon /> : null}
-                    </span>
-                    <FileRow
-                      file={file}
-                      label={`Show the changes to ${file.path}${risk ? ` (${risk.words})` : ''}`}
-                      hover={fileFacts(file)}
-                      current={current}
-                      after={
-                        <>
-                          {count !== undefined && (
-                            <span
-                              className="files-commented"
-                              aria-label={`${count} comment${count === 1 ? '' : 's'}`}
-                            >
-                              <CommentIcon />
-                              {count}
-                            </span>
-                          )}
-                          {/* Its findings as the graph's cards count them (decision 974). */}
-                          {risk && (
-                            <span
-                              className={`symbol-count count-${risk.severity} files-findings`}
-                              {...tip(risk.words, { tone: TIP_TONES[risk.severity] })}
-                            >
-                              {risk.count}
-                            </span>
-                          )}
-                        </>
-                      }
-                      onOpen={() => onOpenFile(file.path)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {!graph && (
-            <p className="files-waiting">
-              <RunningIcon /> Comments open once the graph is built.
-            </p>
-          )}
-          {/* Your review under the files (V90, decision 842; 435's tabs before). */}
-          {review && graph && (
-            <ReviewTab graph={graph} review={review} onOpen={onOpenDraft} canOpen={canOpen} />
-          )}
-        </div>
-      </nav>
-      {handle}
-      {shown ? (
-        <FileView
-          key={shown.path}
-          graph={graph}
-          head={head}
-          file={shown}
-          position={{ at: at + 1, of: files.length }}
-          onStep={(step) => {
-            const next = files[at + step];
-            if (next) onOpenFile(next.path);
-          }}
-          viewed={viewedIn(marks, shown.path)}
-          onToggleViewed={onToggleViewed && (() => onToggleViewed(shown))}
-          served={served}
-          canOpen={canOpen}
-          comments={comments}
-          focus={focus?.path === shown.path ? focus : null}
-          line={line}
-          onLine={onLine}
-        />
-      ) : (
-        <p className="hint files-none">No file changed.</p>
-      )}
-    </>
-  );
-}
-
-/** A severity as a tooltip's tone, as a graph card's count has it. */
-const TIP_TONES = { error: 'bad', warning: 'warn', info: 'info' } as const;
-
-/** A file's kind of change as a node's tone: its pill's colour (V90). */
-const STATUS_TONES: Record<ReviewFile['status'], string> = {
-  added: 'added',
-  deleted: 'removed',
-  modified: 'modified',
-  renamed: 'moved',
-  copied: 'added',
-  'type-changed': 'modified',
-};
-
 /** Where a file opens in VS Code from its head: its first change, head's side if it has one. */
 function firstChange(file: ReviewFile, rows: readonly DiffRow[]): OpenTarget {
   const row = rows.find((r) => r.type !== 'same');
@@ -373,50 +156,128 @@ function rowOpen(file: ReviewFile, row: DiffRow, side?: Side): OpenTarget | null
   };
 }
 
-/** Why there are no rows, in words; while its diff is read, a loading line. */
+/** What stands in the diff's place: why there are no rows, or that they are being read. */
 function noRows(file: ReviewFile, state: DiffState): ReactNode {
-  if (state.status === 'loading') return <Loading inline>Reading its diff…</Loading>;
-  if (state.status === 'none')
-    return 'Its diff shows when the change is opened with symbiote view.';
-  if (state.status === 'failed') return state.error;
-  if (state.diff.kind === 'binary') return 'A binary file: no lines to show.';
+  if (state.status === 'loading') return <Reading>Reading its diff…</Reading>;
+  if (state.status === 'none') {
+    return (
+      <Nothing icon={<FileIcon />} title="No Diff Here">
+        <p>Its diff shows when the change is opened with symbiote view.</p>
+      </Nothing>
+    );
+  }
+  if (state.status === 'failed') {
+    return <Unread icon={<FileIcon />} title="Its diff cannot be read" why={state.error} />;
+  }
+  if (state.diff.kind === 'binary') {
+    return (
+      <Nothing icon={<FileIcon />} title="A Binary File">
+        <p>It has no lines to show.</p>
+      </Nothing>
+    );
+  }
   if (state.diff.kind === 'none') {
-    return file.previousPath && file.previousPath !== file.path
-      ? `Moved from ${file.previousPath}; no line changed.`
-      : 'No line changed: only its mode.';
+    return (
+      <Nothing icon={<FileIcon />} title="No line changed">
+        <p>
+          {file.previousPath && file.previousPath !== file.path
+            ? `It moved from ${file.previousPath}.`
+            : 'Only its mode changed.'}
+        </p>
+      </Nothing>
+    );
   }
   return null;
 }
 
-/** One file's diff: its head, its rows folded to the changes, and the comments on its lines. */
-function FileView({
+/** Its folders, then its name: one line of text, picked and copied as the path it is. */
+function FilePath({ path }: { path: string }) {
+  const folders = path.split('/');
+  const name = folders.pop();
+  return (
+    <h2 className="file-path" {...tip(path, { code: true })}>
+      <span dir="ltr">
+        {folders.map((folder, i) => (
+          <Fragment key={i}>
+            {folder}
+            <span className="file-sep">/</span>
+          </Fragment>
+        ))}
+        <b>{name}</b>
+      </span>
+    </h2>
+  );
+}
+
+/**
+ * The findings on a line, at its right end (V119): the worst in a few words, how many more, all of
+ * them whole in the tip. It has its own room: the code beside it wraps, never under it.
+ */
+function LineFindings({ findings }: { findings: readonly Finding[] }) {
+  const [first, ...more] = findings;
+  if (!first) return null;
+  return (
+    <span
+      className={`file-issue issue-${first.severity}`}
+      {...tip(findings.map((finding) => findingMessage(finding.message)).join('\n'), {
+        tone: TIP_TONES[first.severity],
+      })}
+    >
+      <SeveritySign severity={first.severity} />
+      <span className="file-issue-words">{onItsLine(first)}</span>
+      {more.length > 0 && <span className="file-issue-more">and {more.length} more</span>}
+    </span>
+  );
+}
+
+/** A severity as a tooltip's tone. */
+const TIP_TONES = { error: 'bad', warning: 'warn', info: 'info' } as const;
+
+/** A comment's form as it opens: under the last line in view, its buttons would be out of it. */
+const wholeInView = (form: HTMLElement | null) => form?.scrollIntoView({ block: 'nearest' });
+
+/**
+ * One file's diff (V60; V119): its strip, its rows folded to the changes, edge to edge, the comments
+ * under their lines and its findings on them.
+ */
+export function FileView({
   graph,
   head,
   file,
   position,
-  onStep,
   viewed,
   onToggleViewed,
   served,
   canOpen,
+  opener,
+  findings,
   comments,
   focus,
   line,
   onLine,
 }: {
+  /** Absent while the pair is analyzed: git's files and diffs only (V90). */
   graph: Graph | undefined;
+  /** The commit reviewed. */
   head: string;
   file: ReviewFile;
   /** Its place in the list: "2 of 5". */
   position: { at: number; of: number };
-  /** Shows the file before (-1) or after (1) it. */
-  onStep: (step: -1 | 1) => void;
   viewed: boolean;
+  /** Marks it viewed, or not; absent where the page takes no review. */
   onToggleViewed: (() => void) | undefined;
+  /** `./api/file` gives its diff. */
   served: boolean;
+  /** The server opens files in VS Code (`/api/open`). */
   canOpen: boolean;
+  /** Takes what opens the file at its first change: the toolbar's button and `o` do. */
+  opener: RefObject<(() => void) | null>;
+  /** The review's listed findings. */
+  findings: readonly Finding[];
   comments: FileComments | undefined;
+  /** What to show: a comment's line, or a picked symbol's first changed row (V104). */
   focus: FileFocus | null;
+  /** The line last clicked or commented on (V104): `g` picks the symbol holding it. */
   line: Anchor | null;
   onLine: ((anchor: Anchor) => void) | undefined;
 }) {
@@ -466,13 +327,20 @@ function FileView({
     [folds, all, asked],
   );
   const cutOff = drawn.length < folds.length;
+  const issues = useMemo(
+    () => (graph ? findingsByRow(rows, file, graph, findings) : null),
+    [rows, file, graph, findings],
+  );
+  // A line number of five digits has the room of five.
+  const last = rows.at(-1);
+  const digits = String(Math.max(last?.base ?? 0, last?.head ?? 0)).length;
 
   const code = useRef<HTMLDivElement>(null);
-  // The row asked for: in view once its rows are drawn.
+  // The row asked for: in view once its rows are drawn, and each time it is asked for.
   useEffect(() => {
     if (!asked || rows.length === 0) return;
     code.current?.querySelector(`[data-key="${asked}"]`)?.scrollIntoView({ block: 'center' });
-  }, [asked, rows]);
+  }, [asked, rows, focus]);
 
   const open = (target: OpenTarget | null) => {
     if (!target) return;
@@ -480,6 +348,12 @@ function FileView({
       setNote({ text: describeOpen(target, answer), error: !answer.ok }),
     );
   };
+  useEffect(() => {
+    opener.current = canOpen ? () => open(firstChange(file, rows)) : null;
+    return () => {
+      opener.current = null;
+    };
+  }, [opener, canOpen, file, rows]);
   const add = () => {
     if (!writing || !comments || !text.trim()) return;
     if (writing.editing) comments.onEdit(writing.editing, text);
@@ -511,12 +385,14 @@ function FileView({
     };
     const drafts = byLine.get(key) ?? [];
     const here = writing?.key === key;
+    const hang = hangOf(row.text);
     return (
       <Fragment key={fold.index}>
         <div
           className={`row row-${row.type}${anchor ? ' pickable' : ''}${here || asked === key || clicked === key ? ' anchored' : ''}`}
           role="row"
           data-key={key}
+          {...(hang ? { style: { '--hang': `${hang}ch` } as CSSProperties } : {})}
           {...(anchor || canOpen || onLine ? { onClick } : {})}
         >
           <LineNumber
@@ -531,6 +407,7 @@ function FileView({
           />
           <span className="mark">{row.type === 'add' ? '+' : row.type === 'del' ? '−' : ' '}</span>
           <CodeText text={row.text} tokens={tokens?.get(row)} />
+          <LineFindings findings={issues?.get(key) ?? []} />
         </div>
         {(drafts.length > 0 || here) && (
           <div className="file-comments">
@@ -538,67 +415,70 @@ function FileView({
               if (writing?.editing === draft.id) return null;
               const node = draft.symbol === undefined ? undefined : nodes.get(draft.symbol);
               return (
-                <div key={draft.id} className="draft file-draft">
+                <div key={draft.id}>
                   <div className="draft-where">
-                    <span className="draft-who">
-                      <strong>You</strong> {node ? `on ${label(node)}` : 'on this line'} · draft
+                    <span>
+                      <strong>You</strong> {node ? `on ${label(node)}` : 'on this line'}, not sent
+                      yet
                     </span>
-                    <span className="draft-actions">
-                      <button
-                        className="link"
-                        aria-label={`Edit comment on line ${draft.anchor?.line ?? ''}`}
-                        onClick={() => {
-                          if (!draft.anchor) return;
-                          onLine?.(draft.anchor);
-                          setWriting({ key, anchor: draft.anchor, editing: draft.id });
-                          setText(draft.body);
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="link"
-                        aria-label={`Delete comment on line ${draft.anchor?.line ?? ''}`}
-                        onClick={() => comments?.onRemove(draft.id)}
-                      >
-                        Delete
-                      </button>
-                    </span>
+                    <button
+                      type="button"
+                      className="link"
+                      aria-label={`Edit comment on line ${draft.anchor?.line ?? ''}`}
+                      onClick={() => {
+                        if (!draft.anchor) return;
+                        onLine?.(draft.anchor);
+                        setWriting({ key, anchor: draft.anchor, editing: draft.id });
+                        setText(draft.body);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="link"
+                      aria-label={`Delete comment on line ${draft.anchor?.line ?? ''}`}
+                      onClick={() => comments?.onRemove(draft.id)}
+                    >
+                      Delete
+                    </button>
                   </div>
                   <p className="draft-body">{draft.body}</p>
                 </div>
               );
             })}
             {here && writing && (
-              <div className="file-comment-form">
+              <div className="file-comment-form" ref={wholeInView}>
                 <textarea
                   id="comment-input"
                   className="comment-input"
                   aria-label="Comment"
-                  placeholder="Leave a comment (sent with the review)"
-                  rows={3}
+                  placeholder="A comment, sent with the review"
                   autoFocus
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={onKeyDown}
                 />
                 <div className="comment-actions">
-                  <span className="muted">{describeAnchor(writing.anchor)}</span>
-                  <span className="file-comment-buttons">
-                    <button className="link" onClick={() => setWriting(null)}>
-                      Cancel
-                    </button>
-                    <button
-                      className="button secondary"
-                      onClick={add}
-                      disabled={!text.trim()}
-                      {...tip(writing.editing ? 'Save the comment' : 'Add the comment', {
-                        keys: 'Ctrl+Enter',
-                      })}
-                    >
-                      {writing.editing ? 'Save comment' : 'Add comment'}
-                    </button>
-                  </span>
+                  <span className="comment-on">{describeAnchor(writing.anchor)}</span>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => setWriting(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={add}
+                    disabled={!text.trim()}
+                    {...tip(writing.editing ? 'Save the comment' : 'Add the comment', {
+                      keys: 'Ctrl+Enter',
+                    })}
+                  >
+                    {writing.editing ? 'Save Comment' : 'Add Comment'}
+                  </button>
                 </div>
               </div>
             )}
@@ -609,127 +489,96 @@ function FileView({
   };
 
   return (
-    <section className="file-view" aria-label={`Changes to ${file.path}`}>
+    <section className="pane file-view" aria-label={`Changes to ${file.path}`}>
       <header className="card-head file-head">
-        <h2 className="file-path">{file.path}</h2>
-        <span className={`file-words kind-pill tone-${STATUS_TONES[file.status]}`}>
-          {changeWords(file)}
-        </span>
+        <FilePath path={file.path} />
+        <span className="file-words">{capital(changeWords(file))}</span>
         {file.added !== undefined && file.removed !== undefined && (
           <Lines added={file.added} removed={file.removed} />
         )}
-        <span className="file-position">
-          {position.at} of {position.of}
-        </span>
-        <button
-          type="button"
-          className="icon-button boxed"
-          aria-label="The file before"
-          disabled={position.at <= 1}
-          {...tip('The file before', { keys: 'k' })}
-          onClick={() => onStep(-1)}
-        >
-          <ArrowUpIcon />
-        </button>
-        <button
-          type="button"
-          className="icon-button boxed"
-          aria-label="The file after"
-          disabled={position.at >= position.of}
-          {...tip('The file after', { keys: 'j' })}
-          onClick={() => onStep(1)}
-        >
-          <ArrowDownIcon />
-        </button>
-        {canOpen && (
-          <button
-            id="open-in-editor"
-            type="button"
-            className="open-editor"
-            {...tip(`Open ${file.path} in VS Code at its first change`, { keys: 'o' })}
-            onClick={() => open(firstChange(file, rows))}
-          >
-            <OpenIcon />
-            Open in VS Code
-            <kbd aria-hidden="true">o</kbd>
-          </button>
-        )}
-        {onToggleViewed && (
-          <button
-            type="button"
-            className={`button secondary file-viewed${viewed ? ' viewed' : ''}`}
-            aria-pressed={viewed}
-            disabled={!file.blob}
-            {...tip(
-              file.blob
-                ? viewed
-                  ? 'Viewed: mark it not viewed'
-                  : 'Mark it viewed; a change to it since shows it unviewed again'
-                : 'git gave no version of it to mark',
-              { keys: 'v' },
-            )}
-            onClick={onToggleViewed}
-          >
-            <CheckIcon />
-            Viewed
-          </button>
-        )}
-        {canOpen && note && (
-          <span className={`open-note${note.error ? ' open-error' : ''}`} role="status">
-            {note.text}
+        <span className="end">
+          {canOpen && note && (
+            <span className={`open-note${note.error ? ' open-error' : ''}`} role="status">
+              {note.text}
+            </span>
+          )}
+          <span className="file-position">
+            {position.at} of {position.of}
           </span>
-        )}
+          {onToggleViewed && (
+            <label
+              className="file-viewed"
+              {...tip(
+                file.blob
+                  ? viewed
+                    ? 'Viewed: mark it not viewed'
+                    : 'Mark it viewed; a change to it since shows it not viewed again'
+                  : 'Git gave no version of it to mark',
+                { keys: 'v' },
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={viewed}
+                disabled={!file.blob}
+                onChange={onToggleViewed}
+              />
+              Viewed
+            </label>
+          )}
+        </span>
       </header>
-      {empty ? (
-        <p className={`hint${state.status === 'failed' ? ' error' : ''}`}>{empty}</p>
-      ) : (
-        <div className="code file-code" role="table" aria-label={`Diff of ${file.path}`} ref={code}>
-          {drawn.map((fold) =>
-            fold.kind === 'row' ? (
-              row(fold)
-            ) : (
-              <button
-                key={`gap-${fold.start}`}
-                type="button"
-                className="fold"
-                onClick={() => setOpened((current) => new Set(current).add(fold.start))}
-              >
-                {fold.end - fold.start} unchanged line{fold.end - fold.start === 1 ? '' : 's'}
+      {empty ?? (
+        <div className="file-scroll">
+          <div
+            className="code file-code"
+            role="table"
+            aria-label={`Diff of ${file.path}`}
+            ref={code}
+            {...(digits > 4 ? { style: { '--digits': digits } as CSSProperties } : {})}
+          >
+            {drawn.map((fold) =>
+              fold.kind === 'row' ? (
+                row(fold)
+              ) : (
+                <button
+                  key={`gap-${fold.start}`}
+                  type="button"
+                  className="fold"
+                  onClick={() => setOpened((current) => new Set(current).add(fold.start))}
+                >
+                  <span>{plural(fold.end - fold.start, 'unchanged line')}</span>
+                </button>
+              ),
+            )}
+            {cutOff && (
+              <button type="button" className="more" onClick={() => setAll(true)}>
+                Show all {rows.length} lines
               </button>
-            ),
-          )}
-          {cutOff && (
-            <button className="more" onClick={() => setAll(true)}>
-              Show all {rows.length} lines
-            </button>
-          )}
+            )}
+          </div>
         </div>
       )}
     </section>
   );
 }
 
-/** The Files page's keys, in the help of its bar: `c` with a review, `o` when VS Code opens. */
+/** The Files page's keys, in its help: `c` with a review, `o` where VS Code opens. */
 export function FilesKeys({ review, canOpen }: { review: boolean; canOpen: boolean }) {
-  const keys: [ReactNode, string][] = [
-    [
-      <>
-        <kbd>j</kbd>/<kbd>k</kbd>
-      </>,
-      'next/previous file',
-    ],
-    ...(review ? [[<kbd>c</kbd>, 'comment'] as [ReactNode, string]] : []),
-    ...(canOpen ? [[<kbd>o</kbd>, 'VS Code'] as [ReactNode, string]] : []),
-    [<kbd>g</kbd>, 'graph'],
-  ];
   return (
-    <p className="keys">
-      {keys.map(([key, words], i) => (
-        <span key={words} className="key-entry">
-          {key} {words}
-          {i < keys.length - 1 ? ' · ' : ''}
-        </span>
-      ))}
-    </p>
+    <Keys
+      keys={[
+        [['j', 'k'], 'next/previous file'],
+        ...(review
+          ? ([
+              [['v'], 'viewed or not'],
+              [['c'], 'comment'],
+            ] as [string[], string][])
+          : []),
+        ...(canOpen ? ([[['o'], 'VS Code']] as [string[], string][]) : []),
+        [['/'], 'find a change'],
+        [['g'], 'graph'],
+      ]}
+    />
   );
 }

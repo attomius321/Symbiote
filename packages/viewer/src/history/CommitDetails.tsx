@@ -4,11 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ChangedFile, Commit, CommitInfo, LineCount } from '@symbiote/core';
 import { fetchCommit, fetchCommitLines } from './git-api.js';
 import { withLines, type WithLines } from './details.js';
-import { longDate, relativeDate, shortSha } from './commits.js';
+import { dayAndTime, shortSha } from './commits.js';
+import { longDate } from '../ui/when-words.js';
 import { FileRow, Lines } from '../workspaces/ChangesPanel.js';
 import { fileFacts } from '../workspaces/changes.js';
+import { CheckIcon, CopyIcon, TagIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
+import { Reading, Unread } from '../ui/Nothing.js';
 
 /** A commit as read for the pane and the file shown (V70): its details, then its files' lines. */
 export interface CommitRead {
@@ -94,9 +97,8 @@ export function CommitDetails({
       ),
     [lines],
   );
-  if (error)
-    return <p className="hint error git-details-hint">Could not read the commit: {error}</p>;
-  if (!info) return <Loading className="hint git-details-hint">Reading {shortSha(sha)}…</Loading>;
+  if (error) return <Unread title="This commit cannot be read" why={error} />;
+  if (!info) return <Reading>Reading {shortSha(sha)}…</Reading>;
   const now = Date.now();
   const { author, committer } = info;
   const sameCommitter =
@@ -106,8 +108,8 @@ export function CommitDetails({
   const refs = (commit?.refs ?? []).filter((ref) => ref.kind !== 'head');
   const parent = info.parents[0];
   return (
-    <>
-      <header className="card-head git-details-head">
+    <div className="git-details-body">
+      <header className="git-details-head">
         <h2 className="git-details-title">{info.subject}</h2>
         <button
           type="button"
@@ -120,106 +122,115 @@ export function CommitDetails({
           )}
           onClick={() => parent && onReview(parent)}
         >
-          {starting ? <Loading inline>Starting…</Loading> : 'Review this commit'}
+          {starting ? <Loading inline>Starting…</Loading> : 'Review This Commit'}
         </button>
       </header>
-      <div className="git-details-body">
-        {info.body && <pre className="git-details-message">{info.body}</pre>}
-        <dl className="git-details-facts">
-          <dt>Commit</dt>
-          <dd>
-            <code>{shortSha(info.sha)}</code>
-            <button
-              type="button"
-              className="link git-copy"
-              {...tip(info.sha, { code: true })}
-              onClick={() => {
-                void navigator.clipboard?.writeText(info.sha).then(() => setCopied(true));
-              }}
-            >
-              {copied ? 'Copied' : 'Copy SHA'}
-            </button>
-          </dd>
-          <dt>Author</dt>
-          <dd>
-            {author.name} <span className="muted">&lt;{author.email}&gt;</span>
-            {' · '}
-            <time dateTime={author.date} {...tip(longDate(author.date))}>
-              {relativeDate(author.date, now)}
-            </time>
-          </dd>
-          {!sameCommitter && (
-            <>
-              <dt>Committer</dt>
-              <dd>
-                {committer.name} <span className="muted">&lt;{committer.email}&gt;</span>
-                {' · '}
-                <time dateTime={committer.date} {...tip(longDate(committer.date))}>
-                  {relativeDate(committer.date, now)}
-                </time>
-              </dd>
-            </>
-          )}
-          <dt>{info.parents.length === 1 ? 'Parent' : 'Parents'}</dt>
-          <dd>
-            {info.parents.length === 0
-              ? 'None: a root commit'
-              : info.parents.map((p, i) => {
-                  const row = parentRows[i];
-                  return row !== undefined && row >= 0 ? (
-                    <button
-                      key={p}
-                      type="button"
-                      className="link git-parent"
-                      aria-label={`Go to the parent ${shortSha(p)}`}
-                      {...tip('Go to its row')}
-                      onClick={() => onJump(row)}
-                    >
-                      <code>{shortSha(p)}</code>
-                    </button>
-                  ) : (
-                    <code key={p} className="git-parent">
-                      {shortSha(p)}
-                    </code>
-                  );
-                })}
-          </dd>
-          {refs.length > 0 && (
-            <>
-              <dt>On</dt>
-              <dd className="git-details-refs">
-                {refs.map((ref) => (
-                  <span key={`${ref.kind}:${ref.name}`} className={`ref ref-${ref.kind}`}>
-                    {ref.name}
-                  </span>
-                ))}
-              </dd>
-            </>
-          )}
-        </dl>
+      {info.body && <p className="git-details-message">{info.body}</p>}
+      <dl className="git-details-facts">
+        <dt>Commit</dt>
+        <dd>
+          <code {...tip(info.sha, { code: true })}>{shortSha(info.sha)}</code>
+          <button
+            type="button"
+            className="icon-button git-copy"
+            aria-label={copied ? 'Copied' : 'Copy SHA'}
+            {...tip(copied ? 'Copied' : 'Copy the whole SHA')}
+            onClick={() => {
+              void navigator.clipboard?.writeText(info.sha).then(() => setCopied(true));
+            }}
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />}
+          </button>
+        </dd>
+        <dt>Author</dt>
+        <dd>
+          <Person who={author} now={now} />
+        </dd>
+        {!sameCommitter && (
+          <>
+            <dt>Committer</dt>
+            <dd>
+              <Person who={committer} now={now} />
+            </dd>
+          </>
+        )}
+        <dt>{info.parents.length === 1 ? 'Parent' : 'Parents'}</dt>
+        <dd>
+          {info.parents.length === 0
+            ? 'None, a root commit'
+            : info.parents.map((p, i) => {
+                const row = parentRows[i];
+                return row !== undefined && row >= 0 ? (
+                  <button
+                    key={p}
+                    type="button"
+                    className="link git-parent"
+                    aria-label={`Go to the parent ${shortSha(p)}`}
+                    {...tip('Go to its row')}
+                    onClick={() => onJump(row)}
+                  >
+                    <code>{shortSha(p)}</code>
+                  </button>
+                ) : (
+                  <code key={p} className="git-parent">
+                    {shortSha(p)}
+                  </code>
+                );
+              })}
+        </dd>
+        {refs.length > 0 && (
+          <>
+            <dt>On</dt>
+            <dd className="git-details-refs">
+              {refs.map((ref) => (
+                <span
+                  key={`${ref.kind}:${ref.name}`}
+                  className={`ref ref-${ref.kind}`}
+                  {...tip(ref.name)}
+                >
+                  {ref.kind === 'tag' && <TagIcon />}
+                  <span className="ref-name">{ref.name}</span>
+                </span>
+              ))}
+            </dd>
+          </>
+        )}
+      </dl>
+      {files.length > 0 && (
         <h3 className="git-details-part">
           {files.length === 1 ? '1 file' : `${files.length} files`}
           {lines.length > 0 && <Lines added={totals.added} removed={totals.removed} />}
-          {info.parents.length > 1 && <span className="muted"> against its first parent</span>}
+          {info.parents.length > 1 && <span className="muted">against its first parent</span>}
         </h3>
-        {files.length === 0 ? (
-          <p className="changes-empty">No file changed.</p>
-        ) : (
-          <ul className="changes-list git-files">
-            {files.map((file) => (
-              <li key={file.path}>
-                <FileRow
-                  file={file}
-                  label={`Show the diff of ${file.path}`}
-                  hover={`${fileFacts(file)}. Shows its diff`}
-                  current={open === file.path}
-                  onOpen={(picked) => onOpen(open === picked.path ? null : picked.path)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </>
+      )}
+      {files.length === 0 ? (
+        <p className="changes-empty">
+          {info.parents.length > 1 ? 'No file changed against its first parent' : 'No file changed'}
+        </p>
+      ) : (
+        <ul className="changes-list git-files">
+          {files.map((file) => (
+            <li key={file.path}>
+              <FileRow
+                file={file}
+                label={`Show the diff of ${file.path}`}
+                hover={`${fileFacts(file)}. Shows its diff`}
+                current={open === file.path}
+                onOpen={(picked) => onOpen(open === picked.path ? null : picked.path)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Who and when, in a sentence: "Noor Haddad, yesterday at 09:12"; the address in the tooltip. */
+function Person({ who, now }: { who: CommitInfo['author']; now: number }) {
+  return (
+    <span {...tip(`${who.name} <${who.email}>\n${longDate(who.date)}`)}>
+      {who.name}, <time dateTime={who.date}>{dayAndTime(who.date, now)}</time>
+    </span>
   );
 }

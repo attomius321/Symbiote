@@ -19,6 +19,6 @@ export function detectForge(remoteUrl: string, env: Env, kind?: ForgeKind): Forg
   if (forge === 'github') return new GitHubForge(host, path, env);
   if (forge === 'gitlab') return new GitLabForge(host, path, env);
   throw new SymbioteError(
-    `cannot tell whether ${host} is GitHub or GitLab; pass --forge github|gitlab`,
+    `cannot tell whether ${host} is GitHub or GitLab; pass --forge github|gitlab, or set SYMBIOTE_FORGE`,
   );
 }

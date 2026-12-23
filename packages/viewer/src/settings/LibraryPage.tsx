@@ -7,34 +7,43 @@ import type {
   SkillsState,
 } from '@symbiote/core';
 import { Help } from '../ui/Help.js';
+import { Reading } from '../ui/Nothing.js';
 import { getJson, postJson } from '../ui/http.js';
+import { tip } from '../ui/tip.js';
 import { probeText } from '../skills/library.js';
-import { SettingsCard } from './SettingsCard.js';
-import { Loading } from '../ui/Loading.js';
+import {
+  Choice,
+  Column,
+  Columns,
+  Group,
+  Row,
+  SaveSaid,
+  SettingsSection,
+} from './SettingsSection.js';
 
 const API = '/api/skills';
 /** How long typing rests before Symbiote looks at the folder typed. */
 const PROBE_MS = 250;
 
 const SOURCES = [
-  { clone: false, label: 'A folder' },
-  { clone: true, label: 'Clone a repository' },
+  { value: false, label: 'A Folder' },
+  { value: true, label: 'Clone a Repository' },
 ] as const;
 
-const COMMITS: { commits: LibraryCommits; label: string; note: string }[] = [
+const COMMITS: readonly { value: LibraryCommits; label: string; note: string }[] = [
   {
-    commits: 'none',
-    label: 'Leave git to me',
+    value: 'none',
+    label: 'Leave Git to Me',
     note: 'Symbiote writes the files; you commit them where the library is.',
   },
   {
-    commits: 'commit',
+    value: 'commit',
     label: 'Commit',
-    note: "The Skills page commits the library's changes, and only those, with your message.",
+    note: 'The Skills page commits the library’s changes, and only those, with your message.',
   },
   {
-    commits: 'push',
-    label: 'Commit and push',
+    value: 'push',
+    label: 'Commit and Push',
     note: 'The Skills page commits them, then pushes; it pulls too, fast-forward only.',
   },
 ];
@@ -44,7 +53,7 @@ const COMMITS: { commits: LibraryCommits; label: string; note: string }[] = [
  * repository on this machine; kept in Symbiote's config folder, not the project's. What is at the
  * folder typed is said before it is saved; a missing one is made only when Save says so.
  */
-export function LibraryPage({ onBack }: { onBack: () => void }) {
+export function LibraryPage({ name }: { /** The section's name in the list. */ name: string }) {
   /** The library as the server has it: undefined while it is read, null when none is set. */
   const [library, setLibrary] = useState<LibraryState | null | undefined>(undefined);
   const [clone, setClone] = useState(false);
@@ -137,122 +146,87 @@ export function LibraryPage({ onBack }: { onBack: () => void }) {
       clone ? 'Cloned and saved.' : 'Saved: the Skills page lists its skills.',
     );
 
-  const note = COMMITS.find((c) => c.commits === commits)?.note;
   return (
-    <SettingsCard
-      label="Skill library"
-      title="Skill library"
-      className="library-settings"
-      onBack={onBack}
-    >
-      <p className="settings-about library-about">
-        One folder of skills outside this repository, for every repository you open on this machine:
-        the Skills page lists them beside the checkout&apos;s, and Scribe writes them.{' '}
+    <SettingsSection
+      label={name}
+      reading={library === undefined && <Reading>Reading the library…</Reading>}
+      beside={
         <Help label="About the skill library">
           A plain folder, or one in a git repository: each skill a folder with its SKILL.md. Kept in
-          Symbiote&apos;s settings on this machine, not in the project. No agent reads the library
-          from there: it is where you keep and write them.
+          Symbiote’s settings on this machine, not in the project. No agent reads the library from
+          there: it is where you keep and write them.
         </Help>
-      </p>
-      {library === undefined ? (
-        <Loading className="hint">Reading the library…</Loading>
-      ) : (
-        <div className="settings-rows">
-          <section className="settings-part" aria-label="Source">
-            <h3 id="library-source">Source</h3>
-            <span className="scopes" role="group" aria-labelledby="library-source">
-              {SOURCES.map((source) => (
-                <button
-                  key={source.label}
-                  type="button"
-                  className={clone === source.clone ? 'scope active' : 'scope'}
-                  aria-pressed={clone === source.clone}
-                  onClick={() => setClone(source.clone)}
-                >
-                  {source.label}
-                </button>
-              ))}
-            </span>
-          </section>
-          {clone && (
-            <section className="settings-part" aria-label="Repository">
-              <h3>
-                <label htmlFor="library-url">Repository</label>
-              </h3>
+      }
+    >
+      <Columns>
+        <Column>
+          <Group note="One folder of skills outside this repository, for every repository you open on this machine: the Skills page lists them beside the checkout’s, and Scribe writes them.">
+            <Row name="Source" region>
+              <Choice label="Source" choices={SOURCES} value={clone} onPick={setClone} />
+            </Row>
+            {clone && (
+              <Row
+                name={<label htmlFor="library-url">Repository</label>}
+                about="Cloned into the folder; the library is its skills folder when it has one"
+                region
+                className="settings-wide-field"
+              >
+                <input
+                  id="library-url"
+                  className="field"
+                  value={url}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="git@github.com:you/skills.git"
+                  onChange={(event) => setUrl(event.target.value)}
+                />
+              </Row>
+            )}
+            <Row
+              name={<label htmlFor="library-folder">{clone ? 'Clone into' : 'Folder'}</label>}
+              about={
+                said && (
+                  <span className={`library-probe${said.error ? ' error' : ''}`}>{said.text}</span>
+                )
+              }
+              region
+              className="settings-wide-field"
+            >
               <input
-                id="library-url"
-                className="library-field"
-                value={url}
+                id="library-folder"
+                className="field"
+                value={folder}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="git@github.com:you/skills.git"
-                onChange={(event) => setUrl(event.target.value)}
+                placeholder="~/skills"
+                onChange={(event) => setFolder(event.target.value)}
               />
-              <p className="settings-row-note">
-                Cloned into the folder; the library is its skills folder when it has one.
-              </p>
-            </section>
-          )}
-          <section className="settings-part" aria-label="Folder">
-            <h3>
-              <label htmlFor="library-folder">{clone ? 'Clone into' : 'Folder'}</label>
-            </h3>
-            <input
-              id="library-folder"
-              className="library-field"
-              value={folder}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="~/skills"
-              onChange={(event) => setFolder(event.target.value)}
-            />
-            {said && (
-              <p className={`settings-row-note library-probe${said.error ? ' error' : ''}`}>
-                {said.text}
-              </p>
+            </Row>
+            <Row name="Commits" about={COMMITS.find((c) => c.value === commits)?.note} region>
+              <Choice label="Commits" choices={COMMITS} value={commits} onPick={setCommits} />
+            </Row>
+          </Group>
+          <div className="settings-actions">
+            {notice && <SaveSaid text={notice.text} error={notice.error} />}
+            {library && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                {...tip('The folder and its skills stay as they are')}
+                onClick={() =>
+                  void change({ action: 'forget' }, 'Forgotten: the folder stays as it is.')
+                }
+              >
+                Forget
+              </button>
             )}
-          </section>
-          <section className="settings-part" aria-label="Commits">
-            <h3 id="library-commits">Commits</h3>
-            <span className="scopes" role="group" aria-labelledby="library-commits">
-              {COMMITS.map((choice) => (
-                <button
-                  key={choice.commits}
-                  type="button"
-                  className={commits === choice.commits ? 'scope active' : 'scope'}
-                  aria-pressed={commits === choice.commits}
-                  onClick={() => setCommits(choice.commits)}
-                >
-                  {choice.label}
-                </button>
-              ))}
-            </span>
-            <p className="settings-row-note">{note}</p>
-          </section>
-        </div>
-      )}
-      <div className="settings-actions">
-        {notice && (
-          <span className={`settings-notice${notice.error ? ' error' : ''}`} role="status">
-            {notice.text}
-          </span>
-        )}
-        {library && (
-          <button
-            type="button"
-            className="button ghost"
-            disabled={busy}
-            onClick={() =>
-              void change({ action: 'forget' }, 'Forgotten: the folder stays as it is.')
-            }
-          >
-            Forget
-          </button>
-        )}
-        <button type="button" className="button" disabled={!ready} onClick={onSave}>
-          {save === 'create' ? 'Make the folder and save' : clone ? 'Clone and save' : 'Save'}
-        </button>
-      </div>
-    </SettingsCard>
+            <button type="button" className="button" disabled={!ready} onClick={onSave}>
+              {save === 'create' ? 'Make the Folder and Save' : clone ? 'Clone and Save' : 'Save'}
+            </button>
+          </div>
+        </Column>
+      </Columns>
+    </SettingsSection>
   );
 }

@@ -8,12 +8,12 @@ import type {
 import { describe, expect, it } from 'vitest';
 import { workspaceNext } from '../src/workspaces/workspace-next.js';
 import {
-  agentDot,
   agentTabName,
   hiveSteps,
   normalSteps,
   planAnswered,
-  pipelineSteps,
+  planTimes,
+  progressRows,
   type StepsModel,
 } from '../src/workspaces/workspace-steps.js';
 
@@ -149,7 +149,7 @@ describe('normalSteps (V89, decision 824)', () => {
 
   it("commits and its turn ended: the person's review; a verdict to send is still the review's", () => {
     const ready = summary({ ahead: 2, agent: { state: 'ready', kind: 'claude', id: 's1' } });
-    expect(steps(ready)).toMatchObject({ at: 1, mark: 'you', word: 'Review', detail: 'yours' });
+    expect(steps(ready)).toMatchObject({ at: 1, mark: 'you', word: 'Review', detail: 'your turn' });
     const changes = steps(ready, {
       review: review({
         verdict: {
@@ -179,7 +179,7 @@ describe('normalSteps (V89, decision 824)', () => {
         },
       }),
     });
-    expect(approved).toMatchObject({ at: 2, mark: 'you', word: 'Merge', detail: 'approved' });
+    expect(approved).toMatchObject({ at: 2, mark: 'you', word: 'Merge', detail: 'your turn' });
     const entry = (state: MergeEntry['state']): MergeEntry =>
       ({
         id: 'm1',
@@ -287,18 +287,9 @@ describe("the agent's tab (V89, decision 827)", () => {
       what: 'Claude Code',
     });
   });
-
-  it('has a violet dot when it waits for the person, amber while it works, none else', () => {
-    expect(agentDot({ state: 'needs-you', waitingFor: 'permission prompt' })).toBe('you');
-    expect(agentDot({ state: 'needs-you', interrupted: true })).toBe('you');
-    expect(agentDot({ state: 'plan-ready' })).toBe('you');
-    expect(agentDot({ state: 'working' })).toBe('run');
-    expect(agentDot({ state: 'stopped' })).toBeNull();
-    expect(agentDot({ state: 'ready' })).toBeNull();
-  });
 });
 
-describe('pipelineSteps (V93, decision 884: the pipeline card)', () => {
+describe('progressRows (V119: Progress in the inspector; the pipeline card until then, 884)', () => {
   const model = (over: Partial<StepsModel>): StepsModel => ({
     steps: ['Plan', 'Your OK', 'Build', 'Review', 'Merge'],
     at: 1,
@@ -308,46 +299,54 @@ describe('pipelineSteps (V93, decision 884: the pipeline card)', () => {
     detail: 'waiting',
     ...over,
   });
+  const ctx = { into: 'main', commits: 0, planned: '14:10' };
 
-  it("normal mode, plan first: each step's words, the current one its own, the person's violet", () => {
-    expect(pipelineSteps(model({}), { into: 'main', commits: 0 })).toEqual([
-      { name: 'Plan', state: 'done', detail: 'written' },
-      { name: 'Your OK', state: 'you', detail: 'waiting' },
-      { name: 'Build', state: 'todo', detail: 'the agent commits' },
-      { name: 'Review', state: 'todo', detail: 'yours, on its graph' },
-      { name: 'Merge', state: 'todo', detail: 'queue → main' },
+  it('says when a step was done and what the current one waits on; nothing of those to come', () => {
+    expect(progressRows(model({}), ctx)).toEqual([
+      { name: 'Plan', state: 'done', end: '14:10' },
+      { name: 'Your OK', state: 'you', end: 'Waiting' },
+      { name: 'Build', state: 'todo' },
+      { name: 'Review', state: 'todo' },
+      { name: 'Merge into main', state: 'todo' },
     ]);
   });
 
   it('building, then merged: its commits once built, every step done', () => {
-    const building = pipelineSteps(
-      model({ at: 2, mark: 'now', tone: 'run', word: 'Build', detail: 'working' }),
-      {
-        into: 'main',
-        commits: 3,
-      },
+    const building = progressRows(
+      model({ at: 2, mark: 'you', tone: 'you', word: 'Build', detail: 'asks you' }),
+      { ...ctx, answered: '14:31' },
     );
-    expect(building.map((s) => [s.state, s.detail])).toEqual([
-      ['done', 'written'],
-      ['done', 'answered'],
-      ['now', 'working'],
-      ['todo', 'yours, on its graph'],
-      ['todo', 'queue → main'],
+    expect(building.map((s) => [s.state, s.end])).toEqual([
+      ['done', '14:10'],
+      ['done', '14:31'],
+      ['you', 'Asks you'],
+      ['todo', undefined],
+      ['todo', undefined],
     ]);
-    const merged = pipelineSteps(
+    const merged = progressRows(
       model({ at: 5, mark: 'now', tone: 'ok', word: 'Merged', detail: '' }),
-      {
-        into: 'main',
-        commits: 3,
-      },
+      { ...ctx, commits: 3 },
     );
     expect(merged.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done']);
-    expect(merged[2]?.detail).toBe('3 commits');
-    expect(merged[4]?.detail).toBe('into main');
+    expect(merged[2]?.end).toBe('3 commits');
+    expect(merged[3]).toEqual({ name: 'Review', state: 'done', end: 'Approved' });
   });
 
-  it("Hive's: Write, Check, Review, Land; a stop red where it stopped", () => {
-    const stopped = pipelineSteps(
+  it('keeps who approved it, where the words at the end leave it out', () => {
+    const merging = (approval: string) =>
+      progressRows(model({ at: 4, word: 'Merge', detail: 'your turn' }), {
+        ...ctx,
+        approval,
+      }).slice(3);
+    expect(merging('Approved through Nucleus')).toEqual([
+      { name: 'Review', state: 'done', end: 'Approved', more: 'Approved through Nucleus' },
+      { name: 'Merge into main', state: 'you', end: 'Your turn' },
+    ]);
+    expect(merging('Approved')[0]).toEqual({ name: 'Review', state: 'done', end: 'Approved' });
+  });
+
+  it("Hive's: Write, Check, Review, Land; a stop failed where it stopped", () => {
+    const stopped = progressRows(
       {
         steps: ['Write', 'Check', 'Review', 'Land'],
         at: 1,
@@ -358,11 +357,27 @@ describe('pipelineSteps (V93, decision 884: the pipeline card)', () => {
       },
       { into: 'main', commits: 2 },
     );
-    expect(stopped.map((s) => [s.name, s.state, s.detail])).toEqual([
+    expect(stopped.map((s) => [s.name, s.state, s.end])).toEqual([
       ['Write', 'done', '2 commits'],
-      ['Check', 'bad', 'stopped'],
-      ['Review', 'todo', 'proves defects'],
-      ['Land', 'todo', 'into main'],
+      ['Check', 'bad', 'Stopped'],
+      ['Review', 'todo', undefined],
+      ['Land in main', 'todo', undefined],
     ]);
+  });
+});
+
+describe('planTimes (V119)', () => {
+  const answered = { ...at('2026-10-15T09:31:00Z'), kind: 'prompt' as const, text: 'OK' };
+
+  it("is when the plan was reported and when the person's answer to it went", () => {
+    expect(planTimes(PLAN)).toEqual({ planned: '2026-10-15T09:05:00Z' });
+    expect(planTimes([...PLAN, { ...answered, from: 'person' }])).toEqual({
+      planned: '2026-10-15T09:05:00Z',
+      answered: '2026-10-15T09:31:00Z',
+    });
+    expect(planTimes([...PLAN, { ...answered, from: 'task' }])).toEqual({
+      planned: '2026-10-15T09:05:00Z',
+    });
+    expect(planTimes(PLAN.slice(0, 1))).toEqual({});
   });
 });

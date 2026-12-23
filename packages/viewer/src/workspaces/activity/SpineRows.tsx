@@ -1,27 +1,14 @@
-// The Thread's spine (V111, decisions 1131–1137): a message on the rail, its words as Markdown
-// whoever wrote them; the brief folded to its heading; the plan typeset; the line a stretch of
-// work folds to; a task's end with no work beside it.
-import { memo, type MouseEvent, type ReactNode } from 'react';
+// The Thread's rows (V111, decisions 1131–1137; V119): a message, its sender and its time over its
+// words as Markdown, whoever wrote them; the brief folded to its heading; the plan as a document; the
+// line a stretch of work folds to; a task's end with no work beside it.
+import { memo, type MouseEvent } from 'react';
 import type { Token } from 'marked';
-import {
-  ActivityIcon,
-  AgentIcon,
-  BellIcon,
-  ChevronIcon,
-  CommentIcon,
-  FileIcon,
-  HexagonIcon,
-  MergeIcon,
-  NucleusIcon,
-  QuestionIcon,
-  ReviewIcon,
-  WorkingIcon,
-} from '../../ui/icons.js';
+import { ActivityIcon, ChevronIcon, SpinIcon } from '../../ui/icons.js';
 import { markdownLine, markdownNodes, type Lexer } from '../../ui/markdown.js';
 import { StatusLabel } from '../../ui/StatusLabel.js';
 import { tip } from '../../ui/tip.js';
-import { longDate } from '../../history/commits.js';
-import { askedFor } from '../thread-items.js';
+import { longDate } from '../../ui/when-words.js';
+import { asksToDo } from '../thread-items.js';
 import type { ActivityEvent } from './events.js';
 import { timeOf } from './EventFacts.js';
 import type { ActivityGroup } from './group-parts.js';
@@ -52,47 +39,43 @@ function Words({ text, lexer }: { text: string; lexer: Lexer | null }) {
   );
 }
 
-/** Its sender's mark on the rail. */
-function senderIcon(group: ActivityGroup): () => ReactNode {
-  if (group.kind === 'asks') return QuestionIcon;
-  if (group.from === 'verdict' || group.side === 'reviewer') return ReviewIcon;
-  if (group.side === 'agent') return AgentIcon;
-  if (group.side === 'brief') return FileIcon;
-  if (group.from === 'hive') return HexagonIcon;
-  if (group.from === 'nucleus') return NucleusIcon;
-  if (group.from === 'merger') return MergeIcon;
-  return CommentIcon;
-}
-
-const When = ({ at, took }: { at?: string; took?: number }) => (
-  <span className="activity-when">
-    {at && (
-      <time dateTime={at} {...tip(longDate(at))}>
-        {timeOf(at)}
-      </time>
-    )}
-    {took !== undefined && took > 0 && <span className="activity-took">{durationText(took)}</span>}
-  </span>
-);
+/** When, muted, after what it is of. */
+const When = ({ at }: { at?: string | undefined }) =>
+  at ? (
+    <time className="activity-when" dateTime={at} {...tip(longDate(at))}>
+      {timeOf(at)}
+    </time>
+  ) : null;
 
 /** What an ask says: each question and its options, or the permission it asks for. */
 function AskWords({ group, lexer }: { group: ActivityGroup; lexer: Lexer | null }) {
   const asks = group.events[0]?.kind === 'asks' ? group.events[0].entry : null;
   if (!asks) return null;
-  if (!asks.questions) return <div className="spine-text plain">{askedFor(asks)}</div>;
+  if (!asks.questions) {
+    const { verb, subject } = asksToDo(asks);
+    // A command is code, whole: a script of forty lines read as prose.
+    return verb === 'run' ? (
+      <>
+        <p className="spine-text">Permission to run</p>
+        <pre className="activity-output">{subject}</pre>
+      </>
+    ) : (
+      <p className="spine-text">
+        Permission to {verb} <code>{subject}</code>
+      </p>
+    );
+  }
   return (
     <ul className="spine-questions">
       {asks.questions.map((q, i) => (
         <li key={i}>
           <Words text={q.question} lexer={lexer} />
           {q.options.length > 0 && (
-            <span className="activity-options">
+            <ul className="activity-options">
               {q.options.map((o, j) => (
-                <span key={j} className="chip">
-                  {o}
-                </span>
+                <li key={j}>{o}</li>
               ))}
-            </span>
+            </ul>
           )}
         </li>
       ))}
@@ -117,7 +100,6 @@ function MessageRowView({
 }) {
   const side = group.side ?? 'agent';
   const waiting = group.status === 'waiting';
-  const Icon = senderIcon(group);
   const classes = [
     'spine-message',
     `side-${side}`,
@@ -128,59 +110,56 @@ function MessageRowView({
   ]
     .filter((c) => c !== '')
     .join(' ');
-  const sender = <span className="spine-sender">{group.sender}</span>;
-  return (
-    <li className={classes} data-key={group.key}>
-      <When {...(group.start ? { at: group.start } : {})} />
-      <span className="activity-rail" aria-hidden="true">
-        <span className="activity-tile">
-          <Icon />
-        </span>
-      </span>
-      {side === 'brief' ? (
-        <details className="spine-body spine-brief" open={open}>
+  const sender = (
+    <span className="spine-sender">{plan ? `${group.sender}’s plan` : group.sender}</span>
+  );
+  if (side === 'brief') {
+    return (
+      <li className={classes} data-key={group.key}>
+        <details className="spine-brief" open={open}>
           <summary
+            className="spine-who"
             onClick={(e: MouseEvent) => {
               e.preventDefault();
               onToggle(group.key);
             }}
           >
-            <span className="spine-who">
-              {sender}
-              <span className="spine-heading">
-                {lexer && group.summary ? markdownLine(lexed(lexer, group.summary)) : group.summary}
-              </span>
-              <ChevronIcon open={open} />
+            {sender}
+            <When at={group.start} />
+            <span className="spine-heading">
+              {lexer && group.summary ? markdownLine(lexed(lexer, group.summary)) : group.summary}
             </span>
+            <ChevronIcon open={open} />
           </summary>
           {open && <Words text={group.text ?? ''} lexer={lexer} />}
         </details>
-      ) : (
-        <div className="spine-body">
-          <div className="spine-who">
-            {sender}
-            {plan && <span className="spine-tag">Plan · waits for your OK</span>}
-            {waiting && (
-              <StatusLabel tone="you" className="spine-status">
-                Waiting for you
-              </StatusLabel>
-            )}
-            {group.tokens && (
-              <span className="spine-tokens">
-                {tokensText(group.tokens)}
-                {group.took !== undefined && ` · ${durationText(group.took)}`}
-              </span>
-            )}
-          </div>
-          <div className="spine-bubble">
-            {group.kind === 'asks' ? (
-              <AskWords group={group} lexer={lexer} />
-            ) : (
-              <Words text={group.text ?? ''} lexer={lexer} />
-            )}
-          </div>
-        </div>
-      )}
+      </li>
+    );
+  }
+  return (
+    <li className={classes} data-key={group.key}>
+      <div className="spine-who">
+        {sender}
+        <When at={group.start} />
+        {waiting && (
+          <StatusLabel tone="you" className="spine-status">
+            Waiting for you
+          </StatusLabel>
+        )}
+        {group.tokens && (
+          <span className="spine-tokens">
+            {tokensText(group.tokens)}
+            {group.took !== undefined && `, ${durationText(group.took)}`}
+          </span>
+        )}
+      </div>
+      <div className="spine-bubble">
+        {group.kind === 'asks' ? (
+          <AskWords group={group} lexer={lexer} />
+        ) : (
+          <Words text={group.text ?? ''} lexer={lexer} />
+        )}
+      </div>
     </li>
   );
 }
@@ -217,41 +196,29 @@ export function FoldRow({
   onToggle: (key: string) => void;
   fresh?: boolean;
 }) {
-  const ms = row.start && row.end ? Date.parse(row.end) - Date.parse(row.start) : undefined;
-  const phases = row.groups.filter((g) => g.events.some((e) => e.kind === 'call')).length;
-  const count = `${phases.toLocaleString('en-US')} ${phases === 1 ? 'phase' : 'phases'}`;
+  const ms = row.start && row.end ? Date.parse(row.end) - Date.parse(row.start) : 0;
   return (
     <li
       className={`spine-fold${open ? ' open' : ''}${row.running ? ' running' : ''}${fresh ? ' fresh' : ''}`}
       data-key={row.key}
     >
-      <When {...(row.start ? { at: row.start } : {})} {...(ms !== undefined ? { took: ms } : {})} />
-      <span className="activity-rail" aria-hidden="true">
-        <span className="activity-tile spine-fold-tile">
-          {row.running ? <WorkingIcon /> : <ActivityIcon />}
-        </span>
-      </span>
       <button
         type="button"
-        className="spine-fold-line"
+        className="activity-line spine-fold-line"
         aria-expanded={open}
         onClick={() => onToggle(row.key)}
       >
-        <span className="spine-fold-kinds" aria-hidden="true">
-          {row.kinds.map((kind) => (
-            <span key={kind} className={`phase-${kind}`} />
-          ))}
-        </span>
+        {row.running ? <SpinIcon /> : <ActivityIcon />}
         <span className="spine-fold-words">
           {row.parts.map((part, i) => (
             <span key={i} className={part.tone ? `tone-${part.tone}` : undefined}>
-              {part.joined ? ' (' : i > 0 && <span className="activity-sep"> · </span>}
+              {part.joined ? ' (' : i > 0 && ', '}
               {part.text}
               {part.joined && ')'}
             </span>
           ))}
         </span>
-        <span className="spine-fold-count">{open ? 'Hide' : count}</span>
+        {ms > 0 && <span className="activity-took">{durationText(ms)}</span>}
         <ChevronIcon open={open} />
       </button>
     </li>
@@ -266,14 +233,8 @@ export const isLoneNotice = (group: ActivityGroup) =>
 export function LoneNoticeRow({ group }: { group: ActivityGroup }) {
   const event = group.events[0] as Extract<ActivityEvent, { kind: 'prompt' }>;
   return (
-    <li className="spine-fold spine-notice" data-key={group.key}>
-      <When {...(group.start ? { at: group.start } : {})} />
-      <span className="activity-rail" aria-hidden="true">
-        <span className="activity-tile spine-fold-tile">
-          <BellIcon />
-        </span>
-      </span>
-      <ol className="activity-events spine-notice-box" aria-label={group.title}>
+    <li className="spine-notice" data-key={group.key}>
+      <ol className="activity-events" aria-label={group.title}>
         <NoticeRow event={event} />
       </ol>
     </li>

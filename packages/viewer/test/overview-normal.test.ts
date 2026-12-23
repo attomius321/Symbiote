@@ -1,5 +1,5 @@
-// V91 (decisions 853–855): normal mode's Overview from what the list and the day read record — the
-// inbox and its one action a workspace, the five figures, the merges under way and merged today.
+// V91 (decisions 854, 855) and V119 (decision 1268): normal mode's Overview from what the list and the
+// day read record — what waits for the person, each with what it takes to decide it, and merged today.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type {
   BranchReviewList,
@@ -10,15 +10,11 @@ import type {
 } from '@symbiote/core';
 import { workspaceGroups } from '../src/workspaces/workspace-groups.js';
 import {
+  findingsOf,
   inbox,
-  mergeSteps,
   mergedRows,
-  normalFigures,
   type InboxRow,
   type MergedRow,
-  type NormalFigures,
-  findingsOf,
-  findingsToRead,
 } from '../src/overview/normal-overview.js';
 
 const zone = process.env.TZ;
@@ -30,8 +26,6 @@ afterAll(() => {
   else process.env.TZ = zone;
 });
 
-// 3 November 2026, 13:00 local (UTC+2).
-const NOW = Date.parse('2026-11-03T11:00:00.000Z');
 /** 3 November at `hh:mm` local. */
 const today = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -89,7 +83,10 @@ const plan = summary('feature/saved-carts', {
   title: 'Save a cart for later',
   planFirst: true,
   agent: { state: 'plan-ready', kind: 'claude' },
-  activity: { since: today('12:49') },
+  activity: {
+    since: today('12:49'),
+    report: { at: today('12:49'), text: '# Plan', about: 'One saved cart an account.' },
+  },
 });
 const asks = summary('fix/shipping-tax', {
   title: 'Charge tax on shipping',
@@ -101,15 +98,34 @@ const asks = summary('fix/shipping-tax', {
       session: 's',
       kind: 'asks',
       tool: 'AskUserQuestion',
-      questions: [{ question: 'Tax shipping for EU orders only?', options: [] }],
+      questions: [
+        { question: 'Tax shipping for EU orders only?', options: ['EU only', 'Everywhere'] },
+      ],
     },
   },
 });
+const permission = (branch: string, tool: string, input: unknown) =>
+  summary(branch, {
+    agent: { state: 'needs-you', kind: 'claude', waitingFor: 'permission prompt' },
+    activity: {
+      since: today('12:53'),
+      asks: {
+        at: today('12:53'),
+        session: 's',
+        kind: 'asks',
+        tool,
+        input: JSON.stringify(input),
+      },
+    },
+  });
 const toReview = summary('feature/discount-code', {
   title: 'Add a discount code',
   ahead: 3,
   agent: { state: 'ready', kind: 'claude' },
-  activity: { since: today('12:46') },
+  activity: {
+    since: today('12:46'),
+    report: { at: today('12:46'), text: 'A code takes a percentage off.' },
+  },
 });
 const again = summary('feature/again', {
   title: 'Reviewed once',
@@ -126,7 +142,10 @@ const approved = summary('feature/approved', {
 const answered = summary('spike/catalog-search', {
   title: 'Which search library fits the catalog?',
   agent: { state: 'done', kind: 'claude' },
-  activity: { since: today('12:47') },
+  activity: {
+    since: today('12:47'),
+    report: { at: today('12:47'), text: '**Meilisearch** fits.' },
+  },
 });
 const working = summary('feature/stock-levels', {
   agent: { state: 'working', kind: 'claude' },
@@ -184,41 +203,105 @@ describe('the inbox', () => {
     });
   });
 
-  it('says what each waits on in its own words', () => {
-    const of = (branch: string) => rows.find((r) => r.branch === branch);
+  const of = (branch: string) => rows.find((r) => r.branch === branch);
+
+  it("says what each waits on in the sidebar's words, and how much there is", () => {
+    const said = Object.fromEntries(rows.map((r) => [r.branch, [r.words, r.detail]]));
+    expect(said).toEqual({
+      'feature/saved-carts': ['Plan ready', undefined],
+      'fix/shipping-tax': ['Asks a question', undefined],
+      'feature/discount-code': ['Ready to review', '3 commits'],
+      'feature/again': ['Review again', '5 commits, 2 since your review'],
+      'feature/approved': ['Approved', '2 commits'],
+      'spike/catalog-search': ['Answered', 'no commits'],
+      'feature/conflicted': ['Its merge needs you', 'into main'],
+    });
+  });
+
+  it("gives what it takes to decide it there: the report's first words, the question whole", () => {
     expect(of('feature/saved-carts')).toMatchObject({
-      words: 'Plan ready',
-      detail: 'read it and answer',
       title: 'Save a cart for later',
+      says: 'One saved cart an account.',
       since: today('12:49'),
     });
+    expect(of('feature/discount-code')?.says).toBe('A code takes a percentage off.');
+    expect(of('spike/catalog-search')?.says).toBe('**Meilisearch** fits.');
     expect(of('fix/shipping-tax')).toMatchObject({
-      words: 'Asks',
-      detail: '“Tax shipping for EU orders only?”',
+      questions: [
+        { question: 'Tax shipping for EU orders only?', options: ['EU only', 'Everywhere'] },
+      ],
     });
-    expect(of('feature/discount-code')).toMatchObject({
-      words: 'To review',
-      detail: '3 commits',
-      commits: 3,
-      sinceReview: 0,
-    });
-    expect(of('feature/again')).toMatchObject({
-      words: 'To review',
-      detail: '5 commits · 2 since your review',
-      commits: 5,
-      sinceReview: 2,
-    });
-    expect(of('feature/approved')).toMatchObject({ words: 'Approved', detail: 'ready to merge' });
-    expect(of('spike/catalog-search')).toMatchObject({
-      words: 'Answered',
-      detail: 'a report, no commits',
-    });
+    expect(of('fix/shipping-tax')?.says).toBeUndefined();
     expect(of('feature/conflicted')).toMatchObject({
       key: 'merge:m-feature/conflicted',
-      words: 'Merge',
-      detail: 'Conflicts with main in 1 file',
+      says: 'Conflicts with main in 1 file',
       entry: waitingMerge,
     });
+  });
+
+  it("says a permission's command as code, another tool's in words", () => {
+    const [run, edit] = inbox(
+      workspaceGroups(
+        [
+          permission('fix/a', 'Bash', { command: 'npm install pg' }),
+          permission('fix/b', 'Edit', { file_path: '/work/fix/b/src/a.ts' }),
+        ],
+        null,
+      ),
+      [],
+      null,
+    );
+    expect(run).toMatchObject({ words: 'Asks permission', says: 'npm install pg', code: true });
+    expect(edit).toMatchObject({ words: 'Asks permission', says: 'Edit src/a.ts' });
+    expect(edit?.code).toBeUndefined();
+  });
+
+  it('says an interrupted turn, and why Hive stopped', () => {
+    const [interrupted, stopped] = inbox(
+      workspaceGroups(
+        [
+          summary('fix/a', {
+            agent: { state: 'needs-you', kind: 'claude', interrupted: true },
+            activity: { since: today('12:00') },
+          }),
+          summary('fix/b', {
+            agent: { state: 'done', kind: 'claude' },
+            activity: { since: today('12:10') },
+            hive: { off: true, step: 'stuck', note: 'the check failed 3 times' } as Partial<
+              NonNullable<WorkspaceSummary['hive']>
+            > as NonNullable<WorkspaceSummary['hive']>,
+          }),
+        ],
+        null,
+      ),
+      [],
+      null,
+    );
+    expect(interrupted).toMatchObject({
+      words: 'Interrupted',
+      says: 'Its turn was stopped. It waits at its prompt.',
+    });
+    expect(stopped).toMatchObject({ words: 'Hive stopped', says: 'The check failed 3 times' });
+  });
+
+  it('has a merge that waits for the person in place of its workspace, never both', () => {
+    const state = (over: Partial<MergeEntry>) =>
+      inbox(workspaceGroups([approved], reviewList), [entry('feature/approved', over)], reviewList);
+    // Under way: nothing to do, it is under Merging.
+    expect(state({ state: 'checking' })).toEqual([]);
+    expect(state({ state: 'ready' })).toMatchObject([
+      { kind: 'merge', words: 'Ready to land', action: 'open' },
+    ]);
+    expect(
+      state({
+        state: 'failed',
+        check: { commands: ['npm test'], ok: false, failed: 'npm test' } as MergeEntry['check'],
+      }),
+    ).toMatchObject([
+      { kind: 'merge', words: 'Its merge failed', says: 'The check failed: npm test' },
+    ]);
+    // Landed and then committed to: the workspace's again.
+    expect(state({ state: 'landed' })).toMatchObject([{ kind: 'approved' }]);
   });
 
   it('is empty without workspaces', () => {
@@ -318,92 +401,16 @@ describe('merged today and this week', () => {
     expect(receipt).toMatchObject({ title: 'Email a receipt after checkout', by: 'you' });
     expect(ff).toMatchObject({ branch: 'feature/ff', pushed: true, by: 'hive', into: 'main' });
   });
-
-  it('counts the week by local day, today’s and where they went; the median time to merge', () => {
-    const groups = workspaceGroups(list, reviewList);
-    const figures = normalFigures(
-      inbox(groups, [waitingMerge], reviewList),
-      groups,
-      rows,
-      day,
-      NOW,
-    );
-    expect(figures.merged).toEqual({
-      week: 5,
-      perDay: [0, 0, 0, 1, 0, 0, 4],
-      today: 4,
-      into: ['main'],
-    });
-    // Receipt: 09:20 → 11:20, coupon 08:02 → 10:02; git names no branch for the old one, and the
-    // fast-forward's workspace has no start: two.
-    expect(figures.timeToMerge).toEqual({ medianMs: 2 * 3_600_000, count: 2 });
-  });
 });
 
-describe('the figures', () => {
-  let figures: NormalFigures;
-  beforeAll(() => {
-    const groups = workspaceGroups(list, reviewList);
-    figures = normalFigures(inbox(groups, [waitingMerge], reviewList), groups, [], null, NOW);
-  });
-
-  it('counts what waits, by answers, reviews and merges', () => {
-    expect(figures.waiting).toEqual({ count: 7, answers: 2, reviews: 4, merges: 1 });
-  });
-
-  it('counts the agents at work and names their agents once each', () => {
-    expect(figures.working).toEqual({ count: 2, agents: ['Claude Code', 'Codex'] });
-  });
-
-  it('counts the workspaces with commits to review (not findings: they are not recorded)', () => {
-    expect(figures.toReview).toEqual({ workspaces: 3, commits: 10, sinceReview: 2 });
-  });
-
-  it('has nothing merged and no median before the day read', () => {
-    expect(figures.merged).toEqual({ week: 0, perDay: [0, 0, 0, 0, 0, 0, 0], today: 0, into: [] });
-    expect(figures.timeToMerge).toEqual({ medianMs: null, count: 0 });
-  });
-});
-
-describe('a merge on its track', () => {
-  it('goes Merge, Check, Land; the person’s turn violet, a failure red', () => {
-    const at = (over: Partial<MergeEntry>) => {
-      const steps = mergeSteps(entry('x', over));
-      return [steps.at, steps.mark, steps.word];
-    };
-    expect(mergeSteps(entry('x')).steps).toEqual(['Merge', 'Check', 'Land']);
-    expect(at({ state: 'queued' })).toEqual([0, 'now', 'Queued']);
-    expect(at({ state: 'merging' })).toEqual([0, 'now', 'Merging']);
-    expect(at({ state: 'resolving' })).toEqual([0, 'now', 'Resolving conflicts']);
-    expect(at({ state: 'needs-you', conflicts: ['a'] })).toEqual([0, 'you', 'Needs you']);
-    expect(at({ state: 'checking' })).toEqual([1, 'now', 'Checking the merge']);
-    expect(at({ state: 'ready' })).toEqual([2, 'you', 'Ready to land']);
-    expect(
-      at({
-        state: 'failed',
-        check: { commands: ['npm test'], ok: false } as MergeEntry['check'],
-      }),
-    ).toEqual([1, 'bad', 'Check failed']);
-    expect(at({ state: 'failed' })).toEqual([0, 'bad', 'Failed']);
-    expect(at({ state: 'landed' })).toEqual([3, 'now', 'Landed']);
-  });
-});
-
-describe('findingsToRead (V93, decision 892)', () => {
-  it('sums the findings of the reviews whose change was analyzed, by their tips', () => {
+describe('findingsOf (V93, decision 892)', () => {
+  it('is the findings of a change that was analyzed, by its tip', () => {
     const graphs = [
       { base: 'a', head: 'tip-1', errors: 1, warnings: 2 },
       { base: 'a', head: 'tip-9', errors: 4, warnings: 0 },
     ];
-    expect(findingsToRead(['tip-1', 'tip-2', null], graphs)).toEqual({
-      count: 3,
-      reviews: 1,
-      errors: 1,
-      warnings: 2,
-    });
-    // None analyzed: nothing to say.
-    expect(findingsToRead(['tip-2'], graphs)).toBeNull();
-    expect(findingsOf('tip-9', graphs)).toEqual({ errors: 4, warnings: 0 });
+    expect(findingsOf('tip-9', graphs)).toEqual(graphs[1]);
+    expect(findingsOf('tip-2', graphs)).toBeUndefined();
     expect(findingsOf(null, graphs)).toBeUndefined();
   });
 });

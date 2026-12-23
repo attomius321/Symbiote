@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { graphPage, serveFixture, type Running } from './symbiote.js';
 
-// The sidebar and the detail panel are as wide as the reviewer drags them, by mouse or keyboard,
-// within limits that leave the canvas room; the widths are kept in the browser.
+// The review's list, in the sidebar's place (V119, decision 1254), and the detail panel are as wide as
+// the reviewer drags them, by mouse or keyboard, within limits that leave the page room; the widths
+// are kept in the browser.
 let symbiote: Running;
 const errors: string[] = [];
 
@@ -21,13 +23,14 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(() => expect(errors).toEqual([]));
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Review' });
+const sidebar = (page: Page) =>
+  page.locator('.sidenav', { has: page.getByRole('navigation', { name: 'Review' }) });
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Symbol detail' });
-// The canvas's card (V72: its legend at its foot), the flex item that keeps its 240 px.
-const canvas = (page: Page) => page.locator('.canvas-card');
-const sidebarHandle = (page: Page) =>
-  page.getByRole('separator', { name: 'Resize review sidebar' });
-const panelHandle = (page: Page) => page.getByRole('separator', { name: 'Resize detail panel' });
+// The canvas's pane, which keeps its 240 px beside the details, and the page, its 480 beside the list.
+const canvas = (page: Page) => page.getByRole('region', { name: 'The graph' });
+const main = (page: Page) => page.locator('.shell-main');
+const sidebarHandle = (page: Page) => page.getByRole('separator', { name: 'Resize sidebar' });
+const panelHandle = (page: Page) => page.getByRole('separator', { name: 'Resize symbol detail' });
 
 const width = (locator: Locator) =>
   locator.evaluate((el) => Math.round(el.getBoundingClientRect().width));
@@ -46,19 +49,19 @@ async function drag(page: Page, handle: Locator, dx: number): Promise<void> {
 
 /** Opens the first finding's symbol: the detail panel. */
 async function openPanel(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await showSide(page, 'Files');
   await page.locator('.finding-row').first().click();
   await expect(panel(page)).toBeVisible();
 }
 
-test('drags both panels wider and narrower, and remembers their widths', async ({ page }) => {
-  // 360 px at first since fix/small-fixes (320 from V93, proof 03; 300 before).
-  expect(await width(sidebar(page))).toBe(360);
-  const wide = await width(canvas(page));
+test('drags both wider and narrower, and remembers their widths', async ({ page }) => {
+  // The sidebar's own width: 400 px at first, on every page (V119; the list's own was 360).
+  expect(await width(sidebar(page))).toBe(400);
+  const wide = await width(main(page));
 
-  await drag(page, sidebarHandle(page), 100);
+  await drag(page, sidebarHandle(page), 60);
   await expect.poll(() => width(sidebar(page))).toBe(460);
-  expect(await width(canvas(page))).toBe(wide - 100);
+  expect(await width(main(page))).toBe(wide - 60);
 
   // The panel is on the right: dragging its edge left widens it.
   // 376 px by default since fix/small-fixes (336 from V93, decision 887; 400 in V90).
@@ -76,47 +79,48 @@ test('drags both panels wider and narrower, and remembers their widths', async (
 
   // A double-click restores the default, and that is kept too.
   await sidebarHandle(page).dblclick();
-  await expect.poll(() => width(sidebar(page))).toBe(360);
+  await expect.poll(() => width(sidebar(page))).toBe(400);
   await panelHandle(page).dblclick();
   await expect.poll(() => width(panel(page))).toBe(376);
   await page.reload();
   await expect(page.locator('.react-flow__node-symbol').first()).toBeVisible();
-  expect(await width(sidebar(page))).toBe(360);
+  expect(await width(sidebar(page))).toBe(400);
 });
 
-test('stops at each panel’s narrowest, and leaves the canvas room', async ({ page }) => {
+test('stops at each one’s narrowest, and leaves the canvas room', async ({ page }) => {
   await drag(page, sidebarHandle(page), -500);
-  await expect.poll(() => width(sidebar(page))).toBe(240);
+  await expect.poll(() => width(sidebar(page))).toBe(180);
 
   await openPanel(page);
   await drag(page, panelHandle(page), 400);
   await expect.poll(() => width(panel(page))).toBe(320);
 
-  // As wide as it goes: the canvas keeps 240px.
+  // As wide as it goes: the canvas keeps two fifths of the page (V119; 240 px until then), and the
+  // list, dragged to its widest, takes from both.
+  const canvasShare = async () => (await width(canvas(page))) / (await width(main(page)));
   await drag(page, panelHandle(page), -2000);
-  await expect.poll(() => width(canvas(page))).toBe(240);
-  await drag(page, sidebarHandle(page), 500);
-  expect(await width(canvas(page))).toBe(240);
-  expect(await width(sidebar(page))).toBe(240);
+  await expect.poll(canvasShare).toBeCloseTo(0.4, 2);
+  await drag(page, sidebarHandle(page), 2000);
+  await expect.poll(() => width(sidebar(page))).toBe(480);
+  await expect.poll(canvasShare).toBeCloseTo(0.4, 2);
+  expect(await width(canvas(page))).toBeGreaterThan(240);
 });
 
 test('resizes from the keyboard', async ({ page }) => {
   const handle = sidebarHandle(page);
   await handle.focus();
-  await expect(handle).toHaveAttribute('aria-valuenow', '360');
-  await expect(handle).toHaveAttribute('aria-valuemin', '240');
+  await expect(handle).toHaveAttribute('aria-valuenow', '400');
+  await expect(handle).toHaveAttribute('aria-valuemin', '180');
 
   await page.keyboard.press('ArrowRight');
-  await expect.poll(() => width(sidebar(page))).toBe(376);
-  await page.keyboard.press('Shift+ArrowRight');
-  await expect.poll(() => width(sidebar(page))).toBe(440);
-  await expect(handle).toHaveAttribute('aria-valuenow', '440');
-  await page.keyboard.press('Home');
-  await expect.poll(() => width(sidebar(page))).toBe(240);
+  await expect.poll(() => width(sidebar(page))).toBe(416);
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect.poll(() => width(sidebar(page))).toBe(352);
+  await expect(handle).toHaveAttribute('aria-valuenow', '352');
   await page.keyboard.press('End');
-  await expect.poll(() => width(canvas(page))).toBe(240);
-  await expect(handle).toHaveAttribute('aria-valuenow', String(await width(sidebar(page))));
+  await expect.poll(() => width(sidebar(page))).toBe(480);
   await page.keyboard.press('Home');
+  await expect.poll(() => width(sidebar(page))).toBe(180);
 
   // On the right, the left arrow widens the panel.
   await openPanel(page);
@@ -134,8 +138,8 @@ test('the selection is in view again once a resize ends', async ({ page }) => {
       const node = await selected.boundingBox();
       const view = await canvas(page).boundingBox();
       if (!node || !view) return false;
-      // Picked at the reading zoom (V99: this change opens at 0.72), the card is 310 px: wider
-      // than the narrowest canvas, 240 px, it is centred in it.
+      // Picked at the reading zoom (V99: this change opens at 0.72): wider than a narrow canvas, a
+      // card is centred in it.
       const across =
         node.width <= view.width
           ? node.x >= view.x && node.x + node.width <= view.x + view.width

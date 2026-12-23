@@ -1,6 +1,6 @@
 // Turning Hive on asks first (decision 615; V92, decisions 872, 873; proofs 09-turn-on and
 // 09-turn-on-refused): in Hive's ink whatever the theme, the circuit art kept as it is (decision
-// 665), then what Hive will do as its four steps and what it checks before it starts. Turn on Hive
+// 665), then what Hive will do as its four steps and what it checks before it starts. Turn On Hive
 // is off while a check fails; refused, the workspaces in normal mode are named. Cancel is focused;
 // Escape and a click beside the dialog cancel. The arrival is `shell/hive-arrival.ts`'s.
 import { useEffect, useState, type ReactNode } from 'react';
@@ -9,17 +9,18 @@ import { useShell } from '../shell/shell-context.js';
 import { HiveJoining } from '../ui/HiveArt.js';
 import { getJson } from '../ui/http.js';
 import {
-  CheckIcon,
   ChecksIcon,
-  CloseIcon,
-  DangerIcon,
+  DoneIcon,
+  FailedIcon,
   HexagonIcon,
   MergeIcon,
   PencilIcon,
   ReviewIcon,
+  WarningIcon,
 } from '../ui/icons.js';
 import { hiveReadiness, type ReadyItem } from './hive-switch.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /** Hive's four steps, as the question says them. */
 const STEPS: { name: string; icon: () => ReactNode; words: string }[] = [
@@ -33,10 +34,9 @@ const STEPS: { name: string; icon: () => ReactNode; words: string }[] = [
 const HEX = '12,1 23,7 23,19 12,25 1,19 1,7';
 
 const MARKS: Record<ReadyItem['mark'], () => ReactNode> = {
-  ok: CheckIcon,
-  fail: CloseIcon,
-  // A danger, as proof 09 marks Full access: the triangle (V93).
-  warn: DangerIcon,
+  ok: DoneIcon,
+  fail: FailedIcon,
+  warn: WarningIcon,
 };
 
 /** The question, open while Settings asks it; `state` null while it is read. */
@@ -71,7 +71,8 @@ export function HiveQuestion({
       }}
     >
       <div
-        className="dialog hive-ink hq"
+        ref={glassRim}
+        className="dialog hive-ink hq over"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="hive-question"
@@ -86,7 +87,7 @@ export function HiveQuestion({
         <HiveJoining />
         <div className="hq-body">
           <div className="hq-title">
-            <h2 id="hive-question">Turn on Hive mode</h2>
+            <h2 id="hive-question">Turn on Hive mode?</h2>
             <span>for {repo ?? 'this repository'}</span>
           </div>
           <p id="hive-detail" className="hq-lede">
@@ -163,7 +164,7 @@ export function HiveQuestion({
             onClick={onTurnOn}
           >
             <HexagonIcon />
-            Turn on Hive
+            Turn On Hive
           </button>
         </div>
       </div>

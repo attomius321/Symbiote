@@ -1,5 +1,6 @@
 // An agent's run, its choices and their words (V20a, V30b, V47): the models and levels an agent
 // lists, the run a draft keeps, what a workspace was started with and runs on.
+import { timeOfDay } from '../ui/clock-words.js';
 import type {
   AgentEfforts,
   AgentKind,
@@ -28,10 +29,10 @@ export const PERMISSION_LABELS: Record<PermissionMode, string> = {
  */
 export const PERMISSION_WORDS: Record<PermissionMode, string> = {
   default:
-    "Claude Code's Manual mode: it asks you before each edit and each command your Claude Code settings do not allow",
+    'Claude Code’s Manual mode: it asks you before each edit and each command your Claude Code settings do not allow',
   acceptEdits:
     'It edits files and runs mkdir, touch, rm, rmdir, mv, cp and sed without asking; it asks you before other commands',
-  auto: "Claude Code's classifier runs what it judges low-risk and blocks the rest: it rarely asks you",
+  auto: 'Claude Code’s classifier runs what it judges low-risk and blocks the rest: it rarely asks you',
 };
 
 /** A Model choice (V47): a model's ID (`''` for the agent's default), its name, its words. */
@@ -55,12 +56,12 @@ export function modelChoices(
   const listed = known ? agent.models.find((m) => m.id === known.id) : undefined;
   const name = listed?.name ?? known?.id;
   const label = !known
-    ? `${AGENT_NAMES[agent.kind]}'s default`
+    ? `${AGENT_NAMES[agent.kind]}’s default`
     : known.by === 'agent'
-      ? `${AGENT_NAMES[agent.kind]}'s default (${name})`
+      ? `${AGENT_NAMES[agent.kind]}’s default (${name})`
       : known.by === 'project'
-        ? `The project's (${name})`
-        : `Symbiote's default (${name})`;
+        ? `The project’s (${name})`
+        : `Symbiote’s default (${name})`;
   return [
     { value: '', label, ...(listed?.description ? { description: listed.description } : {}) },
     ...agent.models.map((m) => ({
@@ -106,7 +107,7 @@ export function effortChoices(
   const own = efforts.default ? ` (${efforts.default})` : '';
   const whose = efforts.by === 'symbiote' ? 'Symbiote' : AGENT_NAMES[agent.kind];
   return [
-    { value: '', label: `${whose}'s default${own}` },
+    { value: '', label: `${whose}’s default${own}` },
     ...efforts.levels.map((level) => ({ value: level, label: level })),
   ];
 }
@@ -217,9 +218,28 @@ const sameModel = (started: string, running: string) =>
   modelName(started) === modelName(running) ||
   (CLAUDE_FAMILIES.test(started) && modelName(running).startsWith(`${modelName(started)} `));
 
+/** The model an agent runs on, by its name; undefined while none is known: its own default. */
+export function modelOf(agent: WorkspaceAgentState): string | undefined {
+  const model = agent.runsOn?.model ?? agent.model;
+  return model ? modelName(model) : undefined;
+}
+
+/**
+ * Its model and its level, each a word (V119, the inspector's): as its session said them last, else as
+ * it was started. Null with no agent.
+ */
+export function ranOn(agent: WorkspaceAgentState): { model: string; effort: string } | null {
+  if (!agent.kind) return null;
+  const effort = agent.runsOn?.effort ?? agent.effort;
+  return {
+    model: modelOf(agent) ?? 'Default model',
+    effort: effort ? capital(effort) : 'Default',
+  };
+}
+
 /**
  * What a workspace's agent runs on (V83), for its head's chip and its card: the model by its name
- * and the level in words ("Opus 5.5 · xhigh effort"), and a tip that says whose, as of when, and
+ * and the level in words ("Opus 5.5, xhigh effort"), and a tip that says whose, as of when, and
  * how it started when that differs. Before its session said it (or for an agent Symbiote does not
  * read: Codex by exec), how it started, said as that. Null with no agent.
  */
@@ -232,7 +252,7 @@ export function runsOnWords(agent: WorkspaceAgentState): { text: string; tip: st
     `${agent.model ? model(agent.model) : 'its default model'} at ${agent.effort ? `${agent.effort} effort` : 'its default effort'}`;
   const read = agent.runsOn;
   if (!read?.model && !read?.effort) {
-    const text = `${agent.model ? modelName(agent.model) : 'Default model'} · ${agent.effort ? `${agent.effort} effort` : 'default effort'}`;
+    const text = `${agent.model ? modelName(agent.model) : 'Default model'}, ${agent.effort ? `${agent.effort} effort` : 'default effort'}`;
     const started = `${name} started on ${startedOn(modelWords)}`;
     const reads = kind === 'claude' || (kind === 'codex' && !!agent.remote);
     return { text, tip: reads ? `${started}\nWhat it runs on shows once it answers` : started };
@@ -240,11 +260,9 @@ export function runsOnWords(agent: WorkspaceAgentState): { text: string; tip: st
   const level = read.effort ? `${read.effort} effort` : null;
   const text = [read.model ? modelName(read.model) : 'Default model', level]
     .filter((part) => part !== null)
-    .join(' · ');
+    .join(', ');
   const runs = `${name} runs on ${read.model ? modelWords(read.model) : 'its default model'}${level ? ` at ${level}` : ''}`;
-  const clock = read.at
-    ? new Date(read.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : null;
+  const clock = read.at ? timeOfDay(read.at) : null;
   const when = !clock
     ? null
     : kind === 'codex'

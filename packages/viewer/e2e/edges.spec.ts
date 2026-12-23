@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Graph, GraphEdge, GraphNode } from '@symbiote/core';
+import { showSide } from './review-page.js';
 import { graphPage, serveFixture, wholeFirst, type Running } from './symbiote.js';
 
 // React Flow checks every edge it is given on every frame of a move (V8c). A generated change
@@ -11,6 +12,16 @@ let symbiote: Running;
 const errors: string[] = [];
 
 function manyEdges(): Graph {
+  const callers = ['src/a.ts#first', ...Array.from({ length: 20 }, (_, i) => `src/a.ts#a${i}`)];
+  const callees = Array.from({ length: 20 }, (_, i) => `src/b.ts#b${i}`);
+  return callsGraph([
+    ...callers.flatMap((from) => callees.map((to): [string, string] => [from, to])),
+    ['src/a.ts#first', 'src/c.ts#c'],
+  ]);
+}
+
+/** The symbols of those calls, all changed, and nothing else. */
+function callsGraph(pairs: [from: string, to: string][]): Graph {
   const base = JSON.parse(
     readFileSync(
       new URL('../../core/test/__snapshots__/graph-callers.json', import.meta.url),
@@ -29,13 +40,7 @@ function manyEdges(): Graph {
     base: null,
     head: null,
   });
-  const callers = ['src/a.ts#first', ...Array.from({ length: 20 }, (_, i) => `src/a.ts#a${i}`)];
-  const callees = Array.from({ length: 20 }, (_, i) => `src/b.ts#b${i}`);
-  const pairs = [
-    ...callers.flatMap((from) => callees.map((to) => [from, to])),
-    ['src/a.ts#first', 'src/c.ts#c'],
-  ];
-  const edges: GraphEdge[] = pairs.map(([from = '', to = ''], i) => ({
+  const edges: GraphEdge[] = pairs.map(([from, to], i) => ({
     id: `e${i}`,
     from,
     to,
@@ -46,7 +51,7 @@ function manyEdges(): Graph {
   }));
   return {
     ...base,
-    nodes: [...callers, ...callees, 'src/c.ts#c'].map(node),
+    nodes: [...new Set(pairs.flat())].map(node),
     edges,
     findings: [],
     warnings: [],
@@ -83,6 +88,14 @@ async function holdDrag(page: Page) {
   await page.mouse.move(pane.x + 30, pane.y + 30);
   await page.mouse.down();
   await page.mouse.move(pane.x + 90, pane.y + 60, { steps: 6 });
+}
+
+/** Picks `first` in the list and waits for the view to come to it: the whole graph is a map. */
+async function pickFirst(page: Page) {
+  await showSide(page, 'Changes');
+  await page.locator('.list-link', { hasText: 'first' }).click();
+  await expect(page.locator('.panel-title')).toHaveText('first');
+  await expect(page.locator('.react-flow.map')).toHaveCount(0);
 }
 
 const edges = (page: Page, selector = '') => page.locator(`.react-flow__edge${selector}`);
@@ -127,9 +140,7 @@ test('while the view moves, only the selected symbol’s edges are drawn', async
   expect(await edges(page).count()).toBe(all);
   await page.mouse.up();
 
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  await page.locator('.list-link', { hasText: 'first' }).click();
-  await expect(page.locator('.panel-title')).toHaveText('first');
+  await pickFirst(page);
   const others = edges(page, ':not(.edge-active)');
   await expect.poll(() => others.count()).toBeGreaterThan(0);
 
@@ -151,15 +162,14 @@ test('a small graph keeps its edges while the view moves', async ({ page }) => {
   await page.mouse.up();
 });
 
-// V90 (decision 836): the picked symbol's calls are drawn above every node, and take no pointer
-// there, so the node under one still takes its click; the other edges stay under the nodes.
-test("draws the picked symbol's calls above every node, the pointer passing through", async ({
+// V90 (decision 836): the picked symbol's calls are drawn above every other, and take no pointer, so
+// a node still takes its click. Under the nodes since V119, a name they pass whole: they go around
+// the cards, which hid them before (the next test).
+test("draws the picked symbol's calls above every other, the pointer passing through", async ({
   page,
 }) => {
   await open(page, manyEdges());
-  await page.getByRole('tab', { name: /Changes/ }).click();
-  await page.locator('.list-link', { hasText: 'first' }).click();
-  await expect(page.locator('.panel-title')).toHaveText('first');
+  await pickFirst(page);
   const raised = edges(page, '.edge-raised');
   await expect.poll(() => raised.count()).toBeGreaterThan(0);
   await expect(edges(page, '.edge-raised:not(.edge-active)')).toHaveCount(0);
@@ -172,16 +182,17 @@ test("draws the picked symbol's calls above every node, the pointer passing thro
     const others = svgs.filter((svg) => !svg.querySelector('.edge-raised'));
     return {
       lowestRaised: Math.min(...lifted.map(z)),
-      highestNode: Math.max(...nodes.map(z)),
+      highestRaised: Math.max(...lifted.map(z)),
       highestOther: Math.max(...others.map(z)),
-      lowestNode: Math.min(...nodes.map(z)),
+      nodes: [...new Set(nodes.map(z))],
       pointer: lifted.map(
         (svg) => getComputedStyle(svg.querySelector('.edge-raised')!).pointerEvents,
       ),
     };
   });
-  expect(stack.lowestRaised).toBeGreaterThan(stack.highestNode);
-  expect(stack.highestOther).toBeLessThanOrEqual(stack.lowestNode + 2);
+  expect(stack.lowestRaised).toBeGreaterThan(stack.highestOther);
+  expect(stack.nodes).toHaveLength(1);
+  expect(stack.highestRaised).toBeLessThan(stack.nodes[0]!);
   expect(new Set(stack.pointer)).toEqual(new Set(['none']));
 
   // A point on a raised call: what is under the pointer there is not the call.
@@ -195,4 +206,77 @@ test("draws the picked symbol's calls above every node, the pointer passing thro
     return document.elementFromPoint(at.x, at.y)?.closest('.edge-raised') ? 'edge' : 'under';
   });
   expect(hit).toBe('under');
+});
+
+// V119: around the nodes between. `first` calls three symbols one behind the other.
+test("draws the picked symbol's calls around the nodes between, never through their words", async ({
+  page,
+}) => {
+  const chain = ['src/a.ts#first', 'src/b.ts#second', 'src/b.ts#third', 'src/c.ts#fourth'];
+  await open(
+    page,
+    callsGraph([
+      ...chain.slice(1).map((to, i): [string, string] => [chain[i]!, to]),
+      ['src/a.ts#first', 'src/b.ts#third'],
+      ['src/a.ts#first', 'src/c.ts#fourth'],
+    ]),
+  );
+  await pickFirst(page);
+  await expect(edges(page, '.edge-raised')).toHaveCount(3);
+  const lines = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.react-flow__node-symbol')].map((card) => ({
+      id: card.getAttribute('data-id')!,
+      box: card.getBoundingClientRect(),
+    }));
+    return [...document.querySelectorAll('.edge-raised')].map((edge) => {
+      const path = edge.querySelector<SVGPathElement>('path.react-flow__edge-path')!;
+      const matrix = path.getScreenCTM()!;
+      const length = path.getTotalLength();
+      const crossed = new Set<string>();
+      // Not at its ends: they stand on their cards' sides.
+      for (let at = 2; at < length - 2; at += 2) {
+        const { x, y } = path.getPointAtLength(at);
+        const point = new DOMPoint(x, y).matrixTransform(matrix);
+        for (const { id, box } of cards)
+          if (
+            point.x > box.left &&
+            point.x < box.right &&
+            point.y > box.top &&
+            point.y < box.bottom
+          )
+            crossed.add(id);
+      }
+      return { crossed: [...crossed], head: getComputedStyle(path).markerEnd !== 'none' };
+    });
+  });
+  expect(lines).toEqual(Array.from({ length: 3 }, () => ({ crossed: [], head: true })));
+});
+
+// V119: React Flow measured a card again each time its object changed (a pick, a mark), and when two
+// changes came close together it did not: the pick stood without its lines, and no fit moved the view.
+test('the picked symbol keeps its lines, and the view its fits, with its card measured once', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const seen = new WeakSet<Element>();
+    window.ResizeObserver = class extends ResizeObserver {
+      override observe(target: Element, options?: ResizeObserverOptions) {
+        if (target.classList.contains('react-flow__node')) {
+          if (seen.has(target)) return;
+          seen.add(target);
+        }
+        super.observe(target, options);
+      }
+    };
+  });
+  await open(page, manyEdges());
+  await pickFirst(page);
+  await expect(edges(page, '.edge-raised')).not.toHaveCount(0);
+  await page.keyboard.press('r');
+  await expect(page.locator('.symbol.selected.reviewed')).toBeVisible();
+  await expect(edges(page, '.edge-raised')).not.toHaveCount(0);
+
+  // The whole change is a map again.
+  await page.locator('.react-flow__controls-fitview').click();
+  await expect(page.locator('.react-flow.map')).toBeVisible();
 });

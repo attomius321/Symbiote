@@ -8,14 +8,14 @@ explains the terms this page uses: workspace, merger, verdict, Nucleus and the o
 
 | Command | What it does |
 |---|---|
-| `symbiote view [<base> [head]]` | Opens the app. Without revisions, it opens on the Overview (`/overview`), with your workspaces in the sidenav. With revisions, it opens on that comparison. It runs until you press Ctrl+C or close its window. It serves the pages it started with: after Symbiote is built again (`pnpm build`, `./install.sh`), start it again to get the new ones. |
+| `symbiote view [<base> [head]]` | Opens the app. Without revisions, it opens on the Overview (`/overview`), with your workspaces in the sidebar. With revisions, it opens on that comparison. It runs until you press Ctrl+C or close its window. It serves the pages it started with: after Symbiote is built again (`pnpm build`, `./install.sh`), start it again to get the new ones. |
 | `symbiote diff <base> [head]` | Compares `head` (default `HEAD`) with `base` and prints the changed symbols and the findings. |
 | `symbiote pr [<number>]` | Opens a GitHub pull request or a GitLab merge request for review. `symbiote mr` is the same command. |
 | `symbiote merge <branch>` | Merges the commit that your review of `branch` approved, as **Merge into** does in the app, and prints each step. |
-| `symbiote activity [<branch>]` | Prints a workspace's activity as one Markdown file, as its **Thread** tab shows it, for you or an agent to read. Without a branch, the checked-out branch's workspace: an agent runs it in its worktree. With `--nucleus`, Nucleus's activity. No running `symbiote view` is needed. See [An exported activity](#an-exported-activity). |
+| `symbiote activity [<branch>]` | Prints a workspace's activity as one Markdown file, as its **Thread** view shows it, for you or an agent to read. Without a branch, the checked-out branch's workspace: an agent runs it in its worktree. With `--nucleus`, Nucleus's activity. No running `symbiote view` is needed. See [An exported activity](#an-exported-activity). |
 | `symbiote mcp` | Gives an agent of yours Symbiote's tools. See [Symbiote's tools for your own agent](#symbiotes-tools-for-your-own-agent). |
 | `symbiote app install` | Adds Symbiote's window to your desktop's apps, on Linux and WSL. `symbiote app uninstall` removes it. |
-| `symbiote-nexus` | Opens Symbiote nexus: every `symbiote view` running on this machine, as tabs in one window, the repositories it knows and your home's folders as a tree, found by any part of their path. It starts a Symbiote in a repository, or makes a folder one with `git init` after asking you. It serves on port 7347; run it again and it opens the one running. It runs until you press Ctrl+C or close its window. Closing it stops no Symbiote, not even the ones it started. `./install.sh` adds it to `~/.local/bin`. |
+| `symbiote-nexus` | Opens the [projects window](../guide/pages.md#the-projects-window): every `symbiote view` running on this machine as tabs of one window, the repositories it knows, and your home's folders as a tree. It starts a Symbiote in a repository, or makes a folder one with `git init` after asking you. It serves on port 7347; run it again and it opens the one running. It runs until you press Ctrl+C or close its window. Closing it stops no Symbiote, not even the ones it started. `./install.sh` adds it to `~/.local/bin`. |
 
 `symbiote diff` and `symbiote view` compare `head` with the *merge base*: the last commit that
 `head` and `base` share. A pull request is compared the same way. To compare with `base` itself,
@@ -28,34 +28,35 @@ To see a command's options, run `symbiote <command> --help`.
 
 ## The address it prints
 
-`symbiote view`, `symbiote diff` and `symbiote pr` print the address they serve. Its end is a key
-that opens it once:
+`symbiote view` and `symbiote pr` print the address they serve. Its end is a key that opens it once:
 
 ```
 Symbiote viewer: http://127.0.0.1:41234/#k=Xq3v…  (Ctrl+C to stop)
 ```
 
 The page trades the part after `#k=` for the run's page key, takes it out of the address and keeps
-the key in that browser. A reload and another tab of the same browser can still write. Symbiote's
-window and the browser tab Symbiote opens get an address of their own, so the printed one is still
-unused. Symbiote nexus gets a new one for each Symbiote it shows.
+the key in that browser. A reload and any other tab of the same browser can then change things too,
+a bookmark's included. Symbiote's window and the browser tab Symbiote opens get an address of their
+own, so the printed one is still unused. The projects window gets a new one for each Symbiote it
+shows.
 
-A tab opened without it, such as a bookmark, the address typed without its end, or another
-browser, shows Symbiote but cannot change anything or answer a **Confirm**. It says **Open from
-Symbiote**. Its **Open again** asks `symbiote view` for a new address: Symbiote opens it in your
-browser if it opened the browser at the start, and prints it otherwise. See
-[What keeps other programs out](configuration.md#what-keeps-other-programs-out).
+A browser that never opened such an address shows Symbiote, but cannot change anything or answer a
+**Confirm**. It says **Open from Symbiote**. Its **Open Again** asks `symbiote view` for a new
+address: Symbiote opens it in your browser if it opened the browser at the start, and prints it
+otherwise. See [What keeps other programs out](configuration.md#what-keeps-other-programs-out).
 
 ## How the app stays up to date
 
-`symbiote view` tells its pages what changed as it changes: an agent's state, a commit, a review,
-an ask, a merge's steps, and who talks to whom: in Hive mode each message between Hive, its agents
-and the queues; in normal mode your messages, Nucleus's starts and Confirms, what waits for you and
-the merge queue's steps. Each browser gets one stream of these changes, `GET /api/events`
-(server-sent events). Its first event is the whole state, then only what changed. Of the asks it
-says only that they changed: the page reads them with its key. One tab of the
-browser holds the stream and passes it to the other tabs, terminals' output included. Chrome
-gives a site 6 connections, and one stream per tab would take them all.
+`symbiote view` tells its pages at once when something changes: an agent's state, a commit, a
+review, an ask or a merge's step. It also tells them who talks to whom. In Hive mode, those are the
+messages between Hive, its agents and the queues. In normal mode, they are your messages, what
+Nucleus starts and asks, what waits for you, and the merge queue's steps.
+
+Each browser gets one stream of these changes, `GET /api/events` (server-sent events). Its first
+event is the whole state, then only what changed. Of the asks it says only that they changed: the
+page reads them with its key. One tab of the browser holds the stream and passes it to the other
+tabs, terminals' output included. Chrome gives a site 6 connections, and one stream per tab would
+take them all.
 
 Symbiote learns of a change from:
 
@@ -72,14 +73,14 @@ A change shows in under half a second. On a disk that reports no file changes (a
 minute.
 
 Some changes reach Symbiote only by the read every minute: a worktree removed or edited in a
-terminal, or an idle agent's state that changed with no hook. The sidenav's **Refresh the
-workspaces** (beside **+** under **Workspaces**) reads them now. It sends `POST /api/events/refresh`:
+terminal, or an idle agent's state that changed with no hook. **Refresh the workspaces**, the
+button beside **+** in the sidebar, reads them now. It sends `POST /api/events/refresh`:
 `symbiote view` reads Claude Code's list of sessions anew, then the workspaces, reviews, merges,
 Nucleus and Scribe. It sends what changed to every page and answers with all five. Without a
 stream, the page reads the five itself.
 
-The page polls as before when there is no stream: with a `symbiote view` older than this one, with
-`?poll` in the page's address, or with `SYMBIOTE_EVENTS=off`.
+Without a stream, each page asks `symbiote view` every few seconds instead. That is so with `?poll`
+in the page's address, and with `SYMBIOTE_EVENTS=off`.
 
 ## Sample output
 
@@ -107,15 +108,17 @@ The [review guide](../guide/review-and-ci.md#findings) explains each finding.
 
 ## An exported activity
 
-**Export**, on a workspace's **Thread** tab or Nucleus's **Activity** tab, `symbiote activity` and
-the `activity` tool give the same file. It holds the whole record, not only the newest megabyte
-that the tab reads. Values of your environment variables named like secrets, and tokens by their
-shape, are replaced with `[redacted]`.
+**Export Thread as Markdown**, under **⋯** on a workspace's page, and `symbiote activity` give the
+same file. **Export Activity as Markdown**, on Nucleus's page, gives Nucleus's. The file holds the
+whole record, not only the newest megabyte that the page reads. The `activity` tool gives an agent
+the end of the same file, as this section's last lines say. Values
+of your environment variables named like secrets, and tokens by their shape, are replaced with
+`[redacted]`.
 
-The Markdown file starts with front matter: the branch, the agent, its model and effort, the
-first and last times, the time zone, the counts (messages, calls, failed calls, commits), and
-`complete: false` with a `missing` list when part of the activity could not be read, for
-example calls made before Symbiote recorded them. The brief follows, then the timeline, a
+The Markdown file starts with front matter: the branch, the agent, its model and effort, the first
+and last times, the time zone, and the counts (messages, calls, failed calls, commits). If part of
+the activity could not be read, for example calls made before Symbiote recorded them, the front
+matter also has `complete: false` and a `missing` list. The brief follows, then the timeline, with a
 heading for each day:
 
 - Symbiote's prompt, your messages, the agent's reports and questions, and the review's verdict
@@ -127,10 +130,10 @@ heading for each day:
   pages it read, a search's results, Symbiote's record of each tool call, and each **Confirm**
   with your answer.
 
-With `--format jsonl` (**Download JSON Lines**), the file is one JSON object a line: a header
-(`"record": "export"`), then every line as Symbiote recorded it, oldest first. Each line's
-`record` names where it came from: `workspace`, `thread`, `tool`, `commit`, `verdict` or
-`nucleus`. Use it with a script, for example `jq`.
+With `--format jsonl` (**Export Thread as JSON Lines**), the file is one JSON object a line: a
+header (`"record": "export"`), then every line as Symbiote recorded it, oldest first. Each line's
+`record` names where it came from: `workspace`, `thread`, `tool`, `commit`, `verdict` or `nucleus`.
+Use it with a script, for example `jq`.
 
 The `activity` tool gives the Markdown, with the newest messages that fit in 60 KB. The file
 says how many it left out, and `symbiote activity` gives all of it.
@@ -139,18 +142,18 @@ says how many it left out, and `symbiote activity` gives all of it.
 
 | Option | Commands | What it does |
 |---|---|---|
-| `--json` | diff, pr | Prints the graph JSON instead of the summary. The [graph schema](../graph-schema.md) describes it. |
+| `--json` | diff, pr | Prints the graph JSON: `diff` instead of its summary, `pr` instead of opening the app. The [graph schema](../graph-schema.md) describes it. |
 | `--out <file>` | diff, pr, activity | Also writes the graph JSON to a file. `activity` writes its export to the file instead, and prints the file's path. |
 | `--format <format>` | activity | `markdown` (default) or `jsonl`. |
 | `--nucleus` | activity | Exports Nucleus's activity instead of a workspace's. |
 | `--codequality <file>` | diff, pr | Also writes the findings as a GitLab Code Quality report. |
-| `--fail-on <level>` | diff, pr | Exits with 1 if a finding is at or above the level you give: `error`, `warning` or `info`. |
+| `--fail-on <level>` | diff, pr | Exits with 1 if a finding is at or above the level you give: `error`, `warning` or `info`. `pr` then prints the summary instead of opening the app. |
 | `--since <rev>` | diff, view, pr | Marks each changed symbol as new, updated or the same as in an earlier head of the change, for example before a push or a rebase. |
 | `--project <path>` | diff, view, pr | The tsconfig to load, relative to the repository root. Default: `tsconfig.json`. |
 | `--depth <n>` | diff, view, pr | How many steps of unchanged callers and callees to include. Default: 1. |
 | `--plugin <name\|path>` | diff, view, pr | Analyzes with a framework plugin, such as `angular` or `qwik`. You can repeat it. |
 | `--no-merge-base` | diff, view | Compares with `base` itself. |
-| `--port <n>` | view, pr, symbiote-nexus | The app's port. Default: any free port; 7347 for `symbiote-nexus` (`0` for any free one). When a nexus already serves on the port, `symbiote-nexus` opens it; when another program does, it says so and ends. |
+| `--port <n>` | view, pr, symbiote-nexus | The app's port. Default: any free port; 7347 for `symbiote-nexus` (`0` for any free one). When the projects window already serves on the port, `symbiote-nexus` opens it; when another program does, it says so and ends. |
 | `--browser` | view, pr, symbiote-nexus | Opens your browser instead of Symbiote's window. |
 | `--no-open` | view, pr, symbiote-nexus | Opens neither. Open the address it prints yourself: its end opens it once (see [The address it prints](#the-address-it-prints)). |
 | `--summary` | pr | Prints the summary instead of opening the app. |
@@ -168,76 +171,107 @@ and 2 when its arguments are wrong.
 
 ## Keys
 
-Keys work when the focus is not in a text box. Git also lists its keys under the **?** in its
-toolbar.
+To go to a workspace, an issue, a page, a command or a setting by its name, press Ctrl+K (⌘K on
+macOS), on any page and in a text box too. In one of Symbiote's terminals, press Ctrl+Shift+K,
+because Ctrl+K is the shell's own key there. On macOS, ⌘K works in the terminals as well. Then type
+a part of the name.
+
+| Key | In the list Ctrl+K opens |
+|---|---|
+| ↑, ↓ | Move through the list |
+| Enter | Open what is picked, or do it. With nothing typed, the list starts with what waits for you |
+| Esc | Close the list |
+
+To try a background from there, type `background` and press Enter. The window then shows each
+background as you move through the list. Enter keeps the one you see, and Esc goes back to the one
+you had. A theme and an accent colour work the same way.
+
+The other keys work when the focus is not in a text box, but for Ctrl+S on Skills and Ctrl+Enter
+(below). A change's pages and Live list their keys under the **?** beside the page's title. Git
+lists its keys under **Keyboard Shortcuts**, in its **⋯** menu.
 
 | Key | On Git | A change's Files page | A change's Graph page |
 |---|---|---|---|
-| j, k | Next or previous commit (above the first: your uncommitted changes); with a file shown, its next or previous file | Next or previous file | Next or previous changed symbol; a stylesheet shown as one card is one stop, at its first rule |
-| / | Find a branch | | Search the change list |
-| c | Check out the commit or one of its branches (asks first) | Comment on the file's first change | Comment on the selected symbol |
-| r | | | Mark the selected symbol reviewed; a rule of a stylesheet shown as one card marks all its rules |
+| j, k | Next or previous commit (above the first: your uncommitted changes); with a file shown, its next or previous file | Next or previous file | Next or previous changed symbol. A stylesheet or a test file drawn as one card is one stop |
+| / | Find a branch | Search the changed symbols | Search the changed symbols |
+| c | Check out the commit or one of its branches (asks first) | In a review, comment on the file's first change | In a review, comment on the selected symbol |
+| r | | | Mark the selected symbol reviewed; again, unmark it. On a card of a whole stylesheet, all its rules |
 | R | | | Mark every changed symbol of the selected symbol's file reviewed; again, unmark them |
-| v | | Mark the file viewed, which marks its changed symbols reviewed on Graph; again, unmark it | |
-| x | Compare mode: pick two commits | | |
-| f | Find a commit: Enter and Shift+Enter step through what it finds | | Only its links: show only the selected symbol and every symbol it links to, type uses included |
-| F | | | The whole change, from any selected symbol; with nothing selected, the change's worst error or warning, focused. The page opens next time on the one you left |
-| d | Show or fold the commit's details | | |
-| p, P | | | Next or previous project, in a monorepo |
+| v | | In a review, mark the file viewed, and its changed symbols reviewed; again, unmark them | |
+| x | Compare two commits: press it with one selected, click the other, then press Enter. If you press Enter at once, the commit is compared with its parent | | |
+| f | Find a commit: Enter and Shift+Enter step through what it finds | | Show only the selected symbol and the symbols it links to; again, show the others too |
+| F | | | The whole change, with nothing selected; again, the worst error or warning, with only its links. The next change that has an error or a warning opens on the one of these two views you used last |
+| p, P | | | Show only the next or the previous project, in a monorepo |
 | o | Open the file shown as a diff in VS Code | Open the file in VS Code at its first change | Open the selected symbol in VS Code |
-| g | | The Graph page, the symbol of the line you last clicked selected | The Files page, at the selected symbol's first changed line |
-| Esc | Back to the commits from a file shown; leave compare mode | Close the comment box | Close the detail panel |
-| Alt+← | | | Back to the symbol you came from by a name in the detail panel; without one, the browser's Back |
+| g | | The Graph page, with the symbol selected whose line you clicked last | The Files page, at the selected symbol's first changed line |
+| Esc | Back to the commits from a file shown; stop comparing | Close the comment box | Select nothing |
+| Alt+← | | | Back to the symbol you came from, after a click on another one's name in the details; otherwise, the browser's Back |
+| [ | Hide the sidebar, or show it again | Hide the change's list, which stands in the sidebar's place, or show it again | The same |
+| ] | Hide the commit's details, or show them again. `d` does the same | Hide the inspector, or show it again: the change's commits, findings and workspace | The same. With a symbol selected, the inspector has the symbol's details |
 
 These keys work on the Overview, Live, Git, Nucleus, Skills, Monitor, Issues, History, Settings
-and a workspace's page. In a change, only n and [ work.
+and a workspace's page. In a change, only `n` and `w` work as they do here. The others do nothing
+there, or what the table above says.
 
 | Key | What it does |
 |---|---|
 | t | The Overview: what waits for you and the day; Hive's day in Hive mode |
-| l | Live: who acts now and the hand-offs, as a graph; Hive's working groups in Hive mode |
-| n | Open **Start a workspace** |
+| l | Live: who acts now and the hand-offs, as a graph; Hive's workspaces in Hive mode |
+| n | Open **New Workspace** (**New Goal** in Hive mode) |
 | g, s | Git, Settings |
 | a | Nucleus |
-| i | Skills |
+| i | Skills. ↑ and ↓ move between them in its list, and Ctrl+S saves the open one, also while you type in it |
 | m | Monitor |
 | u | Issues: the issues of `origin`'s GitHub or GitLab |
-| h | History: the cleaned-up workspaces. ↑ and ↓ move between them in its list. |
-| w | Move to the workspaces in the sidenav. ↑ and ↓ move between them, and Enter opens one. |
-| [ | Fold the sidenav to a row of icons, or open it again |
-| ] | In a workspace: hide or show the side card |
+| h | History: the cleaned-up workspaces. ↑ and ↓ move between them in its list |
+| w | Move to the workspaces in the sidebar. ↑ and ↓ move between them, and Enter opens one. If a page's own list stands in the sidebar's place, as in a change, `w` shows the sidebar there and Esc brings the list back |
+| [ | Hide the sidebar, or show it again |
+| ] | Hide the inspector, the pane at the right, or show it again |
 
-On **Live**, these keys pick on the canvas and open what is picked. The details card names the key
-of each of its buttons, and **?** in the canvas's foot lists them all.
+On **Live**, these keys pick something in the graph and open what is picked. The tooltip of a button
+in the details names its key, and the **?** beside the page's title lists every key.
 
 | Key | What it does on Live | In Hive mode |
 |---|---|---|
-| j, k | Pick the next or previous group, in the order of their places | The same |
-| →, ← | Walk the picked group's stations, then the shared line; ← from the line's start goes back to the group | The same |
-| Enter | Open the picked group's workspace, its terminal | The same |
-| r | Open its review | Open its Run tab |
+| j, k | Pick the next or previous workspace, row by row from the top | The same |
+| →, ← | Go through the steps on the picked workspace's card (Plan, Work, Review, Merge), then the discs in the middle of the page; ← from the first disc goes back to the workspace | The same, with Hive's steps |
+| Enter | Open the picked workspace's terminal | The same |
+| r | Open its review | Open its **Run** view |
 | o | Open its thread: its plan or its last report | Open its issue on the Issues page |
-| Shift+O | | Open its pull or merge request, else its issue, on GitHub or GitLab |
+| Shift+O | | Open its pull or merge request, or else its issue, on GitHub or GitLab |
 | y | Pick the next thing that waits for you | The same |
-| f | Show both rows of groups and the line again | The same |
+| f | Show the whole graph | The same |
 | +, − | Zoom in or out | The same |
-| Esc | Pick yourself again: your card shows what waits for you and who works | Pick Hive again: its card shows what waits for you and what is in flight |
+| ] | Hide the inspector, which has the details, or show it again | The same |
+| Esc | Pick nothing: the details show what waits for you and which agents work | Pick nothing: the details show what is in flight and how Hive is set |
 | ? | Show every key | The same |
 
-In a workspace's terminal, every key is the agent's or the shell's. The bar under the terminal
-names the keys that answer what the agent waits for: Enter allows a permission Claude Code asks for,
-and Esc says no and ends its turn. Ctrl+click opens a path the agent printed in VS Code, and Ctrl+V
-pastes an image (on macOS, Cmd+click and Cmd+V). **Split**, at the end of the tabs, shows the agent
-and a shell side by side; it stays on through a reload. **Focus** shows the terminal alone, with
-the sidenav as a row of icons and no side card; Symbiote remembers it in this browser for every
-workspace.
+In a workspace's terminal, every key is the agent's or the shell's. The exceptions are Ctrl+Shift+K,
+which finds anything by its name, and the keys of your browser or of the window.
 
-In Symbiote nexus, with the focus on its tabs, ← and → move to the previous or next tab, and Home
-and End to the first or the last. On **Symbiotes**, `/` or Ctrl+K puts the focus in the field. In
-the field, ↑ and ↓ (Page Up and Page Down by ten) move the pick, Enter opens the picked repository
-(or shows its tab, or goes into a folder), and Esc clears the field. In a path (`~/` or `/`
-first), Tab completes the name, → goes into the picked folder, and Backspace right after a `/` goes
-up one. In a Symbiote's tab, the keys go to that Symbiote: click **Symbiotes** to come back.
+- **To answer the agent**, click the middle of the toolbar when it waits for you: its panel names
+  the keys. When Claude Code asks for a permission, for example, Enter allows it, and Esc says no
+  and ends the agent's turn. For Codex, press `?` in its empty prompt to list its keys.
+- **To open a path** the agent printed in VS Code, Ctrl+click it (on macOS, Cmd+click).
+- **To paste an image**, press Ctrl+V (on macOS, Cmd+V).
+
+**Split**, in the toolbar, shows the agent and a shell side by side, and stays on through a reload.
+**Focus**, under **⋯**, shows the page alone, with no sidebar and no inspector, in every workspace.
+Neither has a key.
+
+The projects window (`symbiote-nexus`) has keys of its own:
+
+- With the focus on its tabs, ← and → move to the previous or next tab, and Home and End to the
+  first or the last.
+- `/` or Ctrl+K puts the focus in the field that finds a project.
+- In the field, ↑ and ↓ move the pick, and Page Up and Page Down move it by ten rows. Enter shows
+  the tab of the picked project if it runs, and opens it otherwise. Esc clears the field.
+- With the field empty, → opens the picked folder in the tree, and ← closes it or goes to the folder
+  that holds it.
+- In a path, which starts with `~/` or `/`, Tab completes the name, → goes into the picked folder,
+  and Backspace right after a `/` goes up one folder.
+
+In a Symbiote's tab, the keys go to that Symbiote. To come back, click **Projects**.
 
 In a text box where you write a comment, a brief, a reply, a prompt or a commit's message,
 Ctrl+Enter saves, starts, sends or commits. On macOS, use Cmd instead of Ctrl.
@@ -269,11 +303,11 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 
 | Tools | What they do | Asks you |
 |---|---|---|
-| `overview` | What needs you: workspaces that wait or are ready (a merged one is only counted), merges that wait; asks that lapsed, and what became of them; while the label watch is on, the issue queue (each issue's state and what it waits for) | |
+| `overview` | What needs you: workspaces that wait or are ready (a merged one is only counted), merges that wait; asks that lapsed, and what became of them; while Hive [watches a label](configuration.md#watching-a-label), the issue queue (each issue's state and what it waits for) | |
 | `workspaces`, `workspace`, `thread` | The workspaces; one workspace with its brief, its worktree's folder, commits and files; its agent's thread | |
 | `activity` | A workspace's activity (or, with `nucleus: true`, Nucleus's) as [an exported activity](#an-exported-activity): its newest messages within 60 KB | |
-| `start_options`, `start_workspace` | What a start takes here; a start, or with `workspaces` up to 10 in one **Confirm**. It names the model, the effort and Claude Code's permission mode each starts with. `permissionMode` (`default` for Ask, `acceptEdits` or `auto`) sets one start's mode; without it the start takes [the one in Settings](configuration.md#the-settings-file-symbioteconfigjson). Refused for Codex, which has no such mode. While Hive mode is on, every start runs in `auto` | Yes, to start; not Nucleus's start while [Start workspaces without a Confirm](configuration.md#starting-workspaces-without-a-confirm) or Hive mode is on |
-| `suggest_settings` | Suggested settings for a brief, as **Suggest settings** on the Start page: a model, an effort level, plan first and why. It runs one turn of the agent's small model and starts nothing | |
+| `start_options`, `start_workspace` | What a start takes here; a start, or with `workspaces` up to 10 in one **Confirm**. The request names the model, the effort and Claude Code's permission mode each starts with. `permissionMode` (`default` for Ask, `acceptEdits` or `auto`) sets one start's mode; without it the start takes [the one in Settings](configuration.md#the-settings-file-symbioteconfigjson). Refused for Codex, which has no such mode. While Hive mode is on, every start runs in `auto` | Yes, to start; not Nucleus's start while [Start workspaces without a Confirm](configuration.md#starting-workspaces-without-a-confirm) or Hive mode is on |
+| `suggest_settings` | Suggested settings for a brief, as **Suggest Settings** on the New Workspace page: a model, an effort level, plan first and why. It runs one turn of the agent's small model and starts nothing | |
 | `classify_issue` | Classifies an issue by its number, as **Classify** on the Issues page: take, ask or refuse, the reasons, and for a take the work and the brief it would start. It runs one turn of the classifier on your subscription (Opus at `high`, about $0.03), records the decision and starts nothing. Only with Hive mode on and [`hive.issues.about`](configuration.md#classifying-an-issue) written | |
 | `start_from_issue` | Starts a Hive workspace from an issue the classifier took on its current text, as **Start in Hive** on the Issues page: the brief, branch, model and effort from the decision; `from` a branch other than the default. Refused with Hive off, for an issue not taken, a closed issue, a held take, an issue in the issue queue (the queue starts it), or one with a workspace open. See [Starting work from an issue](configuration.md#starting-work-from-an-issue) | Yes, but not Nucleus's while Hive mode is on |
 | `reply`, `stop_agent`, `restart_agent` | Send a message to a workspace's agent; stop it; start it again | Yes, to start again, unless [Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) lets it go at once |
@@ -285,31 +319,35 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 | `usage`, `code_map` | Your subscriptions' usage; where the code is, by folder | |
 | `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most | |
 
-Each tool says whether it only reads (MCP's `readOnlyHint`), so your agent's client can run the reads
-without asking you. An argument a tool does not take is refused before anything runs: `wait` with
-`seconds` says `wait takes minutes`.
+Each tool says whether it only reads (MCP's `readOnlyHint`), so your agent's client can run the
+reads without asking you. An argument a tool does not take is refused before anything runs: `wait`
+with `seconds` says `wait takes minutes`.
 
-When a tool asks, a bar on every page of the app says which agent asks and what it will do, with
-**Decline** and **Confirm**. Nothing happens before you click **Confirm**. If you click
-**Decline**, the agent is told that nothing was done.
+When a tool asks, the middle of the toolbar says which agent asks and what it will do, on every page
+of the app, in place of what stood there. Click it to read the whole request. **Confirm** has
+Symbiote do it, and nothing happens before that. If you click **Decline**, the agent is told that
+nothing was done.
 
-Several starts or clean-ups in one call are one **Confirm**: the bar lists them, each ticked.
-Untick one and it is declined; one that cannot be done (a workspace of that name, files not
-committed) is shown with why, and is never done. **Confirm 2** does the ticked ones in order, each
-row saying how it went. If all went well, the bar goes. If one failed, it stays with each one's
-outcome until you click **Close**. The agent gets the same, one line each: started (or cleaned),
-failed and why, declined, or can't.
+Several starts or clean-ups in one call are one **Confirm**, which lists them, each ticked. Untick
+one and it is declined. One that cannot be done is shown with why, and is never done: a workspace of
+that name exists, for example, or files are not committed. **Confirm 2** does the two that are
+ticked, in order, and each row says how it went. If all went well, the request disappears. If one
+failed, it stays with each one's outcome until you click **Close**. The agent gets the same, one
+line each: started (or cleaned), failed and why, declined, or can't.
 
-If you do not answer within 10 minutes, the agent is told that nothing was done yet, and the bar
-keeps the ask for 24 hours, muted: "Nucleus asked at 14:02 … No answer in 10 minutes". **Confirm**
-then checks it again and does it; **Dismiss** drops it. `overview` tells the agent what became of
-it.
-Only Nucleus's calls can go without one. Its `start_workspace` goes at once while
-[Start workspaces without a Confirm](configuration.md#starting-workspaces-without-a-confirm) or
-Hive mode is on. While Hive is on, the groups you turn on under
-[Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) go at once too, each
-within its limit. Either needs, while Hive is on, a call that
-[comes from Alpha Ceph's own process](configuration.md#alpha-cephs-own-process). Each tool's
-description and Symbiote's instructions to Nucleus say what goes at once, and its answer has
-`withoutConfirm`: `setting`, `hive` or `orchestrator`. When a call asks although its group is on,
-the bar says why under its words: "Asked because: …".
+If you do not answer within 10 minutes, the agent is told that nothing was done yet. The request
+stays for 24 hours, and says that nobody answered it. **Confirm** then checks it again and does it,
+and **Dismiss** drops it. `overview` tells the agent what became of it.
+
+Only Nucleus's calls can go without a **Confirm**. In Hive mode, Nucleus is called *Alpha Ceph*:
+
+- Its `start_workspace` goes at once while [Start workspaces without a
+  Confirm](configuration.md#starting-workspaces-without-a-confirm) or Hive mode is on.
+- While Hive is on, the groups of actions you turn on under [Alpha Ceph as
+  orchestrator](configuration.md#alpha-ceph-as-orchestrator) go at once too, each within its limit.
+- While Hive is on, both need proof that the call [comes from Alpha Ceph's own
+  process](configuration.md#alpha-cephs-own-process).
+
+Each tool's description and Symbiote's instructions to Nucleus say what goes at once, and its answer
+has `withoutConfirm`: `setting`, `hive` or `orchestrator`. When a call asks although its group is
+on, the request says why under its words: "Asked because: …".

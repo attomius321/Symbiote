@@ -4,12 +4,17 @@ import {
   childRows,
   codeTree,
   concentration,
+  counted,
   crumbs,
+  folderFacts,
+  folderWithin,
   HEAT,
-  headline,
   heatOf,
+  kindsLabel,
   largestFiles,
   nodeAt,
+  percent,
+  shareWords,
 } from '../src/monitor/codemap.js';
 
 const file = (path: string, code: number, kind: FileKind = 'source'): CodeFile => ({
@@ -88,7 +93,7 @@ describe('nodeAt and crumbs', () => {
   });
 });
 
-describe('concentration and headline', () => {
+describe('concentration', () => {
   const root = codeTree(FILES, SOURCE);
   it('finds how few files hold half, the largest tenth, and the leading folder', () => {
     expect(concentration(root)).toEqual({
@@ -102,27 +107,74 @@ describe('concentration and headline', () => {
     expect(concentration(nodeAt(root, 'lib'))).toMatchObject({ half: 1, leader: { name: 'd.ts' } });
   });
 
-  // A no-break space before each %: a narrow page never wraps "96" from its "%".
-  it('says it in words', () => {
-    expect(headline(concentration(root), 'lines of code')).toEqual([
-      '1,000 lines of code in 5 files.',
-      'Half of it is in 1 file (20\u00a0%);',
-      'the largest file holds 60\u00a0%.',
-      'src holds 95\u00a0%.',
+  // V119: the inspector says it as facts, a name and a value each; the lines and the files first.
+  it('says it as facts', () => {
+    expect(folderFacts(concentration(root))).toEqual([
+      ['Lines', '1,000'],
+      ['Files', '5'],
+      ['Half of it', 'in 1 file, 20\u00a0% of them'],
+      ['Largest file', '60\u00a0%'],
+      ['Most in', 'src, 95\u00a0%'],
     ]);
     const many = codeTree(
       Array.from({ length: 20 }, (_, i) => file(`f${String(i).padStart(2, '0')}.ts`, i + 1)),
       SOURCE,
     );
-    expect(headline(concentration(many), 'lines')).toEqual([
-      '210 lines in 20 files.',
-      'Half of it is in 6 files (30\u00a0%);',
-      'the largest 10\u00a0% of files (2) hold 19\u00a0%.',
-      'f19.ts holds 10\u00a0%.',
+    expect(folderFacts(concentration(many))).toEqual([
+      ['Lines', '210'],
+      ['Files', '20'],
+      ['Half of it', 'in 6 files, 30\u00a0% of them'],
+      ['Largest 10\u00a0%', '19\u00a0%, in 2 files'],
+      ['Most in', 'f19.ts, 10\u00a0%'],
     ]);
+    // One file says nothing about how code is spread; nothing counted has no facts.
     const one = codeTree([file('a.ts', 1)], SOURCE);
-    expect(headline(concentration(one), 'lines of code')).toEqual(['1 line of code in 1 file.']);
-    expect(headline(concentration(codeTree([], SOURCE)), 'lines of code')).toEqual([]);
+    expect(folderFacts(concentration(one))).toEqual([
+      ['Lines', '1'],
+      ['Files', '1'],
+    ]);
+    expect(folderFacts(concentration(codeTree([], SOURCE)))).toEqual([]);
+  });
+});
+
+// V119: what counts is a pop-up in the toolbar, and the line under the title says how much of it there is.
+describe('the kinds that count', () => {
+  const on = (...kinds: FileKind[]) => new Set(kinds);
+  it('has a label for the pop-up', () => {
+    expect(kindsLabel(on('source'))).toBe('Source');
+    expect(kindsLabel(on('test', 'source'))).toBe('Source and Tests');
+    expect(kindsLabel(on('source', 'test', 'docs'))).toBe('3 Kinds');
+    expect(kindsLabel(on('source', 'test', 'docs', 'data', 'other', 'aside'))).toBe('All Kinds');
+    expect(kindsLabel(on())).toBe('No Kinds');
+  });
+
+  it("counts them in the toolbar's line", () => {
+    const all = codeTree(FILES, SOURCE);
+    expect(counted(all, SOURCE)).toBe('1,000 lines of source in 5 files');
+    expect(counted({ lines: 1, files: 1 }, on('test'))).toBe('1 line of tests in 1 file');
+    expect(counted({ lines: 1400, files: 6 }, on('source', 'test'))).toBe(
+      '1,400 lines of source and tests in 6 files',
+    );
+    // Three kinds or more, and files that have no name of their own: only how many.
+    expect(counted({ lines: 9, files: 2 }, on('source', 'test', 'docs'))).toBe(
+      '9 lines in 2 files',
+    );
+    expect(counted({ lines: 9, files: 2 }, on('other'))).toBe('9 lines in 2 files');
+    expect(counted({ lines: 0, files: 0 }, on('docs'))).toBe('No lines of docs');
+    expect(counted({ lines: 0, files: 0 }, on('aside'))).toBe('No lines');
+    expect(counted({ lines: 0, files: 0 }, on())).toBe('No kind of file is on');
+  });
+
+  it('says a share: of the folder in view, and inside a folder of everything too', () => {
+    const root = codeTree(FILES, SOURCE);
+    expect(shareWords(600, root, root.lines, SOURCE)).toBe('60\u00a0% of the source');
+    expect(shareWords(40, nodeAt(root, 'lib'), root.lines, SOURCE)).toBe(
+      '80\u00a0% of lib, 4\u00a0% of the source',
+    );
+    expect(shareWords(10, root, 1000, on('source', 'test'))).toBe(
+      '1\u00a0% of the source and tests',
+    );
+    expect(shareWords(10, root, 1000, on('source', 'other'))).toBe('1\u00a0% of all lines');
   });
 });
 
@@ -141,6 +193,29 @@ describe('the list', () => {
       ['src/b.ts', 0.3, false],
       ['src/deep/only/c.ts', 0.05, false],
     ]);
+  });
+});
+
+describe('percent', () => {
+  it('rounds a share, and never to nothing what is there', () => {
+    expect([1, 0.746, 0.005, 0.0049, 0.0001, 0].map(percent)).toEqual([
+      '100\u00a0%',
+      '75\u00a0%',
+      '1\u00a0%',
+      '<1\u00a0%',
+      '<1\u00a0%',
+      '0\u00a0%',
+    ]);
+  });
+});
+
+// V119: beside a file's name in the list, muted: the folder it is in, from the one in view.
+describe('folderWithin', () => {
+  it("says a file's folder from the folder in view, nothing right inside it", () => {
+    expect(folderWithin('src/pricing/rules.ts', '')).toBe('src/pricing');
+    expect(folderWithin('src/pricing/rules.ts', 'src')).toBe('pricing');
+    expect(folderWithin('src/pricing/rules.ts', 'src/pricing')).toBe('');
+    expect(folderWithin('README.md', '')).toBe('');
   });
 });
 

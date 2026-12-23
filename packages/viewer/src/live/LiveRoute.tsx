@@ -4,11 +4,11 @@
 // 1178); normal mode's page otherwise. Until the list and the `hive` part are read it draws neither:
 // a page drawn in one mode is never drawn again in the other. The one file of `src/live/` that
 // imports `src/normal-live/` (`test/live-modes.test.ts`).
-import { useHive } from '../shell/hive.js';
-import { Loading } from '../ui/Loading.js';
-import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { NormalLivePage } from '../normal-live/NormalLivePage.js';
+import { useHive } from '../shell/hive.js';
+import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { liveListed } from './live-groups.js';
+import { LiveReading } from './LiveFrame.js';
 import { LivePage } from './LivePage.js';
 import { useLiveHive, useStreamless } from './useLive.js';
 
@@ -32,11 +32,5 @@ export function LiveRoute() {
   const mode = liveMode({ hiveMode, hive, streamless, workspaces: list?.workspaces ?? null });
   if (mode === 'hive') return <LivePage />;
   if (mode === 'normal') return <NormalLivePage />;
-  return (
-    <div className="live">
-      <div className="live-reading">
-        <Loading>Reading your workspaces</Loading>
-      </div>
-    </div>
-  );
+  return <LiveReading>Reading your workspaces…</LiveReading>;
 }

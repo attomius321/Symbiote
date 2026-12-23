@@ -33,7 +33,7 @@ export interface LiveWords {
   time: string;
   /** The command running, or what the reviewer runs now; "no check found". */
   detail?: string;
-  /** All of it: "Checking 4/4: pnpm test:e2e · 4:12 of ~7 min". */
+  /** All of it: "Checking 4/4: pnpm test:e2e, 4:12 of ~7 min". */
   line: string;
 }
 
@@ -60,17 +60,17 @@ export function liveWords(
     const head =
       live.commands.length > 1 ? `Checking ${live.step + 1}/${live.commands.length}` : 'Checking';
     const time = timeWords(since(live.started, now), live.expected?.ms);
-    return { head, time, detail: command, line: `${head}: ${command} · ${time}` };
+    return { head, time, detail: command, line: `${head}: ${command}, ${time}` };
   }
   const time = clockWords(since(live.started, now));
   const detail = [noCheck(hive.note) ? 'no check found' : undefined, reviewDoing(live)]
     .filter((part): part is string => part !== undefined)
-    .join(' · ');
+    .join(', ');
   return {
     head: 'Reviewing',
     time,
     ...(detail ? { detail } : {}),
-    line: `Reviewing · ${time}${detail ? ` · ${detail}` : ''}`,
+    line: `Reviewing, ${time}${detail ? `, ${detail}` : ''}`,
   };
 }
 

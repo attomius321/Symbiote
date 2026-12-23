@@ -59,7 +59,7 @@ export function proposalWords(
   const who = suggestion.by.model === 'default' ? name : suggestion.by.name;
   const model = proposed.model
     ? (agent.models?.find((m) => m.id === proposed.model)?.name ?? proposed.model)
-    : `${name}'s default model`;
+    : `${name}’s default model`;
   const level = proposed.effort ? `${proposed.effort} effort` : 'its default level';
   const plan = proposed.planFirst ? 'plan first' : 'no plan first';
   return {

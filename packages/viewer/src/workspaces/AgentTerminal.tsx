@@ -3,6 +3,7 @@ import type { IBufferRange, ILink, Terminal } from '@xterm/xterm';
 import type { WorkspaceTerminalOpened } from '@symbiote/core';
 import { fileBase64, postJson, write } from '../ui/http.js';
 import { ImageIcon } from '../ui/icons.js';
+import { MAC } from '../ui/keys.js';
 import {
   cellRange,
   droppedFiles,
@@ -13,6 +14,7 @@ import {
   lineText,
   linkHint,
   linkTarget,
+  loadTerminalFont,
   MAX_IMAGE_BYTES,
   pastedImages,
   terminalLinks,
@@ -24,10 +26,7 @@ import {
 } from './terminal.js';
 import { holdReads } from './useWorkspaces.js';
 import { terminalOutput } from '../shell/events.js';
-import { tip } from '../ui/tip.js';
 
-/** Where ⌘V pastes and Ctrl+V stays the agent's (V36). */
-const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 const ONLY_IMAGES = 'Only images can be attached: PNG, JPEG, GIF or WebP.';
 /** A printed path the server did not find is asked about again after this (V38): it may be new. */
 const RECHECK_MS = 5_000;
@@ -91,7 +90,7 @@ export const lastTerminalSize = (): { cols: number; rows: number } => lastSize;
  * closing this hangs up only the client. While it is open the list is read every 5 s, since what
  * is typed here may start a turn. `onOpened` gives the open terminal (to type into it), `onEnded`
  * says it ended. `url`: where it is opened — a workspace's (`branch`), or Nucleus's (V35). An image
- * pasted (Ctrl+V too, off macOS), dropped or given to `attach` (`AttachImages`) is saved by the
+ * pasted (Ctrl+V too, off macOS), dropped or given to `attach` (`useImagePicker`) is saved by the
  * server and its path pasted, which the agent attaches to the message being typed (V36). A path it prints to a file in its folder, a web
  * address and its own links (OSC 8) are links: Ctrl+click (⌘ on macOS) opens the file in VS Code
  * at the line printed, or the address in a new tab (V38). `id`: a terminal already open, read and
@@ -102,6 +101,7 @@ export function AgentTerminal({
   branch,
   url = '/api/workspaces/terminal',
   id: kept,
+  leavesKeys = false,
   onOpened = () => {},
   onEnded,
   onQuiet,
@@ -109,6 +109,8 @@ export function AgentTerminal({
   branch?: string;
   url?: string;
   id?: string;
+  /** Takes no focus as it opens: the person put it elsewhere before this was drawn. */
+  leavesKeys?: boolean;
   onOpened?: (opened: OpenedTerminal | null) => void;
   onEnded: (why: string) => void;
   /**
@@ -124,8 +126,8 @@ export function AgentTerminal({
   const [dropping, setDropping] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
   // The latest callbacks, without opening the terminal again when they change.
-  const told = useRef({ onOpened, onEnded, onQuiet });
-  told.current = { onOpened, onEnded, onQuiet };
+  const told = useRef({ leavesKeys, onOpened, onEnded, onQuiet });
+  told.current = { leavesKeys, onOpened, onEnded, onQuiet };
 
   useEffect(() => {
     const release = kept === undefined ? holdReads() : () => {};
@@ -145,7 +147,7 @@ export function AgentTerminal({
     };
     // A click or a key of the person's while it opens keeps the focus where they put it: taken at
     // the end however late, the terminal took their next key (fix/flaky-e2e-specs).
-    let moved = false;
+    let moved = told.current.leavesKeys;
     const onPerson = () => {
       moved = true;
     };
@@ -160,14 +162,14 @@ export function AgentTerminal({
         import('@xterm/xterm'),
         import('@xterm/addon-fit'),
         import('@xterm/xterm/css/xterm.css'),
-        // xterm measures its cell from the font it is given: loaded first, or the columns the
-        // agent is told would be counted with the fallback's width.
-        document.fonts.load(`${TERMINAL_FONT_SIZE}px ${TERMINAL_FONT}`),
+        loadTerminalFont(),
       ]);
       const element = box.current;
       const area = root.current;
       if (gone || !element || !area) return;
       term = new Terminal({
+        // Its ground is the pane's (`--term`), which glass lets the picture through.
+        allowTransparency: true,
         theme: TERMINAL_THEME,
         fontFamily: TERMINAL_FONT,
         fontSize: TERMINAL_FONT_SIZE,
@@ -543,27 +545,21 @@ export function AgentTerminal({
 }
 
 /**
- * Images for an open terminal's agent from the system's file picker, as a drop gives them. On WSL
- * no drop from Windows reaches Symbiote's window (WSLg has no drag and drop, microsoft/wslg#84),
- * and no file copied there: the picker reaches Windows' files under `/mnt`.
+ * Images for an open terminal's agent from the system's file picker, as a drop gives them: the field
+ * that picks them, to stand anywhere on the page, and what opens it. On WSL no drop from Windows
+ * reaches Symbiote's window (WSLg has no drag and drop, microsoft/wslg#84), and no file copied there:
+ * the picker reaches Windows' files under `/mnt`.
  */
-export function AttachImages({ into }: { into: OpenedTerminal }) {
+export function useImagePicker(into: OpenedTerminal | null) {
   const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button
-        type="button"
-        className="icon-button"
-        aria-label="Attach images"
-        {...tip('Attach images to the message\nPNG, JPEG, GIF or WebP')}
-        onClick={() => input.current?.click()}
-      >
-        <ImageIcon />
-      </button>
+  return {
+    pick: () => input.current?.click(),
+    field: into && (
       <input
         ref={input}
         type="file"
         accept={IMAGE_ACCEPT}
+        aria-label="Images to attach"
         multiple
         hidden
         onChange={(event) => {
@@ -573,6 +569,6 @@ export function AttachImages({ into }: { into: OpenedTerminal }) {
           event.target.value = '';
         }}
       />
-    </>
-  );
+    ),
+  };
 }

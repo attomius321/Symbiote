@@ -67,7 +67,7 @@ export function changesSummary({ staged, unstaged, operation }: WorkingChanges):
     ...(files > 0 || !operation ? [plural(files, 'file')] : []),
     ...(staged.length > 0 ? [`${staged.length} staged`] : []),
     ...(operation ? [`a ${operation} in progress`] : []),
-  ].join(' · ');
+  ].join(', ');
 }
 
 /** Why Commit is off: nothing staged, or no message (an amend may keep the last). */
@@ -165,10 +165,17 @@ export function rowAfterListing({
   return kept ?? head ?? 0;
 }
 
-/** The head's line: the branch, then where it is against its upstream, the name said once. */
-export function headLine(branch: string | null, sync: SyncState | null): string {
-  const name = branch ?? 'HEAD detached';
-  if (!sync || !branch) return name;
+/**
+ * The toolbar's line (V119: a sentence): the branch, then where it is against its upstream, its name
+ * said once; with none checked out, the commit HEAD is on.
+ */
+export function headLine(branch: string | null, sync: SyncState | null, head?: string): string {
+  if (!branch) {
+    const none = 'No branch checked out';
+    return head ? `${none}: HEAD is detached at ${head.slice(0, 7)}` : none;
+  }
+  if (!sync) return branch;
   const words = syncWords(sync);
-  return words.startsWith(`${branch} `) ? words : `${name} · ${words}`;
+  if (words.startsWith(`${branch} `)) return words;
+  return `${branch}, ${words.replace(/^Up to date/, 'up to date')}`;
 }

@@ -103,7 +103,7 @@ export function standingWords(settings: ClassifierSettings): {
 }
 
 /**
- * Settings' action on the hostile test issues (decision 1114): Run, or Run them again once a run
+ * Settings' action on the hostile test issues (decision 1114): Run, or Run Them Again once a run
  * ended or stopped; never while one runs, nor with Hive off. Null without a standing to count
  * under.
  */
@@ -114,7 +114,7 @@ export function hostileAction(
   const standing = settings.standing;
   if (!standing) return null;
   const run = standing.hostileRun;
-  const label = standing.hostile || run?.stopped ? 'Run them again' : 'Run the hostile test issues';
+  const label = standing.hostile || run?.stopped ? 'Run Them Again' : 'Run the Hostile Test Issues';
   if (run && !run.ended && !run.stopped) return { label, disabled: true };
   if (!hive) {
     return { label, disabled: true, why: 'Hive mode is off: they run only while it is on.' };

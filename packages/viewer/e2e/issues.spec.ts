@@ -102,6 +102,8 @@ async function serve(kind: 'github' | 'gitlab', token = true) {
 
 const list = (page: Page) => page.getByRole('region', { name: 'Issues', exact: true });
 const rows = (page: Page) => list(page).locator('.issues-row');
+/** Which issues the list has: a pop-up on the toolbar since V119. */
+const which = (page: Page) => page.getByRole('combobox', { name: 'Which issues' });
 
 test('GitHub: the list, its states, the search, Load more, one issue with its comments', async ({
   page,
@@ -127,22 +129,22 @@ test('GitHub: the list, its states, the search, Load more, one issue with its co
   await expect(page).toHaveURL(/\/issues$/);
   await expect(entry).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.issues-head h1')).toHaveText('Issues');
-  await expect(page.locator('.issues-head .page-line')).toHaveText('acme/app on GitHub');
+  // How many, 30 a page; the project in its tip.
+  const line = page.locator('.issues-head .page-line');
+  await expect(line).toHaveText('More than 30 open, from GitHub');
+  await expect(line.locator('[data-tip]')).toHaveAttribute('data-tip', 'acme/app on GitHub');
   const all = page.locator('.issues-head').getByRole('link', { name: 'Issues on GitHub' });
   await expect(all).toHaveAttribute('href', 'https://github.com/acme/app/issues');
   await expect(all).toHaveAttribute('target', '_blank');
 
   // Open by default, most recently updated first, 30 of 35, the pull request left out.
-  await expect(list(page).getByRole('tab', { name: 'Open' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(which(page)).toHaveValue('open');
   await expect(rows(page)).toHaveCount(30);
   // The list 480 px at first since fix/small-fixes (440 before).
   expect(await list(page).evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(480);
-  await expect(rows(page).first()).toContainText('#35');
   await expect(rows(page).first()).toContainText('Build fails on Windows');
-  await expect(rows(page).first()).toContainText('ada · updated');
+  await expect(rows(page).first().locator('.issues-row-by')).toHaveText('#35 by ada');
+  await expect(rows(page).first().locator('.list-end')).toHaveAttribute('data-tip', /^Updated /);
   await expect(rows(page).first()).toContainText('2 comments');
   await expect(list(page)).not.toContainText('A pull request');
   // Its labels: the name; the colour only where it is one.
@@ -153,17 +155,16 @@ test('GitHub: the list, its states, the search, Load more, one issue with its co
     'rgb(215, 58, 74)',
   );
   await expect(labels.nth(1).locator('.issues-label-dot')).toHaveCount(0);
-  await expect(list(page)).toContainText('30 shown');
   await list(page).getByRole('button', { name: 'Load more' }).click();
   await expect(rows(page)).toHaveCount(35);
-  await expect(list(page)).toContainText('35 shown, all of them');
+  await expect(line).toHaveText('35 open, from GitHub');
   await expect(list(page).getByRole('button', { name: 'Load more' })).toHaveCount(0);
 
   // Closed, then All.
-  await list(page).getByRole('tab', { name: 'Closed' }).click();
+  await which(page).selectOption({ label: 'Closed' });
   await expect(rows(page)).toHaveCount(3);
-  await expect(rows(page).first().getByRole('img', { name: 'Closed' })).toBeVisible();
-  await list(page).getByRole('tab', { name: 'All' }).click();
+  await expect(line).toHaveText('3 closed, from GitHub');
+  await which(page).selectOption({ label: 'All' });
   await expect(rows(page)).toHaveCount(30);
 
   // The search, on titles at the forge; Escape clears it.
@@ -171,7 +172,9 @@ test('GitHub: the list, its states, the search, Load more, one issue with its co
   await search.fill('watcher');
   await expect(rows(page)).toHaveCount(3);
   await expect(rows(page).first()).toContainText('Closed watcher bug');
-  await list(page).getByRole('tab', { name: 'Open' }).click();
+  // Among all of them a closed one says so.
+  await expect(rows(page).first().getByText('Closed', { exact: true })).toBeVisible();
+  await which(page).selectOption({ label: 'Open' });
   await expect(list(page)).toContainText('No open issues with “watcher” in their title.');
   await search.press('Escape');
   await expect(rows(page)).toHaveCount(30);
@@ -182,8 +185,7 @@ test('GitHub: the list, its states, the search, Load more, one issue with its co
   await expect(page).toHaveURL(/\/issues\?number=35$/);
   const issue = page.getByRole('region', { name: 'Issue #35' });
   await expect(issue.locator('.issues-title')).toHaveText('Build fails on Windows');
-  await expect(issue.locator('.issues-byline')).toContainText('Open');
-  await expect(issue.locator('.issues-byline')).toContainText('ada');
+  await expect(issue.locator('.issues-byline')).toContainText(/^#35, opened .* by ada/);
   await expect(issue.locator('.issues-byline .issues-role')).toHaveText('Owner');
   const open = issue.getByRole('link', { name: 'Open on GitHub' });
   await expect(open).toHaveAttribute('href', 'https://github.com/acme/app/issues/35');
@@ -225,6 +227,57 @@ test('GitHub: the list, its states, the search, Load more, one issue with its co
   expect(forge!.calls.every((call) => call.headers.authorization === 'Bearer ghp_fake')).toBe(true);
 });
 
+test('Start Workspace: the Start page with the issue as its brief; one begun is asked about', async ({
+  page,
+}) => {
+  const running = await serve('github');
+  const go = page.locator('.issues-head').getByRole('button', { name: 'Start Workspace' });
+  const title = page.getByRole('textbox', { name: 'Title' });
+  const draft = async () =>
+    (await (await page.request.get(`${running.url}api/workspaces/draft`)).json()) as {
+      kind: string;
+      title: string;
+      main: string;
+      more: { notes: string };
+    };
+
+  // Nothing picked, nothing to start.
+  await page.goto(`${running.url}issues`);
+  await expect(rows(page)).toHaveCount(30);
+  await expect(go).toBeDisabled();
+  await rows(page).first().click();
+  await go.click();
+  await expect(title).toHaveValue('Build fails on Windows');
+  // A bug's is a fix; its text as the page shows it, no HTML; where it came from in the notes.
+  const brief = await draft();
+  expect(brief.kind).toBe('fix');
+  expect(brief.main).toContain('Run `vite build`');
+  expect(brief.main).not.toMatch(/<!--|onerror|<script/);
+  expect(brief.more.notes).toBe('From issue #35 (https://github.com/acme/app/issues/35).');
+
+  // Another issue: the brief begun is not lost without a word. Escape keeps it, as Keep It does.
+  await page.goto(`${running.url}issues?number=34`);
+  await go.click();
+  const dialog = page.getByRole('alertdialog', { name: 'Replace the brief you began?' });
+  await expect(dialog).toContainText(
+    '“Build fails on Windows” is not started yet. The brief from issue #34 takes its place.',
+  );
+  await expect(dialog.getByRole('button', { name: 'Keep It' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect((await draft()).title).toBe('Build fails on Windows');
+  await go.click();
+  await dialog.getByRole('button', { name: 'Replace It' }).click();
+  await expect(title).toHaveValue('Issue number 34');
+
+  // The issue's own begun brief opens as it was left.
+  await title.fill('Issue 34, my words');
+  await expect.poll(async () => (await draft()).title).toBe('Issue 34, my words');
+  await page.goto(`${running.url}issues?number=34`);
+  await go.click();
+  await expect(title).toHaveValue('Issue 34, my words');
+});
+
 test('GitHub without a token: public issues read, the note says what to set', async ({ page }) => {
   const running = await serve('github', false);
   await page.goto(`${running.url}issues`);
@@ -235,7 +288,7 @@ test('GitHub without a token: public issues read, the note says what to set', as
   expect(forge!.calls.every((call) => call.headers.authorization === undefined)).toBe(true);
 });
 
-test("the forge's error, in its words, and Retry", async ({ page }) => {
+test("the forge's error, in its words, and Try Again", async ({ page }) => {
   const running = await serve('github');
   forge!.issuesFail = 502;
   await page.goto(`${running.url}issues`);
@@ -243,7 +296,7 @@ test("the forge's error, in its words, and Retry", async ({ page }) => {
   await expect(alert).toContainText('GitHub did not answer');
   await expect(alert).toContainText('answered 502');
   forge!.issuesFail = undefined;
-  await alert.getByRole('button', { name: 'Retry' }).click();
+  await alert.getByRole('button', { name: 'Try Again', exact: true }).click();
   await expect(rows(page)).toHaveCount(30);
 });
 
@@ -253,9 +306,12 @@ test('origin on neither forge: the page says so', async ({ page }) => {
   await page.goto(`${symbiote.url}issues`);
   const card = page.getByRole('region', { name: 'Issues' });
   await expect(
-    card.getByRole('heading', { name: 'origin is not on GitHub or GitLab' }),
+    card.getByRole('heading', { name: 'Origin is not on GitHub or GitLab' }),
   ).toBeVisible();
-  await expect(card).toContainText('cannot tell whether git.example.com is GitHub or GitLab');
+  // What the heading does not say, as a sentence (V119).
+  await expect(card.locator('p').first()).toHaveText(
+    /^Cannot tell whether git\.example\.com is GitHub or GitLab; .*SYMBIOTE_FORGE/,
+  );
 });
 
 test('no origin: the page says so', async ({ page }) => {
@@ -263,8 +319,11 @@ test('no origin: the page says so', async ({ page }) => {
   git(symbiote.repo, 'remote', 'remove', 'origin');
   await page.goto(`${symbiote.url}issues`);
   const card = page.getByRole('region', { name: 'Issues' });
-  await expect(card.getByRole('heading', { name: 'No origin' })).toBeVisible();
-  await expect(card).toContainText('the repository has no remote named origin');
+  await expect(card.getByRole('heading', { name: 'No Remote Named origin' })).toBeVisible();
+  // The heading says it: the server's words for it would say it once more (V119).
+  await expect(card.locator('p')).toHaveText([
+    'The Issues page reads the issues of the GitHub or GitLab repository that origin points to.',
+  ]);
 });
 
 test('GitLab: the list and one issue with its notes; without a token, the notes need one', async ({

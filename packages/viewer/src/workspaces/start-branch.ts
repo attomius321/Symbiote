@@ -37,8 +37,8 @@ export function proposeBranch(brief: string, prefix: string, taken: ReadonlySet<
  * --branch`), or because it is taken; null when it can. The server checks again with git.
  */
 export function branchProblem(name: string, taken: ReadonlySet<string>): string | null {
-  if (name === '') return 'a branch needs a name';
-  if (name.startsWith('-')) return 'a branch name cannot start with -';
+  if (name === '') return 'A branch needs a name';
+  if (name.startsWith('-')) return 'A branch name cannot start with -';
   const parts = name.split('/');
   const invalid =
     name === '@' ||
@@ -48,8 +48,8 @@ export function branchProblem(name: string, taken: ReadonlySet<string>): string 
     name.includes('@{') ||
     name.endsWith('.') ||
     parts.some((p) => p === '' || p.startsWith('.') || p.endsWith('.lock'));
-  if (invalid) return `not a valid branch name: ${name}`;
-  return taken.has(name) ? `a branch ${name} exists` : null;
+  if (invalid) return `Not a branch name: ${name}`;
+  return taken.has(name) ? `A branch named ${name} exists` : null;
 }
 
 /** What the page says once a workspace is made, and the prompt to copy when no agent took it. */

@@ -21,8 +21,8 @@ test.afterEach(() => {
 });
 
 const BRANCH = 'feature/halve';
-// In Hive mode the start page is New goal (V92, decision 871).
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+// In Hive mode the start page is New Goal (V92, decision 871).
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 /** The workspace's card in the sidenav. */
 const card = (page: Page) => page.locator(`.sidenav .workspace-row[data-branch="${BRANCH}"]`);
 /** A workspace's row under Landed today (V92, decision 868). */
@@ -30,7 +30,7 @@ const landed = (page: Page, branch: string) =>
   page
     .locator('.sidenav')
     .getByRole('region', { name: 'Landed today' })
-    .locator(`.hive-row[data-branch="${branch}"]`);
+    .locator(`.ws-row[data-branch="${branch}"]`);
 /** Turns Hive on or off as Settings does: `POST /api/hive`. */
 const hive = (page: Page, on: boolean) =>
   page.evaluate(async (on) => {
@@ -75,7 +75,8 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
 
   // Start: Claude Code only, and what Hive does.
   await page.goto(`${symbiote.url}start`);
-  await expect(startPage(page).locator('.start-value')).toHaveText('Claude Code');
+  const agent = startPage(page).getByRole('region', { name: 'Agent', exact: true });
+  await expect(agent.locator('.start-value')).toHaveText('Claude Code');
   await expect(startPage(page).getByRole('combobox', { name: 'Agent' })).toHaveCount(0);
   await expect(startPage(page).getByRole('region', { name: 'How Hive runs it' })).toContainText(
     'Merge queue into main, then both pushed.',
@@ -85,8 +86,8 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('Halve it');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  await expect(startPage(page).getByLabel('Plan first and wait for my OK')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
   const first =
     symbiote
@@ -95,7 +96,7 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
       ?.args.at(-1) ?? '';
   expect(first).toContain('Hive drives this workspace.');
   expect(first).toContain('(`test -f fixed.txt`)');
-  await expect(card(page).locator('.hive-row-state')).toContainText('round 1');
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Writing');
 
   // Its turn ends with a commit: the check fails, and its failure goes back to the writer.
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
@@ -103,7 +104,7 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
   await expect.poll(sent, { timeout: 20_000 }).toHaveLength(1);
   expect(sent()[0]).toContain('`test -f fixed.txt` failed');
   expect(sent()[0]).toContain('(round 1 of 3)');
-  await expect(card(page).locator('.hive-row-state')).toContainText('round 2');
+  await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
 
   // Hive off mid-turn: the writer stopped, the step kept, the card says so.
   await hive(page, false);
@@ -111,7 +112,7 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
   // Written once the stop answered.
   await expect.poll(() => record().interrupted).toBe(true);
   expect(record()).toMatchObject({ step: 'writing', round: 2 });
-  await expect(card(page)).toContainText('Hive off · paused · round 2');
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Hive off');
 
   // Hive on: the writer is told to continue.
   await hive(page, true);
@@ -136,8 +137,8 @@ async function startHive(page: Page, branch: string, title: string) {
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill(title);
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(branch);
-  await expect(startPage(page).getByLabel('Plan first and wait for my OK')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
 }
 
@@ -163,7 +164,11 @@ test('a turn Hive cannot see: its message taken into a copy of the session, the 
   expect(record().message).toBeUndefined();
   // The copy works on and finishes, unseen: the card says why Hive stopped, not "reading its turn".
   symbiote.report(BRANCH, 'Done: fixed.txt.');
-  await expect(card(page)).toContainText("Stopped · the writer's turn cannot be seen", {
+  const stopped = page
+    .locator('.sidenav')
+    .getByRole('region', { name: 'Stopped', exact: true })
+    .locator(`.ws-row[data-branch="${BRANCH}"]`);
+  await expect(stopped.locator('.ws-row-state')).toContainText("The writer's turn cannot be seen", {
     timeout: 20_000,
   });
   expect(record().note).toMatch(/a copy of its session, fake\d+, whose hooks record nothing\)$/);
@@ -217,57 +222,53 @@ test("Hive's live progress: the check's commands, their output as it comes, then
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
 
-  // The row: In flight, the step running in amber, its round and time ticking (V92).
+  // The row: In flight, turning, the step running and its clock ticking (V92).
   const group = page.locator('.sidenav').getByRole('region', { name: 'In flight', exact: true });
   await expect(group.locator(`[data-branch="${BRANCH}"]`)).toBeVisible({ timeout: 20_000 });
-  const state = card(page).locator('.hive-row-state');
-  await expect(state).toContainText('Checking 2/3', { timeout: 10_000 });
+  const state = card(page).locator('.ws-row-state');
+  await expect(state).toHaveText('Checking 2 of 3', { timeout: 10_000 });
   await expect(card(page)).toHaveAttribute('data-tone', 'run');
-  await expect(state).toHaveText(/ · round 1 · \d+:\d\d$/);
-  const before = await state.textContent();
-  await expect(state).not.toHaveText(before ?? '', { timeout: 5_000 });
-
-  // Folded: its icon; its tip says the rest.
-  await page.getByRole('button', { name: 'Fold the sidenav' }).click();
+  const clock = card(page).locator('.ws-row-when');
+  await expect(clock).toHaveText(/^\d+:\d\d$/);
+  const before = await clock.textContent();
+  await expect(clock).not.toHaveText(before ?? '', { timeout: 5_000 });
   await card(page).hover();
-  await expect(page.getByRole('tooltip')).toContainText('Checking 2/3 · round 1');
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
+  await expect(page.getByRole('tooltip')).toContainText(/Checking 2\/3.*round 1/);
 
-  // The page: its head's steps and the bar under its views say it (V89); the Review tab shows each
-  // command and the output as it comes.
+  // Its page: the toolbar's middle says the command it is at.
   await card(page).locator('.workspace-about').click();
-  await expect(page.locator('.head-steps')).toContainText('Check');
-  await expect(page.getByRole('region', { name: 'Agent status' })).toContainText(
-    `Checking 2/3: ${commands[1]} · `,
-  );
-  // The Run tab (V92): the round's check, each command done, running or waiting, the log's tail.
+  const capsule = page.locator('.agent-capsule .capsule-says');
+  await expect(capsule).toContainText('Checking 2 of 3');
+  await expect(capsule).toContainText(commands[1] ?? '');
+  // The Run view (V92): the round's check, each command done, running or waiting, and what the
+  // running one writes.
   await page.getByRole('tab', { name: 'Run' }).click();
   const round = page.getByRole('region', { name: 'Round 1' });
-  const commandsShown = round.getByRole('listitem', { name: 'Check' }).locator('.run-command');
+  const check = round.getByRole('listitem', { name: 'Check', exact: true });
+  const commandsShown = check.locator('.run-command');
   await expect(commandsShown).toHaveCount(3);
   await expect(commandsShown.nth(0)).toHaveClass(/is-passed/);
   await expect(commandsShown.nth(1)).toHaveClass(/is-running/);
   await expect(commandsShown.nth(2)).toHaveClass(/is-waiting/);
-  await expect(round.locator('.run-log-tail')).toContainText('checking-lines');
+  await expect(commandsShown.nth(1).locator('.run-wrote')).toContainText('checking-lines');
 
   // The check passes: the running review, what the reviewer runs now from its stream.
   writeFileSync(checkGate, '');
   await expect(state).toContainText('Reviewing', { timeout: 20_000 });
-  await expect(round.getByRole('listitem', { name: 'Running review' })).toContainText(
-    'Bash: pnpm vitest run half.test.ts',
+  await expect(round.getByRole('listitem', { name: 'Review', exact: true })).toContainText(
+    'pnpm vitest run half.test.ts',
   );
 
   // It approves: Hive lands it, nothing running; the round keeps each command and its log.
   writeFileSync(reviewGate, '');
   await expect(landed(page, BRANCH)).toBeVisible({ timeout: 40_000 });
-  const check = round.getByRole('listitem', { name: 'Check' });
-  await expect(check.getByRole('list', { name: 'Its commands' }).getByRole('listitem')).toHaveCount(
-    3,
-  );
-  await check.getByRole('button', { name: 'Full log' }).click();
-  await expect(check.getByRole('log', { name: 'What it wrote' })).toContainText(
-    'checking-lines-done',
-  );
+  await expect(commandsShown).toHaveCount(3);
+  await commandsShown.nth(1).getByRole('button').click();
+  await expect(
+    page
+      .getByRole('region', { name: 'The check of round 1' })
+      .getByRole('log', { name: 'What it wrote' }),
+  ).toContainText('checking-lines-done');
   rmSync(checkGate);
 });
 
@@ -285,10 +286,7 @@ test('a check of one command: no place among others; the next check of it, its e
   await startHive(page, BRANCH, 'Halve it');
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
-  await expect(card(page).locator('.hive-row-state')).toHaveText(
-    /^Checking · round 1 · \d+:\d\d$/,
-    { timeout: 20_000 },
-  );
+  await expect(card(page).locator('.ws-row-state')).toHaveText('Checking', { timeout: 20_000 });
   writeFileSync(gate, '');
   await expect(landed(page, BRANCH)).toBeVisible({ timeout: 40_000 });
   rmSync(gate);
@@ -298,12 +296,10 @@ test('a check of one command: no place among others; the next check of it, its e
   symbiote.commit(other, 'third.ts', 'export const third = (a: number) => a / 3;\n', 'Third');
   symbiote.report(other, 'Done: third.ts.');
   const second = page.locator(`.sidenav .workspace-row[data-branch="${other}"]`);
-  // Its expected time, from the last passing check of the command, in its head (V89, V92).
-  await expect(second.locator('.hive-row-state')).toContainText('Checking', { timeout: 20_000 });
+  // Its expected time, from the last passing check of the command, in its toolbar (V89, V92).
+  await expect(second.locator('.ws-row-state')).toContainText('Checking', { timeout: 20_000 });
   await second.locator('.workspace-about').click();
-  await expect(page.getByRole('region', { name: 'Agent status' })).toContainText(
-    /\d+:\d\d of ~\d+ s/,
-  );
+  await expect(page.locator('.agent-capsule .capsule-at')).toHaveText(/^\d+:\d\d of ~\d+ s$/);
   writeFileSync(gate, '');
   await expect(landed(page, other)).toBeVisible({ timeout: 40_000 });
 });
@@ -336,7 +332,7 @@ test('Hive will not turn on while a workspace is in normal mode; off asks while 
   await editor.getByRole('button', { name: 'Turn on Hive mode' }).click();
   const question = page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
   const ready = question.getByRole('list', { name: 'Before it starts' });
-  const turnOn = question.getByRole('button', { name: 'Turn on Hive', exact: true });
+  const turnOn = question.getByRole('button', { name: 'Turn On Hive', exact: true });
   await expect(ready).toContainText('1 workspace in normal mode is open');
   await expect(ready.locator('.chip')).toHaveText(['feature/mine']);
   await expect(turnOn).toBeDisabled();
@@ -352,7 +348,7 @@ test('Hive will not turn on while a workspace is in normal mode; off asks while 
   // A Hive workspace at work: turning off asks, and says what it stops.
   await startHive(page, BRANCH, 'Halve it');
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
-  await editor.getByRole('button', { name: 'Turn off Hive', exact: true }).click();
+  await editor.getByRole('button', { name: 'Turn Off Hive…', exact: true }).click();
   const off = page.getByRole('alertdialog', { name: 'Turn off Hive mode?' });
   await expect(off).toContainText(
     'Halve it: its agent is stopped; on again, Hive tells it to continue.',
@@ -361,12 +357,12 @@ test('Hive will not turn on while a workspace is in normal mode; off asks while 
   await page.keyboard.press('Escape');
   await expect(off).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-hive', 'on');
-  await editor.getByRole('button', { name: 'Turn off Hive', exact: true }).click();
+  await editor.getByRole('button', { name: 'Turn Off Hive…', exact: true }).click();
   await off.getByRole('button', { name: 'Turn off Hive mode' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-hive');
 });
 
-test("Settings lists Hive's prompts only while Hive is on", async ({ page }) => {
+test('Settings lists Hive’s prompts only while Hive is on', async ({ page }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}settings`);
   const list = page.getByRole('navigation', { name: 'Settings' });
@@ -383,17 +379,17 @@ test("Settings lists Hive's prompts only while Hive is on", async ({ page }) => 
     // The classifier's (HV9b): the first step of Hive's loop from an issue.
     'Classifier',
     'Start',
-    'Start from an issue',
-    'Check failed',
-    'Defects proven',
-    'Not committed',
+    'Start from an Issue',
+    'Check Failed',
+    'Defects Proven',
+    'Not Committed',
     'Resume',
-    'Landing failed',
+    'Landing Failed',
     'Plan OK',
-    'No one to ask',
+    'No One to Ask',
     // What Alpha Ceph is told of Hive (V86, decision 751), and of the issue queue (1154).
     'Alpha Ceph',
-    'Issue queue',
+    'Issue Queue',
   ]);
   await expect(
     list.getByRole('region', { name: 'Agents' }).getByRole('button', { name: 'Reviewer' }),

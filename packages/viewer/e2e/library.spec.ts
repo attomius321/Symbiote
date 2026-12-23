@@ -71,19 +71,29 @@ function setLibrary(folder: string, commits: 'none' | 'commit' | 'push') {
 
 const list = (page: Page) => page.getByRole('navigation', { name: 'Skills' });
 const librarySection = (page: Page) => list(page).getByRole('region', { name: 'Library' });
+/** A row of the library's section by its name: a skill's, or the library's own. */
+const entry = (page: Page, name: string | RegExp) =>
+  librarySection(page)
+    .locator('.skills-row')
+    .filter({ has: page.locator('.list-name').getByText(name, { exact: true }) });
+/** V119: what is done with a skill is on the toolbar, what a change did in a notification. */
+const command = (page: Page, name: string) =>
+  page.locator('.skills-bar').getByRole('button', { name, exact: true });
+const notice = (page: Page) => page.locator('.notice-text');
 const editor = (page: Page) => page.locator('.skills-editor');
 const pane = (page: Page) => page.getByRole('region', { name: 'Skill library' });
-const settingsPage = (page: Page) => page.getByRole('region', { name: 'Skill library' });
+const settingsPage = (page: Page) => page.getByRole('region', { name: 'Skill Library' });
 
 test('Settings sets a plain folder; the Skills page lists, edits and adds its skills there', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   const dir = plainFolder();
-  // Before: no library section; a line says where one is set.
+  // Before: no library section; the toolbar's menu goes where one is set.
   await page.goto(`${symbiote.url}skills`);
   await expect(list(page).getByRole('heading')).toHaveText(['Agent']);
-  await list(page).getByRole('link', { name: 'Set a skill library in Settings' }).click();
+  await command(page, 'More actions').click();
+  await page.getByRole('menuitem', { name: 'Set a Skill Library…' }).click();
   await expect(page).toHaveURL(`${symbiote.url}settings?prompt=skill-library`);
 
   await expect(settingsPage(page).getByRole('heading', { name: 'Skill library' })).toBeVisible();
@@ -99,31 +109,40 @@ test('Settings sets a plain folder; the Skills page lists, edits and adds its sk
     commits: 'none',
   });
 
-  await page.getByRole('link', { name: 'Skills' }).click();
+  // Back to the page Settings was opened from: its list stands where the pages are (V119).
+  await settingsPage(page).getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(`${symbiote.url}skills`);
   await expect(list(page).getByRole('heading')).toHaveText(['Agent', 'Library']);
-  await expect(librarySection(page).getByRole('button')).toHaveText([/^skills|library-/, 'deploy']);
-  await librarySection(page).getByRole('button', { name: 'deploy' }).click();
-  await expect(editor(page).locator('.skills-where')).toContainText(`${dir}/deploy/SKILL.md`);
-  await expect(editor(page).locator('.skills-where')).toContainText('A plain folder: no git.');
+  await expect(librarySection(page).locator('.list-name')).toHaveText([/library-/, 'deploy']);
+  await expect(entry(page, /library-/).locator('.list-more')).toHaveText('A plain folder, no git');
+  await entry(page, 'deploy').click();
+  await expect(page.locator('.skills-inspector dd')).toHaveText([
+    `${dir}/deploy`,
+    'Your skill library',
+    'No, a plain folder',
+    `6 lines, ${Math.ceil(DEPLOY.length / 4)} tokens`,
+  ]);
   const text = editor(page).getByRole('textbox', { name: 'deploy SKILL.md' });
   await expect(text).toHaveValue(DEPLOY);
   await text.fill(`${DEPLOY}Ship it.\n`);
   await text.press('Control+s');
-  await expect(editor(page).getByRole('status')).toContainText('Saved');
+  await expect(notice(page)).toContainText('Saved');
   expect(readFileSync(join(dir, 'deploy/SKILL.md'), 'utf8')).toBe(`${DEPLOY}Ship it.\n`);
 
   // A new skill in the library.
-  await page.getByRole('button', { name: 'New skill' }).click();
+  await command(page, 'New skill').click();
   const form = page.getByRole('form', { name: 'New skill' });
   await form.getByRole('button', { name: 'Library' }).click();
-  await form.getByRole('textbox', { name: 'Name' }).fill('deploy');
-  await expect(form.locator('.skills-size')).toHaveText(`${dir}/deploy is there already`);
-  await form.getByRole('textbox', { name: 'Name' }).fill('audit');
+  const name = form.getByRole('textbox', { name: 'Name' });
+  await name.fill('deploy');
+  await expect(name).toHaveAccessibleDescription(`${dir}/deploy is there already`);
+  await name.fill('audit');
+  await expect(name).toHaveAccessibleDescription(`Its folder: ${dir}/audit`);
   await form
     .getByRole('textbox', { name: 'Description' })
     .fill('Audits a release. Use when asked to check one.');
-  await form.getByRole('button', { name: 'Create' }).click();
-  await expect(librarySection(page).getByRole('button', { name: 'audit' })).toBeVisible();
+  await command(page, 'Create').click();
+  await expect(entry(page, 'audit')).toBeVisible();
   expect(readFileSync(join(dir, 'audit/SKILL.md'), 'utf8')).toContain('name: audit');
   expect(existsSync(join(symbiote.repo, '.claude/skills/audit'))).toBe(false);
 });
@@ -163,7 +182,7 @@ test('Clone a repository: cloned into a new folder, its skills folder the librar
     commits: 'none',
   });
   await page.goto(`${symbiote.url}skills`);
-  await expect(librarySection(page).getByRole('button', { name: 'deploy' })).toBeVisible();
+  await expect(entry(page, 'deploy')).toBeVisible();
 });
 
 test('Commit and push: the library’s changes committed with a message, pushed, then pulled', async ({
@@ -178,11 +197,11 @@ test('Commit and push: the library’s changes committed with a message, pushed,
   await expect(pane(page).locator('.skills-where')).toContainText(
     `In the git repository ${clone}, on main, tracking origin/main.`,
   );
-  await expect(pane(page).getByRole('list', { name: 'Changes' })).toHaveText(['fresh/SKILL.mdnew']);
+  await expect(pane(page).getByRole('list', { name: 'Changes' })).toHaveText(['fresh/SKILL.mdNew']);
   const message = pane(page).getByRole('textbox', { name: 'Message' });
   await expect(message).toHaveValue('Skills: fresh');
-  await pane(page).getByRole('button', { name: 'Commit and push' }).click();
-  await expect(pane(page).getByRole('status')).toContainText('Committed and pushed');
+  await pane(page).getByRole('button', { name: 'Commit and Push' }).click();
+  await expect(notice(page)).toHaveText('Committed and pushed.');
   expect(git(bare, 'log', '-1', '--format=%s', 'main')).toBe('Skills: fresh');
   await expect(pane(page).getByText('Nothing to commit.')).toBeVisible();
 
@@ -196,8 +215,8 @@ test('Commit and push: the library’s changes committed with a message, pushed,
   git(there, 'commit', '-q', '-m', 'Away');
   git(there, 'push', '-q');
   await pane(page).getByRole('button', { name: 'Pull' }).click();
-  await expect(pane(page).getByRole('status')).toContainText('Pulled');
-  await expect(librarySection(page).getByRole('button', { name: 'away' })).toBeVisible();
+  await expect(notice(page)).toHaveText('Pulled.');
+  await expect(entry(page, 'away')).toBeVisible();
 });
 
 test('by default git is left to the person; Forget keeps the folder', async ({ page }) => {
@@ -206,7 +225,7 @@ test('by default git is left to the person; Forget keeps the folder', async ({ p
   setLibrary(join(clone, 'skills'), 'none');
   write(clone, { 'skills/fresh/SKILL.md': DEPLOY.replaceAll('deploy', 'fresh') });
   await page.goto(`${symbiote.url}skills?library`);
-  await expect(pane(page).getByRole('list', { name: 'Changes' })).toHaveText(['fresh/SKILL.mdnew']);
+  await expect(pane(page).getByRole('list', { name: 'Changes' })).toHaveText(['fresh/SKILL.mdNew']);
   await expect(pane(page).getByRole('button', { name: /Commit/ })).toHaveCount(0);
   await expect(pane(page).locator('.library-git-note')).toContainText(
     'Symbiote leaves this git to you',
@@ -232,8 +251,8 @@ test('Scribe is given the library: Claude Code’s --add-dir, its gate’s secon
   const dir = plainFolder();
   setLibrary(dir, 'none');
   await page.goto(`${symbiote.url}skills`);
-  await librarySection(page).getByRole('button', { name: 'deploy' }).click();
-  await editor(page).getByRole('button', { name: 'Improve with Scribe' }).click();
+  await entry(page, 'deploy').click();
+  await command(page, 'Improve with Scribe').click();
   // Its terminal takes the library skill's full path, unsent (V78).
   await expect(
     page.getByRole('region', { name: 'Scribe' }).locator('.agent-terminal .xterm-rows'),
@@ -259,14 +278,12 @@ test('on a phone: the list, then the library’s pane with All skills', async ({
   write(clone, { 'skills/fresh/SKILL.md': DEPLOY.replaceAll('deploy', 'fresh') });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${symbiote.url}skills`);
-  await librarySection(page)
-    .getByRole('button', { name: /skillbar\/skills/ })
-    .click();
+  await entry(page, 'skillbar/skills').click();
   await expect(page).toHaveURL(`${symbiote.url}skills?library`);
   await expect(pane(page).getByRole('button', { name: 'Commit', exact: true })).toBeVisible();
   const box = await pane(page).boundingBox();
   expect(box?.width).toBeLessThanOrEqual(390);
-  await pane(page).getByRole('button', { name: 'All skills' }).click();
+  await command(page, 'All skills').click();
   await expect(librarySection(page)).toBeVisible();
   // Nothing overflows the window.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

@@ -1,45 +1,133 @@
-// A step on a timeline (V92, the kits' `run.css` `.item`): its dot, its name and words, what it
-// ran beneath. Hive's Run tab and a merge's Steps (V93) draw theirs with it.
+// What a run did, step by step (V119, as drawn; V92's timeline until then): each step its sign, its name and
+// what it did, at the line's end when or how long; under it what it ran, committed or said. Hive's Run tab
+// and a merge's page draw theirs with it.
 import type { ReactNode } from 'react';
+import {
+  ChevronIcon,
+  DoneIcon,
+  FailedIcon,
+  IdleIcon,
+  PausedIcon,
+  SpinIcon,
+  StoppedIcon,
+  WaitingIcon,
+  WarningIcon,
+} from '../ui/icons.js';
+import { tip } from '../ui/tip.js';
 
-export type ItemState = 'ok' | 'run' | 'fail' | 'warning' | 'todo';
+/** A step's sign: done, at work, failed, stopped by Hive, worth a look, the person's turn, held, to come. */
+export type ItemState = 'ok' | 'run' | 'fail' | 'stop' | 'warning' | 'you' | 'paused' | 'todo';
 
-/** A step of a timeline: its mark, its name and words, what it ran beneath. */
+const SIGNS: Record<ItemState, () => ReactNode> = {
+  ok: DoneIcon,
+  run: SpinIcon,
+  fail: FailedIcon,
+  stop: StoppedIcon,
+  warning: WarningIcon,
+  you: WaitingIcon,
+  paused: PausedIcon,
+  todo: IdleIcon,
+};
+
+/** A step of a run. */
 export function Item({
   name,
   state,
-  icon,
   words,
   end,
-  last = false,
   children,
 }: {
   name: string;
   state: ItemState;
-  icon: ReactNode;
   words?: ReactNode;
   end?: ReactNode;
-  last?: boolean;
   children?: ReactNode;
 }) {
+  const Sign = SIGNS[state];
   return (
-    <li className={`run-item is-${state}${last ? ' last' : ''}`} aria-label={name}>
-      <span className="run-dot" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="run-top">
-        <b>{name}</b>
-        {words && <span className="run-said">{words}</span>}
-        {end && <span className="run-end">{end}</span>}
+    <li className={`run-item is-${state}`} aria-label={name}>
+      <Sign />
+      <div className="run-body">
+        <div className="run-line">
+          <h3>{name}</h3>
+          {words && <span className="run-words">{words}</span>}
+          {end && <span className="run-end">{end}</span>}
+        </div>
+        {children}
       </div>
-      {children && <div className="run-content">{children}</div>}
     </li>
   );
 }
 
-/** A command that passed: a check, 14 px. */
-export const ChecksMark = () => (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-    <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" />
-  </svg>
-);
+/** A command a check runs. */
+export interface RunCommand {
+  command: string;
+  mark: 'passed' | 'failed' | 'running' | 'waiting' | 'skipped';
+  /** Its time on a clock: "1:58". */
+  time?: string;
+}
+
+const COMMAND_SIGNS: Record<RunCommand['mark'], [() => ReactNode, string]> = {
+  passed: [DoneIcon, 'passed'],
+  failed: [FailedIcon, 'failed'],
+  running: [SpinIcon, 'running'],
+  waiting: [IdleIcon, 'waiting'],
+  skipped: [IdleIcon, 'not run'],
+};
+
+/**
+ * A check's commands, each with its time; under the one that runs or failed the last lines it wrote. A
+ * press on one that ran shows all of it (`onOpen`), where its log is kept.
+ */
+export function RunCommands({
+  commands,
+  wrote,
+  onOpen,
+}: {
+  commands: readonly RunCommand[];
+  /** The last lines of the one that runs, or of the one that failed. */
+  wrote?: readonly string[] | undefined;
+  onOpen?: ((index: number) => void) | undefined;
+}) {
+  if (commands.length === 0) return null;
+  return (
+    <ul className="group run-group" aria-label="Its commands">
+      {commands.map(({ command, mark, time }, i) => {
+        const [Sign, word] = COMMAND_SIGNS[mark];
+        const ran = mark !== 'waiting' && mark !== 'skipped';
+        const row = (
+          <>
+            <Sign />
+            <code>{command}</code>
+            <span className="run-time">{mark === 'skipped' ? 'Not run' : time}</span>
+          </>
+        );
+        return (
+          <li key={i} className={`run-command is-${mark}`}>
+            {ran && onOpen ? (
+              <button
+                type="button"
+                className="group-row"
+                aria-label={`${command}, ${word}${time ? `, ${time}` : ''}: show what it wrote`}
+                {...tip(command.length > 60 ? command : undefined, { code: true })}
+                onClick={() => onOpen(i)}
+              >
+                {row}
+                <ChevronIcon open={false} />
+              </button>
+            ) : (
+              <div className="group-row" aria-label={`${command}, ${word}`}>
+                {row}
+              </div>
+            )}
+            {(mark === 'running' || mark === 'failed') && wrote && wrote.length > 0 && (
+              <pre className="run-wrote" aria-label="The last lines it wrote">
+                {wrote.join('\n')}
+              </pre>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

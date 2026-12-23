@@ -1526,7 +1526,7 @@ describe('a fast-forward (V67)', () => {
     expect(repo.git('rev-parse', 'main')).toBe(moved);
     expect(waiting).toMatchObject({ state: 'needs-you', strategy: 'fast-forward', behind: 2 });
     expect(waiting?.message).toBe(
-      'main has 2 commits topic does not: it cannot fast-forward. Merge with a merge commit, or bring main into the branch and review it again',
+      'main has 2 commits topic does not: it cannot fast-forward. Make a merge commit, or bring main into the branch and review it again',
     );
     expect(waiting?.merge).toBeUndefined();
     // Only the first merge's check ran.
@@ -2088,7 +2088,11 @@ describe("a merge's log (V46a)", () => {
 
     const log = shortLog(await logOf(m, id));
     const runs_ = log.filter((l) => l.startsWith('run '));
-    expect(runs_).toEqual(['run Check again', 'run Request changes: keep main first', 'run Retry']);
+    expect(runs_).toEqual([
+      'run Check again',
+      'run Request changes: keep main first',
+      'run Try again',
+    ]);
     // Each run's steps after its line; the first run's steps before any.
     const at = (line: string) => log.indexOf(line);
     expect(log.slice(0, at('run Check again')).filter((l) => l.startsWith('step '))).toEqual([

@@ -96,7 +96,7 @@ GET /api/workspaces/suggest → 405 method not allowed
 GET /api/workspaces/advisor/claude/efforts → 200 {"fake":"advisor"}
 GET /api/workspaces/advisor/codex/effort → 405 method not allowed
 GET /api/workspaces/advisor/claude/model → 405 method not allowed
-GET /api/workspaces/check?at=main → 200 {"fake":"check"}
+GET /api/workspaces/check?at=main → 200 {"fake":"check","merge":{"fake":"mergeCheck"}}
 GET /api/workspaces/check → 400 at: the commit a workspace starts from
 GET /api/workspaces/start → 405 method not allowed
 GET /api/workspaces/stop → 405 method not allowed

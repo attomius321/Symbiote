@@ -82,9 +82,33 @@ const nucleusOf = (m: NormalMoment): PageAgentState => ({
   },
 });
 
+/**
+ * The moment's workspaces as the server lists them since V119: with one at work, the last three
+ * calls it finished this turn (`activity.recent`), from the moment's calls.
+ */
+const listed = (m: NormalMoment): WorkspaceSummary[] =>
+  m.workspaces.map((w) => {
+    const since = w.activity?.since ?? '';
+    const recent = (w.agent.state === 'working' ? (m.tools[w.branch] ?? []) : [])
+      .flatMap(({ tool, subject, at, ms }) =>
+        ms !== undefined && at >= since
+          ? [
+              {
+                tool,
+                ...(subject ? { subject } : {}),
+                at: new Date(Date.parse(at) + ms).toISOString(),
+              },
+            ]
+          : [],
+      )
+      .sort((a, b) => a.at.localeCompare(b.at))
+      .slice(-3);
+    return recent.length ? { ...w, activity: { ...w.activity, recent } } : w;
+  });
+
 /** The parts a `state` event carries for `m`: the stream's first answer. */
 export const normalPartsOf = (m: NormalMoment) => ({
-  workspaces: { workspaces: m.workspaces, place: 'repository' as const },
+  workspaces: { workspaces: listed(m), place: 'repository' as const },
   reviews: {
     defaultBranch: 'main',
     reviewer: 'person',

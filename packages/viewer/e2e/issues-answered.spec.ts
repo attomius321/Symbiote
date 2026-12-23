@@ -118,7 +118,7 @@ async function startFromIssue(page: Page, running: RunningWorkspaces) {
   await page.goto(`${running.url}git`);
   await hiveOn(page);
   await page.goto(`${running.url}issues?number=1`);
-  const card = page.getByRole('region', { name: "Hive's decision on #1" });
+  const card = page.getByRole('region', { name: 'Hive’s decision on #1' });
   await card.getByRole('button', { name: 'Classify', exact: true }).click();
   await expect(card.locator('.issues-hive-decision')).toHaveText('Taken', { timeout: 30_000 });
   await card.getByRole('button', { name: 'Start in Hive' }).click();
@@ -222,7 +222,8 @@ test('Settings: answers on or off, the account they appear under, the labels', a
   const running = await serve('github', { labels: { working: 'hive: on it' } });
   await page.goto(`${running.url}settings?prompt=hive-mode`);
   const answers = page.getByRole('group', { name: 'Answers on the issue', exact: true });
-  await expect(answers.getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true');
+  const answered = answers.getByRole('switch', { name: 'Answers on the issue' });
+  await expect(answered).toBeChecked();
   const account = page.getByRole('group', { name: 'Posted as', exact: true });
   await expect(account).toContainText('Comments, labels and closing appear under ada on GitHub');
   await expect(account).toContainText('May write');
@@ -230,7 +231,7 @@ test('Settings: answers on or off, the account they appear under, the labels', a
   await expect(named).toContainText('hive: on it');
   await expect(named).toContainText('symbiote: stopped');
 
-  await answers.getByRole('button', { name: 'Off' }).click();
+  await answered.click();
   await expect(page.getByRole('status')).toContainText('Saved. Nothing is written to issues.');
   await expect(answers).toContainText('Requests still say Closes #n.');
   const config = JSON.parse(

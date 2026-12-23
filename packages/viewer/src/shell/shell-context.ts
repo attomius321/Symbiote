@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { Route } from './pages.js';
 
-/** What the status bar says after an action: a start, a checkout, a copy, an error. */
+/** What a notification says after an action: a start, a checkout, a copy, an error. */
 export interface Notice {
   text: string;
   warning?: string;
@@ -9,7 +9,7 @@ export interface Notice {
   copy?: string;
   /** Said as an error (`role="alert"`). */
   error?: boolean;
-  /** Where it is about (V48): the status bar links to it, "Open". */
+  /** Where it is about (V48): the notification links to it, "Open". */
   href?: string;
 }
 
@@ -30,9 +30,9 @@ export interface Shell {
    * what a link to it does, for a key (V112e, Live's jumps). Absent on a diff's page.
    */
   open?(href: string): void;
-  /** Says something in the status bar; null clears it. */
+  /** Says something in a notification; null takes it away. */
   notify(notice: Notice | null): void;
-  /** Opens "Start a workspace" (`/start`, V30a): at a commit, or at the default branch's tip. */
+  /** Opens New Workspace (`/start`, V30a): at a commit, or at the default branch's tip. */
   startWorkspace(sha?: string): void;
   /**
    * What to ask before the main area shows something else (unsaved changes), or null: the page
@@ -40,8 +40,8 @@ export interface Shell {
    */
   setLeaveGuard: (guard: LeaveGuard | null) => void;
   /**
-   * A workspace's Focus (V89): the sidenav as its rail while on, whatever the person's fold.
-   * The page turns it off when it goes.
+   * A workspace's Focus (V89): the sidebar hidden while on, whatever the person's choice. The page
+   * turns it off when it goes.
    */
   setFocused: (focused: boolean) => void;
   /** The repository's name (V92: Settings' "Hive mode for <repo>"); absent where none. */

@@ -1,11 +1,6 @@
 import type { PageAgentConversation } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import {
-  formerText,
-  nextNucleusMark,
-  pageAgentStateText,
-  runsOn,
-} from '../src/nucleus/page-agent.js';
+import { nextNucleusMark, pageAgentCapsule, runsOn } from '../src/nucleus/page-agent.js';
 
 describe("the sidenav's mark for Nucleus (V35, decision 238)", () => {
   it('says working while Nucleus answers, wherever the person is', () => {
@@ -33,27 +28,94 @@ describe("the sidenav's mark for Nucleus (V35, decision 238)", () => {
   });
 });
 
-describe("a page agent's state in words", () => {
-  const conversation = (state: PageAgentConversation['state']): PageAgentConversation => ({
+// V119 (decision 1263): what goes on stands in the toolbar's middle; nothing does while it is ready.
+describe("a page agent in the toolbar's middle", () => {
+  const conversation = (
+    state: PageAgentConversation['state'],
+    more: Partial<PageAgentConversation> = {},
+  ): PageAgentConversation => ({
     kind: 'claude',
     started: '2026-10-22T09:00:00.000Z',
     state,
     id: 's9',
+    ...more,
+  });
+  const said = (
+    state: PageAgentConversation['state'],
+    more?: Partial<PageAgentConversation>,
+    live?: Parameters<typeof pageAgentCapsule>[2],
+  ) => pageAgentCapsule(conversation(state, more), 'Nucleus', live);
+
+  it('says nothing while it is ready or has answered: its terminal takes the next question', () => {
+    expect(said('ready')).toBeNull();
+    expect(said('answered')).toBeNull();
+    expect(pageAgentCapsule(null, 'Nucleus')).toBeNull();
+    // Its page opens the next conversation by itself.
+    expect(said('gone')).toBeNull();
   });
 
-  it('says what it does, and what the person can do', () => {
-    expect(pageAgentStateText(conversation('working'))).toBe('Answering');
-    expect(pageAgentStateText(conversation('answered'))).toBe('Answered: ask more in its terminal');
-    expect(pageAgentStateText(conversation('interrupted'))).toBe('Interrupted: waiting for you');
-    expect(pageAgentStateText(conversation('stopped'))).toBe(
-      'Stopped: its terminal continues the conversation',
-    );
-    expect(pageAgentStateText(conversation('gone'))).toBe(
-      'Its session is gone: start a new conversation',
-    );
-    expect(pageAgentStateText({ ...conversation('unknown'), error: 'no list' })).toBe(
-      'Unknown: no list',
-    );
+  it('says it answers, and what it does now where its activity is read', () => {
+    expect(said('working')).toEqual({ tone: 'run', word: 'Nucleus is answering' });
+    expect(said('working', {}, { text: 'Reading src/a.ts', since: '2026-10-22T09:01' })).toEqual({
+      tone: 'run',
+      word: 'Nucleus is answering',
+      detail: 'Reading src/a.ts',
+      since: '2026-10-22T09:01',
+    });
+  });
+
+  it('says it waits for the person, and where it is answered', () => {
+    expect(said('needs-you')).toEqual({
+      tone: 'you',
+      word: 'Nucleus waits for you',
+      says: 'Answer it in its terminal.',
+      terminal: true,
+    });
+    expect(
+      said('needs-you', {}, { text: 'run npm test', since: '2026-10-22T09:01' }),
+    ).toMatchObject({ detail: 'run npm test', since: '2026-10-22T09:01' });
+    expect(said('interrupted')).toEqual({
+      tone: 'you',
+      word: 'Nucleus was interrupted',
+      says: 'It waits at its prompt, in its terminal.',
+      terminal: true,
+    });
+  });
+
+  it('says why nothing goes on, and what starts it again', () => {
+    expect(said('stopped')).toEqual({
+      tone: 'idle',
+      word: 'Nucleus is stopped',
+      says: 'Opening its terminal continues the conversation.',
+      terminal: true,
+    });
+    expect(said('failed')).toEqual({
+      tone: 'error',
+      word: 'Nucleus failed',
+      says: 'A new conversation starts it again.',
+      renew: true,
+    });
+    expect(said('unknown', { error: 'claude agents failed\nno such file' })).toEqual({
+      tone: 'error',
+      word: 'What Nucleus does is not known',
+      detail: 'claude agents failed',
+      says: 'claude agents failed\nno such file',
+    });
+    expect(said('unknown')).toEqual({ tone: 'error', word: 'What Nucleus does is not known' });
+  });
+
+  it('says a conversation was started under a former name, without the web, once nothing is more urgent', () => {
+    const scout = { startedAs: 'Scout' };
+    expect(said('answered', scout)).toEqual({
+      tone: 'note',
+      word: 'Started as Scout',
+      detail: 'without the web',
+      says: 'A new conversation starts Nucleus.',
+      renew: true,
+    });
+    expect(said('stopped', scout)?.word).toBe('Started as Scout');
+    expect(said('needs-you', scout)?.word).toBe('Nucleus waits for you');
+    expect(said('working', scout)?.word).toBe('Nucleus is answering');
   });
 });
 
@@ -79,22 +141,5 @@ describe('what a page agent runs on, in its line', () => {
     expect(runsOn('claude', {}, MODELS)).toBe('with Claude Code');
     // Before a conversation: the agent that will run it.
     expect(runsOn('claude', null, MODELS)).toBe('with Claude Code');
-  });
-});
-
-describe('a conversation from before NU1 (decision 591)', () => {
-  const conversation: PageAgentConversation = {
-    kind: 'claude',
-    started: '2026-10-29T19:50:40.704Z',
-    state: 'answered',
-    id: 'old',
-  };
-
-  it('says it started as Scout, without the web, and what starts Nucleus', () => {
-    expect(formerText({ ...conversation, startedAs: 'Scout' }, 'Nucleus')).toBe(
-      'Started as Scout, without the web: New conversation starts Nucleus.',
-    );
-    expect(formerText(conversation, 'Nucleus')).toBeNull();
-    expect(formerText(null, 'Nucleus')).toBeNull();
   });
 });

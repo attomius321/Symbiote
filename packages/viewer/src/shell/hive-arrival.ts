@@ -1,7 +1,7 @@
 // Hive's arrival (V92, decision 874; supersedes 816, replaces 632's and 673's shutter): 1.4 s, as
 // spikes/hive-redesign's README times it — the question's steps arm (0–0.42 s), the question folds
 // into its Mind (0.39–0.53 s), Hive's look opens from it in a growing circle behind a crimson ring
-// (0.56–1.18 s), the Hive pill lights (1.16–1.54 s). One View Transition carries it: the page
+// (0.56–1.18 s), the word Hive lights (1.16–1.54 s). One View Transition carries it: the page
 // before and after are its old and new root, the new one revealed through one clip-path; the
 // question, its dim, the Mind, its glow and the ring are layers of their own, each moved by
 // opacity and transform only (`ui/hive.css`), and nothing blurs while they move (decision 631).
@@ -17,7 +17,7 @@ const MIND = 128;
  * frame lost 3-5 frames of the reveal in software, 480 px none (V92, measured in the app).
  */
 const RING = 480;
-/** The arrival's end: the pill's light, the last step (1.16 + 0.38 s). */
+/** The arrival's end: the word Hive's light, the last step (1.16 + 0.38 s). */
 export const ARRIVAL_MS = 1540;
 
 /** A layer of the arrival over the page, centred on the art's middle. */
@@ -64,8 +64,8 @@ function mindOf(art: HTMLCanvasElement, rect: DOMRect, x: number, y: number): HT
 /**
  * Hive's look arrives from the question (`.hq`): `swap` changes the look inside the transition;
  * `close` takes the question away once all is still. Folded, the live question and its dim are
- * not drawn (`ui/hive.css`, `data-hive-arriving`): the transition's layers end at 1.18 s, the pill's
- * light at 1.54 s. Without the question, View Transitions or motion: swaps and closes at once.
+ * not drawn (`ui/hive.css`, `data-hive-arriving`): the transition's layers end at 1.18 s, the light
+ * of the word Hive at 1.54 s. Without the question, View Transitions or motion: swaps and closes at once.
  */
 export async function arrive(swap: () => void, close: () => void): Promise<void> {
   const root = document.documentElement;
@@ -104,11 +104,11 @@ export async function arrive(swap: () => void, close: () => void): Promise<void>
   try {
     await transition.ready;
     root.dataset.hiveArriving = '';
-    // The pill lights after the circle (1.16–1.54 s): its animation, then the transition's.
-    const pill = [...document.querySelectorAll<HTMLElement>('.hive-pill')].flatMap((p) =>
-      p.getAnimations({ subtree: true }),
+    // The word Hive lights after the circle (1.16–1.54 s): its animation, then the transition's.
+    const word = [...document.querySelectorAll<HTMLElement>('.hive-word')].flatMap((w) =>
+      w.getAnimations(),
     );
-    await Promise.all([transition.finished, ...pill.map((a) => a.finished.catch(() => {}))]);
+    await Promise.all([transition.finished, ...word.map((a) => a.finished.catch(() => {}))]);
   } catch {
     // Skipped (the page hidden, another transition): the look has changed all the same.
   } finally {

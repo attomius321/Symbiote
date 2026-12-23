@@ -1,7 +1,16 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { HelpIcon } from './icons.js';
 import { placeTip } from './tips.js';
+import { useRimmed } from './useRimmed.js';
 
 /** How long a hover rests on the button before its help shows, and how long it outlasts a leave. */
 const HOVER_DELAY = 300;
@@ -26,11 +35,12 @@ export function Help({
   const own = useId();
   const tipId = id ?? `help-${own.replace(/:/g, '')}`;
   const [shown, setShown] = useState<'hover' | 'focus' | 'pinned' | null>(null);
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const [at, setAt] = useState<CSSProperties | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const open = shown !== null;
+  const tipRef = useRimmed(tip);
 
   const later = (then: () => void, delay: number) => {
     window.clearTimeout(timer.current);
@@ -48,11 +58,14 @@ export function Help({
     }
     const place = () => {
       const from = button.current?.getBoundingClientRect();
-      const box = tip.current?.getBoundingClientRect();
-      if (!from || !box) return;
+      if (!from || !tip.current) return;
+      // Its own size: it is drawn smaller while it unfolds.
+      const box = { width: tip.current.offsetWidth, height: tip.current.offsetHeight };
       const view = { width: window.innerWidth, height: window.innerHeight };
-      const { left, top } = placeTip(from, box, view);
-      setAt({ left, top });
+      const { left, top, above } = placeTip(from, box, view);
+      // It unfolds from its button (V119).
+      const x = from.left + from.width / 2 - left;
+      setAt({ left, top, transformOrigin: `${x}px ${above ? '100%' : '0'}` });
     };
     place();
     window.addEventListener('resize', place);
@@ -106,12 +119,12 @@ export function Help({
       </button>
       {createPortal(
         <div
-          ref={tip}
+          ref={tipRef}
           id={tipId}
           role="tooltip"
-          className={shown === 'pinned' ? 'help-tip pinned' : 'help-tip'}
+          className={shown === 'pinned' ? 'help-tip over pinned' : 'help-tip over'}
           hidden={!open}
-          style={at ? { left: at.left, top: at.top } : { visibility: 'hidden' }}
+          style={at ?? { visibility: 'hidden' }}
         >
           {children}
         </div>,

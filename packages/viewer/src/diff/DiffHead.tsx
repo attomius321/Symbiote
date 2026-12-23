@@ -1,14 +1,16 @@
-// A diff's head (V60, V72, V76c): its name, its facts, Files and Graph, its findings' counts.
-import { Fragment, type ReactNode } from 'react';
-import type { BranchReviewInfo, Finding, Graph, ReviewFile, Severity } from '@symbiote/core';
-import { FileTotals, reviewSince } from './DiffProgress.js';
-import { StatusLabel } from '../ui/StatusLabel.js';
-import { diffName, type DiffView } from '../shell/pages.js';
+// A review's toolbar (V60, V72; V119, decision 1254): what is reviewed, its two pages, a step
+// before and after, what opens the file, and what is rare.
+import type { ReactNode } from 'react';
+import type { BranchReviewInfo, Graph, ReviewFile } from '@symbiote/core';
+import { pairLabel } from './DiffProgress.js';
+import { FileTotals } from './FileTotals.js';
+import { MoreActions, type MenuAction } from '../ui/MoreActions.js';
+import { diffName, revisionsLabel, type DiffView } from '../shell/pages.js';
 import { briefTip, workspaceHref, workspaceName } from '../workspaces/workspaces.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
-import { HelpIcon, SpinIcon } from '../ui/icons.js';
+import { ArrowDownIcon, ArrowUpIcon, EditorIcon, SpinIcon } from '../ui/icons.js';
+import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
-import { findingPills } from './review.js';
 
 /**
  * The diff's two pages (V60, decision 431): Files and Graph, `g` between them; while it is
@@ -36,7 +38,7 @@ export function PageSwitch({
           role="tab"
           aria-selected={page === view}
           className={`scope${page === view ? ' active' : ''}`}
-          {...tip(words, { keys: 'g' })}
+          {...tip(words, { keys: 'g', side: 'bottom' })}
           onClick={() => onPage(view)}
         >
           {building && view === 'graph' && <SpinIcon />}
@@ -47,179 +49,179 @@ export function PageSwitch({
   );
 }
 
+/** One of the toolbar's two arrows: what it goes to, its key, and what it does. */
+export interface Step {
+  label: string;
+  keys: string;
+  /** Absent: nothing that way. */
+  onStep: (() => void) | undefined;
+}
+
+/** The arrows before and after: the files on Files, the changes on Graph. */
+export function Steps({ before, after }: { before: Step; after: Step }) {
+  const button = ({ label, keys, onStep }: Step, icon: ReactNode) => (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={label}
+      disabled={!onStep}
+      {...tip(label, { keys, side: 'bottom' })}
+      onClick={onStep}
+    >
+      {icon}
+    </button>
+  );
+  return (
+    <div className="tools steps-track">
+      {button(before, <ArrowUpIcon />)}
+      {button(after, <ArrowDownIcon />)}
+    </div>
+  );
+}
+
+/** What the page shows, opened in VS Code (`o`), and the page's rarer commands. */
+export function OpenAndMore({
+  open,
+  actions,
+}: {
+  /** Absent where the server opens no file; `onOpen` absent while nothing is picked. */
+  open?: { what: string; onOpen: (() => void) | undefined } | undefined;
+  actions: MenuAction[];
+}) {
+  if (!open && actions.length === 0) return null;
+  return (
+    <div className="tools">
+      {open && (
+        <button
+          id="open-in-editor"
+          type="button"
+          className="icon-button"
+          aria-label="Open in VS Code"
+          disabled={!open.onOpen}
+          {...tip(open.what, { keys: 'o', side: 'bottom' })}
+          onClick={open.onOpen}
+        >
+          <EditorIcon />
+        </button>
+      )}
+      <MoreActions actions={actions} />
+    </div>
+  );
+}
+
 /**
- * What a diff's page reviews, its head's title (V72): "Review of wip" (V15), else its pull or merge
- * request, else its revisions — the window's title without "Symbiote" (`diffName`).
+ * What the page reviews, its title: the workspace whose branch it is, a link to it (V18b); else the
+ * pull or merge request; else "Review of wip" (V15), or the commits compared.
  */
 export function DiffName({
   graph,
   review,
 }: {
-  graph: Graph;
+  /** Absent while it is analyzed. */
+  graph?: Graph | undefined;
   review: BranchReviewInfo | undefined;
 }) {
-  const request = graph.changeRequest;
+  const request = graph?.changeRequest;
   if (request) {
     return (
       <a className="request" href={request.url} target="_blank" rel="noreferrer">
         {diffName(graph)}
-        {request.draft && <span className="chip">draft</span>}
-        {request.state !== 'open' && <span className="chip">{request.state}</span>}
       </a>
     );
   }
-  if (review) {
+  if (review) return <ReviewName review={review} />;
+  return graph ? <span className="revisions">{diffName(graph)}</span> : null;
+}
+
+/** A pull request's state beside its title, where it is not simply open. */
+export function RequestState({ graph }: { graph: Graph }) {
+  const request = graph.changeRequest;
+  if (!request) return null;
+  return (
+    <>
+      {request.draft && <span className="chip">draft</span>}
+      {request.state !== 'open' && <span className="chip">{request.state}</span>}
+    </>
+  );
+}
+
+/** Its own component: only a review reads the workspaces; a diff of two commits asks nothing more. */
+function ReviewName({ review }: { review: BranchReviewInfo }) {
+  const workspace = useWorkspaces().list?.workspaces.find((f) => f.branch === review.branch);
+  if (!workspace) {
     return (
-      <span className="review-of" {...tip(review.note)}>
-        Review of <strong>{review.branch}</strong>
+      <span className="review-of" {...tip(review.note, { side: 'bottom' })}>
+        Review of {review.branch}
       </span>
     );
   }
-  return <span className="revisions">{diffName(graph)}</span>;
-}
-
-/**
- * The head's line (V90, decision 839): the workspace this branch is (a link to it, V18b), the
- * branch it goes into, how it stands against the last review (V15), the commits compared, and the
- * change in git's files and lines (else its symbols, for a graph with no server).
- */
-export function HeadFacts({
-  review,
-  revisions,
-  files,
-  graph,
-}: {
-  review: BranchReviewInfo | undefined;
-  revisions: string | undefined;
-  files: readonly ReviewFile[];
-  graph?: Graph;
-}) {
-  const lines = files.some((f) => f.added !== undefined);
-  const parts: [string, ReactNode][] = [];
-  if (review?.into) parts.push(['into', <span>into {review.into}</span>]);
-  if (review)
-    parts.push(['since', <span className="review-after">{reviewSince(review.since)}</span>]);
-  if (revisions) parts.push(['revisions', <span className="revisions">{revisions}</span>]);
-  const count = graph?.stats.filesChanged ?? files.length;
-  if (count > 0 || graph) {
-    parts.push([
-      'change',
-      <span className="summary">
-        <span className="summary-files">
-          {count} file{count === 1 ? '' : 's'}
-        </span>
-        {lines ? (
-          <FileTotals files={files} />
-        ) : (
-          graph && (
-            <>
-              <span className="chip-added">+{graph.stats.symbols.added}</span>
-              <span className="chip-removed">−{graph.stats.symbols.removed}</span>
-              <span className="chip-modified">~{graph.stats.symbols.modified}</span>
-            </>
-          )
-        )}
-        {graph?.since && <SinceChip graph={graph} />}
-      </span>,
-    ]);
-  }
+  const name = workspaceName(workspace);
   return (
-    <span className="diff-facts">
-      {/* Only a review reads the workspaces: a diff of two commits asks nothing more. */}
-      {review && <WorkspaceLink branch={review.branch} />}
-      {parts.map(([key, part], i) => (
-        <Fragment key={key}>
-          {i > 0 && (
-            <span className="facts-sep" aria-hidden="true">
-              ·
-            </span>
-          )}
-          {part}
-        </Fragment>
-      ))}
-    </span>
-  );
-}
-
-/** The workspace a reviewed branch is, a link to it (V18b), then the line's next separator. */
-function WorkspaceLink({ branch }: { branch: string }) {
-  const workspace = useWorkspaces().list?.workspaces.find((f) => f.branch === branch);
-  if (!workspace) return null;
-  return (
-    <>
-      <a
-        className="review-workspace"
-        href={workspaceHref(branch)}
-        aria-label={`Workspace: ${workspaceName(workspace)}`}
-        {...tip(briefTip(workspace.brief))}
-      >
-        {workspaceName(workspace)}
-      </a>
-      <span className="facts-sep" aria-hidden="true">
-        ·
-      </span>
-    </>
-  );
-}
-
-/**
- * The change's findings in the head (V90; V100, decision 968, amending 839): a pill per severity
- * the Findings tab lists, infos as notes, each its icon and words. The settled signature changes
- * folded in the tab are counted there, not here. A pill opens the tab at its severity.
- */
-export function FindingPills({
-  shown,
-  onPick,
-}: {
-  /** The findings the tab lists (`foldFindings`' `shown`). */
-  shown: readonly Finding[];
-  onPick: (severity: Severity) => void;
-}) {
-  return (
-    <>
-      {findingPills(shown).map(({ severity, words }) => (
-        <button
-          key={severity}
-          type="button"
-          className="finding-pill-button"
-          onClick={() => onPick(severity)}
-          {...tip('Show them in the Findings tab')}
-        >
-          <StatusLabel
-            tone={severity}
-            // A note's icon is its row's in the tab, not a paused state's.
-            icon={severity === 'info' ? <HelpIcon /> : undefined}
-            className={`finding-pill pill-${severity}`}
-          >
-            {words}
-          </StatusLabel>
-        </button>
-      ))}
-    </>
-  );
-}
-
-/** How this version compares with the earlier one (`--since`). */
-function SinceChip({ graph }: { graph: Graph }) {
-  const since = graph.since;
-  if (!since) return null;
-  const count = (status: string) => graph.nodes.filter((n) => n.since === status).length;
-  const parts = [
-    ['new', count('new')],
-    ['updated', count('updated')],
-    ['same', count('same')],
-    ['dropped', since.dropped.length],
-  ].filter(([, n]) => n !== 0);
-  return (
-    <span
-      className="chip chip-since"
-      {...tip(
-        since.dropped.length
-          ? `No longer changed\n${since.dropped.join(', ')}`
-          : `Compared with ${since.ref}`,
-      )}
+    <a
+      className="review-workspace"
+      href={workspaceHref(review.branch)}
+      aria-label={`Workspace: ${name}`}
+      {...tip(briefTip(workspace.brief), { side: 'bottom' })}
     >
-      since {since.sha.slice(0, 7)}: {parts.map(([word, n]) => `${n} ${word}`).join(' · ')}
+      {name}
+    </a>
+  );
+}
+
+/** At most this many commits are named by `./api/about` (V118): that many may be more. */
+const MOST_COMMITS = 20;
+
+/** How many commits: "3", "20 or more"; none where they are not known. */
+export function commitCount(commits: readonly string[] | undefined): string | null {
+  if (!commits || commits.length === 0) return null;
+  return commits.length < MOST_COMMITS ? String(commits.length) : `${MOST_COMMITS} or more`;
+}
+
+/** "3 commits". */
+function commitWords(commits: readonly string[] | undefined): string | null {
+  const count = commitCount(commits);
+  return count && `${count} commit${count === '1' ? '' : 's'}`;
+}
+
+/**
+ * The line under the title: for a review its branch, where it goes, its commits and those since the
+ * last review (V15); else the commits compared, where they are not the title, and the lines changed.
+ */
+export function DiffLine({
+  graph,
+  review,
+  commits,
+  files,
+}: {
+  graph?: Graph | undefined;
+  review: BranchReviewInfo | undefined;
+  commits: readonly string[] | undefined;
+  files: readonly ReviewFile[];
+}) {
+  if (review) {
+    const { branch, into, since } = review;
+    const words = [
+      into ? `${branch} into ${into}` : branch,
+      commitWords(commits),
+      since
+        ? `${since} since your last review`
+        : since === 0
+          ? 'none since your last review'
+          : null,
+    ];
+    return (
+      // The commits compared are in the facts, which wait for the graph: here at any time.
+      <span className="diff-line" {...tip(pairLabel(review), { side: 'bottom', code: true })}>
+        {words.filter(Boolean).join(', ')}
+      </span>
+    );
+  }
+  const count = graph?.stats.filesChanged ?? files.length;
+  return (
+    <span className="diff-line">
+      {graph?.changeRequest && `${revisionsLabel(graph)}, `}
+      {plural(count, 'file')}
+      <FileTotals files={files} />
     </span>
   );
 }

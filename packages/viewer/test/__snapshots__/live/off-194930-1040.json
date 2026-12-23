@@ -1,0 +1,1086 @@
+{
+  "layout": {
+    "width": 1040,
+    "height": 848,
+    "map": {
+      "width": 1040,
+      "height": 848
+    },
+    "tall": false,
+    "spine": {
+      "y": 424,
+      "x1": 79,
+      "x2": 961,
+      "participants": {
+        "watch": {
+          "x": 79,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "issues": {
+          "x": 189,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "classifier": {
+          "x": 300,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "alpha": {
+          "x": 410,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "hive": {
+          "x": 520,
+          "y": 424,
+          "r": 36,
+          "words": 104,
+          "beside": false,
+          "top": 382,
+          "bottom": 504
+        },
+        "limits": {
+          "x": 630,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "merge-queue": {
+          "x": 740,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "main": {
+          "x": 851,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        },
+        "forge": {
+          "x": 961,
+          "y": 424,
+          "r": 32,
+          "words": 104,
+          "beside": false,
+          "top": 386,
+          "bottom": 504
+        }
+      }
+    },
+    "groups": [
+      {
+        "key": "spike/hv6-graph-measurement",
+        "branch": "spike/hv6-graph-measurement",
+        "forming": false,
+        "side": "above",
+        "place": 1,
+        "row": 0,
+        "column": 0,
+        "x": 24,
+        "y": 22,
+        "width": 319,
+        "height": 161,
+        "stations": [
+          {
+            "name": "write",
+            "x": 47,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "check",
+            "x": 122,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "review",
+            "x": 197,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "land",
+            "x": 272,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          }
+        ]
+      },
+      {
+        "key": "fix/hive-turn-end-flaky-tests-verdict",
+        "branch": "fix/hive-turn-end-flaky-tests-verdict",
+        "forming": false,
+        "side": "above",
+        "place": 2,
+        "row": 0,
+        "column": 1,
+        "x": 361,
+        "y": 22,
+        "width": 318,
+        "height": 161,
+        "stations": [
+          {
+            "name": "write",
+            "x": 47,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "check",
+            "x": 122,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "review",
+            "x": 196,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "land",
+            "x": 271,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          }
+        ]
+      },
+      {
+        "key": "feature/redesign-of-the-app",
+        "branch": "feature/redesign-of-the-app",
+        "forming": false,
+        "side": "above",
+        "place": 3,
+        "row": 0,
+        "column": 2,
+        "x": 697,
+        "y": 22,
+        "width": 319,
+        "height": 161,
+        "stations": [
+          {
+            "name": "write",
+            "x": 47,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "check",
+            "x": 122,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "review",
+            "x": 197,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          },
+          {
+            "name": "land",
+            "x": 272,
+            "y": 76,
+            "width": 74,
+            "height": 39
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "key": "feature/redesign-of-the-app hive",
+        "kind": "group",
+        "group": "feature/redesign-of-the-app",
+        "station": "check",
+        "ends": [
+          "group",
+          "hive"
+        ],
+        "wires": [
+          "feature/redesign-of-the-app@2026-11-02T19:49:23.324Z@check-stopped"
+        ],
+        "newest": "2026-11-02T19:49:23.324Z",
+        "holds": false,
+        "points": [
+          {
+            "x": 856.5,
+            "y": 187
+          },
+          {
+            "x": 856.5,
+            "y": 288.5
+          },
+          {
+            "x": 520.5,
+            "y": 288.5
+          },
+          {
+            "x": 520.5,
+            "y": 382
+          }
+        ],
+        "path": "M856.5 187L856.5 278.5Q856.5 288.5 846.5 288.5L530.5 288.5Q520.5 288.5 520.5 298.5L520.5 382",
+        "length": 523.4,
+        "start": {
+          "x": 856.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 382,
+          "angle": 90
+        },
+        "label": {
+          "row": "above",
+          "x": 520.5,
+          "y": 360,
+          "from": 24,
+          "to": 1016
+        }
+      }
+    ],
+    "left": [],
+    "kept": {
+      "places": {
+        "spike/hv6-graph-measurement": {
+          "side": "above",
+          "place": 1
+        },
+        "fix/hive-turn-end-flaky-tests-verdict": {
+          "side": "above",
+          "place": 2
+        },
+        "feature/redesign-of-the-app": {
+          "side": "above",
+          "place": 3
+        }
+      },
+      "ports": {
+        "feature/redesign-of-the-app hive": 0
+      },
+      "lanes": {
+        "above hive": 0
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "spine",
+      "type": "live-spine",
+      "position": {
+        "x": 79,
+        "y": 422.5
+      },
+      "width": 882,
+      "height": 3,
+      "zIndex": 0,
+      "data": {},
+      "measured": {
+        "width": 882,
+        "height": 3
+      }
+    },
+    {
+      "id": "p:watch",
+      "type": "live-participant",
+      "position": {
+        "x": 47,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "watch",
+        "words": {
+          "name": "Label watch",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:issues",
+      "type": "live-participant",
+      "position": {
+        "x": 157,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "issues",
+        "words": {
+          "name": "Issue queue",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:classifier",
+      "type": "live-participant",
+      "position": {
+        "x": 268,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "classifier",
+        "words": {
+          "name": "Classifier",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:alpha",
+      "type": "live-participant",
+      "position": {
+        "x": 378,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "alpha",
+        "words": {
+          "name": "Nucleus",
+          "line": "Not started",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:hive",
+      "type": "live-participant",
+      "position": {
+        "x": 484,
+        "y": 388
+      },
+      "width": 72,
+      "height": 72,
+      "zIndex": 5,
+      "data": {
+        "name": "hive",
+        "words": {
+          "name": "Hive",
+          "line": "Off",
+          "quiet": true
+        },
+        "tone": "error",
+        "core": true,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "id": "p:limits",
+      "type": "live-participant",
+      "position": {
+        "x": 598,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "limits",
+        "words": {
+          "name": "Limits",
+          "line": "Off",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:merge-queue",
+      "type": "live-participant",
+      "position": {
+        "x": 708,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "merge-queue",
+        "words": {
+          "name": "Merge queue",
+          "line": "Empty"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:main",
+      "type": "live-participant",
+      "position": {
+        "x": 819,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "main",
+        "words": {
+          "name": "main",
+          "line": "0 landed today"
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "p:forge",
+      "type": "live-participant",
+      "position": {
+        "x": 929,
+        "y": 392
+      },
+      "width": 64,
+      "height": 64,
+      "zIndex": 5,
+      "data": {
+        "name": "forge",
+        "words": {
+          "name": "Forge",
+          "line": "Not read",
+          "quiet": true
+        },
+        "core": false,
+        "room": 104,
+        "beside": false
+      },
+      "measured": {
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "g:spike/hv6-graph-measurement",
+      "type": "live-group",
+      "position": {
+        "x": 24,
+        "y": 22
+      },
+      "width": 319,
+      "height": 161,
+      "zIndex": 5,
+      "data": {
+        "key": "spike/hv6-graph-measurement",
+        "branch": "spike/hv6-graph-measurement",
+        "forming": false,
+        "words": {
+          "title": "HV6: does a graph of workspaces beat one workspace on large real goals? Measured with real agents",
+          "status": {
+            "word": "Hive off",
+            "tone": "idle"
+          },
+          "look": "off",
+          "round": "Round 1 of 3",
+          "stations": {
+            "write": {
+              "state": "off",
+              "fact": "Opus, xhigh effort"
+            },
+            "check": {
+              "state": "todo"
+            },
+            "review": {
+              "state": "todo"
+            },
+            "land": {
+              "state": "todo"
+            }
+          },
+          "live": {
+            "words": "Its agent is stopped",
+            "tone": "idle"
+          },
+          "last": [
+            {
+              "at": "2026-11-02T14:17:58.767Z",
+              "words": "Started from your goal"
+            }
+          ]
+        },
+        "track": [
+          {
+            "x1": 60,
+            "x2": 109
+          },
+          {
+            "x1": 135,
+            "x2": 184
+          },
+          {
+            "x1": 210,
+            "x2": 259
+          }
+        ],
+        "signs": 76,
+        "tall": false
+      },
+      "measured": {
+        "width": 319,
+        "height": 161
+      }
+    },
+    {
+      "id": "s:spike/hv6-graph-measurement:write",
+      "type": "live-station",
+      "parentId": "g:spike/hv6-graph-measurement",
+      "position": {
+        "x": 10,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "off",
+          "fact": "Opus, xhigh effort"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:spike/hv6-graph-measurement:check",
+      "type": "live-station",
+      "parentId": "g:spike/hv6-graph-measurement",
+      "position": {
+        "x": 85,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:spike/hv6-graph-measurement:review",
+      "type": "live-station",
+      "parentId": "g:spike/hv6-graph-measurement",
+      "position": {
+        "x": 160,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:spike/hv6-graph-measurement:land",
+      "type": "live-station",
+      "parentId": "g:spike/hv6-graph-measurement",
+      "position": {
+        "x": 235,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "g:fix/hive-turn-end-flaky-tests-verdict",
+      "type": "live-group",
+      "position": {
+        "x": 361,
+        "y": 22
+      },
+      "width": 318,
+      "height": 161,
+      "zIndex": 5,
+      "data": {
+        "key": "fix/hive-turn-end-flaky-tests-verdict",
+        "branch": "fix/hive-turn-end-flaky-tests-verdict",
+        "forming": false,
+        "words": {
+          "title": "Fix: Hive misses a finished turn that reads interrupted; HV8's timing tests; the verdict lost on g; three UI slips",
+          "status": {
+            "word": "Hive off",
+            "tone": "idle"
+          },
+          "look": "off",
+          "round": "Round 1 of 3",
+          "stations": {
+            "write": {
+              "state": "off",
+              "fact": "Opus, xhigh effort"
+            },
+            "check": {
+              "state": "todo"
+            },
+            "review": {
+              "state": "todo"
+            },
+            "land": {
+              "state": "todo"
+            }
+          },
+          "live": {
+            "words": "Its agent is stopped",
+            "tone": "idle"
+          },
+          "last": [
+            {
+              "at": "2026-11-02T19:13:12.372Z",
+              "words": "Started from your goal"
+            }
+          ]
+        },
+        "track": [
+          {
+            "x1": 60,
+            "x2": 109
+          },
+          {
+            "x1": 135,
+            "x2": 183
+          },
+          {
+            "x1": 209,
+            "x2": 258
+          }
+        ],
+        "signs": 76,
+        "tall": false
+      },
+      "measured": {
+        "width": 318,
+        "height": 161
+      }
+    },
+    {
+      "id": "s:fix/hive-turn-end-flaky-tests-verdict:write",
+      "type": "live-station",
+      "parentId": "g:fix/hive-turn-end-flaky-tests-verdict",
+      "position": {
+        "x": 10,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "off",
+          "fact": "Opus, xhigh effort"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/hive-turn-end-flaky-tests-verdict:check",
+      "type": "live-station",
+      "parentId": "g:fix/hive-turn-end-flaky-tests-verdict",
+      "position": {
+        "x": 85,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/hive-turn-end-flaky-tests-verdict:review",
+      "type": "live-station",
+      "parentId": "g:fix/hive-turn-end-flaky-tests-verdict",
+      "position": {
+        "x": 159,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:fix/hive-turn-end-flaky-tests-verdict:land",
+      "type": "live-station",
+      "parentId": "g:fix/hive-turn-end-flaky-tests-verdict",
+      "position": {
+        "x": 234,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "g:feature/redesign-of-the-app",
+      "type": "live-group",
+      "position": {
+        "x": 697,
+        "y": 22
+      },
+      "width": 319,
+      "height": 161,
+      "zIndex": 5,
+      "data": {
+        "key": "feature/redesign-of-the-app",
+        "branch": "feature/redesign-of-the-app",
+        "forming": false,
+        "words": {
+          "title": "redesign of the app",
+          "status": {
+            "word": "Hive off",
+            "tone": "idle"
+          },
+          "look": "off",
+          "round": "Round 1 of 3",
+          "stations": {
+            "write": {
+              "state": "done",
+              "fact": "Pushed de223c3"
+            },
+            "check": {
+              "state": "off"
+            },
+            "review": {
+              "state": "todo"
+            },
+            "land": {
+              "state": "todo"
+            }
+          },
+          "live": {
+            "words": "Its check is stopped",
+            "tone": "idle"
+          },
+          "last": [
+            {
+              "at": "2026-11-02T19:23:15.254Z",
+              "words": "Started from your goal"
+            },
+            {
+              "at": "2026-11-02T19:46:55.347Z",
+              "words": "Pushed de223c3"
+            }
+          ]
+        },
+        "track": [
+          {
+            "x1": 60,
+            "x2": 109
+          },
+          {
+            "x1": 135,
+            "x2": 184
+          },
+          {
+            "x1": 210,
+            "x2": 259
+          }
+        ],
+        "signs": 76,
+        "tall": false
+      },
+      "measured": {
+        "width": 319,
+        "height": 161
+      }
+    },
+    {
+      "id": "s:feature/redesign-of-the-app:write",
+      "type": "live-station",
+      "parentId": "g:feature/redesign-of-the-app",
+      "position": {
+        "x": 10,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "write",
+        "words": {
+          "state": "done",
+          "fact": "Pushed de223c3"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/redesign-of-the-app:check",
+      "type": "live-station",
+      "parentId": "g:feature/redesign-of-the-app",
+      "position": {
+        "x": 85,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "check",
+        "words": {
+          "state": "off"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/redesign-of-the-app:review",
+      "type": "live-station",
+      "parentId": "g:feature/redesign-of-the-app",
+      "position": {
+        "x": 160,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "review",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    },
+    {
+      "id": "s:feature/redesign-of-the-app:land",
+      "type": "live-station",
+      "parentId": "g:feature/redesign-of-the-app",
+      "position": {
+        "x": 235,
+        "y": 67
+      },
+      "width": 74,
+      "height": 39,
+      "data": {
+        "name": "land",
+        "words": {
+          "state": "todo"
+        },
+        "acting": false
+      },
+      "measured": {
+        "width": 74,
+        "height": 39
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "r:feature/redesign-of-the-app hive",
+      "type": "live-wire",
+      "source": "g:feature/redesign-of-the-app",
+      "target": "p:hive",
+      "zIndex": 2,
+      "data": {
+        "kind": "group",
+        "path": "M856.5 187L856.5 278.5Q856.5 288.5 846.5 288.5L530.5 288.5Q520.5 288.5 520.5 298.5L520.5 382",
+        "length": 523.4,
+        "trace": "M856.5 187L856.5 278.5Q856.5 288.5 846.5 288.5L530.5 288.5Q520.5 288.5 520.5 298.5L520.5 382",
+        "tone": "error",
+        "phase": "bright",
+        "holds": false,
+        "arrow": "end",
+        "start": {
+          "x": 856.5,
+          "y": 187,
+          "angle": -90
+        },
+        "end": {
+          "x": 520.5,
+          "y": 382,
+          "angle": 90
+        },
+        "wires": [
+          {
+            "id": "feature/redesign-of-the-app@2026-11-02T19:49:23.324Z@check-stopped",
+            "reverse": false
+          }
+        ],
+        "chip": {
+          "key": "feature/redesign-of-the-app hive",
+          "x": 520.5,
+          "y": 360,
+          "width": 143,
+          "folded": false,
+          "words": "Check stopped",
+          "icon": "check",
+          "tone": "error",
+          "at": "2026-11-02T19:49:23.324Z",
+          "faded": false
+        }
+      }
+    }
+  ]
+}

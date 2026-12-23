@@ -1,11 +1,13 @@
 import type { CheckGuess, WorkKind, WorkKindSpec } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import {
+  checkFile,
   checkWords,
   doneWhenDefault,
   formParts,
   formReady,
   morePartsOf,
+  nearLimit,
   newForm,
   readDraft,
   requiredPart,
@@ -159,5 +161,23 @@ describe('the start dialog’s brief (V24c)', () => {
     expect(readDraft({ kind: 'fix' }, KINDS, PNPM)).toEqual(newForm(spec('fix'), PNPM));
     // An emptied Done when stays empty.
     expect(readDraft({ ...form, doneWhen: '' }, KINDS, PNPM)?.doneWhen).toBe('');
+  });
+});
+
+// V119: under Done when, the check the merge runs and the file it is written in.
+describe('checkFile', () => {
+  it('names the file a check comes from', () => {
+    expect(checkFile('package.json (scripts.test)')).toBe('package.json');
+    expect(checkFile('Makefile')).toBe('Makefile');
+    expect(checkFile('symbiote/config.json (merge.checks)')).toBe('symbiote/config.json');
+    expect(checkFile('package.json (scripts.test), after an install')).toBe('package.json');
+  });
+});
+
+// V119: the brief's length is said once it nears its limit.
+describe('nearLimit', () => {
+  it('from three quarters of what a brief holds', () => {
+    expect(nearLimit(14_999, 20_000)).toBe(false);
+    expect(nearLimit(15_000, 20_000)).toBe(true);
   });
 });

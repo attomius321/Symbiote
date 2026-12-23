@@ -29,21 +29,22 @@ export const FILE_NAME = {
 } as const;
 
 /**
- * Geist's advances in px for ' ' to '~': at 28 px and weight 600 (a changed frame's name), at
+ * Inter's advances in px for ' ' to '~': at 28 px and weight 600 (a changed frame's name), at
  * 14 px (a context frame's). Each the larger of Chromium's whole pixels on Linux and the exact
- * advance, rounded up (V96 journal): never narrower than drawn, 1–5 % wider at 28 px, 3–9 % at 14.
+ * advance, rounded up (V96 journal; Inter's since V119): never narrower than drawn, 2–6 % wider at 28 px,
+ * 3–9 % at 14.
  */
-const GEIST_28 = [
-  7, 7, 11, 16, 19, 23, 20, 6, 9, 9, 12, 16, 7, 12, 7, 12, 20, 11, 18, 18, 18, 19, 18, 16, 18, 18,
-  9, 9, 16, 16, 16, 17, 27, 20, 20, 21, 21, 18, 17, 21, 20, 8, 17, 19, 16, 25, 21, 22, 18, 22, 20,
-  19, 17, 20, 20, 28, 19, 18, 17, 11, 11, 11, 13, 16, 8, 17, 18, 16, 18, 17, 11, 18, 17, 8, 9, 17,
-  9, 25, 17, 17, 18, 18, 11, 16, 11, 17, 17, 24, 17, 16, 16, 12, 8, 12, 15,
+const INTER_28 = [
+  8, 9, 15, 19, 19, 29, 19, 10, 11, 11, 16, 19, 9, 14, 9, 11, 19, 12, 18, 18, 19, 18, 18, 17, 18,
+  18, 9, 10, 19, 19, 19, 16, 28, 21, 19, 21, 21, 17, 17, 21, 21, 8, 17, 20, 16, 26, 22, 22, 19, 22,
+  19, 19, 19, 21, 21, 30, 21, 20, 19, 11, 11, 11, 14, 14, 10, 17, 18, 17, 18, 17, 11, 18, 18, 8, 8,
+  16, 8, 26, 18, 18, 18, 18, 12, 16, 10, 18, 17, 24, 16, 17, 16, 13, 11, 13, 19,
 ];
-const GEIST_14 = [
-  4, 4, 6, 8, 10, 12, 10, 3, 5, 5, 6, 8, 4, 6, 4, 6, 10, 6, 9, 9, 9, 10, 9, 8, 9, 9, 5, 5, 8, 8, 8,
-  9, 14, 10, 10, 11, 11, 9, 9, 11, 10, 4, 9, 10, 8, 13, 11, 11, 9, 11, 10, 10, 9, 10, 10, 14, 10, 9,
-  9, 6, 6, 6, 7, 8, 4, 9, 9, 8, 9, 9, 6, 9, 9, 4, 5, 9, 5, 13, 9, 9, 9, 9, 6, 8, 6, 9, 9, 12, 9, 8,
-  8, 6, 4, 6, 8,
+const INTER_14 = [
+  4, 5, 7, 9, 10, 14, 10, 5, 6, 6, 8, 10, 5, 7, 5, 6, 10, 6, 9, 9, 10, 9, 9, 8, 9, 9, 5, 5, 10, 10,
+  10, 8, 14, 10, 10, 11, 11, 9, 9, 11, 11, 4, 9, 10, 8, 13, 11, 11, 9, 11, 10, 10, 10, 11, 10, 15,
+  10, 10, 9, 6, 6, 6, 7, 7, 5, 8, 9, 9, 9, 9, 6, 9, 9, 4, 4, 8, 4, 13, 9, 9, 9, 9, 6, 8, 5, 9, 9,
+  12, 8, 9, 8, 7, 5, 7, 10,
 ];
 
 /** The frame's border: its band, and so its name, start inside it. */
@@ -64,10 +65,10 @@ interface Rect {
 
 /**
  * A project's name's width in px as map.css draws it (`--name-width`): at a changed frame's 28 px,
- * or a context frame's 14. A character past '~' counts an em, wider than any of Geist's above.
+ * or a context frame's 14. A character past '~' counts an em, wider than any of Inter's above.
  */
 export function nameWidth(name: string, context: boolean): number {
-  const [widths, em] = context ? [GEIST_14, 14] : [GEIST_28, 28];
+  const [widths, em] = context ? [INTER_14, 14] : [INTER_28, 28];
   let width = 0;
   for (const char of name) width += widths[(char.codePointAt(0) ?? 0) - 32] ?? em;
   return width;
@@ -107,14 +108,54 @@ export function shortName(label: string): string {
  * screen, cut at its box's width.
  */
 export function fileNameBox(file: FileFlowNode, at: { x: number; y: number }, zoom: number): Rect {
-  const kind = file.data.changed ? FILE_NAME.changed : FILE_NAME.context;
-  const text = [...shortName(file.data.label)].length * FILE_NAME.em * kind.font;
+  const { width, height } = nameSize(file.data.label, file.data.changed);
   return {
     x: at.x,
     y: at.y,
-    width: Math.min((text + 2 * FILE_NAME.pad.x) / zoom, file.width),
-    height: (kind.font * FILE_NAME.line + 2 * FILE_NAME.pad.y) / zoom,
+    width: Math.min(width / zoom, file.width),
+    height: height / zoom,
   };
+}
+
+/** A file's name on screen, whole, in px: the same at every zoom of the map. */
+function nameSize(label: string, changed: boolean): { width: number; height: number } {
+  const { font } = changed ? FILE_NAME.changed : FILE_NAME.context;
+  return {
+    width: [...shortName(label)].length * FILE_NAME.em * font + 2 * FILE_NAME.pad.x,
+    height: font * FILE_NAME.line + 2 * FILE_NAME.pad.y,
+  };
+}
+
+/**
+ * Half a count's height on screen (map.css's 16 px), and the gap it keeps under a name. `end`: in the
+ * graph, a card this near its box's right edge has its count at the end of any name, cut there.
+ */
+const COUNT_PX = { half: 8, gap: 1, end: 18 };
+
+/** How a count keeps clear of its file's name on the map (V119). */
+export interface Clearing {
+  /** The zoom below which the name, as large on screen at every zoom, would reach the count. */
+  below: number;
+  /** There the count's middle is this far under the box's top, in px on screen: under the name. */
+  at: number;
+  /** Elsewhere it is at its card's corner, this far under the box's top in the graph. */
+  y: number;
+}
+
+/**
+ * What the count at `x`, `y` of a file's box needs to keep clear of the box's name, which map.css
+ * draws from the box's corner; none where the name reaches it at no zoom of the canvas, or ends at it.
+ */
+export function clearOfName(
+  { x, y }: { x: number; y: number },
+  { label, changed }: { label: string; changed: boolean },
+  boxWidth: number,
+): Clearing | undefined {
+  if (boxWidth - x <= COUNT_PX.end) return undefined;
+  const { width, height } = nameSize(label, changed);
+  const below = Math.min((width + COUNT_PX.half) / x, (height + COUNT_PX.half) / y);
+  if (below <= LEAST_ZOOM) return undefined;
+  return { below, at: height + COUNT_PX.half + COUNT_PX.gap, y };
 }
 
 /** The file boxes whose name a project's name is drawn over at `zoom` (none off the map). */
@@ -131,7 +172,7 @@ export function coveredLabels(nodes: readonly FlowNode[], zoom: number): Set<str
 /**
  * The layout with each file the zoom below which a project's name covers its name (`cover`, which
  * map.css compares with the zoom at rest to draw it faint), and each frame its files' findings
- * counts (`counts`, drawn above its name). Positions and sizes are the layout's: this places
+ * counts (`counts`, drawn above its name, clear of the files' names). Positions and sizes are the layout's: this places
  * nothing. A layout without frames is returned as it is.
  */
 export function mapLabels(layout: FlowLayout): FlowLayout {
@@ -144,11 +185,11 @@ export function mapLabels(layout: FlowLayout): FlowLayout {
     const frame = node.parentId ? frames.get(node.parentId)?.frame : undefined;
     const moved = frame ? node.data.counts : undefined;
     if (frame && moved) {
-      const shifted = moved.map((c) => ({
-        ...c,
-        x: c.x + node.position.x,
-        y: c.y + node.position.y,
-      }));
+      const shifted = moved.map((c) => {
+        const clear = clearOfName(c, node.data, node.width);
+        const at = { x: c.x + node.position.x, y: c.y + node.position.y };
+        return { ...c, ...at, ...(clear ? { clear } : {}) };
+      });
       counts.set(frame.id, [...(counts.get(frame.id) ?? []), ...shifted]);
     }
     if (cover === undefined && !moved) return node;

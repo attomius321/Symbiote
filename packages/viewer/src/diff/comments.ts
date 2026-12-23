@@ -2,7 +2,7 @@ import type { BranchMerge, FinishResult, Graph, GraphNode, LocalReview } from '@
 import type { DiffRow } from './detail.js';
 import { label } from '../graph/flow.js';
 import { fingerprint } from './review.js';
-import { write } from '../ui/http.js';
+import { serverWords, write } from '../ui/http.js';
 
 export type Side = 'base' | 'head';
 export type ReviewEvent = 'comment' | 'approve' | 'request-changes';
@@ -164,7 +164,12 @@ export function describeDraft(draft: Draft): string {
 
 export function describeAnchor(anchor: Anchor | null): string {
   if (!anchor) return 'in the review summary (no changed line)';
-  return `on ${anchor.side === 'base' ? 'removed ' : ''}line ${anchor.line} of ${anchor.path}`;
+  return `${anchorLine(anchor)} of ${anchor.path}`;
+}
+
+/** The same where the file is already named: "on removed line 15". */
+export function anchorLine(anchor: Anchor): string {
+  return `on ${anchor.side === 'base' ? 'removed ' : ''}line ${anchor.line}`;
 }
 
 /**
@@ -254,29 +259,12 @@ async function send<T>(url: string, payload: unknown): Promise<T> {
     body: JSON.stringify(payload),
   });
   if (response.ok) return (await response.json()) as T;
-  const text = await response.text();
-  let message = text;
-  try {
-    message = (JSON.parse(text) as { error?: string }).error ?? text;
-  } catch {
-    // plain text
-  }
-  throw new Error(message || `${response.status} ${response.statusText}`);
+  const words = serverWords(await response.text());
+  throw new Error(words || `${response.status} ${response.statusText}`);
 }
 
-export async function postReview(payload: ReviewPayload): Promise<{ url: string }> {
-  const response = await write('./api/review', {
-    body: JSON.stringify(payload),
-  });
-  if (response.ok) return (await response.json()) as { url: string };
-  const text = await response.text();
-  let message = text;
-  try {
-    message = (JSON.parse(text) as { error?: string }).error ?? text;
-  } catch {
-    // plain text
-  }
-  throw new Error(message || `${response.status} ${response.statusText}`);
+export function postReview(payload: ReviewPayload): Promise<{ url: string }> {
+  return send<{ url: string }>('./api/review', payload);
 }
 
 export interface ReviewDraft {

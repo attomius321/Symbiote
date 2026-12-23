@@ -36,7 +36,7 @@ export function permissionSaved(mode: PermissionMode): string {
  */
 export function permissionNotes(setting: AgentSetting, hive: boolean): string[] {
   return [
-    ...(hive ? ["Hive mode is on: its workspaces' agents run in Auto whatever this says."] : []),
+    ...(hive ? ['Hive mode is on: its workspaces’ agents run in Auto whatever this says.'] : []),
     ...(setting.unlisted
       ? [
           `${setting.file} sets agent.permissionMode to ${setting.unlisted}, which Symbiote does not start agents in: starts use ${PERMISSION_LABELS[setting.permissionMode]} until you pick a mode here.`,

@@ -127,7 +127,7 @@ const config = () =>
   };
 
 const card = (page: Page, n: number) =>
-  page.getByRole('region', { name: `Hive's decision on #${n}` });
+  page.getByRole('region', { name: `Hive’s decision on #${n}` });
 const row = (page: Page, n: number) =>
   page
     .locator('.issues-row')
@@ -180,7 +180,7 @@ test('Classify: each decision on the card and its row, then Classify again after
   await first.getByRole('button', { name: 'Classify', exact: true }).click();
   await expect(first.locator('.issues-hive-decision')).toHaveText('Taken');
   await expect(first).toContainText(
-    "Taken. The brief below is what a writer would get in place of the issue's text.",
+    'Taken. The brief below is what a writer would get in place of the issue’s text.',
   );
   await expect(first.getByRole('list', { name: 'Its reasons' })).toHaveText(
     'A clear bug with a reproduction.',
@@ -305,7 +305,7 @@ test('Hive off: past decisions show, Classify is not offered; no hive.issues.abo
   writeFileSync(join(running.repo, 'symbiote', 'config.json'), '{}\n');
   await page.reload();
   await expect(card(page, 6)).toContainText(
-    'Write what the project is and what Hive may take on first, in Settings, Hive mode: the classifier reads it with every issue.',
+    'Write what the project is and what Hive may take on first, in Settings, Hive Mode: the classifier reads it with every issue.',
   );
   await expect(card(page, 6).getByRole('button', { name: /Classify/ })).toHaveCount(0);
   // The server refuses it too, in the same words.
@@ -328,7 +328,7 @@ test("Settings saves the project's text and the classifier's model; the standing
 }) => {
   const running = await serve({ answers: [answer({})], about: null });
   await page.goto(`${running.url}settings?prompt=hive-mode`);
-  const group = page.getByRole('group', { name: /^Issues the classifier/ });
+  const group = page.getByRole('group', { name: 'Issues', exact: true });
   await expect(group.getByRole('group', { name: 'Standing' })).toContainText('Not counted');
   const text = group.getByRole('textbox', { name: 'The project' });
   await text.fill(ABOUT);

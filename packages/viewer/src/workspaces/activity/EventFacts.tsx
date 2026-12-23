@@ -2,14 +2,10 @@
 // command, its times; shared by a call's row (`GroupRow.tsx`) and a task's end (`TaskRow.tsx`).
 import { useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon } from '../../ui/icons.js';
+import { timeOfDay } from '../../ui/clock-words.js';
 import { tip } from '../../ui/tip.js';
 
-export const timeOf = (at: string, seconds = false) =>
-  new Date(at).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(seconds ? { second: '2-digit' } : {}),
-  });
+export const timeOf = timeOfDay;
 
 /** A copy button for a command's whole text: a check for a moment once copied. */
 export function CopyButton({ text, what }: { text: string; what: string }) {

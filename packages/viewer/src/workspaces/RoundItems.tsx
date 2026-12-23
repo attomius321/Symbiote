@@ -1,40 +1,187 @@
-// A round's steps on the Run tab's timeline (V92, decisions 862–864): the writer's commits, the
-// check's commands and its log's tail, the review and its proven defects, the landing.
-import { useState } from 'react';
-import type {
-  HiveCheck,
-  HiveFinding,
-  HiveLive,
-  WorkspaceCommit,
-  WorkspaceHiveDetail,
-} from '@symbiote/core';
+// A round's steps on Hive's Run tab (V92, decisions 862–864; V119): the writer's commits, the check's
+// commands and what the running one writes, the review and its proven defects, the landing.
+import { useState, type ReactNode } from 'react';
+import type { HiveFinding, HiveLive, WorkspaceHiveDetail } from '@symbiote/core';
 import { getJson } from '../ui/http.js';
 import {
-  ChecksIcon,
-  CommitIcon,
+  ChevronIcon,
+  DoneIcon,
+  ExternalIcon,
   FailedIcon,
-  FlaskIcon,
-  MergeIcon,
-  PencilIcon,
-  ReviewIcon,
+  IdleIcon,
+  WaitingIcon,
 } from '../ui/icons.js';
-import { StatusLabel } from '../ui/StatusLabel.js';
-import { useSeconds } from './clock.js';
-import { aboutWords, checkSteps, clockWords, liveWords } from './hive-live.js';
-import {
-  costWords,
-  findingWords,
-  landingOutcome,
-  requestKind,
-  verdictWords,
-} from './hive-rounds.js';
-import { checkRows, mergeWords, type RunRound } from './run-timeline.js';
-import { modelName } from './run-choices.js';
-import { ChecksMark, Item, type ItemState } from './RunItem.js';
 import { Loading } from '../ui/Loading.js';
-import { enc, hm, short } from './run-words.js';
-import { FullLog, useLogTail } from './RunLog.js';
+import { plural } from '../ui/plural.js';
+import { useSeconds } from './clock.js';
+import { Lines } from './FileRow.js';
+import { checkSteps, clockWords, liveWords, timeWords } from './hive-live.js';
+import { findingWords } from './hive-rounds.js';
+import { hiveLog, useLogTail } from './log-stream.js';
+import type { LogState } from './merge-log.js';
+import { lastLines } from './merge-log.js';
 import { EndedReviewActivity, LiveReviewActivity } from './ReviewActivity.js';
+import {
+  checkRows,
+  landSteps,
+  mergeWords,
+  requestRow,
+  reviewStep,
+  type LandStep,
+  type RunRound,
+} from './run-timeline.js';
+import { enc, hm, short } from './run-words.js';
+import { Item, RunCommands, type RunCommand } from './RunItem.js';
+
+/** A log of the run, as it is opened: a check's at a command, a review's, a landing's. */
+export interface OpenedLog {
+  log: string;
+  label: string;
+  /** The check's command it opens at. */
+  at?: number;
+  state: LogState;
+}
+
+const ENDED: LogState = { running: false, checking: false };
+
+/** At most this many commits of a round are listed. */
+const COMMITS_SHOWN = 6;
+/** The lines of a failed command shown under it. */
+const FAILED_LINES = 12;
+
+/** A row that shows a step's log in its place. */
+function LogRow({ children, onOpen }: { children: ReactNode; onOpen: () => void }) {
+  return (
+    <button type="button" className="group-row run-log-row" onClick={onOpen}>
+      {children}
+      <ChevronIcon open={false} />
+    </button>
+  );
+}
+
+/** The writer's commits in a round, its lines and its time. */
+export function WriteItem({
+  round,
+  running,
+  held,
+  into,
+}: {
+  round: RunRound;
+  running: boolean;
+  /** Paused, or Hive is off: it goes on later. */
+  held: boolean;
+  /** The start branch: a merge of it in is one line (decision 1144). */
+  into: string;
+}) {
+  const { writer } = round;
+  const merged = mergeWords(into, writer);
+  const more = writer.commits.length - COMMITS_SHOWN;
+  return (
+    <Item
+      name="Write"
+      state={!running ? 'ok' : held ? 'paused' : 'run'}
+      words={writer.words}
+      end={
+        <>
+          {writer.commits.length > 0 && <Lines added={writer.added} removed={writer.removed} />}
+          {writer.ms !== undefined && <span>{clockWords(writer.ms)}</span>}
+        </>
+      }
+    >
+      {(writer.commits.length > 0 || merged) && (
+        <ul className="group run-group" aria-label="Its commits">
+          {merged && (
+            <li className="group-row">
+              <code>{short(writer.merges[0]?.sha ?? '')}</code>
+              <span className="run-subject">{merged}</span>
+            </li>
+          )}
+          {writer.commits.slice(0, COMMITS_SHOWN).map((commit) => (
+            <li key={commit.sha} className="group-row">
+              <code>{short(commit.sha)}</code>
+              <span className="run-subject">{commit.subject}</span>
+            </li>
+          ))}
+          {more > 0 && <li className="group-row muted">And {plural(more, 'more commit')}</li>}
+        </ul>
+      )}
+    </Item>
+  );
+}
+
+/** The check of a round: on its commit, its commands, what the running one writes. */
+export function CheckItem({
+  branch,
+  round,
+  live,
+  onLog,
+}: {
+  branch: string;
+  round: RunRound;
+  live: Extract<HiveLive, { kind: 'check' }> | undefined;
+  onLog: (log: OpenedLog) => void;
+}) {
+  const now = useSeconds();
+  const tail = useLogTail(live?.log, hiveLog(branch, live?.log ?? ''));
+  const { check } = round;
+  const label = `The check of round ${round.round}`;
+  if (live) {
+    const { log, expected } = live;
+    const at = round.writer.commits[0]?.sha;
+    const commands = checkSteps(live, now).map(({ command, mark, time }, i): RunCommand => ({
+      command,
+      mark,
+      // The running one's own clock: how long it takes in all is the toolbar's to say.
+      time: i === live.step ? clockWords(now - Date.parse(live.since)) : time,
+    }));
+    return (
+      <Item
+        name="Check"
+        state="run"
+        words={at ? `On ${short(at)}` : undefined}
+        end={timeWords(now - Date.parse(live.started), expected?.ms)}
+      >
+        <RunCommands
+          commands={commands}
+          wrote={tail}
+          {...(log
+            ? {
+                onOpen: (i: number) =>
+                  onLog({
+                    log,
+                    label,
+                    at: i,
+                    state: { running: true, checking: true, commands: live.commands },
+                  }),
+              }
+            : {})}
+        />
+      </Item>
+    );
+  }
+  if (!check) {
+    return <Item name="Check" state="todo" words="Runs on the writer’s next commit" />;
+  }
+  const { log } = check;
+  return (
+    <Item
+      name="Check"
+      state={check.ok ? 'ok' : 'fail'}
+      words={
+        check.ok
+          ? `On ${short(check.at)}`
+          : `${check.failed ?? 'A command'} failed on ${short(check.at)}`
+      }
+      end={clockWords(check.ms)}
+    >
+      <RunCommands
+        commands={checkRows(check)}
+        wrote={check.output ? lastLines(check.output, FAILED_LINES) : undefined}
+        {...(log ? { onOpen: (i: number) => onLog({ log, label, at: i, state: ENDED }) } : {})}
+      />
+    </Item>
+  );
+}
 
 /** A kept test's file: its text read when it is opened. */
 function TestFile({ branch, round, path }: { branch: string; round: number; path: string }) {
@@ -42,7 +189,6 @@ function TestFile({ branch, round, path }: { branch: string; round: number; path
   const [error, setError] = useState<string | null>(null);
   return (
     <details
-      className="hive-more"
       onToggle={(event) => {
         if (!event.currentTarget.open || text !== null) return;
         getJson<{ text: string }>(
@@ -52,23 +198,23 @@ function TestFile({ branch, round, path }: { branch: string; round: number; path
           .catch((failed: unknown) => setError((failed as Error).message));
       }}
     >
-      <summary>
+      <summary className="group-row">
         <code>{path}</code>
       </summary>
       {error ? (
-        <p className="hive-line error">{error}</p>
+        <p className="run-wrote error">{error}</p>
       ) : text === null ? (
-        <Loading className="hint">Reading…</Loading>
+        <Loading className="run-wrote">Reading…</Loading>
       ) : (
-        <pre>{text}</pre>
+        <pre className="run-wrote run-whole">{text}</pre>
       )}
     </details>
   );
 }
 
 /**
- * A proven defect as a card (decision 864): Proven, the defect, its test and command, Symbiote's
- * rerun; a dropped finding one faint line with why.
+ * A proven defect (decision 864): what is wrong, its test's command as Symbiote ran it again, the test's
+ * file and what it printed; one not proven, a line with why.
  */
 function Defect({
   branch,
@@ -79,93 +225,113 @@ function Defect({
   round: number;
   finding: HiveFinding;
 }) {
-  const words = findingWords(finding);
+  const { why } = findingWords(finding);
   if (!finding.kept) {
     return (
-      <p className="run-dropped">
-        <span className="chip">{words.text}</span> {finding.defect}
-        {words.why && <span className="run-why"> · {words.why}</span>}
-      </p>
+      <div className="group run-group">
+        <div className="group-row run-defect" aria-label="Not proven">
+          <IdleIcon />
+          <span className="run-subject">
+            {finding.defect}
+            <span className="run-about">Not proven{why && `: ${why}`}</span>
+          </span>
+        </div>
+      </div>
     );
   }
   return (
-    <div className="run-defect">
-      <p className="run-defect-what">
-        <StatusLabel tone="error" icon={<FlaskIcon />}>
-          {words.text}
-        </StatusLabel>
-        <span>{finding.defect}</span>
-      </p>
-      <p className="run-defect-how">
-        {finding.test && <span className="run-defect-test">{finding.test}</span>}
-        <code>{finding.command}</code>
-        <span className="run-defect-rerun">
-          rerun by Symbiote{finding.code != null ? ` · exit ${finding.code}` : ''}
+    <div className="group run-group" role="group" aria-label="Proven defect">
+      <div className="group-row run-defect">
+        <FailedIcon />
+        <span className="run-subject">
+          {finding.defect}
+          {finding.test && <span className="run-about">{finding.test}</span>}
         </span>
-      </p>
+      </div>
       {finding.files.map((path) => (
         <TestFile key={path} branch={branch} round={round} path={path} />
       ))}
-      {finding.output && (
-        <details className="hive-more">
-          <summary>Symbiote&apos;s rerun</summary>
-          <pre>{finding.output}</pre>
-        </details>
-      )}
+      <details>
+        <summary className="group-row">
+          <code>{finding.command}</code>
+          <span className="run-time">
+            Run again by Symbiote{finding.code != null ? `, exit ${finding.code}` : ''}
+          </span>
+        </summary>
+        {finding.output ? (
+          <pre className="run-wrote run-whole">{finding.output}</pre>
+        ) : (
+          <p className="run-wrote">It printed nothing.</p>
+        )}
+      </details>
     </div>
   );
 }
 
-/** The writer's commits in a round, its lines and its time. */
-export function WriterItem({
+/** The running review of a round: what it does or came to, its model, time and cost, what it proved. */
+export function ReviewItem({
+  branch,
   round,
-  running,
-  into,
+  live,
+  onLog,
 }: {
+  branch: string;
   round: RunRound;
-  running: boolean;
-  /** The start branch: a merge of it in is one line (decision 1144). */
-  into: string;
+  live: Extract<HiveLive, { kind: 'review' }> | undefined;
+  onLog: (log: OpenedLog) => void;
 }) {
-  const { writer } = round;
-  const merged = mergeWords(into, writer);
-  const lines = writer.commits.length > 0;
+  const now = useSeconds();
+  const { review, check } = round;
+  const label = `The review of round ${round.round}`;
+  if (live) {
+    const words = liveWords({ live }, now);
+    const { log } = live;
+    return (
+      <Item
+        name="Review"
+        state="run"
+        words={words?.detail ?? 'The reviewer reads the change'}
+        end={words?.time}
+      >
+        {log && (
+          <LiveReviewActivity branch={branch} log={log} round={round.round}>
+            <LogRow onOpen={() => onLog({ log, label, state: { running: true, checking: false } })}>
+              Its log
+            </LogRow>
+          </LiveReviewActivity>
+        )}
+      </Item>
+    );
+  }
+  const { state, words, end } = reviewStep(review, check);
+  if (!review) return <Item name="Review" state={state} words={words} />;
+  const { log } = review;
   return (
-    <Item
-      name="Writer"
-      state={running ? 'run' : 'ok'}
-      icon={<PencilIcon />}
-      words={running && !lines && !merged ? 'writing' : writer.words}
-      end={
-        <>
-          {lines && (
-            <span className="run-lines">
-              <span className="add">+{writer.added}</span>{' '}
-              <span className="del">−{writer.removed}</span>
-            </span>
-          )}
-          {writer.ms !== undefined && <span>{clockWords(writer.ms)}</span>}
-        </>
-      }
-    >
-      {(lines || merged) && (
-        <ul className="run-commits" aria-label="Its commits">
-          {merged && (
-            <li className="run-merged">
-              <MergeIcon />
-              <code>{short(writer.merges[0]?.sha ?? '')}</code>
-              <span>{merged}</span>
+    <Item name="Review" state={state} words={words} end={end}>
+      {review.summary && <p className="run-says">“{review.summary}”</p>}
+      {review.error && <p className="run-says">{review.error}</p>}
+      {review.findings.map((finding, i) => (
+        <Defect key={i} branch={branch} round={review.round} finding={finding} />
+      ))}
+      {(log || review.ran) && (
+        <ul className="group run-group" aria-label="What it did">
+          {log && (
+            <li>
+              <EndedReviewActivity branch={branch} review={{ ...review, log }} />
             </li>
           )}
-          {writer.commits.slice(0, 6).map((commit: WorkspaceCommit) => (
-            <li key={commit.sha}>
-              <CommitIcon />
-              <code>{short(commit.sha)}</code>
-              <span>{commit.subject}</span>
+          {review.ran && (
+            <li>
+              <details>
+                <summary className="group-row">What it ran</summary>
+                <p className="run-wrote run-ran">{review.ran}</p>
+              </details>
             </li>
-          ))}
-          {writer.commits.length > 6 && (
-            <li className="run-more">and {writer.commits.length - 6} more</li>
+          )}
+          {log && (
+            <li>
+              <LogRow onOpen={() => onLog({ log, label, state: ENDED })}>Its log</LogRow>
+            </li>
           )}
         </ul>
       )}
@@ -173,312 +339,83 @@ export function WriterItem({
   );
 }
 
-/** A finished check's commands, each with its time; the failing one in red. */
-function Commands({ check }: { check: HiveCheck }) {
-  const rows = checkRows(check);
-  if (rows.length === 0) return null;
-  return (
-    <ul className="run-commands" aria-label="Its commands">
-      {rows.map((row, i) => (
-        <li key={i} className={`run-command is-${row.mark}`}>
-          <span className="run-mark" aria-label={row.mark === 'skipped' ? 'not run' : row.mark}>
-            {row.mark === 'passed' ? <ChecksMark /> : row.mark === 'failed' ? <FailedIcon /> : null}
-          </span>
-          <code>{row.command}</code>
-          <span className="run-command-note">
-            {row.mark === 'failed' ? 'failed' : row.mark === 'skipped' ? 'not run' : ''}
-          </span>
-          <span className="run-time">{row.time}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const REQUEST_SIGNS = { ok: DoneIcon, fail: FailedIcon, you: WaitingIcon } as const;
 
-/** The running check's commands (decision 862): done, running with its bar, waiting. */
-function LiveCommands({ live }: { live: Extract<HiveLive, { kind: 'check' }> }) {
-  const now = useSeconds();
-  const steps = checkSteps(live, now);
+/** A landing, on its way, ended or to come; its request and its log under it. */
+function LandItem({
+  step,
+  request,
+  onLog,
+}: {
+  step: LandStep;
+  request: (ReturnType<typeof requestRow> & { url: string }) | undefined;
+  onLog: (log: OpenedLog) => void;
+}) {
+  const { landing } = step;
+  const log = landing?.log;
+  const output = landing?.output && landing.outcome !== 'landed' ? landing.output : undefined;
+  const Sign = request && REQUEST_SIGNS[request.state as keyof typeof REQUEST_SIGNS];
   return (
-    <ul className="run-commands" aria-label="Its commands">
-      {steps.map((step, i) => {
-        const expected = live.expected?.steps[i];
-        const elapsed = now - Date.parse(live.since);
-        const share = expected ? Math.min(1, elapsed / expected) : undefined;
-        return (
-          <li key={i} className={`run-command is-${step.mark}`}>
-            <span className="run-mark" aria-label={step.mark}>
-              {step.mark === 'passed' ? (
-                <ChecksMark />
-              ) : step.mark === 'failed' ? (
-                <FailedIcon />
-              ) : step.mark === 'running' ? (
-                <span className="run-spinner" />
-              ) : null}
-            </span>
-            <code>{step.command}</code>
-            <span className="run-command-note">
-              {step.mark === 'running' && share !== undefined && (
-                <span
-                  className="run-bar"
-                  role="progressbar"
-                  aria-label={`${step.command}, against its last passing run`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(share * 100)}
-                >
-                  <i style={{ width: `${share * 100}%` }} />
+    <Item name="Land" state={step.state} words={step.words} end={step.at && hm(step.at)}>
+      {step.says && <p className="run-says">{step.says}</p>}
+      {(request || log || output) && (
+        <ul className="group run-group" aria-label="Its landing">
+          {request && Sign && (
+            <li>
+              <a
+                className="group-row run-log-row"
+                href={request.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Sign />
+                <span className="run-subject">
+                  {request.name}
+                  <span className="run-about">{request.about}</span>
                 </span>
-              )}
-            </span>
-            <span className="run-time">{step.time}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** The check of a round: on its commit, its commands, the log's tail while it runs. */
-export function CheckItem({
-  branch,
-  round,
-  live,
-}: {
-  branch: string;
-  round: RunRound;
-  live: Extract<HiveLive, { kind: 'check' }> | undefined;
-}) {
-  const now = useSeconds();
-  const tail = useLogTail(branch, live?.log);
-  const { check } = round;
-  if (live) {
-    const time = clockWords(now - Date.parse(live.started));
-    const of = live.expected ? ` of ${aboutWords(live.expected.ms)}` : '';
-    return (
-      <Item
-        name="Check"
-        state="run"
-        icon={<ChecksIcon />}
-        words={
-          round.writer.commits[0] ? (
-            <>
-              on <code>{short(round.writer.commits[0].sha)}</code>
-            </>
-          ) : undefined
-        }
-        end={
-          <>
-            {live.log && (
-              <FullLog
-                branch={branch}
-                log={live.log}
-                label="The check, now"
-                running
-                commands={live.commands}
-                {...(live.expected ? { expected: live.expected.steps } : {})}
-              />
-            )}
-            <span>
-              {time}
-              {of}
-            </span>
-          </>
-        }
-      >
-        <LiveCommands live={live} />
-        {tail.length > 0 && (
-          <pre className="run-log-tail" aria-label="The log's last lines">
-            {tail.join('\n')}
-          </pre>
-        )}
-      </Item>
-    );
-  }
-  if (!check) {
-    return (
-      <Item
-        name="Check"
-        state="todo"
-        icon={<ChecksIcon />}
-        words="runs on the writer's next commit"
-      />
-    );
-  }
-  return (
-    <Item
-      name="Check"
-      state={check.ok ? 'ok' : 'fail'}
-      icon={<ChecksIcon />}
-      words={
-        <>
-          {check.ok ? 'passed on' : 'failed on'} <code>{short(check.at)}</code>
-        </>
-      }
-      end={
-        <>
-          {check.log && (
-            <FullLog branch={branch} log={check.log} label={`The check of round ${round.round}`} />
+                <span className="run-time">{request.words}</span>
+                <ExternalIcon />
+              </a>
+            </li>
           )}
-          <span>{clockWords(check.ms)}</span>
-        </>
-      }
-    >
-      <Commands check={check} />
-      {check.output && !check.ok && !check.steps?.length && (
-        <pre className="run-output">{check.output}</pre>
+          {log && (
+            <li>
+              <LogRow
+                onOpen={() => onLog({ log, label: `The merge into ${landing.into}`, state: ENDED })}
+              >
+                The merge’s log
+              </LogRow>
+            </li>
+          )}
+          {output && (
+            <li className="is-failed">
+              <pre className="run-wrote">{lastLines(output, FAILED_LINES).join('\n')}</pre>
+            </li>
+          )}
+        </ul>
       )}
     </Item>
   );
 }
 
-/** The running review of a round: its verdict, model, time and cost, what it said and proved. */
-export function ReviewItem({
-  branch,
-  round,
-  live,
-  last,
+/** The landings of the run Hive is on, and its request beside the last of them. */
+export function LandItems({
+  detail,
+  onLog,
 }: {
-  branch: string;
-  round: RunRound;
-  live: Extract<HiveLive, { kind: 'review' }> | undefined;
-  last: boolean;
+  detail: WorkspaceHiveDetail;
+  onLog: (log: OpenedLog) => void;
 }) {
-  const now = useSeconds();
-  const { review, check } = round;
-  if (live) {
-    const words = liveWords({ live }, now);
-    return (
-      <Item
-        name="Running review"
-        state="run"
-        icon={<ReviewIcon />}
-        words={words?.detail ?? 'the reviewer reads the change'}
-        end={
-          <>
-            {live.log && (
-              <FullLog
-                branch={branch}
-                log={live.log}
-                label={`The running review of round ${round.round}, now`}
-                running
-              />
-            )}
-            <span>{words?.time}</span>
-          </>
-        }
-        last={last}
-      >
-        {live.log && <LiveReviewActivity branch={branch} log={live.log} round={round.round} />}
-      </Item>
-    );
-  }
-  if (!review) {
-    return (
-      <Item
-        name="Running review"
-        state="todo"
-        icon={<ReviewIcon />}
-        words={check && !check.ok ? 'not run: the check failed' : 'starts when the check passes'}
-        last={last}
-      />
-    );
-  }
-  const verdict = verdictWords(review);
-  const facts = [
-    review.model ? modelName(review.model) : undefined,
-    review.effort,
-    clockWords(review.ms),
-    review.cost !== undefined ? costWords(review.cost) : undefined,
-  ].filter((fact): fact is string => Boolean(fact));
-  const state: ItemState =
-    verdict.tone === 'ok' ? 'ok' : verdict.tone === 'bad' ? 'fail' : 'warning';
-  return (
-    <Item
-      name="Running review"
-      state={state}
-      icon={<ReviewIcon />}
-      words={
-        review.verdict === 'approved'
-          ? 'no defect proven'
-          : review.verdict === 'changes'
-            ? `proved ${verdict.text.replace(/ proven$/, '')} with ${review.findings.filter((f) => f.kept).length === 1 ? 'a failing test' : 'failing tests'}`
-            : verdict.text.toLowerCase()
+  const steps = landSteps(detail);
+  const { request } = detail;
+  return steps.map((step, i) => (
+    <LandItem
+      key={i}
+      step={step}
+      request={
+        request && i === steps.length - 1 ? { ...requestRow(request), url: request.url } : undefined
       }
-      end={
-        <>
-          {review.log && (
-            <FullLog
-              branch={branch}
-              log={review.log}
-              label={`The running review of round ${review.round}`}
-            />
-          )}
-          <span>{facts.join(' · ')}</span>
-        </>
-      }
-      last={last}
-    >
-      {review.summary && <p className="run-quote">“{review.summary}”</p>}
-      {review.error && <p className="run-why">{review.error}</p>}
-      {review.log && (
-        <EndedReviewActivity branch={branch} review={{ ...review, log: review.log }} />
-      )}
-      {review.ran && (
-        <details className="hive-more">
-          <summary>What it ran</summary>
-          <p className="hive-ran">{review.ran}</p>
-        </details>
-      )}
-      {review.findings.map((finding, i) => (
-        <Defect key={i} branch={branch} round={review.round} finding={finding} />
-      ))}
-    </Item>
-  );
-}
-
-/** The landing, in the round Hive is on: in flight, landed, or what it will do. */
-export function LandItem({ detail, into }: { detail: WorkspaceHiveDetail; into: string }) {
-  const landing = detail.landings?.at(-1);
-  const request = detail.request;
-  if (landing) {
-    const landed = landing.outcome === 'landed';
-    const ended = landing.outcome !== undefined;
-    return (
-      <Item
-        name="Land"
-        state={landed ? 'ok' : ended ? 'fail' : 'run'}
-        icon={<MergeIcon />}
-        words={landingOutcome(landing, landing.via === 'request' ? request : undefined)}
-        end={landing.ended ? <span>{hm(landing.ended)}</span> : undefined}
-        last
-      >
-        {landing.output && !landed && <pre className="run-output">{landing.output}</pre>}
-        {landing.log && (
-          <div className="run-actions">
-            <FullLog
-              branch={detail.branch}
-              log={landing.log}
-              label={`The merge into ${landing.into}`}
-            />
-          </div>
-        )}
-      </Item>
-    );
-  }
-  return (
-    <Item
-      name="Land"
-      state="todo"
-      icon={<MergeIcon />}
-      words={
-        detail.step === 'stuck'
-          ? 'nothing landed'
-          : request
-            ? `after an approval: ${requestKind(request).toLowerCase()} into ${request.into}`
-            : `after an approval: merge queue into ${into}, then push`
-      }
-      last
+      onLog={onLog}
     />
-  );
+  ));
 }

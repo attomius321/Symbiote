@@ -1,237 +1,73 @@
-// A Hive workspace's Run tab (V92, decisions 860–867; its Review tab since HV3): a stop or a
-// landing first, then each round on a timeline — the writer's commits, the check's commands with
-// their times and the log's tail while it runs, the running review and its proven defects as cards,
-// the landing — the round Hive is on open and the older ones folded to a line; each earlier run
-// (decision 1142) a line under them, opening to its rounds. HV8's request and HV5's pause above
-// them. Its facts and spend are the side card's (`RunFacts`).
-import { useState } from 'react';
-import type {
-  HiveLanding,
-  HiveRequest,
-  WorkspaceCommit,
-  WorkspaceHiveDetail,
-  WorkspaceSummary,
-} from '@symbiote/core';
-import { ChevronIcon, CommentIcon, FailedIcon, MergeIcon } from '../ui/icons.js';
-import { StatusLabel, type StatusTone } from '../ui/StatusLabel.js';
+// A Hive workspace's Run view (V92, decisions 860–867; V119, as drawn): why Hive stopped or waits, then each
+// round's steps — Write, Check, Review, Land — the round Hive is on first, an older one as the one step it
+// came to until it is opened; each earlier run (decision 1142) after them the same way. A log opened from a
+// step stands in its place. Its spend and facts are the inspector's.
+import { useRef, useState, type ReactNode } from 'react';
+import type { WorkspaceCommit, WorkspaceHiveDetail, WorkspaceSummary } from '@symbiote/core';
+import { ChevronIcon } from '../ui/icons.js';
+import { Reading, Unread } from '../ui/Nothing.js';
 import { useSeconds } from './clock.js';
-import { clockWords } from './hive-live.js';
-import {
-  landingOutcome,
-  pauseWords,
-  requestKind,
-  requestName,
-  requestState,
-  reviewWords,
-  stepWords,
-} from './hive-rounds.js';
-import {
-  landedWords,
-  runTimeline,
-  stopWords,
-  type RunGroup,
-  type RunRound,
-} from './run-timeline.js';
-import { Loading } from '../ui/Loading.js';
-import { hm, short } from './run-words.js';
-import { FullLog } from './RunLog.js';
-import { CheckItem, LandItem, ReviewItem, WriterItem } from './RoundItems.js';
+import { pauseWords, stepWords } from './hive-rounds.js';
+import { hiveLog } from './log-stream.js';
+import { LogPane } from './LogPane.js';
+import { CheckItem, LandItems, ReviewItem, WriteItem, type OpenedLog } from './RoundItems.js';
+import { landSteps, runTimeline, stopWords, type Came, type RunRound } from './run-timeline.js';
+import { hm } from './run-words.js';
+import { Item } from './RunItem.js';
 
-/** A step on the timeline: done, running, failed or still to come. */
-const TONES: Record<RunRound['status']['tone'], StatusTone> = {
-  run: 'run',
-  ok: 'ok',
-  fail: 'error',
-  warn: 'warning',
-};
-
-/** A round open: its head, then its steps on the timeline. */
-function OpenRound({
-  branch,
-  round,
-  detail,
-  into,
-  onFold,
-}: {
-  branch: string;
-  round: RunRound;
-  detail: WorkspaceHiveDetail;
-  /** The start branch: what a landing merges into, what the writer merged in. */
-  into: string;
-  /** An older round opened: folds it again. */
-  onFold?: () => void;
-}) {
-  const live = round.current ? detail.live : undefined;
-  const writing = round.current && detail.step === 'writing';
-  const span =
-    round.current && round.status.tone === 'run' && round.from !== undefined
-      ? `started ${hm(round.from)}`
-      : round.from !== undefined && round.to !== undefined
-        ? `${hm(round.from)} – ${hm(round.to)}`
-        : '';
-  const lands = round.current;
+/** What a round or a run came to, as one step. */
+function CameItem({ came }: { came: Came }) {
   return (
-    <section className="run-round" aria-label={`Round ${round.round}`}>
-      <div className="run-round-head">
-        <h3>Round {round.round}</h3>
-        <StatusLabel tone={TONES[round.status.tone]}>{round.status.text}</StatusLabel>
-        {span && <span className="run-when">{span}</span>}
-        {onFold && (
-          <button
-            type="button"
-            className="icon-button run-fold"
-            aria-label={`Fold round ${round.round}`}
-            onClick={onFold}
-          >
-            <ChevronIcon open />
-          </button>
-        )}
-      </div>
-      <ol className="run-items">
-        <WriterItem round={round} running={writing} into={into} />
-        <CheckItem branch={branch} round={round} live={live?.kind === 'check' ? live : undefined} />
-        <ReviewItem
-          branch={branch}
-          round={round}
-          live={live?.kind === 'review' ? live : undefined}
-          last={!lands}
-        />
-        {lands && <LandItem detail={detail} into={into} />}
-      </ol>
-    </section>
+    <Item name={came.name} state={came.state} words={came.words} end={came.end}>
+      {came.says && <p className="run-says">{came.says}</p>}
+    </Item>
   );
 }
 
-/** An older round, folded to a line (decision 861): a click opens it. */
-function FoldedRound({ round, onOpen }: { round: RunRound; onOpen: () => void }) {
-  return (
-    <button type="button" className="run-folded" onClick={onOpen} aria-expanded={false}>
-      <ChevronIcon open={false} />
-      <b>Round {round.round}</b>
-      <StatusLabel tone={TONES[round.status.tone]}>{round.status.text}</StatusLabel>
-      {round.gist && <span className="run-gist">{round.gist}</span>}
-      {round.facts && <span className="run-when">{round.facts}</span>}
-    </button>
-  );
-}
-
-/**
- * An earlier run (decision 1142): folded to one line, how it ended and when; opened, its rounds,
- * each folded to a line, and its landings that did not land.
- */
-function EarlierRun({
-  branch,
-  group,
-  detail,
-  into,
-  request,
-  opened,
-  toggle,
+/** A round's or a run's heading: its time beside it; an older one's folds and unfolds it. */
+function Heading({
+  name,
+  when,
+  open,
+  onToggle,
+  small = false,
 }: {
-  branch: string;
-  group: RunGroup;
-  detail: WorkspaceHiveDetail;
-  into: string;
-  request: HiveRequest | undefined;
-  opened: ReadonlySet<string>;
-  toggle: (key: string) => void;
+  name: string;
+  when: string;
+  open?: boolean;
+  onToggle?: () => void;
+  /** A round inside an earlier run. */
+  small?: boolean;
 }) {
-  const key = `run ${group.run}`;
-  const line = (
+  const words = (
     <>
-      <b>Run {group.run}</b>
-      <StatusLabel tone={TONES[group.status.tone]}>{group.status.text}</StatusLabel>
-      <span className="run-gist">{group.gist}</span>
-      {group.at !== undefined && <span className="run-when">{hm(group.at)}</span>}
+      {name}
+      {when && <span className="run-when">{when}</span>}
     </>
   );
-  if (!opened.has(key)) {
-    return (
-      <button
-        type="button"
-        className="run-folded"
-        onClick={() => toggle(key)}
-        aria-expanded={false}
-      >
-        <ChevronIcon open={false} />
-        {line}
-      </button>
-    );
-  }
+  const Tag = small ? 'h3' : 'h2';
   return (
-    <section className="run-earlier" aria-label={`Run ${group.run}`}>
-      <button type="button" className="run-folded" onClick={() => toggle(key)} aria-expanded>
-        <ChevronIcon open />
-        {line}
-      </button>
-      <div className="run-earlier-rounds">
-        {group.landings.map((landing) => (
-          <FailedLanding
-            key={`${landing.entry}-${landing.queued}`}
-            branch={branch}
-            landing={landing}
-            request={request}
-          />
-        ))}
-        {group.rounds.map((round) => {
-          const roundKey = `${group.run}.${round.round}`;
-          return opened.has(roundKey) ? (
-            <OpenRound
-              key={round.round}
-              branch={branch}
-              round={round}
-              detail={detail}
-              into={into}
-              onFold={() => toggle(roundKey)}
-            />
-          ) : (
-            <FoldedRound key={round.round} round={round} onOpen={() => toggle(roundKey)} />
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-/** The pull or merge request Hive opened (HV8): its link, state and Symbiote's review on it. */
-function RequestLine({ request }: { request: HiveRequest }) {
-  const state = requestState(request);
-  const tone = state.tone === 'ok' ? 'ok' : state.tone === 'bad' ? 'error' : 'you';
-  return (
-    <p className="run-request" aria-label={`${requestKind(request)} ${requestName(request)}`}>
-      <StatusLabel tone={tone}>{state.text}</StatusLabel>
-      <a href={request.url} target="_blank" rel="noreferrer">
-        {requestName(request)}
-      </a>
-      <span className="run-why">
-        at <code>{short(request.at)}</code> · {reviewWords(request)}
-      </span>
-    </p>
-  );
-}
-
-/** A landing that did not land (HV4): why, its lines, its log. */
-function FailedLanding({
-  branch,
-  landing,
-  request,
-}: {
-  branch: string;
-  landing: HiveLanding;
-  request: HiveRequest | undefined;
-}) {
-  return (
-    <p className="run-line run-landing-failed">
-      <StatusLabel tone="error">Not landed</StatusLabel>
-      {landingOutcome(landing, landing.via === 'request' ? request : undefined)}
-      {landing.log && (
-        <FullLog branch={branch} log={landing.log} label={`The merge into ${landing.into}`} />
+    <Tag className="run-heading">
+      {onToggle ? (
+        <button type="button" aria-expanded={open} onClick={onToggle}>
+          {words}
+          <ChevronIcon open={open === true} />
+        </button>
+      ) : (
+        words
       )}
-    </p>
+    </Tag>
   );
 }
 
-/** The Run tab of a workspace Hive drives. */
+/** "12:34 – 12:39"; the round Hive is on, "Since 12:34". */
+function whenOf(round: RunRound): string {
+  if (round.from === undefined) return '';
+  if (round.came.state === 'run') return `Since ${hm(round.from)}`;
+  return round.to === undefined ? '' : `${hm(round.from)} – ${hm(round.to)}`;
+}
+
+/** The Run view of a workspace Hive drives. */
 export function HiveRunTab({
   workspace,
   detail,
@@ -242,148 +78,174 @@ export function HiveRunTab({
   workspace: Pick<WorkspaceSummary, 'branch' | 'created' | 'from'>;
   detail: WorkspaceHiveDetail | null;
   error: string | null;
-  /** The branch's commits, newest first, from the changes read the side card shares. */
+  /** The branch's commits, newest first, from the changes read the inspector shares. */
   commits: readonly WorkspaceCommit[];
   /** Message the writer: the Thread's box, the one way to send it a message. */
   onMessage: () => void;
 }) {
   // Keys of what is opened: an earlier round's "<run>.<round>", an earlier run's "run <n>".
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [log, setLog] = useState<OpenedLog | null>(null);
+  /** What the log was opened from: the focus goes back to it. */
+  const from = useRef<Element | null>(null);
   const now = useSeconds();
-  const branch = workspace.branch;
-  if (error) {
-    return (
-      <div className="run-tab">
-        <p className="hive-line error" role="alert">
-          Hive&apos;s rounds could not be read: {error}
-        </p>
-      </div>
-    );
-  }
-  if (!detail) {
-    return (
-      <div className="run-tab">
-        <Loading className="hint">Reading Hive&apos;s rounds…</Loading>
-      </div>
-    );
-  }
-  const {
-    current: rounds,
-    earlier,
-    landings: failedLandings,
-  } = runTimeline(detail, commits, workspace.created);
+  const { branch } = workspace;
+  if (error) return <Unread title="Its rounds cannot be read" why={error} />;
+  if (!detail) return <Reading>Reading Hive’s rounds…</Reading>;
+  const { current, earlier } = runTimeline(detail, commits, workspace.created);
   const run = detail.run ?? 1;
   const stop = stopWords(detail);
-  const landed = landedWords(detail);
-  const lastCheck = detail.checks.at(-1);
   const into = workspace.from ?? 'main';
-  const toggle = (n: string) =>
+  const ended = detail.step === 'landed' || detail.step === 'answered';
+  const toggle = (key: string) =>
     setOpened((all) => {
       const next = new Set(all);
-      if (next.has(n)) next.delete(n);
-      else next.add(n);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
-  const ended = detail.step === 'landed' || detail.step === 'answered';
-  return (
-    <div className="run-tab">
-      {stop && (
-        <section className="run-callout is-fail" role="alert" aria-label={stop.title}>
-          <span className="run-callout-icon" aria-hidden="true">
-            <FailedIcon />
-          </span>
-          <div className="run-callout-body">
-            <h2>{stop.title}</h2>
-            <p>{stop.why}</p>
-            {lastCheck && !lastCheck.ok && (lastCheck.output || lastCheck.failed) && (
-              <pre className="run-output">
-                {lastCheck.failed && (
-                  <span className="run-output-head">
-                    {lastCheck.failed}{' '}
-                    <span className="run-faint">failed after {clockWords(lastCheck.ms)}</span>
-                    {'\n'}
-                  </span>
-                )}
-                {lastCheck.output}
-              </pre>
-            )}
-            <div className="run-actions">
-              <button type="button" className="button primary hive" onClick={onMessage}>
-                <CommentIcon />
-                Message the writer
-              </button>
-              {lastCheck?.log && (
-                <FullLog
-                  branch={branch}
-                  log={lastCheck.log}
-                  label={`The check of round ${lastCheck.round}`}
-                />
-              )}
-              <span className="run-faint">A message starts its rounds again.</span>
-            </div>
-          </div>
-        </section>
-      )}
-      {landed && (
-        <section className="run-callout is-ok" role="status" aria-label={landed.title}>
-          <span className="run-callout-icon" aria-hidden="true">
-            <MergeIcon />
-          </span>
-          <div className="run-callout-body">
-            <h2>{landed.title}</h2>
-            <p>{landed.line}</p>
-          </div>
-          {landed.at && <span className="run-when">{hm(landed.at)}</span>}
-        </section>
-      )}
-      {detail.request && !landed && <RequestLine request={detail.request} />}
-      {detail.pause && (
-        <p className="run-line" role="status">
-          <StatusLabel tone="info">Paused</StatusLabel>
-          {pauseWords(detail.pause, now).replace(/^Paused: /, '')}
-        </p>
-      )}
-      {!detail.on && !ended && (
-        <p className="run-line">
-          <StatusLabel tone="idle">Hive off</StatusLabel>
-          {stepWords(detail, now).replace(/^Hive is off: /, '')}
-        </p>
-      )}
-      {failedLandings.map((landing) => (
-        <FailedLanding
-          key={`${landing.entry}-${landing.queued}`}
-          branch={branch}
-          landing={landing}
-          request={detail.request}
-        />
-      ))}
-      {rounds.map((round) => {
-        const key = `${run}.${round.round}`;
-        return round.current || opened.has(key) ? (
-          <OpenRound
-            key={key}
-            branch={branch}
-            round={round}
-            detail={detail}
-            into={into}
-            {...(round.current ? {} : { onFold: () => toggle(key) })}
-          />
-        ) : (
-          <FoldedRound key={key} round={round} onOpen={() => toggle(key)} />
-        );
-      })}
-      {earlier.map((group) => (
-        <EarlierRun
-          key={group.run}
-          branch={branch}
-          group={group}
-          detail={detail}
+  const onLog = (next: OpenedLog) => {
+    from.current = document.activeElement;
+    setLog(next);
+  };
+  const steps = (round: RunRound, land: ReactNode) => {
+    const live = round.current ? detail.live : undefined;
+    return (
+      <ol className="run-items" aria-label={`The steps of round ${round.round}`}>
+        <WriteItem
+          round={round}
+          running={round.current && detail.step === 'writing'}
+          held={detail.pause !== undefined || !detail.on}
           into={into}
-          request={detail.request}
-          opened={opened}
-          toggle={toggle}
         />
-      ))}
-    </div>
+        <CheckItem
+          branch={branch}
+          round={round}
+          live={live?.kind === 'check' ? live : undefined}
+          onLog={onLog}
+        />
+        <ReviewItem
+          branch={branch}
+          round={round}
+          live={live?.kind === 'review' ? live : undefined}
+          onLog={onLog}
+        />
+        {land}
+      </ol>
+    );
+  };
+  const roundOf = (inRun: number, round: RunRound, small = false) => {
+    const key = `${inRun}.${round.round}`;
+    const open = round.current || opened.has(key);
+    return (
+      <section key={key} className="run-round" aria-label={`Round ${round.round}`}>
+        <Heading
+          name={`Round ${round.round}`}
+          when={whenOf(round)}
+          small={small}
+          {...(round.current ? {} : { open, onToggle: () => toggle(key) })}
+        />
+        {open ? (
+          steps(round, round.current && <LandItems detail={detail} onLog={onLog} />)
+        ) : (
+          <ol className="run-items">
+            <CameItem came={round.came} />
+          </ol>
+        )}
+      </section>
+    );
+  };
+  return (
+    <>
+      <div className="run-steps run-tab" hidden={log !== null}>
+        {(stop || detail.pause || (!detail.on && !ended)) && (
+          <ol className="run-items run-now" aria-label="Where Hive is">
+            {stop && (
+              <Item name={stop.title} state="stop">
+                <p className="run-says" role="alert">
+                  {stop.why}
+                </p>
+                <p className="run-actions">
+                  <button type="button" className="button" onClick={onMessage}>
+                    Message the Writer
+                  </button>
+                  <span className="muted">It starts its rounds again</span>
+                </p>
+              </Item>
+            )}
+            {detail.pause && (
+              <Item
+                name="Paused"
+                state="paused"
+                words={sentence(pauseWords(detail.pause, now).replace(/^Paused: /, ''))}
+              />
+            )}
+            {!detail.on && !ended && (
+              <Item
+                name="Hive is off"
+                state="paused"
+                words={sentence(stepWords(detail, now).replace(/^Hive is off: /, ''))}
+              />
+            )}
+          </ol>
+        )}
+        {current.map((round) => roundOf(run, round))}
+        {earlier.map((group) => {
+          const key = `run ${group.run}`;
+          const open = opened.has(key);
+          return (
+            <section key={key} className="run-earlier" aria-label={`Run ${group.run}`}>
+              <Heading
+                name={`Run ${group.run}`}
+                when={group.at === undefined ? '' : `Ended at ${hm(group.at)}`}
+                open={open}
+                onToggle={() => toggle(key)}
+              />
+              <ol className="run-items">
+                <CameItem came={group.came} />
+                {open &&
+                  landSteps({
+                    step: detail.step,
+                    run: group.run,
+                    landings: group.landings,
+                    runs: detail.runs ?? [],
+                  })
+                    .filter((step) => step.landing)
+                    .map((step, i) => (
+                      <Item
+                        key={i}
+                        name="Land"
+                        state={step.state}
+                        words={step.words}
+                        end={step.at && hm(step.at)}
+                      />
+                    ))}
+              </ol>
+              {open && group.rounds.map((round) => roundOf(group.run, round, true))}
+            </section>
+          );
+        })}
+      </div>
+      {log && (
+        <LogPane
+          key={log.log}
+          id={log.log}
+          source={hiveLog(branch, log.log)}
+          state={log.state}
+          label={log.label}
+          at={log.at}
+          back={{
+            label: 'Back to the run',
+            onBack: () => {
+              setLog(null);
+              const back = from.current;
+              requestAnimationFrame(() => back instanceof HTMLElement && back.focus());
+            },
+          }}
+        />
+      )}
+    </>
   );
 }
+
+const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;

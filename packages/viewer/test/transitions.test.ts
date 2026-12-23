@@ -134,7 +134,7 @@ describe('transitionNotice (V48)', () => {
         },
       }),
     );
-    expect(transitionNotice(landing, landed, null)?.text).toBe('h: Landed in main · pushed');
+    expect(transitionNotice(landing, landed, null)?.text).toBe('h: Landed in main, pushed');
     const stuck = rows(
       summary('feature/h', ready, {
         ahead: 2,

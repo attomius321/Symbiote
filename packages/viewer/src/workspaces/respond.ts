@@ -14,3 +14,23 @@ export function respondTo(branch: string, navigate: ((route: Route) => void) | u
     window.dispatchEvent(new CustomEvent(RESPOND_EVENT, { detail: branch })),
   );
 }
+
+/** The branch whose plan was approved on another page, until its own page takes it. */
+let approved: string | null = null;
+
+/**
+ * Approves `branch`'s plan from another page (V119, decision 1268): its workspace opens, and its own
+ * Approve Plan is pressed there (decision 834: typed into its terminal). In memory only: an address that
+ * approved would do it again on every reload.
+ */
+export function approvePlan(branch: string, navigate: ((route: Route) => void) | undefined): void {
+  approved = branch;
+  navigate?.({ page: 'workspace', branch });
+}
+
+/** Whether `branch`'s plan was approved on another page; the first workspace that opens after ends it. */
+export function takeApproval(branch: string): boolean {
+  const mine = approved === branch;
+  approved = null;
+  return mine;
+}

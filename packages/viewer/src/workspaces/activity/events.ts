@@ -71,7 +71,7 @@ export interface ToolCall {
 export interface ReviewerOf {
   log: string;
   round: number;
-  /** "Running review · round 2". */
+  /** "Running review, round 2". */
   sender: string;
 }
 

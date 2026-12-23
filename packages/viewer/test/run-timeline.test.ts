@@ -1,8 +1,9 @@
-// V92 (decisions 861–866): a Hive workspace's Run tab — each round as a timeline (the writer, the
-// check, the running review), older rounds folded to a line, a stop or a landing in words. Pure.
+// V92 (decisions 861–866; V119): a Hive workspace's Run tab — each round's steps (Write, Check, Review,
+// Land), an older round as the one step it came to, a stop or a landing in words. Pure.
 import type {
   HiveCheck,
   HiveLanding,
+  HiveRequest,
   HiveReview,
   WorkspaceCommit,
   WorkspaceHiveDetail,
@@ -10,8 +11,10 @@ import type {
 import { describe, expect, it } from 'vitest';
 import {
   checkRows,
-  landedWords,
+  landSteps,
   mergeWords,
+  requestRow,
+  reviewStep,
   runRounds,
   runTimeline,
   stopWords,
@@ -100,23 +103,64 @@ describe('the rounds on a timeline (decision 861)', () => {
     expect([one?.writer.added, one?.writer.removed]).toEqual([35, 1]);
     // From the workspace's start to its check's.
     expect(one?.writer.ms).toBe(3 * 60_000);
-    expect(one?.writer.words).toBe('wrote the goal');
+    expect(one?.writer.words).toBe('Worked on the brief');
     expect(two?.writer.commits.map((c) => c.subject)).toEqual(['Commit c']);
     expect([two?.writer.added, two?.writer.removed]).toEqual([12, 1]);
     // From round 1's end (its check's start, 41 s, the review's 1:31) to its check's start.
     expect(two?.writer.ms).toBe(3 * 60_000 - 41_000 - 91_000);
-    expect(two?.writer.words).toBe('fixed the proven defect');
+    expect(two?.writer.words).toBe('Fixed the proven defect');
   });
 
-  it("says each round's verdict, its gist and its facts for the folded line", () => {
+  it('says what each round came to, as one step', () => {
     const [two, one] = runRounds(landed, COMMITS.slice(1), CREATED);
-    expect(two?.status).toEqual({ text: 'Approved', tone: 'ok' });
-    expect(one?.status).toEqual({ text: '1 defect proven', tone: 'fail' });
-    expect(one?.gist).toBe('applyCode refuses " save10 "');
-    expect(one?.facts).toBe('check 0:41 · review $0.42');
+    expect(two?.came).toEqual({
+      name: 'Review approved it',
+      state: 'ok',
+      words: 'No defect proven',
+      end: '$0.42',
+    });
+    expect(one?.came).toEqual({
+      name: 'Review found a defect',
+      state: 'fail',
+      words: 'Proven by a failing test',
+      end: '$0.42',
+      says: 'applyCode refuses " save10 "',
+    });
     // The round's span: its writer's start to its review's end.
     expect(one?.from).toBe(Date.parse(CREATED));
     expect(one?.to).toBe(Date.parse('2026-11-03T12:37:00.000Z') + 41_000 + 91_000);
+    // Two proven: the first is said, the rest counted.
+    const twice = {
+      ...landed,
+      reviews: [
+        review({
+          round: 1,
+          verdict: 'changes',
+          findings: [finding('one is lost'), finding('two is wrong')],
+        }),
+      ],
+    };
+    expect(runRounds(twice, COMMITS.slice(1), CREATED)[1]?.came).toMatchObject({
+      name: 'Review found 2 defects',
+      words: 'Proven by failing tests',
+      says: 'one is lost',
+    });
+  });
+
+  it('says a round nobody answered, or that was not reviewed', () => {
+    const with_ = (over: Partial<HiveReview>) =>
+      runRounds({ ...landed, reviews: [review({ round: 1, ...over })] }, COMMITS, CREATED)[1]?.came;
+    expect(with_({ verdict: 'failed', error: 'it timed out' })).toEqual({
+      name: 'Review gave no answer',
+      state: 'warning',
+      end: '$0.42',
+      says: 'it timed out',
+    });
+    expect(runRounds({ ...landed, reviews: [] }, COMMITS, CREATED)[1]?.came).toEqual({
+      name: 'Check passed',
+      state: 'ok',
+      end: '0:41',
+    });
   });
 
   it('opens the round in progress with no check yet, its commits those after the last checked', () => {
@@ -133,14 +177,18 @@ describe('the rounds on a timeline (decision 861)', () => {
     });
     const rounds = runRounds(writing, COMMITS, CREATED);
     expect(rounds.map((r) => r.round)).toEqual([3, 2, 1]);
-    expect(rounds[0]?.status).toEqual({ text: 'In progress', tone: 'run' });
+    expect(rounds[0]?.came).toEqual({ name: 'In progress', state: 'run' });
     expect(rounds[0]?.writer.commits.map((c) => c.subject)).toEqual(['Commit d']);
     expect(rounds[0]?.check).toBeUndefined();
-    expect(rounds[2]?.status).toEqual({ text: 'Check failed', tone: 'fail' });
-    expect(rounds[2]?.gist).toBe('pnpm check');
-    expect(rounds[2]?.facts).toBe('check 2:01');
-    expect(rounds[1]?.writer.words).toBe('fixed the failing check');
-    expect(rounds[0]?.writer.words).toBe('fixed the proven defect');
+    expect(rounds[2]?.came).toEqual({
+      name: 'Check failed',
+      state: 'fail',
+      words: 'pnpm check',
+      end: '2:01',
+    });
+    expect(rounds[1]?.writer.words).toBe('Fixed the failing check');
+    // At it now.
+    expect(rounds[0]?.writer.words).toBe('Fixes the proven defect');
   });
 
   it("ends the writer's time at the start of the check running now", () => {
@@ -164,7 +212,8 @@ describe('the rounds on a timeline (decision 861)', () => {
     expect(rounds).toHaveLength(1);
     expect(rounds[0]?.round).toBe(1);
     expect(rounds[0]?.writer.commits).toEqual([]);
-    expect(rounds[0]?.status.text).toBe('In progress');
+    expect(rounds[0]?.came.name).toBe('In progress');
+    expect(rounds[0]?.writer.words).toBe('Works on the brief');
   });
 });
 
@@ -196,7 +245,7 @@ describe('a run started again: its rounds clean, the earlier runs folded (decisi
 
   it("after a restart, the newest row is the new run's round 1, not the old run's round 3", () => {
     const rounds = runRounds(detail({ ...stopped, step: 'writing' }), RUN, CREATED);
-    expect(rounds.map((r) => [r.round, r.current, r.status.text])).toEqual([
+    expect(rounds.map((r) => [r.round, r.current, r.came.name])).toEqual([
       [1, true, 'In progress'],
     ]);
   });
@@ -204,24 +253,23 @@ describe('a run started again: its rounds clean, the earlier runs folded (decisi
   it("draws the new run's round 1 alone, in progress, from the person's message", () => {
     const writing = detail({ ...stopped, step: 'writing' });
     const { current, earlier } = runTimeline(writing, RUN, CREATED);
-    expect(current.map((r) => [r.round, r.current, r.status.text])).toEqual([
+    expect(current.map((r) => [r.round, r.current, r.came.name])).toEqual([
       [1, true, 'In progress'],
     ]);
     expect(current[0]?.from).toBe(Date.parse('2026-11-03T12:55:00.000Z'));
     expect(current[0]?.writer.commits.map((c) => c.subject)).toEqual(['Commit e']);
-    expect(current[0]?.writer.words).toBe('worked on your message');
+    expect(current[0]?.writer.words).toBe('Works on your message');
     // runRounds is the current run's.
     expect(runRounds(writing, RUN, CREATED).map((r) => r.round)).toEqual([1]);
     // The earlier run folds to a line, its rounds kept to open.
     expect(earlier).toHaveLength(1);
     expect(earlier[0]).toMatchObject({
       run: 1,
-      status: { text: 'Stopped after 3 rounds', tone: 'fail' },
-      gist: 'check failed',
+      came: { name: 'Stopped after 3 rounds', state: 'stop', words: 'Check failed' },
       at: Date.parse('2026-11-03T12:45:00.000Z'),
       landings: [],
     });
-    expect(earlier[0]?.rounds.map((r) => [r.round, r.current, r.status.text])).toEqual([
+    expect(earlier[0]?.rounds.map((r) => [r.round, r.current, r.came.name])).toEqual([
       [3, false, 'Check failed'],
       [2, false, 'Check failed'],
       [1, false, 'Check failed'],
@@ -242,7 +290,7 @@ describe('a run started again: its rounds clean, the earlier runs folded (decisi
       ],
     });
     const { current, earlier } = runTimeline(checking, RUN, CREATED);
-    expect(current.map((r) => [r.round, r.status.text])).toEqual([[1, 'In progress']]);
+    expect(current.map((r) => [r.round, r.came.name])).toEqual([[1, 'In progress']]);
     expect(current[0]?.check?.at).toBe(sha('e'));
     expect(current[0]?.writer.commits.map((c) => c.subject)).toEqual(['Commit e']);
     expect(current[0]?.writer.ms).toBe(6 * 60_000);
@@ -295,20 +343,23 @@ describe('a run started again: its rounds clean, the earlier runs folded (decisi
     const { current, earlier } = runTimeline(back, [merge, side, ...COMMITS.slice(1)], CREATED);
     expect(current.map((r) => [r.round, r.current])).toEqual([[1, true]]);
     const writer = current[0]?.writer;
-    expect(writer?.words).toBe('went back to land');
+    expect(writer?.words).toBe('Went back to land');
     // Its own commits only: the merge is a line, main's commit is not the writer's.
     expect(writer?.commits).toEqual([]);
     expect(writer?.merges.map((c) => c.sha)).toEqual([sha('m')]);
     expect(writer?.brought).toBe(1);
     expect([writer?.added, writer?.removed]).toEqual([0, 0]);
-    expect(mergeWords('main', writer!)).toBe('merged main in, with 1 of its commits');
+    expect(mergeWords('main', writer!)).toBe('Merged main in, with 1 of its commits');
     // The wait for the merge queue and the send-back is not the writer's: from its message on.
     expect(writer?.ms).toBe(40_000);
     expect(current[0]?.from).toBe(Date.parse('2026-11-03T13:00:00.000Z'));
     expect(earlier[0]).toMatchObject({
       run: 1,
-      status: { text: 'Sent back after 2 rounds', tone: 'warn' },
-      gist: 'it conflicted with the start branch',
+      came: {
+        name: 'Sent back after 2 rounds',
+        state: 'warning',
+        words: 'It conflicted with the start branch',
+      },
     });
     // The landing that sent it back goes with run 1, not above the new run's rounds.
     const timeline = runTimeline(
@@ -318,10 +369,22 @@ describe('a run started again: its rounds clean, the earlier runs folded (decisi
     );
     expect(timeline.earlier[0]?.landings.map((l) => l.queued)).toEqual([conflicted.queued]);
     expect(timeline.landings.map((l) => l.queued)).toEqual(['2026-11-03T13:02:00.000Z']);
-    expect(earlier[0]?.rounds.map((r) => [r.round, r.status.text])).toEqual([
-      [2, 'Approved'],
-      [1, '1 defect proven'],
+    expect(earlier[0]?.rounds.map((r) => [r.round, r.came.name])).toEqual([
+      [2, 'Review approved it'],
+      [1, 'Review found a defect'],
     ]);
+  });
+
+  it('says a run the person started again with a message', () => {
+    const again = detail({
+      ...stopped,
+      runs: [{ run: 1, at: '2026-11-03T12:55:00.000Z', by: 'message' }],
+    });
+    expect(runTimeline(again, RUN, CREATED).earlier[0]?.came).toEqual({
+      name: 'Started again after 3 rounds',
+      state: 'paused',
+      words: 'By your message, its last round: check failed',
+    });
   });
 
   it("leaves a pause out of the writer's time: from when its message was taken", () => {
@@ -344,8 +407,8 @@ describe('a run started again: its rounds clean, the earlier runs folded (decisi
 
   it("says a merge's other commits as one line, with how many it brought", () => {
     const writer = { commits: [], merges: [commit('m', 0, 0)], brought: 3 };
-    expect(mergeWords('main', writer)).toBe('merged main in, with 3 of its commits');
-    expect(mergeWords('main', { ...writer, brought: 0 })).toBe('merged main in');
+    expect(mergeWords('main', writer)).toBe('Merged main in, with 3 of its commits');
+    expect(mergeWords('main', { ...writer, brought: 0 })).toBe('Merged main in');
     expect(mergeWords('main', { ...writer, merges: [] })).toBeNull();
   });
 
@@ -379,7 +442,7 @@ describe("a finished check's commands (decision 862)", () => {
       { command: 'pnpm install', mark: 'passed', time: '0:20' },
       { command: 'pnpm check', mark: 'passed', time: '1:51' },
       { command: 'pnpm test:e2e', mark: 'failed', time: '6:48' },
-      { command: 'pnpm build', mark: 'skipped', time: '' },
+      { command: 'pnpm build', mark: 'skipped' },
     ]);
   });
 
@@ -391,6 +454,37 @@ describe("a finished check's commands (decision 862)", () => {
   });
 });
 
+describe("a round's review as its step (decision 864, V119)", () => {
+  it('to come, not run, or what it came to', () => {
+    expect(reviewStep(undefined, undefined)).toEqual({
+      state: 'todo',
+      words: 'Starts when the check passes',
+    });
+    expect(reviewStep(undefined, check({ ok: false }))).toEqual({
+      state: 'todo',
+      words: 'Not run, the check failed',
+    });
+    expect(
+      reviewStep(review({ model: 'claude-opus-5-5', effort: 'high', ms: 192_000 }), check({})),
+    ).toEqual({ state: 'ok', words: 'No defect proven', end: 'Opus 5.5, high, 3:12, $0.42' });
+    expect(
+      reviewStep(
+        review({ verdict: 'changes', findings: [finding('a'), finding('b', false)] }),
+        check({}),
+      ),
+    ).toMatchObject({ state: 'fail', words: 'Proved a defect with a failing test' });
+    expect(
+      reviewStep(review({ verdict: 'changes', findings: [finding('a'), finding('b')] }), check({}))
+        .words,
+    ).toBe('Proved 2 defects with failing tests');
+    expect(reviewStep(review({ verdict: 'failed' }), check({}))).toMatchObject({
+      state: 'warning',
+      words: 'Gave no answer',
+    });
+    expect(reviewStep(review({ verdict: 'unavailable' }), check({})).words).toBe('Not run');
+  });
+});
+
 describe('a stop and a landing in words (decisions 865, 866)', () => {
   it('says Hive stopped at the round cap, at the budget, or for its note', () => {
     expect(
@@ -399,7 +493,7 @@ describe('a stop and a landing in words (decisions 865, 866)', () => {
       ),
     ).toEqual({
       title: 'Hive stopped after 3 rounds',
-      why: 'The check failed 3 times: pnpm test:e2e. Each failure went back to the writer; at the round cap Hive stops and records why, and changes nothing else.',
+      why: 'The check failed 3 times: pnpm test:e2e. Each failure went back to the writer, and nothing landed.',
     });
     expect(
       stopWords(
@@ -416,34 +510,113 @@ describe('a stop and a landing in words (decisions 865, 866)', () => {
     expect(stopWords(detail({ step: 'writing' }))).toBeNull();
   });
 
-  it('says where it landed, the merge, what was pushed and when', () => {
-    const ended = '2026-11-03T12:44:00.000Z';
+  const ENDED = '2026-11-03T12:44:00.000Z';
+  const landing = (over: Partial<HiveLanding> = {}): HiveLanding => ({
+    round: 2,
+    at: sha('c'),
+    into: 'main',
+    entry: 'm1',
+    queued: ENDED,
+    ...over,
+  });
+  const request = (over: Partial<HiveRequest> = {}): HiveRequest => ({
+    forge: 'github',
+    number: 12,
+    url: 'https://github.com/acme/app/pull/12',
+    into: 'main',
+    at: sha('c'),
+    opened: ENDED,
+    state: 'open',
+    ...over,
+  });
+  const lands = (over: Partial<WorkspaceHiveDetail>) => landSteps(detail(over));
+
+  it('says what it will do, then where it is', () => {
+    expect(lands({})).toEqual([
+      { state: 'todo', words: 'After an approval: the merge queue, then push' },
+    ]);
+    expect(lands({ request: request() })).toEqual([
+      { state: 'todo', words: 'After an approval: the pull request into main' },
+    ]);
+    expect(lands({ step: 'stuck' })).toEqual([{ state: 'todo', words: 'Nothing landed' }]);
+    expect(lands({ step: 'landing', landings: [landing()] })).toMatchObject([
+      { state: 'run', words: 'In the merge queue, into main' },
+    ]);
+    expect(lands({ step: 'landing', landings: [landing({ state: 'checking' })] })).toMatchObject([
+      { state: 'run', words: 'Checks the merge into main' },
+    ]);
+    expect(lands({ step: 'landing', landings: [landing({ state: 'ready' })] })).toMatchObject([
+      { state: 'you', words: 'main waits for your checkout' },
+    ]);
     expect(
-      landedWords(
-        detail({
-          branch: 'feature/discount-code',
-          step: 'landed',
-          landings: [
-            {
-              round: 2,
-              at: sha('c'),
-              into: 'main',
-              entry: 'm1',
-              queued: ended,
-              ended,
-              outcome: 'landed',
-              merge: '20c37bc' + '0'.repeat(33),
-              pushed: { ok: true, remote: 'origin' },
-            },
-          ],
-          pushed: { at: ended, sha: sha('c'), ok: true },
-        }),
-      ),
-    ).toEqual({
-      title: 'Landed in main',
-      line: 'Merged through the merge queue as 20c37bc; pushed main and feature/discount-code to origin',
-      at: ended,
+      lands({
+        step: 'landing',
+        request: request(),
+        landings: [landing({ via: 'request', entry: '#12' })],
+      }),
+    ).toMatchObject([{ state: 'you', words: 'Waits for your merge on GitHub' }]);
+  });
+
+  it('says where it landed, what was pushed and when', () => {
+    const landed = landing({
+      ended: ENDED,
+      outcome: 'landed',
+      merge: '20c37bc' + '0'.repeat(33),
+      pushed: { ok: true, remote: 'origin' },
     });
-    expect(landedWords(detail({ step: 'writing' }))).toBeNull();
+    expect(lands({ step: 'landed', landings: [landed] })).toEqual([
+      {
+        state: 'ok',
+        words: 'main is at 20c37bc, pushed to origin with its branch',
+        at: ENDED,
+        landing: landed,
+      },
+    ]);
+    const kept = { ...landed, pushed: { ok: false, remote: 'origin', error: 'no route' } };
+    expect(lands({ step: 'landed', landings: [kept] })).toMatchObject([
+      { state: 'warning', words: 'main is at 20c37bc, not pushed to origin', says: 'no route' },
+    ]);
+    const merged = landing({ via: 'request', entry: '#12', outcome: 'landed', ended: ENDED });
+    expect(
+      lands({
+        step: 'landed',
+        landings: [merged],
+        request: request({ state: 'merged', pulled: { at: ENDED, ok: false, error: 'diverged' } }),
+      }),
+    ).toMatchObject([
+      { state: 'warning', words: 'Merged on GitHub', says: 'main was not brought up: diverged' },
+    ]);
+  });
+
+  it("each landing that failed in this run is a step; one of the run before is not this run's", () => {
+    const conflict = landing({ outcome: 'conflict', files: ['a.ts'], ended: ENDED });
+    expect(lands({ step: 'stuck', landings: [conflict, conflict] })).toMatchObject([
+      { state: 'fail', words: 'Conflicts with main: a.ts' },
+      { state: 'fail', words: 'Conflicts with main: a.ts' },
+    ]);
+    expect(
+      lands({
+        run: 2,
+        runs: [{ run: 1, at: '2026-11-03T12:50:00.000Z', by: 'landing', outcome: 'conflict' }],
+        landings: [conflict],
+      }),
+    ).toEqual([{ state: 'todo', words: 'After an approval: the merge queue, then push' }]);
+  });
+
+  it('its pull request as a row: its name, its state, what Symbiote posted on it', () => {
+    expect(requestRow(request())).toEqual({
+      name: '#12 on GitHub',
+      state: 'you',
+      words: 'Open, waiting for your merge',
+      about: 'At ccccccc. Symbiote’s review: not posted yet',
+    });
+    expect(requestRow(request({ state: 'merged' }))).toMatchObject({
+      state: 'ok',
+      words: 'Merged',
+    });
+    expect(requestRow(request({ conflict: true }))).toMatchObject({
+      state: 'fail',
+      words: 'Cannot be merged, a conflict with main',
+    });
   });
 });

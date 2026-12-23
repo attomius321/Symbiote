@@ -1,699 +1,222 @@
-/* Start a workspace, a page of the shell's (V30a), in the page frame since V72 (decision 507), as
-   proof 06-start draws it since V93 (decision 883): the head — its icon, the title and its line,
-   the buttons — then the brief, one card with the kinds as line tabs in its head, and the run
-   beside it, 380 px, where the main area has the room; under it where not. The body scrolls under
-   the head, which keeps Start workspace in view. */
+/* New Workspace (V18, V30a; V119, decision 1254): a form as a Mac's. The brief in its pane, its goal as
+   tall as the window lets it; how it runs beside it, in the inspector's material: groups of rows. Under
+   each other where the page is narrow. */
 .start-page {
-  /* A run row's name: its controls line up (the proof's 100 px at the default text size). */
-  --start-name: calc(6.7 * var(--size-body));
-  position: relative;
-  isolation: isolate;
+  --start-run: clamp(372px, 22vw, 480px);
+
+  container: page start / inline-size;
+}
+
+/* ---- the brief ---- */
+
+.start-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(var(--under-bar) + 22px) calc(28px - var(--scrollbar)) 28px 28px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
+  scroll-padding-top: calc(var(--under-bar) + 22px);
+}
+
+.start-form::-webkit-scrollbar-track {
+  margin-top: var(--under-bar);
+}
+
+.start-form > * {
+  flex: none;
+}
+
+/* Why it did not start: the server's words as they are written. */
+.start-error {
+  margin-bottom: 16px;
+}
+
+.start-error > .group-row > .icon {
+  align-self: start;
+  margin-top: 3px;
+}
+
+.start-error pre {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  container: start / inline-size;
-}
-
-.start-top .button .icon {
-  width: 14px;
-  height: 14px;
-}
-
-/* Start workspace's key, in its button (the proof's `.kbd`). */
-.start-keys {
-  margin-left: 2px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 4px;
-  background: color-mix(in srgb, currentcolor 14%, transparent);
-  color: inherit;
-  font-size: var(--size-caps);
-  line-height: 1.5;
-  box-shadow: none;
-}
-
-.start-error {
-  margin: 0 0 12px;
-  padding: 0 var(--page-pad);
+  margin: 0;
+  font-size: var(--size-code);
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.start-body {
+.start-kinds {
+  display: flex;
+  max-width: 640px;
+}
+
+.start-kinds > .scope {
   flex: 1;
-  min-height: 0;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.start-field {
   display: flex;
   flex-direction: column;
-  overflow: auto;
-  padding: 0 var(--page-pad) var(--page-pad);
-}
-
-.start-columns {
-  flex: 1 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--page-gap);
-}
-
-/* Wide, the proof's two columns: the brief, then the run at 380 px. */
-@container start (min-width: 1000px) {
-  .start-columns {
-    grid-template-columns: minmax(0, 1fr) 380px;
-    align-items: stretch;
-  }
-}
-
-/* The brief: one card, down to the page's end. */
-.start-brief {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow-lift);
-}
-
-/* Its fields (the proof's `.form`): 16 px in, 16 apart. */
-.start-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-}
-
-/* The run: its cards, 8 px apart. */
-.start-run {
-  display: flex;
-  flex-direction: column;
-  gap: var(--page-gap);
-  min-width: 0;
-}
-
-.start-card {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow-lift);
-}
-
-.start-card .card-head {
-  min-height: var(--card-head);
-}
-
-.start-card-control {
-  min-width: 0;
-}
-
-.start-card-body {
-  padding: 14px;
-}
-
-/* Words in a card: muted, small. */
-.start-card-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.start-model-note {
-  margin-top: 6px;
-}
-
-/* Suggested settings (V75): the proposal, a card while it is open. */
-.start-proposal {
-  display: grid;
-  gap: 4px;
-  overflow-wrap: anywhere;
-}
-
-.start-proposal p {
-  margin: 0;
-}
-
-.start-proposal-words {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.start-proposal-why {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-.start-proposal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-/* A card's rows (the proof's `.kv`): the name at the left, muted, the control at the right. */
-.start-rows {
-  display: grid;
-  grid-template-columns: var(--start-name) minmax(0, 1fr);
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 10px;
-  padding: 14px;
-  font-size: var(--size-small);
-}
-
-.start-rows > label,
-.start-rows > .start-row-name {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.start-rows select,
-.start-rows input,
-.start-rows .branch-pick {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: var(--height-tall);
-  font-size: var(--size-small);
-  text-overflow: ellipsis;
-}
-
-.start-row-note {
-  grid-column: 2;
-  margin: -4px 0 0;
-  font-size: var(--size-caption);
-  font-weight: normal;
-  overflow-wrap: anywhere;
-}
-
-/* Where it starts, said to screen readers: the branch's tip says it to the pointer. */
-.start-base {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Its account, at the Agent card head's end: muted, cut. */
-.start-account {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A select with an icon in its frame: an agent's mark. */
-.start-select {
-  position: relative;
-  min-width: 0;
-}
-
-.start-select > svg {
-  position: absolute;
-  top: 50%;
-  left: 10px;
-  width: 16px;
-  height: 16px;
-  translate: 0 -50%;
-  color: var(--muted);
-  pointer-events: none;
-}
-
-.start-select select {
-  padding-left: 34px;
-}
-
-.start-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--text);
-  font-weight: normal;
-}
-
-.start-value .agent-mark {
-  width: 16px;
-  height: 16px;
-}
-
-/* Branch: in the code's font (the proof's), and the button that names it after the title again
-   once it was edited. */
-.start-rows .start-branch {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-}
-
-.start-branch input {
-  flex: 1;
-  font-family: var(--mono);
-  font-size: var(--size-caption);
-}
-
-.start-rename {
-  flex: none;
-  align-self: center;
-}
-
-/* The effort (the proof's `.effort`): its name over a segmented control, a level a segment. */
-.start-effort {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 14px 14px;
-}
-
-.start-effort-name {
-  font-size: var(--size-small);
-  font-weight: 500;
-}
-
-.effort-segments {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.effort-segments button {
-  min-height: var(--height-row);
-  padding: 0 4px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--size-caption);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.effort-segments button:hover {
-  color: var(--text);
-}
-
-.effort-segments button[aria-checked='true'] {
-  background: var(--panel);
-  color: var(--text);
-  box-shadow:
-    var(--shadow-lift),
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.effort-segments button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-/* Plan first, at the Agent card's foot (the proof's `.toggle`): its name and help, the switch. */
-.start-plan-first {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 14px;
-  padding: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.start-plan-first label {
-  font-size: var(--size-body);
-  font-weight: 500;
-}
-
-.start-plan-first .start-card-note {
-  margin-top: 2px;
-}
-
-/* What happens next: a mark and a line each, the person's marks violet. */
-.start-next-steps {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 14px;
-  list-style: none;
-  font-size: var(--size-small);
-}
-
-.start-next-steps li {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  align-items: center;
-  color: var(--muted);
-}
-
-.start-next-steps .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-.start-next-steps li.you .icon {
-  color: var(--you);
-}
-
-.start-next-steps b {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.start-hive {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-}
-
-/* The kinds as line tabs (V93, proof 06: the kits' `.tabs`): the brief card's head, its picked one
-   on a 2 px line of the primary over the hairline. */
-.kind-row {
-  position: relative;
-  flex: none;
-  align-items: stretch;
-  min-height: var(--card-head);
-  padding: 0 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.kind-picker {
-  flex: 1;
-  display: flex;
-  gap: 2px;
-  min-width: 0;
-}
-
-.kind {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 10px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--size-small);
-  font-weight: 500;
-  cursor: pointer;
-  transition: color 150ms;
-}
-
-.kind:hover {
-  color: var(--text);
-}
-
-.kind[aria-checked='true'] {
-  color: var(--text);
-}
-
-.kind[aria-checked='true']::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  bottom: -1px;
-  left: 8px;
-  height: 2px;
-  border-radius: 4px;
-  background: var(--primary);
-}
-
-.kind .icon {
-  width: 14px;
-  height: 14px;
-}
-
-/* The five on one line on a phone: words only, closer; never a smaller size. */
-@media (max-width: 480px) {
-  .kind {
-    padding: 0 6px;
-  }
-
-  .kind .icon {
-    display: none;
-  }
-}
-
-.kind:focus-visible {
-  outline-offset: -2px;
-}
-
-/* A field: its name over it (the proof's `.field`: 6 px apart). The page's other forms keep the
-   form rhythm (V72). */
-.workspace-field {
-  display: grid;
   gap: var(--field-label-gap);
-  margin: var(--field-gap) 0 0;
+  margin-top: 20px;
+}
+
+.start-field > label,
+.start-label > label {
+  align-self: start;
   font-weight: 500;
 }
 
-.start-form .workspace-field {
-  gap: 6px;
-  margin: 0;
-  font-size: var(--size-small);
-  font-weight: 600;
-}
-
-.workspace-field textarea,
-.workspace-field input {
-  box-sizing: border-box;
-  width: 100%;
-  font-weight: normal;
-}
-
-.workspace-field input {
-  height: var(--height-control);
-  padding: 0 10px;
-}
-
-/* The proof's fields: 32 px, a hairline of `--line-2`, the body's size. */
-.start-form .workspace-field input {
-  height: var(--height-tab);
-  font-size: var(--size-body);
-}
-
-.start-form .workspace-field textarea {
-  padding: 8px 10px;
-  font-size: var(--size-body);
-  line-height: 1.5;
-}
-
-#start-done {
-  min-height: 76px;
-}
-
-.workspace-field [aria-invalid='true'],
-.workspace-field [aria-invalid='true']:hover {
-  border-color: var(--error);
-}
-
-.workspace-field [aria-invalid='true']:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 30%, transparent);
-}
-
-.field-optional {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-/* The merge's check under Done when (the proof's `.checkline`): its command a chip in code. */
-.start-check-line {
+/* The goal's name, and at its line's end how long the brief is and its preview: no taller for them. */
+.start-label {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: -6px 0 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: normal;
-  overflow-wrap: anywhere;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 34px;
 }
 
-.start-check-line .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
-}
-
-.start-check-line code {
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: var(--raised);
-  font: var(--size-caps) / 1.5 var(--mono);
-}
-
-.start-check-line .mono {
-  font-family: var(--mono);
-}
-
-/* The goal and its tools: 📎, the preview and the brief's length in its frame, over the text's
-   last 36 px (the proof's `.counter`). */
-.start-goal-frame {
-  position: relative;
-  min-width: 0;
-}
-
-.start-brief .start-goal,
-.start-preview {
-  /* A block: inline, the frame would add a line's descent under it, and the tools cover its
-     bottom edge. */
-  display: block;
-  min-height: 212px;
-  padding-bottom: 40px;
-}
-
-.start-goal-frame:hover .start-goal:not(:focus, :disabled) {
-  border-color: var(--edge);
-}
-
-.start-goal-tools {
+.start-preview-button {
   position: absolute;
-  right: 1px;
-  bottom: 1px;
-  left: 1px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 10px 6px 6px;
-  border-radius: 0 0 8px 8px;
-  /* The field's own colour, opaque: a long goal scrolls under it. */
-  background: linear-gradient(var(--input-bg), var(--input-bg)) var(--panel);
-  font-weight: normal;
+  top: -2px;
+  right: 0;
+  height: var(--height-row);
 }
 
 .start-count {
-  margin-left: auto;
   color: var(--muted);
   font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
 
-.start-count.error {
+.start-page .field {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.start-field > input {
+  min-height: var(--height-tab);
+  padding: 0 10px;
+  font-size: var(--size-body);
+}
+
+/* As tall as its text while there is room, and all the room there is; seven lines at the least, its text
+   scrolling in it then. */
+.start-field.grows {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: calc(7 * 1.4 * var(--size-body) + 16px + var(--height-control));
+}
+
+.start-field.grows > :is(textarea, .start-preview) {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.start-preview {
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+
+.start-page .field[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.start-page .field[aria-invalid='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--error),
+    0 0 0 3px color-mix(in srgb, var(--error) 30%, transparent);
+}
+
+/* A line under a field: what else runs, or what is wrong, after its sign. */
+.start-said {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 5px);
+  overflow-wrap: anywhere;
+}
+
+.start-said.error {
   color: var(--error);
 }
 
-/* The goal as Markdown, in the field's frame. */
-.start-preview {
-  box-sizing: border-box;
-  max-height: 50vh;
-  overflow: auto;
-  padding-top: 8px;
-  padding-right: 10px;
-  padding-left: 10px;
-  border: 1px solid var(--field-line);
-  border-radius: 8px;
-  background: var(--input-bg);
-  font-weight: normal;
-}
-
-.start-preview > :first-child {
-  margin-top: 0;
-}
-
-.start-preview-empty {
-  color: var(--muted);
-}
-
-/* The goal opens taller where the main area is tall (V49). */
-@media (min-height: 1024px) {
-  .start-brief .start-goal,
-  .start-preview {
-    min-height: calc(12lh + 18px + 36px);
-  }
-}
-
-/* More (the proof's `.more`): a 40 px framed row, its parts opening under its line. */
-.start-more {
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.start-more-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--card-head);
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--size-small);
-  font-weight: 400;
-  text-align: left;
-  cursor: pointer;
-}
-
-.start-more-toggle:hover {
-  background: var(--hover);
+.start-said.warned {
   color: var(--text);
 }
 
-.start-more-toggle .icon.chevron {
-  width: 14px;
-  height: 14px;
-  color: var(--faint);
+.start-said > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
 }
 
-.start-more-words {
-  flex: 1;
-  min-width: 0;
-}
-
-/* "optional" at the row's end, as the proof's. */
-.start-more-toggle .start-chip {
-  padding: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 400;
-}
-
-.start-chip {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  font-weight: 500;
-}
-
-.start-more > .workspace-field {
-  margin: 4px 12px 12px;
-}
-
-/* Documents (the proof's `.drop`): a 40 px row framed in `--line-2`, Add files at its end. */
-.start-documents-row {
+/* Where to look, out of scope, notes: folded until asked for, or filled in. */
+.start-more {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: var(--card-head);
-  padding: 0 8px 0 12px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  color: var(--muted);
-  font-size: var(--size-small);
+  align-self: start;
+  gap: 8px;
+  height: var(--height-control);
+  margin: 16px 0 0 -4px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
 }
 
-.start-documents-row > .icon {
+.start-more > .icon {
   width: 14px;
   height: 14px;
+  color: var(--muted);
 }
 
-.start-documents-hint {
+.start-more + .start-field {
+  margin-top: 10px;
+}
+
+.start-files {
+  margin-top: 10px;
+}
+
+.start-field + .start-files {
+  margin-top: 20px;
+}
+
+.start-files > ul {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.start-files .group-row {
+  gap: 10px;
+  min-height: var(--height-bar);
+  padding: 4px 6px 4px 12px;
+}
+
+.start-files .group-row > .icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.start-files .group-row > .icon.sign {
+  color: var(--error);
+}
+
+.start-file-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -701,113 +224,257 @@
   white-space: nowrap;
 }
 
-.start-documents-row .button.small {
-  min-height: var(--height-row);
-  padding: 0 10px;
+.start-files .group-end {
   font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
 }
 
-.start-documents-row .button.small .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.start-too-long {
-  margin: 0;
-}
-
-/* Start in Hive mode (V92, decision 871; proof 05-new-goal): Hive's check under Done when, its
-   commands as chips; How Hive runs it, its four steps on Hive's hexagons, then its limits. */
-.start-hive-check {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: -6px 0 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.start-hive-check > .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.start-hive-check code {
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--muted);
-  font: var(--size-caps) / 1.5 var(--mono);
-}
-
-.start-hive-check.none {
-  color: var(--error);
-}
-
-.start-hive-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-  padding: 14px;
-  list-style: none;
-}
-
-.start-hive-steps li {
-  display: flex;
-  gap: 12px;
-}
-
-.start-hive-node {
+/* Files dragged over the page, which takes them wherever they are let go. */
+.start-drop {
   display: grid;
-  flex: none;
+  position: absolute;
+  inset: var(--under-bar) 0 0;
+  z-index: 5;
   place-items: center;
-  width: var(--height-row);
-  height: var(--height-row);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--hive) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hive) 35%, transparent);
-  color: var(--hive-text);
+  box-shadow: inset 0 0 0 3px var(--accent-mark);
+  background: color-mix(in srgb, var(--accent-mark) 10%, transparent);
+  pointer-events: none;
 }
 
-.start-hive-node .icon {
-  width: 14px;
-  height: 14px;
+.start-drop > p {
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-weight: 500;
 }
 
-.start-hive-words {
+/* ---- how it runs ---- */
+
+.start-run {
+  width: var(--start-run);
+  max-width: none;
+}
+
+.start-run > .inspector-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 22px;
+  padding: calc(var(--under-bar) + 18px) calc(16px - var(--scrollbar)) 30px 16px;
+}
+
+.start-run > .inspector-body > * {
+  flex: none;
+}
+
+.start-run .group-title > .end {
+  min-width: 0;
+  margin: 0 14px 0 auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-run .group-row {
+  padding: 6px 8px 6px 14px;
+}
+
+/* A row's name whole, its pop-up as wide as its words, cut before the name is. */
+.start-run .group-row:has(> .group-end) > .group-words {
+  flex: 1 0 auto;
+}
+
+.start-run .group-end {
+  flex: 0 1 auto;
   min-width: 0;
 }
 
-.start-hive-words b {
+.start-run .group-end > select {
+  min-width: 0;
+  max-width: 100%;
+  field-sizing: content;
+}
+
+.start-value {
+  padding-right: 6px;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-run .start-branch > .group-end {
+  flex: 0 0 68%;
+  gap: 4px;
+}
+
+.start-branch .icon-button {
+  flex: none;
+  height: var(--height-control);
+}
+
+.start-run .group-note > .start-said {
+  margin: 0;
+}
+
+.start-proposal {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.start-run .start-proposal {
+  padding: 10px 14px 12px;
+}
+
+.start-proposal > p {
+  margin: 0;
+  line-height: calc(var(--size-body) + 7px);
+}
+
+.start-proposal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---- Start from: a pop-up button that opens a search over the branches (V68) ---- */
+
+.start-from {
+  position: relative;
+  min-width: 0;
+}
+
+/* What opens under it is wider than its row, and lies over the rows after it. */
+.start-run .group:has(.start-from) {
+  overflow: visible;
+}
+
+.start-from-field {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.start-from-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-from-popover {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 20;
+  width: calc(var(--start-run) - 48px);
+  padding: 8px;
+  transform-origin: 85% 0;
+}
+
+.start-from-list {
+  max-height: 336px;
+  margin: 8px -3px -3px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.start-from-heading {
+  margin: 8px 0 2px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: var(--size-caption);
   font-weight: 600;
 }
 
-.start-hive-words span {
-  color: var(--muted);
+:first-child > .start-from-heading {
+  margin-top: 0;
+}
+
+.start-from-count {
+  margin-left: 2px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A line of a menu, checked where it is the one picked. */
+.start-from-option {
+  position: relative;
+  padding: 3px 10px 3px 28px;
+  border-radius: 7px;
   font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 6px);
+  overflow-wrap: anywhere;
 }
 
-.start-hive-limits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.start-from-option.active {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.start-from-option > .icon {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  width: 15px;
+  height: 15px;
+}
+
+.start-from-name mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+.start-from-none {
   margin: 0;
-  padding: 12px 14px 14px;
-  border-top: 1px solid var(--line);
+  padding: 12px 10px 6px;
+  color: var(--muted);
+  text-align: center;
 }
 
-.start-hive-limits .start-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+/* ---- a narrow page: how it runs under the brief, one scroller for both ---- */
 
-.start-hive-limits .icon {
-  width: 13px;
-  height: 13px;
+@container start (max-width: 760px) {
+  .start-page > .panes {
+    flex-direction: column;
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+    will-change: scroll-position;
+    background: var(--page);
+  }
+
+  .start-brief {
+    flex: none;
+  }
+
+  .start-form {
+    padding-inline: 16px calc(16px - var(--scrollbar));
+    overflow: visible;
+  }
+
+  .start-field.grows > :is(textarea, .start-preview) {
+    max-height: 50vh;
+  }
+
+  .start-run {
+    width: auto;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .start-run > .inspector-body {
+    padding-top: 18px;
+    overflow: visible;
+  }
+
+  .start-from-popover {
+    width: min(480px, calc(100cqi - 48px));
+  }
 }

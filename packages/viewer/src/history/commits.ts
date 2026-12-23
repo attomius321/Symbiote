@@ -1,5 +1,7 @@
 import type { Commit, CommitRef, Graph } from '@symbiote/core';
 import type { ReviewMark } from './branchReviews.js';
+import { timeOfDay } from '../ui/clock-words.js';
+import { datedDay } from '../ui/when-words.js';
 import type { AgentChip } from '../workspaces/workspace-next.js';
 
 /** Two commits compared directly, by full SHA. */
@@ -12,7 +14,7 @@ export interface Pair {
 export interface Comparison {
   /** What Compare analyzes; null when nothing can be (the label says why). */
   pair: Pair | null;
-  /** `a1b2c3d → e4f5a6b · 12 commits`, or why there is nothing to compare. */
+  /** `a1b2c3d → e4f5a6b, 12 commits`, or why there is nothing to compare. */
   label: string;
   /** The picks are on lines that diverged (V10c): `pair.base` is their fork point. */
   diverged?: Diverged;
@@ -87,7 +89,7 @@ export function comparison(
     // Before the shape is in, a parent may not be listed yet: no count to give.
     if (parentRow < 0) return { pair, label: arrow };
     const { only } = paint(lines.parents, parentRow, first.row);
-    return { pair, label: `${arrow} · ${plural(only[1])}` };
+    return { pair, label: `${arrow}, ${plural(only[1])}` };
   }
   const { fork, only, missing } = paint(lines.parents, first.row, second.row);
   const [upper, lower] = first.row < second.row ? [first, second] : [second, first];
@@ -108,7 +110,7 @@ export function comparison(
     const head = ancestor === first ? second : first;
     return {
       pair: { base: ancestor.sha, head: head.sha },
-      label: `${shortSha(ancestor.sha)} → ${shortSha(head.sha)} · ${plural(commits(head))}`,
+      label: `${shortSha(ancestor.sha)} → ${shortSha(head.sha)}, ${plural(commits(head))}`,
     };
   }
   let base = lower;
@@ -133,7 +135,7 @@ export function comparison(
     return { pair: null, label: `Finding where ${names} forked…`, diverged, finding: true };
   return {
     pair: { base: forkSha, head: head.sha },
-    label: `${shortSha(forkSha)} → ${shortSha(head.sha)} · ${plural(commits(head))}`,
+    label: `${shortSha(forkSha)} → ${shortSha(head.sha)}, ${plural(commits(head))}`,
     diverged,
   };
 }
@@ -227,7 +229,7 @@ export function blocksAround(first: number, last: number, rows: number): number[
   return blocks;
 }
 
-/** A badge on a commit's row: a ref, HEAD with its branch, or "+N" for refs folded away. */
+/** A chip on a commit's row: a ref, the branch HEAD is on, or "+N" for refs folded away. */
 export interface Badge {
   kind: CommitRef['kind'] | 'more';
   label: string;
@@ -242,11 +244,33 @@ export interface Badge {
 const MAX_BADGES = 3;
 
 /**
- * A row's badges: HEAD joined with the branch checked out ("HEAD → main"), so the current
- * commit stands out; the first few refs, then "+N" naming the others. `reviewed`: each reviewed
- * branch's mark, by ref name.
+ * A row's badges: HEAD joined with the branch checked out (its name on a `head` chip, V119), so the
+ * current commit stands out; the first few refs, then "+N" naming the others. `reviewed`: each
+ * reviewed branch's mark, by ref name.
  */
-export function rowBadges(
+export function rowBadges(...names: Parameters<typeof allBadges>): Badge[] {
+  const badges = allBadges(...names);
+  if (badges.length <= MAX_BADGES) return badges;
+  return [...badges.slice(0, MAX_BADGES - 1), folded(badges.slice(MAX_BADGES - 1))];
+}
+
+/** "+N" after the first name alone, for a column with no room for a second (V119). */
+export function restBadge(...names: Parameters<typeof allBadges>): Badge | null {
+  const rest = allBadges(...names).slice(1);
+  return rest.length > 0 ? folded(rest) : null;
+}
+
+function folded(badges: readonly Badge[]): Badge {
+  const agent = foldedMark(badges);
+  return {
+    kind: 'more',
+    label: `+${badges.length}`,
+    title: badges.map((b) => b.label).join('\n'),
+    ...(agent ? { agent } : {}),
+  };
+}
+
+function allBadges(
   refs: readonly CommitRef[],
   branch: string | null,
   reviewed: ReadonlyMap<string, ReviewMark> = new Map(),
@@ -258,13 +282,13 @@ export function rowBadges(
     const agent = agents.get(name);
     return { ...(mark === undefined ? {} : { review: mark }), ...(agent ? { agent } : {}) };
   };
-  const badges: Badge[] = refs.flatMap((ref): Badge[] => {
+  return refs.flatMap((ref): Badge[] => {
     if (ref.kind === 'head') {
       return [
         branch && refs.some((r) => r.kind === 'branch' && r.name === branch)
           ? {
               kind: 'head',
-              label: `HEAD → ${branch}`,
+              label: branch,
               title: `HEAD: the branch ${branch} is checked out`,
               ...review(branch),
             }
@@ -274,18 +298,6 @@ export function rowBadges(
     if (head && ref.kind === 'branch' && ref.name === branch) return [];
     return [{ kind: ref.kind, label: ref.name, ...(ref.kind === 'tag' ? {} : review(ref.name)) }];
   });
-  if (badges.length <= MAX_BADGES) return badges;
-  const folded = badges.slice(MAX_BADGES - 1);
-  const agent = foldedMark(folded);
-  return [
-    ...badges.slice(0, MAX_BADGES - 1),
-    {
-      kind: 'more',
-      label: `+${folded.length}`,
-      title: folded.map((b) => b.label).join('\n'),
-      ...(agent ? { agent } : {}),
-    },
-  ];
 }
 
 /** Which workspace marks matter most: what needs the person, then what works, then what is done. */
@@ -322,7 +334,6 @@ function foldedMark(folded: readonly Badge[]): (AgentChip & { href: string }) | 
           ? 'working'
           : 'done';
   return {
-    mark: first.mark,
     tone: first.tone,
     title: `Workspaces here: ${marked.map((b) => b.label).join(', ')} — ${state}`,
     href: first.href,
@@ -347,19 +358,38 @@ export function relativeDate(iso: string, now: number): string {
   return 'just now';
 }
 
+const MINUTE = 60_000;
+
+/** How many calendar days before `now` a date is, here. */
+function daysBefore(date: Date, now: number): number {
+  const today = new Date(now);
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  // Rounded: a day is 23 or 25 hours where the clocks change.
+  return Math.round((midnight - day) / (24 * 60 * MINUTE));
+}
+
 /**
- * A date written out with its day and time (V54): a tooltip's "Sun, 25 Oct 2026, 17:02", in the
- * person's locale unless one is asked (the tests').
+ * A date in the commits' table (V119): how long ago while it is today, Yesterday, a week's days,
+ * then the day itself.
  */
-export function longDate(iso: string, locale?: string): string {
-  return new Date(iso).toLocaleString(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+export function tableDate(iso: string, now: number): string {
+  const date = new Date(iso);
+  const minutes = Math.floor((now - date.getTime()) / MINUTE);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const days = daysBefore(date, now);
+  if (days === 0) return `${Math.floor(minutes / 60)} h ago`;
+  if (days === 1) return 'Yesterday';
+  return days < 7 ? `${days} days ago` : datedDay(date);
+}
+
+/** A date in a sentence (V119): "yesterday at 09:12". */
+export function dayAndTime(iso: string, now: number): string {
+  const date = new Date(iso);
+  const days = daysBefore(date, now);
+  const day = days === 0 ? 'today' : days === 1 ? 'yesterday' : datedDay(date);
+  return `${day} at ${timeOfDay(iso)}`;
 }
 
 /** What a diff page's `api/graph` said: the graph, or how its analysis is going. */

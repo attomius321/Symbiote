@@ -3,40 +3,113 @@
 // in the address. Pure: `WorkspaceHistory.tsx` draws what these say.
 import type { FinishedHiveCost, FinishedWorkspace, WorkKind } from '@symbiote/core';
 import { dollars } from '@symbiote/core/hive-words';
+import { dayStarts, median } from '../ui/day.js';
+import type { MergedRow } from '../overview/normal-overview.js';
+import { timeOfDay } from '../ui/clock-words.js';
 import { plural } from '../ui/plural.js';
+import { dateWords, dayHeading, whenAt } from '../ui/when-words.js';
 
 /** The kinds in the start page's order (core's `WORK_KINDS`, which the viewer cannot import). */
 const KINDS: readonly WorkKind[] = ['feature', 'fix', 'refactor', 'chore', 'spike'];
 
-/** What became of a finished workspace's branch, in words (decision 565). */
-export function outcomeText(workspace: FinishedWorkspace): string {
-  if (workspace.outcome === 'merged') {
-    return workspace.into ? `Merged into ${workspace.into}` : 'Merged';
-  }
-  return workspace.outcome === 'kept' ? 'Branch kept' : 'Not merged';
+/**
+ * A finished workspace's merge among the week's (V119): into the branch it ended in, the last one
+ * before it was cleaned up; none for one merged before the week, whose time is not known.
+ */
+export function mergedAs(
+  workspace: FinishedWorkspace,
+  merged: readonly MergedRow[],
+): MergedRow | undefined {
+  if (workspace.outcome !== 'merged') return undefined;
+  const finished = Date.parse(workspace.finished);
+  return merged
+    .filter(({ branch, into }) => branch === workspace.branch && into === workspace.into)
+    .filter(({ at }) => Date.parse(at) <= finished)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .at(-1);
 }
 
-/** The same, short, for a row of the list: the default branch's name is the card's to say. */
-export function outcomeWord(workspace: FinishedWorkspace): string {
-  if (workspace.outcome === 'merged') return 'Merged';
-  return workspace.outcome === 'kept' ? 'Branch kept' : 'Not merged';
+const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString();
+
+/**
+ * What became of a finished workspace's branch (decision 565), for its row: "Merged 13:14" while its
+ * merge is known, with that day's date when it was cleaned up on a later one, its row's.
+ */
+export function outcomeWord(workspace: FinishedWorkspace, merge: MergedRow | undefined): string {
+  const { outcome, finished } = workspace;
+  if (outcome !== 'merged') return outcome === 'kept' ? 'Branch kept' : 'Not merged';
+  if (!merge) return 'Merged';
+  const { at } = merge;
+  return `Merged ${sameDay(at, finished) ? timeOfDay(at) : dateWords(at, Date.parse(finished))}`;
+}
+
+/** The same in a sentence: into what, when and as which commit; else when it was cleaned up. */
+export function outcomeText(
+  workspace: FinishedWorkspace,
+  merge: MergedRow | undefined,
+  now: number,
+): string {
+  const { outcome, into, finished } = workspace;
+  const words =
+    outcome === 'merged'
+      ? `Merged${into ? ` into ${into}` : ''}`
+      : outcome === 'kept'
+        ? 'Its branch is kept'
+        : 'Not merged';
+  return merge
+    ? `${words} ${whenAt(merge.at, now)} as ${merge.sha.slice(0, 7)}`
+    : `${words}. Finished ${whenAt(finished, now)}`;
 }
 
 /**
- * How long a workspace ran, from its start to its clean-up: "48 min", "2 h 10 min", "1 day 2 h",
- * "3 days"; empty when a time cannot be read or the clean-up comes first.
+ * How long something took: "48 minutes", "2 hours 10 minutes", "1 day 2 hours", "3 days"; empty for
+ * a time that cannot be read, or one before its start.
  */
-export function ranFor(created: string, finished: string): string {
-  const ms = Date.parse(finished) - Date.parse(created);
+export function spanWords(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return '';
   const minutes = Math.floor(ms / 60_000);
   if (minutes < 1) return 'under a minute';
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return plural(minutes, 'minute');
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
+  const rest = (n: number, unit: string) => (n === 0 ? '' : ` ${plural(n, unit)}`);
+  if (hours < 24) return `${plural(hours, 'hour')}${rest(minutes % 60, 'minute')}`;
   const days = Math.floor(hours / 24);
-  if (days > 1) return plural(days, 'day');
-  return hours % 24 === 0 ? '1 day' : `1 day ${hours % 24} h`;
+  return days > 1 ? plural(days, 'day') : `1 day${rest(hours % 24, 'hour')}`;
+}
+
+/** What was merged this week, by any workspace and by hand, and how long after its start (V119). */
+export interface MergedWeek {
+  count: number;
+  /** The median, of the merges whose workspace's start is known; null for none. */
+  medianMs: number | null;
+}
+
+/** The week's merges: today's and the six days' before it, as the Overview counted them (V91). */
+export function mergedWeek(
+  merged: readonly MergedRow[],
+  started: Readonly<Record<string, string>>,
+  now: number,
+): MergedWeek {
+  const first = dayStarts(now)[0] ?? now;
+  const week = merged.filter(({ at }) => Date.parse(at) >= first);
+  const took = week.flatMap(({ at, branch }) => {
+    const start = branch ? started[branch] : undefined;
+    return start ? [Date.parse(at) - Date.parse(start)] : [];
+  });
+  return { count: week.length, medianMs: median(took) };
+}
+
+/** The toolbar's line (decision 1267): how many are here, then the week's merges once known. */
+export function historyLine(count: number, week: MergedWeek | null): string {
+  const finished = `${count.toLocaleString('en-US')} finished ${count === 1 ? 'workspace' : 'workspaces'}`;
+  if (!week || week.count === 0) return finished;
+  const took = week.medianMs === null ? '' : spanWords(week.medianMs);
+  const after = !took
+    ? ''
+    : week.count === 1
+      ? `, ${took} after its start`
+      : `, typically ${took} after their start`;
+  return `${finished}. ${plural(week.count, 'branch', 'branches')} merged this week${after}`;
 }
 
 /**
@@ -117,34 +190,14 @@ export interface HistoryDay {
 
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
-/**
- * The rows by the local day they finished, in their order (the newest first): "Today",
- * "Yesterday", then the date, with its year when not `now`'s.
- */
+/** The rows by the local day they finished, in their order (the newest first), each under its name. */
 export function byDay(rows: readonly FinishedWorkspace[], now: Date): HistoryDay[] {
-  const today = dayKey(now);
-  const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
   const days: HistoryDay[] = [];
   for (const row of rows) {
-    const at = new Date(row.finished);
-    const key = dayKey(at);
+    const key = dayKey(new Date(row.finished));
     const last = days.at(-1);
-    if (last?.key === key) {
-      last.rows.push(row);
-      continue;
-    }
-    const label =
-      key === today
-        ? 'Today'
-        : key === yesterday
-          ? 'Yesterday'
-          : at.toLocaleDateString(undefined, {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              ...(at.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}),
-            });
-    days.push({ key, label, rows: [row] });
+    if (last?.key === key) last.rows.push(row);
+    else days.push({ key, label: dayHeading(row.finished, now.getTime()), rows: [row] });
   }
   return days;
 }

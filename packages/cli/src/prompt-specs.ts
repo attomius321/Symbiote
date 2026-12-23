@@ -14,10 +14,10 @@ interface PromptSpec {
 }
 
 const START_PLACEHOLDERS: PromptPlaceholder[] = [
-  { name: 'branch', about: "the workspace's branch" },
-  { name: 'worktree', about: "the workspace's worktree, the folder its agent starts in" },
+  { name: 'branch', about: 'the workspace’s branch' },
+  { name: 'worktree', about: 'the workspace’s worktree, the folder its agent starts in' },
   { name: 'start', about: 'where it starts: "main at abc1234", or "the commit abc1234"' },
-  { name: 'brief', about: "the person's brief, as the start page made it", required: true },
+  { name: 'brief', about: 'the person’s brief, as the New Workspace page made it', required: true },
   { name: 'plan', about: 'Plan first or Plan without, as the person chose' },
   {
     name: 'documents',
@@ -31,8 +31,8 @@ const START_PLACEHOLDERS: PromptPlaceholder[] = [
       'the default branch, which an approved commit is merged into ("the branch the person ' +
       'picks" when there is none)',
   },
-  { name: 'record', about: "the workspace's record, symbiote/workspaces/<branch>.json" },
-  { name: 'reviews', about: "the folder the branch's reviews will be in" },
+  { name: 'record', about: 'the workspace’s record, symbiote/workspaces/<branch>.json' },
+  { name: 'reviews', about: 'the folder the branch’s reviews will be in' },
   { name: 'agents', about: 'symbiote/AGENTS.md, which says how to act on a review' },
   { name: 'symbiote', about: 'the symbiote/ folder, which the agent must not edit' },
   {
@@ -54,8 +54,8 @@ const start = (title: string): PromptSpec => ({
   group: 'Workspaces',
   title,
   about:
-    `What a ${title} workspace's agent is told when it starts: Claude Code's first prompt, ` +
-    "Codex's first turn, and what Copy the prompt copies.",
+    `What a ${title} workspace’s agent is told when it starts: Claude Code’s first prompt, ` +
+    'Codex’s first turn, and what Copy the prompt copies.',
   placeholders: START_PLACEHOLDERS,
   max: MAX_START,
 });
@@ -89,7 +89,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     title: 'Documents',
     about:
       'What {documents} becomes in a start prompt when the person gave files with the brief, ' +
-      "kept beside the workspace's record; added after a start prompt without {documents}.",
+      'kept beside the workspace’s record; added after a start prompt without {documents}.',
     placeholders: [
       {
         name: 'folder',
@@ -103,24 +103,24 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
   'verdict.approve': {
     group: 'Reviews',
     title: 'Approved',
-    about: "A verdict's first line for the branch's agent: approved, and Symbiote merges it.",
+    about: 'A verdict’s first line for the branch’s agent: approved, and Symbiote merges it.',
     placeholders: [branch, at, { name: 'into', about: 'the branch it is merged into' }],
     max: MAX_LINE,
   },
   'verdict.push': {
     group: 'Reviews',
     title: 'Approved to push',
-    about: "A verdict's first line: the default branch's unpushed commits approved.",
+    about: 'A verdict’s first line: the default branch’s unpushed commits approved.',
     placeholders: [branch, at],
     max: MAX_LINE,
   },
   'verdict.address': {
     group: 'Reviews',
     title: 'Changes or comments',
-    about: "A verdict's first line when it requests changes or comments; its comments follow.",
+    about: 'A verdict’s first line when it requests changes or comments; its comments follow.',
     placeholders: [
       branch,
-      { name: 'reviewer', about: "the reviewer's git email" },
+      { name: 'reviewer', about: 'the reviewer’s git email' },
       at,
       { name: 'what', about: '"changes requested" or "comments"' },
     ],
@@ -129,9 +129,9 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
   'verdict.where': {
     group: 'Reviews',
     title: 'Where the review is',
-    about: "A verdict's last line.",
+    about: 'A verdict’s last line.',
     placeholders: [
-      { name: 'review', about: "the review's file" },
+      { name: 'review', about: 'the review’s file' },
       { name: 'agents', about: 'symbiote/AGENTS.md' },
     ],
     max: MAX_LINE,
@@ -149,7 +149,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Merger',
     title: 'Instructions',
     about:
-      "The merger's system prompt, for every conflict; the conflict, the sides' titles and " +
+      'The merger’s system prompt, for every conflict; the conflict, the sides’ titles and ' +
       'symbiote/merge.md follow in its prompt.',
     placeholders: [],
     max: MAX_TEXT,
@@ -159,10 +159,10 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Merger',
     title: 'Check failed',
     about:
-      "What Send to the agent types into a branch's workspace when its merge's check failed: " +
+      'What Send to the Agent types into a branch’s workspace when its merge’s check failed: ' +
       'the command, its last lines, and what the agent is asked.',
     placeholders: [
-      { name: 'output', about: "the last lines of the check's output", required: true },
+      { name: 'output', about: 'the last lines of the check’s output', required: true },
       { name: 'command', about: 'the command that failed' },
       { name: 'branch', about: 'the branch merged' },
       { name: 'at', about: 'the approved commit merged, short' },
@@ -183,8 +183,8 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Scribe',
     title: 'Instructions',
     about:
-      "Scribe's system prompt, from a conversation's start: appended to Claude Code's, Codex's " +
-      "developer instructions. The person's words follow, in its terminal. It writes only skills, " +
+      'Scribe’s system prompt, from a conversation’s start: appended to Claude Code’s, Codex’s ' +
+      'developer instructions. The person’s words follow, in its terminal. It writes only skills, ' +
       'in .claude/skills and the skill library, whatever it says.',
     placeholders: [
       { name: 'skills', about: 'the skills folder, .claude/skills in the checkout' },
@@ -200,10 +200,10 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Scribe',
     title: 'Library',
     about:
-      "What {library} becomes in Scribe's instructions when the person keeps a skill library " +
+      'What {library} becomes in Scribe’s instructions when the person keeps a skill library ' +
       '(Settings, Skill library): where it is, and what a skill there holds.',
     placeholders: [
-      { name: 'folder', about: "the library's folder", required: true },
+      { name: 'folder', about: 'the library’s folder', required: true },
       { name: 'skills', about: 'the skills folder, .claude/skills in the checkout' },
     ],
     max: MAX_LINE,
@@ -212,12 +212,12 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Workspaces',
     title: 'Suggest settings',
     about:
-      "What the advisor is told when Suggest settings is pressed on the Start page: Claude Code's " +
-      "system prompt, Codex's instructions. The brief follows as its message. Its answer's shape " +
-      "is Symbiote's: one of the agent's models, a level, plan first and why.",
+      'What the advisor is told when Suggest Settings is pressed on the New Workspace page: Claude ' +
+      'Code’s system prompt, Codex’s instructions. The brief follows as its message. Its answer’s shape ' +
+      'is Symbiote’s: one of the agent’s models, a level, plan first and why.',
     placeholders: [
-      { name: 'models', about: "the agent's models, each with its levels", required: true },
-      { name: 'agent', about: "the agent's name, Claude Code or Codex" },
+      { name: 'models', about: 'the agent’s models, each with its levels', required: true },
+      { name: 'agent', about: 'the agent’s name, Claude Code or Codex' },
     ],
     max: MAX_START,
   },
@@ -225,9 +225,9 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Classifier',
     about:
-      "The classifier's system prompt: how it takes, asks or refuses an issue and writes the brief " +
-      "a writer gets. The project's card and the issue follow as its message; its answer's shape " +
-      "and Symbiote's rules around it are Symbiote's.",
+      'The classifier’s system prompt: how it takes, asks or refuses an issue and writes the brief ' +
+      'a writer gets. The project’s card and the issue follow as its message; its answer’s shape ' +
+      'and Symbiote’s rules around it are Symbiote’s.',
     placeholders: [],
     max: MAX_TEXT,
   },
@@ -247,23 +247,23 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Start from an issue',
     about:
-      "Added after Start for a workspace started from an issue: where the brief came from, and what the writer's sandbox reaches.",
+      'Added after Start for a workspace started from an issue: where the brief came from, and what the writer’s sandbox reaches.',
     placeholders: [
-      { name: 'number', about: "the issue's number" },
-      { name: 'url', about: "the issue's address on the forge" },
+      { name: 'number', about: 'the issue’s number' },
+      { name: 'url', about: 'the issue’s address on the forge' },
     ],
     max: MAX_LINE,
   },
   'hive.check': {
     group: 'Hive',
     title: 'Check failed',
-    about: "What Hive sends the writer when the check fails on its branch's tip.",
+    about: 'What Hive sends the writer when the check fails on its branch’s tip.',
     placeholders: [
-      { name: 'output', about: "the last lines of the check's output", required: true },
+      { name: 'output', about: 'the last lines of the check’s output', required: true },
       { name: 'command', about: 'the command that failed' },
-      { name: 'branch', about: "the workspace's branch" },
+      { name: 'branch', about: 'the workspace’s branch' },
       { name: 'at', about: 'the commit checked, short' },
-      { name: 'round', about: "the writer's round" },
+      { name: 'round', about: 'the writer’s round' },
       { name: 'rounds', about: 'how many rounds before Hive stops for the person' },
     ],
     max: MAX_LINE,
@@ -276,7 +276,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       'commit on the branch.',
     placeholders: [
       { name: 'what', about: '"3 files not committed: a.ts, b.ts, c.ts" or "no commit"' },
-      { name: 'branch', about: "the workspace's branch" },
+      { name: 'branch', about: 'the workspace’s branch' },
     ],
     max: MAX_LINE,
   },
@@ -299,7 +299,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
         about: 'what failed: the files, or the command and its last lines',
         required: true,
       },
-      { name: 'branch', about: "the workspace's branch" },
+      { name: 'branch', about: 'the workspace’s branch' },
       { name: 'at', about: 'the commit Hive tried to land, short' },
       { name: 'into', about: 'the branch it lands in: the one the workspace started from' },
       { name: 'merge', about: 'which time Hive asks this' },
@@ -310,7 +310,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
   'hive.plan': {
     group: 'Hive',
     title: 'Plan OK',
-    about: "Hive's OK to a plan a writer wrote first, in place of the person's.",
+    about: 'Hive’s OK to a plan a writer wrote first, in place of the person’s.',
     placeholders: [],
     max: MAX_LINE,
   },
@@ -325,20 +325,20 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Defects proven',
     about:
-      "What Hive sends the writer when its running reviewer proved defects: each kept finding's " +
-      "defect, its test's command and files, and the last lines of Symbiote's rerun.",
+      'What Hive sends the writer when its running reviewer proved defects: each kept finding’s ' +
+      'defect, its test’s command and files, and the last lines of Symbiote’s rerun.',
     placeholders: [
       {
         name: 'findings',
-        about: "each kept finding: its defect, test, command, files and the rerun's last lines",
+        about: 'each kept finding: its defect, test, command, files and the rerun’s last lines',
         required: true,
       },
       { name: 'count', about: 'how many defects: "1 defect", "2 defects"' },
-      { name: 'branch', about: "the workspace's branch" },
+      { name: 'branch', about: 'the workspace’s branch' },
       { name: 'at', about: 'the commit reviewed, short' },
-      { name: 'round', about: "the writer's round" },
+      { name: 'round', about: 'the writer’s round' },
       { name: 'rounds', about: 'how many rounds before Hive stops for the person' },
-      { name: 'folder', about: "where the tests are kept, beside Hive's record" },
+      { name: 'folder', about: 'where the tests are kept, beside Hive’s record' },
     ],
     max: MAX_LINE,
   },
@@ -346,8 +346,8 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Reviewer',
     about:
-      "The running reviewer's system prompt, appended to Claude Code's; the brief, the change and " +
-      "the check's result follow in its prompt.",
+      'The running reviewer’s system prompt, appended to Claude Code’s; the brief, the change and ' +
+      'the check’s result follow in its prompt.',
     placeholders: [],
     max: MAX_TEXT,
     fixed: HIVE_REVIEW_ANSWER,
@@ -356,7 +356,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Alpha Ceph',
     about:
-      "What Alpha Ceph is told of Hive, at its instructions' end while Hive mode is on: given to " +
+      'What Alpha Ceph is told of Hive, at its instructions’ end while Hive mode is on: given to ' +
       'each conversation that starts as Alpha Ceph.',
     placeholders: [
       { name: 'rounds', about: 'how many rounds before Hive stops for the person: 3' },
@@ -371,10 +371,10 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Issue queue',
     about:
-      "What {queue} becomes in Alpha Ceph's Hive text while the label watch is on: that the " +
-      "queue starts workspaces from labelled issues itself, and that a queued issue is the queue's.",
+      'What {queue} becomes in Alpha Ceph’s Hive text while the label watch is on: that the ' +
+      'queue starts workspaces from labelled issues itself, and that a queued issue is the queue’s.',
     placeholders: [
-      { name: 'label', about: "the watch's label: symbiote unless set" },
+      { name: 'label', about: 'the watch’s label: symbiote unless set' },
       {
         name: 'atOnce',
         about: 'how many workspaces from issues may be open at once: "1 workspace"',

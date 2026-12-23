@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { StageTrack, HIVE_STAGES, NORMAL_STAGES } from '../src/ui/StageTrack.js';
 import { StatusLabel } from '../src/ui/StatusLabel.js';
+import { StepList } from '../src/ui/StepList.js';
 
-// V88 (decisions 817, 818): the redesign's shared parts, as the kits draw them.
+// V88 (decisions 817, 818), drawn as V119's decision 1257 says: a sign and a word, a mark a step.
 describe('StatusLabel (V88)', () => {
-  it('is an icon and a word, tinted by its tone: never colour alone', () => {
+  it('is a sign and a word: never colour alone', () => {
     const html = renderToStaticMarkup(
       createElement(StatusLabel, { tone: 'run', children: 'Checking 2/4' }),
     );
@@ -43,16 +44,15 @@ describe('StageTrack (V88)', () => {
     expect(NORMAL_STAGES).toEqual(['Plan', 'Your OK', 'Build', 'Review', 'Merge']);
   });
 
-  it('draws a hexagon a step, joined by lines, done ones green-linked, and says it in words', () => {
+  it('draws a mark a step, those before now done, and says it in words', () => {
     const html = renderToStaticMarkup(
       createElement(StageTrack, { steps: HIVE_STAGES, at: 1, state: 'now' }),
     );
-    expect(html.match(/<svg class="stage-hex/g)).toHaveLength(4);
-    expect(html.match(/class="stage-link/g)).toHaveLength(3);
-    expect(html).toContain('class="stage-hex done"');
-    expect(html).toContain('class="stage-hex now"');
-    expect(html.match(/class="stage-hex todo"/g)).toHaveLength(2);
-    expect(html).toContain('class="stage-link done"');
+    expect(html.match(/<span class="stage-step (\w+)" aria-hidden="true"/g)).toEqual(
+      ['done', 'now', 'todo', 'todo'].map(
+        (mark) => `<span class="stage-step ${mark}" aria-hidden="true"`,
+      ),
+    );
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="Write done, Check now, Review and Land to come"');
   });
@@ -61,23 +61,53 @@ describe('StageTrack (V88)', () => {
     const bad = renderToStaticMarkup(
       createElement(StageTrack, { steps: HIVE_STAGES, at: 1, state: 'bad' }),
     );
-    expect(bad).toContain('class="stage-hex bad"');
+    expect(bad).toContain('class="stage-step bad"');
     expect(bad).toContain('Check failed');
     const landed = renderToStaticMarkup(
       createElement(StageTrack, { steps: NORMAL_STAGES, at: 5, state: 'now' }),
     );
-    expect(landed.match(/class="stage-hex done"/g)).toHaveLength(5);
+    expect(landed.match(/class="stage-step done"/g)).toHaveLength(5);
     expect(landed).toContain('aria-label="Plan, Your OK, Build, Review and Merge done"');
   });
 
-  // V89 (decision 826): the person's step, violet, as the proofs draw it.
+  // V89 (decision 826): the person's step, in the accent.
   it("marks the person's step: waiting for them", () => {
     const html = renderToStaticMarkup(
       createElement(StageTrack, { steps: NORMAL_STAGES, at: 1, state: 'you' }),
     );
-    expect(html).toContain('class="stage-hex you"');
+    expect(html).toContain('class="stage-step you"');
     expect(html).toContain(
       'aria-label="Plan done, Your OK waits for you, Build, Review and Merge to come"',
     );
+  });
+});
+
+describe('StepList (V119)', () => {
+  it('says each step with its sign, its state in words, and what ends its line', () => {
+    const html = renderToStaticMarkup(
+      createElement(StepList, {
+        label: 'Its steps',
+        steps: [
+          { name: 'Write', state: 'done', end: '12:34' },
+          { name: 'Check', state: 'now', end: '4:18 of ~7 min' },
+          { name: 'Review', state: 'you' },
+          { name: 'Land', state: 'todo' },
+        ],
+      }),
+    );
+    expect([...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual([
+      'Its steps',
+      'Write, done',
+      'Check, now',
+      'Review, waits for you',
+      'Land, to come',
+    ]);
+    expect([...html.matchAll(/class="icon (?:sign sign-)?(\w+)/g)].map((m) => m[1])).toEqual([
+      'ok',
+      'wheel',
+      'now',
+      'idle',
+    ]);
+    expect(html).toContain('<span class="step-end">4:18 of ~7 min</span>');
   });
 });

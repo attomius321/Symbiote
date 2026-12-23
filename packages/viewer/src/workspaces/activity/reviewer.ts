@@ -1,8 +1,8 @@
 // Hive's running reviewer in the Thread and the Run tab (V114, decisions 1203–1210): its review's
 // log (decision 696) turned into Activity's events — what it said as messages, each tool call with
 // its result, its thinking on the call after it, the install and the reruns as Symbiote's own
-// calls, the review's start and end — merged in time order with the writer's; and its live strip
-// while it runs. Pure: derived from the log's lines as recorded, nothing guessed.
+// calls, the review's start and end — merged in time order with the writer's. Pure: derived from the
+// log's lines as recorded, nothing guessed.
 import type {
   ActivityEntry,
   HiveLive,
@@ -10,11 +10,7 @@ import type {
   HiveReview,
   WorkspaceHiveDetail,
 } from '@symbiote/core';
-import { activityText } from '../workspace-next.js';
-import { COMMAND_TOOLS, shownCommand } from './classify.js';
 import type { ActivityEvent, RawLine, ReviewerOf, ToolCall } from './events.js';
-import type { ActivityGroup } from './group-parts.js';
-import type { LiveActivity } from './live.js';
 
 /** A review's log as the Thread draws it: which review, and its lines read so far. */
 export interface ReviewerLog {
@@ -42,7 +38,7 @@ export interface ReviewerRead {
 
 /** Who sends the reviewer's messages (decision 1205): its round, its run once there are several. */
 export const reviewerSender = ({ round, run, runs }: Pick<ReviewerLog, 'round' | 'run' | 'runs'>) =>
-  `Running review · ${runs && run ? `run ${run}, ` : ''}round ${round}`;
+  `Running review, ${runs && run ? `run ${run}, ` : ''}round ${round}`;
 
 /**
  * The reviews whose logs were read, oldest first, the running one last: one source each. A review
@@ -301,55 +297,4 @@ function rawWhat(line: HiveLogLine): string {
   const agent = line.agent;
   if ('tool' in agent) return `tool ${agent.tool}`;
   return Object.keys(agent)[0] ?? 'agent';
-}
-
-const firstLine = (text: string) =>
-  (text.split('\n').find((line) => line.trim() !== '') ?? '').trim();
-
-/**
- * What the running reviewer does now (decision 1210), for the live strip: its newest call without a
- * result and that call's phase, else thinking since its last result. Null with no review running.
- */
-export function reviewerLive(
-  events: readonly ActivityEvent[],
-  groups: readonly ActivityGroup[],
-  worktree: string,
-  log: string,
-): LiveActivity | null {
-  const start = events.find(
-    (e): e is Extract<ActivityEvent, { kind: 'reviewer' }> =>
-      e.kind === 'reviewer' && e.stage === 'start' && e.reviewer.log === log,
-  );
-  if (!start) return null;
-  const who = start.reviewer;
-  const ours = (e: ActivityEvent) => e.kind === 'call' && e.call.reviewer === log;
-  const calls = events.flatMap((e) => (e.kind === 'call' && ours(e) ? [e.call] : []));
-  const running = groups.findLast((g) => g.status === 'running' && g.events.some(ours));
-  const open = running?.events
-    .flatMap((e) => (e.kind === 'call' && ours(e) && !e.call.end ? [e.call] : []))
-    .at(-1);
-  if (open && running) {
-    const command = COMMAND_TOOLS.has(open.tool)
-      ? firstLine(shownCommand(open.input ?? open.subject ?? '', worktree))
-      : undefined;
-    const text =
-      open.about ??
-      (command
-        ? `Running ${command}`
-        : activityText({ tool: open.tool, ...(open.subject ? { subject: open.subject } : {}) }));
-    return {
-      state: 'working',
-      who: who.sender,
-      ...(!running.milestone ? { phase: running.title, kind: running.kind } : {}),
-      text,
-      ...(command ? { command } : {}),
-      ...(open.startedAt ? { since: open.startedAt } : {}),
-    };
-  }
-  const since = calls
-    .flatMap((c) => (c.endedAt ? [c.endedAt] : []))
-    .sort()
-    .at(-1);
-  const from = since ?? start.at;
-  return { state: 'thinking', who: who.sender, text: 'Thinking', ...(from ? { since: from } : {}) };
 }

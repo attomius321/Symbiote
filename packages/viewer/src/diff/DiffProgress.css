@@ -1,445 +1,133 @@
-/* A diff's page while its pair is analyzed, failed or was stopped (DiffProgress.tsx; V90, decision
-   846; proof spikes/normal-redesign 10-review-loading): the steps and the agent's work at the left,
-   what is ready now at the right, cards on the page's ground as the other pages' are. No arcs. */
-.opening {
+/* A review's page while its change is analyzed, or once that failed or was stopped (DiffProgress.tsx;
+   V90, decision 846; V119): the steps and their times, then what needs no graph to be read. */
+
+.opening-scroll {
   flex: 1;
-  min-width: 0;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
-  gap: var(--page-gap);
-  overflow: auto;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  will-change: scroll-position;
 }
 
-.opening-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--page-gap);
-  min-width: 0;
+.opening-column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 36px calc(24px - var(--scrollbar, 10px)) 48px 24px;
 }
 
-.opening-card {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.opening-ready {
-  align-self: start;
-}
-
-/* The progress card's head: its title, why, and the clock at the right. */
 .opening-head {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  padding: 16px 20px 0;
+  gap: 16px;
 }
 
-.opening-head h2 {
+.opening-head > h2 {
   margin: 0;
-  font-size: var(--size-title);
+  font-size: var(--size-heading);
   font-weight: 600;
-}
-
-.opening-why {
-  min-width: 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
+  line-height: calc(var(--size-heading) + 6px);
 }
 
 .opening-clock {
   margin-left: auto;
+  color: var(--muted);
   font-size: var(--size-title);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-/* Six segments: done green, running amber filling, to come a track. */
-.opening-bar {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
-  padding: 14px 20px 0;
-}
-
-.opening-segment {
-  height: 5px;
-  border-radius: 9999px;
-  background: var(--raised);
-}
-
-.opening-segment.mark-done {
-  background: var(--ok);
-}
-
-/* The step that runs (fix/static-loadings): a band of its amber sweeps along it, a pass every
-   1.4 s; how far it is is not measured, so nothing fills. Still without motion: half filled, as
-   it was before. */
-.opening-segment.mark-running {
-  position: relative;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--run) 30%, var(--raised));
-}
-
-.opening-segment.mark-running::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  border-radius: inherit;
-  background: var(--run);
-  animation: opening-sweep 1.4s ease-in-out infinite;
-}
-
-@keyframes opening-sweep {
-  from {
-    transform: translateX(-100%);
-  }
-
-  to {
-    transform: translateX(225%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .opening-segment.mark-running::after {
-    width: 55%;
-    animation: none;
-  }
-}
-
-.opening-segment.mark-failed {
-  background: var(--error);
-}
-
-.opening-segment.mark-stopped {
-  background: var(--info);
-}
-
 .opening-now {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px 14px;
-  border-bottom: 1px solid var(--line);
+  margin: 4px 0 0;
   color: var(--muted);
-  font-size: var(--size-small);
 }
 
-.opening-now strong {
-  color: var(--text);
-  font-weight: 600;
+:is(.opening-steps, .opening-error, .opening-read) {
+  margin-top: 18px;
 }
 
-.opening-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
+/* ---- the steps ---- */
 
-/* The timeline: a dot per step on a line, its name, what it does, its time at the right. */
 .opening-steps {
-  margin: 0;
-  padding: 8px 20px;
+  margin-bottom: 0;
+  padding: 0;
   list-style: none;
 }
 
 .opening-step {
+  display: flex;
   position: relative;
-  display: grid;
-  grid-template-columns: 24px minmax(120px, 180px) minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 12px;
-  padding: 9px 0;
+  gap: 10px;
+  min-height: var(--height-bar);
+  padding: 0 14px;
 }
 
-/* The line between two dots. */
 .opening-step + .opening-step::before {
   content: '';
   position: absolute;
-  left: 11px;
-  top: -9px;
-  height: 18px;
-  border-left: 1px solid var(--line-2);
-}
-
-.opening-dot {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  color: var(--muted);
-}
-
-.opening-dot svg {
-  width: 14px;
-  height: 14px;
-}
-
-.mark-done > .opening-dot {
-  background: color-mix(in srgb, var(--ok) 16%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 45%, var(--line));
-  color: var(--ok);
-}
-
-.mark-running > .opening-dot {
-  background: color-mix(in srgb, var(--run) 14%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--run) 50%, var(--line));
-  color: var(--run);
-}
-
-.mark-failed > .opening-dot {
-  background: color-mix(in srgb, var(--error) 14%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 50%, var(--line));
-  color: var(--error);
-}
-
-.mark-stopped > .opening-dot {
-  color: var(--info);
+  inset: 0 14px auto 40px;
+  height: 1px;
+  background: var(--line);
 }
 
 .opening-step-name {
-  font-weight: 600;
+  flex: none;
 }
 
-.opening-step.mark-next .opening-step-name {
+.opening-step.mark-next {
   color: var(--muted);
-  font-weight: 500;
 }
 
 .opening-step-detail {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--size-caption);
+  font-size: var(--size-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .opening-step-time {
+  flex: none;
   color: var(--muted);
-  font-size: var(--size-caption);
+  font-size: var(--size-small);
   font-variant-numeric: tabular-nums;
 }
 
-.opening-step.mark-running .opening-step-time {
-  color: var(--run);
-  font-weight: 600;
-}
-
-.opening-note {
-  display: flex;
-  gap: 10px;
-  margin: 4px 20px 20px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--size-caption);
-  line-height: 1.5;
-}
-
-.opening-note svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-}
-
-/* A failure's error: the text's colour, mono, scrolling in its own box. */
 .opening-error {
-  max-height: 280px;
-  margin: 4px 20px 20px;
+  max-height: 40vh;
+  margin-bottom: 0;
   padding: 12px 14px;
   overflow: auto;
-  border: 1px solid color-mix(in srgb, var(--error) 30%, var(--line));
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--error) 6%, var(--panel));
-  color: var(--text);
-  font: 400 var(--size-caption) / 1.5 var(--mono);
+  border-radius: 12px;
+  background: var(--raised);
+  font: var(--size-small) / calc(var(--size-small) + 7px) var(--mono);
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-/* From the agent and Ready now: a head, then sections under hairlines. */
-.opening-agent-head {
+/* ---- what a workspace says of it: the report, the commits, the brief ---- */
+
+.opening-section-head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-}
-
-.opening-agent-head h2 {
-  margin: 0;
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.opening-faint {
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.opening-section {
-  padding: 12px 16px;
-}
-
-.opening-section + .opening-section,
-.opening-agent-head + .opening-section,
-.opening-ready-head + .opening-section {
-  border-top: 1px solid var(--line);
-}
-
-.opening-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: var(--size-caps);
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.opening-label .file-totals {
-  margin-left: auto;
-  letter-spacing: 0;
-  font-size: var(--size-caption);
-}
-
-.file-totals .lines-added {
-  color: var(--added);
-}
-
-.file-totals .lines-removed {
-  color: var(--removed);
-}
-
-.opening-report,
-.opening-brief {
-  font-size: var(--size-small);
-  line-height: 1.55;
-}
-
-.opening-report > :first-child,
-.opening-brief > :first-child {
-  margin-top: 0;
-}
-
-.opening-report > :last-child,
-.opening-brief > :last-child {
-  margin-bottom: 0;
-}
-
-.opening-commits {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.opening-commits li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 10px;
-  min-height: var(--height-row);
-}
-
-.opening-commits code {
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.opening-commit-subject {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.opening-ready-head {
-  padding: 14px 16px 12px;
-}
-
-.opening-ready-head h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--size-body);
-  font-weight: 600;
-}
-
-.opening-ready-head h2 svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ok);
-}
-
-.opening-ready-head p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.opening-files {
-  margin: 0 -8px 10px;
-}
-
-.opening-read {
-  width: 100%;
-  /* Clear of the files over it (V93, proof 10): the list's own margin is reset elsewhere. */
-  margin-top: 10px;
-}
-
-.opening-waits {
-  display: flex;
-  flex-direction: column;
   gap: 6px;
+  margin: 32px 0 8px;
+  font-size: var(--size-title);
+  font-weight: 600;
+}
+
+.opening-section-head > .end {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 400;
+}
+
+.opening-commits > ul {
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.opening-waits li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.opening-waits svg {
-  width: 14px;
-  height: 14px;
-  color: var(--muted);
-}
-
-/* Narrow: the ready card under the steps. */
-@media (max-width: 900px) {
-  .opening {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* The Files page while the graph is built: comments wait for it. */
-.files-waiting {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px var(--card-pad);
-  color: var(--muted);
-  font-size: var(--size-caption);
-}
-
-.files-waiting svg {
-  width: 14px;
-  height: 14px;
-  color: var(--run);
 }

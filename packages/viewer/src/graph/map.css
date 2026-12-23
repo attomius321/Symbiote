@@ -2,7 +2,7 @@
 
 .react-flow.map .react-flow__node-file {
   /* Above the symbols, so a click lands on the file and its name stays readable. */
-  z-index: 2000 !important;
+  z-index: 3 !important;
   cursor: zoom-in;
 }
 
@@ -35,7 +35,7 @@
   vertical-align: top;
   padding: 2px 6px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  background: var(--node-file);
   color: var(--text);
   font: var(--size-body) / 1.25 var(--mono);
   white-space: nowrap;
@@ -77,41 +77,79 @@
   opacity: clamp(0.35, calc(1 + (var(--symbiote-cut, 1) - var(--cover-zoom, 0)) * 1000000), 1);
 }
 
-.react-flow.map .symbol,
-.react-flow.map .summary-node {
-  background: color-mix(in srgb, var(--tone) 45%, var(--panel));
+.react-flow.map :is(.symbol, .stylesheet-node, .summary-node) {
+  background: color-mix(in srgb, var(--tone) 45%, var(--node));
 }
 
 .react-flow.map .summary-node {
   --tone: var(--context);
 }
 
-.react-flow.map .symbol > *,
-.react-flow.map .summary-node > * {
+.react-flow.map :is(.symbol, .stylesheet-node, .summary-node) > * {
   visibility: hidden;
+}
+
+/* A block has no words: reviewed, or not changed since the review, it fades. */
+.react-flow.map .reviewed {
+  opacity: 0.55;
+}
+
+.react-flow.map .settled {
+  opacity: 0.4;
 }
 
 /* A symbol's findings count on the map, for a finding the head counts (V100, decision 970): drawn
    by its file's box, above the box's name (the cards are drawn under both), centred on its card's
    top-right corner, at the card's 16 px on screen: scaled like the names (decision 37). A settled
    signature change keeps its count on its card only. */
-.file-box .map-count,
-.project-frame .map-count {
+.map-count {
   display: none;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--error-line);
+  color: #ffffff;
+  font-size: var(--size-caps);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
-/* In a frame, the frame draws its files' counts, above its name (V96): a name never hides one. */
+.map-count.count-warning {
+  background: var(--warning-fill);
+  color: var(--warning-ink);
+}
+
+.map-count.count-info {
+  background: var(--muted);
+  color: var(--canvas);
+}
+
+/* In a frame, the frame draws its files' counts, above its name (V96): a name never hides one, nor
+   is hidden by one (V119). Below `--clear-below`, where the file's name would reach the card's
+   corner, the count stands `--clear-at` under the box's top on screen: a step, 1 below it, 0 at or
+   above it, times the way from the corner (map-labels.ts's `clearOfName`). */
 .react-flow.map .file-box .map-count,
 .react-flow.map .project-frame .map-count {
   display: inline-grid;
   position: absolute;
   pointer-events: none;
-  transform: scale(calc(1 / var(--symbiote-zoom, 1))) translate(-50%, -50%);
+  transform: translateY(
+      calc(
+        clamp(0, (var(--clear-below, 0) - var(--symbiote-zoom, 1)) * 1000000, 1) *
+          (var(--clear-at, 0px) / var(--symbiote-zoom, 1) - var(--clear-from, 0px))
+      )
+    )
+    scale(calc(1 / var(--symbiote-zoom, 1))) translate(-50%, -50%);
   transform-origin: 0 0;
 }
 
+/* A head is no size at this distance. */
 .react-flow.map .react-flow__edge path.react-flow__edge-path {
-  stroke-opacity: 0.3;
+  stroke-opacity: 0.2;
+  marker-end: none;
 }
 
 .react-flow.map .react-flow__edge.edge-active path.react-flow__edge-path {
@@ -119,7 +157,7 @@
 }
 
 .react-flow.map .react-flow__edge.edge-cross path.react-flow__edge-path {
-  stroke-opacity: 0.6;
+  stroke-opacity: 0.35;
 }
 
 /* On the map, one edge per linked file pair (V8c), heavier the more symbol edges it stands for:
@@ -149,7 +187,7 @@
    takes the pointer: its name may cover a file, and files must get their clicks (V8b); a click on
    an empty part of a frame reaches the canvas, which zooms into the frame under it. */
 .react-flow.map .react-flow__node-project {
-  z-index: 2001 !important;
+  z-index: 4 !important;
 }
 
 .react-flow.map .react-flow__node-project * {
@@ -203,7 +241,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
-  background: var(--panel);
+  background: var(--node);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 25%, var(--line));
   font-size: calc(2 * var(--size-body));
   line-height: 1.25;

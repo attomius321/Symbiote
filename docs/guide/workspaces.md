@@ -6,15 +6,20 @@ walks one task through these steps; this page says what each choice does. Option
 in the [commands reference](../reference/commands.md), and settings in the
 [configuration reference](../reference/configuration.md).
 
-A *workspace* is one task for one agent. It has a branch and a *worktree*: a second working
-folder of the same repository, checked out on that branch. It also has the agent's session and a
-record of what you asked. Agents never work in your own checkout, so you can keep working while
-they do.
+A *workspace* is one task for one agent, Claude Code or Codex. It has a branch and a *worktree*: a
+second working folder of the same repository, checked out on that branch. It also has the agent's
+session and a record of what you asked. Agents never work in your own checkout, so you can keep
+working while they do.
+
+A page's buttons are in its *toolbar*, the strip at its top. The ones you need less often are in the
+menu **⋯** there. To open **Settings**, which this guide names often, press `s` or click it in the
+sidebar.
 
 ## Start a workspace
 
-The **Start a workspace** page (`n`) asks what the work is. Each kind of work asks its own
-question and names its branch with its own prefix:
+To start one, click **+** beside **Workspaces** in the sidebar, or press `n`. The **New Workspace**
+page asks what the work is. Each kind of work asks its own question and names its branch with its
+own prefix:
 
 | Kind | It asks | Branch |
 |---|---|---|
@@ -24,286 +29,354 @@ question and names its branch with its own prefix:
 | Chore | What, and why now? | `chore/` |
 | Spike | What do you want to find out, and what will you decide with the answer? | `spike/` |
 
-A spike answers its question in a written report and commits nothing, so it has nothing to merge.
+A spike answers its question in a report, the agent's last message. You read it on the workspace's
+page, under **Thread**. A spike commits only what you ask it to keep, so it often has nothing to
+merge.
 
-![The Start a workspace page: a Feature with its title, goal and Done when, and its choices on the right: the branch it starts from, the agent, the model, the effort and Plan first](../images/start.png)
+![The New Workspace page: a Feature with its title, goal and Done when, and beside it where it starts from, its agent, model, effort and permissions, and Plan first](../images/start.png)
 
 Every kind also takes these:
 
 - a **Title**, which also names the branch;
-- an optional **Done when**: how you will know it works. If Symbiote finds your project's check,
-  such as `npm run test`, `cargo test` or `pytest`, it names it there;
-- more notes under **More**, such as where to look or what is out of scope.
+- an optional **Done when**: how you will know it works. A line under the field says which commands
+  Symbiote will run before it merges. They are the ones you set in **Settings**. If you set none,
+  Symbiote runs the first one it finds in the project: the `check` or `test` script of
+  `package.json`, a Makefile's `check` or `test`, `scripts/test.sh`, `cargo test`, `go test` or
+  `pytest`;
+- notes under **Where to look, out of scope, notes**;
+- files, such as screenshots, PDFs or samples: click **Attach Files…**, drop them on the page, or
+  paste them. An agent takes up to 20 files, of 20 MB each.
 
-Under the main question, the Markdown button shows it as the agent's brief will read, and the
-paperclip adds documents. A count shows the brief's length, at most 20,000 characters. The form
-is kept as a draft until you start, so leaving the page loses nothing.
+Your answers together are the agent's *brief*, the task in words. You can write Markdown. To see
+the first field's Markdown drawn, click **Preview** above it. A brief has at most 20,000
+characters, and a count appears when yours comes near. Symbiote keeps the form as a draft until you
+start, so leaving the page loses nothing.
 
 ### The workspace's choices
 
-The kinds are tabs over the form; the form also says which check the merge will run. The cards
-beside it hold the workspace's choices, and **What happens next** says the steps your choices
-make (plan first or not, the agent, where it merges):
+The groups beside the form say how the agent runs. The last lines, below the **Plan first** switch,
+say what will happen with the choices you made.
 
 - **Start from**: the branch to start from, the default branch unless you pick another. Its list
   has a search: type words from a branch's name, in any order, then pick it with ↑, ↓ and Enter.
-- **Branch name**: the new branch's name, made from the title. You can edit it; the button
-  beside it names it after the title again.
-- **Agent**, **Model** and **Effort**: the agent, the model it starts with (its description in its
-  tip), and its effort level, how long the model thinks before it answers, as a row of steps
-  (arrow keys move it). The lists come from the agent itself.
-- **Permissions** (Claude Code): Claude Code's own permission mode, which decides what it may do
-  without asking you. Symbiote passes the mode you pick, and never grants the agent more. The
-  first choice is the one set in Settings' **Workspace agents** page; a mode you pick here is
-  for this start only.
-  - **Ask**: it asks before each edit and each command your Claude Code settings do not allow.
-    This is Claude Code's Manual mode.
-  - **Accept edits**: it edits files and runs `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp` and
-    `sed` without asking. It asks before other commands.
-  - **Auto**: Claude Code's classifier runs what it judges low-risk and blocks the rest, so it
-    rarely asks. It is Claude Code's own default from version 2.1.319 on.
-- **Plan first and wait for my OK**: the agent writes a plan and stops before it changes
-  anything. It is on by default.
-- **Documents**: files for the agent, such as screenshots, PDFs or samples. Up to 20 files, of
-  20 MB each.
+- **Branch**: the new branch's name, made from the title. You can edit it. The button beside it
+  names it after the title again.
+- **Agent**, **Model** and **Effort**: which agent works, the model it starts with, and how long
+  the model thinks before it answers. The lists come from the agent itself.
+- **Permissions** (Claude Code): what Claude Code may do without asking you. Symbiote passes on the
+  mode you pick, and never grants the agent more. **Ask** is picked unless you set another mode in
+  **Settings**, **Workspace Agents**. A mode you pick here is for this workspace only.
+  - **Ask**: Claude Code asks before each edit, and before each command that your Claude Code
+    settings do not allow. This is its Manual mode.
+  - **Accept edits**: as **Ask**, but it edits files and runs `mkdir`, `touch`, `rm`, `rmdir`, `mv`,
+    `cp` and `sed` without asking.
+  - **Auto**: Claude Code judges each command itself. It runs the ones it finds low-risk and blocks
+    the others, so it rarely asks.
+- **Plan first**: the agent writes a plan and waits for your OK before it changes anything. It is
+  on by default.
 
 ### Suggest settings
 
 To have the model, the effort and **Plan first** picked for you, write the brief and click
-**Suggest settings**. A small model reads the brief: by default Haiku 5.5 for Claude Code, and
-GPT-6 Luna for Codex. In 3 to 5 seconds, a card proposes the settings with one sentence on why.
+**Suggest Settings** in the toolbar. A small model reads the brief: by default Haiku 5.5 for Claude
+Code, and GPT-6 Luna for Codex. After 3 to 5 seconds, a new group above the choices proposes the
+settings, with one sentence on why.
 
-Your cards change only if you click **Use these settings**; **Dismiss** keeps them. It never
-changes the agent or its permissions, and it runs only when you click. In **Settings**, the
-**Suggest settings** page holds the model and effort it runs on for each agent. It also holds its
-instructions, including which models it counts as small, mid and large.
+Your choices change only if you click **Use These Settings**. If you click **Dismiss**, they stay as
+they were. A suggestion never changes the agent or its permissions. To choose the model that
+suggests, or to change its instructions, open **Settings**, **Suggest Settings**.
 
-### What Start workspace does
+### What Start Workspace does
 
-When you click **Start workspace**, or press Ctrl+Enter, Symbiote:
+When you click **Start Workspace** in the toolbar, or press Ctrl+Enter, Symbiote:
 
-1. writes the agent's *brief*, the task in words, from your answers;
+1. writes the brief from your answers;
 2. creates the branch and its worktree next to your checkout, in `../<repo>.worktrees/`;
-3. records the workspace in `symbiote/workspaces/<branch>.json`;
+3. records the workspace in your checkout, in `symbiote/workspaces/<branch>.json`, which git
+   ignores;
 4. starts the agent in the worktree, in the background, with the brief.
 
 ## See what needs you
 
-The sidenav lists your workspaces in groups, by what each one needs from you:
+The sidebar lists your workspaces in groups, by what each one needs from you:
 
 | Group | What is in it |
 |---|---|
-| **Merging** | Merges Symbiote is making |
-| **Waiting for you** | Agents stopped on you: a plan to read, a question, a permission to give |
-| **To review** | Finished work: a branch to review, or an approval to merge |
-| **Not running** | Agents that failed, were stopped, or have not started |
+| **Merging** | Merges Symbiote is making, merges that wait for you, and merges that are done. A finished one stays until you click the bin on its row |
+| **Waiting for you** | Agents that wait for your answer: a plan to read, a question, a permission to give |
+| **To review** | Finished work: a branch to review, or one you approved and can merge |
+| **Not running** | Agents that failed, that you stopped, or that have not started |
 | **Working** | Agents at work, with what each one is doing right now |
-| **Done today**, **Earlier** | Merged workspaces, ready to clean up. Folded under their names; click one to open it |
+| **Done today**, **Earlier** | Workspaces whose branch is merged, ready to clean up. Click the group's name to unfold it |
 
-Each workspace is a row of two lines:
+Each workspace is a row of two lines. The first has its sign, its title, and how long it has waited
+or worked. The second has its branch and its state in a few words, such as **Plan ready** or
+**Editing list.ts**. For a branch to review, the state counts Symbiote's
+[findings](review-and-ci.md#findings), the changes it thinks are risky: **1 error, 4 warnings**. The
+sign says whose turn it is:
 
-- its state's icon (violet when it waits for you, an amber spinner while its agent works) and its
-  title;
-- its state in a word, such as **Plan ready** or **Running**, then its facts (commits, findings,
-  what runs) and how long it has been so.
+| Sign | Means |
+|---|---|
+| A dot in the accent colour, blue unless you chose another | It is your turn: something to answer, to review or to merge |
+| A turning wheel | Its agent works, or its merge is under way |
+| A green check | It is merged |
+| A red circle | It failed, it conflicts with the branch it goes into, or its branch is gone |
+| A yellow triangle | Its worktree is gone, so its agent cannot start again. Its commits are still on its branch |
+| A ring | Its agent is stopped, and nothing waits |
 
-Hover a row for the rest: its kind, branch, agent, model and effort, and its state in full. Enter
-on a row opens it; **Respond** is on the Overview's list of what waits and in the bar under the
-agent's terminal. When Nucleus or Scribe waits for you, its page's link turns violet and says
-**Waits**.
+Rest the pointer on a row to read its kind, its agent, model and effort, and its state in full.
+[Nucleus](pages.md#nucleus) and [Scribe](pages.md#skills-and-scribe), two agents of
+Symbiote's own, are not workspaces. When one of them waits for you, its page's name in the sidebar
+gets the dot and the word **Waits**.
 
-The sidenav changes as its workspaces do. A change Symbiote is not told of, such as a worktree
-removed in a terminal, shows within a minute. **Refresh the workspaces**, the circling arrows beside
-**+**, reads them again now: the records, the worktrees, each branch's commits and each agent's
-state. The arrows turn while it reads, and a check shows when it is done. If Symbiote does not
-answer, an alert shows, with a line under **Workspaces**.
+The sidebar changes as its workspaces do. A change Symbiote is not told of, such as a worktree
+removed in a terminal, shows within a minute. To read the workspaces again now, click the circling
+arrow beside **+**. If Symbiote does not answer, a line under **Workspaces** says so.
 
-The window's title counts everything that waits for you: workspaces, merges, Nucleus, Scribe and
-agents' requests to use a tool. In Symbiote's own window, the taskbar icon also gets a violet dot
-while anything waits. When something new waits while you are in another window, Symbiote asks
-the desktop to blink its taskbar button until you come back. Desktops that blink a window asking
-for attention do so, KDE and XFCE among them. On WSL the taskbar shows the dot but cannot blink.
+To hide the sidebar, press `[` or click the button at its top. The same button then stands in the
+toolbar.
+
+To go to any workspace, page, issue or command by its name, press Ctrl+K (⌘K on a Mac) and type.
+When you are typing in one of Symbiote's terminals, press Ctrl+Shift+K. Before you type anything,
+the list starts with what waits for you, so Enter opens the first.
+
+### While you are in another window
+
+The window's title counts what waits for you: each workspace once, merges, Nucleus, Scribe, and
+requests an agent makes through
+[Symbiote's tools](../reference/commands.md#symbiotes-tools-for-your-own-agent). If you use
+Symbiote's own window and not a browser tab, its taskbar icon also gets a dot while anything waits.
+When something new waits, the taskbar button blinks until you come back, on desktops that support
+it, such as KDE and XFCE. On WSL the taskbar shows the dot but cannot blink.
 
 ## Work with the agent
 
-Click a workspace to open it. Under its head a card shows its *steps*: **Build**, **Review** and
-**Merge**, after **Plan** and **Your OK** when **Plan first** is on. The current step is amber while
-the agent works and violet when it waits for you. Beside the steps are whose turn it is and the
-commits. In Hive mode, the steps are **Write**, **Check**, **Review** and **Land**, with the round,
-the time and the spend. On the agent's terminal the steps sit in the head instead, so the terminal
-keeps its rows.
+Click a workspace to open it. Its page has the toolbar, the view you picked, and the *inspector*, a
+pane at the right that says where the work is.
 
-The head shows the model and effort its agent runs on, such as **Opus · high effort**. Symbiote
-reads them from the agent's session: Claude Code's latest answer, or Codex's thread. If you change
-them in the terminal (`/model`, `/effort`), the head follows from the agent's next answer. Until the
-agent answers, it shows what the agent started with; hover it to see that.
+The middle of the toolbar says what goes on: what the agent waits for, or what it does and for how
+long. Click it to read the agent's own words, and which keys to press in the terminal to answer.
+Beside it are the views:
 
-The page has three tabs:
-
-- **Claude Code** or **Codex**: the agent's own terminal, as the agent draws it, named after the
-  agent. Its tab has a violet dot when the agent waits for you and an amber one while it works.
-  Answer questions and permission prompts here, as you would in your own terminal. Leaving the tab
-  does not stop the agent. To give the agent an image, paste it (Ctrl+V) or use **Attach images**.
+- **Terminal**: the agent's own terminal, as the agent draws it. Answer questions and permission
+  prompts here, as you would in your own terminal. Leaving the view does not stop the agent. To give
+  the agent an image, paste it (Ctrl+V), or use **Insert Image…** under **⋯**.
 - **Thread**: the conversation, and the agent's work between its messages.
-- **Brief**: what the agent was asked, with the documents you gave it.
+- **Brief**: what the agent was asked, with the files you gave it.
 
-The bar under the terminal says what the agent waits for, in its own words, and the keys that
-answer it. **Split** shows the agent and a shell side by side. **Focus** keeps the terminal alone:
-the sidenav as a row of icons and no side card. The [keys](../reference/commands.md#keys) say
-more.
+![A workspace whose agent asks for a permission: the toolbar says which, the agent's terminal under it, and the inspector with the steps, the files not committed yet and the brief](../images/workspace.png)
 
-![A workspace waiting for you: its agent's plan in the Thread tab with Approve plan under it, its steps above with Your OK in violet, and the side card with the workspace's facts and brief](../images/workspace.png)
+To open a shell in the workspace's worktree, for tests, a dev server or git, pick **New Terminal**
+under **⋯**. The terminals then have tabs: the agent's by its name, each shell's by the program
+running in it. To see the agent and a shell side by side, click **Split**, the button with two
+halves in the toolbar. It opens a shell if there is none. To see only the terminal, without the
+sidebar and the inspector, pick **Focus** under **⋯**. The
+[keys](../reference/commands.md#keys) say more.
 
-On the **Thread** tab, every message is open and drawn as Markdown, whoever wrote it: the agent's
-plans, reports and questions, your messages, and those of Hive, Nucleus and Symbiote. Symbiote's
-first prompt, with your brief, is one line until you click it. A plan that waits for your OK
-stands out, and the tab opens at its top. **Approve plan** types the OK into the agent's terminal
-and sends it. **Send reply** does the same with what you wrote.
+### Read the plan and the thread
 
-The agent's work between two messages is one line: its kinds of work as coloured dots, then what
-it did, such as "Explored 12× · edited 3 files · ran tests 2× (1 failed) · 1 commit". Click the
-line to see its phases, such as exploring the code, implementing, testing, debugging and
-committing. Each phase shows when it started, how long it took and its status. Click a phase to
-see its events, and click an event to see its whole command, output and exit code. When a command
-the agent ran in the background ends, a small row in the phase says so: a check mark or a cross,
-the command's description and how long it ran. Click the row to see the whole command. While the
-agent works, a line at the top says what it is running. **Raw events** lists every
-line Symbiote recorded. **Export** saves the whole activity as one Markdown file, for you or
-another agent to read, or copies it to paste into an agent's chat. `symbiote activity` prints the
-same file in a terminal (see [An exported activity](../reference/commands.md#an-exported-activity)).
+The **Thread** view shows the conversation, each message drawn as Markdown: the agent's plans,
+reports and questions, and what you, Symbiote or one of its agents wrote. Only the first message,
+the prompt Symbiote wrote from your brief, is folded to one line. Click it to read it.
 
-![A workspace's Thread tab: your message drawn as Markdown, then the work after it on one line, opened to its phases: an implementation, a failed test run, and debugging that passes, with the e2e suite's end as a row in it; then its commit](../images/thread.png)
+When a plan waits for your OK, the middle of the toolbar says **Plan ready**. Click **Thread**: the
+view opens at the plan's top. To accept the plan, click **Approve Plan** under it. Symbiote types
+the OK into the agent's terminal and sends it. To ask for something else, write it in the field
+beside the button and click **Send**.
 
-The **+** after the tabs opens a shell in the workspace's worktree, for tests, a dev server or git.
-A shell's tab names the program running in it.
+The agent's work between two messages is one line, such as "Explored 12×, edited 3 files, ran tests
+2× (1 failed), 1 commit". Click the line to see its phases, such as exploring the code,
+implementing, testing and debugging. Each phase shows when it started, how long it took and how it
+ended. Click a phase to see its events, and click an event to see its whole command, output and exit
+code. When a command the agent ran in the background ends, a small row in the phase says how.
 
-### The Changes panel
+The rest is under **⋯**. **Show Raw Events** lists every line Symbiote recorded. **Export Thread as
+Markdown** saves the whole thread as one file, for you or another agent to read. **Copy Thread as
+Markdown** copies it. `symbiote activity` prints the same file in a terminal (see [An exported
+activity](../reference/commands.md#an-exported-activity)).
 
-Where the window is wide enough, the **Changes** panel on the right lists the branch's commits and
-changed files. Beside the terminal, it starts with what the agent does now, how long, and how many
-tools it ran this turn, then the files the agent has not committed yet. Beside the other tabs, it
-starts with the workspace's kind, agent, model and Plan first, and its brief.
+![A workspace's Thread view: your message drawn as Markdown, then the work after it on one line, opened to its phases: an implementation, a failed test run, and debugging that passes; then its commits and its report](../images/thread.png)
 
-Click a file to open its diff in VS Code. `]` hides or shows the panel.
+### Follow the work in the inspector
 
-The commits count from where the workspace started. For a workspace started from another branch,
-that means only its own commits, not that branch's. To review it against another branch, pick
-that branch in **since** above the commits. **Review**, the commit count, the merge check and the
-target of an approval follow the pick. Pick **where it started** to go back.
+The inspector says where the work is:
 
-The top of the page has these buttons:
+- **Progress**: the steps the workspace goes through. With **Plan first** they are **Plan**, **Your
+  OK**, **Build**, **Review** and **Merge**. Without it, they start at **Build**.
+- **Not committed**, **Commits** and **Files**: what the agent changed. Click a file to open its
+  diff in VS Code.
+- **Brief**: the first lines of what you asked.
+- **Agent**: which agent runs, and its model and effort. If you change them in the terminal
+  (`/model`, `/effort`), the inspector shows it after the agent's next answer.
 
-- **Review** opens the branch's changes for review.
-- **‹›** opens the worktree in VS Code.
-- **⋯** holds **Stop the agent** (**Start the agent** is in the head once it stopped) and **Copy
-  the prompt**, which copies the agent's first prompt.
+To hide the inspector or show it again, press `]` or click the last button in the toolbar. In a
+window narrower than 1,280 px it is hidden until you ask for it.
+
+**Commits** lists the commits made since the workspace started, not those of the branch it started
+from. That branch is also the one you review against and merge into. To change it for all three,
+pick another one in the menu **Since …** beside **Commits**. To go back, pick the first branch of
+that menu. To change only where one merge goes, use **Into** when you [merge](#merge).
+
+### Open it in VS Code, or stop the agent
+
+**‹›** in the toolbar opens the worktree in VS Code. **Stop the Agent** is under **⋯**. Once the
+agent has stopped, **Start the Agent** is in the toolbar. **Copy the Prompt**, under **⋯** too,
+copies the agent's first prompt.
 
 ## Review the branch and tell the agent
 
-**Review** opens on the branch's **Files**: every changed file and its diff. **Graph** (`g`)
-shows the same change as a graph. The [review guide](review-and-ci.md) explains both pages and
-the findings. To review:
+Once the branch has commits, the workspace's toolbar has the button **Review**. It opens the
+branch's change on two pages. **Files** has every changed file and its diff. **Graph** shows the
+change as a graph of its *symbols*: its functions, classes, methods and types. It also draws the
+unchanged code around them. The [review guide](review-and-ci.md) explains both pages and the
+findings. To review:
 
 1. On **Files**, read each file's diff. Click a line to comment on it.
-2. On **Graph**, click a symbol to see its diff and who uses it. Press `r` to mark it reviewed.
-   To comment on a symbol, select it and press `c`.
-3. In the **Review** tab, pick **Approve**, **Request changes** or **Comment**, then click
-   **Finish review**.
+2. Press `g` for the **Graph**. Click a symbol to see its diff and who uses it. Press `r` to mark it
+   reviewed, or `c` to comment on it. The marks are for you: you can finish without them.
+3. Click **Finish Review…** in the toolbar. A panel opens. Pick **Comment**, **Approve** or
+   **Request changes**, then click the button at the panel's foot, which has the same name.
+4. If you approved, [merge the branch](#merge) next. If you commented or requested changes, click
+   **Send to the Agent** in the same panel. Symbiote opens the workspace and types your decision
+   into the agent's terminal. Press Enter to send it.
 
-Symbiote writes your *verdict*, the decision and your comments, to
-`symbiote/reviews/<branch>/<your git email>.json`. If you approved, there is nothing to tell the
-agent: you merge next. If you requested changes or commented, click **Send to the agent**.
-Symbiote types the verdict and the review file's path into the agent's terminal, and you send it
-with Enter. The agent reads your comments from that file.
+Symbiote keeps your decision and your comments in `symbiote/reviews/<branch>/<your git email>.json`,
+in your checkout, which git ignores. The message to the agent names this file, and the agent reads
+your comments there.
 
 After the agent adds commits, review the branch again. Only what is new or changed since your last
 review is left to look at.
 
-![A review on the Files page: the change's files on the left, and cart.ts's diff with its code in colour](../images/review-files.png)
+![A review on the Files page: the changed files with their findings and comments on the left, and the diff of rules.ts with a finding and a comment on its lines](../images/review-files.png)
 
 ## Merge
 
-After you approve a branch, **Merge into** appears in the **Review** tab, under **Merge**, and on
-the workspace's page. The target is the branch the workspace is reviewed against: the one it
-started from, unless you picked another in **since**. You can pick another here too. Symbiote then:
+After you approve a branch, the panel has the button **Merge into main**, and so has the workspace's
+toolbar. If the workspace started from another branch, the button names that one. To send this one
+merge somewhere else, click the arrow beside the button and pick a branch under **Into**. Symbiote
+then:
 
-1. merges the commit you approved, not any later one, in a worktree of its own, so neither your
-   checkout nor the agent's worktree is used;
-2. runs your project's check on the merge. The check is `merge.checks` in
-   [`symbiote/config.json`](../reference/configuration.md), or a command Symbiote finds in the
-   project, such as a `test` script in `package.json`;
-3. lands the merge if the check passes: it moves the target branch forward to the merge commit.
+1. merges the commit you approved, not any later one, in a worktree of its own;
+2. runs your project's *check* on the result. These are the commands you set in **Settings**,
+   **Checks** (`merge.checks` in [`symbiote/config.json`](../reference/configuration.md)), or one
+   Symbiote finds in the project, such as a `test` script in `package.json`;
+3. if the check passes, *lands* the merge: it moves `main` forward to the merge commit. If you have
+   `main` checked out, the files in your checkout are updated too.
+
+Symbiote does not push what you merge, unless you set `merge.push` to `true` in
+`symbiote/config.json`.
 
 Merges run one at a time, in the order you asked for them: the *merge queue*. Click one under
-**Merging** to see its page: its steps on a card (approved, merge, check, land) with its place in
-the queue and its time; the steps with who approved it, each check command's time against the last
-passing run, and what a failure does; and the merge's log, its changes, and its conflicts when it
-has some. While it waits its turn, **Take out of the queue** removes it. Symbiote does not push
-unless you set `merge.push` to `true`.
+**Merging** to see its page:
 
-![A merge being checked: its steps (approved, merged, npm test running against its last time, land) on a card, the steps beside the merge's log, and the merge in the sidenav's Merging group](../images/merge.png)
+- **Steps**: who approved it, the merge, the check and the landing. Each command of the check shows
+  its time, and the one that runs shows its last lines. Click a command to read all it wrote.
+- **Conflicts**, once it conflicted: each part that both branches changed.
+- **Log**: everything the merge wrote.
 
-While its merge is in the queue, a workspace shows only under **Merging**. Once the merge fails,
-the workspace is back in its own group, since its agent has the fix to make; **Send to the agent**
-opens it. The branch's name on a merge's page links to its workspace.
+The inspector beside them says where the merge is in the queue, which commits and files it brings,
+and what happens if the check fails. To take a merge out while it waits its turn or runs, pick
+**Take Out of the Queue** under **⋯**.
+
+![A merge being checked: approved, merged into main, and npm test running, with its last lines; beside them its place in the queue and the commits it brings](../images/merge.png)
+
+While its merge waits its turn, runs or waits for you, a workspace shows only under **Merging**. The
+branch's name on the merge's page links to the workspace. If the check fails, the workspace is back
+in its own group too. Once the merge lands, it stands under **Done today**, and the merge's row
+stays until you click its bin.
 
 ### Merge commit or fast-forward
 
-Beside the target, pick how the merge lands: **with a merge commit**, the default, or **by
-fast-forward**. A fast-forward makes no new commit: the target moves to the commit you approved,
-once the check has passed on that commit. It is offered only when the target has no commits the
-branch lacks; otherwise the control says so.
+To choose how the merge lands, click the arrow beside **Merge into main** and pick one under
+**Lands**: **With a merge commit**, the default, or **By fast-forward**. Then click **Merge into
+main**. A fast-forward makes no new commit: `main` moves to the commit you approved, once the check
+has passed on it. That works only if the branch already has every commit of `main`. If it does not,
+the menu says so.
 
-If the target moves while a fast-forward waits its turn, the merge waits for you. Click **Merge
-commit instead**, or bring the target into the branch and review it again. `merge.strategy` in
-`symbiote/config.json` sets which one is picked first.
+If `main` moves while a fast-forward waits its turn, the merge waits for you. Click **Merge Commit
+Instead**, or bring `main` into the branch and review it again. `merge.strategy` in
+`symbiote/config.json` sets which of the two is picked at first.
 
-### When the check fails, or there is none
+### When a merge does not land
 
-If the check fails, nothing lands, and the merge page shows the check's output. **Send to the
-agent** gives the failure to the branch's agent, which says whether its branch caused it. If the
-project has no check, the merge waits for you to click **Land**.
+Click the merge under **Merging** to open its page, which says what happened:
 
-If the target branch is checked out in your own checkout, landing updates your files too. If that
-would overwrite changes you have not committed, git refuses and nothing changes. The merge then
-waits until you click **Land**.
+- **The check failed.** `main` stays as it was, and the page shows the check's output. Click
+  **Send to the Agent**. Symbiote opens the workspace and sends the failure to its agent, with no
+  Enter from you. The agent says whether its branch caused it. Once it has committed a fix, review
+  the new commits, approve and merge again. If the branch is not the cause, for example because a
+  test fails now and then, pick **Try Again** under **⋯** on the merge's page.
+- **The project has no check.** The merge waits for you: click **Land**.
+- **Your checkout is in the way.** If landing would overwrite changes you have not committed, git
+  refuses and nothing changes. Changes in other files are no obstacle, and they stay. Commit or
+  stash your changes, then click **Land**. If you committed them on `main`, `main` has moved, so
+  Symbiote merges and checks again before it lands.
+- **The branch conflicts with `main`.** The merger takes over, as the next part says.
 
 ### Conflicts and the merger
 
-If the branch conflicts with the target, Symbiote gives the conflict to the *merger*, an agent
-that proposes a resolution for each conflicting part. Nothing lands until you review it. The
-merge page shows each resolved part. It marks in red the lines where either branch's change was
-lost, and in amber the lines the merger wrote itself.
+If both branches changed the same lines, Symbiote gives the conflict to the *merger*, an agent that
+proposes a resolution for each conflicting part. Nothing lands until you review it. The merge's page
+shows each resolved part, and says for each line where it came from. It marks in red the lines where
+either branch's change was lost, and in the accent colour the lines the merger wrote itself.
 
-**Approve** lands the resolution, and **Request changes** asks the merger again with your words.
-If the resolution's check failed, **Check again** runs the check again without asking the merger.
-To give the merger your project's rules, such as "keep both entries of a changelog", write them
-in [`symbiote/merge.md`](../reference/configuration.md#rules-for-the-merger-symbiotemergemd).
+Symbiote runs the check on the resolution before you see it, and the page says how it went.
+**Approve** lands the resolution, even if the check failed. To have the merger try again, write what
+to change and click **Request Changes**. To run only the check again, click **Check Again**. To give
+the merger your project's rules, such as "keep both entries of a changelog", write them in
+[`symbiote/merge.md`](../reference/configuration.md#rules-for-the-merger-symbiotemergemd).
 
 ## Clean up
 
-When a workspace is merged, it moves to **Done**. **Clean up** stops and removes the agent's
-sessions, and removes the worktree, the documents and the branch. To remove a workspace that was
-not merged, use **Clean up…** under **⋯**: Symbiote asks first and keeps the branch. Symbiote does
-not clean up a workspace while its worktree has changes that are not committed.
+When a workspace's branch is merged, the workspace moves to **Done today**. To remove it, click
+**Clean Up** in its toolbar. This stops the agent, takes its sessions off Claude Code's list, and
+deletes the worktree and the branch. It also deletes the copies Symbiote made of the files you
+attached. Your own files stay where they are.
+
+To remove a workspace that was not merged, stop its agent and pick **Clean Up…** under **⋯**.
+Symbiote asks first, and keeps the branch. If the agent made commits after the merged one, the
+workspace counts as not merged. A workspace with changes that are not committed cannot be cleaned
+up: commit or discard them first.
 
 ### History
 
-A cleaned-up workspace goes to **History** (`h`, under Monitor in the sidenav). History lists
-them newest first, by the day they were cleaned up. Search them by title, branch or brief, or
-show one kind of work.
+A cleaned-up workspace goes to **History** (`h`). History lists them newest first, by the day they
+were cleaned up. Search them by title, branch or brief, or show one kind of work. The line under the
+page's title says how many branches were merged this week, and how long a workspace usually takes
+from its start to its merge.
 
-![History: three finished workspaces, the newest open with its activity from the first prompt to its commit](../images/history.png)
+![History: four finished workspaces, the newest open with its thread, from Symbiote's prompt to the agent's last answer](../images/history.png)
 
-Pick one to read it: its **Thread**, **Brief** and **Changes**, as its page showed
-them, with nothing to answer or run. Its commits are still shown after its branch is deleted:
-Symbiote finds them from the commit you approved, which the merge keeps. **Open the change** shows
-those commits' files and graph, as comparing two commits in Git does. A workspace's old link
+Pick one to read it: its **Thread**, **Brief** and **Changes**, as its page showed them, with
+nothing to answer or run. Its commits are still there: a merge contains them, and a branch that was
+not merged is kept. **Open the Change** shows them as files and as a graph. A workspace's old link
 (`/?branch=…`) opens it in History.
 
-A workspace Hive drove shows what it cost, in US dollars at list prices: its writer plus its
-reviews. The cost is on its row, where the agent's name is on other rows, and in its card's
-facts. Hover over it to see each part. A part that is not known is never counted as $0:
+## In Hive mode
+
+*Hive* does your part of the work: it answers the agents, has their work reviewed by a second agent,
+lands it and pushes it. Turn it on in **Settings**, **Hive Mode**. Your project needs a check first,
+and your open workspaces must be merged or cleaned up. From then on, you write a brief, and Symbiote
+takes that workspace to merged code. This is what changes:
+
+- **New Workspace** is called **New Goal**. It offers only Claude Code, with no choice of
+  permissions and no **Plan first**. It shows the check Hive will run, and says how Hive runs the
+  goal and within which limits. Its button is **Start Goal**.
+- The sidebar's groups are **In flight**, **Stopped**, **Landed today** and **Earlier**.
+- A workspace's steps are **Write**, **Check**, **Review** and **Land**. Its **Run** view shows what
+  Hive did in each *round*: one pass of writing, checking and reviewing. The inspector says what the
+  run has spent.
+- When Hive stops a workspace, for example after 3 rounds, the **Run** view says why. To have it go
+  on, type a message to the agent in its **Terminal** and send it. Its rounds then count from 1
+  again. If the workspace had spent its budget, raise the budget in **Settings** first.
+
+The [configuration reference](../reference/configuration.md#hive-mode) describes each step.
+
+### What a workspace cost
+
+In **History**, a workspace Hive drove shows what it cost, in US dollars at list prices: the work of
+its agent plus the reviews. The cost is at the end of its row, and in the line under its title when
+you pick it. Hover over it to see each part. A part that is not known is never counted as $0:
 
 | Shown | Means |
 |---|---|
@@ -311,16 +384,7 @@ facts. Hover over it to see each part. A part that is not known is never counted
 | `≥ $0.75` | A part is not known: the tooltip says which and why. |
 | `cost ?` | No part is known. |
 
-The writer's spend comes from Claude Code's transcripts. Claude Code deletes them after 30 days,
-so Clean up keeps the spend in the workspace's record. A workspace cleaned up before this feature
-gets it on History's first read. If its transcripts are gone by then and Hive kept no count of
-it, the writer's part is not known. A Codex writer's part is never known: Codex counts no dollars.
-
-## In Hive mode
-
-With Hive mode on, Symbiote drives each workspace you start from its brief to landed, and answers
-for you. The start page is then **New goal**: it offers only Claude Code, with no permission choice
-and no **Plan first**, shows the check Hive will run, and says how Hive runs the goal. Its button
-is **Start goal**. The sidenav's groups are **In flight**, **Stopped**, **Landed today** and
-**Earlier**, and the workspace's **Run** tab shows what Hive did, round by round. The
-[configuration reference](../reference/configuration.md#hive-mode) describes each step.
+Symbiote counts the agent's part from its session files, which Claude Code keeps for 30 days, also
+after a clean-up. It saves the count when you clean up. For a workspace that an older Symbiote
+cleaned up, it counts when History first shows it. If Claude Code has deleted the files by then,
+that part is not known.

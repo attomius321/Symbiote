@@ -7,7 +7,7 @@ import {
   changeList,
   fileViewed,
   filterChanges,
-  findingPills,
+  findingCounts,
   fingerprint,
   foldFindings,
   layoutView,
@@ -451,24 +451,24 @@ describe('foldFindings (V100, decision 969)', () => {
   });
 });
 
-describe('findingPills (V100, decision 968)', () => {
-  it("callers: the head's pills count what the tab lists, by severity", () => {
+describe('findingCounts (V100, decision 968)', () => {
+  it('callers: counts what the list shows, by severity', () => {
     const graph = golden('callers');
     const { shown, folds } = foldFindings(graph.findings, graph.projects);
-    // The info, `add` changed compatibly, is folded: counted in its fold, not in a pill.
-    expect(findingPills(shown).map((p) => p.words)).toEqual(['1 error', '1 warning']);
+    // The info, `add` changed compatibly, is folded: counted in its fold, not here.
+    expect(findingCounts(shown).map((p) => p.words)).toEqual(['1 error', '1 warning']);
     expect(folds.map((f) => f.findings.map((x) => x.symbol))).toEqual([['src/math.ts#add']]);
   });
 
-  it('infos are notes, each severity a pill in severity order', () => {
+  it('infos are notes, the severities in their order', () => {
     const graph = golden('detectors');
     const { shown } = foldFindings(graph.findings, graph.projects);
-    expect(findingPills(shown)).toEqual([
+    expect(findingCounts(shown)).toEqual([
       { severity: 'error', count: 1, words: '1 error' },
       { severity: 'warning', count: 2, words: '2 warnings' },
       { severity: 'info', count: 1, words: '1 note' },
     ]);
-    expect(findingPills([])).toEqual([]);
+    expect(findingCounts([])).toEqual([]);
   });
 });
 

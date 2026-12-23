@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { showSide } from './review-page.js';
 import { graphPage, servePullRequest, wholeFirst, type RunningPullRequest } from './symbiote.js';
 
 // `symbiote pr 7 --plugin angular` on the fixture with fake Angular libraries in its node_modules:
@@ -37,8 +38,10 @@ test("draws a template's own code, not its libraries' exports (V118, decision 12
   await expect(page.locator('.react-flow__node[data-id^="group:package:"]')).toHaveCount(0);
   await expect(page.locator('.react-flow__node-symbol.tone-external')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: /Findings/ }).click();
-  await expect(page.locator('.finding-row', { hasText: 'removed-still-referenced' })).toContainText(
-    'Organization.name was removed but is still used by 1 symbol: org.component.html',
-  );
+  await showSide(page, 'Files');
+  await expect(
+    page.locator('.finding-row', {
+      hasText: 'Organization.name was removed but is still used by org.component.html',
+    }),
+  ).toHaveAttribute('data-tip', 'removed-still-referenced');
 });

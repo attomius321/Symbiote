@@ -23,17 +23,6 @@ export function durationText(ms: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-const two = (n: number) => String(n).padStart(2, '0');
-
-/** An elapsed time as a clock: "0:42", "12:03", "1:02:03". */
-export function elapsedText(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const rest = seconds % 60;
-  return hours > 0 ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
-}
-
 /** An event's line: the agent's words or a verb, and a command, a pattern or a path beside them. */
 export interface EventWords {
   text?: string;
@@ -120,7 +109,7 @@ export function eventWords(event: ActivityEvent, worktree: string): EventWords {
       const symbiote = event.call.source === 'symbiote' ? tool : null;
       if (symbiote) return { text: 'Symbiote answered', code: symbiote };
       const mcp = /^mcp__(.+?)__(.+)$/.exec(tool);
-      return { text: mcp ? `Used ${mcp[1]} · ${mcp[2]}` : `Used ${tool}` };
+      return { text: mcp ? `Used ${mcp[1]}: ${mcp[2]}` : `Used ${tool}` };
     }
   }
 }
@@ -174,6 +163,28 @@ export function summaryParts(group: ActivityGroup): SummaryPart[] {
     if (/^[\d,]+ (flaky|warnings?)\b/.test(text)) return { text, tone: 'warning' };
     return { text };
   });
+}
+
+/**
+ * A group's line: its status as news and its summary's parts, each thing said once (V119). A test
+ * run's count stands beside its sign ("24 passed"), not after its command with "Passed" again.
+ */
+export function lineWords(group: ActivityGroup): {
+  status: { text: string; tone: Tone } | null;
+  parts: SummaryPart[];
+} {
+  const status = statusWords(group);
+  const parts = summaryParts(group);
+  if (group.kind !== 'test' || (status?.tone !== 'ok' && status?.tone !== 'error')) {
+    return { status, parts };
+  }
+  const at = parts.findIndex((part) => part.tone === status.tone);
+  const said = parts[at]?.text;
+  if (said === undefined) return { status, parts };
+  return {
+    status: /^\d/.test(said) ? { ...status, text: said } : status,
+    parts: parts.filter((_, i) => i !== at),
+  };
 }
 
 /** A kind of work with a colour of its own (V74, decision 528): a `--phase-*` token. */
@@ -233,7 +244,7 @@ function tokenCount(n: number): string {
 }
 
 /**
- * A turn's tokens as its agent reported them (NU2): "12.4K in, 86 % cached · 1.1K out"; the
+ * A turn's tokens as its agent reported them (NU2): "12.4K in, 86 % cached, 1.1K out"; the
  * cache's share only when some was read from it.
  */
 export function tokensText(tokens: TurnTokens): string {
@@ -242,5 +253,5 @@ export function tokensText(tokens: TurnTokens): string {
     input > 0 && (tokens.cached ?? 0) > 0
       ? `, ${Math.round(((tokens.cached ?? 0) / input) * 100)} % cached`
       : '';
-  return `${tokenCount(input)} in${cached} · ${tokenCount(tokens.output)} out`;
+  return `${tokenCount(input)} in${cached}, ${tokenCount(tokens.output)} out`;
 }

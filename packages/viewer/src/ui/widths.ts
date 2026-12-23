@@ -1,31 +1,43 @@
 /**
- * Widths the person gave the panels; unset, the stylesheet's. The diff's review sidebar and
- * detail panel, the shell's sidenav and a workspace's changes (V34); the Monitor's list (RM1);
- * the Issues page's list (IS1);
- * Git's details pane (V66b).
+ * Widths the person gave the panels; unset, the stylesheet's. The sidebar's (`sidenav`; a review's
+ * list stands in its place) and a review's details (`panel`), a workspace's changes (V34); the
+ * Monitor's list (RM1); the lists of Issues (IS1), History and Skills, and Skills' inspector (V119);
+ * Git's details pane (V66b); what goes on beside the Overview, and Live's details (V119).
  */
 export interface Widths {
-  sidebar?: number;
   panel?: number;
   sidenav?: number;
   changes?: number;
   monitor?: number;
   /** The Issues page's list (IS1). */
   issues?: number;
+  /** History's list (V119). */
+  history?: number;
+  /** Skills' list and its inspector (V119). */
+  skills?: number;
+  skill?: number;
   /** Git's details pane, on the right (V66b). */
   details?: number;
+  /** What goes on, beside the Overview (V119). */
+  overview?: number;
+  /** Live's details, on the right (V119). */
+  live?: number;
 }
 
 export type Panel = keyof Widths;
 
 const PANELS: readonly Panel[] = [
-  'sidebar',
   'panel',
   'sidenav',
   'changes',
   'monitor',
   'issues',
+  'history',
+  'skills',
+  'skill',
   'details',
+  'overview',
+  'live',
 ];
 
 export const WIDTHS_KEY = 'symbiote.viewer.widths';

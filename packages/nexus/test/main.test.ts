@@ -160,6 +160,22 @@ describe('symbiote-nexus', () => {
     expect(page).not.toContain('data-hive');
   });
 
+  // V119 (decision 1261): the look is this machine's, from the folder every Symbiote reads it in.
+  it('has the look kept in the settings folder', async () => {
+    const config = join(dir, 'look');
+    mkdirSync(join(config, 'symbiote'), { recursive: true });
+    writeFileSync(join(config, 'symbiote', 'appearance.json'), '{"background":"dunes"}');
+    let look: unknown;
+    await nexus(['--no-open'], {
+      during: async (url) => {
+        look = await (await fetch(new URL('api/appearance', url))).json();
+      },
+      env: { XDG_CONFIG_HOME: config, APPDATA: config },
+    });
+    // macOS keeps the settings in the home, not in XDG's folder.
+    if (process.platform !== 'darwin') expect(look).toMatchObject({ background: 'dunes' });
+  });
+
   it("lists this PC's folders, and starts a Symbiote only in one (NX2)", async () => {
     mkdirSync(join(dir, 'projects', 'ky', '.git'), { recursive: true });
     let listed: { path: string; folders: unknown[]; places: { name: string }[] } | undefined;
@@ -201,7 +217,7 @@ describe('symbiote-nexus', () => {
     });
     expect(result.code).toBe(0);
     const url = /Symbiote nexus: (\S+)/.exec(result.out)?.[1];
-    expect(result.asked).toEqual([[url, 'Symbiote nexus']]);
+    expect(result.asked).toEqual([[url, 'Projects — Symbiote']]);
     expect(result.out).toContain("Symbiote nexus's window is open: close it, or Ctrl+C, to stop\n");
     expect(result.opened).toEqual([]);
     expect(closedByNexus).toBe(true);
@@ -253,7 +269,7 @@ describe('symbiote-nexus', () => {
       },
     });
     expect(second?.code).toBe(0);
-    expect(second?.asked).toEqual([[firstUrl, 'Symbiote nexus']]);
+    expect(second?.asked).toEqual([[firstUrl, 'Projects — Symbiote']]);
     expect(second?.opened).toEqual([]);
   });
 

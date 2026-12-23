@@ -10,7 +10,9 @@ import {
   renameBranch,
 } from './git-api.js';
 import { shortSha } from './commits.js';
+import { SymbioteMark } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /** What the dialog does: at a commit, or to a branch or tag by name. */
 export type RefAction =
@@ -29,7 +31,7 @@ const TITLES: Record<RefAction['kind'], string> = {
 };
 
 /**
- * The dialog of `action`. Done, `onDone` says what changed (the page lists again, the status bar
+ * The dialog of `action`. Done, `onDone` says what changed (the page lists again, a notification
  * says it); Escape or Cancel closes it.
  */
 export function RefDialog({
@@ -46,7 +48,7 @@ export function RefDialog({
   const [checkout, setCheckout] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** An unmerged branch: how many commits only it holds (asked again with Delete anyway). */
+  /** An unmerged branch: how many commits only it holds (asked again with Delete Anyway). */
   const [unmerged, setUnmerged] = useState<number | null>(null);
 
   const run = async (force = false) => {
@@ -88,16 +90,17 @@ export function RefDialog({
     action.kind === 'new-branch' || action.kind === 'new-tag' || action.kind === 'rename-branch';
   const deleting = action.kind === 'delete-branch' || action.kind === 'delete-tag';
   const verb = {
-    'new-branch': 'Make the branch',
-    'new-tag': 'Tag it',
+    'new-branch': 'Create Branch',
+    'new-tag': 'Create Tag',
     'rename-branch': 'Rename',
-    'delete-branch': unmerged !== null ? 'Delete anyway' : 'Delete',
+    'delete-branch': unmerged !== null ? 'Delete Anyway' : 'Delete',
     'delete-tag': 'Delete',
   }[action.kind];
   return (
     <div className="dialog-backdrop">
       <form
-        className="dialog"
+        ref={glassRim}
+        className={deleting ? 'dialog alert over' : 'dialog over'}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ref-dialog-title"
@@ -109,10 +112,16 @@ export function RefDialog({
           onCancel();
         }}
       >
+        {deleting && <SymbioteMark size={56} />}
         <h2 id="ref-dialog-title">
           {TITLES[action.kind]}
           {'at' in action && <code className="dialog-sha"> at {shortSha(action.at)}</code>}
-          {'name' in action && <span className="ref ref-branch dialog-ref">{action.name}</span>}
+          {'name' in action && (
+            <>
+              {' '}
+              <span className="ref ref-branch dialog-ref">{action.name}</span>
+            </>
+          )}
           {deleting && '?'}
         </h2>
         {named && (
@@ -157,11 +166,11 @@ export function RefDialog({
           </p>
         )}
         {action.kind === 'delete-tag' && (
-          <p className="dialog-note">Here only: a remote&apos;s copy of the tag stays.</p>
+          <p className="dialog-note">Here only: a remote’s copy of the tag stays.</p>
         )}
         {error && <pre className="error">{error}</pre>}
-        <div className="dialog-buttons">
-          <button type="button" className="button ghost" disabled={running} onClick={onCancel}>
+        <div className={deleting ? 'alert-buttons' : 'dialog-buttons'}>
+          <button type="button" className="button secondary" disabled={running} onClick={onCancel}>
             Cancel
           </button>
           <button

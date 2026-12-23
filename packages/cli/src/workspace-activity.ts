@@ -3,12 +3,14 @@
 // Only what was recorded: a field Symbiote cannot read is left out, never guessed.
 import type {
   ActivityEntry,
+  DoneActivity,
   ThreadEntry,
   WorkspaceActivity,
   WorkspaceAgentState,
 } from '@symbiote/core';
 import type { CodexThread } from './app-server.js';
 import { serverEntries, serverTools } from './codex.js';
+import { reportAbout } from './report-about.js';
 
 /** Longest line of a report the list carries. */
 const REPORT_LINE = 200;
@@ -18,6 +20,13 @@ const firstLine = (text: string, max: number) =>
   (text.split('\n').find((line) => line.trim() !== '') ?? '').trim().slice(0, max);
 
 const time = (at: string) => Date.parse(at);
+
+/** A report as the list carries it: its first line, and what it is about when that line is a heading. */
+function reported({ at, text }: { at: string; text: string }) {
+  const first = firstLine(text, REPORT_LINE);
+  const about = reportAbout(text);
+  return { at, text: first, ...(about && about !== first ? { about } : {}) };
+}
 
 /**
  * What runs this turn (V48f): of the tools started since `turn` (its prompt), the newest whose
@@ -50,6 +59,40 @@ export function toolCount(tools: readonly ActivityEntry[], turn: string | undefi
   return tools.filter(
     (tool) => tool.phase === 'start' && tool.tool !== 'reasoning' && time(tool.at) >= from,
   ).length;
+}
+
+/** How many of its last calls the list carries: a card's last steps on Live. */
+const RECENT = 3;
+
+/**
+ * The last calls it finished this turn (V119), the oldest first: from the lines `doingOf` reads,
+ * each at its end, with what its start works on and its end says. Codex's app server gives its
+ * items no time: none of them.
+ */
+export function recentOf(
+  tools: readonly ActivityEntry[],
+  turn: string | undefined,
+): DoneActivity[] {
+  const from = turn ? time(turn) : -Infinity;
+  const mine = tools.filter(
+    (tool) => time(tool.at) >= from && !tool.untimed && tool.tool !== 'reasoning',
+  );
+  const starts = new Map(mine.filter((t) => t.phase === 'start').map((t) => [t.id, t]));
+  return mine
+    .filter((tool) => tool.phase === 'end')
+    .sort((a, b) => time(a.at) - time(b.at))
+    .slice(-RECENT)
+    .map((end) => {
+      const subject = starts.get(end.id)?.subject ?? end.subject;
+      return {
+        tool: end.tool,
+        ...(subject ? { subject } : {}),
+        at: end.at,
+        ...(end.added !== undefined ? { added: end.added } : {}),
+        ...(end.removed !== undefined ? { removed: end.removed } : {}),
+        ...(end.failed ? { failed: true as const } : {}),
+      };
+    });
 }
 
 /**
@@ -99,12 +142,14 @@ export function activityOf(
   const activity: WorkspaceActivity = {
     ...(since ? { since } : {}),
     ...(asks ? { asks } : {}),
-    ...(report ? { report: { at: report.at, text: firstLine(report.text, REPORT_LINE) } } : {}),
+    ...(report ? { report: reported(report) } : {}),
     ...(agent.state === 'working' && tools ? { doing: doingOf(tools, turn) } : {}),
   };
   const live = agent.state === 'working' || agent.state === 'needs-you';
   const count = live && tools ? toolCount(tools, turn) : 0;
   if (count > 0) activity.tools = count;
+  const recent = agent.state === 'working' && tools ? recentOf(tools, turn) : [];
+  if (recent.length > 0) activity.recent = recent;
   return Object.keys(activity).length > 0 ? activity : undefined;
 }
 

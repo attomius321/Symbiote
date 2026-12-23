@@ -10,6 +10,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  nativeTheme,
   screen,
   shell,
   type IpcMainEvent,
@@ -18,10 +19,11 @@ import {
   type WebContents,
 } from 'electron';
 import { openLog, watchUncaught } from '@symbiote/log';
-import { onWaiting, readWaiting, withDot } from './badge.js';
+import { dotColor, onWaiting, readWaiting, withDot } from './badge.js';
 import { frameOf, frameOptions } from './frame.js';
 import { hardwareGlFails } from './gpu.js';
 import { readRecorded, startServer, withRecent } from './launcher.js';
+import { ownPictures, readLook } from './look.js';
 import { holdMaximize, holdsMaximize, type Hold } from './maximize.js';
 import {
   contextMenuRoles,
@@ -41,6 +43,8 @@ const stateFile = join(config, 'state.json');
 const startPage = join(here, '..', 'start', 'index.html');
 const startUrl = pathToFileURL(startPage).href;
 const iconFile = join(here, '..', 'icons', 'symbiote.png');
+/** Symbiote's backgrounds, the viewer's, which the start page shows too (V119). */
+const pictures = join(here, '../node_modules/@symbiote/viewer/public/backgrounds');
 
 /**
  * Two ways in. From `symbiote view` (`--url`): one window on that command's server, and a profile
@@ -176,7 +180,7 @@ function openRepo(repo: string, into?: BrowserWindow): void {
   if (!recorded) {
     delete entry.repo;
     showStart(window, {
-      error: 'Symbiote does not know where symbiote is: run symbiote app install in a terminal',
+      error: 'To open repositories from here, run symbiote app install in a terminal once.',
     });
     return;
   }
@@ -199,7 +203,11 @@ function openRepo(repo: string, into?: BrowserWindow): void {
       // Its own line may be missing: killed, or out of memory. The end of its stderr says why.
       const tail = started.stderr().trim().split('\n').slice(-20).join('\n');
       log.error({ repo, code, signal, stderr: tail }, 'server ended');
-      showStart(window, { error: `symbiote view stopped (${code ?? 'a signal'})`, repo });
+      const how = code === null ? `was ended (${signal})` : `ended with code ${code}`;
+      showStart(window, {
+        ended: `Its server ${how}. Its last lines are in Symbiote’s log.`,
+        repo,
+      });
     });
     const state = readState(stateFile);
     writeState(stateFile, { ...state, recent: withRecent(state.recent ?? [], repo) });
@@ -207,18 +215,20 @@ function openRepo(repo: string, into?: BrowserWindow): void {
   });
 }
 
-/** The start page: open a repository, the recent ones, and what went wrong if anything did. */
+/**
+ * The start page: open a repository, the recent ones; `opening`, the one whose server starts; why
+ * `repo` did not open (`error`) or how its server `ended`.
+ */
 function showStart(
   window: BrowserWindow,
-  query: { opening?: string; error?: string; repo?: string },
+  query: { opening?: string; repo?: string; error?: string; ended?: string },
 ) {
   const entry = windows.get(window.webContents);
   if (entry) {
     entry.home = startUrl;
     tellWaiting(entry, 0);
   }
-  const theme = readState(stateFile).choices['symbiote.viewer.theme'] ?? 'dark';
-  void window.loadFile(startPage, { query: { ...query, theme } });
+  void window.loadFile(startPage, { query });
 }
 
 function show(window: BrowserWindow, home: string): void {
@@ -238,8 +248,8 @@ function focus(window: BrowserWindow): void {
   window.focus();
 }
 
-/** The icon with the dot (N2), drawn the first time something waits. */
-let dotted: NativeImage | undefined;
+/** The icon with the dot (N2), by the accent it is in, drawn the first time something waits. */
+const dotted = new Map<string, NativeImage>();
 
 /**
  * Says on the window's icon that `count` things wait for the person (N2): the dot while any does,
@@ -254,16 +264,22 @@ function tellWaiting(entry: Shown, count: number): void {
   const { icon, blink } = onWaiting(before, count, window.isFocused());
   // No window icon on macOS: its Dock's is the app's.
   if (icon && process.platform !== 'darwin') {
-    window.setIcon(icon === 'dot' ? (dotted ??= drawDot()) : iconFile);
+    window.setIcon(icon === 'dot' ? withDotNow() : iconFile);
   }
   if (blink) window.flashFrame(true);
 }
 
-function drawDot(): NativeImage {
+/** The icon with the dot in the accent the person has now. */
+function withDotNow(): NativeImage {
+  const { accent } = readLook(symbioteConfig, pictures);
+  const drawn = dotted.get(accent);
+  if (drawn) return drawn;
   const plain = nativeImage.createFromPath(iconFile);
   const { width, height } = plain.getSize();
-  const pixels = withDot(plain.toBitmap(), width, height);
-  return nativeImage.createFromBitmap(Buffer.from(pixels.buffer), { width, height });
+  const pixels = withDot(plain.toBitmap(), width, height, dotColor(accent));
+  const image = nativeImage.createFromBitmap(Buffer.from(pixels.buffer), { width, height });
+  dotted.set(accent, image);
+  return image;
 }
 
 /** A window whose home's pages stay in it, nothing else does. */
@@ -274,7 +290,12 @@ function createWindow(title: string): BrowserWindow {
     screen.getAllDisplays().map((display) => display.workArea),
     screen.getPrimaryDisplay().workArea,
   );
-  const light = state.choices['symbiote.viewer.theme'] === 'light';
+  const look = {
+    light: state.choices['symbiote.viewer.theme'] === 'light',
+    glass:
+      readLook(symbioteConfig, pictures).background !== 'none' &&
+      !nativeTheme.prefersReducedTransparency,
+  };
   const window = new BrowserWindow({
     x: place.x,
     y: place.y,
@@ -284,7 +305,7 @@ function createWindow(title: string): BrowserWindow {
     minHeight: 480,
     show: false,
     title,
-    ...frameOptions(process.platform, light),
+    ...frameOptions(process.platform, look),
     icon: iconFile,
     autoHideMenuBar: true,
     webPreferences: {
@@ -418,9 +439,11 @@ function listen(): void {
   const fromStart = (event: IpcMainEvent) =>
     !!shownFor(event) && (event.senderFrame?.url ?? '').startsWith(startUrl);
 
-  // The viewer's choices: given before its scripts run, kept when it is left (the preload's).
+  // The viewer's choices: given before its scripts run, kept when it is left (the preload's). The
+  // start page has them too (V119): the theme, the text size, the sidebar's width.
   ipcMain.on('symbiote:choices', (event) => {
-    event.returnValue = fromServer(event) ? readState(stateFile).choices : {};
+    const own = fromServer(event) || fromStart(event);
+    event.returnValue = own ? readState(stateFile).choices : {};
   });
   ipcMain.on('symbiote:keep-choices', (event, choices: unknown) => {
     if (fromServer(event)) {
@@ -475,7 +498,17 @@ function listen(): void {
     if (entry && fromServer(event) && waiting !== undefined) tellWaiting(entry, waiting);
   });
 
-  // The start page's: the recent repositories, choosing one, opening one, forgetting one.
+  // The start page's: the machine's look (V119), which a server writes into its own pages; the
+  // recent repositories, choosing one, opening one, forgetting one.
+  ipcMain.on('symbiote:start:look', (event) => {
+    event.returnValue = fromStart(event)
+      ? {
+          appearance: readLook(symbioteConfig, pictures),
+          pictures: `${pathToFileURL(ownPictures(symbioteConfig)).href}/`,
+          home: homedir(),
+        }
+      : {};
+  });
   ipcMain.on('symbiote:start:recent', (event) => {
     event.returnValue = fromStart(event) ? recentRepos() : [];
   });

@@ -46,7 +46,6 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-  cursor: pointer;
 }
 
 .effort-stepper .effort-range:focus-visible {
@@ -129,7 +128,6 @@
   left: calc(100% * var(--stop) / var(--last));
   transform: translateX(-50%);
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .effort-stops > span:first-child {

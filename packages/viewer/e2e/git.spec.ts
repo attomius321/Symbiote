@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { serveCommits, type RunningCommits } from './symbiote.js';
+import { compareBar, notices } from './git-page.js';
 import { noStream } from './overview-data.js';
 
 // Git's page (V66): a commit's details, the uncommitted changes staged and committed, branches
@@ -42,7 +43,6 @@ const row = (page: Page, subject: string) =>
 const pane = (page: Page) => page.locator('.git-details');
 /** The open file, shown in the rows' place (V70). */
 const fileView = (page: Page) => page.locator('.git-shown');
-const statusBar = (page: Page) => page.getByRole('contentinfo', { name: 'Status bar' });
 
 test("a commit's details: its message, people, parent and files, a file's diff (V66b)", async ({
   page,
@@ -71,13 +71,59 @@ test("a commit's details: its message, people, parent and files, a file's diff (
   await expect(pane(page)).toHaveCount(0);
   await page.keyboard.press('d');
   await expect(pane(page)).toBeVisible();
-  // Review this commit: the commit against its parent, on a diff's page.
-  await pane(page).getByRole('button', { name: 'Review this commit' }).click();
+  // Review This Commit: the commit against its parent, on a diff's page.
+  await pane(page).getByRole('button', { name: 'Review This Commit' }).click();
   await expect(page).toHaveURL(
     new RegExp(
       `/diff/${symbiote.shas[1]!.slice(0, 7)}[0-9a-f]*\\.\\.${symbiote.shas[2]!.slice(0, 7)}`,
     ),
   );
+});
+
+// A merge's subject is long: beside the button it had 226 px of the pane's 400 and seven lines (V119).
+test("a commit's title has the details' whole width beside the commits, its button under it", async ({
+  page,
+}) => {
+  const long =
+    'Merge feature/review-graph: The review graph says what a change is for: summary card, plain words';
+  await page.route('**/api/git/commit?*', async (route) => {
+    const response = await route.fetch();
+    const { subject, ...rest } = (await response.json()) as { subject: string };
+    await route.fulfill({
+      response,
+      json: { ...rest, subject: subject === 'Add cube' ? long : subject },
+    });
+  });
+  const title = pane(page).locator('.git-details-title');
+  const review = pane(page).getByRole('button', { name: 'Review This Commit' });
+  const places = async () => {
+    const [text, button, body] = await Promise.all([
+      title.boundingBox(),
+      review.boundingBox(),
+      pane(page).boundingBox(),
+    ]);
+    return { title: text!, button: button!, pane: body! };
+  };
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto(`${symbiote.url}git`);
+  // Under the title for a short one too: it stays where it is from commit to commit.
+  for (const [subject, said] of [
+    ['Add cube', long],
+    ['Add square', 'Add square'],
+  ] as const) {
+    await row(page, subject).click();
+    await expect(title).toHaveText(said);
+    const at = await places();
+    expect(at.title.width).toBeCloseTo(at.pane.width - 1 - 2 * 18, 0);
+    expect(at.button.y).toBeGreaterThanOrEqual(at.title.y + at.title.height);
+    expect(at.button.x).toBeCloseTo(at.title.x, 0);
+  }
+  // Under the commits there is room beside it, as drawn.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await row(page, 'Add cube').click();
+  await expect(title).toHaveText(long);
+  const at = await places();
+  expect(at.button.x).toBeGreaterThan(at.title.x + at.title.width);
 });
 
 test('the details on the right, or below the commits from Settings → Appearance (V66b)', async ({
@@ -90,11 +136,12 @@ test('the details on the right, or below the commits from Settings → Appearanc
   await row(page, 'Add cube').click();
   const card = page.locator('.commits-card');
   let [rows, details] = [await card.boundingBox(), await pane(page).boundingBox()];
-  expect(details!.x).toBeGreaterThan(rows!.x + rows!.width);
+  expect(details!.x).toBeGreaterThanOrEqual(rows!.x + rows!.width);
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Appearance' }).click();
-  await page.getByRole('button', { name: 'Below the commits' }).click();
-  await expect(page.getByRole('button', { name: 'Below the commits' })).toHaveAttribute(
+  const place = page.getByRole('group', { name: 'Commit details' });
+  await place.getByRole('button', { name: 'Below' }).click();
+  await expect(place.getByRole('button', { name: 'Below' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -136,7 +183,7 @@ test('uncommitted changes: a row above the commits, staged and committed from th
     .getByRole('textbox', { name: 'Commit message' })
     .fill('Add notes\n\nWhy: a test.');
   await page.keyboard.press('Control+Enter');
-  await expect(statusBar(page)).toContainText(/Committed [0-9a-f]{7}/);
+  await expect(notices(page)).toContainText(/Committed [0-9a-f]{7}/);
   await expect(page.locator('.commit-subject').first()).toHaveText('Uncommitted changes');
   await expect(row(page, 'Add notes')).toBeVisible();
   expect(git(symbiote.repo, 'log', '-1', '--format=%B')).toBe('Add notes\n\nWhy: a test.');
@@ -163,15 +210,13 @@ test("a commit's file shows in the rows' place, on screen; j/k step its files, E
   await expect(firstLine).toHaveText(/note 30/);
   await expect(firstLine).toBeInViewport({ ratio: 1 });
   await expect(last).toHaveAttribute('aria-current', 'true');
-  // Over the rows, in their card: the pane beside it keeps the files.
+  // Over the rows and their head, the whole of their pane: the pane beside it keeps the files.
   const [card, shown] = [
     await page.locator('.commits-card').boundingBox(),
     await fileView(page).boundingBox(),
   ];
-  // Inside the card's 1 px edge.
   for (const key of ['x', 'y', 'width', 'height'] as const) {
-    const inside = key === 'x' || key === 'y' ? card![key] + 1 : card![key] - 2;
-    expect(Math.abs(shown![key] - inside)).toBeLessThan(1);
+    expect(Math.abs(shown![key] - card![key])).toBeLessThan(1);
   }
   // k the file before it; j at the last stays there.
   await page.keyboard.press('k');
@@ -181,10 +226,7 @@ test("a commit's file shows in the rows' place, on screen; j/k step its files, E
   await expect(fileView(page)).toHaveAttribute('aria-label', 'Changes to notes-30.md');
   // The rows' keys wait: x does not start compare mode under the file.
   await page.keyboard.press('x');
-  await expect(page.getByRole('button', { name: 'Compare mode' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  await expect(compareBar(page)).toHaveCount(0);
   // Esc: the rows again, the cursor on its commit, in view.
   await page.keyboard.press('Escape');
   await expect(fileView(page)).toHaveCount(0);
@@ -264,12 +306,12 @@ test('branches and tags: made at a row, renamed and deleted from the panel (V66d
 }) => {
   await page.goto(`${symbiote.url}git`);
   await row(page, 'Add square').click({ button: 'right', position: { x: 120, y: 10 } });
-  await page.getByRole('menuitem', { name: 'New branch here…' }).click();
+  await page.getByRole('menuitem', { name: 'New Branch Here…' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Branch name' }).fill('fix/one');
   await dialog.getByRole('checkbox', { name: 'Check it out' }).uncheck();
-  await dialog.getByRole('button', { name: 'Make the branch' }).click();
-  await expect(statusBar(page)).toContainText(`Made fix/one at ${symbiote.shas[2]!.slice(0, 7)}`);
+  await dialog.getByRole('button', { name: 'Create Branch' }).click();
+  await expect(notices(page)).toContainText(`Made fix/one at ${symbiote.shas[2]!.slice(0, 7)}`);
   await expect(row(page, 'Add square').locator('.ref', { hasText: 'fix/one' })).toBeVisible();
   expect(git(symbiote.repo, 'branch', '--show-current')).toBe('main');
 
@@ -279,7 +321,7 @@ test('branches and tags: made at a row, renamed and deleted from the panel (V66d
   await page.getByRole('menuitem', { name: 'Rename…' }).click();
   await dialog.getByRole('textbox', { name: 'Branch name' }).fill('fix/two');
   await dialog.getByRole('button', { name: 'Rename' }).click();
-  await expect(statusBar(page)).toContainText('Renamed fix/one to fix/two');
+  await expect(notices(page)).toContainText('Renamed fix/one to fix/two');
   await expect(row(page, 'Add square').locator('.ref', { hasText: 'fix/two' })).toBeVisible();
 
   // wip holds a commit no other branch does: deleting it asks again, counting it.
@@ -287,20 +329,20 @@ test('branches and tags: made at a row, renamed and deleted from the panel (V66d
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(dialog).toContainText('wip is not merged: 1 commit only it holds would be lost.');
-  await dialog.getByRole('button', { name: 'Delete anyway' }).click();
-  await expect(statusBar(page)).toContainText('Deleted wip');
+  await dialog.getByRole('button', { name: 'Delete Anyway' }).click();
+  await expect(notices(page)).toContainText('Deleted wip');
   await expect(row(page, 'Try a wobble')).toHaveCount(0);
 
   // A tag, annotated, then deleted from its row's menu.
   await row(page, 'Add half').click({ button: 'right', position: { x: 120, y: 10 } });
-  await page.getByRole('menuitem', { name: 'New tag here…' }).click();
+  await page.getByRole('menuitem', { name: 'New Tag Here…' }).click();
   await dialog.getByRole('textbox', { name: 'Tag name' }).fill('v2');
   await dialog.getByRole('textbox', { name: /Message/ }).fill('Second release');
-  await dialog.getByRole('button', { name: 'Tag it' }).click();
+  await dialog.getByRole('button', { name: 'Create Tag' }).click();
   await expect(row(page, 'Add half').locator('.ref-tag', { hasText: 'v2' })).toBeVisible();
   expect(git(symbiote.repo, 'cat-file', '-t', 'v2')).toBe('tag');
   await row(page, 'Add half').click({ button: 'right', position: { x: 120, y: 10 } });
-  await page.getByRole('menuitem', { name: 'Delete the tag v2…' }).click();
+  await page.getByRole('menuitem', { name: 'Delete the Tag v2…' }).click();
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(row(page, 'Add half').locator('.ref-tag', { hasText: 'v2' })).toHaveCount(0);
 });
@@ -318,8 +360,8 @@ test('fetch, pull and push against a remote; never forced (V66e)', async ({ page
     'main has no upstream: Push sets origin/main',
   );
   await remotes.getByRole('button', { name: 'Push' }).click();
-  await expect(statusBar(page)).toContainText('Pushed to origin/main, now its upstream');
-  await expect(page.locator('.git-bar .page-line')).toContainText('Up to date with origin/main');
+  await expect(notices(page)).toContainText('Pushed to origin/main, now its upstream');
+  await expect(page.locator('.git-bar .page-line')).toHaveText('main, up to date with origin/main');
 
   // Another clone pushes a commit: Fetch shows it to pull, Pull fast-forwards to it.
   git(other, 'clone', '-q', bare, '.');
@@ -328,11 +370,14 @@ test('fetch, pull and push against a remote; never forced (V66e)', async ({ page
   git(other, 'commit', '-q', '-m', 'Their change');
   git(other, 'push', '-q', 'origin', 'main');
   await remotes.getByRole('button', { name: 'Fetch' }).click();
-  await expect(statusBar(page)).toContainText('Fetched every remote');
-  await expect(remotes.getByRole('button', { name: /Pull/ })).toContainText('↓1');
+  await expect(notices(page)).toContainText('Fetched every remote');
+  // The line says what waits (V119): the buttons are icons.
+  await expect(page.locator('.git-bar .page-line')).toHaveText(
+    'main, 1 to pull, against origin/main',
+  );
   await remotes.getByRole('button', { name: /Pull/ }).click();
-  await page.getByRole('menuitem', { name: 'Fast-forward only' }).click();
-  await expect(statusBar(page)).toContainText('Pulled');
+  await page.getByRole('menuitem', { name: 'Fast-Forward Only' }).click();
+  await expect(notices(page)).toContainText('Pulled');
   await expect(page.locator('.commit.head .commit-subject')).toHaveText('Their change');
 
   // Diverged: fast-forward only is refused in git's words, and nothing moves.
@@ -345,19 +390,19 @@ test('fetch, pull and push against a remote; never forced (V66e)', async ({ page
   git(symbiote.repo, 'commit', '-q', '-m', 'Mine');
   await page.reload();
   await remotes.getByRole('button', { name: 'Fetch' }).click();
-  await expect(statusBar(page)).toContainText('Fetched every remote');
+  await expect(notices(page)).toContainText('Fetched every remote');
   await remotes.getByRole('button', { name: /Pull/ }).click();
-  await page.getByRole('menuitem', { name: 'Fast-forward only' }).click();
-  await expect(statusBar(page)).toContainText('Could not pull');
+  await page.getByRole('menuitem', { name: 'Fast-Forward Only' }).click();
+  await expect(notices(page)).toContainText('Could not pull');
   expect(git(symbiote.repo, 'log', '-1', '--format=%s')).toBe('Mine');
   // A push is refused, not forced.
   await remotes.getByRole('button', { name: /Push/ }).click();
-  await expect(statusBar(page)).toContainText('Could not push');
+  await expect(notices(page)).toContainText('Could not push');
   expect(git(bare, 'log', '-1', '--format=%s', 'main')).toBe('More of theirs');
   // Rebasing: Mine on top of theirs.
   await remotes.getByRole('button', { name: /Pull/ }).click();
   await page.getByRole('menuitem', { name: 'Rebase' }).click();
-  await expect(statusBar(page)).toContainText('Pulled');
+  await expect(notices(page)).toContainText('Pulled');
   expect(git(symbiote.repo, 'log', '-2', '--format=%s')).toBe('Mine\nMore of theirs');
 });
 
@@ -413,7 +458,7 @@ const watchShown = (page: Page) =>
     new MutationObserver(() => {
       if (!shown?.isConnected) seen.removed = true;
       if (
-        [...document.querySelectorAll('p.hint')].some((p) => p.textContent === 'Listing commits…')
+        [...document.querySelectorAll('.loading')].some((p) => p.textContent === 'Listing commits…')
       )
         seen.listing = true;
     }).observe(document.body, { childList: true, subtree: true, characterData: true });

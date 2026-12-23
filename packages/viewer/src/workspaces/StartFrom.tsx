@@ -1,12 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { StartBranch } from '@symbiote/core';
 import { shortSha } from '../history/commits.js';
-import { BranchIcon, CheckIcon, SearchIcon } from '../ui/icons.js';
+import { CheckIcon } from '../ui/icons.js';
+import { FindField } from '../ui/Nothing.js';
 import { markedParts, startChoices, type StartChoice } from './start-from.js';
+import { glassRim } from '../ui/glass-rim.js';
 
 /**
- * Start from (V68, decisions 490–493): the branch picked (or a History row's commit, `value`
- * empty) in a field that opens a search over the branches. A letter typed on the field opens it
+ * Start from (V68, decisions 490–493): the branch picked (or a commit's, `value` empty) on a pop-up
+ * button that opens a search over the branches. A letter typed on the field opens it
  * with that letter; ↑ ↓ move, Enter picks, Escape closes it (and only it: the page leaves on
  * Escape), as do Tab and a click elsewhere.
  */
@@ -138,27 +140,27 @@ export function StartFrom({
         ref={field}
         id={id}
         type="button"
-        className="start-from-field"
+        className="pop-up-button start-from-field"
         aria-labelledby={`${labelId} ${id}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? hide(false) : show(''))}
         onKeyDown={fieldKey}
       >
-        <BranchIcon />
         <span className="start-from-value">{label}</span>
       </button>
       {open && (
         <div
-          className="start-from-popover"
+          ref={glassRim}
+          className="start-from-popover over"
           // A press in it keeps the focus in the search, a scrollbar's too.
           onMouseDown={(event) => {
             if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
           }}
         >
-          <div className="start-from-search">
-            <SearchIcon />
+          <FindField>
             <input
+              className="search-input"
               type="text"
               role="combobox"
               aria-label="Search branches"
@@ -178,7 +180,7 @@ export function StartFrom({
               }}
               onKeyDown={searchKey}
             />
-          </div>
+          </FindField>
           {choices.length === 0 ? (
             <p className="start-from-none">No branch matches</p>
           ) : (

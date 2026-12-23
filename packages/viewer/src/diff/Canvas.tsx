@@ -1,9 +1,7 @@
 // A diff's canvas (V6, V8): the graph React Flow draws, the map below `MAP_ZOOM`, fewer edges while
 // the view moves, and the selection brought into view, readable (V99).
 import {
-  Background,
-  ControlButton,
-  Controls,
+  BaseEdge,
   MiniMap,
   Panel,
   ReactFlow,
@@ -12,10 +10,12 @@ import {
   useStore,
   useStoreApi,
   type Edge,
+  type EdgeProps,
   type Node,
   type NodeMouseHandler,
 } from '@xyflow/react';
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -33,13 +33,15 @@ import {
   type StylesheetData,
   type SymbolData,
 } from '../graph/flow.js';
-import { MAP_ZOOM, mapZoomStyle, pickView, readingZoom } from '../graph/mapzoom.js';
+import { MAP_ZOOM, mapZoomStyle, pickView, readingZoom, zoomPercent } from '../graph/mapzoom.js';
 import { ProjectNode } from '../graph/ProjectNode.js';
+import { placesOf, routeEdges } from '../graph/routes.js';
 import { StylesheetNode } from '../graph/StylesheetNode.js';
 import { SummaryNode } from '../graph/SummaryNode.js';
 import { SymbolNode } from '../graph/SymbolNode.js';
 import { useTextSize } from '../shell/text-size.js';
 import { useTheme } from '../shell/theme.js';
+import { MinusIcon, PlusIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
 
@@ -50,6 +52,12 @@ const nodeTypes = {
   stylesheet: StylesheetNode,
   project: ProjectNode,
 };
+
+/** A picked symbol's line that goes around the cards between (`routes.ts`). */
+const RoutedEdge = memo(function RoutedEdge({ data }: EdgeProps) {
+  return <BaseEdge path={(data as FlowEdge['data']).path ?? ''} interactionWidth={0} />;
+});
+const edgeTypes = { routed: RoutedEdge };
 
 interface CanvasProps {
   /** Decorated: reviewed marks and the selection. */
@@ -69,8 +77,8 @@ interface CanvasProps {
   focus: boolean;
   /** The one project shown (by folder), or null: a new one is fitted as a whole, once. */
   scope: string | null;
-  /** A panel beside it is being dragged wider or narrower. */
-  resizing: boolean;
+  /** The whole graph in a corner (V119: asked for in the Show menu). */
+  smallMap: boolean;
   onSelect: (id: string | null) => void;
   onToggleSummary: (id: string) => void;
   /** Symbols to bring into view: a group just shown or hidden. */
@@ -89,6 +97,11 @@ const EDGE_OPTIONS = { interactionWidth: 0 };
 const PRO_OPTIONS = { hideAttribution: true };
 /** Smaller than React Flow's 200 × 150 (V37): beside the detail panel it covered the nodes. */
 const MINIMAP_SIZE = { width: 160, height: 112 };
+
+/** The sidebar or the inspector is being dragged wider or narrower (`Resizer`'s owners say so). */
+const paneDragged = () =>
+  document.documentElement.classList.contains('resizing-panes') ||
+  document.querySelector('.shell.resizing') !== null;
 
 /** The minimap draws every node: its class must not change identity with each render. */
 function minimapClass(n: Node): string {
@@ -109,7 +122,7 @@ export function Canvas({
   selected,
   focus,
   scope,
-  resizing,
+  smallMap,
   onSelect,
   onToggleSummary,
   reveal,
@@ -155,9 +168,11 @@ export function Canvas({
     stop.current = setTimeout(() => setMoving(false), MOVE_END_DELAY);
   }, []);
   useEffect(() => () => clearTimeout(stop.current), []);
+  const places = useMemo(() => placesOf(layoutNodes), [layoutNodes]);
   const drawn = useMemo(
-    () => edgesToDraw({ edges, fileEdges, hiddenEdges }, { map, moving, selected }),
-    [edges, fileEdges, hiddenEdges, map, moving, selected],
+    () =>
+      routeEdges(edgesToDraw({ edges, fileEdges, hiddenEdges }, { map, moving, selected }), places),
+    [edges, fileEdges, hiddenEdges, map, moving, selected, places],
   );
 
   // Stable, as React Flow hands them to every node: a new one re-renders thousands of them.
@@ -196,9 +211,16 @@ export function Canvas({
   // The size and the view the first fit was made for: the canvas resized before the person moved
   // it (the summary card's words arriving above it, V118) is framed again, as first.
   const framedAt = useRef<{ size: string; view: string } | null>(null);
+  /** Bumped when a pane beside it is dropped: the canvas centres the pick again then. */
+  const [dropped, setDropped] = useState(0);
   useEffect(() => {
     // Fit once the layout asked for is drawn, not the one it replaces: the view moves once.
-    if (resizing || pending) return;
+    if (pending) return;
+    if (paneDragged()) {
+      const again = () => setDropped((n) => n + 1);
+      window.addEventListener('pointerup', again, { once: true });
+      return () => window.removeEventListener('pointerup', again);
+    }
     // Wait a frame so React Flow has measured nodes that just appeared.
     const frame = requestAnimationFrame(() => {
       const [width = 0, height = 0] = size.split('x').map(Number);
@@ -298,7 +320,7 @@ export function Canvas({
     size,
     reveal,
     framing,
-    resizing,
+    dropped,
     pending,
     reading,
     fitOptions,
@@ -314,12 +336,14 @@ export function Canvas({
       nodes={nodes}
       edges={drawn}
       nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
       defaultEdgeOptions={EDGE_OPTIONS}
       onMove={move}
       onMoveEnd={moved}
       fitView
       fitViewOptions={fitOptions}
       onlyRenderVisibleElements
+      zIndexMode="manual"
       {...(map ? { className: 'map' } : {})}
       colorMode={theme}
       minZoom={0.05}
@@ -330,10 +354,12 @@ export function Canvas({
       onPaneClick={onPaneClick}
       proOptions={PRO_OPTIONS}
     >
-      <Background gap={24} />
-      <CanvasControls />
+      <EdgeHeads />
+      <Zoom reading={reading} />
       {/* No `<title>`: the window system would draw it on hover (V54). */}
-      <MiniMap pannable zoomable ariaLabel="" nodeClassName={minimapClass} style={MINIMAP_SIZE} />
+      {smallMap && (
+        <MiniMap pannable zoomable ariaLabel="" nodeClassName={minimapClass} style={MINIMAP_SIZE} />
+      )}
       {pending && (
         <Panel position="top-center" className="layout-pending" role="status">
           <Loading inline>Laying out…</Loading>
@@ -343,48 +369,72 @@ export function Canvas({
   );
 }
 
+/** An edge's head in each colour (V119): `graph/canvas.css` puts them at the paths' ends. */
+const EdgeHeads = memo(function EdgeHeads() {
+  return (
+    <svg className="edge-heads" aria-hidden="true">
+      <defs>
+        {['both', 'active', 'added', 'removed'].map((kind) => (
+          <marker
+            key={kind}
+            id={`edge-head-${kind}`}
+            viewBox="0 0 8 8"
+            refX="7"
+            refY="4"
+            markerUnits="userSpaceOnUse"
+            markerWidth="10.5"
+            markerHeight="10.5"
+            orient="auto"
+          >
+            <path className={`head-${kind}`} d="M1 1l6 3-6 3" />
+          </marker>
+        ))}
+      </defs>
+    </svg>
+  );
+});
+
 /**
- * React Flow's zoom and fit buttons, in its drawings (MIT), with tips of Symbiote's (V54): its own
- * `Controls` give each a `title`, which the window system draws.
+ * Closer and further, and between them how close, 100 % where names are read (V119): a click on it
+ * fits the whole view. React Flow's own `Controls` give each a `title`, which the window system draws
+ * (V54); its class names stay on the buttons, for what finds them by those.
  */
-function CanvasControls() {
+function Zoom({ reading }: { reading: number }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
+  const percent = useStore((s) => zoomPercent(s.transform[2], reading));
   const most = useStore((s) => s.transform[2] >= s.maxZoom);
   const least = useStore((s) => s.transform[2] <= s.minZoom);
   return (
-    <Controls showZoom={false} showFitView={false} showInteractive={false}>
-      <ControlButton
-        className="react-flow__controls-zoomin"
-        aria-label="Zoom in"
-        {...tip('Zoom in', { side: 'right' })}
-        disabled={most}
-        onClick={() => void zoomIn()}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-          <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z" />
-        </svg>
-      </ControlButton>
-      <ControlButton
-        className="react-flow__controls-zoomout"
+    <Panel position="bottom-left" className="zoom">
+      <button
+        type="button"
+        className="icon-button react-flow__controls-zoomout"
         aria-label="Zoom out"
-        {...tip('Zoom out', { side: 'right' })}
+        {...tip('Zoom out')}
         disabled={least}
         onClick={() => void zoomOut()}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
-          <path d="M0 0h32v4.2H0z" />
-        </svg>
-      </ControlButton>
-      <ControlButton
-        className="react-flow__controls-fitview"
-        aria-label="Fit the view"
-        {...tip('Fit the view', { side: 'right' })}
+        <MinusIcon />
+      </button>
+      <button
+        type="button"
+        className="icon-button zoom-fit react-flow__controls-fitview"
+        aria-label={`Fit the view, now at ${percent} %`}
+        {...tip('Fit the view')}
         onClick={() => void fitView()}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
-          <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0027.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94c-.531 0-.939-.4-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z" />
-        </svg>
-      </ControlButton>
-    </Controls>
+        {percent} %
+      </button>
+      <button
+        type="button"
+        className="icon-button react-flow__controls-zoomin"
+        aria-label="Zoom in"
+        {...tip('Zoom in')}
+        disabled={most}
+        onClick={() => void zoomIn()}
+      >
+        <PlusIcon />
+      </button>
+    </Panel>
   );
 }

@@ -1,8 +1,8 @@
 // V92 (decisions 868, 869): the sidenav in Hive mode — In flight, Stopped, Landed today, Earlier —
 // and each row's second line.
-import type { HiveLanding, WorkspaceHive, WorkspaceSummary } from '@symbiote/core';
+import type { HiveLanding, HivePause, WorkspaceHive, WorkspaceSummary } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { hiveGroups, hiveRowWords } from '../src/workspaces/workspace-groups.js';
+import { hiveGroups, hiveRowState, hiveRowWords } from '../src/workspaces/workspace-groups.js';
 
 const TIP = 'c'.repeat(40);
 const summary = (branch: string, over: Partial<WorkspaceSummary> = {}): WorkspaceSummary => ({
@@ -149,7 +149,7 @@ describe("a Hive row's second line (decision 869)", () => {
           }),
         }),
       ),
-    ).toEqual({ word: 'Checking 4/4', tone: 'run', detail: 'round 2 · 7:23' });
+    ).toEqual({ word: 'Checking 4/4', tone: 'run', detail: 'round 2, 7:23' });
     expect(
       words(
         summary('r', {
@@ -237,7 +237,7 @@ describe("a Hive row's second line (decision 869)", () => {
           hive: hive({ step: 'landed', landing: landed(at(3, 12)) }),
         }),
       ),
-    ).toEqual({ word: 'Landed', tone: 'ok', detail: 'into main' });
+    ).toEqual({ word: 'Landed', tone: 'ok', detail: 'in main' });
   });
 
   it("says a request waiting for the person's merge in the person's violet (HV8)", () => {
@@ -261,5 +261,77 @@ describe("a Hive row's second line (decision 869)", () => {
         }),
       ),
     ).toEqual({ word: 'Waiting for your merge', tone: 'you', detail: '#12 on GitHub' });
+  });
+});
+
+describe("a Hive row's state beside its branch, and its clock (V119)", () => {
+  const ready = { state: 'ready', kind: 'claude' } as const;
+  const said = (over: Partial<WorkspaceSummary>) => hiveRowState(summary('w', over), NOW);
+  const started = new Date(NOW - (7 * 60 + 23) * 1000).toISOString();
+
+  it('says what runs in few words, its round from the second on, and how long', () => {
+    expect(said({ hive: hive({ round: 1 }) })).toEqual({ state: 'Writing' });
+    expect(said({ hive: hive({ round: 2 }), activity: { since: started } })).toEqual({
+      state: 'Writing, round 2',
+      time: '7:23',
+    });
+    expect(
+      said({
+        agent: ready,
+        hive: hive({
+          step: 'checking',
+          round: 2,
+          live: {
+            kind: 'check',
+            started,
+            commands: ['a', 'b', 'c', 'd'],
+            step: 3,
+            since: started,
+            done: [],
+          },
+        }),
+      }),
+    ).toEqual({ state: 'Checking 4 of 4, round 2', time: '7:23' });
+    expect(said({ agent: ready, hive: hive({ step: 'reviewing' }) })).toEqual({
+      state: 'Reviewing',
+    });
+  });
+
+  it('says why it stopped, and that it waits for the person', () => {
+    expect(
+      said({ agent: ready, hive: hive({ step: 'stuck', round: 3, note: 'the check failed' }) }),
+    ).toEqual({ state: '3 of 3 rounds' });
+    expect(
+      said({
+        agent: ready,
+        hive: hive({ step: 'stuck', note: 'its spend reached its budget: $5.02 of $5.00' }),
+      }),
+    ).toEqual({ state: 'Budget reached' });
+    expect(said({ tip: null, hive: hive() })).toEqual({ state: 'Its branch is gone' });
+  });
+
+  it('says until when it is paused, or what holds it, short enough for the row', () => {
+    const paused = (over: Partial<HivePause>) =>
+      said({
+        agent: ready,
+        hive: hive({
+          pause: {
+            reason: 'usage',
+            minutes: 300,
+            percent: 92,
+            pauseAt: 90,
+            since: started,
+            ...over,
+          },
+        }),
+      });
+    expect(paused({ until: new Date(NOW + 60 * 60_000).toISOString() }).state).toMatch(
+      /^Paused, goes on (tomorrow )?at \d\d:\d\d$/,
+    );
+    expect(paused({})).toEqual({ state: 'Paused for usage' });
+    expect(paused({ reason: 'unknown' })).toEqual({ state: 'Paused, usage not known' });
+    expect(paused({ reason: 'trust', folder: '/tmp/loc' })).toEqual({
+      state: 'Paused, its folder is not trusted',
+    });
   });
 });

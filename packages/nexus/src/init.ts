@@ -53,9 +53,9 @@ export function opener(options: OpenerOptions): Opener {
     if (drives.includes(path)) {
       return `The drive ${path} cannot be made a repository: pick a folder on it`;
     }
-    if (within(path, cache)) return `Symbiote's cache folder cannot be made a repository: ${path}`;
+    if (within(path, cache)) return `Symbiote’s cache folder cannot be made a repository: ${path}`;
     if (within(path, config)) {
-      return `Symbiote's settings folder cannot be made a repository: ${path}`;
+      return `Symbiote’s settings folder cannot be made a repository: ${path}`;
     }
     if (!within(path, home) && !drives.some((drive) => within(path, drive))) {
       return `Only a folder in your home or on a Windows drive can be made a repository: ${path} is neither`;

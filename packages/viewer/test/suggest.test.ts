@@ -61,12 +61,12 @@ describe('Suggest settings', () => {
           model: undefined,
           effort: undefined,
           planFirst: false,
-          by: { model: 'default', name: "Claude Code's default" },
+          by: { model: 'default', name: 'Claude Code’s default' },
         }),
         claude,
         current,
       ).words,
-    ).toBe("Claude Code suggests Claude Code's default model at its default level, no plan first");
+    ).toBe('Claude Code suggests Claude Code’s default model at its default level, no plan first');
   });
 
   it('names a level the model does not take as its default, as accepting would hold it', () => {

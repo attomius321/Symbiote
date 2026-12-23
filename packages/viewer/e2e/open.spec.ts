@@ -75,7 +75,8 @@ test('opens the symbol in VS Code: the repository’s folder, at its first line'
   page,
 }) => {
   const panel = await select(page, 'add');
-  await panel.getByRole('button', { name: 'Open in VS Code' }).click();
+  // The toolbar's (V119): it opens what the page shows.
+  await page.getByRole('button', { name: 'Open in VS Code' }).click();
   await expect(panel.getByRole('status')).toHaveText('Opened in VS Code at line 1');
   expect(opened()).toEqual([goto(1)]);
 });
@@ -112,7 +113,7 @@ test('o opens the selected symbol where it is in the working copy now', async ({
 test('says when the working copy has no such file, and opens nothing', async ({ page }) => {
   rmSync(join(symbiote.repo, 'src/math.ts'));
   const panel = await select(page, 'add');
-  await panel.getByRole('button', { name: 'Open in VS Code' }).click();
+  await page.getByRole('button', { name: 'Open in VS Code' }).click();
   await expect(panel.getByRole('status')).toHaveText('src/math.ts is not in your working copy');
   expect(opened()).toEqual([]);
 });
@@ -120,7 +121,7 @@ test('says when the working copy has no such file, and opens nothing', async ({ 
 test('offers nothing for a graph file opened without symbiote (?graph=)', async ({ page }) => {
   await page.goto(`${symbiote.url}?graph=api/graph`);
   const panel = await select(page, 'add', { code: false });
-  await expect(panel.getByRole('button', { name: 'Open in VS Code' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open in VS Code' })).toHaveCount(0);
   await expect(panel.locator('.ln-open')).toHaveCount(0);
   await page.keyboard.press('o');
   expect(opened()).toEqual([]);
@@ -130,7 +131,10 @@ test('a use opens where it is with its own Open (V93, decision 888)', async ({ p
   const panel = await select(page, 'add');
   // triple calls add (head lines 5–7): its row in Used by has its Open.
   const use = panel.locator('.neighbours-group li', { hasText: 'triple' });
-  await use.getByRole('button', { name: /^Open/ }).click();
+  const open = use.getByRole('button', { name: /^Open/ });
+  // Over the end of a long path, which its own ground hides, in the glass look too (V119).
+  await expect(open).not.toHaveCSS('background-image', 'none');
+  await open.click();
   await expect(panel.getByRole('status')).toHaveText(/^Opened in VS Code at line 5/);
   expect(opened()).toEqual([goto(5)]);
 });

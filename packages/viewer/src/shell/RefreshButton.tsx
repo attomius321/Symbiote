@@ -42,12 +42,12 @@ export function useRefresh(): { state: RefreshState; run: () => void } {
 
 const WORDS: Record<RefreshState, string> = {
   idle: 'Refresh the workspaces\nRead them again from disk: their records, worktrees, commits and agents',
-  reading: 'Reading the workspaces',
+  reading: 'Reading the workspaces…',
   done: 'Read just now',
   failed: 'Symbiote did not answer: click to try again',
 };
 
-/** The button, beside Start a workspace in the sidenav's Workspaces heading. */
+/** The button, beside New Workspace in the sidenav's Workspaces heading. */
 export function RefreshButton({ state, onClick }: { state: RefreshState; onClick: () => void }) {
   return (
     <button

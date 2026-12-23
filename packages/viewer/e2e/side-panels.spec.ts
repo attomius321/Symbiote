@@ -25,7 +25,7 @@ const width = (locator: Locator) =>
   locator.evaluate((el) => Math.round(el.getBoundingClientRect().width));
 const sidenav = (page: Page) => page.getByRole('complementary', { name: 'Pages and workspaces' });
 
-test('the sidenav is 400 px at first, at every window size; the drawer 400 too', async ({
+test('the sidebar is 400 px at first, at every window size; the drawer 400 too', async ({
   page,
 }) => {
   await page.goto(`${symbiote.url}git`);
@@ -42,9 +42,9 @@ test('the sidenav is 400 px at first, at every window size; the drawer 400 too',
     await expect.poll(() => width(sidenav(page)), `at ${window} px`).toBe(400);
   }
 
-  // Under 900 px the sidenav is a drawer over the page: 400 px, or 85 % of a phone's width.
+  // Under 900 px the sidebar is a drawer over the page: 400 px, or 85 % of a phone's width.
   await page.setViewportSize({ width: 800, height: 900 });
-  await page.getByRole('button', { name: 'Open the sidenav' }).click();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
   await expect.poll(() => width(sidenav(page))).toBe(400);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => width(sidenav(page))).toBe(Math.round(390 * 0.85));
@@ -60,11 +60,12 @@ test("Git's branches and a commit's details", async ({ page }) => {
   expect(await width(page.locator('.git-details'))).toBe(400);
 });
 
-test("Settings' list, Skills' list and the Overview's second column", async ({ page }) => {
+test("Settings' list, Skills' list and the Overview's inspector", async ({ page }) => {
+  // Settings' in the sidebar's place, as wide (V119).
   await page.goto(`${symbiote.url}settings`);
   const settings = page.getByRole('navigation', { name: 'Settings' });
   await expect(settings).toBeVisible();
-  expect(await width(settings)).toBe(310);
+  expect(await width(page.locator('.sidenav', { has: settings }))).toBe(400);
 
   await page.goto(`${symbiote.url}skills`);
   const skills = page.getByRole('navigation', { name: 'Skills' });
@@ -72,13 +73,13 @@ test("Settings' list, Skills' list and the Overview's second column", async ({ p
   expect(await width(skills)).toBe(320);
 
   await page.goto(`${symbiote.url}overview`);
-  const second = page.locator('.overview-col + .overview-col');
-  await expect(second).toBeVisible();
-  expect(await width(second)).toBe(380);
+  const inspector = page.locator('.inspector.overview-side');
+  await expect(inspector).toBeVisible();
+  expect(await width(inspector)).toBe(380);
 });
 
-test("the Monitor's list", async ({ page }) => {
+test("the Monitor's numbers", async ({ page }) => {
   await page.goto(`${symbiote.url}monitor`);
-  await expect(page.locator('.monitor-side')).toBeVisible();
-  expect(await width(page.locator('.monitor-side'))).toBe(400);
+  await expect(page.locator('.monitor-numbers')).toBeVisible();
+  expect(await width(page.locator('.monitor-numbers'))).toBe(400);
 });

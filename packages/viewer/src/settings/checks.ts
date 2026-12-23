@@ -1,6 +1,5 @@
 // The check as Settings' Checks page edits it (fix/settings-page): pure, the server's own rules
 // (`packages/cli/src/check-setting.ts`) said before a save.
-import type { CheckSetting } from '@symbiote/core';
 
 /** The most commands a check takes, and the longest command, as `symbiote view` takes them. */
 export const MAX_COMMANDS = 20;
@@ -35,18 +34,22 @@ export function checksEdited(
   return next.length !== now.length || next.some((c, i) => c !== now[i]);
 }
 
-/** What the config file's state in git means for the check in it, as `gitNote` for the prompts. */
-export function checkGitNote({ file, git }: Pick<CheckSetting, 'file' | 'git'>): string {
-  switch (git) {
-    case 'none':
-      return `A save writes ${file}: commit it to share the check.`;
-    case 'new':
-      return `Saved in ${file}, not committed: commit it to share the check with everyone who uses this repository.`;
-    case 'changed':
-      return `${file} has changes not committed: commit them to share them.`;
-    case 'committed':
-      return `Shared: ${file} is committed as it is.`;
-    case 'ignored':
-      return `${file} is ignored by git here: the check stays on this machine.`;
-  }
+/** The commands with the one at `from` in the place of the one at `to`; none past an end. */
+export function movedTo(commands: readonly string[], from: number, to: number): string[] {
+  const next = [...commands];
+  const [moved, other] = [next[from], next[to]];
+  if (moved === undefined || other === undefined) return next;
+  next[from] = other;
+  next[to] = moved;
+  return next;
+}
+
+/** The longest command a button says whole. */
+const SHORT = 32;
+
+/** The button that puts the project's own check in the list: by its one command, else how many. */
+export function foundButton(commands: readonly string[]): string {
+  const [only = ''] = commands;
+  if (commands.length > 1) return `Use These ${commands.length} Commands`;
+  return only.length <= SHORT ? `Use ${only}` : 'Use This Command';
 }

@@ -51,16 +51,16 @@ test("the Thread: the reviewer's messages, its work folded apart, its end, in or
   // three more reads (the Hive detail, then each review's log). Read once as the first row showed,
   // they were missing in 2 of 24 runs under load.
   await expect(list.locator('.spine-sender')).toHaveText([
-    "Symbiote's prompt",
+    'Symbiote’s prompt',
     'Claude Code',
-    'Running review · round 1',
-    'Running review · round 1',
-    'Running review · round 1',
+    'Running review, round 1',
+    'Running review, round 1',
+    'Running review, round 1',
     'Hive',
     'Claude Code',
-    'Running review · round 2',
-    'Running review · round 2',
-    'Running review · round 2',
+    'Running review, round 2',
+    'Running review, round 2',
+    'Running review, round 2',
   ]);
   // Its messages open as Markdown, with the review's mark on the rail.
   const said = list.locator('.spine-message.side-reviewer');
@@ -87,30 +87,38 @@ test("the Thread: the reviewer's messages, its work folded apart, its end, in or
   expect(reads.said.sort()).toEqual([LOGS[0], LOGS[1]].sort());
 });
 
-test('the Run tab: an ended review’s activity folded under it, read once; Full log', async ({
+/** A round's review, among its steps. */
+const review = (page: Page, round: number) =>
+  run(page)
+    .getByRole('region', { name: `Round ${round}` })
+    .getByRole('listitem', { name: 'Review', exact: true });
+/** Opens an older round. */
+const openRound = (page: Page, round: number) =>
+  run(page)
+    .getByRole('button', { name: new RegExp(`^Round ${round}\\b`) })
+    .click();
+
+test('the Run view: what an ended review did, folded under it, read once; its log', async ({
   page,
 }) => {
   const reads = await hiveOver(page);
   await open(page, LANDED, 'run');
-  // The landed workspace's rounds: the first folded to a line; open it.
-  const one = run(page).getByRole('button', { name: /^Round 1\b/ });
-  await one.click();
-  const review = run(page)
-    .getByRole('region', { name: 'Round 1' })
-    .getByRole('listitem', { name: 'Running review' });
-  await expect(review.getByRole('button', { name: 'Full log' })).toBeVisible();
-  const more = review.locator('.run-review-more');
+  // The landed workspace's rounds: the first as what it came to; opened, its steps.
+  await openRound(page, 1);
+  const ended = review(page, 1);
+  await expect(ended.getByRole('button', { name: 'Its log' })).toBeVisible();
+  const more = ended.locator('details', { hasText: 'What it did' });
   await expect(more).not.toHaveAttribute('open');
   expect(reads.said).toEqual([]);
-  await more.locator('summary').click();
+  await more.locator('summary').first().click();
   const rows = more.getByRole('list', { name: 'The running review of round 1' });
   await expect(rows.locator('.spine-message')).toHaveCount(3);
   await expect(rows.locator('.spine-message').first()).toContainText(
     "Reading the runner's landing code next",
   );
-  // In its own item its round goes without saying.
+  // In its own step its round goes without saying.
   await expect(rows.locator('.spine-sender').first()).toHaveText('Reviewer');
-  // Its start and end are its item's words, not rows again.
+  // Its start and end are its step's words, not rows again.
   await expect(rows.getByText(/Running review of round 1/)).toHaveCount(0);
   expect(reads.said).toEqual([LOGS[0]]);
   // Read once: the Thread draws it from the page's read.
@@ -119,38 +127,27 @@ test('the Run tab: an ended review’s activity folded under it, read once; Full
   expect(reads.said.sort()).toEqual([LOGS[0], LOGS[1]].sort());
 });
 
-test('a running review: its activity as it streams, Full log; the Thread’s live strip is its', async ({
-  page,
-}) => {
+test('a running review: its activity as it streams, and its log', async ({ page }) => {
   await hiveOver(page);
   await open(page, LIVE, 'run');
-  const review = run(page)
-    .getByRole('region', { name: 'Round 2' })
-    .getByRole('listitem', { name: 'Running review' });
-  await expect(review.getByRole('button', { name: 'Full log' })).toBeVisible();
-  const rows = review.getByRole('list', { name: 'The running review of round 2, now' });
+  const running = review(page, 2);
+  await expect(running).toHaveClass(/is-run/);
+  await expect(running.getByRole('button', { name: 'Its log' })).toBeVisible();
+  const rows = running.getByRole('list', { name: 'The running review of round 2, now' });
   await expect(rows.locator('.spine-message')).toHaveCount(2);
   await expect(rows.locator('.spine-message').last()).toContainText('Both forges fail');
   // Its newest call runs: its fold says so.
   await expect(rows.locator('.spine-fold').last()).toHaveClass(/running/);
-
-  await page.getByRole('tab', { name: 'Thread' }).click();
-  const strip = page.getByRole('region', { name: 'Now' });
-  await expect(strip).toContainText('Running review · round 2');
-  await expect(strip).toContainText('cp packages/cli/test/hive-request-checkout.test.ts');
 });
 
 test('a review with no answer: its words, and what it did before', async ({ page }) => {
   await hiveOver(page);
   await open(page, STOPPED, 'run');
-  await run(page)
-    .getByRole('button', { name: /^Round 2\b/ })
-    .click();
-  const review = run(page)
-    .getByRole('region', { name: 'Round 2' })
-    .getByRole('listitem', { name: 'Running review' });
-  await expect(review).toContainText('no answer');
-  await expect(review).toContainText('Claude Code gave no answer');
-  await review.locator('.run-review-more summary').click();
-  await expect(review.locator('.run-review .spine-message')).toHaveCount(3);
+  await openRound(page, 2);
+  const none = review(page, 2);
+  await expect(none).toHaveClass(/is-warning/);
+  await expect(none).toContainText('Gave no answer');
+  await expect(none).toContainText('Claude Code gave no answer');
+  await none.locator('details', { hasText: 'What it did' }).locator('summary').first().click();
+  await expect(none.locator('.run-review .spine-message')).toHaveCount(3);
 });

@@ -134,9 +134,9 @@ const post = (page: Page, path: string, body: unknown) =>
   );
 
 const hive = (page: Page, on: boolean) => post(page, '/api/hive', { on });
-const ask = (page: Page) => page.locator('.ask-bar');
+const ask = (page: Page) => page.locator('section.asks');
 const POLL = { timeout: 20_000 };
-const startPage = (page: Page) => page.getByRole('region', { name: 'New goal' });
+const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
 
 /** Hive's record of the workspace. */
 const record = () =>
@@ -150,7 +150,7 @@ async function startHive(page: Page) {
   await startPage(page).getByRole('textbox', { name: 'Title' }).fill('Halve it');
   await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('Return a / 2.');
   await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  await startPage(page).getByRole('button', { name: 'Start goal' }).click();
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
   await expect(startPage(page)).toBeHidden();
 }
 
@@ -171,7 +171,7 @@ test('Settings → Hive sets each group of Alpha Ceph as orchestrator, kept out 
   const group = page.getByRole('group', { name: /Alpha Ceph as orchestrator/ });
   await expect(group).toBeVisible();
   // No conversation yet: its calls cannot be proven, and the row says what holds meanwhile.
-  await expect(group.getByRole('group', { name: "Alpha Ceph's calls" })).toContainText(
+  await expect(group.getByRole('group', { name: 'Alpha Ceph’s calls' })).toContainText(
     'Not proven now: Nucleus has no conversation. Its actions ask for your Confirm until they are.',
   );
   const file = join(symbiote.repo, 'symbiote', 'orchestrator.json');
@@ -183,32 +183,23 @@ test('Settings → Hive sets each group of Alpha Ceph as orchestrator, kept out 
     ['Clean-ups', 'cleanups'],
     ['Marking merged', 'marks'],
   ] as const) {
-    const choice = group.getByRole('group', { name: `${name} on or off` });
-    await expect(choice.getByRole('button', { name: 'Off' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await choice.getByRole('button', { name: 'On' }).click();
-    await expect(choice.getByRole('button', { name: 'On' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // A switch each since V119, by its row's name.
+    const choice = group.getByRole('switch', { name, exact: true });
+    await expect(choice).not.toBeChecked();
+    await choice.click();
+    await expect(choice).toBeChecked();
     await expect.poll(() => kept()[key]).toBe(true);
   }
   await expect(page.locator('.settings-notice')).toContainText(
     'Saved. Alpha Ceph marks merged work merged without your Confirm once Hive mode is on.',
   );
   // Never committed: git does not see it.
-  const choice = group.getByRole('group', { name: 'Merges on or off' });
-  await choice.getByRole('button', { name: 'Off' }).click();
+  const merges = group.getByRole('switch', { name: 'Merges', exact: true });
+  await merges.click();
   await expect.poll(() => kept().merges).toBe(false);
   await page.reload();
-  await expect(
-    group.getByRole('group', { name: 'Merges on or off' }).getByRole('button', { name: 'Off' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    group.getByRole('group', { name: 'Clean-ups on or off' }).getByRole('button', { name: 'On' }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(merges).not.toBeChecked();
+  await expect(group.getByRole('switch', { name: 'Clean-ups', exact: true })).toBeChecked();
 });
 
 test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from another program, or with Hive off, waits for a Confirm", async ({
@@ -238,7 +229,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
 
   // Another program with the key: asked, and the Confirm says why.
   const refused = forged.call('clean_workspace', { branch: BRANCH });
-  await expect(ask(page).locator('.ask-because')).toContainText(
+  await expect(ask(page)).toContainText(
     "Asked because: Not from Alpha Ceph's own process: the call came from pid",
     POLL,
   );
@@ -249,7 +240,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   await hive(page, false);
   const off = own.call('clean_workspace', { branch: BRANCH });
   await expect(ask(page).locator('.ask-words')).toContainText(`Clean up ${BRANCH}`, POLL);
-  await expect(ask(page).locator('.ask-because')).toHaveCount(0);
+  await expect(ask(page)).not.toContainText('Asked because');
   await ask(page).getByRole('button', { name: 'Decline' }).click();
   expect((await off).text).toContain('The person declined');
 
@@ -265,7 +256,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   ).toContainText(`Done without a Confirm: Clean up ${BRANCH}`, POLL);
   await expect(
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
-  ).toContainText('Alpha Ceph as orchestrator · Clean-ups');
+  ).toContainText('Alpha Ceph as orchestrator, Clean-ups');
 });
 
 test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it again at once; the program's call asks", async ({
@@ -289,10 +280,7 @@ test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it ag
   await forged.request('initialize', {});
 
   const refused = forged.call('restart_agent', { branch: BRANCH });
-  await expect(ask(page).locator('.ask-because')).toContainText(
-    "Not from Alpha Ceph's own process",
-    POLL,
-  );
+  await expect(ask(page)).toContainText("Not from Alpha Ceph's own process", POLL);
   await ask(page).getByRole('button', { name: 'Decline' }).click();
   expect((await refused).text).toContain('The person declined');
 
@@ -303,7 +291,7 @@ test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it ag
   expect(starts()).toBe(before + 1);
   await expect(
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
-  ).toContainText('Alpha Ceph as orchestrator · Agents', POLL);
+  ).toContainText('Alpha Ceph as orchestrator, Agents', POLL);
 });
 
 // fix/flaky-e2e-specs: a switch of Hive renews Nucleus's conversation after it is answered; a call

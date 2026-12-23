@@ -1,0 +1,48 @@
+/* A run's steps as a list, in the inspector (`StepList.tsx`; V119, decision 1257): a sign, a name, and at the
+   line's end when it was done or what it waits on. No line between them: the order says it. */
+.step-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-list > li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: var(--height-control);
+  font-size: var(--size-small);
+}
+
+.step-list > li > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.step-name {
+  flex: none;
+}
+
+.step-list > li:is(.is-now, .is-held, .is-you, .is-bad) > .step-name {
+  font-weight: 600;
+}
+
+.step-end {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-you > .step-end {
+  color: var(--you);
+}
+
+.is-bad > .step-end {
+  color: var(--error);
+}

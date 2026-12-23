@@ -51,7 +51,7 @@ test('a page in the sidenav: its tip beside it after a rest, with its key; the n
   await expect(tooltip(page)).toBeVisible();
   await expect(tooltip(page)).toHaveAttribute('role', 'tooltip');
   await expect(tooltip(page)).toContainText('Git');
-  await expect(tooltip(page)).toContainText("Every branch's commits");
+  await expect(tooltip(page)).toContainText('Every branch’s commits');
   await expect(tooltip(page).locator('kbd')).toHaveText(['g']);
   // To the right of the item, its middle at the item's; its description for screen readers.
   const [link, tip] = [await box(history), await box(tooltip(page))];
@@ -81,13 +81,35 @@ test('a page in the sidenav: its tip beside it after a rest, with its key; the n
   await page.mouse.up();
 });
 
+// As the system's: a tooltip over an open menu hid its lines (V119, found by reading every word).
+test('an open menu takes the pointer: nothing beside it shows its tip until it closes', async ({
+  page,
+}) => {
+  const symbiote = await serveWorkspaces();
+  running.push(symbiote);
+  await page.goto(`${symbiote.url}git`);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  const git = pages(page).getByRole('link', { name: 'Git' });
+  await git.hover();
+  await page.waitForTimeout(700);
+  await expect(tooltip(page)).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await away(page);
+  await git.hover();
+  await expect(tooltip(page)).toBeVisible();
+});
+
 test('a tip shows for the keyboard’s focus, not for a click’s', async ({ page }) => {
   const symbiote = await serveWorkspaces();
   running.push(symbiote);
   await page.goto(symbiote.url);
   const history = pages(page).getByRole('link', { name: 'Git' });
   await expect(history).toBeVisible();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
     if (await history.evaluate((link) => link === document.activeElement)) break;
   }
@@ -99,7 +121,7 @@ test('a tip shows for the keyboard’s focus, not for a click’s', async ({ pag
 
   // The workspaces' "+" clicked: a page opens, no tip follows its focus.
   await away(page);
-  await sidenav(page).getByRole('link', { name: 'Start a workspace' }).click();
+  await sidenav(page).getByRole('link', { name: 'New Workspace' }).click();
   await away(page);
   await page.waitForTimeout(700);
   await expect(tooltip(page)).toHaveCount(0);
@@ -111,7 +133,7 @@ test('a cut path shows its whole text in its own font; a path that fits shows no
   const symbiote = await serveFixture('callers');
   running.push(symbiote);
   await page.goto(graphPage(symbiote.url));
-  // The page opens on its findings: the changes list the files.
+  // The changes, under their files' paths.
   await page.getByRole('tab', { name: /^Changes/ }).click();
   const name = page.locator('.list-file-name').first();
   await expect(name).toBeVisible();
@@ -125,8 +147,8 @@ test('a cut path shows its whole text in its own font; a path that fits shows no
   await page.addStyleTag({ content: '.list-file-name { max-width: 48px; }' });
   await name.hover();
   await expect(tooltip(page)).toHaveText(path);
-  const font = await tooltip(page).evaluate((tip) => getComputedStyle(tip).fontFamily);
-  expect(font).toContain('Geist Mono');
+  const font = (element: Locator) => element.evaluate((e) => getComputedStyle(e).fontFamily);
+  expect(await font(tooltip(page))).toBe(await font(name));
   // Its letters start where the cut ones do.
   const [cut, tip] = [await box(name), await box(tooltip(page))];
   const inset = (locator: Locator) =>
@@ -141,10 +163,12 @@ test('a symbol’s tip is its id, in mono; the canvas moving hides it', async ({
   await page.goto(graphPage(symbiote.url));
   const symbol = page.locator('.react-flow__node-symbol .symbol').first();
   await expect(symbol).toBeVisible();
-  const id = (await symbol.getAttribute('data-tip'))!;
+  // Its id, then what it is and how it changes, which its card has no room for (V119).
+  const [id, what] = (await symbol.getAttribute('data-tip'))!.split('\n');
   expect(id).toContain('#');
+  expect(what).toBeTruthy();
   await symbol.hover();
-  await expect(tooltip(page)).toHaveText(id);
+  await expect(tooltip(page)).toHaveText(`${id}${what}`);
   const font = await tooltip(page).evaluate((tip) => getComputedStyle(tip).fontFamily);
   expect(font).toContain('Geist Mono');
   // In the tip's colours: a global `.code` (the diff's) once painted it the page's black.
@@ -183,13 +207,14 @@ test('no page leaves a tooltip to the window system', async ({ page }) => {
   await expect(page.locator('.commit').first()).toBeVisible();
   await expect(native(page)).toHaveCount(0);
   for (const [path, name] of [
-    ['start', 'Start a workspace'],
+    ['start', 'New Workspace'],
     ['nucleus', 'Nucleus'],
     ['skills', 'Skills'],
     ['monitor', 'Monitor'],
     ['issues', 'Issues'],
     ['workspace-history', 'History'],
-    ['settings', 'Settings'],
+    // Its first section: the section's name is the title (V119).
+    ['settings', 'Checks'],
   ] as const) {
     await page.goto(`${symbiote.url}${path}`);
     await expect(heading(name)).toBeVisible();
@@ -199,7 +224,7 @@ test('no page leaves a tooltip to the window system', async ({ page }) => {
 
   // A workspace, its agent's terminal on.
   await page.goto(`${symbiote.url}start`);
-  const form = page.getByRole('region', { name: 'Start a workspace' });
+  const form = page.getByRole('region', { name: 'New Workspace' });
   await form.getByRole('textbox', { name: 'Title' }).fill('Tips');
   await form.getByRole('textbox', { name: 'Goal' }).fill('Tips');
   await form.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');

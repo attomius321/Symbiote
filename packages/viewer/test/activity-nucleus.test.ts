@@ -9,7 +9,6 @@ import {
   type ToolCall,
 } from '../src/workspaces/activity/events.js';
 import { activityGroups } from '../src/workspaces/activity/groups.js';
-import { liveActivity } from '../src/workspaces/activity/live.js';
 import { phaseOf, statusWords, tokensText } from '../src/workspaces/activity/words.js';
 import { nucleusAgent } from '../src/nucleus/page-agent.js';
 
@@ -304,7 +303,7 @@ describe("Nucleus's groups (NU2)", () => {
     expect(confirm?.summary).toBe('queue_merge');
     expect(confirm && statusWords(confirm)).toEqual({ text: 'Declined', tone: 'muted' });
     expect(groups.find((g) => g.title.startsWith('A conversation'))?.summary).toBe(
-      'opus · high effort',
+      'opus, high effort',
     );
   });
 
@@ -312,12 +311,12 @@ describe("Nucleus's groups (NU2)", () => {
     const report = groups.find((g) => g.kind === 'report');
     expect(report).toMatchObject({ took: 23_000, tokens: { output: 1100 } });
     expect(tokensText({ input: 40, cached: 9000, cacheWrite: 960, output: 1100 })).toBe(
-      '10K in, 90 % cached · 1.1K out',
+      '10K in, 90 % cached, 1.1K out',
     );
-    expect(tokensText({ input: 300, output: 12 })).toBe('300 in · 12 out');
+    expect(tokensText({ input: 300, output: 12 })).toBe('300 in, 12 out');
   });
 
-  it('a Confirm unanswered waits while Nucleus works, and the live strip says so', () => {
+  it('a Confirm unanswered waits while Nucleus works', () => {
     const lines = conversation.filter(
       (l) =>
         'phase' in l ||
@@ -330,11 +329,6 @@ describe("Nucleus's groups (NU2)", () => {
     const events = nucleusEvents(lines);
     const asked = activityGroups(events, { agent: working, worktree: ROOT, nucleus: true });
     expect(asked.find((g) => g.kind === 'confirm')?.status).toBe('waiting');
-    expect(liveActivity(working, ROOT, events, asked)).toEqual({
-      state: 'waiting',
-      text: 'Waiting for your Confirm: Merge fix/a into main',
-      since: at(13.3),
-    });
     // Nucleus gone with it unanswered: its end was never recorded.
     const later = activityGroups(events, { agent: done, worktree: ROOT, nucleus: true });
     expect(later.find((g) => g.kind === 'confirm')?.status).toBe('open');
@@ -385,9 +379,8 @@ describe("Nucleus's start without a Confirm (NU8, decision 785)", () => {
       expect(confirm?.status).toBe('done');
       expect(confirm?.detail).toContain('fix/a');
       expect(confirm && statusWords(confirm)).toEqual({ text: said, tone: 'muted' });
-      // Its call is no failure, and nothing waits for the person.
+      // Its call is no failure.
       expect(groups.find((g) => g.kind === 'symbiote')?.failures).toBe(0);
-      expect(liveActivity(working, ROOT, events, groups)?.text ?? '').not.toContain('Confirm');
     }
   });
 
@@ -430,7 +423,7 @@ describe("Nucleus's start without a Confirm (NU8, decision 785)", () => {
     expect(confirm?.status).toBe('done');
     expect(confirm?.detail).toContain('landed');
     expect(confirm && statusWords(confirm)).toEqual({
-      text: 'Alpha Ceph as orchestrator · Merges',
+      text: 'Alpha Ceph as orchestrator, Merges',
       tone: 'muted',
     });
   });

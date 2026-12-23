@@ -1,119 +1,67 @@
-/* ---- the shell (V29a): the sidenav, the main area, the status bar --------------------- */
+/* ---- the window (V29a; V119, decision 1254): the sidebar and the page, both full height ------ */
 
 .shell {
   /* As wide as the person dragged it (V34, `--sidenav-open`), the main area keeping 480 px; 400 px
-     at first since fix/small-fixes, at every window size (the person's choice over keeping the
-     main area 1,100 px: 260 was too narrow; 260 from V93, decision 875, 300 from V79, 264 since
-     V61, 240 before). */
+     at first since fix/small-fixes, at every window size (the person's choice). */
   --sidenav-width: min(var(--sidenav-open, 400px), max(180px, calc(100vw - 480px)));
+
+  position: relative;
   display: grid;
-  grid-template-columns: var(--sidenav-width) minmax(0, 1fr);
-  /* `asks` (MC1): an agent's ask over the page, empty and 0 high without one. */
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'side asks'
-    'side main'
-    'status status';
+  grid-template: minmax(0, 1fr) / var(--sidenav-width) minmax(0, 1fr);
+  grid-template-areas: 'side main';
   height: 100%;
+  background: var(--bg);
 }
 
+/* The sidebar away: hidden by the person or a workspace's Focus, or no room for it (Shell.tsx). */
 .shell.folded {
-  /* The proofs' rail (V93, `normal.css`'s `.rail`): 52 px. */
-  --sidenav-width: 52px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template-areas: 'main';
 }
 
-/* The sidenav's handle (V34) lies over its right border, the height of its column. */
+.shell.folded > .sidenav {
+  display: none;
+}
+
+/* The sidebar's handle (V34) lies over its right border, the height of its column. */
 .shell > .resizer {
   grid-area: side;
   justify-self: end;
   margin: 0 -4px 0 0;
 }
 
-.shell.resizing,
-.workspace-split.resizing {
+.shell.resizing {
   cursor: col-resize;
   user-select: none;
 }
 
-/* Under 900 px only: the button that opens the sidenav as a drawer. */
-.shell-top,
-.shell-scrim {
-  display: none;
-}
-
-.shell-top .brand {
-  font-weight: 600;
-}
-
 .shell-main {
-  grid-area: main;
   position: relative;
   display: flex;
+  grid-area: main;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.main-hint,
-.main-empty {
-  margin: 24px;
+/* Away, it opens over the page: its own ground, the picture with it. */
+.shell.drawer-open > .sidenav:not([hidden]) {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 26;
+  display: flex;
+  width: min(400px, 85vw);
+  background: var(--side-ground);
+  box-shadow: 14px 0 30px -14px var(--side-shade);
 }
 
-.main-empty p:first-child {
-  font-weight: 600;
+.shell-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
 }
 
-/* Narrow: the sidenav is a drawer over the page, opened from a strip at the top. */
-@media (max-width: 899px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      'top'
-      'asks'
-      'main'
-      'status';
-  }
-
-  .shell-top {
-    grid-area: top;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 8px;
-    border-bottom: 1px solid var(--line);
-    background: var(--side);
-  }
-
-  .sidenav,
-  .sidenav-fold,
-  .shell > .resizer {
-    display: none;
-  }
-
-  .shell.drawer-open .sidenav {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 26;
-    display: flex;
-    width: min(400px, 85vw);
-    box-shadow: 0 0 32px var(--shadow);
-  }
-
-  .shell.drawer-open .shell-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 25;
-    display: block;
-    background: rgb(0 0 0 / 30%);
-  }
-}
-
-/* A diff of `symbiote view` in the shell (V29a): the diff's own bar, canvas and legend, beside the rail. */
-.shell-main > .app {
-  flex: 1;
-  min-width: 0;
-  height: auto;
+.sidenav-show > .icon {
+  width: 18px;
+  height: 18px;
 }

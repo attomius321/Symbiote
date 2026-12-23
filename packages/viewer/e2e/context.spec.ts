@@ -142,7 +142,7 @@ test('no text of the context is larger or bolder than a changed symbol’s name,
     const louder = context.filter((t) => t.size > nameSize || t.weight > nameWeight);
     expect(louder, `context louder than a ${nameSize} px, ${nameWeight} name`).toEqual([]);
 
-    // A summary's count is drawn as an unchanged symbol's name; its "show" keeps the text's ink.
+    // A summary's count is drawn as an unchanged symbol's name; its "Show" keeps the text's ink.
     const count = context.find((t) => t.part === 'summary-count');
     const unchangedName = context.find((t) => t.text === 'nearOne');
     expect(count && { size: count.size, weight: count.weight, color: count.color }).toEqual(
@@ -152,6 +152,6 @@ test('no text of the context is larger or bolder than a changed symbol’s name,
         color: unchangedName.color,
       },
     );
-    expect(context.find((t) => t.part === 'summary-action')?.color).toBe(names[0]?.color);
+    expect(context.find((t) => t.part === 'card-action')?.color).toBe(names[0]?.color);
   }
 });

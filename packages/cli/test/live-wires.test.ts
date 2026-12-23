@@ -84,7 +84,7 @@ describe("Hive's events as wires", () => {
       ['check', 'hive', 'fail', 'Check failed: npm test'],
       ['hive', 'write', 'run', "Sent the check's failure"],
       ['check', 'hive', 'ok', 'Check passed'],
-      ['hive', 'review', 'run', 'Running review started · 97ea058'],
+      ['hive', 'review', 'run', 'Review started · 97ea058'],
       ['review', 'hive', 'fail', '2 defects proven by failing tests'],
       ['hive', 'write', 'run', "Sent the review's defects"],
       ['review', 'hive', 'ok', 'Review passed: no defect proven'],
@@ -286,7 +286,7 @@ describe('what holds now', () => {
       running.wires.map((w) => [w.group?.branch, w.from, w.to, w.words, w.at, w.holds]),
     ).toEqual([
       ['fix/a', 'hive', 'check', 'Check started · de223c3', ago(300), true],
-      ['fix/b', 'hive', 'review', 'Running review started · 97ea058', ago(130), true],
+      ['fix/b', 'hive', 'review', 'Review started · 97ea058', ago(130), true],
     ]);
     // Hive off: nothing runs, and the page draws Hive off.
     const off = liveWires(
@@ -373,9 +373,9 @@ describe('what holds now', () => {
       }),
       NOW,
     );
-    expect(rows(hive)).toEqual([['write', 'limits', 'idle', 'Spend read: $9.37 of $25.00']]);
+    expect(rows(hive)).toEqual([['write', 'limits', 'idle', 'Spent $9.37 of $25.00']]);
     const noBudget = liveWires(input({ groups: [group([], { spent: spent(4) })] }), NOW);
-    expect(rows(noBudget)).toEqual([['write', 'limits', 'idle', 'Spend read: $9.37']]);
+    expect(rows(noBudget)).toEqual([['write', 'limits', 'idle', 'Spent $9.37']]);
   });
 
   it('holds Hive’s landings in the merge queue: its place, then merging into main', () => {

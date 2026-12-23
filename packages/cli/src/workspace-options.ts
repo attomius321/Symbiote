@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { isCommit, listRefs, type AgentOption, type CheckGuess } from '@symbiote/core';
 import { guessCheck, treeAt } from './check.js';
 import { levelsOn } from './agent-levels.js';
+import { projectCheck } from './merge-config.js';
 import { MAX_BRIEF, workKinds } from './workspace-brief.js';
 import {
   MAX_DOCUMENT_BYTES,
@@ -29,6 +30,7 @@ export function workspaceOptions({
   now,
   place,
   repo,
+  root,
   uploads,
 }: Pick<
   WorkspacesContext,
@@ -41,6 +43,7 @@ export function workspaceOptions({
   | 'now'
   | 'place'
   | 'repo'
+  | 'root'
   | 'uploads'
 >) {
   const draftFile = join(cacheDir, 'state', repo.id, 'start-draft.json');
@@ -48,7 +51,10 @@ export function workspaceOptions({
   /** Check commands by commit: a commit's files never change. */
   const checks = new Map<string, Promise<CheckGuess | null>>();
 
-  const ops: Pick<Workspaces, 'options' | 'draft' | 'saveDraft' | 'saveDocument' | 'check'> = {
+  const ops: Pick<
+    Workspaces,
+    'options' | 'draft' | 'saveDraft' | 'saveDocument' | 'check' | 'mergeCheck'
+  > = {
     async options() {
       const [refs, claudeCode, codexAgent] = await Promise.all([listRefs(repo), claude(), codex()]);
       const where = await place();
@@ -146,6 +152,10 @@ export function workspaceOptions({
         checks.set(at, guess);
       }
       return guess;
+    },
+
+    mergeCheck(at) {
+      return projectCheck(repo, root, at);
     },
   };
   return { ops };

@@ -7,49 +7,122 @@
       content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'"
     />
     <title>Symbiote</title>
+    <!-- The window as Symbiote's pages have it (V119): their look, marked before the first paint, and
+         their stylesheet. -->
+    <script src="../node_modules/@symbiote/viewer/public/look.js"></script>
+    <link rel="stylesheet" href="../node_modules/@symbiote/viewer/src/styles.css" />
     <link rel="stylesheet" href="start.css" />
-    <script src="frame.js"></script>
     <script src="start.js" defer></script>
   </head>
   <body>
     <div id="root">
-      <!-- Symbiote's window has no system title bar (N1c): this strip moves it, under its buttons; on
-         Linux the buttons are the page's own (N1d). -->
-      <div class="start-bar">
-        <div id="window-buttons" class="window-buttons" hidden>
-          <button id="window-minimize" type="button" aria-label="Minimize" title="Minimize">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>
-          </button>
-          <button id="window-maximize" type="button" aria-label="Maximize" title="Maximize">
-            <svg class="maximize" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="4" y="4" width="8" height="8" rx="1.5" />
-            </svg>
-            <svg class="restore" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="3.5" y="5.5" width="7" height="7" rx="1.5" />
-              <path
-                d="M6 5.5V5A1.5 1.5 0 0 1 7.5 3.5H11A1.5 1.5 0 0 1 12.5 5v3.5A1.5 1.5 0 0 1 11 10h-.5"
-              />
-            </svg>
-          </button>
-          <button id="window-close" class="close" type="button" aria-label="Close" title="Close">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-          </button>
-        </div>
+      <div class="shell" id="shell">
+        <aside class="sidenav" aria-label="Recent repositories">
+          <div class="sidenav-top" id="sidebar-top">
+            <span class="sidenav-brand"><span class="sidenav-label" id="name"></span></span>
+          </div>
+          <div class="list-rows" id="recent">
+            <h2 class="list-group" id="recent-name">Recent</h2>
+            <ul class="start-list" id="recent-list" aria-labelledby="recent-name"></ul>
+            <p class="start-note" id="no-recent" hidden>The repositories you open show here.</p>
+          </div>
+        </aside>
+        <main class="shell-main">
+          <div class="page">
+            <header class="page-head" id="toolbar">
+              <div class="page-title">
+                <div class="page-name-line"><h1 id="title">Symbiote</h1></div>
+              </div>
+            </header>
+            <div class="panes">
+              <div class="pane">
+                <div class="nothing" id="none" hidden>
+                  <img
+                    class="start-icon"
+                    src="../icons/symbiote.png"
+                    alt=""
+                    width="112"
+                    height="112"
+                    draggable="false"
+                  />
+                  <h2>No repository is open</h2>
+                  <p>
+                    Open one to review its changes as a graph, and to start agents on branches of
+                    their own.
+                  </p>
+                  <button type="button" class="button" data-choose>Open a Repository…</button>
+                </div>
+                <div class="nothing reading" id="opening" hidden>
+                  <p class="loading" role="status">
+                    <svg class="icon wheel spin" viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M10 2.6v4" opacity="0.22" />
+                      <path d="M10 2.6v4" opacity="0.33" transform="rotate(45 10 10)" />
+                      <path d="M10 2.6v4" opacity="0.44" transform="rotate(90 10 10)" />
+                      <path d="M10 2.6v4" opacity="0.55" transform="rotate(135 10 10)" />
+                      <path d="M10 2.6v4" opacity="0.67" transform="rotate(180 10 10)" />
+                      <path d="M10 2.6v4" opacity="0.78" transform="rotate(225 10 10)" />
+                      <path d="M10 2.6v4" opacity="0.89" transform="rotate(270 10 10)" />
+                      <path d="M10 2.6v4" opacity="1" transform="rotate(315 10 10)" />
+                    </svg>
+                    <span id="opening-name"></span>
+                  </p>
+                </div>
+                <div class="nothing" id="failed" hidden>
+                  <svg class="icon sign sign-error" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle class="ground" cx="10" cy="10" r="8" />
+                    <path class="mark" d="m7.2 7.2 5.6 5.6M12.8 7.2l-5.6 5.6" stroke-width="1.6" />
+                  </svg>
+                  <h2 id="failed-title"></h2>
+                  <p class="start-why" id="failed-why" role="status"></p>
+                  <div class="start-actions">
+                    <button type="button" class="button secondary" data-choose>
+                      Open a Repository…
+                    </button>
+                    <button type="button" class="button" id="again" hidden></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
-      <main class="start">
-        <img class="mark" src="mark.png" alt="" width="40" height="40" draggable="false" />
-        <h1>Symbiote</h1>
-        <p class="lede">Review changes as a graph of symbols, with your agents' workspaces.</p>
-        <p id="status" class="status" role="status" hidden></p>
-        <button id="open" type="button" class="primary">
-          Open a repository… <kbd id="open-key">Ctrl+O</kbd>
-        </button>
-        <section class="recent" aria-labelledby="recent-heading">
-          <h2 id="recent-heading">Recent</h2>
-          <ul id="recent"></ul>
-          <p id="no-recent" class="muted" hidden>The repositories you open show here.</p>
-        </section>
-      </main>
     </div>
+    <!-- A repository opened before. -->
+    <template id="recent-row">
+      <li class="start-row">
+        <button type="button" class="list-row tall">
+          <span class="list-name"></span>
+          <span class="start-path"></span>
+        </button>
+        <button type="button" class="icon-button start-remove" title="Remove from the list">
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
+      </li>
+    </template>
+    <!-- The window's buttons where Symbiote draws its frame (Linux), as the viewer's. -->
+    <template id="window-buttons">
+      <div class="window-buttons" role="group" aria-label="Window">
+        <button type="button" class="window-close" aria-label="Close">
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <circle cx="6" cy="6" r="6" />
+            <path d="m3.6 3.6 4.8 4.8M8.4 3.6 3.6 8.4" />
+          </svg>
+        </button>
+        <button type="button" class="window-minimize" aria-label="Minimize">
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <circle cx="6" cy="6" r="6" />
+            <path d="M3 6h6" />
+          </svg>
+        </button>
+        <button type="button" class="window-zoom" aria-label="Maximize">
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <circle cx="6" cy="6" r="6" />
+            <path d="M3.6 8.4V4.8M3.6 8.4h3.6M8.4 3.6v3.6M8.4 3.6H4.8" />
+          </svg>
+        </button>
+      </div>
+    </template>
   </body>
 </html>

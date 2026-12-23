@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { longAge, makeClock } from '../src/workspaces/clock.js';
+import { makeClock } from '../src/workspaces/clock.js';
 
 // The page's one clock for elapsed times (V48): one timer for every reader, none without readers,
 // no tick while the page is hidden.
@@ -62,21 +62,5 @@ describe('makeClock (V48)', () => {
     advance(30_000);
     expect(told).toHaveBeenCalledOnce();
     expect(clock.snapshot()).toBe(61_000);
-  });
-});
-
-describe('longAge (V48)', () => {
-  const now = Date.parse('2026-10-25T14:00:00.000Z');
-  const ago = (ms: number) => new Date(now - ms).toISOString();
-  it('says how long, in minutes, hours and days', () => {
-    expect(longAge(ago(20_000), now)).toBe('under a minute');
-    expect(longAge(ago(60_000), now)).toBe('1 min');
-    expect(longAge(ago(12 * 60_000), now)).toBe('12 min');
-    expect(longAge(ago(60 * 60_000), now)).toBe('1 h');
-    expect(longAge(ago(125 * 60_000), now)).toBe('2 h 5 min');
-    expect(longAge(ago(26 * 60 * 60_000), now)).toBe('1 d 2 h');
-    expect(longAge(ago(3 * 24 * 60 * 60_000), now)).toBe('3 d');
-    // A time ahead of the page's clock (another machine's): now.
-    expect(longAge(ago(-90_000), now)).toBe('under a minute');
   });
 });
