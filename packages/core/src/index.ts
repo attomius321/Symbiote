@@ -233,6 +233,7 @@ export {
   trackedFiles,
   upstreamOf,
   userEmail,
+  type AskedTest,
   type BranchMerge,
   type BranchReviewInfo,
   type BranchReviewList,

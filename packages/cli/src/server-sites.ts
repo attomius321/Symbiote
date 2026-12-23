@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import type {
   AgentStateName,
+  AskedTest,
   BranchReviewInfo,
   ChangedBlob,
   ChangedFile,
@@ -23,9 +24,10 @@ import {
   sourceFiles,
   withLines,
 } from './server-requests.js';
-import { STATE_NAMES, type StateName } from './state.js';
+import { STATE_NAMES, type StateName, type StateStore } from './state.js';
 import { withHive } from './hive.js';
 import { ReviewRefused, type BranchReviews } from './reviews.js';
+import { askedTests } from './to-check-ask.js';
 import type { ToCheckService } from './to-check-service.js';
 import type {
   ChangeFiles,
@@ -104,7 +106,8 @@ export function serverSites(
   ctx: Pick<ServerContext, 'viewerFiles' | 'pairSites' | 'opened' | 'reviewSites' | 'sites'> & {
     options: Pick<ViewServerOptions, 'open' | 'viewerDir'>;
     repository:
-      Pick<RepositoryOptions, 'name' | 'files' | 'state' | 'toCheck' | 'workspaces'> | undefined;
+      | Pick<RepositoryOptions, 'name' | 'files' | 'state' | 'reviews' | 'toCheck' | 'workspaces'>
+      | undefined;
   },
   {
     writable,
@@ -133,7 +136,9 @@ export function serverSites(
     }
     if (path === '/api/merge') return mergeCheck(req, res, site);
     if (path.startsWith('/api/state/')) {
-      return state(req, res, site, path.slice('/api/state/'.length));
+      // A branch's review keeps its answers while its graph is still analyzed (V120).
+      const store = site?.state ?? (branchReview && repository?.reviews?.state(branchReview));
+      return state(req, res, store, path.slice('/api/state/'.length));
     }
     if (path === '/api/open') return openFile(req, res, site);
     const toCheck = branchReview ? repository?.toCheck : undefined;
@@ -353,7 +358,8 @@ export function serverSites(
       site = {
         ...shared,
         state: reviews.state(info),
-        finish: (review) => reviews.finish(info, review, shared.readSource),
+        finish: async (review) =>
+          reviews.finish(info, review, shared.readSource, await askedOf(repo, info, review.tests)),
         merge: () => reviews.merge(info),
         worktree: async () =>
           (await repo.refs()).branches.find((b) => b.name === info.branch)?.worktree,
@@ -361,6 +367,21 @@ export function serverSites(
       byBranch.set(info.branch, site);
     }
     return site;
+  }
+
+  /** The places of a branch's check where the person asks for a test (V120), as its review names
+   * them. */
+  async function askedOf(
+    { toCheck }: RepositoryOptions,
+    pair: Pair,
+    ids: readonly string[] | undefined,
+  ): Promise<AskedTest[] | undefined> {
+    if (!ids) return undefined;
+    const places = (await toCheck?.answer(pair))?.result?.places ?? [];
+    const asked = places.filter((place) => ids.includes(place.id));
+    if (asked.length < new Set(ids).size)
+      throw new ReviewRefused('The change was checked again since: reload the review.');
+    return askedTests(asked);
   }
 
   /** `GET`: the reviewer's branch reviews. `POST { ref }`: starts one; answers where it is. */
@@ -474,7 +495,12 @@ export function serverSites(
     }
     const { finish } = site;
     if (!finish) return send(res, 404, 'not a branch review');
-    return json(res, 200, await finish(review));
+    try {
+      return json(res, 200, await finish(review));
+    } catch (error) {
+      if (error instanceof ReviewRefused) return send(res, 400, error.message);
+      throw error;
+    }
   }
 
   /** `GET`: whether a branch review's branch merges cleanly into the default branch (V17). */
@@ -559,10 +585,9 @@ export function serverSites(
   async function state(
     req: IncomingMessage,
     res: ServerResponse,
-    site: Site | undefined,
+    store: StateStore | undefined,
     name: string,
   ): Promise<void> {
-    const store = site?.state;
     if (!store || !STATE_NAMES.includes(name as StateName)) return send(res, 404, 'not found');
     const key = new URL(req.url ?? '/', 'http://localhost').pathname;
     if (req.method === 'GET') {

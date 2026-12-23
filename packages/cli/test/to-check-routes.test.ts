@@ -1,7 +1,15 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ToCheckAnswer, WorkspaceSummary } from '@symbiote/core';
+import type {
+  AskedTest,
+  CheckPlace,
+  Graph,
+  LocalReview,
+  ToCheckAnswer,
+  ToCheckResult,
+  WorkspaceSummary,
+} from '@symbiote/core';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { RepositoryOptions } from '../src/server-context.js';
 import { serverKeys } from '../src/server-keys.js';
@@ -15,8 +23,39 @@ afterAll(() => rmSync(viewer, { recursive: true, force: true }));
 let server: ViewServer | undefined;
 afterEach(() => server?.close());
 
+/** Its graph, where a test needs it analyzed. */
+const graph = {
+  nodes: [],
+  edges: [],
+  files: [],
+  findings: [],
+  revisions: { base: { ref: 'a' }, head: { ref: 'b', sha: pair.head }, from: pair.base },
+} as unknown as Graph;
+
+const place = (id: string, more: Partial<CheckPlace> = {}): CheckPlace => ({
+  id,
+  path: 'src/cart.ts',
+  name: 'total',
+  from: 4,
+  to: 4,
+  around: [1, 6],
+  lines: 1,
+  gist: 'sum > 100',
+  tries: [{ code: 'sum > 100', said: 'with >= for >', tests: 2 }],
+  marks: [],
+  hash: 'h',
+  ...more,
+});
+
 /** `symbiote view` with one branch to review, its check a stand-in. */
-async function serve(answer: ToCheckAnswer, workspace?: Partial<WorkspaceSummary>) {
+async function serve(
+  answer: ToCheckAnswer,
+  workspace?: Partial<WorkspaceSummary>,
+  { analyzed = false } = {},
+) {
+  const finish = vi.fn<
+    (info: unknown, review: LocalReview, read: unknown, asked?: AskedTest[]) => Promise<unknown>
+  >(() => Promise.resolve({ text: 'sent' }));
   const toCheck = {
     seen: () => Promise.resolve(null),
     opened: vi.fn(() => Promise.resolve()),
@@ -36,9 +75,12 @@ async function serve(answer: ToCheckAnswer, workspace?: Partial<WorkspaceSummary
       refs: () => Promise.resolve({ branches: [], remotes: [], tags: [] }),
       checkout: () => Promise.resolve({}),
       isCommit: () => Promise.resolve(true),
-      diffs: { status: () => ({ status: 'running' }), start: () => undefined },
+      diffs: {
+        status: () => (analyzed ? { status: 'done', graph } : { status: 'running' }),
+        start: () => undefined,
+      },
       readFile: () => Promise.resolve(''),
-      reviews: { resolve: () => Promise.resolve({ info, pair }), state: () => ({}) },
+      reviews: { resolve: () => Promise.resolve({ info, pair }), state: () => ({}), finish },
       ...(workspace ? { workspaces: { summaryOf: () => Promise.resolve(workspace) } } : {}),
       toCheck,
     } as unknown as RepositoryOptions,
@@ -46,13 +88,14 @@ async function serve(answer: ToCheckAnswer, workspace?: Partial<WorkspaceSummary
   const { url } = server;
   const at = `${url}review/fix%2Fa/api/`;
   const read = async (path: string) => (await fetch(at + path)).json();
-  const press = (body: unknown, key = keys.page) =>
-    fetch(`${at}check`, {
+  const post = (path: string, body: unknown, key = keys.page) =>
+    fetch(at + path, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-symbiote': '1', 'x-symbiote-key': key },
       body: JSON.stringify(body),
     });
-  return { toCheck, url, read, press };
+  const press = (body: unknown, key?: string) => post('check', body, key);
+  return { toCheck, finish, url, read, press, post };
 }
 
 describe('a branch review’s check (V120d)', () => {
@@ -94,6 +137,31 @@ describe('a branch review’s check (V120d)', () => {
     ];
     expect([branch, of]).toEqual(['fix/a', pair]);
     expect(await work()).toEqual({ hive: false, done: true, judged: false });
+  });
+
+  it('says in the verdict where a test is asked for, by the places of the check read', async () => {
+    const result = { places: [place('p1'), place('p2', { from: 9, tries: [] })] };
+    const { finish, post } = await serve(
+      { state: 'done', result: result as unknown as ToCheckResult },
+      undefined,
+      { analyzed: true },
+    );
+    const review = { event: 'request-changes', body: '', comments: [] };
+    expect((await post('review', { ...review, tests: ['p2'] })).status).toBe(200);
+    expect(finish.mock.lastCall?.[3]).toEqual([
+      { id: 'p2', path: 'src/cart.ts', line: 9, name: 'total', breaks: [] },
+    ]);
+    // A review that asks for none says nothing of tests.
+    expect((await post('review', { ...review, body: 'Rename it.' })).status).toBe(200);
+    expect(finish.mock.lastCall?.[3]).toBeUndefined();
+    // A place of another check: nothing is sent, and the person is told.
+    const calls = finish.mock.calls.length;
+    const refused = await post('review', { ...review, tests: ['p1', 'gone'] });
+    expect(refused.status).toBe(400);
+    expect(await refused.text()).toBe('The change was checked again since: reload the review.');
+    for (const tests of ['p1', [1], ['']])
+      expect((await post('review', { ...review, tests })).status).toBe(400);
+    expect(finish.mock.calls).toHaveLength(calls);
   });
 
   it('is nowhere but on a branch’s review', async () => {

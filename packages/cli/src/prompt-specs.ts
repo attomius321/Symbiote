@@ -145,6 +145,24 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     placeholders: [],
     max: MAX_TEXT,
   },
+  'check.tests': {
+    group: 'Reviews',
+    title: 'Tests asked for',
+    about:
+      'What a change’s agent is told of the places where Symbiote broke its code and no test ' +
+      'failed: in a verdict, after its comments, and by itself before you look, when Settings’ ' +
+      'Checks says so. A line `<path>:<line>: <why>` in its last message shows at that place.',
+    placeholders: [
+      {
+        name: 'places',
+        about: 'each place in its file: the line, the function and what was broken',
+        required: true,
+      },
+      { name: 'branch', about: 'the branch checked' },
+      { name: 'at', about: 'the commit checked, short' },
+    ],
+    max: MAX_START,
+  },
   merger: {
     group: 'Merger',
     title: 'Instructions',

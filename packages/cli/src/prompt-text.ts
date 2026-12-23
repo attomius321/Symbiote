@@ -136,6 +136,17 @@ line, absent when none does. Without \`line\` it is about the whole symbol.
 - \`side: "base"\`: a line the branch removed, at the file's top-level \`base\` (where the review
   starts: \`git show <base>:<path>\`). Usually the question is whether removing it was right.
 
+## Tests asked for
+
+\`tests\` on a verdict: places of your change where Symbiote broke the code on purpose, one small
+slip at a time, and no test failed. Each has its \`path\`, its \`line\` in \`head\`, the function's
+\`name\` and \`breaks\`, what was broken there (empty: no test runs it). For each, do one of these:
+
+- Add a test that fails when that code breaks. Break it once yourself to see the test fail.
+- Take the code out, if the change does not need it.
+- Leave it, and say why it needs no test, on a line of its own in your last message:
+  \`<path>:<line>: <why>\`.
+
 ## Never
 
 - Rewrite commits the person reviewed (amend, rebase, squash): their review is of those commits.
@@ -414,6 +425,27 @@ const MERGE_FAILED = [
 ].join('\n');
 
 /**
+ * The tests a change's agent is asked for (V120, decision 1309): in a verdict that asks for them, and
+ * by itself before the person looks (1308). A reason is a line Symbiote reads back (1310).
+ */
+const CHECK_TESTS = [
+  'Symbiote broke the code of {branch} at {at} on purpose, in a copy, one small slip at a time. ' +
+    'At these places no test failed:',
+  '',
+  '{places}',
+  '',
+  'For each of them, do one of these:',
+  '',
+  '- Add a test that fails when that code breaks. Break it once yourself to see the test fail, ' +
+    'then put it back. A test that only repeats the code is worth nothing.',
+  '- Take the code out, if the change does not need it.',
+  '- Leave it, and say why it needs no test, on a line of its own in your last message: ' +
+    '`<path>:<line>: <why>`.',
+  '',
+  'Commit, then end your turn: Symbiote breaks the same code again.',
+].join('\n');
+
+/**
  * The answer the merger is asked for, after its instructions: Symbiote parses it, so a project
  * cannot change it (decision 169).
  */
@@ -486,6 +518,7 @@ export const DEFAULT_PROMPTS: Readonly<Record<PromptKey, string>> = {
   'verdict.address': 'Address this review of the branch {branch} ({reviewer}, at {at}): {what}.',
   'verdict.where': 'The review: {review}; how to act on it: {agents}.',
   reviews: REVIEWS.trimEnd(),
+  'check.tests': CHECK_TESTS,
   merger: MERGER,
   'merge.failed': MERGE_FAILED,
   nucleus: NUCLEUS,

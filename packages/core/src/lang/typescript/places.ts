@@ -82,7 +82,7 @@ export function checkPlaces(
     count(file.lines, left, held, lines);
     const groups = grouped(left);
     if (groups.length > FEW && ends.size > 0 && file.breaks.every((b) => unrun(ends.get(b.id)))) {
-      found.push({ place: wholeFile(file), rank: 0 });
+      found.push({ place: wholeFile(file, within(file.lines, left)), rank: 0 });
       continue;
     }
     for (const group of groups)
@@ -103,12 +103,16 @@ function count(
   held: readonly [number, number][],
   into: CheckLines,
 ): void {
-  const within = (line: number, spans: readonly (readonly [number, number])[]) =>
+  const inside = (line: number, spans: readonly (readonly [number, number])[]) =>
     spans.some(([from, to]) => line >= from && line <= to);
   const open = left.map((b) => [b.from, b.to] as const);
   for (const line of changed)
-    into[within(line, open) ? 'check' : within(line, held) ? 'held' : 'quiet']++;
+    into[inside(line, open) ? 'check' : inside(line, held) ? 'held' : 'quiet']++;
 }
+
+/** How many of the changed lines the breaks stand on. */
+const within = (changed: ReadonlySet<number>, breaks: readonly Left[]): number =>
+  [...changed].filter((line) => breaks.some((b) => line >= b.from && line <= b.to)).length;
 
 /** The breaks left, without those inside a bigger one, in groups close to each other. */
 function grouped(left: readonly Left[]): Left[][] {
@@ -144,6 +148,7 @@ function placeOf(file: BrokenFile, source: ts.SourceFile, breaks: readonly Left[
     from,
     to,
     around,
+    lines: within(file.lines, breaks),
     gist: [...new Set(breaks.map((b) => gistOf(b.code)))].join(', '),
     tries: breaks.map(({ code, said, tests }) => ({ code, said, tests })),
     marks: breaks.flatMap((b) => marksOf(source, b)),
@@ -152,7 +157,7 @@ function placeOf(file: BrokenFile, source: ts.SourceFile, breaks: readonly Left[
 }
 
 /** A file that no test runs at all, as one place. */
-function wholeFile(file: BrokenFile): CheckPlace {
+function wholeFile(file: BrokenFile, lines: number): CheckPlace {
   const changed = [...file.lines].sort((a, b) => a - b);
   const all = file.text.split('\n');
   const [from = 1, to = from] = [changed[0], changed.at(-1)];
@@ -162,6 +167,7 @@ function wholeFile(file: BrokenFile): CheckPlace {
     from,
     to,
     around: [from, to],
+    lines,
     gist: 'No test runs this file',
     tries: [],
     marks: [],

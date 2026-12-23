@@ -36,6 +36,7 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
         from: 3,
         to: 3,
         around: [1, 7],
+        lines: 1,
         gist: 'items.length <= max',
         tries: [{ code: 'items.length <= max &&', said: 'left out', tests: 3 }],
         marks: [{ line: 3, from: 6, to: 25 }],
@@ -89,6 +90,14 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
     ]);
   });
 
+  it('says of each place how many changed lines it stands for, those within it that did not change left out', () => {
+    const { places, lines } = check(SAVE, (b) => (b.kind === 'line' ? open() : null), {
+      lines: [4, 6],
+    });
+    expect(places.map((p) => [p.from, p.to, p.lines])).toEqual([[4, 6, 2]]);
+    expect(lines.check).toBe(2);
+  });
+
   it('is one place for a file that no test runs, when it would be many', () => {
     const script = Array.from({ length: 6 }, (_, i) => `function f${i}() {\n  go(${i});\n}`).join(
       '\n',
@@ -101,6 +110,7 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
         from: 1,
         to: 18,
         around: [1, 18],
+        lines: 12,
         gist: 'No test runs this file',
         tries: [],
         marks: [],

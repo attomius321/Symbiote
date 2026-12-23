@@ -395,8 +395,8 @@ test('every entry a row of one height; its mark at its end, its name whole for s
   await expect(text(page, 'Feature')).toBeVisible();
   await group(page, 'Reviews');
   const rows = list(page).getByRole('button');
-  // 9 settings, the two groups' heads, 8 prompts of workspaces and 5 of reviews.
-  await expect(rows).toHaveCount(24);
+  // 9 settings, the two groups' heads, 8 prompts of workspaces and 6 of reviews.
+  await expect(rows).toHaveCount(25);
   const heights = await rows.evaluateAll((all) =>
     all.map((row) => Math.round(row.getBoundingClientRect().height)),
   );

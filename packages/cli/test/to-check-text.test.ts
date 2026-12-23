@@ -8,6 +8,7 @@ const place = (more: Partial<CheckPlace>): CheckPlace => ({
   from: 4,
   to: 4,
   around: [1, 6],
+  lines: 1,
   gist: '',
   tries: [],
   marks: [],

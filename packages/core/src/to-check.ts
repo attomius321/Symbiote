@@ -92,6 +92,8 @@ export interface CheckPlace {
   to: number;
   /** The lines worth showing round them. */
   around: [number, number];
+  /** How many changed lines it stands for: its share of `CheckLines.check`. */
+  lines: number;
   /** Its code in a few words: a list's row. */
   gist: string;
   tries: CheckTry[];

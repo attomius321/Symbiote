@@ -34,6 +34,22 @@ export interface VerdictComment {
 }
 
 /**
+ * A place of the change where a test is asked for (V120, decision 1304): Symbiote broke its code on
+ * purpose and no test failed.
+ */
+export interface AskedTest {
+  /** The place's (`CheckPlace.id`). */
+  id: string;
+  path: string;
+  /** Its first line, in the reviewed tip's file. */
+  line: number;
+  /** The function, a method with its class; absent at a file's top level. */
+  name?: string;
+  /** What was broken there, in words; none where no test runs it. */
+  breaks: string[];
+}
+
+/**
  * A finished branch review: the verdict at a tip, with its summary and comments. An approval is
  * metadata (V17): `into` names the branch the agent merges `head` into; Symbiote pushes nothing.
  */
@@ -47,6 +63,8 @@ export interface Verdict {
    * */
   into?: string;
   summary: string;
+  /** The places where the person asks for a test (V120). */
+  tests?: AskedTest[];
   /** Recorded through Symbiote's tools (MC1, decision 362): by Nucleus, or through `symbiote mcp`. */
   via?: VerdictVia;
 }
@@ -56,6 +74,8 @@ export interface LocalReview {
   event: VerdictEvent;
   body: string;
   comments: (Omit<VerdictComment, 'code'> & { otherPath?: string })[];
+  /** The places of the change's check where a test is asked for, by their ids (V120). */
+  tests?: string[];
   /** Finished through Symbiote's tools (MC1), on the person's Confirm. */
   via?: VerdictVia;
 }
