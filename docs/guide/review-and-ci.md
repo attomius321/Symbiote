@@ -88,7 +88,8 @@ This is not the project's own *check*, the commands that run before a merge land
 ### What a check needs
 
 - **Vitest**, version 3 or later, in the project. Playwright's tests run too, if there are any. So
-  that they run on the broken code, Symbiote builds the project with its `build` script.
+  that they run on the broken code, Symbiote builds the project with its `build` script. If the
+  browser of some tests is not installed, those tests are left out, and the review says how many.
 - **Linux or WSL, with bubblewrap**, which `sudo apt install bubblewrap` installs. Broken code could
   delete files or send something. So it runs in a sandbox, where it has no network and can write
   only in a copy of the project.

@@ -71,7 +71,6 @@ export function useDiffKeys({
   // draws the page again before its own listener is asked, which is then a new one, and the key lost.
   const shown = state.status === 'ready' || state.status === 'analyzing';
   useEffect(() => {
-    if (!shown) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target;
       const typing =
@@ -87,10 +86,11 @@ export function useDiffKeys({
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (typing) {
-        // Esc leaves the field (keeping what was typed) instead of closing the panel.
+        // Esc leaves the field, on every page of the shell, keeping what was typed; the panel stays.
         if (event.key === 'Escape') target.blur();
         return;
       }
+      if (!shown) return;
       const pages = state.status === 'ready' || (state.status === 'analyzing' && served);
       if (event.key === 'g' && pages) {
         follow(page === 'files' ? 'graph' : 'files');

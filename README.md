@@ -22,8 +22,8 @@ lists [what it sends over the network](#what-symbiote-writes-and-sends).
 - git, and Node 22.12 or newer. You need neither pnpm nor a compiler.
 - For workspaces: Claude Code or Codex, installed and logged in. Their work counts against your own
   subscription or API key. Reviewing needs no agent.
-- To [find the code no test holds](#see-what-no-test-holds): a project that uses Vitest, and
-  bubblewrap (`sudo apt install bubblewrap`). Without them, everything else works.
+- To [find the code no test holds](#see-what-no-test-holds): a project that uses Vitest 3 or later,
+  and bubblewrap (`sudo apt install bubblewrap`). Without them, everything else works.
 
 ## Install
 
@@ -333,7 +333,7 @@ web](docs/guide/pages.md#nucleus-on-the-web)). The app loads its pages, fonts an
 - The graph reads TypeScript, JavaScript, CSS and SCSS. Other files show as diffs on the **Files**
   page. Workspaces work in any git repository.
 - The graph and the findings come from reading the code, not from running it. **To Check** runs it,
-  with your tests, in a sandbox. It needs Vitest, and Linux or WSL.
+  with your tests, in a sandbox. It needs Vitest 3 or later, and Linux or WSL.
 - Symbiote is tested on Linux and WSL only.
 
 ## Documentation
