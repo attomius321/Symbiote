@@ -15,8 +15,10 @@ if (base.startsWith('a')) {
 } else if (base.startsWith('o')) {
   at(readFileSync('/proc/self/oom_score_adj', 'utf8').trim());
 } else if (base.startsWith('f')) {
-  process.stderr.write('Copying the project…\\nsymbiote: The change cannot be broken here.\\n');
+  process.stderr.write('Copying the project…\\nsymbiote: No install (npm ci):\\nnpm: no lock\\n');
   process.exitCode = 1;
+} else if (base.startsWith('c')) {
+  throw new TypeError('the lock is gone');
 } else if (base.startsWith('k')) {
   process.kill(process.pid, 'SIGKILL');
 } else {
@@ -54,7 +56,12 @@ describe('checkRunner (V120d)', () => {
 
   it('fails with its own words, or with how it ended', async () => {
     const options = { signal: new AbortController().signal, onProgress: () => undefined };
-    await expect(run(pair('f'), options)).rejects.toThrow(/^The change cannot be broken here\.$/);
+    // All of its message: what went wrong stands at the end of it.
+    await expect(run(pair('f'), options)).rejects.toThrow(/^No install \(npm ci\):\nnpm: no lock$/);
+    // A fault of Symbiote's own: what it was, without where in its code.
+    await expect(run(pair('c'), options)).rejects.toThrow(
+      /^The check’s process ended with exit code 1: the lock is gone$/,
+    );
     await expect(run(pair('k'), options)).rejects.toThrow(
       'The check’s process ended with SIGKILL.',
     );

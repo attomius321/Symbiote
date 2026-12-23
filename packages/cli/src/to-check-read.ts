@@ -151,7 +151,7 @@ export async function whyNotChecked(
   );
   return vitestsIn(files.keys(), (path) => manifests.get(path)).length > 0
     ? null
-    : 'The project has no Vitest that Symbiote can run.';
+    : 'The project has no Vitest of version 3 or later.';
 }
 
 /** Every file of a commit and its blob. */

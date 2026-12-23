@@ -2,7 +2,14 @@
 // run in. Code broken on purpose may delete, send or stop what it should not. In the box it has the
 // copy, a temp folder and a home of its own, no network and none of the machine's other programs.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -54,9 +61,17 @@ export function boxEnv(
     // Playwright's browsers stay where they are, and the package managers corepack has.
     PLAYWRIGHT_BROWSERS_PATH: browsersPath(env),
     COREPACK_HOME: env.COREPACK_HOME ?? join(env.HOME ?? homedir(), '.cache/node/corepack'),
-    // pnpm would fetch the version the project names, and wait for a network it has not.
-    npm_config_manage_package_manager_versions: 'false',
   };
+}
+
+/** pnpm would fetch the version the project names, and wait for a network it has not. npm, told of
+ * the setting, warns that it does not know it. */
+function pnpmStays(copy: string): Record<string, string> {
+  const file = join(copy, 'package.json');
+  const manifest = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  return /"packageManager"\s*:\s*(?:"pnpm@|\{[^}]*"pnpm")/.test(manifest)
+    ? { npm_config_manage_package_manager_versions: 'false' }
+    : {};
 }
 
 const browsersPath = (env: Env) =>
@@ -104,9 +119,11 @@ export interface Box {
  */
 export async function openBox(
   repo: GitRepo,
-  folder: string,
+  given: string,
   { env, bwrap }: { env: Env; bwrap?: string },
 ): Promise<Box> {
+  // Its runs start elsewhere, and the sandbox at the root.
+  const folder = resolve(given);
   const copy = join(folder, 'copy');
   const runs = join(folder, 'runs');
   const gitconfig = join(folder, 'gitconfig');
@@ -156,7 +173,11 @@ export async function openBox(
         : [...argv];
       const run = startGroup(confined, {
         ...options,
-        env: { ...boxEnv(env, { home, tmp: bwrap ? '/tmp' : own, gitconfig }), ...options.env },
+        env: {
+          ...boxEnv(env, { home, tmp: bwrap ? '/tmp' : own, gitconfig }),
+          ...pnpmStays(copy),
+          ...options.env,
+        },
       });
       live.add(run);
       void run.done.then(() => live.delete(run));

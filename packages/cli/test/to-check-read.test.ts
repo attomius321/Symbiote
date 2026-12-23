@@ -141,7 +141,9 @@ describe('whyNotChecked (V120d)', () => {
     expect(await why(tested, { 'README.md': 'two\n' })).toBe('No code changed.');
     repo.cleanup();
     const plain = { ...tested, 'package.json': '{}' };
-    expect(await why(plain, { 'src/a.ts': 'export const a = 2;\n' })).toMatch(/Vitest/);
+    expect(await why(plain, { 'src/a.ts': 'export const a = 2;\n' })).toBe(
+      'The project has no Vitest of version 3 or later.',
+    );
     repo.cleanup();
     const skips = { 'symbiote/config.json': '{ "review": { "skip": ["spikes/**"] } }' };
     expect(await why({ ...tested, ...skips }, { 'spikes/a.ts': 'export const a = 2;\n' })).toBe(

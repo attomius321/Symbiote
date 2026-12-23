@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
+import { breakFile, openRepo, SymbioteError, type CodeBreak } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { findSandbox, openBox, type Box } from '../src/to-check-box.js';
@@ -74,9 +74,37 @@ describe('vitestsIn', () => {
     ).toEqual([{ folder: 'packages/a' }, { folder: 'packages/b' }]);
     expect(find({ 'package.json': { scripts: { test: 'jest' } } })).toEqual([]);
   });
+  it('is none before version 3, where the project says so', () => {
+    const at = (vitest: string, more = {}) =>
+      find({
+        'package.json': { scripts: { test: 'vitest' }, devDependencies: { vitest } },
+        ...more,
+      });
+    for (const old of ['^2.1.8', '~1.6.0', '0.34.6', '2.x', '^1.0.0 || ^2.0.0'])
+      expect(at(old), old).toEqual([]);
+    for (const good of ['^3.0.0', '5.1.1', '^2.0.0 || ^3.0.0', '>=2', 'latest', 'catalog:', '*'])
+      expect(at(good), good).toEqual([{ folder: '' }]);
+    // A package may have a newer one of its own.
+    const own = { scripts: { test: 'vitest' }, devDependencies: { vitest: '^4.1.0' } };
+    expect(at('^2.1.8', { 'packages/a/package.json': own })).toEqual([{ folder: 'packages/a' }]);
+  });
 });
 
 describe('unitTests (V120)', () => {
+  it('says why the project’s Vitest does not start, without where in its code', async () => {
+    const config = `import preset from './no-such-preset.js';\nexport default preset;\n`;
+    const { tests } = await broken({ ...HEAD, 'vitest.config.ts': config });
+    const said = await tests.base().then(
+      () => null,
+      (error: unknown) => error,
+    );
+    expect(said).toBeInstanceOf(SymbioteError);
+    const { message } = said as SymbioteError;
+    expect(message).toMatch(/^The project’s Vitest did not start:\n/);
+    expect(message).toContain('no-such-preset');
+    expect(message).not.toMatch(/^\s+at /m);
+  });
+
   it.each(bwrap ? [undefined, bwrap] : [undefined])(
     'runs every test once, then each break under the tests that reach it (sandbox: %s)',
     async (use) => {

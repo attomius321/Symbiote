@@ -87,6 +87,10 @@ async function open(): Promise<Vitest> {
   const node = (await import(pathToFileURL(require.resolve('vitest/node')).href)) as {
     createVitest(...args: unknown[]): Promise<Vitest>;
   };
+  // Where the project's `package.json` does not say which one it takes (`catalog:`).
+  const { version } = require('vitest/package.json') as { version: string };
+  if (Number.parseInt(version) < 3)
+    throw new Error(`Symbiote needs version 3 or later, and this is ${version}.`);
   const one = workers === '1';
   const vitest = await node.createVitest(
     'test',

@@ -53,7 +53,10 @@ export function checkRunner({
       const child = spawn(file, args, { cwd, env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
       if (child.pid !== undefined) firstToGo(child.pid);
       let stderr = '';
-      child.stderr?.on('data', (chunk: Buffer) => (stderr = (stderr + String(chunk)).slice(-8192)));
+      child.stderr?.on(
+        'data',
+        (chunk: Buffer) => (stderr = (stderr + String(chunk)).slice(-65_536)),
+      );
       child.on('message', (message: Partial<CheckMessage> | null) => {
         if (message?.check) onProgress(message.check);
       });
@@ -69,11 +72,14 @@ export function checkRunner({
         signal.removeEventListener('abort', stop);
         clearTimeout(late);
         if (code === 0) return resolve();
-        const own = stderr.split('\n').filter((line) => line.startsWith('symbiote: '));
-        const said = own.map((line) => line.slice('symbiote: '.length)).join('\n');
-        // Killed from outside, it says nothing: most often the machine had no memory left.
+        // What it says of itself comes last, all of its lines: a command's output stands in it.
+        const own = /(?:^|\n)symbiote: ([\s\S]+)$/.exec(stderr)?.[1]?.trim();
+        // A fault of Symbiote's own is in the logs whole. Killed from outside, it says nothing: most
+        // often the machine had no memory left.
+        const fault = /^\w*Error(?: \[\w+\])?: (.+)$/m.exec(stderr)?.[1];
         const end = killed === null ? `exit code ${code}` : killed;
-        reject(new SymbioteError(said || `The check’s process ended with ${end}.`));
+        const how = `The check’s process ended with ${end}${fault ? `: ${fault}` : '.'}`;
+        reject(new SymbioteError(own ?? how));
       });
     });
 }

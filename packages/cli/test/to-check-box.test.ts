@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
@@ -42,6 +42,13 @@ describe('the copy a change is broken in (V120)', () => {
     inCopy(b.copy, 'checkout', '-q', '-b', 'made-here');
     inCopy(b.copy, 'update-ref', '-d', 'refs/heads/main');
     expect(repo.git('branch', '--format=%(refname:short)')).toBe('main');
+  });
+
+  it('has whole paths, also where its folder is given from here', async () => {
+    repo = createRepo();
+    const from = relative(process.cwd(), join(tempDir(), 'box'));
+    const made = await openBox(await openRepo(repo.root), from, { env: process.env });
+    expect([made.folder, made.copy].filter((path) => !isAbsolute(path))).toEqual([]);
   });
 
   it('at another commit is that commit alone, but for the packages it has', async () => {
@@ -100,7 +107,6 @@ describe('boxEnv', () => {
       GIT_CONFIG_GLOBAL: '/box/gitconfig',
       PLAYWRIGHT_BROWSERS_PATH: '/home/me/.cache/ms-playwright',
       COREPACK_HOME: '/home/me/.cache/node/corepack',
-      npm_config_manage_package_manager_versions: 'false',
     });
   });
 });
@@ -187,6 +193,22 @@ describe.skipIf(!bwrap)('the sandbox', () => {
 });
 
 describe('a run in the box', () => {
+  it('keeps pnpm from fetching the version the project names, and says nothing of it to npm', async () => {
+    const { box: b, second } = await box();
+    await b.checkout(second);
+    const set = async (manifest: object) => {
+      writeFileSync(join(b.copy, 'package.json'), JSON.stringify(manifest, null, 2));
+      const run = b.start('one', ['sh', '-c', 'env | grep -c manage_package || true'], {
+        cwd: b.copy,
+      });
+      return (await run.done).output.trim();
+    };
+    expect(await set({ packageManager: 'pnpm@10.11.0+sha512.ab' })).toBe('1');
+    expect(await set({ devEngines: { packageManager: { name: 'pnpm' } } })).toBe('1');
+    expect(await set({ packageManager: 'npm@11.0.0' })).toBe('0');
+    expect(await set({ devDependencies: { pnpm: '10' } })).toBe('0');
+  });
+
   it.each(bwrap ? [undefined, bwrap] : [undefined])(
     'ends with all it started when it is stopped (sandbox: %s)',
     async (use) => {

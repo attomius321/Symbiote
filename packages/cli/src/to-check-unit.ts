@@ -4,9 +4,10 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BreakEnd, TestPlace, TestRun } from '@symbiote/core';
+import { SymbioteError, type BreakEnd, type TestPlace, type TestRun } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
 import { SETUP, SETUP_NAME } from './to-check-planted.js';
+import { lastLines } from './to-check-project.js';
 
 /** What its runner is asked: every test once (`only`: those of these files), or one break (0: none)
  * under some files. */
@@ -108,15 +109,16 @@ export function vitestsIn(
     stems.some((stem) => names.some((ext) => all.has(posix.join(folder, `${stem}.${ext}`))));
   const at = (folder: string): VitestAt | undefined => {
     const manifest = manifestOf(read(posix.join(folder, 'package.json')));
+    const uses = { ...manifest.dependencies, ...manifest.devDependencies }.vitest;
+    if (isOld(uses)) return undefined;
     const runs = Object.values(manifest.scripts ?? {}).find(
       (script): script is string => typeof script === 'string' && /\bvitest\b/.test(script),
     );
     const config = /\bvitest\b[^&|;]*?\s(?:--config|-c)[ =](\S+)/.exec(runs ?? '')?.[1];
     if (config) return { folder, config };
-    const uses = 'vitest' in { ...manifest.dependencies, ...manifest.devDependencies };
     return runs !== undefined ||
       has(folder, ['vitest.config', 'vitest.workspace']) ||
-      (uses && has(folder, ['vite.config']))
+      (uses !== undefined && has(folder, ['vite.config']))
       ? { folder }
       : undefined;
   };
@@ -127,6 +129,12 @@ export function vitestsIn(
     .map((path) => posix.dirname(path))
     .sort()
     .flatMap((folder) => at(folder) ?? []);
+}
+
+/** Whether a range allows only a Vitest before 3, whose API is another; `catalog:` does not say. */
+function isOld(range: unknown): boolean {
+  if (typeof range !== 'string' || /[<>*:]|\s-\s/.test(range)) return false;
+  return range.split('||').every((part) => Number(/^[\sv^~=]*(\d+)/.exec(part)?.[1]) < 3);
 }
 
 export function manifestOf(text: string | undefined): Manifest {
@@ -151,6 +159,10 @@ interface Runner {
   ask(message: ToVitest, limitMs?: number): Promise<FromVitest | null>;
   stop(): void;
 }
+
+/** What a program said went wrong; where in its code is for its author. */
+const withoutStack = (said: string) =>
+  lastLines(said.replace(/^\s+at .*\n?/gm, '')).trim() || 'It says nothing.';
 
 /** How long a Vitest may take to start. */
 const START_MS = 180_000;
@@ -207,7 +219,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     if (!first || !('ready' in first)) {
       run.kill();
       const said = first && 'failed' in first ? first.failed : run.output();
-      throw new Error(`the project’s Vitest did not start: ${said.trim() || 'it says nothing'}`);
+      throw new SymbioteError(`The project’s Vitest did not start:\n${withoutStack(said)}`);
     }
     return {
       ask: (message, limitMs) => {
@@ -234,8 +246,8 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       const said = await runner.ask({ notes, ...(only ? { only } : {}) });
       signal?.throwIfAborted();
       if (!said || !('base' in said)) {
-        const why = said && 'failed' in said ? said.failed : 'it ended before its tests did';
-        throw new Error(`the project’s Vitest failed: ${why}`);
+        const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
+        throw new SymbioteError(`The project’s Vitest failed:\n${withoutStack(why)}`);
       }
       base = said.base;
       await tryAgain(runner);
