@@ -1,0 +1,157 @@
+--- a/packages/cli/test/merges.test.ts
++++ b/packages/cli/test/merges.test.ts
+@@ -9,6 +9,7 @@
+   type WorkspaceReplied,
+   type WorkspaceReply,
+ } from '@symbiote/core';
++import type { MergeEntry } from '@symbiote/core';
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+ import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
+ import { run } from '../src/main.js';
+@@ -1299,6 +1300,15 @@
+ });
+ 
+ describe("a Hive entry's push, before it reads as landed (HV12)", () => {
++  /** The first reading of the only entry that fits. */
++  async function reads(m: Awaited<ReturnType<typeof make>>, fits: (entry: MergeEntry) => boolean) {
++    for (;;) {
++      const [entry] = (await m.list()).merges;
++      if (entry && fits(entry)) return entry;
++      await new Promise((done) => setTimeout(done, 10));
++    }
++  }
++
+   it('is landed only with its push answered', async () => {
+     const { repo, shas } = setup();
+     const remote = origin(repo);
+@@ -1340,6 +1350,49 @@
+     ]);
+     expect(repo.git('--git-dir', remote, 'rev-parse', 'main')).toBe(entry?.merge);
+   }, 20_000);
++
++  it("the person's own reads as landed while its push still runs", async () => {
++    const { repo, shas } = setup();
++    const remote = origin(repo);
++    writeFileSync(join(remote, 'hooks', 'pre-receive'), '#!/bin/sh\nsleep 1\n', { mode: 0o755 });
++    review(repo, 'topic', { head: shas.T, into: 'main' });
++    config(repo, { checks: 'ok', push: true });
++    const m = await make(repo);
++    await m.enqueue({ branch: 'topic', into: 'main' });
++    const first = await reads(m, (entry) => entry.state === 'landed');
++    expect(first.pushed).toBeUndefined();
++    await m.idle();
++    const [entry] = (await m.list()).merges;
++    expect(entry).toMatchObject({ state: 'landed', pushed: { ok: true, remote: 'origin' } });
++  }, 20_000);
++
++  it('landed again after a refusal, it says nothing of the refusal while it pushes, then when it landed', async () => {
++    const { repo } = setup();
++    const remote = origin(repo);
++    writeFileSync(join(remote, 'hooks', 'pre-receive'), '#!/bin/sh\nsleep 1\n', { mode: 0o755 });
++    repo.git('switch', '--quiet', 'topic');
++    repo.write({ 'src/a.ts': 'export const a = 2;\n' });
++    const T2 = repo.commit('T2: change a');
++    repo.git('switch', '--quiet', 'main');
++    review(repo, 'topic', { head: T2, into: 'main' });
++    // The person's own change is in the way: main cannot move.
++    repo.write({ 'src/a.ts': 'export const a = 3; // mine\n' });
++    const m = await make(repo);
++    const { id } = await m.enqueue({ branch: 'topic', into: 'main', by: 'hive' });
++    await m.idle();
++    const [refused] = (await m.list()).merges;
++    expect(refused).toMatchObject({ state: 'ready' });
++    expect(refused?.message).toMatch(/main was not moved/);
++
++    repo.git('checkout', '--', 'src/a.ts');
++    const landing = m.land(id);
++    const during = await reads(m, (entry) => !entry.message);
++    expect(during.state).not.toBe('landed');
++    const entry = await landing;
++    expect(entry).toMatchObject({ state: 'landed', pushed: { ok: true, remote: 'origin' } });
++    expect(entry.message).toBeUndefined();
++    expect(Date.parse(entry.landed ?? '')).not.toBeNaN();
++  }, 20_000);
+ });
+ 
+ describe('into which branch (V26a)', () => {
+--- a/packages/cli/test/hive-runner.test.ts
++++ b/packages/cli/test/hive-runner.test.ts
+@@ -385,7 +385,7 @@
+   queue: MergeEntry[];
+   /** With `land` (HV4): the real merge queue Hive lands through. */
+   merges?: Merger;
+-  runner: (options?: { pid?: number; unseenMs?: number }) => HiveRunner;
++  runner: (options?: { pid?: number; unseenMs?: number; requestPollMs?: number }) => HiveRunner;
+   /** Turns Hive on or off as Settings does: the record, then this process's runner told. */
+   turn: (on: boolean, runner?: HiveRunner) => Promise<void>;
+   start: (branch: string, more?: { planFirst?: boolean; kind?: 'spike' }) => Promise<string>;
+@@ -425,7 +425,11 @@
+     hive: () => hive.on(),
+     ...(stopWaitMs === undefined ? {} : { stopWaitMs }),
+   });
+-  const runner = ({ pid, unseenMs }: { pid?: number; unseenMs?: number } = {}) => {
++  const runner = ({
++    pid,
++    unseenMs,
++    requestPollMs = 0,
++  }: { pid?: number; unseenMs?: number; requestPollMs?: number } = {}) => {
+     const made = hiveRunner(git, cache, {
+       hive,
+       workspaces: service,
+@@ -436,7 +440,7 @@
+         ? {
+             lander: { merges, reviews, ...(requests ? { requests } : {}) },
+             landRetryMs: 0,
+-            requestPollMs: 0,
++            requestPollMs,
+           }
+         : {}),
+       ...(pid ? { pid } : {}),
+@@ -3122,6 +3126,17 @@
+       expect(repo.git('rev-parse', 'main')).toBe(merge);
+     }, 30_000);
+ 
++    it('merged on the forge just after it was read: a refused push reads it again before its next read is due', async () => {
++      const { repo, forge, s, runner } = await resolvedOnForge('feature/nine');
++      runner.abandon();
++      const next = s.runner({ requestPollMs: 60 * 60_000 });
++      const merge = forge.merge(12);
++      await settle(next, s, endedOrStopped(s, 'feature/nine'), 'landed or stopped');
++      expect(events(s.where, 'feature/nine')).not.toContain('stuck');
++      expect(await stepOf(s, 'feature/nine')).toBe('landed');
++      expect(repo.git('rev-parse', 'main')).toBe(merge);
++    }, 30_000);
++
+     it('closed on the forge while the writer merged main in: stopped as closed, not as a push', async () => {
+       const { forge, s, runner } = await resolvedOnForge('feature/seven');
+       forge.close(12);
+@@ -3531,3 +3546,29 @@
+     expect(await dueSteps(s)).toEqual([]);
+   });
+ });
++
++describe('A landing that waits its turn in the merge queue', () => {
++  it('stays there: Hive waits, and the writer hears nothing', async () => {
++    const repo = repository(['true']);
++    const s = await setup(repo, { land: true });
++    const queue = s.merges!;
++    const enqueue = queue.enqueue.bind(queue);
++    // Another merge is before it.
++    queue.enqueue = (request) => enqueue(request, { start: false });
++    await s.turn(true);
++    const worktree = await s.start('feature/waits');
++    const runner = s.runner();
++    await s.fake.endTurn(worktree, { files: { 'waits.txt': 'waits\n' } });
++    await settle(
++      runner,
++      s,
++      async () => (await readHive(s.where, 'feature/waits'))?.landings?.at(-1)?.entry !== undefined,
++      'queued',
++    );
++    await runner.tick();
++    await runner.idle();
++    expect(await stepOf(s, 'feature/waits')).toBe('landing');
++    expect((await queue.list()).merges).toMatchObject([{ state: 'queued', by: 'hive' }]);
++    expect(s.fake.resume).not.toHaveBeenCalled();
++  }, 60_000);
++});

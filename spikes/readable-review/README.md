@@ -1,7 +1,7 @@
-# Spike: a review that asks less of the person
+# Spike: a review that checks the code first
 
-**Question** (the person, 23 December 2026): "I need a better way to review the agentic code changed
-… At the moment, I see so much text there that it is confusing."
+**Question** (the person, 23 December 2026): a better way to review what agents change. "I see so
+much text there that it is confusing", and "I care about the integrity of the code per se."
 
 This is research and a design. No product code changed.
 
@@ -12,155 +12,145 @@ This is research and a design. No product code changed.
 
 ## The answer
 
-Open a review on what needs the person: what changed, what to decide, what to do after the merge.
-Then show the few lines that matter, one step at a time. List the rest, one click away. Files and
-Graph stay as the second and third side.
+Symbiote breaks each changed line on purpose, one small slip at a time, and runs the tests that
+reach it. When a test fails, the line is held: a test watches it. When none fails, the line is a
+place **to check**. Those places are a new first side of a review, before Files and Graph.
 
-| Change | Its lines | In the steps | Words on the first screen, today | Proposed |
+| Change | Changed lines | To check | Held by tests | Words, types, looks |
 |---|---|---|---|---|
-| Small fix, `fix/card-moves-hidden-frame` | 320 | 31 in 2 steps | 378 | 122 |
-| Feature, `feature/history-hive-cost` (V113) | 884 | 92 in 3 steps | 407 | 180 |
-| Large, `feature/hive-reviewer-words` (V114) | 2,156 | 119 in 4 steps | 508 | 193 |
+| A merge while Hive pushes, `d661b627` | 21 | 8, in 2 places | 4 | 9 |
+| Closed issues do not start, `b3f2e8ef` | 29 | 1 | 11 | 17 |
+| Cards that slid, `4dd6caef` | 56 | 12, in 5 places | 16 | 28 |
+| Small fix, `8179989c` | 59 | 5, in 3 places | 18 | 36 |
+| Alpha Ceph follows Hive, `48a95fc9` | 372 | 20, in 15 places | 147 | 205 |
+| Feature, `8785069a` | 377 | 22, in 12 places | 166 | 189 |
+| The Run tab, a new round, `7eb65b54` | 632 | 74, in 43 places | 259 | 299 |
+| Large, `c7b4b553` | 1,022 | 152, in 61 places | 425 | 445 |
+| **All eight** | **2,568** | **294, in 142 places** | **1,046** | **1,228** |
 
-The words are those visible in a window of 2560 × 1392 at text size Large, code included. Today is
-the Files side, which opens first ([small](today/today-small-2200-dark.webp),
-[feature](today/today-feature-2200-dark.webp), [large](today/today-large-2200-dark.webp)). The Graph
-side has 277, 643 and 676.
+The first screen has fewer words than today's, except for the small fix: 270 → 278, 692 → 260 and
+696 → 249 (2560 × 1392, text size Large, code included). [Today's screens](today/).
 
-## What is wrong today
+## Five gaps in merged code
 
-1. **Most of a change is not logic, and it all looks the same.** 63 of the last 80 merges touch
-   product code. Half of those change 1,457 lines or more, and half touch 37 files or more. On
-   average 15 % is logic. V113's review opens on 13 import lines.
-2. **One finding is said three times.** On V114's Graph, "21 of 31 users not updated" stands in the
-   list, in the band over the graph and in the inspector.
-3. **The agent's result is not on the page.** Its report shows only while the analysis runs
-   (`DiffProgress.tsx`). After that the page has the brief, on the Graph side (`SummaryCard.tsx`):
-   what was asked, not what was done.
-4. **So a step after the merge gets lost.** V113's report opened with one: open History before 30
-   November, or the older workspaces' costs are gone. The review page does not keep that sentence.
-   History was opened too late, and 13 costs were lost.
+These pieces of `main` (`8941f082`) are right, but no test holds them. A copy without all five
+passes types and lint, all 4,822 unit tests and the viewer's 679 browser tests. (One of these,
+`find.spec.ts:112`, needed a second try. It compares rows to the pixel, and on this machine it fails
+7 of 10 times on an untouched `main` too.)
 
-| Part of a merge | Average share |
+| Piece | Without it |
 |---|---|
-| Tests | 34 % |
-| Docs | 19 % |
-| **Logic** | **15 %** |
-| Snapshots, fixtures, the lockfile | 10 % |
-| Comments | 5 % |
-| Markup and styles | 5 % |
-| Moved lines, brackets, imports, types, blank lines, the rest | 12 % |
+| `hive-forge.ts:264` and `268`, `!atOnce &&` | A fixed bug is back (decision 1092): Hive stops a workspace whose request is already merged. That bug's own test still passes, because it runs with `requestPollMs: 0`, where every read is due |
+| `hive-landing.ts:325`, `MERGING.has(entry.state) \|\|` | Hive takes a merge that waits its turn for a failed one, takes it out of the queue and sends the writer back to work |
+| `merge-land.ts:106`, `hive &&` | A person's own merge shows as landed only after its push |
+| `mcp-workspaces.ts:239`, `&& (own !== undefined \|\| …)` | The question before a start that names its agent but no mode can name the wrong permission mode |
+| `WorkspaceAgentsPage.tsx:59`, `setNotice(…)` | A save that fails in Settings says nothing |
 
-`node tools/kinds.mjs --merges 80` measures this again. It reads each side with TypeScript's parser.
+[four-tests.patch](four-tests.patch) applies to that `main`. Three of its tests fail without the
+first three pieces, one each, and pass with them. The fourth closes three more breaks of the small
+fix.
+
+## Tried on real bugs
+
+Would it have shown bugs that were really there? `tools/prove/bugs.mjs` lists the fixes that changed 1
+to 6 lines of code in the CLI, core or forge, all brought in by one merge at most 12 days before. That
+rule was written before any was tried. It gives 18, from 21 October to 18 November 2026. In each
+change only the lines that the fix touched were broken, with the tests of that day.
+
+By that rule alone 9 of the 18 had a line that no test held. Then the fixes were read: 14 were bugs of
+that change ([one by one](real-bugs.md)).
+
+| | Bugs |
+|---|---|
+| The code at fault would have been marked | 4 |
+| Only code beside it | 4 |
+| Tests held the line, and a case was missing | 4 |
+| Nothing there to break | 2 |
+
+So "held" means that a test watches the line, not that the line is right.
 
 ## The design
 
-**In short** is the first screen. On the left:
+- **A place** shows its function with the marked code, what Symbiote broke, and how many tests ran.
+  Three answers: It's Right, Ask for a Test, Comment.
+- **Finish Review** is written from the answers, file by file.
+- **More than 15 places** are listed by file, and the page says to let the agent add tests first.
+- **Older tests** that expect something else now are a place of their own. A test can be made to
+  pass by changing what it expects.
+- **Symbiote checked**, at the right, lists what Symbiote saw itself: the tests and the types pass,
+  new tests fail on the old code, no test was removed or switched off. It also looks for copied or
+  unused code, a new package or import cycle, and new deletes, programs and network calls. What was
+  not checked (styles) stands first.
 
-- One sentence on the result.
-- A picture before and after, where one helps.
-- A table of cases: when this happens, it shows that. Each case is one of the change's tests, and a
-  click opens it.
+## How it is measured
 
-On the right:
+`breaks.mjs` makes the slips. A condition is turned round, or half of it left out. A line, a field or
+a fallback is left out. A limit moves by one, a return gives nothing, a function does nothing. All of
+them are in one build, each behind a switch, so nothing is built again.
 
-- **For you to decide**: at most three choices, each with Keep and Change…. Change… opens a comment
-  that is already written.
-- **After you approve**: a step that is the person's, with its date. It stays on the workspace after
-  the merge, until it is done. Better still, Symbiote does it.
-- **Open ends**: what the agent did not try or left out.
-- **Symbiote checked**: what Symbiote saw itself. Tests that passed on this code, older tests that
-  changed, new dependencies.
+1. The unit tests run once and note which test reaches which break. Then each break runs with its
+   own tests only.
+2. What is left goes through the browser tests in the same way.
+3. The compiler sees some: a field left out that a type needs.
+4. Some change nothing, such as a fallback of `undefined`. They are not shown.
 
-**A step** says one thing in two sentences. It has a small path of what calls what, and one
-statement to confirm under "Is this right?". Beside it stand only its own lines of code, with the
-comments folded.
+It took 8 and 9 minutes for the small fix and the feature, and 34 for the large change, on a busy
+machine with 32 threads. The browser suite takes about 5 of them.
 
-**The rest** counts what no step shows, by kind, with the logic first. Nothing is hidden in silence.
-
-**Finish Review** is filled in from the answers. All kept means Approve, a change means Request
-Changes, a comment means Comment. It says which choices were not answered.
-
-## Where the words come from
-
-The agent hands over a small block with its last message ([an example](guides/feature.json)).
-Symbiote already stores that message as the report, for Claude Code (`thread.ts`, at `Stop`) and for
-Codex (`codex.ts`). A tool call would not do: in normal mode a workspace's agent does not have
-Symbiote's MCP tools.
-
-Symbiote checks the block before the person sees it ([check-guide.mjs](tools/check-guide.mjs)):
-
-| Part | At most | Checked |
-|---|---|---|
-| The sentence | 12 words | |
-| Cases | 4, of 7 words a cell | Each names a test in the change |
-| Choices | 3, of 12 words, and 14 for why | |
-| After you approve | 2, as long as a choice | |
-| Open ends | 2, of 10 words | |
-| Steps | 5, of 28 words, and 16 for what to confirm | Their lines are in the diff, and their arrows are in the graph |
-
-The checker passed the three hand-overs here and refused five that were wrong on purpose. It cannot
-check that a sentence is true. So the agent's words and what Symbiote saw stand apart.
-
-A branch without a hand-over, or a pull request, gets steps from the graph, with no reasons.
-
-### Traps
-
-- **A recorded exit code can lie.** Agents pipe their checks through `tail` or `grep`, and the pipe
-  ends with 0 when a test failed. Read the line that counts the tests, or let Symbiote run
-  `merge.checks`, as its merger does before it lands.
-- **The hook decides nothing today** (`agent-hook.ts`). A block that is refused goes back as
-  Symbiote's next message, once. If the second fails too, the page uses the graph.
-- **"Not updated" is not "broken".** V114 passed `pnpm check`, the typecheck included, with 21 of 31
-  users not updated. When the typecheck passed on this commit, that warning could be one quiet line.
-  This was not measured.
+**A trap.** Vitest's `runTestSpecifications` answers with every file the instance ever ran, not the
+last ones. An old failure then counts for a later break: in the large change all 343 breaks that a
+unit test reaches seemed to be noticed, and only 219 are. Clear the state before each run
+(`shard.mjs`), and check a sample with a new process for each break (`fresh.mjs`): 50 of 50 said the
+same.
 
 ## Build it in three steps
 
 | | What | Size | Where |
 |---|---|---|---|
-| 1 | Less text today. A finding once; imports, comments, tests and docs folded; the review opens on the first logic; the report's result stays on the page | Small | `FileList.tsx`, `file-diff.ts`, `SummaryCard.tsx`, `DiffProgress.tsx` |
-| 2 | The first screen, from the checked hand-over, with Keep, Change… and After you approve | Medium | `prompt-text.ts`, `thread.ts`, a checker in the CLI, a new side in `diff/App.tsx`, `FinishReview.tsx` |
-| 3 | The steps, The rest, pictures, and steps from the graph where there is no hand-over | Medium | `packages/viewer/src/diff` |
+| 1 | The check: the breaks, run in the background when the agent is done, in a copy, as the merger runs `merge.checks` | Large | `packages/core` for the breaks, `packages/cli` to run them. Vitest and Playwright first; another test runner needs its own part |
+| 2 | To Check, as in the prototype | Medium | `packages/viewer/src/diff` |
+| 3 | The agent goes first: it gets the list, adds tests or says why one needs none, and the check runs again | Small | `prompt-text.ts` |
 
-Build 1 and 2 together: 1 removes text, and 2 puts the result in its place.
+Build 1 and 2 together.
+
+## What it cannot tell
+
+- Whether the tests promise the right thing, or think of every case. So changed expectations are shown
+  on their own. A second agent that tries to write a failing test could look for a missing case. That
+  was not tried.
+- Much about a project with few tests: nearly every line is left. Only this repository was tried.
+- How it looks: styles are not broken.
+- Which places are harmless. In the feature 4 of the 12 are, such as a fallback behind another.
+- Whether it is easier for the person. Nobody has read a real change with it or timed it.
+- Step 3 was tried by hand on the small fix only: 5 of its 7 breaks closed, and the other two
+  cannot matter.
+- Large changes stay large. 61 places are too many to read, so they go to the agent first.
 
 ## What others found
 
 | Finding | So here |
 |---|---|
-| Explanations reduce blind trust in an AI only when they make checking cheaper ([731 people](https://arxiv.org/abs/2212.06823)) | Each sentence stands beside its lines or its test |
-| Full explanations won the most trust, moderate ones the most right decisions; the AI was always right ([34 people](https://arxiv.org/abs/2607.24601)) | Word limits |
-| Reviewers need what the agent claims kept apart from what its tools show ([information needs](https://arxiv.org/abs/2611.40622), read to its first table) | "Symbiote checked" is a block of its own |
-| With practice, reviewers of agents' pull requests approve more, 28 to 42 %, and write less ([400 reviewers](https://arxiv.org/abs/2606.22721)); no cause is claimed | A few choices, not everything to read |
-| A defect in the last file has 64 % lower odds of being found ([file position](https://arxiv.org/abs/2208.04259)) | What matters most comes first |
-| 1.7 % of agents' pull requests say something quite different from their code ([23,247 of them](https://arxiv.org/abs/2601.04886)) | What can be checked is checked |
-| Reviewing an agent's change is "a trust-calibration problem rather than a diffing problem" ([17 developers](https://arxiv.org/abs/2606.01969)) | The first screen says what was checked and what was not |
-| Half of the changes at Google have 24 lines or fewer ([2018](https://sback.it/publications/icse2018seip.pdf)) | Few lines on each step |
-| [Devin Review](https://cognition.com/blog/devin-review), [CodeRabbit](https://www.coderabbit.ai/blog/introducing-change-stack-the-first-ai-native-code-review-interface) and [Guided Review](https://guidedreview.dev/) group a diff and put it in order (their own pages; not tried) | Symbiote also has the brief, the plan and what the agent ran |
+| Google breaks changed lines in review. After it left out breaks that do not matter, developers called 89 % useful, up from 15 % ([2021](https://arxiv.org/abs/2102.11378)) | Words, looks and log lines are left alone |
+| For 70 % of 1,502 serious bugs at Google, breaking the change that brought the bug in would have shown a gap in the tests at the right place ([2021](https://arxiv.org/abs/2103.07189)) | What no test notices comes first, and Ask for a Test is one of three answers |
+| Meta made 22,126 tests to catch bugs in changes, showed 41, and 4 were serious bugs ([2026](https://arxiv.org/abs/2601.22832)) | Few places, each a plain question |
+| 80 % of agents' test changes check little or nothing ([2026](https://arxiv.org/abs/2606.18168)) | A new test must fail on the old code |
+| Agents repeat existing code more than people do, and reviewers do not object ([one repository, 2026](https://arxiv.org/abs/2601.21276)) | Symbiote looks for copies itself |
+| With practice, reviewers of agents' pull requests approve more, 28 to 42 %, and write less ([400 reviewers, 2026](https://arxiv.org/abs/2606.22721)) | A few places to answer, not everything to read |
+| A defect in the last file has 64 % lower odds of being found ([2022](https://arxiv.org/abs/2208.04259)) | What no test holds comes first |
 
-This continues [the review graph spike](../human-review-graph/README.md), which proposed a walk.
-V118 built its summary band. The walk, the stories and the plain sentences were not built.
+## Run it
 
-## What is not known
-
-- Whether it is easier for the person. Nobody has read a real change with it or timed it.
-- How good the block is when the agent that wrote the code writes it. These three were written
-  afterwards, by another agent that read the code.
-- Large changes stay hard. In V114 no step shows 407 lines of logic. It is better reviewed in parts.
-- Clear words can make wrong code look right.
-
-## Run the tools
-
-After `pnpm install` and `pnpm build`, from the repository's root. V113 is `bade0093` to `b52675e4`:
+From the repository's root, after `pnpm install`. `WORK` needs a short path: some browser tests look
+for a file's path on one row of a terminal.
 
 ```sh
-node packages/cli/dist/bin.js diff bade0093 b52675e4 --out /tmp/graph-feature.json
-cd spikes/readable-review
-node tools/check-guide.mjs guides/feature.json /tmp/graph-feature.json
-node tools/build-data.mjs feature /tmp/graph-feature.json   # the prototype's data again
-node tools/flow.mjs                                         # uses the prototype as a person would
+export WORK=/tmp/w
+spikes/readable-review/tools/prove/one.sh d661b627     # one merge, from start to finish
+node spikes/readable-review/tools/prove/bugs.mjs       # the fixes tried; with a fix's id, tries that one
+node spikes/readable-review/tools/checks/scan.mjs 0 1  # tests removed or switched off, new deletes…: 80 merges
+node spikes/readable-review/tools/checks/structure.mjs 0 1   # copies, import cycles, unused exports
+node spikes/readable-review/tools/flow.mjs             # uses the prototype as a person would
+git apply spikes/readable-review/four-tests.patch      # the four tests, on main at 8941f082
 ```
 
-The small fix ends at `1b19b6f9` and the large change at `483f87b9`, from the same base.
-`prototype/app.css` is the app's own stylesheet, built from `main` at `8941f082`.
+`prototype/app.css` is the app's own stylesheet, built from the same `main`.
