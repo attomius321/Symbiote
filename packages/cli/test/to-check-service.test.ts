@@ -44,7 +44,6 @@ function made(options: Partial<ToCheckServiceOptions> = {}, folder = join(tempDi
     busy: () => Promise.resolve(false),
     quietMs: 0,
     everyMs: 5,
-    onChange: changes,
     run: (of, { signal, onProgress }) =>
       new Promise((resolve, reject) => {
         signal.addEventListener('abort', () => reject(new Error('stopped')));
@@ -62,6 +61,7 @@ function made(options: Partial<ToCheckServiceOptions> = {}, folder = join(tempDi
     ...options,
   });
   services.push(service);
+  service.onChange(changes);
   return { service, store, runs, changes, folder };
 }
 

@@ -145,8 +145,9 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
   if (runs.length === 0) return [{ tone: 'idle', words: 'No test ran' }, ...silent];
   const passing = runs.filter(({ run }) => run.failed.length === 0);
   if (passing.length === runs.length) {
-    const words = runs.map(({ kind, run }) => `${count(run.tests)} ${kind}`).join(', ');
-    return [{ tone: 'ok', words: `Tests pass: ${words}` }, ...silent];
+    const words = runs.map(({ kind, run }) => `${count(run.tests)} ${kind}`).join(' and ');
+    const only = runs.length === 1 && runs[0]?.run.tests === 1;
+    return [{ tone: 'ok', words: `${words} ${only ? 'test passes' : 'tests pass'}` }, ...silent];
   }
   return [
     ...runs.map(({ kind, run }): CheckFact => {

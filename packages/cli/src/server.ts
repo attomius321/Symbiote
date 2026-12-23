@@ -213,6 +213,8 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       ...(repository.codexStatus ? { codex: repository.codexStatus } : {}),
       log: log.log,
     });
+    // A change's check began or ended (V120): its workspace's row says so.
+    repository.toCheck?.onChange(() => events?.changed(['workspaces'], 'check'));
   }
   const viewerFiles = await readViewer(options.viewerDir);
   const ctx: ServerContext = {

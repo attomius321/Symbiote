@@ -10,6 +10,7 @@ import { findApp, openAppWindow, recordAgain, type AppWindow } from './app.js';
 import type { PhaseMessage } from './runner.js';
 import type { CheckMessage } from './to-check-runner.js';
 import type { ToCheckProgress } from './to-check.js';
+import { exitWaiter } from './wait-for-exit.js';
 
 const require = createRequire(import.meta.url);
 export const { version } = require('../package.json') as { version: string };
@@ -65,19 +66,7 @@ export const processContext = (): CliContext => ({
         onCheck: (check) => process.send?.({ check } satisfies CheckMessage),
       }
     : {}),
-  waitForExit: () =>
-    new Promise((resolve) => {
-      process.once('SIGINT', () => resolve());
-      process.once('SIGTERM', () => resolve());
-      // Started by `symbiote view`: it stops with it, even one that died (V120).
-      if (process.send) process.once('disconnect', () => resolve());
-      // Started by Symbiote's app from the desktop (N1b): it stops with the app, even one that
-      // died.
-      if (process.env.SYMBIOTE_STDIN_STOPS === '1') {
-        process.stdin.once('end', () => resolve());
-        process.stdin.resume();
-      }
-    }),
+  waitForExit: exitWaiter(process.env),
 });
 
 function openUrl(url: string): void {

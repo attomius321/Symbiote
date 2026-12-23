@@ -16,15 +16,20 @@ export type RunCheck = (
   options: { signal: AbortSignal; onProgress: (progress: CheckMessage['check']) => void },
 ) => Promise<void>;
 
+/** How long a check that is stopped has to end by itself: it takes its sandbox's programs with it. */
+const STOP_MS = 10_000;
+
 export function checkRunner({
   command,
   cwd,
   env,
+  stopMs = STOP_MS,
 }: {
   /** The CLI: node and its script. */
   command: readonly string[];
   cwd: string;
   env: Readonly<Record<string, string | undefined>>;
+  stopMs?: number;
 }): RunCheck {
   return ({ base, head }, { signal, onProgress }) =>
     new Promise((resolve, reject) => {
@@ -40,11 +45,17 @@ export function checkRunner({
       child.on('message', (message: Partial<CheckMessage> | null) => {
         if (message?.check) onProgress(message.check);
       });
-      const stop = () => void child.kill('SIGTERM');
+      let late: NodeJS.Timeout | undefined;
+      const stop = () => {
+        child.kill('SIGTERM');
+        // In the compiler it hears nothing. The sandbox's programs die with it.
+        late = setTimeout(() => child.kill('SIGKILL'), stopMs);
+      };
       signal.addEventListener('abort', stop, { once: true });
       child.once('error', reject);
       child.once('close', (code, killed) => {
         signal.removeEventListener('abort', stop);
+        clearTimeout(late);
         if (code === 0) return resolve();
         const own = stderr.split('\n').filter((line) => line.startsWith('symbiote: '));
         const said = own.map((line) => line.slice('symbiote: '.length)).join('\n');

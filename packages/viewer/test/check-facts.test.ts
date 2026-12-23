@@ -11,7 +11,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
   it('is seven short lines when all is well', () => {
     const tests = [{ ...test('counts', 30), failsOnOld: true }];
     expect(words(checked({ tests }))).toEqual([
-      'ok: Tests pass: 3,871 unit, 505 browser',
+      'ok: 3,871 unit and 505 browser tests pass',
       'ok: Types fit, at every caller',
       'ok: New tests fail on the old code',
       'ok: No older test removed or switched off',
@@ -124,7 +124,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     // Only one kind there: the other is not spoken of.
     const { browser, ...unit } = checked().facts;
     expect(browser).toBeDefined();
-    expect(words({ ...checked(), facts: unit })).toContain('ok: Tests pass: 3,871 unit');
+    expect(words({ ...checked(), facts: unit })).toContain('ok: 3,871 unit tests pass');
     const one = checked({ facts: { browser: { tests: 505, failed: [test('a', 1)] } } });
     expect(words(one).slice(0, 2)).toEqual([
       'error: 1 of 505 browser tests fails',

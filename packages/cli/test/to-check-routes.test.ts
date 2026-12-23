@@ -64,8 +64,10 @@ async function serve(
     stop: vi.fn(() => Promise.resolve({ state: 'idle' })),
     byItself: () => byItself,
     forget: () => Promise.resolve(),
+    onChange: vi.fn<(told: () => void) => void>(),
     close: () => Promise.resolve(),
   };
+  const list = vi.fn(() => Promise.resolve({ workspaces: [], place: 'repository' }));
   const keys = serverKeys();
   const info = { branch: 'fix/a', ref: 'fix/a', ...pair, reviewed: null, since: null };
   server = await startViewServer({
@@ -83,7 +85,7 @@ async function serve(
       },
       readFile: () => Promise.resolve(''),
       reviews: { resolve: () => Promise.resolve({ info, pair }), state: () => ({}), finish },
-      ...(workspace ? { workspaces: { summaryOf: () => Promise.resolve(workspace) } } : {}),
+      ...(workspace ? { workspaces: { summaryOf: () => Promise.resolve(workspace), list } } : {}),
       toCheck,
     } as unknown as RepositoryOptions,
   });
@@ -97,7 +99,7 @@ async function serve(
       body: JSON.stringify(body),
     });
   const press = (body: unknown, key?: string) => post('check', body, key);
-  return { toCheck, finish, url, read, press, post };
+  return { toCheck, finish, url, read, press, post, list };
 }
 
 describe('a branch review’s check (V120d)', () => {
@@ -121,6 +123,18 @@ describe('a branch review’s check (V120d)', () => {
     const none = await serve({ state: 'off', why: 'No Vitest.' });
     expect(await none.read('capabilities')).not.toHaveProperty('toCheck');
     expect(await none.read('check')).toEqual({ state: 'off', why: 'No Vitest.' });
+  });
+
+  it('tells the open pages as it begins and ends: their rows say so', async () => {
+    const { toCheck, url, list } = await serve({ state: 'running' }, { agent: { state: 'ready' } });
+    const page = new AbortController();
+    const stream = await fetch(`${url}api/events`, { signal: page.signal });
+    await stream.body?.getReader().read();
+    const before = list.mock.calls.length;
+    const [told] = toCheck.onChange.mock.calls[0] ?? [];
+    told?.();
+    await vi.waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(before));
+    page.abort();
   });
 
   it('is asked for as an agent’s review opens, by what its workspace is at', async () => {

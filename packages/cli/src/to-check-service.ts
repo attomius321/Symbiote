@@ -45,6 +45,9 @@ export interface ToCheckService {
   stop(pair: Pair): Promise<ToCheckAnswer>;
   /** Whether an agent's change is checked by itself (`review.check`). */
   byItself(): boolean;
+  /** Who is told as a check began, ended or was dropped: once its job is gone, not as its answer is
+   * written, for until then the card still says that it runs. */
+  onChange: (told: () => void) => void;
   /** Its workspace is cleaned up: nobody waits for its check, and what its agent was asked goes. */
   forget(branch: string): Promise<void>;
   /** Stops what runs; the next `symbiote view` takes it up. */
@@ -60,8 +63,6 @@ export interface ToCheckServiceOptions {
   unable: (pair: Pair) => Promise<string | null>;
   /** The merger or Hive runs the project's own check: nothing starts meanwhile. */
   busy: () => Promise<boolean>;
-  /** A check began, ended or was dropped. */
-  onChange?: () => void;
   /** The agent before the person (V120f): a check that began by itself is done, its card not let go. */
   agent?: AgentFirst;
   /** How long an agent is quiet before its change is checked: many go on at once. */
@@ -107,7 +108,6 @@ export function toCheckService({
   byItself,
   unable,
   busy,
-  onChange,
   agent,
   quietMs = 10_000,
   everyMs = 3_000,
@@ -119,6 +119,7 @@ export function toCheckService({
   let current: Job | undefined;
   let draining: Promise<void> | undefined;
   let timer: NodeJS.Timeout | undefined;
+  let changed: () => void = () => undefined;
 
   const jobOf = (pair: Pair) => [...jobs.values()].find((job) => same(job.pair, pair));
   const answerOf = ({ now, since }: Job): ToCheckAnswer => ({ ...now, since });
@@ -149,7 +150,7 @@ export function toCheckService({
     };
     jobs.set(branch, job);
     await keep(job);
-    onChange?.();
+    changed();
     kick();
     return job;
   }
@@ -163,7 +164,7 @@ export function toCheckService({
     if (jobs.get(job.branch) === job) jobs.delete(job.branch);
     job.stop.abort();
     await store.remove(job.pair.base, job.pair.head);
-    onChange?.();
+    changed();
   }
 
   function kick(): void {
@@ -202,7 +203,7 @@ export function toCheckService({
     job.since = new Date().toISOString();
     const began = Date.now();
     await keep(job);
-    onChange?.();
+    changed();
     log?.info({ branch, pair: short(pair) }, 'check started');
     try {
       await run(pair, {
@@ -232,7 +233,7 @@ export function toCheckService({
     } finally {
       current = undefined;
       if (jobs.get(branch) === job) jobs.delete(branch);
-      if (!closing.signal.aborted) onChange?.();
+      if (!closing.signal.aborted) changed();
     }
   }
 
@@ -312,6 +313,10 @@ export function toCheckService({
     },
 
     byItself,
+
+    onChange: (told) => {
+      changed = told;
+    },
 
     async forget(branch) {
       const job = jobs.get(branch);
