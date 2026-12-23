@@ -2,9 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v120-to-check.md)
 
-**Status:** planned (2026-12-23), on branch `milestone/v120-to-check`, from the spike's branch
-`spike/readable-review`, which stands on `main` at 8941f082. The person chose all of it, without
-the prototype's strip of blocks.
+**Status:** built, ready for review (2026-12-23), on branch `milestone/v120-to-check`, from the
+spike's branch `spike/readable-review`, which stands on `main` at 8941f082. The person chose all of
+it, without the prototype's strip of blocks.
 
 **Problem** (asked: "I need a better way to review the agentic code changed, throgh the review […]
 At the moment, i see so much text there that it is confusing", then "I don't really care about the

@@ -40,7 +40,7 @@ Not verified: any other repository, and whether a person finds it easier.
 A branch's review opens on **To Check**: the places where Symbiote broke the change and no test
 failed. The check runs by itself once an agent is done, the agent gets the list first, and the
 person reads what is left. `symbiote to-check <base> [head]` prints the same. Five gaps that the
-spike found in `main` have tests now. Decisions 1295–1322; what differs from the plan, and why, is
+spike found in `main` have tests now. Decisions 1295–1323; what differs from the plan, and why, is
 in its [As built](../plan/v120-to-check.md#as-built-v120).
 
 **Learned**:
@@ -48,6 +48,22 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   worktree of the person's repository. A broken line can delete a folder, push a branch or stop a
   process, and a break is made to do what nobody meant. Now it runs with no network, nothing to
   write to but the copy, and no view of the person's sessions.
+- **A sandbox is as good as what works beside it.** The first one held, and still a check had ways
+  out of it: what Symbiote itself did in the copy afterwards. A run could leave a program in the
+  copy's git settings, and the next checkout started it, outside. It could leave a link in the place
+  of a file that Symbiote writes. `nice`, which starts every run, was looked up in the copy's
+  packages first. I found them only by asking of each line "what if that code wants out?", and
+  proved the first with a harmless marker. Symbiote works in the copy from inside the sandbox now.
+- **Read only is not out of reach.** 17 of this machine's 120 sockets answered in the first sandbox,
+  the desktop's display and a proxy of Docker's among them. Connecting is no write.
+- **"Run no scripts" is not that.** Tried with four package managers, each told to run none:
+  - yarn 4 ran the project's own install scripts;
+  - yarn 1 ran those of a package from a git repository;
+  - pnpm ran the files that its hooks load;
+  - pnpm 8 and 10 wrote a patch's file outside its package.
+
+  yarn 4 has another option that runs none. A change that asks for one of the other three is not
+  checked before it is merged.
 - **pnpm's packages are hard links.** A test that writes into `node_modules` writes into every
   checkout of the machine. The copy's packages are copied.
 - **Vitest loses failures when it stops early.** With `bail: 1`, versions 4 and 5 drop the failure
@@ -67,8 +83,20 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   first line only: 6 lines to check, where 12 were. The engine counts, the page only sums.
 - **A partial clone's copy has no remote to ask** for the files that the clone left there. The
   person's repository fetches them first, all in one go.
-- **Other people's projects find what fixtures cannot.** zustand and TanStack Virtual showed seven
-  faults in an evening: an old half of a condition broken as if it were new, a partial clone, `nx
-  affected` asking for a `main` that the copy did not have, a test server whose own build was
-  skipped, one whose `vite` was not on the path, a type check called `test:types`, and 96 "failing"
-  browser tests whose browser was not installed.
+- **Other people's projects find what fixtures cannot.** zustand and TanStack Virtual showed nine
+  faults that no fixture had:
+  - an old half of a condition, broken as if it were new;
+  - a partial clone, whose copy lacked files;
+  - `nx affected`, which asked for a `main` that the copy did not have;
+  - a test server whose own build was skipped, and one whose `vite` was not on the path;
+  - a type check called `test:types`;
+  - 96 "failing" browser tests whose browser was not installed;
+  - a new test that could not be tried on the old code, and that nobody mentioned;
+  - the lists below.
+- **A fix can be one name in a list.** TanStack Virtual's `de7d70c` adds three names to two lists,
+  and the check called them words: nothing to look at. Items are left out now. Two of the three are
+  held by a browser test, and nothing notices when the third, `'scrollToEnd'`, is gone.
+- **"Nothing uses it" needs to see who does.** A framework calls what a page exports, and no file
+  imports the page. It is said only of a module that another one imports by name.
+- **The whole browser suite found what the new specs could not**: Escape left no field on the Git
+  page any more, because the key's listener had moved into the review's own keys.
