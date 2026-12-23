@@ -8,6 +8,8 @@ import type { AnalysisPhase } from '@symbiote/core';
 import type { Log } from '@symbiote/log';
 import { findApp, openAppWindow, recordAgain, type AppWindow } from './app.js';
 import type { PhaseMessage } from './runner.js';
+import type { CheckMessage } from './to-check-runner.js';
+import type { ToCheckProgress } from './to-check.js';
 
 const require = createRequire(import.meta.url);
 export const { version } = require('../package.json') as { version: string };
@@ -29,6 +31,8 @@ export interface CliContext {
   env: Readonly<Record<string, string | undefined>>;
   /** Told each phase of an analysis as it starts: set when `symbiote view` runs this CLI. */
   onPhase?: (phase: AnalysisPhase) => void;
+  /** Told where a change's check is: set when `symbiote view` runs this CLI (V120). */
+  onCheck?: (progress: ToCheckProgress | 'waiting') => void;
   /** The process's own input and output, where `symbiote mcp` speaks MCP (MC1). */
   stdio?: { input: Readable; output: Writable };
   /** Symbiote's logs (LG1); without it, nothing is written. */
@@ -55,11 +59,18 @@ export const processContext = (): CliContext => ({
   env: process.env,
   stdio: { input: process.stdin, output: process.stdout },
   // Started by `symbiote view` with an IPC channel: phases go back to it.
-  ...(process.send ? { onPhase: (phase) => process.send?.({ phase } satisfies PhaseMessage) } : {}),
+  ...(process.send
+    ? {
+        onPhase: (phase) => process.send?.({ phase } satisfies PhaseMessage),
+        onCheck: (check) => process.send?.({ check } satisfies CheckMessage),
+      }
+    : {}),
   waitForExit: () =>
     new Promise((resolve) => {
       process.once('SIGINT', () => resolve());
       process.once('SIGTERM', () => resolve());
+      // Started by `symbiote view`: it stops with it, even one that died (V120).
+      if (process.send) process.once('disconnect', () => resolve());
       // Started by Symbiote's app from the desktop (N1b): it stops with the app, even one that
       // died.
       if (process.env.SYMBIOTE_STDIN_STOPS === '1') {
