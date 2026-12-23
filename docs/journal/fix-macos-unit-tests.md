@@ -25,3 +25,5 @@ on Ubuntu. V119 changed none of the code at fault.
 - `issue-classifier.test.ts`: with the start's read slowed by 200 ms, the old test failed (37 done)
   and the new one passed.
 - macOS: CI's run on this branch.
+
+Merged into main (2026-12-23).

@@ -45,3 +45,5 @@ one name at 1.66:1.
   name where it no longer was. It now waits until the canvas stands. The name's contrast is right.
 
 **Verification**: the slide measured frame by frame; the failure itself was not reproduced here.
+
+Merged into main (2026-12-23).

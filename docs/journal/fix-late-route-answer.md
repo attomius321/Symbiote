@@ -23,3 +23,5 @@ before the fix, and passed 5 of 5 after it. All 54 tests of `workspaces.spec.ts`
   differently.
 - `events.test.ts` (1): macOS also reports the changed file's folder.
 - `issue-classifier.test.ts` (1): it expects 0 of 37 done, and 12 were done already.
+
+Merged into main (2026-12-23).
