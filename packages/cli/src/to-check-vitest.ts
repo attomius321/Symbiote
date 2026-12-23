@@ -11,6 +11,7 @@ import type {
   AskedFile,
   FromVitest,
   ToVitest,
+  UnitEnd,
   UnitFailure,
   UnitFile,
   UnitReach,
@@ -207,26 +208,35 @@ async function broken(
   specs: Spec[],
   id: number,
   asked: readonly AskedFile[],
-): Promise<{ ran: number; by?: UnitFailure }> {
+): Promise<UnitEnd> {
   vitest.provide('symbioteBreak', { on: id });
   let ran = 0;
-  for (const { project, path, tests, of, together } of asked) {
-    const spec = specs.find((s) => s.project.name === project && pathOf(s.moduleId) === path);
-    if (!spec) continue;
-    const go = async (only: AskedFile['tests'], bail: number) => {
-      vitest.config.bail = bail;
-      for (const { config } of vitest.projects) config.bail = bail;
-      const result = await run(vitest, [chosen(vitest, spec, only)], false);
-      return { count: counted(result.testModules), by: failure(result, project, path) };
-    };
-    // Stopped at the first failure, tests that run at the same time lose it (Vitest 4 and 5).
-    let end = await go(tests, together ? 0 : 1);
-    // Fewer than asked ran and none failed: all of them then, or that none fails would not be known.
-    if (!end.by && end.count < (tests?.length ?? of)) end = await go(undefined, 0);
-    ran += end.count;
-    if (end.by) return { ran, by: end.by };
+  for (const [at, file] of asked.entries()) {
+    const { count, by } = await brokenFile(vitest, specs, file);
+    if (by) return { ran, at, by };
+    ran += count;
+    send({ done: at + 1, of: asked.length });
   }
   return { ran };
+}
+
+async function brokenFile(
+  vitest: Vitest,
+  specs: Spec[],
+  { project, path, tests, of, together }: AskedFile,
+): Promise<{ count: number; by?: UnitFailure | undefined }> {
+  const spec = specs.find((s) => s.project.name === project && pathOf(s.moduleId) === path);
+  if (!spec) return { count: 0 };
+  const go = async (only: AskedFile['tests'], bail: number) => {
+    vitest.config.bail = bail;
+    for (const { config } of vitest.projects) config.bail = bail;
+    const result = await run(vitest, [chosen(vitest, spec, only)], false);
+    return { count: counted(result.testModules), by: failure(result, project, path) };
+  };
+  // Stopped at the first failure, tests that run at the same time lose it (Vitest 4 and 5).
+  const end = await go(tests, together ? 0 : 1);
+  // Fewer than asked ran and none failed: all of them then, or that none fails would not be known.
+  return !end.by && end.count < (tests?.length ?? of) ? go(undefined, 0) : end;
 }
 
 /** A file's run, of the tests asked: before 4.1 a run takes lines, the cases of one `it.each` together. */

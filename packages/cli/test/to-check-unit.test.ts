@@ -37,6 +37,20 @@ async function broken(head = HEAD, use?: string) {
   writeFileSync(join(box.copy, path), rewritten);
   return { breaks, tests: unitTests(box, { folder: '' }, { workers: 2 }) };
 }
+/** A test file that holds what `label` says of nothing, and does something wrong at those of its runs. */
+const badAt = (
+  runs: number[],
+  wrong: string,
+) => `import { appendFileSync, readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { label } from '../src/cart';
+it('says free', () => {
+  label(2);
+  appendFileSync('runs', 'x');
+  if (${JSON.stringify(runs)}.includes(readFileSync('runs', 'utf8').length)) ${wrong};
+  expect(label(0)).toBe('free');
+});
+`;
 const words = (breaks: CodeBreak[], ids: Iterable<number>) =>
   [...ids].map((id) => breaks.find((b) => b.id === id)).map((b) => `${b?.code} ${b?.said}`);
 
@@ -163,6 +177,67 @@ it('fails later on', () => {
     expect([...ends.values()].map((end) => end.state)).toEqual(label.map(() => 'open'));
   }, 60_000);
 
+  it.each([
+    ['fails once', [2], "expect(label(2)).toBe('never')"],
+    ['fails for a while', [2, 3], "expect(label(2)).toBe('never')"],
+    ['hangs for a while', [2, 3], 'for (;;);'],
+  ])(
+    'is not taken in by a test that %s by itself, and believes it later',
+    async (_, runs, wrong) => {
+      const { breaks, tests } = await broken({ ...HEAD, 'test/label.test.ts': badAt(runs, wrong) });
+      await tests.base();
+      const idOf = (code: string) => breaks.find((b) => b.code === code)?.id ?? 0;
+      // Nothing asks what it says of two.
+      const two = idOf('return sum.toFixed(2)');
+      const quick = { graceMs: 1_500 };
+      expect(await tests.breaks([two], quick)).toEqual(
+        new Map([[two, { state: 'open', tests: 1 }]]),
+      );
+      const none = idOf("return 'free'");
+      expect((await tests.breaks([none], quick)).get(none)).toMatchObject({
+        state: 'held',
+        by: { path: 'test/label.test.ts', test: { name: 'says free' } },
+      });
+    },
+    60_000,
+  );
+
+  it('names the test that notices, not one before it that failed by itself', async () => {
+    const own = `it('says two', () => expect(label(2)).toBe('2.00'));\n`;
+    const file = badAt([2], "expect(label(2)).toBe('never')") + own;
+    const { breaks, tests } = await broken({ ...HEAD, 'test/label.test.ts': file });
+    await tests.base();
+    const ids = breaks.filter((b) => b.code === 'return sum.toFixed(2)').map((b) => b.id);
+    const [end] = (await tests.breaks(ids)).values();
+    expect(end).toMatchObject({ state: 'held', tests: 2, by: { test: { name: 'says two' } } });
+  }, 60_000);
+
+  it('counts each test that ran on a break once, whatever failed by itself', async () => {
+    const { breaks, tests } = await broken({
+      ...HEAD,
+      'test/first.test.ts': `import { it } from 'vitest';
+import { label } from '../src/cart';
+it('runs it', () => void label(2));
+it('runs it again', () => void label(3));
+`,
+      'test/late.test.ts': `import { appendFileSync, readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { label } from '../src/cart';
+it('fails later on', () => {
+  appendFileSync('ran', 'x');
+  expect(label(2)).toBe(readFileSync('ran', 'utf8') === 'x' ? '2.00' : 'never');
+});
+it('runs it too', () => void label(2));
+`,
+    });
+    await tests.base();
+    const ids = breaks.filter((b) => b.code === 'return sum.toFixed(2)').map((b) => b.id);
+    expect(ids).toHaveLength(1);
+    const own = new Set(['test/first.test.ts']);
+    const ends = await tests.breaks(ids, { own });
+    expect([...ends.values()]).toEqual([{ state: 'open', tests: 3 }]);
+  }, 60_000);
+
   it('takes a break that never ends as noticed, and goes on', async () => {
     const { breaks, tests } = await broken({
       ...HEAD,
@@ -176,15 +251,29 @@ it('fails later on', () => {
   return sum;
 }
 `,
-      'test/cart.test.ts': BASE['test/cart.test.ts'] ?? '',
+      'test/cart.test.ts': `import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+it('adds the prices', async () => {
+  await new Promise((done) => setTimeout(done, 300));
+  expect(total([1, 2])).toBe(3);
+});
+`,
+      'test/empty.test.ts': `import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+it('is nothing for no prices', () => expect(total([])).toBe(0));
+`,
     });
     await tests.base();
     const step = breaks.find((b) => b.code === 'at += 1' && b.kind === 'line');
     const ends = await tests.breaks(
       breaks.map((b) => b.id),
-      { graceMs: 1_500 },
+      { graceMs: 1_500, own: new Set(['test/empty.test.ts']) },
     );
-    expect(ends.get(step?.id ?? 0)).toMatchObject({ state: 'held' });
+    // The first file ends: it is the second that does not.
+    expect(ends.get(step?.id ?? 0)).toMatchObject({
+      state: 'held',
+      by: { path: 'test/cart.test.ts' },
+    });
     expect(ends.size).toBe(breaks.length);
   }, 60_000);
 

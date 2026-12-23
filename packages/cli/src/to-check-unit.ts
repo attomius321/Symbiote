@@ -1,6 +1,7 @@
 // The unit tests' part of `symbiote to-check` (V120): the project's Vitests found, every test run
 // once with nothing broken, then a break at a time under the tests that reach it, in a few warm
-// runners (to-check-vitest.ts). A failure counts only when the same test passes without the break.
+// runners (to-check-vitest.ts). A failure counts only when the same test passes without the break, and
+// fails with it again.
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,8 @@ export type FromVitest =
 export interface AskedFile {
   project: string;
   path: string;
+  /** What it took with nothing broken. */
+  ms: number;
   tests?: AskedTest[];
   /** How many tests ran of it with nothing broken. */
   of: number;
@@ -73,12 +76,15 @@ export interface UnitFailure {
   path: string;
   said: string;
   test?: AskedTest & { name: string };
-  /** It ran out of time: asked again before it counts. */
+  /** It ran out of time. */
   slow?: true;
 }
 
+/** A break under some files, up to the first failure, `by`: which of the files it is in, and how many
+ * tests ran in those before it. */
 export interface UnitEnd {
   ran: number;
+  at?: number;
   by?: UnitFailure;
 }
 
@@ -156,8 +162,14 @@ export function scriptPath(name: string): string {
 /** A Vitest that waits for work. */
 interface Runner {
   /** Its answer; null when it gave none in time, or died: it is gone then. */
-  ask(message: ToVitest, limitMs?: number): Promise<FromVitest | null>;
+  ask(message: ToVitest, waiting?: Waiting): Promise<FromVitest | null>;
   stop(): void;
+}
+
+interface Waiting {
+  /** How long it may take for its next file, once so many are done. */
+  limitMs?: (done: number) => number;
+  onDone?: ((done: number, of: number) => void) | undefined;
 }
 
 /** What a program said went wrong; where in its code is for its author. */
@@ -179,42 +191,42 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
   const setup = join(root, SETUP_NAME);
   const key = at.folder.replaceAll('/', '-') || 'root';
   let base: UnitBase = { files: [], reach: [], errors: [] };
-  /** Whether a test passes with nothing broken where the breaks run, by its key. */
-  const sound = new Map<string, Promise<boolean>>();
+  /** The tests that fail with nothing broken where the breaks run. */
+  const unsound = new Set<string>();
 
-  async function open(
-    name: string,
-    count: number,
-    onProgress?: (done: number, of: number) => void,
-  ): Promise<Runner> {
+  async function open(name: string, count: number): Promise<Runner> {
     const argv = [root, box.copy, setup, String(count), at.config ?? ''];
     const run = box.start(name, [process.execPath, scriptPath('to-check-vitest'), ...argv], {
       cwd: root,
       ipc: true,
     });
-    const next = (limitMs: number | undefined) =>
+    const next = ({ limitMs, onDone }: Waiting = {}) =>
       new Promise<FromVitest | null>((resolve) => {
+        let timer: NodeJS.Timeout | undefined;
         const end = (answer: FromVitest | null) => {
           clearTimeout(timer);
           run.child.off('message', heard);
           resolve(answer);
         };
+        const wait = (done: number) => {
+          clearTimeout(timer);
+          if (!limitMs) return;
+          timer = setTimeout(() => {
+            run.kill();
+            end(null);
+          }, limitMs(done));
+        };
         const heard = (message: unknown) => {
           const said = message as FromVitest;
-          if ('done' in said) onProgress?.(said.done, said.of);
-          else end(said);
+          if (!('done' in said)) return end(said);
+          onDone?.(said.done, said.of);
+          wait(said.done);
         };
-        const timer =
-          limitMs === undefined
-            ? undefined
-            : setTimeout(() => {
-                run.kill();
-                end(null);
-              }, limitMs);
+        wait(0);
         run.child.on('message', heard);
         void run.done.then(() => end(null));
       });
-    const first = await next(START_MS);
+    const first = await next({ limitMs: () => START_MS });
     signal?.throwIfAborted();
     if (!first || !('ready' in first)) {
       run.kill();
@@ -222,8 +234,8 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       throw new SymbioteError(`The project’s Vitest did not start:\n${withoutStack(said)}`);
     }
     return {
-      ask: (message, limitMs) => {
-        const answer = next(limitMs);
+      ask: (message, waiting) => {
+        const answer = next(waiting);
         if (run.child.connected) run.child.send(message, () => undefined);
         return answer;
       },
@@ -241,10 +253,10 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     rmSync(notes, { recursive: true, force: true });
     mkdirSync(notes);
     await box.write(new Map([[posix.join(at.folder, SETUP_NAME), SETUP]]));
-    sound.clear();
-    const runner = await open(name, workers, onProgress);
+    unsound.clear();
+    const runner = await open(name, workers);
     try {
-      const said = await runner.ask({ notes, ...(only ? { only } : {}) });
+      const said = await runner.ask({ notes, ...(only ? { only } : {}) }, { onDone: onProgress });
       signal?.throwIfAborted();
       if (!said || !('base' in said)) {
         const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
@@ -268,7 +280,8 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     if (failed.length > 40) return;
     for (const { file, test } of failed) {
       const files = [asked(file, [test])];
-      const end = await runner.ask({ id: 0, files }, 60_000 + 4 * test.ms);
+      const limitMs = () => 60_000 + 4 * test.ms;
+      const end = await runner.ask({ id: 0, files }, { limitMs });
       signal?.throwIfAborted();
       if (!end) return;
       if ('ran' in end && !end.by && end.ran > 0)
@@ -297,9 +310,9 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       const known = tests ? sure.filter((t) => tests.includes(t.id)) : sure;
       if (known.length === 0) return [];
       const part = (some: UnitTest[] | undefined) => {
-        const ms = file.ms + (some ?? sure).reduce((sum, t) => sum + t.ms, 0);
+        const part = asked(file, some);
         // The change's own tests are the likeliest to notice.
-        return { file: asked(file, some), ms, rank: own.has(file.path) ? ms / 3 : ms };
+        return { file: part, rank: own.has(file.path) ? part.ms / 3 : part.ms };
       };
       if (!tests) return [part(sure.length === ranOf(file) ? undefined : sure)];
       const [quick, rest] = halves([...known].sort((a, b) => a.ms - b.ms));
@@ -309,7 +322,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     return {
       id,
       files: parts.map((p) => p.file),
-      ms: parts.reduce((sum, p) => sum + p.ms, 0),
+      ms: parts.reduce((sum, p) => sum + p.file.ms, 0),
     };
   }
 
@@ -333,15 +346,22 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     queue.sort((a, b) => b.ms - a.ms);
     const shard = async (name: string) => {
       let runner: Runner | undefined;
-      /** A break under some files; null when the runner was lost over it. */
-      const ask = async (id: number, files: AskedFile[], ms: number): Promise<UnitEnd | null> => {
+      const ask: Ask = async (id, files) => {
         runner ??= await open(name, 1);
-        const end = await runner.ask({ id, files }, graceMs + 4 * ms);
+        let at = 0;
+        const waiting = {
+          limitMs: (done: number) => graceMs + 4 * (files[done]?.ms ?? 0),
+          onDone: (done: number) => (at = done),
+        };
+        const end = await runner.ask({ id, files }, waiting);
         signal?.throwIfAborted();
         if (end && 'ran' in end) return end;
+        // The file it was at never ended, or took its runner with it.
         runner.stop();
         runner = undefined;
-        return null;
+        const { project = '', path = '' } = files[at] ?? {};
+        const by = { project, path, said: 'Its tests never end.', slow: true as const };
+        return { ran: files.slice(0, at).reduce((sum, f) => sum + testsIn(f), 0), at, by };
       };
       try {
         for (let job = queue.shift(); job; job = queue.shift()) {
@@ -357,57 +377,50 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     return ends;
   }
 
-  async function settle(job: Job, ask: Ask): Promise<UnitResult> {
-    let files = job.files;
-    let lost = 0;
-    let ran = 0;
-    while (files.length > 0) {
-      const end = await ask(job.id, files, job.ms);
-      if (!end) {
-        // It never ends, or its runner died: twice, and it is the break and not the machine.
-        lost += 1;
-        if (lost < 2) continue;
-        const [file] = files;
-        const { project = '', path = '' } = file ?? {};
-        return { state: 'held', tests: 0, by: { project, path, said: 'the tests never end' } };
-      }
-      const { by } = end;
-      if (!by) return { state: 'open', tests: ran + end.ran };
-      ran = Math.max(ran, end.ran - 1);
-      const alone = files.filter((f) => f.project === by.project && f.path === by.path);
-      const only = alone
-        .map((f) => ({ ...f, ...(by.test ? { tests: [by.test] } : {}) }))
-        .slice(0, 1);
-      const slow = by.slow === true && !(await ask(job.id, only, job.ms))?.by;
-      if (!slow && (await passes(by, only, ask))) return { state: 'held', tests: end.ran, by };
-      files = without(files, by);
+  /** A break under its files, one after another, up to a failure that is its own. */
+  async function settle({ id, files }: Job, ask: Ask): Promise<UnitResult> {
+    let left = files;
+    let tests = 0;
+    while (left.length > 0) {
+      const { ran, at = 0, by } = await ask(id, left);
+      tests += ran;
+      const file = left[at];
+      if (!by || !file) break;
+      if (await isBreaks(id, file, by, ask)) return { state: 'held', tests: tests + 1, by };
+      // By chance: it passed after all.
+      if (!unsound.has(nameOf(by))) tests += by.test ? 1 : testsIn(file);
+      left = [...without(file, by), ...left.slice(at + 1)];
     }
-    return { state: 'open', tests: ran };
+    return { state: 'open', tests };
   }
 
-  /** Whether the test that failed passes, in the same place, with nothing broken; asked once. */
-  function passes(by: UnitFailure, only: AskedFile[], ask: Ask): Promise<boolean> {
-    const name = `${by.project}\t${by.path}\t${by.test?.id ?? ''}`;
-    const known = sound.get(name);
-    if (known) return known;
-    const file = base.files.find((f) => f.project === by.project && f.path === by.path);
-    const ms = file ? file.ms + file.tests.reduce((sum, t) => sum + t.ms, 0) : 0;
-    const asking = ask(0, only, ms).then((end) => end !== null && !end.by);
-    sound.set(name, asking);
-    return asking;
+  /**
+   * Whether a failure is the break's: its test passes without the break, and fails with it again,
+   * alone or after the others of its file. In this order: a bad moment of the machine, which fails
+   * what is sound, is then no two failures with nothing between them.
+   */
+  async function isBreaks(id: number, file: AskedFile, by: UnitFailure, ask: Ask) {
+    if (unsound.has(nameOf(by))) return false;
+    const alone = by.test ? { ...file, tests: [by.test] } : file;
+    const failure = async (on: number, some: AskedFile) => (await ask(on, [some])).by;
+    if ((await failure(0, alone)) && (await failure(0, alone))) {
+      unsound.add(nameOf(by));
+      return false;
+    }
+    if (await failure(id, alone)) return true;
+    if (by.slow || alone === file) return false;
+    const again = await failure(id, file);
+    return again !== undefined && nameOf(again) === nameOf(by);
   }
 
-  /** The files without a test that proves nothing; without the file when no test is named. */
-  function without(files: AskedFile[], by: UnitFailure): AskedFile[] {
-    return files.flatMap((file) => {
-      if (file.project !== by.project || file.path !== by.path) return [file];
-      if (!by.test) return [];
-      const all = base.files.find((f) => f.project === by.project && f.path === by.path);
-      const tests = (file.tests ?? all?.tests.filter((t) => t.state === 'passed') ?? []).filter(
-        (t) => t.id !== by.test?.id,
-      );
-      return tests.length > 0 ? [{ ...file, tests }] : [];
-    });
+  /** A file without the test that says nothing; none of it when no test is named. */
+  function without(file: AskedFile, by: UnitFailure): AskedFile[] {
+    if (!by.test) return [];
+    const all = base.files.find((f) => f.project === by.project && f.path === by.path);
+    const tests = (file.tests ?? all?.tests.filter((t) => t.state === 'passed') ?? []).filter(
+      (t) => t.id !== by.test?.id,
+    );
+    return tests.length > 0 ? [{ ...file, tests }] : [];
   }
 
   return { base: runBase, breaks };
@@ -419,13 +432,17 @@ interface Job {
   /** What its tests took with nothing broken. */
   ms: number;
 }
-type Ask = (id: number, files: AskedFile[], ms: number) => Promise<UnitEnd | null>;
+type Ask = (id: number, files: AskedFile[]) => Promise<UnitEnd>;
+
+const nameOf = ({ project, path, test }: UnitFailure) => `${project}\t${path}\t${test?.id ?? ''}`;
 
 const ranOf = (file: UnitFile) => file.tests.filter((t) => t.state !== 'skipped').length;
+const testsIn = ({ tests, of }: AskedFile) => tests?.length ?? of;
 
 const asked = (file: UnitFile, tests?: readonly UnitTest[]): AskedFile => ({
   project: file.project,
   path: file.path,
+  ms: (tests ?? file.tests).reduce((sum, t) => sum + t.ms, file.ms),
   of: ranOf(file),
   ...(file.together ? { together: true } : {}),
   ...(tests

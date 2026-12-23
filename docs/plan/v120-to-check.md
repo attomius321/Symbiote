@@ -239,9 +239,11 @@ the plan above, and why:
   copied, because pnpm's are hard links that every checkout of the machine shares.
 - **The whole unit suite runs once**, not the related tests: which test reaches which break is known
   from it, and it says whether the project's tests pass at all. What fails in it is tried once more.
-- **When a failure counts** (1315, 1316): only when the same test passes in the same place without
-  the break. A timeout is asked again, and a hang counts the second time. A browser test that fails
-  by itself now and then is heard only where it fails at another line, twice.
+- **When a failure counts** (1315, 1316): only when the same test passes without the break and then
+  fails with it again, in this order. A machine that stalls for some seconds fails a sound test now
+  and then; it does not do so twice with a pass in between. A test that never ends counts the same
+  way. A browser test that fails by itself now and then is heard only where it fails at another
+  line, twice.
 - **Browser runs are shared** (1316): each break has its 12 likeliest tests alone. What is left runs
   up to 12 at once, each run ended at its first failure, and what another one kept from running is
   tried again, at last alone. That took the check of `4dd6caef` from 1,841 s to 847 s, with the same
@@ -279,7 +281,7 @@ the plan above, and why:
 | 1312 | What broken, unread code runs in | **A sandbox (bubblewrap, on Linux): no network, none of the machine's sockets, writes in the copy alone. Symbiote works in the copy from inside it too. Without one there is no check; `--no-sandbox` is for the person's own hands** | It may delete, send or stop anything, and leave traps for what comes after it |
 | 1313 | What of an install runs outside it | **The default branch's own install only, in a copy that starts empty; what a change adds is fetched with no script run and its package files alone; a change to how packages are installed, or one that takes a package from elsewhere than the registry, waits until it is merged** | An install needs the network, and runs whatever the repository says |
 | 1314 | Where the change is broken | **In a repository of its own in the cache, its packages copied** (replaces 1299's worktree) | A worktree shares branches, and a hard link shares files, with the person's checkouts |
-| 1315 | When a unit test's failure counts | **When the same test passes in the same place without the break; a timeout asked again, a hang the second time** | A test that fails by itself would call a line held |
+| 1315 | When a unit test's failure counts | **When the same test then passes without the break, and fails with it again; a test that never ends likewise** | A test that fails by itself, or a machine that stalls, would call a line held |
 | 1316 | How browser tests are run for many breaks | **The 12 likeliest of each alone, then up to 12 breaks at once; a failure is a break's when the test passes without it and fails with it again** (replaces 1300) | One break alone under a hundred tests takes minutes |
 | 1317 | Which Vitest | **Version 3 or later; an older one has no check, and the review says why** | Its interface for running one test is another |
 | 1318 | What counts in a function that nobody notices | **All its changed code, as one place; a line belongs to one place** | The count is what the person reads by |

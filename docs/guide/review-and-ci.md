@@ -58,7 +58,8 @@ page you came from.
 
 Tests that pass do not say which lines they watch. So Symbiote breaks an agent's new code on
 purpose, one small slip at a time, and runs the tests that reach it. It turns a condition round, for
-example, moves a limit by one, or leaves a line out. If a test fails, that test *holds* the line. If
+example, moves a limit by one, or leaves a line out. If a test fails, that test *holds* the line. It
+must fail twice, and pass on your code in between, so a test that fails by chance does not count. If
 none fails, nobody would notice a mistake there, and the line is yours to read. **To Check** shows
 you those places only, one at a time.
 
@@ -80,7 +81,7 @@ the lines with nothing to break in them, such as words and types.
 - **Never** for a pull or merge request, and not in Hive mode.
 
 A check takes minutes, and most of them are the project's browser tests. You can read **Files** and
-**Graph** meanwhile. The browser tests get an hour at most. If that is not enough for a large
+**Graph** meanwhile. The browser tests get about an hour. If that is not enough for a large
 change, the review says that some lines were not tried with them. The machine runs one check at a
 time, after everything else it does. If the agent commits again, the check stops and starts anew for
 the new commits.

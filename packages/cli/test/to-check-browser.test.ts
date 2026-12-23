@@ -105,15 +105,21 @@ describe('heard: whose a failure is', () => {
   }
 
   it('is the break’s when the test passes without it and fails with it again', async () => {
-    const { alone, isBreaks } = told([{}], [fails('a:20'), {}, fails('a:9')]);
+    const { alone, isBreaks } = told([], [fails('a:20'), {}, fails('a:9')]);
     expect(await isBreaks(1, failed('a:12'), '0')).toBe(true);
     // Only once with it: chance, or a busy machine.
     expect(await isBreaks(2, failed('a:12'), '0')).toBe(false);
-    // Whether it passes by itself is asked once.
-    expect(alone.mock.calls.map(([id]) => id)).toEqual(['off', 1, 2]);
+    // Without the break in between, each time: one bad moment of the machine is not both failures.
+    expect(alone.mock.calls.map(([id]) => id)).toEqual(['off', 1, 'off', 2]);
     // Where it failed by chance it says nothing any more, and is not asked again.
     expect(await isBreaks(3, failed('a:12'), '0')).toBe(false);
-    expect(alone).toHaveBeenCalledTimes(3);
+    expect(alone).toHaveBeenCalledTimes(4);
+  });
+
+  it('is nobody’s where the test turns out to fail by itself, however often it was heard', async () => {
+    const { isBreaks } = told([{}, fails('a:12')], [fails('a:12'), fails('a:12')]);
+    expect(await isBreaks(1, failed('a:12'), '0')).toBe(true);
+    expect(await isBreaks(2, failed('a:12'), '0')).toBe(false);
   });
 
   it('hears a test that fails by itself now and then, at another line and twice there', async () => {

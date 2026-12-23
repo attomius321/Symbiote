@@ -82,22 +82,18 @@ export type Alone = (
  * by its key) it says nothing, and elsewhere it is heard when it fails at the same line twice.
  */
 export function heard(alone: Alone, own: ReadonlyMap<string, string> = new Map()) {
-  const byItself = new Map<string, Promise<Set<string> | null>>();
-  const lines = async (test: BrowserTest, slot: string) => {
-    const { error, failed } = await alone('off', test, slot);
-    if (error !== undefined) return null;
-    const before = own.get(test.key);
-    return new Set([
-      ...(before === undefined ? [] : [before]),
-      ...(failed ? [placeOf(failed)] : []),
-    ]);
-  };
+  /** Where each test failed by itself, by its key. */
+  const byItself = new Map([...own].map(([key, at]) => [key, new Set([at])]));
   return async (id: number, test: BrowserTest, slot: string): Promise<boolean> => {
-    let asking = byItself.get(test.key);
-    if (!asking) byItself.set(test.key, (asking = lines(test, slot)));
-    const chance = await asking;
+    const chance = byItself.get(test.key) ?? new Set();
+    byItself.set(test.key, chance);
     const at = placeOf(test);
-    if (!chance || chance.has(at)) return false;
+    if (chance.has(at)) return false;
+    // In between, each time: a bad moment of the machine is then not both failures.
+    const without = await alone('off', test, slot);
+    if (without.error !== undefined) return false;
+    if (without.failed) chance.add(placeOf(without.failed));
+    if (chance.has(at)) return false;
     const { error, failed } = await alone(id, test, slot);
     if (error !== undefined) return true;
     if (!failed) chance.add(at);
