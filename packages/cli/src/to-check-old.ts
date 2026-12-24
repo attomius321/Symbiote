@@ -51,7 +51,7 @@ export async function runOnOldCode(box: Box, asked: OldCodeRun): Promise<NewTest
     if (files.length === 0) continue;
     const tests = unitTests(box, at, { workers, ...(signal ? { signal } : {}) });
     // The old code may not even start the new tests: then nothing is known of them.
-    const run = await tests.base(undefined, [...files]);
+    const run = await tests.base({ only: [...files] });
     for (const file of run.files) {
       if (needsChange(file)) whole.add(file.path);
       for (const { line, state } of file.tests)

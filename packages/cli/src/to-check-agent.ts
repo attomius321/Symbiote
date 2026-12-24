@@ -96,7 +96,8 @@ export function agentFirst({
 
   return {
     async checked(branch, result) {
-      if (!on()) return;
+      // What a whole suite holds that did not run, nobody knows.
+      if (!on() || result.facts.unit.why !== undefined) return;
       const { summaryOf, thread, reply } = workspaces();
       const work = await summaryOf(branch);
       // Its card is held by this very check.
@@ -111,15 +112,14 @@ export function agentFirst({
       const before = [...asks.flatMap((a) => a.tests), ...verdicts.flatMap((v) => v.tests ?? [])];
       const places = result.places.filter(
         (place) =>
-          marks[`place:${place.id}`] !== `right:${place.hash}` && !askedBefore(place, before),
+          // A test that had no say here may hold it already.
+          !place.unit &&
+          !place.absent &&
+          marks[`place:${place.id}`] !== `right:${place.hash}` &&
+          !askedBefore(place, before),
       );
       const { tests, text } = fitting(askedPlaces(places), (some) =>
-        askText(some, {
-          branch,
-          head: result.head,
-          prompt: prompt(),
-          unit: result.facts.unit,
-        }),
+        askText(some, { branch, head: result.head, prompt: prompt() }),
       );
       if (tests.length === 0) return;
       const at = now().toISOString();

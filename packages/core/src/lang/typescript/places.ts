@@ -62,12 +62,18 @@ interface Left extends CodeBreak {
   last: number;
 }
 
-/** The places left in a change's broken files, and what became of its changed lines. `partly`: some
- * browser tests had no say. */
+interface Unheard {
+  /** Some browser tests had no say. */
+  partly?: boolean;
+  /** By a broken file's path, the test files that use it and had none. */
+  absent?: ReadonlyMap<string, readonly string[]>;
+}
+
+/** The places left in a change's broken files, and what became of its changed lines. */
 export function checkPlaces(
   files: readonly BrokenFile[],
   ends: ReadonlyMap<number, BreakEnd>,
-  { partly = false }: { partly?: boolean } = {},
+  { partly = false, absent = new Map() }: Unheard = {},
 ): { places: CheckPlace[]; lines: CheckLines } {
   const lines: CheckLines = { check: 0, held: 0, quiet: 0 };
   const found: { place: CheckPlace; rank: number }[] = [];
@@ -97,7 +103,10 @@ export function checkPlaces(
     lines.quiet += file.lines.size - all;
     const groups = grouped(left);
     if (groups.length > FEW && ends.size > 0 && file.breaks.every((b) => unrun(ends.get(b.id)))) {
-      found.push({ place: wholeFile(file, toCheck.size, partly), rank: 0 });
+      const nobody = absent.get(file.path)?.length
+        ? 'Tests that use it did not run'
+        : `No ${partly ? 'unit test' : 'test'} runs this file`;
+      found.push({ place: wholeFile(file, toCheck.size, nobody), rank: 0 });
       continue;
     }
     const shares = sharesOf(toCheck, groups);
@@ -108,8 +117,15 @@ export function checkPlaces(
       }),
     );
   }
-  const places = inOrder(found);
-  return { places: partly ? places.map((p) => ({ ...p, unit: true as const })) : places, lines };
+  const places = inOrder(found).map((place) => {
+    const tests = absent.get(place.path) ?? [];
+    return {
+      ...place,
+      ...(partly ? { unit: true as const } : {}),
+      ...(tests.length > 0 ? { absent: [...tests] } : {}),
+    };
+  });
+  return { places, lines };
 }
 
 const unrun = (end: BreakEnd | undefined) => end?.state === 'unrun';
@@ -187,8 +203,8 @@ function placeOf(
   };
 }
 
-/** A file that no test runs at all, as one place. */
-function wholeFile(file: BrokenFile, lines: number, partly: boolean): CheckPlace {
+/** A file that no test runs at all, as one place; `gist` says so. */
+function wholeFile(file: BrokenFile, lines: number, gist: string): CheckPlace {
   const changed = [...file.lines].sort((a, b) => a - b);
   const all = file.text.split('\n');
   const [from = 1, to = from] = [changed[0], changed.at(-1)];
@@ -199,7 +215,7 @@ function wholeFile(file: BrokenFile, lines: number, partly: boolean): CheckPlace
     to,
     around: [from, to],
     lines,
-    gist: `No ${partly ? 'unit test' : 'test'} runs this file`,
+    gist,
     tries: [],
     marks: [],
     hash: hash(changed.map((line) => all[line - 1] ?? '')),

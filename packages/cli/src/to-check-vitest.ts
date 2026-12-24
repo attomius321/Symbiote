@@ -2,7 +2,7 @@
 // noting which test reaches which break; then a break at a time under the tests that reach it, in one
 // warm process. A process of its own in the project's copy, inside the sandbox (to-check-unit.ts
 // starts it): it imports nothing of Symbiote.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative, sep } from 'node:path';
 import { Writable } from 'node:stream';
@@ -16,6 +16,7 @@ import type {
   UnitFile,
   UnitReach,
   UnitTest,
+  UnitUsers,
 } from './to-check-unit.js';
 
 // What is used of Vitest's Node API, the same from 3.0 to 5.1 but where a comment says so.
@@ -57,7 +58,22 @@ interface Spec {
 }
 interface Project {
   name: string;
+  /** Its Vite, of version 5 to 8. */
+  vite: {
+    transformRequest(
+      file: string,
+      options: { ssr: true },
+    ): Promise<{ deps?: string[]; dynamicDeps?: string[] } | null>;
+    pluginContainer: {
+      resolveId(
+        name: string,
+        importer: string,
+        options: { ssr: true },
+      ): Promise<{ id: string } | null>;
+    };
+  };
   config: {
+    root: string;
     setupFiles: string[];
     includeTaskLocation?: boolean;
     retry?: unknown;
@@ -206,7 +222,7 @@ async function base(
         ms: Math.round(time?.duration ?? 0),
         state: said !== undefined ? 'failed' : state === 'passed' ? state : 'skipped',
         ...(said === undefined ? {} : { said }),
-        ...(time?.flaky ? { flaky: true } : {}),
+        ...(time?.flaky ? { shaky: true } : {}),
       };
     });
     const { duration, ...rest } = module.diagnostic();
@@ -220,6 +236,7 @@ async function base(
       project: module.project.name,
       path: pathOf(module.moduleId),
       ms: Math.round(load || duration),
+      took: Math.round(load + duration),
       tests,
       ...(error ? { error: messageOf(error) } : {}),
     });
@@ -254,6 +271,63 @@ function reached(notes: string, files: UnitFile[], at: Map<string, number>): Uni
     id,
     files: [...of].map(([file, tests]) => ({ file, ...(tests ? { tests: [...tests] } : {}) })),
   }));
+}
+
+/** What a file's text imports, its types left out. */
+const IMPORTS =
+  /(?:\b(?:import|export)\s+(?!type\b)(?:[\w*{][^'"`;]*?\sfrom\s*)?|\b(?:import|require)\(\s*)['"]([^'"\n]+)['"]/g;
+
+/** The files that a module imports, as its project's Vite finds them. */
+async function importsOf({ vite, config }: Project, file: string): Promise<string[]> {
+  const ssr = { ssr: true } as const;
+  try {
+    const { deps = [], dynamicDeps = [] } = (await vite.transformRequest(file, ssr)) ?? {};
+    return [...deps, ...dynamicDeps].map((url) =>
+      url.startsWith('/@fs/') ? url.slice('/@fs'.length) : join(config.root, url),
+    );
+  } catch {
+    // It does not load: its text says what it names.
+    const named = [...readFileSync(file, 'utf8').matchAll(IMPORTS)].map(([, name = '']) => name);
+    const found = named.map((name) =>
+      vite.pluginContainer.resolveId(name, file, ssr).then(
+        (at) => at?.id ?? '',
+        () => '',
+      ),
+    );
+    return Promise.all(found);
+  }
+}
+
+/** Which of the test files `specs` use each of the `broken` files, themselves or through others: the
+ * nearest first. */
+async function usersOf(specs: Spec[], broken: readonly string[]): Promise<UnitUsers[]> {
+  const known = new Map<string, Promise<string[]>>();
+  const by = new Map(broken.map((path) => [path, [] as { test: string; far: number }[]]));
+  const isOwn = (file: string) =>
+    file.startsWith(copy + sep) && !file.includes('/node_modules/') && existsSync(file);
+  for (const { project, moduleId } of specs) {
+    const seen = new Set([moduleId]);
+    for (let far = 0, files = [moduleId]; files.length > 0; far++) {
+      for (const file of files) by.get(pathOf(file))?.push({ test: pathOf(moduleId), far });
+      const imported = await Promise.all(
+        files.map((file) => {
+          const key = `${project.name}\t${file}`;
+          const found = known.get(key) ?? importsOf(project, file);
+          known.set(key, found);
+          return found;
+        }),
+      );
+      files = [...new Set(imported.flat().map((file) => file.replace(/[?#].*$/, '')))].filter(
+        (file) => !seen.has(file) && isOwn(file),
+      );
+      for (const file of files) seen.add(file);
+    }
+  }
+  return [...by].flatMap(([path, users]) =>
+    users.length === 0
+      ? []
+      : [{ path, tests: users.sort((a, b) => a.far - b.far).map(({ test }) => test) }],
+  );
 }
 
 /** One break under the files asked, in their order, up to the first test that fails. */
@@ -346,7 +420,8 @@ function failure(
 try {
   const { vitest, filter } = await open();
   const all = (await vitest.globTestSpecifications(filter)).filter((s) => s.pool !== 'typescript');
-  const specs = all.filter((s) => !s.project.config.browser?.enabled);
+  const isApart = (s: Spec) => s.project.config.browser?.enabled === true;
+  const specs = all.filter((s) => !isApart(s));
   const apart = all.length - specs.length;
   // A global setup runs once, before the first file, and may prepare for the files it finds here.
   vitest.state.collectPaths(specs.map((s) => s.moduleId));
@@ -357,6 +432,11 @@ try {
           const { notes, only } = message;
           const some = only ? specs.filter((s) => only.includes(pathOf(s.moduleId))) : specs;
           return send(await base(vitest, some, { notes, apart }));
+        }
+        if ('idle' in message) {
+          const { idle, broken } = message;
+          const unheard = all.filter((s) => isApart(s) || idle.includes(pathOf(s.moduleId)));
+          return send({ users: await usersOf(unheard, broken) });
         }
         const started = Date.now();
         const end = await broken(vitest, specs, message.id, message.files);

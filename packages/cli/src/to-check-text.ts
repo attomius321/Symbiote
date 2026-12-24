@@ -8,7 +8,7 @@ import type {
   TestRun,
   ToCheckResult,
 } from '@symbiote/core';
-import { noTest } from './to-check-ask.js';
+import { firstOf, noTest } from './to-check-ask.js';
 
 export function toCheckText(result: ToCheckResult): string {
   const { base, head, lines, ms, places, expectations } = result;
@@ -42,17 +42,18 @@ const piece = ({ kind, text }: { kind: 'same' | 'old' | 'new'; text: string }) =
 const testAt = ({ name, path, line }: TestPlace) => `${name} (${path}:${line})`;
 const codeAt = ({ code, path, line }: CodeSite) => `\`${code}\` (${path}:${line})`;
 
-function placeLine({ from, to, name, tries, unit, reason }: CheckPlace): string {
+function placeLine({ from, to, name, tries, unit, absent, reason }: CheckPlace): string {
   const at = `${from === to ? `line ${from}` : `lines ${from}–${to}`}${name ? `, ${name}` : ''}`;
-  const nobody = noTest(unit);
+  const nobody = noTest({ ...(unit ? { unit } : {}), ...(absent ? { absent } : {}) });
   const what = tries.every((t) => t.tests === 0)
     ? nobody
-    : tries
-        .map(({ code, said, tests }) => {
-          const ran = tests === 0 ? nobody : `${plural(tests, 'test')} ran`;
-          return `\`${code}\` ${said}, ${ran}`;
-        })
-        .join('; ');
+    : [
+        ...tries.map(({ code, said, tests }) => {
+          const none = absent ? 'no test ran' : nobody;
+          return `\`${code}\` ${said}, ${tests === 0 ? none : `${plural(tests, 'test')} ran`}`;
+        }),
+        ...(absent ? [nobody] : []),
+      ].join('; ');
   return `${at}: ${what}${reason ? `. The agent: ${reason}` : ''}`;
 }
 
@@ -75,7 +76,9 @@ function facts({ facts, tests }: ToCheckResult): string[] {
     ...(browser ? failing('browser', browser) : []),
     ...untried(browser),
     ...(types && !types.ok
-      ? [`The types do not fit (${types.command}):${under(types.output ?? '')}`]
+      ? [
+          `${types.broken ? 'The type check did not run' : 'The types do not fit'} (${types.command}):${under(types.output ?? '')}`,
+        ]
       : []),
     ...named(old, 'This new test passes on the old code too', 'new tests pass on the old code too'),
     ...named(
@@ -114,20 +117,12 @@ function facts({ facts, tests }: ToCheckResult): string[] {
   ];
 }
 
-/** How many tests of a kind are named: the page and `--json` have them all. */
-const NAMED = 3;
-
-function names(tests: readonly TestPlace[]): string {
-  const first = tests.slice(0, NAMED).map(testAt);
-  if (tests.length > NAMED) first.push(`and ${tests.length - NAMED} more`);
-  return first.join(', ');
-}
-
-/** Tests of which one thing is said, in a line: `one` of a single one, `many` behind their count. */
+/** Tests of which one thing is said, in a line: `one` of a single one, `many` behind their count.
+ * The page and `--json` have them all. */
 const named = (tests: readonly TestPlace[], one: string, many: string): string[] =>
   tests.length === 0
     ? []
-    : [`${tests.length === 1 ? one : `${tests.length} ${many}`}: ${names(tests)}`];
+    : [`${tests.length === 1 ? one : `${tests.length} ${many}`}: ${firstOf(tests.map(testAt))}`];
 
 /** The tests that fail with nothing broken, and what the first of them said. */
 const failing = (kind: string, { tests, failed }: TestRun): string[] =>
@@ -138,16 +133,16 @@ const failing = (kind: string, { tests, failed }: TestRun): string[] =>
   ).map((line) => line + under(failed[0]?.said ?? ''));
 
 /** The unit tests that did not run, and why. */
-function unloaded({ tests, unloaded: files = [], why }: TestRun): string[] {
-  const paths = files.slice(0, NAMED).map(({ path }) => path);
-  if (files.length > NAMED) paths.push(`and ${files.length - NAMED} more`);
+function unloaded({ tests, unloaded: files = [], apart, why }: TestRun): string[] {
+  const paths = firstOf(files.map(({ path }) => path));
   const [first] = files;
   return [
     ...(first
       ? [
-          `${plural(files.length, 'test file')} ${files.length === 1 ? 'does' : 'do'} not load: ${paths.join(', ')}${under(first.why)}`,
+          `${plural(files.length, 'test file')} ${files.length === 1 ? 'does' : 'do'} not load: ${paths}${under(first.why)}`,
         ]
       : []),
+    ...(apart ? [apartWords(apart)] : []),
     ...(why === undefined
       ? []
       : [
@@ -155,6 +150,10 @@ function unloaded({ tests, unloaded: files = [], why }: TestRun): string[] {
         ]),
   ];
 }
+
+/** Test files that Vitest runs in a browser. */
+export const apartWords = (files: number) =>
+  `${plural(files, 'test file')} did not run: Vitest runs ${files === 1 ? 'it' : 'them'} in a browser`;
 
 /** What the browser tests could not say. */
 function untried({ lacking = 0, why }: Partial<BrowserRun> = {}): string[] {

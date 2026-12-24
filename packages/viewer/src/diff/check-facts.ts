@@ -76,7 +76,9 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
       ? { tone: 'idle', words: 'No type check to run' }
       : types.ok
         ? { tone: 'ok', words: 'Types fit, at every caller', tip: types.command }
-        : { tone: 'error', ...typeErrors(types.output) },
+        : types.broken
+          ? { tone: 'idle', words: 'The type check did not run', ...said(types.output ?? '') }
+          : { tone: 'error', ...typeErrors(types.output) },
     ...newTests(tests),
     ...(facts.removed.length + facts.off.length === 0
       ? [{ tone: 'ok' as const, words: 'No older test removed or switched off' }]
@@ -186,7 +188,7 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
 }
 
 /** The unit tests that did not run, and why. */
-function unloaded({ tests, unloaded: files = [], why }: TestRun): CheckFact[] {
+function unloaded({ tests, unloaded: files = [], apart = 0, why }: TestRun): CheckFact[] {
   const [first] = files;
   return [
     ...(first
@@ -210,6 +212,15 @@ function unloaded({ tests, unloaded: files = [], why }: TestRun): CheckFact[] {
             tone: 'error' as const,
             words: tests > 0 ? 'Not all unit tests ran' : 'The unit tests did not run',
             ...said(why),
+          },
+        ]),
+    ...(apart === 0
+      ? []
+      : [
+          {
+            tone: 'idle' as const,
+            words: `${plural(apart, 'test file')} did not run`,
+            note: `Vitest runs ${apart === 1 ? 'it' : 'them'} in a browser`,
           },
         ]),
   ];

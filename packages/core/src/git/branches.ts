@@ -49,6 +49,8 @@ export interface AskedTest {
   breaks: string[];
   /** Only the unit tests had their say (`CheckPlace.unit`). */
   unit?: true;
+  /** The test files that use its file and had no say (`CheckPlace.absent`). */
+  absent?: string[];
 }
 
 /**

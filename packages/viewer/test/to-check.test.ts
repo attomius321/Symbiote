@@ -4,6 +4,7 @@ import type { Draft } from '../src/diff/comments.js';
 import type { DiffRow } from '../src/diff/detail.js';
 import {
   answersOf,
+  absentWords,
   byFile,
   CHECK_END,
   checkItems,
@@ -154,6 +155,29 @@ describe('what To Check shows (V120, decision 1304)', () => {
     expect(said({ tries })).toBe('No unit test runs the marked code.');
     expect(said({ tries: [], file: true })).toBe('No unit test runs this file.');
     expect(said({})).toBe('Symbiote broke the marked code on purpose. No test failed.');
+  });
+
+  it('says that its tests did not run here, and which', () => {
+    const tries = [{ code: 'x', said: 'left out', tests: 0 }];
+    const absent = ['test/in/a.test.ts', 'test/b.test.ts'];
+    const failed = [{ name: 'adds', path: 'test/b.test.ts', line: 1 }];
+    const result = checked({ facts: { unit: { tests: 9, failed } } });
+    expect(heading(place('a', { tries, absent }), result)).toBe(
+      'Tests that use this file did not run here.',
+    );
+    expect(heading(place('a', { tries: [], file: true, absent }), result)).toBe(
+      'Tests that use this file did not run here.',
+    );
+    expect(absentWords(place('a', { tries, absent }))).toBe('Not run: a.test.ts, b.test.ts.');
+    // Some ran, and none of those failed.
+    expect(heading(place('a', { absent }), result)).toBe(
+      'Symbiote broke the marked code on purpose. No test failed.',
+    );
+    const many = ['a', 'b', 'c', 'd', 'e'].map((name) => `test/${name}.test.ts`);
+    expect(absentWords(place('a', { absent: many }))).toBe(
+      'More tests that use this file did not run here: a.test.ts, b.test.ts, c.test.ts, and 2 more.',
+    );
+    expect(absentWords(place('a'))).toBeUndefined();
   });
 
   it('groups the places by file, in their order', () => {

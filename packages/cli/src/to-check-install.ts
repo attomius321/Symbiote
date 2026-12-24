@@ -14,7 +14,7 @@ import type { Box } from './to-check-box.js';
 import { lastLines, NoCheck, runCommand } from './to-check-project.js';
 import { isOfPackages, MANIFEST, whyPackagesWait, type Files } from './to-check-packages.js';
 import { blobs, texts } from './to-check-read.js';
-import { manifestOf } from './to-check-suites.js';
+import { manifestOf } from './to-check-scripts.js';
 
 export interface InstallOptions {
   repo: GitRepo;

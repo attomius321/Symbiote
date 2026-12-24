@@ -112,6 +112,9 @@ export interface CheckPlace {
   file?: true;
   /** Only the unit tests had their say: a browser test that was not tried may well notice. */
   unit?: true;
+  /** The test files that use its file, by what they import, and had no say here: one of those may
+   * well notice. The nearest first. */
+  absent?: string[];
   /** Its agent was asked for a test here, and ended its turn since (decision 1308). */
   asked?: true;
   /** Why it needs none, in the agent's words. */
@@ -166,6 +169,8 @@ export interface TestRun {
   failed: FailedTest[];
   /** Files whose tests did not run: they do not load here. Absent: none. */
   unloaded?: { path: string; why: string }[];
+  /** How many more files did not run: Vitest runs them in a browser. */
+  apart?: number;
   /** Why they do not run here, all or one of several suites: nothing was broken under these. */
   why?: string;
 }
@@ -189,7 +194,13 @@ export interface CheckFacts {
   /** Absent: the project has no Playwright. */
   browser?: BrowserRun;
   /** The project's own type check; absent: it has none. */
-  types?: { command: string; ok: boolean; output?: string };
+  types?: {
+    command: string;
+    ok: boolean;
+    output?: string;
+    /** It ended before it said anything of the types. */
+    broken?: true;
+  };
   /** Older tests taken out, and those switched off. */
   removed: TestPlace[];
   off: TestPlace[];

@@ -95,6 +95,35 @@ describe('unitTests (V120)', () => {
     60_000,
   );
 
+  it('says which tests that had no say use a file, the nearest first, types left out', async () => {
+    const fails = (imports: string) =>
+      `import { it } from 'vitest';\n${imports}\nit('fails', () => { throw new Error('no'); });\n`;
+    const { tests } = await broken({
+      ...HEAD,
+      'src/shop.ts': "import { label } from './cart';\nexport const shop = () => label(1);\n",
+      'src/shown.ts': "import type { label } from './cart';\nexport type Label = typeof label;\n",
+      'test/a-far.test.ts': fails("import { shop } from '../src/shop';\nshop();"),
+      'test/near.test.ts': fails("import { label } from '../src/cart';\nlabel(1);"),
+      'test/later.test.ts': fails("it('loads', async () => { await import('../src/cart'); });"),
+      'test/type.test.ts': fails(
+        "import { type Label } from '../src/shown';\nexport type A = Label;",
+      ),
+      // These do not load: only their text is there to read.
+      'test/gone.test.ts': "import './no-such';\nexport { label } from '../src/cart';\n",
+      'test/gone-type.test.ts':
+        "import './no-such';\nimport type { label } from '../src/cart';\nexport type A = typeof label;\n",
+      'test/none.test.ts': fails(''),
+    });
+    const { users } = await tests.base({ broken: ['src/cart.ts', 'src/shown.ts'] });
+    // One test of `later` passes: it has its say.
+    expect(users).toEqual([
+      {
+        path: 'src/cart.ts',
+        tests: ['test/gone.test.ts', 'test/near.test.ts', 'test/a-far.test.ts'],
+      },
+    ]);
+  }, 60_000);
+
   it('counts no failure that comes without the break too', async () => {
     const { breaks, tests } = await broken({
       ...HEAD,

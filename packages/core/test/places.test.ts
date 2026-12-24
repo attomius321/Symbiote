@@ -5,12 +5,20 @@ import { breakFile, checkPlaces, type BreakEnd, type CodeBreak } from '../src/in
 function check(
   text: string,
   end: (b: CodeBreak) => BreakEnd | null,
-  { path = 'src/a.ts', lines, partly }: { path?: string; lines?: number[]; partly?: true } = {},
+  {
+    path = 'src/a.ts',
+    lines,
+    partly,
+    absent,
+  }: { path?: string; lines?: number[]; partly?: true; absent?: string[] } = {},
 ) {
   const changed = new Set(lines ?? text.split('\n').map((_, i) => i + 1));
   const { breaks } = breakFile(path, text, changed);
   const ends = new Map(breaks.map((b) => [b.id, end(b) ?? { state: 'held' as const, tests: 1 }]));
-  return checkPlaces([{ path, text, lines: changed, breaks }], ends, partly ? { partly } : {});
+  return checkPlaces([{ path, text, lines: changed, breaks }], ends, {
+    ...(partly ? { partly } : {}),
+    ...(absent ? { absent: new Map([[path, absent]]) } : {}),
+  });
 }
 const open = (tests = 3): BreakEnd => ({ state: 'open', tests });
 const unrun: BreakEnd = { state: 'unrun', tests: 0 };
@@ -159,6 +167,16 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
     const left = (b: CodeBreak) => (b.code === 'items.length <= max &&' ? open() : null);
     expect(check(SAVE, left, { partly: true }).places.map((p) => p.unit)).toEqual([true]);
     expect(check(SAVE, left).places[0]).not.toHaveProperty('unit');
+  });
+
+  it('has the test files that use its file and did not run here', () => {
+    const left = (b: CodeBreak) => (b.code === 'items.length <= max &&' ? open() : null);
+    const absent = ['test/db.test.ts'];
+    expect(check(SAVE, left, { absent }).places.map((p) => p.absent)).toEqual([absent]);
+    expect(check(SAVE, left).places[0]).not.toHaveProperty('absent');
+    const script = Array.from({ length: 6 }, (_, i) => `function f${i}() {\n  go(${i});\n}`);
+    const [file] = check(script.join('\n'), () => unrun, { absent }).places;
+    expect(file).toMatchObject({ gist: 'Tests that use it did not run', file: true, absent });
   });
 
   it('is one place for a file that no test runs, when it would be many', () => {

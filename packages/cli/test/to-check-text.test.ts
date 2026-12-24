@@ -155,6 +155,10 @@ Symbiote checked
     );
     // It is whole where it is no longer than that.
     expect(text).toContain(`- The types do not fit (tsc):\n${under(lines(1, 12))}- `);
+    const types = { command: 'tsc', ok: false, broken: true as const, output: 'tsc: not found' };
+    expect(toCheckText(result({ facts: { ...result().facts, types } }))).toContain(
+      '- The type check did not run (tsc):\n    tsc: not found\n',
+    );
   });
 
   it('speaks of the unit tests alone where only they had their say', () => {
@@ -162,6 +166,10 @@ Symbiote checked
     const said = (more: Partial<CheckPlace>) => toCheckText(result({ places: [place(more)] }));
     expect(said({ tries, unit: true })).toContain('- line 4: no unit test runs it\n');
     expect(said({ tries })).toContain('- line 4: no test runs it\n');
+    const absent = ['test/in/a.test.ts', 'test/b.test.ts'];
+    expect(said({ tries, absent })).toContain(
+      '- line 4: tests that use this file did not run here (test/in/a.test.ts, test/b.test.ts)\n',
+    );
   });
 
   it('says when nothing is left, and what stands out beside it', () => {

@@ -79,6 +79,10 @@ src/tax.ts
     const partly = askedTests([place({ tries: [], unit: true })]);
     expect(partly).toMatchObject([{ breaks: [], unit: true }]);
     expect(askedList(partly)).toBe('src/cart.ts\n- line 4, total: no unit test runs it');
+    const absent = ['a', 'b', 'c', 'd', 'e'].map((name) => `test/${name}.test.ts`);
+    expect(askedList(askedTests([place({ tries: [], unit: true, absent })]))).toBe(
+      'src/cart.ts\n- line 4, total: tests that use this file did not run here (test/a.test.ts, test/b.test.ts, test/c.test.ts, and 2 more)',
+    );
   });
 
   it('asks in the project’s own words, or Symbiote’s, with the places in them', () => {

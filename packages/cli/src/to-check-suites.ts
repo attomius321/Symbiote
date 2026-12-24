@@ -1,6 +1,7 @@
 // The test suites of a project (V120): what its scripts run of Vitest and Playwright, each with its
 // folder, its configuration, its arguments and the variables set for it. Read, never run.
 import { posix } from 'node:path';
+import { commandsOf, manifestOf, type Command, type Scripts } from './to-check-scripts.js';
 
 /** A Vitest that a project runs. */
 export interface VitestAt {
@@ -18,21 +19,6 @@ export interface PlaywrightAt {
   folder: string;
   config: string;
   env?: Record<string, string>;
-}
-
-/** What is read of a `package.json`. */
-export interface Manifest {
-  scripts?: Record<string, unknown>;
-  dependencies?: Record<string, unknown>;
-  devDependencies?: Record<string, unknown>;
-}
-
-export function manifestOf(text: string | undefined): Manifest {
-  try {
-    return (JSON.parse(text ?? '{}') ?? {}) as Manifest;
-  } catch {
-    return {};
-  }
 }
 
 /** The text of a file; undefined where it is not read. */
@@ -126,44 +112,36 @@ function isOld(range: unknown): boolean {
   return range.split('||').every((part) => Number(/^[\sv^~=]*(\d+)/.exec(part)?.[1]) < 3);
 }
 
-/** The Vitests that a manifest's scripts run: those of its `test`, then each configuration that only
- * another names. Where several others run a part of one, all of it, with what they all set. */
-function suitesOf(scripts: NonNullable<Manifest['scripts']>): VitestAt[] {
+/** The Vitests that a manifest's scripts run: those of its `test`, which leaves out what wants a
+ * network or an hour. Where that runs none, each configuration that another names; where several
+ * scripts run a part of one, all of it, with what they all set. */
+function suitesOf(scripts: Scripts): VitestAt[] {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const ofOneConfig = (a: VitestAt, b: VitestAt) => a.folder === b.folder && a.config === b.config;
-  const own: VitestAt[] = [];
-  for (const suite of commandsOf(scripts, 'test').flatMap(vitestOf))
-    if (!own.some((other) => same(other, suite))) own.push(suite);
-  const others = Object.keys(scripts)
+  const own = commandsOf(scripts, 'test').flatMap(vitestOf);
+  if (own.length > 0) return own.filter((a, i) => own.findIndex((b) => same(a, b)) === i);
+  const all = Object.keys(scripts)
     .flatMap((name) => commandsOf(scripts, name))
-    .flatMap(vitestOf)
-    .filter((suite) => !own.some((other) => ofOneConfig(other, suite)));
-  const more = others
-    .filter((suite, i) => others.findIndex((other) => ofOneConfig(other, suite)) === i)
-    .map(({ folder, config, args, env = {} }) => {
-      const all = others.filter((other) => ofOneConfig(other, { folder, config }));
-      const shared = Object.entries(env).filter(([k, v]) => all.every((s) => s.env?.[k] === v));
-      return {
-        folder,
-        ...(config === undefined ? {} : { config }),
-        ...given({
-          args: all.every((s) => same(s.args, args)) ? args : [],
-          env: Object.fromEntries(shared),
-        }),
-      };
+    .flatMap(vitestOf);
+  const ofOne = (a: VitestAt) => all.filter((b) => a.folder === b.folder && a.config === b.config);
+  return all
+    .filter((suite) => ofOne(suite)[0] === suite)
+    .map((suite) => {
+      const { args, env = {}, ...at } = suite;
+      const each = ofOne(suite);
+      const shared = Object.entries(env).filter(([k, v]) => each.every((s) => s.env?.[k] === v));
+      const isOne = each.every((s) => same(s.args, args));
+      return { ...at, ...given({ ...(isOne ? { args } : {}), env: Object.fromEntries(shared) }) };
     });
-  return [
-    ...own,
-    ...more.filter(({ config }) => config === undefined),
-    ...more.filter(({ config }) => config !== undefined),
-  ];
 }
 
 /** Those of them that a script gives. */
-function given({ args = [], env = {} }: Partial<Pick<VitestAt, 'args' | 'env'>>): {
-  args?: string[];
+function given({
+  args = [],
+  env = {},
+}: {
+  args?: string[] | undefined;
   env?: Record<string, string>;
-} {
+}): Pick<VitestAt, 'args' | 'env'> {
   return {
     ...(args.length > 0 ? { args } : {}),
     ...(Object.keys(env).length > 0 ? { env } : {}),
@@ -211,84 +189,4 @@ function optionsOf(words: readonly string[]): { config?: string; root?: string; 
     } else if (word !== '--' && !SHOWN.test(word)) args.push(word);
   }
   return { ...found, args };
-}
-
-/** A command of a script: its words without their quotes, where it runs, and what is set for it. */
-interface Command {
-  words: string[];
-  folder: string;
-  env: Record<string, string>;
-}
-
-/** What a script runs: its own commands, and those of the project's scripts that it calls. */
-function commandsOf(
-  scripts: NonNullable<Manifest['scripts']>,
-  name: string,
-  { folder, env }: Omit<Command, 'words'> = { folder: '', env: {} },
-  inside: readonly string[] = [],
-): Command[] {
-  const script = scripts[name];
-  if (typeof script !== 'string' || inside.includes(name)) return [];
-  const commands: Command[] = [];
-  let at = folder;
-  for (const all of wordsOf(script)) {
-    const { words, set } = variables(all);
-    const more = { folder: at, env: { ...env, ...set } };
-    if (words[0] === 'cd') {
-      at = posix.join(at, words[1] ?? '');
-      continue;
-    }
-    const { called, extra } = scriptsCalled(words, Object.keys(scripts));
-    const ran = called.flatMap((other) => commandsOf(scripts, other, more, [...inside, name]));
-    ran.at(-1)?.words.push(...extra);
-    commands.push(...(called.length > 0 ? ran : [{ words, ...more }]));
-  }
-  return commands.filter((c) => !posix.normalize(c.folder).startsWith('..'));
-}
-
-/** A script's commands, each as its words; what it writes to a file is not among them. */
-function wordsOf(script: string): string[][] {
-  const commands: string[][] = [[]];
-  const token =
-    /&&|\|\||[;|()\n]|(?:\d*|&)[<>]{1,2}\s*(?:&\d|[^\s&|;]+)|&|(?:[^\s"'&|;()<>]|"[^"]*"|'[^']*')+/g;
-  for (const [word] of script.matchAll(token))
-    if (/^(&&|\|\||[;|()\n&])$/.test(word)) commands.push([]);
-    else if (!/^(\d*|&)[<>]/.test(word))
-      commands.at(-1)?.push(word.replace(/"([^"]*)"|'([^']*)'/g, '$1$2'));
-  return commands.filter((words) => words.length > 0);
-}
-
-/** The variables set in front of a command, with `cross-env` too; one whose value the shell makes is
- * not known. */
-function variables(all: readonly string[]): { words: string[]; set: Record<string, string> } {
-  const by = all.findIndex((word) => /^(cross-env(-shell)?|env)$/.test(word));
-  const isFirst = all.slice(0, Math.max(0, by)).every((w) => /^(npx|pnpm|yarn|bunx|exec)$/.test(w));
-  const words = all.slice(by >= 0 && isFirst ? by + 1 : 0);
-  const set: Record<string, string> = {};
-  for (;;) {
-    const [, name, value = ''] = /^([A-Za-z_]\w*)=(.*)$/s.exec(words[0] ?? '') ?? [];
-    if (name === undefined) return { words, set };
-    if (!/[$`]/.test(value)) set[name] = value;
-    words.shift();
-  }
-}
-
-/** The project's scripts that a command calls (`pnpm test:unit`, `run-s "test:*"`), and the words it
- * gives them. */
-function scriptsCalled(
-  [program = '', ...rest]: readonly string[],
-  names: readonly string[],
-): { called: string[]; extra: string[] } {
-  if (/^(npm|pnpm|yarn|bun)$/.test(program)) {
-    const [name = '', ...extra] = /^run(-script)?$/.test(rest[0] ?? '') ? rest.slice(1) : rest;
-    if (names.includes(name)) return { called: [name], extra: extra.filter((w) => w !== '--') };
-  }
-  if (!/^(run-[sp]|npm-run-all2?)$/.test(program)) return { called: [], extra: [] };
-  const called = rest.flatMap((word) => {
-    const pattern = word
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*+/g, (stars) => (stars.length > 1 ? '.*' : '[^:]*'));
-    return names.filter((name) => new RegExp(`^${pattern}$`).test(name));
-  });
-  return { called, extra: [] };
 }

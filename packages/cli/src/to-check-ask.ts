@@ -1,7 +1,7 @@
 // The tests a change's agent is asked for (V120, decisions 1304 and 1309): the places where Symbiote
 // broke its code and no test failed, as a verdict holds them and as the agent reads them; and the
 // reasons it gives, read back from its words (1310).
-import type { AskedTest, CheckPlace, TestRun } from '@symbiote/core';
+import type { AskedTest, CheckPlace } from '@symbiote/core';
 import { fillPrompt } from './prompt-text.js';
 
 /** A place as the agent was asked about it, with all that was broken there, run by a test or not. */
@@ -20,6 +20,7 @@ export const askedTests = (places: readonly CheckPlace[]): AskedTest[] =>
     // Where no test runs any of it, that is what there is to say.
     breaks: place.tries.some((t) => t.tests > 0) ? triesOf(place) : [],
     ...(place.unit ? { unit: true as const } : {}),
+    ...(place.absent ? { absent: place.absent } : {}),
   }));
 
 export const askedPlaces = (places: readonly CheckPlace[]): AskedPlace[] =>
@@ -83,37 +84,32 @@ export function askedList(tests: readonly AskedTest[]): string {
     .join('\n\n');
 }
 
-/** How it is said that no test runs a place. */
-export const noTest = (unit?: true) => `no ${unit ? 'unit test' : 'test'} runs it`;
+/** How many of a kind are named, where there may be a great many. */
+const NAMED = 3;
+export const firstOf = (names: readonly string[]) =>
+  names.length > NAMED
+    ? `${names.slice(0, NAMED).join(', ')}, and ${names.length - NAMED} more`
+    : names.join(', ');
 
-function lineOf({ line, name, breaks, unit }: AskedTest): string {
+/** How it is said that no test runs a place; `absent`: or may, and none of those ran here. */
+export const noTest = ({ unit, absent }: Pick<CheckPlace, 'unit' | 'absent'>) =>
+  absent
+    ? `tests that use this file did not run here (${firstOf(absent)})`
+    : `no ${unit ? 'unit test' : 'test'} runs it`;
+
+function lineOf({ line, name, breaks, ...test }: AskedTest): string {
   const last = breaks.at(-1);
   const what =
     last === undefined
-      ? noTest(unit)
+      ? noTest(test)
       : breaks.length === 1
         ? last
         : `${breaks.slice(0, -1).join(', ')}, and ${last}`;
   return `- line ${line}${name === undefined ? '' : `, ${name}`}: ${what}`;
 }
 
-/** The tests that did not run, as the agent reads them: one of those may hold a place already. */
-function notRun({ unloaded = [], why }: TestRun): string[] {
-  const lines = unloaded.map((file) => `${file.path}: ${file.why.split('\n')[0] ?? ''}`);
-  if (why !== undefined) lines.push(why.split('\n').slice(0, 2).join(' '));
-  if (lines.length === 0) return [];
-  const some = 'Not all unit tests ran, and one of these may hold some of it:';
-  return [[some, ...lines.map((line) => `- ${line}`)].join('\n')];
-}
-
-/** What the agent is told: `prompt` (`check.tests`) with the places in it, and what tests did not
- * run. */
+/** What the agent is told: `prompt` (`check.tests`) with the places in it. */
 export const askText = (
   tests: readonly AskedTest[],
-  { branch, head, prompt, unit }: { branch: string; head: string; prompt: string; unit?: TestRun },
-): string =>
-  fillPrompt(prompt, {
-    branch,
-    at: head.slice(0, 7),
-    places: [askedList(tests), ...(unit ? notRun(unit) : [])].join('\n\n'),
-  });
+  { branch, head, prompt }: { branch: string; head: string; prompt: string },
+): string => fillPrompt(prompt, { branch, at: head.slice(0, 7), places: askedList(tests) });

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { needsChange } from '../src/to-check-old.js';
 
 describe('needsChange: why a new test’s file does not load on the old code (V120)', () => {
-  const file = (error: string) => ({ project: '', path: 'a.test.ts', ms: 1, tests: [], error });
+  const file = (error: string) => ({
+    ...{ project: '', path: 'a.test.ts', ms: 1, took: 1 },
+    ...{ tests: [], error },
+  });
   it('is for want of the change’s own code', () => {
     expect(needsChange(file('Failed to resolve import "./cart" from "test/cart.test.ts"'))).toBe(
       true,

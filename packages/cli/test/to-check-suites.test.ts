@@ -70,18 +70,18 @@ describe('vitestsIn', () => {
       }),
     ).toEqual([{ folder: '' }]);
   });
-  it('is each other configuration that a script names, its own before those', () => {
+  it('is each configuration that a script names where its test script runs none', () => {
     const scripts = {
       unit: 'tsc && node node_modules/vitest/vitest.mjs run --config ./unit.ts --coverage',
       both: 'npm run unit; CI=1 vitest run --config "./more.ts" --pool forks',
     };
-    const more = { folder: '', config: 'more.ts', args: ['--pool', 'forks'], env: { CI: '1' } };
-    expect(suites(scripts)).toEqual([{ folder: '', config: 'unit.ts' }, more]);
-    expect(suites({ test: 'vitest', ...scripts })).toEqual([
-      { folder: '' },
+    expect(suites(scripts)).toEqual([
       { folder: '', config: 'unit.ts' },
-      more,
+      { folder: '', config: 'more.ts', args: ['--pool', 'forks'], env: { CI: '1' } },
     ]);
+    // Tests that its test script leaves out may want a network, or an hour.
+    const live = { 'test:live': 'vitest run --config vitest.live.config.ts' };
+    expect(suites({ ...live, test: 'vitest run' })).toEqual([{ folder: '' }]);
     // Scripts that each run a part of it: all of it, with what they all set.
     expect(
       suites({

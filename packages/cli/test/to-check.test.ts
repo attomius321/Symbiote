@@ -13,7 +13,8 @@ const sandbox = await findSandbox(process.env);
 const { chromium } = createRequire(import.meta.url)('@playwright/test') as {
   chromium: { executablePath(): string };
 };
-const browser = 'bwrap' in sandbox && existsSync(chromium.executablePath());
+const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
+const browser = bwrap !== undefined && existsSync(chromium.executablePath());
 
 let repo: TestRepo | undefined;
 afterEach(() => {
@@ -189,10 +190,38 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
     60_000,
   );
 
-  it('runs each Vitest that the project’s scripts name', async () => {
+  it('says which tests of a place did not run here, by what they import', async () => {
+    const files = {
+      'vitest.config.ts': `import { resolve } from 'node:path';
+export default { resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } } };
+`,
+      'src/shop.ts': "export { label } from '@/cart';\n",
+      // What it needs is not here, as a database is not.
+      'test/shop.test.ts': `import { beforeEach, expect, it } from 'vitest';
+import { label } from '@/shop';
+beforeEach(() => { throw new Error('connect ECONNREFUSED 127.0.0.1:27017'); });
+it('says free', () => { expect(label(0)).toBe('free'); });
+`,
+      'test/gone.test.ts': "import '@/tax';\nimport './no-such-helper';\n",
+      'test/other.test.ts':
+        "import { it } from 'vitest';\nit('fails', () => { throw new Error('no'); });\n",
+      'src/tax.ts': 'export const tax = 1;\n',
+    };
+    const { result } = await check(
+      { ...BASE, ...files },
+      { ...HEAD, 'src/tax.ts': 'export const tax = (sum: number) => sum * 0.2;\n' },
+    );
+    expect(result.places.map((p) => [p.path, p.gist, p.absent])).toEqual([
+      ['src/cart.ts', 'label()', ['test/shop.test.ts']],
+      ['src/cart.ts', 'sum > 100', ['test/shop.test.ts']],
+      ['src/tax.ts', 'tax()', ['test/gone.test.ts']],
+    ]);
+  }, 60_000);
+
+  it('runs each Vitest that the project’s test script runs', async () => {
     const scripts = {
+      test: 'vitest run && npm run test:limits && npm run test:none',
       'test:limits': 'vitest run -c vitest.limits.js',
-      test: 'vitest run',
       'test:none': 'vitest run -c vitest.none.js',
     };
     const limits = "export default { test: { include: ['limits/*.check.ts'] } };\n";
@@ -285,11 +314,8 @@ export default {
       },
       HEAD,
     );
-    expect(result.facts.unit).toEqual({
-      tests: 2,
-      failed: [],
-      why: '1 test file did not run: Vitest runs it in a browser.',
-    });
+    expect(result.facts.unit).toEqual({ tests: 2, failed: [], apart: 1 });
+    expect(result.places[0]?.absent).toEqual(['page/cart.test.ts']);
   }, 60_000);
 
   it('builds first when the tests need what the project builds', async () => {
@@ -362,6 +388,56 @@ it('prints the sum', () => {
     expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
   }, 60_000);
+
+  it('runs the tests once where the project does not build, unless some do not load', async () => {
+    const manifest = JSON.stringify({
+      ...(JSON.parse(MANIFEST) as object),
+      scripts: { test: 'vitest run', build: 'echo no DATABASE_URL && exit 3' },
+    });
+    const ran = join(tempDir(), 'ran');
+    const files = {
+      'package.json': manifest,
+      'test/other.test.ts': `import { appendFileSync } from 'node:fs';
+import { it } from 'vitest';
+appendFileSync(${JSON.stringify(ran)}, 'x');
+it('wants a database', () => { throw new Error('no'); });
+`,
+    };
+    const { result } = await check({ ...BASE, ...files }, HEAD);
+    // Once, and what failed once more.
+    expect(readFileSync(ran, 'utf8')).toBe('xx');
+    expect(result.facts.unit).toMatchObject({ tests: 3, failed: [{ name: 'wants a database' }] });
+    expect(result.facts.unit).not.toHaveProperty('why');
+  }, 60_000);
+
+  it.runIf(bwrap)(
+    'counts no test as failed that reads the code, and finds Symbiote’s breaks in it',
+    async () => {
+      const reads = `import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+const text = readFileSync('src/cart.ts', 'utf8');
+it('keeps its limit', () => { expect(text).toMatch(/if \\(sum > 100\\) sum -= discount;/); });
+it('fails anyway', () => { expect(text).toBe(''); });
+`;
+      // This one does not even load.
+      const strict = `import { readFileSync } from 'node:fs';
+import { it } from 'vitest';
+if (!readFileSync('src/cart.ts', 'utf8').startsWith('export')) throw new Error('no export');
+it('starts with its exports', () => {});
+`;
+      const { result } = await check(
+        BASE,
+        { ...HEAD, 'test/reads.test.ts': reads, 'test/strict.test.ts': strict },
+        { ...(bwrap ? { bwrap } : {}) },
+      );
+      expect(result.facts.unit).toEqual({
+        tests: 5,
+        failed: [expect.objectContaining({ name: 'fails anyway', path: 'test/reads.test.ts' })],
+      });
+      expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+    },
+    60_000,
+  );
 
   it('says which tests do not load, and why, and goes on with the others', async () => {
     const { result } = await check(BASE, {

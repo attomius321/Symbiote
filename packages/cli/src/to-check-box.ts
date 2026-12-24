@@ -87,8 +87,9 @@ export interface Box {
   /** Takes everything out of the copy, before something runs in it outside the sandbox. */
   empty(): Promise<void>;
   /** Gives the runs of this name files of their own, once: the project as it stands in the copy. Side
-   * by side they would write in each other's. They share its packages and its git. */
-  ownFiles(name: string): Promise<void>;
+   * by side they would write in each other's. They share its packages and its git. False: they have
+   * none, and are in the copy itself. */
+  ownFiles(name: string): Promise<boolean>;
   /** Ends the runs that have files of their own, and takes these away. */
   dropFiles(): Promise<void>;
   /** The folder where the runs of this name leave what they report. */
@@ -282,7 +283,7 @@ export async function openBox(
     folder,
     git: inGit,
     ownFiles: async (name) => {
-      if (!bwrap || owners.has(name)) return;
+      if (!bwrap || owners.has(name)) return bwrap !== undefined;
       // What still runs there could put a link where the packages stand, once they are looked at.
       await Promise.all([...inCopy].map((run) => run.done));
       const [shared, files] = [await installed(), own(name, 'files')];
@@ -291,6 +292,7 @@ export async function openBox(
       if (code === 0) owners.set(name, { files, shared });
       // No room, or a file that a run made unreadable: these stay in the copy.
       else await clear(files);
+      return code === 0;
     },
     dropFiles,
     take: async (sha, paths) => {

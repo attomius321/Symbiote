@@ -41,7 +41,14 @@ import {
   whyNoVitest,
   type VitestAt,
 } from './to-check-suites.js';
-import { unitTests, type UnitResult } from './to-check-unit.js';
+import { apartWords } from './to-check-text.js';
+import {
+  isSound,
+  unitTests,
+  type UnitFile,
+  type UnitResult,
+  type UnitUsers,
+} from './to-check-unit.js';
 
 /** Where a running check is. */
 export type ToCheckProgress = Required<Pick<ToCheckAnswer, 'step'>> & Pick<ToCheckAnswer, 'count'>;
@@ -174,24 +181,28 @@ async function inBox(
   const unit: TestRun = { tests: 0, failed: [] };
   const units: OldCodeRun['units'][number][] = [];
   let unitsBuild = false;
+  const unheard = unheardTests();
   for (const at of vitests) {
     const tests = unitTests(box, at, { workers, ...stopped });
-    const count = (done: number, of: number) => say('unit', done, of);
+    const all = {
+      onProgress: (done: number, of: number) => say('unit', done, of),
+      broken: files.map((f) => f.path),
+    };
     say('unit');
-    let { run, files: loaded, apart } = await tests.base(count);
+    let { run, files: loaded, users } = await tests.base(all);
     // Some projects' tests need what the project builds, their Vitest too, and there is nothing
     // built in a copy.
     const isWhole = () => run.why === undefined && !run.unloaded;
     if (!(isWhole() && run.failed.length === 0) && !building && commands.build) {
-      unitsBuild = true;
       const why = await build();
-      ({ run, files: loaded, apart } = await tests.base(count));
-      if (why !== undefined && !isWhole()) run.why = [run.why, why].filter(Boolean).join('\n');
+      // What did not load may want a part that was built. Tests that fail want something else then.
+      if (why === undefined || !isWhole()) {
+        unitsBuild = true;
+        ({ run, files: loaded, users } = await tests.base(all));
+        if (why !== undefined && !isWhole()) run.why = [run.why, why].filter(Boolean).join('\n');
+      }
     }
-    if (apart > 0) {
-      const files = apart === 1 ? '1 test file' : `${apart} test files`;
-      run.why ??= `${files} did not run: Vitest runs ${apart === 1 ? 'it' : 'them'} in a browser.`;
-    }
+    unheard.add(loaded, users);
     add(unit, run, vitests.length > 1 ? suiteName(at) : undefined);
     const ran = new Set(loaded.map((f) => f.path));
     await learn(ran);
@@ -252,7 +263,7 @@ async function inBox(
   mustPass(unit, browser);
 
   const partly = browser?.why !== undefined || (browser?.lacking ?? 0) > 0;
-  const { places, lines } = checkPlaces(files, ends, { partly });
+  const { places, lines } = checkPlaces(files, ends, { partly, absent: unheard.byFile() });
   let tests: NewTest[] = change.fresh.map(({ name, path, line }) => ({ name, path, line }));
   if (tests.length > 0) {
     say('old-code');
@@ -270,6 +281,21 @@ async function inBox(
 
 const pathsOf = (tests: readonly TestPlace[]) => [...new Set(tests.map((t) => t.path))];
 
+/** The test files that use each broken file and had no say, over all suites: one that a suite cannot
+ * run may well run in another. */
+function unheardTests() {
+  const heard = new Set<string>();
+  const by = new Map<string, string[]>();
+  return {
+    add(files: readonly UnitFile[], users: readonly UnitUsers[]) {
+      for (const { path, tests } of files) if (tests.some(isSound)) heard.add(path);
+      for (const { path, tests } of users) by.set(path, [...(by.get(path) ?? []), ...tests]);
+    },
+    byFile: () =>
+      new Map([...by].map(([path, tests]) => [path, tests.filter((test) => !heard.has(test))])),
+  };
+}
+
 /** Whether a browser test is one of the change's new ones. */
 const isAt = ({ path, line, end }: ChangeRead['fresh'][number], test: BrowserTest) =>
   test.path === path && test.line >= line && test.line <= end;
@@ -279,6 +305,7 @@ function add(to: TestRun, run: TestRun, which?: string): void {
   to.tests += run.tests;
   to.failed.push(...run.failed);
   if (run.unloaded) to.unloaded = [...(to.unloaded ?? []), ...run.unloaded];
+  if (run.apart) to.apart = (to.apart ?? 0) + run.apart;
   if (run.why === undefined) return;
   const why = which === undefined ? run.why : `${which}: ${run.why}`;
   to.why = to.why === undefined ? why : `${to.why}\n${why}`;
@@ -302,6 +329,7 @@ function mustPass(unit: TestRun, browser?: BrowserRun): void {
     ...fail('unit', unit),
     ...(file ? [`${files} not load.\n${file.path}: ${file.why}`] : []),
     ...(unit.why === undefined ? [] : [unit.why]),
+    ...(unit.apart ? [`${apartWords(unit.apart)}.`] : []),
     ...(browser ? fail('browser', browser) : []),
     ...(browser?.lacking ? ['The browser of its tests is not installed.'] : []),
     ...(browser?.why === undefined ? [] : [browser.why]),

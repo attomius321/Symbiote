@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { fromFirstError, lastLines, projectCommands } from '../src/to-check-project.js';
+import type { Box } from '../src/to-check-box.js';
+import { checkTypes, fromFirstError, lastLines, projectCommands } from '../src/to-check-project.js';
 
 describe('projectCommands (V120)', () => {
-  const of = (scripts: Record<string, string>) =>
+  const of = (scripts: Record<string, string>, files: string[] = []) =>
     projectCommands({
-      files: ['package.json', 'pnpm-lock.yaml'],
+      files: ['package.json', 'pnpm-lock.yaml', ...files],
       read: () => JSON.stringify({ scripts }),
     });
   it('has the project’s own type check by the names in use, and its build', async () => {
@@ -19,8 +20,127 @@ describe('projectCommands (V120)', () => {
       expect(await of({ [name]: 'tsc --noEmit' })).toEqual({ types: `pnpm run ${name}` });
     expect(await of({ build: 'vite build', test: 'vitest' })).toEqual({ build: 'pnpm run build' });
   });
+  it('finds the compiler in its other scripts, where none is for it alone', async () => {
+    // Vite's own template.
+    const app = {
+      dev: 'vite',
+      build: 'tsc -b && vite build',
+      lint: 'eslint .',
+      preview: 'vite preview',
+    };
+    const build = 'pnpm run build';
+    expect(await of(app)).toEqual({ types: 'tsc -b', writes: true, build });
+    // What `test` runs is before what a build does; all of it, once.
+    expect(
+      await of({
+        ...app,
+        test: 'run-p test:* && vitest run',
+        'test:a': 'npx tsc -p a',
+        'test:b': `cd b && NODE_OPTIONS="--expose-gc --no-warnings" pnpm exec vue-tsc -p "my conf.json"`,
+        'test:c': 'tsc -p a',
+      }),
+    ).toEqual({
+      types: `tsc -p a && (cd b && NODE_OPTIONS='--expose-gc --no-warnings' vue-tsc -p 'my conf.json')`,
+      writes: true,
+      build,
+    });
+    // A script of its own under another name, with what it needs first.
+    expect(
+      await of({ check: 'svelte-kit sync && svelte-check --tsconfig ./tsconfig.json' }),
+    ).toEqual({
+      types: 'pnpm run check',
+    });
+    expect(await of({ check: 'biome check', build: 'vite build' })).toEqual({ build });
+  });
+  it('checks the types of a Next.js app as its build does, where no script runs the compiler', async () => {
+    const app = { dev: 'next dev', build: 'next build', lint: 'eslint' };
+    const build = 'pnpm run build';
+    const next = { writes: true, guess: true, build };
+    expect(await of(app, ['tsconfig.json'])).toEqual({
+      types: 'next typegen && tsc --noEmit',
+      ...next,
+    });
+    expect(await of({ build: 'cd web && next build' }, ['web/tsconfig.json'])).toEqual({
+      types: '(cd web && next typegen) && (cd web && tsc --noEmit)',
+      ...next,
+    });
+    // Its own check goes before; and one in JavaScript has no types.
+    expect(await of({ ...app, lint: 'eslint && tsc' }, ['tsconfig.json'])).toEqual({
+      types: 'tsc',
+      writes: true,
+      build,
+    });
+    expect(await of(app)).toEqual({ build });
+  });
   it('has none of a watcher', async () => {
-    expect(await of({ 'typecheck:watch': 'tsc -w' })).toEqual({});
+    expect(await of({ 'typecheck:watch': 'tsc -w', dev: 'tsc --watch' })).toEqual({});
+  });
+});
+
+describe('checkTypes', () => {
+  /** A box where each command says these things, one after another. */
+  const boxOf = (says: Record<string, [code: number, output?: string][]>) => {
+    const ran: string[] = [];
+    const start = (_name: string, [, , command = '']: string[]) => {
+      ran.push(command);
+      const [code = 0, output = ''] = says[command]?.shift() ?? [];
+      return { done: Promise.resolve({ code, output }) };
+    };
+    const nothing = () => Promise.resolve();
+    const box = { copy: '/copy', start, ownFiles: () => Promise.resolve(true), dropFiles: nothing };
+    return { box: box as unknown as Box, ran };
+  };
+  const ERROR = '> tsc\nsrc/a.ts(1,2): error TS2322: Not a string.\n';
+  const types = 'pnpm run typecheck';
+  const build = 'pnpm run build';
+
+  it('says what does not fit, once it is built too', async () => {
+    const { box, ran } = boxOf({
+      [types]: [
+        [2, ERROR],
+        [2, ERROR],
+      ],
+    });
+    expect(await checkTypes(box, { types, build })).toEqual({
+      command: types,
+      ok: false,
+      output: 'src/a.ts(1,2): error TS2322: Not a string.',
+    });
+    expect(ran).toEqual([types, build, types]);
+    const second = boxOf({ [types]: [[2, ERROR], [0]] });
+    expect(await checkTypes(second.box, { types, build })).toEqual({ command: types, ok: true });
+  });
+
+  it('says that it did not run, where it ends without a word of types', async () => {
+    const { box } = boxOf({ [types]: [[127, 'sh: 1: turbo: not found\n']] });
+    expect(await checkTypes(box, { types })).toEqual({
+      command: types,
+      ok: false,
+      broken: true,
+      output: 'sh: 1: turbo: not found',
+    });
+    const svelte = 'svelte-check found 2 errors and 1 warning in 1 file';
+    const other = boxOf({ [types]: [[1, svelte]] });
+    expect(await checkTypes(other.box, { types })).toEqual({
+      command: types,
+      ok: false,
+      output: svelte,
+    });
+  });
+
+  it('says nothing where a command that Symbiote made up does not work', async () => {
+    const guess = { types: 'next typegen && tsc --noEmit', writes: true, guess: true } as const;
+    const old = 'Invalid project directory provided, no such directory: /copy/typegen';
+    const { box, ran } = boxOf({ [guess.types]: [[1, old]] });
+    expect(await checkTypes(box, { ...guess, build })).toBeUndefined();
+    expect(ran).toEqual([guess.types]);
+    const wrong = boxOf({
+      [guess.types]: [
+        [2, ERROR],
+        [2, ERROR],
+      ],
+    });
+    expect(await checkTypes(wrong.box, { ...guess, build })).toMatchObject({ ok: false });
   });
 });
 

@@ -12,14 +12,19 @@ import { SETUP, SETUP_NAME } from './to-check-planted.js';
 import { lastLines } from './to-check-project.js';
 import type { VitestAt } from './to-check-suites.js';
 
-/** What its runner is asked: every test once (`only`: those of these files), or one break (0: none)
- * under some files. */
-export type ToVitest = { notes: string; only?: string[] } | { id: number; files: AskedFile[] };
+/** What its runner is asked: every test once (`only`: those of these files); which of the `broken`
+ * files each test file uses that had no say, `idle` and those that need a browser of Vitest's; or one
+ * break (0: none) under some files. */
+export type ToVitest =
+  | { notes: string; only?: string[] }
+  | { idle: string[]; broken: string[] }
+  | { id: number; files: AskedFile[] };
 
 export type FromVitest =
   | { ready: string }
   | { done: number; of: number }
   | { base: UnitBase }
+  | { users: UnitUsers[] }
   | ({ id: number; ms: number } & UnitEnd)
   | { failed: string };
 
@@ -47,8 +52,9 @@ export interface UnitTest extends AskedTest {
   state: 'passed' | 'failed' | 'skipped';
   /** What it said as it failed, or the hook that kept it from running. */
   said?: string;
-  /** It passed at a second try. */
-  flaky?: true;
+  /** It passes, but failed once with the breaks in the code and none of them on: by chance, or for
+   * it reads the code's text. It says nothing of a break. */
+  shaky?: true;
 }
 
 export interface UnitFile {
@@ -56,6 +62,8 @@ export interface UnitFile {
   path: string;
   /** What it takes before its first test. */
   ms: number;
+  /** What it took in all, its hooks too. */
+  took: number;
   tests: UnitTest[];
   /** Some of its tests run at the same time: which of them reaches a break is not known. */
   together?: true;
@@ -75,6 +83,12 @@ export interface UnitBase {
   errors: string[];
   /** How many files Vitest runs in a browser: they did not run here. */
   apart: number;
+}
+
+/** The test files that use a broken file and had no say, the nearest first. */
+export interface UnitUsers {
+  path: string;
+  tests: string[];
 }
 
 export interface UnitFailure {
@@ -129,6 +143,12 @@ class NoRun extends SymbioteError {
 
 /** How long a Vitest may take to start. */
 const START_MS = 180_000;
+/** How long it may look for what the tests without a say use. */
+const USERS_MS = 60_000;
+/** How long what failed may take on the change as it is written, by what it took before. */
+const WRITTEN_MS = 20_000;
+/** Puts the files that it is given back as the commit has them. */
+const AS_WRITTEN = 'for path do git cat-file --filters "HEAD:$path" > "$path"; done';
 
 export interface UnitOptions {
   /** How many tests run at once. */
@@ -138,6 +158,22 @@ export interface UnitOptions {
 
 const NOTHING: UnitBase = { files: [], reach: [], errors: [], apart: 0 };
 
+/** Whether a test can tell a break. */
+export const isSound = (test: UnitTest) => test.state === 'passed' && !test.shaky;
+
+interface BaseOptions {
+  onProgress?: (done: number, of: number) => void;
+  only?: string[];
+  broken?: readonly string[];
+}
+
+interface UnitRun {
+  /** With a `why` none ran. */
+  run: TestRun;
+  files: UnitFile[];
+  users: UnitUsers[];
+}
+
 /** The unit tests of one Vitest, in a box whose copy has the breaks in it. */
 export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptions) {
   const root = join(box.copy, at.folder);
@@ -145,6 +181,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
   const suite = createHash('sha1').update(JSON.stringify(at)).digest('hex').slice(0, 8);
   const key = `${at.folder.replaceAll('/', '-') || 'root'}-${suite}`;
   let base: UnitBase = NOTHING;
+  let users: UnitUsers[] = [];
   /** The tests that fail with nothing broken where the breaks run. */
   const unsound = new Set<string>();
 
@@ -198,18 +235,16 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     };
   }
 
-  /** Every test once with nothing broken: the project's own result, and which test reaches what.
-   * With a `why` none ran; `apart`: how many files need a browser of Vitest's. */
-  async function runBase(
-    onProgress?: (done: number, of: number) => void,
-    only?: string[],
-  ): Promise<{ run: TestRun; files: UnitFile[]; apart: number }> {
+  /** Every test once with nothing broken (`only`: those of these files): the project's own result,
+   * and which test reaches what; and which tests that had no say use the `broken` files. */
+  async function runBase(asked: BaseOptions = {}): Promise<UnitRun> {
     base = NOTHING;
+    users = [];
     try {
-      await runAll(onProgress, only);
+      await runAll(asked);
     } catch (error) {
       if (!(error instanceof NoRun)) throw error;
-      return { run: { tests: 0, failed: [], why: error.message }, files: [], apart: 0 };
+      return { run: { tests: 0, failed: [], why: error.message }, files: [], users };
     }
     const { files, apart } = base;
     const ran = files.flatMap((f) => f.tests.filter((t) => t.state !== 'skipped'));
@@ -220,14 +255,12 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       tests: ran.length,
       failed: failures(),
       ...(unloaded.length > 0 ? { unloaded } : {}),
+      ...(apart > 0 ? { apart } : {}),
     };
-    return { run, files, apart };
+    return { run, files, users };
   }
 
-  async function runAll(
-    onProgress: ((done: number, of: number) => void) | undefined,
-    only: string[] | undefined,
-  ): Promise<void> {
+  async function runAll({ onProgress, only, broken = [] }: BaseOptions): Promise<void> {
     const name = `unit-${key}`;
     const notes = join(box.out(name), 'notes');
     rmSync(notes, { recursive: true, force: true });
@@ -244,9 +277,11 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       }
       base = said.base;
       await tryAgain(runner);
+      users = await usersOf(runner, broken);
     } finally {
       runner.stop();
     }
+    await tryWritten(broken);
   }
 
   /** What failed once more, a test at a time: many at once can starve one that is sound. */
@@ -263,8 +298,60 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       signal?.throwIfAborted();
       if (!end) return;
       if ('ran' in end && !end.by && end.ran > 0)
-        Object.assign(test, { state: 'passed', flaky: true });
+        Object.assign(test, { state: 'passed', shaky: true });
     }
+  }
+
+  /** What still fails once more, on the change as it is written: a test that reads the code's text
+   * finds Symbiote's breaks in it. The quickest first: one that waits for a database waits again. */
+  async function tryWritten(broken: readonly string[]): Promise<void> {
+    let ms = 0;
+    const again = base.files
+      .filter((f) => f.error !== undefined || f.tests.some((t) => t.state === 'failed'))
+      .sort((a, b) => a.took - b.took)
+      .filter((f) => (ms += f.took) <= WRITTEN_MS);
+    const name = `unit-${key}-written`;
+    if (broken.length === 0 || again.length === 0 || !(await box.ownFiles(name))) return;
+    try {
+      const put = ['sh', '-c', AS_WRITTEN, 'sh', ...broken];
+      if ((await box.start(name, put, { cwd: box.copy }).done).code !== 0) return;
+      const notes = join(box.out(name), 'notes');
+      mkdirSync(notes, { recursive: true });
+      const runner = await open(name, workers);
+      const only = again.map((f) => f.path);
+      const said = await runner.ask({ notes, only }, { limitMs: () => 6 * WRITTEN_MS });
+      signal?.throwIfAborted();
+      for (const file of said && 'base' in said ? said.base.files : []) {
+        const was = again.find((f) => f.project === file.project && f.path === file.path);
+        if (!was) continue;
+        const now = new Map(file.tests.map((t) => [t.id, t]));
+        const shaken = (test: UnitTest): UnitTest =>
+          test.state === 'passed' ? { ...test, shaky: true } : test;
+        // One that did not load had none.
+        was.tests =
+          was.tests.length === 0
+            ? file.tests.map(shaken)
+            : was.tests.map((t) => (t.state === 'failed' ? shaken(now.get(t.id) ?? t) : t));
+        if (file.error === undefined) delete was.error;
+        else was.error = file.error;
+      }
+    } catch (error) {
+      // It started with the breaks in the code: what it said then stands.
+      if (!(error instanceof NoRun)) throw error;
+    } finally {
+      await box.dropFiles();
+    }
+  }
+
+  /** The tests with no say that use each of the `broken` files: one of those may well notice. */
+  async function usersOf(runner: Runner, broken: readonly string[]): Promise<UnitUsers[]> {
+    const idle = base.files
+      .filter((f) => (f.tests.length > 0 || f.error !== undefined) && !f.tests.some(isSound))
+      .map((f) => f.path);
+    if (broken.length === 0 || idle.length + base.apart === 0) return [];
+    const said = await runner.ask({ idle, broken: [...broken] }, { limitMs: () => USERS_MS });
+    signal?.throwIfAborted();
+    return said && 'users' in said ? said.users : [];
   }
 
   const failures = (): FailedTest[] =>
@@ -284,7 +371,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     const parts = reach.files.flatMap(({ file: index, tests }) => {
       const file = base.files[index];
       if (!file) return [];
-      const sure = file.tests.filter((t) => t.state === 'passed' && !t.flaky);
+      const sure = file.tests.filter(isSound);
       const known = tests ? sure.filter((t) => tests.includes(t.id)) : sure;
       if (known.length === 0) return [];
       const part = (some: UnitTest[] | undefined) => {

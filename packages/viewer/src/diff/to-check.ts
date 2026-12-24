@@ -214,16 +214,33 @@ export function itemPlace(place: CheckPlace): { name: string; where: string } {
     : { name, where: `${fileName(path)}, ${at}` };
 }
 
+/** Whether tests ran on what Symbiote broke at a place. */
+const isTried = ({ tries }: CheckPlace) => tries.some((t) => t.tests > 0);
+
 /** What Symbiote did at a place, and what came of it. */
 export function heading(place: CheckPlace, { facts }: ToCheckResult): string {
   const test = place.unit ? 'unit test' : 'test';
+  if (isTried(place)) return 'Symbiote broke the marked code on purpose. No test failed.';
+  if (place.absent) return 'Tests that use this file did not run here.';
   if (place.file) return `No ${test} runs this file.`;
-  if (place.tries.some((t) => t.tests > 0))
-    return 'Symbiote broke the marked code on purpose. No test failed.';
   // One that fails with nothing broken cannot say anything of it, and may well run it.
   const failing = facts.unit.failed.length + (facts.browser?.failed.length ?? 0) > 0;
   const code = place.function ? 'this function' : 'the marked code';
   return failing ? `No ${test} that passes runs ${code}.` : `No ${test} runs ${code}.`;
+}
+
+/** How many test files are named at a place: the terminal's `--json` has them all. */
+const NAMED = 3;
+
+/** The test files that use a place's file and had no say here: one of those may well notice. */
+export function absentWords(place: CheckPlace): string | undefined {
+  const names = (place.absent ?? []).map(fileName);
+  if (names.length === 0) return undefined;
+  const more = names.length - NAMED;
+  const some = `${names.slice(0, NAMED).join(', ')}${more > 0 ? `, and ${more} more` : ''}`;
+  return isTried(place)
+    ? `More tests that use this file did not run here: ${some}.`
+    : `Not run: ${some}.`;
 }
 
 /** The places file by file, in their order. */

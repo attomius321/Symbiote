@@ -2,12 +2,13 @@
 // run in the sandbox, as its tests do: nobody has read this change yet, and it may change them too.
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { SymbioteError, type CheckFacts } from '@symbiote/core';
 import { packageScripts } from './check.js';
 import type { Box } from './to-check-box.js';
 import type { ChangeRead } from './to-check-read.js';
+import { commandsOf, type Command } from './to-check-scripts.js';
 
 /** There is no check for this change here, and why: nothing went wrong. */
 export class NoCheck extends SymbioteError {
@@ -16,6 +17,10 @@ export class NoCheck extends SymbioteError {
 
 export interface ProjectCommands {
   types?: string;
+  /** It may write what it compiles: tests that want a build would take that, with nothing broken. */
+  writes?: true;
+  /** No script has it: where it does not work, there is nothing to say. */
+  guess?: true;
   build?: string;
 }
 
@@ -36,9 +41,67 @@ export async function projectCommands(
   const { manager, scripts } = found;
   const types = TYPES.find((name) => scripts[name] !== undefined);
   return {
-    ...(types ? { types: `${manager} run ${types}` } : {}),
+    ...(types
+      ? { types: `${manager} run ${types}` }
+      : (compilerIn(scripts, manager) ?? nextTypes(scripts, change.files))),
     ...(scripts.build === undefined ? {} : { build: `${manager} run build` }),
   };
+}
+
+const COMPILER = /(^|\/)(tsc|tsgo|vue-tsc|svelte-check)$/;
+const RUNNER = /^(npx|bunx|npm|pnpm|yarn|bun|exec|x|run|--)$/;
+
+/** A type check that stands in a script for something else, as `tsc -b && vite build` does: those of
+ * the first script with one. */
+function compilerIn(
+  scripts: Readonly<Record<string, string>>,
+  manager: string,
+): Pick<ProjectCommands, 'types' | 'writes'> | undefined {
+  for (const name of ['test', 'check', 'lint', 'build', ...Object.keys(scripts)]) {
+    const all = commandsOf(scripts, name).map((command) => {
+      const from = command.words.findIndex((word) => !RUNNER.test(word));
+      return { ...command, words: command.words.slice(Math.max(0, from)) };
+    });
+    const checks = all.filter(
+      ({ words: [program = '', ...rest] }) =>
+        (COMPILER.test(program) || (program === 'node' && rest.some((w) => COMPILER.test(w)))) &&
+        !rest.some((word) => /^(-w|--watch|--init|--version|--clean)$/.test(word)),
+    );
+    if (checks.length === 0) continue;
+    // `svelte-kit sync && svelte-check`: a type check of its own, and what it needs first.
+    const isAlone = all.every(
+      (c) => checks.includes(c) || /^(sync|typegen)$/.test(c.words[1] ?? ''),
+    );
+    if (isAlone && all.length > checks.length) return { types: `${manager} run ${name}` };
+    return { types: [...new Set(checks.map(shellOf))].join(' && '), writes: true };
+  }
+  return undefined;
+}
+
+/** A Next.js app has its types checked as it is built, and by no script: the same check without the
+ * build, which knows the app's routes from version 15.5 on. */
+function nextTypes(
+  scripts: Readonly<Record<string, string>>,
+  files: readonly string[],
+): Pick<ProjectCommands, 'types' | 'writes' | 'guess'> {
+  const at = ['build', ...Object.keys(scripts)]
+    .flatMap((name) => commandsOf(scripts, name))
+    .find(({ words }) => words[words.indexOf('next') + 1] === 'build' && words.includes('next'));
+  if (!at || !files.includes(posix.join(at.folder, 'tsconfig.json'))) return {};
+  const steps = [
+    ['next', 'typegen'],
+    ['tsc', '--noEmit'],
+  ].map((words) => shellOf({ words, folder: at.folder, env: {} }));
+  return { types: steps.join(' && '), writes: true, guess: true };
+}
+
+/** A command as a shell reads it. */
+function shellOf({ words, env, folder }: Command): string {
+  const quoted = (word: string) =>
+    /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
+  const set = Object.entries(env).map(([name, value]) => `${name}=${quoted(value)}`);
+  const line = [...set, ...words.map(quoted)].join(' ');
+  return folder === '' ? line : `(cd ${quoted(folder)} && ${line})`;
 }
 
 /** The name of the runs of these commands in the box. */
@@ -80,21 +143,31 @@ export function fromFirstError(output: string): string {
   return (first < 0 ? lines.slice(-60) : lines.slice(first, first + 60)).join('\n');
 }
 
-/** The project's own type check of the change, before anything in it is broken. What does not fit may
- * want what the project builds: it is built then, in files of the run's own. */
+/** What a type check that found something says: TypeScript's errors, or another's count of them. */
+const FOUND = /\berror (?:TS\d+|ts\(\d+\))|\bfound [1-9]\d* errors?\b/i;
+
+/** The project's own type check of the change, before anything in it is broken, in files of its own:
+ * nothing that it writes stays. What does not fit may want what the project builds, so it is built
+ * then, and checked again. */
 export async function checkTypes(
   box: Box,
-  { types: command, build }: ProjectCommands,
+  { types: command, writes, guess, build }: ProjectCommands,
 ): Promise<CheckFacts['types']> {
   if (command === undefined) return undefined;
-  const check = () => runCommand(box, command);
-  let run = await check();
-  if (!run.ok && build !== undefined) {
-    await box.ownFiles(PROJECT);
-    if ((await runCommand(box, build)).ok) run = await check();
+  const isApart = await box.ownFiles(PROJECT);
+  if (writes && !isApart) return undefined;
+  try {
+    let run = await runCommand(box, command);
+    const isBroken = () => !run.ok && !FOUND.test(plainText(run.output));
+    if (guess && isBroken()) return undefined;
+    if (!run.ok && isApart && build !== undefined && (await runCommand(box, build)).ok)
+      run = await runCommand(box, command);
+    if (run.ok) return { command, ok: true };
+    const broken = isBroken() ? { broken: true as const } : {};
+    return { command, ok: false, output: fromFirstError(run.output), ...broken };
+  } finally {
     await box.dropFiles();
   }
-  return { command, ok: run.ok, ...(run.ok ? {} : { output: fromFirstError(run.output) }) };
 }
 
 /**

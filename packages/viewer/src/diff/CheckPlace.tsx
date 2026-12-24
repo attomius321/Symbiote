@@ -9,7 +9,7 @@ import { LineNumber } from './DetailPanel.js';
 import { hangOf, type DiffRow } from './detail.js';
 import { rowKey } from './file-diff.js';
 import { rowOpen, type OpenTarget } from './open.js';
-import { firstBroken, heading, itemPlace, marksOn, placeRows } from './to-check.js';
+import { absentWords, firstBroken, heading, itemPlace, marksOn, placeRows } from './to-check.js';
 import { useFileDiff } from './useFileDiff.js';
 
 /** The most rows of a file nobody tests: the whole of it is on Files. */
@@ -49,6 +49,7 @@ export function PlaceView({
   const { onShow } = reading;
   // Where no test runs any of it, how it was broken says no more.
   const tries = place.tries.some((t) => t.tests > 0) ? place.tries : [];
+  const absent = absentWords(place);
   return (
     <>
       <header className="check-place">
@@ -65,6 +66,7 @@ export function PlaceView({
       <PlaceCode place={place} reading={reading} />
       <div className="check-read">
         <h3>{heading(place, result)}</h3>
+        {absent !== undefined && <p>{absent}</p>}
         {tries.length > 0 && (
           <table className="check-tries">
             <thead>

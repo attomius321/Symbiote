@@ -166,6 +166,15 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     ]);
   });
 
+  it('says how many test files Vitest runs in a browser: they did not run here', () => {
+    const facts = checkFacts(checked({ facts: { unit: { tests: 9, failed: [], apart: 2 } } }));
+    expect(facts).toContainEqual({
+      tone: 'idle',
+      words: '2 test files did not run',
+      note: 'Vitest runs them in a browser',
+    });
+  });
+
   it('says which test files do not load, and why, apart from the tests that fail', () => {
     const why = 'Error: Failed to resolve import "zone.js"\n  Plugin: vite';
     const unit = {
@@ -226,7 +235,13 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     expect(words(`> tsc\n${one}\n  Because.`)).toEqual(['The types do not fit', one]);
     const two = `${one}\nsrc/b.ts:9:1 - error TS2554: Expected 2 arguments, but got 1.\n\n9 f(1)`;
     expect(words(two)).toEqual(['The types do not fit, 2 errors', one]);
-    expect(words('tsc: not found')).toEqual(['The types do not fit', 'tsc: not found']);
+    const output = 'sh: 1: tsc: not found';
+    const types = { command: 'pnpm run typecheck', ok: false, broken: true as const, output };
+    expect(checkFacts(checked({ facts: { types } }))).toContainEqual({
+      tone: 'idle',
+      words: 'The type check did not run',
+      note: output,
+    });
   });
 
   it('speaks of one new test as one', () => {

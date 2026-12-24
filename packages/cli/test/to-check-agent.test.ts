@@ -130,24 +130,19 @@ describe('the agent before the person (V120f, decision 1308)', () => {
     ]);
   });
 
-  it('says which tests did not run: one of those may hold a place already', async () => {
+  it('leaves out a place that a test which had no say may hold already', async () => {
     const { service, sent } = made();
-    const unit = {
-      unloaded: [{ path: 'src/cart.spec.ts', why: 'Error: No "zone.js"\n  Plugin: vite' }],
-      why: 'packages/a: The project’s Vitest did not start:\nError: No configuration',
-    };
-    await service.checked('agent/cart', checked([place('1')], HEAD, unit));
-    expect(sent[0]?.text).toBe(
-      [
-        'Look at agent/cart at aaaaaaa:',
-        'src/cart.ts',
-        '- line 4, fn1: `x > 1` left out',
-        '',
-        'Not all unit tests ran, and one of these may hold some of it:',
-        '- src/cart.spec.ts: Error: No "zone.js"',
-        '- packages/a: The project’s Vitest did not start: Error: No configuration',
-      ].join('\n'),
-    );
+    const absent = place('1', { absent: ['test/db.test.ts'] });
+    const unit = place('2', { unit: true });
+    await service.checked('agent/cart', checked([absent, unit]));
+    expect(sent).toEqual([]);
+    await service.checked('agent/cart', checked([absent, unit, place('3')]));
+    expect(sent[0]?.text.split('\n').slice(2)).toEqual(['- line 4, fn3: `x > 3` left out']);
+    // Nobody knows what a whole suite that did not run holds.
+    const other = made();
+    const why = 'packages/a: The project’s Vitest did not start:\nError: No configuration';
+    await other.service.checked('agent/cart', checked([place('1')], HEAD, { why }));
+    expect(other.sent).toEqual([]);
   });
 
   it('sends nothing where nothing is left, or where the project turned it off', async () => {
