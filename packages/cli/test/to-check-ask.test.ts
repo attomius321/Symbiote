@@ -75,6 +75,10 @@ describe('a test asked for (V120, decisions 1304 and 1309)', () => {
 
 src/tax.ts
 - line 1: no test runs it`);
+    // Of a line that some test runs, what none does.
+    const part = askedTests([place({ tries: [{ code: '?? 0', said: 'left out', tests: 0 }] })]);
+    expect(part).toMatchObject([{ breaks: [], code: ['?? 0'] }]);
+    expect(askedList(part)).toBe('src/cart.ts\n- line 4, total: no test runs `?? 0`');
     // Browser tests that had no say may well run it.
     const partly = askedTests([place({ tries: [], unit: true })]);
     expect(partly).toMatchObject([{ breaks: [], unit: true }]);

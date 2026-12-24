@@ -82,6 +82,7 @@ describe('toCheckText (V120)', () => {
             from: 8,
             to: 11,
             tries: [{ code: 'label()', said: 'does nothing', tests: 0 }],
+            function: true,
           }),
           place({
             path: 'src/tax.ts',
@@ -161,9 +162,24 @@ Symbiote checked
     );
   });
 
+  it('names the code that no test runs, where that is a part of its lines', () => {
+    const nobody = (...codes: string[]) =>
+      codes.map((code) => ({ code, said: 'left out', tests: 0 }));
+    const said = (more: Partial<CheckPlace>) => toCheckText(result({ places: [place(more)] }));
+    expect(said({ tries: nobody('?? 0') })).toContain('- line 4: no test runs `?? 0`\n');
+    expect(said({ tries: nobody('?? 0', '|| b'), unit: true })).toContain(
+      '- line 4: no unit test runs `?? 0`, `|| b`\n',
+    );
+    // So many are the lines themselves.
+    expect(said({ tries: nobody('a()', 'b()', 'c()', 'd()') })).toContain(
+      '- line 4: no test runs it\n',
+    );
+  });
+
   it('speaks of the unit tests alone where only they had their say', () => {
     const tries = [{ code: 'label()', said: 'does nothing', tests: 0 }];
-    const said = (more: Partial<CheckPlace>) => toCheckText(result({ places: [place(more)] }));
+    const said = (more: Partial<CheckPlace>) =>
+      toCheckText(result({ places: [place({ function: true, ...more })] }));
     expect(said({ tries, unit: true })).toContain('- line 4: no unit test runs it\n');
     expect(said({ tries })).toContain('- line 4: no test runs it\n');
     const absent = ['test/in/a.test.ts', 'test/b.test.ts'];

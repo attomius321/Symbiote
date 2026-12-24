@@ -242,6 +242,15 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       words: 'The type check did not run',
       note: output,
     });
+    const turbo =
+      '• turbo 2.9.12\n  x Missing tasks in project\n  `-> x Could not find task `types`';
+    const missing = { ...types, output: turbo };
+    expect(checkFacts(checked({ facts: { types: missing } }))).toContainEqual({
+      tone: 'idle',
+      words: 'The type check did not run',
+      note: '`-> x Could not find task `types`',
+      tip: turbo,
+    });
   });
 
   it('speaks of one new test as one', () => {

@@ -158,6 +158,23 @@ describe('lastLines', () => {
   });
 });
 
+describe('what a package manager says of its own', () => {
+  it('is left out: the script it ran, and that this failed', () => {
+    const turbo = [
+      ...['', '> shop@ check-types /copy', '> turbo run check-types', ''],
+      ...['• turbo 2.9.12', '  x Missing tasks in project', '  `-> x Could not find task `types`'],
+      ...['', ' ELIFECYCLE  Command failed with exit code 1.', ''],
+    ];
+    expect(lastLines(turbo.join('\n')).split('\n')).toEqual(turbo.slice(4, 7));
+    const npm = [
+      ...['', '> shop@1.0.0 build', '> node build.js', '', '> 3 | const a', 'Error: no'],
+      ...['npm error Lifecycle script `build` failed with error:', 'npm error code 1'],
+    ];
+    expect(fromFirstError(npm.join('\n'))).toBe('> 3 | const a\nError: no');
+    expect(lastLines('$ tsc --noEmit\ntsc: not found\n')).toBe('tsc: not found');
+  });
+});
+
 describe('fromFirstError', () => {
   it('is what a type check found from its first error on', () => {
     const more = Array.from({ length: 80 }, (_, i) => `a.ts(${i},1): error TS2304: No name.`);

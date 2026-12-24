@@ -47,6 +47,8 @@ export interface AskedTest {
   name?: string;
   /** What was broken there, in words; none where no test runs it. */
   breaks: string[];
+  /** The code that no test runs, where that is a part of its lines. */
+  code?: string[];
   /** Only the unit tests had their say (`CheckPlace.unit`). */
   unit?: true;
   /** The test files that use its file and had no say (`CheckPlace.absent`). */

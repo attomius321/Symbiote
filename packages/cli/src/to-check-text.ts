@@ -8,7 +8,7 @@ import type {
   TestRun,
   ToCheckResult,
 } from '@symbiote/core';
-import { firstOf, noTest } from './to-check-ask.js';
+import { firstOf, noTest, partsOf } from './to-check-ask.js';
 
 export function toCheckText(result: ToCheckResult): string {
   const { base, head, lines, ms, places, expectations } = result;
@@ -42,17 +42,17 @@ const piece = ({ kind, text }: { kind: 'same' | 'old' | 'new'; text: string }) =
 const testAt = ({ name, path, line }: TestPlace) => `${name} (${path}:${line})`;
 const codeAt = ({ code, path, line }: CodeSite) => `\`${code}\` (${path}:${line})`;
 
-function placeLine({ from, to, name, tries, unit, absent, reason }: CheckPlace): string {
+function placeLine(place: CheckPlace): string {
+  const { from, to, name, tries, unit, absent, reason } = place;
   const at = `${from === to ? `line ${from}` : `lines ${from}–${to}`}${name ? `, ${name}` : ''}`;
-  const nobody = noTest({ ...(unit ? { unit } : {}), ...(absent ? { absent } : {}) });
   const what = tries.every((t) => t.tests === 0)
-    ? nobody
+    ? noTest({ ...place, code: partsOf(place) })
     : [
         ...tries.map(({ code, said, tests }) => {
-          const none = absent ? 'no test ran' : nobody;
+          const none = absent ? 'no test ran' : noTest(unit ? { unit } : {});
           return `\`${code}\` ${said}, ${tests === 0 ? none : `${plural(tests, 'test')} ran`}`;
         }),
-        ...(absent ? [nobody] : []),
+        ...(absent ? [noTest({ absent })] : []),
       ].join('; ');
   return `${at}: ${what}${reason ? `. The agent: ${reason}` : ''}`;
 }

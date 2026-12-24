@@ -11,6 +11,13 @@ export interface AskedPlace extends AskedTest {
 
 const triesOf = ({ tries }: CheckPlace) => tries.map((t) => `\`${t.code}\` ${t.said}`);
 
+/** The code of a place that no test runs, where that is a part of its lines: so few breaks are not
+ * the lines themselves. */
+export const partsOf = ({ function: whole, file, tries }: CheckPlace) =>
+  whole || file || tries.length > 3 || tries.some((t) => t.tests > 0)
+    ? []
+    : tries.map((t) => t.code);
+
 export const askedTests = (places: readonly CheckPlace[]): AskedTest[] =>
   places.map((place) => ({
     id: place.id,
@@ -19,6 +26,7 @@ export const askedTests = (places: readonly CheckPlace[]): AskedTest[] =>
     ...(place.name === undefined ? {} : { name: place.name }),
     // Where no test runs any of it, that is what there is to say.
     breaks: place.tries.some((t) => t.tests > 0) ? triesOf(place) : [],
+    ...(partsOf(place).length > 0 ? { code: partsOf(place) } : {}),
     ...(place.unit ? { unit: true as const } : {}),
     ...(place.absent ? { absent: place.absent } : {}),
   }));
@@ -92,10 +100,10 @@ export const firstOf = (names: readonly string[]) =>
     : names.join(', ');
 
 /** How it is said that no test runs a place; `absent`: or may, and none of those ran here. */
-export const noTest = ({ unit, absent }: Pick<CheckPlace, 'unit' | 'absent'>) =>
+export const noTest = ({ unit, absent, code = [] }: Pick<AskedTest, 'unit' | 'absent' | 'code'>) =>
   absent
     ? `tests that use this file did not run here (${firstOf(absent)})`
-    : `no ${unit ? 'unit test' : 'test'} runs it`;
+    : `no ${unit ? 'unit test' : 'test'} runs ${code.map((c) => `\`${c}\``).join(', ') || 'it'}`;
 
 function lineOf({ line, name, breaks, ...test }: AskedTest): string {
   const last = breaks.at(-1);

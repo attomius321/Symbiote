@@ -336,6 +336,18 @@ describe('installPackages (V120)', () => {
     expect(existsSync(outside)).toBe(false);
   });
 
+  it.skipIf(!('bwrap' in sandbox))(
+    'has a browser that a script would put in fail at once, not wait for a folder it cannot lock',
+    async () => {
+      const install = 'mkdir "$PLAYWRIGHT_BROWSERS_PATH/__dirlock" && echo locked > locked';
+      const { box, change } = await shop();
+      await change('one', {
+        'package.json': JSON.stringify({ name: 'shop', scripts: { prepare: install } }),
+      });
+      expect(readFileSync(join(box.copy, 'locked'), 'utf8')).toBe('locked\n');
+    },
+  );
+
   it('gives the copy the default branch, where the change left it, for what asks git for it', async () => {
     const { box, change } = await shop();
     const main = repo?.git('rev-parse', 'main').trim() ?? '';

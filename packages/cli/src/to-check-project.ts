@@ -105,7 +105,7 @@ function shellOf({ words, env, folder }: Command): string {
 }
 
 /** The name of the runs of these commands in the box. */
-const PROJECT = 'project';
+export const PROJECT = 'project';
 
 /** A build or a type check that takes longer never ends. */
 const LONGEST_MS = 20 * 60_000;
@@ -132,13 +132,21 @@ export const plainText = (output: string) =>
     .replace(/\r+\n/g, '\n')
     .replace(/^.*\r(?=.)/gm, '');
 
+/** What a script wrote, without its package manager's own words round it: which script it runs, and
+ * that this failed. */
+function scriptLines(output: string): string[] {
+  const echo = /^\s*(?:(?:> |\$ ).*\n){1,2}(?:\s*\n)?/;
+  const lines = plainText(output).replace(echo, '').split('\n');
+  const isIts = (line: string) => !/^\s*(?:(?:ELIFECYCLE|npm error|npm ERR!).*)?$/.test(line);
+  return lines.slice(0, lines.findLastIndex(isIts) + 1);
+}
+
 /** The end of what a command wrote: what went wrong stands there. */
-export const lastLines = (output: string) =>
-  plainText(output).trimEnd().split('\n').slice(-60).join('\n');
+export const lastLines = (output: string) => scriptLines(output).slice(-60).join('\n');
 
 /** What a type check found, from its first error on; of another program than TypeScript, its end. */
 export function fromFirstError(output: string): string {
-  const lines = plainText(output).trimEnd().split('\n');
+  const lines = scriptLines(output);
   const first = lines.findIndex((line) => /\berror TS\d+/.test(line));
   return (first < 0 ? lines.slice(-60) : lines.slice(first, first + 60)).join('\n');
 }

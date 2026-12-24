@@ -77,7 +77,7 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
       : types.ok
         ? { tone: 'ok', words: 'Types fit, at every caller', tip: types.command }
         : types.broken
-          ? { tone: 'idle', words: 'The type check did not run', ...said(types.output ?? '') }
+          ? { tone: 'idle', words: 'The type check did not run', ...ended(types.output) }
           : { tone: 'error', ...typeErrors(types.output) },
     ...newTests(tests),
     ...(facts.removed.length + facts.off.length === 0
@@ -268,12 +268,22 @@ function notChecked(
 /** A program's words: their first line, the whole in the tooltip when there is more. A first line of
  * Symbiote's own that leads to them has the one that says what is wrong behind it. */
 function said(text: string): Pick<CheckFact, 'note' | 'tip'> {
+  const [first = '', ...rest] = text.trim().split('\n');
+  const wrong = first.endsWith(':') ? wrongLine(rest) : undefined;
+  return noted(wrong === undefined ? first : `${first} ${wrong}`, text);
+}
+
+/** The words of a program that ended before it did what it is for: the line that says why. */
+const ended = (text = '') => noted(wrongLine(text.split('\n')) ?? '', text);
+
+/** The line of a program's words that says what is wrong: most say it last. */
+const wrongLine = (lines: string[]) =>
+  (
+    lines.find((line) => /error/i.test(line)) ?? lines.findLast((line) => line.trim() !== '')
+  )?.trim();
+
+function noted(note: string, text: string): Pick<CheckFact, 'note' | 'tip'> {
   const whole = text.trim();
-  const [first = '', ...rest] = whole.split('\n');
-  const wrong = first.endsWith(':')
-    ? (rest.find((line) => /error/i.test(line)) ?? rest.findLast((line) => line.trim() !== ''))
-    : undefined;
-  const note = wrong === undefined ? first : `${first} ${wrong.trim()}`;
   return { ...(note ? { note } : {}), ...(whole !== note ? { tip: whole } : {}) };
 }
 

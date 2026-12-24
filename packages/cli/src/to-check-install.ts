@@ -3,7 +3,7 @@
 // the person merged, in a copy that starts empty. What a change adds to that is fetched with no
 // script run and nothing of the change there but what says which packages it has. Its own scripts run
 // in the sandbox.
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { defaultBranch, forkPoint, listRefs, SymbioteError, type GitRepo } from '@symbiote/core';
 import { packageScripts } from './check.js';
@@ -11,7 +11,7 @@ import { installCommands } from './hive-review.js';
 import { projectCheck } from './merge-config.js';
 import { runGroup } from './programs.js';
 import type { Box } from './to-check-box.js';
-import { lastLines, NoCheck, runCommand } from './to-check-project.js';
+import { lastLines, NoCheck, PROJECT, runCommand } from './to-check-project.js';
 import { isOfPackages, MANIFEST, whyPackagesWait, type Files } from './to-check-packages.js';
 import { blobs, texts } from './to-check-read.js';
 import { manifestOf } from './to-check-scripts.js';
@@ -166,6 +166,10 @@ async function install(
  * need. The root's last, as an install has it; one that fails is the tests' to say. */
 async function ownScripts(box: Box, repo: GitRepo, files: Files): Promise<void> {
   const isRoot = (path: string) => Number(path === 'package.json');
+  // `playwright install` waits ten minutes to lock a folder it cannot write in. It fails at once
+  // where it can, for want of a network.
+  const env = { PLAYWRIGHT_BROWSERS_PATH: join(box.out(PROJECT), 'browsers') };
+  mkdirSync(env.PLAYWRIGHT_BROWSERS_PATH, { recursive: true });
   const manifests = [...files.keys()]
     .filter((path) => /(^|\/)package\.json$/.test(path) && !path.includes('node_modules/'))
     .sort((a, b) => isRoot(a) - isRoot(b) || (a < b ? -1 : 1));
@@ -175,7 +179,7 @@ async function ownScripts(box: Box, repo: GitRepo, files: Files): Promise<void> 
     for (const name of ['postinstall', 'prepare']) {
       const script = scripts[name];
       if (typeof script !== 'string') continue;
-      await runCommand(box, script, { folder, timeoutMs: 120_000 });
+      await runCommand(box, script, { folder, env, timeoutMs: 120_000 });
     }
   }
 }
