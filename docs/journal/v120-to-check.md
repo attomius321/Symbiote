@@ -40,7 +40,7 @@ Not verified: any other repository, and whether a person finds it easier.
 A branch's review opens on **To Check**: the places where Symbiote broke the change and no test
 failed. The check runs by itself once an agent is done, the agent gets the list first, and the
 person reads what is left. `symbiote to-check <base> [head]` prints the same. Five gaps that the
-spike found in `main` have tests now. Decisions 1295–1335; what differs from the plan, and why, is
+spike found in `main` have tests now. Decisions 1295–1337; what differs from the plan, and why, is
 in its [As built](../plan/v120-to-check.md#as-built-v120).
 
 **Learned**:

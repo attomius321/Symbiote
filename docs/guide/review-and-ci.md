@@ -161,8 +161,11 @@ is worth a look or was not checked, then what is well. It never repeats what the
 covers:
 
 - the unit and browser tests, and the project's type check;
-- new tests that pass on the old code too, and older tests removed or switched off;
-- functions copied from others, exports that nothing uses, new packages and import cycles;
+- new tests that pass on the old code too;
+- older tests that were removed or switched off, and those that changed but expect the same;
+- test helpers and test data that changed, because older tests depend on them;
+- functions copied from others, exports that nothing uses or only tests use, new packages and
+  import cycles;
 - new code that deletes files, starts or ends a program, or calls the network;
 - lines that no check covers, such as styles.
 

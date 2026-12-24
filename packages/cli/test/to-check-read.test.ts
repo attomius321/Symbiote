@@ -154,6 +154,15 @@ ${tests}}
     ]);
   });
 
+  it('goes on where git takes the code for no text, and finds its name nowhere', async () => {
+    const { facts } = await read({
+      '.gitattributes': 'src/names.ts binary\n',
+      'src/names.ts': 'export const nobody = 1;\n',
+      'src/use.ts': `import './names.js';\n`,
+    });
+    expect(facts.unused.map((u) => u.code)).toEqual(['nobody']);
+  });
+
   it('reads what tests share and compare with, and names what it does not read', async () => {
     const snap = (value: string) => `exports[\`is a row 1\`] = \`"${value}"\`;\n`;
     const picture = (byte: number) =>

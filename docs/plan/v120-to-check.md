@@ -292,6 +292,31 @@ the plan above, and why:
 - **"5 to check"** stands on the workspace's row, in its toolbar and on the Overview, errors first.
 - **`review.skip`** (1319) leaves folders out: nobody writes tests for a spike.
 
+**What older tests say now** (1336)
+
+"No older test removed or switched off" was true, and it was not enough. An agent can make a failing
+test pass by changing the test. I tried to do that without the page saying so, and seven ways were
+open:
+
+- a row of a table of cases, taken out or changed (`it.each`, a loop round tests);
+- a snapshot, in its file or in the test;
+- the same value, expected of something else;
+- one of the project's own checks, such as `expectRows(page, 3)`;
+- what tests share: a constant, a helper, a hook, a mock;
+- a test switched off in some places only (`skipIf`);
+- a snapshot or a fixture that the review leaves out by itself, and the check with it.
+
+Each has a test now that failed first. The page names every older test whose words changed: with
+what it expects now, or as "changed, and expects the same". Helpers and test data have lines of
+their own. I read this for 196 changes of this repository, and for 550 of hono, immer, zustand and
+preact. In 109 of the 196 an older test does something else and expects the same, two such tests in
+the middle one of them.
+
+**What nothing uses** (1337). Symbiote looked for users in the product's own code. Over 120 merges
+here it said "nothing uses it" of 11 exports, and tests use 8 of them. Now git looks for the name in
+every file, so a `.vue` page, a story and generated code count. "Only tests use it" is a line of its
+own.
+
 **Other projects** (the person, on 2026-12-24: "This should be a generic review tool. Not used only
 on the Symbiote project?")
 
@@ -385,6 +410,8 @@ no fixture had.
 | 1333 | Which lines a test holds | **Those where a noticed break starts, and those with code inside one; not brackets, comments, or a page's tags and words** (adds to 1295) | 187 of 988 lines called held had nothing in them to hold |
 | 1334 | What runs once: as a file is loaded, or the app built | **It belongs to each test that asks the program it stands in. What ran in a program that is gone, such as the build, is tried on an app built anew with it on** (adds to 1316) | "No test fails" was false of a limit at the top of a route, and of each page that Next makes in its build |
 | 1335 | A broken loop that takes all the memory | **The tests of a break have a heap of 2 GB. Under 1 GB left on the machine, the check ends its largest run, starts none beside another, and tries again alone what failed meanwhile** (adds to 1320) | Four such loops took 9 GB, the machine crawled for minutes, and Linux ended programs that were not the check's. A test that fails then would call a line held |
+| 1336 | What an older test may do unseen | **Nothing. Each one whose words changed is named, with what it expects now, or as changed and expecting the same. So is what tests share, and the data they read** (adds to 1307) | An agent can make a failing test pass by changing the test |
+| 1337 | When nothing uses an export | **When its name stands in no other file of the project. Where only tests have it, the page says that** (adds to 1307) | Tests used 8 of 11 exports that "nothing uses" |
 
 ## Results (V120)
 
@@ -490,6 +517,7 @@ than its pane.
   names them; what they hold is "to check".
 - A test that reads the code's text cannot notice a break: it is in the file whether it is on or
   not.
+- A changed picture or fixture that tests compare with is named. What changed in it is not said.
 - Of Playwright, one configuration a folder runs, the one its script names. A failing browser test
   is not tried again on the change as it is written.
 - In a shared browser run one break may hide that another ran. That errs towards "to check". So does

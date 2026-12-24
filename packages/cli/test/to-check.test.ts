@@ -806,6 +806,22 @@ export function tip() {
     120_000,
   );
 
+  it('has an answer where no unit test is there, and the browser tests were not asked for', async () => {
+    const none = Object.entries(page).filter(([path]) => path !== 'test/words.test.js');
+    const { result } = await check(
+      Object.fromEntries(none),
+      { 'src/app.mjs': APP },
+      { browser: false },
+    );
+    expect(result.facts.unit).toEqual({ tests: 0, failed: [] });
+    expect(result.facts.browser?.why).toBe('They were not asked for.');
+    expect(result.lines).toMatchObject({ held: 0 });
+    expect(result.places.map((p) => [p.unit, p.tries[0]?.tests])).toEqual([
+      [true, 0],
+      [true, 0],
+    ]);
+  }, 60_000);
+
   it('has nothing to break where no code changed, and runs nothing', async () => {
     const { result, steps } = await check(BASE, { 'README.md': 'words\n' });
     expect(steps).toEqual([]);

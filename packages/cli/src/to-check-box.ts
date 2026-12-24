@@ -389,9 +389,9 @@ function withOwnCommands(copy: string, cwd: string, path = ''): string {
   return [...bins, path].join(delimiter);
 }
 
-/** A partial clone leaves files at its remote until they are read, and the copy has no remote to ask:
- * the repository gets what it lacks of a commit first. */
-async function wholeCommit(root: string, sha: string): Promise<void> {
+/** A partial clone leaves files at its remote until they are read, each then asked for by itself, and
+ * the copy has no remote to ask: the repository gets what it lacks of a commit first, in one go. */
+export async function wholeCommit(root: string, sha: string): Promise<void> {
   const promisors = ['config', '--get-regexp', '^remote\\..*\\.promisor$'];
   const said = await git(root, promisors).catch(() => '');
   const remote = /^remote\.(.+)\.promisor true$/m.exec(said)?.[1];

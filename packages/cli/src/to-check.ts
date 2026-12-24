@@ -17,7 +17,7 @@ import {
   type ToCheckAnswer,
   type ToCheckResult,
 } from '@symbiote/core';
-import { openBox, type Box } from './to-check-box.js';
+import { openBox, wholeCommit, type Box } from './to-check-box.js';
 import { browserTests, LONGEST_BROWSER_MS, type BrowserTests } from './to-check-browser.js';
 import { forgetPackages, installPackages } from './to-check-install.js';
 import { runOnOldCode, type OldCodeRun } from './to-check-old.js';
@@ -79,6 +79,7 @@ export interface ToCheckRequest {
 export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
   const { repo, base, head, signal } = request;
   const started = Date.now();
+  for (const sha of [head, base]) await wholeCommit(repo.root, sha);
   const change = await readChange(repo, base, head);
   const answer = ({ ran, change, ...found }: Checked): ToCheckResult => ({
     base,
@@ -276,8 +277,8 @@ async function inBox(
       if (run.lacking) browser.lacking = (browser.lacking ?? 0) + run.lacking;
       addRun(browser, run, played.length > 1 ? at.folder || at.config : undefined);
     }
+    mustPass(unit, browser);
   }
-  mustPass(unit, browser);
 
   const partly = browser?.why !== undefined || (browser?.lacking ?? 0) > 0;
   const silent = hasSilent(unit) || (!partly && browser !== undefined && hasSilent(browser));

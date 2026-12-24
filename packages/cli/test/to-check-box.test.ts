@@ -22,6 +22,7 @@ import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-
 import { openBox, type Box, type BoxRun } from '../src/to-check-box.js';
 import type { Memory } from '../src/to-check-memory.js';
 import { boxEnv, findSandbox, type Env } from '../src/to-check-sandbox.js';
+import { toCheck } from '../src/to-check.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -95,6 +96,29 @@ describe('the copy a change is broken in (V120)', () => {
     await b.checkout(sha);
     expect(readFileSync(join(b.copy, 'pkg/b.txt'), 'utf8')).toBe('b\n');
     expect(inCopy(b.copy, 'remote')).toBe('');
+  });
+
+  it('asks that remote for each side once, not for each file that is read', async () => {
+    repo = createRepo();
+    const names = ['a', 'b', 'c', 'd', 'e', 'f'];
+    repo.write(Object.fromEntries(names.map((n) => [`src/${n}.ts`, `export const ${n} = 1;\n`])));
+    const base = repo.commit('one');
+    repo.write({ 'src/look.css': '.a { color: red; }\n', 'src/look.css.ts': 'export {};\n' });
+    const head = repo.commit('two');
+    for (const allowed of ['allowFilter', 'allowAnySHA1InWant'])
+      repo.git('config', `uploadpack.${allowed}`, 'true');
+    const clone = join(tempDir(), 'clone');
+    const args = ['clone', '--quiet', '--filter=blob:none', '--no-checkout'];
+    execFileSync('git', [...args, `file://${repo.root}`, clone]);
+    const asked = () =>
+      readdirSync(join(clone, '.git/objects/pack')).filter((name) => name.endsWith('.promisor'));
+    expect(asked()).toHaveLength(1);
+    const folder = join(tempDir(), 'box');
+    // Styles alone: it is read, and nothing runs.
+    const ask = { repo: await openRepo(clone), base, head, folder, env: process.env };
+    const result = await toCheck(ask);
+    expect(result.facts.unread.map((f) => f.path)).toEqual(['src/look.css', 'src/look.css.ts']);
+    expect(asked()).toHaveLength(2);
   });
 
   it.each(bwrap ? [undefined, bwrap] : [undefined])(

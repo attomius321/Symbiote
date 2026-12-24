@@ -263,6 +263,29 @@ What ran there may have left a link that leads out of the copy, or a git setting
 program. A run cannot write in the copy's `.git`. It has its packages' own commands first on its
 path, as a package manager gives a script, and that path is set inside the sandbox only.
 
+### What Symbiote reads of both sides
+
+`readChange` (`to-check-read.ts`) reads the changed files as they were and as they are, and asks
+core's pure functions. No test says any of this. Each is a fact for the person, not an error.
+
+- **Older tests** (`compareTests`, `test-changes.ts`). A test of before is paired with the one that
+  it is now: by its name, else by its words, so one that was renamed or moved is no new test. Each
+  one whose words changed is then told: *removed*, *switched off* (always, or in some places),
+  *expects something else*, or *changed, and expects the same*. What it expects is a value, a row of
+  a table of cases, a snapshot, or the project's own check, such as `expectRows(page, 3)`.
+- **What tests share** (`testsIn`, `test-cases.ts`): the constants, helpers, hooks and mocks of a
+  test file, by their own names. Imports and types are none, and so is what only holds tests, such
+  as a loop or a function that makes them.
+- **Test data**: a changed file that tests read, such as a picture's snapshot or a file in
+  `fixtures/`, by its name. A snapshot of text is compared case by case. A review leaves these
+  folders out by itself; the check leaves out only what `review.skip` names.
+- **Copies, exports, rings, packages** (`code-fit.ts`). An export is told only where another file
+  imports its module by name, and where git finds its name in no other file, whatever the language
+  (`usedNowhere`). Where only tests have it, the page says that. A ring of imports is new when it
+  has a file that the changed file's old ring had not.
+- **What new code reaches** (`reaches.ts`): calls that delete, start or end a program, or use the
+  network, by what the file imports; and comments that switch a check off.
+
 ### When, and what the card says
 
 - **By itself** once a normal-mode workspace's agent ended its turn with new commits and has been
@@ -481,7 +504,7 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | Where reviews are kept, the review files, finishing a review, the merge check | `packages/cli/src/reviews.ts` |
 | Where a review starts | `packages/cli/src/review-base.ts` |
 | The text of `AGENTS.md` | the `reviews` prompt, `DEFAULT_PROMPTS.reviews` in the CLI's `prompt-text.ts` |
-| To Check, what is broken and what the tests say (core, pure): the breaks, the places, what the compiler refuses, the tests of both sides, the facts in the code | `packages/core/src/lang/typescript/breaks.ts`, `places.ts`, `refused.ts`, `test-cases.ts`, `code-fit.ts`, `reaches.ts`; its types, `packages/core/src/to-check.ts` |
+| To Check, what is broken and what the tests say (core, pure): the breaks, the places, what the compiler refuses, the tests of both sides, the facts in the code | `packages/core/src/lang/typescript/breaks.ts`, `places.ts`, `refused.ts`, `test-cases.ts` (what is in a test file), `test-changes.ts` (both sides compared), `code-words.ts`, `code-fit.ts`, `reaches.ts`; its types, `packages/core/src/to-check.ts` |
 | To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-runs.ts` (what the suites say together), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, and what is done in it), `to-check-memory.ts` (what a broken loop may take), `to-check-sandbox.ts`, `to-check-install.ts`, `to-check-packages.ts` (what waits until it is merged), `to-check-scripts.ts` and `to-check-suites.ts` (what the project's scripts run), `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
 | To Check under `symbiote view`: when, one at a time, the answers, the agent first, the settings | `packages/cli/src/to-check-view.ts` (put together), `to-check-service.ts`, `to-check-runner.ts`, `to-check-store.ts`, `to-check-agent.ts`, `to-check-ask.ts`, `to-check-setting.ts`; `GET`/`POST /api/check` in `server-sites.ts`, `/api/settings/to-check` |
 | To Check, the page | `packages/viewer/src/diff/CheckPage.tsx` (its states), `CheckList.tsx`, `CheckPlace.tsx`, `CheckTests.tsx`, `CheckAnswers.tsx`, `CheckFacts.tsx`, `CheckPage.css`; the items and their answers, `to-check.ts`; the facts' words, `check-facts.ts`; `useToCheck.ts`, `useCheckReview.ts` |
@@ -568,7 +591,7 @@ when a later decision or a fix changed it.
 | 1301–1302 | By itself once a normal-mode agent is done with commits, on a press for any other branch, never for a pull request or in Hive mode; the card says **Checking**, then **Ready for review** | V120 |
 | 1303 | A branch's review opens on To Check once its check is done, else on Files (replaces 431's default for branch reviews) | V120 |
 | 1304–1306, 1318 | One place at a time: **It’s Right**, **Ask for a Test**, **Comment…**. The first two are marks, a comment is a draft. Over 15 places a row a file. A function that nobody notices counts with all its changed code | V120 |
-| 1307 | "Symbiote checked": facts it saw itself, what is wrong first, never the agent's claims | V120 |
+| 1307, 1336–1337 | "Symbiote checked": facts it saw itself, what is wrong first, never the agent's claims. Every older test whose words changed is named, and what tests share. Nothing uses an export only where its name stands in no other file | V120 |
 | 1308–1310 | The agent goes first, once for a place; it adds a failing test, takes the code out or says why neither; its reason stands at the place, named as the agent's | V120 |
 | 1311, 1319 | `review.check` and `review.agentFirst`, on unless `false`; `review.skip`, folders whose code nobody writes tests for | V120 |
 | 977–978 | `g` follows the pick: from Graph, the symbol's first changed row on Files (its removed rows, in the file it left, for a removed or moved symbol); from Files, the symbol holding the line last clicked or commented, picked; the panel's **Show in the file** does the same | [V104](../plan/v104-graph-files-follow.md) |

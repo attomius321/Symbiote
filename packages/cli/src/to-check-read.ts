@@ -4,6 +4,7 @@ import {
   codeFit,
   compareTests,
   git,
+  GitError,
   gitInput,
   ignoreMatcher,
   isSnapshot,
@@ -196,7 +197,12 @@ async function usedNowhere(
 ): Promise<CheckFacts['unused']> {
   if (exports.length === 0) return [];
   const names = exports.flatMap(({ code }) => ['-e', code]);
-  const out = await git(root, ['grep', '-IowFz', ...names, head, '--', ':!*.md']);
+  const find = ['grep', '-IowFz', ...names, head, '--', ':!*.md'];
+  const out = await git(root, find).catch((error: unknown) => {
+    // Nothing found: git takes even the file it stands in for no text.
+    if (error instanceof GitError && error.exitCode === 1) return '';
+    throw error;
+  });
   const users = out.split('\n').map((line) => line.slice(head.length + 1).split('\0'));
   return exports.flatMap((site) => {
     const others = users.filter(([path, name]) => name === site.code && path !== site.path);
