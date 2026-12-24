@@ -19,7 +19,7 @@ import { openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { openBox } from '../src/to-check-box.js';
-import { boxEnv, findSandbox } from '../src/to-check-sandbox.js';
+import { boxEnv, findSandbox, type Env } from '../src/to-check-sandbox.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -28,7 +28,7 @@ let repo: TestRepo;
 afterEach(() => repo.cleanup());
 
 /** A repository with two commits, and a box beside it. */
-async function box(options: { bwrap?: string } = {}) {
+async function box(options: { bwrap?: string; env?: Env } = {}) {
   repo = createRepo();
   repo.write({ 'a.txt': 'one\n', '.gitignore': 'node_modules\ndist\n' });
   const first = repo.commit('one');
@@ -517,7 +517,8 @@ describe('runs with files of their own', () => {
 
 describe('a run in the box', () => {
   it('keeps pnpm from fetching itself or packages, and says nothing of it to npm', async () => {
-    const { box: b, second } = await box();
+    // Not this process's: in a check of Symbiote itself it says all of this already.
+    const { box: b, second } = await box({ env: { PATH: process.env.PATH } });
     await b.checkout(second);
     const asked =
       '(npm_config_manage_package_manager_versions|npm_config_verify_deps_before_run' +
