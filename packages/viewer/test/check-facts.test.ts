@@ -140,9 +140,10 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     ]);
     expect(of('test data')?.sites?.map((s) => s.words)).toEqual(['cart.png']);
     expect(of('“only”')?.sites?.map((s) => [s.words, s.at.side])).toEqual([['a cart', 'head']]);
+    // By the whole path: which `tsconfig.json` it is, matters.
     expect(of('Settings')?.sites).toEqual([
       {
-        words: 'tsconfig.json',
+        words: 'packages/a/tsconfig.json',
         tip: 'packages/a/tsconfig.json',
         at: { side: 'head', path: 'packages/a/tsconfig.json', line: 1 },
       },

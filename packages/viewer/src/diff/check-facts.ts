@@ -232,14 +232,12 @@ function filesAt(paths: readonly string[]): NonNullable<CheckFact['sites']> {
   }));
 }
 
-function settingSites(files: ToCheckResult['facts']['settings']): CheckSite[] {
-  const sites = filesAt(files.map(({ path }) => path));
-  return sites.map((site, i) =>
-    files[i]?.gone
-      ? { ...site, words: `${site.words}, removed`, at: { ...site.at, side: 'base' } }
-      : site,
-  );
-}
+/** Settings by their whole path: which `tsconfig.json` it is, matters. */
+const settingSites = (files: ToCheckResult['facts']['settings']) =>
+  files.map(({ path, gone }): CheckSite => ({
+    words: gone ? `${path}, removed` : path,
+    at: { side: gone ? 'base' : 'head', path, line: 1 },
+  }));
 
 /** The unit tests that did not run, and why. */
 function unloaded({
