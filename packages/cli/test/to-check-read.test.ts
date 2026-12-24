@@ -80,6 +80,8 @@ export function clean(path: string) {
     expect(change.facts).toEqual({
       removed: [{ name: 'was here', path: 'test/gone.test.ts', line: 2 }],
       off: [],
+      only: [],
+      settings: [],
       steps: [],
       helpers: [],
       data: [],
@@ -212,6 +214,75 @@ ${tests}}
       'test/rows.json',
     ]);
     expect(facts.unread).toEqual([]);
+  });
+
+  it('names the settings of tests, types and lint that changed, for code that was there', async () => {
+    const scripts = (own: Record<string, string>) => JSON.stringify({ name: 'root', scripts: own });
+    const own = { test: 'vitest run', lint: 'eslint .', build: 'vite build', all: 'tsc -b' };
+    const before = {
+      'package.json': scripts(own),
+      'vitest.config.ts': `export default { test: { include: ['test/**'] } };\n`,
+      'tsconfig.json': '{ "strict": true }\n',
+      'eslint.config.js': 'export default [1];\n',
+      'packages/a/package.json': scripts({ ...own, test: 'vitest run a' }),
+      'packages/a/vite.config.ts': `export default { test: { retry: 0 } };\n`,
+      'packages/a/src/a.ts': 'export const a = 1;\n',
+      'packages/b/package.json': scripts(own),
+      'packages/b/vite.config.ts': 'export default {};\n',
+      'playwright.config.ts': 'export default {};\n',
+    };
+    const changed = async (after: Record<string, string>, removed: string[] = []) => {
+      repo = createRepo();
+      repo.write(before);
+      const base = repo.commit('base');
+      repo.write(after);
+      for (const path of removed) repo.git('rm', '--quiet', path);
+      const { facts } = await readChange(await openRepo(repo.root), base, repo.commit('head'));
+      repo.cleanup();
+      return { settings: facts.settings, unread: facts.unread.map(({ path }) => path) };
+    };
+    const { settings, unread } = await changed(
+      {
+        'vitest.config.ts': `export default { test: { include: ['test/a.test.ts'] } };\n`,
+        'tsconfig.json': '{ "strict": false }\n',
+        'eslint.config.js': 'export default [];\n',
+        'package.json': scripts({ ...own, test: 'vitest run --exclude test/a.test.ts' }),
+        // Its tests run otherwise now, though its script is the same.
+        'packages/a/vite.config.ts': `export default { test: { retry: 5 } };\n`,
+        // One of no tests, and a script more: no test that was there runs otherwise.
+        'packages/b/vite.config.ts': 'export default { build: {} };\n',
+        'packages/b/package.json': scripts({
+          ...own,
+          build: 'tsup',
+          'test:e2e': 'playwright test',
+        }),
+        // A package's first settings change none; those of code that was there do.
+        'packages/c/tsconfig.json': '{}\n',
+        'packages/a/tsconfig.json': '{ "strict": false }\n',
+      },
+      ['playwright.config.ts'],
+    );
+    expect(settings).toEqual([
+      { path: 'eslint.config.js' },
+      { path: 'package.json' },
+      { path: 'packages/a/tsconfig.json' },
+      { path: 'packages/a/vite.config.ts' },
+      { path: 'playwright.config.ts', gone: true },
+      { path: 'tsconfig.json' },
+      { path: 'vitest.config.ts' },
+    ]);
+    // Named there, they are not said to be unread as well.
+    expect(unread).toEqual([
+      'packages/b/package.json',
+      'packages/b/vite.config.ts',
+      'packages/c/tsconfig.json',
+    ]);
+    const of = async (script: Record<string, string>) =>
+      (await changed({ 'package.json': scripts(script) })).settings.length;
+    expect(await of({ lint: own.lint, build: own.build, all: own.all })).toBe(1);
+    expect(await of({ ...own, all: 'tsc -b || true' })).toBe(1);
+    expect(await of({ ...own, lint: 'eslint src' })).toBe(1);
+    expect(await of({ ...own, build: 'tsup' })).toBe(0);
   });
 
   it('leaves out what the project says is not checked, and a file that only lost lines', async () => {

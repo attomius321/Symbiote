@@ -70,6 +70,7 @@ function facts({ facts, tests }: ToCheckResult): string[] {
     runs: 'New code starts a program',
     ends: 'New code ends a program',
     network: 'New code calls the network',
+    tests: 'New code asks whether a test runs it',
   };
   const wrong = [
     ...failing('unit', unit),
@@ -89,6 +90,9 @@ function facts({ facts, tests }: ToCheckResult): string[] {
     ),
     ...named(facts.removed, 'An older test is gone', 'older tests are gone'),
     ...named(facts.off, 'An older test is switched off', 'older tests are switched off'),
+    ...(facts.only.length > 0
+      ? [`\`only\` leaves other tests out: ${firstOf(facts.only.map(testAt))}`]
+      : []),
     ...named(
       facts.steps,
       'An older test changed, and expects the same',
@@ -96,6 +100,13 @@ function facts({ facts, tests }: ToCheckResult): string[] {
     ),
     ...named(facts.helpers, 'A test helper changed', 'test helpers changed'),
     ...(facts.data.length > 0 ? [`Test data changed: ${firstOf(facts.data)}`] : []),
+    ...(facts.settings.length > 0
+      ? [
+          `Settings of tests, types or lint changed: ${firstOf(
+            facts.settings.map(({ path, gone }) => `${path}${gone ? ' (removed)' : ''}`),
+          )}`,
+        ]
+      : []),
     ...facts.copies.map((c) => `A copy of ${codeAt(c.of)}: ${codeAt(c)}`),
     ...facts.unused.map((u) => `${u.tests ? 'Only tests use' : 'Nothing uses'} ${codeAt(u)}`),
     ...facts.cycles.map((files) => `These files import each other now: ${files.join(', ')}`),

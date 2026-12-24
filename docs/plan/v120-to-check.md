@@ -295,22 +295,28 @@ the plan above, and why:
 **What older tests say now** (1336)
 
 "No older test removed or switched off" was true, and it was not enough. An agent can make a failing
-test pass by changing the test. I tried to do that without the page saying so, and seven ways were
-open:
+test pass by changing the test. I tried to do that without the page saying so, and found these ways:
 
-- a row of a table of cases, taken out or changed (`it.each`, a loop round tests);
-- a snapshot, in its file or in the test;
-- the same value, expected of something else;
-- one of the project's own checks, such as `expectRows(page, 3)`;
-- what tests share: a constant, a helper, a hook, a mock;
-- a test switched off in some places only (`skipIf`);
-- a snapshot or a fixture that the review leaves out by itself, and the check with it.
+- *what it expects*: a row of a table of cases, taken out or changed (`it.each`, a loop round tests);
+  a snapshot, in its file or in the test; the same value, expected of something else; one of the
+  project's own checks, such as `expectRows(page, 3)`; how many it makes (`expect.assertions(3)`);
+- *what it uses*: a constant, an enum, a helper, a hook or a mock that tests share, and an import,
+  such as `total` from `./fake-cart.js`;
+- *whether it runs*: `skipIf`, `{ skip: true }`, the `only` of another test, or a file that has no
+  test's name any more;
+- *how it runs*: `{ retry: 5 }`, a configuration that leaves its file out, a script that runs less;
+- *its data*: a snapshot or a fixture that the review leaves out by itself, and the check with it.
 
 Each has a test now that failed first. The page names every older test whose words changed: with
-what it expects now, or as "changed, and expects the same". Helpers and test data have lines of
-their own. I read this for 196 changes of this repository, and for 550 of hono, immer, zustand and
-preact. In 109 of the 196 an older test does something else and expects the same, two such tests in
-the middle one of them.
+what it expects now, or as "changed, and expects the same". Helpers, test data and settings have
+lines of their own. The other way round is named too: new code that asks whether a test runs it.
+
+It has to stay quiet where nobody bends anything. I read it for 196 changes of this repository, and
+for 550 of hono, immer, zustand and preact. In 109 of the 196 an older test does something else and
+expects the same, two such tests in the middle one of them. Changed imports add to 14 of the 746.
+Changed settings are named in 26 of 960 commits of seven public projects, and in 7 of 120 merges
+here. In none of these 1,080 was a test left out by `only` or by its file's name, or did code ask
+for a test, and the page said none was.
 
 **What nothing uses** (1337). Symbiote looked for users in the product's own code. Over 120 merges
 here it said "nothing uses it" of 11 exports, and tests use 8 of them. Now git looks for the name in
@@ -410,7 +416,7 @@ no fixture had.
 | 1333 | Which lines a test holds | **Those where a noticed break starts, and those with code inside one; not brackets, comments, or a page's tags and words** (adds to 1295) | 187 of 988 lines called held had nothing in them to hold |
 | 1334 | What runs once: as a file is loaded, or the app built | **It belongs to each test that asks the program it stands in. What ran in a program that is gone, such as the build, is tried on an app built anew with it on** (adds to 1316) | "No test fails" was false of a limit at the top of a route, and of each page that Next makes in its build |
 | 1335 | A broken loop that takes all the memory | **The tests of a break have a heap of 2 GB. Under 1 GB left on the machine, the check ends its largest run, starts none beside another, and tries again alone what failed meanwhile** (adds to 1320) | Four such loops took 9 GB, the machine crawled for minutes, and Linux ended programs that were not the check's. A test that fails then would call a line held |
-| 1336 | What an older test may do unseen | **Nothing. Each one whose words changed is named, with what it expects now, or as changed and expecting the same. So is what tests share, and the data they read** (adds to 1307) | An agent can make a failing test pass by changing the test |
+| 1336 | What an older test may do unseen | **Nothing. Each one whose words changed is named, with what it expects now, or as changed and expecting the same. So is what tests share and import, the data they read, and the settings they run under. New code that asks whether a test runs it is named as well** (adds to 1307) | An agent can make a failing test pass by changing the test, or what the test runs on |
 | 1337 | When nothing uses an export | **When its name stands in no other file of the project. Where only tests have it, the page says that** (adds to 1307) | Tests used 8 of 11 exports that "nothing uses" |
 
 ## Results (V120)

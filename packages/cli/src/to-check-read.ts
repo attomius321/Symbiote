@@ -1,5 +1,6 @@
 // What `symbiote to-check` reads of a change before it runs anything (V120): the code to break, what
 // its tests expect now, and the facts that stand in the code itself. From git alone.
+import { posix } from 'node:path';
 import {
   codeFit,
   compareTests,
@@ -21,6 +22,7 @@ import {
   type TestPlace,
   type TestSource,
 } from '@symbiote/core';
+import { manifestOf } from './to-check-scripts.js';
 import { readReviewConfig } from './to-check-setting.js';
 import { vitestsIn, whyNoVitest } from './to-check-suites.js';
 
@@ -35,6 +37,8 @@ export interface ChangeRead {
   /** The tests it adds, to their last line. */
   fresh: (TestPlace & { end: number })[];
   expectations: ChangedExpectation[];
+  /** Older tests whose file has no test's name any more: off, unless some suite runs it. */
+  renamed: TestPlace[];
   facts: ReadFacts;
   /** The head's files, and the text of a manifest or a code file of it. */
   files: string[];
@@ -48,6 +52,11 @@ const CONFIG = /(^|\/)(\.[^/]*|[^/]*\.config)\.[cm]?[jt]s$/;
 const NOT_CODE =
   /\.(mdx?|txt|rst|lock|snap|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|pdf|map)$|(^|\/)(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|bun\.lockb?|LICENSE|CODEOWNERS|\.[^/]*ignore)$|\.d\.[cm]?ts$/;
 const MANIFEST = /(^|\/)package\.json$/;
+/** What says which tests run and how, what types must be, and what lint looks at. */
+const SETTINGS =
+  /(^|\/)((vitest|playwright)[\w.-]*\.(config|workspace)[\w.-]*\.([cm]?[jt]s|json)|tsconfig[\w.-]*\.json|eslint\.config\.[cm]?[jt]s|\.eslintrc(\.\w+)?|biome\.jsonc?|\.?oxlint(rc)?\.json|tslint\.json)$/;
+/** The same for tests where it has them, and for builds. */
+const VITE = /(^|\/)vite\.config\.[cm]?[jt]s$/;
 /** A bundle someone committed: read, it would only take time. */
 const LARGE = 1_000_000;
 
@@ -129,7 +138,7 @@ export async function readChange(
 
   const older = [...tests(was), ...(await snapshots(before, changedBefore))];
   const newer = [...tests(now, changed), ...(await snapshots(after, changed))];
-  const compared = compareTests(older, newer);
+  const compared = compareTests(older, newer, from);
   const isCompared = new Set(newer.map(({ path }) => path));
   /** Of a file that tests read or compare with, and that was there before. */
   const isOtherData = (path: string) => {
@@ -147,6 +156,20 @@ export async function readChange(
     ),
     moved: from,
   });
+  const settings = [...changed, ...gone]
+    .filter((path) => {
+      const old = from.get(path) ?? path;
+      const [is, then] = [now.get(path) ?? '', was.get(old) ?? ''];
+      if (ignored(path)) return false;
+      if (MANIFEST.test(path)) return isCheckedOtherwise(then, is);
+      if (!SETTINGS.test(path) && !(VITE.test(path) && /\btest\s*:/.test(is + then))) return false;
+      // A new package's own change nothing that was there.
+      const folder = posix.dirname(path);
+      return folder === '.' || [...before.keys()].some((p) => p.startsWith(`${folder}/`));
+    })
+    .sort()
+    .map((path) => ({ path, ...(changed.has(path) ? {} : { gone: true as const }) }));
+  const isSetting = new Set(settings.map(({ path }) => path));
   const breakable = (path: string) =>
     isProduct(path) && !CONFIG.test(path) && !ignored(path) && now.has(path);
   const byPath = [...lines.head].sort(([a], [b]) => (a < b ? -1 : 1));
@@ -161,9 +184,12 @@ export async function readChange(
     tests: new Set([...changed].filter((path) => CODE.test(path) && isTest(path))),
     fresh: compared.fresh,
     expectations: compared.expectations,
+    renamed: compared.renamed,
     facts: {
       removed: compared.removed,
       off: compared.off,
+      only: compared.only,
+      settings,
       steps: compared.steps,
       helpers: compared.helpers,
       data: [...changed].filter((p) => isOtherData(p) && !ABOUT.test(p) && !skipped(p)).sort(),
@@ -177,6 +203,7 @@ export async function readChange(
             at.length > 0 &&
             !breakable(path) &&
             !isTest(path) &&
+            !isSetting.has(path) &&
             !NOT_CODE.test(path) &&
             !ignored(path),
         )
@@ -209,6 +236,15 @@ async function usedNowhere(
     if (!others.every(([path = '']) => isTest(path))) return [];
     return [{ ...site, ...(others.length > 0 ? { tests: true as const } : {}) }];
   });
+}
+
+/** Whether a script that checks the project is another one now, or is gone, by a package's manifest. */
+function isCheckedOtherwise(before: string, now: string): boolean {
+  const [was, is] = [manifestOf(before).scripts ?? {}, manifestOf(now).scripts ?? {}];
+  const isCheck = (name: string, run: unknown) =>
+    /test|type|lint|check/i.test(name) ||
+    /\b(?:vitest|playwright|tsc|eslint|biome|oxlint)\b/.test(String(run));
+  return Object.entries(was).some(([name, run]) => isCheck(name, run) && is[name] !== run);
 }
 
 /** A file's code alone, each line where it was: tests of its own say nothing of the product. */

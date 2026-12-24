@@ -163,7 +163,10 @@ async function inBox(
   /** A file that the project ran as a test is one, whatever its name: none of the code to break,
    * unless it is code with tests of its own. */
   const own = new Set<string>();
+  /** Every file that some suite takes for its tests. */
+  const known = new Set<string>();
   const learn = async (ran: ReadonlySet<string>) => {
+    for (const path of ran) known.add(path);
     const found = files.filter(({ path }) => ran.has(path) && !own.has(path));
     if (found.length === 0) return;
     for (const { path } of found) own.add(path);
@@ -296,7 +299,8 @@ async function inBox(
   }
   signal?.throwIfAborted();
   const ran = { unit, ...(browser ? { browser } : {}), ...(types ? { types } : {}) };
-  return { places, lines, tests, ran, change };
+  const off = [...change.facts.off, ...change.renamed.filter(({ path }) => !known.has(path))];
+  return { places, lines, tests, ran, change: { ...change, facts: { ...change.facts, off } } };
 }
 
 const pathsOf = (tests: readonly TestPlace[]) => [...new Set(tests.map((t) => t.path))];

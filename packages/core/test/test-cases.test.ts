@@ -67,6 +67,7 @@ describe.skip('off', () => {
   it(name, () => {});
   /a/.test('no test');
   run('no test', () => {});
+  api.describe('no block', () => { it('stands here', () => {}); });
 });
 it.fails('fails', () => {});
 it.skipIf(isCI)('here', () => {});
@@ -84,6 +85,7 @@ describe.skip('not now', () => { it.skipIf(isCI)('here', () => {}); });`,
     expect(tests.map((t) => [t.name, t.off])).toEqual([
       ['add › adds', undefined],
       ['add › has a title of two lines', undefined],
+      ['add › stands here', undefined],
       ['fails', 'always'],
       ['here', 'sometimes'],
       ['there', 'sometimes'],
@@ -190,10 +192,10 @@ it('comes', () => { render(page, { theme: 'dark' }); });`;
     expect(said(found.expectations)).toEqual(['[1{+, 1+}]']);
   });
 
-  it('finds tests switched off: skipped, or left out by another one’s only', () => {
+  it('finds tests switched off', () => {
     const base = `it('a', () => { expect(1).toBe(1); });\nit('b', () => {});\nit.skip('c', () => {});`;
     const head = `it.skip('a', () => { expect(1).toBe(1); });\nit.only('b', () => {});\nit.skip('c', () => {});`;
-    expect(names(compare(base, head).off)).toEqual(['a', 'b']);
+    expect(names(compare(base, head).off)).toEqual(['a']);
     const now = (was: string, is: string) =>
       names(compare(`${was}('a', () => {});`, `${is}('a', () => {});`).off);
     expect(now('it', 'it.fails')).toEqual(['a']);
@@ -201,7 +203,6 @@ it('comes', () => { render(page, { theme: 'dark' }); });`;
     expect(now('it', 'it.skipIf(isCI)')).toEqual(['a']);
     expect(now('it.skipIf(isCI)', 'it.skip')).toEqual(['a']);
     expect(now('it.skip', 'it.skipIf(isCI)')).toEqual([]);
-    expect(now('it.only', 'it.only')).toEqual([]);
     expect(now('it.skip', 'it')).toEqual([]);
   });
 
@@ -473,10 +474,8 @@ it('a', () => { expect(total(PRICES)).toBe(3); });`;
     expect(helpers('beforeEach(() => { reset(); });', '')).toEqual([['beforeEach', 2, 'gone']]);
     expect(helpers('made(1).run(2);', 'made(2).run(2);')).toEqual([['made', 2]]);
     expect(helpers('const OLD = 1;', '')).toEqual([]);
-    // An import is none, nor a type.
-    expect(helpers("import a from 'a';\ntype A = 1;", "import a from 'b';\ntype A = 2;")).toEqual(
-      [],
-    );
+    // A type is none.
+    expect(helpers('type A = 1;', 'type A = 2;')).toEqual([]);
     // A new test file has no older tests; one that went takes its hooks with it.
     const hook = [{ path: 'test/b.test.ts', text: 'beforeEach(() => {});' }];
     expect([compareTests([], hook).helpers, compareTests(hook, []).helpers]).toEqual([[], []]);

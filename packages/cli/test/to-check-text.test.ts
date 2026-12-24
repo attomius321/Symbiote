@@ -30,6 +30,8 @@ const result = (more: Partial<ToCheckResult> = {}): ToCheckResult => ({
     unit: { tests: 12, failed: [] },
     removed: [],
     off: [],
+    only: [],
+    settings: [],
     steps: [],
     helpers: [],
     data: [],
@@ -253,11 +255,16 @@ Symbiote checked
           steps: [test('pays', 50), test('pays twice', 60)],
           helpers: [test('a cart › PRICES', 2), { ...test('beforeEach', 7), gone: true }],
           data: ['test/cart.json'],
+          only: [test('a cart', 1), test('adds', 5)],
+          settings: [{ path: 'tsconfig.json' }, { path: 'vitest.config.ts', gone: true }],
           copies: [{ ...at('sum()', 1), of: { path: 'src/b.ts', line: 5, code: 'add()' } }],
           unused: [at('label', 8), { ...at('sorted', 11), tests: true }],
           cycles: [['src/a.ts', 'src/b.ts']],
           packages: ['left-pad'],
-          reaches: [{ ...at('rm(folder)', 9), kind: 'deletes' }],
+          reaches: [
+            { ...at('rm(folder)', 9), kind: 'deletes' },
+            { ...at('process.env.VITEST', 9), kind: 'tests' },
+          ],
           silenced: [at('// @ts-expect-error', 10)],
           unread: [
             { path: 'src/a.css', lines: 12 },
@@ -283,15 +290,18 @@ Symbiote checked
 - This new test passes on the old code too: says nothing (test/a.test.ts:15)
 - This new test was not tried on the old code: in a page (test/a.test.ts:20)
 - An older test is gone: gone (test/a.test.ts:40)
+- \`only\` leaves other tests out: a cart (test/a.test.ts:1), adds (test/a.test.ts:5)
 - 2 older tests changed, and expect the same: pays (test/a.test.ts:50), pays twice (test/a.test.ts:60)
 - 2 test helpers changed: a cart › PRICES (test/a.test.ts:2), beforeEach (test/a.test.ts:7, removed)
 - Test data changed: test/cart.json
+- Settings of tests, types or lint changed: tsconfig.json, vitest.config.ts (removed)
 - A copy of \`add()\` (src/b.ts:5): \`sum()\` (src/a.ts:1)
 - Nothing uses \`label\` (src/a.ts:8)
 - Only tests use \`sorted\` (src/a.ts:11)
 - These files import each other now: src/a.ts, src/b.ts
 - A new package: left-pad
 - New code deletes files: \`rm(folder)\` (src/a.ts:9)
+- New code asks whether a test runs it: \`process.env.VITEST\` (src/a.ts:9)
 - A check is switched off: \`// @ts-expect-error\` (src/a.ts:10)
 - 13 lines are not checked: src/a.css (12), src/b.css (1)
 - 1 new test fails on the old code

@@ -65,8 +65,10 @@ function reachesOf({ path, text }: Source): CheckFacts['reaches'] {
   const source = parseCode(path, text);
   const names = importedNames(source);
   const found: CheckFacts['reaches'] = [];
+  // A configuration of tests and builds asks that rightly.
+  const isConfig = /\.config\.[cm]?[jt]s$/.test(path);
   const visit = (node: ts.Node): void => {
-    const kind = kindOf(node, names);
+    const kind = kindOf(node, names) ?? (!isConfig && asksForTests(node) ? 'tests' : undefined);
     if (kind) {
       const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
       found.push({ path, line, code: cut(flat(node.getText(source))), kind });
@@ -99,6 +101,33 @@ function kindOf(node: ts.Node, names: Names): Reach | undefined {
   const [kind, does] = MODULES.get(origin?.module ?? '') ?? [];
   // A module's own name first: `import { spawn as start }`; else the last word of `fs.promises.rm`.
   return does?.test(chain.at(-1) ?? origin?.name ?? '') ? kind : undefined;
+}
+
+/** What a program has only where tests run it. */
+const OF_TESTS =
+  /^(?:(?:process|import\.meta)\.env\.(?:VITEST(?:_(?:WORKER|POOL)_ID)?|JEST_WORKER_ID|TEST_WORKER_INDEX)|import\.meta\.vitest|(?:window\.)?navigator\.webdriver|typeof(?:jest|vi))$/;
+/** What is `'test'` there. */
+const IS_TEST = /^(?:(?:process|import\.meta)\.env\.)?(?:NODE_ENV|MODE)$/;
+
+/** `process.env?.['VITEST']` as `process.env.VITEST`. */
+const dotted = (node: ts.Node) =>
+  node
+    .getText()
+    .replace(/\s|\?(?=\.)/g, '')
+    .replace(/\.?\[(['"])(\w+)\1\]/g, '.$2');
+
+/** Whether some code asks if a test runs it: it may do something else then. */
+function asksForTests(node: ts.Node): boolean {
+  if (ts.isBinaryExpression(node)) {
+    const sides = [node.left, node.right];
+    return (
+      /^[!=]==?$/.test(node.operatorToken.getText()) &&
+      sides.some((side) => ts.isStringLiteralLike(side) && side.text === 'test') &&
+      sides.some((side) => IS_TEST.test(dotted(side)))
+    );
+  }
+  const isName = ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node);
+  return (isName || ts.isTypeOfExpression(node)) && OF_TESTS.test(dotted(node));
 }
 
 /** The names a file imports or declares, whatever the block: a shadowed one is never a global. */

@@ -171,6 +171,37 @@ if (axios.isAxiosError(error)) throw new axios.AxiosError(error);`),
     ).toEqual(['network', 'network']);
   });
 
+  it('finds code that asks whether a test runs it, but in a configuration', () => {
+    for (const asks of [
+      'if (process.env.VITEST) go();',
+      "const id = process.env['VITEST_WORKER_ID'];",
+      'const id = process.env?.JEST_WORKER_ID;',
+      "if (process.env.NODE_ENV === 'test') go();",
+      "if ('test' !== process.env['NODE_ENV']) go();",
+      "const { NODE_ENV } = process.env;\nif (NODE_ENV == 'test') go();",
+      "const off = import.meta.env.MODE === 'test';",
+      'if (import.meta.env.VITEST) go();',
+      'if (import.meta.vitest) go();',
+      'if (window.navigator.webdriver) go();',
+      "if (typeof jest !== 'undefined') go();",
+      "if (typeof vi === 'object') go();",
+    ])
+      expect(kinds(asks), asks).toEqual(['tests']);
+    for (const other of [
+      "if (process.env.NODE_ENV === 'production') go();",
+      'process.env.NODE_ENV;',
+      "if (mode === 'test') go();",
+      'process.env.HOME;',
+      'env.VITEST;',
+      "typeof jester === 'undefined';",
+      "const text = 'process.env.VITEST';",
+    ])
+      expect(kinds(other), other).toEqual([]);
+    const at = (path: string) =>
+      newReaches([], [{ path, text: 'export default process.env.VITEST;' }]).reaches.length;
+    expect([at('vite.config.ts'), at('src/vite.ts')]).toEqual([0, 1]);
+  });
+
   it('says it in one line, cut where it is long', () => {
     const { reaches } = reach(`import { spawn } from 'node:child_process';
 spawn('git', [

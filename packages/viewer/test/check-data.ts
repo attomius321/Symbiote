@@ -44,6 +44,8 @@ export function checked({
       types: { command: 'pnpm typecheck', ok: true },
       removed: [],
       off: [],
+      only: [],
+      settings: [],
       steps: [],
       helpers: [],
       data: [],

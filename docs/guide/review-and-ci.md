@@ -162,11 +162,14 @@ covers:
 
 - the unit and browser tests, and the project's type check;
 - new tests that pass on the old code too;
-- older tests that were removed or switched off, and those that changed but expect the same;
-- test helpers and test data that changed, because older tests depend on them;
+- older tests that were removed, switched off or left out by `only`, and those that changed but
+  expect the same;
+- what older tests depend on, where it changed: helpers, imports, data, and the settings of tests,
+  types and lint;
 - functions copied from others, exports that nothing uses or only tests use, new packages and
   import cycles;
-- new code that deletes files, starts or ends a program, or calls the network;
+- new code that deletes files, starts or ends a program, calls the network, or asks whether a test
+  runs it;
 - lines that no check covers, such as styles.
 
 ### Know what it cannot tell you

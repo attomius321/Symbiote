@@ -213,6 +213,10 @@ export interface CheckFacts {
   /** Older tests taken out, and those switched off. */
   removed: TestPlace[];
   off: TestPlace[];
+  /** Tests and blocks that have `only` now: the others do not run. */
+  only: TestPlace[];
+  /** Files that say which tests run and how, what types must be and what lint looks at, changed. */
+  settings: { path: string; gone?: true }[];
   /** Older tests that do something else now, and expect the same. */
   steps: TestPlace[];
   /** What older tests share that is another one now. */
@@ -227,8 +231,9 @@ export interface CheckFacts {
   cycles: string[][];
   /** Packages the change adds, by the name in `package.json`. */
   packages: string[];
-  /** New code that deletes files, starts programs, ends them, or calls the network. */
-  reaches: (CodeSite & { kind: 'deletes' | 'runs' | 'ends' | 'network' })[];
+  /** New code that deletes files, starts programs, ends them, calls the network, or asks whether it
+   * runs in a test. */
+  reaches: (CodeSite & { kind: 'deletes' | 'runs' | 'ends' | 'network' | 'tests' })[];
   /** A type or lint check switched off for a line. */
   silenced: CodeSite[];
   /** Changed lines of files Symbiote does not break: styles, and code in other languages. */

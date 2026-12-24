@@ -157,11 +157,16 @@ export function never() {
 }
 `;
 
-/** A repository with `base` committed, then `head` over it. */
-export function project(base = BASE, head = HEAD): { repo: TestRepo; base: string; head: string } {
+/** A repository with `base` committed, then `head` over it and some files of it `removed`. */
+export function project(
+  base = BASE,
+  head = HEAD,
+  removed: readonly string[] = [],
+): { repo: TestRepo; base: string; head: string } {
   const repo = createRepo();
   repo.write(base);
   const from = repo.commit('base');
   repo.write(head);
+  for (const path of removed) repo.git('rm', '--quiet', path);
   return { repo, base: from, head: repo.commit('head') };
 }

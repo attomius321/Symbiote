@@ -81,12 +81,16 @@ const REACHES = {
   runs: 'New code starts a program',
   ends: 'New code ends a program',
   network: 'New code calls the network',
+  tests: 'New code asks whether a test runs it',
 } as const;
 
 export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
   const { unit, browser, types, unread } = facts;
   const styles = unread.filter((file) => STYLES.test(file.path));
   const others = unread.filter((file) => !STYLES.test(file.path));
+  const reaches = (kind: keyof typeof REACHES) =>
+    found(() => REACHES[kind], facts.reaches.filter((r) => r.kind === kind).map(codeSite));
+  const out = (['deletes', 'runs', 'ends', 'network'] as const).flatMap(reaches);
   const all: CheckFact[] = [
     ...testRuns(unit, browser),
     types === undefined
@@ -97,11 +101,12 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
           ? { tone: 'idle', words: 'The type check did not run', ...ended(types.output) }
           : { tone: 'error', ...typeErrors(types.output) },
     ...newTests(tests),
-    ...(facts.removed.length + facts.off.length === 0
+    ...(facts.removed.length + facts.off.length + facts.only.length === 0
       ? [{ tone: 'ok' as const, words: 'No older test removed or switched off' }]
       : [
           ...found((n) => `${plural(n, 'older test')} removed`, testSites('base', facts.removed)),
           ...found((n) => `${plural(n, 'older test')} switched off`, testSites('head', facts.off)),
+          ...found(() => '“only” leaves other tests out', testSites('head', facts.only)),
         ]),
     ...found(
       (n) => `${plural(n, 'older test')} changed, and ${n === 1 ? 'expects' : 'expect'} the same`,
@@ -109,6 +114,8 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
     ),
     ...found((n) => `${plural(n, 'test helper')} changed`, helperSites(facts.helpers)),
     ...found((n) => `${plural(n, 'file')} of test data changed`, filesAt(facts.data)),
+    ...found(() => 'Settings of tests, types or lint changed', settingSites(facts.settings)),
+    ...reaches('tests'),
     ...(facts.copies.length + facts.unused.length === 0
       ? [{ tone: 'ok' as const, words: 'No copied or unused code' }]
       : [
@@ -151,17 +158,15 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
               ]
             : []),
         ]),
-    ...(facts.reaches.length === 0
+    ...(out.length === 0
       ? [{ tone: 'ok' as const, words: 'No new deletes, programs or network calls' }]
-      : (['deletes', 'runs', 'ends', 'network'] as const).flatMap((kind) =>
-          found(() => REACHES[kind], facts.reaches.filter((r) => r.kind === kind).map(codeSite)),
-        )),
+      : out),
     ...found(
       (n) => `${plural(n, 'type or lint check')} switched off`,
       facts.silenced.map(codeSite),
     ),
     ...notChecked(styles, (n) => `${plural(n, 'line')} of styles, not checked`),
-    ...notChecked(others, (n) => `${plural(n, 'line')} in another language, not checked`),
+    ...notChecked(others, (n) => `${plural(n, 'line')} of other files, not checked`),
   ];
   const of = (tone: CheckFact['tone']) => all.filter((fact) => fact.tone === tone);
   return [...of('error'), ...of('idle'), ...of('ok')];
@@ -225,6 +230,15 @@ function filesAt(paths: readonly string[]): NonNullable<CheckFact['sites']> {
     tip: path,
     at: { side: 'head', path, line: 1 },
   }));
+}
+
+function settingSites(files: ToCheckResult['facts']['settings']): CheckSite[] {
+  const sites = filesAt(files.map(({ path }) => path));
+  return sites.map((site, i) =>
+    files[i]?.gone
+      ? { ...site, words: `${site.words}, removed`, at: { ...site.at, side: 'base' } }
+      : site,
+  );
 }
 
 /** The unit tests that did not run, and why. */

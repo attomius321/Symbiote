@@ -272,10 +272,16 @@ core's pure functions. No test says any of this. Each is a fact for the person, 
   it is now: by its name, else by its words, so one that was renamed or moved is no new test. Each
   one whose words changed is then told: *removed*, *switched off* (always, or in some places),
   *expects something else*, or *changed, and expects the same*. What it expects is a value, a row of
-  a table of cases, a snapshot, or the project's own check, such as `expectRows(page, 3)`.
-- **What tests share** (`testsIn`, `test-cases.ts`): the constants, helpers, hooks and mocks of a
-  test file, by their own names. Imports and types are none, and so is what only holds tests, such
-  as a loop or a function that makes them.
+  a table of cases, a snapshot, how many checks it makes, or the project's own check, such as
+  `expectRows(page, 3)`. Its options are words of it: `{ retry: 5 }`, but not how long it may take.
+- **Tests that others leave out.** A test or a block with `only` is told by itself. A test whose file
+  lost its `.test` or `.spec` name is off, unless some suite ran that file (`renamed`).
+- **What tests share** (`testsIn`, `test-cases.ts`): the constants, enums, helpers, hooks, mocks and
+  imports of a test file, by their own names. An import counts by the file it means, so a moved file
+  is no change. A helper that went into a file of its own is compared there. Types are none, and so
+  is what only holds tests, such as a loop or a function that makes them.
+- **Settings of tests, types and lint** that code of before runs under: a configuration, or a
+  package's script that tests or checks (`SETTINGS`, `isCheckedOtherwise`). They are named, not read.
 - **Test data**: a changed file that tests read, such as a picture's snapshot or a file in
   `fixtures/`, by its name. A snapshot of text is compared case by case. A review leaves these
   folders out by itself; the check leaves out only what `review.skip` names.
@@ -284,7 +290,8 @@ core's pure functions. No test says any of this. Each is a fact for the person, 
   (`usedNowhere`). Where only tests have it, the page says that. A ring of imports is new when it
   has a file that the changed file's old ring had not.
 - **What new code reaches** (`reaches.ts`): calls that delete, start or end a program, or use the
-  network, by what the file imports; and comments that switch a check off.
+  network, by what the file imports; code that asks whether a test runs it, such as
+  `process.env.VITEST`; and comments that switch a check off.
 
 ### When, and what the card says
 
@@ -591,7 +598,7 @@ when a later decision or a fix changed it.
 | 1301–1302 | By itself once a normal-mode agent is done with commits, on a press for any other branch, never for a pull request or in Hive mode; the card says **Checking**, then **Ready for review** | V120 |
 | 1303 | A branch's review opens on To Check once its check is done, else on Files (replaces 431's default for branch reviews) | V120 |
 | 1304–1306, 1318 | One place at a time: **It’s Right**, **Ask for a Test**, **Comment…**. The first two are marks, a comment is a draft. Over 15 places a row a file. A function that nobody notices counts with all its changed code | V120 |
-| 1307, 1336–1337 | "Symbiote checked": facts it saw itself, what is wrong first, never the agent's claims. Every older test whose words changed is named, and what tests share. Nothing uses an export only where its name stands in no other file | V120 |
+| 1307, 1336–1337 | "Symbiote checked": facts it saw itself, what is wrong first, never the agent's claims. Every older test whose words changed is named, and so are what tests share or import, and the settings they run under. Nothing uses an export only where its name stands in no other file | V120 |
 | 1308–1310 | The agent goes first, once for a place; it adds a failing test, takes the code out or says why neither; its reason stands at the place, named as the agent's | V120 |
 | 1311, 1319 | `review.check` and `review.agentFirst`, on unless `false`; `review.skip`, folders whose code nobody writes tests for | V120 |
 | 977–978 | `g` follows the pick: from Graph, the symbol's first changed row on Files (its removed rows, in the file it left, for a removed or moved symbol); from Files, the symbol holding the line last clicked or commented, picked; the panel's **Show in the file** does the same | [V104](../plan/v104-graph-files-follow.md) |

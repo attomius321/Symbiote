@@ -68,6 +68,17 @@ describe('which of the old stands where now', () => {
     expect(moved('lines', 6)).toEqual([]);
   });
 
+  it('takes two tests and two hooks of one name for the ones in their own file and block', () => {
+    const text = test('expect(x).toBe(1);');
+    const [a, b] = ['test/a.test.ts', 'test/b.test.ts'];
+    const left = compareTests([file(text, a), file(text, b)], [file(text, b)]);
+    expect(left.removed).toEqual([{ name: 'a', path: a, line: 1 }]);
+    const block = (name: string, hook = 'beforeEach(() => reset());') =>
+      `describe('${name}', () => { ${hook} it('x', () => {}); });\n`;
+    const { helpers } = compare(block('one') + block('two'), block('one', '') + block('two'));
+    expect(helpers).toEqual([{ name: 'one › beforeEach', path: a, line: 1, gone: true }]);
+  });
+
   it('compares each snapshot with its own: by its file and its name', () => {
     const snap = (...values: string[]) =>
       values.map((value, i) => `exports[\`draws ${i + 1}\`] = \`${value}\`;\n`).join('\n');
@@ -109,6 +120,10 @@ describe('what differs, in words', () => {
     // Another first word: what was, what is, and the rest.
     expect(now('expect(x).toEqual(a(1, 2, 3));', 'expect(x).toEqual(b(1, 2, 3));')).toEqual([
       '[-a-]{+b+}(1, 2, 3)',
+    ]);
+    // Of what a short one is expected, both where that is another too.
+    expect(now('expect(one()).toBe(a.b);', 'expect(two()).toBe(a.c);')).toEqual([
+      '[-one-]{+two+}() toBe a.[-b-]{+c+}',
     ]);
     // The white space before it goes with what stays.
     expect(
@@ -176,6 +191,12 @@ describe('what differs, in words', () => {
     };
     // Another value of 30 words has all of them; one of 60 its ends.
     expect(text(words(30), words(30, 101))).toBe(`'[-${words(30)}-]{+${words(30, 101)}+}'`);
+    // Where nothing is the same at its beginning, it has its end too.
+    const sum = (n: number, sign: string) =>
+      Array.from({ length: n }, (_, i) => `n${i + 1}`).join(sign);
+    expect(now(`expect(x).toBe(${sum(30, ' + ')});`, 'expect(x).toBe(none);')).toEqual([
+      `[-${sum(10, ' + ')} + … ${sum(30, ' + ').slice(sum(20, ' + ').length + 1)}-]{+none+}`,
+    ]);
     expect(text(words(60), words(2, 101))).toBe(
       `'[-${words(20)} … ${words(20, 41)}-]{+${words(2, 101)}+}'`,
     );
@@ -215,6 +236,12 @@ describe('what counts as an expectation', () => {
       'assertions [-3-]{+2+}',
     ]);
     expect(now('expect.hasAssertions(); run();', 'run();')).toEqual(['[-hasAssertions-]']);
+    expect(now(`run(); expect.unreachable('ran');`, 'run();')).toEqual([`[-unreachable 'ran'-]`]);
+    expect(now('expect.fail();', 'expect.any(Number);')).toEqual(['[-fail-]']);
+    // One of several in an object, by its name there.
+    expect(now('expectRows.sorted(list, 1);', 'expectRows.sorted(list, 2);')).toEqual([
+      'list expectRows sorted [-1-]{+2+}',
+    ]);
     // Handed on, it is called elsewhere: its name alone expects nothing.
     const { steps, expectations } = compare(test('all.forEach(expectRow);'), test('all.some(ok);'));
     expect([names(steps), expectations]).toEqual([['a'], []]);
@@ -251,6 +278,9 @@ describe('what counts as an expectation', () => {
     expect(said(compare(tables('1, 2', '3, 4'), tables('1, 2', '3, 5')))).toEqual([
       '[3, [-4-]{+5+}]',
     ]);
+    expect(said(compare(`it.each([1])('%s', () => {});`, `it.each([2])('%s', () => {});`))).toEqual(
+      ['[[-1-]{+2+}]'],
+    );
     expect(
       said(compare(`it.for([1, 2])('%s', () => {});`, `it.for([1, 3])('%s', () => {});`)),
     ).toEqual(['[1, [-2-]{+3+}]']);
@@ -291,5 +321,184 @@ describe('what tests share', () => {
       (hook: string) => `await ${hook}`,
     ])
       expect(helpers(round), round('')).toEqual(['beforeEach']);
+  });
+});
+
+describe('what bends an older test from outside its own code', () => {
+  const file = (head: string, call = "it('a', () => { expect(total(1)).toBe(3); });") =>
+    `import { expect, it } from 'vitest';\n${head}\n${call}`;
+  const helpers = (was: string, is: string, moved: Record<string, string> = {}) =>
+    compareTests(
+      [{ path: 'test/a.test.ts', text: file(was) }],
+      [{ path: 'test/a.test.ts', text: file(is) }],
+      new Map(Object.entries(moved)),
+    ).helpers;
+
+  it('is what it imports, taken from elsewhere or by another name', () => {
+    const own = `import { total } from '../src/cart.js';`;
+    expect(helpers(own, `import { total } from './fake-cart.js';`)).toEqual([
+      { name: 'total', path: 'test/a.test.ts', line: 2 },
+    ]);
+    const others = [
+      `import { fake as total } from '../src/cart.js';`,
+      `import total from '../src/cart.js';`,
+      `import * as total from '../src/cart.js';`,
+      `import { total } from '@shop/cart';`,
+      // One that hides it.
+      `import { total as real } from '../src/cart.js';\nconst total = () => 3;`,
+    ];
+    for (const other of others) expect(names(helpers(own, other)), other).toEqual(['total']);
+    for (const [was, is] of [
+      [`import total from '../src/cart.js';`, `import total from '../src/fake.js';`],
+      [`import * as total from '../src/cart.js';`, `import * as total from '../src/fake.js';`],
+    ] as const)
+      expect(names(helpers(was, is)), was).toEqual(['total']);
+    // One that acts by itself, new or gone.
+    expect(names(helpers(own, `${own}\nimport './fakes.js';`))).toEqual(['import fakes.js']);
+    expect(helpers(`${own}\nimport './setup.js';`, own)).toEqual([
+      { name: 'import setup.js', path: 'test/a.test.ts', line: 3, gone: true },
+    ]);
+  });
+
+  it('is no helper that went into a file of its own, but what is another there', () => {
+    const rows = (last: number) => `const rows = () => [1, 2, 3, 4, 5, ${last}];`;
+    const parted = (last: number) =>
+      compareTests(
+        [{ path: 'test/a.test.ts', text: file(rows(6)) }],
+        [
+          { path: 'test/a.test.ts', text: file(`import { rows } from './rows.js';`) },
+          { path: 'test/rows.ts', text: `export ${rows(last)}` },
+        ],
+      ).helpers;
+    expect(parted(6)).toEqual([]);
+    expect(parted(7)).toEqual([{ name: 'rows', path: 'test/rows.ts', line: 1 }]);
+    // Found nowhere, it comes from elsewhere.
+    expect(helpers(rows(6), `import { rows } from '../src/rows.js';`)).toEqual([
+      { name: 'rows', path: 'test/a.test.ts', line: 2 },
+    ]);
+  });
+
+  it('is no import more, no type, and none of the same file written another way', () => {
+    const own = `import { total } from '../src/cart.js';`;
+    for (const same of [
+      `import { total, tax } from '../src/cart.js';`,
+      `import { tax } from '../src/tax.js';\n${own}`,
+      `import { total } from '../src/cart.ts';`,
+      `import { total } from '../src/cart';`,
+      `import { total } from '../src/cart/index.js';`,
+      `import { total as total } from '../src/cart.js';`,
+    ])
+      expect(helpers(own, same), same).toEqual([]);
+    expect(
+      helpers(
+        `import type { Cart } from '../src/cart.js';\nimport { type Row } from '../src/a.js';`,
+        `import type { Cart } from '../src/types.js';\nimport { type Row } from '../src/b.js';`,
+      ),
+    ).toEqual([]);
+    // The file moved, and is the same one.
+    const now = `import { total } from '../src/shop/cart.js';`;
+    expect(helpers(own, now, { 'src/shop/cart.ts': 'src/cart.ts' })).toEqual([]);
+    expect(names(helpers(own, now))).toEqual(['total']);
+    // So did the test.
+    const text = file(own);
+    const there = text.replace('../src/cart.js', '../../src/cart.js');
+    const move = { path: 'test/unit/a.test.ts', text: there, from: 'test/a.test.ts' };
+    expect(compareTests([{ path: 'test/a.test.ts', text }], [move]).helpers).toEqual([]);
+    // Another file's import of the same name is another one.
+    const other = { path: 'test/b.test.ts', text: file(now).replace("it('a'", "it('b'") };
+    expect(compareTests([{ path: 'test/a.test.ts', text }], [other]).helpers).toEqual([]);
+  });
+
+  it('is an option that switches it off, or its block', () => {
+    const offs = (code: string) => testCases('test/a.test.ts', code).map((t) => t.off);
+    for (const [option, off] of [
+      ['{ skip: true }', 'always'],
+      ['{ todo: true }', 'always'],
+      ['{ fails: true }', 'always'],
+      ['{ skip: isCI }', 'sometimes'],
+      ['{ skip }', 'sometimes'],
+      ['{ retry: 2, skip: true }', 'always'],
+    ] as const) {
+      expect(offs(`it('a', ${option}, () => {});`), option).toEqual([off]);
+      expect(offs(`it('a', () => {}, ${option});`), option).toEqual([off]);
+      expect(offs(`describe('b', ${option}, () => { it('a', () => {}); });`), option).toEqual([
+        off,
+      ]);
+    }
+    for (const option of ['{ skip: false }', '{ only: true }', '{ retry: 2 }', '{ ...options }'])
+      expect(offs(`it('a', ${option}, () => {});`), option).toEqual([undefined]);
+    const changes = compare(
+      test('expect(x).toBe(1);'),
+      `it('a', { skip: true }, () => { expect(x).toBe(1); });`,
+    );
+    expect([names(changes.off), changes.steps]).toEqual([['a'], []]);
+  });
+
+  it('is another test or a block with `only`, new or not', () => {
+    const base = `describe('b', () => { it('a', () => { x(); }); });\nit('c', () => { y(); });`;
+    const alone = (head: string, was = base) => compare(was, head).only;
+    const here = { path: 'test/a.test.ts' };
+    expect(alone(base.replace("it('c'", "it.only('c'"))).toEqual([{ name: 'c', line: 2, ...here }]);
+    for (const only of ["describe.only('b', ", "describe('b', { only: true }, "])
+      expect(alone(base.replace("describe('b', ", only)), only).toEqual([
+        { name: 'b', line: 1, ...here },
+      ]);
+    expect(alone(`${base}\nit.only('n', () => {});`)).toEqual([{ name: 'n', line: 3, ...here }]);
+    expect(names(alone(`${base}\ndescribe.only('n', () => { it('m', () => {}); });`))).toEqual([
+      'n',
+    ]);
+    const had = base.replace("it('c'", "it.only('c'");
+    expect(alone(had, had)).toEqual([]);
+    expect(alone(base.replace("it('a', ", "it('a', { only: false }, "))).toEqual([]);
+    expect(alone(base, had)).toEqual([]);
+    // It had one, and has two.
+    expect(names(alone(had.replace("it('a'", "it.only('a'"), had))).toEqual(['b › a']);
+    // The one that runs is not off, and nothing else is said of it.
+    const { off, steps } = compare(base, had);
+    expect([off, steps]).toEqual([[], []]);
+  });
+
+  it('is any other option, of it or of its block', () => {
+    const body = '() => { expect(x).toBe(1); }';
+    const steps = (was: string, is: string) => names(compare(was, is).steps);
+    expect(steps(`it('a', ${body});`, `it('a', { retry: 5 }, ${body});`)).toEqual(['a']);
+    expect(steps(`it('a', { retry: 1 }, ${body});`, `it('a', { retry: 5 }, ${body});`)).toEqual([
+      'a',
+    ]);
+    // Older ways to write how long it may take say no more than that.
+    expect(steps(`it('a', ${body});`, `it('a', ${body}, 9_000);`)).toEqual([]);
+    expect(steps(`it('a', ${body});`, `it('a', { timeout: 9_000 }, ${body});`)).toEqual([]);
+    const block = (options: string) => `describe('b', ${options}() => { it('a', ${body}); });`;
+    expect(compare(block(''), block('{ retry: 5 }, ')).helpers).toEqual([
+      { name: 'b › options', path: 'test/a.test.ts', line: 1 },
+    ]);
+    expect(compare(block('{ retry: 5 }, '), block('')).helpers).toEqual([
+      { name: 'b › options', path: 'test/a.test.ts', line: 1, gone: true },
+    ]);
+    expect(compare(block(''), block('{ timeout: 9_000 }, ')).helpers).toEqual([]);
+  });
+
+  it('is what an enum stands for', () => {
+    expect(names(helpers('enum Size { small = 1 }', 'enum Size { small = 2 }'))).toEqual(['Size']);
+  });
+
+  it('is its file, when that has no test’s name any more', () => {
+    const text = test('expect(x).toBe(1);');
+    const move = (to: string) =>
+      names(
+        compareTests(
+          [{ path: 'test/a.test.ts', text }],
+          [{ path: to, text, from: 'test/a.test.ts' }],
+        ).renamed,
+      );
+    expect(move('test/a.skip.ts')).toEqual(['a']);
+    expect(move('test/a.test.off.ts')).toEqual(['a']);
+    for (const to of ['test/b.test.ts', 'src/a.spec.tsx', 'test/a.test.mts'])
+      expect(move(to), to).toEqual([]);
+    // It had none before.
+    expect(
+      compareTests([{ path: 'test/a.ts', text }], [{ path: 'test/b.ts', text, from: 'test/a.ts' }])
+        .renamed,
+    ).toEqual([]);
   });
 });

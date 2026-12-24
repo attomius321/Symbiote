@@ -137,6 +137,8 @@ export const done =
         types: { command: 'pnpm typecheck', ok: true },
         removed: [],
         off: [],
+        only: [],
+        settings: [{ path: 'vitest.config.ts' }],
         steps: [{ name: 'total › is free for none', path: 'test/cart.test.ts', line: 1 }],
         helpers: [{ name: 'total › beforeEach', path: 'test/cart.test.ts', line: 3, gone: true }],
         data: ['test/cart.json'],

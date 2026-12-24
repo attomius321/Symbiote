@@ -5,6 +5,7 @@ import { isSame, joined, spaced, textWords, type Word } from './code-words.js';
 import {
   isSnapshot,
   snapshotCases,
+  stemOf,
   TABLE,
   testsIn,
   type Expectation,
@@ -24,20 +25,27 @@ export interface TestChanges {
   fresh: (TestPlace & { end: number })[];
   removed: TestPlace[];
   off: TestPlace[];
+  /** Tests and blocks that have `only` now: the others do not run. */
+  only: TestPlace[];
   /** Older tests that do something else now, and expect the same. */
   steps: TestPlace[];
   /** What tests share that is another one now, and says nothing of what they expect. */
   helpers: ChangedHelper[];
   expectations: ChangedExpectation[];
+  /** Older tests whose file has no test's name any more: a runner that goes by names has lost them. */
+  renamed: TestPlace[];
 }
 
-/** What a change does to tests: `base` and `head` are its test files on each side. */
+/** What a change does to tests: `base` and `head` are its test files on each side; `moved`: where a
+ * file of the head was, the code's own too. */
 export function compareTests(
   base: readonly TestSource[],
   head: readonly TestSource[],
+  moved: ReadonlyMap<string, string> = new Map(),
 ): TestChanges {
   const isData = ({ path }: TestSource) => isSnapshot(path);
-  const [was, now] = [readAll(base), readAll(head)];
+  const stems = new Map([...moved].map(([to, from]) => [stemOf(to), stemOf(from)]));
+  const [was, now] = [readAll(base), readAll(head, stems)];
   const tests = pairsOf(was.tests.map(alone), now.tests, [
     (old, test, from) => old.path === from && old.name === test.name,
     (old, test) => old.name === test.name,
@@ -46,8 +54,11 @@ export function compareTests(
   ]);
   const shared = pairsOf(was.shared.map(alone), now.shared, [
     (old, part, from) => old.path === from && old.name === part.name && isAsBefore(old, part),
+    (old, part, from) =>
+      old.path === from && old.name === part.name && old.imported === part.imported,
+    // A helper that went into a file of its own.
+    (old, part) => !part.imported && old.name === part.name && alike(old.words, part.words) >= 0.6,
     (old, part, from) => old.path === from && old.name === part.name,
-    (old, part) => old.name === part.name && alike(old.words, part.words) >= 0.6,
   ]);
   const snapshots = pairsOf(
     base.filter(isData).flatMap((f) => snapshotCases(f.path, f.text)),
@@ -63,13 +74,21 @@ export function compareTests(
   const said = new Set(expectations.flatMap((row) => row.tests).map(atOf));
   /** Another one now, and nothing said of it yet. */
   const isUnsaid = ({ old, test }: Older) => !isAsBefore(old, test) && !said.has(atOf(test));
-  const isOff = ({ old, test }: Older) =>
-    HOW_OFF.indexOf(test.off) > HOW_OFF.indexOf(old.off) || (test.only && !old.only);
+  const isOff = ({ old, test }: Older) => HOW_OFF.indexOf(test.off) > HOW_OFF.indexOf(old.off);
   const [files, paths] = [new Set(base.map((f) => f.path)), new Set(head.map((f) => f.path))];
+  const hasName = ({ path }: TestCase) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
   return {
+    renamed: tests.older
+      .filter(({ old, test }) => hasName(old) && !hasName(test))
+      .map(({ test }) => placeOf(test)),
     fresh: tests.fresh.map(({ test }) => ({ ...placeOf(test), end: test.end })),
     removed: tests.removed.map(placeOf),
     off: tests.older.filter(isOff).map(({ test }) => placeOf(test)),
+    only: now.only
+      .filter(
+        ({ test, from }) => !was.only.some((o) => o.from === from && o.test.name === test.name),
+      )
+      .map(alone),
     steps: tests.older.filter((o) => isUnsaid(o) && !isOff(o)).map(({ test }) => placeOf(test)),
     helpers: [
       ...shared.older.filter(isUnsaid).map(({ test }) => placeOf(test)),
@@ -96,13 +115,14 @@ const found = <T>({ path, from = path }: TestSource, tests: readonly T[]): Found
 const alone = <T>({ test }: Found<T>) => test;
 
 /** The tests of one side, and what they share. */
-function readAll(files: readonly TestSource[]) {
+function readAll(files: readonly TestSource[], moved?: ReadonlyMap<string, string>) {
   const read = files
     .filter(({ path }) => !isSnapshot(path))
-    .map((file) => ({ file, of: testsIn(file.path, file.text) }));
+    .map((file) => ({ file, of: testsIn(file.path, file.text, moved) }));
   return {
     tests: read.flatMap(({ file, of }) => found(file, of.tests)),
     shared: read.flatMap(({ file, of }) => found(file, of.shared)),
+    only: read.flatMap(({ file, of }) => found(file, of.only)),
   };
 }
 
@@ -282,10 +302,7 @@ function changeOf(e: Expectation, f: Expectation): Change[] {
   }
   // A value of a few words says little without what it is of. A table's are cases of a test.
   const isShort = e.matcher !== TABLE && Math.max(e.value.length, f.value.length) <= FEW;
-  const parts =
-    isShort && isSame(e.subject, f.subject)
-      ? difference(whole(e), whole(f))
-      : difference(side(e, f), side(f, e));
+  const parts = isShort ? difference(whole(e), whole(f)) : difference(side(e, f), side(f, e));
   // More cases are no change of those that were there.
   if (e.matcher === TABLE && !parts.some((part) => part.kind === 'old')) return [];
   return [{ parts, key: keyOf(parts) }];

@@ -1,5 +1,6 @@
 // The tests of a file as its code has them (V120, decision 1307): what each is called, whether it runs
 // and what it expects; what they share; and what the snapshots of tests say.
+import { posix } from 'node:path';
 import { ts } from 'ts-morph';
 import type { TestPlace } from '../../to-check.js';
 import { parseCode } from './breaks.js';
@@ -10,8 +11,6 @@ export interface TestCase extends TestPlace {
   end: number;
   /** It holds nothing: `skip`, `todo`, or `fails`; or not everywhere: `skipIf`, `runIf`. */
   off?: 'always' | 'sometimes';
-  /** With `only`: the others do not run. */
-  only: boolean;
   /** Its code as words; of a snapshot its lines. */
   words: readonly string[];
   expects: readonly Expectation[];
@@ -41,18 +40,35 @@ interface Round {
   expects: readonly Expectation[];
 }
 
-/** A constant, a helper, a hook or a mock that tests share. */
+/** A constant, a helper, an import, a hook or a mock that tests share. */
 export interface SharedCase extends TestCase {
   /** It acts on them by itself, as a hook and a mock do; the others are used. */
   runs: boolean;
+  /** It stands in another file. */
+  imported?: true;
 }
 
-/** Every test of a file, in order, its title with the blocks round it; and what stands beside them, by
- * its name. A file of helpers has no tests. */
-export function testsIn(path: string, text: string): { tests: TestCase[]; shared: SharedCase[] } {
+/** What a test file has. */
+interface TestFile {
+  /** In order, each title with the blocks round it. */
+  tests: TestCase[];
+  /** What stands beside them, by its name. */
+  shared: SharedCase[];
+  /** The tests and the blocks with `only`: the others do not run. */
+  only: TestPlace[];
+}
+
+/** What stands in a test file; one of helpers has no tests. `moved`: where a file that it imports was,
+ * both by `stemOf`. */
+export function testsIn(
+  path: string,
+  text: string,
+  moved: ReadonlyMap<string, string> = new Map(),
+): TestFile {
   const source = parseCode(path, text);
   const tests: TestCase[] = [];
   const shared: SharedCase[] = [];
+  const only: TestPlace[] = [];
   const lineOf = (at: number) => source.getLineAndCharacterOfPosition(at).line + 1;
   const placed = (node: ts.Node, name: string) => ({
     name: name.replace(/\s+/g, ' ').trim(),
@@ -71,11 +87,12 @@ export function testsIn(path: string, text: string): { tests: TestCase[]; shared
       ? [...round.expects, { subject: [], matcher: TABLE, value: codeWords(table, source) }]
       : round.expects;
     if (!call) return ts.forEachChild(node, (child) => visit(child, { ...round, expects }));
-    for (let up = node.parent; !holders.has(up) && !ts.isSourceFile(up); up = up.parent)
-      holders.add(up);
-    const { title, words, block, body } = call;
+    for (let up = node.parent; !ts.isSourceFile(up); up = up.parent) holders.add(up);
+    const { title, words, block, body, options } = call;
     const name = inBlock(round.name, title);
-    const own = offOf(words, body);
+    const { end, ...place } = placed(node, name);
+    if (words.includes('only') || options.some((option) => isOn(option, 'only'))) only.push(place);
+    const own = offOf(words, body, options);
     // A test that runs in some places is off everywhere in a block that is.
     const off = round.off === 'always' ? round.off : (own ?? round.off);
     if (block)
@@ -84,32 +101,44 @@ export function testsIn(path: string, text: string): { tests: TestCase[]; shared
       );
     if (!body && off !== 'always') return;
     tests.push({
-      ...placed(node, name),
+      ...place,
+      end,
       ...(off ? { off } : {}),
-      only: words.includes('only'),
-      words: body ? wordsOf(body) : [],
+      words: [...options.filter(isOther), ...(body ? [body] : [])].flatMap(wordsOf),
       expects: body ? [...expects, ...expectations(body, source)] : [],
     });
   };
 
   const own = ownLines(source);
   const beside = (node: ts.Node, block: string): void => {
+    const add = (name: string, runs = false, words = wordsOf(node), at = block) => {
+      const place = placed(node, inBlock(at, name));
+      // Beside the tests of the code itself stands that code.
+      if (own.size > 0 && !own.has(place.line)) return;
+      const imported = ts.isImportDeclaration(node) ? { imported: true as const } : {};
+      const expects = expectations(node, source);
+      shared.push({ ...place, words, expects, runs, ...imported });
+    };
     const call = ts.isCallExpression(node) ? testCall(node) : undefined;
-    if (call)
-      return call.block && call.body
-        ? beside(call.body.body, inBlock(block, call.title))
-        : undefined;
+    if (call) {
+      if (!call.block || !call.body) return;
+      const inside = inBlock(block, call.title);
+      const others = call.options.filter(isOther);
+      if (others.length > 0) add('options', true, others.flatMap(wordsOf), inside);
+      return beside(call.body.body, inside);
+    }
     if (holders.has(node) || isPlain(node))
       return ts.forEachChild(node, (child) => beside(child, block));
-    const add = (name: string, runs = false) => {
-      const at = placed(node, inBlock(block, name));
-      // Beside the tests of the code itself stands that code.
-      if (own.size > 0 && !own.has(at.line)) return;
-      const expects = expectations(node, source);
-      shared.push({ ...at, only: false, words: wordsOf(node), expects, runs });
-    };
+    if (ts.isImportDeclaration(node)) {
+      const to = node.moduleSpecifier.getText(source).slice(1, -1);
+      const module = moduleOf(to, path, moved);
+      const { importClause: clause } = node;
+      // One that gives no name acts by itself.
+      if (!clause) return add(`import ${to.slice(to.lastIndexOf('/') + 1)}`, true, [module]);
+      return importedBy(clause).forEach(({ name, of }) => add(name, false, [module, of]));
+    }
     if (ts.isVariableDeclaration(node)) return add(node.name.getText(source));
-    if (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node))
+    if (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isEnumDeclaration(node))
       return add(node.name?.text ?? 'default');
     if (ts.isExportAssignment(node)) return add('default');
     if (ts.isBinaryExpression(node)) return add(node.left.getText(source), true);
@@ -122,10 +151,32 @@ export function testsIn(path: string, text: string): { tests: TestCase[]; shared
 
   visit(source, { name: '', expects: [] });
   beside(source, '');
-  return { tests, shared };
+  return { tests, shared, only };
 }
 
 const inBlock = (block: string, name: string) => (block ? `${block} › ${name}` : name);
+
+/** A file as its imports name it: `src/cart` for `src/cart.ts`, and for `src/cart/index.ts`. */
+export const stemOf = (path: string) => path.replace(/\.[cm]?[jt]sx?$/, '').replace(/\/index$/, '');
+
+/** What an import means, however the file that has it writes it, and wherever that file was. */
+function moduleOf(to: string, path: string, moved: ReadonlyMap<string, string>): string {
+  if (!to.startsWith('.')) return to;
+  const stem = stemOf(posix.join(posix.dirname(path), to));
+  return moved.get(stem) ?? stem;
+}
+
+/** The names an import gives, `of` what it has there; types are none. */
+function importedBy({ isTypeOnly, name, namedBindings: bound }: ts.ImportClause) {
+  if (isTypeOnly) return [];
+  const named =
+    bound && ts.isNamedImports(bound) ? bound.elements.filter((e) => !e.isTypeOnly) : [];
+  return [
+    ...(name ? [{ name: name.text, of: 'default' }] : []),
+    ...(bound && ts.isNamespaceImport(bound) ? [{ name: bound.name.text, of: '*' }] : []),
+    ...named.map((e) => ({ name: e.name.text, of: (e.propertyName ?? e.name).text })),
+  ];
+}
 
 /** Every test of a file. */
 export const testCases = (path: string, text: string): TestCase[] => testsIn(path, text).tests;
@@ -168,7 +219,8 @@ function ownLines(source: ts.SourceFile): Set<number> {
 
 type Body = ts.ArrowFunction | ts.FunctionExpression;
 
-/** `describe.skip('a list', …)`, `it.each(…)('by %s', …)`: its title, its words, what it holds. */
+/** `describe.skip('a list', …)`, `it.each(…)('by %s', …)`: its title, its words, what it holds, and
+ * its options: `it('a', { retry: 2 }, …)`. */
 function testCall(node: ts.CallExpression) {
   let callee: ts.Expression = node.expression;
   let given: ts.Node | undefined;
@@ -189,6 +241,7 @@ function testCall(node: ts.CallExpression) {
     body: node.arguments.find(
       (a): a is Body => ts.isArrowFunction(a) || ts.isFunctionExpression(a),
     ),
+    options: node.arguments.find(ts.isObjectLiteralExpression)?.properties ?? [],
     ...(words.some((word) => TABLES.has(word)) ? { table: given } : {}),
   };
 }
@@ -201,10 +254,30 @@ function titleOf(title: ts.Expression | undefined, block: boolean): string | und
   return block && ts.isIdentifier(title) ? title.text : undefined;
 }
 
-/** Whether a test is switched off, by its name's words or by what it does itself. */
-function offOf(words: readonly string[], body: Body | undefined): TestCase['off'] {
-  const skips =
-    body && ts.isBlock(body.body) ? body.body.statements.map((s) => skipIn(s, body)) : [];
+type Option = ts.ObjectLiteralElementLike;
+
+/** Whether `{ skip: true }` has a word on: not known before it runs, sometimes. */
+function isOn(option: Option, word: string): TestCase['off'] {
+  if (option.name?.getText() !== word) return undefined;
+  const value = ts.isPropertyAssignment(option) ? option.initializer.kind : undefined;
+  if (value === ts.SyntaxKind.FalseKeyword) return undefined;
+  return value === ts.SyntaxKind.TrueKeyword ? 'always' : 'sometimes';
+}
+
+/** An option that neither switches a test on or off nor says how long it may take. */
+const isOther = ({ name }: Option) =>
+  !name || !(OFF.has(name.getText()) || /^(?:only|timeout)$/.test(name.getText()));
+
+/** Whether a test is switched off, by its name's words, its options or what it does itself. */
+function offOf(
+  words: readonly string[],
+  body: Body | undefined,
+  options: Iterable<Option>,
+): TestCase['off'] {
+  const skips = [
+    ...(body && ts.isBlock(body.body) ? body.body.statements.map((s) => skipIn(s, body)) : []),
+    ...[...options].flatMap((option) => [...OFF].map((word) => isOn(option, word))),
+  ];
   if (words.some((word) => OFF.has(word)) || skips.includes('always')) return 'always';
   if (words.some((word) => SOMETIMES.has(word)) || skips.includes('sometimes')) return 'sometimes';
   return undefined;
@@ -254,10 +327,10 @@ function matcherOf(node: ts.Node) {
         ? { subject: undefined, matcher: 'assert', given }
         : { subject, matcher, given: rest };
     // One of the project's own.
-    if (matcher === '' && /^(?:assert|expect)[A-Z]/.test(on.text))
-      return { subject, matcher: on.text, given: rest };
-    // How many of them a test makes.
-    if (on.text === 'expect' && /^(?:hasA|a)ssertions$/.test(matcher))
+    if (/^(?:assert|expect)[A-Z]/.test(on.text))
+      return { subject, matcher: `${on.text} ${matcher}`.trim(), given: rest };
+    // How many of them a test makes, and where it must not get.
+    if (on.text === 'expect' && /^(?:(?:hasA|a)ssertions|unreachable|fail)$/.test(matcher))
       return { subject: undefined, matcher, given };
   }
   if (!ts.isCallExpression(on)) return undefined;
@@ -285,7 +358,7 @@ export function snapshotCases(path: string, text: string): TestCase[] {
   const one = (name: string, line: number, value: string): TestCase => {
     const words = value.split('\n');
     const expects = [{ subject: [], matcher: '', value: textWords(value) }];
-    return { name, path, line, end: line + words.length - 1, only: false, words, expects };
+    return { name, path, line, end: line + words.length - 1, words, expects };
   };
   if (!path.endsWith('.snap')) return [one(path.slice(path.lastIndexOf('/') + 1), 1, text)];
   let [line, seen] = [1, 0];

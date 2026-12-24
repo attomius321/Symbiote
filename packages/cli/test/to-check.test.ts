@@ -26,9 +26,9 @@ afterEach(() => {
 async function check(
   base: Record<string, string> = BASE,
   head: Record<string, string> = HEAD,
-  options: Partial<ToCheckRequest> = {},
+  { removed, ...options }: Partial<ToCheckRequest> & { removed?: string[] } = {},
 ): Promise<{ result: ToCheckResult; steps: ToCheckStep[]; copy: string }> {
-  const made = project(base, head);
+  const made = project(base, head, removed);
   repo = made.repo;
   const folder = join(tempDir(), 'box');
   const steps: ToCheckStep[] = [];
@@ -259,6 +259,28 @@ it('asks a database', () => { throw new Error('no database'); });
     expect(result.facts.unit).toMatchObject({ tests: 3, failed: [{ name: 'asks a database' }] });
     const heard = result.places.map(({ silent, absent }) => ({ silent, absent }));
     expect(new Set(heard.map((h) => JSON.stringify(h)))).toEqual(new Set(['{"silent":true}']));
+  }, 60_000);
+
+  it('says that an older test is off where its file has no test’s name now, and none ran it', async () => {
+    const test = (name: string) =>
+      `import { expect, it } from 'vitest';\nit('${name}', () => { expect(1).toBe(1); });\n`;
+    const { result } = await check(
+      {
+        ...BASE,
+        'vitest.config.js': `export default { test: { include: ['test/*.test.ts', 'test/all/*.ts'] } };\n`,
+        'test/old.test.ts': test('runs no more'),
+        'test/all/kept.test.ts': test('runs by its folder'),
+      },
+      {
+        ...HEAD,
+        'test/old.off.ts': test('runs no more'),
+        'test/all/kept.ts': test('runs by its folder'),
+      },
+      { removed: ['test/old.test.ts', 'test/all/kept.test.ts'] },
+    );
+    expect(result.facts.unit).toEqual({ tests: 3, failed: [] });
+    expect(result.facts.off).toEqual([{ name: 'runs no more', path: 'test/old.off.ts', line: 2 }]);
+    expect(result.facts.removed).toEqual([]);
   }, 60_000);
 
   it('runs each Vitest that the project’s test script runs', async () => {

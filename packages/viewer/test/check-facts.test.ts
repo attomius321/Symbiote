@@ -46,6 +46,11 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
             { ...test('beforeEach', 1), path: 'test/pay.test.ts' },
           ],
           data: ['e2e/look.spec.ts-snapshots/cart.png'],
+          only: [test('a cart', 1)],
+          settings: [
+            { path: 'packages/a/tsconfig.json' },
+            { path: 'vitest.config.ts', gone: true },
+          ],
           copies: [{ ...at('sumOf()', 20), of: at('sum()', 5, 'src/sum.ts') }],
           unused: [at('label', 8), { ...at('sorted', 10), tests: true }, at('title', 9)],
           cycles: [['src/a.ts', 'src/b.ts']],
@@ -56,6 +61,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
             { ...at('rm(file)', 16), kind: 'deletes' },
             { ...at('process.kill(pid)', 18), kind: 'ends' },
             { ...at('fetch(url)', 19), kind: 'network' },
+            { ...at('process.env.VITEST', 20), kind: 'tests' },
           ],
           silenced: [at('// @ts-expect-error', 21)],
           unread: [
@@ -74,9 +80,12 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: 1 new test not tried on the old code',
       'idle: 2 older tests removed',
       'idle: 1 older test switched off',
+      'idle: “only” leaves other tests out',
       'idle: 2 older tests changed, and expect the same',
       'idle: 3 test helpers changed',
       'idle: 1 file of test data changed',
+      'idle: Settings of tests, types or lint changed',
+      'idle: New code asks whether a test runs it',
       'idle: 1 function copied from another',
       'idle: 2 exports that nothing uses',
       'idle: 1 export that only tests use',
@@ -88,7 +97,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: New code calls the network',
       'idle: 1 type or lint check switched off',
       'idle: 31 lines of styles, not checked',
-      'idle: 1 line in another language, not checked',
+      'idle: 1 line of other files, not checked',
     ]);
     const of = (start: string) => facts.find((f) => f.words.includes(start));
     // What the first of them said, and each in its link's tooltip.
@@ -130,6 +139,19 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       },
     ]);
     expect(of('test data')?.sites?.map((s) => s.words)).toEqual(['cart.png']);
+    expect(of('“only”')?.sites?.map((s) => [s.words, s.at.side])).toEqual([['a cart', 'head']]);
+    expect(of('Settings')?.sites).toEqual([
+      {
+        words: 'tsconfig.json',
+        tip: 'packages/a/tsconfig.json',
+        at: { side: 'head', path: 'packages/a/tsconfig.json', line: 1 },
+      },
+      {
+        words: 'vitest.config.ts, removed',
+        tip: 'vitest.config.ts',
+        at: { side: 'base', path: 'vitest.config.ts', line: 1 },
+      },
+    ]);
     expect(of('deletes')?.sites).toEqual([
       { words: 'rm(folder)', code: true, at: { side: 'head', path: 'src/cart.ts', line: 12 } },
       { words: 'rm(file)', code: true, at: { side: 'head', path: 'src/cart.ts', line: 16 } },
@@ -157,6 +179,17 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: 1 test helper changed',
       'idle: 2 files of test data changed',
     ]);
+  });
+
+  it('says that no older test is off only where none is left out, and what code reaches', () => {
+    const said = (facts: Parameters<typeof checked>[0]) => words(checked(facts)).join('\n');
+    const only = said({ facts: { only: [test('a cart', 1)] } });
+    expect(only).toContain('idle: “only” leaves other tests out\n');
+    expect(only).not.toMatch(/switched off/);
+    // Code that asks for tests reaches out of nothing.
+    const asks = said({ facts: { reaches: [{ ...at('process.env.VITEST', 9), kind: 'tests' }] } });
+    expect(asks).toContain('idle: New code asks whether a test runs it\n');
+    expect(asks).toContain('ok: No new deletes, programs or network calls');
   });
 
   it('says what of two is there, and not a word of the other', () => {
