@@ -41,7 +41,7 @@ import {
   whyNoVitest,
   type VitestAt,
 } from './to-check-suites.js';
-import { apartWords } from './to-check-text.js';
+import { apartWords, endlessWords } from './to-check-text.js';
 import {
   isSound,
   unitTests,
@@ -68,6 +68,8 @@ export interface ToCheckRequest {
   /** How many tests run at once, and how many browsers; else what the machine has room for. */
   workers?: number;
   browsers?: number;
+  /** How long the unit tests wait for one of their files to end (tests). */
+  silentMs?: number;
   signal?: AbortSignal;
   onProgress?: (progress: ToCheckProgress) => void;
   /** Puts the packages in the copy, in place of the project's own command (tests). */
@@ -191,8 +193,10 @@ async function inBox(
   const units: OldCodeRun['units'][number][] = [];
   let unitsBuild = false;
   const unheard = unheardTests();
+  const { silentMs } = request;
+  const limits = silentMs === undefined ? {} : { silentMs };
   for (const at of vitests) {
-    const tests = unitTests(box, at, { workers, ...stopped });
+    const tests = unitTests(box, at, { workers, ...limits, ...stopped });
     const all = () => ({
       onProgress: (done: number, of: number) => say('unit', done, of),
       broken: files.map((f) => f.path),
@@ -326,6 +330,7 @@ function add(to: TestRun, run: TestRun, which?: string): void {
   to.tests += run.tests;
   to.failed.push(...run.failed);
   if (run.unloaded) to.unloaded = [...(to.unloaded ?? []), ...run.unloaded];
+  if (run.endless) to.endless = [...(to.endless ?? []), ...run.endless];
   if (run.apart) to.apart = (to.apart ?? 0) + run.apart;
   if (run.why === undefined) return;
   const why = which === undefined ? run.why : `${which}: ${run.why}`;
@@ -333,8 +338,8 @@ function add(to: TestRun, run: TestRun, which?: string): void {
 }
 
 /** Whether some of these tests can say nothing: they fail with nothing broken, or did not run. */
-const hasSilent = ({ failed, unloaded, apart, why }: TestRun) =>
-  failed.length > 0 || unloaded !== undefined || apart !== undefined || why !== undefined;
+const hasSilent = ({ failed, unloaded, endless, apart, why }: TestRun) =>
+  failed.length > 0 || [unloaded, endless, apart, why].some((what) => what !== undefined);
 
 /** Where none of the project's tests passes here nothing is known: that none notices means nothing. */
 function mustPass(unit: TestRun, browser?: BrowserRun): void {
@@ -354,6 +359,7 @@ function mustPass(unit: TestRun, browser?: BrowserRun): void {
     ...fail('unit', unit),
     ...(file ? [`${files} not load.\n${file.path}: ${file.why}`] : []),
     ...(unit.why === undefined ? [] : [unit.why]),
+    ...(unit.endless ? [`${endlessWords(unit.endless)}.`] : []),
     ...(unit.apart ? [`${apartWords(unit.apart)}.`] : []),
     ...(browser ? fail('browser', browser) : []),
     ...(browser?.lacking ? ['The browser of its tests is not installed.'] : []),

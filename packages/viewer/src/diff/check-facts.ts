@@ -187,10 +187,25 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
   ];
 }
 
+/** Files to open, each by its shortest name that is its own. */
+function filesAt(paths: readonly string[]): NonNullable<CheckFact['sites']> {
+  const names = fileNames([...paths]);
+  return paths.map((path, i) => ({
+    words: names[i] ?? path,
+    tip: path,
+    at: { side: 'head', path, line: 1 },
+  }));
+}
+
 /** The unit tests that did not run, and why. */
-function unloaded({ tests, unloaded: files = [], apart = 0, why }: TestRun): CheckFact[] {
+function unloaded({
+  tests,
+  unloaded: files = [],
+  endless = [],
+  apart = 0,
+  why,
+}: TestRun): CheckFact[] {
   const [first] = files;
-  const names = fileNames(files.map(({ path }) => path));
   return [
     ...(first
       ? [
@@ -198,14 +213,20 @@ function unloaded({ tests, unloaded: files = [], apart = 0, why }: TestRun): Che
             tone: 'error' as const,
             words: `${plural(files.length, 'test file')} ${files.length === 1 ? 'does' : 'do'} not load`,
             ...said(first.why),
-            sites: files.map(({ path }, i) => ({
-              words: names[i] ?? path,
-              tip: path,
-              at: { side: 'head' as const, path, line: 1 },
-            })),
+            sites: filesAt(files.map(({ path }) => path)),
           },
         ]
       : []),
+    ...(endless.length === 0
+      ? []
+      : [
+          {
+            tone: 'error' as const,
+            words: `${plural(endless.length, 'test file')} never ${endless.length === 1 ? 'ends' : 'end'}`,
+            note: 'Left out after 10 minutes',
+            sites: filesAt(endless),
+          },
+        ]),
     ...(why === undefined
       ? []
       : [

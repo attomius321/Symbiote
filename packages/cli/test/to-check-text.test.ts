@@ -110,6 +110,21 @@ Symbiote checked
 `);
   });
 
+  it('says which test files never end', () => {
+    const facts = (endless: string[]) => ({
+      ...result().facts,
+      unit: { tests: 2, failed: [], endless },
+    });
+    const all = ['a', 'b', 'c', 'd'].map((name) => `test/${name}.test.ts`);
+    expect(toCheckText(result({ facts: facts(all) }))).toContain(`Symbiote checked
+- 4 test files never end, and were left out: test/a.test.ts, test/b.test.ts, test/c.test.ts, and 1 more
+- 2 unit tests pass
+`);
+    expect(toCheckText(result({ facts: facts(all.slice(0, 1)) }))).toContain(
+      '- 1 test file never ends, and was left out: test/a.test.ts\n',
+    );
+  });
+
   it('says which test files do not load, and why', () => {
     const why = 'Error: Failed to resolve import "zone.js"\n  Plugin: vite';
     const facts = (names: string[]) => ({

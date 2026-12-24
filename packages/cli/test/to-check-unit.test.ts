@@ -380,18 +380,18 @@ it('asks a database', () => new Promise(() => label(1)));
 `,
     };
     const { breaks, tests } = await broken(files, undefined, { silentMs: 3_000 });
-    const why = '1 test file never ended, and was left out: test/waits.test.ts';
+    const endless = ['test/waits.test.ts'];
     const base = await tests.base({ broken: ['src/cart.ts'] });
-    expect(base.run).toEqual({ tests: 2, failed: [], why });
-    expect(base.users).toEqual([{ path: 'src/cart.ts', tests: ['test/waits.test.ts'] }]);
+    expect(base.run).toEqual({ tests: 2, failed: [], endless });
+    expect(base.users).toEqual([{ path: 'src/cart.ts', tests: endless }]);
     // Known now, it is not waited for again.
     const since = Date.now();
-    expect((await tests.base()).run).toEqual({ tests: 2, failed: [], why });
+    expect((await tests.base()).run).toEqual({ tests: 2, failed: [], endless });
     expect(Date.now() - since).toBeLessThan(3_000);
     const ends = await tests.breaks(breaks.map((b) => b.id));
     expect([...ends.values()].filter((end) => end.state === 'held')).not.toHaveLength(0);
-    const alone = await tests.base({ only: ['test/waits.test.ts'] });
-    expect(alone.run).toEqual({ tests: 0, failed: [], why });
+    const alone = await tests.base({ only: endless });
+    expect(alone.run).toEqual({ tests: 0, failed: [], endless });
   }, 30_000);
 
   it('says so where nothing ends', async () => {

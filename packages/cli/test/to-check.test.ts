@@ -351,6 +351,16 @@ export default {
     expect(result.places[0]?.absent).toEqual(['page/cart.test.ts']);
   }, 60_000);
 
+  it('goes on without a test file that never ends, and says where it might have noticed', async () => {
+    const waits = "import { label } from '../src/cart';\nlabel(1);\nawait new Promise(() => {});\n";
+    const { result } = await check({ ...BASE, 'test/waits.test.ts': waits }, HEAD, {
+      silentMs: 3_000,
+    });
+    expect(result.facts.unit).toEqual({ tests: 2, failed: [], endless: ['test/waits.test.ts'] });
+    expect(result.places[0]).toMatchObject({ silent: true, absent: ['test/waits.test.ts'] });
+    expect(result.lines.held).toBeGreaterThan(0);
+  }, 60_000);
+
   it('builds first when the tests need what the project builds', async () => {
     const manifest = JSON.stringify({
       ...(JSON.parse(MANIFEST) as object),

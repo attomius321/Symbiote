@@ -236,10 +236,10 @@ the same command as a process of its own, at the lowest priority, first to go wh
      turn, on an app made anew with the break on: one run at a time, after all others.
 6. **The new tests on the old code** (`to-check-old.ts`): each should fail there.
 
-**What had no say is told apart.** Tests fail with nothing broken, do not load, or cannot run here.
-A place then says that no *passing* test runs it (`CheckPlace.silent`), and names the test files
-that use its file, by what they import (`absent`; `usersOf` in `to-check-vitest.ts`). The agent is
-not asked at those.
+**What had no say is told apart.** Tests fail with nothing broken, do not load, never end, or cannot
+run here. A place then says that no *passing* test runs it (`CheckPlace.silent`), and names the test
+files that use its file, by what they import (`absent`; `usersOf` in `to-check-vitest.ts`). The
+agent is not asked at those.
 
 **Runs side by side have files of their own** (`Box.ownFiles`), at the copy's own path, and share
 its packages and its git. A run is over when its sandbox's first process is gone.
@@ -262,7 +262,7 @@ path, as a package manager gives a script, and that path is set inside the sandb
   quiet for 10 s (`to-check-service.ts`, asked as a workspace is read). The card says **Checking**
   until it ends, then **Ready for review** with "5 to check", so the person is called once. No card
   waits for ever: when no unit test file ended for 10 minutes (`SILENT_MS`), those at work are left
-  out and named, and a check is over after 3 hours (`LONGEST_MS`).
+  out and named (`endless`), and a check is over after 3 hours (`LONGEST_MS`).
 - **On a press** for any other branch: **Check This Change**.
 - **Never** for a pull request, in Hive mode, or on a commit the person already judged. What an
   agent finished before `symbiote view` started waits for its review to be opened.

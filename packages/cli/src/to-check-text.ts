@@ -132,7 +132,7 @@ const failing = (kind: string, { tests, failed }: TestRun): string[] =>
   ).map((line) => line + under(failed[0]?.said ?? ''));
 
 /** The unit tests that did not run, and why. */
-function unloaded({ tests, unloaded: files = [], apart, why }: TestRun): string[] {
+function unloaded({ tests, unloaded: files = [], endless, apart, why }: TestRun): string[] {
   const paths = firstOf(files.map(({ path }) => path));
   const [first] = files;
   return [
@@ -141,6 +141,7 @@ function unloaded({ tests, unloaded: files = [], apart, why }: TestRun): string[
           `${plural(files.length, 'test file')} ${files.length === 1 ? 'does' : 'do'} not load: ${paths}${under(first.why)}`,
         ]
       : []),
+    ...(endless ? [endlessWords(endless)] : []),
     ...(apart ? [apartWords(apart)] : []),
     ...(why === undefined
       ? []
@@ -149,6 +150,10 @@ function unloaded({ tests, unloaded: files = [], apart, why }: TestRun): string[
         ]),
   ];
 }
+
+/** Test files that wait for what never comes. */
+export const endlessWords = (files: readonly string[]) =>
+  `${files.length === 1 ? '1 test file never ends, and was' : `${files.length} test files never end, and were`} left out: ${firstOf(files)}`;
 
 /** Test files that Vitest runs outside Node. */
 export const apartWords = (files: number) =>

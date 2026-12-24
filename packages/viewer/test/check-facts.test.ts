@@ -175,6 +175,18 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     });
   });
 
+  it('says which test files never end: the others ran without them', () => {
+    const unit = { tests: 9, failed: [], endless: ['test/db.test.ts'] };
+    const facts = checkFacts(checked({ facts: { unit } }));
+    expect(facts[0]).toMatchObject({
+      tone: 'error',
+      words: '1 test file never ends',
+      note: 'Left out after 10 minutes',
+      sites: [{ words: 'db.test.ts', at: { path: 'test/db.test.ts', line: 1 } }],
+    });
+    expect(facts.map((f) => f.words).join('\n')).toMatch(/^9 unit and \d+ browser tests pass$/m);
+  });
+
   it('says which test files do not load, and why, apart from the tests that fail', () => {
     const why = 'Error: Failed to resolve import "zone.js"\n  Plugin: vite';
     const unit = {

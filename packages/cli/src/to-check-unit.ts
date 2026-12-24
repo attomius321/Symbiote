@@ -137,14 +137,6 @@ interface Waiting {
 const withoutStack = (said: string) =>
   lastLines(said.replace(/^\s+at .*\n?/gm, '')).trim() || 'It says nothing.';
 
-/** What is said of test files that never end. */
-function leftOut(paths: readonly string[]): string {
-  const files = paths.length === 1 ? '1 test file' : `${paths.length} test files`;
-  const were = paths.length === 1 ? 'was' : 'were';
-  const more = paths.length > 3 ? ` and ${paths.length - 3} more` : '';
-  return `${files} never ended, and ${were} left out: ${paths.slice(0, 3).join(', ')}${more}`;
-}
-
 /** A Vitest that does not start, or ends before its tests do: `message` says why. */
 class NoRun extends SymbioteError {
   override name = 'NoRun';
@@ -275,8 +267,8 @@ export function unitTests(
       tests: ran.length,
       failed: failures(),
       ...(unloaded.length > 0 ? { unloaded } : {}),
+      ...(endless.size > 0 ? { endless: [...endless] } : {}),
       ...(apart > 0 ? { apart } : {}),
-      ...(endless.size > 0 ? { why: leftOut([...endless]) } : {}),
     };
     return { run, files, users };
   }
