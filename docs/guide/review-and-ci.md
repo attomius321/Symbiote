@@ -90,18 +90,26 @@ This is not the project's own *check*, the commands that run before a merge land
 
 ### What a check needs
 
-- **Vitest**, version 3 or later, in the project. Playwright's tests run too, if there are any. So
-  that they run on the broken code, Symbiote builds the project with its `build` script. If the
-  browser of some tests is not installed, those tests are left out, and the review says how many.
+- **Vitest**, version 3 or later, in the project. Symbiote runs the tests that your `test` script
+  runs, with the same configuration and options. Under another test runner, such as Jest, a project
+  has no check.
+- **Playwright**, if the project uses it. So that its tests run on the broken code, Symbiote builds
+  the project with its `build` script. If the browser of some tests is not installed, those tests
+  are left out, and the review says how many.
 - **Linux or WSL, with bubblewrap**, which `sudo apt install bubblewrap` installs. Broken code could
   delete files or send something. So it runs in a sandbox: it has no network, reaches none of your
   other programs, and can write only in a copy of the project. It can read your files, but it cannot
   send them anywhere.
+- **Tests that need nothing from outside.** The sandbox has no database and no internet, and the
+  copy has no file that git ignores, such as `.env`. Tests that need one of these fail there. The
+  review says how many, and names those that use the code you read. A build that downloads
+  something, such as fonts, fails too.
 - **The project's packages.** Symbiote installs them in its copy with the project's own command, as
   your default branch has it. What a change adds is downloaded too, and none of its install scripts
   run outside the sandbox. A change to how packages are installed, such as `.npmrc` or
   `.pnpmfile.cjs`, is not checked until you merge it. Neither is one that adds a package from
-  somewhere other than the registry, such as a git repository.
+  somewhere other than the registry, such as a git repository. If the project has git submodules,
+  run `git submodule update --init` in your clone first.
 
 If something is missing, a review opens on **Files**, as it does without a check. **Settings**,
 **Checks** says what this machine lacks.
@@ -120,8 +128,9 @@ Symbiote asks the agent about a place once. If you want to read the whole list y
 
 1. Pick a place in the list at the left, or press `j` and `k`. The code opens, with what Symbiote
    broke marked in it. The table under it says what was broken, and how many tests ran on it without
-   failing. If no test runs the code at all, the page says that instead. A function that nobody
-   notices is one place, with all of its code.
+   failing. If no test runs the code at all, the page says that instead. If some tests failed or
+   did not run on your code as it is, they say nothing, and the page names those that use the file.
+   A function that nobody notices is one place, with all of its code.
 2. Give one of three answers. The next place that waits then opens.
 
    | Answer | Key | What it does |

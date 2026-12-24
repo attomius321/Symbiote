@@ -40,7 +40,7 @@ Not verified: any other repository, and whether a person finds it easier.
 A branch's review opens on **To Check**: the places where Symbiote broke the change and no test
 failed. The check runs by itself once an agent is done, the agent gets the list first, and the
 person reads what is left. `symbiote to-check <base> [head]` prints the same. Five gaps that the
-spike found in `main` have tests now. Decisions 1295–1324; what differs from the plan, and why, is
+spike found in `main` have tests now. Decisions 1295–1331; what differs from the plan, and why, is
 in its [As built](../plan/v120-to-check.md#as-built-v120).
 
 **Learned**:
@@ -96,6 +96,26 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
 - **A fix can be one name in a list.** TanStack Virtual's `de7d70c` adds three names to two lists,
   and the check called them words: nothing to look at. Items are left out now. Two of the three are
   held by a browser test, and nothing notices when the third, `'scrollToEnd'`, is gone.
+- **The scripts of a project say what its tests are, not its configurations.** vite's `test` runs
+  three Vitests. The first alone, or two of them, gave a sure and wrong answer: 23 lines to check
+  and none held, where 11 are to check and 12 held.
+- **Some tests read the code, not only run it.** A guard that looks for a word in every source file
+  found Symbiote's switches there and failed. So what fails runs once more on the change as it is
+  written, before anything says that a test fails.
+- **"No test runs it" is a claim about all tests.** It was said where the tests that run the code
+  want a database, or a browser that is not here. What a test imports says which files it may use,
+  also when it did not run.
+- **An install can reach beyond its project.** My trial on vite deleted Chromium 1255 from this
+  machine's `~/.cache/ms-playwright`, and with it this repository's browser tests. Playwright's
+  installer removes what no project it knows of asks for. It knew this repository by a worktree that
+  was gone. The person has to install the browser again; the check's installs delete nothing now.
+- **"Done" is when nothing of it runs any more.** A test's child may outlive the program that
+  Symbiote started. Under load, 47 of 200 runs left something alive, and 3 of those still wrote in
+  the copy while the next run was in it. Now it is 0 of 400.
+- **Short names in fixtures hide a page's faults.** Opened on three real changes, To Check showed
+  what no fixture had: a place of 70 characters made the whole list as wide as itself, a failing
+  test's name ran out of the inspector, an older test's long name was centred, and the line number
+  190 stood as "19" over "0".
 - **"Nothing uses it" needs to see who does.** A framework calls what a page exports, and no file
   imports the page. It is said only of a module that another one imports by name.
 - **The whole browser suite found what the new specs could not**: Escape left no field on the Git

@@ -1,7 +1,7 @@
 # Reviews
 
 [Index](../PLAN.md) · [Its decisions](../decisions.md#reviews) · Checked against the code on
-2026-12-23
+2026-12-24
 
 This page says how branch reviews work today. Read it before you change them. The plans listed
 in the index under "Reviews" say why each part was built, as it was decided then. If a plan and
@@ -107,9 +107,10 @@ code, the innermost symbol holding the line, the text and an ID. A comment witho
 about its whole symbol.
 
 A verdict's `tests` are the places where the person asked for a test (V120): id, path, line, name,
-and what was broken there. The server writes them from the check it keeps, not from what the page
-sends, and refuses a review whose places a newer check no longer has. The agent reads the same words
-as in Symbiote's own message, the prompt `check.tests`.
+what was broken there or which code no test runs, and which tests had no say. The server writes them
+from the check it keeps, not from what the page sends, and refuses a review whose places a newer
+check no longer has. The agent reads the same words as in Symbiote's own message, the prompt
+`check.tests`.
 
 ## How agents learn the rules
 
@@ -196,11 +197,17 @@ the same command as a process of its own, at the lowest priority, first to go wh
    no check until it is merged (`to-check-packages.ts`): a change to how packages are installed
    (`.npmrc`, `.pnpmfile.cjs`, pnpm's own settings), a new package from neither the registry nor the
    project, a link in the place of a package file, a patch that leads out of its package.
-3. **The type check**, by the project's own script, before anything is broken.
-4. **The unit tests** (`to-check-unit.ts`, `to-check-vitest.ts`): all of them once with nothing
-   broken, which also says which test reaches which break; then each break under its own tests, in
-   warm runners. A failure counts only when the same test then passes without the break, and fails
-   with it again: a stall of the machine fails a sound test, and not twice with a pass in between.
+3. **The type check** (`to-check-project.ts`), before anything is broken: the project's script for
+   it, else the compiler in another script, else Next.js's own. Where it finds errors it is run
+   again after the project's `build`. It fits, does not fit, or did not run (`types.broken`).
+4. **The unit tests** (`to-check-unit.ts`, `to-check-vitest.ts`), for each Vitest that the project's
+   `test` script runs, through the scripts it calls (`to-check-scripts.ts`, `to-check-suites.ts`):
+   all of them once with nothing broken, which also says which test reaches which break; then each
+   break under its own tests, in warm runners. A failure counts only when the same test then passes
+   without the break, and fails with it again: a stall of the machine fails a sound test, and not
+   twice with a pass in between. Where tests do not start, load or pass, the project is built once,
+   with the breaks in it, and they run again. What still fails runs on the change as it is written:
+   a test may read the code's text, and find the switches there.
 5. **The browser tests** (`to-check-browser.ts`, `to-check-together.ts`), for what is left: the
    whole suite once, then the 12 likeliest tests of each break alone, then up to 12 breaks at once
    under the rest, each run stopped at its first failure. The project's `build` runs once before,
@@ -209,6 +216,14 @@ the same command as a process of its own, at the lowest priority, first to go wh
    not installed count as not run (`lacking`). An hour is the most they get (`LONGEST_BROWSER_MS`):
    what was not tried by then stays as the unit tests left it, and `why` says so.
 6. **The new tests on the old code** (`to-check-old.ts`): each should fail there.
+
+**What had no say is told apart.** Tests fail with nothing broken, do not load, or cannot run here.
+A place then says that no *passing* test runs it (`CheckPlace.silent`), and names the test files
+that use its file, by what they import (`absent`; `usersOf` in `to-check-vitest.ts`). The agent is
+not asked at those.
+
+**Runs side by side have files of their own** (`Box.ownFiles`), at the copy's own path, and share
+its packages and its git. A run is over when its sandbox's first process is gone.
 
 Everything but step 2 runs in a sandbox (`to-check-sandbox.ts`): bubblewrap, with no network, and
 the file system read only but for the copy and the run's own folders (a home, `/tmp`, `Box.out`).
@@ -439,7 +454,7 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | Where a review starts | `packages/cli/src/review-base.ts` |
 | The text of `AGENTS.md` | the `reviews` prompt, `DEFAULT_PROMPTS.reviews` in the CLI's `prompt-text.ts` |
 | To Check, what is broken and what the tests say (core, pure): the breaks, the places, what the compiler refuses, the tests of both sides, the facts in the code | `packages/core/src/lang/typescript/breaks.ts`, `places.ts`, `refused.ts`, `test-cases.ts`, `code-fit.ts`, `reaches.ts`; its types, `packages/core/src/to-check.ts` |
-| To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, and what is done in it), `to-check-sandbox.ts`, `to-check-install.ts`, `to-check-packages.ts` (what waits until it is merged), `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
+| To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, and what is done in it), `to-check-sandbox.ts`, `to-check-install.ts`, `to-check-packages.ts` (what waits until it is merged), `to-check-scripts.ts` and `to-check-suites.ts` (what the project's scripts run), `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
 | To Check under `symbiote view`: when, one at a time, the answers, the agent first, the settings | `packages/cli/src/to-check-view.ts` (put together), `to-check-service.ts`, `to-check-runner.ts`, `to-check-store.ts`, `to-check-agent.ts`, `to-check-ask.ts`, `to-check-setting.ts`; `GET`/`POST /api/check` in `server-sites.ts`, `/api/settings/to-check` |
 | To Check, the page | `packages/viewer/src/diff/CheckPage.tsx` (its states), `CheckList.tsx`, `CheckPlace.tsx`, `CheckTests.tsx`, `CheckAnswers.tsx`, `CheckFacts.tsx`, `CheckPage.css`; the items and their answers, `to-check.ts`; the facts' words, `check-facts.ts`; `useToCheck.ts`, `useCheckReview.ts` |
 | To Check elsewhere: a workspace's row, the Overview, Settings | `workspaces/row-words.ts`, `overview/normal-overview.ts`, `settings/BeforeReview.tsx` |
@@ -516,9 +531,11 @@ when a later decision or a fix changed it.
 | 1286–1289 | The picked symbol's lines go around cards and under names (amends 836); a reviewed card goes quiet, never faded; 100 % is the zoom at which code is as large as on Files (amends 967); findings stand in the head of a symbol's details and under their file, the small map is off until asked for (amends 968, 974, 1252) | V119 |
 | 1276, 1290 | A finding in the page's own words; on the map a count stands clear of its file's name (amends 970) | V119 |
 | 1295–1297, 1323 | What is worth the person's eyes is the code that no test holds. Logic only is broken, the items of a list and patterns with it; all breaks stand in one build, each behind a switch | [V120](../plan/v120-to-check.md) |
-| 1298, 1317 | Vitest 3 or later, then Playwright where there is one; without such a Vitest a change has no check, and Symbiote says why | V120 |
+| 1298, 1317, 1325–1326 | Vitest 3 or later, then Playwright where there is one; without such a Vitest a change has no check, and Symbiote says why. Which tests and which type check: those the project's own scripts run. A project that wants a build first gets one | V120 |
 | 1299, 1312–1314 | A process of its own, at the lowest priority, one at a time on a machine; everything but the default branch's own install in a sandbox, without which nothing is checked; a copy that shares nothing (replaces 1299's worktree) | V120 |
 | 1300, 1315–1316, 1324 | A failure counts only when the same test passes without the break, and fails with it again. A browser test that fails by itself now and then is heard only where it fails at another line, twice. What the likeliest 12 tests do not notice runs with others, up to 12 at once. They stop after an hour; then, and where a browser is not installed, the words are "no unit test" | V120 |
+| 1327–1330 | Tests that had no say are named at each place, and a test that only reads Symbiote's switches has not failed. A type check that found nothing and failed did not run. Runs side by side have files of their own | V120 |
+| 1331 | No install of the check deletes a browser of the person's | V120 |
 | 1301–1302 | By itself once a normal-mode agent is done with commits, on a press for any other branch, never for a pull request or in Hive mode; the card says **Checking**, then **Ready for review** | V120 |
 | 1303 | A branch's review opens on To Check once its check is done, else on Files (replaces 431's default for branch reviews) | V120 |
 | 1304–1306, 1318 | One place at a time: **It’s Right**, **Ask for a Test**, **Comment…**. The first two are marks, a comment is a draft. Over 15 places a row a file. A function that nobody notices counts with all its changed code | V120 |
@@ -577,6 +594,12 @@ These no longer hold:
   `to-check-unit.ts`).
 - **pnpm's packages are hard links into its store.** A test that writes into one would change it in
   every checkout of the machine, so the copy's install copies them.
+- **A package's install can delete the machine's browsers.** Playwright's installer removes each
+  browser that no project it knows of asks for, and a worktree that is gone asks for none. The
+  check's installs run with `PLAYWRIGHT_SKIP_BROWSER_GC=1`. It also waits up to ten minutes to lock
+  a folder it cannot write to: scripts in the sandbox have one of their own (V120).
+- **What a run starts may outlive it.** A test's server went on writing in the copy after the run
+  was "done", while the next one ran. `Box` waits for the sandbox's first process to be gone (V120).
 - **Never run git, nor write a file, in To Check's copy from outside its sandbox.** A run had left a
   program in `core.fsmonitor`, and the next checkout started it. `Box` does both from inside (V120).
 - **`spawn` finds the program itself by the `PATH` of the environment it is given.** With the copy's

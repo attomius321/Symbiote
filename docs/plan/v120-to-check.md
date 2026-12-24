@@ -274,6 +274,41 @@ the plan above, and why:
 - **"5 to check"** stands on the workspace's row, in its toolbar and on the Overview, errors first.
 - **`review.skip`** (1319) leaves folders out: nobody writes tests for a spike.
 
+**Other projects** (the person, on 2026-12-24: "This should be a generic review tool. Not used only
+on the Symbiote project?")
+
+The first engine fitted this repository. Fifteen commits of seven public projects went through it:
+zustand, TanStack Virtual, an Angular app, vite, immer, hono and preact. Each showed something that
+no fixture had.
+
+- **The project's scripts say what runs** (1325). Symbiote read one configuration, the first it
+  found. vite's `test` runs three, and with two of them 23 changed lines of `1b905e562` were to
+  check and none was held. With all three, 11 are to check and 12 held. So it reads the `test`
+  script and the scripts that this one calls, and runs each Vitest it finds there, with its
+  configuration, options and variables. The type check is found the same way. A Next.js app that
+  has none in its scripts gets the one that its build runs.
+- **A project that wants a build is built** (1326), once, with the breaks in it: where the tests do
+  not start, load or pass without one. The type check that finds errors is tried again after a
+  build too. Without this, a repository of several packages had "the types do not fit" for want of
+  its own packages.
+- **Tests with no say are named** (1327). A test may want a database, or a browser that is not
+  here, or fail anyway. Symbiote said "no test runs this" of code that only such tests run. Now each
+  place says "No passing test runs it", and names the tests that use its file, by their imports.
+  The agent is not asked for a test at such a place: one may be there.
+- **Some tests read the code's text** (1328): one that looks for a word in every source file finds
+  Symbiote's switches. What fails with the breaks in runs once more on the change as it is written,
+  and is called a failure only when it fails there too.
+- **"The types do not fit" and "the type check did not run" are two answers** (1329). A script that
+  names a missing task finds no error.
+- **Runs side by side have files of their own** (1330). A test that writes a file beside it was seen
+  by another run, and a break seemed noticed. A run is over when all it started is: 47 of 200 runs
+  on a busy machine left something alive behind them, and 3 of those still wrote.
+- **No install touches the person's browsers** (1331). vite's own install runs Playwright's, and
+  that one deletes each browser that no project it knows of asks for. It deleted this repository's.
+  It is told to delete nothing now. A project's own scripts have a browser folder of their own,
+  where Playwright's install ends at once for want of a network. In the machine's folder, which they
+  cannot write to, it waited 120 s for a lock at each check of preact.
+
 **Decisions made while building**:
 
 | # | Question | Decision | Why |
@@ -291,4 +326,10 @@ the plan above, and why:
 | 1322 | How often the agent is asked | **Once for a place; its answer to the list is the person's to read, whatever it leaves** (says 1308 in full) | Two machines would pass a place back and forth |
 | 1323 | Lists, patterns and tables | **An item on a changed line is left out, a pattern matches nothing; not what a hook only watches; more than 40 new rows without a function are data, broken as a whole** (adds to 1296) | A fix can be one name in a list; a table would be hundreds of breaks that say one thing |
 | 1324 | A change too large for its browser tests | **They stop after an hour; the page says that some lines were not tried with them, and speaks of unit tests alone** (adds to 1316) | A change of some thousand lines would keep the machine at it for most of a day; an answer about half the tests must not say "no test" |
-
+| 1325 | Which tests, and which type check | **Those the project's own scripts run: each Vitest of `test`, else each configuration that another script names; the type check likewise, else Next.js's** (adds to 1298) | Its first configuration alone left a third of vite's tests out |
+| 1326 | A project that wants a build first | **It is built once, with the breaks in it, where its tests or its types do not work without** | A copy has nothing built in it |
+| 1327 | Tests that had no say | **Each place says "No passing test runs it" and names the tests that use its file; its agent is not asked there** (says 1324's words for every cause) | "No test runs it" was false where the tests want a database |
+| 1328 | A test that fails because Symbiote rewrote the code | **What fails runs once more on the change as it is written, and fails only if it fails there too** | Tests that read the source text find the switches |
+| 1329 | A type check that found nothing and failed | **It did not run; that is no error in the types** | A script may name what is not there |
+| 1330 | Runs side by side | **Each has files of its own, and is over when all it started is** | One run's file made another's test fail |
+| 1331 | The person's browsers | **No install of the check deletes one, and a project's own scripts have a folder of their own for theirs** | A trial on vite deleted this repository's |
