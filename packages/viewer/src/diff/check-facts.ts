@@ -236,6 +236,7 @@ function filesAt(paths: readonly string[]): NonNullable<CheckFact['sites']> {
 const settingSites = (files: ToCheckResult['facts']['settings']) =>
   files.map(({ path, gone }): CheckSite => ({
     words: gone ? `${path}, removed` : path,
+    tip: path,
     at: { side: gone ? 'base' : 'head', path, line: 1 },
   }));
 
