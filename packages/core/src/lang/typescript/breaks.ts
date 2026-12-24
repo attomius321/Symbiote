@@ -7,7 +7,8 @@ import { unwrap } from './syntax.js';
 
 const K = ts.SyntaxKind;
 
-/** The function on `globalThis` that says whether a break is on: `(id: number) => boolean`. */
+/** The function on `globalThis` that says whether a break is on: `(id: number, once?: 1) => boolean`,
+ * `once` for what runs as its file is loaded, and never again. */
 export const BREAK_SWITCH = '__symbioteBreak';
 
 /** The slips. */
@@ -75,6 +76,8 @@ export function breakFile(
   const seen = new Map<string, number>();
   const flags = mountedFlags(sf);
   const isReadUnrun = readUnrun(sf);
+  /** How many functions stand round the code: none runs as the file is loaded. */
+  let within = 0;
 
   const lineOf = (pos: number) => sf.getLineAndCharacterOfPosition(pos).line + 1;
   const source = (node: ts.Node) => node.getText(sf);
@@ -111,7 +114,7 @@ export function breakFile(
       said,
       key: hash([same, String(nth)]),
     });
-    return `globalThis.${BREAK_SWITCH}?.(${id})`;
+    return `globalThis.${BREAK_SWITCH}?.(${id}${within === 0 ? ', 1' : ''})`;
   };
   /** Between a parenthesis and the code at `at`: Vite's parser (oxc) takes `(/<!--` for the start of
    * an HTML comment, and the whole file for no code. */
@@ -153,7 +156,7 @@ export function breakFile(
       before = 'await ';
       call = call.expression;
     } else if (ts.isVoidExpression(call)) call = call.expression;
-    if (ts.isNewExpression(call)) before = 'new ';
+    if (ts.isNewExpression(call)) before += 'new ';
     if (ts.isCallExpression(call) || ts.isNewExpression(call)) {
       const callee = flat(source(call.expression));
       if (callee.length <= room) return `${before}${callee}(…)`;
@@ -307,9 +310,9 @@ export function breakFile(
   /** A part of something longer, on a line of its own: an argument, a side of a `?:`, what a short
    * function gives, or what an older statement now puts somewhere. */
   function breakPart(part: ts.Expression): void {
-    if (!starts(part) || !/(?:^|\n)[ \t]*(?:[?:][ \t]*)?$/.test(text.slice(0, part.getStart(sf))))
-      return;
-    if (isReadUnrun(part)) return;
+    if (!starts(part) || isReadUnrun(part)) return;
+    const at = part.getStart(sf);
+    if (!/^\s*(?:[?:]\s*)?$/.test(text.slice(text.lastIndexOf('\n', at - 1) + 1, at))) return;
     if (isNot(part)) return turnCondition(part);
     if (isFalse(part)) return makeTrue('value', part, part, 'false');
     const value = unwrap(part);
@@ -412,6 +415,9 @@ export function breakFile(
     if (isLeftAlone(node) || isReadUnrun(node) || isTable(node)) return;
     const name = isFunction(node) ? functionName(node, sf) : '';
     if (name) names.push(name);
+    const runsLater =
+      ts.isFunctionLike(node) || (ts.isPropertyDeclaration(node) && !isStatic(node));
+    if (runsLater) within++;
     depth++;
     if (touched(node)) {
       if (name) breakFunction(node as ts.FunctionLikeDeclaration, name);
@@ -429,6 +435,7 @@ export function breakFile(
         wrap(at, node.end, '{ ', ' }');
     }
     depth--;
+    if (runsLater) within--;
     if (name) names.pop();
   };
   visit(sf);
@@ -487,13 +494,14 @@ const LOGIC: Record<string, true> = { '&&': true, '||': true };
 
 const operator = (node: ts.BinaryExpression) => ts.tokenToString(node.operatorToken.kind) ?? '';
 
-/** A prop that is only how it looks, or words. */
-const LOOKS = /^(?:className|class|style|key|title)$/;
-/** What is in one of these is looks too: `className={on ? 'on' : ''}`. */
+/** A prop of words, or of React's own. */
+const LOOKS = /^(?:key|title)$/;
+/** A prop of looks, with all that is in it: `className={on ? 'on' : ''}`. */
 const STYLES = /^(?:className|class|style|sx|css|tw)$/;
-/** What makes a style or a class name, by the name it begins with: `styled.div({…})`, `clsx(…)`. */
+/** What makes a style or a class name: a function, and what has some (`styled.div({…})`). */
 const STYLED =
-  /^(?:css|keyframes|styled|cva|tv|tw|cx|cn|clsx|classNames|classnames|twMerge|StyleSheet|stylex|makeStyles|createStyles|createGlobalStyle|globalStyle)$/;
+  /^(?:css|keyframes|styled|cva|tv|tw|cx|cn|clsx|classNames|classnames|twMerge|makeStyles|createStyles|createGlobalStyle|globalStyle)$/;
+const STYLED_BY = /^(?:styled|tw|StyleSheet|stylex)$/;
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
 const cut = (text: string, room: number) =>
@@ -660,7 +668,7 @@ const LOGGERS = /^(?:console|log|logger|performance)$/i;
 /** What only a logger says: `log.end()` ends one, and is no line in it. */
 const LOG_WORDS =
   /^(?:error|fatal|critical|notice|success|verbose|silly|http|table|dir|assert|(?:group|time|count|mark|measure|clearM)\w*)$/;
-const TELLS = /toast|notif|message|snack|alert|dialog|modal/i;
+const NO_LOGGER = /toast|notif|message|snack|alert|dialog|modal|^Math$/i;
 
 /** `console.log(…)`, `ctx.log?.warn(…)`, `performance.mark(…)`: said to nobody who could check it.
  * `toast.info(…)` is said to the person. */
@@ -675,10 +683,12 @@ function isLogLine(node: ts.Expression): boolean {
       ? expression.text
       : '';
   return LOG_METHODS.has(name.text)
-    ? !TELLS.test(on)
+    ? !NO_LOGGER.test(on)
     : LOGGERS.test(on) && LOG_WORDS.test(name.text);
 }
 
+const isStatic = (node: ts.PropertyDeclaration) =>
+  (ts.getModifiers(node) ?? []).some((m) => m.kind === K.StaticKeyword);
 const isStatement = (node: ts.Node): node is ts.Statement =>
   ts.isExpressionStatement(node) || isJump(node) || ts.isReturnStatement(node);
 const isJump = (node: ts.Node) => ts.isThrowStatement(node) || ts.isContinueStatement(node);
@@ -710,15 +720,18 @@ const isPlain = (node: ts.Expression) =>
   isWords(node) ||
   isStyles(node);
 const isFalse = (node: ts.Expression) => unwrap(node).kind === K.FalseKeyword;
-/** `` css`…` ``, `styled(Box)({…})`. */
+/** `` css`…` ``, `styled(Box)({…})`. A package called `css` has functions that read styles: logic. */
 function isStyles(node: ts.Node): boolean {
   if (!ts.isCallExpression(node) && !ts.isTaggedTemplateExpression(node)) return false;
   let root: ts.Expression = node;
+  let isMember = false;
   for (;;) {
     if (ts.isTaggedTemplateExpression(root)) root = root.tag;
-    else if (ts.isCallExpression(root) || ts.isPropertyAccessExpression(root))
+    else if (ts.isCallExpression(root)) root = root.expression;
+    else if (ts.isPropertyAccessExpression(root)) {
       root = root.expression;
-    else return STYLED.test(textOf(root));
+      isMember = true;
+    } else return (isMember ? STYLED_BY : STYLED).test(textOf(root));
   }
 }
 

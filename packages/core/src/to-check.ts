@@ -170,7 +170,7 @@ export interface TestRun {
   failed: FailedTest[];
   /** Files whose tests did not run: they do not load here. Absent: none. */
   unloaded?: { path: string; why: string }[];
-  /** How many more files did not run: Vitest runs them in a browser. */
+  /** How many more files were left out: Vitest runs them outside Node, such as in a browser. */
   apart?: number;
   /** Why they do not run here, all or one of several suites: nothing was broken under these. */
   why?: string;

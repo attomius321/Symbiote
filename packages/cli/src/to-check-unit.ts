@@ -13,8 +13,8 @@ import { lastLines } from './to-check-project.js';
 import type { VitestAt } from './to-check-suites.js';
 
 /** What its runner is asked: every test once (`only`: those of these files); which of the `broken`
- * files each test file uses that had no say, `idle` and those that need a browser of Vitest's; or one
- * break (0: none) under some files. */
+ * files each test file uses that had no say, `idle` and those that run outside Node; or one break (0:
+ * none) under some files. */
 export type ToVitest =
   | { notes: string; only?: string[] }
   | { idle: string[]; broken: string[] }
@@ -81,7 +81,7 @@ export interface UnitBase {
   files: UnitFile[];
   reach: UnitReach[];
   errors: string[];
-  /** How many files Vitest runs in a browser: they did not run here. */
+  /** How many files Vitest runs outside Node, such as in a browser: they have no say here. */
   apart: number;
 }
 

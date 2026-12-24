@@ -215,6 +215,21 @@ the plan above, and why:
   table of data.
 - **Only what the change wrote is broken**: half of a condition that was there before stays, though
   the line above it now ends in a new `&&` (seen on zustand).
+- **More is broken than the spike broke** (1332). I read what the page called "words, types and
+  looks" in the eight changes, and in 240 commits of zustand, immer and hono. There 82 of 7,528
+  changed lines held logic that nothing had broken. Now these have a break too:
+  - a class's fields, and what a parameter is by itself;
+  - a plain `false`, made true;
+  - what is spread into an object, and a list that a page shows;
+  - a new part of an older statement, on a line of its own.
+
+  Of those 7,528 lines 24 are left, most of them a plain string or the name of a method.
+- **What a framework reads and never runs stays as it is** (1332): `import.meta.glob`, a worker's
+  file, Next's `revalidate` and its fonts, a constant that Angular's decorators name. Broken, the
+  project does not build. Styles and class names written in code stay too: `css({…})`, `clsx(…)`.
+- **"Held by tests" counted brackets** (1333). Of the 988 lines that it named in the eight changes,
+  145 were brackets or comments, and 42 a page's tags and words. A line is held now where a noticed
+  break starts, or where it has code inside one.
 
 **The run**
 - **A sandbox** (1312): bubblewrap, with no network and nothing to write to but the copy. The plan
@@ -304,6 +319,22 @@ no fixture had.
   page of a browser that it did not start keeps still.
 - **`playwright` is enough**, without `@playwright/test`. Where a project has neither, its browser
   tests did not run, and the review says why. The whole check had failed there.
+- **What runs once is tried too** (1334). I made a small Next.js app to try the check on. Two things
+  there were "to check", though a test holds them:
+  - *A page that Next makes as it builds the app.* Symbiote's break was off then, and it said "no
+    test runs it". Such a break is now tried on an app that is built anew with it on.
+  - *A limit at the top of a route's file.* A development server loads the file with the first
+    request that needs it. Only the test of that moment was tried, and the next one is the one that
+    holds the limit. A break that stands in a program now belongs to each test that asks this
+    program something. The same goes for a unit test that loads a file itself.
+
+  Of the app's first change 19 lines were to check, and 10 are now. Of the route, 4 were, and 2 are.
+  Each line that is left is true.
+- **Next's edge has the switch**. Code there may not even ask for what only Node has. Symbiote's
+  switch did, so an app with a changed `middleware.ts` did not build, and no browser test ran.
+- **Tests that run outside Node are left out, and the page says so.** Cloudflare's pool runs a
+  Worker's tests in `workerd`, where Symbiote's notes go nowhere. The answer was "3 of 3 unit tests
+  fail", with an error of Symbiote's own.
 - **"The types do not fit" and "the type check did not run" are two answers** (1329). A script that
   names a missing task finds no error.
 - **Runs side by side have files of their own** (1330). A test that writes a file beside it was seen
@@ -339,3 +370,6 @@ no fixture had.
 | 1329 | A type check that found nothing and failed | **It did not run; that is no error in the types** | A script may name what is not there |
 | 1330 | Runs side by side | **Each has files of its own, and is over when all it started is** | One run's file made another's test fail |
 | 1331 | The person's browsers | **No install of the check deletes one, and a project's own scripts have a folder of their own for theirs** | A trial on vite deleted this repository's |
+| 1332 | What else is broken, and what is not | **A class's fields, defaults, a plain `false`, spreads, a page's lists, and each new part of an older statement on a line of its own. Not styles and class names written in code, nor what a bundler or a framework reads and never runs** (adds to 1296) | 82 of 7,528 changed lines held logic that nothing broke; broken where Next reads it, an app does not build |
+| 1333 | Which lines a test holds | **Those where a noticed break starts, and those with code inside one; not brackets, comments, or a page's tags and words** (adds to 1295) | 187 of 988 lines called held had nothing in them to hold |
+| 1334 | What runs once: as a file is loaded, or the app built | **It belongs to each test that asks the program it stands in. What ran in a program that is gone, such as the build, is tried on an app built anew with it on** (adds to 1316) | "No test fails" was false of a limit at the top of a route, and of each page that Next makes in its build |

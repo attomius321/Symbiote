@@ -220,8 +220,8 @@ function unloaded({ tests, unloaded: files = [], apart = 0, why }: TestRun): Che
       : [
           {
             tone: 'idle' as const,
-            words: `${plural(apart, 'test file')} did not run`,
-            note: `Vitest runs ${apart === 1 ? 'it' : 'them'} in a browser`,
+            words: `${plural(apart, 'test file')} ${apart === 1 ? 'was' : 'were'} left out`,
+            note: `Vitest runs ${apart === 1 ? 'it' : 'them'} outside Node, such as in a browser`,
           },
         ]),
   ];

@@ -70,7 +70,7 @@ one in nine.
 
 Three numbers at the top count the change's lines. The first is the lines to check, and it goes down
 with each of your answers. The second is the lines that a test or the compiler holds. The third is
-the lines with nothing to break in them, such as words and types.
+the lines with nothing to break in them, such as words, types and closing brackets.
 
 ### When Symbiote checks a change
 
@@ -94,7 +94,8 @@ This is not the project's own *check*, the commands that run before a merge land
 
 - **Vitest**, version 3 or later, in the project. Symbiote runs the tests that your `test` script
   runs, with the same configuration and options. Under another test runner, such as Jest, a project
-  has no check.
+  has no check. Tests that Vitest runs outside Node, such as in a browser or in Cloudflare's
+  `workerd`, are left out, and the review says how many.
 - **Playwright**, if the project uses it. So that its tests run on the broken code, Symbiote builds
   the project with its `build` script. If the browser of some tests is not installed, those tests
   are left out, and the review says how many.
@@ -166,7 +167,9 @@ covers:
 - **A line that a test holds can still be wrong.** The test may expect the wrong thing. Of 14 real
   bugs in Symbiote, tried with the tests of their day, To Check marked the faulty code of 4.
 - **It does not see a case that nobody wrote.** Only code that is there can be broken.
-- **It breaks logic only.** Words, styles, types and configuration stay as they are.
+- **It breaks logic only.** Words, styles, types and configuration stay as they are. So do a plain
+  value in quotes, such as `'POST'`, the labels of a `switch`, and what a framework reads in your
+  source without running it, such as `revalidate = 60` in a Next.js page.
 
 To leave folders out, such as experiments that nobody writes tests for, set
 [`review.skip`](../reference/configuration.md#the-settings-file-symbioteconfigjson). To print the

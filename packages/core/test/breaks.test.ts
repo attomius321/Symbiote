@@ -353,13 +353,16 @@ const button = cva(BASE, { variants: SIZES });
 const sheet = StyleSheet.create({ row: { flex: 1 } });
 const names = clsx('row', on && 'on');
 draw(<Stack sx={{ width: 12 }} css={wide} className={cx(on && 'on')} gap={gap} />);
-const cssOf = read(css);`,
+const cssOf = read(css);
+const sheetOf = css.parse(text);`,
       'src/a.tsx',
     );
     expect(words(breaks)).toEqual([
       'line: draw(…) left out',
       'field: gap left out',
       'value: cssOf left empty',
+      // A package of that name reads styles: logic.
+      'value: sheetOf left empty',
     ]);
   });
 
@@ -555,6 +558,41 @@ cache.set(
       'fallback: ?? {} left out',
     ]);
     expect(text).toContain('.finally(() => (globalThis.__symbioteBreak?.(4) ? (undefined) : (');
+  });
+
+  it('says a line’s words whole, and `Math.log` is no log line', () => {
+    const { breaks } = broken(`await new Promise((resolve) => setTimeout(resolve, options.wait));
+const sizes = values.map((v) => Math.log(v));`);
+    expect(words(breaks)).toEqual([
+      'line: await new Promise(…) left out',
+      'line: setTimeout(resolve, options.wait) left out',
+      'value: sizes left empty',
+      'line: Math.log(v) left out',
+    ]);
+  });
+
+  it('tells the switch what runs once only, as the file is loaded', () => {
+    const { breaks, text } = broken(`const most = read(3);
+const label = (n) => n + most;
+class Box {
+  static size = read(4);
+  room = read(5);
+}
+export const rules = object({ name: text().min(1) });
+items.forEach((item) => add(item));`);
+    const once = breaks.filter(({ id }) => text.includes(`.${BREAK_SWITCH}?.(${id}, 1)`));
+    expect(once.map((b) => `${b.code} ${b.said}`)).toEqual([
+      'most left empty',
+      'size left empty',
+      'rules left empty',
+      'name left out',
+      'items.forEach((item) => add(item)) left out',
+    ]);
+    expect(breaks.filter((b) => !once.includes(b)).map((b) => `${b.code} ${b.said}`)).toEqual([
+      'label() does nothing',
+      'room left empty',
+      'add(item) left out',
+    ]);
   });
 
   it('names a method by its class, and a function by what holds it', () => {
@@ -820,6 +858,6 @@ export function act() {
     const first = breakFile('src/a.ts', 'save();', new Set([1]));
     const next = breakFile('src/b.ts', 'save();', new Set([1]), { first: 2 });
     expect([first.breaks[0]?.id, next.breaks[0]?.id]).toEqual([1, 2]);
-    expect(next.text).toContain(`${BREAK_SWITCH}?.(2)`);
+    expect(next.text).toContain(`${BREAK_SWITCH}?.(2, 1)`);
   });
 });

@@ -168,13 +168,20 @@ switch: `globalThis.__symbioteBreak?.(12)`. A break only inserts text, so nested
 and one build serves them all.
 
 - **Broken**: a function does nothing; a condition is turned round, or loses a half; a limit moves
-  by one; a sum has the other sign; a line, a field, an item of a list or a fallback is left out; a
-  value is empty; a pattern matches nothing. Only what stands on a changed line is.
+  by one; a sum has the other sign; a line, a field, an item of a list, a default or a fallback is
+  left out; a value is empty, or true; a pattern matches nothing. Only what stands on a changed line
+  is. Of a statement that was there before, a new part is broken where it begins its line.
 - **Left alone**: words, looks, types, imports, log lines, what changes nothing, and what a React
   hook only watches. A list or an object of more than 40 new rows with no function among them is a
   table: data, broken as a whole.
+- **Left alone too, because nobody runs it** (`readUnrun`): what a bundler or a framework reads in
+  the source as it is written. `import.meta.glob(…)`, `new Worker(new URL(…))`, Next's settings of a
+  page and its fonts, what Angular's decorators name. Broken, the project does not build. Styles in
+  code are looks (`isStyles`; `*.css.ts` whole).
 - **What the compiler refuses** is held: no slip can write it (`refusedBreaks`, asked by ts-morph's
   own compiler, never the project's).
+- **A line is held** where a noticed break starts, or where it has code inside one. A bracket, a
+  comment, and a page's tags and words are none (`codeLines` in `places.ts`).
 - **A place** (`checkPlaces`) is the breaks nobody noticed within six lines of each other in one
   function. A function that can do nothing at all without a test failing is one place, with all its
   changed code. Each line to check belongs to one place, the smallest round it, so the places' lines
@@ -218,6 +225,12 @@ the same command as a process of its own, at the lowest priority, first to go wh
    test opens the page as another device (`playwrightConfig`). Tests whose browser is not installed
    count as not run (`lacking`). An hour is the most they get (`LONGEST_BROWSER_MS`): what was not
    tried by then stays as the unit tests left it, and `why` says so.
+   - **What runs once** (`Reach`). Code at the top of a file runs as the file is loaded, and holds
+     for all that comes after. The switch is told so (`__symbioteBreak?.(12, 1)`). Such a break
+     *stands* in its program, and belongs to each test that asks this program something: the door
+     notes each request.
+   - **What ran in a program that is gone** (`Reach.made`), such as the build, is tried in a second
+     turn, on an app made anew with the break on: one run at a time, after all others.
 6. **The new tests on the old code** (`to-check-old.ts`): each should fail there.
 
 **What had no say is told apart.** Tests fail with nothing broken, do not load, or cannot run here.
@@ -623,6 +636,16 @@ These no longer hold:
   comment, so a parenthesis that `breakFile` put before such a pattern silenced every test of the
   file. It writes `(0, /<!--` there. After a change to what is written into a file, break every line
   of a few repositories and read the result with oxc and esbuild too (V120).
+- **Next's edge refuses what only Node has**, at build time by the text of the code, and again as it
+  runs. `process.getBuiltinModule` in Symbiote's switch stopped the whole build. The switch reads
+  `globalThis.process` under another name, asks inside a `try`, and where it finds neither files nor
+  a page it writes what it reached to the console, which the door in the server takes out (V120).
+- **A page or a server may stand for several tests**, and would tell of a break to the first only. A
+  page tells again after 0.7 s (longer than `networkidle` waits), a program after each request.
+- **A development server loads a file with the first request that needs it.** A limit at the top of a
+  route's file ran in that test alone, and the next test, which holds it, was not tried (V120).
+- **Not all of Vitest's tests run in Node.** Those in a browser, or in Cloudflare's `workerd`, note
+  nothing: they are left out and counted (`apart`), or every line would be "no test runs it".
 - **With its breaks off, a rewritten project must behave as it did.** Its tests are the proof: break
   every line at once, turn nothing on, and run them. A page that Symbiote did not open sent its notes
   to a server that knows nothing of them, and vite's tests for "no 404" failed (V120).

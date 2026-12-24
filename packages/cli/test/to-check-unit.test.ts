@@ -281,6 +281,64 @@ it('has the folder to itself', async () => {
     60_000,
   );
 
+  it('leaves out tests that run outside Node: what they reach, nothing there can note', async () => {
+    const { breaks, tests } = await broken({
+      ...HEAD,
+      // As in Cloudflare's `workerd`: it has `node:fs`, and none of the machine's files.
+      'away.mjs': `export default {
+  name: 'away',
+  viteEnvironment: 'ssr',
+  setup() {
+    const appendFileSync = () => { throw new Error('no such file or directory'); };
+    process.getBuiltinModule = () => ({ appendFileSync });
+    return { teardown() {} };
+  },
+};
+`,
+      'vitest.config.ts': `export default { test: { projects: [
+  { test: { name: 'node', include: ['test/cart.test.ts'] } },
+  { test: { name: 'away', include: ['test/away.test.ts'], environment: './away.mjs' } },
+] } };
+`,
+      'test/away.test.ts': `import { expect, it } from 'vitest';
+import { label } from '../src/cart';
+it('says free', () => expect(label(0)).toBe('free'));
+`,
+    });
+    const { run, files, users } = await tests.base({ broken: ['src/cart.ts'] });
+    expect(run).toEqual({ tests: 2, failed: [], apart: 1 });
+    expect(files.map((f) => f.path)).toEqual(['test/cart.test.ts']);
+    // It may well hold what no other test runs.
+    expect(users).toEqual([{ path: 'src/cart.ts', tests: ['test/away.test.ts'] }]);
+    const [free] = breaks.filter((b) => b.code === 'sum === 0');
+    expect((await tests.breaks([free?.id ?? 0])).get(free?.id ?? 0)?.state).toBe('unrun');
+  });
+
+  it('tries what a test loads under the tests after it too: a file is loaded once', async () => {
+    const { breaks, tests } = await broken({
+      'src/cart.ts': `const MOST = 3;
+export const isFull = (count: number) => count > MOST;
+`,
+      'test/cart.test.ts': `import { expect, it } from 'vitest';
+it('has room', async () => {
+  const { isFull } = await import('../src/cart');
+  expect(isFull(1)).toBe(false);
+});
+it('is full', async () => {
+  const { isFull } = await import('../src/cart');
+  expect(isFull(9)).toBe(true);
+});
+`,
+    });
+    expect((await tests.base()).run).toEqual({ tests: 2, failed: [] });
+    const ends = await tests.breaks(breaks.map((b) => b.id));
+    expect(breaks.map((b) => `${b.code}: ${ends.get(b.id)?.state}`)).toEqual([
+      'MOST: held',
+      'isFull(): held',
+      'count > MOST: open',
+    ]);
+  });
+
   it('has a global setup prepare for every test file, whichever runs first', async () => {
     const { breaks, tests } = await broken({
       ...HEAD,

@@ -54,7 +54,7 @@ describe('the switch in a page', () => {
         return Promise.resolve();
       },
       ...more,
-    }) as (id: number) => boolean;
+    }) as (id: number, once?: 1) => boolean;
     return { isOn, sent };
   };
 
@@ -78,6 +78,19 @@ describe('the switch in a page', () => {
     expect(sent).toEqual(['/__symbiote_breaks 3', '/__symbiote_breaks 3']);
   });
 
+  it('notes what ran once, as the page was loaded, again with whatever runs later in it', () => {
+    let now = 5_000;
+    const { isOn, sent } = page('Chrome Break/0 Worker/1', { Date: { now: () => now } });
+    isOn(3, 1);
+    isOn(4);
+    now += 800;
+    isOn(4);
+    expect(sent).toEqual([
+      ...['/__symbiote_breaks 3', '/__symbiote_breaks 4'],
+      ...['/__symbiote_breaks 4', '/__symbiote_breaks 3'],
+    ]);
+  });
+
   it('knows its break where there are neither files nor a page, and says there what it reached', () => {
     // Next's edge: it has an environment, and would not build with `process.getBuiltinModule` in it.
     expect(PRELUDE).not.toMatch(/(?<![.\w])process\b/);
@@ -92,8 +105,9 @@ describe('the switch in a page', () => {
       console: { log: (line: string) => said.push(line) },
     });
     const noting = page(undefined, more('0'));
-    expect([noting.isOn(3), noting.isOn(4)]).toEqual([false, false]);
-    expect(said.splice(0)).toEqual(['/__symbiote_breaks 3', '/__symbiote_breaks 4']);
+    expect([noting.isOn(3, 1), noting.isOn(4)]).toEqual([false, false]);
+    // The door in the server notes what runs once there again, with each request.
+    expect(said.splice(0)).toEqual(['/__symbiote_breaks 3!', '/__symbiote_breaks 4']);
     expect(noting.sent).toEqual([]);
     const broken = page(undefined, more('3'));
     expect([broken.isOn(3), broken.isOn(4)]).toEqual([true, false]);
@@ -125,26 +139,64 @@ describe('reachedBy', () => {
     );
     const names = (id: number) => (reached.get(id)?.tests ?? []).map((t) => t.name).sort();
     expect([1, 2, 3, 4, 9].map(names)).toEqual([['a'], ['a', 'b'], ['c'], ['a', 'c'], []]);
-    expect([...reached].filter(([, { early }]) => early)).toEqual([]);
+    expect([...reached].filter(([, { made }]) => made.length > 0)).toEqual([]);
   });
 
-  it('gives what ran before any test to the tests after it: their app was made with it', () => {
+  /** `ab`, and after a `/` those whose app was made with the break. */
+  const words = (reached: ReturnType<typeof reachedBy>, ids: number[]) =>
+    ids.map((id) => {
+      const { tests = [], made = [] } = reached.get(id) ?? {};
+      return [tests, ...(made.length > 0 ? [made] : [])]
+        .map((some) => some.map((t) => t.name).join(''))
+        .join('/');
+    });
+
+  it('gives what a program did before any test to the tests after it: it made their app', () => {
     const a = test('a', { from: 5_000 });
     const b = test('b', { from: 9_000 });
     const c = test('c', { who: '1', from: 5_500, ms: 5_000 });
     const reached = reachedBy(
       [a, b, c],
       [
-        // A server that a worker started before its first test, and what it started between two.
-        { who: '0', text: '1000\t1,2\n7000\t3\n9010\t2\n' },
-        { who: '-', text: '900\t4,5\n5600\t5\n' },
+        // A program that a worker ran before its first test, and one between two; then a server.
+        { who: '0', text: '1000\t1!,2!\t70\n7000\t3!\t71\n9010\t2!\t72\n' },
+        { who: '-', text: '900\t4!,5!\t73\n5600\t5!\t74\n' },
       ],
     );
-    const names = (id: number) => {
-      const { tests = [], early } = reached.get(id) ?? {};
-      return `${tests.map((t) => t.name).join('')}${early ? ' early' : ''}`;
-    };
-    expect([1, 2, 3, 4, 5].map(names)).toEqual(['ab early', 'b', 'b early', 'acb early', 'ac']);
+    // The second and the fifth ran in a test too: tried there first, then on an app made with them.
+    expect(words(reached, [1, 2, 3, 4, 5])).toEqual(['/ab', 'b/ab', '/b', '/acb', 'ac/acb']);
+  });
+
+  it('gives what stands in a server to each test that asks it, and to none that does not', () => {
+    const a = test('a', { from: 5_000 });
+    const b = test('b', { from: 9_000 });
+    const c = test('c', { who: '1', from: 12_000 });
+    const d = test('d', { who: '1', from: 15_000 });
+    const reached = reachedBy(
+      [a, b, c, d],
+      [
+        // As it started; by the question whether it is up, before any test; and by the first that
+        // asks for a page, whose file is loaded then.
+        { who: '-', text: '900\t1!,2!\t70\n1000\t*\t70\n1010\t3\t70\n5050\t4,5!\t70\n' },
+        { who: '0', text: '5040\t*\t70\n9010\t*\t70\n' },
+        { who: '1', text: '15010\t*\t70\n' },
+      ],
+    );
+    expect(words(reached, [1, 2, 3, 4, 5])).toEqual(['abd', 'abd', '', 'a', 'abd']);
+  });
+
+  it('gives what a page did before any test, as one signs in, to the tests after it', () => {
+    const reached = reachedBy([test('a', { from: 5_000 })], [{ who: '-', text: '900\t1\n' }]);
+    expect(words(reached, [1])).toEqual(['/a']);
+  });
+
+  it('gives what a worker loaded with its test files to its tests, and makes no app for it', () => {
+    const a = test('a', { from: 5_000 });
+    const b = test('b', { from: 9_000 });
+    const c = test('c', { from: 15_000 });
+    // After a failure Playwright starts another worker, which loads it again.
+    const text = '4000\ttests\t70\n4100\t1!\t70\n12000\ttests\t71\n12100\t1!,2!\t71\n';
+    expect(words(reachedBy([a, b, c], [{ who: '0', text }]), [1, 2])).toEqual(['abc', 'c']);
   });
 });
 
@@ -482,6 +534,100 @@ test('has a limit', async ({ request }) => {
     },
     120_000,
   );
+
+  /** How each break of a file ends under the browser tests: `code said: state tests`. */
+  async function ends(files: Record<string, string>, path: string, count: number) {
+    const made = project(PAGE, files);
+    repo = made.repo;
+    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      env: process.env,
+      bwrap: bwrap ?? '',
+    });
+    await box.checkout(made.head);
+    installFrom(box.copy, ['@playwright/test']);
+    const text = readFileSync(join(box.copy, path), 'utf8');
+    const lines = new Set(text.split('\n').map((_, i) => i + 1));
+    const { breaks, text: rewritten } = breakFile(path, text, lines, { prelude: PRELUDE });
+    writeFileSync(join(box.copy, path), rewritten);
+    const at = { folder: '', config: 'playwright.config.ts' };
+    const tests = browserTests(box, at, { workers: 2, sideBySide: true, breaks });
+    expect(await tests.base()).toEqual({ tests: count, failed: [] });
+    const found = new Map<number, UnitResult>();
+    const onEnd = (id: number, end: UnitResult) => found.set(id, end);
+    expect(
+      await tests.breaks(
+        breaks.map((b) => b.id),
+        { onEnd },
+      ),
+    ).toBeUndefined();
+    return breaks.map(({ id, code, said }) => {
+      const { state, tests } = found.get(id) ?? {};
+      return `${code} ${said}: ${state}${state === 'open' ? ` ${tests}` : ''}`;
+    });
+  }
+
+  it('tries what a server loads with a page under each test that asks it later', async () => {
+    const files = {
+      'src/rules.mjs': `const MOST = 4;
+const LEAST = 0;
+export const refuses = (text) => text.length > MOST || text.length < LEAST;
+`,
+      // A development server: a page's file is loaded when the page is asked for.
+      'server.mjs': `import { createServer } from 'node:http';
+createServer(async (req, res) => {
+  if (req.url === '/') return res.end('up');
+  const { refuses } = await import('./src/rules.mjs');
+  res.writeHead(refuses(req.url.slice(1)) ? 400 : 200).end();
+}).listen(4178);
+`,
+      'e2e/page.spec.ts': `import { expect, test } from '@playwright/test';
+const status = async (request, path) => (await request.get(path)).status();
+test('takes a short one', async ({ request }) => expect(await status(request, '/tea')).toBe(200));
+test('refuses a long one', async ({ request }) => expect(await status(request, '/coffee')).toBe(400));
+test('is up', async ({ request }) => expect(await status(request, '/')).toBe(200));
+`,
+    };
+    const [most, least, ...others] = await ends(files, 'src/rules.mjs', 3);
+    expect([most, least]).toEqual(['MOST left empty: held', 'LEAST left empty: open 3']);
+    expect(others.map((end) => end.replace(/ \d$/, ''))).toEqual([
+      'refuses() does nothing: held',
+      'text.length > MOST || left out: held',
+      '|| text.length < LEAST left out: open',
+      'text.length > MOST with >= for >: open',
+      'text.length < LEAST with <= for <: open',
+    ]);
+  }, 120_000);
+
+  it('tries what a test runs, and the build too, on an app that is made with it', async () => {
+    const files = {
+      'src/shop.mjs': `export function row(price) {
+  return '<li>' + price + '</li>';
+}
+`,
+      'build.mjs': `import { mkdirSync, writeFileSync } from 'node:fs';
+import { row } from './src/shop.mjs';
+mkdirSync('dist', { recursive: true });
+writeFileSync('dist/index.html', [1, 2].map(row).join(''));
+`,
+      'server.mjs': `import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { row } from './src/shop.mjs';
+createServer((req, res) =>
+  res.end(req.url === '/row' ? 'a row: ' + row(3) : readFileSync('dist/index.html')),
+).listen(4178);
+`,
+      'e2e/page.spec.ts': `import { expect, test } from '@playwright/test';
+const text = async (request, path) => (await request.get(path)).text();
+test('has a row', async ({ request }) => expect(await text(request, '/row')).toContain('a row'));
+test('lists them', async ({ request }) => expect(await text(request, '/')).toContain('<li>1</li>'));
+`,
+    };
+    // The test that runs it on the server sees nothing; the one of the page made by the build does.
+    expect(await ends(files, 'src/shop.mjs', 2)).toEqual([
+      'row() does nothing: held',
+      "return '<li>' + price + '</li>' gives nothing: held",
+    ]);
+  }, 120_000);
 
   it('sees also the pages that a test opens as another device', async () => {
     const path = 'src/app.mjs';

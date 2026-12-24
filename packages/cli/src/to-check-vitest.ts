@@ -11,6 +11,7 @@ import type {
   AskedFile,
   FromVitest,
   ToVitest,
+  UnitBase,
   UnitEnd,
   UnitFailure,
   UnitFile,
@@ -197,19 +198,23 @@ function kept(module: Module): Map<string, string> {
 }
 
 /** Every test once with nothing broken; which break each reaches is read from what it noted. */
-async function base(
-  vitest: Vitest,
-  specs: Spec[],
-  { notes, apart }: { notes: string; apart: number },
-): Promise<FromVitest> {
+async function base(vitest: Vitest, specs: Spec[], notes: string): Promise<UnitBase> {
   vitest.provide('symbioteBreak', { on: 0, notes });
   let done = 0;
   onModule = () => send({ done: ++done, of: specs.length });
   const { testModules, unhandledErrors } = await run(vitest, specs, true);
   onModule = undefined;
+  const said = notesIn(notes);
   const files: UnitFile[] = [];
   const at = new Map<string, number>();
+  let apart = 0;
   for (const module of testModules) {
+    // It ran outside Node: what it reaches, nothing says.
+    if ([...module.children.allTests('passed')].length > 0 && !said.has(module.id)) {
+      away.add(module.moduleId);
+      apart += 1;
+      continue;
+    }
     const idle = kept(module);
     const tests = [...module.children.allTests()].map((test): UnitTest => {
       const { state, errors = [] } = test.result();
@@ -242,15 +247,32 @@ async function base(
     });
   }
   const errors = unhandledErrors.map(messageOf);
-  return { base: { files, reach: reached(notes, files, at), errors, apart } };
+  return { files, reach: reached(said, files, at), errors, apart };
+}
+
+/** The test files that ran outside Node, once that is known. */
+const away = new Set<string>();
+
+/** The lines that a run noted, by the test file. */
+function notesIn(folder: string): Map<string, string[]> {
+  const by = new Map<string, string[]>();
+  for (const name of readdirSync(folder)) {
+    const lines = readFileSync(join(folder, name), 'utf8').split('\n');
+    const file = lines.find((l) => l.startsWith('F\t'))?.slice(2) ?? '';
+    by.set(file, [...(by.get(file) ?? []), ...lines]);
+  }
+  return by;
 }
 
 /** The notes of a run, as which tests of which file reach each break; no tests: the whole file. */
-function reached(notes: string, files: UnitFile[], at: Map<string, number>): UnitReach[] {
+function reached(
+  notes: ReadonlyMap<string, readonly string[]>,
+  files: UnitFile[],
+  at: ReadonlyMap<string, number>,
+): UnitReach[] {
   const by = new Map<number, Map<number, Set<string> | null>>();
-  for (const name of readdirSync(notes)) {
-    const lines = readFileSync(join(notes, name), 'utf8').split('\n');
-    const file = at.get(lines.find((l) => l.startsWith('F\t'))?.slice(2) ?? '');
+  for (const [id, lines] of notes) {
+    const file = at.get(id);
     if (file === undefined) continue;
     const of = files[file];
     const known = new Set(of?.tests.map((t) => t.id));
@@ -420,9 +442,9 @@ function failure(
 try {
   const { vitest, filter } = await open();
   const all = (await vitest.globTestSpecifications(filter)).filter((s) => s.pool !== 'typescript');
-  const isApart = (s: Spec) => s.project.config.browser?.enabled === true;
+  const isApart = (s: Spec) => s.project.config.browser?.enabled === true || away.has(s.moduleId);
   const specs = all.filter((s) => !isApart(s));
-  const apart = all.length - specs.length;
+  const inBrowser = all.length - specs.length;
   // A global setup runs once, before the first file, and may prepare for the files it finds here.
   vitest.state.collectPaths(specs.map((s) => s.moduleId));
   process.on('message', (message: ToVitest) => {
@@ -431,7 +453,8 @@ try {
         if ('notes' in message) {
           const { notes, only } = message;
           const some = only ? specs.filter((s) => only.includes(pathOf(s.moduleId))) : specs;
-          return send(await base(vitest, some, { notes, apart }));
+          const said = await base(vitest, some, notes);
+          return send({ base: { ...said, apart: said.apart + inBrowser } });
         }
         if ('idle' in message) {
           const { idle, broken } = message;

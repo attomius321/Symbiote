@@ -150,9 +150,11 @@ function unloaded({ tests, unloaded: files = [], apart, why }: TestRun): string[
   ];
 }
 
-/** Test files that Vitest runs in a browser. */
+/** Test files that Vitest runs outside Node. */
 export const apartWords = (files: number) =>
-  `${plural(files, 'test file')} did not run: Vitest runs ${files === 1 ? 'it' : 'them'} in a browser`;
+  files === 1
+    ? '1 test file was left out: Vitest runs it outside Node, such as in a browser'
+    : `${files} test files were left out: Vitest runs them outside Node, such as in a browser`;
 
 /** What the browser tests could not say. */
 function untried({ lacking = 0, why }: Partial<BrowserRun> = {}): string[] {

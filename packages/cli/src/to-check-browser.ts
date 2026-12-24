@@ -20,44 +20,73 @@ import { inTurn, together, type GroupRun } from './to-check-together.js';
 import type { PlaywrightAt } from './to-check-suites.js';
 import type { UnitResult } from './to-check-unit.js';
 
-/** What the workers of a run noted, each its own. */
+/** What the workers of a run noted, each its own (`to-check-planted.ts` says how). */
 type Notes = readonly { who: string; text: string }[];
 
-/** The tests that a break ran for. `early`: before them, as their app was built or started, and in
- * none of them. */
+/** The tests that have to do with a break. */
 export interface Reach {
+  /** It ran in them, or stands in a program that they asked something. */
   tests: readonly BrowserTest[];
-  early?: true;
+  /** It ran before them, in a program that was gone then: it built their app. */
+  made: readonly BrowserTest[];
 }
 
 /** Which tests reached each break, by when each worker's notes were written (`-`: a server that all
  * the workers share). */
 export function reachedBy(tests: readonly BrowserTest[], notes: Notes): Map<number, Reach> {
-  const reached = new Map<number, { during: Set<BrowserTest>; after: Set<BrowserTest> }>();
+  const inOrder = [...tests].sort((a, b) => a.from - b.from);
+  const reached = new Map<number, { tests: Set<BrowserTest>; made: Set<BrowserTest> }>();
+  const reach = (id: number) => {
+    const by = reached.get(id) ?? { tests: new Set(), made: new Set() };
+    reached.set(id, by);
+    return by;
+  };
+  /** By a program: what stands in it, and since when; and when each test last asked it. */
+  const programs = new Map<
+    string,
+    { stands: [number, number][]; asked: Map<BrowserTest, number> }
+  >();
+  const program = (pid: string) => {
+    const of = programs.get(pid) ?? { stands: [], asked: new Map<BrowserTest, number>() };
+    programs.set(pid, of);
+    return of;
+  };
+  const before: { id: number; pid: string | undefined; after: BrowserTest[] }[] = [];
   for (const { who, text } of notes) {
-    const mine = tests.filter((t) => who === '-' || t.who === who).sort((a, b) => a.from - b.from);
+    const mine = inOrder.filter((t) => who === '-' || t.who === who);
     for (const line of text.split('\n')) {
-      const [time = '', ids = ''] = line.split('\t');
+      const [time = '', said = '', pid] = line.split('\t');
       if (time === '') continue;
-      // A page may write a moment after its test: its last note leaves as it goes.
+      // A page may write a moment after its test: its last note leaves as it goes. Between two tests
+      // of some milliseconds it is either's.
       const at = Number(time);
       const ran = mine.filter((t) => t.from <= at + 5 && at <= t.from + t.ms + 1_500);
-      const after = ran.length > 0 ? [] : mine.filter((t) => t.from > at);
-      for (const id of ids.split(',').map(Number)) {
-        const by = reached.get(id) ?? { during: new Set(), after: new Set() };
-        reached.set(id, by);
-        for (const test of who === '-' ? ran : ran.slice(-1)) by.during.add(test);
-        for (const test of after) by.after.add(test);
+      const near = ran.filter((t) => at <= t.from + t.ms + 5);
+      const by = who === '-' ? ran : near.length > 0 ? near : ran.slice(-1);
+      if (pid !== undefined && (said === '*' || said === 'tests')) {
+        // What a worker loads its own tests use, all that come after.
+        const { asked } = program(pid);
+        if (said === '*') for (const test of by) asked.set(test, at);
+        else for (const test of mine) if (test.from >= at) asked.set(test, Infinity);
+        continue;
+      }
+      for (const word of said.split(',')) {
+        const id = Number.parseInt(word, 10);
+        const { tests: during } = reach(id);
+        for (const test of by) during.add(test);
+        if (pid !== undefined && word.endsWith('!')) program(pid).stands.push([id, at]);
+        if (by.length === 0) before.push({ id, pid, after: mine.filter((t) => t.from > at) });
       }
     }
   }
+  for (const { stands, asked } of programs.values())
+    for (const [test, last] of asked)
+      for (const [id, from] of stands) if (from <= last) reach(id).tests.add(test);
+  for (const { id, pid, after } of before)
+    if (pid === undefined || program(pid).asked.size === 0)
+      for (const test of after) reach(id).made.add(test);
   return new Map(
-    [...reached].map(([id, { during, after }]) => [
-      id,
-      during.size > 0 || after.size === 0
-        ? { tests: [...during] }
-        : { tests: [...after], early: true },
-    ]),
+    [...reached].map(([id, by]) => [id, { tests: [...by.tests], made: [...by.made] }]),
   );
 }
 
@@ -190,10 +219,12 @@ export function browserTests(
   let startMs = 0;
   /** Runs have files of their own: what is broken, and what runs beside others. */
   let isApart = false;
+  /** The app is made and started anew with the breaks of a run on. */
+  let isMade = false;
   let tests: BrowserTest[] = [];
   let reached = new Map<number, Reach>();
-  /** Those of `reached` that the project's build ran, and nothing after it. */
-  let onlyBuilt = new Set<number>();
+  /** The breaks that ran as the server's own command built the app. */
+  let ranThere = new Set<number>();
   /** The breaks that the app in some files was made with, by whose files they are; `''` the copy. */
   const madeWith = new Map<string, string>();
   let isBreaks = heard(alone);
@@ -217,8 +248,6 @@ export function browserTests(
     }
   }
 
-  const isEarly = (id: number) => reached.get(id)?.early === true;
-
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
     const { on, tests: some, workers: count, notes, stop, each, until, onOutput } = asked;
     if (!playwright)
@@ -226,19 +255,14 @@ export function browserTests(
         ...{ tests: [], failed: [], notes: [] },
         error: 'Playwright is not installed in the project.',
       };
-    // What runs before the tests is made and started with its breaks, in files of its own.
-    const early = on.filter(isEarly);
-    const name = runName(early.length > 0 ? `with-${early.join('-')}` : slot);
+    const wanted = isMade ? on.join('-') : '';
+    const name = runName(wanted === '' ? slot : `with-${wanted}`);
     const files = isApart && (await box.ownFiles(name)) ? name : '';
     const stands = madeWith.get(files) ?? madeWith.get('') ?? '';
-    const wanted = early.join('-');
     // To know which of several breaks ran, all of it runs again: one may hide another.
     const anew = wanted !== stands || (wanted !== '' && notes === true);
-    const isOwnBuild = (id: number) => builds && !onlyBuilt.has(id);
-    const again =
-      anew && built && (wanted === '' || early.some((id) => built.ran.has(id) && !isOwnBuild(id)))
-        ? built
-        : undefined;
+    const isBuilds = (id: number) => built?.ran.has(id) === true && !(builds && ranThere.has(id));
+    const again = anew && (wanted === '' || on.some(isBuilds)) ? built : undefined;
     const out = box.out(name);
     const report = join(out, 'report.json');
     rmSync(report, { force: true });
@@ -357,9 +381,10 @@ export function browserTests(
     reached = reachedBy(tests, run.notes);
     builds = existsSync(join(marks, BUILDS_NAME));
     startMs = Math.max(0, Math.min(...tests.filter((t) => t.from > 0).map((t) => t.from)) - from);
+    ranThere = new Set([...reached].filter(([, { made }]) => made.length > 0).map(([id]) => id));
     // A page that the project's build makes: which of the tests open it, nothing says.
-    onlyBuilt = new Set([...(built?.ran ?? [])].filter((id) => !reached.has(id)));
-    for (const id of onlyBuilt) reached.set(id, { tests, early: true });
+    for (const id of built?.ran ?? [])
+      reached.set(id, { tests: reached.get(id)?.tests ?? [], made: tests });
     const lacking = tests.filter((t) => t.lacking).length;
     const count = tests.filter((t) => t.state !== 'skipped').length;
     return {
@@ -375,8 +400,8 @@ export function browserTests(
     };
   }
 
-  /** The tests that reach a break, the likeliest to notice it first: the change's own, those that
-   * reach much of its file, the quick ones. */
+  /** The tests that a break is tried under, the likeliest to notice it first: the change's own,
+   * those that reach much of its file, the quick ones. */
   function ranked(id: number, own: ReadonlySet<string>): BrowserTest[] {
     const path = byId.get(id)?.path;
     const near = all.filter((b) => b.path === path && reached.has(b.id));
@@ -384,7 +409,7 @@ export function browserTests(
       near.filter((b) => reached.get(b.id)?.tests.includes(test)).length / Math.max(1, near.length);
     const rank = (test: BrowserTest) =>
       ((test.ms + 2_000) * (own.has(test.path) ? 0.3 : 1)) / (0.1 + share(test));
-    return (reached.get(id)?.tests ?? [])
+    return ((isMade ? reached.get(id)?.made : reached.get(id)?.tests) ?? [])
       .filter((t) => t.state === 'passed')
       .map((test) => ({ test, rank: rank(test) }))
       .sort((a, b) => a.rank - b.rank)
@@ -405,50 +430,68 @@ export function browserTests(
 
   async function each(
     ids: readonly number[],
-    { own = new Set(), waves = [3, 9], until = Infinity, onEnd: end }: Trying,
+    { own = new Set(), waves = [3, 9], until = Infinity, onEnd }: Trying,
   ): Promise<void> {
     const inTime = () => {
       if (Date.now() >= until) throw new NoMore(TIME_IS_UP);
     };
     const alone = waves.reduce((sum, n) => sum + n, 0);
-    const reach = new Map(ids.map((id) => [id, ranked(id, own)]));
-    const testsOf = (id: number) => reach.get(id) ?? [];
-    const queue = ids.filter((id) => {
-      if (testsOf(id).length > 0) return true;
-      end(id, { state: reached.has(id) ? 'open' : 'unrun', tests: 0 });
-      return false;
-    });
-    const cost = (id: number) =>
-      testsOf(id)
-        .slice(0, alone)
-        .reduce((sum, t) => sum + t.ms, 0);
-    queue.sort((a, b) => cost(b) - cost(a));
-    // An app made anew for each takes the whole machine: those one at a time, and last.
-    for (const early of [false, true]) {
-      const later: number[] = [];
-      const side = early ? 1 : slots;
-      const sizes = early && alone > 0 ? [alone] : waves;
-      const mine = queue.filter((id) => isEarly(id) === early);
-      await inTurn(mine, side, async (id, slot) => {
+    /** What has no end yet: the tests that ran on each, and did not notice it. */
+    const left = new Map(ids.map((id) => [id, new Set<string>()]));
+    /** What runs as the app is made has a second turn, on one made with it. That takes the whole
+     * machine: one run at a time, and as few as can be. */
+    async function turn(): Promise<void> {
+      const reach = new Map([...left.keys()].map((id) => [id, ranked(id, own)]));
+      const testsOf = (id: number) => reach.get(id) ?? [];
+      const end = (id: number, by?: UnitResult) => {
+        const { tests: during = [], made = [] } = reached.get(id) ?? {};
+        const ran = new Set([...(left.get(id) ?? []), ...testsOf(id).map((t) => t.key)]);
+        left.set(id, ran);
+        if (!by && !isMade && made.length > 0) return;
+        left.delete(id);
+        const state = during.length + made.length > 0 ? 'open' : 'unrun';
+        onEnd(id, by ?? { state, tests: ran.size });
+      };
+      const cost = (id: number) =>
+        testsOf(id)
+          .slice(0, alone)
+          .reduce((sum, t) => sum + t.ms, 0);
+      const queue: number[] = [];
+      for (const id of [...left.keys()])
+        if (testsOf(id).length > 0) queue.push(id);
+        else end(id);
+      queue.sort((a, b) => cost(b) - cost(a));
+      /** Which of its tests each break has not been tried under yet. */
+      const later = new Map<number, readonly BrowserTest[]>();
+      const slotsNow = isMade ? 1 : slots;
+      await inTurn(queue, slotsNow, async (id, slot) => {
+        const isNew = left.get(id)?.size === 0;
         let from = 0;
-        for (const size of sizes) {
+        for (const size of isMade ? (isNew && alone > 0 ? [alone] : []) : waves) {
           inTime();
           const by = await noticed(slot, id, testsOf(id).slice(from, from + size));
           if (by) return end(id, by);
           from += size;
         }
-        if (testsOf(id).length <= from) end(id, { state: 'open', tests: testsOf(id).length });
-        else later.push(id);
+        if (testsOf(id).length <= from) end(id);
+        else later.set(id, testsOf(id).slice(from));
       });
-      await together(new Map(later.map((id) => [id, testsOf(id).slice(alone)])), {
-        slots: side,
+      await together(later, {
+        slots: slotsNow,
         run: (group, asked) => {
           inTime();
           return groupRun(group, asked);
         },
         noticed: (id, asked, slot) => noticed(slot, id, asked),
-        end: (id, by) => end(id, by ?? { state: 'open', tests: testsOf(id).length }),
+        end,
       });
+    }
+    await turn();
+    isMade = true;
+    try {
+      await turn();
+    } finally {
+      isMade = false;
     }
   }
 
@@ -466,10 +509,12 @@ export function browserTests(
       each: true,
     });
     const by = reachedBy(run.tests, run.notes);
+    const keys = ({ tests, made }: Reach) =>
+      new Set((isMade ? [...tests, ...made] : tests).map((t) => t.key));
     return {
       passed: run.tests.filter((t) => t.state === 'passed'),
       failed: run.failed,
-      reached: new Map([...by].map(([id, { tests }]) => [id, new Set(tests.map((t) => t.key))])),
+      reached: new Map([...by].map(([id, reach]) => [id, keys(reach)])),
       ...(run.error === undefined ? {} : { error: run.error }),
     };
   }
@@ -482,7 +527,7 @@ export function browserTests(
   ): Promise<UnitResult | undefined> {
     let left = asked;
     while (left.length > 0) {
-      const count = isEarly(id) ? workers : 1;
+      const count = isMade ? workers : 1;
       const run = await attempt(slot, { on: [id], tests: left, workers: count, stop: true });
       const [failed] = run.failed;
       if (!failed && run.error === undefined) return undefined;

@@ -166,12 +166,12 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     ]);
   });
 
-  it('says how many test files Vitest runs in a browser: they did not run here', () => {
+  it('says how many test files Vitest runs outside Node: they have no say here', () => {
     const facts = checkFacts(checked({ facts: { unit: { tests: 9, failed: [], apart: 2 } } }));
     expect(facts).toContainEqual({
       tone: 'idle',
-      words: '2 test files did not run',
-      note: 'Vitest runs them in a browser',
+      words: '2 test files were left out',
+      note: 'Vitest runs them outside Node, such as in a browser',
     });
   });
 
