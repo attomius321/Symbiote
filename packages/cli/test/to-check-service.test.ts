@@ -222,6 +222,24 @@ describe('toCheckService (V120d)', () => {
     await until(() => next.runs.length === 1);
   });
 
+  it('ends a check that takes too long, so that its card waits no more', async () => {
+    const { service, runs } = made({ longestMs: 30 });
+    await service.seen(seen(2));
+    await until(() => runs.length === 1);
+    // While another check of this machine runs, its time does not.
+    runs[0]?.tell('waiting');
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(await service.seen(seen(2))).toMatchObject({ holds: true });
+    runs[0]?.tell({ step: 'unit' });
+    await until(() => runs[0]?.signal.aborted);
+    await until(async () => (await service.seen(seen(2)))?.holds === false);
+    expect(await service.answer(pair(2))).toEqual({
+      state: 'failed',
+      why: 'The check took too long, and Symbiote stopped it.',
+    });
+    expect(runs).toHaveLength(1);
+  });
+
   it('starts nothing while a merge or Hive runs the project’s check', async () => {
     let busy = true;
     const { service, runs } = made({ busy: () => Promise.resolve(busy) });

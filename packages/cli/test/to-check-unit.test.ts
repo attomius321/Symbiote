@@ -6,7 +6,7 @@ import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { openBox, type Box } from '../src/to-check-box.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import { PRELUDE } from '../src/to-check-planted.js';
-import { unitTests } from '../src/to-check-unit.js';
+import { unitTests, type UnitOptions } from '../src/to-check-unit.js';
 import { BASE, HEAD, installFrom, project } from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 /** The change's copy with every line of `path` broken, and its unit tests. */
-async function broken(head = HEAD, use?: string) {
+async function broken(head = HEAD, use?: string, options: Partial<UnitOptions> = {}) {
   const path = 'src/cart.ts';
   const made = project(BASE, head);
   repo = made.repo;
@@ -35,7 +35,7 @@ async function broken(head = HEAD, use?: string) {
   const lines = new Set(text.split('\n').map((_, i) => i + 1));
   const { breaks, text: rewritten } = breakFile(path, text, lines, { prelude: PRELUDE });
   writeFileSync(join(box.copy, path), rewritten);
-  return { breaks, tests: unitTests(box, { folder: '' }, { workers: 2 }) };
+  return { breaks, tests: unitTests(box, { folder: '' }, { workers: 2, ...options }) };
 }
 /** A test file that holds what `label` says of nothing, and does something wrong at those of its runs. */
 const badAt = (
@@ -369,6 +369,24 @@ it('takes nothing off at 100', async () => {
       { state: 'held', by: { path: 'test/limit.test.ts' } },
     ]);
   }, 60_000);
+
+  it('ends tests that wait for what never comes, and says which', async () => {
+    const files = {
+      ...HEAD,
+      'vitest.config.ts': `export default { test: { testTimeout: 0 } };\n`,
+      'test/waits.test.ts': `import { it } from 'vitest';
+it('asks a database', () => new Promise(() => {}));
+`,
+    };
+    const { tests } = await broken(files, undefined, { silentMs: 3_000 });
+    const { run, files: ran } = await tests.base();
+    expect(ran).toEqual([]);
+    expect(run).toEqual({
+      tests: 0,
+      failed: [],
+      why: 'The project’s tests never end. This one was still running: test/waits.test.ts',
+    });
+  });
 
   it('takes a break that never ends as noticed, and goes on', async () => {
     const { breaks, tests } = await broken({

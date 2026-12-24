@@ -22,7 +22,8 @@ export type ToVitest =
 
 export type FromVitest =
   | { ready: string }
-  | { done: number; of: number }
+  /** `at`: the test files it is at. */
+  | { done: number; of: number; at?: string[] }
   | { base: UnitBase }
   | { users: UnitUsers[] }
   | ({ id: number; ms: number } & UnitEnd)
@@ -129,12 +130,21 @@ interface Runner {
 interface Waiting {
   /** How long it may take for its next file, once so many are done. */
   limitMs?: (done: number) => number;
-  onDone?: ((done: number, of: number) => void) | undefined;
+  onDone?: ((done: number, of: number, at?: readonly string[]) => void) | undefined;
 }
 
 /** What a program said went wrong; where in its code is for its author. */
 const withoutStack = (said: string) =>
   lastLines(said.replace(/^\s+at .*\n?/gm, '')).trim() || 'It says nothing.';
+
+/** Tests that wait for what never comes: the files they are in. */
+function neverEnd(running: readonly string[]): string {
+  const said = 'The project’s tests never end.';
+  if (running.length === 0) return said;
+  const were = running.length === 1 ? 'This one was' : 'These were';
+  const more = running.length > 3 ? ` and ${running.length - 3} more` : '';
+  return `${said} ${were} still running: ${running.slice(0, 3).join(', ')}${more}`;
+}
 
 /** A Vitest that does not start, or ends before its tests do: `message` says why. */
 class NoRun extends SymbioteError {
@@ -143,6 +153,8 @@ class NoRun extends SymbioteError {
 
 /** How long a Vitest may take to start. */
 const START_MS = 180_000;
+/** How long all its files at work may go on without one that ends: they wait for what never comes. */
+const SILENT_MS = 20 * 60_000;
 /** How long it may look for what the tests without a say use. */
 const USERS_MS = 60_000;
 /** How long what failed may take on the change as it is written, by what it took before. */
@@ -154,6 +166,7 @@ export interface UnitOptions {
   /** How many tests run at once. */
   workers: number;
   signal?: AbortSignal;
+  silentMs?: number;
 }
 
 const NOTHING: UnitBase = { files: [], reach: [], errors: [], apart: 0 };
@@ -177,7 +190,11 @@ interface UnitRun {
 }
 
 /** The unit tests of one Vitest, in a box whose copy has the breaks in it. */
-export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptions) {
+export function unitTests(
+  box: Box,
+  at: VitestAt,
+  { workers, signal, silentMs = SILENT_MS }: UnitOptions,
+) {
   const root = join(box.copy, at.folder);
   const setup = join(root, SETUP_NAME);
   const suite = createHash('sha1').update(JSON.stringify(at)).digest('hex').slice(0, 8);
@@ -213,7 +230,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
         const heard = (message: unknown) => {
           const said = message as FromVitest;
           if (!('done' in said)) return end(said);
-          onDone?.(said.done, said.of);
+          onDone?.(said.done, said.of, said.at);
           wait(said.done);
         };
         wait(0);
@@ -272,8 +289,15 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     unsound.clear();
     const runner = await open(name, workers);
     try {
-      const said = await runner.ask({ notes, ...(only ? { only } : {}) }, { onDone: onProgress });
+      let [last, running]: [number, readonly string[]] = [Date.now(), []];
+      const onDone = (done: number, of: number, now: readonly string[] = []) => {
+        [last, running] = [Date.now(), now];
+        onProgress?.(done, of);
+      };
+      const asked = { notes, ...(only ? { only } : {}) };
+      const said = await runner.ask(asked, { limitMs: () => silentMs, onDone });
       signal?.throwIfAborted();
+      if (!said && Date.now() - last >= silentMs) throw new NoRun(neverEnd(running));
       if (!said || !('base' in said)) {
         const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
         throw new NoRun(`The project’s Vitest failed:\n${withoutStack(why)}`);

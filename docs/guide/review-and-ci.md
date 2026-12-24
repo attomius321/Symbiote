@@ -83,10 +83,10 @@ the lines with nothing to break in them, such as words, types and closing bracke
 How long a check takes depends on your tests. On a PC with 32 threads, a change to zustand, with 298
 tests, took 11 seconds. One to vite, with 3,221 tests, took 4 minutes. Changes to Symbiote itself,
 with 4,000 unit and 500 browser tests, took 9 to 31 minutes. You can read **Files** and **Graph**
-meanwhile. The browser tests get about an hour. If that is not enough for a large
-change, the review says that some lines were not tried with them. The machine runs one check at a
-time, after everything else it does. If the agent commits again, the check stops and starts anew for
-the new commits.
+meanwhile. The browser tests get about an hour. If that is not enough for a large change, the review
+says that some lines were not tried with them. A check that takes more than 3 hours is stopped, and
+the review opens without it. The machine runs one check at a time, after everything else it does. If
+the agent commits again, the check stops and starts anew for the new commits.
 
 This is not the project's own *check*, the commands that run before a merge lands. Those still run.
 

@@ -69,6 +69,8 @@ export interface ToCheckServiceOptions {
   quietMs?: number;
   /** How often a check that waits for the merger or Hive looks again. */
   everyMs?: number;
+  /** How long a check may take, once it is its turn on this machine. */
+  longestMs?: number;
   log?: Logger;
 }
 
@@ -96,8 +98,10 @@ function leftToCheck(
   return places.filter(({ id, hash }) => waits(id, hash)).length + older;
 }
 
-/** No check takes this long: one said to run since then has nobody at it. */
+/** How long a check may take: its card waits for it. */
 const LONGEST_MS = 3 * 3_600_000;
+/** One said to run since then has nobody at it: it may have waited for another. */
+const GONE_MS = 2 * LONGEST_MS;
 
 const same = (a: Pair, b: Pair) => a.base === b.base && a.head === b.head;
 const short = ({ base, head }: Pair) => `${base.slice(0, 7)}..${head.slice(0, 7)}`;
@@ -111,6 +115,7 @@ export function toCheckService({
   agent,
   quietMs = 10_000,
   everyMs = 3_000,
+  longestMs = LONGEST_MS,
   log,
 }: ToCheckServiceOptions): ToCheckService {
   const started = Date.now();
@@ -130,7 +135,7 @@ export function toCheckService({
     if (kept?.state !== 'waiting' && kept?.state !== 'running') return { kept, left: false };
     const age = Date.now() - Date.parse(kept.since ?? '');
     const theirs = kept.pid !== undefined && kept.pid !== process.pid && isAlive(kept.pid);
-    return theirs && age < LONGEST_MS ? { kept, left: false } : { kept: null, left: true };
+    return theirs && age < GONE_MS ? { kept, left: false } : { kept: null, left: true };
   }
 
   async function begin(
@@ -202,15 +207,18 @@ export function toCheckService({
     job.now = { state: 'running' };
     job.since = new Date().toISOString();
     const began = Date.now();
+    const late = new AbortController();
+    let tooLong: NodeJS.Timeout | undefined;
     await keep(job);
     changed();
     log?.info({ branch, pair: short(pair) }, 'check started');
     try {
       await run(pair, {
-        signal: stop.signal,
+        signal: AbortSignal.any([stop.signal, late.signal]),
         onProgress: (progress) => {
-          job.now =
-            progress === 'waiting' ? { state: 'waiting' } : { state: 'running', ...progress };
+          const isTurn = progress !== 'waiting';
+          job.now = isTurn ? { state: 'running', ...progress } : { state: 'waiting' };
+          if (isTurn) tooLong ??= setTimeout(() => late.abort(), longestMs);
         },
       });
       const kept = await store.read(pair.base, pair.head);
@@ -226,11 +234,13 @@ export function toCheckService({
     } catch (error) {
       // Dropped, its record is gone already; closing, the next `symbiote view` takes it up.
       if (stop.signal.aborted) return;
-      const why = error instanceof Error ? error.message : String(error);
+      const said = error instanceof Error ? error.message : String(error);
+      const why = late.signal.aborted ? 'The check took too long, and Symbiote stopped it.' : said;
       log?.warn({ branch, pair: short(pair), why }, 'check failed');
       const kept = await store.read(pair.base, pair.head);
       if (kept?.state !== 'done') await store.write(pair.base, pair.head, { state: 'failed', why });
     } finally {
+      clearTimeout(tooLong);
       current = undefined;
       if (jobs.get(branch) === job) jobs.delete(branch);
       if (!closing.signal.aborted) changed();

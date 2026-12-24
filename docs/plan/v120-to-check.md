@@ -339,6 +339,10 @@ no fixture had.
   `if (import.meta.vitest)`. It runs that file as a test file, and what runs as one was left out of
   the check: the page said that there was nothing to check. Now the code is broken and its tests are
   not, whose lines count nowhere. They are not tried on the old code, for they stand in the new.
+- **A check ends, whatever the tests do.** Tests may wait for a database that the sandbox does not
+  have, and a finished change would say **Checking** for ever. Unit tests are over when none of
+  their files ended for 20 minutes, and the page names those still running. A check that Symbiote
+  started is over after 3 hours.
 - **"The types do not fit" and "the type check did not run" are two answers** (1329). A script that
   names a missing task finds no error.
 - **Runs side by side have files of their own** (1330). A test that writes a file beside it was seen

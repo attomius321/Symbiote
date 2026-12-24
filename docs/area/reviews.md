@@ -260,7 +260,9 @@ path, as a package manager gives a script, and that path is set inside the sandb
 
 - **By itself** once a normal-mode workspace's agent ended its turn with new commits and has been
   quiet for 10 s (`to-check-service.ts`, asked as a workspace is read). The card says **Checking**
-  until it ends, then **Ready for review** with "5 to check", so the person is called once.
+  until it ends, then **Ready for review** with "5 to check", so the person is called once. No card
+  waits for ever: unit tests are over when none of their files ended for 20 minutes (`SILENT_MS`),
+  and a check after 3 hours (`LONGEST_MS`).
 - **On a press** for any other branch: **Check This Change**.
 - **Never** for a pull request, in Hive mode, or on a commit the person already judged. What an
   agent finished before `symbiote view` started waits for its review to be opened.

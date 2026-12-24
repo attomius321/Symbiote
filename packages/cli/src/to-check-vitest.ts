@@ -116,7 +116,8 @@ const nothing = () =>
     write: (_chunk, _encoding, done) => done(),
   });
 
-let onModule: (() => void) | undefined;
+/** Told as a test file begins, and as it ends. */
+let onModule: ((module: Module, ends: boolean) => void) | undefined;
 
 /** The project's Vitest as its script has it run, and which files that asks for. */
 async function open(): Promise<{ vitest: Vitest; filter: string[] }> {
@@ -141,7 +142,12 @@ async function open(): Promise<{ vitest: Vitest; filter: string[] }> {
       watch: false,
       silent: true,
       isolate: true,
-      reporters: [{ onTestModuleEnd: () => onModule?.() }],
+      reporters: [
+        {
+          onTestModuleQueued: (module: Module) => onModule?.(module, false),
+          onTestModuleEnd: (module: Module) => onModule?.(module, true),
+        },
+      ],
       coverage: { enabled: false },
       typecheck: { enabled: false },
       includeTaskLocation: true,
@@ -201,7 +207,13 @@ function kept(module: Module): Map<string, string> {
 async function base(vitest: Vitest, specs: Spec[], notes: string): Promise<UnitBase> {
   vitest.provide('symbioteBreak', { on: 0, notes });
   let done = 0;
-  onModule = () => send({ done: ++done, of: specs.length });
+  const running = new Map<string, string>();
+  onModule = ({ id, moduleId }, ends) => {
+    if (ends) running.delete(id);
+    else running.set(id, pathOf(moduleId));
+    if (ends) done += 1;
+    send({ done, of: specs.length, at: [...running.values()] });
+  };
   const { testModules, unhandledErrors } = await run(vitest, specs, true);
   onModule = undefined;
   const said = notesIn(notes);
