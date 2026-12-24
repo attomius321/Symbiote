@@ -100,6 +100,37 @@ export function clean(path: string) {
     expect(change.read('package.json')).toContain('left-pad');
   });
 
+  it('breaks a file that has tests of its own, and none of these tests', async () => {
+    const own = (tests: string) => `export const add = (a: number, b: number) => a + b;
+if (import.meta.vitest) {
+  const { expect, it } = import.meta.vitest;
+${tests}}
+`;
+    repo = createRepo();
+    repo.write({
+      ...BEFORE,
+      'src/add.ts': own(`  it('adds', () => { expect(add(1, 2)).toBe(3); });\n`),
+      'src/odd.ts': `export {};\n`,
+    });
+    const base = repo.commit('base');
+    repo.write({
+      'src/add.ts': own(`  it('adds', () => { expect(add(1, 2)).toBe(4); });
+  it('adds none', () => { expect(add(0, 0)).toBe(0); });
+`).replace('a + b', 'a - -b'),
+      'src/odd.ts': `import { it } from 'vitest';\nit('is odd', () => {});\n`,
+    });
+    // Vitest ran both as test files.
+    const ran = new Set(['src/add.ts', 'src/odd.ts']);
+    const change = await readChange(await openRepo(repo.root), base, repo.commit('head'), ran);
+    expect(change.broken.map(({ path, lines }) => [path, [...lines]])).toEqual([
+      ['src/add.ts', [1]],
+    ]);
+    expect([...change.tests]).toEqual(['src/odd.ts']);
+    expect(change.fresh.map((t) => t.name)).toEqual(['adds none', 'is odd']);
+    expect(change.expectations.flatMap((e) => e.tests.map((t) => t.name))).toEqual(['adds']);
+    expect(change.facts.unread).toEqual([]);
+  });
+
   it('leaves out what the project says is not checked, and a file that only lost lines', async () => {
     const change = await read({
       'symbiote/config.json': JSON.stringify({ review: { skip: ['spikes/', 'src/tr*.ts'] } }),

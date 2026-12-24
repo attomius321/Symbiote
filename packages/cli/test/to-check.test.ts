@@ -115,6 +115,38 @@ it('says a sum', async () => {
     ]);
   }, 60_000);
 
+  it('breaks code whose tests stand in the same file, and tries these on it', async () => {
+    const { result } = await check(
+      {
+        ...BASE,
+        'vitest.config.ts': `export default { test: { includeSource: ['src/**/*.ts'] } };\n`,
+      },
+      {
+        'src/size.ts': `export function size(n: number): string {
+  return n < 10 ? 'small' : 'fits';
+}
+
+if (import.meta.vitest) {
+  const { expect, it } = import.meta.vitest;
+  const small = 9;
+  it('is small', () => expect(size(small)).toBe('small'));
+  it('fits', () => expect(size(11)).toBe('fits'));
+}
+`,
+      },
+    );
+    expect(result.places.map((p) => [p.from, p.gist, p.tries.map((t) => t.said)])).toEqual([
+      [2, 'n < 10', ['with <= for <']],
+    ]);
+    // The tests' own lines count nowhere.
+    expect(result.lines).toEqual({ check: 1, held: 0, quiet: 3 });
+    // They cannot stand in the old file without the new code beside them.
+    expect(result.tests.map((t) => [t.name, t.failsOnOld])).toEqual([
+      ['is small', undefined],
+      ['fits', undefined],
+    ]);
+  }, 60_000);
+
   it('asks the compiler before a person, and the project’s own type check', async () => {
     const manifest = JSON.stringify({
       ...(JSON.parse(MANIFEST) as object),

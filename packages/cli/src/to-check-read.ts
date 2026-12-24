@@ -11,6 +11,7 @@ import {
   loadIgnores,
   newPackages,
   newReaches,
+  ownTestLines,
   workspaceEntries,
   type ChangedExpectation,
   type CheckFacts,
@@ -84,13 +85,22 @@ export async function readChange(
     [...new Set([...changedBefore, ...manifestsBefore])].filter(wanted),
   );
 
-  const isTest = (path: string) => isTestFile(path) || LIKE_TESTS.test(path) || run.has(path);
+  // Code with tests of its own is code: Vitest ran it as a test file.
+  const isTest = (path: string) =>
+    isTestFile(path) ||
+    LIKE_TESTS.test(path) ||
+    (run.has(path) && ownTestLines(path, now.get(path) ?? '').size === 0);
   const isProduct = (path: string) => CODE.test(path) && !isTest(path);
   const product = (of: Map<string, string>, only?: Set<string>) =>
-    new Map([...of].filter(([path]) => isProduct(path) && (!only || only.has(path))));
+    new Map(
+      [...of]
+        .filter(([path]) => isProduct(path) && (!only || only.has(path)))
+        .map(([path, text]) => [path, withoutTests(path, text)] as const),
+    );
   const tests = (of: Map<string, string>, only?: Set<string>) =>
     [...of]
-      .filter(([path]) => CODE.test(path) && isTest(path) && (!only || only.has(path)))
+      .filter(([path]) => CODE.test(path) && (!only || only.has(path)))
+      .filter(([path, text]) => isTest(path) || ownTestLines(path, text).size > 0)
       .map(([path, text]) => {
         const old = from.get(path);
         return { path, text, ...(old ? { from: old } : {}) };
@@ -115,7 +125,11 @@ export async function readChange(
   return {
     broken: byPath
       .filter(([path]) => breakable(path))
-      .map(([path, at]) => ({ path, text: now.get(path) ?? '', lines: new Set(at) })),
+      .map(([path, at]) => {
+        const text = now.get(path) ?? '';
+        const own = ownTestLines(path, text);
+        return { path, text, lines: new Set([...at].filter((line) => !own.has(line))) };
+      }),
     tests: new Set([...changed].filter((path) => CODE.test(path) && isTest(path))),
     fresh: compared.fresh,
     expectations: compared.expectations,
@@ -139,6 +153,14 @@ export async function readChange(
     files: [...after.keys()],
     read: (path) => now.get(path),
   };
+}
+
+/** A file's code alone, each line where it was: tests of its own say nothing of the product. */
+function withoutTests(path: string, text: string): string {
+  const own = ownTestLines(path, text);
+  if (own.size === 0) return text;
+  const lines = text.split('\n').map((line, i) => (own.has(i + 1) ? '' : line));
+  return lines.join('\n');
 }
 
 /** Why a change has no check, before anything runs: nothing in it to break or to run, or no tests

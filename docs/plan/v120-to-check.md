@@ -335,6 +335,10 @@ no fixture had.
 - **Tests that run outside Node are left out, and the page says so.** Cloudflare's pool runs a
   Worker's tests in `workerd`, where Symbiote's notes go nowhere. The answer was "3 of 3 unit tests
   fail", with an error of Symbiote's own.
+- **Code with tests of its own is code.** Vitest takes tests inside a source file, under
+  `if (import.meta.vitest)`. It runs that file as a test file, and what runs as one was left out of
+  the check: the page said that there was nothing to check. Now the code is broken and its tests are
+  not, whose lines count nowhere. They are not tried on the old code, for they stand in the new.
 - **"The types do not fit" and "the type check did not run" are two answers** (1329). A script that
   names a missing task finds no error.
 - **Runs side by side have files of their own** (1330). A test that writes a file beside it was seen

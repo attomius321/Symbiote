@@ -565,6 +565,7 @@ export { workspaceEntries } from './lang/typescript/project.js';
 export { checkPlaces, type BreakEnd, type BrokenFile } from './lang/typescript/places.js';
 export {
   compareTests,
+  ownTestLines,
   testCases,
   type TestCase,
   type TestChanges,

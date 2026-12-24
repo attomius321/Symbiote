@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareTests, testCases } from '../src/index.js';
+import { compareTests, ownTestLines, testCases } from '../src/index.js';
 
 const file = (text: string, path = 'test/a.test.ts') => ({ path, text });
 /** One file before and after. */
@@ -54,6 +54,31 @@ describe.skip('off', () => {
       ['a page › needs Linux', 20, 22, false],
       ['off › says ${word}', 25, 25, true],
     ]);
+  });
+});
+
+describe('ownTestLines (V120)', () => {
+  it('finds the tests that stand in a file of the code', () => {
+    const text = `export const add = (a: number, b: number) => a + b;
+if (import.meta.env.DEV) console.log(add(1, 2));
+
+if (import.meta.vitest) {
+  const { it, expect } = import.meta.vitest;
+  it('adds', () => { expect(add(1, 2)).toBe(3); });
+}
+if (import.meta.vitest !== undefined)
+  import.meta.vitest.it('is there', () => {});
+export const last = 1;
+`;
+    expect([...ownTestLines('src/add.ts', text)]).toEqual([4, 5, 6, 7, 8, 9]);
+    expect(testCases('src/add.ts', text).map((t) => t.name)).toEqual(['adds']);
+  });
+
+  it('finds none in other code, nor in words about them', () => {
+    const text = `// See import.meta.vitest.
+if (import.meta.hot) import.meta.hot.accept();
+`;
+    expect(ownTestLines('src/a.ts', text).size).toBe(0);
   });
 });
 

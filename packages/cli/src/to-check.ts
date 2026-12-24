@@ -158,14 +158,16 @@ async function inBox(
   await box.write(texts);
   let files = all;
   const breaks = () => files.flatMap((f) => f.breaks);
-  /** A file that the project ran as a test is one, whatever its name: none of the code to break. */
+  /** A file that the project ran as a test is one, whatever its name: none of the code to break,
+   * unless it is code with tests of its own. */
   const own = new Set<string>();
   const learn = async (ran: ReadonlySet<string>) => {
-    const found = files.filter(({ path }) => ran.has(path));
+    const found = files.filter(({ path }) => ran.has(path) && !own.has(path));
     if (found.length === 0) return;
     for (const { path } of found) own.add(path);
-    files = files.filter(({ path }) => !own.has(path));
     change = await readChange(repo, base, head, own);
+    const code = new Set(change.broken.map(({ path }) => path));
+    files = files.filter(({ path }) => code.has(path));
   };
   const ends = new Map<number, UnitResult>();
   const left = () =>
@@ -214,7 +216,9 @@ async function inBox(
     add(unit, run, vitests.length > 1 ? suiteName(at) : undefined);
     const ran = new Set(loaded.map((f) => f.path));
     await learn(ran);
-    units.push({ at, files: pathsOf(change.fresh).filter((path) => ran.has(path)) });
+    // Code with tests of its own cannot be put on the old code: it is what changed.
+    const fresh = pathsOf(change.fresh).filter((path) => ran.has(path) && change.tests.has(path));
+    units.push({ at, files: fresh });
     const asked = left();
     if (asked.length === 0) continue;
     let done = 0;

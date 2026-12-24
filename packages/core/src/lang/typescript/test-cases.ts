@@ -72,6 +72,22 @@ export function testCases(path: string, text: string): TestCase[] {
   return found;
 }
 
+const OWN_TESTS = 'import.meta.vitest';
+
+/** The lines of the tests that stand in a file of the code itself: `if (import.meta.vitest) { … }`. */
+export function ownTestLines(path: string, text: string): Set<number> {
+  const found = new Set<number>();
+  if (!text.includes(OWN_TESTS)) return found;
+  const source = parseCode(path, text);
+  const lineOf = (at: number) => source.getLineAndCharacterOfPosition(at).line + 1;
+  for (const node of source.statements) {
+    if (!ts.isIfStatement(node) || !node.expression.getText(source).includes(OWN_TESTS)) continue;
+    const [first, last] = [lineOf(node.getStart(source)), lineOf(node.end)];
+    for (let line = first; line <= last; line++) found.add(line);
+  }
+  return found;
+}
+
 /** `describe.skip('a list', …)`, `it.each(…)('by %s', …)`: its title, its words, what it holds. */
 function testCall(node: ts.CallExpression) {
   let callee: ts.Expression = node.expression;

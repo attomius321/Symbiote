@@ -178,6 +178,9 @@ and one build serves them all.
   the source as it is written. `import.meta.glob(…)`, `new Worker(new URL(…))`, Next's settings of a
   page and its fonts, what Angular's decorators name. Broken, the project does not build. Styles in
   code are looks (`isStyles`; `*.css.ts` whole).
+- **A test file is never broken**: one by its name, and one that the project ran as a test, whatever
+  its name. Code with tests of its own (`if (import.meta.vitest)`) is code, but for these lines
+  (`ownTestLines`).
 - **What the compiler refuses** is held: no slip can write it (`refusedBreaks`, asked by ts-morph's
   own compiler, never the project's).
 - **A line is held** where a noticed break starts, or where it has code inside one. A bracket, a
