@@ -113,8 +113,8 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   "No passing test runs this function", beside 3,862 passing tests. The function takes HTML comments
   out of a text. Symbiote had put a parenthesis before its pattern, and to Vite's parser `(/<!--`
   starts an HTML comment, so the file and its tests did not load. Then I broke every line of this
-  repository and 11 public ones, and had four parsers read the result: 12,575 files, 1.1 million
-  breaks, and no error but this one, in 9 files.
+  repository and 11 public ones, and had Vite's parser, esbuild and TypeScript read the result:
+  12,575 files, 1.1 million breaks, and no error but this one, in 9 files.
 - **Breaks that are off have to change nothing, and a project's own tests can say so.** I broke every
   line of seven projects at once, turned nothing on, and ran their tests. That showed three faults:
   - a page that a test opens in a browser of its own sent notes to a server that knows nothing of

@@ -130,9 +130,9 @@ Symbiote asks the agent about a place once. If you want to read the whole list y
 
 1. Pick a place in the list at the left, or press `j` and `k`. The code opens, with what Symbiote
    broke marked in it. The table under it says what was broken, and how many tests ran on it without
-   failing. If no test runs the code at all, the page says that instead. If some tests failed or
-   did not run on your code as it is, they say nothing, and the page names those that use the file.
-   A function that nobody notices is one place, with all of its code.
+   failing. If no test runs the code at all, the page says that instead. A test that did not pass in
+   Symbiote's copy before anything was broken says nothing, and the page names those that use the
+   file. A function that nobody notices is one place, with all of its code.
 2. Give one of three answers. The next place that waits then opens.
 
    | Answer | Key | What it does |

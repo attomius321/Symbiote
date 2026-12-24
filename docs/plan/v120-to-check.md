@@ -297,7 +297,13 @@ no fixture had.
   The agent is not asked for a test at such a place: one may be there.
 - **Some tests read the code's text** (1328): one that looks for a word in every source file finds
   Symbiote's switches. What fails with the breaks in runs once more on the change as it is written,
-  and is called a failure only when it fails there too.
+  the build's TypeScript configurations too, and is called a failure only when it fails there too.
+- **Every page of a browser test is told its break**. The break stands in the browser's name, and a
+  test may give a page another: `test.use(devices['iPhone 13'])`, a window or a browser of its own.
+  Code that only such pages ran seemed run by no test. Symbiote adds its part to each name now. A
+  page of a browser that it did not start keeps still.
+- **`playwright` is enough**, without `@playwright/test`. Where a project has neither, its browser
+  tests did not run, and the review says why. The whole check had failed there.
 - **"The types do not fit" and "the type check did not run" are two answers** (1329). A script that
   names a missing task finds no error.
 - **Runs side by side have files of their own** (1330). A test that writes a file beside it was seen
