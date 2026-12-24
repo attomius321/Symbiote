@@ -80,8 +80,10 @@ the lines with nothing to break in them, such as words and types.
 - **Any other branch**: open its review, go to **To Check** and click **Check This Change**.
 - **Never** for a pull or merge request, and not in Hive mode.
 
-A check takes minutes, and most of them are the project's browser tests. You can read **Files** and
-**Graph** meanwhile. The browser tests get about an hour. If that is not enough for a large
+How long a check takes depends on your tests. On a PC with 32 threads, a change to zustand, with 298
+tests, took 11 seconds. One to vite, with 3,221 tests, took 4 minutes. Changes to Symbiote itself,
+with 4,000 unit and 500 browser tests, took 9 to 31 minutes. You can read **Files** and **Graph**
+meanwhile. The browser tests get about an hour. If that is not enough for a large
 change, the review says that some lines were not tried with them. The machine runs one check at a
 time, after everything else it does. If the agent commits again, the check stops and starts anew for
 the new commits.
