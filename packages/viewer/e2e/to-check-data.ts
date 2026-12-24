@@ -88,6 +88,7 @@ export const PLACES: CheckPlace[] = [
     gist: 'count === 1',
     tries: [{ code: 'count === 1', said: 'turned round', tests: 0 }],
     marks: [mark(LABEL, 5, 'count === 1')],
+    silent: true,
   }),
 ];
 

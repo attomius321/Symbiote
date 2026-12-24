@@ -45,7 +45,7 @@ export function PlaceView({
   /** The person's answer. */
   children: ReactNode;
 }) {
-  const { name, where } = itemPlace(place);
+  const { name, where } = itemPlace(place, result.places);
   const { onShow } = reading;
   // Where no test runs any of it, how it was broken says no more.
   const tries = place.tries.some((t) => t.tests > 0) ? place.tries : [];
@@ -65,8 +65,8 @@ export function PlaceView({
       </header>
       <PlaceCode place={place} reading={reading} />
       <div className="check-read">
-        <h3>{heading(place, result)}</h3>
-        {absent !== undefined && <p>{absent}</p>}
+        <h3>{heading(place)}</h3>
+        {absent !== undefined && <p className="check-absent">{absent}</p>}
         {tries.length > 0 && (
           <table className="check-tries">
             <thead>

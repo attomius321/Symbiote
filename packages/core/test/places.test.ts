@@ -9,14 +9,22 @@ function check(
     path = 'src/a.ts',
     lines,
     partly,
+    silent,
     absent,
-  }: { path?: string; lines?: number[]; partly?: true; absent?: string[] } = {},
+  }: {
+    path?: string;
+    lines?: number[];
+    partly?: true;
+    silent?: true;
+    absent?: string[];
+  } = {},
 ) {
   const changed = new Set(lines ?? text.split('\n').map((_, i) => i + 1));
   const { breaks } = breakFile(path, text, changed);
   const ends = new Map(breaks.map((b) => [b.id, end(b) ?? { state: 'held' as const, tests: 1 }]));
   return checkPlaces([{ path, text, lines: changed, breaks }], ends, {
     ...(partly ? { partly } : {}),
+    ...(silent ? { silent } : {}),
     ...(absent ? { absent: new Map([[path, absent]]) } : {}),
   });
 }
@@ -169,14 +177,19 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
     expect(check(SAVE, left).places[0]).not.toHaveProperty('unit');
   });
 
-  it('has the test files that use its file and did not run here', () => {
+  it('says where tests had no say, and which of them use its file', () => {
     const left = (b: CodeBreak) => (b.code === 'items.length <= max &&' ? open() : null);
     const absent = ['test/db.test.ts'];
-    expect(check(SAVE, left, { absent }).places.map((p) => p.absent)).toEqual([absent]);
-    expect(check(SAVE, left).places[0]).not.toHaveProperty('absent');
+    const [heard] = check(SAVE, left).places;
+    expect(heard).not.toHaveProperty('silent');
+    expect(heard).not.toHaveProperty('absent');
+    const [some] = check(SAVE, left, { silent: true }).places;
+    expect(some).toMatchObject({ silent: true });
+    expect(some).not.toHaveProperty('absent');
+    expect(check(SAVE, left, { absent }).places).toMatchObject([{ silent: true, absent }]);
     const script = Array.from({ length: 6 }, (_, i) => `function f${i}() {\n  go(${i});\n}`);
-    const [file] = check(script.join('\n'), () => unrun, { absent }).places;
-    expect(file).toMatchObject({ gist: 'Tests that use it did not run', file: true, absent });
+    const [file] = check(script.join('\n'), () => unrun, { absent, partly: true }).places;
+    expect(file).toMatchObject({ gist: 'No passing unit test runs this file', file: true, absent });
   });
 
   it('is one place for a file that no test runs, when it would be many', () => {

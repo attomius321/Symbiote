@@ -8,7 +8,7 @@ import type {
   TestRun,
   ToCheckResult,
 } from '@symbiote/core';
-import { firstOf, noTest, partsOf } from './to-check-ask.js';
+import { firstOf, noTest, notHeard, partsOf } from './to-check-ask.js';
 
 export function toCheckText(result: ToCheckResult): string {
   const { base, head, lines, ms, places, expectations } = result;
@@ -43,18 +43,17 @@ const testAt = ({ name, path, line }: TestPlace) => `${name} (${path}:${line})`;
 const codeAt = ({ code, path, line }: CodeSite) => `\`${code}\` (${path}:${line})`;
 
 function placeLine(place: CheckPlace): string {
-  const { from, to, name, tries, unit, absent, reason } = place;
+  const { from, to, name, tries, unit, silent, reason } = place;
   const at = `${from === to ? `line ${from}` : `lines ${from}–${to}`}${name ? `, ${name}` : ''}`;
+  const none = noTest({ ...(unit ? { unit } : {}), ...(silent ? { silent } : {}) });
   const what = tries.every((t) => t.tests === 0)
-    ? noTest({ ...place, code: partsOf(place) })
-    : [
-        ...tries.map(({ code, said, tests }) => {
-          const none = absent ? 'no test ran' : noTest(unit ? { unit } : {});
-          return `\`${code}\` ${said}, ${tests === 0 ? none : `${plural(tests, 'test')} ran`}`;
-        }),
-        ...(absent ? [noTest({ absent })] : []),
-      ].join('; ');
-  return `${at}: ${what}${reason ? `. The agent: ${reason}` : ''}`;
+    ? [noTest({ ...place, code: partsOf(place) })]
+    : tries.map(
+        ({ code, said, tests }) =>
+          `\`${code}\` ${said}, ${tests === 0 ? none : `${plural(tests, 'test')} ran`}`,
+      );
+  const said = [...what, ...notHeard(place)].join('; ');
+  return `${at}: ${said}${reason ? `. The agent: ${reason}` : ''}`;
 }
 
 /** What Symbiote saw beside the places: what is not fine first. */

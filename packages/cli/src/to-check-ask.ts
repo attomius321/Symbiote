@@ -28,6 +28,7 @@ export const askedTests = (places: readonly CheckPlace[]): AskedTest[] =>
     breaks: place.tries.some((t) => t.tests > 0) ? triesOf(place) : [],
     ...(partsOf(place).length > 0 ? { code: partsOf(place) } : {}),
     ...(place.unit ? { unit: true as const } : {}),
+    ...(place.silent ? { silent: true as const } : {}),
     ...(place.absent ? { absent: place.absent } : {}),
   }));
 
@@ -99,11 +100,15 @@ export const firstOf = (names: readonly string[]) =>
     ? `${names.slice(0, NAMED).join(', ')}, and ${names.length - NAMED} more`
     : names.join(', ');
 
-/** How it is said that no test runs a place; `absent`: or may, and none of those ran here. */
-export const noTest = ({ unit, absent, code = [] }: Pick<AskedTest, 'unit' | 'absent' | 'code'>) =>
-  absent
-    ? `tests that use this file did not run here (${firstOf(absent)})`
-    : `no ${unit ? 'unit test' : 'test'} runs ${code.map((c) => `\`${c}\``).join(', ') || 'it'}`;
+/** How it is said that no test runs a place, or what of it. */
+export function noTest({ unit, silent, code = [] }: Pick<AskedTest, 'unit' | 'silent' | 'code'>) {
+  const what = code.map((c) => `\`${c}\``).join(', ') || 'it';
+  return `no ${silent ? 'passing ' : ''}${unit ? 'unit test' : 'test'} runs ${what}`;
+}
+
+/** How it is said that its tests had no say, where some had none. */
+export const notHeard = ({ absent }: Pick<AskedTest, 'absent'>) =>
+  absent ? [`tests that use this file did not pass here (${firstOf(absent)})`] : [];
 
 function lineOf({ line, name, breaks, ...test }: AskedTest): string {
   const last = breaks.at(-1);
@@ -113,7 +118,8 @@ function lineOf({ line, name, breaks, ...test }: AskedTest): string {
       : breaks.length === 1
         ? last
         : `${breaks.slice(0, -1).join(', ')}, and ${last}`;
-  return `- line ${line}${name === undefined ? '' : `, ${name}`}: ${what}`;
+  const said = [what, ...notHeard(test)].join('; ');
+  return `- line ${line}${name === undefined ? '' : `, ${name}`}: ${said}`;
 }
 
 /** What the agent is told: `prompt` (`check.tests`) with the places in it. */

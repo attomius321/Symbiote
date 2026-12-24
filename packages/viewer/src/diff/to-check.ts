@@ -192,7 +192,16 @@ export function commentAnchor(
 
 /* ---- a place, in words and in code ---- */
 
-const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+export const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+/** Files by their names, and one that shares its name with another by its folder too. */
+export function fileNames(paths: readonly string[]): string[] {
+  const names = paths.map(fileName);
+  const isShared = (name: string) => names.indexOf(name) !== names.lastIndexOf(name);
+  return paths.map((path) =>
+    isShared(fileName(path)) ? path.split('/').slice(-2).join('/') : fileName(path),
+  );
+}
 
 /** The first line Symbiote broke there. */
 export const firstBroken = ({ marks, from }: CheckPlace): number => marks[0]?.line ?? from;
@@ -202,54 +211,52 @@ export const linesOf = ({ from, to }: CheckPlace): string =>
   from === to ? String(from) : `${from}–${to}`;
 
 /** What it is, and where: code outside a function has its file's name. */
-export function itemPlace(place: CheckPlace): { name: string; where: string } {
+export function itemPlace(
+  place: CheckPlace,
+  places: readonly CheckPlace[],
+): { name: string; where: string } {
   const { path, name, from, to, file, lines } = place;
+  const inFile = byFile(places).find((f) => f.path === path)?.name ?? fileName(path);
   const at = file
     ? plural(lines, 'changed line')
     : from === to
       ? `line ${from}`
       : `lines ${from} to ${to}`;
-  return name === undefined
-    ? { name: fileName(path), where: at }
-    : { name, where: `${fileName(path)}, ${at}` };
+  return name === undefined ? { name: inFile, where: at } : { name, where: `${inFile}, ${at}` };
 }
 
 /** Whether tests ran on what Symbiote broke at a place. */
 const isTried = ({ tries }: CheckPlace) => tries.some((t) => t.tests > 0);
 
 /** What Symbiote did at a place, and what came of it. */
-export function heading(place: CheckPlace, { facts }: ToCheckResult): string {
-  const test = place.unit ? 'unit test' : 'test';
+export function heading(place: CheckPlace): string {
   if (isTried(place)) return 'Symbiote broke the marked code on purpose. No test failed.';
-  if (place.absent) return 'Tests that use this file did not run here.';
-  if (place.file) return `No ${test} runs this file.`;
-  // One that fails with nothing broken cannot say anything of it, and may well run it.
-  const failing = facts.unit.failed.length + (facts.browser?.failed.length ?? 0) > 0;
-  const code = place.function ? 'this function' : 'the marked code';
-  return failing ? `No ${test} that passes runs ${code}.` : `No ${test} runs ${code}.`;
+  const test = `${place.silent ? 'passing ' : ''}${place.unit ? 'unit test' : 'test'}`;
+  const code = place.file ? 'this file' : place.function ? 'this function' : 'the marked code';
+  return `No ${test} runs ${code}.`;
 }
 
 /** How many test files are named at a place: the terminal's `--json` has them all. */
 const NAMED = 3;
 
-/** The test files that use a place's file and had no say here: one of those may well notice. */
+/** The test files that use a place's file and had no say: one of those may well notice. */
 export function absentWords(place: CheckPlace): string | undefined {
-  const names = (place.absent ?? []).map(fileName);
+  const names = fileNames(place.absent ?? []);
   if (names.length === 0) return undefined;
   const more = names.length - NAMED;
   const some = `${names.slice(0, NAMED).join(', ')}${more > 0 ? `, and ${more} more` : ''}`;
-  return isTried(place)
-    ? `More tests that use this file did not run here: ${some}.`
-    : `Not run: ${some}.`;
+  return `Tests that use this file did not pass here: ${some}.`;
 }
 
 /** The places file by file, in their order. */
 export function byFile(
   places: readonly CheckPlace[],
 ): { path: string; name: string; places: CheckPlace[] }[] {
-  return [...new Set(places.map((place) => place.path))].map((path) => ({
+  const paths = [...new Set(places.map((place) => place.path))];
+  const names = fileNames(paths);
+  return paths.map((path, i) => ({
     path,
-    name: fileName(path),
+    name: names[i] ?? path,
     places: places.filter((place) => place.path === path),
   }));
 }

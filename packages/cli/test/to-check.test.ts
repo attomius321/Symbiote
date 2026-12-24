@@ -190,7 +190,7 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
     60_000,
   );
 
-  it('says which tests of a place did not run here, by what they import', async () => {
+  it('says which tests of a place did not pass here, by what they import', async () => {
     const files = {
       'vitest.config.ts': `import { resolve } from 'node:path';
 export default { resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } } };
@@ -211,6 +211,7 @@ it('says free', () => { expect(label(0)).toBe('free'); });
       { ...BASE, ...files },
       { ...HEAD, 'src/tax.ts': 'export const tax = (sum: number) => sum * 0.2;\n' },
     );
+    expect(result.places.every((p) => p.silent)).toBe(true);
     expect(result.places.map((p) => [p.path, p.gist, p.absent])).toEqual([
       ['src/cart.ts', 'label()', ['test/shop.test.ts']],
       ['src/cart.ts', 'sum > 100', ['test/shop.test.ts']],

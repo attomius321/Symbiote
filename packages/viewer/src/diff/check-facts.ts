@@ -12,6 +12,7 @@ import type {
 } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 import type { Anchor } from './comments.js';
+import { fileName, fileNames } from './to-check.js';
 
 export interface CheckFact {
   /** Wrong; not wrong, but worth a look, or not checked; well. */
@@ -37,7 +38,6 @@ export interface CheckSite {
 }
 
 const count = (n: number) => n.toLocaleString('en-US');
-const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 const firstLine = (text: string) => text.split('\n')[0] ?? '';
 
 /** Tests by their names, with the file where several have one. */
@@ -190,6 +190,7 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
 /** The unit tests that did not run, and why. */
 function unloaded({ tests, unloaded: files = [], apart = 0, why }: TestRun): CheckFact[] {
   const [first] = files;
+  const names = fileNames(files.map(({ path }) => path));
   return [
     ...(first
       ? [
@@ -197,8 +198,8 @@ function unloaded({ tests, unloaded: files = [], apart = 0, why }: TestRun): Che
             tone: 'error' as const,
             words: `${plural(files.length, 'test file')} ${files.length === 1 ? 'does' : 'do'} not load`,
             ...said(first.why),
-            sites: files.map(({ path }) => ({
-              words: fileName(path),
+            sites: files.map(({ path }, i) => ({
+              words: names[i] ?? path,
               tip: path,
               at: { side: 'head' as const, path, line: 1 },
             })),

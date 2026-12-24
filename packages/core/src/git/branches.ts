@@ -51,7 +51,9 @@ export interface AskedTest {
   code?: string[];
   /** Only the unit tests had their say (`CheckPlace.unit`). */
   unit?: true;
-  /** The test files that use its file and had no say (`CheckPlace.absent`). */
+  /** Some tests had no say (`CheckPlace.silent`). */
+  silent?: true;
+  /** Those of them that use its file (`CheckPlace.absent`). */
   absent?: string[];
 }
 

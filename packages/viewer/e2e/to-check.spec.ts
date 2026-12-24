@@ -73,8 +73,10 @@ test('opens on the code no test holds, one place at a time', async ({ page }) =>
 test('says in words, not as code, that no test runs a file, and which tests had no say', async ({
   page,
 }) => {
-  const words = 'No unit test runs this file';
-  const file = place('file', { file: true, unit: true, gist: words, tries: [], marks: [] });
+  const words = 'No passing unit test runs this file';
+  const absent = ['test/shop/db.test.ts', 'test/cart/db.test.ts'];
+  const away = { unit: true as const, silent: true as const, absent };
+  const file = place('file', { ...away, file: true, gist: words, tries: [], marks: [] });
   const late = done({ places: [file, ...PLACES] })(symbiote.base, symbiote.head);
   const { result } = late;
   if (result)
@@ -84,7 +86,10 @@ test('says in words, not as code, that no test runs a file, and which tests had 
   const face = (at: Locator) => at.evaluate((el) => getComputedStyle(el).fontFamily);
   const text = await face(page.locator('body'));
   const name = (label: string) => list(page).locator('.list-name', { hasText: label });
-  await expect(shown(page)).toContainText('No unit test runs this file.');
+  await expect(shown(page)).toContainText('No passing unit test runs this file.');
+  await expect(shown(page)).toContainText(
+    'Tests that use this file did not pass here: shop/db.test.ts, cart/db.test.ts.',
+  );
   expect(await face(name(words))).toBe(text);
   expect(await face(name('count === 1'))).not.toBe(text);
   expect(await face(page.getByText('Symbiote stops after an hour.'))).toBe(text);
@@ -193,7 +198,7 @@ test('takes an answer with one key and goes on to the next', async ({ page }) =>
   await expect(counts(page)).toContainText('2 lines to check');
   await page.keyboard.press('t');
   await expect(title).toHaveText('label');
-  await expect(shown(page)).toContainText('No test that passes runs the marked code.');
+  await expect(shown(page)).toContainText('No passing test runs the marked code.');
 
   // A comment is written at the place, and goes on too: once the change is analyzed.
   await expect(shown(page).getByRole('button', { name: 'Comment…' })).toBeEnabled();

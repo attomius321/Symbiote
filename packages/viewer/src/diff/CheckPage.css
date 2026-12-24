@@ -233,6 +233,13 @@
   white-space: nowrap;
 }
 
+/* The tests that had no say: a line of the heading's. */
+.check-absent {
+  margin: -6px 0 12px;
+  line-height: calc(var(--size-body) + 7px);
+  text-wrap: pretty;
+}
+
 .check-reason {
   margin: 14px 0 0;
   line-height: calc(var(--size-body) + 7px);

@@ -263,7 +263,9 @@ async function inBox(
   mustPass(unit, browser);
 
   const partly = browser?.why !== undefined || (browser?.lacking ?? 0) > 0;
-  const { places, lines } = checkPlaces(files, ends, { partly, absent: unheard.byFile() });
+  const silent = hasSilent(unit) || (!partly && browser !== undefined && hasSilent(browser));
+  const absent = unheard.byFile();
+  const { places, lines } = checkPlaces(files, ends, { partly, silent, absent });
   let tests: NewTest[] = change.fresh.map(({ name, path, line }) => ({ name, path, line }));
   if (tests.length > 0) {
     say('old-code');
@@ -310,6 +312,10 @@ function add(to: TestRun, run: TestRun, which?: string): void {
   const why = which === undefined ? run.why : `${which}: ${run.why}`;
   to.why = to.why === undefined ? why : `${to.why}\n${why}`;
 }
+
+/** Whether some of these tests can say nothing: they fail with nothing broken, or did not run. */
+const hasSilent = ({ failed, unloaded, apart, why }: TestRun) =>
+  failed.length > 0 || unloaded !== undefined || apart !== undefined || why !== undefined;
 
 /** Where none of the project's tests passes here nothing is known: that none notices means nothing. */
 function mustPass(unit: TestRun, browser?: BrowserRun): void {

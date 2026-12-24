@@ -65,6 +65,8 @@ interface Left extends CodeBreak {
 interface Unheard {
   /** Some browser tests had no say. */
   partly?: boolean;
+  /** Some of the tests that ran, or were to, had none. */
+  silent?: boolean;
   /** By a broken file's path, the test files that use it and had none. */
   absent?: ReadonlyMap<string, readonly string[]>;
 }
@@ -73,7 +75,7 @@ interface Unheard {
 export function checkPlaces(
   files: readonly BrokenFile[],
   ends: ReadonlyMap<number, BreakEnd>,
-  { partly = false, absent = new Map() }: Unheard = {},
+  { partly = false, silent = false, absent = new Map() }: Unheard = {},
 ): { places: CheckPlace[]; lines: CheckLines } {
   const lines: CheckLines = { check: 0, held: 0, quiet: 0 };
   const found: { place: CheckPlace; rank: number }[] = [];
@@ -103,9 +105,8 @@ export function checkPlaces(
     lines.quiet += file.lines.size - all;
     const groups = grouped(left);
     if (groups.length > FEW && ends.size > 0 && file.breaks.every((b) => unrun(ends.get(b.id)))) {
-      const nobody = absent.get(file.path)?.length
-        ? 'Tests that use it did not run'
-        : `No ${partly ? 'unit test' : 'test'} runs this file`;
+      const passing = silent || absent.get(file.path)?.length ? 'passing ' : '';
+      const nobody = `No ${passing}${partly ? 'unit test' : 'test'} runs this file`;
       found.push({ place: wholeFile(file, toCheck.size, nobody), rank: 0 });
       continue;
     }
@@ -122,6 +123,7 @@ export function checkPlaces(
     return {
       ...place,
       ...(partly ? { unit: true as const } : {}),
+      ...(silent || tests.length > 0 ? { silent: true as const } : {}),
       ...(tests.length > 0 ? { absent: [...tests] } : {}),
     };
   });

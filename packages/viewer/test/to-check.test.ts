@@ -111,73 +111,62 @@ describe('what To Check shows (V120, decision 1304)', () => {
 
   it('names a place, its lines and where they are', () => {
     const [a, b] = three.places as [ReturnType<typeof place>, ReturnType<typeof place>];
-    expect(itemPlace(a)).toEqual({ name: 'total', where: 'cart.ts, line 4' });
-    expect(itemPlace(b)).toEqual({ name: 'total', where: 'cart.ts, lines 9 to 12' });
+    expect(itemPlace(a, [a, b])).toEqual({ name: 'total', where: 'cart.ts, line 4' });
+    expect(itemPlace(b, [a, b])).toEqual({ name: 'total', where: 'cart.ts, lines 9 to 12' });
     expect([linesOf(a), linesOf(b)]).toEqual(['4', '9–12']);
     // Code outside a function has its file's name, said once.
-    expect(itemPlace({ ...b, name: undefined })).toEqual({
+    expect(itemPlace({ ...b, name: undefined }, [])).toEqual({
       name: 'cart.ts',
       where: 'lines 9 to 12',
     });
-    expect(itemPlace(place('d', { file: true, name: undefined, from: 1, to: 40 }))).toEqual({
+    expect(itemPlace(place('d', { file: true, name: undefined, from: 1, to: 40 }), [])).toEqual({
       name: 'cart.ts',
       where: '1 changed line',
     });
   });
 
-  it('says what Symbiote did there, and never that no test runs it when some that fail do', () => {
-    expect(heading(place('a'), checked())).toBe(
-      'Symbiote broke the marked code on purpose. No test failed.',
-    );
-    const unrun = place('a', { tries: [{ code: 'x', said: 'left out', tests: 0 }] });
-    expect(heading(unrun, checked())).toBe('No test runs the marked code.');
-    const failed = [{ name: 'adds', path: 'test/cart.test.ts', line: 1 }];
-    expect(heading(unrun, checked({ facts: { unit: { tests: 9, failed } } }))).toBe(
-      'No test that passes runs the marked code.',
-    );
+  it('says what Symbiote did there, and what came of it', () => {
+    const tried = 'Symbiote broke the marked code on purpose. No test failed.';
+    expect(heading(place('a'))).toBe(tried);
+    const tries = [{ code: 'x', said: 'left out', tests: 0 }];
+    expect(heading(place('a', { tries }))).toBe('No test runs the marked code.');
     const all = { from: 3, to: 9, function: true as const };
-    const nobody = [{ code: 'total()', said: 'does nothing', tests: 0 }];
-    expect(heading(place('a', { ...all, tries: nobody }), checked())).toBe(
-      'No test runs this function.',
-    );
-    expect(heading(place('a', all), checked())).toBe(
-      'Symbiote broke the marked code on purpose. No test failed.',
-    );
-    expect(heading(place('a', { tries: [], file: true }), checked())).toBe(
-      'No test runs this file.',
-    );
+    expect(heading(place('a', { ...all, tries }))).toBe('No test runs this function.');
+    expect(heading(place('a', all))).toBe(tried);
+    expect(heading(place('a', { tries: [], file: true }))).toBe('No test runs this file.');
   });
 
   it('speaks of the unit tests alone where only they had their say', () => {
     const tries = [{ code: 'x', said: 'left out', tests: 0 }];
-    const said = (more: Partial<CheckPlace>) =>
-      heading(place('a', { ...more, unit: true }), checked());
+    const said = (more: Partial<CheckPlace>) => heading(place('a', { ...more, unit: true }));
     expect(said({ tries })).toBe('No unit test runs the marked code.');
     expect(said({ tries: [], file: true })).toBe('No unit test runs this file.');
     expect(said({})).toBe('Symbiote broke the marked code on purpose. No test failed.');
   });
 
-  it('says that its tests did not run here, and which', () => {
+  it('speaks of the passing tests alone where some fail or did not run, and names those', () => {
     const tries = [{ code: 'x', said: 'left out', tests: 0 }];
-    const absent = ['test/in/a.test.ts', 'test/b.test.ts'];
-    const failed = [{ name: 'adds', path: 'test/b.test.ts', line: 1 }];
-    const result = checked({ facts: { unit: { tests: 9, failed } } });
-    expect(heading(place('a', { tries, absent }), result)).toBe(
-      'Tests that use this file did not run here.',
+    const silent = true as const;
+    expect(heading(place('a', { tries, silent }))).toBe('No passing test runs the marked code.');
+    expect(heading(place('a', { tries: [], file: true, silent, unit: true }))).toBe(
+      'No passing unit test runs this file.',
     );
-    expect(heading(place('a', { tries: [], file: true, absent }), result)).toBe(
-      'Tests that use this file did not run here.',
-    );
-    expect(absentWords(place('a', { tries, absent }))).toBe('Not run: a.test.ts, b.test.ts.');
-    // Some ran, and none of those failed.
-    expect(heading(place('a', { absent }), result)).toBe(
+    expect(heading(place('a', { silent }))).toBe(
       'Symbiote broke the marked code on purpose. No test failed.',
     );
-    const many = ['a', 'b', 'c', 'd', 'e'].map((name) => `test/${name}.test.ts`);
-    expect(absentWords(place('a', { absent: many }))).toBe(
-      'More tests that use this file did not run here: a.test.ts, b.test.ts, c.test.ts, and 2 more.',
+    expect(absentWords(place('a', { silent }))).toBeUndefined();
+    const named = (...absent: string[]) => absentWords(place('a', { silent, absent }));
+    expect(named('test/in/a.test.ts', 'test/b.test.ts')).toBe(
+      'Tests that use this file did not pass here: a.test.ts, b.test.ts.',
     );
-    expect(absentWords(place('a'))).toBeUndefined();
+    const many = ['a', 'b', 'c', 'd', 'e'].map((name) => `test/${name}.test.ts`);
+    expect(named(...many)).toBe(
+      'Tests that use this file did not pass here: a.test.ts, b.test.ts, c.test.ts, and 2 more.',
+    );
+    // Two of one name have their folders.
+    expect(named('lib/search/db.test.ts', 'lib/saved/db.test.ts', 'lib/saved/a.test.ts')).toBe(
+      'Tests that use this file did not pass here: search/db.test.ts, saved/db.test.ts, a.test.ts.',
+    );
   });
 
   it('groups the places by file, in their order', () => {
@@ -185,6 +174,15 @@ describe('what To Check shows (V120, decision 1304)', () => {
       ['src/cart.ts', 'cart.ts', 2],
       ['src/tax.ts', 'tax.ts', 1],
     ]);
+  });
+
+  it('has the folder of a file that shares its name with another', () => {
+    const page = (id: string, path: string) => place(id, { path, name: 'Page' });
+    const pages = [page('a', 'app/shop/page.tsx'), page('b', 'app/cart/page.tsx'), place('c')];
+    expect(byFile(pages).map((f) => f.name)).toEqual(['shop/page.tsx', 'cart/page.tsx', 'cart.ts']);
+    const [first = place('a')] = pages;
+    expect(itemPlace(first, pages).where).toBe('shop/page.tsx, line 4');
+    expect(itemPlace(first, [first]).where).toBe('page.tsx, line 4');
   });
 
   it('counts the lines still to check', () => {

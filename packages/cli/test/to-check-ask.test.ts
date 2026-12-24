@@ -84,8 +84,11 @@ src/tax.ts
     expect(partly).toMatchObject([{ breaks: [], unit: true }]);
     expect(askedList(partly)).toBe('src/cart.ts\n- line 4, total: no unit test runs it');
     const absent = ['a', 'b', 'c', 'd', 'e'].map((name) => `test/${name}.test.ts`);
-    expect(askedList(askedTests([place({ tries: [], unit: true, absent })]))).toBe(
-      'src/cart.ts\n- line 4, total: tests that use this file did not run here (test/a.test.ts, test/b.test.ts, test/c.test.ts, and 2 more)',
+    // Nor what fails with nothing broken, or did not run.
+    const silent = askedTests([place({ tries: [], unit: true, silent: true, absent })]);
+    expect(silent).toMatchObject([{ breaks: [], unit: true, silent: true, absent }]);
+    expect(askedList(silent)).toBe(
+      'src/cart.ts\n- line 4, total: no passing unit test runs it; tests that use this file did not pass here (test/a.test.ts, test/b.test.ts, test/c.test.ts, and 2 more)',
     );
   });
 

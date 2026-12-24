@@ -182,9 +182,19 @@ Symbiote checked
       toCheckText(result({ places: [place({ function: true, ...more })] }));
     expect(said({ tries, unit: true })).toContain('- line 4: no unit test runs it\n');
     expect(said({ tries })).toContain('- line 4: no test runs it\n');
+    const silent = true as const;
     const absent = ['test/in/a.test.ts', 'test/b.test.ts'];
-    expect(said({ tries, absent })).toContain(
-      '- line 4: tests that use this file did not run here (test/in/a.test.ts, test/b.test.ts)\n',
+    const away = 'tests that use this file did not pass here (test/in/a.test.ts, test/b.test.ts)';
+    expect(said({ tries, silent })).toContain('- line 4: no passing test runs it\n');
+    expect(said({ tries, silent, absent })).toContain(
+      `- line 4: no passing test runs it; ${away}\n`,
+    );
+    const [some, none] = [
+      { code: 'a', said: 'left out', tests: 2 },
+      { code: 'b', said: 'left out', tests: 0 },
+    ];
+    expect(said({ tries: [some, none], silent, absent })).toContain(
+      `- line 4: \`a\` left out, 2 tests ran; \`b\` left out, no passing test runs it; ${away}\n`,
     );
   });
 

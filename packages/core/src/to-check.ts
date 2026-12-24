@@ -112,8 +112,9 @@ export interface CheckPlace {
   file?: true;
   /** Only the unit tests had their say: a browser test that was not tried may well notice. */
   unit?: true;
-  /** The test files that use its file, by what they import, and had no say here: one of those may
-   * well notice. The nearest first. */
+  /** Some tests had no say: they fail with nothing broken, or did not run here. One may well notice. */
+  silent?: true;
+  /** The test files among those that use its file, by what they import, the nearest first. */
   absent?: string[];
   /** Its agent was asked for a test here, and ended its turn since (decision 1308). */
   asked?: true;
