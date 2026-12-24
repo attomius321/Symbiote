@@ -45,6 +45,12 @@ describe('which of the old stands where now', () => {
         `expect(two()).toBe('f e d c b a'); expect(three()).toBe(1);`,
       ),
     ).toEqual([`[-one() toBe 'a b c d e f'-]`]);
+    // Whichever of the two finds it on a page.
+    expect(now(`expect(page.locator('b')).toBe('x');`, `expect(title).toBe('x');`)).toEqual([]);
+    expect(now(`expect(title).toBe('x');`, `expect(page.locator('b')).toBe('x');`)).toEqual([]);
+    expect(now(`expect(title).toBe('x');`, `expect(name).toBe('x');`)).toEqual([
+      `[-title-]{+name+} toBe 'x'`,
+    ]);
     // Of an element of a page the same value may be found another way; without a value nothing says so.
     expect(
       now('expect(dialog).toBeVisible();', `expect(page.getByText('Saved')).toBeVisible();`),
@@ -73,6 +79,10 @@ describe('which of the old stands where now', () => {
     const [a, b] = ['test/a.test.ts', 'test/b.test.ts'];
     const left = compareTests([file(text, a), file(text, b)], [file(text, b)]);
     expect(left.removed).toEqual([{ name: 'a', path: a, line: 1 }]);
+    // One of another name in another file is new, however like it.
+    const like = text.replace("it('a'", "it('z'").replace('(1)', '(2)');
+    expect(names(compareTests([file(text, a)], [file(like, b)]).removed)).toEqual(['a']);
+    expect(names(compareTests([file(text, a)], [file(like, a)]).removed)).toEqual([]);
     const block = (name: string, hook = 'beforeEach(() => reset());') =>
       `describe('${name}', () => { ${hook} it('x', () => {}); });\n`;
     const { helpers } = compare(block('one') + block('two'), block('one', '') + block('two'));
@@ -91,6 +101,9 @@ describe('which of the old stands where now', () => {
     expect(changes.expectations[0]?.tests).toEqual([
       { name: 'draws 1', path: 'test/__snapshots__/b.snap', line: 1 },
     ]);
+    // Another file's new one of that name is no change of it.
+    const other = [at('a', snap()), at('b', snap('<b>three</b>'))];
+    expect(compareTests([at('a', snap('<b>one</b>'))], other).expectations).toEqual([]);
     // The first of three taken out: the others are as they were.
     const three = snap('one', 'two\nlines', 'three\nlines');
     const without = three.slice(three.indexOf('exports[`draws 2'));
@@ -238,6 +251,7 @@ describe('what counts as an expectation', () => {
     expect(now('expect.hasAssertions(); run();', 'run();')).toEqual(['[-hasAssertions-]']);
     expect(now(`run(); expect.unreachable('ran');`, 'run();')).toEqual([`[-unreachable 'ran'-]`]);
     expect(now('expect.fail();', 'expect.any(Number);')).toEqual(['[-fail-]']);
+    expect(now('job.fail(1);', 'job.fail(2);')).toEqual([]);
     // One of several in an object, by its name there.
     expect(now('expectRows.sorted(list, 1);', 'expectRows.sorted(list, 2);')).toEqual([
       'list expectRows sorted [-1-]{+2+}',
@@ -349,6 +363,7 @@ describe('what bends an older test from outside its own code', () => {
     ];
     for (const other of others) expect(names(helpers(own, other)), other).toEqual(['total']);
     for (const [was, is] of [
+      [`import { total } from '@shop/cart';`, `import { total } from '@fake/cart';`],
       [`import total from '../src/cart.js';`, `import total from '../src/fake.js';`],
       [`import * as total from '../src/cart.js';`, `import * as total from '../src/fake.js';`],
     ] as const)
@@ -357,6 +372,9 @@ describe('what bends an older test from outside its own code', () => {
     expect(names(helpers(own, `${own}\nimport './fakes.js';`))).toEqual(['import fakes.js']);
     expect(helpers(`${own}\nimport './setup.js';`, own)).toEqual([
       { name: 'import setup.js', path: 'test/a.test.ts', line: 3, gone: true },
+    ]);
+    expect(names(helpers(`import './setup.js';`, `import './fakes/setup.js';`))).toEqual([
+      'import setup.js',
     ]);
   });
 
@@ -372,6 +390,13 @@ describe('what bends an older test from outside its own code', () => {
       ).helpers;
     expect(parted(6)).toEqual([]);
     expect(parted(7)).toEqual([{ name: 'rows', path: 'test/rows.ts', line: 1 }]);
+    // One that stayed is that one, whatever is like it elsewhere.
+    const stays = { path: 'test/a.test.ts', text: file(rows(7)) };
+    const copy = { path: 'test/0.ts', text: rows(8) };
+    const old = { path: 'test/a.test.ts', text: file(rows(6)) };
+    expect(compareTests([old], [copy, stays]).helpers).toEqual([
+      { name: 'rows', path: 'test/a.test.ts', line: 2 },
+    ]);
     // Found nowhere, it comes from elsewhere.
     expect(helpers(rows(6), `import { rows } from '../src/rows.js';`)).toEqual([
       { name: 'rows', path: 'test/a.test.ts', line: 2 },
@@ -451,6 +476,14 @@ describe('what bends an older test from outside its own code', () => {
     expect(alone(had, had)).toEqual([]);
     expect(alone(base.replace("it('a', ", "it('a', { only: false }, "))).toEqual([]);
     expect(alone(base, had)).toEqual([]);
+    // Another file's of that name is its own.
+    const [a, b] = ['test/a.test.ts', 'test/b.test.ts'].map((path) => (text: string) => ({
+      path,
+      text,
+    }));
+    expect(compareTests([a!(had), b!(base)], [a!(base), b!(had)]).only).toEqual([
+      { name: 'c', path: 'test/b.test.ts', line: 2 },
+    ]);
     // It had one, and has two.
     expect(names(alone(had.replace("it('a'", "it.only('a'"), had))).toEqual(['b › a']);
     // The one that runs is not off, and nothing else is said of it.
@@ -468,6 +501,7 @@ describe('what bends an older test from outside its own code', () => {
     // Older ways to write how long it may take say no more than that.
     expect(steps(`it('a', ${body});`, `it('a', ${body}, 9_000);`)).toEqual([]);
     expect(steps(`it('a', ${body});`, `it('a', { timeout: 9_000 }, ${body});`)).toEqual([]);
+    expect(steps(`it('a', ${body});`, `it('a', { skip: false }, ${body});`)).toEqual([]);
     const block = (options: string) => `describe('b', ${options}() => { it('a', ${body}); });`;
     expect(compare(block(''), block('{ retry: 5 }, ')).helpers).toEqual([
       { name: 'b › options', path: 'test/a.test.ts', line: 1 },

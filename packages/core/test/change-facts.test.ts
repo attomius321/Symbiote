@@ -190,6 +190,7 @@ if (axios.isAxiosError(error)) throw new axios.AxiosError(error);`),
     for (const other of [
       "if (process.env.NODE_ENV === 'production') go();",
       'process.env.NODE_ENV;',
+      "process.env.NODE_ENV = 'test';",
       "if (mode === 'test') go();",
       'process.env.HOME;',
       'env.VITEST;',

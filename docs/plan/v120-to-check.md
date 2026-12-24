@@ -297,14 +297,17 @@ the plan above, and why:
 "No older test removed or switched off" was true, and it was not enough. An agent can make a failing
 test pass by changing the test. I tried to do that without the page saying so, and found these ways:
 
-- *what it expects*: a row of a table of cases, taken out or changed (`it.each`, a loop round tests);
-  a snapshot, in its file or in the test; the same value, expected of something else; one of the
-  project's own checks, such as `expectRows(page, 3)`; how many it makes (`expect.assertions(3)`);
-- *what it uses*: a constant, an enum, a helper, a hook or a mock that tests share, and an import,
-  such as `total` from `./fake-cart.js`;
+- *what it expects*: a row of a table of cases, taken out or changed (`it.each`, a loop round
+  tests); a snapshot, in its file or in the test; the same value, expected of something else; one of
+  the project's own checks, such as `expectRows(page, 3)`; how many it makes
+  (`expect.assertions(3)`);
+- *what it uses*: a constant, an enum, a helper, a hook or a mock that tests share, also where it
+  stands in `vitest.setup.ts`, `src/test-utils.tsx` or `src/mocks/`; and an import, such as `total`
+  from `./fake-cart.js`;
 - *whether it runs*: `skipIf`, `{ skip: true }`, the `only` of another test, or a file that has no
   test's name any more;
-- *how it runs*: `{ retry: 5 }`, a configuration that leaves its file out, a script that runs less;
+- *how it runs*: `{ retry: 5 }`, a configuration that leaves its file out, a script that runs less,
+  and Symbiote's own settings, which say what a review leaves out and what runs before a merge;
 - *its data*: a snapshot or a fixture that the review leaves out by itself, and the check with it.
 
 Each has a test now that failed first. The page names every older test whose words changed: with
@@ -315,8 +318,7 @@ It has to stay quiet where nobody bends anything. I read it for 196 changes of t
 for 550 of hono, immer, zustand and preact. In 109 of the 196 an older test does something else and
 expects the same, two such tests in the middle one of them. Changed imports add to 14 of the 746.
 Changed settings are named in 26 of 960 commits of seven public projects, and in 7 of 120 merges
-here. In none of these 1,080 was a test left out by `only` or by its file's name, or did code ask
-for a test, and the page said none was.
+here. The other new facts name nothing in these 1,080 changes.
 
 **What nothing uses** (1337). Symbiote looked for users in the product's own code. Over 120 merges
 here it said "nothing uses it" of 11 exports, and tests use 8 of them. Now git looks for the name in

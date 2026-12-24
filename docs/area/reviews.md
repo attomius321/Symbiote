@@ -274,14 +274,20 @@ core's pure functions. No test says any of this. Each is a fact for the person, 
   *expects something else*, or *changed, and expects the same*. What it expects is a value, a row of
   a table of cases, a snapshot, how many checks it makes, or the project's own check, such as
   `expectRows(page, 3)`. Its options are words of it: `{ retry: 5 }`, but not how long it may take.
-- **Tests that others leave out.** A test or a block with `only` is told by itself. A test whose file
-  lost its `.test` or `.spec` name is off, unless some suite ran that file (`renamed`).
+- **Tests that others leave out.** A test or a block with `only` is told by itself. A test whose
+  file lost its `.test` or `.spec` name is off, unless some suite ran that file (`renamed`).
 - **What tests share** (`testsIn`, `test-cases.ts`): the constants, enums, helpers, hooks, mocks and
   imports of a test file, by their own names. An import counts by the file it means, so a moved file
   is no change. A helper that went into a file of its own is compared there. Types are none, and so
   is what only holds tests, such as a loop or a function that makes them.
-- **Settings of tests, types and lint** that code of before runs under: a configuration, or a
-  package's script that tests or checks (`SETTINGS`, `isCheckedOtherwise`). They are named, not read.
+- **Tests' code outside a test folder** (`to-check-read.ts`). A file that a configuration runs before
+  the tests, such as `vitest.setup.ts`, is a test file (`setupsIn`). One that is for tests by its
+  name, such as `src/test-utils.tsx` or `src/mocks/api.ts` (`FOR_TESTS`), is compared like one, and
+  it is broken all the same: a product may ship it.
+- **Settings of tests, types and lint** that code of before runs under: a configuration, a
+  package's script that tests or checks (`SETTINGS`, `isCheckedOtherwise`), and Symbiote's own
+  `review`, `merge.checks` and `.symbioteignore`. They are named, and not read. A branch's own
+  `review.skip` counts only once it is merged: the page goes by the main checkout's.
 - **Test data**: a changed file that tests read, such as a picture's snapshot or a file in
   `fixtures/`, by its name. A snapshot of text is compared case by case. A review leaves these
   folders out by itself; the check leaves out only what `review.skip` names.

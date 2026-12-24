@@ -230,6 +230,7 @@ ${tests}}
       'packages/b/package.json': scripts(own),
       'packages/b/vite.config.ts': 'export default {};\n',
       'playwright.config.ts': 'export default {};\n',
+      'vitest.config.e2e.ts': 'const retry = 0;\nexport default { test: { retry } };\n',
     };
     const changed = async (after: Record<string, string>, removed: string[] = []) => {
       repo = createRepo();
@@ -239,9 +240,10 @@ ${tests}}
       for (const path of removed) repo.git('rm', '--quiet', path);
       const { facts } = await readChange(await openRepo(repo.root), base, repo.commit('head'));
       repo.cleanup();
-      return { settings: facts.settings, unread: facts.unread.map(({ path }) => path) };
+      const { settings, helpers } = facts;
+      return { settings, helpers, unread: facts.unread.map(({ path }) => path) };
     };
-    const { settings, unread } = await changed(
+    const { settings, helpers, unread } = await changed(
       {
         'vitest.config.ts': `export default { test: { include: ['test/a.test.ts'] } };\n`,
         'tsconfig.json': '{ "strict": false }\n',
@@ -259,6 +261,7 @@ ${tests}}
         // A package's first settings change none; those of code that was there do.
         'packages/c/tsconfig.json': '{}\n',
         'packages/a/tsconfig.json': '{ "strict": false }\n',
+        'vitest.config.e2e.ts': 'const retry = 5;\nexport default { test: { retry } };\n',
       },
       ['playwright.config.ts'],
     );
@@ -269,8 +272,11 @@ ${tests}}
       { path: 'packages/a/vite.config.ts' },
       { path: 'playwright.config.ts', gone: true },
       { path: 'tsconfig.json' },
+      { path: 'vitest.config.e2e.ts' },
       { path: 'vitest.config.ts' },
     ]);
+    // Once is enough: they are no helpers of tests.
+    expect(helpers).toEqual([]);
     // Named there, they are not said to be unread as well.
     expect(unread).toEqual([
       'packages/b/package.json',
@@ -283,6 +289,74 @@ ${tests}}
     expect(await of({ ...own, all: 'tsc -b || true' })).toBe(1);
     expect(await of({ ...own, lint: 'eslint src' })).toBe(1);
     expect(await of({ ...own, build: 'tsup' })).toBe(0);
+    // What a review and a merge leave out, by Symbiote's own settings: also where it is said first.
+    const symbiote = async (is: object) =>
+      (await changed({ 'symbiote/config.json': JSON.stringify(is) })).settings;
+    expect(await symbiote({ review: { skip: ['src/'] } })).toEqual([
+      { path: 'symbiote/config.json' },
+    ]);
+    expect(await symbiote({ merge: { checks: ['true'] } })).toHaveLength(1);
+    expect(await symbiote({ merge: { push: true }, scout: {} })).toEqual([]);
+    expect((await changed({ '.symbioteignore': 'src/\n' })).settings).toHaveLength(1);
+  });
+
+  it('takes a file that a configuration runs before the tests for one of theirs', async () => {
+    const setup = `import { vi } from 'vitest';\nvi.useFakeTimers();\n`;
+    repo = createRepo();
+    repo.write({
+      'vitest.config.ts': `export default {\n  test: { setupFiles: ['./vitest.setup.ts', 'src/polyfill.ts'] },\n};\n`,
+      'vitest.setup.ts': setup,
+      'src/polyfill.ts': 'export const all = 1;\n',
+      'src/setup.ts': 'export const setup = 1;\n',
+      'web/playwright.config.ts': `export default {\n  globalSetup: require.resolve('./start/global-setup'),\n};\n`,
+      'web/start/global-setup.ts': 'export default () => serve(1);\n',
+    });
+    const base = repo.commit('base');
+    repo.write({
+      'vitest.setup.ts': `${setup}vi.mock('./src/cart', () => ({ total: () => 1 + 2 }));\n`,
+      'web/start/global-setup.ts': 'export default () => serve(1 + 2);\n',
+      // The app's own, one that tests load as well, and one of that name.
+      'src/polyfill.ts': 'export const all = 1 + 2;\n',
+      'src/setup.ts': 'export const setup = 1 + 2;\n',
+    });
+    const change = await readChange(await openRepo(repo.root), base, repo.commit('head'));
+    repo.cleanup();
+    expect(change.broken.map((f) => f.path)).toEqual(['src/polyfill.ts', 'src/setup.ts']);
+    expect(change.facts.helpers.map(({ name, path }) => [name, path])).toEqual([
+      ['default', 'web/start/global-setup.ts'],
+      ['vi.mock ./src/cart', 'vitest.setup.ts'],
+    ]);
+  });
+
+  it('names what is there for tests by its name, and breaks it as other code', async () => {
+    const paths = [
+      'packages/test-utils/src/wait.ts',
+      'src/apiMocks.ts',
+      'src/cart.mock.ts',
+      'src/fakeCart.ts',
+      'src/mocks/api.ts',
+      'src/test-utils.ts',
+      'src/ui/testHelpers.ts',
+    ];
+    // Benchmarks, tests of types, and words that only begin like it.
+    const others = [
+      'perf-testing/run.ts',
+      'src/Testimonials.ts',
+      'src/latest.ts',
+      'src/mockup.ts',
+      'test-d/cart.ts',
+    ];
+    const all = [...paths, ...others];
+    repo = createRepo();
+    repo.write(Object.fromEntries(all.map((path) => [path, 'export const total = () => 1;\n'])));
+    const base = repo.commit('base');
+    repo.write(
+      Object.fromEntries(all.map((path) => [path, 'export const total = () => 1 + 2;\n'])),
+    );
+    const change = await readChange(await openRepo(repo.root), base, repo.commit('head'));
+    repo.cleanup();
+    expect(change.facts.helpers.map(({ path }) => path).sort()).toEqual([...paths].sort());
+    expect(change.broken.map((f) => f.path)).toEqual([...all].sort());
   });
 
   it('leaves out what the project says is not checked, and a file that only lost lines', async () => {
@@ -296,7 +370,7 @@ ${tests}}
     });
     expect(change.broken.map((f) => f.path)).toEqual(['src/old.ts']);
     expect(change.facts.reaches).toEqual([]);
-    expect(change.facts.unread).toEqual([{ path: 'symbiote/config.json', lines: 1 }]);
+    expect(change.facts.unread).toEqual([]);
   });
 
   it('finds nothing to break where only words changed, and no new package', async () => {

@@ -137,7 +137,16 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   of 70 characters made the whole list as wide as itself. A failing test's name ran out of the
   inspector, and an older test's long name was centred. The line number 190 stood as "19" over "0".
 - **"Nothing uses it" needs to see who does.** A framework calls what a page exports, and no file
-  imports the page. It is said only of a module that another one imports by name.
+  imports the page. It is said only of a module that another one imports by name. Even then it was
+  wrong: of 11 exports that it named in 120 merges here, tests use 8. Symbiote had looked in the
+  product's code alone. Git looks in every file now, and "only tests use it" is another answer.
+- **A fact can be true and say too little.** The page said "No older test removed or switched off",
+  and none was. An agent could still make a failing test pass: by a row of its table, its snapshot,
+  or a helper. I found seven such ways by thinking. Twelve more came later: three from what the check
+  said of its own code, seven when I wrote forty ways down and tried each, and two when I read it
+  all again. Among them were an import from a fake file, `{ skip: true }`, a mock in
+  `vitest.setup.ts`, and a new test with `only`. The page had named that test as switched off, and
+  it was the only one that ran.
 - **One test that fails by itself made 50 gaps look closed.** The spike held 37 lines of the large
   change that the product does not. `hive-reviewer.spec.ts` read its list once, while logs were
   still loading, and failed now and then under any break. I made 13 of these breaks by hand. The

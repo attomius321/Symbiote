@@ -57,7 +57,7 @@ export function compareTests(
     (old, part, from) =>
       old.path === from && old.name === part.name && old.imported === part.imported,
     // A helper that went into a file of its own.
-    (old, part) => !part.imported && old.name === part.name && alike(old.words, part.words) >= 0.6,
+    (old, part) => old.name === part.name && alike(old.words, part.words) >= 0.6,
     (old, part, from) => old.path === from && old.name === part.name,
   ]);
   const snapshots = pairsOf(

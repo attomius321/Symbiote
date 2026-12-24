@@ -22,6 +22,7 @@ import {
   type TestPlace,
   type TestSource,
 } from '@symbiote/core';
+import { CONFIG_FILES } from './plugins.js';
 import { manifestOf } from './to-check-scripts.js';
 import { readReviewConfig } from './to-check-setting.js';
 import { vitestsIn, whyNoVitest } from './to-check-suites.js';
@@ -54,9 +55,11 @@ const NOT_CODE =
 const MANIFEST = /(^|\/)package\.json$/;
 /** What says which tests run and how, what types must be, and what lint looks at. */
 const SETTINGS =
-  /(^|\/)((vitest|playwright)[\w.-]*\.(config|workspace)[\w.-]*\.([cm]?[jt]s|json)|tsconfig[\w.-]*\.json|eslint\.config\.[cm]?[jt]s|\.eslintrc(\.\w+)?|biome\.jsonc?|\.?oxlint(rc)?\.json|tslint\.json)$/;
+  /(^|\/)((vitest|playwright)[\w.-]*\.(config|workspace)[\w.-]*\.([cm]?[jt]s|json)|tsconfig[\w.-]*\.json|eslint\.config\.[cm]?[jt]s|\.eslintrc(\.\w+)?|biome\.jsonc?|\.?oxlint(rc)?\.json|tslint\.json|\.symbioteignore)$/;
 /** The same for tests where it has them, and for builds. */
 const VITE = /(^|\/)vite\.config\.[cm]?[jt]s$/;
+/** Symbiote's own: what a review leaves out, and what runs before a merge. */
+const isOwn = (path: string) => CONFIG_FILES.some((file) => file === path);
 /** A bundle someone committed: read, it would only take time. */
 const LARGE = 1_000_000;
 
@@ -71,6 +74,14 @@ function leftOut(root: string) {
 const LIKE_TESTS = /\.(cy|e2e|bench|stories)\.[cm]?[jt]sx?$|(^|\/)cypress\//;
 /** Of these, what expects nothing. */
 const NO_TESTS = /\.(bench|stories)\.[cm]?[jt]sx?$/;
+/** What stands beside the code for tests, by its name: `src/test-utils.tsx`, `src/mocks/api.ts` and
+ * `src/cartMock.ts`, not `test-d/`, which tests types. It is broken as other code is, and named where
+ * it changed. */
+const FOR_TESTS = (() => {
+  const word = '([tT]est(s|ing|er)?|([mM]ock|[fF]ake|[sS]tub|[fF]ixture)s?)';
+  const [begins, ends] = [`(^|/)(?!test-d/)${word}(?=[A-Z/._-])`, `([._-]|[a-z](?=[A-Z]))${word}`];
+  return new RegExp(`${begins}|${ends}\\.[cm]?[jt]sx?$`);
+})();
 const FIXTURES = /(^|\/)(fixtures|__fixtures__)\//;
 const PICTURE = /\.(png|jpe?g|gif|webp|avif)$/;
 /** Words on the tests: `README.md`. */
@@ -92,7 +103,8 @@ export async function readChange(
   ]);
   const { changed, gone, from } = parseNames(names);
   const { ignored, skipped } = leftOut(repo.root);
-  const wanted = (path: string) => (CODE.test(path) || MANIFEST.test(path)) && !ignored(path);
+  const wanted = (path: string) =>
+    (CODE.test(path) || MANIFEST.test(path) || isOwn(path)) && !ignored(path);
   const now = await texts(repo, after, [...after.keys()].filter(wanted));
   // Every manifest, for a package is new only where none asked for it before.
   const manifestsBefore = [...before.keys()].filter((path) => MANIFEST.test(path));
@@ -103,10 +115,12 @@ export async function readChange(
     [...new Set([...changedBefore, ...manifestsBefore])].filter(wanted),
   );
 
+  const setups = setupsIn(now);
   // Code with tests of its own is code: Vitest ran it as a test file.
   const isTest = (path: string) =>
     isTestFile(path) ||
     LIKE_TESTS.test(path) ||
+    setups.has(stemOf(path)) ||
     (run.has(path) && ownTestLines(path, now.get(path) ?? '').size === 0);
   const isProduct = (path: string) => CODE.test(path) && !isTest(path);
   const product = (of: Map<string, string>, only?: Set<string>) =>
@@ -123,8 +137,12 @@ export async function readChange(
   const tests = (of: Map<string, string>, only?: Set<string>) =>
     sources(
       [...of]
-        .filter(([path]) => CODE.test(path) && !NO_TESTS.test(path) && (!only || only.has(path)))
-        .filter(([path, text]) => isTest(path) || ownTestLines(path, text).size > 0),
+        .filter(([path]) => CODE.test(path) && !NO_TESTS.test(path) && !SETTINGS.test(path))
+        .filter(([path]) => !only || only.has(path))
+        .filter(
+          ([path, text]) =>
+            isTest(path) || FOR_TESTS.test(path) || ownTestLines(path, text).size > 0,
+        ),
     );
   /** The snapshots among some files, as text. */
   const snapshots = async (of: ReadonlyMap<string, string>, paths: Iterable<string>) => {
@@ -161,6 +179,7 @@ export async function readChange(
       const old = from.get(path) ?? path;
       const [is, then] = [now.get(path) ?? '', was.get(old) ?? ''];
       if (ignored(path)) return false;
+      if (isOwn(path)) return reviewedBy(then) !== reviewedBy(is);
       if (MANIFEST.test(path)) return isCheckedOtherwise(then, is);
       if (!SETTINGS.test(path) && !(VITE.test(path) && /\btest\s*:/.test(is + then))) return false;
       // A new package's own change nothing that was there.
@@ -236,6 +255,31 @@ async function usedNowhere(
     if (!others.every(([path = '']) => isTest(path))) return [];
     return [{ ...site, ...(others.length > 0 ? { tests: true as const } : {}) }];
   });
+}
+
+const stemOf = (path: string) => path.replace(/\.[cm]?[jt]sx?$/, '');
+
+/** The files that a configuration has run before the tests: `setupFiles: ['./vitest.setup.ts']`. The
+ * app's own among them, such as `./src/polyfills.ts`, are known by their names. */
+function setupsIn(texts: ReadonlyMap<string, string>): Set<string> {
+  const found = new Set<string>();
+  for (const [path, text] of texts) {
+    if (!SETTINGS.test(path) && !VITE.test(path)) continue;
+    const said = text.matchAll(
+      /\b(?:setupFiles|global(?:Setup|Teardown))\s*:\s*(\[[^\]]*\]|[^,\n]*)/g,
+    );
+    for (const [, value = ''] of said)
+      for (const [, , file = ''] of value.matchAll(/(['"`])([^'"`\n]+)\1/g))
+        if (/setup|teardown|test|mock/i.test(file))
+          found.add(stemOf(posix.join(posix.dirname(path), file)));
+  }
+  return found;
+}
+
+/** What Symbiote's settings say of reviews and of the check before a merge. */
+function reviewedBy(text: string): string {
+  const { review, merge } = manifestOf(text) as { review?: unknown; merge?: { checks?: unknown } };
+  return JSON.stringify([review, merge?.checks]);
 }
 
 /** Whether a script that checks the project is another one now, or is gone, by a package's manifest. */
