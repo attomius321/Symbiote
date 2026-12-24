@@ -114,7 +114,12 @@ export function agentFirst({
           marks[`place:${place.id}`] !== `right:${place.hash}` && !askedBefore(place, before),
       );
       const { tests, text } = fitting(askedPlaces(places), (some) =>
-        askText(some, { branch, head: result.head, prompt: prompt() }),
+        askText(some, {
+          branch,
+          head: result.head,
+          prompt: prompt(),
+          unit: result.facts.unit,
+        }),
       );
       if (tests.length === 0) return;
       const at = now().toISOString();

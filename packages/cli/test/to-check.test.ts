@@ -230,6 +230,68 @@ it('takes nothing off at 100', () => {
     ]);
   }, 60_000);
 
+  it('runs its tests as the project’s own script does: its files, options and variables', async () => {
+    const files = {
+      'package.json': JSON.stringify({
+        ...(JSON.parse(MANIFEST) as object),
+        scripts: {
+          test: 'npm run unit && LOUD=1 npm run unit',
+          unit: 'vitest run --globals test/',
+        },
+      }),
+      'test/label.test.ts': `import { label } from '../src/cart';
+declare const it: (name: string, test: () => void) => void, expect: (value: unknown) => any;
+it('is loud where it is asked to be', () => {
+  if (process.env.LOUD) expect(label(0)).toBe('free');
+});
+`,
+      // No part of what the script runs.
+      'other/wrong.test.ts': "import '../src/gone';\n",
+    };
+    const { result } = await check({ ...BASE, ...files }, HEAD);
+    // Three tests at either run.
+    expect(result.facts.unit).toEqual({ tests: 6, failed: [] });
+    expect(result.places.map((p) => p.tries.map((t) => `${t.code} ${t.said}`))).toEqual([
+      ['sum > 100 with >= for >'],
+      ['return sum.toFixed(2) gives nothing'],
+    ]);
+  }, 60_000);
+
+  it('says which test files did not run for want of a browser of Vitest’s', async () => {
+    const { result } = await check(
+      {
+        ...BASE,
+        'vitest.config.ts': `// Whatever Vitest asks of it, it has a function for.
+const none = new Proxy(() => none, {
+  get: (_, name) => (name === 'plugins' ? [] : name === 'then' ? undefined : none),
+});
+const provider = { name: 'none', options: {}, serverFactory: async () => none };
+export default {
+  test: {
+    projects: [
+      { test: { name: 'unit', include: ['test/*.test.ts'] } },
+      {
+        test: {
+          name: 'page',
+          include: ['page/*.test.ts'],
+          browser: { enabled: true, provider, instances: [{ browser: 'chromium' }] },
+        },
+      },
+    ],
+  },
+};
+`,
+        'page/cart.test.ts': "import '../src/cart';\n",
+      },
+      HEAD,
+    );
+    expect(result.facts.unit).toEqual({
+      tests: 2,
+      failed: [],
+      why: '1 test file did not run: Vitest runs it in a browser.',
+    });
+  }, 60_000);
+
   it('builds first when the tests need what the project builds', async () => {
     const manifest = JSON.stringify({
       ...(JSON.parse(MANIFEST) as object),

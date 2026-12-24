@@ -65,8 +65,8 @@ function Fact({
         {note && <p className={`check-note${code ? ' mono' : ''}`}>{note}</p>}
         {sites.length > 0 && (
           <ul className="check-sites">
-            {shown.map((site) => (
-              <li key={`${site.at.path}:${site.at.line}:${site.words}`}>
+            {shown.map((site, i) => (
+              <li key={`${i} ${site.at.path}:${site.at.line}`}>
                 <Site site={site} {...(fileAt(files, site.at) ? { onOpen } : {})} />
               </li>
             ))}

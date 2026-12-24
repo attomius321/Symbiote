@@ -6,7 +6,8 @@ import type { BrowserTests } from './to-check-browser.js';
 import { buildUnchecked, runCommand } from './to-check-project.js';
 import type { ChangeRead } from './to-check-read.js';
 import type { BrowserTest } from './to-check-report.js';
-import { unitTests, type UnitFile, type VitestAt } from './to-check-unit.js';
+import type { VitestAt } from './to-check-suites.js';
+import { unitTests, type UnitFile } from './to-check-unit.js';
 
 /** What tests are made of beside themselves: their helpers, data, snapshots and configuration. */
 const TESTS =

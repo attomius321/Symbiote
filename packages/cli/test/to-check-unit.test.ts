@@ -6,7 +6,7 @@ import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { openBox, type Box } from '../src/to-check-box.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import { PRELUDE } from '../src/to-check-planted.js';
-import { unitTests, vitestsIn } from '../src/to-check-unit.js';
+import { unitTests } from '../src/to-check-unit.js';
 import { BASE, HEAD, installFrom, project } from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
@@ -53,82 +53,6 @@ it('says free', () => {
 `;
 const words = (breaks: CodeBreak[], ids: Iterable<number>) =>
   [...ids].map((id) => breaks.find((b) => b.id === id)).map((b) => `${b?.code} ${b?.said}`);
-
-describe('vitestsIn', () => {
-  const find = (files: Record<string, unknown>) =>
-    vitestsIn(Object.keys(files), (path) => {
-      const file = files[path];
-      return typeof file === 'string' ? file : JSON.stringify(file);
-    });
-  const uses = { devDependencies: { vitest: '^5' } };
-  it('is the root’s, with the configuration its script names', () => {
-    expect(find({ 'package.json': { scripts: { test: 'vitest run' } } })).toEqual([{ folder: '' }]);
-    expect(
-      find({ 'package.json': { scripts: { test: 'vitest --config=conf/unit.ts --run' } } }),
-    ).toEqual([{ folder: '', config: 'conf/unit.ts' }]);
-    // The root's runs the packages' too: they are its projects.
-    expect(
-      find({
-        'package.json': uses,
-        'vitest.config.ts': '',
-        'packages/a/package.json': { scripts: { test: 'vitest' } },
-        'packages/a/vitest.config.ts': '',
-      }),
-    ).toEqual([{ folder: '' }]);
-  });
-  it('is each configuration that its scripts name, its own before those', () => {
-    // vite's: the first script that runs one has not its unit tests.
-    const scripts = {
-      test: 'pnpm test-unit && pnpm test-serve && pnpm test-build',
-      'test-serve': 'vitest run -c vitest.config.e2e.ts',
-      'test-build': 'VITE_TEST_BUILD=1 vitest run -c vitest.config.e2e.ts',
-      'test-unit': 'vitest run',
-      bench: 'vitest bench -c vitest.bench.ts',
-      types: 'node_modules/.bin/vitest --config=types.config.ts --typecheck.only',
-      lint: 'eslint vitest.config.lint.ts -c eslint.config.js',
-    };
-    expect(find({ 'package.json': { scripts } })).toEqual([
-      { folder: '' },
-      { folder: '', config: 'vitest.config.e2e.ts' },
-    ]);
-    const some = {
-      unit: 'tsc && node node_modules/vitest/vitest.mjs run --config ./unit.ts --coverage',
-      both: 'npm run unit; cross-env CI=1 vitest run --config "./more.ts"',
-    };
-    expect(find({ 'package.json': { scripts: some } })).toEqual([
-      { folder: '', config: './unit.ts' },
-      { folder: '', config: './more.ts' },
-    ]);
-    expect(find({ 'package.json': { ...uses, scripts: { bench: 'vitest bench' } } })).toEqual([]);
-  });
-  it('is each package’s where the root has none', () => {
-    expect(
-      find({
-        'package.json': { ...uses, scripts: { test: 'pnpm -r test' } },
-        'packages/a/package.json': { scripts: { test: 'vitest' } },
-        'packages/b/package.json': uses,
-        'packages/b/vite.config.ts': '',
-        'packages/c/package.json': {},
-        'packages/c/vite.config.ts': '',
-      }),
-    ).toEqual([{ folder: 'packages/a' }, { folder: 'packages/b' }]);
-    expect(find({ 'package.json': { scripts: { test: 'jest' } } })).toEqual([]);
-  });
-  it('is none before version 3, where the project says so', () => {
-    const at = (vitest: string, more = {}) =>
-      find({
-        'package.json': { scripts: { test: 'vitest' }, devDependencies: { vitest } },
-        ...more,
-      });
-    for (const old of ['^2.1.8', '~1.6.0', '0.34.6', '2.x', '^1.0.0 || ^2.0.0'])
-      expect(at(old), old).toEqual([]);
-    for (const good of ['^3.0.0', '5.1.1', '^2.0.0 || ^3.0.0', '>=2', 'latest', 'catalog:', '*'])
-      expect(at(good), good).toEqual([{ folder: '' }]);
-    // A package may have a newer one of its own.
-    const own = { scripts: { test: 'vitest' }, devDependencies: { vitest: '^4.1.0' } };
-    expect(at('^2.1.8', { 'packages/a/package.json': own })).toEqual([{ folder: 'packages/a' }]);
-  });
-});
 
 describe('unitTests (V120)', () => {
   it('says why the project’s Vitest does not start, without where in its code', async () => {

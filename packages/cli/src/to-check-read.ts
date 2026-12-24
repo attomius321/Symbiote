@@ -19,7 +19,7 @@ import {
   type TestPlace,
 } from '@symbiote/core';
 import { readReviewConfig } from './to-check-setting.js';
-import { vitestsIn } from './to-check-unit.js';
+import { vitestsIn, whyNoVitest } from './to-check-suites.js';
 
 /** The facts that are read, not run. */
 export type ReadFacts = Omit<CheckFacts, 'unit' | 'browser' | 'types'>;
@@ -159,9 +159,8 @@ export async function whyNotChecked(
     files,
     [...files.keys()].filter((path) => MANIFEST.test(path)),
   );
-  return vitestsIn(files.keys(), (path) => manifests.get(path)).length > 0
-    ? null
-    : 'The project has no Vitest of version 3 or later.';
+  const read = (path: string) => manifests.get(path);
+  return vitestsIn(files.keys(), read).length > 0 ? null : whyNoVitest(files.keys(), read);
 }
 
 /** Every file of a commit and its blob. */

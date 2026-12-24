@@ -12,39 +12,10 @@ import { CONFIG_NAME, DOOR, PAGES_NAME, playwrightConfig } from './to-check-plan
 import { plainText } from './to-check-project.js';
 import { readReport, type BrowserTest } from './to-check-report.js';
 import { inTurn, together, type GroupRun } from './to-check-together.js';
-import { manifestOf, type UnitResult } from './to-check-unit.js';
+import type { PlaywrightAt } from './to-check-suites.js';
+import type { UnitResult } from './to-check-unit.js';
 
 /** A folder whose Playwright runs, `''` the root, and its configuration there. */
-export interface PlaywrightAt {
-  folder: string;
-  config: string;
-}
-
-/** The Playwrights of a project's `files`: the folders whose own script runs one. */
-export function playwrightsIn(
-  files: Iterable<string>,
-  read: (path: string) => string | undefined,
-): PlaywrightAt[] {
-  const all = new Set(files);
-  return [...all]
-    .filter((path) => /(^|\/)package\.json$/.test(path) && !path.includes('node_modules/'))
-    .map((path) => (path === 'package.json' ? '' : posix.dirname(path)))
-    .sort()
-    .flatMap((folder) => {
-      const { scripts = {} } = manifestOf(read(posix.join(folder, 'package.json')));
-      const script = Object.values(scripts).find(
-        (s): s is string => typeof s === 'string' && /\bplaywright\s+test\b/.test(s),
-      );
-      if (script === undefined) return [];
-      const named = /\bplaywright\s+test\b[^&|;]*?\s(?:--config|-c)[ =](\S+)/.exec(script)?.[1];
-      const config = [
-        ...(named ? [named] : []),
-        ...['ts', 'js', 'mts', 'mjs', 'cts', 'cjs'].map((ext) => `playwright.config.${ext}`),
-      ].find((name) => all.has(posix.join(folder, name)));
-      return config ? [{ folder, config: posix.normalize(config) }] : [];
-    });
-}
-
 /** Which tests reached each break, by when each worker's notes were written (`-`: a server that all
  * the workers share). */
 export function reachedBy(
@@ -224,11 +195,12 @@ export function browserTests(
       {
         cwd: root,
         env: {
+          ...at.env,
           SYMBIOTE_BREAK: [...(notes ? [0] : []), ...on].join('_') || 'off',
           SYMBIOTE_BREAK_REPORT: report,
           SYMBIOTE_BREAK_OUT: join(out, 'results'),
           NODE_OPTIONS:
-            `${process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(door).href}`.trim(),
+            `${at.env?.NODE_OPTIONS ?? process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(door).href}`.trim(),
           ...(each ? { SYMBIOTE_BREAK_EACH: '1' } : {}),
           ...(notes ? { SYMBIOTE_BREAK_DOOR: notesOf(slot) } : {}),
           ...(isBuilt ? { SYMBIOTE_BREAK_BUILT: '1' } : {}),

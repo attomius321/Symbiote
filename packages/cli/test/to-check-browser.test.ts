@@ -5,13 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { breakFile, openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import {
-  browserTests,
-  heard,
-  playwrightsIn,
-  reachedBy,
-  type Alone,
-} from '../src/to-check-browser.js';
+import { browserTests, heard, reachedBy, type Alone } from '../src/to-check-browser.js';
 import { openBox, type Box } from '../src/to-check-box.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import type { BrowserTest } from '../src/to-check-report.js';
@@ -32,36 +26,6 @@ afterEach(() => {
   box?.stop();
   repo?.cleanup();
   repo = box = undefined;
-});
-
-describe('playwrightsIn', () => {
-  const find = (files: Record<string, unknown>) =>
-    playwrightsIn(Object.keys(files), (path) => JSON.stringify(files[path]));
-  it('is each folder whose own script runs it, with the configuration it names', () => {
-    expect(
-      find({
-        'package.json': { scripts: { 'test:e2e': 'pnpm --filter app run test:e2e' } },
-        'app/package.json': { scripts: { 'test:e2e': 'playwright test' } },
-        'app/playwright.config.ts': '',
-        'site/package.json': { scripts: { e2e: 'playwright test -c e2e/pw.config.mjs' } },
-        'site/e2e/pw.config.mjs': '',
-        'spikes/x/playwright.config.ts': '',
-      }),
-    ).toEqual([
-      { folder: 'app', config: 'playwright.config.ts' },
-      { folder: 'site', config: 'e2e/pw.config.mjs' },
-    ]);
-  });
-  it('is the root’s when only its check names it', () => {
-    expect(
-      find({
-        'package.json': { scripts: { e2e: 'npx playwright test' } },
-        'playwright.config.js': '',
-      }),
-    ).toEqual([{ folder: '', config: 'playwright.config.js' }]);
-    // A script without a configuration beside it has nothing to run.
-    expect(find({ 'package.json': { scripts: { e2e: 'playwright test' } } })).toEqual([]);
-  });
 });
 
 const test = (name: string, more: Partial<BrowserTest> = {}): BrowserTest => ({

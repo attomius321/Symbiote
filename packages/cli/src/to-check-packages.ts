@@ -5,7 +5,7 @@
 import { posix } from 'node:path';
 import { git, type GitRepo } from '@symbiote/core';
 import { texts } from './to-check-read.js';
-import { manifestOf } from './to-check-unit.js';
+import { manifestOf } from './to-check-suites.js';
 
 /** A commit's files, each with its blob. */
 export type Files = ReadonlyMap<string, string>;

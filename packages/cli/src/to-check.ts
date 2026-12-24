@@ -19,12 +19,7 @@ import {
   type ToCheckResult,
 } from '@symbiote/core';
 import { openBox, type Box } from './to-check-box.js';
-import {
-  browserTests,
-  LONGEST_BROWSER_MS,
-  playwrightsIn,
-  type BrowserTests,
-} from './to-check-browser.js';
+import { browserTests, LONGEST_BROWSER_MS, type BrowserTests } from './to-check-browser.js';
 import { forgetPackages, installPackages } from './to-check-install.js';
 import { runOnOldCode, type OldCodeRun } from './to-check-old.js';
 import { PRELUDE } from './to-check-planted.js';
@@ -39,7 +34,14 @@ import {
 } from './to-check-project.js';
 import { readChange, type ChangeRead } from './to-check-read.js';
 import type { BrowserTest } from './to-check-report.js';
-import { unitTests, vitestsIn, type UnitResult, type VitestAt } from './to-check-unit.js';
+import {
+  playwrightsIn,
+  suiteName,
+  vitestsIn,
+  whyNoVitest,
+  type VitestAt,
+} from './to-check-suites.js';
+import { unitTests, type UnitResult } from './to-check-unit.js';
 
 /** Where a running check is. */
 export type ToCheckProgress = Required<Pick<ToCheckAnswer, 'step'>> & Pick<ToCheckAnswer, 'count'>;
@@ -88,7 +90,7 @@ export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
   const vitests = vitestsIn(change.files, change.read);
   if (vitests.length === 0)
     throw new NoCheck(
-      'Symbiote breaks code under Vitest’s tests, and this project has no Vitest of version 3 or later.',
+      `Symbiote breaks code under Vitest’s tests. ${whyNoVitest(change.files, change.read)}`,
     );
   const box = await openBox(repo, request.folder, request);
   const { stop } = box;
@@ -176,17 +178,21 @@ async function inBox(
     const tests = unitTests(box, at, { workers, ...stopped });
     const count = (done: number, of: number) => say('unit', done, of);
     say('unit');
-    let { run, files: loaded } = await tests.base(count);
+    let { run, files: loaded, apart } = await tests.base(count);
     // Some projects' tests need what the project builds, their Vitest too, and there is nothing
     // built in a copy.
     const isWhole = () => run.why === undefined && !run.unloaded;
     if (!(isWhole() && run.failed.length === 0) && !building && commands.build) {
       unitsBuild = true;
       const why = await build();
-      ({ run, files: loaded } = await tests.base(count));
+      ({ run, files: loaded, apart } = await tests.base(count));
       if (why !== undefined && !isWhole()) run.why = [run.why, why].filter(Boolean).join('\n');
     }
-    add(unit, run, vitests.length > 1 ? at.folder || at.config : undefined);
+    if (apart > 0) {
+      const files = apart === 1 ? '1 test file' : `${apart} test files`;
+      run.why ??= `${files} did not run: Vitest runs ${apart === 1 ? 'it' : 'them'} in a browser.`;
+    }
+    add(unit, run, vitests.length > 1 ? suiteName(at) : undefined);
     const ran = new Set(loaded.map((f) => f.path));
     await learn(ran);
     units.push({ at, files: pathsOf(change.fresh).filter((path) => ran.has(path)) });

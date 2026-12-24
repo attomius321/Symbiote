@@ -40,9 +40,14 @@ const count = (n: number) => n.toLocaleString('en-US');
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 const firstLine = (text: string) => text.split('\n')[0] ?? '';
 
-const testSite =
-  (side: 'base' | 'head') =>
-  ({ name, path, line }: TestPlace): CheckSite => ({ words: name, at: { side, path, line } });
+/** Tests by their names, with the file where several have one. */
+function testSites(side: 'base' | 'head', tests: readonly TestPlace[]): CheckSite[] {
+  const isShared = (name: string) => tests.filter((test) => test.name === name).length > 1;
+  return tests.map(({ name, path, line }) => ({
+    words: isShared(name) ? `${name}, ${fileName(path)}` : name,
+    at: { side, path, line },
+  }));
+}
 const codeSite = ({ code, path, line }: CodeSite): CheckSite => ({
   words: code,
   code: true,
@@ -76,14 +81,8 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
     ...(facts.removed.length + facts.off.length === 0
       ? [{ tone: 'ok' as const, words: 'No older test removed or switched off' }]
       : [
-          ...found(
-            (n) => `${plural(n, 'older test')} removed`,
-            facts.removed.map(testSite('base')),
-          ),
-          ...found(
-            (n) => `${plural(n, 'older test')} switched off`,
-            facts.off.map(testSite('head')),
-          ),
+          ...found((n) => `${plural(n, 'older test')} removed`, testSites('base', facts.removed)),
+          ...found((n) => `${plural(n, 'older test')} switched off`, testSites('head', facts.off)),
         ]),
     ...(facts.copies.length + facts.unused.length === 0
       ? [{ tone: 'ok' as const, words: 'No copied or unused code' }]
@@ -175,10 +174,11 @@ function testRuns(unit: TestRun, browser: BrowserRun | undefined): CheckFact[] {
             tone: 'error',
             words: `${count(failed.length)} of ${count(tests)} ${word} ${failed.length === 1 ? 'fails' : 'fail'}`,
             ...(failed[0]?.said ? { note: firstLine(failed[0].said), code: true } : {}),
-            sites: failed.map(({ said, ...test }) => ({
-              ...testSite('head')(test),
-              ...(said ? { tip: `${said}\n\n${test.path}, line ${test.line}` } : {}),
-            })),
+            sites: testSites('head', failed).map((site, i) => {
+              const said = failed[i]?.said;
+              const { path, line } = site.at;
+              return said ? { ...site, tip: `${said}\n\n${path}, line ${line}` } : site;
+            }),
           };
     }),
     ...untried,

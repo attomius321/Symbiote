@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type {
   AskedTest,
   CheckPlace,
+  TestRun,
   ThreadEntry,
   ToCheckAnswer,
   ToCheckResult,
@@ -32,8 +33,14 @@ const place = (id: string, more: Partial<CheckPlace> = {}): CheckPlace => ({
   ...more,
 });
 
-const checked = (places: CheckPlace[], head = HEAD) =>
-  ({ base: '1'.repeat(40), head, places, expectations: [] }) as unknown as ToCheckResult;
+const checked = (places: CheckPlace[], head = HEAD, unit: Partial<TestRun> = {}) =>
+  ({
+    base: '1'.repeat(40),
+    head,
+    places,
+    expectations: [],
+    facts: { unit: { tests: 9, failed: [], ...unit } },
+  }) as unknown as ToCheckResult;
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 23, 10, minute)).toISOString();
 
@@ -121,6 +128,26 @@ describe('the agent before the person (V120f, decision 1308)', () => {
         ].join('\n'),
       },
     ]);
+  });
+
+  it('says which tests did not run: one of those may hold a place already', async () => {
+    const { service, sent } = made();
+    const unit = {
+      unloaded: [{ path: 'src/cart.spec.ts', why: 'Error: No "zone.js"\n  Plugin: vite' }],
+      why: 'packages/a: The project’s Vitest did not start:\nError: No configuration',
+    };
+    await service.checked('agent/cart', checked([place('1')], HEAD, unit));
+    expect(sent[0]?.text).toBe(
+      [
+        'Look at agent/cart at aaaaaaa:',
+        'src/cart.ts',
+        '- line 4, fn1: `x > 1` left out',
+        '',
+        'Not all unit tests ran, and one of these may hold some of it:',
+        '- src/cart.spec.ts: Error: No "zone.js"',
+        '- packages/a: The project’s Vitest did not start: Error: No configuration',
+      ].join('\n'),
+    );
   });
 
   it('sends nothing where nothing is left, or where the project turned it off', async () => {

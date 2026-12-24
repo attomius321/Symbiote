@@ -71,7 +71,7 @@ interface Vitest {
   config: Project['config'];
   projects: Project[];
   provide(key: string, value: unknown): void;
-  globTestSpecifications(): Promise<Spec[]>;
+  globTestSpecifications(filters?: string[]): Promise<Spec[]>;
   runTestSpecifications(
     specs: Spec[],
     all: boolean,
@@ -84,7 +84,8 @@ interface Vitest {
   };
 }
 
-const [root = '', copy = '', setup = '', workers = '1', config = ''] = process.argv.slice(2);
+const [root = '', copy = '', setup = '', workers = '1', config = '', ...args] =
+  process.argv.slice(2);
 process.chdir(root);
 // As Vitest's own command sets them: a project's configuration may read them.
 process.env.TEST = 'true';
@@ -100,19 +101,23 @@ const nothing = () =>
 
 let onModule: (() => void) | undefined;
 
-async function open(): Promise<Vitest> {
+/** The project's Vitest as its script has it run, and which files that asks for. */
+async function open(): Promise<{ vitest: Vitest; filter: string[] }> {
   const require = createRequire(join(root, 'package.json'));
   const node = (await import(pathToFileURL(require.resolve('vitest/node')).href)) as {
     createVitest(...args: unknown[]): Promise<Vitest>;
+    parseCLI?(argv: string[]): { filter: string[]; options: Record<string, unknown> };
   };
   // Where the project's `package.json` does not say which one it takes (`catalog:`).
   const { version } = require('vitest/package.json') as { version: string };
   if (Number.parseInt(version) < 3)
     throw new Error(`Symbiote needs version 3 or later, and this is ${version}.`);
   const one = workers === '1';
+  const asked = args.length > 0 ? node.parseCLI?.(['vitest', ...args]) : undefined;
   const vitest = await node.createVitest(
     'test',
     {
+      ...asked?.options,
       root,
       ...(config ? { config } : {}),
       run: true,
@@ -135,7 +140,7 @@ async function open(): Promise<Vitest> {
     config.includeTaskLocation = true;
     if (one) config.retry = 0;
   }
-  return vitest;
+  return { vitest, filter: asked?.filter ?? [] };
 }
 
 /** Runs `specs` alone: the runner keeps every file it ever ran and hands them all back. */
@@ -144,6 +149,12 @@ async function run(vitest: Vitest, specs: Spec[], all: boolean) {
   vitest.state.idMap.clear();
   vitest.state.clearErrors();
   return vitest.runTestSpecifications(specs, all);
+}
+
+/** An error with its stack; of several at once each one. */
+function whole(error: unknown): string {
+  const { stack, errors = [] } = error as Error & { errors?: unknown[] };
+  return errors.length > 0 ? errors.map(whole).join('\n') : (stack ?? String(error));
 }
 
 const messageOf = (error: unknown) =>
@@ -170,7 +181,11 @@ function kept(module: Module): Map<string, string> {
 }
 
 /** Every test once with nothing broken; which break each reaches is read from what it noted. */
-async function base(vitest: Vitest, specs: Spec[], notes: string): Promise<FromVitest> {
+async function base(
+  vitest: Vitest,
+  specs: Spec[],
+  { notes, apart }: { notes: string; apart: number },
+): Promise<FromVitest> {
   vitest.provide('symbioteBreak', { on: 0, notes });
   let done = 0;
   onModule = () => send({ done: ++done, of: specs.length });
@@ -209,9 +224,8 @@ async function base(vitest: Vitest, specs: Spec[], notes: string): Promise<FromV
       ...(error ? { error: messageOf(error) } : {}),
     });
   }
-  return {
-    base: { files, reach: reached(notes, files, at), errors: unhandledErrors.map(messageOf) },
-  };
+  const errors = unhandledErrors.map(messageOf);
+  return { base: { files, reach: reached(notes, files, at), errors, apart } };
 }
 
 /** The notes of a run, as which tests of which file reach each break; no tests: the whole file. */
@@ -330,10 +344,10 @@ function failure(
 }
 
 try {
-  const vitest = await open();
-  const specs = (await vitest.globTestSpecifications()).filter(
-    (s) => !s.project.config.browser?.enabled && s.pool !== 'typescript',
-  );
+  const { vitest, filter } = await open();
+  const all = (await vitest.globTestSpecifications(filter)).filter((s) => s.pool !== 'typescript');
+  const specs = all.filter((s) => !s.project.config.browser?.enabled);
+  const apart = all.length - specs.length;
   // A global setup runs once, before the first file, and may prepare for the files it finds here.
   vitest.state.collectPaths(specs.map((s) => s.moduleId));
   process.on('message', (message: ToVitest) => {
@@ -342,17 +356,17 @@ try {
         if ('notes' in message) {
           const { notes, only } = message;
           const some = only ? specs.filter((s) => only.includes(pathOf(s.moduleId))) : specs;
-          return send(await base(vitest, some, notes));
+          return send(await base(vitest, some, { notes, apart }));
         }
         const started = Date.now();
         const end = await broken(vitest, specs, message.id, message.files);
         send({ id: message.id, ms: Date.now() - started, ...end });
       } catch (error) {
-        send({ failed: (error as Error).stack ?? String(error) });
+        send({ failed: whole(error) });
       }
     })();
   });
   send({ ready: vitest.version });
 } catch (error) {
-  send({ failed: (error as Error).stack ?? String(error) });
+  send({ failed: whole(error) });
 }

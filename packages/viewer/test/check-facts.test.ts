@@ -153,6 +153,19 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     expect(words(one)).toContain('ok: 3,871 unit tests pass');
   });
 
+  it('says in which file a test is where another one has its name', () => {
+    const failed = ['test/a.test.ts', 'test/in/b.test.ts'].map((path) => ({
+      ...test('opens', 3),
+      path,
+    }));
+    const unit = { tests: 9, failed: [...failed, test('sums', 3)] };
+    expect(checkFacts(checked({ facts: { unit } }))[0]?.sites?.map((s) => s.words)).toEqual([
+      'opens, a.test.ts',
+      'opens, b.test.ts',
+      'sums',
+    ]);
+  });
+
   it('says which test files do not load, and why, apart from the tests that fail', () => {
     const why = 'Error: Failed to resolve import "zone.js"\n  Plugin: vite';
     const unit = {

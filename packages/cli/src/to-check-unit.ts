@@ -2,6 +2,7 @@
 // once with nothing broken, then a break at a time under the tests that reach it, in a few warm
 // runners (to-check-vitest.ts). A failure counts only when the same test passes without the break, and
 // fails with it again.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ import { SymbioteError, type BreakEnd, type FailedTest, type TestRun } from '@sy
 import type { Box } from './to-check-box.js';
 import { SETUP, SETUP_NAME } from './to-check-planted.js';
 import { lastLines } from './to-check-project.js';
+import type { VitestAt } from './to-check-suites.js';
 
 /** What its runner is asked: every test once (`only`: those of these files), or one break (0: none)
  * under some files. */
@@ -71,6 +73,8 @@ export interface UnitBase {
   files: UnitFile[];
   reach: UnitReach[];
   errors: string[];
+  /** How many files Vitest runs in a browser: they did not run here. */
+  apart: number;
 }
 
 export interface UnitFailure {
@@ -92,76 +96,6 @@ export interface UnitEnd {
 
 /** What became of a break, and the test that noticed it. */
 export type UnitResult = BreakEnd & { by?: UnitFailure };
-
-/** A folder whose Vitest runs, `''` the root, and the configuration its script names. */
-export interface VitestAt {
-  folder: string;
-  config?: string;
-}
-
-/** What is read of a `package.json`. */
-export interface Manifest {
-  scripts?: Record<string, unknown>;
-  dependencies?: Record<string, unknown>;
-  devDependencies?: Record<string, unknown>;
-}
-
-/** The Vitests of a project's `files`: the root's, which runs its packages' too, else each package's;
- * in a folder, one for each configuration that its scripts name. */
-export function vitestsIn(
-  files: Iterable<string>,
-  read: (path: string) => string | undefined,
-): VitestAt[] {
-  const all = new Set(files);
-  const names = ['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'];
-  const has = (folder: string, stems: string[]) =>
-    stems.some((stem) => names.some((ext) => all.has(posix.join(folder, `${stem}.${ext}`))));
-  const at = (folder: string): VitestAt[] => {
-    const manifest = manifestOf(read(posix.join(folder, 'package.json')));
-    const uses = { ...manifest.dependencies, ...manifest.devDependencies }.vitest;
-    if (isOld(uses)) return [];
-    const scripts = Object.values(manifest.scripts ?? {}).filter((s) => typeof s === 'string');
-    const configs = new Set(scripts.flatMap(configsRun));
-    if (configs.size > 0)
-      return [...configs]
-        .sort((a, b) => Number(a !== '') - Number(b !== ''))
-        .map((config) => ({ folder, ...(config === '' ? {} : { config }) }));
-    // None that only measures or checks types: a configuration alone says that there are tests.
-    const isUsed =
-      has(folder, ['vitest.config', 'vitest.workspace']) ||
-      (uses !== undefined && has(folder, ['vite.config']));
-    return isUsed ? [{ folder }] : [];
-  };
-  const root = at('');
-  if (root.length > 0) return root;
-  return [...all]
-    .filter((path) => path.endsWith('/package.json') && !path.includes('node_modules/'))
-    .map((path) => posix.dirname(path))
-    .sort()
-    .flatMap(at);
-}
-
-/** The configuration of each Vitest that a script runs tests with, `''` where it names none. */
-const configsRun = (script: string): string[] =>
-  script.split(/&&|\|\||[;|&]/).flatMap((command) => {
-    const asked = /(?:^|[\s/])vitest(?:\.mjs)?(?=\s|$)(.*)$/s.exec(command)?.[1];
-    if (asked === undefined || /^\s+(bench|list|init)\b|--typecheck\.only/.test(asked)) return [];
-    return [/\s(?:--config|-c)[ =]["']?([^\s"']+)/.exec(asked)?.[1] ?? ''];
-  });
-
-/** Whether a range allows only a Vitest before 3, whose API is another; `catalog:` does not say. */
-function isOld(range: unknown): boolean {
-  if (typeof range !== 'string' || /[<>*:]|\s-\s/.test(range)) return false;
-  return range.split('||').every((part) => Number(/^[\sv^~=]*(\d+)/.exec(part)?.[1]) < 3);
-}
-
-export function manifestOf(text: string | undefined): Manifest {
-  try {
-    return (JSON.parse(text ?? '{}') ?? {}) as Manifest;
-  } catch {
-    return {};
-  }
-}
 
 /** Symbiote's script `name`, compiled or, in its own tests, as it is written. */
 export function scriptPath(name: string): string {
@@ -202,20 +136,24 @@ export interface UnitOptions {
   signal?: AbortSignal;
 }
 
+const NOTHING: UnitBase = { files: [], reach: [], errors: [], apart: 0 };
+
 /** The unit tests of one Vitest, in a box whose copy has the breaks in it. */
 export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptions) {
   const root = join(box.copy, at.folder);
   const setup = join(root, SETUP_NAME);
-  const key = [at.folder, at.config ?? ''].join('-').replace(/[^\w.-]/g, '-') || 'root';
-  let base: UnitBase = { files: [], reach: [], errors: [] };
+  const suite = createHash('sha1').update(JSON.stringify(at)).digest('hex').slice(0, 8);
+  const key = `${at.folder.replaceAll('/', '-') || 'root'}-${suite}`;
+  let base: UnitBase = NOTHING;
   /** The tests that fail with nothing broken where the breaks run. */
   const unsound = new Set<string>();
 
   async function open(name: string, count: number): Promise<Runner> {
-    const argv = [root, box.copy, setup, String(count), at.config ?? ''];
+    const argv = [root, box.copy, setup, String(count), at.config ?? '', ...(at.args ?? [])];
     const run = box.start(name, [process.execPath, scriptPath('to-check-vitest'), ...argv], {
       cwd: root,
       ipc: true,
+      ...(at.env ? { env: at.env } : {}),
     });
     const next = ({ limitMs, onDone }: Waiting = {}) =>
       new Promise<FromVitest | null>((resolve) => {
@@ -261,19 +199,19 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
   }
 
   /** Every test once with nothing broken: the project's own result, and which test reaches what.
-   * With a `why` none ran. */
+   * With a `why` none ran; `apart`: how many files need a browser of Vitest's. */
   async function runBase(
     onProgress?: (done: number, of: number) => void,
     only?: string[],
-  ): Promise<{ run: TestRun; files: UnitFile[] }> {
-    base = { files: [], reach: [], errors: [] };
+  ): Promise<{ run: TestRun; files: UnitFile[]; apart: number }> {
+    base = NOTHING;
     try {
       await runAll(onProgress, only);
     } catch (error) {
       if (!(error instanceof NoRun)) throw error;
-      return { run: { tests: 0, failed: [], why: error.message }, files: [] };
+      return { run: { tests: 0, failed: [], why: error.message }, files: [], apart: 0 };
     }
-    const { files } = base;
+    const { files, apart } = base;
     const ran = files.flatMap((f) => f.tests.filter((t) => t.state !== 'skipped'));
     const unloaded = files.flatMap(({ path, error, tests }) =>
       error !== undefined && tests.length === 0 ? [{ path, why: withoutStack(error) }] : [],
@@ -283,7 +221,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       failed: failures(),
       ...(unloaded.length > 0 ? { unloaded } : {}),
     };
-    return { run, files };
+    return { run, files, apart };
   }
 
   async function runAll(
