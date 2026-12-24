@@ -1,10 +1,25 @@
 // A small project with a real Vitest, for the tests of `symbiote to-check` (V120).
 import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { createRepo, type TestRepo } from '../../core/test/helpers/git-repo.js';
+import { onTestFinished, vi } from 'vitest';
+import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import type { Memory } from '../src/to-check-memory.js';
 
 const MODULES = resolve(import.meta.dirname, '../../../node_modules');
+
+// These tests run git, sandboxes, browsers and whole Vitests. Each takes seconds, and six times as
+// long where every processor is busy: a merge's checks run beside other agents' work.
+vi.setConfig({ testTimeout: 400_000 });
+
+/** Where a box may be, gone after the test: the copies of one run of these tests took 100 MB. */
+export function boxFolder(): string {
+  const folder = tempDir();
+  // What a run was ended in may still be written to, and what a test locked stays.
+  const all = { recursive: true, force: true, maxRetries: 5 };
+  onTestFinished(() => rm(folder, all).catch(() => undefined));
+  return join(folder, 'box');
+}
 
 /** Its packages, as an install would put them: this repository's own, or what those bring. */
 export function installFrom(folder: string, names: readonly string[] = ['vitest']): void {
@@ -13,6 +28,16 @@ export function installFrom(folder: string, names: readonly string[] = ['vitest'
     mkdirSync(join(at, '..'), { recursive: true });
     const own = join(MODULES, name);
     symlinkSync(existsSync(own) ? own : join(MODULES, '.pnpm/node_modules', name), at);
+  }
+}
+
+/** Whether a program runs. One that has ended holds nothing, also before it is cleared away. */
+export function isRunning(pid: number | string): boolean {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'latin1');
+    return !'ZX'.includes(stat.slice(stat.lastIndexOf(')') + 2)[0] ?? 'X');
+  } catch {
+    return false;
   }
 }
 
@@ -28,7 +53,7 @@ export function shortOf(times: number) {
     return {
       left: () => {
         const pid = read('large');
-        if (pid === '' || !existsSync(`/proc/${pid}`)) return Infinity;
+        if (pid === '' || !isRunning(pid)) return Infinity;
         if (seen.size < times) seen.add(pid);
         return seen.has(pid) ? 0 : Infinity;
       },

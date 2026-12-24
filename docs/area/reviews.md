@@ -242,7 +242,8 @@ files that use its file, by what they import (`absent`; `usersOf` in `to-check-v
 agent is not asked at those.
 
 **Runs side by side have files of their own** (`Box.ownFiles`), at the copy's own path, and share
-its packages and its git. A run is over when its sandbox's first process is gone.
+its packages and its git. A run is over when its sandbox's first process is gone, and without a
+sandbox when none of its process group is left: Symbiote ends what stays behind.
 
 **Memory** (`to-check-memory.ts`, on Linux). A broken loop takes 1 to 5 GB a second. So the program
 of a broken unit test file has a heap of 2 GB at most (`HEAP_MB`), unless the project sets one.
@@ -280,10 +281,10 @@ core's pure functions. No test says any of this. Each is a fact for the person, 
   imports of a test file, by their own names. An import counts by the file it means, so a moved file
   is no change. A helper that went into a file of its own is compared there. Types are none, and so
   is what only holds tests, such as a loop or a function that makes them.
-- **Tests' code outside a test folder** (`to-check-read.ts`). A file that a configuration runs before
-  the tests, such as `vitest.setup.ts`, is a test file (`setupsIn`). One that is for tests by its
-  name, such as `src/test-utils.tsx` or `src/mocks/api.ts` (`FOR_TESTS`), is compared like one, and
-  it is broken all the same: a product may ship it.
+- **Tests' code outside a test folder** (`to-check-read.ts`). A file that a configuration runs
+  before the tests, such as `vitest.setup.ts`, is a test file (`setupsIn`). One that is for tests by
+  its name, such as `src/test-utils.tsx` or `src/mocks/api.ts` (`FOR_TESTS`), is compared like one,
+  and it is broken all the same: a product may ship it.
 - **Settings of tests, types and lint** that code of before runs under: a configuration, a
   package's script that tests or checks (`SETTINGS`, `isCheckedOtherwise`), and Symbiote's own
   `review`, `merge.checks` and `.symbioteignore`. They are named, and not read. A branch's own

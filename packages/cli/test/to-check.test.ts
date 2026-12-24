@@ -7,7 +7,16 @@ import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import { toCheck, type ToCheckRequest } from '../src/to-check.js';
 import { NoCheck } from '../src/to-check-project.js';
-import { APP, BASE, HEAD, installFrom, MANIFEST, PAGE, project } from './to-check-project.js';
+import {
+  APP,
+  BASE,
+  boxFolder,
+  HEAD,
+  installFrom,
+  MANIFEST,
+  PAGE,
+  project,
+} from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
 const { chromium } = createRequire(import.meta.url)('@playwright/test') as {
@@ -30,7 +39,7 @@ async function check(
 ): Promise<{ result: ToCheckResult; steps: ToCheckStep[]; copy: string }> {
   const made = project(base, head, removed);
   repo = made.repo;
-  const folder = join(tempDir(), 'box');
+  const folder = boxFolder();
   const steps: ToCheckStep[] = [];
   const result = await toCheck({
     repo: await openRepo(repo.root),
@@ -91,7 +100,7 @@ describe('toCheck (V120)', () => {
     expect(result.facts.types).toBeUndefined();
     expect(repo?.git('status', '--porcelain')).toBe('');
     expect(repo?.git('worktree', 'list').split('\n')).toHaveLength(1);
-  }, 60_000);
+  });
 
   it('knows a new test that passes on the old code: it says nothing of the change', async () => {
     const { result } = await check(BASE, {
@@ -113,7 +122,7 @@ it('says a sum', async () => {
       ['adds %j', false],
       ['says a sum', true],
     ]);
-  }, 60_000);
+  });
 
   it('breaks code whose tests stand in the same file, and tries these on it', async () => {
     const { result } = await check(
@@ -145,7 +154,7 @@ if (import.meta.vitest) {
       ['is small', undefined],
       ['fits', undefined],
     ]);
-  }, 60_000);
+  });
 
   it('asks the compiler before a person, and the project’s own type check', async () => {
     const manifest = JSON.stringify({
@@ -176,7 +185,7 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
       ['sum > 100 with >= for >'],
     ]);
     expect(result.facts.types).toEqual({ command: 'npm run typecheck', ok: true });
-  }, 60_000);
+  });
 
   it.skipIf(!('bwrap' in sandbox))(
     'builds before it says that the types do not fit, and leaves nothing built for the tests',
@@ -219,7 +228,6 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
         ) as string,
       });
     },
-    60_000,
   );
 
   it('says which tests of a place did not pass in its copy, by what they import', async () => {
@@ -249,7 +257,7 @@ it('says free', () => { expect(label(0)).toBe('free'); });
       ['src/cart.ts', 'sum > 100', ['test/shop.test.ts']],
       ['src/tax.ts', 'tax()', ['test/gone.test.ts']],
     ]);
-  }, 60_000);
+  });
 
   it('says that some tests had no say, also where none of them uses the file', async () => {
     const asks = `import { it } from 'vitest';
@@ -259,7 +267,7 @@ it('asks a database', () => { throw new Error('no database'); });
     expect(result.facts.unit).toMatchObject({ tests: 3, failed: [{ name: 'asks a database' }] });
     const heard = result.places.map(({ silent, absent }) => ({ silent, absent }));
     expect(new Set(heard.map((h) => JSON.stringify(h)))).toEqual(new Set(['{"silent":true}']));
-  }, 60_000);
+  });
 
   it('says that an older test is off where its file has no test’s name now, and none ran it', async () => {
     const test = (name: string) =>
@@ -281,7 +289,7 @@ it('asks a database', () => { throw new Error('no database'); });
     expect(result.facts.unit).toEqual({ tests: 3, failed: [] });
     expect(result.facts.off).toEqual([{ name: 'runs no more', path: 'test/old.off.ts', line: 2 }]);
     expect(result.facts.removed).toEqual([]);
-  }, 60_000);
+  });
 
   it('runs each Vitest that the project’s test script runs', async () => {
     const scripts = {
@@ -322,7 +330,7 @@ it('takes nothing off at 100', () => {
       ['limits/cart.check.ts', false],
       ['test/cart.test.ts', true],
     ]);
-  }, 60_000);
+  });
 
   it('runs its tests as the project’s own script does: its files, options and variables', async () => {
     const files = {
@@ -349,7 +357,7 @@ it('is loud where it is asked to be', () => {
       ['sum > 100 with >= for >'],
       ['return sum.toFixed(2) gives nothing'],
     ]);
-  }, 60_000);
+  });
 
   it('says which test files did not run for want of a browser of Vitest’s', async () => {
     const { result } = await check(
@@ -381,7 +389,7 @@ export default {
     );
     expect(result.facts.unit).toEqual({ tests: 2, failed: [], apart: 1 });
     expect(result.places[0]?.absent).toEqual(['page/cart.test.ts']);
-  }, 60_000);
+  });
 
   it('goes on without a test file that never ends, and says where it might have noticed', async () => {
     const waits = "import { label } from '../src/cart';\nlabel(1);\nawait new Promise(() => {});\n";
@@ -392,7 +400,7 @@ export default {
     expect(result.facts.unit).toEqual({ tests: 2, failed: [], endless: ['test/waits.test.ts'] });
     expect(result.places[0]).toMatchObject({ silent: true, absent: ['test/waits.test.ts'] });
     expect(result.lines.held).toBeGreaterThan(0);
-  }, 90_000);
+  });
 
   it('builds first when the tests need what the project builds', async () => {
     const manifest = JSON.stringify({
@@ -412,7 +420,7 @@ export default {
     expect(result.facts.unit).toEqual({ tests: 2, failed: [] });
     expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
-  }, 60_000);
+  });
 
   it.runIf(bwrap)(
     'counts no test as failed that reads a TypeScript configuration, which the build is told in',
@@ -448,7 +456,6 @@ it('has a broken one', () => {
       );
       expect(result.facts.unit).toEqual({ tests: 5, failed: [] });
     },
-    60_000,
   );
 
   it('asks the compiler also where it built the project, which it does without checking', async () => {
@@ -475,7 +482,7 @@ it('knows an empty list', () => { expect([isNone([]), isNone(['a'])]).toEqual([t
     // No test has no list, and without that half it does not compile.
     expect(result.places).toEqual([]);
     expect(result.lines).toEqual({ check: 0, held: 1, quiet: 0 });
-  }, 60_000);
+  });
 
   it('builds first when a test fails for want of it: it may start what the project builds', async () => {
     const cli = (...lines: string[]) => ({
@@ -507,7 +514,7 @@ it('prints the sum', () => {
       ],
     ]);
     expect(result.lines).toEqual({ check: 1, held: 2, quiet: 0 });
-  }, 60_000);
+  });
 
   it('builds first when the project’s Vitest itself starts only on what the project builds', async () => {
     const manifest = JSON.stringify({
@@ -526,7 +533,7 @@ it('prints the sum', () => {
     expect(result.facts.unit).toEqual({ tests: 2, failed: [] });
     expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
-  }, 60_000);
+  });
 
   it('runs the tests once where the project does not build, unless some do not load', async () => {
     const manifest = JSON.stringify({
@@ -547,7 +554,7 @@ it('wants a database', () => { throw new Error('no'); });
     expect(readFileSync(ran, 'utf8')).toBe('xx');
     expect(result.facts.unit).toMatchObject({ tests: 3, failed: [{ name: 'wants a database' }] });
     expect(result.facts.unit).not.toHaveProperty('why');
-  }, 60_000);
+  });
 
   it.runIf(bwrap)(
     'counts no test as failed that reads the code, and finds Symbiote’s breaks in it',
@@ -575,7 +582,6 @@ it('starts with its exports', () => {});
       });
       expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
     },
-    60_000,
   );
 
   it('breaks a pattern for HTML comments so that Vite still reads the file', async () => {
@@ -593,7 +599,7 @@ it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
     expect(result.facts.unit).toEqual({ tests: 4, failed: [] });
     expect(result.places.some((p) => p.path === 'src/text.ts')).toBe(false);
     expect(result.lines).toEqual({ check: 4, held: 4, quiet: 2 });
-  }, 60_000);
+  });
 
   it('says which tests do not load, and why, and goes on with the others', async () => {
     const { result } = await check(BASE, {
@@ -606,7 +612,7 @@ it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
       unloaded: [{ path: 'test/gone.test.ts', why: expect.stringContaining('src/gone') as string }],
     });
     expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
-  }, 60_000);
+  });
 
   it('goes on with the other packages’ tests where one’s Vitest does not start', async () => {
     const vitest = { devDependencies: { vitest: '*' }, scripts: { test: 'vitest run' } };
@@ -634,7 +640,7 @@ it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
       ) as string,
     });
     expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
-  }, 60_000);
+  });
 
   it('gives no answer where no test runs at all: that none notices would mean nothing', async () => {
     const setup = {
@@ -645,7 +651,7 @@ it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
     await expect(ended).rejects.toThrow(
       /^None of the project’s tests passes here: 1 test file does not load\.\ntest\/cart\.test\.ts: [^]*zone\.js/,
     );
-  }, 60_000);
+  });
 
   it('gives none where every test fails anyway', async () => {
     const setup = {
@@ -659,7 +665,7 @@ beforeEach(() => { throw new Error('getaddrinfo EAI_AGAIN api.test'); });
       'None of the project’s tests passes here: 2 of 2 unit tests fail.\n' +
         'adds the prices (test/cart.test.ts:3): getaddrinfo EAI_AGAIN api.test',
     );
-  }, 60_000);
+  });
 
   /** The page, with a unit test beside its browser tests. */
   const page = {
@@ -729,7 +735,6 @@ test('starts at none', async ({ page }) => {
         ['starts at none', false],
       ]);
     },
-    120_000,
   );
 
   it.skipIf(!browser)(
@@ -779,7 +784,6 @@ export function tip() {
         [['tip()', 'does nothing', 3]],
       ]);
     },
-    120_000,
   );
 
   it.skipIf(!browser)(
@@ -804,30 +808,25 @@ export function tip() {
       );
       expect(said.match(/^The project does not build \(npm run build\):$/gm)).toHaveLength(1);
     },
-    60_000,
   );
 
-  it.skipIf(!browser)(
-    'says why the browser tests did not run, and goes on',
-    async () => {
-      const without = { ...sandbox, install: withPlaywright };
-      const { result } = await check(
-        { ...page, 'server.mjs': "throw new Error('no such port');\n" },
-        change,
-        without,
-      );
-      expect(result.facts.browser).toEqual({
-        tests: 0,
-        failed: [],
-        why: expect.stringContaining('webServer') as string,
-      });
-      expect(result.places[0]?.tries[0]?.tests).toBe(0);
-      const { steps, result: off } = await check(page, change, { ...without, browser: false });
-      expect(steps).toEqual(['copy', 'unit', 'breaks', 'old-code']);
-      expect(off.facts.browser).toEqual({ tests: 0, failed: [], why: 'They were not asked for.' });
-    },
-    120_000,
-  );
+  it.skipIf(!browser)('says why the browser tests did not run, and goes on', async () => {
+    const without = { ...sandbox, install: withPlaywright };
+    const { result } = await check(
+      { ...page, 'server.mjs': "throw new Error('no such port');\n" },
+      change,
+      without,
+    );
+    expect(result.facts.browser).toEqual({
+      tests: 0,
+      failed: [],
+      why: expect.stringContaining('webServer') as string,
+    });
+    expect(result.places[0]?.tries[0]?.tests).toBe(0);
+    const { steps, result: off } = await check(page, change, { ...without, browser: false });
+    expect(steps).toEqual(['copy', 'unit', 'breaks', 'old-code']);
+    expect(off.facts.browser).toEqual({ tests: 0, failed: [], why: 'They were not asked for.' });
+  });
 
   it('has an answer where no unit test is there, and the browser tests were not asked for', async () => {
     const none = Object.entries(page).filter(([path]) => path !== 'test/words.test.js');
@@ -843,7 +842,7 @@ export function tip() {
       [true, 0],
       [true, 0],
     ]);
-  }, 60_000);
+  });
 
   it('has nothing to break where no code changed, and runs nothing', async () => {
     const { result, steps } = await check(BASE, { 'README.md': 'words\n' });
@@ -870,12 +869,12 @@ export function tip() {
       },
     });
     await expect(ended).rejects.toThrow(/abort/i);
-  }, 30_000);
+  });
 
   it.runIf(bwrap)(
     'begins nothing more once it is told to: no build for types that did not end',
     async () => {
-      const [stop, folder] = [new AbortController(), join(tempDir(), 'box')];
+      const [stop, folder] = [new AbortController(), boxFolder()];
       const begun = join(folder, 'runs/project/home/begun');
       const scripts = {
         test: 'vitest run',
@@ -894,7 +893,6 @@ export function tip() {
       await expect(ended).rejects.toThrow(/abort/i);
       expect(readFileSync(begun, 'utf8')).toBe('types\n');
     },
-    30_000,
   );
 });
 
@@ -903,26 +901,22 @@ describe('the copy a check leaves', () => {
     const { copy } = await check();
     expect(existsSync(join(copy, 'node_modules/vitest'))).toBe(true);
     expect(readFileSync(join(copy, 'src/cart.ts'), 'utf8')).not.toBe('');
-  }, 60_000);
+  });
 
   // A run may write in them: a package manager that found no network once left none.
   it.each([
     ['stay where all went well', {}, true],
     ['go where a test file does not load', { 'test/gone.test.ts': "import 'gone';\n" }, false],
     ['go where Vitest does not start', { 'vitest.config.js': "import 'gone';\n" }, false],
-  ])(
-    'has packages that %s',
-    async (_, more, stay) => {
-      const folder = join(tempDir(), 'box');
-      const noted = join(folder, 'installed.json');
-      const install = (copy: string) => {
-        installFrom(copy, ['vitest', 'typescript']);
-        writeFileSync(noted, '{}');
-        return Promise.resolve();
-      };
-      await check(BASE, { ...HEAD, ...more }, { folder, install }).catch(() => undefined);
-      expect(existsSync(noted)).toBe(stay);
-    },
-    60_000,
-  );
+  ])('has packages that %s', async (_, more, stay) => {
+    const folder = boxFolder();
+    const noted = join(folder, 'installed.json');
+    const install = (copy: string) => {
+      installFrom(copy, ['vitest', 'typescript']);
+      writeFileSync(noted, '{}');
+      return Promise.resolve();
+    };
+    await check(BASE, { ...HEAD, ...more }, { folder, install }).catch(() => undefined);
+    expect(existsSync(noted)).toBe(stay);
+  });
 });

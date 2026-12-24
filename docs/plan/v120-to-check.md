@@ -514,6 +514,11 @@ project without Vitest, a pull request and a Hive workspace have the review they
 132 places of five of the changes was opened at 1,000, 1,440 and 2,560 px wide. Nothing was wider
 than its pane.
 
+**On itself**: the check ran over all of the branch's own logic, the engine's and the page's. 500 of
+3,527 lines were to check on the morning of 2026-12-24, in 195 places. A day of tests later it is 80
+of 4,033, in 72 places, and most of these are fallbacks that only the types want. That run made
+4,015 breaks in 11 minutes and never left the machine less than 1.8 GB of memory.
+
 **What it cannot tell** (the guide says the most of it in the person's words):
 
 - It breaks what is there. A case that nobody wrote has nothing to break.

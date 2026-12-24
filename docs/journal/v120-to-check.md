@@ -132,7 +132,9 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   was gone. The person has to install the browser again; the check's installs delete nothing now.
 - **"Done" is when nothing of it runs any more.** A test's child may outlive the program that
   Symbiote started. Under load, 47 of 200 runs left something alive, and 3 of those still wrote in
-  the copy while the next run was in it. Now it is 0 of 400.
+  the copy while the next run was in it. Now it is 0 of 400. That was with the sandbox. Without one
+  the same fault stood until I ran the tests with every processor busy: the memory guard ended the
+  largest run, still saw what that held, and ended the next run too.
 - **Short names in fixtures hide a page's faults.** I opened To Check on three real changes. A place
   of 70 characters made the whole list as wide as itself. A failing test's name ran out of the
   inspector, and an older test's long name was centred. The line number 190 stood as "19" over "0".
@@ -184,6 +186,14 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   and then moved it to the front of Linux's line. By then the sandbox had started its own child,
   which stayed at the back: 31 of 300 such starts, on a machine with more to do than processors.
   Symbiote now stands there itself while it starts the program, and it is 0 of 300.
+- **Look at what a run leaves, not only at what it says.** I looked for leftovers once, by chance,
+  and found two. A runner had gone on for six hours after its check was ended by force: a sandbox
+  ends with the check, and `--no-sandbox` has none. It ends by itself now, with all that its tests
+  started, once its channel closes. And the check's own tests had left 3 GB of copies in `/tmp` in
+  two days, six times what all other tests left there. Each test removes its copy now.
+- **A merge's checks run beside other work, so a test's limit is part of the test.** With every
+  processor kept busy, 20 of the check's 265 tests failed, all of them sound: 5 s, 60 s or 120 s
+  were too few. One limit of 400 s for all of them asks only that they end.
 - **The check found gaps in its own code, and faults behind them.** I ran it on a commit of this
   branch, `32511b33`. Of 47 lines 5 were to check, and 3 of those were gaps in tests that I had
   written an hour before. It ran every browser test too, and one of To Check's own failed. The

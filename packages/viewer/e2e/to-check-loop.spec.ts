@@ -39,8 +39,10 @@ test.afterEach(() => {
 });
 
 const BRANCH = 'feature/discount';
-/** A check: ten quiet seconds, then a copy, an install and the tests of a small project. */
-const CHECKED = { timeout: 90_000 };
+/** A check: ten quiet seconds, then a copy, an install and the tests of a small project. It takes
+ * six times as long where every processor is busy. */
+const CHECKED = { timeout: 240_000 };
+const SOON = { timeout: 60_000 };
 
 const PROJECT = {
   'package.json': JSON.stringify({
@@ -91,7 +93,7 @@ const setting = (page: Page) =>
   });
 
 test('a change broken on purpose: its agent first, then the person', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(900_000);
   for (const [path, text] of Object.entries(PROJECT)) {
     mkdirSync(dirname(join(symbiote.repo, path)), { recursive: true });
     writeFileSync(join(symbiote.repo, path), text);
@@ -111,14 +113,14 @@ test('a change broken on purpose: its agent first, then the person', async ({ pa
   await start.getByRole('textbox', { name: 'Goal' }).fill('Take a discount off over 100.');
   await start.getByRole('textbox', { name: 'Goal' }).press('Control+Enter');
   const row = page.locator(`.workspace-row[data-branch="${BRANCH}"]`);
-  await expect(row).toContainText('Thinking', { timeout: 15_000 });
+  await expect(row).toContainText('Thinking', SOON);
 
   // Its turn ends with a limit that a test runs and none holds, and a label that no test runs.
   symbiote.commit(BRANCH, 'src/cart.ts', CART, 'Take a discount off');
   symbiote.commit(BRANCH, 'test/cart.test.ts', TESTED, 'Test the discount');
   const before = symbiote.calls().length;
   symbiote.report(BRANCH, 'Done: a discount over 100.');
-  await expect(row).toContainText('Checking', { timeout: 15_000 });
+  await expect(row).toContainText('Checking', SOON);
 
   // The list goes to it by itself, and the card never said that it waits for the person.
   await expect.poll(() => symbiote.calls().length, CHECKED).toBeGreaterThan(before);
@@ -128,12 +130,12 @@ test('a change broken on purpose: its agent first, then the person', async ({ pa
   expect(asked).toContain(
     'src/cart.ts\n- line 8, label: no test runs it\n- line 4, total: `sum > 100` with >= for >\n',
   );
-  await expect(row).toContainText('Thinking', { timeout: 15_000 });
+  await expect(row).toContainText('Thinking', SOON);
 
   // It tests the limit, and says why the label needs none.
   symbiote.commit(BRANCH, 'test/cart.test.ts', LIMIT, 'Test the limit');
   symbiote.report(BRANCH, 'Tested the limit.\n\n- `src/cart.ts:8`: The label is only words.');
-  await expect(row).toContainText('Checking', { timeout: 15_000 });
+  await expect(row).toContainText('Checking', SOON);
   await expect(row).toContainText('1 to check', CHECKED);
   // Asked once: what it left is the person's.
   expect(symbiote.calls()).toHaveLength(before + 1);

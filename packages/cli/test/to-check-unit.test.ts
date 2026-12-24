@@ -1,15 +1,23 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getHeapStatistics } from 'node:v8';
 import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import { openBox, type Box } from '../src/to-check-box.js';
+import { openBox, type Box, type BoxRun } from '../src/to-check-box.js';
 import type { Memory } from '../src/to-check-memory.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import { PRELUDE } from '../src/to-check-planted.js';
 import { unitTests, type UnitOptions } from '../src/to-check-unit.js';
-import { BASE, HEAD, installFrom, project, shortOf } from './to-check-project.js';
+import {
+  BASE,
+  boxFolder,
+  HEAD,
+  installFrom,
+  isRunning,
+  project,
+  shortOf,
+} from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -32,7 +40,7 @@ async function broken(
   const path = 'src/cart.ts';
   const made = project(BASE, head);
   repo = made.repo;
-  const folder = join(tempDir(), 'box');
+  const folder = boxFolder();
   box = await openBox(await openRepo(repo.root), folder, {
     env: process.env,
     ...(use ? { bwrap: use } : {}),
@@ -102,7 +110,6 @@ describe('unitTests (V120)', () => {
         by: { path: 'test/cart.test.ts', test: { name: 'takes the discount off over 100' } },
       });
     },
-    60_000,
   );
 
   it('says which tests that had no say use a file, the nearest first, types left out', async () => {
@@ -132,7 +139,7 @@ describe('unitTests (V120)', () => {
         tests: ['test/gone.test.ts', 'test/near.test.ts', 'test/a-far.test.ts'],
       },
     ]);
-  }, 60_000);
+  });
 
   it('counts no failure that comes without the break too', async () => {
     const { breaks, tests } = await broken({
@@ -162,7 +169,7 @@ it('fails later on', () => {
     const label = breaks.filter((b) => b.name === 'label').map((b) => b.id);
     const ends = await tests.breaks(label);
     expect([...ends.values()].map((end) => end.state)).toEqual(label.map(() => 'open'));
-  }, 60_000);
+  });
 
   it('has the tests that a failing hook keeps from running among those that fail, and why', async () => {
     const { tests } = await broken({
@@ -191,7 +198,7 @@ it('fails', () => { throw new Error('No\\nway'); });
         { name: 'fails', path, line: 13, said: 'No\nway' },
       ],
     });
-  }, 60_000);
+  });
 
   it.each([
     ['fails once', [2], "expect(label(2)).toBe('never')"],
@@ -215,7 +222,6 @@ it('fails', () => { throw new Error('No\\nway'); });
         by: { path: 'test/label.test.ts', test: { name: 'says free' } },
       });
     },
-    60_000,
   );
 
   it('names the test that notices, not one before it that failed by itself', async () => {
@@ -226,7 +232,7 @@ it('fails', () => { throw new Error('No\\nway'); });
     const ids = breaks.filter((b) => b.code === 'return sum.toFixed(2)').map((b) => b.id);
     const [end] = (await tests.breaks(ids)).values();
     expect(end).toMatchObject({ state: 'held', tests: 2, by: { test: { name: 'says two' } } });
-  }, 60_000);
+  });
 
   it('counts each test that ran on a break once, whatever failed by itself', async () => {
     const { breaks, tests } = await broken({
@@ -252,16 +258,14 @@ it('runs it too', () => void label(2));
     const own = new Set(['test/first.test.ts']);
     const ends = await tests.breaks(ids, { own });
     expect([...ends.values()]).toEqual([{ state: 'open', tests: 3 }]);
-  }, 60_000);
+  });
 
-  it.skipIf(!bwrap)(
-    'tries breaks side by side under tests that write in the project',
-    async () => {
-      const { breaks, tests } = await broken(
-        {
-          ...HEAD,
-          // As vite's: it makes a folder of the project anew, and looks at what it put there.
-          'test/label.test.ts': `import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+  it.skipIf(!bwrap)('tries breaks side by side under tests that write in the project', async () => {
+    const { breaks, tests } = await broken(
+      {
+        ...HEAD,
+        // As vite's: it makes a folder of the project anew, and looks at what it put there.
+        'test/label.test.ts': `import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { label } from '../src/cart';
 it('has the folder to itself', async () => {
@@ -274,22 +278,20 @@ it('has the folder to itself', async () => {
   expect([label(0), label(2)]).toEqual(['free', '2.00']);
 });
 `,
-        },
-        bwrap,
-      );
-      await tests.base();
-      const ids = breaks.filter((b) => b.name === 'label').map((b) => b.id);
-      const ends = await tests.breaks(ids);
-      expect(ids.length).toBeGreaterThan(3);
-      expect(
-        words(
-          breaks,
-          [...ends].filter(([, { state }]) => state !== 'held').map(([id]) => id),
-        ),
-      ).toEqual([]);
-    },
-    60_000,
-  );
+      },
+      bwrap,
+    );
+    await tests.base();
+    const ids = breaks.filter((b) => b.name === 'label').map((b) => b.id);
+    const ends = await tests.breaks(ids);
+    expect(ids.length).toBeGreaterThan(3);
+    expect(
+      words(
+        breaks,
+        [...ends].filter(([, { state }]) => state !== 'held').map(([id]) => id),
+      ),
+    ).toEqual([]);
+  });
 
   it('leaves out tests that run outside Node: what they reach, nothing there can note', async () => {
     const { breaks, tests } = await broken({
@@ -378,7 +380,7 @@ it('takes nothing off at 100', async () => {
     expect([...ends.values()]).toMatchObject([
       { state: 'held', by: { path: 'test/limit.test.ts' } },
     ]);
-  }, 60_000);
+  });
 
   it('leaves out a test file that never ends, and names it', async () => {
     const files = {
@@ -404,7 +406,33 @@ it('asks a database', () => new Promise(() => label(1)));
     expect([...ends.values()].filter((end) => end.state === 'held')).not.toHaveLength(0);
     const alone = await tests.base({ only: endless });
     expect(alone.run).toEqual({ tests: 0, failed: [], endless });
-  }, 90_000);
+  });
+
+  it.runIf(process.platform === 'linux')(
+    'ends with all it runs once Symbiote is gone',
+    async () => {
+      const files = {
+        ...HEAD,
+        'vitest.config.ts': `export default { test: { testTimeout: 0 } };\n`,
+        'test/waits.test.ts': `import { writeFileSync } from 'node:fs';
+import { it } from 'vitest';
+it('asks a database', () => new Promise(() => writeFileSync('waits', String(process.pid))));
+`,
+      };
+      const { tests } = await broken(files);
+      const start = vi.spyOn(box as Box, 'start');
+      void tests.base();
+      const waits = join((box as Box).copy, 'waits');
+      const read = () => (existsSync(waits) ? readFileSync(waits, 'utf8') : '');
+      await vi.waitUntil(read, 120_000);
+      const { child } = start.mock.results[0]?.value as BoxRun;
+      const both = [child.pid ?? 0, Number(read())];
+      expect(both.map(isRunning)).toEqual([true, true]);
+      // The channel closes as it does then, and nothing here ends what it started.
+      child.disconnect();
+      await vi.waitUntil(() => !both.some(isRunning), 60_000);
+    },
+  );
 
   it('says so where nothing ends', async () => {
     const files = {
@@ -415,7 +443,7 @@ it('asks a database', () => new Promise(() => label(1)));
     const { tests } = await broken(files, undefined, { silentMs: 2_000 });
     const why = 'The project’s tests never end.';
     expect((await tests.base()).run).toEqual({ tests: 0, failed: [], why });
-  }, 20_000);
+  });
 
   it('takes a break that never ends as noticed, and goes on', async () => {
     const { breaks, tests } = await broken({
@@ -454,7 +482,7 @@ it('is nothing for no prices', () => expect(total([])).toBe(0));
       by: { path: 'test/cart.test.ts' },
     });
     expect(ends.size).toBe(breaks.length);
-  }, 60_000);
+  });
 });
 
 describe.skipIf(process.platform !== 'linux')('unitTests, where memory is short (V120)', () => {
@@ -501,7 +529,7 @@ it('adds the prices', () => {
     await asked.tests.base();
     await asked.tests.breaks(some);
     for (const heap of heaps().map(Number)) expect(heap).toBeGreaterThanOrEqual(3_000);
-  }, 60_000);
+  });
 
   it('takes a break that fills this heap as noticed', async () => {
     const files = {
@@ -525,7 +553,7 @@ it('adds the prices', () => {
     expect({ state, path: by?.path }).toEqual({ state: 'held', path: 'test/cart.test.ts' });
     // It ended by itself: nobody had to wait until it was too slow.
     expect(by).not.toHaveProperty('slow');
-  }, 60_000);
+  });
 
   it('tries a break again, alone, whose run was ended for want of memory', async () => {
     // At 100 the discount is taken off where `>` is broken, and no test minds. The others are at
@@ -543,7 +571,7 @@ it('adds the prices', () => {
     expect(others.map((b) => b.code)).toHaveLength(4);
     expect(ends.get(limit)).toMatchObject({ state: 'open' });
     expect(ends.size).toBe(others.length + 1);
-  }, 60_000);
+  });
 
   it('is not taken in by a test that fails because Linux ended a program of its own', async () => {
     // It would fail for that reason twice, and pass in between: as a break's own failure does.
@@ -568,21 +596,24 @@ it('starts a program', () => {
     const ends = await tests.breaks([limit, other]);
     expect(ends.get(limit)).toMatchObject({ state: 'open' });
     expect(ends.get(other)).toMatchObject({ state: 'held' });
-  }, 60_000);
+  });
 
   it('starts nothing beside what runs while memory is short', async () => {
     let left = Infinity;
     const files = {
       ...HEAD,
-      'test/cart.test.ts': `import { appendFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+      'test/cart.test.ts': `import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { total } from '../src/cart';
 const at = process.env.AT_WORK;
 it('adds the prices', async () => {
   mkdirSync(at + '/now', { recursive: true });
   writeFileSync(at + '/now/' + process.pid, '');
-  await new Promise((done) => setTimeout(done, 200));
-  appendFileSync(at + '/most', readdirSync(at + '/now').length + ' ');
+  const now = () => readdirSync(at + '/now').length;
+  do await new Promise((done) => setTimeout(done, 200));
+  while (existsSync(at + '/two') && now() < 2);
+  rmSync(at + '/two', { force: true });
+  appendFileSync(at + '/most', now() + ' ');
   rmSync(at + '/now/' + process.pid);
   expect(total([1, 2])).toBe(3);
 });
@@ -597,13 +628,15 @@ it('adds the prices', async () => {
     const ids = breaks
       .filter((b) => /^(sum|sum [+-]= \w+|return .*)$/.test(b.code))
       .map((b) => b.id);
+    // The first waits for another at work beside it, once: on a busy machine that takes seconds.
+    writeFileSync(join(at, 'two'), '');
     const first = await tests.breaks(ids);
     expect(most()).toBe(2);
     rmSync(join(at, 'most'));
     left = 0;
     expect(await tests.breaks(ids)).toEqual(first);
     expect(most()).toBe(1);
-  }, 60_000);
+  });
 
   it('runs fewer test files at once where all together took too much', async () => {
     const files = { ...HEAD, 'test/large.test.ts': large('true') };
@@ -612,7 +645,7 @@ it('adds the prices', async () => {
     const { tests: few } = await broken(files, undefined, { memory: shortOf(9) });
     const why = 'The machine has too little memory left for the project’s tests.';
     expect((await few.base()).run).toEqual({ tests: 0, failed: [], why });
-  }, 60_000);
+  });
 
   it('starts a runner again that did not come up: the project’s Vitest did before', async () => {
     const config = `import { appendFileSync, readFileSync } from 'node:fs';
@@ -627,5 +660,5 @@ export default {};
     const ends = await tests.breaks(breaks.map((b) => b.id));
     expect(ends.size).toBe(breaks.length);
     expect([...ends.values()].some((end) => end.state === 'held')).toBe(true);
-  }, 60_000);
+  });
 });

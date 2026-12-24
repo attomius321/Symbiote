@@ -13,7 +13,16 @@ import type { BrowserTest } from '../src/to-check-report.js';
 import { playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
 import { buildApp } from '../src/to-check-project.js';
 import type { UnitResult } from '../src/to-check-unit.js';
-import { APP, BASE, HEAD, installFrom, PAGE, project, shortOf } from './to-check-project.js';
+import {
+  APP,
+  BASE,
+  boxFolder,
+  HEAD,
+  installFrom,
+  PAGE,
+  project,
+  shortOf,
+} from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -320,7 +329,7 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
   it('counts apart the tests whose browser is not installed', async () => {
     const made = project(PAGE, { 'src/app.mjs': APP });
     repo = made.repo;
-    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    box = await openBox(await openRepo(repo.root), boxFolder(), {
       env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: tempDir() },
       bwrap: bwrap ?? '',
     });
@@ -330,7 +339,7 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     const tests = browserTests(box, at, { workers: 2, sideBySide: true, breaks: [] });
     // One asks the server alone, and needs none.
     expect(await tests.base()).toEqual({ tests: 1, failed: [], lacking: 2 });
-  }, 60_000);
+  });
 
   it('runs with a Playwright installed as `playwright` alone, and says when there is none', async () => {
     const spec = 'e2e/page.spec.ts';
@@ -341,7 +350,7 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
         PAGE['playwright.config.ts']?.replace('@playwright/test', 'playwright/test') ?? '',
     });
     repo = made.repo;
-    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    box = await openBox(await openRepo(repo.root), boxFolder(), {
       env: process.env,
       bwrap: bwrap ?? '',
     });
@@ -354,12 +363,12 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     });
     installFrom(box.copy, ['playwright']);
     expect(await run()).toMatchObject({ tests: 3, failed: [{ name: 'was wrong already' }] });
-  }, 60_000);
+  });
 
   it('says what the app’s server said when it does not start', async () => {
     const made = project(PAGE, { 'server.mjs': "throw new Error('no such port');\n" });
     repo = made.repo;
-    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    box = await openBox(await openRepo(repo.root), boxFolder(), {
       env: process.env,
       bwrap: bwrap ?? '',
     });
@@ -369,12 +378,12 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     const run = await browserTests(box, at, { workers: 2, sideBySide: true, breaks: [] }).base();
     expect(run).toMatchObject({ tests: 0, failed: [] });
     expect(run.why).toMatch(/webServer was not able to start[^]*Error: no such port/);
-  }, 60_000);
+  });
 
   it('runs them once, then each break under those that reach it, in the page and its server', async () => {
     const made = project(PAGE, { 'src/app.mjs': APP });
     repo = made.repo;
-    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    box = await openBox(await openRepo(repo.root), boxFolder(), {
       env: process.env,
       bwrap: bwrap ?? '',
     });
@@ -442,7 +451,7 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
       ...{ tests: 0, failed: [] },
       why: 'Symbiote stops after an hour of browser tests.',
     });
-  }, 120_000);
+  });
 
   it.each([
     { made: 'by the server’s own command', server: 'node build.mjs && node server.mjs' },
@@ -488,7 +497,7 @@ test('has a limit', async ({ request }) => {
 `,
       });
       repo = made.repo;
-      box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      box = await openBox(await openRepo(repo.root), boxFolder(), {
         env: process.env,
         bwrap: bwrap ?? '',
       });
@@ -532,14 +541,13 @@ test('has a limit', async ({ request }) => {
         ]);
       }
     },
-    120_000,
   );
 
   /** How each break of a file ends under the browser tests: `code said: state tests`. */
   async function ends(files: Record<string, string>, path: string, count: number) {
     const made = project(PAGE, files);
     repo = made.repo;
-    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    box = await openBox(await openRepo(repo.root), boxFolder(), {
       env: process.env,
       bwrap: bwrap ?? '',
     });
@@ -596,7 +604,7 @@ test('is up', async ({ request }) => expect(await status(request, '/')).toBe(200
       'text.length > MOST with >= for >: open',
       'text.length < LEAST with <= for <: open',
     ]);
-  }, 120_000);
+  });
 
   it('tries what a test runs, and the build too, on an app that is made with it', async () => {
     const files = {
@@ -627,7 +635,7 @@ test('lists them', async ({ request }) => expect(await text(request, '/')).toCon
       'row() does nothing: held',
       "return '<li>' + price + '</li>' gives nothing: held",
     ]);
-  }, 120_000);
+  });
 
   it('sees also the pages that a test opens as another device', async () => {
     const path = 'src/app.mjs';
@@ -664,7 +672,7 @@ test('no phone', ({ page }) => shows(page, '?use', '0'));
 `,
     });
     repo = made.repo;
-    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    box = await openBox(await openRepo(repo.root), boxFolder(), {
       env: process.env,
       bwrap: bwrap ?? '',
     });
@@ -691,7 +699,7 @@ test('no phone', ({ page }) => shows(page, '?use', '0'));
       "out.textContent = 'small': held use",
       "out.textContent = 'smaller': held extend",
     ]);
-  }, 120_000);
+  });
 
   it('tries breaks side by side on an app that keeps its data in the project', async () => {
     const path = 'src/words.mjs';
@@ -724,7 +732,7 @@ test('keeps the names', async ({ request }) => {
 `,
     });
     repo = made.repo;
-    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+    box = await openBox(await openRepo(repo.root), boxFolder(), {
       env: process.env,
       bwrap: bwrap ?? '',
     });
@@ -746,7 +754,7 @@ test('keeps the names', async ({ request }) => {
     expect(breaks.length).toBeGreaterThan(4);
     const open = breaks.filter((b) => ends.get(b.id)?.state !== 'held');
     expect(open.map((b) => `${b.code} ${b.said}`)).toEqual([]);
-  }, 120_000);
+  });
 });
 
 describe.skipIf(process.platform !== 'linux')('browserTests, where memory is short (V120)', () => {
@@ -778,7 +786,7 @@ setTimeout(() => end(held), 1_500);
   async function shop(large: string, times: number, gone = '') {
     const made = project(BASE, HEAD);
     repo = made.repo;
-    const folder = join(tempDir(), 'box');
+    const folder = boxFolder();
     const memory = shortOf(times)(join(folder, 'copy'));
     box = await openBox(await openRepo(repo.root), folder, { env: process.env, memory });
     await box.checkout(made.head);
@@ -807,7 +815,7 @@ setTimeout(() => end(held), 1_500);
     expect(others.map((run) => run.replace('--workers=1', ''))).toEqual([
       ...['1', '1', 'off', 'off', '1'],
     ]);
-  }, 30_000);
+  });
 
   it('is not taken in by a test that fails because Linux ended its browser', async () => {
     const { tests } = await shop('', 0, '1');
@@ -815,7 +823,7 @@ setTimeout(() => end(held), 1_500);
     const ends = new Map<number, UnitResult>();
     await tests.breaks([1], { onEnd: (id, end) => ends.set(id, end) });
     expect(ends.get(1)).toMatchObject({ state: 'open' });
-  }, 30_000);
+  });
 
   it('runs fewer browsers at once where all together took too much', async () => {
     const { tests, runs } = await shop('0', 1);
@@ -826,5 +834,5 @@ setTimeout(() => end(held), 1_500);
     expect((await none.tests.base()).why).toBe(
       'The machine had too little memory left, so Symbiote ended this.',
     );
-  }, 30_000);
+  });
 });

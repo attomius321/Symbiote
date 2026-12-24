@@ -113,6 +113,10 @@ const { SYMBIOTE_BREAK_HEAP: heap, NODE_OPTIONS: options = '' } = process.env;
 if (heap && !/max[-_]old[-_]space/.test(options))
   process.env.NODE_OPTIONS = `${options} --max-old-space-size=${heap}`.trim();
 
+// Ended by force, Symbiote ends nothing that it started: a sandbox goes with it, and without one this
+// went on for hours. What a test started stands in the same group.
+process.on('disconnect', () => process.kill(0, 'SIGKILL'));
+
 const send = (message: FromVitest) => void process.send?.(message);
 const pathOf = (file: string) => relative(copy, file).split(sep).join('/');
 const nothing = () =>

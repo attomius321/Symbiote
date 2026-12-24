@@ -23,6 +23,7 @@ import { openBox, type Box, type BoxRun } from '../src/to-check-box.js';
 import type { Memory } from '../src/to-check-memory.js';
 import { boxEnv, findSandbox, type Env } from '../src/to-check-sandbox.js';
 import { toCheck } from '../src/to-check.js';
+import { boxFolder } from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -37,7 +38,7 @@ async function box(options: { bwrap?: string; env?: Env; memory?: Memory } = {})
   const first = repo.commit('one');
   repo.write({ 'a.txt': 'two\n', 'b.txt': 'b\n' });
   const second = repo.commit('two');
-  const folder = join(tempDir(), 'box');
+  const folder = boxFolder();
   const opened = await openBox(await openRepo(repo.root), folder, { env: process.env, ...options });
   return { box: opened, folder, first, second };
 }
@@ -62,7 +63,7 @@ describe('the copy a change is broken in (V120)', () => {
 
   it('has whole paths, also where its folder is given from here', async () => {
     repo = createRepo();
-    const from = relative(process.cwd(), join(tempDir(), 'box'));
+    const from = relative(process.cwd(), boxFolder());
     const made = await openBox(await openRepo(repo.root), from, { env: process.env });
     expect([made.folder, made.copy].filter((path) => !isAbsolute(path))).toEqual([]);
   });
@@ -91,7 +92,7 @@ describe('the copy a change is broken in (V120)', () => {
     const clone = join(tempDir(), 'clone');
     const args = ['clone', '--quiet', '--filter=blob:none', '--no-checkout'];
     execFileSync('git', [...args, `file://${repo.root}`, clone]);
-    const folder = join(tempDir(), 'box');
+    const folder = boxFolder();
     const b = await openBox(await openRepo(clone), folder, { env: process.env });
     await b.checkout(sha);
     expect(readFileSync(join(b.copy, 'pkg/b.txt'), 'utf8')).toBe('b\n');
@@ -113,7 +114,7 @@ describe('the copy a change is broken in (V120)', () => {
     const asked = () =>
       readdirSync(join(clone, '.git/objects/pack')).filter((name) => name.endsWith('.promisor'));
     expect(asked()).toHaveLength(1);
-    const folder = join(tempDir(), 'box');
+    const folder = boxFolder();
     // Styles alone: it is read, and nothing runs.
     const ask = { repo: await openRepo(clone), base, head, folder, env: process.env };
     const result = await toCheck(ask);
@@ -147,7 +148,7 @@ describe('the copy a change is broken in (V120)', () => {
       inLib('fetch', '-q');
       inLib('checkout', '-q', next);
       const second = repo.commit('lib moved');
-      const b = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      const b = await openBox(await openRepo(repo.root), boxFolder(), {
         env: process.env,
         ...(use ? { bwrap: use } : {}),
       });
@@ -181,7 +182,7 @@ describe('the copy a change is broken in (V120)', () => {
     const clone = join(tempDir(), 'clone');
     execFileSync('git', ['clone', '--quiet', whole.root, clone]);
     repo = whole;
-    const b = await openBox(await openRepo(clone), join(tempDir(), 'box'), { env: process.env });
+    const b = await openBox(await openRepo(clone), boxFolder(), { env: process.env });
     await b.checkout(sha);
     expect(readdirSync(join(b.copy, 'lib'))).toEqual([]);
     lib.cleanup();
@@ -459,7 +460,7 @@ describe('runs with files of their own', () => {
       'test/app/node_modules/x/index.js': 'x\n',
     });
     const sha = repo.commit('one');
-    const folder = join(tempDir(), 'box');
+    const folder = boxFolder();
     const options = { env: process.env, ...(use ? { bwrap: use } : {}) };
     const b = await openBox(await openRepo(repo.root), folder, options);
     await b.checkout(sha);
@@ -571,19 +572,24 @@ describe('a run in the box', () => {
     expect(await set({})).toEqual(both);
   });
 
-  it.skipIf(!bwrap)('is done once nothing works any more of what it left behind', async () => {
-    const { box: b, second } = await box({ bwrap: bwrap ?? '' });
-    await b.checkout(second);
-    const left = 'while :; do echo >> beat; done';
-    const script = `(${left}) </dev/null >/dev/null 2>&1 & sleep 0.2; echo ended`;
-    const run = b.start('one', ['sh', '-c', script], { cwd: b.copy });
-    expect(await run.done).toEqual({ code: 0, output: 'ended\n' });
-    const beats = () => statSync(join(b.copy, 'beat')).size;
-    const last = beats();
-    expect(last).toBeGreaterThan(0);
-    await new Promise((next) => setTimeout(next, 100));
-    expect(beats()).toBe(last);
-  });
+  it.each(bwrap ? [undefined, bwrap] : [undefined])(
+    'is done once nothing works any more of what it left behind (sandbox: %s)',
+    async (use) => {
+      const { box: b, second } = await box(use ? { bwrap: use } : {});
+      await b.checkout(second);
+      // It holds the run's output open too, and ends by itself some time.
+      const left = 'i=0; while [ $i -lt 1000000 ]; do echo >> beat; i=$((i + 1)); done';
+      const script = `(${left}) & sleep 0.2; echo ended`;
+      const run = b.start('one', ['sh', '-c', script], { cwd: b.copy });
+      expect(await run.done).toEqual({ code: 0, output: 'ended\n' });
+      const beats = () => statSync(join(b.copy, 'beat')).size;
+      const last = beats();
+      expect(last).toBeGreaterThan(0);
+      expect(last).toBeLessThan(1_000_000);
+      await new Promise((next) => setTimeout(next, 100));
+      expect(beats()).toBe(last);
+    },
+  );
 
   it.each(bwrap ? [undefined, bwrap] : [undefined])(
     'ends with all it started when it is stopped (sandbox: %s)',
@@ -637,39 +643,35 @@ describe.skipIf(process.platform !== 'linux')('when the machine’s memory runs 
     expect((await open(undefined)).shortages()).toBe(0);
   });
 
-  it.each(ways)(
-    'it ends the largest of its runs long before that (sandbox: %s)',
-    async (use) => {
-      let left = Infinity;
-      const memory = { left: () => left, ended: () => 0, least: 1, much: 100 * 2 ** 20 };
-      const b = await open(use, memory);
-      const holds = (mb: number) =>
-        `${process.execPath} -e 'const held = Buffer.alloc(${mb} * 2 ** 20, 1); console.log("holds"); setInterval(() => held, 1_000)'`;
-      const run = async (name: string, script: string, programs: number): Promise<BoxRun> => {
-        const started = b.start(name, ['sh', '-c', script], { cwd: b.copy });
-        while (started.output().split('holds').length <= programs) await pause(20);
-        return started;
-      };
-      // One program holds the most; two that one run started hold more together.
-      const one = await run('one', holds(120), 1);
-      const two = await run('two', `${holds(90)} & ${holds(90)}`, 2);
-      const small = await run('small', holds(1), 1);
-      expect([b.shortages(), b.isShort()]).toEqual([0, false]);
-      left = 0;
-      const said = 'The machine had too little memory left, so Symbiote ended this.';
-      expect((await two.done).output).toContain(said);
-      expect([b.shortages(), b.isShort()]).toEqual([1, true]);
-      expect((await one.done).output).toContain(said);
-      // What holds little is not what fills it.
-      await pause(700);
-      expect(small.child.exitCode ?? small.child.signalCode).toBeNull();
-      expect([b.shortages(), b.isShort()]).toEqual([2, true]);
-      left = Infinity;
-      await pause(700);
-      expect([b.shortages(), b.isShort()]).toEqual([2, false]);
-      small.kill();
-      expect((await small.done).output).not.toContain(said);
-    },
-    20_000,
-  );
+  it.each(ways)('it ends the largest of its runs long before that (sandbox: %s)', async (use) => {
+    let left = Infinity;
+    const memory = { left: () => left, ended: () => 0, least: 1, much: 100 * 2 ** 20 };
+    const b = await open(use, memory);
+    const holds = (mb: number) =>
+      `${process.execPath} -e 'const held = Buffer.alloc(${mb} * 2 ** 20, 1); console.log("holds"); setInterval(() => held, 1_000)'`;
+    const run = async (name: string, script: string, programs: number): Promise<BoxRun> => {
+      const started = b.start(name, ['sh', '-c', script], { cwd: b.copy });
+      while (started.output().split('holds').length <= programs) await pause(20);
+      return started;
+    };
+    // One program holds the most; two that one run started hold more together.
+    const one = await run('one', holds(120), 1);
+    const two = await run('two', `${holds(90)} & ${holds(90)}`, 2);
+    const small = await run('small', holds(1), 1);
+    expect([b.shortages(), b.isShort()]).toEqual([0, false]);
+    left = 0;
+    const said = 'The machine had too little memory left, so Symbiote ended this.';
+    expect((await two.done).output).toContain(said);
+    expect([b.shortages(), b.isShort()]).toEqual([1, true]);
+    expect((await one.done).output).toContain(said);
+    // What holds little is not what fills it.
+    await pause(700);
+    expect(small.child.exitCode ?? small.child.signalCode).toBeNull();
+    expect([b.shortages(), b.isShort()]).toEqual([2, true]);
+    left = Infinity;
+    await pause(700);
+    expect([b.shortages(), b.isShort()]).toEqual([2, false]);
+    small.kill();
+    expect((await small.done).output).not.toContain(said);
+  });
 });

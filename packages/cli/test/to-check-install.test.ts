@@ -16,6 +16,7 @@ import { openBox } from '../src/to-check-box.js';
 import { installPackages } from '../src/to-check-install.js';
 import { NoCheck } from '../src/to-check-project.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
+import { boxFolder } from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
 
@@ -49,7 +50,7 @@ async function shop(base: Record<string, string> = BASE, more = 'true') {
   );
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` };
   const opened = await openRepo(made.root);
-  const box = await openBox(opened, join(tempDir(), 'box'), { env, ...sandbox });
+  const box = await openBox(opened, boxFolder(), { env, ...sandbox });
   return {
     box: { ...box, env },
     /** A change on a branch of its own, checked: what npm was asked for it. */
@@ -244,7 +245,7 @@ describe('installPackages (V120)', () => {
     await expect(change('two', taking('a/b', 'overrides'))).rejects.toThrow('(a/b)');
     const folders = { 'package.json': '{"name":"shop","workspaces":["packages/*","../other"]}' };
     await expect(change('two', folders)).rejects.toThrow('(../other)');
-  }, 30_000);
+  });
 
   it('minds what the change adds, not what the person merged', async () => {
     const pnpm = { configDependencies: { hooks: '1.0.0' } };

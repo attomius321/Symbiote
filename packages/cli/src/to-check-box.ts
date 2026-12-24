@@ -15,6 +15,7 @@ import {
 } from 'node:fs';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { delimiter, dirname, join, posix, relative, resolve, sep } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { git, GitError, gitInput, SymbioteError, type GitRepo } from '@symbiote/core';
 import { killGroup, spawnGroup } from './programs.js';
@@ -452,9 +453,15 @@ function living(pid: number): Living | undefined {
 
 /** Resolves once a sandbox's first process is gone, and the kernel has ended all others before that:
  * on a busy machine some still wrote 30 ms after the program that started them had ended. */
-async function gone(first: Living | undefined): Promise<void> {
-  while (first && living(first.pid)?.born === first.born)
-    await new Promise((next) => setTimeout(next, 2));
+async function gone(first: Living): Promise<void> {
+  while (living(first.pid)?.born === first.born) await pause(2);
+}
+
+/** Where there is no sandbox: resolves once none is left of a program's group, which has been ended. */
+async function groupGone(group: number): Promise<void> {
+  // One that has ended counts until the system has cleared it away. Not every container does.
+  const until = Date.now() + 5_000;
+  while (killGroup(group, 'SIGKILL') && Date.now() < until) await pause(2);
 }
 
 /** Starts a program in a process group of its own, without a terminal that it could type in. */
@@ -500,10 +507,12 @@ function startGroup(
       clearTimeout(timer);
       end({ code: null, output: `${output}${error.message}\n` });
     });
+    // What it left behind is over too. A sandbox sees to that by itself.
+    child.on('exit', () => kill());
     child.on('close', (code) => {
       clearTimeout(timer);
       output += reason;
-      void gone(first).then(() => end({ code, output }));
+      void (first ? gone(first) : groupGone(child.pid ?? 0)).then(() => end({ code, output }));
     });
   });
   return { child, output: () => output, done, kill };
