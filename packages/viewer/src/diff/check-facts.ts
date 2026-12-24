@@ -3,6 +3,7 @@
 // agent says. And what a check that goes on does now. Pure: `test/check-facts.test.ts`.
 import type {
   BrowserRun,
+  ChangedHelper,
   CodeSite,
   TestPlace,
   TestRun,
@@ -48,6 +49,22 @@ function testSites(side: 'base' | 'head', tests: readonly TestPlace[]): CheckSit
     at: { side, path, line },
   }));
 }
+/** What tests share, by its own name, with the file where several have one. */
+function helperSites(helpers: readonly ChangedHelper[]): CheckSite[] {
+  const own = (name: string) => name.split(' › ').at(-1) ?? name;
+  return helpers.map(({ name, path, line, gone }) => ({
+    words: [
+      own(name),
+      ...(helpers.filter((other) => own(other.name) === own(name)).length > 1
+        ? [fileName(path)]
+        : []),
+      ...(gone ? ['removed'] : []),
+    ].join(', '),
+    code: true,
+    tip: `${name}\n\n${path}, line ${line}`,
+    at: { side: gone ? 'base' : 'head', path, line },
+  }));
+}
 const codeSite = ({ code, path, line }: CodeSite): CheckSite => ({
   words: code,
   code: true,
@@ -86,6 +103,12 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
           ...found((n) => `${plural(n, 'older test')} removed`, testSites('base', facts.removed)),
           ...found((n) => `${plural(n, 'older test')} switched off`, testSites('head', facts.off)),
         ]),
+    ...found(
+      (n) => `${plural(n, 'older test')} changed, and ${n === 1 ? 'expects' : 'expect'} the same`,
+      testSites('head', facts.steps),
+    ),
+    ...found((n) => `${plural(n, 'test helper')} changed`, helperSites(facts.helpers)),
+    ...found((n) => `${plural(n, 'file')} of test data changed`, filesAt(facts.data)),
     ...(facts.copies.length + facts.unused.length === 0
       ? [{ tone: 'ok' as const, words: 'No copied or unused code' }]
       : [

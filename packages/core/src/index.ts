@@ -564,11 +564,10 @@ export { refusedBreaks } from './lang/typescript/refused.js';
 export { workspaceEntries } from './lang/typescript/project.js';
 export { checkPlaces, type BreakEnd, type BrokenFile } from './lang/typescript/places.js';
 export {
-  compareTests,
+  isSnapshot,
   ownTestLines,
   testCases,
   type TestCase,
-  type TestChanges,
-  type TestSource,
 } from './lang/typescript/test-cases.js';
+export { compareTests, type TestChanges, type TestSource } from './lang/typescript/test-changes.js';
 export type * from './to-check.js';

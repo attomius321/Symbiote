@@ -6,6 +6,7 @@ import {
   git,
   gitInput,
   ignoreMatcher,
+  isSnapshot,
   isTestFile,
   listChangedLines,
   loadIgnores,
@@ -16,8 +17,8 @@ import {
   type ChangedExpectation,
   type CheckFacts,
   type GitRepo,
-  type IgnoreMatcher,
   type TestPlace,
+  type TestSource,
 } from '@symbiote/core';
 import { readReviewConfig } from './to-check-setting.js';
 import { vitestsIn, whyNoVitest } from './to-check-suites.js';
@@ -49,14 +50,21 @@ const MANIFEST = /(^|\/)package\.json$/;
 /** A bundle someone committed: read, it would only take time. */
 const LARGE = 1_000_000;
 
-/** What a change's check leaves out: what the review does, and the project's `review.skip`. */
-function leftOut(root: string): IgnoreMatcher {
+/** What a change's check leaves out: what the review does, and the project's `review.skip`. That alone
+ * for what tests read: a review has no look at snapshots and fixtures. */
+function leftOut(root: string) {
   const [ignored, skipped] = [loadIgnores(root), ignoreMatcher(readReviewConfig(root).skip)];
-  return (path) => ignored(path) || skipped(path);
+  return { ignored: (path: string) => ignored(path) || skipped(path), skipped };
 }
 
 /** Tests of other programs, and what shows a component: no test runs them, and nothing ships them. */
 const LIKE_TESTS = /\.(cy|e2e|bench|stories)\.[cm]?[jt]sx?$|(^|\/)cypress\//;
+/** Of these, what expects nothing. */
+const NO_TESTS = /\.(bench|stories)\.[cm]?[jt]sx?$/;
+const FIXTURES = /(^|\/)(fixtures|__fixtures__)\//;
+const PICTURE = /\.(png|jpe?g|gif|webp|avif)$/;
+/** Words on the tests: `README.md`. */
+const ABOUT = /(^|\/)[A-Z_-]+\.mdx?$/;
 
 /** What `head` changes of `base`, both whole commits. `run`: files that the project ran as tests,
  * whatever their names. */
@@ -73,7 +81,7 @@ export async function readChange(
     listChangedLines(repo, base, head),
   ]);
   const { changed, gone, from } = parseNames(names);
-  const ignored = leftOut(repo.root);
+  const { ignored, skipped } = leftOut(repo.root);
   const wanted = (path: string) => (CODE.test(path) || MANIFEST.test(path)) && !ignored(path);
   const now = await texts(repo, after, [...after.keys()].filter(wanted));
   // Every manifest, for a package is new only where none asked for it before.
@@ -97,19 +105,37 @@ export async function readChange(
         .filter(([path]) => isProduct(path) && (!only || only.has(path)))
         .map(([path, text]) => [path, withoutTests(path, text)] as const),
     );
+  const sources = (of: Iterable<[string, string]>): TestSource[] =>
+    [...of].map(([path, text]) => {
+      const old = from.get(path);
+      return { path, text, ...(old ? { from: old } : {}) };
+    });
   const tests = (of: Map<string, string>, only?: Set<string>) =>
-    [...of]
-      .filter(([path]) => CODE.test(path) && (!only || only.has(path)))
-      .filter(([path, text]) => isTest(path) || ownTestLines(path, text).size > 0)
-      .map(([path, text]) => {
-        const old = from.get(path);
-        return { path, text, ...(old ? { from: old } : {}) };
-      });
+    sources(
+      [...of]
+        .filter(([path]) => CODE.test(path) && !NO_TESTS.test(path) && (!only || only.has(path)))
+        .filter(([path, text]) => isTest(path) || ownTestLines(path, text).size > 0),
+    );
+  /** The snapshots among some files, as text. */
+  const snapshots = async (of: ReadonlyMap<string, string>, paths: Iterable<string>) => {
+    const isRead = (path: string) => isSnapshot(path) && !PICTURE.test(path) && !skipped(path);
+    const read = await texts(repo, of, [...paths].filter(isRead));
+    return sources([...read].filter(([, text]) => !text.includes('\0')));
+  };
   const manifests = (of: Map<string, string>) =>
     [...of].filter(([path]) => MANIFEST.test(path)).map(([, text]) => text);
   const list = (of: Map<string, string>) => [...of].map(([path, text]) => ({ path, text }));
 
-  const compared = compareTests(tests(was), tests(now, changed));
+  const older = [...tests(was), ...(await snapshots(before, changedBefore))];
+  const newer = [...tests(now, changed), ...(await snapshots(after, changed))];
+  const compared = compareTests(older, newer);
+  const isCompared = new Set(newer.map(({ path }) => path));
+  /** Of a file that tests read or compare with, and that was there before. */
+  const isOtherData = (path: string) => {
+    const blob = before.get(from.get(path) ?? path);
+    const isOfTests = isTestFile(path) || isSnapshot(path) || FIXTURES.test(path);
+    return isOfTests && blob !== undefined && blob !== after.get(path) && !isCompared.has(path);
+  };
   const fit = codeFit({
     head: product(now),
     base: product(was),
@@ -136,6 +162,9 @@ export async function readChange(
     facts: {
       removed: compared.removed,
       off: compared.off,
+      steps: compared.steps,
+      helpers: compared.helpers,
+      data: [...changed].filter((p) => isOtherData(p) && !ABOUT.test(p) && !skipped(p)).sort(),
       ...fit,
       packages: newPackages(manifests(was), manifests(now)),
       ...newReaches(list(product(was)), list(product(now, changed))),
@@ -173,7 +202,7 @@ export async function whyNotChecked(
   const names = parseNames(
     await git(repo.root, ['diff', '--name-status', '-M', '-z', base, head, '--']),
   );
-  const ignored = leftOut(repo.root);
+  const { ignored } = leftOut(repo.root);
   const isCode = (path: string) => CODE.test(path) && !ignored(path);
   if (![...names.changed, ...names.gone].some(isCode)) return 'No code changed.';
   const files = await blobs(repo, head);

@@ -39,6 +39,13 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
           },
           removed: [test('gone', 9), test('gone too', 10)],
           off: [test('skipped', 11)],
+          steps: [test('pays', 12), test('waits', 13)],
+          helpers: [
+            test('a cart › PRICES', 2),
+            { ...test('a cart › beforeEach', 4), gone: true },
+            { ...test('beforeEach', 1), path: 'test/pay.test.ts' },
+          ],
+          data: ['e2e/look.spec.ts-snapshots/cart.png'],
           copies: [{ ...at('sumOf()', 20), of: at('sum()', 5, 'src/sum.ts') }],
           unused: [at('label', 8), at('title', 9)],
           cycles: [['src/a.ts', 'src/b.ts']],
@@ -67,6 +74,9 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: 1 new test not tried on the old code',
       'idle: 2 older tests removed',
       'idle: 1 older test switched off',
+      'idle: 2 older tests changed, and expect the same',
+      'idle: 3 test helpers changed',
+      'idle: 1 file of test data changed',
       'idle: 1 function copied from another',
       'idle: 2 exports that nothing uses',
       'idle: New packages: left-pad, is-odd',
@@ -97,6 +107,28 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       path: 'test/cart.test.ts',
       line: 9,
     });
+    // What tests share by its own name, with the file where two have one.
+    expect(of('helpers')?.sites).toEqual([
+      {
+        words: 'PRICES',
+        code: true,
+        tip: 'a cart › PRICES\n\ntest/cart.test.ts, line 2',
+        at: { side: 'head', path: 'test/cart.test.ts', line: 2 },
+      },
+      {
+        words: 'beforeEach, cart.test.ts, removed',
+        code: true,
+        tip: 'a cart › beforeEach\n\ntest/cart.test.ts, line 4',
+        at: { side: 'base', path: 'test/cart.test.ts', line: 4 },
+      },
+      {
+        words: 'beforeEach, pay.test.ts',
+        code: true,
+        tip: 'beforeEach\n\ntest/pay.test.ts, line 1',
+        at: { side: 'head', path: 'test/pay.test.ts', line: 1 },
+      },
+    ]);
+    expect(of('test data')?.sites?.map((s) => s.words)).toEqual(['cart.png']);
     expect(of('deletes')?.sites).toEqual([
       { words: 'rm(folder)', code: true, at: { side: 'head', path: 'src/cart.ts', line: 12 } },
       { words: 'rm(file)', code: true, at: { side: 'head', path: 'src/cart.ts', line: 16 } },
@@ -108,6 +140,22 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     expect(of('import cycle')).toMatchObject({ note: 'src/a.ts, src/b.ts', code: true });
     expect(of('old code too')?.item).toBe('new');
     expect(of('not tried')?.item).toBe('new');
+  });
+
+  it('says one of a kind as one', () => {
+    const one = checked({
+      facts: {
+        steps: [test('pays', 12)],
+        helpers: [test('PRICES', 2)],
+        data: ['a.json', 'b.json'],
+      },
+    });
+    expect(words(one).slice(0, 4)).toEqual([
+      'idle: No new test',
+      'idle: 1 older test changed, and expects the same',
+      'idle: 1 test helper changed',
+      'idle: 2 files of test data changed',
+    ]);
   });
 
   it('says that nothing ran, that there is nothing to run, and why browser tests say nothing', () => {

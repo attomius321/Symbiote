@@ -153,6 +153,12 @@ export interface ChangedExpectation {
   tests: TestPlace[];
 }
 
+/** A constant, a helper, a hook or a mock of tests that were there before: by its name. */
+export interface ChangedHelper extends TestPlace {
+  /** It is there no more: its place is the base's. */
+  gone?: true;
+}
+
 export interface NewTest extends TestPlace {
   /** Whether it fails on the code as it was; absent when it could not be tried there. */
   failsOnOld?: boolean;
@@ -207,6 +213,12 @@ export interface CheckFacts {
   /** Older tests taken out, and those switched off. */
   removed: TestPlace[];
   off: TestPlace[];
+  /** Older tests that do something else now, and expect the same. */
+  steps: TestPlace[];
+  /** What older tests share that is another one now. */
+  helpers: ChangedHelper[];
+  /** Changed files that older tests read or compare with, and that Symbiote does not: data, pictures. */
+  data: string[];
   /** New functions that are another one's copy. */
   copies: (CodeSite & { of: CodeSite })[];
   /** New exports that nothing uses. */

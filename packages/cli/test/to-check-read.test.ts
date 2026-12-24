@@ -75,11 +75,14 @@ export function clean(path: string) {
     expect([...change.tests]).toEqual(['src/card.stories.tsx', 'test/moved.test.ts']);
     expect(change.fresh).toEqual([{ name: 'is new', path: 'test/moved.test.ts', line: 5, end: 5 }]);
     expect(change.expectations.map((e) => e.parts.map((p) => `${p.kind} ${p.text}`))).toEqual([
-      ['old 4', 'new 6'],
+      ['same b(1) toBe ', 'old 4', 'new 6'],
     ]);
     expect(change.facts).toEqual({
       removed: [{ name: 'was here', path: 'test/gone.test.ts', line: 2 }],
       off: [],
+      steps: [],
+      helpers: [],
+      data: [],
       copies: [],
       unused: [{ path: 'src/new.ts', line: 4, code: 'clean' }],
       cycles: [],
@@ -129,6 +132,57 @@ ${tests}}
     expect(change.fresh.map((t) => t.name)).toEqual(['adds none', 'is odd']);
     expect(change.expectations.flatMap((e) => e.tests.map((t) => t.name))).toEqual(['adds']);
     expect(change.facts.unread).toEqual([]);
+  });
+
+  it('reads what tests share and compare with, and names what it does not read', async () => {
+    const snap = (value: string) => `exports[\`is a row 1\`] = \`"${value}"\`;\n`;
+    const picture = (byte: number) =>
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, byte]).toString('latin1');
+    repo = createRepo();
+    repo.write({
+      ...BEFORE,
+      'src/__snapshots__/row.test.ts.snap': snap('one'),
+      'src/__snapshots__/same.test.ts.snap': snap('one'),
+      'e2e/look.spec.ts-snapshots/cart.txt': 'One row.\n',
+      'e2e/look.spec.ts-snapshots/cart.png': picture(1),
+      'test/helpers.ts': 'export const open = () => 1;\nexport const wait = () => 9;\n',
+      'test/fixtures/cart.json': '{ "rows": 1 }\n',
+      'test/rows.json': '[1]\n',
+      'test/README.md': 'one\n',
+      'src/card.stories.tsx': 'export const Card = () => <p />;\n',
+    });
+    const base = repo.commit('base');
+    repo.write({
+      'src/__snapshots__/row.test.ts.snap': snap('two'),
+      'e2e/look.spec.ts-snapshots/cart.txt': 'Two rows.\n',
+      'e2e/look.spec.ts-snapshots/cart.png': picture(2),
+      'e2e/look.spec.ts-snapshots/new.png': picture(3),
+      'test/helpers.ts': 'export const open = () => 2;\nexport const wait = () => 9;\n',
+      'test/fixtures/cart.json': '{ "rows": 2 }\n',
+      'test/fixtures/new.json': '{}\n',
+      'test/rows.json': '[2]\n',
+      'test/README.md': 'two\n',
+      'src/card.stories.tsx': 'export const Card = () => <b />;\n',
+    });
+    repo.git('mv', 'src/__snapshots__/same.test.ts.snap', 'src/__snapshots__/moved.test.ts.snap');
+    const { expectations, facts } = await readChange(
+      await openRepo(repo.root),
+      base,
+      repo.commit('head'),
+    );
+    expect(
+      expectations.map((e) => [e.tests[0]?.name, e.parts.map((p) => p.text).join('|')]),
+    ).toEqual([
+      ['cart.txt', 'One row|Two rows|.'],
+      ['is a row 1', '"|one|two|"'],
+    ]);
+    expect(facts.helpers).toEqual([{ name: 'open', path: 'test/helpers.ts', line: 1 }]);
+    expect(facts.data).toEqual([
+      'e2e/look.spec.ts-snapshots/cart.png',
+      'test/fixtures/cart.json',
+      'test/rows.json',
+    ]);
+    expect(facts.unread).toEqual([]);
   });
 
   it('leaves out what the project says is not checked, and a file that only lost lines', async () => {

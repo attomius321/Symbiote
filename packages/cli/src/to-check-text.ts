@@ -2,6 +2,7 @@
 // beside them. For the terminal, and for an agent that reads it.
 import type {
   BrowserRun,
+  ChangedHelper,
   CheckPlace,
   CodeSite,
   TestPlace,
@@ -39,7 +40,8 @@ const section = (title: string, lines: readonly string[]) =>
 const piece = ({ kind, text }: { kind: 'same' | 'old' | 'new'; text: string }) =>
   kind === 'same' ? text : kind === 'old' ? `[-${text}-]` : `{+${text}+}`;
 
-const testAt = ({ name, path, line }: TestPlace) => `${name} (${path}:${line})`;
+const testAt = ({ name, path, line, gone }: TestPlace & Pick<ChangedHelper, 'gone'>) =>
+  `${name} (${path}:${line}${gone ? ', removed' : ''})`;
 const codeAt = ({ code, path, line }: CodeSite) => `\`${code}\` (${path}:${line})`;
 
 function placeLine(place: CheckPlace): string {
@@ -87,6 +89,13 @@ function facts({ facts, tests }: ToCheckResult): string[] {
     ),
     ...named(facts.removed, 'An older test is gone', 'older tests are gone'),
     ...named(facts.off, 'An older test is switched off', 'older tests are switched off'),
+    ...named(
+      facts.steps,
+      'An older test changed, and expects the same',
+      'older tests changed, and expect the same',
+    ),
+    ...named(facts.helpers, 'A test helper changed', 'test helpers changed'),
+    ...(facts.data.length > 0 ? [`Test data changed: ${firstOf(facts.data)}`] : []),
     ...facts.copies.map((c) => `A copy of ${codeAt(c.of)}: ${codeAt(c)}`),
     ...facts.unused.map((u) => `Nothing uses ${codeAt(u)}`),
     ...facts.cycles.map((files) => `These files import each other now: ${files.join(', ')}`),

@@ -1,84 +1,162 @@
-// What a change does to the tests that were there (V120, decision 1307): those taken out or switched
-// off, and what older ones expect now that they did not before. Read from the code of both sides.
+// The tests of a file as its code has them (V120, decision 1307): what each is called, whether it runs
+// and what it expects; what they share; and what the snapshots of tests say.
 import { ts } from 'ts-morph';
-import type { ChangedExpectation, TestPlace } from '../../to-check.js';
+import type { TestPlace } from '../../to-check.js';
 import { parseCode } from './breaks.js';
-
-const K = ts.SyntaxKind;
+import { codeWords, listWords, textWords, type Word } from './code-words.js';
 
 export interface TestCase extends TestPlace {
   /** Its last line. */
   end: number;
-  /** It does not run: `skip`, `todo`, `fixme`. */
-  off: boolean;
+  /** It holds nothing: `skip`, `todo`, or `fails`; or not everywhere: `skipIf`, `runIf`. */
+  off?: 'always' | 'sometimes';
   /** With `only`: the others do not run. */
   only: boolean;
-  /** Its code as words, comments and white space apart. */
+  /** Its code as words; of a snapshot its lines. */
   words: readonly string[];
   expects: readonly Expectation[];
 }
 
-/** `expect(subject).not.toBe(value)`. */
-interface Expectation {
-  subject: string;
+/** `expect(subject).not.toBe(value)`, as words. */
+export interface Expectation {
+  subject: readonly Word[];
+  /** `TABLE` for the cases of an `it.each(…)`. */
   matcher: string;
-  value: string;
+  value: readonly Word[];
 }
 
-export interface TestSource {
-  path: string;
-  text: string;
-  /** Its path before, where it was renamed. */
-  from?: string;
-}
+/** The matcher of a table of cases: what a test expects stands in it as often as not. */
+export const TABLE = 'each';
 
-export interface TestChanges {
-  /** With the test's last line: a runner may say another line of its first call. */
-  fresh: (TestPlace & { end: number })[];
-  removed: TestPlace[];
-  off: TestPlace[];
-  expectations: ChangedExpectation[];
-}
-
-const OFF = new Set(['skip', 'todo', 'fixme']);
+const OFF = new Set(['skip', 'todo', 'fixme', 'fail', 'fails']);
+const SOMETIMES = new Set(['skipIf', 'runIf']);
+const TABLES = new Set([TABLE, 'for']);
 const TESTS = new Set(['it', 'test']);
 const BLOCKS = new Set(['describe', 'suite']);
 
-/** Every test of a file, in order, its title with the blocks round it. */
-export function testCases(path: string, text: string): TestCase[] {
+/** What the blocks round a test give it. */
+interface Round {
+  name: string;
+  off?: TestCase['off'];
+  expects: readonly Expectation[];
+}
+
+/** A constant, a helper, a hook or a mock that tests share. */
+export interface SharedCase extends TestCase {
+  /** It acts on them by itself, as a hook and a mock do; the others are used. */
+  runs: boolean;
+}
+
+/** Every test of a file, in order, its title with the blocks round it; and what stands beside them, by
+ * its name. A file of helpers has no tests. */
+export function testsIn(path: string, text: string): { tests: TestCase[]; shared: SharedCase[] } {
   const source = parseCode(path, text);
-  const found: TestCase[] = [];
+  const tests: TestCase[] = [];
+  const shared: SharedCase[] = [];
   const lineOf = (at: number) => source.getLineAndCharacterOfPosition(at).line + 1;
-  const visit = (node: ts.Node, where: string, off: boolean): void => {
+  const placed = (node: ts.Node, name: string) => ({
+    name: name.replace(/\s+/g, ' ').trim(),
+    path,
+    line: lineOf(node.getStart(source)),
+    end: lineOf(node.end),
+  });
+  const wordsOf = (node: ts.Node) => codeWords(node, source).map((w) => w.text);
+  /** What holds tests: a loop round them, a function that makes some. */
+  const holders = new Set<ts.Node>();
+
+  const visit = (node: ts.Node, round: Round): void => {
     const call = ts.isCallExpression(node) ? testCall(node) : undefined;
-    if (!call) return ts.forEachChild(node, (child) => visit(child, where, off));
-    const name = `${where ? `${where} › ` : ''}${call.title}`;
-    const skipped = off || call.words.some((word) => OFF.has(word));
-    if (call.block) return ts.forEachChild(call.node, (child) => visit(child, name, skipped));
-    const { body } = call;
-    if (!body && !skipped) return;
-    found.push({
-      name,
-      path,
-      line: lineOf(node.getStart(source)),
-      end: lineOf(node.end),
-      off: skipped || (body !== undefined && skipsItself(body)),
-      only: call.words.includes('only'),
-      words: body ? codeWords(body.getText(source)).map((w) => w.text) : [],
-      expects: body ? expectations(body, source) : [],
+    const table = call ? call.table : loopedOver(node);
+    const expects = table
+      ? [...round.expects, { subject: [], matcher: TABLE, value: codeWords(table, source) }]
+      : round.expects;
+    if (!call) return ts.forEachChild(node, (child) => visit(child, { ...round, expects }));
+    for (let up = node.parent; !holders.has(up) && !ts.isSourceFile(up); up = up.parent)
+      holders.add(up);
+    const { title, words, block, body } = call;
+    const name = inBlock(round.name, title);
+    const own = offOf(words, body);
+    // A test that runs in some places is off everywhere in a block that is.
+    const off = round.off === 'always' ? round.off : (own ?? round.off);
+    if (block)
+      return ts.forEachChild(node, (child) =>
+        visit(child, { name, expects, ...(off ? { off } : {}) }),
+      );
+    if (!body && off !== 'always') return;
+    tests.push({
+      ...placed(node, name),
+      ...(off ? { off } : {}),
+      only: words.includes('only'),
+      words: body ? wordsOf(body) : [],
+      expects: body ? [...expects, ...expectations(body, source)] : [],
     });
   };
-  visit(source, '', false);
-  return found;
+
+  const own = ownLines(source);
+  const beside = (node: ts.Node, block: string): void => {
+    const call = ts.isCallExpression(node) ? testCall(node) : undefined;
+    if (call)
+      return call.block && call.body
+        ? beside(call.body.body, inBlock(block, call.title))
+        : undefined;
+    if (holders.has(node) || isPlain(node))
+      return ts.forEachChild(node, (child) => beside(child, block));
+    const add = (name: string, runs = false) => {
+      const at = placed(node, inBlock(block, name));
+      // Beside the tests of the code itself stands that code.
+      if (own.size > 0 && !own.has(at.line)) return;
+      const expects = expectations(node, source);
+      shared.push({ ...at, only: false, words: wordsOf(node), expects, runs });
+    };
+    if (ts.isVariableDeclaration(node)) return add(node.name.getText(source));
+    if (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node))
+      return add(node.name?.text ?? 'default');
+    if (ts.isExportAssignment(node)) return add('default');
+    if (ts.isBinaryExpression(node)) return add(node.left.getText(source), true);
+    if (!ts.isCallExpression(node)) return;
+    const [first] = node.arguments;
+    const of = first && ts.isStringLiteralLike(first) ? ` ${first.text}` : '';
+    const [callee = ''] = node.expression.getText(source).split('(');
+    add(callee + of, true);
+  };
+
+  visit(source, { name: '', expects: [] });
+  beside(source, '');
+  return { tests, shared };
 }
+
+const inBlock = (block: string, name: string) => (block ? `${block} › ${name}` : name);
+
+/** Every test of a file. */
+export const testCases = (path: string, text: string): TestCase[] => testsIn(path, text).tests;
+
+/** What a loop round tests goes over, a table made by hand: `for (const [a, b] of […]) it(…)`. */
+function loopedOver(node: ts.Node): ts.Expression | undefined {
+  if (ts.isForOfStatement(node)) return node.expression;
+  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return;
+  return node.expression.name.text === 'forEach' ? node.expression.expression : undefined;
+}
+
+/** What holds the code beside tests, and is none itself. */
+const isPlain = (node: ts.Node) =>
+  ts.isSourceFile(node) ||
+  ts.isBlock(node) ||
+  ts.isIfStatement(node) ||
+  ts.isForOfStatement(node) ||
+  ts.isVariableStatement(node) ||
+  ts.isVariableDeclarationList(node) ||
+  ts.isExpressionStatement(node) ||
+  ts.isAwaitExpression(node);
 
 const OWN_TESTS = 'import.meta.vitest';
 
 /** The lines of the tests that stand in a file of the code itself: `if (import.meta.vitest) { … }`. */
-export function ownTestLines(path: string, text: string): Set<number> {
+export const ownTestLines = (path: string, text: string): Set<number> =>
+  text.includes(OWN_TESTS) ? ownLines(parseCode(path, text)) : new Set();
+
+function ownLines(source: ts.SourceFile): Set<number> {
   const found = new Set<number>();
-  if (!text.includes(OWN_TESTS)) return found;
-  const source = parseCode(path, text);
+  if (!source.text.includes(OWN_TESTS)) return found;
   const lineOf = (at: number) => source.getLineAndCharacterOfPosition(at).line + 1;
   for (const node of source.statements) {
     if (!ts.isIfStatement(node) || !node.expression.getText(source).includes(OWN_TESTS)) continue;
@@ -88,354 +166,129 @@ export function ownTestLines(path: string, text: string): Set<number> {
   return found;
 }
 
+type Body = ts.ArrowFunction | ts.FunctionExpression;
+
 /** `describe.skip('a list', …)`, `it.each(…)('by %s', …)`: its title, its words, what it holds. */
 function testCall(node: ts.CallExpression) {
   let callee: ts.Expression = node.expression;
-  if (ts.isCallExpression(callee) || ts.isTaggedTemplateExpression(callee))
-    callee = ts.isCallExpression(callee) ? callee.expression : callee.tag;
+  let given: ts.Node | undefined;
+  if (ts.isCallExpression(callee)) [callee, given] = [callee.expression, callee.arguments[0]];
+  else if (ts.isTaggedTemplateExpression(callee)) [callee, given] = [callee.tag, callee.template];
   const words: string[] = [];
   for (; ts.isPropertyAccessExpression(callee); callee = callee.expression)
     words.push(callee.name.text);
   const root = ts.isIdentifier(callee) ? callee.text : '';
-  const [title] = node.arguments;
-  if (!title || !(TESTS.has(root) || BLOCKS.has(root))) return undefined;
-  const block = BLOCKS.has(root) || words.includes('describe');
-  const named =
-    ts.isStringLiteralLike(title) || ts.isTemplateExpression(title)
-      ? title.getText().slice(1, -1)
-      : block && ts.isIdentifier(title)
-        ? title.text
-        : undefined;
-  if (named === undefined) return undefined;
-  const body = node.arguments.find(
-    (a): a is ts.ArrowFunction | ts.FunctionExpression =>
-      ts.isArrowFunction(a) || ts.isFunctionExpression(a),
-  );
-  return { node, title: named.replace(/\s+/g, ' ').trim(), words, block, body };
+  const block = BLOCKS.has(root) || (TESTS.has(root) && words.includes('describe'));
+  if (!block && !TESTS.has(root)) return undefined;
+  const title = titleOf(node.arguments[0], block);
+  if (title === undefined) return undefined;
+  return {
+    title,
+    words,
+    block,
+    body: node.arguments.find(
+      (a): a is Body => ts.isArrowFunction(a) || ts.isFunctionExpression(a),
+    ),
+    ...(words.some((word) => TABLES.has(word)) ? { table: given } : {}),
+  };
 }
 
-/** `test.fixme();` in a test, with no condition. */
-function skipsItself(body: ts.ArrowFunction | ts.FunctionExpression): boolean {
-  if (!ts.isBlock(body.body)) return false;
-  return body.body.statements.some((s) => {
-    if (!ts.isExpressionStatement(s) || !ts.isCallExpression(s.expression)) return false;
-    const { expression, arguments: given } = s.expression;
-    return (
-      ts.isPropertyAccessExpression(expression) &&
-      OFF.has(expression.name.text) &&
-      given.length === 0
-    );
-  });
+/** A block may have what it tests for a title: `describe(add, …)`. */
+function titleOf(title: ts.Expression | undefined, block: boolean): string | undefined {
+  if (!title) return undefined;
+  if (ts.isStringLiteralLike(title) || ts.isTemplateExpression(title))
+    return title.getText().slice(1, -1);
+  return block && ts.isIdentifier(title) ? title.text : undefined;
 }
 
-/** Each `expect(…)` of a test, and each `assert.equal(…)`. */
+/** Whether a test is switched off, by its name's words or by what it does itself. */
+function offOf(words: readonly string[], body: Body | undefined): TestCase['off'] {
+  const skips =
+    body && ts.isBlock(body.body) ? body.body.statements.map((s) => skipIn(s, body)) : [];
+  if (words.some((word) => OFF.has(word)) || skips.includes('always')) return 'always';
+  if (words.some((word) => SOMETIMES.has(word)) || skips.includes('sometimes')) return 'sometimes';
+  return undefined;
+}
+
+/** `test.fixme();`, or `context.skip();` with what the test is given; with a condition, sometimes. */
+function skipIn(statement: ts.Statement, { parameters }: Body): TestCase['off'] {
+  const call = ts.isExpressionStatement(statement) && statement.expression;
+  // `test.skip('later', …)` in a block is a test.
+  if (!call || !ts.isCallExpression(call) || testCall(call)) return undefined;
+  const { expression: callee, arguments: given } = call;
+  if (!ts.isPropertyAccessExpression(callee) || !OFF.has(callee.name.text)) return undefined;
+  const on = callee.expression.getText();
+  if (!TESTS.has(on) && !parameters.some((p) => p.name.getText() === on)) return undefined;
+  return !given[0] || ts.isStringLiteralLike(given[0]) ? 'always' : 'sometimes';
+}
+
+/** Each `expect(…)` of a test, each `assert.equal(…)`, and each `expectRows(page, 3)`. */
 function expectations(body: ts.Node, source: ts.SourceFile): Expectation[] {
   const found: Expectation[] = [];
-  const text = (node: ts.Node | undefined) =>
-    node ? joined(codeWords(node.getText(source))).trim() : '';
   const visit = (node: ts.Node): void => {
-    const own = ts.isCallExpression(node) ? matcherOf(node) : undefined;
-    if (own) {
-      const { subject, matcher, given } = own;
-      found.push({ subject: text(subject), matcher, value: given.map(text).join(', ') });
-      return;
-    }
-    ts.forEachChild(node, visit);
+    const own = matcherOf(node);
+    if (!own) return ts.forEachChild(node, visit);
+    const { subject, matcher, given } = own;
+    found.push({
+      subject: subject ? codeWords(subject, source) : [],
+      matcher,
+      value: listWords(given, source),
+    });
   };
   visit(body);
   return found;
 }
 
-function matcherOf(node: ts.CallExpression) {
-  const matcher: string[] = [];
-  let on: ts.Expression = node.expression;
-  for (; ts.isPropertyAccessExpression(on); on = on.expression) matcher.unshift(on.name.text);
-  if (matcher.length === 0) return undefined;
-  if (ts.isIdentifier(on) && on.text === 'assert') {
-    const [subject, ...given] = node.arguments;
-    return { subject, matcher: matcher.join(' '), given };
+function matcherOf(node: ts.Node) {
+  // `expect(open).to.be.true` is no call; `expectTypeOf(n).toEqualTypeOf<number>()` has no value.
+  const given = ts.isCallExpression(node) ? [...(node.typeArguments ?? []), ...node.arguments] : [];
+  let on = ts.isCallExpression(node) ? node.expression : node;
+  const matchers: string[] = [];
+  for (; ts.isPropertyAccessExpression(on); on = on.expression) matchers.unshift(on.name.text);
+  const matcher = matchers.join(' ');
+  if (ts.isIdentifier(on) && given.length > 0) {
+    if (matcher === '' && on.text === 'assert')
+      return { subject: undefined, matcher: 'assert', given };
+    // One of the project's own.
+    if (matcher === '' && /^(?:assert|expect)[A-Z]/.test(on.text) && on.text !== TYPES)
+      return { subject: given[0], matcher: on.text, given: given.slice(1) };
+    if (matcher !== '' && on.text === 'assert')
+      return { subject: given[0], matcher, given: given.slice(1) };
   }
-  if (!ts.isCallExpression(on)) return undefined;
-  const callee = ts.isPropertyAccessExpression(on.expression)
-    ? on.expression.expression
-    : on.expression;
-  if (!ts.isIdentifier(callee) || callee.text !== 'expect') return undefined;
-  const given = node.arguments.filter((a, i) => !isPatience(a, i));
-  return { subject: on.arguments[0], matcher: matcher.join(' '), given };
+  if (matcher === '' || !ts.isCallExpression(on)) return undefined;
+  // `expect(…)`, `expect.soft(…)`.
+  const { expression: callee } = on;
+  const root = ts.isPropertyAccessExpression(callee) ? callee.expression : callee;
+  if (!ts.isIdentifier(root) || (root.text !== 'expect' && root.text !== TYPES)) return undefined;
+  return { subject: on.arguments[0], matcher, given: given.filter(isValue) };
 }
+const TYPES = 'expectTypeOf';
 
-/** How long to wait for it: `{ timeout: 9_000 }`, or a constant after the value. */
-const isPatience = (node: ts.Expression, i: number) =>
+/** Not how long to wait for it: `{ timeout: 9_000 }`, or a constant after the value. */
+const isValue = (node: ts.Node, i: number) =>
   ts.isObjectLiteralExpression(node)
-    ? node.properties.length > 0 &&
-      node.properties.every((p) => /^(?:timeout|intervals|message)$/.test(p.name?.getText() ?? ''))
-    : i > 0 && ts.isIdentifier(node) && /^[A-Z][A-Z_\d]*$/.test(node.text);
+    ? node.properties.length === 0 ||
+      !node.properties.every((p) => /^(?:timeout|intervals|message)$/.test(p.name?.getText() ?? ''))
+    : i === 0 || !ts.isIdentifier(node) || !/^[A-Z][A-Z_\d]*$/.test(node.text);
 
-/** What a change does to tests: `base` and `head` are its test files on each side. */
-export function compareTests(
-  base: readonly TestSource[],
-  head: readonly TestSource[],
-): TestChanges {
-  const was = new Set(base.flatMap((f) => testCases(f.path, f.text)));
-  const now = head.flatMap((f) =>
-    testCases(f.path, f.text).map((test) => ({ test, from: f.from ?? f.path })),
-  );
-  const before = new Map<TestCase, TestCase>();
-  /** Pairs what is left by a rule, one with one. */
-  const pair = (same: (old: TestCase, test: TestCase, from: string) => boolean) => {
-    for (const { test, from } of now) {
-      if (before.has(test)) continue;
-      const old = [...was].find((o) => same(o, test, from));
-      if (!old) continue;
-      was.delete(old);
-      before.set(test, old);
-    }
+/** Files with what tests expect: Vitest's own, and those that a test names. */
+export const isSnapshot = (path: string) =>
+  /\.snap$|(^|\/)(__snapshots__|[^/]*-snapshots)\//.test(path);
+
+/** What each test expects by a file of snapshots; or the whole of another such file, by its name. */
+export function snapshotCases(path: string, text: string): TestCase[] {
+  const one = (name: string, line: number, value: string): TestCase => {
+    const words = value.split('\n');
+    const expects = [{ subject: [], matcher: 'toMatchSnapshot', value: textWords(value) }];
+    return { name, path, line, end: line + words.length - 1, only: false, words, expects };
   };
-  pair((o, t, from) => o.path === from && o.name === t.name);
-  pair((o, t) => o.name === t.name);
-  pair((o, t) => o.words.length > 0 && o.words.join(' ') === t.words.join(' '));
-  pair((o, t, from) => o.path === from && alike(o.words, t.words) >= 0.6);
-
-  const place = ({ name, path, line }: TestCase): TestPlace => ({ name, path, line });
-  const tests = now.map(({ test }) => test);
-  return {
-    fresh: tests.filter((t) => !before.has(t)).map((t) => ({ ...place(t), end: t.end })),
-    removed: [...was].map(place),
-    off: tests
-      .filter((t) => {
-        const old = before.get(t);
-        return (t.off && !old?.off) || (t.only && !old?.only);
-      })
-      .map(place),
-    expectations: changedExpectations(
-      tests.flatMap((t) => {
-        const old = before.get(t);
-        return old ? [{ test: place(t), old: old.expects, now: t.expects }] : [];
-      }),
-    ),
-  };
-}
-
-/** How much of two codes is the same, from 0 to 1: their words, whatever the order. */
-function alike(a: readonly string[], b: readonly string[]): number {
-  const left = new Map<string, number>();
-  for (const word of a) left.set(word, (left.get(word) ?? 0) + 1);
-  let same = 0;
-  for (const word of b) {
-    const n = left.get(word) ?? 0;
-    if (n > 0) same++;
-    left.set(word, n - 1);
-  }
-  return (2 * same) / Math.max(1, a.length + b.length);
-}
-
-interface Word {
-  text: string;
-  /** White space stood before it. */
-  space: boolean;
-}
-
-/** Code as words: comments gone, a string in its own words, a comma before a closing bracket gone. */
-function codeWords(code: string): Word[] {
-  const scanner = ts.createScanner(
-    ts.ScriptTarget.Latest,
-    false,
-    ts.LanguageVariant.Standard,
-    code,
-  );
-  const words: Word[] = [];
-  /** The braces open inside each template's `${`. */
-  const templates: number[] = [];
-  let space = false;
-  const add = (text: string) => {
-    words.push({ text, space });
-    space = false;
-  };
-  for (let kind = scanner.scan(); kind !== K.EndOfFileToken; kind = scanner.scan()) {
-    if (kind >= K.FirstTriviaToken && kind <= K.LastTriviaToken) {
-      space = true;
-      continue;
-    }
-    if (kind === K.SlashToken || kind === K.SlashEqualsToken) {
-      const last = words.at(-1)?.text ?? '(';
-      if (/[([{,;:=!&|?+\-*%<>~]$/.test(last)) kind = scanner.reScanSlashToken();
-    } else if (kind === K.TemplateHead) templates.push(0);
-    else if (kind === K.OpenBraceToken && templates.length > 0)
-      templates.push((templates.pop() ?? 0) + 1);
-    else if (kind === K.CloseBraceToken && templates.length > 0) {
-      const open = templates.pop() ?? 0;
-      if (open > 0) templates.push(open - 1);
-      else {
-        kind = scanner.reScanTemplateToken(false);
-        if (kind === K.TemplateMiddle) templates.push(0);
-      }
-    }
-    const text = scanner.getTokenText();
-    if (!isText(kind)) add(text);
-    else
-      for (const part of text.split(/(\s+|(?<=[^\w\s])|(?=[^\w\s]))/)) {
-        if (/^\s+$/.test(part)) space = true;
-        else if (part) add(part);
-      }
-  }
-  return words.filter((w, i) => !(w.text === ',' && /^[\])}]$/.test(words[i + 1]?.text ?? '')));
-}
-
-const isText = (kind: ts.SyntaxKind) =>
-  kind === K.StringLiteral ||
-  kind === K.NoSubstitutionTemplateLiteral ||
-  kind === K.TemplateHead ||
-  kind === K.TemplateMiddle ||
-  kind === K.TemplateTail ||
-  kind === K.RegularExpressionLiteral;
-
-/** Code as it reads, however it is laid out. */
-const reads = (code: string) =>
-  codeWords(code)
-    .map((w) => w.text)
-    .join(' ');
-
-const joined = (words: readonly Word[]) => words.map((w) => (w.space ? ' ' : '') + w.text).join('');
-
-type Part = { kind: 'same' | 'old' | 'new'; words: Word[] };
-/** A longer value is not compared word by word. */
-const LONGEST = 900;
-/** Words shown on each side of a difference. */
-const ROUND = 9;
-
-/** What each test expects now that it did not before, the same difference of many tests once. */
-function changedExpectations(
-  tests: readonly { test: TestPlace; old: readonly Expectation[]; now: readonly Expectation[] }[],
-): ChangedExpectation[] {
-  const rows = new Map<string, ChangedExpectation & { length: number }>();
-  const add = (key: string, row: Omit<ChangedExpectation, 'tests'>, test: TestPlace) => {
-    const length = row.parts.reduce((n, p) => n + p.text.length, 0);
-    const own = rows.get(key);
-    if (!own) rows.set(key, { ...row, tests: [test], length });
-    else {
-      if (!own.tests.includes(test)) own.tests.push(test);
-      // The shortest says it best.
-      if (length < own.length) Object.assign(own, { parts: row.parts, length });
-    }
-  };
-  for (const { test, old, now } of tests) {
-    const fresh = [...now];
-    const take = (at: number) => fresh.splice(at, 1);
-    // Found another way, or not changed: the same value under the same matcher.
-    const left = old.filter((e) => {
-      const at = fresh.findIndex(
-        (f) =>
-          f.matcher === e.matcher &&
-          reads(f.value) === reads(e.value) &&
-          (e.value !== '' || reads(f.subject) === reads(e.subject)),
-      );
-      if (at >= 0) take(at);
-      return at < 0;
-    });
-    for (const e of left) {
-      const best = closest(e, fresh);
-      if (!best) {
-        const text = e.value ? `${e.matcher} ${e.value}` : `${e.subject} ${e.matcher}`;
-        add(`gone ${text}`, { gone: true, parts: [{ kind: 'old', text }] }, test);
-        continue;
-      }
-      take(best.at);
-      const key = best.parts
-        .filter((p) => p.kind !== 'same')
-        .map(
-          (p) =>
-            `${p.kind} ${joined(p.words)
-              .replace(/[^\p{L}\p{N}]+/gu, ' ')
-              .trim()}`,
-        )
-        .join('|')
-        .toLowerCase();
-      add(key, { parts: shortened(best.parts) }, test);
-    }
-  }
-  return [...rows.values()]
-    .sort((a, b) => b.tests.length - a.tests.length)
-    .map(({ gone, parts, tests: held }) => ({ ...(gone ? { gone } : {}), parts, tests: held }));
-}
-
-/** The expectation that stands now where `e` stood, and what differs; none is like it. */
-function closest(e: Expectation, fresh: readonly Expectation[]) {
-  let best: { at: number; parts: Part[]; score: number } | undefined;
-  for (const [at, f] of fresh.entries()) {
-    const [a, b] = [side(e, f), side(f, e)];
-    if (a.length > LONGEST || b.length > LONGEST) continue;
-    const { parts, same } = difference(a, b);
-    const own = reads(f.subject) === reads(e.subject);
-    const score = same + (own ? 0.5 : 0) + (f.matcher === e.matcher ? 0.05 : 0);
-    if ((same >= 0.45 || own) && (!best || score > best.score)) best = { at, parts, score };
-  }
-  return best;
-}
-
-/** What is compared of an expectation: its value, with the matcher where the two differ in it. */
-function side(e: Expectation, other: Expectation): Word[] {
-  if (e.value && e.matcher === other.matcher) return codeWords(e.value);
-  return codeWords(e.value ? `${e.matcher} ${e.value}` : `${e.subject} ${e.matcher}`);
-}
-
-/** The longest words in common, and what is only in one of the two. */
-function difference(a: readonly Word[], b: readonly Word[]): { parts: Part[]; same: number } {
-  const common = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
-  const at = (i: number, j: number) => common[i]?.[j] ?? 0;
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--) {
-      const row = common[i];
-      if (row)
-        row[j] =
-          a[i]?.text === b[j]?.text ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
-    }
-  const parts: Part[] = [];
-  const push = (kind: Part['kind'], word: Word) => {
-    const last = parts.at(-1);
-    if (last?.kind === kind) last.words.push(word);
-    else parts.push({ kind, words: [word] });
-  };
-  for (let i = 0, j = 0; i < a.length || j < b.length;) {
-    const [x, y] = [a[i], b[j]];
-    if (x && y && x.text === y.text) {
-      push('same', y);
-      i++;
-      j++;
-    } else if (x && (!y || at(i + 1, j) >= at(i, j + 1))) {
-      push('old', x);
-      i++;
-    } else if (y) {
-      push('new', y);
-      j++;
-    }
-  }
-  return { parts, same: at(0, 0) / Math.max(a.length, b.length, 1) };
-}
-
-/** The parts as text, what is the same cut to the words near a difference. */
-function shortened(parts: readonly Part[]): ChangedExpectation['parts'] {
-  return withSpaces(parts).map(({ kind, words }, i) => {
-    if (kind !== 'same') return { kind, text: joined(words) };
-    const start = joined(words.slice(0, ROUND));
-    const end = joined(words.slice(-ROUND)).trimStart();
-    if (i === 0) return { kind, text: words.length > ROUND ? `… ${end}` : end };
-    if (i === parts.length - 1) return { kind, text: words.length > ROUND ? `${start} …` : start };
-    return { kind, text: words.length > 2 * ROUND ? `${start} … ${end}` : joined(words) };
+  if (!path.endsWith('.snap')) return [one(path.slice(path.lastIndexOf('/') + 1), 1, text)];
+  let [line, seen] = [1, 0];
+  return [...text.matchAll(ENTRY)].map(({ 1: key = '', 2: value = '', index }) => {
+    line += text.slice(seen, index).split('\n').length - 1;
+    seen = index;
+    return one(key.replaceAll(' > ', ' › '), line, value);
   });
 }
-
-/** The white space before a difference, given to what stands before it: it did not change. */
-function withSpaces(parts: readonly Part[]): Part[] {
-  const out = parts.map(({ kind, words }) => ({ kind, words: words.map((w) => ({ ...w })) }));
-  for (const [i, part] of out.entries()) {
-    if (part.kind !== 'same') continue;
-    const next = out
-      .slice(i + 1, i + 3)
-      .filter((p, k, all) => all[0]?.kind !== 'same' && p.kind !== 'same');
-    const firsts = next.flatMap((p) => p.words.slice(0, 1));
-    if (firsts.length === 0 || !firsts.every((w) => w.space)) continue;
-    for (const w of firsts) w.space = false;
-    part.words.push({ text: '', space: true });
-  }
-  return out;
-}
+/** ``exports[`a test 1`] = `its value`;`` */
+const ENTRY = /^exports\[`((?:[^`\\]|\\[^])*)`\] = `((?:[^`\\]|\\[^])*)`;$/gm;

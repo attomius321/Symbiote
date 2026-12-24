@@ -30,6 +30,9 @@ const result = (more: Partial<ToCheckResult> = {}): ToCheckResult => ({
     unit: { tests: 12, failed: [] },
     removed: [],
     off: [],
+    steps: [],
+    helpers: [],
+    data: [],
     copies: [],
     unused: [],
     cycles: [],
@@ -247,6 +250,9 @@ Symbiote checked
           },
           types: { command: 'pnpm typecheck', ok: false, output: 'src/a.ts(1,1): error' },
           removed: [test('gone', 40)],
+          steps: [test('pays', 50), test('pays twice', 60)],
+          helpers: [test('a cart › PRICES', 2), { ...test('beforeEach', 7), gone: true }],
+          data: ['test/cart.json'],
           copies: [{ ...at('sum()', 1), of: { path: 'src/b.ts', line: 5, code: 'add()' } }],
           unused: [at('label', 8)],
           cycles: [['src/a.ts', 'src/b.ts']],
@@ -277,6 +283,9 @@ Symbiote checked
 - This new test passes on the old code too: says nothing (test/a.test.ts:15)
 - This new test was not tried on the old code: in a page (test/a.test.ts:20)
 - An older test is gone: gone (test/a.test.ts:40)
+- 2 older tests changed, and expect the same: pays (test/a.test.ts:50), pays twice (test/a.test.ts:60)
+- 2 test helpers changed: a cart › PRICES (test/a.test.ts:2), beforeEach (test/a.test.ts:7, removed)
+- Test data changed: test/cart.json
 - A copy of \`add()\` (src/b.ts:5): \`sum()\` (src/a.ts:1)
 - Nothing uses \`label\` (src/a.ts:8)
 - These files import each other now: src/a.ts, src/b.ts
