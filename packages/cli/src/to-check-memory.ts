@@ -146,13 +146,22 @@ export function heldBy(programs: readonly number[]): number[] {
   return programs.map((pid) => sums.get(pid) ?? 0);
 }
 
-/** Puts a program that has just been started, and all that it will start, ahead of others in the
- * line that Linux ends programs by when no memory is left. 1,000 is the front. */
-export function firstToGo(pid: number | undefined, score: number): void {
-  if (pid === undefined || process.platform !== 'linux') return;
+/** Starts a program that stands, with all that it will start, ahead of others in the line that Linux
+ * ends programs by when no memory is left: 1,000 is the front. This process goes there for the moment
+ * and the program takes its place over. Told later, what it had started by then would stay behind. */
+export function firstToGo<T>(score: number, start: () => T): T {
+  const file = '/proc/self/oom_score_adj';
+  let own: string | undefined;
   try {
-    writeFileSync(`/proc/${pid}/oom_score_adj`, String(score));
+    const now = readFileSync(file, 'utf8');
+    writeFileSync(file, String(Math.max(score, Number(now))));
+    own = now;
   } catch {
-    // It has ended, or this system does not let it: then it stands in line with the others.
+    // Another system, or one that does not let it: then it stands in line with the others.
+  }
+  try {
+    return start();
+  } finally {
+    if (own !== undefined) writeFileSync(file, own);
   }
 }

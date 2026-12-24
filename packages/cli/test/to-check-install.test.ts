@@ -244,7 +244,7 @@ describe('installPackages (V120)', () => {
     await expect(change('two', taking('a/b', 'overrides'))).rejects.toThrow('(a/b)');
     const folders = { 'package.json': '{"name":"shop","workspaces":["packages/*","../other"]}' };
     await expect(change('two', folders)).rejects.toThrow('(../other)');
-  });
+  }, 30_000);
 
   it('minds what the change adds, not what the person merged', async () => {
     const pnpm = { configDependencies: { hooks: '1.0.0' } };

@@ -142,9 +142,9 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   product's code alone. Git looks in every file now, and "only tests use it" is another answer.
 - **A fact can be true and say too little.** The page said "No older test removed or switched off",
   and none was. An agent could still make a failing test pass: by a row of its table, its snapshot,
-  or a helper. I found seven such ways by thinking. Twelve more came later: three from what the check
-  said of its own code, seven when I wrote forty ways down and tried each, and two when I read it
-  all again. Among them were an import from a fake file, `{ skip: true }`, a mock in
+  or a helper. I found seven such ways by thinking. Twelve more came later: three from what the
+  check said of its own code, seven when I wrote forty ways down and tried each, and two when I read
+  it all again. Among them were an import from a fake file, `{ skip: true }`, a mock in
   `vitest.setup.ts`, and a new test with `only`. The page had named that test as switched off, and
   it was the only one that ran.
 - **One test that fails by itself made 50 gaps look closed.** The spike held 37 lines of the large
@@ -179,6 +179,11 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   otherwise. Now such a loop ends at 2 GB, and the check ends its own largest run while 1 GB is
   left. A test then showed the other half of the fault: a break that no test notices was called
   held, because its run had been ended twice. What fails while memory runs out is no answer now.
+- **A test that fails once in a full run may be right.** "Linux ends its runs before anything else"
+  failed on a busy machine, and it looked like bad luck. It was a race. Symbiote started a program
+  and then moved it to the front of Linux's line. By then the sandbox had started its own child,
+  which stayed at the back: 31 of 300 such starts, on a machine with more to do than processors.
+  Symbiote now stands there itself while it starts the program, and it is 0 of 300.
 - **The check found gaps in its own code, and faults behind them.** I ran it on a commit of this
   branch, `32511b33`. Of 47 lines 5 were to check, and 3 of those were gaps in tests that I had
   written an hour before. It ran every browser test too, and one of To Check's own failed. The

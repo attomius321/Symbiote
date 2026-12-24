@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { turns } from '../src/to-check-memory.js';
+import { firstToGo, turns } from '../src/to-check-memory.js';
 
 describe('turns (V120)', () => {
   it('has a run alone once those at work have ended, and others wait for it', async () => {
@@ -58,5 +59,25 @@ describe('turns (V120)', () => {
     await expect(beside(() => Promise.reject(new Error('nor this')))).rejects.toThrow('nor this');
     expect(await alone(() => Promise.resolve(1))).toBe(1);
     expect(await beside(() => Promise.resolve(2))).toBe(2);
+  });
+});
+
+describe.runIf(process.platform === 'linux')('firstToGo (V120)', () => {
+  const place = () => readFileSync('/proc/self/oom_score_adj', 'utf8').trim();
+
+  it('gives a program its place in the line before it starts, and keeps none itself', () => {
+    const own = place();
+    // It takes over what stands here as it starts. Written later, a child of it would have none.
+    expect(firstToGo(900, place)).toBe('900');
+    expect(place()).toBe(own);
+    const fails = () => {
+      throw new Error('no such program');
+    };
+    expect(() => firstToGo(900, fails)).toThrow('no such program');
+    expect(place()).toBe(own);
+  });
+
+  it('moves nothing back that stands further ahead', () => {
+    expect(firstToGo(900, () => firstToGo(800, place))).toBe('900');
   });
 });

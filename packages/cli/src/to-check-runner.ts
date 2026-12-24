@@ -40,9 +40,10 @@ export function checkRunner({
         ...command,
         ...['to-check', base, head, '--no-merge-base'],
       ];
-      const child = spawn(file, args, { cwd, env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
       // Where memory runs out, before the agents and the editor, and after what it runs itself.
-      firstToGo(child.pid, 800);
+      const child = firstToGo(800, () =>
+        spawn(file, args, { cwd, env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] }),
+      );
       let stderr = '';
       child.stderr?.on(
         'data',

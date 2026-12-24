@@ -464,17 +464,18 @@ function startGroup(
   options: BoxStart & { tellsAt?: number },
 ): BoxRun {
   let output = '';
-  const child = spawn(program, args, {
-    cwd: options.cwd,
-    env: options.env,
-    detached: true,
-    stdio: [
-      ...(['ignore', 'pipe', 'pipe', options.ipc ? 'ipc' : 'ignore'] as const),
-      ...(options.tellsAt === undefined ? [] : (['pipe'] as const)),
-    ],
-    windowsHide: true,
-  });
-  firstToGo(child.pid, 1_000);
+  const child = firstToGo(1_000, () =>
+    spawn(program, args, {
+      cwd: options.cwd,
+      env: options.env,
+      detached: true,
+      stdio: [
+        ...(['ignore', 'pipe', 'pipe', options.ipc ? 'ipc' : 'ignore'] as const),
+        ...(options.tellsAt === undefined ? [] : (['pipe'] as const)),
+      ],
+      windowsHide: true,
+    }),
+  );
   let reason = '';
   const kill = (why?: string) => {
     if (why !== undefined) reason = `\n${why}\n`;
