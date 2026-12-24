@@ -40,7 +40,7 @@ Not verified: any other repository, and whether a person finds it easier.
 A branch's review opens on **To Check**: the places where Symbiote broke the change and no test
 failed. The check runs by itself once an agent is done, the agent gets the list first, and the
 person reads what is left. `symbiote to-check <base> [head]` prints the same. Five gaps that the
-spike found in `main` have tests now. Decisions 1295–1331; what differs from the plan, and why, is
+spike found in `main` have tests now. Decisions 1295–1334; what differs from the plan, and why, is
 in its [As built](../plan/v120-to-check.md#as-built-v120).
 
 **Learned**:
@@ -115,8 +115,9 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   starts an HTML comment, so the file and its tests did not load. Then I broke every line of this
   repository and 11 public ones, and had Vite's parser, esbuild and TypeScript read the result:
   12,575 files, 1.1 million breaks, and no error but this one, in 9 files.
-- **Breaks that are off have to change nothing, and a project's own tests can say so.** I broke every
-  line of seven projects at once, turned nothing on, and ran their tests. That showed three faults:
+- **Breaks that are off have to change nothing, and a project's own tests can say so.** I broke
+  every line of seven projects at once, turned nothing on, and ran their tests. That showed three
+  faults:
   - a page that a test opens in a browser of its own sent notes to a server that knows nothing of
     them, and vite's tests for "no 404" failed;
   - a page that a test opens as a phone was not seen, so no test seemed to run its code;
@@ -139,5 +140,22 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   190 stood as "19" over "0".
 - **"Nothing uses it" needs to see who does.** A framework calls what a page exports, and no file
   imports the page. It is said only of a module that another one imports by name.
+- **One test that fails by itself made 50 gaps look closed.** The spike held 37 lines of the large
+  change that the product does not. `hive-reviewer.spec.ts` read its list once, while logs were
+  still loading, and failed now and then under any break. I made 13 of these breaks by hand. The
+  test passed 38 times of 39, and failed each time with one that it does hold.
+- **What the page calls quiet or held has to be read too.** A check is wrong in two ways, and only
+  "to check" is in front of a person. I read the other two groups. 82 of 7,528 changed lines had
+  logic that nothing broke, and 187 of 988 held lines were brackets, comments or a page's words.
+- **A bundler and a framework read some code and never run it.** `new URL(…, import.meta.url)`,
+  Next's `revalidate = 60` and its `matcher`: broken, the app does not build. At Next's edge even
+  asking for `process.getBuiltinModule` ends the build.
+- **Code that runs once belongs to all that comes after.** A server loads a file with the first
+  request that needs it, and Next makes a page before any test runs. The break seemed to belong to
+  one test, or to none, so the page said "no test runs it" of what a test opens. A small Next.js app
+  of my own showed it. No fixture and no public project had.
+- **"Nothing to check" is a claim as well.** Vitest runs a source file that has tests of its own as
+  a test file, and Symbiote leaves test files out. A change to such a file had no line to check, and
+  nothing said why. Tests in Cloudflare's `workerd` failed for want of Symbiote's own notes.
 - **The whole browser suite found what the new specs could not**: Escape left no field on the Git
   page any more, because the key's listener had moved into the review's own keys.

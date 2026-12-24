@@ -170,6 +170,8 @@ covers:
 - **It breaks logic only.** Words, styles, types and configuration stay as they are. So do a plain
   value in quotes, such as `'POST'`, the labels of a `switch`, and what a framework reads in your
   source without running it, such as `revalidate = 60` in a Next.js page.
+- **It breaks TypeScript and JavaScript files only.** Code in other files, such as `.vue`, `.svelte`
+  or `.py`, is not checked. The review says how many of its lines changed.
 
 To leave folders out, such as experiments that nobody writes tests for, set
 [`review.skip`](../reference/configuration.md#the-settings-file-symbioteconfigjson). To print the
