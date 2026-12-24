@@ -12,11 +12,11 @@ import { SETUP, SETUP_NAME } from './to-check-planted.js';
 import { lastLines } from './to-check-project.js';
 import type { VitestAt } from './to-check-suites.js';
 
-/** What its runner is asked: every test once (`only`: those of these files); which of the `broken`
- * files each test file uses that had no say, `idle` and those that run outside Node; or one break (0:
- * none) under some files. */
+/** What its runner is asked: every test once (`only`: those of these files; `without`: not those);
+ * which of the `broken` files each test file uses that had no say, `idle` and those that run outside
+ * Node; or one break (0: none) under some files. */
 export type ToVitest =
-  | { notes: string; only?: string[] }
+  | { notes: string; only?: string[]; without?: string[] }
   | { idle: string[]; broken: string[] }
   | { id: number; files: AskedFile[] };
 
@@ -137,13 +137,12 @@ interface Waiting {
 const withoutStack = (said: string) =>
   lastLines(said.replace(/^\s+at .*\n?/gm, '')).trim() || 'It says nothing.';
 
-/** Tests that wait for what never comes: the files they are in. */
-function neverEnd(running: readonly string[]): string {
-  const said = 'The project’s tests never end.';
-  if (running.length === 0) return said;
-  const were = running.length === 1 ? 'This one was' : 'These were';
-  const more = running.length > 3 ? ` and ${running.length - 3} more` : '';
-  return `${said} ${were} still running: ${running.slice(0, 3).join(', ')}${more}`;
+/** What is said of test files that never end. */
+function leftOut(paths: readonly string[]): string {
+  const files = paths.length === 1 ? '1 test file' : `${paths.length} test files`;
+  const were = paths.length === 1 ? 'was' : 'were';
+  const more = paths.length > 3 ? ` and ${paths.length - 3} more` : '';
+  return `${files} never ended, and ${were} left out: ${paths.slice(0, 3).join(', ')}${more}`;
 }
 
 /** A Vitest that does not start, or ends before its tests do: `message` says why. */
@@ -153,8 +152,8 @@ class NoRun extends SymbioteError {
 
 /** How long a Vitest may take to start. */
 const START_MS = 180_000;
-/** How long all its files at work may go on without one that ends: they wait for what never comes. */
-const SILENT_MS = 20 * 60_000;
+/** How long its test files may go on without one that ends: they wait for what never comes. */
+const SILENT_MS = 10 * 60_000;
 /** How long it may look for what the tests without a say use. */
 const USERS_MS = 60_000;
 /** How long what failed may take on the change as it is written, by what it took before. */
@@ -203,6 +202,8 @@ export function unitTests(
   let users: UnitUsers[] = [];
   /** The tests that fail with nothing broken where the breaks run. */
   const unsound = new Set<string>();
+  /** The test files that never end. */
+  const endless = new Set<string>();
 
   async function open(name: string, count: number): Promise<Runner> {
     const argv = [root, box.copy, setup, String(count), at.config ?? '', ...(at.args ?? [])];
@@ -275,40 +276,55 @@ export function unitTests(
       failed: failures(),
       ...(unloaded.length > 0 ? { unloaded } : {}),
       ...(apart > 0 ? { apart } : {}),
+      ...(endless.size > 0 ? { why: leftOut([...endless]) } : {}),
     };
     return { run, files, users };
   }
 
   async function runAll(asked: BaseOptions): Promise<void> {
-    const { onProgress, only, broken = [], configs = [] } = asked;
-    const name = `unit-${key}`;
-    const notes = join(box.out(name), 'notes');
-    rmSync(notes, { recursive: true, force: true });
-    mkdirSync(notes);
+    const { broken = [], configs = [] } = asked;
     await box.write(new Map([[posix.join(at.folder, SETUP_NAME), SETUP]]));
     unsound.clear();
-    const runner = await open(name, workers);
+    let runner = await open(`unit-${key}`, workers);
     try {
-      let [last, running]: [number, readonly string[]] = [Date.now(), []];
-      const onDone = (done: number, of: number, now: readonly string[] = []) => {
-        [last, running] = [Date.now(), now];
-        onProgress?.(done, of);
-      };
-      const asked = { notes, ...(only ? { only } : {}) };
-      const said = await runner.ask(asked, { limitMs: () => silentMs, onDone });
-      signal?.throwIfAborted();
-      if (!said && Date.now() - last >= silentMs) throw new NoRun(neverEnd(running));
-      if (!said || !('base' in said)) {
-        const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
-        throw new NoRun(`The project’s Vitest failed:\n${withoutStack(why)}`);
+      for (let tries = 1; ; tries++) {
+        const { said, running } = await runEvery(runner, asked);
+        if (said) {
+          base = said;
+          break;
+        }
+        // The others without them.
+        for (const path of running) endless.add(path);
+        if (running.length === 0 || tries === 3) throw new NoRun('The project’s tests never end.');
+        runner = await open(`unit-${key}`, workers);
       }
-      base = said.base;
       await tryAgain(runner);
       users = await usersOf(runner, broken);
     } finally {
       runner.stop();
     }
     await tryWritten([...broken, ...configs]);
+  }
+
+  /** Every test once, but for the files that never end; without what it `said`, those `running` have
+   * now been at it for too long. */
+  async function runEvery(runner: Runner, { only, onProgress }: BaseOptions) {
+    const notes = join(box.out(`unit-${key}`), 'notes');
+    rmSync(notes, { recursive: true, force: true });
+    mkdirSync(notes);
+    let running: readonly string[] = [];
+    let last = Date.now();
+    const onDone = (done: number, of: number, now: readonly string[] = []) => {
+      [last, running] = [Date.now(), now];
+      onProgress?.(done, of);
+    };
+    const asked = { notes, ...(only ? { only } : {}), without: [...endless] };
+    const said = await runner.ask(asked, { limitMs: () => silentMs, onDone });
+    signal?.throwIfAborted();
+    if (said && 'base' in said) return { said: said.base, running };
+    if (!said && Date.now() - last >= silentMs) return { running };
+    const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
+    throw new NoRun(`The project’s Vitest failed:\n${withoutStack(why)}`);
   }
 
   /** What failed once more, a test at a time: many at once can starve one that is sound. */
@@ -373,9 +389,10 @@ export function unitTests(
 
   /** The tests with no say that use each of the `broken` files: one of those may well notice. */
   async function usersOf(runner: Runner, broken: readonly string[]): Promise<UnitUsers[]> {
-    const idle = base.files
-      .filter((f) => (f.tests.length > 0 || f.error !== undefined) && !f.tests.some(isSound))
-      .map((f) => f.path);
+    const mute = base.files.filter(
+      (f) => (f.tests.length > 0 || f.error !== undefined) && !f.tests.some(isSound),
+    );
+    const idle = [...endless, ...mute.map((f) => f.path)];
     if (broken.length === 0 || idle.length + base.apart === 0) return [];
     const said = await runner.ask({ idle, broken: [...broken] }, { limitMs: () => USERS_MS });
     signal?.throwIfAborted();

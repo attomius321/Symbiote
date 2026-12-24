@@ -463,8 +463,10 @@ try {
     void (async () => {
       try {
         if ('notes' in message) {
-          const { notes, only } = message;
-          const some = only ? specs.filter((s) => only.includes(pathOf(s.moduleId))) : specs;
+          const { notes, only, without = [] } = message;
+          const isAsked = (path: string) =>
+            (only?.includes(path) ?? true) && !without.includes(path);
+          const some = specs.filter((s) => isAsked(pathOf(s.moduleId)));
           const said = await base(vitest, some, notes);
           return send({ base: { ...said, apart: said.apart + inBrowser } });
         }

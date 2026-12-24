@@ -370,23 +370,40 @@ it('takes nothing off at 100', async () => {
     ]);
   }, 60_000);
 
-  it('ends tests that wait for what never comes, and says which', async () => {
+  it('leaves out a test file that never ends, and names it', async () => {
     const files = {
       ...HEAD,
       'vitest.config.ts': `export default { test: { testTimeout: 0 } };\n`,
       'test/waits.test.ts': `import { it } from 'vitest';
-it('asks a database', () => new Promise(() => {}));
+import { label } from '../src/cart';
+it('asks a database', () => new Promise(() => label(1)));
 `,
     };
-    const { tests } = await broken(files, undefined, { silentMs: 3_000 });
-    const { run, files: ran } = await tests.base();
-    expect(ran).toEqual([]);
-    expect(run).toEqual({
-      tests: 0,
-      failed: [],
-      why: 'The project’s tests never end. This one was still running: test/waits.test.ts',
-    });
-  });
+    const { breaks, tests } = await broken(files, undefined, { silentMs: 3_000 });
+    const why = '1 test file never ended, and was left out: test/waits.test.ts';
+    const base = await tests.base({ broken: ['src/cart.ts'] });
+    expect(base.run).toEqual({ tests: 2, failed: [], why });
+    expect(base.users).toEqual([{ path: 'src/cart.ts', tests: ['test/waits.test.ts'] }]);
+    // Known now, it is not waited for again.
+    const since = Date.now();
+    expect((await tests.base()).run).toEqual({ tests: 2, failed: [], why });
+    expect(Date.now() - since).toBeLessThan(3_000);
+    const ends = await tests.breaks(breaks.map((b) => b.id));
+    expect([...ends.values()].filter((end) => end.state === 'held')).not.toHaveLength(0);
+    const alone = await tests.base({ only: ['test/waits.test.ts'] });
+    expect(alone.run).toEqual({ tests: 0, failed: [], why });
+  }, 30_000);
+
+  it('says so where nothing ends', async () => {
+    const files = {
+      ...HEAD,
+      'vitest.config.ts': `export default { test: { globalSetup: './wait.ts' } };\n`,
+      'wait.ts': 'export default () => new Promise(() => {});\n',
+    };
+    const { tests } = await broken(files, undefined, { silentMs: 2_000 });
+    const why = 'The project’s tests never end.';
+    expect((await tests.base()).run).toEqual({ tests: 0, failed: [], why });
+  }, 20_000);
 
   it('takes a break that never ends as noticed, and goes on', async () => {
     const { breaks, tests } = await broken({

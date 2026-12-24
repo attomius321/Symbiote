@@ -105,8 +105,9 @@ This is not the project's own *check*, the commands that run before a merge land
   send them anywhere.
 - **Tests that need nothing from outside.** The sandbox has no database and no internet, and the
   copy has no file that git ignores, such as `.env`. Tests that need one of these fail there. The
-  review says how many, and names those that use the code you read. A build that downloads
-  something, such as fonts, fails too.
+  review says how many, and names those that use the code you read. A test file that waits for ever
+  is left out after 10 minutes, and named too. A build that downloads something, such as fonts,
+  fails as well.
 - **The project's packages.** Symbiote installs them in its copy with the project's own command, as
   your default branch has it. What a change adds is downloaded too, and none of its install scripts
   run outside the sandbox. A change to how packages are installed, such as `.npmrc` or
