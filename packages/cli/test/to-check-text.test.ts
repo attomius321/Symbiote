@@ -184,7 +184,8 @@ Symbiote checked
     expect(said({ tries })).toContain('- line 4: no test runs it\n');
     const silent = true as const;
     const absent = ['test/in/a.test.ts', 'test/b.test.ts'];
-    const away = 'tests that use this file did not pass here (test/in/a.test.ts, test/b.test.ts)';
+    const away =
+      'tests that use this file did not pass in Symbiote’s copy (test/in/a.test.ts, test/b.test.ts)';
     expect(said({ tries, silent })).toContain('- line 4: no passing test runs it\n');
     expect(said({ tries, silent, absent })).toContain(
       `- line 4: no passing test runs it; ${away}\n`,

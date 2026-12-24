@@ -245,7 +245,7 @@ export function absentWords(place: CheckPlace): string | undefined {
   if (names.length === 0) return undefined;
   const more = names.length - NAMED;
   const some = `${names.slice(0, NAMED).join(', ')}${more > 0 ? `, and ${more} more` : ''}`;
-  return `Tests that use this file did not pass here: ${some}.`;
+  return `Tests that use this file did not pass in Symbiote’s copy: ${some}.`;
 }
 
 /** The places file by file, in their order. */

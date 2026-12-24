@@ -109,6 +109,23 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
 - **"No test runs it" is a claim about all tests.** It was said where the tests that run the code
   want a database, or a browser that is not here. What a test imports says which files it may use,
   also when it did not run.
+- **Code for TypeScript may be no code for Vite.** An old bug, played again, had its function under
+  "No passing test runs this function", beside 3,862 passing tests. The function takes HTML comments
+  out of a text. Symbiote had put a parenthesis before its pattern, and to Vite's parser `(/<!--`
+  starts an HTML comment, so the file and its tests did not load. Then I broke every line of this
+  repository and 11 public ones, and had four parsers read the result: 12,575 files, 1.1 million
+  breaks, and no error but this one, in 9 files.
+- **Breaks that are off have to change nothing, and a project's own tests can say so.** I broke every
+  line of seven projects at once, turned nothing on, and ran their tests. That showed three faults:
+  - a page that a test opens in a browser of its own sent notes to a server that knows nothing of
+    them, and vite's tests for "no 404" failed;
+  - a page that a test opens as a phone was not seen, so no test seemed to run its code;
+  - the build's order not to check types stood in each `tsconfig.json`, and a test that reads one
+    seemed to fail by itself.
+
+  Now 6 of 19,588 unit tests notice the 176,206 breaks in the code: four read its text, and two
+  have some milliseconds to do their work in. Of 696 browser tests of this repository one fails, and
+  it does so on `main` now and then.
 - **An install can reach beyond its project.** My trial on vite deleted Chromium 1255 from this
   machine's `~/.cache/ms-playwright`, and with it this repository's browser tests. Playwright's
   installer removes what no project it knows of asks for. It knew this repository by a worktree that

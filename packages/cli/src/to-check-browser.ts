@@ -3,8 +3,7 @@
 // under the browser tests that reach it: the likeliest few alone, and what is left of the breaks
 // together over all the rest (`to-check-together.ts`).
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { join, posix } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserRun, CodeBreak } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
@@ -15,7 +14,6 @@ import { inTurn, together, type GroupRun } from './to-check-together.js';
 import type { PlaywrightAt } from './to-check-suites.js';
 import type { UnitResult } from './to-check-unit.js';
 
-/** A folder whose Playwright runs, `''` the root, and its configuration there. */
 /** Which tests reached each break, by when each worker's notes were written (`-`: a server that all
  * the workers share). */
 export function reachedBy(
@@ -130,6 +128,19 @@ const TIME_IS_UP = 'Symbiote stops after an hour of browser tests.';
 export type BrowserTests = ReturnType<typeof browserTests>;
 type OnEnd = (id: number, end: UnitResult) => void;
 
+/** The Playwright of the project in `root`: its program, and the module its tests import. Some have
+ * `playwright` alone, which brings its test runner too. */
+function playwrightOf(root: string): { cli: string; module: string } | undefined {
+  // Up its folders, and nowhere else: NODE_PATH may name Symbiote's own (pnpm's shims set one).
+  for (const name of ['@playwright/test', 'playwright'])
+    for (let folder = root; ; folder = dirname(folder)) {
+      const cli = join(folder, 'node_modules', name, 'cli.js');
+      if (existsSync(cli)) return { cli, module: name === 'playwright' ? 'playwright/test' : name };
+      if (dirname(folder) === folder) break;
+    }
+  return undefined;
+}
+
 /** The browser tests of one Playwright, in a box whose copy is built with the breaks in it. */
 export function browserTests(
   box: Box,
@@ -142,6 +153,7 @@ export function browserTests(
   const notesOf = (slot: string) => join(box.out(runName(slot)), 'notes');
   const door = join(box.folder, `door-${key}.mjs`);
   const config = posix.join(at.folder, posix.dirname(at.config), CONFIG_NAME);
+  const playwright = playwrightOf(root);
   const byId = new Map(all.map((b) => [b.id, b]));
   /** Runs side by side, each with a server of its own. */
   const slots = sideBySide ? workers : 1;
@@ -156,7 +168,8 @@ export function browserTests(
   /** What the runs load, in the box and beside the project's configuration. */
   async function prepare(): Promise<void> {
     writeFileSync(door, DOOR);
-    await box.write(new Map([[config, playwrightConfig(posix.basename(at.config))]]));
+    const own = posix.basename(at.config);
+    await box.write(new Map([[config, playwrightConfig(own, playwright?.module)]]));
     isBreaks = heard(alone);
   }
 
@@ -172,6 +185,8 @@ export function browserTests(
 
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
     const { on, tests: some, workers: count, notes, stop, each, until, onOutput } = asked;
+    if (!playwright)
+      return { tests: [], failed: [], error: 'Playwright is not installed in the project.' };
     if (isApart) await box.ownFiles(runName(slot));
     const out = box.out(runName(slot));
     const report = join(out, 'report.json');
@@ -183,11 +198,10 @@ export function browserTests(
     const known = some === 'all' ? [] : some;
     const longest = Math.max(0, ...known.map((t) => t.ms));
     const sum = known.reduce((ms, t) => ms + t.ms, 0);
-    const cli = createRequire(join(root, 'package.json')).resolve('@playwright/test/cli');
     const run = box.start(
       runName(slot),
       [
-        ...[process.execPath, cli, 'test', '--config', join(box.copy, config)],
+        ...[process.execPath, playwright.cli, 'test', '--config', join(box.copy, config)],
         `--workers=${count}`,
         ...(stop ? ['-x'] : []),
         ...new Set(known.map((t) => `/${escaped(t.path)}:${t.line}`)),

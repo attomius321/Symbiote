@@ -30,7 +30,6 @@ import {
   projectCommands,
   lastLines,
   runCommand,
-  type ProjectCommands,
 } from './to-check-project.js';
 import { readChange, type ChangeRead } from './to-check-read.js';
 import type { BrowserTest } from './to-check-report.js';
@@ -173,9 +172,17 @@ async function inBox(
       .map((b) => b.id)
       .filter((id) => ends.get(id)?.state !== 'held');
   const end = (id: number, result: UnitResult) => ends.set(id, together(ends.get(id), result));
+  /** The TypeScript configurations that tell the build not to check. */
+  let configs: readonly string[] = [];
+  const buildBroken = async (): Promise<string | undefined> => {
+    if (!commands.build) return undefined;
+    configs = await buildUnchecked(box, change.files);
+    const { ok, output } = await runCommand(box, commands.build);
+    return ok ? undefined : `The project does not build (${commands.build}):\n${lastLines(output)}`;
+  };
   /** The project built with the breaks in it, once: why it does not build, if so. */
   let building: Promise<string | undefined> | undefined;
-  const build = () => (building ??= buildBroken(box, commands, change));
+  const build = () => (building ??= buildBroken());
 
   const played = playwrightsIn(change.files, change.read);
   const unit: TestRun = { tests: 0, failed: [] };
@@ -184,12 +191,13 @@ async function inBox(
   const unheard = unheardTests();
   for (const at of vitests) {
     const tests = unitTests(box, at, { workers, ...stopped });
-    const all = {
+    const all = () => ({
       onProgress: (done: number, of: number) => say('unit', done, of),
       broken: files.map((f) => f.path),
-    };
+      configs,
+    });
     say('unit');
-    let { run, files: loaded, users } = await tests.base(all);
+    let { run, files: loaded, users } = await tests.base(all());
     // Some projects' tests need what the project builds, their Vitest too, and there is nothing
     // built in a copy.
     const isWhole = () => run.why === undefined && !run.unloaded;
@@ -198,7 +206,7 @@ async function inBox(
       // What did not load may want a part that was built. Tests that fail want something else then.
       if (why === undefined || !isWhole()) {
         unitsBuild = true;
-        ({ run, files: loaded, users } = await tests.base(all));
+        ({ run, files: loaded, users } = await tests.base(all()));
         if (why !== undefined && !isWhole()) run.why = [run.why, why].filter(Boolean).join('\n');
       }
     }
@@ -344,17 +352,6 @@ function mustPass(unit: TestRun, browser?: BrowserRun): void {
   if (why.length === 0) return;
   const each = [...new Set(why)].join('\n\n');
   throw new SymbioteError(`None of the project’s tests passes here: ${each}`);
-}
-
-async function buildBroken(
-  box: Box,
-  { build }: ProjectCommands,
-  { files }: ChangeRead,
-): Promise<string | undefined> {
-  if (!build) return undefined;
-  await buildUnchecked(box, files);
-  const { ok, output } = await runCommand(box, build);
-  return ok ? undefined : `The project does not build (${build}):\n${lastLines(output)}`;
 }
 
 /** Every changed line broken, and the text of each file with its breaks in it, all of them off. */

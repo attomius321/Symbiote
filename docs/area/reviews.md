@@ -207,14 +207,17 @@ the same command as a process of its own, at the lowest priority, first to go wh
    without the break, and fails with it again: a stall of the machine fails a sound test, and not
    twice with a pass in between. Where tests do not start, load or pass, the project is built once,
    with the breaks in it, and they run again. What still fails runs on the change as it is written:
-   a test may read the code's text, and find the switches there.
+   a test may read the code's text, and find the switches there. One that passes then is not said to
+   fail, and has no say.
 5. **The browser tests** (`to-check-browser.ts`, `to-check-together.ts`), for what is left: the
    whole suite once, then the 12 likeliest tests of each break alone, then up to 12 breaks at once
    under the rest, each run stopped at its first failure. The project's `build` runs once before,
    and in the first run the server's own command whole: it may build another app. Later runs leave
-   out its parts that say "build", never its last part, which is the server. Tests whose browser is
-   not installed count as not run (`lacking`). An hour is the most they get (`LONGEST_BROWSER_MS`):
-   what was not tried by then stays as the unit tests left it, and `why` says so.
+   out its parts that say "build", never its last part, which is the server. A page finds its break
+   in the browser's name, which gets it from the configuration that Symbiote writes, also where a
+   test opens the page as another device (`playwrightConfig`). Tests whose browser is not installed
+   count as not run (`lacking`). An hour is the most they get (`LONGEST_BROWSER_MS`): what was not
+   tried by then stays as the unit tests left it, and `why` says so.
 6. **The new tests on the old code** (`to-check-old.ts`): each should fail there.
 
 **What had no say is told apart.** Tests fail with nothing broken, do not load, or cannot run here.
@@ -616,6 +619,13 @@ These no longer hold:
 - **The copy's `tsconfig` files may say `noCheck`**, once Symbiote has built the project with its
   breaks. Whoever asks the compiler after that has to say `noCheck: false` (`refused.ts`), or it
   refuses nothing, and lines that no slip can write are "to check" (V120).
+- **Code that TypeScript reads may be no code for Vite.** Its parser takes `(/<!--` for an HTML
+  comment, so a parenthesis that `breakFile` put before such a pattern silenced every test of the
+  file. It writes `(0, /<!--` there. After a change to what is written into a file, break every line
+  of a few repositories and read the result with oxc and esbuild too (V120).
+- **With its breaks off, a rewritten project must behave as it did.** Its tests are the proof: break
+  every line at once, turn nothing on, and run them. A page that Symbiote did not open sent its notes
+  to a server that knows nothing of them, and vite's tests for "no 404" failed (V120).
 - **A browser test's failure is often its own.** Of the failures seen under breaks, some came with
   nothing broken too. `heard` in `to-check-browser.ts` asks for a pass without the break and a
   second failure at the same line.

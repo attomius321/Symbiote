@@ -180,24 +180,27 @@ export async function checkTypes(
 
 /**
  * Tells the project's TypeScript to build without checking: a break leaves the types behind it
- * wrong, and types are not what is asked. TypeScript knows the option from 5.6.
+ * wrong, and types are not what is asked. TypeScript knows the option from 5.6. Gives the
+ * configurations that say so now; one that is broken, as a test may have it, stays as it is.
  */
-export async function buildUnchecked(box: Box, files: readonly string[]): Promise<void> {
+export async function buildUnchecked(box: Box, files: readonly string[]): Promise<string[]> {
   const { copy } = box;
-  if (!knowsNoCheck(copy)) return;
+  if (!knowsNoCheck(copy)) return [];
   const written = new Map<string, string>();
   for (const path of files) {
     if (!/(^|\/)[^/]*tsconfig[^/]*\.json$/.test(path) || !existsSync(join(copy, path))) continue;
     const text = readFileSync(join(copy, path), 'utf8');
     const open = /"compilerOptions"\s*:\s*\{/;
-    written.set(
-      path,
-      open.test(text)
-        ? text.replace(open, (found) => `${found}"noCheck":true,`)
-        : text.replace('{', '{"compilerOptions":{"noCheck":true},'),
-    );
+    if (open.test(text))
+      written.set(
+        path,
+        text.replace(open, (found) => `${found}"noCheck":true,`),
+      );
+    else if (!text.includes('"compilerOptions"'))
+      written.set(path, text.replace('{', '{"compilerOptions":{"noCheck":true},'));
   }
   await box.write(written);
+  return [...written.keys()];
 }
 
 function knowsNoCheck(copy: string): boolean {

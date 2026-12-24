@@ -88,7 +88,7 @@ src/tax.ts
     const silent = askedTests([place({ tries: [], unit: true, silent: true, absent })]);
     expect(silent).toMatchObject([{ breaks: [], unit: true, silent: true, absent }]);
     expect(askedList(silent)).toBe(
-      'src/cart.ts\n- line 4, total: no passing unit test runs it; tests that use this file did not pass here (test/a.test.ts, test/b.test.ts, test/c.test.ts, and 2 more)',
+      'src/cart.ts\n- line 4, total: no passing unit test runs it; tests that use this file did not pass in Symbiote’s copy (test/a.test.ts, test/b.test.ts, test/c.test.ts, and 2 more)',
     );
   });
 

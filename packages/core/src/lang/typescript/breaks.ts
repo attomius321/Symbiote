@@ -109,10 +109,15 @@ export function breakFile(
     });
     return `globalThis.${BREAK_SWITCH}?.(${id})`;
   };
+  /** Between a parenthesis and the code at `at`: Vite's parser (oxc) takes `(/<!--` for the start of
+   * an HTML comment, and the whole file for no code. */
+  const apart = (at: number) => (text.startsWith('/<!--', at) ? '0, ' : '');
+  const held = (node: ts.Node) => `(${apart(node.getStart(sf))}${source(node)})`;
   let depth = 0;
   const wrap = (from: number, to: number, before: string, after: string) => {
+    const opening = before.endsWith('(') ? before + apart(from) : before;
     inserts.push(
-      { at: from, text: before, opens: true, from, to, depth },
+      { at: from, text: opening, opens: true, from, to, depth },
       { at: to, text: after, opens: false, from, to, depth },
     );
   };
@@ -193,11 +198,8 @@ export function breakFile(
       turned(node, same ? `!(${source(node)})` : `(${source(left)}) ${flipped} (${source(right)})`);
     } else if (limit && here) {
       const other = `(${source(left)}) ${limit} (${source(right)})`;
-      swap(
-        node,
-        add('limit', node, [shortened(node, 56), `with ${limit} for ${op}`], { other }),
-        other,
-      );
+      const words = [shortened(node, 56), `with ${limit} for ${op}`] as const;
+      swap(node, add('limit', node, words, { other }), `${held(left)} ${limit} ${held(right)}`);
     } else if (LOGIC[op]) {
       // A half that was there before is not the change's, though the operator beside it may be.
       const none = op === '&&' ? 'true' : 'false';
@@ -217,9 +219,8 @@ export function breakFile(
         swap(right, add('fallback', right, words), 'undefined');
       }
     } else if (here && SUMS[op] && (op !== '+' || [left, right].some(ts.isNumericLiteral))) {
-      const other = `(${source(left)}) ${SUMS[op]} (${source(right)})`;
       const words = [shortened(node, 56), `with ${SUMS[op]} for ${op}`] as const;
-      swap(node, add('sum', node, words), other);
+      swap(node, add('sum', node, words), `${held(left)} ${SUMS[op]} ${held(right)}`);
     }
   }
 

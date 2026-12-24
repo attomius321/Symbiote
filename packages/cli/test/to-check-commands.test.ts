@@ -1,6 +1,16 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempDir } from '../../core/test/helpers/git-repo.js';
 import type { Box } from '../src/to-check-box.js';
-import { checkTypes, fromFirstError, lastLines, projectCommands } from '../src/to-check-project.js';
+import {
+  buildUnchecked,
+  checkTypes,
+  fromFirstError,
+  lastLines,
+  projectCommands,
+} from '../src/to-check-project.js';
+import { installFrom } from './to-check-project.js';
 
 describe('projectCommands (V120)', () => {
   const of = (scripts: Record<string, string>, files: string[] = []) =>
@@ -155,6 +165,38 @@ describe('lastLines', () => {
     expect(lastLines(link)).toBe('here');
     // A line that a program wrote over and over is what it said last.
     expect(lastLines('10 %\r50 %\r100 %\ndone')).toBe('100 %\ndone');
+  });
+});
+
+describe('buildUnchecked', () => {
+  it('tells every TypeScript configuration not to check, but one that is broken', async () => {
+    const copy = tempDir();
+    const files = {
+      'tsconfig.json': '{ "compilerOptions" : { "strict": true } }',
+      'web/tsconfig.app.json': '{\n  // Ours.\n  "extends": "../tsconfig.json"\n}',
+      'test/broken/tsconfig.json': '{ "compilerOptions": }',
+      'web/settings.json': '{ "compilerOptions": {} }',
+    };
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(copy, path)), { recursive: true });
+      writeFileSync(join(copy, path), text);
+    }
+    let written = new Map<string, string>();
+    const box = {
+      copy,
+      write: (texts: Map<string, string>) => Promise.resolve(void (written = texts)),
+    } as unknown as Box;
+    // Without a TypeScript there is nothing to tell.
+    expect(await buildUnchecked(box, Object.keys(files))).toEqual([]);
+    installFrom(copy, ['typescript']);
+    expect(await buildUnchecked(box, [...Object.keys(files), 'gone/tsconfig.json'])).toEqual([
+      'tsconfig.json',
+      'web/tsconfig.app.json',
+    ]);
+    expect([...written.values()]).toEqual([
+      '{ "compilerOptions" : {"noCheck":true, "strict": true } }',
+      '{"compilerOptions":{"noCheck":true},\n  // Ours.\n  "extends": "../tsconfig.json"\n}',
+    ]);
   });
 });
 

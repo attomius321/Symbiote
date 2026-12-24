@@ -190,7 +190,7 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
     60_000,
   );
 
-  it('says which tests of a place did not pass here, by what they import', async () => {
+  it('says which tests of a place did not pass in its copy, by what they import', async () => {
     const files = {
       'vitest.config.ts': `import { resolve } from 'node:path';
 export default { resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } } };
@@ -339,6 +339,43 @@ export default {
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
   }, 60_000);
 
+  it.runIf(bwrap)(
+    'counts no test as failed that reads a TypeScript configuration, which the build is told in',
+    async () => {
+      const scripts = { test: 'vitest run', build: 'mkdir -p dist && cp src/cart.ts dist/cart.ts' };
+      const read = (path: string) => `JSON.parse(readFileSync('${path}', 'utf8'))`;
+      const { result } = await check(
+        {
+          ...BASE,
+          '.gitignore': 'node_modules\ndist\n',
+          'package.json': JSON.stringify({ ...(JSON.parse(MANIFEST) as object), scripts }),
+          'tsconfig.json': '{ "compilerOptions": { "strict": true } }',
+          'test/broken/tsconfig.json': '{ "compilerOptions": }',
+          'test/built.test.ts': `import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { total } from '../dist/cart';
+it('adds', () => { expect(total([1, 2])).toBe(3); });
+it('is strict', () => {
+  expect(${read('tsconfig.json')}).toEqual({ compilerOptions: { strict: true } });
+});
+`,
+          'test/broken.test.ts': `import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { total } from '../dist/cart';
+it('has a broken one', () => {
+  expect(total([1])).toBe(1);
+  expect(() => ${read('test/broken/tsconfig.json')}).toThrow(/token '}'/);
+});
+`,
+        },
+        HEAD,
+        { ...(bwrap ? { bwrap } : {}) },
+      );
+      expect(result.facts.unit).toEqual({ tests: 5, failed: [] });
+    },
+    60_000,
+  );
+
   it('asks the compiler also where it built the project, which it does without checking', async () => {
     const strict = { strict: true, target: 'es2022', module: 'preserve', types: [] };
     const files = {
@@ -465,6 +502,23 @@ it('starts with its exports', () => {});
     },
     60_000,
   );
+
+  it('breaks a pattern for HTML comments so that Vite still reads the file', async () => {
+    const { result } = await check(BASE, {
+      ...HEAD,
+      'src/text.ts': `export const clean = (text: string) => text.replace(/<!--.*?-->/g, '');
+export const isDraft = (text: string) => /<!-- draft/.test(text);
+`,
+      'test/text.test.ts': `import { expect, it } from 'vitest';
+import { clean, isDraft } from '../src/text';
+it('takes comments out', () => { expect(clean('a<!-- b -->c')).toBe('ac'); });
+it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
+`,
+    });
+    expect(result.facts.unit).toEqual({ tests: 4, failed: [] });
+    expect(result.places.some((p) => p.path === 'src/text.ts')).toBe(false);
+    expect(result.lines).toEqual({ check: 4, held: 3, quiet: 3 });
+  }, 60_000);
 
   it('says which tests do not load, and why, and goes on with the others', async () => {
     const { result } = await check(BASE, {

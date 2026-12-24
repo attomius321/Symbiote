@@ -88,7 +88,7 @@ test('says in words, not as code, that no test runs a file, and which tests had 
   const name = (label: string) => list(page).locator('.list-name', { hasText: label });
   await expect(shown(page)).toContainText('No passing unit test runs this file.');
   await expect(shown(page)).toContainText(
-    'Tests that use this file did not pass here: shop/db.test.ts, cart/db.test.ts.',
+    'Tests that use this file did not pass in Symbiote’s copy: shop/db.test.ts, cart/db.test.ts.',
   );
   expect(await face(name(words))).toBe(text);
   expect(await face(name('count === 1'))).not.toBe(text);

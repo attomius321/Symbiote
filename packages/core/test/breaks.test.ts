@@ -446,6 +446,31 @@ export function loops(max: number) {
     }
   });
 
+  it('puts no parenthesis right before a pattern that begins as an HTML comment does', () => {
+    // Vite's parser (oxc) reads a comment there: the file is no code to it, and no test loads it.
+    const text = `export const clean = (text) => text.replace(/<!--.*?-->/g, '');
+export const has = (text) => text !== '' && /<!--/.test(text);
+export const early = (text, most) => /<!--/.exec(text).index < most;
+export const after = (text) => /<!--/.exec(text).index + 4;
+export function none(text) {
+  if (/<!--/.test(text)) return false;
+  return /-->/.test(text) ? /<!--/ : null;
+}
+`;
+    const { text: rewritten, breaks } = broken(text, 'src/a.js');
+    expect(breaks.filter((b) => b.kind === 'pattern')).toHaveLength(7);
+    expect(rewritten).not.toMatch(/\(\s*\/<!--/);
+    const said = ({ clean, has, early, after, none }: ReturnType<typeof load>) => [
+      ...[clean?.('a<!-- b -->c'), has?.('<!--'), has?.('a'), early?.('a<!--', 2)],
+      ...[early?.('a<!--', 1), after?.('a<!--'), none?.('<!--'), none?.('a')],
+    ];
+    expect(said(load(rewritten, 0, 'src/a.js'))).toEqual(said(load(text, 0, 'src/a.js')));
+    const limit = breaks.find((b) => b.kind === 'limit');
+    expect(load(rewritten, limit?.id, 'src/a.js').early?.('a<!--', 1)).toBe(true);
+    // What the compiler is asked about stays plain: it refuses a comma that does nothing.
+    expect(breaks.some((b) => b.other?.includes('0, '))).toBe(false);
+  });
+
   it('with one switch on does another thing: nearly every break changes a result', async () => {
     const { text, breaks } = broken(SOURCE);
     const plain = JSON.stringify(await results(run(SOURCE)));

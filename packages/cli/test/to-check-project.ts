@@ -1,16 +1,17 @@
 // A small project with a real Vitest, for the tests of `symbiote to-check` (V120).
-import { mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createRepo, type TestRepo } from '../../core/test/helpers/git-repo.js';
 
 const MODULES = resolve(import.meta.dirname, '../../../node_modules');
 
-/** Its packages, as an install would put them: this repository's own. */
+/** Its packages, as an install would put them: this repository's own, or what those bring. */
 export function installFrom(folder: string, names: readonly string[] = ['vitest']): void {
   for (const name of names) {
     const at = join(folder, 'node_modules', name);
     mkdirSync(join(at, '..'), { recursive: true });
-    symlinkSync(join(MODULES, name), at);
+    const own = join(MODULES, name);
+    symlinkSync(existsSync(own) ? own : join(MODULES, '.pnpm/node_modules', name), at);
   }
 }
 

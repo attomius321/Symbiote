@@ -2,7 +2,8 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { breakFile, openRepo } from '@symbiote/core';
+import { runInNewContext } from 'node:vm';
+import { BREAK_SWITCH, breakFile, openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { browserTests, heard, reachedBy, type Alone } from '../src/to-check-browser.js';
@@ -38,6 +39,39 @@ const test = (name: string, more: Partial<BrowserTest> = {}): BrowserTest => ({
   ms: 100,
   state: 'passed',
   ...more,
+});
+
+describe('the switch in a page', () => {
+  /** A page of a browser with this name: the switch there, and what it sent. */
+  const page = (agent?: string) => {
+    const sent: string[] = [];
+    const isOn = runInNewContext(`${PRELUDE}globalThis.${BREAK_SWITCH}`, {
+      ...(agent === undefined ? {} : { navigator: { userAgent: agent } }),
+      queueMicrotask: (task: () => void) => task(),
+      fetch: (url: string, { body }: { body: string }) => {
+        sent.push(`${url} ${body}`);
+        return Promise.resolve();
+      },
+    }) as (id: number) => boolean;
+    return { isOn, sent };
+  };
+
+  it('says which breaks it reached, or has one on, as the browser’s name tells it', () => {
+    const noting = page('Chrome Break/0 Worker/1');
+    expect([noting.isOn(3), noting.isOn(3), noting.isOn(4)]).toEqual([false, false, false]);
+    expect(noting.sent).toEqual(['/__symbiote_breaks 3', '/__symbiote_breaks 4']);
+    const broken = page('Chrome Break/3_40 Worker/1');
+    expect([broken.isOn(3), broken.isOn(4), broken.isOn(40)]).toEqual([true, false, true]);
+    expect(broken.sent).toEqual([]);
+  });
+
+  it('does nothing in a page that is not Symbiote’s: its server would answer with an error', () => {
+    // A test of the project's own that starts a browser, and code that runs where there is none.
+    for (const { isOn, sent } of [page('Chrome'), page()]) {
+      expect(isOn(3)).toBe(false);
+      expect(sent).toEqual([]);
+    }
+  });
 });
 
 describe('reachedBy', () => {
@@ -167,6 +201,30 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     expect(await tests.base()).toEqual({ tests: 1, failed: [], lacking: 2 });
   }, 60_000);
 
+  it('runs with a Playwright installed as `playwright` alone, and says when there is none', async () => {
+    const spec = 'e2e/page.spec.ts';
+    const made = project(PAGE, {
+      'src/app.mjs': APP,
+      ...{ [spec]: PAGE[spec]?.replace('@playwright/test', 'playwright/test') ?? '' },
+      'playwright.config.ts':
+        PAGE['playwright.config.ts']?.replace('@playwright/test', 'playwright/test') ?? '',
+    });
+    repo = made.repo;
+    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      env: process.env,
+      bwrap: bwrap ?? '',
+    });
+    await box.checkout(made.head);
+    const at = { folder: '', config: 'playwright.config.ts' };
+    const run = () => browserTests(box!, at, { workers: 2, sideBySide: true, breaks: [] }).base();
+    expect(await run()).toEqual({
+      ...{ tests: 0, failed: [] },
+      why: 'Playwright is not installed in the project.',
+    });
+    installFrom(box.copy, ['playwright']);
+    expect(await run()).toMatchObject({ tests: 3, failed: [{ name: 'was wrong already' }] });
+  }, 60_000);
+
   it('says what the app’s server said when it does not start', async () => {
     const made = project(PAGE, { 'server.mjs': "throw new Error('no such port');\n" });
     repo = made.repo;
@@ -250,6 +308,70 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
       ...{ tests: 0, failed: [] },
       why: 'Symbiote stops after an hour of browser tests.',
     });
+  }, 120_000);
+
+  it('sees also the pages that a test opens as another device', async () => {
+    const path = 'src/app.mjs';
+    const made = project(PAGE, {
+      [path]: `const out = document.querySelector('output');
+const at = /iPhone/.test(navigator.userAgent) && location.search;
+if (at === '?use') out.textContent = 'small';
+if (at === '?extend') out.textContent = 'smaller';
+if (at === '?window') out.textContent = 'a window';
+if (at === '?browser') out.textContent = 'a browser';
+`,
+      'e2e/page.spec.ts': `import { chromium, devices, expect, test } from '@playwright/test';
+const { userAgent } = devices['iPhone 13'];
+const phone = test.extend({ userAgent });
+const shows = async (page, at, text) => {
+  await page.goto('http://localhost:4178/' + at);
+  await expect(page.getByRole('status')).toHaveText(text);
+};
+test.describe(() => {
+  test.use({ userAgent });
+  test('use', ({ page }) => shows(page, '?use', 'small'));
+});
+phone('extend', ({ page }) => shows(page, '?extend', 'smaller'));
+test('window', async ({ browser }) => {
+  await shows(await browser.newPage({ userAgent }), '?window', 'a window');
+});
+test('browser', async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ userAgent });
+  await shows(await context.newPage(), '?browser', 'a browser');
+  await browser.close();
+});
+test('no phone', ({ page }) => shows(page, '?use', '0'));
+`,
+    });
+    repo = made.repo;
+    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      env: process.env,
+      bwrap: bwrap ?? '',
+    });
+    await box.checkout(made.head);
+    installFrom(box.copy, ['@playwright/test']);
+    const text = readFileSync(join(box.copy, path), 'utf8');
+    const broken = breakFile(path, text, new Set([3, 4, 5, 6]), { prelude: PRELUDE });
+    writeFileSync(join(box.copy, path), broken.text);
+    // Each text is what one test alone sees.
+    const breaks = broken.breaks.filter((b) => b.said === 'left out');
+    const at = { folder: '', config: 'playwright.config.ts' };
+    const tests = browserTests(box, at, { workers: 2, sideBySide: true, breaks });
+    expect(await tests.base()).toEqual({ tests: 5, failed: [] });
+    const ends: string[] = [];
+    const onEnd = (id: number, { state, by }: UnitResult) =>
+      ends.push(`${breaks.find((b) => b.id === id)?.code}: ${state} ${by?.test?.name}`);
+    await tests.breaks(
+      breaks.map((b) => b.id),
+      { onEnd },
+    );
+    expect(ends.sort()).toEqual([
+      "out.textContent = 'a browser': held browser",
+      "out.textContent = 'a window': held window",
+      "out.textContent = 'small': held use",
+      "out.textContent = 'smaller': held extend",
+    ]);
   }, 120_000);
 
   it('tries breaks side by side on an app that keeps its data in the project', async () => {

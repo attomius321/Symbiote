@@ -10,14 +10,16 @@ export const HITS_PATH = '/__symbiote_breaks';
  * The switch as each rewritten file carries it, on one line: a program a test starts has no setup
  * file, and a page has no environment. In Node which break is on and the notes' file come from the
  * environment, in a page it stands in the browser's name: `Break/12`, `Break/12_40` for several at
- * once, `Break/off` for none; `0` among them says to note which are reached.
+ * once, `Break/off` for none; `0` among them says to note which are reached. A page that does not say
+ * it is not Symbiote's, and its server would answer a note with an error.
  */
 export const PRELUDE = [
   `globalThis.${BREAK_SWITCH}??=(()=>{`,
   `const seen=new Set();`,
   `const env=typeof process==='object'&&process?process.env:undefined;`,
   `const fs=env&&process.getBuiltinModule?.('node:fs');`,
-  `const said=(fs?env.SYMBIOTE_BREAK:/ Break\\/(\\w+)/.exec(navigator.userAgent)?.[1])??'0';`,
+  `const agent=()=>/ Break\\/(\\w+)/.exec(globalThis.navigator?.userAgent)?.[1];`,
+  `const said=(fs?env.SYMBIOTE_BREAK:agent())??'off';`,
   `const on=new Set(said.split('_').map(Number));`,
   `if(fs){const notes=env.SYMBIOTE_BREAK_NOTES;`,
   `return(id)=>{if(notes&&!seen.has(id)){seen.add(id);`,
@@ -135,10 +137,16 @@ export const CONFIG_NAME = '.symbiote-break.playwright.config.ts';
 
 /**
  * The project's Playwright configuration, for one run of Symbiote's: the break in the browser's name,
- * a report to read, no second tries. A server's command does not build again what is built; its last
- * part is the server, whatever it is called. What listens on its port already is not the broken app.
+ * also where a test gives it another (`test.use(devices['iPhone 13'])`, a window or a browser of its
+ * own), a report to read, no second tries. A server's command does not build again what is built; its
+ * last part is the server, whatever it is called. What listens on its port already is not the broken
+ * app.
  */
-export const playwrightConfig = (config: string): string => `import * as own from './${config}';
+export const playwrightConfig = (
+  config: string,
+  module = '@playwright/test',
+): string => `import { chromium, test } from '${module}';
+import * as own from './${config}';
 const found = own.default?.default ?? own.default ?? own;
 const { env } = process;
 const limit = Number(env.SYMBIOTE_BREAK_LIMIT ?? 0);
@@ -146,7 +154,27 @@ const timed = (ms) => (limit > 0 ? { timeout: Math.min(ms || Infinity, limit) } 
 const apart = env.SYMBIOTE_BREAK_EACH ? { fullyParallel: true } : {};
 const said = \` Break/\${env.SYMBIOTE_BREAK ?? '0'} Worker/\${env.TEST_PARALLEL_INDEX ?? '-'}\`;
 const chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
-const use = (of) => ({ ...of, userAgent: (of?.userAgent ?? found.use?.userAgent ?? chrome) + said, trace: 'off', screenshot: 'off', video: 'off' });
+const named = (of) => (typeof of?.userAgent !== 'string' || of.userAgent.endsWith(said) ? of : { ...of, userAgent: of.userAgent + said });
+const use = (of) => ({ ...named({ userAgent: found.use?.userAgent ?? chrome, ...of }), trace: 'off', screenshot: 'off', video: 'off' });
+const naming = (tests) => {
+  const { extend, use } = tests;
+  tests.use = (options) => use(named(options));
+  tests.extend = (fixtures) => naming(extend(named(fixtures)));
+  return tests;
+};
+naming(test);
+const { launch, launchPersistentContext } = chromium;
+chromium.launch = async function (options) {
+  const browser = await launch.call(this, options);
+  const { newContext } = browser;
+  browser.newContext = function (options) {
+    return newContext.call(this, named(options));
+  };
+  return browser;
+};
+chromium.launchPersistentContext = function (folder, options) {
+  return launchPersistentContext.call(this, folder, named(options));
+};
 const other = ({ use: of }) => /firefox|webkit/.test(of?.browserName ?? of?.defaultBrowserType ?? found.use?.browserName ?? '');
 const served = (server) => {
   const parts = String(server.command).split('&&');

@@ -157,15 +157,15 @@ describe('what To Check shows (V120, decision 1304)', () => {
     expect(absentWords(place('a', { silent }))).toBeUndefined();
     const named = (...absent: string[]) => absentWords(place('a', { silent, absent }));
     expect(named('test/in/a.test.ts', 'test/b.test.ts')).toBe(
-      'Tests that use this file did not pass here: a.test.ts, b.test.ts.',
+      'Tests that use this file did not pass in Symbiote’s copy: a.test.ts, b.test.ts.',
     );
     const many = ['a', 'b', 'c', 'd', 'e'].map((name) => `test/${name}.test.ts`);
     expect(named(...many)).toBe(
-      'Tests that use this file did not pass here: a.test.ts, b.test.ts, c.test.ts, and 2 more.',
+      'Tests that use this file did not pass in Symbiote’s copy: a.test.ts, b.test.ts, c.test.ts, and 2 more.',
     );
     // Two of one name have their folders.
     expect(named('lib/search/db.test.ts', 'lib/saved/db.test.ts', 'lib/saved/a.test.ts')).toBe(
-      'Tests that use this file did not pass here: search/db.test.ts, saved/db.test.ts, a.test.ts.',
+      'Tests that use this file did not pass in Symbiote’s copy: search/db.test.ts, saved/db.test.ts, a.test.ts.',
     );
   });
 

@@ -165,6 +165,8 @@ interface BaseOptions {
   onProgress?: (done: number, of: number) => void;
   only?: string[];
   broken?: readonly string[];
+  /** The configurations that Symbiote wrote in. */
+  configs?: readonly string[];
 }
 
 interface UnitRun {
@@ -260,7 +262,8 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     return { run, files, users };
   }
 
-  async function runAll({ onProgress, only, broken = [] }: BaseOptions): Promise<void> {
+  async function runAll(asked: BaseOptions): Promise<void> {
+    const { onProgress, only, broken = [], configs = [] } = asked;
     const name = `unit-${key}`;
     const notes = join(box.out(name), 'notes');
     rmSync(notes, { recursive: true, force: true });
@@ -281,7 +284,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     } finally {
       runner.stop();
     }
-    await tryWritten(broken);
+    await tryWritten([...broken, ...configs]);
   }
 
   /** What failed once more, a test at a time: many at once can starve one that is sound. */
@@ -302,18 +305,19 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     }
   }
 
-  /** What still fails once more, on the change as it is written: a test that reads the code's text
-   * finds Symbiote's breaks in it. The quickest first: one that waits for a database waits again. */
-  async function tryWritten(broken: readonly string[]): Promise<void> {
+  /** What still fails once more, with the `changed` files as the change has them: a test that reads
+   * the code's text finds Symbiote's breaks in it. The quickest first: one that waits for a database
+   * waits again. */
+  async function tryWritten(changed: readonly string[]): Promise<void> {
     let ms = 0;
     const again = base.files
       .filter((f) => f.error !== undefined || f.tests.some((t) => t.state === 'failed'))
       .sort((a, b) => a.took - b.took)
       .filter((f) => (ms += f.took) <= WRITTEN_MS);
     const name = `unit-${key}-written`;
-    if (broken.length === 0 || again.length === 0 || !(await box.ownFiles(name))) return;
+    if (changed.length === 0 || again.length === 0 || !(await box.ownFiles(name))) return;
     try {
-      const put = ['sh', '-c', AS_WRITTEN, 'sh', ...broken];
+      const put = ['sh', '-c', AS_WRITTEN, 'sh', ...changed];
       if ((await box.start(name, put, { cwd: box.copy }).done).code !== 0) return;
       const notes = join(box.out(name), 'notes');
       mkdirSync(notes, { recursive: true });

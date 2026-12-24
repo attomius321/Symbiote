@@ -108,7 +108,7 @@ export function noTest({ unit, silent, code = [] }: Pick<AskedTest, 'unit' | 'si
 
 /** How it is said that its tests had no say, where some had none. */
 export const notHeard = ({ absent }: Pick<AskedTest, 'absent'>) =>
-  absent ? [`tests that use this file did not pass here (${firstOf(absent)})`] : [];
+  absent ? [`tests that use this file did not pass in Symbiote’s copy (${firstOf(absent)})`] : [];
 
 function lineOf({ line, name, breaks, ...test }: AskedTest): string {
   const last = breaks.at(-1);
