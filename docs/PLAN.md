@@ -181,7 +181,7 @@ What holds now: [Reviews](area/reviews.md) · its decisions: [the register](deci
 | [V102](plan/v102-files-by-risk.md) | Files in order of risk, each file's findings counted | ✅ | 973–974 | [journal](journal/v102-files-by-risk.md) |
 | [V104](plan/v104-graph-files-follow.md) | Graph and Files follow the pick: `g` opens a symbol's lines, and back | ✅ | 977–978 | [journal](journal/v104-graph-files-follow.md) |
 | [V108](plan/v108-one-review-progress.md) | One review progress: a file viewed reviews its symbols and a file's symbols reviewed view it, one line on both pages with Next, `R` for a file's symbols | ✅ | 983–985 | [journal](journal/v108-one-review-progress.md) |
-| [V120](plan/v120-to-check.md) | To Check: a review starts with the code no test holds. Symbiote breaks each changed line on purpose, the agent adds the missing tests first, and the person answers what is left | built | 1295–1331 | [journal](journal/v120-to-check.md) |
+| [V120](plan/v120-to-check.md) | To Check: a review starts with the code no test holds. Symbiote breaks each changed line on purpose, the agent adds the missing tests first, and the person answers what is left | built | 1295–1334 | [journal](journal/v120-to-check.md) |
 
 ### Workspaces
 
