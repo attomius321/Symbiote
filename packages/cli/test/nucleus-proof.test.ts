@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Agent, createServer, request, type Server } from 'node:http';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tempDir } from '../../core/test/helpers/git-repo.js';
 import {
   nucleusProof,
@@ -335,12 +335,16 @@ describe.runIf(process.platform === 'linux')('nucleusProof on this machine', () 
     });
     await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
     const port = (server.address() as { port: number }).port;
+    // Ends a stand-in once `parent`, which started it, is gone: also after a run ended by force, where
+    // no `afterEach` runs. Nobody else would: the bridge is the session's child, not this process's.
+    const endWith = (parent: string) =>
+      `setInterval(()=>{if(process.ppid!==${parent})process.exit()},100);`;
     // The bridge keeps its connection open (keep-alive) as Node's agent does, and stays alive.
     writeFileSync(
       bridgeScript,
       `const http=require('http');const agent=new http.Agent({keepAlive:true});
 http.get({host:'127.0.0.1',port:${port},path:'/',agent,headers:{'x-who':'bridge'}},r=>r.resume());
-setInterval(()=>{},1000);`,
+${endWith('Number(process.env.SESSION_PID)')}`,
     );
     // The session: registers itself as Claude Code does, then starts the bridge as its child.
     const sessionScript = join(dir, 'session.cjs');
@@ -349,8 +353,8 @@ setInterval(()=>{},1000);`,
       `const fs=require('fs');const {spawn}=require('child_process');
 const start=fs.readFileSync('/proc/'+process.pid+'/stat','utf8').split(') ').pop().split(' ')[19];
 fs.writeFileSync(${JSON.stringify(claudeDir)}+'/sessions/'+process.pid+'.json',JSON.stringify({pid:process.pid,sessionId:'s-1',procStart:start,kind:'bg'}));
-spawn(process.execPath,${JSON.stringify(args)},{stdio:'ignore',env:{...process.env,CLAUDE_CODE_SESSION_ID:'s-1'}});
-setInterval(()=>{},1000);`,
+spawn(process.execPath,${JSON.stringify(args)},{stdio:'ignore',env:{...process.env,CLAUDE_CODE_SESSION_ID:'s-1',SESSION_PID:String(process.pid)}});
+${endWith(String(process.pid))}`,
     );
     session = spawn(process.execPath, [sessionScript], { stdio: 'ignore' });
     // This process calls too, as a workspace agent with the stolen key would.
@@ -375,12 +379,17 @@ setInterval(()=>{},1000);`,
     });
     const bridge = calls.find((c) => c.who === 'bridge');
     const forger = calls.find((c) => c.who === 'forger');
-    expect(bridge && (await proof.prove(bridge))).toMatchObject({ proven: true, pid: session.pid });
+    const proven = bridge && (await proof.prove(bridge));
+    expect(proven).toMatchObject({ proven: true, pid: session.pid });
     const refused = forger && (await proof.prove(forger));
     expect(refused).toMatchObject({ proven: false });
     expect(refused && refused.proven === false && refused.why).toContain(`pid ${process.pid}`);
     expect(readFileSync(join(claudeDir, 'sessions', `${session.pid}.json`), 'utf8')).toContain(
       's-1',
     );
+    // It leaves nothing running.
+    session.kill();
+    const pid = proven?.proven ? proven.bridge : 0;
+    await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow('ESRCH'), 4_000);
   });
 });
