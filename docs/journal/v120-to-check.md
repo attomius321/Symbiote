@@ -222,3 +222,37 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   - a copy that stands above its original in one file was not told.
 - **The whole browser suite found what the new specs could not**: Escape left no field on the Git
   page any more, because the key's listener had moved into the review's own keys.
+
+**Verification**: tests first for each part, red for the right reason. The check has 490 tests of
+its own, and 17 more in a browser.
+
+- **Everything, on 2026-12-24 at `036408fd`**: 5,343 unit tests pass, and so do the build and the
+  41 browser tests of the projects window. Of the viewer's 706 browser tests 704 pass. The two
+  others are not this branch's. `find.spec.ts:112` fails on `main` too, 9 times of 12: it measures a
+  panel's rows, and finds a name and its key 1 px apart. `look.spec.ts:296` passed 6 times of 6
+  alone, and had passed in the whole run before.
+- **With another browser**: the browser tests ran on Chromium 1248, not on Playwright's own 1255,
+  which my trial on vite had deleted.
+- **Real changes.** The spike's eight, by the product: 360 of 2,568 lines to check in 141 places,
+  772 held, 1,436 with nothing to break. The spike had 294, 1,046 and 1,228. Each line with another
+  answer than the spike's was read, and the reasons are in the plan's
+  [Results](../plan/v120-to-check.md#results-v120). Forty-eight answers of the feature were tried
+  again by themselves, in new processes: all the same. The eight were measured before the last fix
+  to when a browser test ends, and not again since. That fix can turn "to check" into "held".
+- **Other projects.** Fifteen commits of seven public projects. What was wrong there is under
+  Learned.
+- **The switches.** Every line of 12 repositories broken and parsed, and seven of them run with
+  every break in and off.
+- **The sandbox.** Each way out that was found has a test that failed before its fix.
+- **A busy machine.** With 32 programs beside them, the check's own tests found the faults told
+  above. After the last fix the three tests that had failed passed there once. No more rounds ran.
+- **The analysis is `main`'s**: 29 comparisons of the `r1` set, 859 edges, no difference. No golden
+  file changed.
+- **The page**, on four real changes and in every state: 1,000 to 2,560 px wide, both themes, solid
+  and glass, each place opened. On the graphs of the same four changes the first paint took 183 to
+  213 ms, on `main` 188 to 213 ms. A pick, a mark and a pan took as long as on `main`.
+
+**Not verified**: a real agent that answers the list in a workspace (the tests use a stand-in, and
+the spike tried it by hand); a Mac or Windows, where there is no sandbox and so no check; zod, which
+installs with a tool that this machine does not have; a reader test of the new pages of the guides;
+and whether a person finds a review easier. Nobody has timed one.
