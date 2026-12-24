@@ -72,6 +72,8 @@ export function breakFile(
   const sf = parseCode(path, text);
   const breaks: CodeBreak[] = [];
   const inserts: Insert[] = [];
+  /** The statements that are left out while a break is on. */
+  const dropped = new Set<ts.Node>();
   const names: string[] = [];
   const seen = new Map<string, number>();
   const flags = mountedFlags(sf);
@@ -100,7 +102,7 @@ export function breakFile(
   ): string => {
     const name = names.at(-1);
     const id = first + breaks.length;
-    const same = [path, kind, name ?? '', was, said].join('\u0000');
+    const same = [path, kind, name, was, said].join('\u0000');
     const nth = seen.get(same) ?? 0;
     seen.set(same, nth + 1);
     breaks.push({
@@ -124,16 +126,18 @@ export function breakFile(
   const wrap = (from: number, to: number, before: string, after: string) => {
     const opening = before.endsWith('(') ? before + apart(from) : before;
     inserts.push(
-      { at: from, text: opening, opens: true, from, to, depth },
-      { at: to, text: after, opens: false, from, to, depth },
+      { at: from, text: opening, opens: true, depth },
+      { at: to, text: after, opens: false, depth },
     );
   };
   /** The value is `other` while the switch is on; the code itself stands in the other branch. */
   const swap = (node: ts.Node, on: string, other: string) =>
     wrap(node.getStart(sf), node.end, `(${on} ? (${other}) : (`, '))');
   /** Left out while the switch is on. In a block: an `else` after it stays with its own `if`. */
-  const drop = (node: ts.Statement, on: string) =>
+  const drop = (node: ts.Statement, on: string) => {
     wrap(node.getStart(sf), node.end, `{ if (!${on}) { `, ' } }');
+    dropped.add(node);
+  };
   const turned = (node: ts.Expression, other: string) => {
     const on = add('condition', node, [shortened(node, 60), 'turned round'], { other });
     wrap(node.getStart(sf), node.end, `(!!${on} !== !!(`, '))');
@@ -186,7 +190,7 @@ export function breakFile(
     if (!begin) return;
     const at = begin.getStart(sf);
     const on = add('function', node, said, { was });
-    inserts.push({ at, text: `if (${on}) return; `, opens: true, from: at, to: body.end, depth });
+    inserts.push({ at, text: `if (${on}) return; `, opens: true, depth });
   }
 
   /** `.finally(() => reading.delete(key))`: a call that is all a callback does is a line of its own.
@@ -234,7 +238,7 @@ export function breakFile(
     } else if (here && SUMS[op] && (op !== '+' || [left, right].some(ts.isNumericLiteral))) {
       const words = [shortened(node, 56), `with ${SUMS[op]} for ${op}`] as const;
       swap(node, add('sum', node, words), `${held(left)} ${SUMS[op]} ${held(right)}`);
-    } else if (op === '=' && !starts(node)) breakPart(right);
+    } else if (!starts(node) && !isWords(node)) breakPart(right);
   }
 
   /** What `return` gives, left empty, or a plain true or false made the other. */
@@ -261,12 +265,8 @@ export function breakFile(
   function breakVariable(node: ts.VariableDeclaration | ts.PropertyDeclaration): void {
     const value = node.initializer;
     if (!value || !startsOr(node, value) || isFlag(node.name)) return;
-    if (ts.isVariableDeclaration(node)) {
-      if (!ts.isVariableDeclarationList(node.parent)) return;
-      const { parent } = node.parent;
-      if (ts.isForStatement(parent) || ts.isForInStatement(parent) || ts.isForOfStatement(parent))
-        return;
-    }
+    // The start of a loop: without it the loop never ends, or never begins.
+    if (ts.isForStatement(node.parent.parent)) return;
     if (isNot(value)) return turnCondition(value);
     const part = starts(node) ? node : value;
     const name = cut(flat(source(node.name)), 56);
@@ -338,10 +338,10 @@ export function breakFile(
   }
 
   function breakShorthand(node: ts.ShorthandPropertyAssignment): void {
-    if (!starts(node) || node.objectAssignmentInitializer || isFlag(node.name)) return;
+    if (isFlag(node.name)) return;
     const on = add('field', node, [node.name.text, 'left out']);
     const text = `: (${on} ? undefined : ${node.name.text})`;
-    inserts.push({ at: node.end, text, opens: false, from: node.end, to: node.end, depth });
+    inserts.push({ at: node.end, text, opens: false, depth });
   }
 
   function breakItems(node: ts.ArrayLiteralExpression): void {
@@ -355,7 +355,7 @@ export function breakFile(
 
   /** `{items.map((i) => <li>…</li>)}` in a page: the list is logic, words are not. */
   function breakList({ expression }: ts.JsxExpression): void {
-    const list = expression && unwrap(expression);
+    const list = unwrap(expression);
     if (!list || !starts(list) || !ts.isCallExpression(list)) return;
     if (!list.arguments.some(functionOrClass)) return;
     const { expression: callee } = list;
@@ -363,29 +363,22 @@ export function breakFile(
   }
 
   function breakPattern(node: ts.RegularExpressionLiteral): void {
-    if (!starts(node)) return;
     const words = [shortened(node, 52), 'matches nothing'] as const;
     const how = node.text.slice(node.text.lastIndexOf('/') + 1);
     swap(node, add('pattern', node, words), `/(?!)/${how}`);
   }
 
-  /** A statement left out; whether it was. */
-  function breakLine(node: ts.Statement): boolean {
-    if (!starts(node)) return false;
+  /** A statement left out. */
+  function breakLine(node: ts.Node): void {
     if (ts.isExpressionStatement(node)) {
       const own = node.expression;
-      if (ts.isStringLiteral(own)) return false;
-      if (ts.isCallExpression(own) && own.expression.kind === K.SuperKeyword) return false;
-      if (
-        ts.isBinaryExpression(own) &&
-        operator(own) === '=' &&
-        own.right.kind === K.FalseKeyword &&
-        isFlag(own.left)
-      )
-        return false;
-    } else if (ts.isReturnStatement(node) ? node.expression : !isJump(node)) return false;
-    drop(node, add('line', node, [shortened(node, 46), 'left out'], { other: '{}' }));
-    return true;
+      if (ts.isStringLiteral(own)) return;
+      if (ts.isCallExpression(own) && own.expression.kind === K.SuperKeyword) return;
+      if (ts.isBinaryExpression(own) && own.right.kind === K.FalseKeyword && isFlag(own.left))
+        return;
+    } else if (!isJump(node)) return;
+    if (starts(node))
+      drop(node, add('line', node, [shortened(node, 46), 'left out'], { other: '{}' }));
   }
 
   function breakNode(node: ts.Node): void {
@@ -422,15 +415,15 @@ export function breakFile(
     if (touched(node)) {
       if (name) breakFunction(node as ts.FunctionLikeDeclaration, name);
       if (ts.isArrowFunction(node)) breakShort(node, name);
-      const dropped = isStatement(node) && breakLine(node);
+      breakLine(node);
       breakNode(node);
       for (const child of read(node)) visit(child);
       const at = node.getStart(sf);
       // What a statement now starts with, `(`, would belong to a line above it without a semicolon.
       if (
-        !dropped &&
         ts.isExpressionStatement(node) &&
-        inserts.some((i) => i.at === at && i.opens && i.depth > depth)
+        !dropped.has(node) &&
+        inserts.some((i) => i.at === at && i.depth > depth)
       )
         wrap(at, node.end, '{ ', ' }');
     }
@@ -441,21 +434,16 @@ export function breakFile(
   visit(sf);
 
   if (breaks.length === 0) return { breaks, text };
-  if (prelude !== undefined) {
-    const own = sf.statements.find((s) => !isDirective(s) && !ts.isImportDeclaration(s));
-    const at = own?.getStart(sf) ?? text.length;
-    inserts.push({ at, text: prelude, opens: true, from: at, to: Infinity, depth: -1 });
-  }
+  const own = sf.statements.find((s) => !isDirective(s) && !ts.isImportDeclaration(s));
+  if (own && prelude) inserts.push({ at: own.getStart(sf), text: prelude, opens: true, depth: 0 });
   return { breaks, text: inserted(text, inserts) };
 }
 
-/** Text put into the file at `at`, for a break of the code between `from` and `to`. */
+/** Text put into the file at `at`, for a break of a node so deep in the file (its statements: 2). */
 interface Insert {
   at: number;
   text: string;
   opens: boolean;
-  from: number;
-  to: number;
   depth: number;
 }
 
@@ -465,9 +453,7 @@ function inserted(text: string, inserts: readonly Insert[]): string {
   const order = [...inserts].sort((a, b) => {
     if (a.at !== b.at) return a.at - b.at;
     if (a.opens !== b.opens) return a.opens ? 1 : -1;
-    return a.opens
-      ? sign(b.to, a.to) || a.depth - b.depth
-      : sign(b.from, a.from) || b.depth - a.depth;
+    return a.opens ? a.depth - b.depth : b.depth - a.depth;
   });
   let out = '';
   let from = 0;
@@ -477,7 +463,6 @@ function inserted(text: string, inserts: readonly Insert[]): string {
   }
   return out + text.slice(from);
 }
-const sign = (a: number, b: number) => (a === b ? 0 : a < b ? -1 : 1);
 
 /** An operator turned round, moved by one, or made the other; `instanceof` and `in` with a `!`. */
 const COMPARED: Record<string, string> = {
@@ -509,31 +494,19 @@ const cut = (text: string, room: number) =>
 
 /** A file's syntax, by its name. */
 export function parseCode(path: string, text: string): ts.SourceFile {
-  return ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, scriptKind(path));
+  return ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
 }
 
-function scriptKind(path: string): ts.ScriptKind {
-  if (/x$/.test(path)) return path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.JSX;
-  return /\.[cm]?ts$/.test(path) ? ts.ScriptKind.TS : ts.ScriptKind.JSX;
-}
-
-/** Types, imports, enums and decorators: no logic there, or read before anything runs; styles; log
- * lines; and what a hook only watches. */
+/** Types, enums and decorators: no logic there, or read before anything runs; styles; log lines; and
+ * what a hook only watches. */
 function isLeftAlone(node: ts.Node): boolean {
   return (
     ts.isTypeNode(node) ||
-    ts.isInterfaceDeclaration(node) ||
-    ts.isTypeAliasDeclaration(node) ||
-    ts.isImportDeclaration(node) ||
-    ts.isImportEqualsDeclaration(node) ||
-    ts.isExportDeclaration(node) ||
     ts.isEnumDeclaration(node) ||
     ts.isDecorator(node) ||
     isWatched(node) ||
     isStyles(node) ||
     (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) && STYLES.test(node.name.text)) ||
-    (ts.canHaveModifiers(node) &&
-      (ts.getModifiers(node) ?? []).some((m) => m.kind === K.DeclareKeyword)) ||
     (ts.isExpressionStatement(node) && isLogLine(node.expression))
   );
 }
@@ -689,13 +662,14 @@ function isLogLine(node: ts.Expression): boolean {
 
 const isStatic = (node: ts.PropertyDeclaration) =>
   (ts.getModifiers(node) ?? []).some((m) => m.kind === K.StaticKeyword);
-const isStatement = (node: ts.Node): node is ts.Statement =>
-  ts.isExpressionStatement(node) || isJump(node) || ts.isReturnStatement(node);
-const isJump = (node: ts.Node) => ts.isThrowStatement(node) || ts.isContinueStatement(node);
+const isJump = (node: ts.Node): node is ts.Statement =>
+  ts.isThrowStatement(node) ||
+  ts.isContinueStatement(node) ||
+  (ts.isReturnStatement(node) && !node.expression);
 const isDirective = (node: ts.Statement) =>
   ts.isExpressionStatement(node) && ts.isStringLiteral(node.expression);
-const isFunction = (node: ts.Node): node is ts.FunctionLikeDeclaration =>
-  ts.isFunctionLike(node) && 'body' in node && node.body !== undefined;
+/** Of what is visited: types are not. */
+const isFunction = (node: ts.Node): node is ts.FunctionLikeDeclaration => ts.isFunctionLike(node);
 const functionOrClass = (node: ts.Expression) => {
   const value = unwrap(node);
   return ts.isFunctionLike(value) || ts.isClassExpression(value);
@@ -837,6 +811,14 @@ function functionName(node: ts.FunctionLikeDeclaration, sf: ts.SourceFile): stri
   return '';
 }
 
+/** Whether `name = false` stands in the code. */
+const putsOut = (node: ts.Node, name: string): boolean =>
+  (ts.isBinaryExpression(node) &&
+    operator(node) === '=' &&
+    node.right.kind === K.FalseKeyword &&
+    textOf(node.left) === name) ||
+  ts.forEachChild(node, (child) => putsOut(child, name)) === true;
+
 /**
  * The flags that only say whether a component still stands: `let current = true`, made false by the
  * function its block gives back. No test sees one left out: what it stops, nothing shows. Each with
@@ -847,13 +829,13 @@ function mountedFlags(sf: ts.SourceFile): { name: string; from: number; to: numb
   const visit = (node: ts.Node): void => {
     if (ts.isBlock(node)) {
       const back = node.statements.find(ts.isReturnStatement)?.expression;
-      if (back && ts.isFunctionLike(back)) {
+      if (ts.isFunctionLike(back)) {
         for (const statement of node.statements.filter(ts.isVariableStatement))
           for (const { name, initializer } of statement.declarationList.declarations)
             if (
               ts.isIdentifier(name) &&
               initializer?.kind === K.TrueKeyword &&
-              new RegExp(`\\b${name.text.replace(/\$/g, '\\$')} = false\\b`).test(back.getText(sf))
+              putsOut(back, name.text)
             )
               flags.push({ name: name.text, from: node.pos, to: node.end });
       }
