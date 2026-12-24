@@ -267,7 +267,7 @@ function End({
         {given.length > 0
           ? `${said.join(', ')}.`
           : result.lines.held > 0
-            ? 'A test fails for everything Symbiote broke in this change.'
+            ? 'Everything Symbiote broke in this change was noticed.'
             : 'Symbiote found nothing to break in this change.'}
       </p>
     </Nothing>

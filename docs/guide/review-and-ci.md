@@ -94,8 +94,9 @@ This is not the project's own *check*, the commands that run before a merge land
 
 - **Vitest**, version 3 or later, in the project. Symbiote runs the tests that your `test` script
   runs, with the same configuration and options. Under another test runner, such as Jest, a project
-  has no check. Tests that Vitest runs outside Node, such as in a browser or in Cloudflare's
-  `workerd`, are left out, and the review says how many.
+  has no check. Neither has one that runs Vitest through Angular's `ng test`. Tests that Vitest runs
+  outside Node, such as in a browser or in Cloudflare's `workerd`, are left out, and the review says
+  how many.
 - **Playwright**, if the project uses it. So that its tests run on the broken code, Symbiote builds
   the project with its `build` script. If the browser of some tests is not installed, those tests
   are left out, and the review says how many.

@@ -344,7 +344,7 @@ test('says where nothing is left to look at', async ({ page }) => {
   );
   await page.goto(review());
   await expect(page.getByRole('heading', { name: 'Nothing to Check' })).toBeVisible();
-  await expect(shown(page)).toContainText('A test fails for everything Symbiote broke');
+  await expect(shown(page)).toContainText('Everything Symbiote broke in this change was noticed');
   await shown(page).getByRole('button', { name: 'Read the New Tests' }).click();
   await expect(shown(page)).toContainText('1 of 2 do.');
   await expect(shown(page).locator('.check-promises li').nth(1)).toContainText(
