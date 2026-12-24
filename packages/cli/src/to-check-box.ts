@@ -6,13 +6,15 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
 } from 'node:fs';
 import { mkdir, readdir, rm } from 'node:fs/promises';
-import { delimiter, dirname, join, relative, resolve, sep } from 'node:path';
+import { delimiter, dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { git, GitError, gitInput, SymbioteError, type GitRepo } from '@symbiote/core';
 import { killGroup, spawnGroup } from './programs.js';
@@ -25,14 +27,26 @@ import {
   type Env,
 } from './to-check-sandbox.js';
 
-/** pnpm would fetch the version the project names, and wait for a network it has not. npm, told of
- * the setting, warns that it does not know it. */
+/** pnpm would fetch the version that the project names, and before a script it would install what it
+ * finds out of date: either waits for a network it has not, and the install takes the packages away
+ * first. npm, told of settings it does not know, warns of them. */
 function pnpmStays(copy: string): Record<string, string> {
   const file = join(copy, 'package.json');
   const manifest = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  return /"packageManager"\s*:\s*(?:"pnpm@|\{[^}]*"pnpm")/.test(manifest)
-    ? { npm_config_manage_package_manager_versions: 'false' }
-    : {};
+  const isIts =
+    /"packageManager"\s*:\s*(?:"pnpm@|\{[^}]*"pnpm")/.test(manifest) ||
+    existsSync(join(copy, 'pnpm-lock.yaml'));
+  return {
+    // From version 11 on, and before it.
+    pnpm_config_pm_on_fail: 'ignore',
+    pnpm_config_verify_deps_before_run: 'false',
+    ...(isIts
+      ? {
+          npm_config_manage_package_manager_versions: 'false',
+          npm_config_verify_deps_before_run: 'false',
+        }
+      : {}),
+  };
 }
 
 /** A program running in the box. */
@@ -72,6 +86,11 @@ export interface Box {
   write(files: ReadonlyMap<string, string>): Promise<void>;
   /** Takes everything out of the copy, before something runs in it outside the sandbox. */
   empty(): Promise<void>;
+  /** Gives the runs of this name files of their own, once: the project as it stands in the copy. Side
+   * by side they would write in each other's. They share its packages and its git. */
+  ownFiles(name: string): Promise<void>;
+  /** Ends the runs that have files of their own, and takes these away. */
+  dropFiles(): Promise<void>;
   /** The folder where the runs of this name leave what they report. */
   out(name: string): string;
   /** Starts a program; runs of the same `name` share a home, a temp folder and `out`. */
@@ -110,6 +129,10 @@ export async function openBox(
     '[user]\n\tname = Symbiote\n\temail = symbiote@localhost\n[init]\n\tdefaultBranch = main\n',
   );
   const live = new Set<BoxRun>();
+  /** By a run's name, its own files, and the folders in the copy that it shares all the same. */
+  const owners = new Map<string, { files: string; shared: readonly string[] }>();
+  /** Those of the live runs that write in the copy itself. */
+  const inCopy = new Set<BoxRun>();
   /** Seen in the box also where they stand in `/tmp`. */
   const seen = [
     ...[folder, repo.root, objects, ...modules, dirname(process.execPath), HERE],
@@ -117,27 +140,50 @@ export async function openBox(
   ];
 
   /** A folder of the runs of this name, made where it is not. */
-  const own = (name: string, part: 'home' | 'tmp' | 'out') => {
+  const own = (name: string, part: 'home' | 'tmp' | 'out' | 'files') => {
     const path = join(runs, name, part);
     mkdirSync(path, { recursive: true });
     return path;
   };
 
+  /** Whether a folder of the copy is one, and stands there: no link leads out of it. */
+  const isFolder = (path: string) => {
+    try {
+      const at = join(realpathSync(copy), path);
+      return realpathSync.native(at) === at && lstatSync(at).isDirectory();
+    } catch {
+      return false;
+    }
+  };
+
   /** What starts a program in the box, after everything else the machine does. `path`: where it finds
    * others. It is given inside: here, a command of the copy's packages would run in the place of the
-   * machine's. `itsGit`: it may change the copy's repository. */
+   * machine's. `itsGit`: it may change the copy's repository; `writes`: this too; `tellsAt`: the
+   * file in which the sandbox names its first process. */
   const enclosed = (
     name: string,
     argv: readonly string[],
-    { cwd, path, itsGit = false }: { cwd: string; path: string; itsGit?: boolean },
+    { cwd, path, itsGit = false, writes = [], tellsAt }: Enclosed,
   ): { program: string; args: string[]; cwd: string; env: Record<string, string> } => {
     const [home, tmp, out] = [own(name, 'home'), own(name, 'tmp'), own(name, 'out')];
     const given = boxEnv(env, { home, tmp: bwrap ? '/tmp' : tmp, gitconfig });
     const gits = [join(copy, '.git')].filter((at) => !itsGit && existsSync(at));
-    const sandbox = { cwd, tmp, writes: [copy, home, out], keeps: gits, seen };
+    const mine = owners.get(name);
+    const shared = (mine?.shared ?? []).filter(isFolder).map((at) => join(copy, at));
+    const sandbox = {
+      ...{ cwd, tmp, keeps: gits, seen },
+      writes: [copy, ...shared, home, out, ...writes],
+      ...(mine ? { instead: new Map([[copy, mine.files]]) } : {}),
+    };
     const [program = '', ...args] = [
       ...(nice ? [nice] : []),
-      ...(bwrap ? [bwrap, ...confine(sandbox), '--setenv', 'PATH', path, '--'] : []),
+      ...(bwrap
+        ? [
+            ...[bwrap, ...confine(sandbox)],
+            ...(tellsAt === undefined ? [] : ['--info-fd', String(tellsAt)]),
+            ...['--setenv', 'PATH', path, '--'],
+          ]
+        : []),
       ...argv,
     ];
     return bwrap
@@ -146,15 +192,13 @@ export async function openBox(
   };
 
   /** Symbiote's own work in the copy, from inside the box: what it says. */
-  const ownWork = async (argv: readonly string[], input: string, more = {}) => {
-    const {
-      program,
-      args,
-      cwd,
-      env: given,
-    } = enclosed('symbiote', argv, {
-      ...{ cwd: copy, path: env.PATH ?? '', itsGit: true },
-    });
+  const ownWork = async (
+    argv: readonly string[],
+    input: string,
+    { env: more = {}, writes = [] }: { env?: Record<string, string>; writes?: string[] } = {},
+  ) => {
+    const asked = { cwd: copy, path: env.PATH ?? '', itsGit: true, writes };
+    const { program, args, cwd, env: given } = enclosed('symbiote', argv, asked);
     const options = { cwd, input, timeoutMs: OWN_WORK_MS, env: { ...given, ...more } };
     return spawnGroup(program, args, options).done;
   };
@@ -163,8 +207,10 @@ export async function openBox(
     // The project's hooks would run here too, and git-lfs would ask a remote the copy has not.
     const all = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args];
     const { code, stdout, stderr } = await ownWork(['git', ...all], input, {
-      ...{ LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' },
-      ...{ GIT_LFS_SKIP_SMUDGE: '1', ...more },
+      env: {
+        ...{ LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' },
+        ...{ GIT_LFS_SKIP_SMUDGE: '1', ...more },
+      },
     });
     if (code === 0) return stdout;
     throw new GitError(args, code, stderr);
@@ -211,10 +257,42 @@ export async function openBox(
     }
   };
 
+  /** The folders of packages that an install put beside the project's manifests. What git has in one
+   * is a test's own, and one beside no manifest of the project's a run made. */
+  const installed = async (): Promise<string[]> => {
+    const files = (await inGit(['ls-files', '-z'])).split('\0');
+    const kept = files.filter((path) => path.includes('node_modules/'));
+    return files
+      .filter((path) => posix.basename(path) === 'package.json')
+      .map((path) => posix.join(posix.dirname(path), 'node_modules'))
+      .filter((path) => isFolder(path) && !kept.some((one) => one.startsWith(`${path}/`)));
+  };
+
+  const dropFiles = async () => {
+    const own = [...live].filter((run) => !inCopy.has(run));
+    for (const run of own) run.kill();
+    await Promise.all(own.map((run) => run.done));
+    const files = [...owners.values()].map((owner) => owner.files);
+    owners.clear();
+    await Promise.all(files.map(clear));
+  };
+
   return {
     copy,
     folder,
     git: inGit,
+    ownFiles: async (name) => {
+      if (!bwrap || owners.has(name)) return;
+      // What still runs there could put a link where the packages stand, once they are looked at.
+      await Promise.all([...inCopy].map((run) => run.done));
+      const [shared, files] = [await installed(), own(name, 'files')];
+      const input = JSON.stringify({ to: files, but: ['.git', ...shared] });
+      const { code } = await ownWork([process.execPath, '-e', COPY], input, { writes: [files] });
+      if (code === 0) owners.set(name, { files, shared });
+      // No room, or a file that a run made unreadable: these stay in the copy.
+      else await clear(files);
+    },
+    dropFiles,
     take: async (sha, paths) => {
       if (paths.length === 0) return;
       const listed = ['--pathspec-from-file=-', '--pathspec-file-nul'];
@@ -239,20 +317,30 @@ export async function openBox(
     out: (name) => own(name, 'out'),
     start: (name, argv, options) => {
       const path = withOwnCommands(copy, options.cwd, env.PATH);
-      const { program, args, cwd, env: given } = enclosed(name, argv, { cwd: options.cwd, path });
+      const tells = bwrap ? { tellsAt: TELLS_AT } : {};
+      const asked = { cwd: options.cwd, path, ...tells };
+      const { program, args, cwd, env: given } = enclosed(name, argv, asked);
       const run = startGroup(program, args, {
-        ...options,
-        cwd,
+        ...{ ...options, ...tells, cwd },
         env: { ...given, ...pnpmStays(copy), ...options.env },
       });
-      live.add(run);
-      void run.done.then(() => live.delete(run));
+      const runs = owners.has(name) ? [live] : [live, inCopy];
+      for (const set of runs) set.add(run);
+      void run.done.then(() => runs.forEach((set) => set.delete(run)));
       return run;
     },
     stop: () => {
       for (const run of live) run.kill();
     },
   };
+}
+
+interface Enclosed {
+  cwd: string;
+  path: string;
+  itsGit?: boolean;
+  writes?: readonly string[];
+  tellsAt?: number;
 }
 
 /** How long Symbiote's own work in the copy may take: putting a large project at a commit. */
@@ -266,6 +354,18 @@ for (const [path, text] of JSON.parse(readFileSync(0, 'utf8'))) {
   if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) rmSync(path);
   writeFileSync(path, text);
 }`;
+
+/** Copies the folder it runs in, but for some paths of it. A pipe or a socket that a run left there is
+ * no file, and a copy stops at one. */
+const COPY = `
+const { constants, cpSync, lstatSync, readFileSync } = require('node:fs');
+const { to, but } = JSON.parse(readFileSync(0, 'utf8'));
+const isFile = (stat) => stat.isFile() || stat.isDirectory() || stat.isSymbolicLink();
+cpSync('.', to, {
+  ...{ recursive: true, verbatimSymlinks: true, preserveTimestamps: true },
+  mode: constants.COPYFILE_FICLONE,
+  filter: (path) => !but.includes(path) && isFile(lstatSync(path)),
+});`;
 
 /** The path a package manager gives a script in `cwd`: its packages' own commands first, the nearest
  * before the root's. A test's configuration names them alone (`vite preview`). */
@@ -317,14 +417,47 @@ async function modulesIn(common: string): Promise<string[]> {
 /** Symbiote's own scripts: what a run starts of them must be seen in the box. */
 const HERE = dirname(fileURLToPath(import.meta.url));
 
+const TELLS_AT = 4;
+
+/** A process, which another may follow under the same number. */
+interface Living {
+  pid: number;
+  born: string;
+}
+
+/** The process of this number, unless it has ended. */
+function living(pid: number): Living | undefined {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'latin1');
+    const [state = '', ...more] = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    return 'ZX'.includes(state) ? undefined : { pid, born: more[18] ?? '' };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Resolves once a sandbox's first process is gone, and the kernel has ended all others before that:
+ * on a busy machine some still wrote 30 ms after the program that started them had ended. */
+async function gone(first: Living | undefined): Promise<void> {
+  while (first && living(first.pid)?.born === first.born)
+    await new Promise((next) => setTimeout(next, 2));
+}
+
 /** Starts a program in a process group of its own, without a terminal that it could type in. */
-function startGroup(program: string, args: readonly string[], options: BoxStart): BoxRun {
+function startGroup(
+  program: string,
+  args: readonly string[],
+  options: BoxStart & { tellsAt?: number },
+): BoxRun {
   let output = '';
   const child = spawn(program, args, {
     cwd: options.cwd,
     env: options.env,
     detached: true,
-    stdio: ['ignore', 'pipe', 'pipe', ...(options.ipc ? (['ipc'] as const) : [])],
+    stdio: [
+      ...(['ignore', 'pipe', 'pipe', options.ipc ? 'ipc' : 'ignore'] as const),
+      ...(options.tellsAt === undefined ? [] : (['pipe'] as const)),
+    ],
     windowsHide: true,
   });
   const kill = () => void (child.pid !== undefined && killGroup(child.pid, 'SIGKILL'));
@@ -336,6 +469,12 @@ function startGroup(program: string, args: readonly string[], options: BoxStart)
   };
   child.stdout?.on('data', keep);
   child.stderr?.on('data', keep);
+  let first: Living | undefined;
+  let told = '';
+  child.stdio[TELLS_AT]?.on('data', (chunk: Buffer) => {
+    told += chunk.toString();
+    first ??= living(Number(/"child-pid": (\d+)\s*[,}]/.exec(told)?.[1]));
+  });
   const done = new Promise<{ code: number | null; output: string }>((end) => {
     child.on('error', (error) => {
       clearTimeout(timer);
@@ -343,7 +482,7 @@ function startGroup(program: string, args: readonly string[], options: BoxStart)
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      end({ code, output });
+      void gone(first).then(() => end({ code, output }));
     });
   });
   return { child, output: () => output, done, kill };

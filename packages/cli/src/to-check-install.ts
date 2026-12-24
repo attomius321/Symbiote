@@ -25,6 +25,12 @@ export interface InstallOptions {
   signal?: AbortSignal;
 }
 
+/** What is noted of the packages in a copy: which they are, once all are in. */
+const notedAt = (box: Pick<Box, 'folder'>) => join(box.folder, 'installed.json');
+
+/** The next check puts the packages in anew: a run may have taken one away. */
+export const forgetPackages = (box: Pick<Box, 'folder'>) => rmSync(notedAt(box), { force: true });
+
 /** Puts the copy at `head`, with its packages. */
 export async function installPackages(
   box: Box,
@@ -36,7 +42,7 @@ export async function installPackages(
   const [was, now] = await Promise.all([blobs(repo, merged), blobs(repo, head)]);
   const { manager, installs } = await commandsAt(repo, merged, was);
 
-  const kept = join(box.folder, 'installed.json');
+  const kept = notedAt(box);
   const state = JSON.stringify([installs, keyOf(was), keyOf(now)]);
   if (!isInstalled(box.copy, kept, state)) {
     const changed = [...new Set([...was.keys(), ...now.keys()])].filter(
@@ -44,7 +50,7 @@ export async function installPackages(
     );
     const why = await whyPackagesWait(repo, head, changed, was, now);
     if (why !== undefined) throw new NoCheck(`${why}: Symbiote leaves that until it is merged.`);
-    rmSync(kept, { force: true });
+    forgetPackages(box);
     await box.empty();
     await box.checkout(merged);
     for (const command of installs) await install(command, box.copy, env, signal);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastLines, projectCommands } from '../src/to-check-project.js';
+import { fromFirstError, lastLines, projectCommands } from '../src/to-check-project.js';
 
 describe('projectCommands (V120)', () => {
   const of = (scripts: Record<string, string>) =>
@@ -35,5 +35,18 @@ describe('lastLines', () => {
     expect(lastLines(link)).toBe('here');
     // A line that a program wrote over and over is what it said last.
     expect(lastLines('10 %\r50 %\r100 %\ndone')).toBe('100 %\ndone');
+  });
+});
+
+describe('fromFirstError', () => {
+  it('is what a type check found from its first error on', () => {
+    const more = Array.from({ length: 80 }, (_, i) => `a.ts(${i},1): error TS2304: No name.`);
+    const said = ['> tsc', '', '\x1b[31mb.ts(1,2)\x1b[0m: error TS2322: Not a string.', ...more];
+    expect(fromFirstError(said.join('\n')).split('\n')).toEqual([
+      'b.ts(1,2): error TS2322: Not a string.',
+      ...more.slice(0, 59),
+    ]);
+    // Another program's: the end, where most say what went wrong.
+    expect(fromFirstError('checking\nError: no\n')).toBe('checking\nError: no');
   });
 });

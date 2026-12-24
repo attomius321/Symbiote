@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  statSync,
   symlinkSync,
   utimesSync,
   writeFileSync,
@@ -416,21 +417,145 @@ describe.skipIf(!bwrap)('what Symbiote does in the copy once a change has run th
   });
 });
 
+// What runs beside others would write in the same files of the project: vite's tests make a folder of
+// it anew as they start, and one runner took it away under another.
+describe('runs with files of their own', () => {
+  /** A box as an install and a run of the tests left it, and what a shell of a name says there. */
+  async function used(use = bwrap) {
+    repo = createRepo();
+    repo.write({
+      '.gitignore': 'node_modules\n!test/**/node_modules\nmade\n',
+      'package.json': '{}',
+      'a.txt': 'a\n',
+      'pkg/package.json': '{}',
+      // A test's own, for what it tests to find.
+      'test/app/package.json': '{}',
+      'test/app/node_modules/x/index.js': 'x\n',
+    });
+    const sha = repo.commit('one');
+    const folder = join(tempDir(), 'box');
+    const options = { env: process.env, ...(use ? { bwrap: use } : {}) };
+    const b = await openBox(await openRepo(repo.root), folder, options);
+    await b.checkout(sha);
+    for (const path of ['node_modules/x/index.js', 'pkg/node_modules/y/index.js']) {
+      mkdirSync(dirname(join(b.copy, path)), { recursive: true });
+      writeFileSync(join(b.copy, path), 'installed\n');
+    }
+    const sh = async (name: string, script: string) =>
+      (await b.start(name, ['sh', '-c', script], { cwd: b.copy }).done).output.trim();
+    await sh('base', 'mkdir -p made/node_modules && echo z > made/node_modules/z.js');
+    await sh('base', 'ln -s ../a.txt made/link && mkfifo made/pipe && chmod 700 made');
+    return { box: b, folder, sh };
+  }
+
+  it.skipIf(!bwrap)(
+    'see the project as it stands, and nothing of what another writes',
+    async () => {
+      const { box: b, folder, sh } = await used();
+      const names = ['one', 'two'];
+      await Promise.all(names.map((name) => b.ownFiles(name)));
+      expect(await sh('one', 'cat a.txt made/link made/node_modules/z.js')).toBe('a\na\nz');
+      const each = names.map((name) =>
+        sh(
+          name,
+          `rm -rf made && mkdir made && echo ${name} | tee made/a > a.txt; sleep 0.3; cat a.txt made/*`,
+        ),
+      );
+      expect(await Promise.all(each)).toEqual(['one\none', 'two\ntwo']);
+      // The copy itself is as it was, and so is what a run finds that has none.
+      expect(await sh('three', 'cat a.txt; ls made')).toBe('a\nlink\nnode_modules\npipe');
+      expect(readFileSync(join(b.copy, 'a.txt'), 'utf8')).toBe('a\n');
+      // The next ones find what one before them of their name left.
+      await b.ownFiles('one');
+      expect(await sh('one', 'cat a.txt')).toBe('one');
+      await b.dropFiles();
+      expect(await sh('one', 'cat a.txt')).toBe('a');
+      expect(readdirSync(join(folder, 'runs/one'))).not.toContain('files');
+    },
+  );
+
+  it.skipIf(!bwrap)('share the packages and the git of the copy', async () => {
+    const { box: b, sh } = await used();
+    await Promise.all(['one', 'two'].map((name) => b.ownFiles(name)));
+    const packages = ['node_modules/x/index.js', 'pkg/node_modules/y/index.js'];
+    for (const path of [...packages, 'test/app/node_modules/x/index.js'])
+      await sh('one', `echo new > ${path}`);
+    expect(await sh('two', `cat ${packages.join(' ')}`)).toBe('new\nnew');
+    // What a test has as its own is the project's.
+    expect(await sh('two', 'cat test/app/node_modules/x/index.js')).toBe('x');
+    expect(await sh('one', 'git status --porcelain; git log --format=%s')).toBe(
+      'M test/app/node_modules/x/index.js\none',
+    );
+    expect(await sh('one', 'git config a.b c 2>/dev/null || echo refused')).toBe('refused');
+  });
+
+  it.skipIf(!bwrap)('write nowhere by a link that a run left where packages stood', async () => {
+    const { box: b, sh } = await used();
+    const outside = join(repo.root, 'outside');
+    mkdirSync(join(outside, 'node_modules'), { recursive: true });
+    writeFileSync(join(outside, 'package.json'), '{}');
+    const write = 'echo x > pkg/node_modules/x.js && echo done || echo refused';
+    await sh('base', `rm -rf pkg/node_modules && ln -s '${outside}' pkg/node_modules`);
+    await b.ownFiles('one');
+    expect(await sh('one', `(${write}) 2>/dev/null`)).toBe('refused');
+    // Nor by one where their folder stood.
+    await sh('base', `rm -rf pkg && ln -s '${outside}' pkg`);
+    await b.ownFiles('two');
+    expect(await sh('two', `(${write}) 2>/dev/null`)).toBe('refused');
+    expect(readdirSync(outside)).toEqual(['node_modules', 'package.json']);
+    expect(readdirSync(join(outside, 'node_modules'))).toEqual([]);
+  });
+
+  it('stay in the copy where there is no sandbox to put them in its place', async () => {
+    const { box: b, sh } = await used('');
+    await b.ownFiles('one');
+    await sh('one', 'echo one > a.txt');
+    expect(readFileSync(join(b.copy, 'a.txt'), 'utf8')).toBe('one\n');
+    await b.dropFiles();
+  });
+});
+
 describe('a run in the box', () => {
-  it('keeps pnpm from fetching the version the project names, and says nothing of it to npm', async () => {
+  it('keeps pnpm from fetching itself or packages, and says nothing of it to npm', async () => {
     const { box: b, second } = await box();
     await b.checkout(second);
+    const asked =
+      '(npm_config_manage_package_manager_versions|npm_config_verify_deps_before_run' +
+      '|pnpm_config_pm_on_fail|pnpm_config_verify_deps_before_run)=(false|ignore)';
     const set = async (manifest: object) => {
       writeFileSync(join(b.copy, 'package.json'), JSON.stringify(manifest, null, 2));
-      const run = b.start('one', ['sh', '-c', 'env | grep -c manage_package || true'], {
+      const run = b.start('one', ['sh', '-c', `env | grep -oE '^${asked}' | sort`], {
         cwd: b.copy,
       });
-      return (await run.done).output.trim();
+      return (await run.done).output.trim().split('\n');
     };
-    expect(await set({ packageManager: 'pnpm@10.11.0+sha512.ab' })).toBe('1');
-    expect(await set({ devEngines: { packageManager: { name: 'pnpm' } } })).toBe('1');
-    expect(await set({ packageManager: 'npm@11.0.0' })).toBe('0');
-    expect(await set({ devDependencies: { pnpm: '10' } })).toBe('0');
+    // Version 11 has a prefix of its own, which npm does not know at all.
+    const later = ['pnpm_config_pm_on_fail=ignore', 'pnpm_config_verify_deps_before_run=false'];
+    const both = [
+      'npm_config_manage_package_manager_versions=false',
+      'npm_config_verify_deps_before_run=false',
+      ...later,
+    ];
+    expect(await set({ packageManager: 'pnpm@10.11.0+sha512.ab' })).toEqual(both);
+    expect(await set({ devEngines: { packageManager: { name: 'pnpm' } } })).toEqual(both);
+    expect(await set({ packageManager: 'npm@11.0.0' })).toEqual(later);
+    expect(await set({ devDependencies: { pnpm: '10' } })).toEqual(later);
+    writeFileSync(join(b.copy, 'pnpm-lock.yaml'), '');
+    expect(await set({})).toEqual(both);
+  });
+
+  it.skipIf(!bwrap)('is done once nothing works any more of what it left behind', async () => {
+    const { box: b, second } = await box({ bwrap: bwrap ?? '' });
+    await b.checkout(second);
+    const left = 'while :; do echo >> beat; done';
+    const script = `(${left}) </dev/null >/dev/null 2>&1 & sleep 0.2; echo ended`;
+    const run = b.start('one', ['sh', '-c', script], { cwd: b.copy });
+    expect(await run.done).toEqual({ code: 0, output: 'ended\n' });
+    const beats = () => statSync(join(b.copy, 'beat')).size;
+    const last = beats();
+    expect(last).toBeGreaterThan(0);
+    await new Promise((next) => setTimeout(next, 100));
+    expect(beats()).toBe(last);
   });
 
   it.each(bwrap ? [undefined, bwrap] : [undefined])(

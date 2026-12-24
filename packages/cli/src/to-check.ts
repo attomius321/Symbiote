@@ -25,7 +25,7 @@ import {
   playwrightsIn,
   type BrowserTests,
 } from './to-check-browser.js';
-import { installPackages } from './to-check-install.js';
+import { forgetPackages, installPackages } from './to-check-install.js';
 import { runOnOldCode, type OldCodeRun } from './to-check-old.js';
 import { PRELUDE } from './to-check-planted.js';
 import {
@@ -33,6 +33,7 @@ import {
   checkTypes,
   NoCheck,
   projectCommands,
+  lastLines,
   runCommand,
   type ProjectCommands,
 } from './to-check-project.js';
@@ -69,7 +70,7 @@ export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
   const { repo, base, head, signal } = request;
   const started = Date.now();
   const change = await readChange(repo, base, head);
-  const answer = ({ ran, ...found }: Checked): ToCheckResult => ({
+  const answer = ({ ran, change, ...found }: Checked): ToCheckResult => ({
     base,
     head,
     at: new Date().toISOString(),
@@ -82,7 +83,7 @@ export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
   // Words, looks and configuration: nothing to break, and no test the change is about.
   if (change.broken.length === 0 && change.tests.size === 0) {
     const nothing = { places: [], lines: { check: 0, held: 0, quiet: 0 }, tests: [] };
-    return answer({ ...nothing, ran: { unit: { tests: 0, failed: [] } } });
+    return answer({ ...nothing, change, ran: { unit: { tests: 0, failed: [] } } });
   }
   const vitests = vitestsIn(change.files, change.read);
   if (vitests.length === 0)
@@ -93,22 +94,35 @@ export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
   const { stop } = box;
   signal?.addEventListener('abort', stop, { once: true });
   try {
-    return answer(await inBox(request, box, change, vitests));
+    const checked = await inBox(request, box, change, vitests);
+    if (isLame(checked.ran, request)) forgetPackages(box);
+    return answer(checked);
+  } catch (error) {
+    if (!signal?.aborted && !(error instanceof NoCheck)) forgetPackages(box);
+    throw error;
   } finally {
     signal?.removeEventListener('abort', stop);
     stop();
   }
 }
 
+/** Whether something did not start or load: for want of a package, it may be. */
+const isLame = ({ unit, browser }: Checked['ran'], asked: ToCheckRequest) =>
+  unit.unloaded !== undefined ||
+  unit.why !== undefined ||
+  (asked.browser !== false && browser?.why !== undefined && browser.tests === 0);
+
 /** What a check finds by running the change. */
 type Checked = Pick<ToCheckResult, 'places' | 'lines' | 'tests'> & {
   ran: Pick<CheckFacts, 'unit' | 'browser' | 'types'>;
+  /** The change as it is read once the project has said which files are its tests. */
+  change: ChangeRead;
 };
 
 async function inBox(
   request: ToCheckRequest,
   box: Box,
-  change: ChangeRead,
+  read: ChangeRead,
   vitests: readonly VitestAt[],
 ): Promise<Checked> {
   const { repo, base, head, signal, onProgress, install } = request;
@@ -125,16 +139,30 @@ async function inBox(
     await box.checkout(head);
     await install(copy);
   } else await installPackages(box, { repo, base, head, env: request.env, ...stopped });
+  let change = read;
   const commands = await projectCommands(change);
   if (commands.types) say('types');
-  const types = commands.types ? await checkTypes(box, commands.types) : undefined;
+  const types = await checkTypes(box, commands);
   signal?.throwIfAborted();
 
-  const { files, texts } = breakAll(change);
+  const { files: all, texts } = breakAll(change);
   await box.write(texts);
-  const breaks = files.flatMap((f) => f.breaks);
+  let files = all;
+  const breaks = () => files.flatMap((f) => f.breaks);
+  /** A file that the project ran as a test is one, whatever its name: none of the code to break. */
+  const own = new Set<string>();
+  const learn = async (ran: ReadonlySet<string>) => {
+    const found = files.filter(({ path }) => ran.has(path));
+    if (found.length === 0) return;
+    for (const { path } of found) own.add(path);
+    files = files.filter(({ path }) => !own.has(path));
+    change = await readChange(repo, base, head, own);
+  };
   const ends = new Map<number, UnitResult>();
-  const left = () => breaks.map((b) => b.id).filter((id) => ends.get(id)?.state !== 'held');
+  const left = () =>
+    breaks()
+      .map((b) => b.id)
+      .filter((id) => ends.get(id)?.state !== 'held');
   const end = (id: number, result: UnitResult) => ends.set(id, together(ends.get(id), result));
   /** The project built with the breaks in it, once: why it does not build, if so. */
   let building: Promise<string | undefined> | undefined;
@@ -160,6 +188,7 @@ async function inBox(
     }
     add(unit, run, vitests.length > 1 ? at.folder || at.config : undefined);
     const ran = new Set(loaded.map((f) => f.path));
+    await learn(ran);
     units.push({ at, files: pathsOf(change.fresh).filter((path) => ran.has(path)) });
     const asked = left();
     if (asked.length === 0) continue;
@@ -189,11 +218,12 @@ async function inBox(
     for (const at of why === undefined ? played : []) {
       const tests = browserTests(box, at, {
         workers: request.browsers ?? room(1.2, 5),
-        apart: request.bwrap !== undefined,
-        breaks,
+        sideBySide: request.bwrap !== undefined,
+        breaks: breaks(),
         ...stopped,
       });
       const run = await tests.base((done, of) => say('browser', done, of), until);
+      await learn(new Set(tests.tests().map((t) => t.path)));
       const fresh = tests.tests().filter((t) => change.fresh.some((f) => isAt(f, t)));
       browsers.push({ tests, fresh });
       const asked = left();
@@ -229,7 +259,7 @@ async function inBox(
   }
   signal?.throwIfAborted();
   const ran = { unit, ...(browser ? { browser } : {}), ...(types ? { types } : {}) };
-  return { places, lines, tests, ran };
+  return { places, lines, tests, ran, change };
 }
 
 const pathsOf = (tests: readonly TestPlace[]) => [...new Set(tests.map((t) => t.path))];
@@ -284,7 +314,7 @@ async function buildBroken(
   if (!build) return undefined;
   await buildUnchecked(box, files);
   const { ok, output } = await runCommand(box, build);
-  return ok ? undefined : `The project does not build (${build}):\n${output}`;
+  return ok ? undefined : `The project does not build (${build}):\n${lastLines(output)}`;
 }
 
 /** Every changed line broken, and the text of each file with its breaks in it, all of them off. */

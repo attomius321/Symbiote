@@ -106,7 +106,8 @@ export interface Manifest {
   devDependencies?: Record<string, unknown>;
 }
 
-/** The Vitests of a project's `files`: the root's, which runs its packages' too, else each package's. */
+/** The Vitests of a project's `files`: the root's, which runs its packages' too, else each package's;
+ * in a folder, one for each configuration that its scripts name. */
 export function vitestsIn(
   files: Iterable<string>,
   read: (path: string) => string | undefined,
@@ -115,29 +116,38 @@ export function vitestsIn(
   const names = ['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'];
   const has = (folder: string, stems: string[]) =>
     stems.some((stem) => names.some((ext) => all.has(posix.join(folder, `${stem}.${ext}`))));
-  const at = (folder: string): VitestAt | undefined => {
+  const at = (folder: string): VitestAt[] => {
     const manifest = manifestOf(read(posix.join(folder, 'package.json')));
     const uses = { ...manifest.dependencies, ...manifest.devDependencies }.vitest;
-    if (isOld(uses)) return undefined;
-    const runs = Object.values(manifest.scripts ?? {}).find(
-      (script): script is string => typeof script === 'string' && /\bvitest\b/.test(script),
-    );
-    const config = /\bvitest\b[^&|;]*?\s(?:--config|-c)[ =](\S+)/.exec(runs ?? '')?.[1];
-    if (config) return { folder, config };
-    return runs !== undefined ||
+    if (isOld(uses)) return [];
+    const scripts = Object.values(manifest.scripts ?? {}).filter((s) => typeof s === 'string');
+    const configs = new Set(scripts.flatMap(configsRun));
+    if (configs.size > 0)
+      return [...configs]
+        .sort((a, b) => Number(a !== '') - Number(b !== ''))
+        .map((config) => ({ folder, ...(config === '' ? {} : { config }) }));
+    // None that only measures or checks types: a configuration alone says that there are tests.
+    const isUsed =
       has(folder, ['vitest.config', 'vitest.workspace']) ||
-      (uses !== undefined && has(folder, ['vite.config']))
-      ? { folder }
-      : undefined;
+      (uses !== undefined && has(folder, ['vite.config']));
+    return isUsed ? [{ folder }] : [];
   };
   const root = at('');
-  if (root) return [root];
+  if (root.length > 0) return root;
   return [...all]
     .filter((path) => path.endsWith('/package.json') && !path.includes('node_modules/'))
     .map((path) => posix.dirname(path))
     .sort()
-    .flatMap((folder) => at(folder) ?? []);
+    .flatMap(at);
 }
+
+/** The configuration of each Vitest that a script runs tests with, `''` where it names none. */
+const configsRun = (script: string): string[] =>
+  script.split(/&&|\|\||[;|&]/).flatMap((command) => {
+    const asked = /(?:^|[\s/])vitest(?:\.mjs)?(?=\s|$)(.*)$/s.exec(command)?.[1];
+    if (asked === undefined || /^\s+(bench|list|init)\b|--typecheck\.only/.test(asked)) return [];
+    return [/\s(?:--config|-c)[ =]["']?([^\s"']+)/.exec(asked)?.[1] ?? ''];
+  });
 
 /** Whether a range allows only a Vitest before 3, whose API is another; `catalog:` does not say. */
 function isOld(range: unknown): boolean {
@@ -196,7 +206,7 @@ export interface UnitOptions {
 export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptions) {
   const root = join(box.copy, at.folder);
   const setup = join(root, SETUP_NAME);
-  const key = at.folder.replaceAll('/', '-') || 'root';
+  const key = [at.folder, at.config ?? ''].join('-').replace(/[^\w.-]/g, '-') || 'root';
   let base: UnitBase = { files: [], reach: [], errors: [] };
   /** The tests that fail with nothing broken where the breaks run. */
   const unsound = new Set<string>();
@@ -376,6 +386,7 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
     queue.sort((a, b) => b.ms - a.ms);
     const shard = async (name: string) => {
       let runner: Runner | undefined;
+      await box.ownFiles(name);
       const ask: Ask = async (id, files) => {
         runner ??= await open(name, 1);
         let at = 0;
@@ -403,7 +414,11 @@ export function unitTests(box: Box, at: VitestAt, { workers, signal }: UnitOptio
       }
     };
     const count = Math.min(workers, queue.length);
-    await Promise.all(Array.from({ length: count }, (_, i) => shard(`unit-${key}-${i}`)));
+    try {
+      await Promise.all(Array.from({ length: count }, (_, i) => shard(`unit-${key}-${i}`)));
+    } finally {
+      await box.dropFiles();
+    }
     return ends;
   }
 

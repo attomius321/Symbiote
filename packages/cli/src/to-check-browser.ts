@@ -108,7 +108,7 @@ export interface BrowserOptions {
   /** How many browsers run at once. */
   workers: number;
   /** Each run has a network of its own: several apps may take the same port at once. */
-  apart: boolean;
+  sideBySide: boolean;
   breaks: readonly CodeBreak[];
   signal?: AbortSignal;
 }
@@ -163,7 +163,7 @@ type OnEnd = (id: number, end: UnitResult) => void;
 export function browserTests(
   box: Box,
   at: PlaywrightAt,
-  { workers, apart, breaks: all, signal }: BrowserOptions,
+  { workers, sideBySide, breaks: all, signal }: BrowserOptions,
 ) {
   const root = join(box.copy, at.folder);
   const key = at.folder.replaceAll('/', '-') || 'root';
@@ -173,9 +173,11 @@ export function browserTests(
   const config = posix.join(at.folder, posix.dirname(at.config), CONFIG_NAME);
   const byId = new Map(all.map((b) => [b.id, b]));
   /** Runs side by side, each with a server of its own. */
-  const slots = apart ? workers : 1;
+  const slots = sideBySide ? workers : 1;
   /** Its server's own command ran once, whole: what it builds stands there for the runs after. */
   let isBuilt = false;
+  /** Runs have files of their own: what is broken, and what runs beside others. */
+  let isApart = false;
   let tests: BrowserTest[] = [];
   let reached = new Map<number, BrowserTest[]>();
   let isBreaks = heard(alone);
@@ -187,8 +189,19 @@ export function browserTests(
     isBreaks = heard(alone);
   }
 
+  async function apart<T>(task: () => Promise<T>): Promise<T> {
+    isApart = true;
+    try {
+      return await task();
+    } finally {
+      isApart = false;
+      await box.dropFiles();
+    }
+  }
+
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
     const { on, tests: some, workers: count, notes, stop, each, until, onOutput } = asked;
+    if (isApart) await box.ownFiles(runName(slot));
     const out = box.out(runName(slot));
     const report = join(out, 'report.json');
     rmSync(report, { force: true });
@@ -328,7 +341,7 @@ export function browserTests(
   /** Each break under the tests that reach it. When not all could be tried, why. */
   async function breaks(ids: readonly number[], trying: Trying): Promise<string | undefined> {
     try {
-      await each(ids, trying);
+      await apart(() => each(ids, trying));
       return undefined;
     } catch (error) {
       signal?.throwIfAborted();
@@ -463,7 +476,7 @@ export function browserTests(
     isBuilt = false;
     if (first !== undefined) await tryFile(first, '0');
     isBuilt = true;
-    await inTurn(files, slots, tryFile);
+    await apart(() => inTurn(files, slots, tryFile));
     return passed;
   }
 

@@ -198,7 +198,7 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     await box.checkout(made.head);
     installFrom(box.copy, ['@playwright/test']);
     const at = { folder: '', config: 'playwright.config.ts' };
-    const tests = browserTests(box, at, { workers: 2, apart: true, breaks: [] });
+    const tests = browserTests(box, at, { workers: 2, sideBySide: true, breaks: [] });
     // One asks the server alone, and needs none.
     expect(await tests.base()).toEqual({ tests: 1, failed: [], lacking: 2 });
   }, 60_000);
@@ -213,7 +213,7 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     await box.checkout(made.head);
     installFrom(box.copy, ['@playwright/test']);
     const at = { folder: '', config: 'playwright.config.ts' };
-    const run = await browserTests(box, at, { workers: 2, apart: true, breaks: [] }).base();
+    const run = await browserTests(box, at, { workers: 2, sideBySide: true, breaks: [] }).base();
     expect(run).toMatchObject({ tests: 0, failed: [] });
     expect(run.why).toMatch(/webServer was not able to start[^]*Error: no such port/);
   }, 60_000);
@@ -239,7 +239,7 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     });
     const at = { folder: '', config: 'playwright.config.ts' };
     // The project's own build ran too, and made something else.
-    const tests = browserTests(box, at, { workers: 2, apart: true, breaks });
+    const tests = browserTests(box, at, { workers: 2, sideBySide: true, breaks });
     const base = await tests.base();
     expect(base).toEqual({
       tests: 3,
@@ -286,5 +286,60 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
       ...{ tests: 0, failed: [] },
       why: 'Symbiote stops after an hour of browser tests.',
     });
+  }, 120_000);
+
+  it('tries breaks side by side on an app that keeps its data in the project', async () => {
+    const path = 'src/words.mjs';
+    const made = project(PAGE, {
+      [path]: `export function tidy(name) {
+  const short = name.trim();
+  if (short === '') return 'nobody';
+  return short.toLowerCase();
+}
+`,
+      'server.mjs': `import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tidy } from './src/words.mjs';
+createServer((req, res) => {
+  const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+  if (pathname === '/clear') writeFileSync('kept.txt', '');
+  if (pathname === '/add') appendFileSync('kept.txt', tidy(searchParams.get('name')) + ' ');
+  res.end(pathname === '/all' ? readFileSync('kept.txt') : 'ok');
+}).listen(4178);
+`,
+      'e2e/page.spec.ts': `import { expect, test } from '@playwright/test';
+test('keeps the names', async ({ request }) => {
+  await request.get('/clear');
+  for (const name of [' Ann ', '', 'Bob']) {
+    await request.get('/add?name=' + encodeURIComponent(name));
+    await new Promise((done) => setTimeout(done, 300));
+  }
+  expect(await (await request.get('/all')).text()).toBe('ann nobody bob ');
+});
+`,
+    });
+    repo = made.repo;
+    box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+      env: process.env,
+      bwrap: bwrap ?? '',
+    });
+    await box.checkout(made.head);
+    installFrom(box.copy, ['@playwright/test']);
+    const text = readFileSync(join(box.copy, path), 'utf8');
+    const lines = new Set(text.split('\n').map((_, i) => i + 1));
+    const { breaks, text: rewritten } = breakFile(path, text, lines, { prelude: PRELUDE });
+    writeFileSync(join(box.copy, path), rewritten);
+    const at = { folder: '', config: 'playwright.config.ts' };
+    const tests = browserTests(box, at, { workers: 4, sideBySide: true, breaks });
+    expect(await tests.base()).toMatchObject({ tests: 1, failed: [] });
+    const ends = new Map<number, UnitResult>();
+    const onEnd = (id: number, end: UnitResult) => ends.set(id, end);
+    await tests.breaks(
+      breaks.map((b) => b.id),
+      { onEnd },
+    );
+    expect(breaks.length).toBeGreaterThan(4);
+    const open = breaks.filter((b) => ends.get(b.id)?.state !== 'held');
+    expect(open.map((b) => `${b.code} ${b.said}`)).toEqual([]);
   }, 120_000);
 });

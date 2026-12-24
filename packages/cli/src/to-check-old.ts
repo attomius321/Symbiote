@@ -15,7 +15,7 @@ const TESTS =
 export interface OldCodeRun {
   base: string;
   head: string;
-  change: Pick<ChangeRead, 'fresh' | 'files'>;
+  change: Pick<ChangeRead, 'fresh' | 'files' | 'tests'>;
   /** Each Vitest, with the files of the new tests it ran. */
   units: readonly { at: VitestAt; files: readonly string[] }[];
   workers: number;
@@ -35,9 +35,9 @@ interface Case {
 
 /** The new tests, each with whether it fails on the old code where that could be tried. */
 export async function runOnOldCode(box: Box, asked: OldCodeRun): Promise<NewTest[]> {
-  const { base, head, change, units, workers, browsers, build, signal } = asked;
+  const { base, change, units, workers, browsers, build, signal } = asked;
   await box.checkout(base);
-  await putTests(box, base, head);
+  await putTests(box, asked);
   if (build) {
     await buildUnchecked(box, change.files);
     await runCommand(box, build);
@@ -75,12 +75,12 @@ export async function runOnOldCode(box: Box, asked: OldCodeRun): Promise<NewTest
 }
 
 /** The head's tests, and what they are made of, over the base's code. */
-async function putTests(box: Box, base: string, head: string): Promise<void> {
+async function putTests(box: Box, { base, head, change }: OldCodeRun): Promise<void> {
   const args = ['--name-only', '--no-renames', '--diff-filter=AM', '-z', base, head, '--'];
   const changed = (await box.git(['diff', ...args])).split('\0');
   await box.take(
     head,
-    changed.filter((path) => TESTS.test(path)),
+    changed.filter((path) => TESTS.test(path) || change.tests.has(path)),
   );
 }
 

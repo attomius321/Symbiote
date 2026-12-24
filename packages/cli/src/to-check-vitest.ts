@@ -76,7 +76,12 @@ interface Vitest {
     specs: Spec[],
     all: boolean,
   ): Promise<{ testModules: Module[]; unhandledErrors: unknown[] }>;
-  state: { filesMap: Map<string, unknown>; idMap: Map<string, unknown>; clearErrors(): void };
+  state: {
+    filesMap: Map<string, unknown>;
+    idMap: Map<string, unknown>;
+    clearErrors(): void;
+    collectPaths(files: string[]): void;
+  };
 }
 
 const [root = '', copy = '', setup = '', workers = '1', config = ''] = process.argv.slice(2);
@@ -329,6 +334,8 @@ try {
   const specs = (await vitest.globTestSpecifications()).filter(
     (s) => !s.project.config.browser?.enabled && s.pool !== 'typescript',
   );
+  // A global setup runs once, before the first file, and may prepare for the files it finds here.
+  vitest.state.collectPaths(specs.map((s) => s.moduleId));
   process.on('message', (message: ToVitest) => {
     void (async () => {
       try {

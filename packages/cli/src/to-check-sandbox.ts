@@ -82,6 +82,8 @@ export interface Confined {
   tmp: string;
   /** All else that it may write in. */
   writes: readonly string[];
+  /** What stands there in the place of one of these. */
+  instead?: ReadonlyMap<string, string>;
   /** Read only all the same, inside those. */
   keeps: readonly string[];
   /** Read, also where it stands in `/tmp` or another folder that is hidden. */
@@ -90,7 +92,7 @@ export interface Confined {
 
 /** bubblewrap's arguments, to `--`: the file system read only, but for what it may write in; devices,
  * processes and a loopback of its own. */
-export function confine({ cwd, tmp, writes, keeps, seen }: Confined): string[] {
+export function confine({ cwd, tmp, writes, instead, keeps, seen }: Confined): string[] {
   const hidden = HIDDEN.filter((path) => existsSync(path));
   const isAway = (path: string) => isIn(path, ['/tmp', ...hidden]);
   const back = seen.filter((path) => isAway(path) && existsSync(path));
@@ -108,7 +110,7 @@ export function confine({ cwd, tmp, writes, keeps, seen }: Confined): string[] {
     ...['--bind', tmp, '/tmp'],
     ...each(back, '--ro-bind'),
     ...sockets.flatMap((path) => ['--ro-bind', '/dev/null', path]),
-    ...each(writes, '--bind'),
+    ...writes.flatMap((path) => ['--bind', instead?.get(path) ?? path, path]),
     ...each(keeps, '--ro-bind'),
     ...['--chdir', cwd],
   ];

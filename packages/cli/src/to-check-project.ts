@@ -41,10 +41,13 @@ export async function projectCommands(
   };
 }
 
+/** The name of the runs of these commands in the box. */
+const PROJECT = 'project';
+
 /** A build or a type check that takes longer never ends. */
 const LONGEST_MS = 20 * 60_000;
 
-/** Runs a command of the project's in its copy, through the shell. */
+/** Runs a command of the project's in its copy, through the shell: what it wrote, all of it. */
 export async function runCommand(
   box: Box,
   command: string,
@@ -55,9 +58,9 @@ export async function runCommand(
   }: { folder?: string; env?: Readonly<Record<string, string>>; timeoutMs?: number } = {},
 ): Promise<{ ok: boolean; output: string }> {
   const cwd = join(box.copy, folder);
-  const run = box.start('project', ['sh', '-c', command], { cwd, env, timeoutMs });
+  const run = box.start(PROJECT, ['sh', '-c', command], { cwd, env, timeoutMs });
   const { code, output } = await run.done;
-  return { ok: code === 0, output: lastLines(output) };
+  return { ok: code === 0, output };
 }
 
 /** What a program wrote, without its colours; of a line that it wrote over, what it said last. */
@@ -70,13 +73,28 @@ export const plainText = (output: string) =>
 export const lastLines = (output: string) =>
   plainText(output).trimEnd().split('\n').slice(-60).join('\n');
 
-/** The project's own type check of the change, before anything in it is broken. */
+/** What a type check found, from its first error on; of another program than TypeScript, its end. */
+export function fromFirstError(output: string): string {
+  const lines = plainText(output).trimEnd().split('\n');
+  const first = lines.findIndex((line) => /\berror TS\d+/.test(line));
+  return (first < 0 ? lines.slice(-60) : lines.slice(first, first + 60)).join('\n');
+}
+
+/** The project's own type check of the change, before anything in it is broken. What does not fit may
+ * want what the project builds: it is built then, in files of the run's own. */
 export async function checkTypes(
   box: Box,
-  command: string,
-): Promise<NonNullable<CheckFacts['types']>> {
-  const { ok, output } = await runCommand(box, command);
-  return { command, ok, ...(ok ? {} : { output }) };
+  { types: command, build }: ProjectCommands,
+): Promise<CheckFacts['types']> {
+  if (command === undefined) return undefined;
+  const check = () => runCommand(box, command);
+  let run = await check();
+  if (!run.ok && build !== undefined) {
+    await box.ownFiles(PROJECT);
+    if ((await runCommand(box, build)).ok) run = await check();
+    await box.dropFiles();
+  }
+  return { command, ok: run.ok, ...(run.ok ? {} : { output: fromFirstError(run.output) }) };
 }
 
 /**

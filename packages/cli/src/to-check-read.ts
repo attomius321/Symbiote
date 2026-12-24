@@ -53,8 +53,17 @@ function leftOut(root: string): IgnoreMatcher {
   return (path) => ignored(path) || skipped(path);
 }
 
-/** What `head` changes of `base`, both whole commits. */
-export async function readChange(repo: GitRepo, base: string, head: string): Promise<ChangeRead> {
+/** Tests of other programs, and what shows a component: no test runs them, and nothing ships them. */
+const LIKE_TESTS = /\.(cy|e2e|bench|stories)\.[cm]?[jt]sx?$|(^|\/)cypress\//;
+
+/** What `head` changes of `base`, both whole commits. `run`: files that the project ran as tests,
+ * whatever their names. */
+export async function readChange(
+  repo: GitRepo,
+  base: string,
+  head: string,
+  run: ReadonlySet<string> = new Set(),
+): Promise<ChangeRead> {
   const [before, after, names, lines] = await Promise.all([
     blobs(repo, base),
     blobs(repo, head),
@@ -74,12 +83,13 @@ export async function readChange(repo: GitRepo, base: string, head: string): Pro
     [...new Set([...changedBefore, ...manifestsBefore])].filter(wanted),
   );
 
-  const isProduct = (path: string) => CODE.test(path) && !isTestFile(path);
+  const isTest = (path: string) => isTestFile(path) || LIKE_TESTS.test(path) || run.has(path);
+  const isProduct = (path: string) => CODE.test(path) && !isTest(path);
   const product = (of: Map<string, string>, only?: Set<string>) =>
     new Map([...of].filter(([path]) => isProduct(path) && (!only || only.has(path))));
   const tests = (of: Map<string, string>, only?: Set<string>) =>
     [...of]
-      .filter(([path]) => CODE.test(path) && isTestFile(path) && (!only || only.has(path)))
+      .filter(([path]) => CODE.test(path) && isTest(path) && (!only || only.has(path)))
       .map(([path, text]) => {
         const old = from.get(path);
         return { path, text, ...(old ? { from: old } : {}) };
@@ -105,7 +115,7 @@ export async function readChange(repo: GitRepo, base: string, head: string): Pro
     broken: byPath
       .filter(([path]) => breakable(path))
       .map(([path, at]) => ({ path, text: now.get(path) ?? '', lines: new Set(at) })),
-    tests: new Set([...changed].filter((path) => CODE.test(path) && isTestFile(path))),
+    tests: new Set([...changed].filter((path) => CODE.test(path) && isTest(path))),
     fresh: compared.fresh,
     expectations: compared.expectations,
     facts: {
@@ -119,7 +129,7 @@ export async function readChange(repo: GitRepo, base: string, head: string): Pro
           ([path, at]) =>
             at.length > 0 &&
             !breakable(path) &&
-            !isTestFile(path) &&
+            !isTest(path) &&
             !NOT_CODE.test(path) &&
             !ignored(path),
         )

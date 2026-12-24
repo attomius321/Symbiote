@@ -76,6 +76,31 @@ describe('vitestsIn', () => {
       }),
     ).toEqual([{ folder: '' }]);
   });
+  it('is each configuration that its scripts name, its own before those', () => {
+    // vite's: the first script that runs one has not its unit tests.
+    const scripts = {
+      test: 'pnpm test-unit && pnpm test-serve && pnpm test-build',
+      'test-serve': 'vitest run -c vitest.config.e2e.ts',
+      'test-build': 'VITE_TEST_BUILD=1 vitest run -c vitest.config.e2e.ts',
+      'test-unit': 'vitest run',
+      bench: 'vitest bench -c vitest.bench.ts',
+      types: 'node_modules/.bin/vitest --config=types.config.ts --typecheck.only',
+      lint: 'eslint vitest.config.lint.ts -c eslint.config.js',
+    };
+    expect(find({ 'package.json': { scripts } })).toEqual([
+      { folder: '' },
+      { folder: '', config: 'vitest.config.e2e.ts' },
+    ]);
+    const some = {
+      unit: 'tsc && node node_modules/vitest/vitest.mjs run --config ./unit.ts --coverage',
+      both: 'npm run unit; cross-env CI=1 vitest run --config "./more.ts"',
+    };
+    expect(find({ 'package.json': { scripts: some } })).toEqual([
+      { folder: '', config: './unit.ts' },
+      { folder: '', config: './more.ts' },
+    ]);
+    expect(find({ 'package.json': { ...uses, scripts: { bench: 'vitest bench' } } })).toEqual([]);
+  });
   it('is each package’s where the root has none', () => {
     expect(
       find({
@@ -264,6 +289,74 @@ it('runs it too', () => void label(2));
     const own = new Set(['test/first.test.ts']);
     const ends = await tests.breaks(ids, { own });
     expect([...ends.values()]).toEqual([{ state: 'open', tests: 3 }]);
+  }, 60_000);
+
+  it.skipIf(!bwrap)(
+    'tries breaks side by side under tests that write in the project',
+    async () => {
+      const { breaks, tests } = await broken(
+        {
+          ...HEAD,
+          // As vite's: it makes a folder of the project anew, and looks at what it put there.
+          'test/label.test.ts': `import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { label } from '../src/cart';
+it('has the folder to itself', async () => {
+  const mine = String(process.pid) + performance.now();
+  rmSync('made', { recursive: true, force: true });
+  mkdirSync('made');
+  writeFileSync('made/who', mine);
+  await new Promise((done) => setTimeout(done, 300));
+  expect(readFileSync('made/who', 'utf8')).toBe(mine);
+  expect([label(0), label(2)]).toEqual(['free', '2.00']);
+});
+`,
+        },
+        bwrap,
+      );
+      await tests.base();
+      const ids = breaks.filter((b) => b.name === 'label').map((b) => b.id);
+      const ends = await tests.breaks(ids);
+      expect(ids.length).toBeGreaterThan(3);
+      expect(
+        words(
+          breaks,
+          [...ends].filter(([, { state }]) => state !== 'held').map(([id]) => id),
+        ),
+      ).toEqual([]);
+    },
+    60_000,
+  );
+
+  it('has a global setup prepare for every test file, whichever runs first', async () => {
+    const { breaks, tests } = await broken({
+      ...HEAD,
+      'vitest.config.ts': `export default { test: { globalSetup: './prepare.ts' } };\n`,
+      // As vite's: it runs once in a Vitest, and makes what the files of its run need.
+      'prepare.ts': `import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
+export default ({ vitest }) => {
+  rmSync('ready', { recursive: true, force: true });
+  mkdirSync('ready');
+  for (const path of vitest.state.getPaths()) writeFileSync('ready/' + basename(path), '');
+};
+`,
+      'test/limit.test.ts': `import { existsSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+it('takes nothing off at 100', async () => {
+  expect(existsSync('ready/limit.test.ts')).toBe(true);
+  await new Promise((done) => setTimeout(done, 300));
+  expect(total([100], 10)).toBe(100);
+});
+`,
+    });
+    expect((await tests.base()).run).toEqual({ tests: 3, failed: [] });
+    const limit = breaks.find((b) => b.said === 'with >= for >');
+    const ends = await tests.breaks([limit?.id ?? 0]);
+    expect([...ends.values()]).toMatchObject([
+      { state: 'held', by: { path: 'test/limit.test.ts' } },
+    ]);
   }, 60_000);
 
   it('takes a break that never ends as noticed, and goes on', async () => {

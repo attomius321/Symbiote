@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { openRepo, type ToCheckResult, type ToCheckStep } from '@symbiote/core';
@@ -143,6 +143,91 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
       ['sum > 100 with >= for >'],
     ]);
     expect(result.facts.types).toEqual({ command: 'npm run typecheck', ok: true });
+  }, 60_000);
+
+  it.skipIf(!('bwrap' in sandbox))(
+    'builds before it says that the types do not fit, and leaves nothing built for the tests',
+    async () => {
+      const files = {
+        ...BASE,
+        '.gitignore': 'node_modules\ndist\n',
+        'package.json': JSON.stringify({
+          ...(JSON.parse(MANIFEST) as object),
+          scripts: {
+            test: 'vitest run',
+            typecheck: 'node_modules/typescript/bin/tsc --noEmit --pretty false',
+            build: 'mkdir -p dist && cp src/cart.ts dist/cart.ts',
+          },
+        }),
+        'tsconfig.json': JSON.stringify({
+          compilerOptions: { strict: true, target: 'es2022', module: 'preserve', types: [] },
+          include: ['src'],
+        }),
+        'src/use.ts': "export { total } from '../dist/cart';\n",
+        'test/cart.test.ts': (BASE['test/cart.test.ts'] ?? '').replace('src/cart', 'dist/cart'),
+      };
+      const head = {
+        ...HEAD,
+        'test/cart.test.ts': (HEAD['test/cart.test.ts'] ?? '').replace('src/cart', 'dist/cart'),
+      };
+      const use = 'bwrap' in sandbox ? { bwrap: sandbox.bwrap } : {};
+      const { result } = await check(files, head, use);
+      expect(result.facts.types).toEqual({ command: 'npm run typecheck', ok: true });
+      // The tests run on a build that has the breaks in it, not on that one.
+      expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+      repo?.cleanup();
+      const wrong = { 'src/use.ts': "export { total, tax } from '../dist/cart';\n" };
+      const { result: other } = await check(files, { ...head, ...wrong }, use);
+      expect(other.facts.types).toEqual({
+        command: 'npm run typecheck',
+        ok: false,
+        output: expect.stringMatching(
+          /^src\/use\.ts\(1,17\): error TS2305: Module '"[^"]*"' has no exported member 'tax'\./,
+        ) as string,
+      });
+    },
+    60_000,
+  );
+
+  it('runs each Vitest that the project’s scripts name', async () => {
+    const scripts = {
+      'test:limits': 'vitest run -c vitest.limits.js',
+      test: 'vitest run',
+      'test:none': 'vitest run -c vitest.none.js',
+    };
+    const limits = "export default { test: { include: ['limits/*.check.ts'] } };\n";
+    const { result } = await check(
+      {
+        ...BASE,
+        'package.json': JSON.stringify({ ...(JSON.parse(MANIFEST) as object), scripts }),
+        'vitest.limits.js': limits,
+        'vitest.none.js': "import './no-such-preset.js';\n",
+      },
+      {
+        ...HEAD,
+        'limits/cart.check.ts': `import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+it('takes nothing off at 100', () => {
+  expect(total([100], 10)).toBe(100);
+});
+`,
+      },
+    );
+    expect(result.places.map((p) => p.tries.map((t) => `${t.code} ${t.said}`))).toEqual([
+      ['label() does nothing'],
+    ]);
+    expect(result.lines).toEqual({ check: 3, held: 2, quiet: 3 });
+    expect(result.facts.unit).toEqual({
+      tests: 3,
+      failed: [],
+      why: expect.stringMatching(
+        /^vitest\.none\.js: The project’s Vitest did not start:/,
+      ) as string,
+    });
+    expect(result.tests.map((t) => [t.path, t.failsOnOld])).toEqual([
+      ['limits/cart.check.ts', false],
+      ['test/cart.test.ts', true],
+    ]);
   }, 60_000);
 
   it('builds first when the tests need what the project builds', async () => {
@@ -434,4 +519,25 @@ describe('the copy a check leaves', () => {
     expect(existsSync(join(copy, 'node_modules/vitest'))).toBe(true);
     expect(readFileSync(join(copy, 'src/cart.ts'), 'utf8')).not.toBe('');
   }, 60_000);
+
+  // A run may write in them: a package manager that found no network once left none.
+  it.each([
+    ['stay where all went well', {}, true],
+    ['go where a test file does not load', { 'test/gone.test.ts': "import 'gone';\n" }, false],
+    ['go where Vitest does not start', { 'vitest.config.js': "import 'gone';\n" }, false],
+  ])(
+    'has packages that %s',
+    async (_, more, stay) => {
+      const folder = join(tempDir(), 'box');
+      const noted = join(folder, 'installed.json');
+      const install = (copy: string) => {
+        installFrom(copy, ['vitest', 'typescript']);
+        writeFileSync(noted, '{}');
+        return Promise.resolve();
+      };
+      await check(BASE, { ...HEAD, ...more }, { folder, install }).catch(() => undefined);
+      expect(existsSync(noted)).toBe(stay);
+    },
+    60_000,
+  );
 });
