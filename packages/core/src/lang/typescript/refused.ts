@@ -53,15 +53,16 @@ export function refusedBreaks(
 /** The nearest folder's configuration that holds the file: the app's own before `tsconfig.json`. */
 function configOf(root: string, path: string): string | undefined {
   const file = join(root, path);
-  for (let folder = dirname(file); ; folder = dirname(folder)) {
+  const folders = path.split('/').map((_, i, parts) => join(root, ...parts.slice(0, i)));
+  for (const folder of folders.reverse()) {
     const names = existsSync(folder) ? readdirSync(folder).filter(isAnyConfig).sort() : [];
     const found = names
       .map((name) => join(folder, name))
       .flatMap((c) => (isSolutionStyle(readJson(c)) ? referencedConfigs(c) : [c]))
       .find((c) => parsed(c)?.fileNames.some((name) => name === file));
     if (found) return found;
-    if (folder === root) return undefined;
   }
+  return undefined;
 }
 
 function parsed(config: string): ts.ParsedCommandLine | undefined {

@@ -159,6 +159,39 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     ]);
   });
 
+  it('says what of two is there, and not a word of the other', () => {
+    const said = (facts: Parameters<typeof checked>[0]) => words(checked(facts)).join('\n');
+    const only = said({ facts: { packages: ['left-pad'] } });
+    expect(only).toContain('idle: New package: left-pad\n');
+    expect(only).not.toMatch(/cycle/);
+    const ring = said({ facts: { cycles: [['src/a.ts', 'src/b.ts']] } });
+    expect(ring).toContain('idle: 1 new import cycle\n');
+    expect(ring).not.toMatch(/package/);
+    const passes = said({ tests: [{ ...test('adds', 40), failsOnOld: false }] });
+    expect(passes).toContain('idle: 1 new test passes on the old code too\n');
+    expect(passes).not.toMatch(/not tried/);
+    // One test of a kind, alone and with others.
+    const unit = { tests: 1, failed: [] };
+    expect(said({ facts: { unit } })).toMatch(/^ok: 1 unit and 505 browser tests pass$/m);
+    const { browser, ...rest } = checked({ facts: { unit } }).facts;
+    expect(browser).toBeDefined();
+    expect(words({ ...checked(), facts: rest })).toContain('ok: 1 unit test passes');
+  });
+
+  it('leads to what it speaks of, and names the command it ran', () => {
+    const facts = checkFacts(
+      checked({ facts: { unread: [{ path: 'src/in/cart.css', lines: 21 }] } }),
+    );
+    expect(facts.find((f) => f.words.startsWith('Types fit'))?.tip).toBe('pnpm typecheck');
+    expect(facts.find((f) => f.words.includes('styles'))?.sites).toEqual([
+      {
+        words: 'cart.css, 21',
+        tip: 'src/in/cart.css',
+        at: { side: 'head', path: 'src/in/cart.css', line: 1 },
+      },
+    ]);
+  });
+
   it('says that nothing ran, that there is nothing to run, and why browser tests say nothing', () => {
     const { types, ...none } = checked().facts;
     expect(types).toBeDefined();
@@ -283,6 +316,10 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
     expect(noted('The project does not build (make):\n')).toBe(
       'The project does not build (make):',
     );
+    // Where one is, it is that one, whatever stands round it.
+    expect(noted('The project does not build (make):\none\nmake: Error 2\nBye.')).toBe(
+      'The project does not build (make): make: Error 2',
+    );
     expect(noted('They were not asked for.')).toBe('They were not asked for.');
   });
 
@@ -312,6 +349,15 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       note: '`-> x Could not find task `types`',
       tip: turbo,
     });
+    // One that ended without a word: nothing to say but that.
+    const silent = { ...types, output: '' };
+    expect(checkFacts(checked({ facts: { types: silent } }))).toContainEqual({
+      tone: 'idle',
+      words: 'The type check did not run',
+    });
+    // A compiler's words are code.
+    const errors = { command: 'tsc', ok: false, output: two };
+    expect(checkFacts(checked({ facts: { types: errors } }))[0]).toMatchObject({ code: true });
   });
 
   it('speaks of one new test as one', () => {

@@ -97,7 +97,6 @@ export function answersOf(
 ): Map<string, CheckAnswer> {
   const answers = new Map<string, CheckAnswer>();
   for (const item of checkItems(result)) {
-    if (item.kind === 'new') continue;
     const said = commentsOn(item, result, drafts).length > 0 ? 'said' : undefined;
     const answer = marked(result, marks, item.key) ?? said;
     if (answer) answers.set(item.key, answer);

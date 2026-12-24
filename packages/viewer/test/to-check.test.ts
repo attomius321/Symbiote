@@ -96,6 +96,8 @@ describe('what To Check shows (V120, decision 1304)', () => {
     expect(nextToCheck(items, but, 'older')).toBe('place:a');
     but.set('place:a', 'test');
     expect(nextToCheck(items, but, 'place:a')).toBe(CHECK_END);
+    // One whose answer was taken back waits again: on it goes all the same.
+    expect(nextToCheck(items, new Map(), 'place:a')).toBe('place:b');
   });
 
   it('steps through all of it, the end behind the last', () => {
@@ -210,6 +212,9 @@ describe('the answers (V120, decision 1305)', () => {
     expect(toggleAnswer(three, right, 'place:a', 'right')).toEqual({});
     const test = toggleAnswer(three, right, 'place:a', 'test');
     expect(test).toEqual({ 'place:a': `test:${HEAD}` });
+    // What else is marked stays.
+    const more = { 'src/cart.ts#total': 'x', 'place:b': 'right:hash of b' };
+    expect(toggleAnswer(three, { ...more, ...right }, 'place:a', 'right')).toEqual(more);
   });
 
   it('hold for this version only where the agent is asked for something', () => {
@@ -248,9 +253,17 @@ describe('the answers (V120, decision 1305)', () => {
       draft('src/cart.ts', 4, { anchor: null }),
     ];
     expect(answersOf(three, {}, others).size).toBe(0);
-    const [a, , , older] = checkItems(three);
+    const [a, b, , older, fresh] = checkItems(three);
     expect(commentsOn(a!, three, [draft('src/cart.ts', 4)])).toHaveLength(1);
     expect(commentsOn(older!, three, drafts).map((d) => d.id)).toEqual(['test/cart.test.ts:12']);
+    // Its first line and its last are its own; the ones round it, and another file's, are not.
+    const lines = (path: string) => [8, 9, 12, 13].map((line) => draft(path, line));
+    const on = commentsOn(b!, three, [...lines('src/cart.ts'), ...lines('src/tax.ts')]);
+    expect(on.map((d) => d.id)).toEqual(['src/cart.ts:9', 'src/cart.ts:12']);
+    const beside = [draft('test/tax.test.ts', 12), draft('test/cart.test.ts', 13)];
+    expect(commentsOn(older!, three, beside)).toEqual([]);
+    // A new test asks for no answer, whatever is said of it.
+    expect(commentsOn(fresh!, three, [draft('test/cart.test.ts', 30)])).toEqual([]);
   });
 
   it('stay once the review is sent, for this version, and are not sent again', () => {
@@ -313,6 +326,7 @@ describe('a place’s code (V120)', () => {
     const shown = (more: Parameters<typeof place>[1]) =>
       placeRows(place('a', more), rows).map((f) => (f.kind === 'gap' ? 'gap' : f.row.head));
     expect(shown({ around: [1, 27] })).toEqual(Array.from({ length: 27 }, (_, i) => i + 1));
+    expect(shown({ around: [1, 28] })).toEqual([1, 2, 3, 4, 'gap']);
     const folded = [1, 2, 3, 4, 'gap', 28, 29, 30, 31, 32, 33, 34, 'gap'];
     expect(shown({ around: [1, 40], function: true })).toEqual(folded);
     expect(shown({ around: [1, 40], file: true })).toEqual(folded);
@@ -330,12 +344,16 @@ describe('a place’s code (V120)', () => {
           { line: 4, from: 10, to: 20 },
           { line: 4, from: 2, to: 5 },
           { line: 4, from: 15, to: 24 },
+          { line: 4, from: 24, to: 30 },
+          { line: 4, from: 12, to: 14 },
+          { line: 4, from: 31, to: 32 },
         ],
       }),
     ];
     expect(marksOn(twice, 'src/cart.ts').get(4)).toEqual([
       [2, 5],
-      [10, 24],
+      [10, 30],
+      [31, 32],
     ]);
   });
 
@@ -354,5 +372,12 @@ describe('a place’s code (V120)', () => {
       otherPath: 'test/cart.test.ts',
       line: 12,
     });
+    // A file that no test runs has nothing marked: its first line.
+    const whole = checked({ places: [place('a', { file: true, from: 7, to: 40, marks: [] })] });
+    expect(commentAnchor(checkItems(whole)[0]!, whole, [])?.line).toBe(7);
+    // A mark is not always on the first of a place's lines.
+    const marks = [{ line: 11, from: 0, to: 4 }];
+    const inside = checked({ places: [place('a', { from: 9, to: 12, marks })] });
+    expect(commentAnchor(checkItems(inside)[0]!, inside, [])?.line).toBe(11);
   });
 });

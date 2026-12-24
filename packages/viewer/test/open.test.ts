@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Graph, GraphNode } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { DiffRow } from '../src/diff/detail.js';
-import { anchorTarget, describeOpen, rowTarget, symbolTarget } from '../src/diff/open.js';
+import { anchorTarget, describeOpen, rowOpen, rowTarget, symbolTarget } from '../src/diff/open.js';
 
 const read = (name: string) =>
   JSON.parse(
@@ -52,6 +52,32 @@ describe('what opens', () => {
       column: 1,
     });
     expect(rowTarget(slugify, rows[1] as DiffRow, 'head')).toBe(null);
+  });
+
+  it('a row of a file’s diff, with no symbol to go by: in the file as it was named then', () => {
+    const [same, del, add] = rows as [DiffRow, DiffRow, DiffRow];
+    const moved = {
+      path: 'src/text/slug.ts',
+      previousPath: 'src/old-utils.ts',
+      status: 'renamed',
+    } as const;
+    const at = (side: 'base' | 'head', file: string, line: number) => ({
+      side,
+      file,
+      line,
+      column: 1,
+    });
+    expect(rows.map((row) => rowOpen(moved, row))).toEqual([
+      at('head', 'src/text/slug.ts', 1),
+      at('base', 'src/old-utils.ts', 5),
+      at('head', 'src/text/slug.ts', 2),
+    ]);
+    // Its line number, on its own side.
+    expect(rowOpen(moved, same, 'base')).toEqual(at('base', 'src/old-utils.ts', 4));
+    expect(rowOpen(moved, del, 'head')).toBeNull();
+    expect(rowOpen(moved, add, 'base')).toBeNull();
+    const kept = { path: 'src/a.ts', status: 'modified' } as const;
+    expect(rowOpen(kept, del)).toEqual(at('base', 'src/a.ts', 5));
   });
 
   it('a comment’s line', () => {

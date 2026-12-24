@@ -256,11 +256,19 @@ describe("the toolbar's middle in a workspace (V119)", () => {
       detail: 'the change',
       since: SINCE,
       title: 'Symbiote checks the change',
+      says:
+        'It breaks each changed line on purpose and runs the tests. What no test notices is yours ' +
+        'to look at.',
       keys: [],
     });
-    expect(
-      capsule(summary({ ahead: 2, agent, check: { state: 'waiting', since: SINCE } })),
-    ).toMatchObject({ tone: 'run', word: 'Check queued' });
+    const waits = capsule(summary({ ahead: 2, agent, check: { state: 'waiting', since: SINCE } }));
+    expect(waits).toMatchObject({
+      tone: 'run',
+      word: 'Check queued',
+      says: 'Its check is queued.',
+    });
+    // Nothing goes on yet: no clock.
+    expect(waits).not.toHaveProperty('since');
   });
 
   it('Hive drives the writer: who drives, and that typing reaches it too', () => {

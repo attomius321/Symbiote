@@ -8,6 +8,7 @@ import type {
   WorkspaceDay,
   WorkspaceSummary,
 } from '@symbiote/core';
+import { modelOf } from '../src/workspaces/run-choices.js';
 import { workspaceGroups } from '../src/workspaces/workspace-groups.js';
 import {
   atWork,
@@ -220,6 +221,9 @@ describe('the inbox', () => {
       ['Review again', '2 commits since your review, nothing to check'],
       ['Ready to review', '5 to check'],
     ]);
+    // Its row says of the graph's findings the errors alone; one that was not checked says all.
+    expect(found.map((row) => row.checked)).toEqual([true, true]);
+    expect(rows.filter((row) => 'checked' in row)).toEqual([]);
   });
 
   it("says what each waits on in the sidebar's words, and how much there is", () => {
@@ -443,6 +447,11 @@ describe('atWork: what goes on in a workspace of the Working part', () => {
     expect(
       one({ agent: { state: 'working', kind: 'claude' }, activity: { since, doing } }),
     ).toEqual([{ words: 'Running npm test. Claude Code', since }]);
+    const agent = { state: 'working', kind: 'claude', model: 'opus' } as const;
+    expect(one({ agent, activity: { since } })).toEqual([
+      { words: `Working. Claude Code, ${modelOf(agent)}`, since },
+    ]);
+    expect(modelOf(agent)).toBeTruthy();
   });
   it('is Symbiote’s check of what its agent made, which is done (V120)', () => {
     const agent = { state: 'checking', kind: 'codex' } as const;

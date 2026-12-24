@@ -198,6 +198,22 @@ describe('a change being checked (V120)', () => {
       status: { word: 'Check queued', tone: 'run' },
     });
   });
+
+  it('keeps every other wire: its own, the other groups’, and those of no group', () => {
+    const drawn = (input: NormalLiveIn) =>
+      normalWiresDrawn(input).map((w) => `${w.kind} ${w.group ?? '-'}`);
+    expect(drawn(at('day'))).toEqual([
+      'report fix/failed-merge-hides-workspace',
+      'plan fix/overview-fits-the-page',
+    ]);
+    expect(drawn(checking('running'))).toEqual(['plan fix/overview-fits-the-page']);
+    const other = 'fix/overview-fits-the-page';
+    const planned = changed(at('day'), other, (w) => ({
+      agent: { ...w.agent, state: 'checking' },
+    }));
+    expect(drawn(planned)).toEqual(drawn(at('day')));
+    expect(drawn(at('nucleus'))).toEqual(['said -', 'started feature/hive-reviewer-words']);
+  });
 });
 
 describe('the steps and the foot', () => {
@@ -323,6 +339,7 @@ describe('the steps and the foot', () => {
       'feature/history-hive-cost',
     );
     expect(words.look).toBe('landed');
+    expect(words.stations.review).toEqual({ state: 'done', fact: 'Approved' });
     expect(words.live).toEqual({
       words: 'Merged into main',
       tone: 'ok',

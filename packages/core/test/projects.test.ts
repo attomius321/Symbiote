@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { analyzeDirectories } from '../src/index.js';
+import { analyzeDirectories, workspaceEntries } from '../src/index.js';
 import { projectResolver, type DeclaredProject } from '../src/projects.js';
 import { workspaceMatcher } from '../src/workspace.js';
 
@@ -20,6 +20,54 @@ describe('workspace globs', () => {
     expect(member('libs/private')).toBe(false);
     expect(member('tools/lint/rules')).toBe(true);
     expect(member('docs')).toBe(false);
+  });
+});
+
+describe('the file a workspace’s package stands for (V120)', () => {
+  const files = new Set([
+    'src/index.ts',
+    'packages/a/src/index.ts',
+    'packages/b/src/main.ts',
+    'packages/c/lib/entry.tsx',
+    'packages/d/index.js',
+    'packages/e/src/index.ts',
+  ]);
+  const entries = (manifests: Record<string, object | string>) => [
+    ...workspaceEntries(
+      Object.entries(manifests).map(([folder, manifest]) => [
+        `${folder}package.json`,
+        typeof manifest === 'string' ? manifest : JSON.stringify(manifest),
+      ]),
+      files,
+    ),
+  ];
+
+  it('is the source of what its manifest gives away, else the usual one', () => {
+    expect(
+      entries({
+        'packages/a/': { name: '@x/a', main: './dist/index.js' },
+        'packages/b/': { name: '@x/b', exports: { '.': { default: './dist/main.js' } } },
+        'packages/c/': { name: '@x/c', source: './lib/entry.tsx' },
+        'packages/d/': { name: '@x/d' },
+      }),
+    ).toEqual([
+      ['@x/a', 'packages/a/src/index.ts'],
+      ['@x/b', 'packages/b/src/main.ts'],
+      ['@x/c', 'packages/c/lib/entry.tsx'],
+      ['@x/d', 'packages/d/index.js'],
+    ]);
+  });
+
+  it('is none for the project itself, a package without a name or a source, and no JSON', () => {
+    expect(
+      entries({
+        '': { name: 'project' },
+        'packages/e/': { private: true },
+        'packages/none/': { name: '@x/none' },
+        'packages/a/': '{ "name": "@x/a", ',
+        'packages/b/': 'null',
+      }),
+    ).toEqual([]);
   });
 });
 

@@ -299,9 +299,10 @@ describe('review marks', () => {
     expect(reviewStatus(pushed, again).reviewed).toEqual(new Set([add]));
   });
 
-  it('forgets symbols that left the change', () => {
-    const marks = { 'src/gone.ts#x': 'a|b' };
-    expect(Object.keys(toggleMark(graph, marks, add))).toEqual([add]);
+  it('forgets symbols that left the change, and no others', () => {
+    const triple = 'src/math.ts#triple';
+    const marks = { 'src/gone.ts#x': 'a|b', 'src/app.ts#total': 'c|d', [triple]: 'e|f' };
+    expect(Object.keys(toggleMark(graph, marks, add)).sort()).toEqual([add, triple]);
   });
 
   it('keeps the answers of To Check, which are no symbol’s (V120)', () => {
