@@ -250,6 +250,43 @@ test('the steps and the log: each command with its time, what it writes, while i
   await expect(commands(entry).nth(1)).toHaveClass(/is-passed/);
 });
 
+test('a merge held by a stopped one says which, and goes on once that one lands (fix/merge-says-what-holds-it)', async ({
+  page,
+}) => {
+  page.on('pageerror', (error) => errors.push(error.message));
+  symbiote = await serveAgentBranch();
+  // Another branch, in a worktree of its own: the checkout stays on main.
+  const folder = join(mkdtempSync(join(tmpdir(), 'symbiote-e2e-held-')), 'notes');
+  git('worktree', 'add', '-q', '-b', 'notes', folder, 'main');
+  writeFileSync(join(folder, 'notes.ts'), 'export const note = 1;\n');
+  git('-C', folder, 'add', 'notes.ts');
+  git('-C', folder, 'commit', '-q', '-m', 'Add a note');
+  await approveBranch(page, symbiote.url, 'agent');
+  await approveBranch(page, symbiote.url, 'notes');
+
+  // The project has no check: agent's merge waits for Land, and holds main.
+  await queueMerge(page, symbiote.url, 'agent');
+  await page.goto(`${symbiote.url}?merge=agent`);
+  const first = page.getByRole('region', { name: 'Merge of agent' });
+  await expect(word(first)).toHaveText('Ready to land');
+  await queueMerge(page, symbiote.url, 'notes');
+  await page.goto(`${symbiote.url}?merge=notes`);
+  const second = page.getByRole('region', { name: 'Merge of notes' });
+  const held =
+    'Held by agent: it waits to be landed. Nothing else merges into main until that merge lands or is removed.';
+  await expect(word(second)).toHaveText('Queued');
+  await expect(second.getByRole('region', { name: 'Queue', exact: true })).toContainText(held);
+  expect(await said(second)).toContain(held);
+
+  // Landed, it holds nothing: the next merge runs, and its page no longer says so.
+  await page.goto(`${symbiote.url}?merge=agent`);
+  await first.getByRole('button', { name: 'Land', exact: true }).click();
+  await expect(word(first)).toHaveText('Landed');
+  await page.goto(`${symbiote.url}?merge=notes`);
+  await expect(word(second)).toHaveText('Ready to land', POLL);
+  await expect(second.getByText('Held by agent')).toHaveCount(0);
+});
+
 test('a merge at work spins on its row, and is a dot once it is your turn (fix/merging-status, V119)', async ({
   page,
 }) => {

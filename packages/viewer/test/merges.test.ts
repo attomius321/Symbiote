@@ -6,6 +6,7 @@ import {
   fastForwardBlocked,
   firstFile,
   gutterChars,
+  heldBy,
   mergeActions,
   mergeButtons,
   mergeLabel,
@@ -892,5 +893,47 @@ describe('mergingAlone (V93; fix/failed-merge-hides-workspace)', () => {
     const again = entry({ id: 'm2', state: 'queued' });
     expect(mergingAlone([failed]).size).toBe(0);
     expect([...mergingAlone([failed, again])]).toEqual(['feature/csv']);
+  });
+});
+
+describe('heldBy (fix/merge-says-what-holds-it)', () => {
+  const waiting = entry({ id: 'm2', branch: 'fix/typo' });
+  const held = (over: Partial<MergeEntry>, by: MergeEntry = waiting) =>
+    heldBy(by, [entry(over), by]);
+  const until = 'Nothing else merges into main until that merge lands or is removed.';
+
+  it('names the stopped merge that holds the target, and why it stopped', () => {
+    const failed = { ...check, ok: false, failed: 'pnpm check' };
+    expect(held({ state: 'failed', check: failed })).toBe(
+      `Held by feature/csv: its check failed. ${until}`,
+    );
+    expect(held({ state: 'failed', message: 'no branch main' })).toBe(
+      `Held by feature/csv: it failed. ${until}`,
+    );
+    expect(held({ state: 'ready', message: 'no check to run' })).toBe(
+      `Held by feature/csv: it waits to be landed. ${until}`,
+    );
+    expect(held({ state: 'needs-you', conflicts: ['a.ts'] })).toBe(
+      `Held by feature/csv: it waits for you. ${until}`,
+    );
+    const region = { path: 'a.ts', line: 1, ours: [], base: null, theirs: [], text: '' };
+    const resolution = { agent: 'claude' as const, ms: 1, regions: [region] };
+    expect(held({ state: 'needs-you', merge: M, resolution })).toBe(
+      `Held by feature/csv: what the merger agent wrote waits for your review. ${until}`,
+    );
+  });
+
+  it('says nothing while the queue moves by itself', () => {
+    // At work, done, or about to land by itself: its check passed, and git refused nothing.
+    for (const state of ['queued', 'merging', 'resolving', 'checking', 'landed', 'ready'] as const)
+      expect(held({ state })).toBeNull();
+    // Another target's merge holds nothing here, and only a queued merge is held.
+    expect(held({ state: 'failed', into: 'release' })).toBeNull();
+    expect(held({ state: 'failed' }, { ...waiting, state: 'failed' })).toBeNull();
+    expect(heldBy(waiting, [waiting])).toBeNull();
+  });
+
+  it('finds it behind the one it holds, too: an earlier merge tried again', () => {
+    expect(heldBy(waiting, [waiting, entry({ state: 'failed' })])).toContain('feature/csv');
   });
 });

@@ -292,7 +292,10 @@ These no longer hold:
   lands later moves the tip under the next one
   ([the queue fix](../journal/fix-merger-queue-wrong-behaviour.md)). So a Hive merge that failed
   must leave the queue, or it holds the target for everyone: Hive removes it before it tells the
-  agent ([HV4](../journal/hv4-autonomous-landing.md)).
+  agent ([HV4](../journal/hv4-autonomous-landing.md)). A held merge's page names the merge that
+  holds it (`heldBy` in `packages/viewer/src/workspaces/merges.ts`): change its states with
+  `holding`'s in the CLI's `merges.ts`
+  ([the fix](../journal/fix-merge-says-what-holds-it.md)).
 - **`git remote get-url` expands `insteadOf`**: a forge's address that git reaches elsewhere reads
   as that elsewhere. Hive's request reads `remote.origin.url` as written too, to know the forge
   ([HV8](../journal/hv8-hive-pull-requests.md)).

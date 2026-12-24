@@ -22,7 +22,7 @@ import { mergeLogState } from './merge-log.js';
 import { expectedCheck, mergePage } from './merge-steps.js';
 import { MergeConflicts } from './MergeConflicts.js';
 import { MergeInspector } from './MergeInspector.js';
-import { conflictFiles, mergeButtons, mergeLive, type MergeAction } from './merges.js';
+import { conflictFiles, heldBy, mergeButtons, mergeLive, type MergeAction } from './merges.js';
 import { MergeSteps } from './MergeSteps.js';
 import { replyMode } from './thread-items.js';
 import { openReview } from './review-open.js';
@@ -358,6 +358,7 @@ function MergeEntryView({
           files={files}
           changes={workspace ? changes : undefined}
           send={send}
+          held={heldBy(entry, queue)}
           elsewhere={elsewhere}
           onFile={(path) => {
             setFile({ path });

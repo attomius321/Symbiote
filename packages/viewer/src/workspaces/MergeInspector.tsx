@@ -52,6 +52,7 @@ export function MergeInspector({
   files,
   changes,
   send,
+  held,
   elsewhere,
   onFile,
   onSaid,
@@ -64,6 +65,8 @@ export function MergeInspector({
   changes: WorkspaceChanges | string | null | undefined;
   /** A failed check can be sent to its branch's agent. */
   send: boolean;
+  /** What holds it in the queue (`heldBy`). */
+  held: string | null;
   /** Another Symbiote merges it. */
   elsewhere: boolean;
   /** Shows a conflicting file. */
@@ -85,6 +88,7 @@ export function MergeInspector({
             </Fragment>
           ))}
         </dl>
+        {held && <p className="inspector-words">{held}</p>}
         {elsewhere && (
           <p className="inspector-words">Another Symbiote in this repository merges it.</p>
         )}

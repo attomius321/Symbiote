@@ -294,6 +294,10 @@ branch's name on the merge's page links to the workspace. If the check fails, th
 in its own group too. Once the merge lands, it stands under **Done today**, and the merge's row
 stays until you click its bin.
 
+A merge that stops and waits for you holds the later merges into the same branch, because it could
+still land and move that branch. The page of a merge that is held says which one holds it, and why.
+To let the others go on, finish that merge or remove it. Merges into other branches are not held.
+
 ### Merge commit or fast-forward
 
 To choose how the merge lands, click the arrow beside **Merge into main** and pick one under

@@ -555,3 +555,4 @@ merge commit.
 - 2026-12-24 [Fix: a test left a program running for good](journal/fix-nucleus-proof-leftover.md)
 - 2026-12-23 [V120 spike — which changed lines no test holds](journal/v120-to-check.md)
 - 2026-12-23 [V120 — To Check, built](journal/v120-to-check.md)
+- 2026-12-24 [Fix: a queued merge says which stopped merge holds it](journal/fix-merge-says-what-holds-it.md)

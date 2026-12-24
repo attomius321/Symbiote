@@ -281,6 +281,35 @@ export function mergingAlone(merges: readonly MergeEntry[]): Set<string> {
   );
 }
 
+/** Why a merge that waits for the person holds its target; null while it goes on by itself. */
+function stoppedWhy(entry: MergeEntry): string | null {
+  if (entry.state === 'failed') return entry.check?.ok === false ? 'its check failed' : 'it failed';
+  if (entry.state === 'needs-you') {
+    return toReview(entry)
+      ? 'what the merger agent wrote waits for your review'
+      : 'it waits for you';
+  }
+  // `ready` without a message lands by itself in a moment: its check passed, git refused nothing.
+  return entry.state === 'ready' && entry.message ? 'it waits to be landed' : null;
+}
+
+/**
+ * What holds a queued merge, in words (fix/merge-says-what-holds-it): a stopped merge into the same
+ * branch. It may still land and move that branch, so the merger starts no other into it (`holding`
+ * in the CLI's `merges.ts`). Null when nothing does, or when what goes first is at work.
+ */
+export function heldBy(entry: MergeEntry, queue: readonly MergeEntry[]): string | null {
+  if (entry.state !== 'queued') return null;
+  for (const other of queue) {
+    if (other.id === entry.id || other.into !== entry.into) continue;
+    const why = stoppedWhy(other);
+    if (why) {
+      return `Held by ${other.branch}: ${why}. Nothing else merges into ${entry.into} until that merge lands or is removed.`;
+    }
+  }
+  return null;
+}
+
 /** Whether the queue is to be read again soon: something in it runs or waits its turn. */
 export function mergeLive(merges: readonly MergeEntry[]): boolean {
   return merges.some((e) => ['queued', 'merging', 'resolving', 'checking'].includes(e.state));

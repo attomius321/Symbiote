@@ -6,7 +6,7 @@ import { clockWords, timeOfDay } from '../ui/clock-words.js';
 import { plural } from '../ui/plural.js';
 import type { CapsuleModel } from './capsule-words.js';
 import { checkProgress, checkTime, expectedCheck, ordinal } from './merge-steps.js';
-import { failedCheck, listed, mergeState, toReview } from './merges.js';
+import { failedCheck, heldBy, listed, mergeState, toReview } from './merges.js';
 
 const short = (sha: string) => sha.slice(0, 7);
 const firstLine = (text: string) => text.split('\n')[0] ?? text;
@@ -36,18 +36,20 @@ export function mergeCapsule(
   switch (state) {
     case 'queued': {
       const before = entries.filter((e) => e.state !== 'landed').indexOf(entry);
+      const held = heldBy(entry, entries);
       return model(
         'idle',
         'Queued',
         before > 0 ? `${ordinal(before + 1)} in the queue` : `into ${into}`,
         {
-          title: 'It waits its turn',
+          title: held ? `Another merge holds ${into}` : 'It waits its turn',
           says:
-            before > 0
+            held ??
+            (before > 0
               ? `${plural(before, 'merge')} ${before === 1 ? 'goes' : 'go'} first.`
               : entry.recheck && merge
                 ? `Its check runs again on ${short(merge)}, in a moment.`
-                : 'It starts in a moment.',
+                : 'It starts in a moment.'),
         },
       );
     }

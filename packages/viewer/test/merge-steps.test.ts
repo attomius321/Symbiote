@@ -324,6 +324,22 @@ describe("a merge's page (V119)", () => {
 describe("a merge in the toolbar's middle (V119)", () => {
   const says = (e: MergeEntry, queue: MergeEntry[] = [e]) => mergeCapsule(e, queue, NOW);
 
+  it('queued: how many go first, or the stopped merge that holds it', () => {
+    const waiting = entry({ id: 'm2' });
+    expect(says(waiting, [checking(), waiting])).toMatchObject({
+      detail: 'second in the queue',
+      title: 'It waits its turn',
+      says: '1 merge goes first.',
+    });
+    const stopped = entry({ branch: 'feature/csv', state: 'failed' });
+    expect(says(waiting, [stopped, waiting])).toMatchObject({
+      word: 'Queued',
+      detail: 'second in the queue',
+      title: 'Another merge holds main',
+      says: 'Held by feature/csv: it failed. Nothing else merges into main until that merge lands or is removed.',
+    });
+  });
+
   it('checking: the command, its time of the last pass, how far it is, what it will do', () => {
     const passed = entry({
       id: 'm0',
