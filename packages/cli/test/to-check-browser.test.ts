@@ -11,6 +11,7 @@ import { openBox, type Box } from '../src/to-check-box.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import type { BrowserTest } from '../src/to-check-report.js';
 import { playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
+import { buildApp } from '../src/to-check-project.js';
 import type { UnitResult } from '../src/to-check-unit.js';
 import { APP, installFrom, PAGE, project } from './to-check-project.js';
 
@@ -42,8 +43,8 @@ const test = (name: string, more: Partial<BrowserTest> = {}): BrowserTest => ({
 });
 
 describe('the switch in a page', () => {
-  /** A page of a browser with this name: the switch there, and what it sent. */
-  const page = (agent?: string) => {
+  /** A page of a browser with this name, or none: the switch there, and what it sent. */
+  const page = (agent?: string, more: object = {}) => {
     const sent: string[] = [];
     const isOn = runInNewContext(`${PRELUDE}globalThis.${BREAK_SWITCH}`, {
       ...(agent === undefined ? {} : { navigator: { userAgent: agent } }),
@@ -52,6 +53,7 @@ describe('the switch in a page', () => {
         sent.push(`${url} ${body}`);
         return Promise.resolve();
       },
+      ...more,
     }) as (id: number) => boolean;
     return { isOn, sent };
   };
@@ -63,6 +65,39 @@ describe('the switch in a page', () => {
     const broken = page('Chrome Break/3_40 Worker/1');
     expect([broken.isOn(3), broken.isOn(4), broken.isOn(40)]).toEqual([true, false, true]);
     expect(broken.sent).toEqual([]);
+  });
+
+  it('notes a break again later: a page may stand there for several tests', () => {
+    let now = 5_000;
+    const { isOn, sent } = page('Chrome Break/0 Worker/1', { Date: { now: () => now } });
+    isOn(3);
+    now += 600;
+    isOn(3);
+    now += 200;
+    isOn(3);
+    expect(sent).toEqual(['/__symbiote_breaks 3', '/__symbiote_breaks 3']);
+  });
+
+  it('knows its break where there are neither files nor a page, and says there what it reached', () => {
+    // Next's edge: it has an environment, and would not build with `process.getBuiltinModule` in it.
+    expect(PRELUDE).not.toMatch(/(?<![.\w])process\b/);
+    const said: string[] = [];
+    const more = (on: string) => ({
+      process: {
+        env: { SYMBIOTE_BREAK: on },
+        get getBuiltinModule(): unknown {
+          throw new Error('A Node.js API is used which is not supported in the Edge Runtime.');
+        },
+      },
+      console: { log: (line: string) => said.push(line) },
+    });
+    const noting = page(undefined, more('0'));
+    expect([noting.isOn(3), noting.isOn(4)]).toEqual([false, false]);
+    expect(said.splice(0)).toEqual(['/__symbiote_breaks 3', '/__symbiote_breaks 4']);
+    expect(noting.sent).toEqual([]);
+    const broken = page(undefined, more('3'));
+    expect([broken.isOn(3), broken.isOn(4)]).toEqual([true, false]);
+    expect(said).toEqual([]);
   });
 
   it('does nothing in a page that is not Symbiote’s: its server would answer with an error', () => {
@@ -88,8 +123,28 @@ describe('reachedBy', () => {
         { who: '-', text: '1060\t4\n' },
       ],
     );
-    const names = (id: number) => (reached.get(id) ?? []).map((t) => t.name).sort();
+    const names = (id: number) => (reached.get(id)?.tests ?? []).map((t) => t.name).sort();
     expect([1, 2, 3, 4, 9].map(names)).toEqual([['a'], ['a', 'b'], ['c'], ['a', 'c'], []]);
+    expect([...reached].filter(([, { early }]) => early)).toEqual([]);
+  });
+
+  it('gives what ran before any test to the tests after it: their app was made with it', () => {
+    const a = test('a', { from: 5_000 });
+    const b = test('b', { from: 9_000 });
+    const c = test('c', { who: '1', from: 5_500, ms: 5_000 });
+    const reached = reachedBy(
+      [a, b, c],
+      [
+        // A server that a worker started before its first test, and what it started between two.
+        { who: '0', text: '1000\t1,2\n7000\t3\n9010\t2\n' },
+        { who: '-', text: '900\t4,5\n5600\t5\n' },
+      ],
+    );
+    const names = (id: number) => {
+      const { tests = [], early } = reached.get(id) ?? {};
+      return `${tests.map((t) => t.name).join('')}${early ? ' early' : ''}`;
+    };
+    expect([1, 2, 3, 4, 5].map(names)).toEqual(['ab early', 'b', 'b early', 'acb early', 'ac']);
   });
 });
 
@@ -311,11 +366,14 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
         'never() does nothing',
         "out.textContent = '' left out",
       ]);
+      // One runs as the server starts, before any test: each has its say.
       expect(words('open')).toEqual([
         'count > 100 with >= for >',
         'asked left empty',
         'asked += 1 left out',
       ]);
+      const [started] = breaks.filter((b) => b.code === 'asked');
+      expect(ends.get(started?.id ?? 0)?.tests).toBe(2);
       expect(words('held')).toContain('count += 1 left out');
       expect(words('held')).toContain('greeting() does nothing');
     }
@@ -333,6 +391,97 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
       why: 'Symbiote stops after an hour of browser tests.',
     });
   }, 120_000);
+
+  it.each([
+    { made: 'by the server’s own command', server: 'node build.mjs && node server.mjs' },
+    { made: 'by the project’s build', server: 'node server.mjs', build: 'node build.mjs' },
+  ])(
+    'makes and starts the app anew with a break in what runs before the first test, $made',
+    async ({ server, build }) => {
+      const path = 'src/shop.mjs';
+      const made = project(PAGE, {
+        [path]: `export const LIMIT = 100;
+export const TAX = 25;
+export function row(price) {
+  return '<li>' + price + '</li>';
+}
+export function note(prices) {
+  if (prices.length > 9) return 'many';
+  return 'few';
+}
+`,
+        'playwright.config.ts':
+          PAGE['playwright.config.ts']?.replace('node build.mjs && node server.mjs', server) ?? '',
+        // The page is written once, when the app is built.
+        'build.mjs': `import { mkdirSync, writeFileSync } from 'node:fs';
+import { note, row } from './src/shop.mjs';
+mkdirSync('dist', { recursive: true });
+writeFileSync('dist/index.html', [1, 2].map(row).join('') + note([1, 2]));
+`,
+        'server.mjs': `import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { LIMIT, TAX } from './src/shop.mjs';
+const most = String(LIMIT);
+createServer((req, res) =>
+  res.end(req.url === '/limit' ? most : readFileSync('dist/index.html')),
+).listen(4178);
+`,
+        'e2e/page.spec.ts': `import { expect, test } from '@playwright/test';
+test('lists the prices', async ({ request }) => {
+  expect(await (await request.get('/')).text()).toContain('<li>1</li><li>2</li>');
+});
+test('has a limit', async ({ request }) => {
+  expect(await (await request.get('/limit')).text()).toBe('100');
+});
+`,
+      });
+      repo = made.repo;
+      box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+        env: process.env,
+        bwrap: bwrap ?? '',
+      });
+      await box.checkout(made.head);
+      installFrom(box.copy, ['@playwright/test']);
+      const text = readFileSync(join(box.copy, path), 'utf8');
+      const lines = new Set(text.split('\n').map((_, i) => i + 1));
+      const { breaks, text: rewritten } = breakFile(path, text, lines, { prelude: PRELUDE });
+      writeFileSync(join(box.copy, path), rewritten);
+      const built = build === undefined ? undefined : await buildApp(box, build);
+      expect(built?.ok).not.toBe(false);
+      const at = { folder: '', config: 'playwright.config.ts' };
+      const options = { workers: 2, sideBySide: true, breaks, ...(built ? { built } : {}) };
+      const tests = browserTests(box, at, options);
+      expect(await tests.base()).toEqual({ tests: 2, failed: [] });
+      // Each break alone, and all of them together from the start: they end the same.
+      for (const waves of [[3], []]) {
+        const ends = new Map<number, UnitResult>();
+        const why = await tests.breaks(
+          breaks.map((b) => b.id),
+          { waves, onEnd: (id, end) => ends.set(id, end) },
+        );
+        expect(why).toBeUndefined();
+        const words = (state: string) =>
+          breaks.filter((b) => ends.get(b.id)?.state === state).map((b) => `${b.code} ${b.said}`);
+        expect(words('held')).toEqual([
+          'LIMIT left empty',
+          'row() does nothing',
+          "return '<li>' + price + '</li>' gives nothing",
+        ]);
+        expect(words('open')).toEqual([
+          'TAX left empty',
+          'note() does nothing',
+          'prices.length > 9 turned round',
+          'prices.length > 9 with >= for >',
+          "return 'few' gives nothing",
+        ]);
+        expect(words('unrun')).toEqual(["return 'many' gives nothing"]);
+        expect([...ends.values()].filter((e) => e.state === 'open').map((e) => e.tests)).toEqual([
+          ...[2, 2, 2, 2, 2],
+        ]);
+      }
+    },
+    120_000,
+  );
 
   it('sees also the pages that a test opens as another device', async () => {
     const path = 'src/app.mjs';

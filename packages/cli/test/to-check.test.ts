@@ -73,7 +73,7 @@ describe('toCheck (V120)', () => {
         tries: [{ code: 'sum > 100', said: 'with >= for >', tests: 2 }],
       },
     ]);
-    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+    expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
     expect(result.tests).toEqual([
       {
         name: 'takes the discount off over 100',
@@ -175,7 +175,7 @@ export const first = (names?: string[]): string => (names ? names.join() : 'none
       const { result } = await check(files, head, use);
       expect(result.facts.types).toEqual({ command: 'npm run typecheck', ok: true });
       // The tests run on a build that has the breaks in it, not on that one.
-      expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+      expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
       repo?.cleanup();
       const wrong = { 'src/use.ts': "export { total, tax } from '../dist/cart';\n" };
       const { result: other } = await check(files, { ...head, ...wrong }, use);
@@ -246,7 +246,7 @@ it('takes nothing off at 100', () => {
     expect(result.places.map((p) => p.tries.map((t) => `${t.code} ${t.said}`))).toEqual([
       ['label() does nothing'],
     ]);
-    expect(result.lines).toEqual({ check: 3, held: 2, quiet: 3 });
+    expect(result.lines).toEqual({ check: 3, held: 3, quiet: 2 });
     expect(result.facts.unit).toEqual({
       tests: 3,
       failed: [],
@@ -335,7 +335,7 @@ export default {
     });
     const { result } = await check(from(BASE), from(HEAD));
     expect(result.facts.unit).toEqual({ tests: 2, failed: [] });
-    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+    expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
   }, 60_000);
 
@@ -449,7 +449,7 @@ it('prints the sum', () => {
     const { result, steps } = await check(from(BASE), from(HEAD));
     expect(steps).toEqual(['copy', 'unit', 'breaks', 'old-code']);
     expect(result.facts.unit).toEqual({ tests: 2, failed: [] });
-    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+    expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
   }, 60_000);
 
@@ -498,7 +498,7 @@ it('starts with its exports', () => {});
         tests: 5,
         failed: [expect.objectContaining({ name: 'fails anyway', path: 'test/reads.test.ts' })],
       });
-      expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+      expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
     },
     60_000,
   );
@@ -517,7 +517,7 @@ it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
     });
     expect(result.facts.unit).toEqual({ tests: 4, failed: [] });
     expect(result.places.some((p) => p.path === 'src/text.ts')).toBe(false);
-    expect(result.lines).toEqual({ check: 4, held: 3, quiet: 3 });
+    expect(result.lines).toEqual({ check: 4, held: 4, quiet: 2 });
   }, 60_000);
 
   it('says which tests do not load, and why, and goes on with the others', async () => {
@@ -530,7 +530,7 @@ it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
       failed: [],
       unloaded: [{ path: 'test/gone.test.ts', why: expect.stringContaining('src/gone') as string }],
     });
-    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+    expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
   }, 60_000);
 
   it('goes on with the other packages’ tests where one’s Vitest does not start', async () => {
@@ -558,7 +558,7 @@ it('knows a draft', () => { expect(isDraft('<!-- draft -->')).toBe(true); });
         /^packages\/b: The project’s Vitest did not start:\n[^]*no-such-preset/,
       ) as string,
     });
-    expect(result.lines).toEqual({ check: 4, held: 1, quiet: 3 });
+    expect(result.lines).toEqual({ check: 4, held: 2, quiet: 2 });
   }, 60_000);
 
   it('gives no answer where no test runs at all: that none notices would mean nothing', async () => {
@@ -652,6 +652,56 @@ test('starts at none', async ({ page }) => {
       expect(result.tests.map((t) => [t.name, t.failsOnOld])).toEqual([
         ['counts on', true],
         ['starts at none', false],
+      ]);
+    },
+    120_000,
+  );
+
+  it.skipIf(!browser)(
+    'tries what only the project’s build runs: the pages that it makes',
+    async () => {
+      const made = {
+        ...page,
+        'package.json': JSON.stringify({
+          name: 'page',
+          type: 'module',
+          scripts: { test: 'vitest run', e2e: 'playwright test', build: 'node build.mjs' },
+        }),
+        'playwright.config.ts':
+          PAGE['playwright.config.ts']?.replace('node build.mjs && ', '') ?? '',
+        'build.mjs': `import { cpSync, writeFileSync } from 'node:fs';
+import { heading, tip } from './src/heading.mjs';
+cpSync('src/app.mjs', 'dist/app.mjs');
+writeFileSync('dist/heading.txt', heading(['Shop', 'Cart']) + tip());
+`,
+        'src/heading.mjs': "export const heading = () => '';\nexport const tip = () => '';\n",
+        'server.mjs':
+          PAGE['server.mjs']?.replace(
+            "'<button>",
+            "readFileSync('dist/heading.txt', 'utf8') + '<button>",
+          ) ?? '',
+      };
+      const { result } = await check(
+        made,
+        {
+          'src/heading.mjs': `export function heading(words) {
+  return '<h1>' + words.join('/') + '</h1>';
+}
+export function tip() {
+  return '<i>new</i>';
+}
+`,
+          'e2e/page.spec.ts': `${PAGE['e2e/page.spec.ts'] ?? ''}test('names the shop', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading')).toHaveText('Shop/Cart');
+});
+`,
+        },
+        { ...sandbox, install: withPlaywright },
+      );
+      // Two of the three tests that pass see it, and one asks for something else: all were asked.
+      expect(result.places.map((p) => p.tries.map((t) => [t.code, t.said, t.tests]))).toEqual([
+        [['tip()', 'does nothing', 3]],
       ]);
     },
     120_000,

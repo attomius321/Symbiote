@@ -1,6 +1,6 @@
 // The project's own commands in `symbiote to-check`'s copy (V120): its type check and its build. They
 // run in the sandbox, as its tests do: nobody has read this change yet, and it may change them too.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, posix } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -124,6 +124,28 @@ export async function runCommand(
   const run = box.start(PROJECT, ['sh', '-c', command], { cwd, env, timeoutMs });
   const { code, output } = await run.done;
   return { ok: code === 0, output };
+}
+
+/** The project built with the breaks in it. */
+export interface BuiltApp {
+  command: string;
+  ok: boolean;
+  output: string;
+  ms: number;
+  /** The breaks that it ran: a page that it makes, it makes once, with them off. */
+  ran: ReadonlySet<number>;
+}
+
+/** Builds the project with the breaks in it, all of them off. */
+export async function buildApp(box: Box, command: string): Promise<BuiltApp> {
+  const notes = join(box.out(PROJECT), 'build.txt');
+  rmSync(notes, { force: true });
+  const from = Date.now();
+  const env = { SYMBIOTE_BREAK: 'off', SYMBIOTE_BREAK_NOTES: notes };
+  const { ok, output } = await runCommand(box, command, { env });
+  const lines = existsSync(notes) ? readFileSync(notes, 'utf8').trim().split('\n') : [];
+  const ran = new Set(lines.map((line) => Number.parseInt(line, 10)));
+  return { command, ok, output, ms: Date.now() - from, ran };
 }
 
 /** What a program wrote, without its colours; of a line that it wrote over, what it said last. */

@@ -7,20 +7,33 @@ import { dirname, join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserRun, CodeBreak } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
-import { CONFIG_NAME, DOOR, PAGES_NAME, playwrightConfig } from './to-check-planted.js';
-import { plainText } from './to-check-project.js';
+import {
+  BUILDS_NAME,
+  CONFIG_NAME,
+  DOOR,
+  PAGES_NAME,
+  playwrightConfig,
+} from './to-check-planted.js';
+import { plainText, type BuiltApp } from './to-check-project.js';
 import { readReport, type BrowserTest } from './to-check-report.js';
 import { inTurn, together, type GroupRun } from './to-check-together.js';
 import type { PlaywrightAt } from './to-check-suites.js';
 import type { UnitResult } from './to-check-unit.js';
 
+/** What the workers of a run noted, each its own. */
+type Notes = readonly { who: string; text: string }[];
+
+/** The tests that a break ran for. `early`: before them, as their app was built or started, and in
+ * none of them. */
+export interface Reach {
+  tests: readonly BrowserTest[];
+  early?: true;
+}
+
 /** Which tests reached each break, by when each worker's notes were written (`-`: a server that all
  * the workers share). */
-export function reachedBy(
-  tests: readonly BrowserTest[],
-  notes: readonly { who: string; text: string }[],
-): Map<number, BrowserTest[]> {
-  const reached = new Map<number, Set<BrowserTest>>();
+export function reachedBy(tests: readonly BrowserTest[], notes: Notes): Map<number, Reach> {
+  const reached = new Map<number, { during: Set<BrowserTest>; after: Set<BrowserTest> }>();
   for (const { who, text } of notes) {
     const mine = tests.filter((t) => who === '-' || t.who === who).sort((a, b) => a.from - b.from);
     for (const line of text.split('\n')) {
@@ -29,14 +42,23 @@ export function reachedBy(
       // A page may write a moment after its test: its last note leaves as it goes.
       const at = Number(time);
       const ran = mine.filter((t) => t.from <= at + 5 && at <= t.from + t.ms + 1_500);
+      const after = ran.length > 0 ? [] : mine.filter((t) => t.from > at);
       for (const id of ids.split(',').map(Number)) {
-        const by = reached.get(id) ?? new Set();
+        const by = reached.get(id) ?? { during: new Set(), after: new Set() };
         reached.set(id, by);
-        for (const test of who === '-' ? ran : ran.slice(-1)) by.add(test);
+        for (const test of who === '-' ? ran : ran.slice(-1)) by.during.add(test);
+        for (const test of after) by.after.add(test);
       }
     }
   }
-  return new Map([...reached].map(([id, by]) => [id, [...by]]));
+  return new Map(
+    [...reached].map(([id, { during, after }]) => [
+      id,
+      during.size > 0 || after.size === 0
+        ? { tests: [...during] }
+        : { tests: [...after], early: true },
+    ]),
+  );
 }
 
 /** A test run alone, with a break in it or, `off`, with nothing broken. */
@@ -79,6 +101,8 @@ export interface BrowserOptions {
   /** Each run has a network of its own: several apps may take the same port at once. */
   sideBySide: boolean;
   breaks: readonly CodeBreak[];
+  /** The project's build, once it ran with the breaks in it. */
+  built?: BuiltApp;
   signal?: AbortSignal;
 }
 
@@ -113,6 +137,8 @@ interface Attempt {
 interface Outcome {
   tests: BrowserTest[];
   failed: BrowserTest[];
+  /** What its tests reached, if it was to note it. */
+  notes: Notes;
   /** No test ran: the app does not start, or the run never ended. */
   error?: string;
 }
@@ -145,12 +171,11 @@ function playwrightOf(root: string): { cli: string; module: string } | undefined
 export function browserTests(
   box: Box,
   at: PlaywrightAt,
-  { workers, sideBySide, breaks: all, signal }: BrowserOptions,
+  { workers, sideBySide, breaks: all, built, signal }: BrowserOptions,
 ) {
   const root = join(box.copy, at.folder);
   const key = at.folder.replaceAll('/', '-') || 'root';
   const runName = (slot: string) => `browser-${key}-${slot}`;
-  const notesOf = (slot: string) => join(box.out(runName(slot)), 'notes');
   const door = join(box.folder, `door-${key}.mjs`);
   const config = posix.join(at.folder, posix.dirname(at.config), CONFIG_NAME);
   const playwright = playwrightOf(root);
@@ -159,10 +184,18 @@ export function browserTests(
   const slots = sideBySide ? workers : 1;
   /** Its server's own command ran once, whole: what it builds stands there for the runs after. */
   let isBuilt = false;
+  /** That command builds the app, and is not only its server. */
+  let builds = false;
+  /** How long it took until the first test. */
+  let startMs = 0;
   /** Runs have files of their own: what is broken, and what runs beside others. */
   let isApart = false;
   let tests: BrowserTest[] = [];
-  let reached = new Map<number, BrowserTest[]>();
+  let reached = new Map<number, Reach>();
+  /** Those of `reached` that the project's build ran, and nothing after it. */
+  let onlyBuilt = new Set<number>();
+  /** The breaks that the app in some files was made with, by whose files they are; `''` the copy. */
+  const madeWith = new Map<string, string>();
   let isBreaks = heard(alone);
 
   /** What the runs load, in the box and beside the project's configuration. */
@@ -180,27 +213,48 @@ export function browserTests(
     } finally {
       isApart = false;
       await box.dropFiles();
+      for (const name of madeWith.keys()) if (name !== '') madeWith.delete(name);
     }
   }
+
+  const isEarly = (id: number) => reached.get(id)?.early === true;
 
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
     const { on, tests: some, workers: count, notes, stop, each, until, onOutput } = asked;
     if (!playwright)
-      return { tests: [], failed: [], error: 'Playwright is not installed in the project.' };
-    if (isApart) await box.ownFiles(runName(slot));
-    const out = box.out(runName(slot));
+      return {
+        ...{ tests: [], failed: [], notes: [] },
+        error: 'Playwright is not installed in the project.',
+      };
+    // What runs before the tests is made and started with its breaks, in files of its own.
+    const early = on.filter(isEarly);
+    const name = runName(early.length > 0 ? `with-${early.join('-')}` : slot);
+    const files = isApart && (await box.ownFiles(name)) ? name : '';
+    const stands = madeWith.get(files) ?? madeWith.get('') ?? '';
+    const wanted = early.join('-');
+    // To know which of several breaks ran, all of it runs again: one may hide another.
+    const anew = wanted !== stands || (wanted !== '' && notes === true);
+    const isOwnBuild = (id: number) => builds && !onlyBuilt.has(id);
+    const again =
+      anew && built && (wanted === '' || early.some((id) => built.ran.has(id) && !isOwnBuild(id)))
+        ? built
+        : undefined;
+    const out = box.out(name);
     const report = join(out, 'report.json');
     rmSync(report, { force: true });
+    const folder = join(out, 'notes');
     if (notes) {
-      rmSync(notesOf(slot), { recursive: true, force: true });
-      mkdirSync(notesOf(slot));
+      rmSync(folder, { recursive: true, force: true });
+      mkdirSync(folder);
     }
     const known = some === 'all' ? [] : some;
     const longest = Math.max(0, ...known.map((t) => t.ms));
     const sum = known.reduce((ms, t) => ms + t.ms, 0);
     const run = box.start(
-      runName(slot),
+      name,
       [
+        ...(again ? ['sh', '-c', `(cd "$1" && ${again.command}) && shift && exec "$@"`, 'sh'] : []),
+        ...(again ? [box.copy] : []),
         ...[process.execPath, playwright.cli, 'test', '--config', join(box.copy, config)],
         `--workers=${count}`,
         ...(stop ? ['-x'] : []),
@@ -216,8 +270,8 @@ export function browserTests(
           NODE_OPTIONS:
             `${at.env?.NODE_OPTIONS ?? process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(door).href}`.trim(),
           ...(each ? { SYMBIOTE_BREAK_EACH: '1' } : {}),
-          ...(notes ? { SYMBIOTE_BREAK_DOOR: notesOf(slot) } : {}),
-          ...(isBuilt ? { SYMBIOTE_BREAK_BUILT: '1' } : {}),
+          ...(notes ? { SYMBIOTE_BREAK_DOOR: folder } : {}),
+          ...(isBuilt && !anew ? { SYMBIOTE_BREAK_BUILT: '1' } : {}),
           // What waits for something broken waits in vain: a test has five times its own time.
           ...(some === 'all' ? {} : { SYMBIOTE_BREAK_LIMIT: String(10_000 + 5 * longest) }),
         },
@@ -225,7 +279,12 @@ export function browserTests(
           ? until === undefined
             ? {}
             : { timeoutMs: Math.max(0, until - Date.now()) }
-          : { timeoutMs: 90_000 + (6 * sum + 10_000 * known.length) / count }),
+          : {
+              timeoutMs:
+                90_000 +
+                (6 * sum + 10_000 * known.length) / count +
+                (anew ? 5 * (startMs + (again?.ms ?? 0)) : 0),
+            }),
         ...(onOutput ? { onOutput } : {}),
       },
     );
@@ -247,9 +306,11 @@ export function browserTests(
         : read
           ? [read.errors[0] ?? 'None of them ran.', ...server].join('\n')
           : said;
+    if (anew) madeWith.set(files, error === undefined ? wanted : '?');
     return {
       tests: read?.tests ?? [],
       failed: ran.filter((t) => t.state === 'failed'),
+      notes: notes ? notesIn(folder) : [],
       ...(error === undefined ? {} : { error: error || 'They never end.' }),
     };
   }
@@ -261,6 +322,7 @@ export function browserTests(
     until?: number,
   ): Promise<BrowserRun> {
     await prepare();
+    const from = Date.now();
     const run = await attempt('base', {
       on: [],
       tests: 'all',
@@ -291,8 +353,13 @@ export function browserTests(
       }
       isBreaks = heard(alone, chance);
     }
-    const notes = notesOf('base');
-    reached = reachedBy(tests, notesIn(notes));
+    const marks = join(box.out(runName('base')), 'notes');
+    reached = reachedBy(tests, run.notes);
+    builds = existsSync(join(marks, BUILDS_NAME));
+    startMs = Math.max(0, Math.min(...tests.filter((t) => t.from > 0).map((t) => t.from)) - from);
+    // A page that the project's build makes: which of the tests open it, nothing says.
+    onlyBuilt = new Set([...(built?.ran ?? [])].filter((id) => !reached.has(id)));
+    for (const id of onlyBuilt) reached.set(id, { tests, early: true });
     const lacking = tests.filter((t) => t.lacking).length;
     const count = tests.filter((t) => t.state !== 'skipped').length;
     return {
@@ -302,7 +369,7 @@ export function browserTests(
         .map(({ name, path, line, said }) => ({ name, path, line, ...(said ? { said } : {}) })),
       ...(lacking > 0 ? { lacking } : {}),
       // No page came by a server with the door in it: what none noted may be reached all the same.
-      ...(existsSync(join(notes, PAGES_NAME)) || lacking > 0
+      ...(existsSync(join(marks, PAGES_NAME)) || lacking > 0
         ? {}
         : { why: 'Symbiote cannot see which code their pages run.' }),
     };
@@ -314,10 +381,10 @@ export function browserTests(
     const path = byId.get(id)?.path;
     const near = all.filter((b) => b.path === path && reached.has(b.id));
     const share = (test: BrowserTest) =>
-      near.filter((b) => reached.get(b.id)?.includes(test)).length / Math.max(1, near.length);
+      near.filter((b) => reached.get(b.id)?.tests.includes(test)).length / Math.max(1, near.length);
     const rank = (test: BrowserTest) =>
       ((test.ms + 2_000) * (own.has(test.path) ? 0.3 : 1)) / (0.1 + share(test));
-    return (reached.get(id) ?? [])
+    return (reached.get(id)?.tests ?? [])
       .filter((t) => t.state === 'passed')
       .map((test) => ({ test, rank: rank(test) }))
       .sort((a, b) => a.rank - b.rank)
@@ -356,27 +423,33 @@ export function browserTests(
         .slice(0, alone)
         .reduce((sum, t) => sum + t.ms, 0);
     queue.sort((a, b) => cost(b) - cost(a));
-    const later: number[] = [];
-    await inTurn(queue, slots, async (id, slot) => {
-      let from = 0;
-      for (const size of waves) {
-        inTime();
-        const by = await noticed(slot, id, testsOf(id).slice(from, from + size));
-        if (by) return end(id, by);
-        from += size;
-      }
-      if (testsOf(id).length <= from) end(id, { state: 'open', tests: testsOf(id).length });
-      else later.push(id);
-    });
-    await together(new Map(later.map((id) => [id, testsOf(id).slice(alone)])), {
-      slots,
-      run: (group, asked) => {
-        inTime();
-        return groupRun(group, asked);
-      },
-      noticed: (id, asked, slot) => noticed(slot, id, asked),
-      end: (id, by) => end(id, by ?? { state: 'open', tests: testsOf(id).length }),
-    });
+    // An app made anew for each takes the whole machine: those one at a time, and last.
+    for (const early of [false, true]) {
+      const later: number[] = [];
+      const side = early ? 1 : slots;
+      const sizes = early && alone > 0 ? [alone] : waves;
+      const mine = queue.filter((id) => isEarly(id) === early);
+      await inTurn(mine, side, async (id, slot) => {
+        let from = 0;
+        for (const size of sizes) {
+          inTime();
+          const by = await noticed(slot, id, testsOf(id).slice(from, from + size));
+          if (by) return end(id, by);
+          from += size;
+        }
+        if (testsOf(id).length <= from) end(id, { state: 'open', tests: testsOf(id).length });
+        else later.push(id);
+      });
+      await together(new Map(later.map((id) => [id, testsOf(id).slice(alone)])), {
+        slots: side,
+        run: (group, asked) => {
+          inTime();
+          return groupRun(group, asked);
+        },
+        noticed: (id, asked, slot) => noticed(slot, id, asked),
+        end: (id, by) => end(id, by ?? { state: 'open', tests: testsOf(id).length }),
+      });
+    }
   }
 
   /** Some breaks at once, up to the first failure, and which of them each test reached. */
@@ -392,11 +465,11 @@ export function browserTests(
       stop: true,
       each: true,
     });
-    const by = reachedBy(run.tests, notesIn(notesOf('group')));
+    const by = reachedBy(run.tests, run.notes);
     return {
       passed: run.tests.filter((t) => t.state === 'passed'),
       failed: run.failed,
-      reached: new Map([...by].map(([id, tests]) => [id, new Set(tests.map((t) => t.key))])),
+      reached: new Map([...by].map(([id, { tests }]) => [id, new Set(tests.map((t) => t.key))])),
       ...(run.error === undefined ? {} : { error: run.error }),
     };
   }
@@ -409,7 +482,8 @@ export function browserTests(
   ): Promise<UnitResult | undefined> {
     let left = asked;
     while (left.length > 0) {
-      const run = await attempt(slot, { on: [id], tests: left, workers: 1, stop: true });
+      const count = isEarly(id) ? workers : 1;
+      const run = await attempt(slot, { on: [id], tests: left, workers: count, stop: true });
       const [failed] = run.failed;
       if (!failed && run.error === undefined) return undefined;
       const test = failed ?? left[0];
@@ -460,6 +534,7 @@ export function browserTests(
     // The first alone: its server builds the other code.
     const [first, ...files] = new Set(asked.map((t) => t.path));
     isBuilt = false;
+    madeWith.clear();
     if (first !== undefined) await tryFile(first, '0');
     isBuilt = true;
     await apart(() => inTurn(files, slots, tryFile));
@@ -470,7 +545,7 @@ export function browserTests(
 }
 
 /** What the workers noted in a folder, a file each. */
-function notesIn(folder: string): { who: string; text: string }[] {
+function notesIn(folder: string): Notes {
   return readdirSync(folder)
     .filter((name) => name.endsWith('.txt'))
     .map((name) => ({ who: name.slice(0, -4), text: readFileSync(join(folder, name), 'utf8') }));

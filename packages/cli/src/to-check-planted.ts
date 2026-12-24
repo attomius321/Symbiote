@@ -5,29 +5,34 @@ import { BREAK_SWITCH } from '@symbiote/core';
 
 /** Where the pages of a browser run say which breaks they reached. */
 export const HITS_PATH = '/__symbiote_breaks';
+/** A break noted this long ago is noted again. */
+const AGAIN_MS = 700;
 
 /**
  * The switch as each rewritten file carries it, on one line: a program a test starts has no setup
  * file, and a page has no environment. In Node which break is on and the notes' file come from the
  * environment, in a page it stands in the browser's name: `Break/12`, `Break/12_40` for several at
  * once, `Break/off` for none; `0` among them says to note which are reached. A page that does not say
- * it is not Symbiote's, and its server would answer a note with an error.
+ * it is not Symbiote's, and its server would answer a note with an error. Where there are neither
+ * files nor a page (Next's edge), a line written out is the note. There nothing may name what only
+ * Node's `process` has, or the app is not built, nor ask for it, or it does not start.
  */
 export const PRELUDE = [
   `globalThis.${BREAK_SWITCH}??=(()=>{`,
-  `const seen=new Set();`,
-  `const env=typeof process==='object'&&process?process.env:undefined;`,
-  `const fs=env&&process.getBuiltinModule?.('node:fs');`,
-  `const agent=()=>/ Break\\/(\\w+)/.exec(globalThis.navigator?.userAgent)?.[1];`,
-  `const said=(fs?env.SYMBIOTE_BREAK:agent())??'off';`,
+  `const node=globalThis.process,env=node?.env;let fs;`,
+  `try{fs=node?.getBuiltinModule?.('node:fs')}catch{}`,
+  `const page=/ Break\\/(\\w+)/.exec(globalThis.navigator?.userAgent)?.[1];`,
+  `const said=(fs?env.SYMBIOTE_BREAK:page??env?.SYMBIOTE_BREAK)??'off';`,
   `const on=new Set(said.split('_').map(Number));`,
-  `if(fs){const notes=env.SYMBIOTE_BREAK_NOTES;`,
+  `if(fs){const seen=new Set(),notes=env.SYMBIOTE_BREAK_NOTES;`,
   `return(id)=>{if(notes&&!seen.has(id)){seen.add(id);`,
   `try{fs.appendFileSync(notes,id+'\\t'+(env.SYMBIOTE_BREAK_TEST??'')+'\\n')}catch{}}return on.has(id)}}`,
-  `let fresh=[];`,
-  `return(id)=>{if(on.has(0)&&!seen.has(id)){seen.add(id);if(fresh.push(id)===1)queueMicrotask(()=>{`,
-  `const ids=fresh;fresh=[];`,
-  `fetch('${HITS_PATH}',{method:'POST',body:ids.join(','),keepalive:true}).catch(()=>{})})}`,
+  `const last=new Map();let fresh=[];`,
+  `const tell=(ids)=>page?fetch('${HITS_PATH}',{method:'POST',body:ids,keepalive:true}).catch(()=>{})`,
+  `:console.log('${HITS_PATH} '+ids);`,
+  // Again after a while: a page, or a server, may stand there for several tests.
+  `return(id)=>{if(on.has(0)){const now=Date.now();if(now-(last.get(id)??-1e3)>${AGAIN_MS}){last.set(id,now);`,
+  `if(fresh.push(id)===1)queueMicrotask(()=>{const ids=fresh.join(',');fresh=[];tell(ids)})}}`,
   `return on.has(id)}})();`,
 ].join('');
 
@@ -75,13 +80,15 @@ if (!notes) {
 }
 `;
 
-/** What a browser run writes its notes as, a line `<time>\t<breaks>`: a file for each of its workers,
- * `-` for a server they share. */
+/** Two marks a browser run leaves beside its notes: a page came by a server with the door in it, and
+ * the server's own command builds the app. */
 export const PAGES_NAME = 'pages';
+export const BUILDS_NAME = 'builds';
 
 /**
  * Loaded first in every Node program of a browser run (`node --import`): the switch for the servers,
- * and a door in them for what the pages note. A page says its worker in the browser's name.
+ * and a door in them for what the pages note. A page says its worker in the browser's name. A note is
+ * a line `<time>\t<breaks>`, in a file for each worker, `-` for a server that they share.
  */
 export const DOOR = `import { appendFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -99,7 +106,7 @@ const last = new Map();
 globalThis.${BREAK_SWITCH} = (id) => {
   if (notes) {
     const now = Date.now();
-    if (now - (last.get(id) ?? 0) > 700) {
+    if (now - (last.get(id) ?? 0) > ${AGAIN_MS}) {
       last.set(id, now);
       write(own, id);
     }
@@ -107,6 +114,13 @@ globalThis.${BREAK_SWITCH} = (id) => {
   return on.has(id);
 };
 if (notes) {
+  const { log } = console;
+  console.log = (...said) => {
+    const [line] = said;
+    const ids = typeof line === 'string' ? line.split('${HITS_PATH} ')[1] : undefined;
+    if (ids === undefined) log.apply(console, said);
+    else write(own, ids);
+  };
   let pages = false;
   for (const { prototype } of [http.Server, https.Server]) {
     const { emit } = prototype;
@@ -179,6 +193,8 @@ const other = ({ use: of }) => /firefox|webkit/.test(of?.browserName ?? of?.defa
 const served = (server) => {
   const parts = String(server.command).split('&&');
   const starts = parts.filter((part, i) => i === parts.length - 1 || !/\\bbuild\\b/.test(part));
+  if (starts.length < parts.length && env.SYMBIOTE_BREAK_DOOR)
+    process.getBuiltinModule('node:fs').writeFileSync(\`\${env.SYMBIOTE_BREAK_DOOR}/${BUILDS_NAME}\`, '');
   const command = env.SYMBIOTE_BREAK_BUILT ? starts.join('&&').trim() : server.command;
   return { ...server, command, reuseExistingServer: false };
 };

@@ -24,12 +24,13 @@ import { forgetPackages, installPackages } from './to-check-install.js';
 import { runOnOldCode, type OldCodeRun } from './to-check-old.js';
 import { PRELUDE } from './to-check-planted.js';
 import {
+  buildApp,
   buildUnchecked,
   checkTypes,
   NoCheck,
   projectCommands,
   lastLines,
-  runCommand,
+  type BuiltApp,
 } from './to-check-project.js';
 import { readChange, type ChangeRead } from './to-check-read.js';
 import type { BrowserTest } from './to-check-report.js';
@@ -174,14 +175,13 @@ async function inBox(
   const end = (id: number, result: UnitResult) => ends.set(id, together(ends.get(id), result));
   /** The TypeScript configurations that tell the build not to check. */
   let configs: readonly string[] = [];
-  const buildBroken = async (): Promise<string | undefined> => {
+  const buildBroken = async (): Promise<BuiltApp | undefined> => {
     if (!commands.build) return undefined;
     configs = await buildUnchecked(box, change.files);
-    const { ok, output } = await runCommand(box, commands.build);
-    return ok ? undefined : `The project does not build (${commands.build}):\n${lastLines(output)}`;
+    return buildApp(box, commands.build);
   };
-  /** The project built with the breaks in it, once: why it does not build, if so. */
-  let building: Promise<string | undefined> | undefined;
+  /** The project built with the breaks in it, once, if it builds anything. */
+  let building: ReturnType<typeof buildBroken> | undefined;
   const build = () => (building ??= buildBroken());
 
   const played = playwrightsIn(change.files, change.read);
@@ -202,7 +202,7 @@ async function inBox(
     // built in a copy.
     const isWhole = () => run.why === undefined && !run.unloaded;
     if (!(isWhole() && run.failed.length === 0) && !building && commands.build) {
-      const why = await build();
+      const why = whyNotBuilt(await build());
       // What did not load may want a part that was built. Tests that fail want something else then.
       if (why === undefined || !isWhole()) {
         unitsBuild = true;
@@ -237,7 +237,8 @@ async function inBox(
   if (browser && request.browser === false) browser.why = 'They were not asked for.';
   else if (browser) {
     say('browser');
-    const why = await build();
+    const built = await build();
+    const why = whyNotBuilt(built);
     if (why !== undefined) browser.why = why;
     const until = Date.now() + LONGEST_BROWSER_MS;
     for (const at of why === undefined ? played : []) {
@@ -245,6 +246,7 @@ async function inBox(
         workers: request.browsers ?? room(1.2, 5),
         sideBySide: request.bwrap !== undefined,
         breaks: breaks(),
+        ...(built ? { built } : {}),
         ...stopped,
       });
       const run = await tests.base((done, of) => say('browser', done, of), until);
@@ -290,6 +292,11 @@ async function inBox(
 }
 
 const pathsOf = (tests: readonly TestPlace[]) => [...new Set(tests.map((t) => t.path))];
+
+const whyNotBuilt = (built?: BuiltApp) =>
+  built && !built.ok
+    ? `The project does not build (${built.command}):\n${lastLines(built.output)}`
+    : undefined;
 
 /** The test files that use each broken file and had no say, over all suites: one that a suite cannot
  * run may well run in another. */
