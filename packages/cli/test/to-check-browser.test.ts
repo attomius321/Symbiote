@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -10,7 +12,7 @@ import { browserTests, heard, reachedBy, type Alone } from '../src/to-check-brow
 import { openBox, type Box } from '../src/to-check-box.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import type { BrowserTest } from '../src/to-check-report.js';
-import { playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
+import { DOOR, playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
 import { buildApp } from '../src/to-check-project.js';
 import type { UnitResult } from '../src/to-check-unit.js';
 import {
@@ -62,6 +64,7 @@ describe('the switch in a page', () => {
         sent.push(`${url} ${body}`);
         return Promise.resolve();
       },
+      Date: { now: () => 5_000 },
       ...more,
     }) as (id: number, once?: 1) => boolean;
     return { isOn, sent };
@@ -70,7 +73,7 @@ describe('the switch in a page', () => {
   it('says which breaks it reached, or has one on, as the browser’s name tells it', () => {
     const noting = page('Chrome Break/0 Worker/1');
     expect([noting.isOn(3), noting.isOn(3), noting.isOn(4)]).toEqual([false, false, false]);
-    expect(noting.sent).toEqual(['/__symbiote_breaks 3', '/__symbiote_breaks 4']);
+    expect(noting.sent).toEqual(['/__symbiote_breaks 3@5000', '/__symbiote_breaks 4@5000']);
     const broken = page('Chrome Break/3_40 Worker/1');
     expect([broken.isOn(3), broken.isOn(4), broken.isOn(40)]).toEqual([true, false, true]);
     expect(broken.sent).toEqual([]);
@@ -84,7 +87,7 @@ describe('the switch in a page', () => {
     isOn(3);
     now += 200;
     isOn(3);
-    expect(sent).toEqual(['/__symbiote_breaks 3', '/__symbiote_breaks 3']);
+    expect(sent).toEqual(['/__symbiote_breaks 3@5000', '/__symbiote_breaks 3@5800']);
   });
 
   it('notes what ran once, as the page was loaded, again with whatever runs later in it', () => {
@@ -95,8 +98,8 @@ describe('the switch in a page', () => {
     now += 800;
     isOn(4);
     expect(sent).toEqual([
-      ...['/__symbiote_breaks 3', '/__symbiote_breaks 4'],
-      ...['/__symbiote_breaks 4', '/__symbiote_breaks 3'],
+      ...['/__symbiote_breaks 3@5000', '/__symbiote_breaks 4@5000'],
+      ...['/__symbiote_breaks 4@5800', '/__symbiote_breaks 3@5800'],
     ]);
   });
 
@@ -132,6 +135,40 @@ describe('the switch in a page', () => {
   });
 });
 
+describe('the door in a server', () => {
+  it('takes the page’s word for when its code ran, unless its test has set its clock', async () => {
+    const folder = tempDir();
+    writeFileSync(join(folder, 'door.mjs'), DOOR);
+    const door = pathToFileURL(join(folder, 'door.mjs')).href;
+    const app =
+      "const s = require('node:http').createServer((req, res) => res.end()).listen(0, () => console.log(s.address().port))";
+    const env = { ...process.env, SYMBIOTE_BREAK: '0', SYMBIOTE_BREAK_DOOR: folder };
+    const server = spawn(process.execPath, ['--import', door, '-e', app], { env });
+    try {
+      const [port] = (await once(server.stdout, 'data')) as [Buffer];
+      const since = Date.now();
+      // On a busy machine a note may come once its test has ended.
+      for (const at of [since - 400, 0, since + 3_600_000])
+        await fetch(`http://127.0.0.1:${String(port).trim()}/__symbiote_breaks`, {
+          method: 'POST',
+          body: `3,4@${at}`,
+          headers: { 'user-agent': 'Chrome Break/0 Worker/1' },
+        });
+      const lines = readFileSync(join(folder, '1.txt'), 'utf8').trim().split('\n');
+      const notes = lines.map((line) => line.split('\t'));
+      expect(notes.map(([, ids]) => ids)).toEqual(['3,4', '3,4', '3,4']);
+      const [late, ...set] = notes.map(([time]) => Number(time));
+      expect(late).toBe(since - 400);
+      for (const time of set) {
+        expect(time).toBeGreaterThanOrEqual(since);
+        expect(time).toBeLessThanOrEqual(Date.now());
+      }
+    } finally {
+      server.kill();
+    }
+  });
+});
+
 describe('reachedBy', () => {
   it('gives a note to the test its worker ran then, and one without a worker to all that ran', () => {
     const a = test('a', { from: 1_000 });
@@ -147,7 +184,7 @@ describe('reachedBy', () => {
       ],
     );
     const names = (id: number) => (reached.get(id)?.tests ?? []).map((t) => t.name).sort();
-    expect([1, 2, 3, 4, 9].map(names)).toEqual([['a'], ['a', 'b'], ['c'], ['a', 'c'], []]);
+    expect([1, 2, 3, 4, 9].map(names)).toEqual([['a'], ['a', 'b'], ['c'], ['a', 'c'], ['b']]);
     expect([...reached].filter(([, { made }]) => made.length > 0)).toEqual([]);
   });
 
@@ -160,6 +197,32 @@ describe('reachedBy', () => {
         .join('/');
     });
 
+  it('has a test last until its worker starts the next, for its hooks and its browser do not count', () => {
+    // Played on a busy machine: the first test began to look at its page 2.7 s after it had started,
+    // and Playwright said that it took 1.2 s.
+    const counts = test('counts', { from: 8_824, ms: 1_201 });
+    const greets = test('greets', { from: 12_345, ms: 226 });
+    // Another worker takes over after a failure, and what it loads is no test's.
+    const wrong = test('wrong', { from: 12_613, ms: 897, state: 'failed' });
+    const last = test('last', { from: 18_189, ms: 841 });
+    const text =
+      '8727\ttests\t31\n11571\t1\n11960\t2\n18040\ttests\t137\n18060\t3!\t137\n21484\t1\n';
+    const reached = reachedBy([counts, greets, wrong, last], [{ who: '0', text }]);
+    expect(words(reached, [1, 2, 3])).toEqual(['countslast', 'counts', 'last']);
+  });
+
+  it('takes no test for one at work, after its worker was done, by a server that others use', () => {
+    const a = test('a', { from: 1_000 });
+    const b = test('b', { from: 9_000 });
+    const c = test('c', { who: '1', from: 1_000 });
+    const notes = [
+      { who: '-', text: '3000\t1\t70\n9050\t2\t70\n' },
+      // Its browser took 3 s to start.
+      { who: '1', text: '4000\t*\t70\n' },
+    ];
+    expect(words(reachedBy([a, b, c], notes), [1, 2])).toEqual(['ac', 'b']);
+  });
+
   it('gives what a program did before any test to the tests after it: it made their app', () => {
     const a = test('a', { from: 5_000 });
     const b = test('b', { from: 9_000 });
@@ -167,13 +230,13 @@ describe('reachedBy', () => {
     const reached = reachedBy(
       [a, b, c],
       [
-        // A program that a worker ran before its first test, and one between two; then a server.
+        // A program that a worker ran before its first test, and one after it; then a server.
         { who: '0', text: '1000\t1!,2!\t70\n7000\t3!\t71\n9010\t2!\t72\n' },
         { who: '-', text: '900\t4!,5!\t73\n5600\t5!\t74\n' },
       ],
     );
     // The second and the fifth ran in a test too: tried there first, then on an app made with them.
-    expect(words(reached, [1, 2, 3, 4, 5])).toEqual(['/ab', 'b/ab', '/b', '/acb', 'ac/acb']);
+    expect(words(reached, [1, 2, 3, 4, 5])).toEqual(['/ab', 'b/ab', 'a', '/acb', 'ac/acb']);
   });
 
   it('gives what stands in a server to each test that asks it, and to none that does not', () => {
@@ -447,10 +510,16 @@ describe.skipIf(!browser || !bwrap)('browserTests (V120)', () => {
     );
     expect(await tests.breaks(reached, { ...late, waves: [] })).toMatch(/after an hour/);
     expect(ended).toEqual([]);
-    expect(await tests.base(undefined, Date.now() + 50)).toEqual({
-      ...{ tests: 0, failed: [] },
-      why: 'Symbiote stops after an hour of browser tests.',
-    });
+    // The run knows that its time was up, whatever the clock says then.
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    try {
+      expect(await tests.base(undefined, Date.now() + 50)).toEqual({
+        ...{ tests: 0, failed: [] },
+        why: 'Symbiote stops after an hour of browser tests.',
+      });
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it.each([

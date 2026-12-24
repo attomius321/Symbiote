@@ -194,6 +194,15 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
 - **A merge's checks run beside other work, so a test's limit is part of the test.** With every
   processor kept busy, 20 of the check's 265 tests failed, all of them sound: 5 s, 60 s or 120 s
   were too few. One limit of 400 s for all of them asks only that they end.
+- **When a test ends is not what its report says.** On that busy machine a line that a browser test
+  holds came out "to check". Its page's note had come after the test was over, so nobody asked that
+  test. I blamed the note's way to the server, had the page send its own time, and a number was
+  wrong again. Measured, a note is 0.4 s late at most. It was the test's end: Playwright's duration
+  leaves out the start of the browser, and said 1.2 s where more than 2.7 s had passed. A test now
+  lasts until its worker starts the next.
+- **Two clocks do not agree on "later".** The check said "It ended before its tests did." of a test
+  that never ends. Its timer had ended the run some milliseconds before the machine's clock came to
+  that time. The run now says itself that its time was up.
 - **The check found gaps in its own code, and faults behind them.** I ran it on a commit of this
   branch, `32511b33`. Of 47 lines 5 were to check, and 3 of those were gaps in tests that I had
   written an hour before. It ran every browser test too, and one of To Check's own failed. The

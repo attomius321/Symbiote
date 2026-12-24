@@ -133,6 +133,8 @@ interface Waiting {
   /** How long it may take for its next file, once so many are done. */
   limitMs?: (done: number) => number;
   onDone?: ((done: number, of: number, at?: readonly string[]) => void) | undefined;
+  /** It took longer, and was ended for that. */
+  onLate?: () => void;
 }
 
 /** What a program said went wrong; where in its code is for its author. */
@@ -217,7 +219,7 @@ export function unitTests(
       ipc: true,
       env: { ...at.env, ...(heap ? { SYMBIOTE_BREAK_HEAP: String(heap) } : {}) },
     });
-    const next = ({ limitMs, onDone }: Waiting = {}) =>
+    const next = ({ limitMs, onDone, onLate }: Waiting = {}) =>
       new Promise<FromVitest | null>((resolve) => {
         let timer: NodeJS.Timeout | undefined;
         const end = (answer: FromVitest | null) => {
@@ -229,6 +231,7 @@ export function unitTests(
           clearTimeout(timer);
           if (!limitMs) return;
           timer = setTimeout(() => {
+            onLate?.();
             run.kill();
             end(null);
           }, limitMs(done));
@@ -337,18 +340,19 @@ export function unitTests(
     rmSync(notes, { recursive: true, force: true });
     mkdirSync(notes);
     let running: readonly string[] = [];
-    let last = Date.now();
+    let isLate = false;
     const onDone = (done: number, of: number, now: readonly string[] = []) => {
-      [last, running] = [Date.now(), now];
+      running = now;
       onProgress?.(done, of);
     };
     const asked = { notes, ...(only ? { only } : {}), without: [...endless] };
     const before = box.shortages();
-    const said = await runner.ask(asked, { limitMs: () => silentMs, onDone });
+    const onLate = () => (isLate = true);
+    const said = await runner.ask(asked, { limitMs: () => silentMs, onDone, onLate });
     signal?.throwIfAborted();
     const isShort = box.shortages() > before;
     if (said && 'base' in said) return { said: said.base, running, isShort };
-    if (!said && (isShort || Date.now() - last >= silentMs)) return { running, isShort };
+    if (!said && (isShort || isLate)) return { running, isShort };
     const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
     throw new NoRun(`The project’s Vitest failed:\n${withoutStack(why)}`);
   }

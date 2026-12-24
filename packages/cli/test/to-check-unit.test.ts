@@ -440,9 +440,15 @@ it('asks a database', () => new Promise(() => writeFileSync('waits', String(proc
       'vitest.config.ts': `export default { test: { globalSetup: './wait.ts' } };\n`,
       'wait.ts': 'export default () => new Promise(() => {});\n',
     };
-    const { tests } = await broken(files, undefined, { silentMs: 2_000 });
+    const { tests } = await broken(files, undefined, { silentMs: 8_000 });
     const why = 'The project’s tests never end.';
-    expect((await tests.base()).run).toEqual({ tests: 0, failed: [], why });
+    // A timer may come before this clock says so, and somebody may set the clock.
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    try {
+      expect((await tests.base()).run).toEqual({ tests: 0, failed: [], why });
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('takes a break that never ends as noticed, and goes on', async () => {

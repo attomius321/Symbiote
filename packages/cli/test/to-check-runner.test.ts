@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { tempDir } from '../../core/test/helpers/git-repo.js';
 import { checkRunner, type CheckMessage } from '../src/to-check-runner.js';
 
+// Each test starts programs, which takes seconds on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
+
 // Stands in for the CLI: answers by the base's first letter.
 const FAKE_CLI = `
 import { readFileSync } from 'node:fs';

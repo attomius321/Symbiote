@@ -56,8 +56,8 @@ export interface BoxRun {
   child: ChildProcess;
   /** What it wrote so far, its output and errors together, the end of it when it is long. */
   output(): string;
-  /** Its exit code, null when it was stopped or could not start. */
-  done: Promise<{ code: number | null; output: string }>;
+  /** Its exit code, null when it was stopped or could not start; `isLate`: its time was up. */
+  done: Promise<{ code: number | null; output: string; isLate?: true }>;
   /** Stops it and all it started; `why` is the last line of its output then. */
   kill: (why?: string) => void;
 }
@@ -488,7 +488,13 @@ function startGroup(
     if (why !== undefined) reason = `\n${why}\n`;
     if (child.pid !== undefined) killGroup(child.pid, 'SIGKILL');
   };
-  const timer = options.timeoutMs === undefined ? undefined : setTimeout(kill, options.timeoutMs);
+  let late: { isLate?: true } = {};
+  const stopLate = () => {
+    late = { isLate: true };
+    kill();
+  };
+  const timer =
+    options.timeoutMs === undefined ? undefined : setTimeout(stopLate, options.timeoutMs);
   const keep = (chunk: Buffer) => {
     options.onOutput?.(chunk.toString());
     output += chunk.toString();
@@ -502,7 +508,7 @@ function startGroup(
     told += chunk.toString();
     first ??= living(Number(/"child-pid": (\d+)\s*[,}]/.exec(told)?.[1]));
   });
-  const done = new Promise<{ code: number | null; output: string }>((end) => {
+  const done: BoxRun['done'] = new Promise((end) => {
     child.on('error', (error) => {
       clearTimeout(timer);
       end({ code: null, output: `${output}${error.message}\n` });
@@ -512,7 +518,9 @@ function startGroup(
     child.on('close', (code) => {
       clearTimeout(timer);
       output += reason;
-      void (first ? gone(first) : groupGone(child.pid ?? 0)).then(() => end({ code, output }));
+      void (first ? gone(first) : groupGone(child.pid ?? 0)).then(() =>
+        end({ code, output, ...late }),
+      );
     });
   });
   return { child, output: () => output, done, kill };

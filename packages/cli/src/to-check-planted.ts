@@ -9,6 +9,9 @@ export const HITS_PATH = '/__symbiote_breaks';
  * half a second now and then (`networkidle`), and by a program. */
 const PAGE_AGAIN_MS = 700;
 const AGAIN_MS = 50;
+/** On a busy machine a page's note came 0.4 s after its code ran, and another test may run by then.
+ * So the page says when that was. Further off than this, its test has set its clock. */
+const LATE_MS = 5_000;
 
 /**
  * The switch as each rewritten file carries it, on one line: a program a test starts has no setup
@@ -33,7 +36,7 @@ export const PRELUDE = [
   `return(id)=>{if(notes&&!seen.has(id)){seen.add(id);`,
   `try{fs.appendFileSync(notes,id+'\\t'+(env.SYMBIOTE_BREAK_TEST??'')+'\\n')}catch{}}return on.has(id)}}`,
   `const last=new Map(),loaded=new Set();let fresh=[];`,
-  `const tell=(ids)=>page?fetch('${HITS_PATH}',{method:'POST',body:ids,keepalive:true}).catch(()=>{})`,
+  `const tell=(ids)=>page?fetch('${HITS_PATH}',{method:'POST',body:ids+'@'+Date.now(),keepalive:true}).catch(()=>{})`,
   `:console.log('${HITS_PATH} '+ids);`,
   // Again after a while: a page, or a server, may stand there for several tests.
   `const note=(id)=>{const now=Date.now();`,
@@ -110,9 +113,11 @@ import https from 'node:https';
 const { env } = process;
 const on = new Set((env.SYMBIOTE_BREAK ?? '0').split('_').map(Number));
 const notes = env.SYMBIOTE_BREAK_DOOR;
-const write = (who, ids) => {
+const write = (who, ids, at = 0) => {
+  const now = Date.now();
+  const time = at <= now && now - at <= ${LATE_MS} ? at : now;
   try {
-    appendFileSync(\`\${notes}/\${who}.txt\`, \`\${Date.now()}\\t\${ids}\\n\`);
+    appendFileSync(\`\${notes}/\${who}.txt\`, \`\${time}\\t\${ids}\\n\`);
   } catch {}
 };
 const own = env.TEST_PARALLEL_INDEX ?? '-';
@@ -160,7 +165,8 @@ if (notes) {
       let body = '';
       req.on('data', (chunk) => (body += chunk));
       req.on('end', () => {
-        write(who, body);
+        const [ids, at] = body.split('@');
+        write(who, ids, Number(at));
         res.writeHead(204).end();
       });
       return true;

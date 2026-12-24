@@ -32,10 +32,31 @@ export interface Reach {
   made: readonly BrowserTest[];
 }
 
+const linesOf = (text: string) => text.split('\n').map((line) => line.split('\t'));
+
+/** When each test was over. A worker has one at a time: when it starts the next, or another worker
+ * takes its place. How long Playwright says it took leaves out its browser's start, and the hooks
+ * that several tests share. Of a worker's last test no end is known but its last note. */
+function endsOf(inOrder: readonly BrowserTest[], notes: Notes): Map<BrowserTest, number> {
+  const ends = new Map<BrowserTest, number>();
+  for (const who of new Set(inOrder.map((t) => t.who))) {
+    const mine = inOrder.filter((t) => t.who === who);
+    const lines = notes.filter((n) => n.who === who).flatMap(({ text }) => linesOf(text));
+    const last = lines.reduce((most, [time]) => Math.max(most, Number(time)), 0);
+    const loads = lines.filter(([, said]) => said === 'tests').map(([time]) => Number(time));
+    for (const [i, test] of mine.entries()) {
+      const next = mine[i + 1]?.from ?? Math.max(test.from + test.ms, last) + 1_500;
+      ends.set(test, Math.min(next, ...loads.filter((at) => at > test.from)));
+    }
+  }
+  return ends;
+}
+
 /** Which tests reached each break, by when each worker's notes were written (`-`: a server that all
  * the workers share). */
 export function reachedBy(tests: readonly BrowserTest[], notes: Notes): Map<number, Reach> {
-  const inOrder = [...tests].sort((a, b) => a.from - b.from);
+  const inOrder = tests.filter((t) => t.from > 0).sort((a, b) => a.from - b.from);
+  const ends = endsOf(inOrder, notes);
   const reached = new Map<number, { tests: Set<BrowserTest>; made: Set<BrowserTest> }>();
   const reach = (id: number) => {
     const by = reached.get(id) ?? { tests: new Set(), made: new Set() };
@@ -55,15 +76,11 @@ export function reachedBy(tests: readonly BrowserTest[], notes: Notes): Map<numb
   const before: { id: number; pid: string | undefined; after: BrowserTest[] }[] = [];
   for (const { who, text } of notes) {
     const mine = inOrder.filter((t) => who === '-' || t.who === who);
-    for (const line of text.split('\n')) {
-      const [time = '', said = '', pid] = line.split('\t');
+    for (const [time = '', said = '', pid] of linesOf(text)) {
       if (time === '') continue;
-      // A page may write a moment after its test: its last note leaves as it goes. Between two tests
-      // of some milliseconds it is either's.
       const at = Number(time);
-      const ran = mine.filter((t) => t.from <= at + 5 && at <= t.from + t.ms + 1_500);
-      const near = ran.filter((t) => at <= t.from + t.ms + 5);
-      const by = who === '-' ? ran : near.length > 0 ? near : ran.slice(-1);
+      // Between two tests of some milliseconds it is either's.
+      const by = mine.filter((t) => t.from <= at + 5 && at <= (ends.get(t) ?? 0) + 5);
       if (pid !== undefined && (said === '*' || said === 'tests')) {
         // What a worker loads its own tests use, all that come after.
         const { asked } = program(pid);
@@ -171,6 +188,8 @@ interface Outcome {
   notes: Notes;
   /** No test ran: the app does not start, or the run never ended. */
   error?: string;
+  /** Its time was up. */
+  isLate?: true;
   /** Memory ran out meanwhile. */
   isShort: boolean;
 }
@@ -328,7 +347,7 @@ export function browserTests(
         ...(onOutput ? { onOutput } : {}),
       },
     );
-    const { output } = await run.done;
+    const { output, isLate } = await run.done;
     signal?.throwIfAborted();
     const read = readReport(report, box.copy);
     const ran = read?.tests.filter((t) => t.state !== 'skipped') ?? [];
@@ -352,6 +371,7 @@ export function browserTests(
       failed: ran.filter((t) => t.state === 'failed'),
       notes: notes ? notesIn(folder) : [],
       ...(error === undefined ? {} : { error: error || 'They never end.' }),
+      ...(isLate ? { isLate } : {}),
       isShort: box.shortages() > before,
     };
   }
@@ -375,10 +395,8 @@ export function browserTests(
         if (done && of) onProgress?.(Number(done), Number(of));
       },
     });
-    if (run.error !== undefined) {
-      const isUp = until !== undefined && Date.now() >= until;
-      return { tests: 0, failed: [], why: isUp ? TIME_IS_UP : run.error };
-    }
+    if (run.error !== undefined)
+      return { tests: 0, failed: [], why: run.isLate ? TIME_IS_UP : run.error };
     isBuilt = true;
     tests = run.tests;
     // What failed once more, a few at a time and without notes: a busy machine starves a sound one.

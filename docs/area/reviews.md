@@ -692,6 +692,9 @@ These no longer hold:
   a page it writes what it reached to the console, which the door in the server takes out (V120).
 - **A page or a server may stand for several tests**, and would tell of a break to the first only. A
   page tells again after 0.7 s (longer than `networkidle` waits), a program after each request.
+- **Playwright's duration of a test leaves out the start of its browser**: on a busy machine it said
+  1.2 s where more than 2.7 s had passed. So a test lasts until its worker starts the next (`endsOf`),
+  and a page's note carries the time its code ran, not the time it arrived (V120).
 - **A development server loads a file with the first request that needs it.** A limit at the top of
   a route's file ran in that test alone, and the next test, which holds it, was not tried (V120).
 - **Not all of Vitest's tests run in Node.** Those in a browser, or in Cloudflare's `workerd`, note
