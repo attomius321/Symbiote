@@ -63,8 +63,8 @@ must fail twice, and pass on your code in between, so a test that fails by chanc
 none fails, nobody would notice a mistake there, and the line is yours to read. **To Check** shows
 you those places only, one at a time.
 
-On eight changes merged into Symbiote itself, 294 of 2,568 changed lines were left to read, about
-one in nine.
+On eight changes merged into Symbiote itself, 360 of 2,568 changed lines were left to read, about
+one in seven.
 
 ![To Check: the places by file at the left, one of them open with the broken code marked, what Symbiote broke and how many tests ran, the three answers, and at the right what Symbiote checked](../images/to-check.png)
 
@@ -81,12 +81,14 @@ the lines with nothing to break in them, such as words, types and closing bracke
 - **Never** for a pull or merge request, and not in Hive mode.
 
 How long a check takes depends on your tests. On a PC with 32 threads, a change to zustand, with 298
-tests, took 11 seconds. One to vite, with 3,221 tests, took 4 minutes. Changes to Symbiote itself,
-with 4,000 unit and 500 browser tests, took 9 to 31 minutes. You can read **Files** and **Graph**
-meanwhile. The browser tests get about an hour. If that is not enough for a large change, the review
-says that some lines were not tried with them. A check that takes more than 3 hours is stopped, and
-the review opens without it. The machine runs one check at a time, after everything else it does. If
-the agent commits again, the check stops and starts anew for the new commits.
+tests, took 9 seconds. One to vite, with 3,221 tests, took 4 minutes. Changes to Symbiote itself,
+with 4,000 unit and 500 browser tests, took 11 to 69 minutes on a busy machine. You can read
+**Files** and **Graph** meanwhile. The browser tests get about an hour. If that is not enough for a
+large change, the review says that some lines were not tried with them. A check that takes more than
+3 hours is stopped, and the review opens without it. The machine runs one check at a time, after
+everything else it does. If less than 1 GB of memory is free, the check ends the largest program it
+runs, and tries that part again. If the agent commits again, the check stops and starts anew for the
+new commits.
 
 This is not the project's own *check*, the commands that run before a merge lands. Those still run.
 

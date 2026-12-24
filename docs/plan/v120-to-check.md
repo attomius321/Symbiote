@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v120-to-check.md)
 
-**Status:** built, ready for review (2026-12-23), on branch `milestone/v120-to-check`, from the
+**Status:** built, ready for review (2026-12-24), on branch `milestone/v120-to-check`, from the
 spike's branch `spike/readable-review`, which stands on `main` at 8941f082. The person chose all of
 it, without the prototype's strip of blocks.
 
@@ -276,7 +276,10 @@ the plan above, and why:
   changed.
 - **A check that runs is not paused for a merge.** None starts while the merger or Hive runs the
   project's checks, but one that started first goes on, at the lowest priority.
-- **Out of memory, the check goes first** (1320): Linux ends it before the agents and the editor.
+- **Out of memory, the check goes first** (1320, 1335). Linux ends it before the agents and the
+  editor. It does not come to that: a broken loop takes gigabytes in a second, and a machine without
+  memory crawls long before Linux acts. So the check ends the largest of its own runs while 1 GB is
+  left. What failed in that moment may have failed for want of memory, so it is asked again alone.
 
 **The page and the agent**
 - `CheckPage.tsx`, not `ToCheck.tsx`: `to-check.ts` stands beside it, and two names that differ in
@@ -381,3 +384,125 @@ no fixture had.
 | 1332 | What else is broken, and what is not | **A class's fields, defaults, a plain `false`, spreads, a page's lists, and each new part of an older statement on a line of its own. Not styles and class names written in code, nor what a bundler or a framework reads and never runs** (adds to 1296) | 82 of 7,528 changed lines held logic that nothing broke; broken where Next reads it, an app does not build |
 | 1333 | Which lines a test holds | **Those where a noticed break starts, and those with code inside one; not brackets, comments, or a page's tags and words** (adds to 1295) | 187 of 988 lines called held had nothing in them to hold |
 | 1334 | What runs once: as a file is loaded, or the app built | **It belongs to each test that asks the program it stands in. What ran in a program that is gone, such as the build, is tried on an app built anew with it on** (adds to 1316) | "No test fails" was false of a limit at the top of a route, and of each page that Next makes in its build |
+| 1335 | A broken loop that takes all the memory | **The tests of a break have a heap of 2 GB. Under 1 GB left on the machine, the check ends its largest run, starts none beside another, and tries again alone what failed meanwhile** (adds to 1320) | Four such loops took 9 GB, the machine crawled for minutes, and Linux ended programs that were not the check's. A test that fails then would call a line held |
+
+## Results (V120)
+
+Measured on this machine (32 threads, 16 GB, WSL), two checks side by side, by the engine as it is
+now.
+
+**The spike's eight changes, by `symbiote to-check`** (Verification 2):
+
+| Change | Changed lines | To check | Held | Words, types, looks | Time |
+|---|---|---|---|---|---|
+| A merge while Hive pushes, `d661b627` | 21 | **9**, in 2 places | 3 | 9 | 11 min |
+| Closed issues do not start, `b3f2e8ef` | 29 | **3**, in 2 places | 8 | 18 | 11 min |
+| Cards that slid, `4dd6caef` | 56 | **13**, in 5 places | 14 | 29 | 16 min |
+| Small fix, `8179989c` | 59 | **6**, in 3 places | 18 | 35 | 11 min |
+| Alpha Ceph follows Hive, `48a95fc9` | 372 | **22**, in 15 places | 127 | 223 | 33 min |
+| Feature, `8785069a` | 377 | **24**, in 13 places | 106 | 247 | 22 min |
+| The Run tab, a new round, `7eb65b54` | 632 | **84**, in 37 places | 196 | 352 | 36 min |
+| Large, `c7b4b553` | 1,022 | **199**, in 64 places | 300 | 523 | 69 min |
+| All eight | 2,568 | **360**, in 141 places | 772 | 1,436 |  |
+
+The spike had 294 lines to check, 1,046 held and 1,228 with nothing to break. 2,225 of the 2,568
+lines have the same answer now. I read each of the others:
+
+- **236 that the spike called held hold nothing**: brackets, comments, a page's tags and words
+  (1333).
+- **68 that it called held are to check**, 47 of them in the large change. One test there,
+  `hive-reviewer.spec.ts` › "the Thread: …", fails by itself now and then. The spike took that for
+  an answer, and the test "noticed" 50 breaks. The rest is mostly code that is broken in more ways
+  than it was, such as each word of a list (1332).
+- **25 that had nothing to break are held, and 6 are to check**: they are broken now.
+- **5 that were to check are held, and 3 are not broken any more**: a class name, a label and a
+  key.
+
+The large change used up its hour of browser tests, with another check beside it. 385 of its 695
+breaks were left to them, and at least 350 had an answer when the hour was up. The page says that
+some lines were not tried, and its places say "no unit test" for that reason.
+
+A sample of the feature's answers was tried again by itself, in new processes: 24 breaks that a unit
+test held and 8 that none did, 12 that a browser test held and 4 that none did. Every answer was the
+same.
+
+**Other projects** (Verification 3), one change of each:
+
+| Project, commit | Tests | Changed lines | To check | Held | Words, types, looks | Time |
+|---|---|---|---|---|---|---|
+| zustand, `9b9223e` | 298 | 7 | 0 | 3 | 4 | 9 s |
+| preact, `6a18cd0b` | 27, and 105 files left out | 26 | 9 | 0 | 17 | 13 s |
+| immer, `1d7a9ad` | 8,876 | 26 | 2 | 15 | 9 | 25 s |
+| hono, `990fd654` | 6,841 | 3 | 0 | 2 | 1 | 64 s |
+| vite, `1b905e562` | 3,221 | 38 | 11 | 5 | 22 | 259 s |
+| TanStack Virtual, `c36f274` | 1,001 | 71 | 9 | 26 | 36 | 249 s |
+
+- immer's two places are real gaps, tried by hand: with `strict` left out at
+  `src/plugins/patches.ts:441`, or `useStrictShallowCopy_` at line 465, all 4,714 tests of its
+  `vitest run` pass.
+- preact runs its tests in a browser, and those are left out. Each of its places says that no
+  *passing* test runs it.
+- Six of vite's tests fetch from the internet, and fail in the sandbox. The page says so.
+- The Angular app, "RealWorld", has no answer as it is published: its unit tests import `zone.js`,
+  which the project does not install, so none of them loads. Symbiote says so in 7 s. I put that
+  right in a clone, with its tests' setup and a build that fetches fonts. Then 32 lines of two
+  changes were to check.
+- zod was not tried: it installs with `nub`, which this machine does not have.
+- Four small projects of my own had what the others do not: a Next.js app, a Cloudflare Worker,
+  tests inside a source file, and Playwright's component tests. The first three each showed a false
+  answer, which "As built" names.
+
+**A rewritten project behaves as it did** (Verification 1). A break that is off must change nothing,
+so two things were tried on whole repositories, not only on changes:
+
+- Every line of this repository and of 11 public ones was broken, and four parsers read the result:
+  Vite's, esbuild, TypeScript, and the one of Next.js. None refuses any of the 12,643 files, with
+  1,172,909 breaks in them.
+- Every line of seven of them was broken at once, all breaks off, and their own tests ran. 6 of
+  23,997 unit tests notice the 201,863 breaks. Four of vite's read the code's own text, and two of
+  Symbiote's have some milliseconds to do their work in. Of Symbiote's 723 browser tests one failed,
+  the spec that runs a whole check. It cannot pass in `/tmp`, where this trial was. The sandbox
+  covers that folder, and with it the Vitest that the spec links to.
+
+**The 14 real bugs of the spike**, by the product, with the tests of their day: it marks the faulty
+code of 4, the same four as the spike. In 5 more it marks code beside the fault. One of them had
+nothing to break in the spike: a variable was missing from `git`'s environment (`c25a74a2`), and the
+`...process.env` on that line has a mark now. In 4 a case was missing, and in 1 there was nothing to
+break.
+
+**Nothing else changes** (Verification 4): no golden file changed. The `r1` set of real repositories
+gives the same graph as `main`: 29 comparisons, 859 edges, no difference, 25.6 s against 25.8 s. A
+project without Vitest, a pull request and a Hive workspace have the review they had.
+
+**The page** (Verification 5): the first screen of the feature's review has 250 words, where it had
+692. The large change's has 229, where it had 696, and the small fix's 270, as before. Each of the
+132 places of five of the changes was opened at 1,000, 1,440 and 2,560 px wide. Nothing was wider
+than its pane.
+
+**What it cannot tell** (the guide says the most of it in the person's words):
+
+- It breaks what is there. A case that nobody wrote has nothing to break.
+- It needs Vitest 3 or later. Jest, Mocha, AVA, `node:test` and other languages have no check, and
+  neither have Angular's `ng test` and `vp test`. Tests that Vitest runs outside Node are left out.
+- `.vue`, `.svelte` and other files that hold code of their own kind are not broken: their lines
+  are counted.
+- Tests that need a database, the internet or a file that git ignores fail in the sandbox. The page
+  names them; what they hold is "to check".
+- A test that reads the code's text cannot notice a break: it is in the file whether it is on or
+  not.
+- Of Playwright, one configuration a folder runs, the one its script names. A failing browser test
+  is not tried again on the change as it is written.
+- In a shared browser run one break may hide that another ran. That errs towards "to check". So does
+  a server that speaks HTTP/2 only, whose requests Symbiote does not see, and a page that several
+  tests share, for what it runs again within 0.7 s.
+- A test that passes only after others of its file, and fails alone without the break too, says
+  nothing. A failing `afterAll` with passing tests is not told.
+- Of a script, `$VARIABLES`, `export` and `dotenv` are not read.
+- The sandbox can read the person's files, and has no network to send them. A socket that another
+  program opened in the 5 s before a run, and named pipes, are not covered.
+- `case` labels are not broken, and a sentence that a function returns counts as words.
+- Code that runs only in a window of an Electron app, in a page that a unit test opens in a browser
+  of its own, or in a program that a test starts with an environment of its own counts as run by no
+  test: there Symbiote's switch has nobody to tell.
+- Test suites that the `test` script leaves out do not run.
+- A check of more than 3 hours is stopped with no answer, also where most of it was known.

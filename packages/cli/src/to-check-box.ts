@@ -18,6 +18,7 @@ import { delimiter, dirname, join, posix, relative, resolve, sep } from 'node:pa
 import { fileURLToPath } from 'node:url';
 import { git, GitError, gitInput, SymbioteError, type GitRepo } from '@symbiote/core';
 import { killGroup, spawnGroup } from './programs.js';
+import { firstToGo, memoryGuard, type Memory, type MemoryGuard } from './to-check-memory.js';
 import {
   boxEnv,
   browsersPath,
@@ -56,8 +57,8 @@ export interface BoxRun {
   output(): string;
   /** Its exit code, null when it was stopped or could not start. */
   done: Promise<{ code: number | null; output: string }>;
-  /** Stops it and all it started. */
-  kill: () => void;
+  /** Stops it and all it started; `why` is the last line of its output then. */
+  kill: (why?: string) => void;
 }
 
 export interface BoxStart {
@@ -96,6 +97,10 @@ export interface Box {
   out(name: string): string;
   /** Starts a program; runs of the same `name` share a home, a temp folder and `out`. */
   start(name: string, argv: readonly string[], options: BoxStart): BoxRun;
+  /** Whether the machine has too little memory left now. */
+  isShort: MemoryGuard['isShort'];
+  /** How many programs were ended for want of memory since it was opened. */
+  shortages: MemoryGuard['shortages'];
   /** Stops everything it started. */
   stop: () => void;
 }
@@ -108,7 +113,7 @@ export interface Box {
 export async function openBox(
   repo: GitRepo,
   given: string,
-  { env, bwrap }: { env: Env; bwrap?: string },
+  { env, bwrap, memory }: { env: Env; bwrap?: string; memory?: Memory },
 ): Promise<Box> {
   // Its runs start elsewhere, and the sandbox at the root.
   const folder = resolve(given);
@@ -130,6 +135,7 @@ export async function openBox(
     '[user]\n\tname = Symbiote\n\temail = symbiote@localhost\n[init]\n\tdefaultBranch = main\n',
   );
   const live = new Set<BoxRun>();
+  const guard = memoryGuard(live, memory);
   /** By a run's name, its own files, and the folders in the copy that it shares all the same. */
   const owners = new Map<string, { files: string; shared: readonly string[] }>();
   /** Those of the live runs that write in the copy itself. */
@@ -328,9 +334,12 @@ export async function openBox(
       });
       const runs = owners.has(name) ? [live] : [live, inCopy];
       for (const set of runs) set.add(run);
+      guard.watch();
       void run.done.then(() => runs.forEach((set) => set.delete(run)));
       return run;
     },
+    isShort: guard.isShort,
+    shortages: guard.shortages,
     stop: () => {
       for (const run of live) run.kill();
     },
@@ -462,7 +471,12 @@ function startGroup(
     ],
     windowsHide: true,
   });
-  const kill = () => void (child.pid !== undefined && killGroup(child.pid, 'SIGKILL'));
+  firstToGo(child.pid, 1_000);
+  let reason = '';
+  const kill = (why?: string) => {
+    if (why !== undefined) reason = `\n${why}\n`;
+    if (child.pid !== undefined) killGroup(child.pid, 'SIGKILL');
+  };
   const timer = options.timeoutMs === undefined ? undefined : setTimeout(kill, options.timeoutMs);
   const keep = (chunk: Buffer) => {
     options.onOutput?.(chunk.toString());
@@ -484,6 +498,7 @@ function startGroup(
     });
     child.on('close', (code) => {
       clearTimeout(timer);
+      output += reason;
       void gone(first).then(() => end({ code, output }));
     });
   });

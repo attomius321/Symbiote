@@ -1,13 +1,15 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { getHeapStatistics } from 'node:v8';
 import { breakFile, openRepo, type CodeBreak } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { openBox, type Box } from '../src/to-check-box.js';
+import type { Memory } from '../src/to-check-memory.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import { PRELUDE } from '../src/to-check-planted.js';
 import { unitTests, type UnitOptions } from '../src/to-check-unit.js';
-import { BASE, HEAD, installFrom, project } from './to-check-project.js';
+import { BASE, HEAD, installFrom, project, shortOf } from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -21,13 +23,20 @@ afterEach(() => {
 });
 
 /** The change's copy with every line of `path` broken, and its unit tests. */
-async function broken(head = HEAD, use?: string, options: Partial<UnitOptions> = {}) {
+async function broken(
+  head = HEAD,
+  use?: string,
+  { memory, ...options }: Partial<UnitOptions> & { memory?: (copy: string) => Memory } = {},
+  env?: Record<string, string>,
+) {
   const path = 'src/cart.ts';
   const made = project(BASE, head);
   repo = made.repo;
-  box = await openBox(await openRepo(repo.root), join(tempDir(), 'box'), {
+  const folder = join(tempDir(), 'box');
+  box = await openBox(await openRepo(repo.root), folder, {
     env: process.env,
     ...(use ? { bwrap: use } : {}),
+    ...(memory ? { memory: memory(join(folder, 'copy')) } : {}),
   });
   await box.checkout(made.head);
   installFrom(box.copy);
@@ -35,7 +44,8 @@ async function broken(head = HEAD, use?: string, options: Partial<UnitOptions> =
   const lines = new Set(text.split('\n').map((_, i) => i + 1));
   const { breaks, text: rewritten } = breakFile(path, text, lines, { prelude: PRELUDE });
   writeFileSync(join(box.copy, path), rewritten);
-  return { breaks, tests: unitTests(box, { folder: '' }, { workers: 2, ...options }) };
+  const at = { folder: '', ...(env ? { env } : {}) };
+  return { breaks, tests: unitTests(box, at, { workers: 2, ...options }) };
 }
 /** A test file that holds what `label` says of nothing, and does something wrong at those of its runs. */
 const badAt = (
@@ -442,5 +452,178 @@ it('is nothing for no prices', () => expect(total([])).toBe(0));
       by: { path: 'test/cart.test.ts' },
     });
     expect(ends.size).toBe(breaks.length);
+  }, 60_000);
+});
+
+describe.skipIf(process.platform !== 'linux')('unitTests, where memory is short (V120)', () => {
+  /** A test that takes a lot for a while, where it is asked to. */
+  const large = (when: string) => `import { writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+it('adds the prices', () => expect(total([1, 2])).toBe(3));
+it('is large', async () => {
+  if (!(${when})) return;
+  const held = Buffer.alloc(300 * 2 ** 20, 1);
+  writeFileSync('large', String(process.pid));
+  await new Promise((done) => setTimeout(done, 1_500));
+  expect(held.length).toBeGreaterThan(0);
+});
+`;
+
+  it('gives the tests of a break a heap of their own size, unless the project says how much', async () => {
+    const says = `import { appendFileSync } from 'node:fs';
+import { getHeapStatistics } from 'node:v8';
+import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+it('adds the prices', () => {
+  appendFileSync('heaps', Math.round(getHeapStatistics().heap_size_limit / 2 ** 20) + ' ');
+  expect(total([1, 2])).toBe(3);
+});
+`;
+    const heaps = () =>
+      readFileSync(join(box?.copy ?? '', 'heaps'), 'utf8')
+        .trim()
+        .split(' ');
+    const files = { ...HEAD, 'test/cart.test.ts': says };
+    const { breaks, tests } = await broken(files, undefined, { workers: 1 });
+    await tests.base();
+    const some = breaks.filter((b) => b.code === 'sum > 100').map((b) => b.id);
+    await tests.breaks(some);
+    const [whole = 0, ...broke] = heaps().map(Number);
+    expect(whole).toBe(Math.round(getHeapStatistics().heap_size_limit / 2 ** 20));
+    expect(broke.length).toBe(some.length);
+    for (const heap of broke) expect(heap).toBeLessThan(2_200);
+
+    const env = { NODE_OPTIONS: '--max-old-space-size=3000' };
+    const asked = await broken(files, undefined, { workers: 1 }, env);
+    await asked.tests.base();
+    await asked.tests.breaks(some);
+    for (const heap of heaps().map(Number)) expect(heap).toBeGreaterThanOrEqual(3_000);
+  }, 60_000);
+
+  it('takes a break that fills this heap as noticed', async () => {
+    const files = {
+      ...HEAD,
+      'src/cart.ts': `export function total(prices: number[]): number {
+  const sums = [{ sum: 0 }];
+  let at = 0;
+  while (at < prices.length) {
+    sums.push({ sum: (sums.at(-1)?.sum ?? 0) + (prices[at] ?? 0) });
+    at += 1;
+  }
+  return sums.at(-1)?.sum ?? 0;
+}
+`,
+      'test/cart.test.ts': BASE['test/cart.test.ts'] ?? '',
+    };
+    const { breaks, tests } = await broken(files, undefined, { heapMb: 200 });
+    await tests.base();
+    const step = breaks.find((b) => b.code === 'at += 1' && b.kind === 'line')?.id ?? 0;
+    const { state, by } = (await tests.breaks([step])).get(step) ?? {};
+    expect({ state, path: by?.path }).toEqual({ state: 'held', path: 'test/cart.test.ts' });
+    // It ended by itself: nobody had to wait until it was too slow.
+    expect(by).not.toHaveProperty('slow');
+  }, 60_000);
+
+  it('tries a break again, alone, whose run was ended for want of memory', async () => {
+    // At 100 the discount is taken off where `>` is broken, and no test minds. The others are at
+    // work longer than that takes.
+    const slow = "it('is slow', () => new Promise((done) => setTimeout(done, 1_000)));\n";
+    const files = {
+      ...HEAD,
+      'test/cart.test.ts': large('total([100], 10) === 90').replace("it('adds", `${slow}it('adds`),
+    };
+    const { breaks, tests } = await broken(files, undefined, { memory: shortOf(2) });
+    await tests.base();
+    const limit = breaks.find((b) => b.code === 'sum > 100' && b.said.includes('>='))?.id ?? 0;
+    const others = breaks.filter((b) => /^(sum|sum [+-]= \w+|return .*0\))$/.test(b.code));
+    const ends = await tests.breaks([limit, ...others.map((b) => b.id)]);
+    expect(others.map((b) => b.code)).toHaveLength(4);
+    expect(ends.get(limit)).toMatchObject({ state: 'open' });
+    expect(ends.size).toBe(others.length + 1);
+  }, 60_000);
+
+  it('is not taken in by a test that fails because Linux ended a program of its own', async () => {
+    // It would fail for that reason twice, and pass in between: as a break's own failure does.
+    const files = {
+      ...HEAD,
+      'test/cart.test.ts': `import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+it('adds the prices', () => expect(total([1, 2])).toBe(3));
+it('starts a program', () => {
+  if (total([100], 10) !== 90) return;
+  if (existsSync('ended') && readFileSync('ended', 'utf8').length === 2) return;
+  appendFileSync('ended', 'x');
+  throw new Error('The program is gone.');
+});
+`,
+    };
+    const { breaks, tests } = await broken(files, undefined, { memory: shortOf(0) });
+    await tests.base();
+    const limit = breaks.find((b) => b.code === 'sum > 100' && b.said.includes('>='))?.id ?? 0;
+    const other = breaks.find((b) => b.code === 'sum += price')?.id ?? 0;
+    const ends = await tests.breaks([limit, other]);
+    expect(ends.get(limit)).toMatchObject({ state: 'open' });
+    expect(ends.get(other)).toMatchObject({ state: 'held' });
+  }, 60_000);
+
+  it('starts nothing beside what runs while memory is short', async () => {
+    let left = Infinity;
+    const files = {
+      ...HEAD,
+      'test/cart.test.ts': `import { appendFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { total } from '../src/cart';
+const at = process.env.AT_WORK;
+it('adds the prices', async () => {
+  mkdirSync(at + '/now', { recursive: true });
+  writeFileSync(at + '/now/' + process.pid, '');
+  await new Promise((done) => setTimeout(done, 200));
+  appendFileSync(at + '/most', readdirSync(at + '/now').length + ' ');
+  rmSync(at + '/now/' + process.pid);
+  expect(total([1, 2])).toBe(3);
+});
+`,
+    };
+    const at = tempDir();
+    const memory = () => ({ left: () => left, ended: () => 0, least: 1, much: Infinity });
+    const { breaks, tests } = await broken(files, undefined, { memory }, { AT_WORK: at });
+    await tests.base();
+    const most = () =>
+      Math.max(...readFileSync(join(at, 'most'), 'utf8').trim().split(' ').map(Number));
+    const ids = breaks
+      .filter((b) => /^(sum|sum [+-]= \w+|return .*)$/.test(b.code))
+      .map((b) => b.id);
+    const first = await tests.breaks(ids);
+    expect(most()).toBe(2);
+    rmSync(join(at, 'most'));
+    left = 0;
+    expect(await tests.breaks(ids)).toEqual(first);
+    expect(most()).toBe(1);
+  }, 60_000);
+
+  it('runs fewer test files at once where all together took too much', async () => {
+    const files = { ...HEAD, 'test/large.test.ts': large('true') };
+    const { tests } = await broken(files, undefined, { memory: shortOf(1) });
+    expect((await tests.base()).run).toEqual({ tests: 4, failed: [] });
+    const { tests: few } = await broken(files, undefined, { memory: shortOf(9) });
+    const why = 'The machine has too little memory left for the project’s tests.';
+    expect((await few.base()).run).toEqual({ tests: 0, failed: [], why });
+  }, 60_000);
+
+  it('starts a runner again that did not come up: the project’s Vitest did before', async () => {
+    const config = `import { appendFileSync, readFileSync } from 'node:fs';
+appendFileSync('starts', 'x');
+if (readFileSync('starts', 'utf8').length === 2) throw new Error('not now');
+export default {};
+`;
+    const { breaks, tests } = await broken({ ...HEAD, 'vitest.config.ts': config }, undefined, {
+      workers: 1,
+    });
+    await tests.base();
+    const ends = await tests.breaks(breaks.map((b) => b.id));
+    expect(ends.size).toBe(breaks.length);
+    expect([...ends.values()].some((end) => end.state === 'held')).toBe(true);
   }, 60_000);
 });

@@ -139,7 +139,7 @@ Answer each one with a key: `y` if the code is right, `t` to ask for a test, `c`
 
 ![To Check: one place that no test holds, with the broken code marked, what Symbiote broke, and the three answers](docs/images/to-check.png)
 
-On eight changes merged into Symbiote itself, 294 of 2,568 changed lines were left to read. A line
+On eight changes merged into Symbiote itself, 360 of 2,568 changed lines were left to read. A line
 that a test holds can still be wrong, so the page says where to look first, and not that the rest is
 right. This works in projects that use Vitest, and it runs Playwright's tests too. The [review
 guide](docs/guide/review-and-ci.md#start-with-the-code-no-test-holds) says how it works and what it

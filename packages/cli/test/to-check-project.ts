@@ -1,7 +1,8 @@
 // A small project with a real Vitest, for the tests of `symbiote to-check` (V120).
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createRepo, type TestRepo } from '../../core/test/helpers/git-repo.js';
+import type { Memory } from '../src/to-check-memory.js';
 
 const MODULES = resolve(import.meta.dirname, '../../../node_modules');
 
@@ -13,6 +14,29 @@ export function installFrom(folder: string, names: readonly string[] = ['vitest'
     const own = join(MODULES, name);
     symlinkSync(existsSync(own) ? own : join(MODULES, '.pnpm/node_modules', name), at);
   }
+}
+
+/** A machine whose memory is short while a program in the copy runs that has written its id in
+ * `large`: the first `times` of these programs. Linux has ended one for each letter in `ended`. */
+export function shortOf(times: number) {
+  return (copy: string): Memory => {
+    const seen = new Set<string>();
+    const read = (name: string) => {
+      const at = join(copy, name);
+      return existsSync(at) ? readFileSync(at, 'utf8') : '';
+    };
+    return {
+      left: () => {
+        const pid = read('large');
+        if (pid === '' || !existsSync(`/proc/${pid}`)) return Infinity;
+        if (seen.size < times) seen.add(pid);
+        return seen.has(pid) ? 0 : Infinity;
+      },
+      ended: () => read('ended').length,
+      least: 1,
+      much: 1,
+    };
+  };
 }
 
 export const MANIFEST = JSON.stringify({

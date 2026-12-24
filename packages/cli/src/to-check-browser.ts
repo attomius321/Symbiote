@@ -7,6 +7,7 @@ import { dirname, join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserRun, CodeBreak } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
+import { turns } from './to-check-memory.js';
 import {
   BUILDS_NAME,
   CONFIG_NAME,
@@ -170,6 +171,8 @@ interface Outcome {
   notes: Notes;
   /** No test ran: the app does not start, or the run never ended. */
   error?: string;
+  /** Memory ran out meanwhile. */
+  isShort: boolean;
 }
 
 /** The app does not start with nothing broken in it, or the time is up. */
@@ -222,6 +225,7 @@ export function browserTests(
   /** The app is made and started anew with the breaks of a run on. */
   let isMade = false;
   let tests: BrowserTest[] = [];
+  const inTurns = turns(box.isShort);
   let reached = new Map<number, Reach>();
   /** The breaks that ran as the server's own command built the app. */
   let ranThere = new Set<number>();
@@ -248,11 +252,22 @@ export function browserTests(
     }
   }
 
+  /** A run. What fails while memory runs out says nothing, for it may be others that took it: it goes
+   * again alone, with half the browsers, and what it says then stands. What fails with nothing
+   * broken is tried again anyway. */
   async function attempt(slot: string, asked: Attempt): Promise<Outcome> {
+    const run = await inTurns.beside(() => runOnce(slot, asked));
+    const isWhole = run.error === undefined && (asked.tests === 'all' || run.failed.length === 0);
+    if (!run.isShort || isWhole) return run;
+    const fewer = Math.max(1, Math.floor(asked.workers / 2));
+    return inTurns.alone(() => runOnce(slot, { ...asked, workers: fewer }));
+  }
+
+  async function runOnce(slot: string, asked: Attempt): Promise<Outcome> {
     const { on, tests: some, workers: count, notes, stop, each, until, onOutput } = asked;
     if (!playwright)
       return {
-        ...{ tests: [], failed: [], notes: [] },
+        ...{ tests: [], failed: [], notes: [], isShort: false },
         error: 'Playwright is not installed in the project.',
       };
     const wanted = isMade ? on.join('-') : '';
@@ -271,6 +286,7 @@ export function browserTests(
       rmSync(folder, { recursive: true, force: true });
       mkdirSync(folder);
     }
+    const before = box.shortages();
     const known = some === 'all' ? [] : some;
     const longest = Math.max(0, ...known.map((t) => t.ms));
     const sum = known.reduce((ms, t) => ms + t.ms, 0);
@@ -336,6 +352,7 @@ export function browserTests(
       failed: ran.filter((t) => t.state === 'failed'),
       notes: notes ? notesIn(folder) : [],
       ...(error === undefined ? {} : { error: error || 'They never end.' }),
+      isShort: box.shortages() > before,
     };
   }
 

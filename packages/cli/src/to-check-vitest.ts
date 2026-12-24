@@ -108,6 +108,10 @@ process.chdir(root);
 process.env.TEST = 'true';
 process.env.VITEST = 'true';
 process.env.NODE_ENV ??= 'test';
+// What a test file's own program may keep in its heap, unless the project says it itself.
+const { SYMBIOTE_BREAK_HEAP: heap, NODE_OPTIONS: options = '' } = process.env;
+if (heap && !/max[-_]old[-_]space/.test(options))
+  process.env.NODE_OPTIONS = `${options} --max-old-space-size=${heap}`.trim();
 
 const send = (message: FromVitest) => void process.send?.(message);
 const pathOf = (file: string) => relative(copy, file).split(sep).join('/');

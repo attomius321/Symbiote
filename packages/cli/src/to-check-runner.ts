@@ -1,9 +1,9 @@
 // How `symbiote view` checks a change (V120d): `symbiote to-check` in a process of its own, after all
 // else the machine does. It tells each step on its channel and leaves its result in the store.
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
 import { SymbioteError } from '@symbiote/core';
 import type { Pair } from './diffs.js';
+import { firstToGo } from './to-check-memory.js';
 import type { ToCheckProgress } from './to-check.js';
 
 /** What the check's process tells `symbiote view`; `waiting`: another one runs on this machine. */
@@ -16,16 +16,6 @@ export type RunCheck = (
   pair: Pair,
   options: { signal: AbortSignal; onProgress: (progress: CheckMessage['check']) => void },
 ) => Promise<void>;
-
-/** Where memory runs out, Linux ends the check and what it runs before the agents and the editor. */
-function firstToGo(pid: number): void {
-  if (process.platform !== 'linux') return;
-  try {
-    writeFileSync(`/proc/${pid}/oom_score_adj`, '800');
-  } catch {
-    // It has ended, or this system does not let it: then it stands in line with the others.
-  }
-}
 
 /** How long a check that is stopped has to end by itself: it takes its sandbox's programs with it. */
 const STOP_MS = 10_000;
@@ -51,7 +41,8 @@ export function checkRunner({
         ...['to-check', base, head, '--no-merge-base'],
       ];
       const child = spawn(file, args, { cwd, env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
-      if (child.pid !== undefined) firstToGo(child.pid);
+      // Where memory runs out, before the agents and the editor, and after what it runs itself.
+      firstToGo(child.pid, 800);
       let stderr = '';
       child.stderr?.on(
         'data',

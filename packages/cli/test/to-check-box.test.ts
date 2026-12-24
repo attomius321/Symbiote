@@ -15,10 +15,12 @@ import {
 import { createServer } from 'node:http';
 import { createServer as listenOn, type AddressInfo } from 'node:net';
 import { dirname, isAbsolute, join, relative } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import { openBox } from '../src/to-check-box.js';
+import { openBox, type Box, type BoxRun } from '../src/to-check-box.js';
+import type { Memory } from '../src/to-check-memory.js';
 import { boxEnv, findSandbox, type Env } from '../src/to-check-sandbox.js';
 
 const sandbox = await findSandbox(process.env);
@@ -28,7 +30,7 @@ let repo: TestRepo;
 afterEach(() => repo.cleanup());
 
 /** A repository with two commits, and a box beside it. */
-async function box(options: { bwrap?: string; env?: Env } = {}) {
+async function box(options: { bwrap?: string; env?: Env; memory?: Memory } = {}) {
   repo = createRepo();
   repo.write({ 'a.txt': 'one\n', '.gitignore': 'node_modules\ndist\n' });
   const first = repo.commit('one');
@@ -579,5 +581,70 @@ describe('a run in the box', () => {
         )
         .toBe('');
     },
+  );
+});
+
+describe.skipIf(process.platform !== 'linux')('when the machine’s memory runs out (V120)', () => {
+  const ways = bwrap ? [undefined, bwrap] : [undefined];
+  let opened: Box | undefined;
+  afterEach(() => opened?.stop());
+  const open = async (use: string | undefined, memory?: Memory) => {
+    const made = await box({ ...(use ? { bwrap: use } : {}), ...(memory ? { memory } : {}) });
+    await made.box.checkout(made.first);
+    return (opened = made.box);
+  };
+
+  it.each(ways)('Linux ends its runs before anything else (sandbox: %s)', async (use) => {
+    const b = await open(use);
+    const argv = ['sh', '-c', 'cat /proc/self/oom_score_adj'];
+    expect((await b.start('one', argv, { cwd: b.copy }).done).output.trim()).toBe('1000');
+  });
+
+  it('knows of the programs that Linux has ended since it began', async () => {
+    let ended = 7;
+    const b = await open(undefined, {
+      ...{ left: () => Infinity, least: 1, much: 1 },
+      ended: () => ended,
+    });
+    expect(b.shortages()).toBe(0);
+    ended = 9;
+    expect(b.shortages()).toBe(2);
+    expect((await open(undefined)).shortages()).toBe(0);
+  });
+
+  it.each(ways)(
+    'it ends the largest of its runs long before that (sandbox: %s)',
+    async (use) => {
+      let left = Infinity;
+      const memory = { left: () => left, ended: () => 0, least: 1, much: 100 * 2 ** 20 };
+      const b = await open(use, memory);
+      const holds = (mb: number) =>
+        `${process.execPath} -e 'const held = Buffer.alloc(${mb} * 2 ** 20, 1); console.log("holds"); setInterval(() => held, 1_000)'`;
+      const run = async (name: string, script: string, programs: number): Promise<BoxRun> => {
+        const started = b.start(name, ['sh', '-c', script], { cwd: b.copy });
+        while (started.output().split('holds').length <= programs) await pause(20);
+        return started;
+      };
+      // One program holds the most; two that one run started hold more together.
+      const one = await run('one', holds(120), 1);
+      const two = await run('two', `${holds(90)} & ${holds(90)}`, 2);
+      const small = await run('small', holds(1), 1);
+      expect([b.shortages(), b.isShort()]).toEqual([0, false]);
+      left = 0;
+      const said = 'The machine had too little memory left, so Symbiote ended this.';
+      expect((await two.done).output).toContain(said);
+      expect([b.shortages(), b.isShort()]).toEqual([1, true]);
+      expect((await one.done).output).toContain(said);
+      // What holds little is not what fills it.
+      await pause(700);
+      expect(small.child.exitCode ?? small.child.signalCode).toBeNull();
+      expect([b.shortages(), b.isShort()]).toEqual([2, true]);
+      left = Infinity;
+      await pause(700);
+      expect([b.shortages(), b.isShort()]).toEqual([2, false]);
+      small.kill();
+      expect((await small.done).output).not.toContain(said);
+    },
+    20_000,
   );
 });

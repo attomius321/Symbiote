@@ -5,9 +5,11 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { SymbioteError, type BreakEnd, type FailedTest, type TestRun } from '@symbiote/core';
 import type { Box } from './to-check-box.js';
+import { turns } from './to-check-memory.js';
 import { SETUP, SETUP_NAME } from './to-check-planted.js';
 import { lastLines } from './to-check-project.js';
 import type { VitestAt } from './to-check-suites.js';
@@ -142,8 +144,16 @@ class NoRun extends SymbioteError {
   override name = 'NoRun';
 }
 
+/** What a test said while memory ran out: nothing, for beside others it may be they who took it. */
+class Unheard extends Error {}
+
 /** How long a Vitest may take to start. */
 const START_MS = 180_000;
+/** How often one that did start before is started, when a busy machine keeps it from coming up. */
+const STARTS = 3;
+/** What the program of a broken test file may keep in its heap: as much as Node gives it on a machine
+ * of 8 GB. A break can make a loop fill all there is. */
+const HEAP_MB = 2_048;
 /** How long its test files may go on without one that ends: they wait for what never comes. */
 const SILENT_MS = 10 * 60_000;
 /** How long it may look for what the tests without a say use. */
@@ -158,7 +168,10 @@ export interface UnitOptions {
   workers: number;
   signal?: AbortSignal;
   silentMs?: number;
+  heapMb?: number;
 }
+
+const TOO_LITTLE = 'The machine has too little memory left for the project’s tests.';
 
 const NOTHING: UnitBase = { files: [], reach: [], errors: [], apart: 0 };
 
@@ -184,7 +197,7 @@ interface UnitRun {
 export function unitTests(
   box: Box,
   at: VitestAt,
-  { workers, signal, silentMs = SILENT_MS }: UnitOptions,
+  { workers, signal, silentMs = SILENT_MS, heapMb = HEAP_MB }: UnitOptions,
 ) {
   const root = join(box.copy, at.folder);
   const setup = join(root, SETUP_NAME);
@@ -197,12 +210,12 @@ export function unitTests(
   /** The test files that never end. */
   const endless = new Set<string>();
 
-  async function open(name: string, count: number): Promise<Runner> {
+  async function open(name: string, count: number, heap?: number): Promise<Runner> {
     const argv = [root, box.copy, setup, String(count), at.config ?? '', ...(at.args ?? [])];
     const run = box.start(name, [process.execPath, scriptPath('to-check-vitest'), ...argv], {
       cwd: root,
       ipc: true,
-      ...(at.env ? { env: at.env } : {}),
+      env: { ...at.env, ...(heap ? { SYMBIOTE_BREAK_HEAP: String(heap) } : {}) },
     });
     const next = ({ limitMs, onDone }: Waiting = {}) =>
       new Promise<FromVitest | null>((resolve) => {
@@ -247,6 +260,18 @@ export function unitTests(
     };
   }
 
+  /** A runner for breaks, one test file at a time. The project's Vitest did start before. */
+  async function openAgain(name: string): Promise<Runner> {
+    for (let tries = 1; ; tries++) {
+      try {
+        return await open(name, 1, heapMb);
+      } catch (error) {
+        if (!(error instanceof NoRun) || tries === STARTS) throw error;
+        await pause(tries * 1_000, undefined, signal ? { signal } : {});
+      }
+    }
+  }
+
   /** Every test once with nothing broken (`only`: those of these files): the project's own result,
    * and which test reaches what; and which tests that had no say use the `broken` files. */
   async function runBase(asked: BaseOptions = {}): Promise<UnitRun> {
@@ -277,18 +302,25 @@ export function unitTests(
     const { broken = [], configs = [] } = asked;
     await box.write(new Map([[posix.join(at.folder, SETUP_NAME), SETUP]]));
     unsound.clear();
-    let runner = await open(`unit-${key}`, workers);
+    let count = workers;
+    let runner = await open(`unit-${key}`, count);
     try {
-      for (let tries = 1; ; tries++) {
-        const { said, running } = await runEvery(runner, asked);
+      for (let tries = 1; ;) {
+        const { said, running, isShort } = await runEvery(runner, asked);
         if (said) {
           base = said;
           break;
         }
-        // The others without them.
-        for (const path of running) endless.add(path);
-        if (running.length === 0 || tries === 3) throw new NoRun('The project’s tests never end.');
-        runner = await open(`unit-${key}`, workers);
+        if (isShort) {
+          if (count === 1) throw new NoRun(TOO_LITTLE);
+          count = Math.floor(count / 2);
+        } else {
+          // The others without them.
+          for (const path of running) endless.add(path);
+          if (running.length === 0 || tries++ === 3)
+            throw new NoRun('The project’s tests never end.');
+        }
+        runner = await open(`unit-${key}`, count);
       }
       await tryAgain(runner);
       users = await usersOf(runner, broken);
@@ -299,7 +331,7 @@ export function unitTests(
   }
 
   /** Every test once, but for the files that never end; without what it `said`, those `running` have
-   * now been at it for too long. */
+   * now been at it for too long, or memory ran out. */
   async function runEvery(runner: Runner, { only, onProgress }: BaseOptions) {
     const notes = join(box.out(`unit-${key}`), 'notes');
     rmSync(notes, { recursive: true, force: true });
@@ -311,10 +343,12 @@ export function unitTests(
       onProgress?.(done, of);
     };
     const asked = { notes, ...(only ? { only } : {}), without: [...endless] };
+    const before = box.shortages();
     const said = await runner.ask(asked, { limitMs: () => silentMs, onDone });
     signal?.throwIfAborted();
-    if (said && 'base' in said) return { said: said.base, running };
-    if (!said && Date.now() - last >= silentMs) return { running };
+    const isShort = box.shortages() > before;
+    if (said && 'base' in said) return { said: said.base, running, isShort };
+    if (!said && (isShort || Date.now() - last >= silentMs)) return { running, isShort };
     const why = said && 'failed' in said ? said.failed : 'It ended before its tests did.';
     throw new NoRun(`The project’s Vitest failed:\n${withoutStack(why)}`);
   }
@@ -446,33 +480,52 @@ export function unitTests(
       else ends.set(id, { state: job ? 'open' : 'unrun', tests: 0 });
     }
     queue.sort((a, b) => b.ms - a.ms);
+    const { beside, alone } = turns(box.isShort);
     const shard = async (name: string) => {
       let runner: Runner | undefined;
       await box.ownFiles(name);
-      const ask: Ask = async (id, files) => {
-        runner ??= await open(name, 1);
-        let at = 0;
-        const waiting = {
-          limitMs: (done: number) => graceMs + 4 * (files[done]?.ms ?? 0),
-          onDone: (done: number) => (at = done),
-        };
-        const end = await runner.ask({ id, files }, waiting);
-        signal?.throwIfAborted();
-        if (end && 'ran' in end) return end;
-        // The file it was at never ended, or took its runner with it.
-        runner.stop();
+      const stop = () => {
+        runner?.stop();
         runner = undefined;
-        const { project = '', path = '' } = files[at] ?? {};
-        const by = { project, path, said: 'Its tests never end.', slow: true as const };
-        return { ran: files.slice(0, at).reduce((sum, f) => sum + testsIn(f), 0), at, by };
       };
+      const asking =
+        (isAlone: boolean): Ask =>
+        async (id, files) => {
+          runner ??= await openAgain(name);
+          const before = box.shortages();
+          let at = 0;
+          const waiting = {
+            limitMs: (done: number) => graceMs + 4 * (files[done]?.ms ?? 0),
+            onDone: (done: number) => (at = done),
+          };
+          const end = await runner.ask({ id, files }, waiting);
+          signal?.throwIfAborted();
+          const ended = end && 'ran' in end ? end : undefined;
+          if (!ended) stop();
+          else if (!ended.by) return ended;
+          const isShort = box.shortages() > before;
+          if (isShort && !isAlone) throw new Unheard();
+          if (ended) return ended;
+          // The file it was at never ended, or took its runner with it.
+          const { project = '', path = '' } = files[at] ?? {};
+          const said = isShort ? 'It takes more memory than there is.' : 'Its tests never end.';
+          const by = { project, path, said, slow: true as const };
+          return { ran: files.slice(0, at).reduce((sum, f) => sum + testsIn(f), 0), at, by };
+        };
       try {
         for (let job = queue.shift(); job; job = queue.shift()) {
-          ends.set(job.id, await settle(job, ask));
+          const now = job;
+          // Until it is its turn, its runner takes no room either.
+          if (box.isShort()) stop();
+          const end = await beside(() => settle(now, asking(false))).catch((error: unknown) => {
+            if (!(error instanceof Unheard)) throw error;
+            return alone(() => settle(now, asking(true)));
+          });
+          ends.set(now.id, end);
           onDone?.();
         }
       } finally {
-        runner?.stop();
+        stop();
       }
     };
     const count = Math.min(workers, queue.length);

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,7 +13,7 @@ import type { BrowserTest } from '../src/to-check-report.js';
 import { playwrightConfig, PRELUDE } from '../src/to-check-planted.js';
 import { buildApp } from '../src/to-check-project.js';
 import type { UnitResult } from '../src/to-check-unit.js';
-import { APP, installFrom, PAGE, project } from './to-check-project.js';
+import { APP, BASE, HEAD, installFrom, PAGE, project, shortOf } from './to-check-project.js';
 
 const sandbox = await findSandbox(process.env);
 const bwrap = 'bwrap' in sandbox ? sandbox.bwrap : undefined;
@@ -747,4 +747,84 @@ test('keeps the names', async ({ request }) => {
     const open = breaks.filter((b) => ends.get(b.id)?.state !== 'held');
     expect(open.map((b) => `${b.code} ${b.said}`)).toEqual([]);
   }, 120_000);
+});
+
+describe.skipIf(process.platform !== 'linux')('browserTests, where memory is short (V120)', () => {
+  /** Stands for Playwright: one test that passes and reaches the first break. It takes a lot for a
+   * while where `large` is on (0: with nothing broken), and notes how it was started. Where `gone`
+   * is on it fails twice, for Linux ended its browser. */
+  const program = (large: string, gone: string) => `
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { SYMBIOTE_BREAK: on, SYMBIOTE_BREAK_REPORT: report, SYMBIOTE_BREAK_DOOR: notes } = process.env;
+appendFileSync('runs', on + process.argv.find((arg) => arg.startsWith('--workers')) + '\\n');
+const from = Date.now();
+const isGone = on === '${gone}' && (existsSync('ended') ? readFileSync('ended', 'utf8') : '') !== 'xx';
+if (isGone) appendFileSync('ended', 'x');
+const end = () => {
+  const errors = isGone ? [{ message: 'The browser is gone.' }] : [];
+  const result = { parallelIndex: 0, startTime: new Date(from).toISOString(), duration: 50, errors };
+  const tests = [{ projectName: '', status: isGone ? 'unexpected' : 'expected', results: [result] }];
+  const suite = { title: '', file: 'a.spec.ts', specs: [{ title: 'adds', line: 1, column: 1, tests }] };
+  writeFileSync(report, JSON.stringify({ config: { rootDir: process.cwd() }, suites: [suite] }));
+  if (!notes) return;
+  writeFileSync(notes + '/0.txt', from + 5 + '\\t1\\n');
+  writeFileSync(notes + '/pages', '');
+};
+if (on !== '${large}') return end();
+const held = Buffer.alloc(300 * 2 ** 20, 1);
+writeFileSync('large', String(process.pid));
+setTimeout(() => end(held), 1_500);
+`;
+  async function shop(large: string, times: number, gone = '') {
+    const made = project(BASE, HEAD);
+    repo = made.repo;
+    const folder = join(tempDir(), 'box');
+    const memory = shortOf(times)(join(folder, 'copy'));
+    box = await openBox(await openRepo(repo.root), folder, { env: process.env, memory });
+    await box.checkout(made.head);
+    const at = join(box.copy, 'node_modules/@playwright/test');
+    mkdirSync(at, { recursive: true });
+    writeFileSync(join(at, 'package.json'), '{}');
+    writeFileSync(join(at, 'cli.js'), program(large, gone));
+    const { breaks } = breakFile('src/cart.ts', HEAD['src/cart.ts'] ?? '', new Set([4]), {});
+    const { copy } = box;
+    const options = { workers: 4, sideBySide: true, breaks };
+    return {
+      tests: browserTests(box, { folder: '', config: 'playwright.config.ts' }, options),
+      runs: () => readFileSync(join(copy, 'runs'), 'utf8').trim().split('\n'),
+    };
+  }
+
+  it('tries a break again whose run was ended, and does not call it noticed', async () => {
+    const { tests, runs } = await shop('1', 2);
+    expect(await tests.base()).toEqual({ tests: 1, failed: [] });
+    const ends = new Map<number, UnitResult>();
+    expect(await tests.breaks([1], { onEnd: (id, end) => ends.set(id, end) })).toBeUndefined();
+    expect(ends.get(1)).toEqual({ state: 'open', tests: 1 });
+    // Ended once beside others and once alone: it would be held, but passes when asked again.
+    const [first, ...others] = runs();
+    expect(first).toBe('0--workers=4');
+    expect(others.map((run) => run.replace('--workers=1', ''))).toEqual([
+      ...['1', '1', 'off', 'off', '1'],
+    ]);
+  }, 30_000);
+
+  it('is not taken in by a test that fails because Linux ended its browser', async () => {
+    const { tests } = await shop('', 0, '1');
+    expect(await tests.base()).toEqual({ tests: 1, failed: [] });
+    const ends = new Map<number, UnitResult>();
+    await tests.breaks([1], { onEnd: (id, end) => ends.set(id, end) });
+    expect(ends.get(1)).toMatchObject({ state: 'open' });
+  }, 30_000);
+
+  it('runs fewer browsers at once where all together took too much', async () => {
+    const { tests, runs } = await shop('0', 1);
+    expect(await tests.base()).toEqual({ tests: 1, failed: [] });
+    expect(runs()).toEqual(['0--workers=4', '0--workers=2']);
+    const none = await shop('0', 9);
+    expect(await none.tests.base()).toMatchObject({ tests: 0, failed: [] });
+    expect((await none.tests.base()).why).toBe(
+      'The machine had too little memory left, so Symbiote ended this.',
+    );
+  }, 30_000);
 });

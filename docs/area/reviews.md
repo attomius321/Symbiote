@@ -244,6 +244,13 @@ agent is not asked at those.
 **Runs side by side have files of their own** (`Box.ownFiles`), at the copy's own path, and share
 its packages and its git. A run is over when its sandbox's first process is gone.
 
+**Memory** (`to-check-memory.ts`, on Linux). A broken loop takes 1 to 5 GB a second. So the program
+of a broken unit test file has a heap of 2 GB at most (`HEAP_MB`), unless the project sets one.
+Under 1 GB left on the machine, the check ends the largest of its runs, and starts none beside
+another. What it starts is the first that Linux would end. A test that failed while a program was
+ended for want of memory (`Box.shortages`) said nothing: it is asked again alone, and that answer
+stands. The first run of all the tests goes again with half the workers.
+
 Everything but step 2 runs in a sandbox (`to-check-sandbox.ts`): bubblewrap, with no network, and
 the file system read only but for the copy and the run's own folders (a home, `/tmp`, `Box.out`).
 None of the person's secrets are in its environment, and no program of the machine's answers it:
@@ -475,7 +482,7 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | Where a review starts | `packages/cli/src/review-base.ts` |
 | The text of `AGENTS.md` | the `reviews` prompt, `DEFAULT_PROMPTS.reviews` in the CLI's `prompt-text.ts` |
 | To Check, what is broken and what the tests say (core, pure): the breaks, the places, what the compiler refuses, the tests of both sides, the facts in the code | `packages/core/src/lang/typescript/breaks.ts`, `places.ts`, `refused.ts`, `test-cases.ts`, `code-fit.ts`, `reaches.ts`; its types, `packages/core/src/to-check.ts` |
-| To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-runs.ts` (what the suites say together), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, and what is done in it), `to-check-sandbox.ts`, `to-check-install.ts`, `to-check-packages.ts` (what waits until it is merged), `to-check-scripts.ts` and `to-check-suites.ts` (what the project's scripts run), `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
+| To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-runs.ts` (what the suites say together), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, and what is done in it), `to-check-memory.ts` (what a broken loop may take), `to-check-sandbox.ts`, `to-check-install.ts`, `to-check-packages.ts` (what waits until it is merged), `to-check-scripts.ts` and `to-check-suites.ts` (what the project's scripts run), `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
 | To Check under `symbiote view`: when, one at a time, the answers, the agent first, the settings | `packages/cli/src/to-check-view.ts` (put together), `to-check-service.ts`, `to-check-runner.ts`, `to-check-store.ts`, `to-check-agent.ts`, `to-check-ask.ts`, `to-check-setting.ts`; `GET`/`POST /api/check` in `server-sites.ts`, `/api/settings/to-check` |
 | To Check, the page | `packages/viewer/src/diff/CheckPage.tsx` (its states), `CheckList.tsx`, `CheckPlace.tsx`, `CheckTests.tsx`, `CheckAnswers.tsx`, `CheckFacts.tsx`, `CheckPage.css`; the items and their answers, `to-check.ts`; the facts' words, `check-facts.ts`; `useToCheck.ts`, `useCheckReview.ts` |
 | To Check elsewhere: a workspace's row, the Overview, Settings | `workspaces/row-words.ts`, `overview/normal-overview.ts`, `settings/BeforeReview.tsx` |
@@ -555,6 +562,7 @@ when a later decision or a fix changed it.
 | 1298, 1317, 1325–1326 | Vitest 3 or later, then Playwright where there is one; without such a Vitest a change has no check, and Symbiote says why. Which tests and which type check: those the project's own scripts run. A project that wants a build first gets one | V120 |
 | 1299, 1312–1314 | A process of its own, at the lowest priority, one at a time on a machine; everything but the default branch's own install in a sandbox, without which nothing is checked; a copy that shares nothing (replaces 1299's worktree) | V120 |
 | 1300, 1315–1316, 1324 | A failure counts only when the same test passes without the break, and fails with it again. A browser test that fails by itself now and then is heard only where it fails at another line, twice. What the likeliest 12 tests do not notice runs with others, up to 12 at once. They stop after an hour; then, and where a browser is not installed, the words are "no unit test" | V120 |
+| 1320, 1335 | The check gives way where memory runs out: it ends its own largest run before Linux ends anybody's, and what failed meanwhile is tried again alone | V120 |
 | 1327–1330 | Tests that had no say are named at each place, and a test that only reads Symbiote's switches has not failed. A type check that found nothing and failed did not run. Runs side by side have files of their own | V120 |
 | 1331 | No install of the check deletes a browser of the person's | V120 |
 | 1301–1302 | By itself once a normal-mode agent is done with commits, on a press for any other branch, never for a pull request or in Hive mode; the card says **Checking**, then **Ready for review** | V120 |

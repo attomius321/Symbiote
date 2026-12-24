@@ -40,7 +40,7 @@ Not verified: any other repository, and whether a person finds it easier.
 A branch's review opens on **To Check**: the places where Symbiote broke the change and no test
 failed. The check runs by itself once an agent is done, the agent gets the list first, and the
 person reads what is left. `symbiote to-check <base> [head]` prints the same. Five gaps that the
-spike found in `main` have tests now. Decisions 1295–1334; what differs from the plan, and why, is
+spike found in `main` have tests now. Decisions 1295–1335; what differs from the plan, and why, is
 in its [As built](../plan/v120-to-check.md#as-built-v120).
 
 **Learned**:
@@ -124,9 +124,8 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   - the build's order not to check types stood in each `tsconfig.json`, and a test that reads one
     seemed to fail by itself.
 
-  Now 6 of 19,588 unit tests notice the 176,206 breaks in the code: four read its text, and two
-  have some milliseconds to do their work in. Of 696 browser tests of this repository one fails, and
-  it does so on `main` now and then.
+  Now 6 of 23,997 unit tests notice the 201,863 breaks in the code: four read its text, and two
+  have some milliseconds to do their work in.
 - **An install can reach beyond its project.** My trial on vite deleted Chromium 1255 from this
   machine's `~/.cache/ms-playwright`, and with it this repository's browser tests. Playwright's
   installer removes what no project it knows of asks for. It knew this repository by a worktree that
@@ -134,10 +133,9 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
 - **"Done" is when nothing of it runs any more.** A test's child may outlive the program that
   Symbiote started. Under load, 47 of 200 runs left something alive, and 3 of those still wrote in
   the copy while the next run was in it. Now it is 0 of 400.
-- **Short names in fixtures hide a page's faults.** Opened on three real changes, To Check showed
-  what no fixture had: a place of 70 characters made the whole list as wide as itself, a failing
-  test's name ran out of the inspector, an older test's long name was centred, and the line number
-  190 stood as "19" over "0".
+- **Short names in fixtures hide a page's faults.** I opened To Check on three real changes. A place
+  of 70 characters made the whole list as wide as itself. A failing test's name ran out of the
+  inspector, and an older test's long name was centred. The line number 190 stood as "19" over "0".
 - **"Nothing uses it" needs to see who does.** A framework calls what a page exports, and no file
   imports the page. It is said only of a module that another one imports by name.
 - **One test that fails by itself made 50 gaps look closed.** The spike held 37 lines of the large
@@ -157,5 +155,20 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
 - **"Nothing to check" is a claim as well.** Vitest runs a source file that has tests of its own as
   a test file, and Symbiote leaves test files out. A change to such a file had no line to check, and
   nothing said why. Tests in Cloudflare's `workerd` failed for want of Symbiote's own notes.
+- **A check has to end, whatever the tests do.** The first run of a project's tests had no limit. A
+  test that waits for what is not here would have kept its card on "Checking" for ever. My first
+  limit threw away what all other tests had said. Now the file that hangs is left out and named, and
+  the others run on. A check that Symbiote started is over after 3 hours.
+- **A break can take the whole machine, and no fixture shows it.** I ran the check on this branch's
+  own logic, breaks side by side. Four of them made a loop that never ends and takes memory at every
+  turn. They held 9 GB, the machine crawled for five minutes, and Linux ended four programs that had
+  nothing to do with the check. They had stood before it in Linux's line, though decision 1320 said
+  otherwise. Now such a loop ends at 2 GB, and the check ends its own largest run while 1 GB is
+  left. A test then showed the other half of the fault: a break that no test notices was called
+  held, because its run had been ended twice. What fails while memory runs out is no answer now.
+- **The check found gaps in its own code.** I ran it on a commit of this branch, `32511b33`. Of 47
+  lines 5 were to check, and 3 of those were gaps in tests that I had written an hour before. It ran
+  every browser test too, and one of To Check's own failed. The engine had learned to break
+  defaults, and the small shop in that spec has one that none of its tests held.
 - **The whole browser suite found what the new specs could not**: Escape left no field on the Git
   page any more, because the key's listener had moved into the review's own keys.
