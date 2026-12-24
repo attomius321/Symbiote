@@ -2,7 +2,9 @@
 
 [Index](../PLAN.md) · [Journal](../journal/v120-to-check.md)
 
-**Status:** built, ready for review (2026-12-24), on branch `milestone/v120-to-check`, from the
+> What holds now: [Reviews](../area/reviews.md). This plan is kept as it was written.
+
+**Status:** merged into `main` on 2026-12-24 (built 2026-12-24), on branch `milestone/v120-to-check`, from the
 spike's branch `spike/readable-review`, which stands on `main` at 8941f082. The person chose all of
 it, without the prototype's strip of blocks.
 
@@ -179,8 +181,8 @@ the agent.
 | 1296 | What is broken | **Logic only; words, looks, types, imports, log lines and what changes nothing are left alone** | Google's reviewers called 89 % of such places useful after leaving them out, 15 % before |
 | 1297 | One build or one a break | **One, each break behind a switch; a break only inserts text** | 674 breaks in the large change; a build for each would take hours |
 | 1298 | Which test runners | **Vitest, then Playwright where there is one; a project without Vitest has no To Check** | The person's project; another runner needs its own part |
-| 1299 | Where it runs | **In a child process and a worktree in the cache, at low priority, one at a time on a machine** | The merger's way (143); three browser suites at once fill 16 GB |
-| 1300 | When a browser test's failure counts | **When it fails twice with the same break on** | A flaky test would call a line held |
+| 1299 | Where it runs *(partly superseded by 1314 of V120)* | **In a child process and a worktree in the cache, at low priority, one at a time on a machine** | The merger's way (143); three browser suites at once fill 16 GB |
+| 1300 | When a browser test's failure counts *(superseded by 1316 of V120)* | **When it fails twice with the same break on** | A flaky test would call a line held |
 | 1301 | When it runs | **By itself once a normal-mode agent is done with commits; on a press for any other branch; never for a pull request or in Hive mode** | It takes minutes, so it starts before the person comes; others' code runs on nobody's machine unasked |
 | 1302 | What the card says meanwhile | **Checking, then Ready for review** | The person is called once, when there is something to decide |
 | 1303 | What a branch review opens on | **To Check once its check is done, else Files** (replaces 431's default for branch reviews) | The person's ask |

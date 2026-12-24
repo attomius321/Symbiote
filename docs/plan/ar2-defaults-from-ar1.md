@@ -144,7 +144,7 @@ person sees changes but the record's labels.
 | 739 | What Hive asks of the writer | **The failing tests and those its change touches; Symbiote runs the whole check** | AR1: 12 duplicate runs; the Python trial's 0 against 1–3 |
 | 740 | Where a spike's answer goes | **The report, and where the brief or the project keeps answers; commit only that** | 4 of 11 spikes asked to commit the answer |
 | 741 | Who sent a message | **Symbiote notes each message it sends (`sent`: sender, key, digest); a prompt is labelled by the note it matches, a session's first prompt as the start, old records by the default openings** | 12 of 255 mislabelled; a project can change every text, so the note, not the text, says who sent it |
-| 742 | A failed merge check and the agent | **`merge.failed`, sent when the person presses Send to the agent; never on its own** | Normal mode is the person's; 14 pastes by hand |
+| 742 | A failed merge check and the agent *(partly superseded by 1308 of V120)* | **`merge.failed`, sent when the person presses Send to the agent; never on its own** | Normal mode is the person's; 14 pastes by hand |
 | 743 | The journal's conflicts | **`docs/JOURNAL.md merge=union` in this repository; the docs suggest it for append-only files** | 53 conflicts to 17 when replayed |
 | 744 | A flaky test | **Fixed by waiting for state; one that stays flaky is listed, never skipped** | The person's answer |
 

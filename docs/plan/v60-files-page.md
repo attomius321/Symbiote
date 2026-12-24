@@ -138,7 +138,7 @@ the page and its switch; e2e; real graphs; docs.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 431 | What a review opens on | **A Files page, then Graph a switch (and `g`) away; `?view=graph` keeps Graph on reload; a graph with no server opens on Graph** | The person's ask; with no server there is no diff to show |
+| 431 | What a review opens on *(partly superseded by 1303 of V120)* | **A Files page, then Graph a switch (and `g`) away; `?view=graph` keeps Graph on reload; a graph with no server opens on Graph** | The person's ask; with no server there is no diff to show |
 | 432 | Whose diff a file shows | **git's, from the graph's `from` to its head, the whole file as context, folded in the viewer to 3 lines; its lines git's numstat** | What a row counts is what its diff shows (286); jsdiff differed on 1 file of 185; git takes ~10 ms on a 1.6 MB lockfile |
 | 433 | Which lines take a comment | **Every line shown on a branch review (an unchanged one on its head side); added and removed lines only under `symbiote pr`** | A forge takes comments inside its own hunks only |
 | 434 | The symbol a line's comment names | **The innermost symbol holding the line on its side; none outside every symbol (`symbol` optional in a verdict); such a draft goes to the summary once the head moves** | Keeps a comment about its symbol where there is one; precise beats complete where there is none |

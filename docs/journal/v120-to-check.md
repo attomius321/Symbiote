@@ -256,3 +256,5 @@ its own, and 17 more in a browser.
 the spike tried it by hand); a Mac or Windows, where there is no sandbox and so no check; zod, which
 installs with a tool that this machine does not have; a reader test of the new pages of the guides;
 and whether a person finds a review easier. Nobody has timed one.
+
+Merged into main (2026-12-24).

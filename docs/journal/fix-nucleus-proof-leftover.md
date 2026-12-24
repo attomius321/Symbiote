@@ -23,3 +23,5 @@ was not at fault. They were found while V120's own runs were looked over for lef
 - `pnpm check`'s parts: 4,822 unit tests pass. After them one other program was there, which ends
   by itself after 60 s: `editor.test.ts`'s stand-in for a VS Code that never answers.
 - The build and the browser tests were not run: only this test changed.
+
+Merged into main (2026-12-24).
