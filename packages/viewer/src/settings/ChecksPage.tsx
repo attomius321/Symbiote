@@ -6,6 +6,7 @@ import { Help } from '../ui/Help.js';
 import { Reading } from '../ui/Nothing.js';
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon, PlusIcon } from '../ui/icons.js';
 import { tip } from '../ui/tip.js';
+import { BeforeReview } from './BeforeReview.js';
 import { checksEdited, checksProblem, cleanCommands, foundButton, movedTo } from './checks.js';
 import { keptNote } from './settings.js';
 import {
@@ -44,6 +45,7 @@ export function ChecksPage({
   onDiscard,
   onSave,
   onLoad,
+  onSaved,
 }: {
   /** As read; null while it is read, or when it could not be (`error`). */
   setting: CheckSetting | null;
@@ -57,6 +59,8 @@ export function ChecksPage({
   /** The commands to save; null removes `merge.checks`, for the one Symbiote finds. */
   onSave: (commands: string[] | null) => void;
   onLoad: () => void;
+  /** A switch of the page saved in the same file: its version is read again. */
+  onSaved: () => void;
 }) {
   const [resetting, setResetting] = useState(false);
   /** The command picked: the one the buttons under the list act on. */
@@ -253,6 +257,7 @@ export function ChecksPage({
               </Group>
             </Column>
             <Column>
+              <BeforeReview onSaved={onSaved} />
               <Group title="This file">
                 <Row name="Kept in" about={keptNote(setting.git, 'the checks')}>
                   <span className="settings-file">{setting.file}</span>

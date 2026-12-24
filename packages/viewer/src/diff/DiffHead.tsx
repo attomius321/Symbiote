@@ -1,5 +1,5 @@
-// A review's toolbar (V60, V72; V119, decision 1254): what is reviewed, its two pages, a step
-// before and after, what opens the file, and what is rare.
+// A review's toolbar (V60, V72; V119, decision 1254): what is reviewed, its pages, a step before and
+// after, what opens the file, and what is rare.
 import type { ReactNode } from 'react';
 import type { BranchReviewInfo, Graph, ReviewFile } from '@symbiote/core';
 import { pairLabel } from './DiffProgress.js';
@@ -12,37 +12,51 @@ import { ArrowDownIcon, ArrowUpIcon, EditorIcon, SpinIcon } from '../ui/icons.js
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 
+/** To Check's tab (V120): how many places wait for the person, or that the check goes on. */
+export interface CheckTab {
+  /** Undefined until it is known. */
+  left: number | undefined;
+  running: boolean;
+}
+
 /**
- * The diff's two pages (V60, decision 431): Files and Graph, `g` between them; while it is
- * analyzed (`building`, V90) Graph is its steps, a spinner beside its name.
+ * The diff's pages (V60, decision 431): Files and Graph, `g` between them; on a branch's review with
+ * a check To Check before them (V120, decision 1303), a number each. While the change is analyzed
+ * (`building`, V90) Graph is its steps, a spinner beside its name.
  */
 export function PageSwitch({
   page,
   onPage,
   building = false,
+  check,
 }: {
   page: DiffView;
   onPage: (page: DiffView) => void;
   building?: boolean;
+  check?: CheckTab | undefined;
 }) {
   const views: [DiffView, string, string][] = [
+    ...(check
+      ? [['check', 'To Check', 'The code no test holds'] as [DiffView, string, string]]
+      : []),
     ['files', 'Files', 'The changed files and their diffs'],
     ['graph', 'Graph', 'The changed symbols and the calls between them'],
   ];
   return (
     <div className="scopes page-switch" role="tablist" aria-label="Page">
-      {views.map(([view, name, words]) => (
+      {views.map(([view, name, words], i) => (
         <button
           key={view}
           type="button"
           role="tab"
           aria-selected={page === view}
           className={`scope${page === view ? ' active' : ''}`}
-          {...tip(words, { keys: 'g', side: 'bottom' })}
+          {...tip(words, { keys: check ? String(i + 1) : 'g', side: 'bottom' })}
           onClick={() => onPage(view)}
         >
-          {building && view === 'graph' && <SpinIcon />}
+          {(view === 'graph' ? building : view === 'check' && check?.running) && <SpinIcon />}
           {name}
+          {view === 'check' && !!check?.left && <span className="count">{check.left}</span>}
         </button>
       ))}
     </div>
@@ -57,7 +71,7 @@ export interface Step {
   onStep: (() => void) | undefined;
 }
 
-/** The arrows before and after: the files on Files, the changes on Graph. */
+/** The arrows before and after: the places on To Check, the files on Files, the changes on Graph. */
 export function Steps({ before, after }: { before: Step; after: Step }) {
   const button = ({ label, keys, onStep }: Step, icon: ReactNode) => (
     <button

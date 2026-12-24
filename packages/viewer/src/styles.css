@@ -36,6 +36,7 @@
 @import './diff/Sidebar.css';
 @import './diff/FinishReview.css';
 @import './diff/FilesPage.css';
+@import './diff/CheckPage.css';
 @import './diff/DiffProgress.css';
 @import './diff/SummaryCard.css';
 @import './history/HistoryPage.css';

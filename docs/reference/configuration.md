@@ -41,6 +41,9 @@ is.
 | `merge.agent` | `agent.kind`, else Claude Code, else Codex | The agent that resolves conflicts: `claude` or `codex`. |
 | `merge.model` | `sonnet` for Claude Code, else the agent's own | The model the merger runs on. |
 | `merge.effort` | the agent's own | The effort level the merger runs at, if its model takes one. |
+| `review.check` | `true` | Whether Symbiote [checks what an agent changed](../guide/review-and-ci.md#start-with-the-code-no-test-holds) by itself, once the agent has finished. With `false`, a review still offers **Check This Change**. Set it in Settings' **Checks** page, under **Before your review**. |
+| `review.agentFirst` | `true` | Whether the workspace's agent gets the places that no test holds before you do, once for each place. With `false`, all of them come to you. Set it on the same page. |
+| `review.skip` | none | A list of patterns, as in [`.symbioteignore`](#files-symbiote-skips-symbioteignore), of code that the check leaves out, such as `["spikes/**"]`. Use it for code that nobody writes tests for. |
 | `merged.commands` | none | The commands that mark merged work in the project's docs, one or a list run in order, for the MCP tool `mark_merged`. Symbiote runs them at the default branch's tip in a worktree of its cache, makes what they change one commit, moves the branch to it as a merge lands, and pushes it as `merge.push` says. Without them the tool is not offered. This repository's: `node scripts/plan/mark-merged.mjs --write`, then `consolidate.mjs --write`. |
 | `merged.message` | `Docs: merged` | That commit's subject. Its body is what the commands printed. |
 | `hive.lands` | `queue` | How [Hive](#hive-mode) lands a workspace: `queue`, through the merge queue into the branch it started from; or `request`, through a pull request (GitHub) or merge request (GitLab) that you merge. See [Landing through a pull or merge request](#landing-through-a-pull-or-merge-request). Set it in Settings' **Hive Mode** page. |
@@ -117,6 +120,7 @@ and leaves any other brace as text:
 | `advisor` | The instructions for the model behind **Suggest Settings**: how it sizes a brief, and which of the agent's models is small, mid or large. Edit the guide here when your agent lists new models | `{models}` (required), `{agent}` |
 | `verdict.approve`, `verdict.push`, `verdict.address`, `verdict.where` | The lines of a verdict sent to a branch's agent | `{branch}`, `{at}`, `{into}`, `{reviewer}`, `{what}`, `{review}`, `{agents}` |
 | `reviews` | The text of `symbiote/AGENTS.md`, which tells agents how to act on a review | none |
+| `check.tests` | What an agent is told of the places where Symbiote broke its code and no test failed. It goes to the agent by itself before you look, and in your review for each place where you ask for a test. A line `<path>:<line>: <why>` in the agent's last message shows at that place | `{places}` (required), `{branch}`, `{at}` |
 | `merger` | The merger's instructions | none |
 | `merge.failed` | What **Send to the Agent** types into the branch's workspace when a merge's check failed: the command, its last lines, and what the agent is asked | `{output}` (required), `{command}`, `{branch}`, `{at}`, `{into}` |
 | `nucleus` | Nucleus's instructions, its system prompt. While Hive is on, a text without `{name}` gets a line at its end that tells Nucleus its name | `{name}`: Nucleus, or Alpha Ceph while [Hive](#hive-mode) is on |
@@ -144,8 +148,8 @@ cases:
 - It is neither text nor a list of lines.
 - It lacks a required placeholder.
 - It is too long. The limits are 8,000 characters for a start prompt, for Nucleus's and Scribe's and
-  for `hive.nucleus` and `hive.queue`; 1,000 for `plan.*`, `documents`, `verdict.*` and the other
-  `hive.*`; and 20,000 for `reviews`, `merger`, `hive.reviewer` and `hive.classify`.
+  for `check.tests`, `hive.nucleus` and `hive.queue`; 1,000 for `plan.*`, `documents`, `verdict.*`
+  and the other `hive.*`; and 20,000 for `reviews`, `merger`, `hive.reviewer` and `hive.classify`.
 
 Prompts cannot widen what Symbiote's helpers may do. Whatever its prompt says, Nucleus cannot edit
 files or run any command that writes or runs another program, and its starts, verdicts, merges and
@@ -1114,12 +1118,16 @@ Three more things write in the repository:
 Outside the repository, Symbiote writes these:
 
 - **The workspaces' worktrees**, next to your checkout, in `../<repo>.worktrees/`.
-- **Its cache**, `~/.cache/symbiote` on Linux (`SYMBIOTE_CACHE_DIR`). It holds the worktrees that
-  Symbiote compares and merges in, the list of merges, drafts, pasted images and the logs. It holds
-  the address of each running `symbiote view`, for the projects window. It also holds the output of
-  each Symbiote that window started, and what it found and saw running. A running review's
-  throwaway copies stay there until the review ends. So does a copy of the script that records
-  each agent's thread, about 23 KB for each build of Symbiote.
+- **Its cache**, `~/.cache/symbiote` on Linux (`SYMBIOTE_CACHE_DIR`). It holds:
+  - the worktrees that Symbiote compares and merges in, the list of merges, drafts, pasted images
+    and the logs;
+  - what each [check of a change](../guide/review-and-ci.md#start-with-the-code-no-test-holds)
+    found, and in `to-check/` the copy of the project where the check breaks the code. The copy has
+    packages of its own, so it is as large as your checkout. The next check uses it again;
+  - the address of each running `symbiote view`, for the projects window, the output of each
+    Symbiote that window started, and what it found and saw running;
+  - a running review's throwaway copies, until the review ends, and a copy of the script that
+    records each agent's thread, about 23 KB for each build of Symbiote.
 - **Its settings for this machine**, `~/.config/symbiote` on Linux: the skill library's folder, the
   folders you pinned in the projects window, and how Symbiote looks (`appearance.json`, and your own
   background in `backgrounds/`).

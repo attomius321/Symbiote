@@ -2,7 +2,7 @@
 // for TS, JS and HTML — keywords, strings, comments, called names, numbers — line by line, a block
 // comment or a template string carried to the next line.
 import { describe, expect, it } from 'vitest';
-import { languageOf, tokenizeLines } from '../src/ui/syntax.js';
+import { languageOf, markedRuns, tokenizeLines } from '../src/ui/syntax.js';
 
 const kinds = (lines: string[], lang: 'ts' | 'html' = 'ts') =>
   tokenizeLines(lines, lang).map((tokens) =>
@@ -109,5 +109,46 @@ describe('tokenizeLines', () => {
     const start = performance.now();
     tokenizeLines(lines, 'ts');
     expect(performance.now() - start).toBeLessThan(50);
+  });
+});
+
+describe('markedRuns (V120)', () => {
+  const line = "if (sum > 100) say('much');";
+  const runs = (spans: [number, number][], tokens = tokenizeLines([line], 'ts')[0]!) =>
+    markedRuns(tokens, spans).map((run) => [
+      run.marked,
+      run.tokens.map((t) => (t.kind ? `${t.kind}:${t.text}` : t.text)),
+    ]);
+
+  it('cuts a line’s tokens where a mark starts and ends, each part in its colour', () => {
+    expect(runs([[4, 13]])).toEqual([
+      [false, ['kw:if', ' (']],
+      [true, ['sum > ', 'num:100']],
+      [false, [') ', 'call:say', '(', "str:'much'", ');']],
+    ]);
+    // Inside a string: its colour on both sides of the cut.
+    expect(runs([[20, 24]])[1]).toEqual([true, ['str:much']]);
+  });
+
+  it('loses no text, whatever is marked', () => {
+    for (const spans of [
+      [],
+      [[0, 27]],
+      [
+        [0, 2],
+        [4, 7],
+        [26, 99],
+      ],
+    ] as [number, number][][]) {
+      const whole = runs(spans).flatMap(([, tokens]) => tokens as string[]);
+      expect(whole.map((t) => t.replace(/^\w+:/, '')).join('')).toBe(line);
+    }
+    expect(runs([[0, 27]])).toHaveLength(1);
+    // A language not read is one token.
+    expect(runs([[4, 7]], [{ text: line }])).toEqual([
+      [false, ['if (']],
+      [true, ['sum']],
+      [false, [" > 100) say('much');"]],
+    ]);
   });
 });

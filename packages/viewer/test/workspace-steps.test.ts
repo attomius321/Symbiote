@@ -166,6 +166,23 @@ describe('normalSteps (V89, decision 824)', () => {
     expect(steps(finished)).toMatchObject({ at: 1, word: 'Review', detail: 'its report' });
   });
 
+  it('its change being checked (V120): at Review, still at work, since the check began', () => {
+    const checking = summary({
+      ahead: 2,
+      agent: { state: 'checking', kind: 'claude', id: 's1' },
+      activity: { since: '2026-10-15T09:20:00Z' },
+      check: { state: 'running', since: '2026-10-15T09:21:00Z' },
+    });
+    expect(steps(checking)).toMatchObject({
+      at: 1,
+      mark: 'now',
+      tone: 'run',
+      word: 'Review',
+      detail: 'checking',
+      since: '2026-10-15T09:21:00Z',
+    });
+  });
+
   it('approved: Merge is next; in the queue it merges; a failed merge is red; merged, all done', () => {
     const ready = summary({ ahead: 2, agent: { state: 'ready', kind: 'claude', id: 's1' } });
     const approved = steps(ready, {

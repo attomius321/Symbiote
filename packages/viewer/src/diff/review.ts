@@ -299,11 +299,14 @@ export function fingerprint(node: GraphNode): string {
 
 /**
  * Reviewed marks: symbol ID → its fingerprint when it was marked; a file viewed on the Files page,
- * `file:<path>` → its blob when it was (V90, decision 843).
+ * `file:<path>` → its blob when it was (V90, decision 843); a place answered on To Check,
+ * `place:<id>` → the answer and what it holds for (V120, decision 1305).
  */
 export type Marks = Readonly<Record<string, string>>;
 
 const FILE_MARK = 'file:';
+/** A place of the change's check, answered on To Check (V120, `to-check.ts`). */
+export const PLACE_MARK = 'place:';
 
 /** A changed file as the review reads it: its path, a renamed file's old one, git's blob. */
 type ChangedPath = Pick<ReviewFile, 'path' | 'previousPath' | 'blob'>;
@@ -439,7 +442,7 @@ function changedNode(graph: Graph, id: string): GraphNode | undefined {
 
 /**
  * Marks or unmarks a symbol; marks of symbols no longer in the change are dropped, files' viewed
- * marks kept (the Files page keeps them). A stylesheet of changed rules is marked as one (V105,
+ * marks and To Check's answers kept (their pages keep them). A stylesheet of changed rules is marked as one (V105,
  * decision 980), by its card's id or any of its rules: all of them, or none once all are.
  *
  * With the change's `files` (their blobs), it toggles what both pages read (V108, decision 983): a
@@ -468,7 +471,8 @@ export function toggleMark(
   if (nodes.length === 0) return marks;
   const next: Record<string, string> = {};
   for (const [key, mark] of Object.entries(marks)) {
-    if (changed.has(key) || key.startsWith(FILE_MARK)) next[key] = mark;
+    if (changed.has(key) || key.startsWith(FILE_MARK) || key.startsWith(PLACE_MARK))
+      next[key] = mark;
   }
   const read = derivedMarks(graph, files, marks);
   const all = nodes.every((n) => read[n.id] === fingerprint(n));

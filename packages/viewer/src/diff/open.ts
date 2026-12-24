@@ -1,4 +1,4 @@
-import type { GraphNode } from '@symbiote/core';
+import type { GraphNode, ReviewFile } from '@symbiote/core';
 import type { Anchor, Side } from './comments.js';
 import type { DiffRow } from './detail.js';
 import { write } from '../ui/http.js';
@@ -34,6 +34,19 @@ export function rowTarget(node: GraphNode, row: DiffRow, side?: Side): OpenTarge
   const line = row[which];
   const decl = node[which];
   return line !== undefined && decl ? { side: which, file: decl.file, line, column: 1 } : null;
+}
+
+/** A row of a file's diff: on `side` (its number clicked), else head's, else base's. */
+export function rowOpen(file: ReviewFile, row: DiffRow, side?: Side): OpenTarget | null {
+  const which = side ?? (row.head !== undefined ? 'head' : 'base');
+  const line = row[which];
+  if (line === undefined) return null;
+  return {
+    side: which,
+    file: which === 'base' ? (file.previousPath ?? file.path) : file.path,
+    line,
+    column: 1,
+  };
 }
 
 /** The line picked for a comment. */

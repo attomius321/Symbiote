@@ -8,8 +8,10 @@ import type {
   WorkspaceDay,
   WorkspaceSummary,
 } from '@symbiote/core';
+import { modelOf } from '../src/workspaces/run-choices.js';
 import { workspaceGroups } from '../src/workspaces/workspace-groups.js';
 import {
+  atWork,
   findingsOf,
   inbox,
   mergedRows,
@@ -204,6 +206,25 @@ describe('the inbox', () => {
   });
 
   const of = (branch: string) => rows.find((r) => r.branch === branch);
+
+  it('says what a checked change leaves to look at (V120)', () => {
+    const checked = (workspace: typeof toReview, left: number) => ({
+      ...workspace,
+      check: { state: 'done' as const, left },
+    });
+    const found = inbox(
+      workspaceGroups([checked(toReview, 5), checked(again, 0)], reviewList),
+      [],
+      reviewList,
+    );
+    expect(found.map((row) => [row.words, row.detail])).toEqual([
+      ['Review again', '2 commits since your review, nothing to check'],
+      ['Ready to review', '5 to check'],
+    ]);
+    // Its row says of the graph's findings the errors alone; one that was not checked says all.
+    expect(found.map((row) => row.checked)).toEqual([true, true]);
+    expect(rows.filter((row) => 'checked' in row)).toEqual([]);
+  });
 
   it("says what each waits on in the sidebar's words, and how much there is", () => {
     const said = Object.fromEntries(rows.map((r) => [r.branch, [r.words, r.detail]]));
@@ -412,5 +433,35 @@ describe('findingsOf (V93, decision 892)', () => {
     expect(findingsOf('tip-9', graphs)).toEqual(graphs[1]);
     expect(findingsOf('tip-2', graphs)).toBeUndefined();
     expect(findingsOf(null, graphs)).toBeUndefined();
+  });
+});
+
+describe('atWork: what goes on in a workspace of the Working part', () => {
+  const one = (over: Partial<WorkspaceSummary>) => {
+    const { working } = workspaceGroups([summary('feature/a', { ahead: 1, ...over })], null);
+    return working.map(atWork);
+  };
+  it('is what its agent does, on what, since its turn began', () => {
+    const since = today('11:58');
+    const doing = { tool: 'Bash', subject: 'npm test' };
+    expect(
+      one({ agent: { state: 'working', kind: 'claude' }, activity: { since, doing } }),
+    ).toEqual([{ words: 'Running npm test. Claude Code', since }]);
+    const agent = { state: 'working', kind: 'claude', model: 'opus' } as const;
+    expect(one({ agent, activity: { since } })).toEqual([
+      { words: `Working. Claude Code, ${modelOf(agent)}`, since },
+    ]);
+    expect(modelOf(agent)).toBeTruthy();
+  });
+  it('is Symbiote’s check of what its agent made, which is done (V120)', () => {
+    const agent = { state: 'checking', kind: 'codex' } as const;
+    const activity = { since: today('11:40') };
+    const since = today('11:55');
+    expect(one({ agent, activity, check: { state: 'running', since } })).toEqual([
+      { words: 'Symbiote checks the change', since },
+    ]);
+    expect(one({ agent, activity, check: { state: 'waiting' } })).toEqual([
+      { words: 'Its check is queued' },
+    ]);
   });
 });

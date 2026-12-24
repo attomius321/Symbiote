@@ -91,6 +91,7 @@ export function workspaceSummary(
     repo,
     root,
     terminals,
+    toCheck,
     viaCodex,
   }: Pick<
     WorkspacesContext,
@@ -103,6 +104,7 @@ export function workspaceSummary(
     | 'repo'
     | 'root'
     | 'terminals'
+    | 'toCheck'
     | 'viaCodex'
   >,
   {
@@ -153,7 +155,10 @@ export function workspaceSummary(
   }
 
   /** Each workspace's commits as last counted, under a key of what they were counted from. */
-  const commitsCounted = new Map<string, { key: string; ahead: number; merged: boolean }>();
+  const commitsCounted = new Map<
+    string,
+    { key: string; base: string; ahead: number; merged: boolean }
+  >();
 
   /** Every ref's tip in one string, once a list: any ref moved, every count is counted again. */
   const refsKeys = new WeakMap<RefList, string>();
@@ -188,21 +193,22 @@ export function workspaceSummary(
     ]);
     let counted = commitsCounted.get(workspace.branch);
     if (counted?.key !== key) {
+      let { base } = workspace;
       let ahead = 0;
       let merged = false;
       if (tip && (await isCommit(repo, workspace.base))) {
         // From where its changes and Review start: main's commits taken in by a rebase or a merge
         // are not the workspace's.
-        const { base } = await changesBase(workspace, refs, tip);
+        ({ base } = await changesBase(workspace, refs, tip));
         ahead = (await commitsBetween(repo, base, tip, 1)).count;
         for (const end of trunk) {
           if (ahead > 0 && !merged) merged = await isAncestor(repo, tip, end);
         }
       }
-      counted = { key, ahead, merged };
+      counted = { key, base, ahead, merged };
       commitsCounted.set(workspace.branch, counted);
     }
-    const { ahead, merged } = counted;
+    const { base, ahead, merged } = counted;
     const exists = existsSync(workspace.worktree);
     const changed = exists ? await uncommittedFiles(workspace.worktree).catch(() => null) : null;
     let agent: WorkspaceAgentState;
@@ -259,6 +265,20 @@ export function workspaceSummary(
     if (workspace.agent?.effort) agent = { ...agent, effort: workspace.agent.effort };
     if (workspace.agent?.model) agent = { ...agent, model: workspace.agent.model };
     if (runsOn) agent = { ...agent, runsOn };
+    const reviewed = () => readReview(reviewPath(where.dir, workspace.branch, where.reviewer));
+    // Its change checked before the person is called (V120): begun by the read that finds it done.
+    const checked =
+      toCheck && tip && ahead > 0 && !workspace.hive
+        ? await toCheck.seen({
+            branch: workspace.branch,
+            pair: { base, head: tip },
+            done: agent.state === 'ready',
+            ...(acted ? { at: acted } : {}),
+            judged: async () => merged || (await reviewed())?.verdicts.at(-1)?.head === tip,
+            marks: async () => (await reviewed())?.marks ?? {},
+          })
+        : null;
+    if (checked?.holds && agent.state === 'ready') agent = { ...agent, state: 'checking' };
     return {
       branch: workspace.branch,
       ...(workspace.kind ? { kind: workspace.kind } : {}),
@@ -287,6 +307,7 @@ export function workspaceSummary(
       ...(workspace.issue ? { issue: workspace.issue } : {}),
       ...(activity ? { activity } : {}),
       ...(workspace.hive ? await hiveOf(where, workspace.branch) : {}),
+      ...(checked ? { check: checked.check } : {}),
     };
   }
 

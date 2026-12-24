@@ -1,7 +1,8 @@
 # Review changes as a graph
 
 Symbiote shows a change in two ways: its files with their diffs, and a graph of the code it touched.
-The graph shows what the change does to the rest of the code. This guide covers both, the findings,
+The graph shows what the change does to the rest of the code. For an agent's branch, Symbiote also
+finds the code that no test holds, and shows that first. This guide covers all three, the findings,
 reviewing a branch or a pull request, and running Symbiote in CI.
 
 Three words come back everywhere:
@@ -44,12 +45,147 @@ Each comparison has its own address in the app, so you can reload it. A bookmark
 this `symbiote view` runs. To use it later, start `symbiote view` with the same `--port` each time.
 
 A change opens on its page **Files**. To switch to its other page, **Graph**, and back, press `g` or
-use the switch in the toolbar, the strip at the top.
+use the switch in the toolbar, the strip at the top. The review of a branch has a third page, **To
+Check**, and opens on it once Symbiote has checked the change. There, `1`, `2` and `3` open **To
+Check**, **Files** and **Graph**.
 
-At the left of both pages, where the sidebar was, stands the change's list. Two tabs at its top pick
-what it lists: **Files**, the changed files, or **Changes**, the changed symbols. Press `[` to hide
-the list, and again to show it. The arrow at the start of the toolbar goes back to the page you came
-from.
+At the left of **Files** and **Graph**, where the sidebar was, stands the change's list. Two tabs at
+its top pick what it lists: **Files**, the changed files, or **Changes**, the changed symbols. Press
+`[` to hide the list, and again to show it. The arrow at the start of the toolbar goes back to the
+page you came from.
+
+## Start with the code no test holds
+
+Tests that pass do not say which lines they watch. So Symbiote breaks an agent's new code on
+purpose, one small slip at a time, and runs the tests that reach it. It turns a condition round, for
+example, moves a limit by one, or leaves a line out. If a test fails, that test *holds* the line. It
+must fail twice, and pass on your code in between, so a test that fails by chance does not count. If
+none fails, nobody would notice a mistake there, and the line is yours to read. **To Check** shows
+you those places only, one at a time.
+
+On eight changes merged into Symbiote itself, 360 of 2,568 changed lines were left to read, about
+one in seven.
+
+![To Check: the places by file at the left, one of them open with the broken code marked, what Symbiote broke and how many tests ran, the three answers, and at the right what Symbiote checked](../images/to-check.png)
+
+Three numbers at the top count the change's lines. The first is the lines to check, and it goes down
+with each of your answers. The second is the lines that a test or the compiler holds. The third is
+the lines with nothing to break in them, such as words, types and closing brackets.
+
+### When Symbiote checks a change
+
+- **An agent's branch**: by itself, once the agent has ended its turn with new commits and has been
+  quiet for 10 seconds. The workspace says **Checking** meanwhile. It waits for you only when the
+  check is done.
+- **Any other branch**: open its review, go to **To Check** and click **Check This Change**.
+- **Never** for a pull or merge request, and not in Hive mode.
+
+How long a check takes depends on your tests. On a PC with 32 threads, a change to zustand, with 298
+tests, took 9 seconds. One to vite, with 3,221 tests, took 4 minutes. Changes to Symbiote itself,
+with 4,000 unit and 500 browser tests, took 11 to 69 minutes on a busy machine. You can read
+**Files** and **Graph** meanwhile. The browser tests get about an hour. If that is not enough for a
+large change, the review says that some lines were not tried with them. A check that takes more than
+3 hours is stopped, and the review opens without it. The machine runs one check at a time, after
+everything else it does. If less than 1 GB of memory is free, the check ends the largest program it
+runs, and tries that part again. If the agent commits again, the check stops and starts anew for the
+new commits.
+
+This is not the project's own *check*, the commands that run before a merge lands. Those still run.
+
+### What a check needs
+
+- **Vitest**, version 3 or later, in the project. Symbiote runs the tests that your `test` script
+  runs, with the same configuration and options. Under another test runner, such as Jest, a project
+  has no check. Neither has one that runs Vitest through Angular's `ng test`. Tests that Vitest runs
+  outside Node, such as in a browser or in Cloudflare's `workerd`, are left out, and the review says
+  how many.
+- **Playwright**, if the project uses it. So that its tests run on the broken code, Symbiote builds
+  the project with its `build` script. If the browser of some tests is not installed, those tests
+  are left out, and the review says how many.
+- **Linux or WSL, with bubblewrap**, which `sudo apt install bubblewrap` installs. Broken code could
+  delete files or send something. So it runs in a sandbox: it has no network, reaches none of your
+  other programs, and can write only in a copy of the project. It can read your files, but it cannot
+  send them anywhere.
+- **Tests that need nothing from outside.** The sandbox has no database and no internet, and the
+  copy has no file that git ignores, such as `.env`. Tests that need one of these fail there. The
+  review says how many, and names those that use the code you read. A test file that waits for ever
+  is left out after 10 minutes, and named too. A build that downloads something, such as fonts,
+  fails as well.
+- **The project's packages.** Symbiote installs them in its copy with the project's own command, as
+  your default branch has it. What a change adds is downloaded too, and none of its install scripts
+  run outside the sandbox. A change to how packages are installed, such as `.npmrc` or
+  `.pnpmfile.cjs`, is not checked until you merge it. Neither is one that adds a package from
+  somewhere other than the registry, such as a git repository. If the project has git submodules,
+  run `git submodule update --init` in your clone first.
+
+If something is missing, a review opens on **Files**, as it does without a check. **Settings**,
+**Checks** says what this machine lacks.
+
+### Let the agent go first
+
+The list goes to the workspace's agent before it comes to you. For each place, the agent adds a test
+that fails when the code breaks, or takes out code that the change does not need. Otherwise it says
+why the place needs no test. Symbiote then checks the new commits. You read what is left, with the
+agent's reason under it.
+
+Symbiote asks the agent about a place once. If you want to read the whole list yourself, turn off
+**Let the agent add tests first** in **Settings**, **Checks**.
+
+### Answer each place
+
+1. Pick a place in the list at the left, or press `j` and `k`. The code opens, with what Symbiote
+   broke marked in it. The table under it says what was broken, and how many tests ran on it without
+   failing. If no test runs the code at all, the page says that instead. A test that did not pass in
+   Symbiote's copy before anything was broken says nothing, and the page names those that use the
+   file. A function that nobody notices is one place, with all of its code.
+2. Give one of three answers. The next place that waits then opens.
+
+   | Answer | Key | What it does |
+   |---|---|---|
+   | **It’s Right** | `y` | You read it, and it is right. Symbiote keeps the answer until the code there changes. |
+   | **Ask for a Test** | `t` | Your review asks the agent for a test that fails when this code breaks. |
+   | **Comment…** | `c` | You say what is wrong. It is a comment of your review, on that line. |
+
+3. At the list's end, read **Older tests, changed**: what tests that were there before expect now.
+   Say with the same answers whether you wanted that. **New tests** lists what the change's own
+   tests promise. Each of them should fail on the code as it was before the change.
+4. Click **Finish Review…** and send the review, as [below](#review-a-branch).
+
+If more than 15 places are left, the list has one row for each file. **Ask for All Tests** asks for
+a test at every place that you have not answered.
+
+### Read what Symbiote checked
+
+The inspector at the right lists what Symbiote saw for itself. What is wrong comes first, then what
+is worth a look or was not checked, then what is well. It never repeats what the agent says. It
+covers:
+
+- the unit and browser tests, and the project's type check;
+- new tests that pass on the old code too;
+- older tests that were removed, switched off or left out by `only`, and those that changed but
+  expect the same;
+- what older tests depend on, where it changed: helpers, imports, data, and the settings of tests,
+  types and lint;
+- functions copied from others, exports that nothing uses or only tests use, new packages and
+  import cycles;
+- new code that deletes files, starts or ends a program, calls the network, or asks whether a test
+  runs it;
+- lines that no check covers, such as styles.
+
+### Know what it cannot tell you
+
+- **A line that a test holds can still be wrong.** The test may expect the wrong thing. Of 14 real
+  bugs in Symbiote, tried with the tests of their day, To Check marked the faulty code of 4.
+- **It does not see a case that nobody wrote.** Only code that is there can be broken.
+- **It breaks logic only.** Words, styles, types and configuration stay as they are. So do a plain
+  value in quotes, such as `'POST'`, the labels of a `switch`, and what a framework reads in your
+  source without running it, such as `revalidate = 60` in a Next.js page.
+- **It breaks TypeScript and JavaScript files only.** Code in other files, such as `.vue`, `.svelte`
+  or `.py`, is not checked. The review says how many of its lines changed.
+
+To leave folders out, such as experiments that nobody writes tests for, set
+[`review.skip`](../reference/configuration.md#the-settings-file-symbioteconfigjson). To print the
+same list in a terminal, for you or an agent, run `symbiote to-check main`.
 
 ## Read the files
 
@@ -238,7 +374,8 @@ under `test/`, `tests/`, `e2e/`, `__tests__/` or `__mocks__/`.
 ## Review a branch
 
 Open the branch with **Review**, from its workspace or on Git (see [Open a change](#open-a-change)).
-Read it on **Files**, on **Graph**, or on both: the two pages share your marks and your comments.
+If it has a page **To Check**, [answer its places](#answer-each-place) first. Then read the change
+on **Files**, on **Graph**, or on both: the pages share your marks and your comments.
 
 1. Read the change, and mark what you have read:
    - On **Files**, read each file's diff. Press `v` or tick **Viewed** to mark the file.
@@ -248,8 +385,9 @@ Read it on **Files**, on **Graph**, or on both: the two pages share your marks a
    select the symbol and press `c`. To put that comment on one line, click an added or removed line
    in the symbol's diff first.
 3. Click **Finish Review…** in the toolbar, on either page. The review's panel opens. Write a
-   summary if you like, and pick **Comment**, **Approve** or **Request changes**. A line under the
-   three says whether the branch merges cleanly.
+   summary if you like, and pick **Comment**, **Approve** or **Request changes**. If you asked for a
+   test or commented, **Request changes** is picked for you. A line under the three says whether the
+   branch merges cleanly.
 4. Click the button at the panel's foot, which is named after what you picked.
 
 An approval merges nothing by itself. The panel then has the button **Merge into main**, or into the
@@ -463,7 +601,8 @@ classes link to nothing.
 ## What Symbiote reads
 
 Symbiote reads TypeScript and JavaScript (`.ts .tsx .js .jsx .mts .cts .mjs .cjs`), CSS and SCSS.
-The analysis is static: it reads the code and does not run it. To leave folders out, use a
+For the graph and the findings, it reads the code and does not run it. **To Check** does run it,
+with your tests, in a sandbox. To leave folders out, use a
 [`.symbioteignore`](../reference/configuration.md#files-symbiote-skips-symbioteignore) file.
 
 To use the graph in a tool of your own, run `symbiote diff main --json`. The [graph

@@ -65,8 +65,10 @@
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
+  /* A button's own would leave three digits too little room. */
   padding-top: 0;
   padding-bottom: 0;
+  padding-left: 0;
   border: 0;
   background: none;
   font-family: inherit;

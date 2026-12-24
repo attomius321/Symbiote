@@ -1619,6 +1619,13 @@ describe('symbiote view: branch reviews', () => {
     await get('/review/topic/api/capabilities');
     expect(resolved.slice(before)).toEqual(['topic']);
 
+    // Its graph is still analyzed: its answers are kept meanwhile (V120).
+    const marks = { 'place:1': 'right:h' };
+    expect((await send('PUT', '/review/topic/api/state/review', marks)).status).toBe(204);
+    expect(JSON.parse((await get('/review/topic/api/state/review')).body)).toEqual(marks);
+    expect(saved.get(`topic@${C}:review`)).toEqual(marks);
+    expect((await get(`/diff/${B}..${C}/api/state/review`)).status).toBe(404);
+
     // The agent committed: asking again reviews the new tip.
     tips.wip = C;
     await send('POST', '/api/reviews', { ref: 'wip' });

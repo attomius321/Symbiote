@@ -1,0 +1,414 @@
+/* To Check (V120): a branch review's first page. Its list in the sidebar's place (CheckList.tsx), one
+   item at a time with the person's answer (CheckPage.tsx and its parts), what Symbiote checked by
+   itself in the inspector (CheckFacts.tsx). A place's code is Files' own rows. */
+
+/* ---- the list ---- */
+
+/* A column as wide as the pane, here and below: an open one is as wide as its longest name. */
+.check-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-row {
+  font-size: var(--size-small);
+}
+
+.check-row > .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Code, where it stands among words: a place's name, what was broken, a program's own words. */
+:is(.check-row, .check-place, .check-facts) .mono {
+  font-family: var(--mono);
+}
+
+/* A comment's bubble has no colour of its own: quiet, as the rings are. */
+.check-row > .icon:not(.sign) {
+  color: var(--muted);
+}
+
+.check-file > .list-group {
+  overflow: hidden;
+}
+
+.check-file:first-child > .list-group {
+  margin-top: 0;
+}
+
+/* The tests come after the places, under a hairline. */
+.check-tests {
+  margin-top: 12px;
+  padding-top: 12px;
+  background: linear-gradient(var(--line), var(--line)) 10px 0 / calc(100% - 20px) 1px no-repeat;
+}
+
+/* ---- the strip: the change in three numbers ---- */
+
+.check-counts {
+  gap: 22px;
+  padding: 0 14px 0 var(--pad);
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+.check-counts > span:not(.end, .unseen) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check-counts > span:first-child {
+  flex: none;
+  color: var(--text);
+}
+
+.check-counts b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-counts > .end {
+  flex: none;
+  gap: 14px;
+}
+
+/* ---- one item ---- */
+
+.check-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  will-change: scroll-position;
+}
+
+.check-scroll > :not(.nothing) {
+  flex: none;
+}
+
+.check-many {
+  max-width: 74ch;
+  margin: 0;
+  padding: 16px 28px 0 var(--pad);
+  line-height: calc(var(--size-body) + 7px);
+  text-wrap: pretty;
+}
+
+.check-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 16px 14px 12px var(--pad);
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 7px);
+}
+
+.check-place > h2 {
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--size-title);
+  font-weight: 600;
+  line-height: calc(var(--size-title) + 6px);
+  overflow-wrap: anywhere;
+}
+
+.check-place > .link {
+  margin-left: auto;
+}
+
+/* Its code: Files' rows, between two hairlines. */
+.check-rows,
+.check-code {
+  flex: none;
+  padding: 6px 0;
+  border-block: 1px solid var(--line);
+}
+
+.check-rows > .row {
+  grid-template-columns: var(--number) var(--number) 22px minmax(0, 1fr);
+}
+
+/* Being read, or not there. */
+.check-code {
+  min-height: calc((var(--size-code) + 7px) * 4);
+  padding-inline: var(--pad);
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+/* Unchanged lines left out of a whole file's. */
+.check-gap {
+  height: 9px;
+  border-block: 1px solid var(--line);
+  background: var(--hover);
+}
+
+/* What Symbiote broke with no test failing: here, and on Files. */
+.code mark {
+  border-radius: 2px;
+  background: var(--code-mark);
+  box-shadow: 0 2px 0 var(--accent-mark);
+  color: inherit;
+}
+
+.code mark .tok-com {
+  color: inherit;
+}
+
+.check-read {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 860px;
+  padding: 18px 28px 40px var(--pad);
+}
+
+.check-read.wide {
+  max-width: 1180px;
+}
+
+.check-read > h3 {
+  margin: 0 0 10px;
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: calc(var(--size-body) + 7px);
+}
+
+.check-title {
+  margin: 0;
+  font-size: var(--size-heading);
+  font-weight: 600;
+  line-height: calc(var(--size-heading) + 6px);
+  text-wrap: balance;
+}
+
+.check-about {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.check-read code {
+  font-family: var(--mono);
+  font-size: var(--size-code);
+  overflow-wrap: anywhere;
+}
+
+/* What was broken, and how many tests ran on it. */
+.check-tries {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: calc(var(--size-body) + 7px);
+}
+
+.check-tries th {
+  padding: 0 0 5px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 400;
+  text-align: left;
+}
+
+.check-tries td {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: baseline;
+}
+
+.check-tries :is(th, td):last-child {
+  width: 1%;
+  padding-left: 24px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The tests that had no say: a line of the heading's. */
+.check-absent {
+  margin: -6px 0 12px;
+  line-height: calc(var(--size-body) + 7px);
+  text-wrap: pretty;
+}
+
+.check-reason {
+  margin: 14px 0 0;
+  line-height: calc(var(--size-body) + 7px);
+  text-wrap: pretty;
+}
+
+/* ---- the person's answer ---- */
+
+.check-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.check-answers > .button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--accent-mark);
+}
+
+.nothing > .check-answers {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.check-comments {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+  font-size: var(--size-small);
+}
+
+/* ---- what older tests expect now; what the new ones promise ---- */
+
+.check-expects,
+.check-promises,
+.check-facts,
+.check-sites {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-expects {
+  margin-top: 16px;
+}
+
+.check-expects > li {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  line-height: calc(var(--size-body) + 9px);
+}
+
+.check-expects :is(ins, del) {
+  padding: 2px 0;
+  border-radius: 3px;
+  text-decoration: none;
+}
+
+.check-expects ins {
+  background: var(--added-gutter);
+}
+
+.check-expects del {
+  background: var(--removed-gutter);
+  text-decoration: line-through;
+}
+
+.check-expects del + ins {
+  margin-left: 6px;
+}
+
+.check-expects .link {
+  text-align: left;
+}
+
+.check-expects p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 7px);
+}
+
+.check-promises {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.check-promises > li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 0 10px;
+  line-height: calc(var(--size-body) + 9px);
+}
+
+.check-promises > li > .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+}
+
+.check-promises > li > .link {
+  justify-self: start;
+  color: inherit;
+  text-align: left;
+}
+
+.check-promises .check-about {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--size-small);
+}
+
+/* ---- what Symbiote checked by itself ---- */
+
+.check-facts {
+  display: grid;
+  gap: 9px;
+  font-size: var(--size-small);
+  line-height: calc(var(--size-small) + 7px);
+}
+
+.check-facts > li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 9px;
+}
+
+.check-facts > li > .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.check-facts p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.check-note {
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.check-sites {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.check-site {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- narrow: the numbers keep what waits, a place its room ---- */
+
+@container page (max-width: 740px) {
+  .check-counts > span:nth-child(3) {
+    display: none;
+  }
+
+  .check-place,
+  .check-read {
+    padding-inline: 16px;
+  }
+}

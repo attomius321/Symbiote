@@ -215,6 +215,7 @@ export function toLocalReview(
   drafts: readonly Draft[],
   event: ReviewEvent,
   body: string,
+  tests: readonly string[] = [],
 ): LocalReview {
   const placed = (d: Draft) => d.symbol !== undefined || d.anchor !== null;
   return {
@@ -228,6 +229,7 @@ export function toLocalReview(
       body: d.body.trim(),
       ...(d.anchor ?? {}),
     })),
+    ...(event !== 'approve' && tests.length > 0 ? { tests: [...tests] } : {}),
   };
 }
 
@@ -238,8 +240,13 @@ function quoteLine(draft: Draft): string {
 }
 
 /** Whether a branch review can be finished: a verdict alone, else something to say. */
-export function canFinish(drafts: readonly Draft[], event: ReviewEvent, body: string): boolean {
-  return event === 'approve' || body.trim() !== '' || drafts.length > 0;
+export function canFinish(
+  drafts: readonly Draft[],
+  event: ReviewEvent,
+  body: string,
+  tests: readonly string[] = [],
+): boolean {
+  return event === 'approve' || body.trim() !== '' || drafts.length + tests.length > 0;
 }
 
 /** Finishes a branch review (V16); resolves with the verdict and its text for a chat. */

@@ -385,7 +385,7 @@ interface Setup {
   queue: MergeEntry[];
   /** With `land` (HV4): the real merge queue Hive lands through. */
   merges?: Merger;
-  runner: (options?: { pid?: number; unseenMs?: number }) => HiveRunner;
+  runner: (options?: { pid?: number; unseenMs?: number; requestPollMs?: number }) => HiveRunner;
   /** Turns Hive on or off as Settings does: the record, then this process's runner told. */
   turn: (on: boolean, runner?: HiveRunner) => Promise<void>;
   start: (branch: string, more?: { planFirst?: boolean; kind?: 'spike' }) => Promise<string>;
@@ -425,7 +425,11 @@ async function setup(
     hive: () => hive.on(),
     ...(stopWaitMs === undefined ? {} : { stopWaitMs }),
   });
-  const runner = ({ pid, unseenMs }: { pid?: number; unseenMs?: number } = {}) => {
+  const runner = ({
+    pid,
+    unseenMs,
+    requestPollMs = 0,
+  }: { pid?: number; unseenMs?: number; requestPollMs?: number } = {}) => {
     const made = hiveRunner(git, cache, {
       hive,
       workspaces: service,
@@ -436,7 +440,7 @@ async function setup(
         ? {
             lander: { merges, reviews, ...(requests ? { requests } : {}) },
             landRetryMs: 0,
-            requestPollMs: 0,
+            requestPollMs,
           }
         : {}),
       ...(pid ? { pid } : {}),
@@ -3122,6 +3126,17 @@ describe.each(['github', 'gitlab'] as const)(
       expect(repo.git('rev-parse', 'main')).toBe(merge);
     }, 30_000);
 
+    it('merged on the forge just after it was read: a refused push reads it again before its next read is due', async () => {
+      const { repo, forge, s, runner } = await resolvedOnForge('feature/nine');
+      runner.abandon();
+      const next = s.runner({ requestPollMs: 60 * 60_000 });
+      const merge = forge.merge(12);
+      await settle(next, s, endedOrStopped(s, 'feature/nine'), 'landed or stopped');
+      expect(events(s.where, 'feature/nine')).not.toContain('stuck');
+      expect(await stepOf(s, 'feature/nine')).toBe('landed');
+      expect(repo.git('rev-parse', 'main')).toBe(merge);
+    }, 30_000);
+
     it('closed on the forge while the writer merged main in: stopped as closed, not as a push', async () => {
       const { forge, s, runner } = await resolvedOnForge('feature/seven');
       forge.close(12);
@@ -3530,4 +3545,30 @@ describe('A stopped workspace from an issue that goes on (fix/issue-resumed-answ
     expect(events(s.where, branch)).toContain('rounds-again');
     expect(await dueSteps(s)).toEqual([]);
   });
+});
+
+describe('A landing that waits its turn in the merge queue', () => {
+  it('stays there: Hive waits, and the writer hears nothing', async () => {
+    const repo = repository(['true']);
+    const s = await setup(repo, { land: true });
+    const queue = s.merges!;
+    const enqueue = queue.enqueue.bind(queue);
+    // Another merge is before it.
+    queue.enqueue = (request) => enqueue(request, { start: false });
+    await s.turn(true);
+    const worktree = await s.start('feature/waits');
+    const runner = s.runner();
+    await s.fake.endTurn(worktree, { files: { 'waits.txt': 'waits\n' } });
+    await settle(
+      runner,
+      s,
+      async () => (await readHive(s.where, 'feature/waits'))?.landings?.at(-1)?.entry !== undefined,
+      'queued',
+    );
+    await runner.tick();
+    await runner.idle();
+    expect(await stepOf(s, 'feature/waits')).toBe('landing');
+    expect((await queue.list()).merges).toMatchObject([{ state: 'queued', by: 'hive' }]);
+    expect(s.fake.resume).not.toHaveBeenCalled();
+  }, 60_000);
 });

@@ -9,6 +9,7 @@ import {
   type WorkspaceReplied,
   type WorkspaceReply,
 } from '@symbiote/core';
+import type { MergeEntry } from '@symbiote/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { run } from '../src/main.js';
@@ -1299,6 +1300,15 @@ describe("Hive's entries (HV4, decisions 767–769)", () => {
 });
 
 describe("a Hive entry's push, before it reads as landed (HV12)", () => {
+  /** The first reading of the only entry that fits. */
+  async function reads(m: Awaited<ReturnType<typeof make>>, fits: (entry: MergeEntry) => boolean) {
+    for (;;) {
+      const [entry] = (await m.list()).merges;
+      if (entry && fits(entry)) return entry;
+      await new Promise((done) => setTimeout(done, 10));
+    }
+  }
+
   it('is landed only with its push answered', async () => {
     const { repo, shas } = setup();
     const remote = origin(repo);
@@ -1339,6 +1349,49 @@ describe("a Hive entry's push, before it reads as landed (HV12)", () => {
       'step land Land in main',
     ]);
     expect(repo.git('--git-dir', remote, 'rev-parse', 'main')).toBe(entry?.merge);
+  }, 20_000);
+
+  it("the person's own reads as landed while its push still runs", async () => {
+    const { repo, shas } = setup();
+    const remote = origin(repo);
+    writeFileSync(join(remote, 'hooks', 'pre-receive'), '#!/bin/sh\nsleep 1\n', { mode: 0o755 });
+    review(repo, 'topic', { head: shas.T, into: 'main' });
+    config(repo, { checks: 'ok', push: true });
+    const m = await make(repo);
+    await m.enqueue({ branch: 'topic', into: 'main' });
+    const first = await reads(m, (entry) => entry.state === 'landed');
+    expect(first.pushed).toBeUndefined();
+    await m.idle();
+    const [entry] = (await m.list()).merges;
+    expect(entry).toMatchObject({ state: 'landed', pushed: { ok: true, remote: 'origin' } });
+  }, 20_000);
+
+  it('landed again after a refusal, it says nothing of the refusal while it pushes, then when it landed', async () => {
+    const { repo } = setup();
+    const remote = origin(repo);
+    writeFileSync(join(remote, 'hooks', 'pre-receive'), '#!/bin/sh\nsleep 1\n', { mode: 0o755 });
+    repo.git('switch', '--quiet', 'topic');
+    repo.write({ 'src/a.ts': 'export const a = 2;\n' });
+    const T2 = repo.commit('T2: change a');
+    repo.git('switch', '--quiet', 'main');
+    review(repo, 'topic', { head: T2, into: 'main' });
+    // The person's own change is in the way: main cannot move.
+    repo.write({ 'src/a.ts': 'export const a = 3; // mine\n' });
+    const m = await make(repo);
+    const { id } = await m.enqueue({ branch: 'topic', into: 'main', by: 'hive' });
+    await m.idle();
+    const [refused] = (await m.list()).merges;
+    expect(refused).toMatchObject({ state: 'ready' });
+    expect(refused?.message).toMatch(/main was not moved/);
+
+    repo.git('checkout', '--', 'src/a.ts');
+    const landing = m.land(id);
+    const during = await reads(m, (entry) => !entry.message);
+    expect(during.state).not.toBe('landed');
+    const entry = await landing;
+    expect(entry).toMatchObject({ state: 'landed', pushed: { ok: true, remote: 'origin' } });
+    expect(entry.message).toBeUndefined();
+    expect(Date.parse(entry.landed ?? '')).not.toBeNaN();
   }, 20_000);
 });
 

@@ -1,7 +1,7 @@
 # Reviews
 
 [Index](../PLAN.md) · [Its decisions](../decisions.md#reviews) · Checked against the code on
-2026-12-22
+2026-12-24
 
 This page says how branch reviews work today. Read it before you change them. The plans listed
 in the index under "Reviews" say why each part was built, as it was decided then. If a plan and
@@ -26,6 +26,9 @@ Terms used below:
 - A *fork point* is the commit where a branch left another one (`git merge-base`).
 - A *symbol* is a function, class, method, type or template that the change touched. Marking it
   reviewed records its fingerprint, a hash of its code.
+- A *break* is one small slip that Symbiote makes in a copy of the change, to see whether a test
+  fails. A *place* is code where a break went unnoticed. A change's *check* finds them (V120). It is
+  not the project's own check, the commands that run before a merge lands (`merge.checks`).
 
 ## Where a review is kept
 
@@ -42,8 +45,9 @@ the repository reads the same folder.
 - **The fields**: `about` first (what an agent should read), then `base`, `branch`, `drafts`,
   `head`, `marks`, `reviewer`, `summary`, `updated` and `verdicts`. A mark is a symbol's ID with
   its fingerprint, so a symbol that changed since is no longer marked; a file viewed is
-  `file:<path>` with its blob (V90). The file keeps the person's own marks only: what they imply
-  (a file viewed reviews its symbols, V108) is read, never written.
+  `file:<path>` with its blob (V90); an answer on To Check is `place:<id>` (V120, below). The file
+  keeps the person's own marks only: what they imply (a file viewed reviews its symbols, V108) is
+  read, never written.
 
 ## Where a review starts
 
@@ -102,6 +106,12 @@ A comment carries its file, side (`head` or `base`) and line at the reviewed com
 code, the innermost symbol holding the line, the text and an ID. A comment without a line is
 about its whole symbol.
 
+A verdict's `tests` are the places where the person asked for a test (V120): id, path, line, name,
+what was broken there or which code no test runs, and which tests had no say. The server writes them
+from the check it keeps, not from what the page sends, and refuses a review whose places a newer
+check no longer has. The agent reads the same words as in Symbiote's own message, the prompt
+`check.tests`.
+
 ## How agents learn the rules
 
 Symbiote writes `symbiote/AGENTS.md` beside the reviews. It says what each verdict asks, how to
@@ -120,16 +130,19 @@ that opens it in VS Code. The result is not stored.
 ## A review's page
 
 Since V119 a review is one page on the window's frame (decisions 1254, 1255), with one toolbar for
-both of its sides, **Files** and **Graph** (key `g`; `?view=graph` keeps it on reload):
+its sides, **Files** and **Graph** (key `g`), and since V120 **To Check** before them on a branch's
+review that can have one (keys `1`, `2`, `3`). It opens on To Check when its check is done as the
+page opens, else on Files. `?view=check|files|graph` keeps the side on reload; Files stands in the
+address only where To Check is there too (`diffPage` and `withDiffView` in `shell/pages.ts`):
 
 - **The toolbar** (`PageHead`): back, the title (the workspace's or the request's, else the
   commits compared), the branch and what it goes into, the switch, previous and next, **Open in VS
   Code**, **⋯** (the next file not viewed, the next change not reviewed), **Finish Review…**, the
   inspector's button (`]`). Under 740 px the toolbar takes two lines, and Finish Review hangs from
   the toolbar, not from its button.
-- **The list** stands in the sidebar's place (`PageSidebar`), the same on both pages: **Files**,
-  with each file's findings and comments under it, and **Changes**, with the search. `[` hides it.
-  At its foot is how far the review is.
+- **The list** stands in the sidebar's place (`PageSidebar`), the same on Files and Graph:
+  **Files**, with each file's findings and comments under it, and **Changes**, with the search. `[`
+  hides it. At its foot is how far the review is. To Check has a list of its own, its places.
 - **The inspector**: the change's facts (`ChangeFacts.tsx`: the commits, the files, the symbols, the
   findings by severity, what changed since the last review), or on Graph the picked symbol's
   details. On Files the facts are away until `]`. Under 1,280 px the inspector lies over the page.
@@ -141,14 +154,199 @@ The same page is served without the shell around it by `symbiote pr` and for `?g
 (1257): `SeveritySign.tsx` has a finding's signs, `FindingWords.tsx` its sentence with the names
 as code.
 
+## To Check
+
+V120: a branch's review starts with the code that no test holds. Symbiote breaks each changed line
+on purpose, one small slip at a time, and runs the tests that reach it. What nobody noticed is a
+*place*, and the person answers one place at a time. A line that a test holds is watched, not proven
+right: of 14 real bugs, tried with the tests of their day, the faulty code of 4 was marked.
+
+### What is broken
+
+`breakFile` (core, `breaks.ts`) rewrites a changed file with all of its breaks in it, each behind a
+switch: `globalThis.__symbioteBreak?.(12)`. A break only inserts text, so nested ones fit together,
+and one build serves them all.
+
+- **Broken**: a function does nothing; a condition is turned round, or loses a half; a limit moves
+  by one; a sum has the other sign; a line, a field, an item of a list, a default or a fallback is
+  left out; a value is empty, or true; a pattern matches nothing. Only what stands on a changed line
+  is. Of a statement that was there before, a new part is broken where it begins its line.
+- **Left alone**: words, looks, types, imports, log lines, what changes nothing, and what a React
+  hook only watches. A list or an object of more than 40 new rows with no function among them is a
+  table: data, broken as a whole.
+- **Left alone too, because nobody runs it** (`readUnrun`): what a bundler or a framework reads in
+  the source as it is written. `import.meta.glob(…)`, `new Worker(new URL(…))`, Next's settings of a
+  page and its fonts, what Angular's decorators name. Broken, the project does not build. Styles in
+  code are looks (`isStyles`; `*.css.ts` whole).
+- **A test file is never broken**: one by its name, and one that the project ran as a test, whatever
+  its name. Code with tests of its own (`if (import.meta.vitest)`) is code, but for these lines
+  (`ownTestLines`).
+- **What the compiler refuses** is held: no slip can write it (`refusedBreaks`, asked by ts-morph's
+  own compiler, never the project's).
+- **A line is held** where a noticed break starts, or where it has code inside one. A bracket, a
+  comment, and a page's tags and words are none (`codeLines` in `places.ts`).
+- **A place** (`checkPlaces`) is the breaks nobody noticed within six lines of each other in one
+  function. A function that can do nothing at all without a test failing is one place, with all its
+  changed code. Each line to check belongs to one place, the smallest round it, so the places' lines
+  add up to the count that the page shows.
+
+### How a change is checked
+
+`toCheck` in the CLI's `to-check.ts`, run by `symbiote to-check <base> [head]`. `symbiote view` runs
+the same command as a process of its own, at the lowest priority, first to go when memory runs out.
+
+1. **The copy**: a repository of its own in `<cache>/to-check/<repository>/copy`, which borrows the
+   objects and shares nothing else. Its packages are copied, not linked. It has the default branch
+   by its name, at the commit the change left it, because a build may ask git what is not in `main`.
+   What a partial clone left at its remote is fetched into the person's repository first. One check
+   at a time uses the copy on a machine, told by a lock (`command-to-check.ts`).
+2. **The install** (`to-check-install.ts`), when the packages are not those of the last check:
+   outside the sandbox runs only the default branch's own install, code the person merged, in a copy
+   that starts empty. What the change adds is fetched there too, with no script run, and with
+   nothing of the change beside it but its package files. What could still run or write outside has
+   no check until it is merged (`to-check-packages.ts`): a change to how packages are installed
+   (`.npmrc`, `.pnpmfile.cjs`, pnpm's own settings), a new package from neither the registry nor the
+   project, a link in the place of a package file, a patch that leads out of its package.
+3. **The type check** (`to-check-project.ts`), before anything is broken: the project's script for
+   it, else the compiler in another script, else Next.js's own. Where it finds errors it is run
+   again after the project's `build`. It fits, does not fit, or did not run (`types.broken`).
+4. **The unit tests** (`to-check-unit.ts`, `to-check-vitest.ts`), for each Vitest that the project's
+   `test` script runs, through the scripts it calls (`to-check-scripts.ts`, `to-check-suites.ts`):
+   all of them once with nothing broken, which also says which test reaches which break; then each
+   break under its own tests, in warm runners. A failure counts only when the same test then passes
+   without the break, and fails with it again: a stall of the machine fails a sound test, and not
+   twice with a pass in between. Where tests do not start, load or pass, the project is built once,
+   with the breaks in it, and they run again. What still fails runs on the change as it is written:
+   a test may read the code's text, and find the switches there. One that passes then is not said to
+   fail, and has no say.
+5. **The browser tests** (`to-check-browser.ts`, `to-check-together.ts`), for what is left: the
+   whole suite once, then the 12 likeliest tests of each break alone, then up to 12 breaks at once
+   under the rest, each run stopped at its first failure. The project's `build` runs once before,
+   and in the first run the server's own command whole: it may build another app. Later runs leave
+   out its parts that say "build", never its last part, which is the server. A page finds its break
+   in the browser's name, which gets it from the configuration that Symbiote writes, also where a
+   test opens the page as another device (`playwrightConfig`). Tests whose browser is not installed
+   count as not run (`lacking`). An hour is the most they get (`LONGEST_BROWSER_MS`): what was not
+   tried by then stays as the unit tests left it, and `why` says so.
+   - **What runs once** (`Reach`). Code at the top of a file runs as the file is loaded, and holds
+     for all that comes after. The switch is told so (`__symbioteBreak?.(12, 1)`). Such a break
+     *stands* in its program, and belongs to each test that asks this program something: the door
+     notes each request.
+   - **What ran in a program that is gone** (`Reach.made`), such as the build, is tried in a second
+     turn, on an app made anew with the break on: one run at a time, after all others.
+6. **The new tests on the old code** (`to-check-old.ts`): each should fail there.
+
+**What had no say is told apart.** Tests fail with nothing broken, do not load, never end, or cannot
+run here. A place then says that no *passing* test runs it (`CheckPlace.silent`), and names the test
+files that use its file, by what they import (`absent`; `usersOf` in `to-check-vitest.ts`). The
+agent is not asked at those.
+
+**Runs side by side have files of their own** (`Box.ownFiles`), at the copy's own path, and share
+its packages and its git. A run is over when its sandbox's first process is gone, and without a
+sandbox when none of its process group is left: Symbiote ends what stays behind.
+
+**Memory** (`to-check-memory.ts`, on Linux). A broken loop takes 1 to 5 GB a second. So the program
+of a broken unit test file has a heap of 2 GB at most (`HEAP_MB`), unless the project sets one.
+Under 1 GB left on the machine, the check ends the largest of its runs, and starts none beside
+another. What it starts is the first that Linux would end. A test that failed while a program was
+ended for want of memory (`Box.shortages`) said nothing: it is asked again alone, and that answer
+stands. The first run of all the tests goes again with half the workers.
+
+Everything but step 2 runs in a sandbox (`to-check-sandbox.ts`): bubblewrap, with no network, and
+the file system read only but for the copy and the run's own folders (a home, `/tmp`, `Box.out`).
+None of the person's secrets are in its environment, and no program of the machine's answers it:
+`/run`, the desktop's folders and every socket in the file system are covered. A machine without
+bubblewrap has no check, and neither has a Mac. `--no-sandbox` is the person's own choice on the
+command line; `symbiote view` never passes it.
+
+**Symbiote works in the copy from inside the sandbox too** (`Box.git`, `Box.write`, `Box.take`).
+What ran there may have left a link that leads out of the copy, or a git setting that starts a
+program. A run cannot write in the copy's `.git`. It has its packages' own commands first on its
+path, as a package manager gives a script, and that path is set inside the sandbox only.
+
+### What Symbiote reads of both sides
+
+`readChange` (`to-check-read.ts`) reads the changed files as they were and as they are, and asks
+core's pure functions. No test says any of this. Each is a fact for the person, not an error.
+
+- **Older tests** (`compareTests`, `test-changes.ts`). A test of before is paired with the one that
+  it is now: by its name, else by its words, so one that was renamed or moved is no new test. Each
+  one whose words changed is then told: *removed*, *switched off* (always, or in some places),
+  *expects something else*, or *changed, and expects the same*. What it expects is a value, a row of
+  a table of cases, a snapshot, how many checks it makes, or the project's own check, such as
+  `expectRows(page, 3)`. Its options are words of it: `{ retry: 5 }`, but not how long it may take.
+- **Tests that others leave out.** A test or a block with `only` is told by itself. A test whose
+  file lost its `.test` or `.spec` name is off, unless some suite ran that file (`renamed`).
+- **What tests share** (`testsIn`, `test-cases.ts`): the constants, enums, helpers, hooks, mocks and
+  imports of a test file, by their own names. An import counts by the file it means, so a moved file
+  is no change. A helper that went into a file of its own is compared there. Types are none, and so
+  is what only holds tests, such as a loop or a function that makes them.
+- **Tests' code outside a test folder** (`to-check-read.ts`). A file that a configuration runs
+  before the tests, such as `vitest.setup.ts`, is a test file (`setupsIn`). One that is for tests by
+  its name, such as `src/test-utils.tsx` or `src/mocks/api.ts` (`FOR_TESTS`), is compared like one,
+  and it is broken all the same: a product may ship it.
+- **Settings of tests, types and lint** that code of before runs under: a configuration, a
+  package's script that tests or checks (`SETTINGS`, `isCheckedOtherwise`), and Symbiote's own
+  `review`, `merge.checks` and `.symbioteignore`. They are named, and not read. A branch's own
+  `review.skip` counts only once it is merged: the page goes by the main checkout's.
+- **Test data**: a changed file that tests read, such as a picture's snapshot or a file in
+  `fixtures/`, by its name. A snapshot of text is compared case by case. A review leaves these
+  folders out by itself; the check leaves out only what `review.skip` names.
+- **Copies, exports, rings, packages** (`code-fit.ts`). An export is told only where another file
+  imports its module by name, and where git finds its name in no other file, whatever the language
+  (`usedNowhere`). Where only tests have it, the page says that. A ring of imports is new when it
+  has a file that the changed file's old ring had not.
+- **What new code reaches** (`reaches.ts`): calls that delete, start or end a program, or use the
+  network, by what the file imports; code that asks whether a test runs it, such as
+  `process.env.VITEST`; and comments that switch a check off.
+
+### When, and what the card says
+
+- **By itself** once a normal-mode workspace's agent ended its turn with new commits and has been
+  quiet for 10 s (`to-check-service.ts`, asked as a workspace is read). The card says **Checking**
+  until it ends, then **Ready for review** with "5 to check", so the person is called once. No card
+  waits for ever: when no unit test file ended for 10 minutes (`SILENT_MS`), those at work are left
+  out and named (`endless`), and a check is over after 3 hours (`LONGEST_MS`).
+- **On a press** for any other branch: **Check This Change**.
+- **Never** for a pull request, in Hive mode, or on a commit the person already judged. What an
+  agent finished before `symbiote view` started waits for its review to be opened.
+- One at a time, and none starts while the merger or Hive runs the project's check. A new commit, a
+  verdict or **Stop** ends it.
+- The answers are kept by their two commits in `<cache>/state/<repository>/to-check/`, the newest
+  200.
+
+### The agent first
+
+Once a check that began by itself is done, its places go to the workspace's agent in one message
+(`to-check-agent.ts`): a test for each, or the code taken out, or a line `path:line: why`. Its
+commits are checked again, and what is left is the person's, with the agent's reason at its place. A
+place is asked about once, also when a test holds part of it since. An answer to Symbiote's list is
+the person's to read whatever it leaves; after somebody else's word, places not asked before go
+again. The asks are kept beside the answers, in `asked/`, and go with **Clean Up**.
+
+### The page
+
+- **The list**: the places by file, then **Older tests, changed**, then **New tests**. Over 15
+  places (`MANY_PLACES`) a row is a file.
+- **An answer** is a mark, `place:<id>`: `right:<hash>` holds while the code round the place is the
+  same; `test:<head>`, `asked:<head>` (a test asked for in a review that was sent) and `said:<head>`
+  (a comment) hold for this version only.
+- **The three counts** are the lines to check, which go down with each answer, those held, and those
+  with nothing to break.
+- **"Symbiote checked"** (`check-facts.ts`) says what Symbiote saw itself, what is wrong first. It
+  never repeats what the agent claims.
+- **The commits stay** those the review was opened on. When the agent has others since, the page
+  says so, with **Open Them**.
+
 ## The Files page
 
-A review opens on its **Files** page, on the first file in order of risk (V102, below). A file shows
-git's diff of the whole file, folded to 3 lines of context, on the page's ground from edge to edge,
-its findings' words at the end of their lines. On a branch review, every line shown takes a
-comment. Under `symbiote pr`, only added and removed lines take one, because forges accept comments
-only in their own hunks. A comment's form comes into view whole as it opens. A diff over 5 MB is
-not sent, and a file's diff draws 2,000 rows before **Show all**.
+Where a review has no check that is done, it opens on its **Files** page, on the first file in order
+of risk (V102, below). A file shows git's diff of the whole file, folded to 3 lines of context, on
+the page's ground from edge to edge, its findings' words at the end of their lines. On a branch
+review, every line shown takes a comment. Under `symbiote pr`, only added and removed lines take
+one, because forges accept comments only in their own hunks. A comment's form comes into view whole
+as it opens. A diff over 5 MB is not sent, and a file's diff draws 2,000 rows before **Show all**.
+Code that Symbiote broke with no test failing is marked here too, once the change is checked (V120).
 
 A file is marked **Viewed** with its box or `v`. The mark is kept in the review's `marks` as
 `file:<path>`, valued with the file's blob (`git diff --raw`, its base blob for a deleted file),
@@ -320,6 +518,11 @@ shown, and the first graph does not reset it (V104, in place of V102's `useKeptO
 | Where reviews are kept, the review files, finishing a review, the merge check | `packages/cli/src/reviews.ts` |
 | Where a review starts | `packages/cli/src/review-base.ts` |
 | The text of `AGENTS.md` | the `reviews` prompt, `DEFAULT_PROMPTS.reviews` in the CLI's `prompt-text.ts` |
+| To Check, what is broken and what the tests say (core, pure): the breaks, the places, what the compiler refuses, the tests of both sides, the facts in the code | `packages/core/src/lang/typescript/breaks.ts`, `places.ts`, `refused.ts`, `test-cases.ts` (what is in a test file), `test-changes.ts` (both sides compared), `code-words.ts`, `code-fit.ts`, `reaches.ts`; its types, `packages/core/src/to-check.ts` |
+| To Check, the run | `packages/cli/src/to-check.ts` (the steps), `to-check-runs.ts` (what the suites say together), `to-check-read.ts` (what git says of the change), `to-check-box.ts` (the copy, and what is done in it), `to-check-memory.ts` (what a broken loop may take), `to-check-sandbox.ts`, `to-check-install.ts`, `to-check-packages.ts` (what waits until it is merged), `to-check-scripts.ts` and `to-check-suites.ts` (what the project's scripts run), `to-check-project.ts` (types, build), `to-check-unit.ts` and `to-check-vitest.ts` (the runner in the project's Vitest), `to-check-browser.ts`, `to-check-together.ts` and `to-check-report.ts`, `to-check-planted.ts` (what is put in the copy), `to-check-old.ts`; the command, `command-to-check.ts` |
+| To Check under `symbiote view`: when, one at a time, the answers, the agent first, the settings | `packages/cli/src/to-check-view.ts` (put together), `to-check-service.ts`, `to-check-runner.ts`, `to-check-store.ts`, `to-check-agent.ts`, `to-check-ask.ts`, `to-check-setting.ts`; `GET`/`POST /api/check` in `server-sites.ts`, `/api/settings/to-check` |
+| To Check, the page | `packages/viewer/src/diff/CheckPage.tsx` (its states), `CheckList.tsx`, `CheckPlace.tsx`, `CheckTests.tsx`, `CheckAnswers.tsx`, `CheckFacts.tsx`, `CheckPage.css`; the items and their answers, `to-check.ts`; the facts' words, `check-facts.ts`; `useToCheck.ts`, `useCheckReview.ts` |
+| To Check elsewhere: a workspace's row, the Overview, Settings | `workspaces/row-words.ts`, `overview/normal-overview.ts`, `settings/BeforeReview.tsx` |
 | The page: its toolbar, the list, the inspector, both sides | `packages/viewer/src/diff/App.tsx`, `DiffHead.tsx` (the title, the switch, the tracks), `ChangeFacts.tsx` |
 | The list: the files with their findings and comments, the changes, the search, the progress | `packages/viewer/src/diff/Sidebar.tsx`, `FileList.tsx`, `ChangeList.tsx`; what stands under a file, `review-list.ts`; a finding's sentence, `finding-message.ts` and `FindingWords.tsx` |
 | Finish Review: the verdict, what comes after it, the merge | `packages/viewer/src/diff/FinishReview.tsx`, `ReviewMerge.tsx` (`MergeChoices` is `workspaces/`'s) |
@@ -392,10 +595,25 @@ when a later decision or a fix changed it.
 | 1284–1285 | The list stands in the sidebar's place on both pages, `[` hides it; what the change is, in the inspector. A round ends in **Finish Review…**, a panel from the toolbar: the summary, the verdict, then the merge (supersedes 557, 560, 568, 842) | V119 |
 | 1286–1289 | The picked symbol's lines go around cards and under names (amends 836); a reviewed card goes quiet, never faded; 100 % is the zoom at which code is as large as on Files (amends 967); findings stand in the head of a symbol's details and under their file, the small map is off until asked for (amends 968, 974, 1252) | V119 |
 | 1276, 1290 | A finding in the page's own words; on the map a count stands clear of its file's name (amends 970) | V119 |
+| 1295–1297, 1323 | What is worth the person's eyes is the code that no test holds. Logic only is broken, the items of a list and patterns with it; all breaks stand in one build, each behind a switch | [V120](../plan/v120-to-check.md) |
+| 1298, 1317, 1325–1326 | Vitest 3 or later, then Playwright where there is one; without such a Vitest a change has no check, and Symbiote says why. Which tests and which type check: those the project's own scripts run. A project that wants a build first gets one | V120 |
+| 1299, 1312–1314 | A process of its own, at the lowest priority, one at a time on a machine; everything but the default branch's own install in a sandbox, without which nothing is checked; a copy that shares nothing (replaces 1299's worktree) | V120 |
+| 1300, 1315–1316, 1324 | A failure counts only when the same test passes without the break, and fails with it again. A browser test that fails by itself now and then is heard only where it fails at another line, twice. What the likeliest 12 tests do not notice runs with others, up to 12 at once. They stop after an hour; then, and where a browser is not installed, the words are "no unit test" | V120 |
+| 1320, 1335 | The check gives way where memory runs out: it ends its own largest run before Linux ends anybody's, and what failed meanwhile is tried again alone | V120 |
+| 1327–1330 | Tests that had no say are named at each place, and a test that only reads Symbiote's switches has not failed. A type check that found nothing and failed did not run. Runs side by side have files of their own | V120 |
+| 1331 | No install of the check deletes a browser of the person's | V120 |
+| 1301–1302 | By itself once a normal-mode agent is done with commits, on a press for any other branch, never for a pull request or in Hive mode; the card says **Checking**, then **Ready for review** | V120 |
+| 1303 | A branch's review opens on To Check once its check is done, else on Files (replaces 431's default for branch reviews) | V120 |
+| 1304–1306, 1318 | One place at a time: **It’s Right**, **Ask for a Test**, **Comment…**. The first two are marks, a comment is a draft. Over 15 places a row a file. A function that nobody notices counts with all its changed code | V120 |
+| 1307, 1336–1337 | "Symbiote checked": facts it saw itself, what is wrong first, never the agent's claims. Every older test whose words changed is named, and so are what tests share or import, and the settings they run under. Nothing uses an export only where its name stands in no other file | V120 |
+| 1308–1310 | The agent goes first, once for a place; it adds a failing test, takes the code out or says why neither; its reason stands at the place, named as the agent's | V120 |
+| 1311, 1319 | `review.check` and `review.agentFirst`, on unless `false`; `review.skip`, folders whose code nobody writes tests for | V120 |
 | 977–978 | `g` follows the pick: from Graph, the symbol's first changed row on Files (its removed rows, in the file it left, for a removed or moved symbol); from Files, the symbol holding the line last clicked or commented, picked; the panel's **Show in the file** does the same | [V104](../plan/v104-graph-files-follow.md) |
 
 These no longer hold:
 
+- **431's default, Files, for a branch's review**: since V120 (1303) it opens on To Check when its
+  check is done. Pull requests and compared revisions open on Files as before.
 - **557–560 and 568, the Review tab** and its three sections, and 842's Files page in one card with
   the review under the files: since V119 the comments stand under their files in the list, and the
   verdict and the merge are in Finish Review, which both pages open.
@@ -433,6 +651,65 @@ These no longer hold:
 
 ## Traps
 
+- **Vitest hands back old results.** `runTestSpecifications` answers with every file the instance
+  ever ran, and an old failure then counts for a later break: all 343 breaks of one large change
+  seemed noticed, 219 were. `to-check-vitest.ts` clears the state's files, ids and errors before
+  each run (V120).
+- **Vitest's `bail: 1` loses the failure of concurrent tests** in versions 4 and 5: the run ends
+  without a word of what failed. Files with such tests run to their end (`together` in
+  `to-check-unit.ts`).
+- **pnpm's packages are hard links into its store.** A test that writes into one would change it in
+  every checkout of the machine, so the copy's install copies them.
+- **A package's install can delete the machine's browsers.** Playwright's installer removes each
+  browser that no project it knows of asks for, and a worktree that is gone asks for none. The
+  check's installs run with `PLAYWRIGHT_SKIP_BROWSER_GC=1`. It also waits up to ten minutes to lock
+  a folder it cannot write to: scripts in the sandbox have one of their own (V120).
+- **What a run starts may outlive it.** A test's server went on writing in the copy after the run
+  was "done", while the next one ran. `Box` waits for the sandbox's first process to be gone (V120).
+- **Never run git, nor write a file, in To Check's copy from outside its sandbox.** A run had left a
+  program in `core.fsmonitor`, and the next checkout started it. `Box` does both from inside (V120).
+- **`spawn` finds the program itself by the `PATH` of the environment it is given.** With the copy's
+  `node_modules/.bin` first in it, `nice` would have been the change's own, outside the sandbox.
+- **A read-only file system does not hide its sockets.** Connecting to one is no write: 17 of 120
+  answered in the first sandbox, the desktop's display among them. `confine` covers each one (V120).
+- **With their scripts off, package managers still run some.** yarn 4 runs the project's own install
+  scripts unless told `--mode=skip-build`, yarn 1 the scripts of a package from a git repository,
+  and pnpm whatever `.pnpmfile.cjs` loads. pnpm 8 and 10 write a patch's file wherever the patch
+  says.
+- **ts-morph's compiler has no library files on disk.** Its `lib.*.d.ts` are read from its own
+  memory (`refused.ts`), and the project's `typescript` is never loaded in Symbiote's process: it is
+  the change's code as much as the rest.
+- **The copy's `tsconfig` files may say `noCheck`**, once Symbiote has built the project with its
+  breaks. Whoever asks the compiler after that has to say `noCheck: false` (`refused.ts`), or it
+  refuses nothing, and lines that no slip can write are "to check" (V120).
+- **Code that TypeScript reads may be no code for Vite.** Its parser takes `(/<!--` for an HTML
+  comment, so a parenthesis that `breakFile` put before such a pattern silenced every test of the
+  file. It writes `(0, /<!--` there. After a change to what is written into a file, break every line
+  of a few repositories and read the result with oxc and esbuild too (V120).
+- **Next's edge refuses what only Node has**, at build time by the text of the code, and again as it
+  runs. `process.getBuiltinModule` in Symbiote's switch stopped the whole build. The switch reads
+  `globalThis.process` under another name, asks inside a `try`, and where it finds neither files nor
+  a page it writes what it reached to the console, which the door in the server takes out (V120).
+- **A page or a server may stand for several tests**, and would tell of a break to the first only. A
+  page tells again after 0.7 s (longer than `networkidle` waits), a program after each request.
+- **Playwright's duration of a test leaves out the start of its browser**: on a busy machine it said
+  1.2 s where more than 2.7 s had passed. So a test lasts until its worker starts the next (`endsOf`),
+  and a page's note carries the time its code ran, not the time it arrived (V120).
+- **A development server loads a file with the first request that needs it.** A limit at the top of
+  a route's file ran in that test alone, and the next test, which holds it, was not tried (V120).
+- **Not all of Vitest's tests run in Node.** Those in a browser, or in Cloudflare's `workerd`, note
+  nothing: they are left out and counted (`apart`), or every line would be "no test runs it".
+- **With its breaks off, a rewritten project must behave as it did.** Its tests are the proof: break
+  every line at once, turn nothing on, and run them. A page that Symbiote did not open sent its
+  notes to a server that knows nothing of them, and vite's tests for "no 404" failed (V120).
+- **A browser test's failure is often its own.** Of the failures seen under breaks, some came with
+  nothing broken too. `heard` in `to-check-browser.ts` asks for a pass without the break and a
+  second failure at the same line.
+- **Listening for `disconnect` keeps a child alive** while its channel is open:
+  `process.channel?.unref()` (`wait-for-exit.ts`).
+- **A line's count belongs to the engine.** The page once counted a function that no test runs by
+  its first line, and said 6 where the engine said 11 and the truth was 12. Now the places' `lines`
+  add up to `lines.check`, and the page only sums them.
 - **The first fit lands before the summary's words do.** The brief and `./api/about` arrive
   after the first layout, the summary grows, and the canvas under it shrank with the whole change
   fitted to the old size: the feature's lower frame was cut off. The canvas frames its first view
@@ -483,8 +760,8 @@ These no longer hold:
 - **A state cleared in an effect can still be read by the next key.** `g` ran before React had
   run the effect that forgot the line clicked when the file changed, and picked a symbol of the
   file left. Check such state where the key reads it, or clear it in the handler (V104's e2e).
-- **`?view=files` is not an address.** `diffView` reads only `?view=graph`. While a change is
-  analyzed, the Files page is reached by **Read the Files** or the switch (V102's e2e).
+- **`?view=files` is an address only where a review has To Check** (V120). Elsewhere Files is the
+  default and the address stays without it (`withDiffView`'s `named`).
 - **`fileOf` in `graph/flow.ts` is a node's signature line, not its file.** A symbol's file is
   `(node.head ?? node.base).file` (V102).
 - **A stylesheet card's symbols are not in the layout's `hidden`**, unlike a group's members:

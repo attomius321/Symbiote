@@ -115,6 +115,9 @@ describe("an issue's workspace in words (V119)", () => {
 
   it('says whose turn it is', () => {
     expect(words()).toBe('run: is at work');
+    expect(words({ ahead: 1, agent: { state: 'checking', kind: 'claude' } })).toBe(
+      'run: is being checked',
+    );
     expect(words({ agent: { state: 'plan-ready', kind: 'claude' } })).toBe('you: has a plan');
     expect(words({ agent: { state: 'needs-you', kind: 'claude' } })).toBe('you: waits for you');
     expect(

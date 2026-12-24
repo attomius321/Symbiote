@@ -8,6 +8,7 @@ import { finishPanel, showMenu, showSide } from './review-page.js';
 import {
   graphPage,
   serveAgentBranch,
+  serveCheckedBranch,
   serveCommits,
   serveFixture,
   servePullRequest,
@@ -16,6 +17,7 @@ import {
   wholeFirst,
   type Running,
 } from './symbiote.js';
+import { done, FILES } from './to-check-data.js';
 
 // Every word can be read over every background (V119, decision 1260): 4.5:1, an icon 3:1, held
 // against the pixels really behind it. At the clearest glass, over the worst picture the band allows
@@ -153,6 +155,26 @@ for (const theme of THEMES) {
     await expectLegible(page, 'a symbol reviewed', theme);
     await showMenu(page);
     await expectLegible(page, "the graph's Show menu", theme);
+  });
+
+  test(`To Check, its places, its tests and its end, ${theme}`, async ({ page }) => {
+    symbiote = await serveCheckedBranch(FILES, done());
+    await open(page, theme);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(`${symbiote.url}review/agent/`);
+    const row = (name: RegExp) =>
+      page.getByRole('navigation', { name: 'To Check' }).getByRole('button', { name });
+    // Its code is there: what it pushes down is read where it stays.
+    await expect(page.locator('.check-rows mark')).toBeVisible(POLL);
+    await expectLegible(page, 'a place', theme);
+    await row(/^Older tests/).click();
+    await expectLegible(page, 'the older tests', theme);
+    await row(/^New tests/).click();
+    await expectLegible(page, 'the new tests', theme);
+    await row(/^total: sum/).click();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('y');
+    await expect(page.getByRole('heading', { name: 'Nothing Left to Check' })).toBeVisible();
+    await expectLegible(page, 'its end', theme);
   });
 
   test(`a graph of projects, ${theme}`, async ({ page }) => {

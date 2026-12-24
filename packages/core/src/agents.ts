@@ -9,6 +9,8 @@ export type AgentStateName =
   | 'needs-you'
   /** Finished with "plan first" and no commits yet: the plan waits for the person's OK. */
   | 'plan-ready'
+  /** Finished with commits: Symbiote breaks them under their tests first (V120), then `ready`. */
+  | 'checking'
   /** Finished with commits on the branch: ready for review. */
   | 'ready'
   /** Finished without commits. */

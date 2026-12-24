@@ -401,6 +401,7 @@ describe("who sent each message, as the thread's reader labels it (AR2, decision
           'task',
         ),
         said(8, 'Looks good', 'person'),
+        said(9, 'Symbiote broke the code of feature/export.', 'check', 'check.tests'),
       ],
     });
     expect(text).toContain("### 08:01:00 · Symbiote's prompt");
@@ -408,6 +409,7 @@ describe("who sent each message, as the thread's reader labels it (AR2, decision
     expect(text).toContain("### 08:03:00 · Nucleus's message");
     expect(text).toContain('### 08:04:00 · The verdict, as Symbiote wrote it (`verdict.approve`)');
     expect(text).toContain("### 08:05:00 · Symbiote's message (`merge.failed`)");
+    expect(text).toContain("### 08:09:00 · Symbiote's message (`check.tests`)");
     expect(text).toContain("### 08:06:00 · A subagent's hand-back");
     expect(text).toContain(
       '- 08:07:00 · A background task ended: Background command "e2e" completed',

@@ -231,8 +231,9 @@ export function WorkspaceRowItem({
 }) {
   const { workspace, next } = row;
   const merge = useMergeCheck(workspace);
-  // A working agent's turn ticks each second.
-  const ticking = next.group === 'working' && !!workspace.activity?.since;
+  // A working agent's turn, or its change's check (V120), ticks each second.
+  const ticking =
+    next.group === 'working' && (!!workspace.activity?.since || workspace.check !== undefined);
   const clock = useSecondsWhile(ticking);
   const words = rowWords(row, ticking ? clock : Date.now(), {
     merge,

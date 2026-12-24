@@ -5,6 +5,7 @@ import { diff } from './command-diff.js';
 import { view } from './command-view.js';
 import { pr } from './command-pr.js';
 import { merge } from './command-merge.js';
+import { toCheckCommand } from './command-to-check.js';
 import { activityCommand } from './command-activity.js';
 import { mcpCommand } from './command-mcp.js';
 import { appCommand } from './command-app.js';
@@ -17,7 +18,8 @@ import { appCommand } from './command-app.js';
 export function logProcess(command: string | undefined, fromView: boolean): string {
   if (command === 'diff') return fromView ? 'analysis' : 'diff';
   if (command === 'mr') return 'pr';
-  if (['view', 'pr', 'merge', 'app', 'mcp'].includes(command ?? '')) return command ?? '';
+  if (['view', 'pr', 'merge', 'to-check', 'app', 'mcp'].includes(command ?? ''))
+    return command ?? '';
   return 'cli';
 }
 
@@ -31,6 +33,9 @@ Commands:
   pr [<number>]        Review a GitHub pull request or GitLab merge request (alias: mr);
                        in a CI job, the job's own
   merge <branch>       Merge a branch's approved commit, check it, and land it
+  to-check <base> [head]
+                       Break the changed code on purpose, run the tests, and list what
+                       none of them notices: what to look at yourself
   activity [<branch>]  A workspace's activity (or Nucleus's, --nucleus) as Markdown, for
                        you or an agent to read
   mcp                  Symbiote's tools for an agent of yours (MCP on stdin and stdout):
@@ -63,6 +68,7 @@ export async function run(
     if (command === 'view') return await view(rest, ctx);
     if (command === 'pr' || command === 'mr') return await pr(rest, ctx);
     if (command === 'merge') return await merge(rest, ctx);
+    if (command === 'to-check') return await toCheckCommand(rest, ctx);
     if (command === 'activity') return await activityCommand(rest, ctx);
     if (command === 'mcp') return await mcpCommand(rest, ctx);
     if (command === 'app') return appCommand(rest, ctx);

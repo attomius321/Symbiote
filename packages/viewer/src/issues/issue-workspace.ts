@@ -151,7 +151,7 @@ export function workspaceWords(row: WorkspaceRow, merge: MergeEntry | undefined)
   switch (next.group) {
     case 'working':
     case 'hive':
-      return said('run', 'is at work');
+      return said('run', agent.state === 'checking' ? 'is being checked' : 'is at work');
     case 'waiting':
       if (agent.state === 'plan-ready') return said('you', 'has a plan');
       return workspace.activity?.asks?.questions

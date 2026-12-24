@@ -2,13 +2,20 @@ import { expect, test, type Page } from '@playwright/test';
 import { moment, serveMoment } from './live-data.js';
 import { normalMoment, serveNormalMoment } from './normal-live-data.js';
 import { cutRings } from './rings.js';
-import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
+import {
+  serveCheckedBranch,
+  serveWorkspaces,
+  type Running,
+  type RunningWorkspaces,
+} from './symbiote.js';
 import { collectTargets, crowded } from './targets.js';
+import { done, FILES } from './to-check-data.js';
 
 // WCAG 2.2's 2.5.8, level AA (V87b, decision 766): every button, link, field, tab, option and row a
 // pointer can take is 24 × 24 px, or spaced so it cannot be missed for its neighbour. V85's 22 px
 // rows and icon buttons failed it unseen; checked here on every page, at each text size.
 let symbiote: RunningWorkspaces;
+let checked: Running | undefined;
 const errors: string[] = [];
 
 test.beforeEach(({ page }) => {
@@ -17,7 +24,8 @@ test.beforeEach(({ page }) => {
 });
 
 test.afterEach(() => {
-  symbiote.stop();
+  (checked ?? symbiote).stop();
+  checked = undefined;
   expect(errors).toEqual([]);
 });
 
@@ -138,6 +146,35 @@ for (const size of ['default', 'compact', 'large'] as const) {
     await page.getByRole('button', { name: 'Finish Review…' }).click();
     await expect(page.getByRole('radio', { name: 'Approve' })).toBeVisible();
     await expectTargets(page, 'Finish Review');
+  });
+}
+
+// V120: To Check, each kind of item and the comment on one.
+for (const size of ['default', 'compact', 'large'] as const) {
+  test(`To Check's targets are 24 px or spaced, the text ${size}`, async ({ page }) => {
+    checked = await serveCheckedBranch(FILES, done());
+    await page.addInitScript((size) => {
+      try {
+        localStorage.setItem('symbiote.viewer.text-size', size);
+      } catch {
+        // The default.
+      }
+    }, size);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${checked.url}review/agent/`);
+    const row = (name: RegExp) =>
+      page.getByRole('navigation', { name: 'To Check' }).getByRole('button', { name });
+    await expect(page.locator('.check-rows mark')).toBeVisible(POLL);
+    await expectTargets(page, 'To Check, a place');
+    await row(/^Older tests/).click();
+    await expectTargets(page, 'To Check, the older tests');
+    await row(/^New tests/).click();
+    await expectTargets(page, 'To Check, the new tests');
+    await row(/^label/).click();
+    await expect(page.getByRole('button', { name: 'Comment…' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Comment…' }).click();
+    await page.getByRole('textbox', { name: 'Comment' }).fill('Use the plural rules.');
+    await expectTargets(page, 'To Check, a comment written');
   });
 }
 

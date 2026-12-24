@@ -60,7 +60,15 @@ const TIMING: EventTiming = {
  * The records' folders watched in the records' folder (decision 904); its own files too. The
  * issues' since V112a (decision 1148): Live draws their let-ins and classifications.
  */
-const RECORD_FOLDERS = new Set(['reviews', 'workspaces', 'threads', 'activity', 'hive', 'issues']);
+const RECORD_FOLDERS = new Set([
+  'reviews',
+  'workspaces',
+  'threads',
+  'activity',
+  'hive',
+  'issues',
+  'to-check',
+]);
 
 /** What the sidenav's Refresh reads (V115): the five the sidenav polled (decision 898). */
 const REFRESHED: readonly EventPart[] = ['workspaces', 'reviews', 'merges', 'nucleus', 'scribe'];
@@ -164,6 +172,8 @@ export function partsOfRecord(path: string): EventPart[] {
   if (first.startsWith('scribe')) return ['scribe'];
   if (first === 'merges.json') return ['merges', 'workspaces', 'reviews', 'hive'];
   if (first === 'config.json') return ['merges', 'workspaces', 'hive'];
+  // A change's check began or ended (V120): its card says so.
+  if (first === 'to-check') return ['workspaces'];
   return [];
 }
 

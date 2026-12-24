@@ -19,12 +19,17 @@ const RULES: Record<RuleId, [one: string, many: string]> = {
   'exported-api-changed': ['public API change', 'public API changes'],
 };
 
-/** What to say of a change's findings; nothing when it was not analyzed, or has none. */
+/**
+ * What to say of a change's findings; nothing when it was not analyzed, or has none. Once it was
+ * checked (V120), its errors alone: its review begins with what no test holds, not with warnings.
+ */
 export function findingLines(
   found: WorkspaceFindings['graphs'][number] | undefined,
+  checked = false,
 ): FindingLine[] {
   if (!found) return [];
-  const { errors, warnings, first = [], rules = {} } = found;
+  const { errors, first = [], rules = {} } = found;
+  const warnings = checked ? 0 : found.warnings;
   const lines: FindingLine[] = first
     .filter((finding) => finding.severity === 'error')
     .map(({ message, names }) => ({ tone: 'error', words: findingMessage(message), names }));

@@ -12,6 +12,7 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import {
@@ -107,6 +108,7 @@ import {
 import { runProgram, type Run, type RunWithInput } from '../src/programs.js';
 import { appendThread, threadPath } from '../src/thread.js';
 import { reviewPlace } from '../src/reviews.js';
+import type { SeenChange } from '../src/to-check-service.js';
 import { DEFAULT_PROMPTS } from '../src/prompt-text.js';
 import { shellOf, type Terminals } from '../src/terminal.js';
 import type { Codex } from '../src/codex.js';
@@ -1697,6 +1699,56 @@ describe('workspaces', () => {
       { branch: 'feature/one', ahead: 1, state: 'ready' },
       { branch: 'feature/two', ahead: 0, state: 'plan-ready' },
     ]);
+  });
+
+  it('says Checking while its change is checked, and asks for no check of Hive’s (V120)', async () => {
+    const { repo } = fresh();
+    const { claude, listed } = fakeClaude();
+    const git = await openRepo(repo.root);
+    const asked: SeenChange[] = [];
+    const forget = vi.fn(() => Promise.resolve());
+    let holds = true;
+    const s = workspaces(git, cache, {
+      claude: () => Promise.resolve(claude),
+      now: () => NOW,
+      env: { PATH: '/usr/bin' },
+      hook: HOOK,
+      node: '/usr/bin/node',
+      toCheck: {
+        seen: (change) => {
+          asked.push(change);
+          if (!change.done) return Promise.resolve(null);
+          const check = holds ? { state: 'running' as const } : { state: 'done' as const, left: 3 };
+          return Promise.resolve({ check, holds });
+        },
+        forget,
+      },
+    });
+    const { workspace } = await s.start({ brief: 'One', branch: 'feature/one', planFirst: false });
+    // Without commits there is nothing to check.
+    expect(asked).toEqual([]);
+    const folder = worktreeFolder(repo.root, 'feature/one');
+    writeFileSync(join(folder, 'a.txt'), 'x');
+    const as = ['-c', 'user.name=A', '-c', 'user.email=a@x'];
+    execFileSync('git', ['-C', folder, 'add', '.']);
+    execFileSync('git', ['-C', folder, ...as, 'commit', '--quiet', '-m', 'work']);
+    expect((await s.list()).workspaces[0]).not.toHaveProperty('check');
+    expect(asked.at(-1)).toMatchObject({ branch: 'feature/one', done: false });
+    for (const session of listed) session.state = 'done';
+    const [checking] = (await s.list()).workspaces;
+    expect(checking).toMatchObject({ agent: { state: 'checking' }, check: { state: 'running' } });
+    const { pair, judged, marks } = asked.at(-1) ?? {};
+    expect(pair).toEqual({ base: workspace.base, head: checking?.tip });
+    expect(await judged?.()).toBe(false);
+    expect(await marks?.()).toEqual({});
+    holds = false;
+    expect((await s.list()).workspaces[0]).toMatchObject({
+      agent: { state: 'ready' },
+      check: { state: 'done', left: 3 },
+    });
+    // Nobody waits for it once the workspace is cleaned up.
+    await s.clean({ branch: 'feature/one', unmerged: true });
+    expect(forget).toHaveBeenCalledWith('feature/one');
   });
 
   it('lists a workspace recorded before V25, its symbiote/features/ moved; with both, says so', async () => {

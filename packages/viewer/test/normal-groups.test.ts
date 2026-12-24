@@ -172,6 +172,64 @@ describe('which side of the spine (V119)', () => {
   });
 });
 
+describe('a change being checked (V120)', () => {
+  // The day's moment: this one's report waits for you.
+  const branch = 'fix/failed-merge-hides-workspace';
+  const since = '2026-11-03T18:25:00.000Z';
+  const checking = (state: 'running' | 'waiting') =>
+    changed(at('day'), branch, (w) => ({
+      agent: { ...w.agent, state: 'checking' },
+      check: { state, since },
+    }));
+
+  it('is at work, over the spine, and says no report to you yet', () => {
+    const before = at('day');
+    expect(normalGroups(before).find((g) => g.key === branch)?.waits).toBe(true);
+    expect(normalWiresDrawn(before).some((w) => w.group === branch && w.to === 'you')).toBe(true);
+    const m = checking('running');
+    expect(normalGroups(m).find((g) => g.key === branch)).not.toHaveProperty('waits');
+    expect(normalWiresDrawn(m).some((w) => w.group === branch && w.to === 'you')).toBe(false);
+    expect(normalGroupWords(m, branch)).toMatchObject({
+      status: { word: 'Checking', tone: 'run' },
+      live: { words: 'Symbiote checks the change', tone: 'run', since },
+      stations: { review: { state: 'now', fact: 'Checking', since } },
+    });
+    expect(normalGroupWords(checking('waiting'), branch)).toMatchObject({
+      status: { word: 'Check queued', tone: 'run' },
+    });
+  });
+
+  it('is done with its review once you approved it, before its merge begins', () => {
+    const day = at('day');
+    const review = { branch, verdict: { event: 'approve' } } as NormalLiveIn['reviews'][number];
+    const m = {
+      ...day,
+      normal: null,
+      reviews: [...day.reviews.filter((r) => r.branch !== branch), review],
+    };
+    expect(normalGroupWords(m, branch)).toMatchObject({
+      status: { word: 'Approved', tone: 'ok' },
+      stations: { review: { state: 'done', fact: 'Approved' }, merge: { state: 'todo' } },
+    });
+  });
+
+  it('keeps every other wire: its own, the other groups’, and those of no group', () => {
+    const drawn = (input: NormalLiveIn) =>
+      normalWiresDrawn(input).map((w) => `${w.kind} ${w.group ?? '-'}`);
+    expect(drawn(at('day'))).toEqual([
+      'report fix/failed-merge-hides-workspace',
+      'plan fix/overview-fits-the-page',
+    ]);
+    expect(drawn(checking('running'))).toEqual(['plan fix/overview-fits-the-page']);
+    const other = 'fix/overview-fits-the-page';
+    const planned = changed(at('day'), other, (w) => ({
+      agent: { ...w.agent, state: 'checking' },
+    }));
+    expect(drawn(planned)).toEqual(drawn(at('day')));
+    expect(drawn(at('nucleus'))).toEqual(['said -', 'started feature/hive-reviewer-words']);
+  });
+});
+
 describe('the steps and the foot', () => {
   it('at 09:41: merging, at work, a plan waiting (proof a-4)', () => {
     const m = at('merge');
@@ -295,6 +353,7 @@ describe('the steps and the foot', () => {
       'feature/history-hive-cost',
     );
     expect(words.look).toBe('landed');
+    expect(words.stations.review).toEqual({ state: 'done', fact: 'Approved' });
     expect(words.live).toEqual({
       words: 'Merged into main',
       tone: 'ok',

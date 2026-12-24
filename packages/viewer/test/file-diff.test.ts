@@ -6,6 +6,7 @@ import {
   anchorKey,
   changeWords,
   draftsByLine,
+  fileAt,
   firstChangedRow,
   foldRows,
   foldsDrawn,
@@ -247,6 +248,18 @@ const symbol = (
   previousId: null,
   base,
   head,
+});
+
+describe("a line's file among the changed ones (V60, V120)", () => {
+  it('is found by its path on that side; a line of no changed file has none', () => {
+    const moved: ReviewFile = { status: 'renamed', path: 'src/new.ts', previousPath: 'src/old.ts' };
+    const files = [modified, moved];
+    expect(fileAt(files, { side: 'head', path: modified.path })).toBe(modified);
+    expect(fileAt(files, { side: 'base', path: modified.path })).toBe(modified);
+    expect(fileAt(files, { side: 'base', path: 'src/old.ts' })).toBe(moved);
+    expect(fileAt(files, { side: 'head', path: 'src/old.ts' })).toBeUndefined();
+    expect(fileAt(files, { side: 'head', path: 'test/other.test.ts' })).toBeUndefined();
+  });
 });
 
 describe("a symbol's lines on the Files page (V104, decision 977)", () => {

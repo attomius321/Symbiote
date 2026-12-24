@@ -97,7 +97,7 @@ test("changes the Fix prompt; the next Fix workspace's agent is told it; Reset g
   ]);
   // The first is open: the check.
   await expect(entry(page, /^Checks/)).toHaveAttribute('aria-current', 'true');
-  await expect(list(page).locator('.settings-fold-head')).toHaveText(['Workspaces8', 'Reviews5']);
+  await expect(list(page).locator('.settings-fold-head')).toHaveText(['Workspaces8', 'Reviews6']);
   // An entry's name under its group's, as the sidebar's rows stand.
   const heading = await wordsAt(list(page).getByRole('heading', { name: 'This repository' }));
   const first = await wordsAt(entry(page, /^Checks/).locator('.list-name'));
@@ -395,8 +395,8 @@ test('every entry a row of one height; its mark at its end, its name whole for s
   await expect(text(page, 'Feature')).toBeVisible();
   await group(page, 'Reviews');
   const rows = list(page).getByRole('button');
-  // 9 settings, the two groups' heads, 8 prompts of workspaces and 5 of reviews.
-  await expect(rows).toHaveCount(24);
+  // 9 settings, the two groups' heads, 8 prompts of workspaces and 6 of reviews.
+  await expect(rows).toHaveCount(25);
   const heights = await rows.evaluateAll((all) =>
     all.map((row) => Math.round(row.getBoundingClientRect().height)),
   );
@@ -1083,7 +1083,7 @@ test('in Hive mode, the same list: the check under This repository, Alpha Ceph a
   // The prompts' groups folded, Hive's first; the open entry's group opens with it.
   const prompts = list(page).getByRole('region', { name: 'Prompts' });
   const heads = prompts.locator('.settings-fold-head');
-  await expect(heads).toHaveText(['Hive12', 'Workspaces8', 'Reviews5']);
+  await expect(heads).toHaveText(['Hive12', 'Workspaces8', 'Reviews6']);
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'false');
   await heads.first().click();
   await expect(heads.first()).toHaveAttribute('aria-expanded', 'true');
@@ -1194,4 +1194,88 @@ test("Workspace Agents: the permission mode saved as agent.permissionMode, every
   await page.goto(`${symbiote.url}git`);
   await page.getByRole('link', { name: 'New Workspace' }).click();
   await expect(permissions.locator('option:checked')).toHaveText('Ask');
+});
+
+test('Workspace Agents: a save that fails says why, and the mode saved before stays', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.route('**/api/settings/agent', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+      : route.fallback(),
+  );
+  await page.goto(`${symbiote.url}settings?prompt=workspace-agents`);
+  const modes = editor(page).getByRole('radiogroup', { name: 'Permissions' });
+  await modes.getByRole('radio', { name: 'Auto', exact: true }).click();
+  await expect(part(page, 'Permissions').getByRole('status')).toHaveText('the disk is full');
+  await expect(modes.getByRole('radio', { name: 'Ask', exact: true })).toBeChecked();
+});
+
+test('before your review: what agents change is checked, and they add tests first, each a switch (V120)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  // This machine may have no sandbox (CI's): said in the next test.
+  await page.route('**/api/settings/to-check', async (route) => {
+    const response = await route.fetch();
+    const setting = (await response.json()) as { why?: string };
+    delete setting.why;
+    return route.fulfill({ response, json: setting });
+  });
+  await page.goto(`${symbiote.url}settings?prompt=checks`);
+  const before = editor(page).getByRole('region', { name: 'Before your review' });
+  const checked = before.getByRole('switch', { name: 'Check what agents change' });
+  const first = before.getByRole('switch', { name: 'Let the agent add tests first' });
+  // Both are on without a word in the config.
+  await expect(checked).toBeChecked();
+  await expect(first).toBeChecked();
+  await expect(before.getByRole('alert')).toHaveCount(0);
+  const review = section<Record<string, unknown>>('review');
+
+  await first.click();
+  await expect(first).not.toBeChecked();
+  await expect.poll(review).toEqual({ agentFirst: false });
+  // Nothing is checked: nothing goes to an agent.
+  await checked.click();
+  await expect(checked).not.toBeChecked();
+  await expect(first).toBeDisabled();
+  await expect.poll(review).toEqual({ check: false, agentFirst: false });
+
+  // The file changed under the commands: theirs are saved as before, not refused as stale.
+  await command(page, 1).fill('git diff --check');
+  await save(page).click();
+  await expect(editor(page).locator('.settings-actions').getByRole('status')).toHaveText(
+    'Saved. The next merge runs it.',
+  );
+  expect(review()).toEqual({ check: false, agentFirst: false });
+
+  // Kept; and on again is how it is without a word.
+  await page.reload();
+  await expect(checked).not.toBeChecked();
+  await checked.click();
+  await expect(first).toBeEnabled();
+  await first.click();
+  await expect(first).toBeChecked();
+  await expect.poll(review).toBeUndefined();
+});
+
+test('before your review: why nothing is checked on this machine, and a save that fails (V120)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const why = 'Broken code runs in a sandbox only: install bubblewrap (bwrap).';
+  await page.route('**/api/settings/to-check', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { error: 'the disk is full' } })
+      : route.fulfill({ json: { check: true, agentFirst: true, why } }),
+  );
+  await page.goto(`${symbiote.url}settings?prompt=checks`);
+  const before = editor(page).getByRole('region', { name: 'Before your review' });
+  await expect(before).toContainText(`Not on this machine. ${why}`);
+  // The project's word holds for everyone who has it: it can be set here too.
+  const checked = before.getByRole('switch', { name: 'Check what agents change' });
+  await checked.click();
+  await expect(before.getByRole('status')).toHaveText('the disk is full');
+  await expect(checked).toBeChecked();
 });

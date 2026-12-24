@@ -233,6 +233,7 @@ export {
   trackedFiles,
   upstreamOf,
   userEmail,
+  type AskedTest,
   type BranchMerge,
   type BranchReviewInfo,
   type BranchReviewList,
@@ -351,6 +352,7 @@ export {
   type WorkspaceRequest,
   type WorkspaceStart,
   type WorkspaceIssue,
+  type WorkspaceCheck,
   type WorkspaceSummary,
   type WorkspaceShell,
   type WorkspaceShells,
@@ -549,3 +551,23 @@ export {
   type LiveWire,
 } from './live.js';
 export type * from './normal-live.js';
+export {
+  BREAK_SWITCH,
+  breakFile,
+  type BreakKind,
+  type BreakOptions,
+  type CodeBreak,
+} from './lang/typescript/breaks.js';
+export { codeFit, newPackages, type CodeTree } from './lang/typescript/code-fit.js';
+export { newReaches } from './lang/typescript/reaches.js';
+export { refusedBreaks } from './lang/typescript/refused.js';
+export { workspaceEntries } from './lang/typescript/project.js';
+export { checkPlaces, type BreakEnd, type BrokenFile } from './lang/typescript/places.js';
+export {
+  isSnapshot,
+  ownTestLines,
+  testCases,
+  type TestCase,
+} from './lang/typescript/test-cases.js';
+export { compareTests, type TestChanges, type TestSource } from './lang/typescript/test-changes.js';
+export type * from './to-check.js';

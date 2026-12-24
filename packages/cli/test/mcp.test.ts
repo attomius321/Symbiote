@@ -843,6 +843,17 @@ describe("Symbiote's MCP: asks (decision 361)", () => {
       );
     });
 
+    it("names Settings' mode for a start that picks Claude Code and no mode", async () => {
+      const picked = await confirmed({ agent: 'claude' }, [
+        { ...CLAUDE, permissionMode: 'acceptEdits' },
+        CODEX,
+      ]);
+      expect(picked.words).toBe(
+        'Start fix/the-button, "The button", with Claude Code, in Accept edits mode, plan first',
+      );
+      expect(picked.started).not.toHaveProperty('permissionMode');
+    });
+
     it('names no mode for Codex, and refuses one given with it before asking', async () => {
       expect((await confirmed({}, [CODEX, CLAUDE])).words).toBe(
         'Start fix/the-button, "The button", with Codex, plan first',

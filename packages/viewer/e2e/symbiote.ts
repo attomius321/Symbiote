@@ -16,6 +16,8 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import type { ToCheckAnswer } from '@symbiote/core';
+import { openRepo } from '../../core/src/git/repo.js';
 import { mockApi, type Recorded } from '../../forge/test/mock-api.js';
 import {
   daemonStartOutput,
@@ -374,6 +376,62 @@ say({ type: 'result', subtype: 'success', result, is_error: false, usage: { inpu
       rmSync(cache, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
     },
   };
+}
+
+/** A commit of `files` on a branch, `main` checked out before and after; its SHA. */
+export function commitOn(
+  repo: string,
+  branch: string,
+  files: Readonly<Record<string, string>>,
+  { minutes = 4, subject = 'Agent: one more' } = {},
+): string {
+  git(repo, 'checkout', '-q', branch);
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  }
+  git(repo, 'add', '-A');
+  commitAt(repo, minutes, '-m', subject);
+  const sha = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'checkout', '-q', 'main');
+  return sha;
+}
+
+/** The `agent` branch with a check of its change (V120). */
+export interface RunningChecked extends RunningAgent {
+  /** The review's commits. */
+  base: string;
+  head: string;
+  /** Keeps another answer for them, as a check that ends does; null: none. */
+  keep(answer: ToCheckAnswer | null): void;
+}
+
+/**
+ * `serveAgentBranch`'s branch with one more commit that has `files`, and its check's answer where
+ * `symbiote view` keeps it (V120): its review opens on To Check. The repository has no Vitest, so
+ * Symbiote checks nothing here by itself.
+ */
+export async function serveCheckedBranch(
+  files: Readonly<Record<string, string>>,
+  answer: (base: string, head: string) => ToCheckAnswer,
+): Promise<RunningChecked> {
+  const running = await serveAgentBranch();
+  const { repo, cache, shas } = running;
+  const head = commitOn(repo, 'agent', files, { minutes: 3, subject: 'Agent: add a cart' });
+  const [base = ''] = shas;
+  const folder = join(cache, 'state', (await openRepo(repo)).id, 'to-check');
+  const file = join(folder, `${base}..${head}.json`);
+  const keep = (kept: ToCheckAnswer | null) => {
+    mkdirSync(folder, { recursive: true });
+    if (kept) writeFileSync(file, JSON.stringify({ version: 1, answer: kept }));
+    else rmSync(file, { force: true });
+  };
+  keep(answer(base, head));
+  // Its address may change: `restart`.
+  return Object.defineProperties(
+    { base, head, keep },
+    Object.getOwnPropertyDescriptors(running),
+  ) as RunningChecked;
 }
 
 /**

@@ -160,6 +160,7 @@ GET /api/usage → 404 not found
 GET /settings → 404 not found
 GET /api/settings/prompts → 404 not found
 GET /api/settings/checks → 404 not found
+GET /api/settings/to-check → 404 not found
 GET /api/merges → 404 not found
 GET /api/merges/targets?branch=fix%2Fa → 404 not found
 GET /api/merges/log?id=m1&from=0 → 404 not found
@@ -346,6 +347,7 @@ POST /api/usage → 405 method not allowed
 POST /settings → 405 method not allowed
 POST /api/settings/prompts → 405 method not allowed
 POST /api/settings/checks → 405 method not allowed
+POST /api/settings/to-check → 405 method not allowed
 POST /api/merges → 405 method not allowed
 POST /api/merges/targets?branch=fix%2Fa → 405 method not allowed
 POST /api/merges/log?id=m1&from=0 → 405 method not allowed

@@ -67,6 +67,7 @@ export function replyMode(agent: WorkspaceAgentState): 'send' | 'stop-and-send' 
     case 'needs-you':
       return agent.waitingFor ? 'stop-and-send' : 'send';
     case 'plan-ready':
+    case 'checking':
     case 'ready':
     case 'done':
     case 'stopped':

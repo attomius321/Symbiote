@@ -554,6 +554,40 @@ describe('finishing a branch review (V16, V17)', () => {
     });
   });
 
+  it('records where a test is asked for, and tells the agent after the comments (V120)', async () => {
+    const { repo, shas } = pushedRepo();
+    const reviews = branchReviews(await openRepo(repo.root), cache, { now: () => NOW });
+    const { info } = await reviews.resolve('agent');
+    const tests = [
+      { id: 'p1', path: 'src/W2.ts', line: 1, name: 'W2', breaks: ['`1` left out'] },
+      { id: 'p2', path: 'src/W1.ts', line: 3, breaks: [] },
+    ];
+    const read = reader(repo.root, info);
+    const { verdict, text } = await reviews.finish(info, REQUEST, read, tests);
+    expect(verdict.tests).toEqual(tests);
+    expect((await reviewFile(repo.root))?.verdicts.at(-1)?.tests).toEqual(tests);
+    expect(text).toContain(
+      [
+        'Why a constant?',
+        '',
+        `Symbiote broke the code of agent at ${shas.W2.slice(0, 7)} on purpose, in a copy, one ` +
+          'small slip at a time. At these places no test failed:',
+        '',
+        'src/W2.ts',
+        '- line 1, W2: `1` left out',
+        '',
+        'src/W1.ts',
+        '- line 3: no test runs it',
+        '',
+        'For each of them, do one of these:',
+      ].join('\n'),
+    );
+    expect(text).toMatch(/breaks the same code again\.\n\nThe review: symbiote\/reviews/);
+    // An approval lands the commit as it is: nothing is asked of the agent.
+    const approved = await reviews.finish(info, APPROVE, read, tests);
+    expect(approved.text).not.toContain('Symbiote broke');
+  });
+
   it('records a comment on a line no symbol holds, without a symbol (V60)', async () => {
     const { repo } = pushedRepo();
     const reviews = branchReviews(await openRepo(repo.root), cache, { now: () => NOW });

@@ -401,6 +401,7 @@ export function SettingsPage({
             onDiscard={() => setChecksDraft(undefined)}
             onSave={(commands) => void saveChecks(commands)}
             onLoad={() => void loadChecks().then(() => setChecksNotice(null))}
+            onSaved={reread}
           />
         );
       case APPEARANCE:

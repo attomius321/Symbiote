@@ -108,6 +108,13 @@ export function rowKey(row: DiffRow): string {
   return row.type === 'del' ? `base:${row.base ?? 0}` : `head:${row.head ?? 0}`;
 }
 
+/** The changed file a line of one side is in; undefined: no changed file has it. */
+export const fileAt = (
+  files: readonly ReviewFile[],
+  { side, path }: Pick<Anchor, 'side' | 'path'>,
+): ReviewFile | undefined =>
+  files.find((file) => (side === 'head' ? file.path : (file.previousPath ?? file.path)) === path);
+
 /** Where `anchor` is among `file`'s rows ({@link rowKey}); null when it is on another file. */
 export function anchorKey(file: ReviewFile, anchor: Anchor): string | null {
   const path = anchor.side === 'head' ? file.path : (file.previousPath ?? file.path);

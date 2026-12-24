@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
   type RefObject,
@@ -15,7 +14,6 @@ import {
 import type { Finding, Graph, ReviewFile } from '@symbiote/core';
 import { label } from '../graph/flow.js';
 import { SeveritySign } from '../graph/SeveritySign.js';
-import { whyNot } from '../ui/http.js';
 import { FileIcon } from '../ui/icons.js';
 import { Nothing, Reading, Unread } from '../ui/Nothing.js';
 import { fetchChangeFiles, readChangeFiles } from './change-files.js';
@@ -23,7 +21,7 @@ import { CodeText, useTokens } from '../ui/CodeText.js';
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
 import { Lines } from '../workspaces/FileRow.js';
-import { describeAnchor, type Anchor, type Draft, type Side } from './comments.js';
+import { describeAnchor, type Anchor, type Draft } from './comments.js';
 import { hangOf, type DiffRow } from './detail.js';
 import { LineNumber } from './DetailPanel.js';
 import {
@@ -35,22 +33,22 @@ import {
   foldRows,
   foldsDrawn,
   lineAnchor,
-  parseFileDiff,
   rowKey,
-  type FileDiff,
   type FileFocus,
   type Fold,
 } from './file-diff.js';
 import { riskOrder } from './file-order.js';
 import { findingMessage } from './finding-message.js';
-import { describeOpen, openInEditor, type OpenTarget } from './open.js';
+import { CommentForm, DraftNote } from './LineComment.js';
+import { rowOpen, type OpenTarget } from './open.js';
 import { findingsByRow, onItsLine } from './review-list.js';
 import { Keys } from './Sidebar.js';
+import type { marksOn } from './to-check.js';
+import { useFileDiff, type DiffState } from './useFileDiff.js';
+import { useOpenNote } from './useOpenNote.js';
 
 /** Rows drawn before "Show all" (decision 436): a generated file's diff stays quick to draw. */
 const MAX_ROWS = 2000;
-/** How long "Opened in VS Code …" stays; an error stays until the next open. */
-const NOTE_MS = 8000;
 
 /** The review's comments on the Files page: the drafts, and which lines take one. */
 export interface FileComments {
@@ -90,50 +88,6 @@ export function useReviewFiles(
   return useMemo(() => (graph ? riskOrder(files, graph) : files), [files, graph]);
 }
 
-type DiffState =
-  | { status: 'loading' }
-  | { status: 'ready'; diff: FileDiff }
-  | { status: 'failed'; error: string }
-  /** No server to read it from: a graph opened from a file. */
-  | { status: 'none' };
-
-/** Each file's diff, read once per page: by the head reviewed and the path. */
-const diffs = new Map<string, Promise<FileDiff>>();
-
-function fetchFileDiff(head: string, path: string): Promise<FileDiff> {
-  const key = `${head}:${path}`;
-  let diff = diffs.get(key);
-  if (!diff) {
-    diff = fetch(`./api/file?path=${encodeURIComponent(path)}`).then(async (response) => {
-      if (response.status === 413) throw new Error('Too large to draw here: a diff over 5 MB.');
-      if (!response.ok) throw new Error(await whyNot(response));
-      return parseFileDiff(await response.text());
-    });
-    // A failed read is tried again the next time the file is opened.
-    diff.catch(() => diffs.delete(key));
-    diffs.set(key, diff);
-  }
-  return diff;
-}
-
-/** `head`: the commit reviewed, which keys the diffs read. */
-function useFileDiff(head: string, path: string, served: boolean): DiffState {
-  const [state, setState] = useState<DiffState>({ status: served ? 'loading' : 'none' });
-  useEffect(() => {
-    if (!served) return setState({ status: 'none' });
-    let live = true;
-    setState({ status: 'loading' });
-    fetchFileDiff(head, path).then(
-      (diff) => live && setState({ status: 'ready', diff }),
-      (error: unknown) => live && setState({ status: 'failed', error: (error as Error).message }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [head, path, served]);
-  return state;
-}
-
 /** Where a file opens in VS Code from its head: its first change, head's side if it has one. */
 function firstChange(file: ReviewFile, rows: readonly DiffRow[]): OpenTarget {
   const row = rows.find((r) => r.type !== 'same');
@@ -141,19 +95,6 @@ function firstChange(file: ReviewFile, rows: readonly DiffRow[]): OpenTarget {
     return { side: 'base', file: file.previousPath ?? file.path, line: row?.base ?? 1, column: 1 };
   }
   return { side: 'head', file: file.path, line: row?.head ?? 1, column: 1 };
-}
-
-/** A row's line in VS Code: on `side` (its number clicked), else head's, else base's. */
-function rowOpen(file: ReviewFile, row: DiffRow, side?: Side): OpenTarget | null {
-  const which = side ?? (row.head !== undefined ? 'head' : 'base');
-  const line = row[which];
-  if (line === undefined) return null;
-  return {
-    side: which,
-    file: which === 'base' ? (file.previousPath ?? file.path) : file.path,
-    line,
-    column: 1,
-  };
 }
 
 /** What stands in the diff's place: why there are no rows, or that they are being read. */
@@ -233,9 +174,6 @@ function LineFindings({ findings }: { findings: readonly Finding[] }) {
 /** A severity as a tooltip's tone. */
 const TIP_TONES = { error: 'bad', warning: 'warn', info: 'info' } as const;
 
-/** A comment's form as it opens: under the last line in view, its buttons would be out of it. */
-const wholeInView = (form: HTMLElement | null) => form?.scrollIntoView({ block: 'nearest' });
-
 /**
  * One file's diff (V60; V119): its strip, its rows folded to the changes, edge to edge, the comments
  * under their lines and its findings on them.
@@ -255,6 +193,7 @@ export function FileView({
   focus,
   line,
   onLine,
+  broken,
 }: {
   /** Absent while the pair is analyzed: git's files and diffs only (V90). */
   graph: Graph | undefined;
@@ -280,6 +219,8 @@ export function FileView({
   /** The line last clicked or commented on (V104): `g` picks the symbol holding it. */
   line: Anchor | null;
   onLine: ((anchor: Anchor) => void) | undefined;
+  /** The code of it that Symbiote broke with no test failing (V120): by head line, its columns. */
+  broken: ReturnType<typeof marksOn> | undefined;
 }) {
   const state = useFileDiff(head, file.path, served);
   const rows = useMemo(
@@ -298,12 +239,7 @@ export function FileView({
     editing?: string;
   } | null>(null);
   const [text, setText] = useState('');
-  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
-  useEffect(() => {
-    if (!note || note.error) return;
-    const timer = setTimeout(() => setNote(null), NOTE_MS);
-    return () => clearTimeout(timer);
-  }, [note]);
+  const { open, note } = useOpenNote();
   const byLine = useMemo(
     () => draftsByLine(comments?.drafts ?? [], file),
     [comments?.drafts, file],
@@ -342,30 +278,18 @@ export function FileView({
     code.current?.querySelector(`[data-key="${asked}"]`)?.scrollIntoView({ block: 'center' });
   }, [asked, rows, focus]);
 
-  const open = (target: OpenTarget | null) => {
-    if (!target) return;
-    void openInEditor(target).then((answer) =>
-      setNote({ text: describeOpen(target, answer), error: !answer.ok }),
-    );
-  };
   useEffect(() => {
     opener.current = canOpen ? () => open(firstChange(file, rows)) : null;
     return () => {
       opener.current = null;
     };
-  }, [opener, canOpen, file, rows]);
+  }, [opener, canOpen, open, file, rows]);
   const add = () => {
     if (!writing || !comments || !text.trim()) return;
     if (writing.editing) comments.onEdit(writing.editing, text);
     else comments.onAdd(writing.anchor, text);
     setText('');
     setWriting(null);
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      add();
-    } else if (event.key === 'Escape') setWriting(null);
   };
   const empty = noRows(file, state);
   const nodes = new Map(graph?.nodes.map((n) => [n.id, n]));
@@ -406,7 +330,11 @@ export function FileView({
             onOpen={canOpen ? (r, side) => open(rowOpen(file, r, side)) : undefined}
           />
           <span className="mark">{row.type === 'add' ? '+' : row.type === 'del' ? '−' : ' '}</span>
-          <CodeText text={row.text} tokens={tokens?.get(row)} />
+          <CodeText
+            text={row.text}
+            tokens={tokens?.get(row)}
+            marks={row.head === undefined ? undefined : broken?.get(row.head)}
+          />
           <LineFindings findings={issues?.get(key) ?? []} />
         </div>
         {(drafts.length > 0 || here) && (
@@ -415,72 +343,30 @@ export function FileView({
               if (writing?.editing === draft.id) return null;
               const node = draft.symbol === undefined ? undefined : nodes.get(draft.symbol);
               return (
-                <div key={draft.id}>
-                  <div className="draft-where">
-                    <span>
-                      <strong>You</strong> {node ? `on ${label(node)}` : 'on this line'}, not sent
-                      yet
-                    </span>
-                    <button
-                      type="button"
-                      className="link"
-                      aria-label={`Edit comment on line ${draft.anchor?.line ?? ''}`}
-                      onClick={() => {
-                        if (!draft.anchor) return;
-                        onLine?.(draft.anchor);
-                        setWriting({ key, anchor: draft.anchor, editing: draft.id });
-                        setText(draft.body);
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="link"
-                      aria-label={`Delete comment on line ${draft.anchor?.line ?? ''}`}
-                      onClick={() => comments?.onRemove(draft.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                  <p className="draft-body">{draft.body}</p>
-                </div>
+                <DraftNote
+                  key={draft.id}
+                  draft={draft}
+                  on={node ? `on ${label(node)}` : 'on this line'}
+                  onEdit={() => {
+                    if (!draft.anchor) return;
+                    onLine?.(draft.anchor);
+                    setWriting({ key, anchor: draft.anchor, editing: draft.id });
+                    setText(draft.body);
+                  }}
+                  onRemove={() => comments?.onRemove(draft.id)}
+                />
               );
             })}
             {here && writing && (
-              <div className="file-comment-form" ref={wholeInView}>
-                <textarea
-                  id="comment-input"
-                  className="comment-input"
-                  aria-label="Comment"
-                  placeholder="A comment, sent with the review"
-                  autoFocus
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={onKeyDown}
-                />
-                <div className="comment-actions">
-                  <span className="comment-on">{describeAnchor(writing.anchor)}</span>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => setWriting(null)}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="button"
-                    onClick={add}
-                    disabled={!text.trim()}
-                    {...tip(writing.editing ? 'Save the comment' : 'Add the comment', {
-                      keys: 'Ctrl+Enter',
-                    })}
-                  >
-                    {writing.editing ? 'Save Comment' : 'Add Comment'}
-                  </button>
-                </div>
-              </div>
+              <CommentForm
+                text={text}
+                onText={setText}
+                placeholder="A comment, sent with the review"
+                where={describeAnchor(writing.anchor)}
+                editing={writing.editing !== undefined}
+                onCancel={() => setWriting(null)}
+                onAdd={add}
+              />
             )}
           </div>
         )}

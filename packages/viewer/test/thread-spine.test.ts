@@ -170,7 +170,7 @@ describe('the spine: every message, whoever sent it (decision 1133)', () => {
     const hostile =
       'Hi <script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[run](javascript:alert(1)) ![x](https://e.com/x.png) [ok](https://e.com)';
     const lex = (text: string) => lexer(text, MARKDOWN_OPTIONS);
-    for (const from of ['person', 'hive', 'nucleus', 'merger', 'verdict'] as const) {
+    for (const from of ['person', 'hive', 'nucleus', 'merger', 'verdict', 'check'] as const) {
       const group = spineRows(groupsOf([said(2, 'Go', 'start'), said(3, hostile, from)])).flatMap(
         (r) => (r.kind === 'message' ? [r.group] : []),
       )[1]!;

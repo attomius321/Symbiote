@@ -41,14 +41,8 @@ import { FindingWords } from './FindingWords.js';
 import { aboutIt } from './review-list.js';
 import { SymbolWord } from '../graph/ChangeWord.js';
 import { groupOf, kindMark, kindWord, label, settled, tone, type Tone } from '../graph/flow.js';
-import {
-  anchorTarget,
-  describeOpen,
-  openInEditor,
-  rowTarget,
-  symbolTarget,
-  type OpenTarget,
-} from './open.js';
+import { anchorTarget, rowTarget, symbolTarget, type OpenTarget } from './open.js';
+import { useOpenNote } from './useOpenNote.js';
 import { pathInProject, projectOf } from '../graph/projects.js';
 import { SeveritySign } from '../graph/SeveritySign.js';
 import {
@@ -67,8 +61,6 @@ import { splitPath } from '../workspaces/changes.js';
 
 const sources = new Map<string, Promise<string>>();
 
-/** How long "Opened in VS Code …" stays; an error stays until the next open. */
-const NOTE_MS = 8000;
 /** The key that opens a row in VS Code with a click. */
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 
@@ -180,19 +172,7 @@ export function DetailPanel({
   const diff = useSymbolDiff(shown, hasSources && showsCode);
   /** The line picked for the next comment; undefined: the first changed line. */
   const [picked, setPicked] = useState<Anchor | null>();
-  /** What the last open in VS Code said. */
-  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
-  useEffect(() => {
-    if (!note || note.error) return;
-    const timer = setTimeout(() => setNote(null), NOTE_MS);
-    return () => clearTimeout(timer);
-  }, [note]);
-  const open = (target: OpenTarget | null) => {
-    if (!target) return;
-    void openInEditor(target).then((answer) =>
-      setNote({ text: describeOpen(target, answer), error: !answer.ok }),
-    );
-  };
+  const { open, note } = useOpenNote();
   // `o` and the toolbar's button: the line picked for a comment, else the symbol's first line.
   const openTarget =
     !canOpen || !shown ? null : picked ? anchorTarget(picked) : symbolTarget(shown);
@@ -201,7 +181,7 @@ export function DetailPanel({
     return () => {
       opener.current = null;
     };
-  }, [opener, openTarget]);
+  }, [opener, open, openTarget]);
   if (!detail) return null;
   const { node, findings, mentions } = detail;
   const groups = neighbourGroups(detail);

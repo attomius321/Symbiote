@@ -57,6 +57,13 @@ describe('findingLines (V119)', () => {
     ).toEqual([{ tone: 'warning', words: 'a is new', names: ['a'] }]);
   });
 
+  it('says the errors alone once the change was checked (V120)', () => {
+    const both = found({ errors: 1, first: [removed], warnings: 4 });
+    expect(findingLines(both).map((line) => line.tone)).toEqual(['error', 'warning']);
+    expect(findingLines(both, true).map((line) => line.tone)).toEqual(['error']);
+    expect(findingLines(found({ warnings: 4 }), true)).toEqual([]);
+  });
+
   it('counts alone what an older symbiote view counted alone, and says nothing of none', () => {
     expect(findingLines(found({ errors: 2, warnings: 1 }))).toEqual([
       { tone: 'error', words: '2 errors', names: [] },

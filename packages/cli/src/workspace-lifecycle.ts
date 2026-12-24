@@ -65,6 +65,7 @@ export function workspaceLifecycle(
     shellsByBranch,
     stopWaitMs,
     terminals,
+    toCheck,
     uploads,
     viaCodex,
   }: Pick<
@@ -83,6 +84,7 @@ export function workspaceLifecycle(
     | 'shellsByBranch'
     | 'stopWaitMs'
     | 'terminals'
+    | 'toCheck'
     | 'uploads'
     | 'viaCodex'
   >,
@@ -476,6 +478,8 @@ export function workspaceLifecycle(
       }
       // Its documents go with its worktree; the record keeps their names (V40).
       if (workspace.documents) await removeDocuments(where, workspace.branch);
+      // Nobody waits for its check (V120).
+      await toCheck?.forget(branch);
       // An issue's writer's settings and install cache go with it too (HV10, decision 1053).
       if (workspace.issue) await removeWriter(cacheDir, workspace.worktree);
       return { finished: workspace.finished };

@@ -24,6 +24,7 @@ export const CHOICES = [
   'symbiote.viewer.skill',
   'symbiote.viewer.review.facts',
   'symbiote.viewer.review.symbol',
+  'symbiote.viewer.review.checked',
   'symbiote.viewer.widths',
   // What a review's graph and a skill open on.
   'symbiote.viewer.first-view',

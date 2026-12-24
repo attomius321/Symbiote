@@ -28,17 +28,23 @@ import { MergeButton } from '../workspaces/MergeButton.js';
 import { approvePlan, respondTo } from '../workspaces/respond.js';
 import { openReview } from '../workspaces/review-open.js';
 import { mergeRowWords } from '../workspaces/row-words.js';
-import { modelOf } from '../workspaces/run-choices.js';
 import { Since } from '../workspaces/Since.js';
 import { tabHref } from '../workspaces/tab-address.js';
 import { useFindings } from '../workspaces/useFindings.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { workspaceGroups, type WorkspaceRow } from '../workspaces/workspace-groups.js';
-import { AGENT_NAMES, shortAge, workspaceName } from '../workspaces/workspaces.js';
+import { shortAge, workspaceName } from '../workspaces/workspaces.js';
 import { isToday } from '../ui/day.js';
 import { normalFeed } from './feed.js';
 import { findingLines } from './finding-words.js';
-import { findingsOf, inbox, mergedRows, type InboxRow, type MergedRow } from './normal-overview.js';
+import {
+  atWork,
+  findingsOf,
+  inbox,
+  mergedRows,
+  type InboxRow,
+  type MergedRow,
+} from './normal-overview.js';
 import { Feed } from './parts.js';
 import { SideLine } from './SideLine.js';
 import { useCheckoutWords } from './useCheckoutWords.js';
@@ -244,7 +250,10 @@ function Inbox({
                   </p>
                 ))}
               {row.kind === 'review' && (
-                <Findings found={findingsOf(tips.get(row.branch) ?? null, graphs)} />
+                <Findings
+                  found={findingsOf(tips.get(row.branch) ?? null, graphs)}
+                  checked={row.checked}
+                />
               )}
               <div className="inbox-acts">
                 <Acts row={row} first={i === 0} />
@@ -258,8 +267,14 @@ function Inbox({
 }
 
 /** A review's first findings, its warnings summed (decision 1268). */
-function Findings({ found }: { found: WorkspaceFindings['graphs'][number] | undefined }) {
-  const lines = findingLines(found);
+function Findings({
+  found,
+  checked,
+}: {
+  found: WorkspaceFindings['graphs'][number] | undefined;
+  checked: boolean | undefined;
+}) {
+  const lines = findingLines(found, checked);
   if (lines.length === 0) return null;
   return (
     <ul className="inbox-findings" aria-label="Findings">
@@ -343,7 +358,8 @@ function Acts({ row, first }: { row: InboxRow; first: boolean }) {
   }
 }
 
-/** The agents at work: what each does now, what it runs on, how long its turn has run. */
+/** The agents at work: what each does now, what it runs on, how long its turn has run; and the
+ * changes that Symbiote checks. */
 function Working({ rows, read }: { rows: readonly WorkspaceRow[]; read: boolean }) {
   return (
     <section className="inspector-section" aria-label="Working">
@@ -357,19 +373,16 @@ function Working({ rows, read }: { rows: readonly WorkspaceRow[]; read: boolean 
         <p className="muted">No agent is at work.</p>
       ) : (
         <ul className="side-lines">
-          {rows.map(({ workspace, next }) => {
-            const { kind } = workspace.agent;
-            const on = [kind && AGENT_NAMES[kind], modelOf(workspace.agent)]
-              .filter(Boolean)
-              .join(', ');
-            const since = workspace.activity?.since;
+          {rows.map((row) => {
+            const { workspace } = row;
+            const { words, since } = atWork(row);
             return (
               <SideLine
                 key={workspace.branch}
                 sign={<SpinIcon />}
                 title={workspaceName(workspace)}
                 href={workspaceHref(workspace.branch)}
-                words={[next.doing ?? 'Working', on].filter(Boolean).join('. ')}
+                words={words}
                 {...(since ? { at: <Since since={since} /> } : {})}
               />
             );

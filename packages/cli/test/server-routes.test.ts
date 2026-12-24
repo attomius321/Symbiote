@@ -80,6 +80,8 @@ function everything(): ViewServerOptions {
     day: fake(),
     settings: fake(),
     checks: fake(),
+    toCheck: fake(),
+    toCheckSetting: fake(),
     nucleus: fake({
       close: () => Promise.resolve(),
       exportActivity: () => Promise.resolve(EXPORTED),
@@ -305,6 +307,7 @@ const PATHS = [
   '/settings',
   '/api/settings/prompts',
   '/api/settings/checks',
+  '/api/settings/to-check',
   '/api/merges',
   '/api/merges/targets?branch=fix%2Fa',
   '/api/merges/log?id=m1&from=0',

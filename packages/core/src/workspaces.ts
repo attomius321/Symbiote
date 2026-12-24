@@ -119,6 +119,21 @@ export interface WorkspaceSummary {
   hive?: WorkspaceHive;
   /** The issue it was started from (HV10, decision 1013). */
   issue?: WorkspaceIssue;
+  /** Where its change's check is (V120); absent when nobody asked for one. */
+  check?: WorkspaceCheck;
+}
+
+/** What a workspace's card says of its change's check (V120): `symbiote to-check`'s, by itself or
+ * at a press. */
+export interface WorkspaceCheck {
+  state: 'waiting' | 'running' | 'done' | 'failed';
+  /** While it waits or runs: since when. */
+  since?: string;
+  /**
+   * Once done: how much of it waits for the person, the places no test holds and, as one, what older
+   * tests expect now; without what they called right in an earlier round.
+   */
+  left?: number;
 }
 
 /**

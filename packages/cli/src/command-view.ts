@@ -44,6 +44,7 @@ import { workspaceDay } from './workspace-day.js';
 import { repositoryHiddenBranches } from './git-hidden.js';
 import { libraryService, type LibraryService } from './library.js';
 import { terminals as agentTerminals } from './terminal.js';
+import { repositoryChecks } from './to-check-view.js';
 import { vsCodeFolder, vsCodeOpener } from './editor.js';
 import { fileStateStore, stateDir } from './state.js';
 import { branchReviews, reviewPlace } from './reviews.js';
@@ -57,6 +58,7 @@ import { nucleus, nucleusBridgeArgs } from './nucleus.js';
 import { scribe } from './scribe.js';
 import { skillsService } from './skills.js';
 import { readClaudeUsage, readCodexUsage, usageService } from './usage.js';
+import type { Workspaces } from './workspace-context.js';
 import { workspaces } from './workspaces.js';
 import { dueAnswer, hiveAnsweringService } from './issue-answering.js';
 import { issueWatchService, readWatchConfig } from './issue-watch.js';
@@ -226,7 +228,16 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     usage: (maxAgeMs) => usage.claude(maxAgeMs),
     trust: () => trust.untrusted(),
   });
-  const repoWorkspaces = workspaces(repo, cacheDir, {
+  // Its changes' checks (V120): by itself once a workspace's agent is done, else at a press.
+  const checks = repositoryChecks(repo, cacheDir, {
+    command: [process.execPath, ...process.execArgv, CLI_SCRIPT],
+    cwd: repo.root,
+    env: ctx.env,
+    hive: () => hive.on(),
+    workspaces: () => repoWorkspaces,
+    log: log.log,
+  });
+  const repoWorkspaces: Workspaces = workspaces(repo, cacheDir, {
     claude: claudeOf,
     codex: codexOf,
     env: ctx.env,
@@ -234,6 +245,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     terminals,
     hive: () => hive.on(),
     hivePacing: pacing,
+    toCheck: checks.service,
   });
   // Nucleus (V35), Alpha Ceph while Hive is on: its key in its bridge's environment alone (SC1,
   // decision 931); its record names the session whose process proves its calls (NU10).
@@ -438,6 +450,8 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       settings: promptSettingsService(repo, { hive: () => hive.on() }),
       // One check for both modes: the merger's and Hive's (fix/settings-page).
       checks: checkSettingService(repo, repo.root),
+      toCheck: checks.service,
+      toCheckSetting: checks.setting,
       // The agents' permission mode, every normal-mode start's first choice (V110).
       agentSetting: agentSettingService(repo.root),
       nucleus: nucleusAgent,
@@ -574,7 +588,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     await removeViewRecord(viewRecord, process.pid);
     await withdraw(cacheDir, process.pid);
     // Its checks stop with it; their steps run them again at the next start (decision 655).
-    await hiveRun.close();
+    await Promise.all([hiveRun.close(), checks.service.close()]);
   }
   diffs.close();
   await server.close();

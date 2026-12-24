@@ -92,6 +92,30 @@ describe('rowWords', () => {
     expect(words).toMatchObject({ tone: 'you', word: 'Interrupted' });
   });
 
+  it('its change being checked (V120): still at work, by the check’s own clock', () => {
+    const checked = (check: WorkspaceSummary['check']) =>
+      rowWords(
+        row(
+          summary({
+            ahead: 3,
+            agent: { state: 'checking', kind: 'claude' },
+            activity: { since: ago(9) },
+            ...(check ? { check } : {}),
+          }),
+        ),
+        NOW,
+        { findings: { errors: 1, warnings: 0 } },
+      );
+    const running = checked({ state: 'running', since: ago(3) });
+    expect(running).toMatchObject({ tone: 'run', word: 'Checking', time: '3:00' });
+    expect(running.tip).toContain('Symbiote checks the change');
+    expect(rowState(running)).toBe('Checking');
+    // Another check or a merge runs: nothing counts yet.
+    const waits = checked({ state: 'waiting', since: ago(3) });
+    expect(waits).toMatchObject({ tone: 'run', word: 'Check queued' });
+    expect(waits).not.toHaveProperty('time');
+  });
+
   it('commits to review: your turn, the commits as the word', () => {
     const words = rowWords(
       row(
@@ -107,6 +131,30 @@ describe('rowWords', () => {
     expect(words).toMatchObject({ tone: 'you', word: '3 commits', time: '6m' });
   });
 
+  it('its change checked (V120): what waits for the person, in place of its commits', () => {
+    const checked = (left: number, over: Partial<WorkspaceSummary> = {}) =>
+      row(
+        summary({
+          ahead: 3,
+          agent: { state: 'ready', kind: 'claude' },
+          check: { state: 'done', left },
+          ...over,
+        }),
+      );
+    expect(rowWords(checked(5), NOW)).toMatchObject({ tone: 'you', word: '5 to check' });
+    expect(rowWords(checked(0), NOW)).toMatchObject({ word: 'Nothing to check' });
+    // An error in the graph is said first; a warning is not what one looks at first any more.
+    const said = (left: number, errors: number, warnings: number) =>
+      rowState(rowWords(checked(left), NOW, { findings: { errors, warnings } }));
+    expect(said(5, 1, 4)).toBe('1 error, 5 to check');
+    expect(said(5, 0, 4)).toBe('5 to check');
+    expect(said(0, 1, 4)).toBe('1 error');
+    expect(said(0, 0, 4)).toBe('Nothing to check');
+    // A check that failed, or goes on for a review already open, says nothing of the change.
+    const failed = checked(0, { check: { state: 'failed' } });
+    expect(rowState(rowWords(failed, NOW))).toBe('3 commits');
+  });
+
   it('findings join a review row when known', () => {
     const words = rowWords(
       row(summary({ ahead: 3, agent: { state: 'done', kind: 'claude' } })),
@@ -114,7 +162,7 @@ describe('rowWords', () => {
       { findings: { errors: 1, warnings: 2 } },
     );
     expect(words.detail).toEqual(['1 error', '2 warnings']);
-    expect(words.findings).toEqual({ errors: 1, warnings: 2 });
+    expect(rowState(words)).toBe('1 error, 2 warnings');
   });
 
   it('an answered spike: "Answered" alone, its kind in its tip', () => {
@@ -136,23 +184,26 @@ describe('rowWords', () => {
 
   it('a review asked again, approved, changes requested', () => {
     const base = summary({ ahead: 2, agent: { state: 'done', kind: 'claude' } });
-    const again = rowWords(
-      {
-        workspace: base,
-        next: workspaceNext(base, {
-          branch: base.branch,
-          base: base.base,
-          head: 'd'.repeat(40),
-          updated: ago(30),
-          marks: 0,
-          refs: [{ name: base.branch, since: 2 } as never],
-          added: [],
-        }),
-      },
-      NOW,
-    );
+    const next = workspaceNext(base, {
+      branch: base.branch,
+      base: base.base,
+      head: 'd'.repeat(40),
+      updated: ago(30),
+      marks: 0,
+      refs: [{ name: base.branch, since: 2 } as never],
+      added: [],
+    });
+    const again = rowWords({ workspace: base, next }, NOW);
     expect(again.word).toBe('Review again');
     expect(again.detail).toEqual(['2 commits since']);
+    // Checked again (V120): what the agent's new tests left.
+    const checked = (left: number) => {
+      const workspace = { ...base, check: { state: 'done' as const, left } };
+      return rowWords({ workspace, next }, NOW);
+    };
+    expect(checked(1).word).toBe('Review again');
+    expect(rowState(checked(1))).toBe('1 to check');
+    expect(rowState(checked(0))).toBe('Nothing to check');
   });
 
   it('working: at work, the tool as the word, its subject short, the turn as a clock', () => {

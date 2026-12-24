@@ -24,7 +24,7 @@ import type {
 } from '../live/live-spec.js';
 import { plural } from '../ui/plural.js';
 import { shownCommand } from '../workspaces/activity/classify.js';
-import { activityText } from '../workspaces/workspace-next.js';
+import { activityText, checkWords } from '../workspaces/workspace-next.js';
 
 /** What the page reads, at its clock. */
 export interface NormalLiveIn {
@@ -60,6 +60,7 @@ export type NormalPhase =
   | 'report'
   | 'writing'
   | 'working'
+  | 'checking'
   | 'merging'
   | 'approved'
   | 'landed'
@@ -115,13 +116,15 @@ function isYours(input: NormalLiveIn, w: WorkspaceSummary): boolean {
 /**
  * The part's wires the canvas draws: not one whose group is not drawn. A report without commits
  * waits for the person like any other, as the sidebar and the Overview say (V119; decision 1243
- * left it out).
+ * left it out); one whose change is being checked does not yet (V120).
  */
 export function normalWiresDrawn(input: NormalLiveIn): NormalWire[] {
-  const drawn = new Set(drawnWorkspaces(input).map((w) => w.branch));
+  const drawn = new Map(drawnWorkspaces(input).map((w) => [w.branch, w.agent.state]));
   return (input.normal?.wires ?? []).filter((wire) => {
     const toGroup = isStation(wire.from) || isStation(wire.to);
-    return !toGroup || (wire.group !== undefined && drawn.has(wire.group));
+    const state = drawn.get(wire.group ?? '');
+    if (wire.kind === 'report' && state === 'checking') return false;
+    return !toGroup || state !== undefined;
   });
 }
 
@@ -177,6 +180,9 @@ export function phaseOf(
       return { phase: 'report', ...sinceOf(w) };
     }
   }
+  if (w.agent.state === 'checking') {
+    return { phase: 'checking', ...(w.check?.since ? { since: w.check.since } : {}) };
+  }
   if (approved(input, w)) return { phase: 'approved' };
   return { phase: 'idle', ...sinceOf(w) };
 }
@@ -195,6 +201,7 @@ const STATUS: Record<NormalPhase, LiveGroupWords['status']> = {
   report: { word: 'To review', tone: 'you' },
   writing: { word: 'Working', tone: 'run' },
   working: { word: 'Working', tone: 'run' },
+  checking: { word: 'Checking', tone: 'run' },
   merging: { word: 'Merging', tone: 'run' },
   approved: { word: 'Approved', tone: 'ok' },
   landed: { word: 'Merged', tone: 'ok' },
@@ -228,6 +235,8 @@ function footWords(input: NormalLiveIn, w: WorkspaceSummary, phase: NormalPhase)
     case 'writing':
     case 'working':
       return doingWords(w);
+    case 'checking':
+      return checkWords(w.check).says;
     case 'approved':
       return 'Approved, not merged yet';
     case 'landed':
@@ -315,11 +324,14 @@ export function normalGroupWords(
   const review: LiveStationWords =
     phase === 'report'
       ? { state: 'you', fact: 'Waits for you', ...from }
-      : phase === 'approved' || phase === 'merging' || phase === 'landed'
-        ? { state: 'done', fact: 'Approved' }
-        : { state: 'todo' };
+      : phase === 'checking'
+        ? { state: 'now', fact: 'Checking', ...from }
+        : phase === 'approved' || phase === 'merging' || phase === 'landed'
+          ? { state: 'done', fact: 'Approved' }
+          : { state: 'todo' };
   let merged: LiveStationWords = { state: 'todo' };
   let status = phase === 'report' && w.ahead === 0 ? ANSWERED : STATUS[phase];
+  if (phase === 'checking') status = { ...status, word: checkWords(w.check).word };
   let live: LiveGroupWords['live'];
   if (phase === 'merging' && merge) {
     const { fact, foot, since: at, yours } = mergeWords(merge, activeMerges(input.merges));

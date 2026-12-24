@@ -261,6 +261,7 @@ function senderOf(from: PromptFrom, context: Context): string {
     case 'verdict':
       return 'The verdict';
     case 'merger':
+    case 'check':
       return 'Symbiote';
     default:
       return 'You';

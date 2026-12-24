@@ -219,6 +219,16 @@ describe("the toolbar's middle in a workspace (V119)", () => {
     expect(
       capsule(summary({ ahead: 2, agent: { state: 'ready', kind: 'claude', id: 's1' } })),
     ).toMatchObject({ tone: 'you', word: 'Ready for review', detail: '2 commits' });
+    const checked = (left: number) =>
+      capsule(
+        summary({
+          ahead: 2,
+          agent: { state: 'ready', kind: 'claude', id: 's1' },
+          check: { state: 'done', left },
+        }),
+      );
+    expect(checked(5)).toMatchObject({ word: 'Ready for review', detail: '5 to check' });
+    expect(checked(0)).toMatchObject({ word: 'Ready for review', detail: 'nothing to check' });
     expect(capsule(summary({ agent: { state: 'ready', kind: 'claude', id: 's1' } }))).toMatchObject(
       { tone: 'you', word: 'Finished', detail: 'without commits' },
     );
@@ -227,6 +237,38 @@ describe("the toolbar's middle in a workspace (V119)", () => {
       word: 'Merged',
       detail: 'into main',
     });
+  });
+
+  it('its change being checked (V120): who checks, how, and since when', () => {
+    const agent = { state: 'checking', kind: 'claude', id: 's1' } as const;
+    expect(
+      capsule(
+        summary({
+          ahead: 2,
+          agent,
+          activity: { since: '2026-10-15T09:00:00.000Z' },
+          check: { state: 'running', since: SINCE },
+        }),
+      ),
+    ).toMatchObject({
+      tone: 'run',
+      word: 'Checking',
+      detail: 'the change',
+      since: SINCE,
+      title: 'Symbiote checks the change',
+      says:
+        'It breaks each changed line on purpose and runs the tests. What no test notices is yours ' +
+        'to look at.',
+      keys: [],
+    });
+    const waits = capsule(summary({ ahead: 2, agent, check: { state: 'waiting', since: SINCE } }));
+    expect(waits).toMatchObject({
+      tone: 'run',
+      word: 'Check queued',
+      says: 'Its check is queued.',
+    });
+    // Nothing goes on yet: no clock.
+    expect(waits).not.toHaveProperty('since');
   });
 
   it('Hive drives the writer: who drives, and that typing reaches it too', () => {

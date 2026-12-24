@@ -370,6 +370,7 @@ const SENDERS: Readonly<Record<Exclude<PromptFrom, 'task'>, string>> = {
   nucleus: "Nucleus's message",
   merger: "Symbiote's message",
   verdict: 'The verdict, as Symbiote wrote it',
+  check: "Symbiote's message",
   subagent: "A subagent's hand-back",
 };
 

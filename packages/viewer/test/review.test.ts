@@ -20,6 +20,8 @@ import {
   reviewStatus,
   stepChange,
   toggleFileMark,
+  toggleFileSymbols,
+  toggleFileViewed,
   toggleMark,
   withEarlyMarks,
   withoutCollapsed,
@@ -297,9 +299,24 @@ describe('review marks', () => {
     expect(reviewStatus(pushed, again).reviewed).toEqual(new Set([add]));
   });
 
-  it('forgets symbols that left the change', () => {
-    const marks = { 'src/gone.ts#x': 'a|b' };
-    expect(Object.keys(toggleMark(graph, marks, add))).toEqual([add]);
+  it('forgets symbols that left the change, and no others', () => {
+    const triple = 'src/math.ts#triple';
+    const marks = { 'src/gone.ts#x': 'a|b', 'src/app.ts#total': 'c|d', [triple]: 'e|f' };
+    expect(Object.keys(toggleMark(graph, marks, add)).sort()).toEqual([add, triple]);
+  });
+
+  it('keeps the answers of To Check, which are no symbol’s (V120)', () => {
+    const answers = { 'place:4f1c': 'right:h', 'place:older': 'said:abc' };
+    expect(toggleMark(graph, answers, add)).toMatchObject(answers);
+    const files = [{ path: 'src/math.ts', blob: 'b1' }];
+    const viewed = toggleFileViewed(graph, files, answers, files[0]!);
+    expect(viewed).toEqual({ ...answers, 'file:src/math.ts': 'b1' });
+    expect(toggleFileViewed(graph, files, viewed, files[0]!)).toEqual(answers);
+    const all = toggleFileSymbols(graph, files, answers, add);
+    expect(all).toMatchObject(answers);
+    expect(toggleFileSymbols(graph, files, all, add)).toEqual(answers);
+    // They are no part of what Files and Graph count.
+    expect(reviewStatus(graph, answers)).toEqual({ reviewed: new Set(), stale: new Set() });
   });
 });
 

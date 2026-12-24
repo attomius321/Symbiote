@@ -27,6 +27,7 @@ import {
   type ModelChange,
   type PageAgentTerminalRequest,
   type SuggestRequest,
+  type ToCheckSettingChange,
   type WorkKind,
   type WorkspaceReply,
   type WorkspaceRequest,
@@ -236,6 +237,25 @@ export function parseHiveChange(text: string): { on: boolean } {
   const value = JSON.parse(text) as Record<string, unknown> | null;
   if (typeof value?.on !== 'boolean') throw new Error('on: true or false');
   return { on: value.on };
+}
+
+/** `{ action }`: a branch's change checked, or its check stopped (V120). */
+export function parseCheckAction(text: string): { action: 'start' | 'stop' } {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  const action = value?.action;
+  if (action !== 'start' && action !== 'stop') throw new Error('action: start or stop');
+  return { action };
+}
+
+/** `{ check?, agentFirst? }`: the checks' switches in Settings (V120). */
+export function parseToCheckChange(text: string): ToCheckSettingChange {
+  const { check, agentFirst } = (JSON.parse(text) ?? {}) as Record<string, unknown>;
+  const change: ToCheckSettingChange = {
+    ...(typeof check === 'boolean' ? { check } : {}),
+    ...(typeof agentFirst === 'boolean' ? { agentFirst } : {}),
+  };
+  if (Object.keys(change).length === 0) throw new Error('check, agentFirst: true or false');
+  return change;
 }
 
 /** `{ group, on }`: one group of Alpha Ceph as orchestrator on or off (NU10, decision 1120). */
@@ -703,7 +723,7 @@ export function count(text: string): number | null {
 /**
  * A branch review's verdict from the viewer (V16): the event, the summary, and comments on lines
  * of the change (checked as for a forge) or about one of its symbols; a comment on a line no
- * symbol holds names none (V60).
+ * symbol holds names none (V60); the places of its check where a test is asked for (V120).
  */
 export function parseLocalReview(
   text: string,
@@ -712,10 +732,11 @@ export function parseLocalReview(
 ): LocalReview {
   const value = JSON.parse(text) as Partial<Record<keyof LocalReview, unknown>> | null;
   if (!value || typeof value !== 'object') throw new Error('not a review');
-  const { event, body, comments } = value;
+  const { event, body, comments, tests } = value;
   if (!EVENTS.includes(event as ReviewEvent)) throw new Error(`unknown event '${String(event)}'`);
   if (typeof body !== 'string') throw new Error('body must be a string');
   if (!Array.isArray(comments)) throw new Error('comments must be a list');
+  if (tests !== undefined && !isPlaces(tests)) throw new Error('tests: the ids of places');
   const symbols = new Set(graph.nodes.map((n) => n.id));
   return {
     event: event as ReviewEvent,
@@ -753,8 +774,13 @@ export function parseLocalReview(
       const { side, path, otherPath, line } = placed;
       return { ...about, side, path, otherPath, line };
     }),
+    ...(tests?.length ? { tests } : {}),
   };
 }
+
+const isPlaces = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.every((id) => typeof id === 'string' && id !== '' && id.length <= 100);
 
 /** `{ id, yes }` (MC1): the person's answer to an ask of Symbiote's MCP. */
 export function parseMcpAnswer(text: string): McpAnswer {

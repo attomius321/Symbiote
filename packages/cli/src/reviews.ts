@@ -12,6 +12,7 @@ import {
   trackedFiles,
   upstreamOf,
   userEmail,
+  type AskedTest,
   type BranchMerge,
   type BranchReviewInfo,
   type BranchReviewList,
@@ -29,6 +30,7 @@ import type { Pair } from './diffs.js';
 import { readPrompts } from './prompts.js';
 import { DEFAULT_PROMPTS, fillPrompt } from './prompt-text.js';
 import { reviewBase, reviewedAgainst } from './review-base.js';
+import { askText } from './to-check-ask.js';
 import { readWorkspace, viaOf, workspacePath, workspacesDir } from './workspace-record.js';
 import type { StateName, StateStore } from './state.js';
 import { writeFileWhole } from './file-write.js';
@@ -113,12 +115,13 @@ export interface BranchReviews {
   /**
    * Finishes the review (V16): appends the verdict with its comments (their code read with
    * `read`, at the side's commit) and clears the drafts. An approval is metadata (V17): it names
-   * the branch to merge into, and nothing is pushed.
+   * the branch to merge into, and nothing is pushed. `asked`: `review.tests`, each with its place.
    */
   finish(
     info: BranchReviewInfo,
     review: LocalReview,
     read: (side: 'base' | 'head', path: string) => Promise<string>,
+    asked?: AskedTest[],
   ): Promise<FinishResult>;
   /** Whether the branch merges cleanly into the default branch (V17); null on the default branch.
    * */
@@ -523,7 +526,7 @@ export function branchReviews(
       };
     },
 
-    async finish(info, review, read) {
+    async finish(info, review, read, asked = []) {
       const comments: VerdictComment[] = await Promise.all(
         review.comments.map(async ({ id, symbol, body, side, path, line }) => {
           const placed = side && path && line ? { side, path, line } : null;
@@ -549,6 +552,7 @@ export function branchReviews(
         head: info.head,
         ...(review.event === 'approve' && info.into ? { into: info.into } : {}),
         summary: review.body.trim(),
+        ...(asked.length > 0 ? { tests: asked } : {}),
         ...(review.via ? { via: review.via } : {}),
       };
       // The drafts are in the verdict now: the next round starts empty.
@@ -607,7 +611,8 @@ export function branchReviews(
 /**
  * A verdict as text for an agent's chat (V16): what was decided at which commit — for an
  * approval, the merge Symbiote makes (V26) —, the summary, each comment with its file and line,
- * symbol and code, then where the review and the agents' instructions are. Its own sentences
+ * symbol and code, where a test is asked for (V120), then where the review and the agents'
+ * instructions are. Its own sentences
  * are `prompts`' (V28).
  */
 export function verdictText(
@@ -641,6 +646,9 @@ export function verdictText(
     } else lines.push(`About ${c.symbol ? name(c.symbol) : (c.path ?? 'the change')}:`);
     lines.push(c.body);
   }
+  const { tests = [], event, head } = verdict;
+  if (tests.length > 0 && event !== 'approve')
+    lines.push('', askText(tests, { branch, head, prompt: prompts['check.tests'] }));
   if (where) lines.push('', fillPrompt(prompts['verdict.where'], where));
   return `${lines.join('\n')}\n`;
 }

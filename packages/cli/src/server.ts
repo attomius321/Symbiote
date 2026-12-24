@@ -13,6 +13,7 @@ import type { Pair } from './diffs.js';
 import type { Peer } from './nucleus-proof.js';
 import {
   parseHiveChange,
+  parseToCheckChange,
   parseOrchestratorChange,
   parseAnswer,
   parseWatchChange,
@@ -212,6 +213,8 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       ...(repository.codexStatus ? { codex: repository.codexStatus } : {}),
       log: log.log,
     });
+    // A change's check began or ended (V120): its workspace's row says so.
+    repository.toCheck?.onChange(() => events?.changed(['workspaces'], 'check'));
   }
   const viewerFiles = await readViewer(options.viewerDir);
   const ctx: ServerContext = {
@@ -503,6 +506,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       issueStart,
       settings,
       checks,
+      toCheckSetting,
       agentSetting,
       usage,
       merges,
@@ -665,6 +669,13 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     if (checks && url.pathname === '/api/settings/checks') {
       if (req.method === 'GET') return answer(res, () => checks.read());
       return written(req, res, parseCheckChange, (change) => answer(res, () => checks.set(change)));
+    }
+    // The changes' checks (V120): by themselves or not, and who sees what they leave first.
+    if (toCheckSetting && url.pathname === '/api/settings/to-check') {
+      if (req.method === 'GET') return answer(res, () => toCheckSetting.read());
+      return written(req, res, parseToCheckChange, (change) =>
+        answer(res, () => toCheckSetting.set(change)),
+      );
     }
     // The agents' permission mode (V110): `agent.permissionMode`, every start's first choice.
     if (agentSetting && url.pathname === '/api/settings/agent') {

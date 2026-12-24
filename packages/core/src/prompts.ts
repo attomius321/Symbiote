@@ -16,6 +16,8 @@ export type PromptKey =
   | 'verdict.address'
   | 'verdict.where'
   | 'reviews'
+  /** The tests an agent is asked for: the places where broken code failed no test (V120). */
+  | 'check.tests'
   | 'merger'
   /** What Send to the Agent types into a branch's workspace when its merge's check failed (AR2). */
   | 'merge.failed'
@@ -73,6 +75,7 @@ export const PROMPT_KEYS: readonly PromptKey[] = [
   'verdict.address',
   'verdict.where',
   'reviews',
+  'check.tests',
   'merger',
   'merge.failed',
   'nucleus',

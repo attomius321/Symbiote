@@ -172,6 +172,9 @@ export function workspaceNext(
       const words = doingWords();
       return { ...next('working', 'Working', 'working'), ...(words ? { doing: words } : {}) };
     }
+    // Its agent is done; the person's turn begins once the change is checked (V120).
+    case 'checking':
+      return next('working', checkWords(workspace.check).says, 'working');
     case 'needs-you':
       if (agent.interrupted) return waits('Interrupted: waiting for you');
       return waits(`Waiting: ${agent.waitingFor ?? 'for you'}`);
@@ -216,6 +219,20 @@ export function workspaceNext(
   }
   return toReview('Ready for review');
 }
+
+/** A change's check before the person's turn (V120): its word on a row, and what goes on. */
+export const checkWords = (check: WorkspaceSummary['check']): { word: string; says: string } =>
+  check?.state === 'waiting'
+    ? { word: 'Check queued', says: 'Its check is queued' }
+    : { word: 'Checking', says: 'Symbiote checks the change' };
+
+/** What a checked change leaves the person to look at: "5 to check"; none where nothing was checked. */
+export const leftWords = (check: WorkspaceSummary['check']): string | undefined =>
+  check?.state !== 'done' || check.left === undefined
+    ? undefined
+    : check.left > 0
+      ? `${check.left} to check`
+      : 'Nothing to check';
 
 /**
  * What a waiting agent asks (V48): its recorded ask in the thread's words, else what it said as it
