@@ -28,9 +28,9 @@ export type BreakKind =
   | 'value'
   /** An object's field or a component's prop left out. */
   | 'field'
-  /** What stands after a `??` left out. */
+  /** What stands after a `??`, or what a parameter is by itself, left out. */
   | 'fallback'
-  /** An item of a list left out. */
+  /** An item of a list, or a list of a page, left out. */
   | 'item'
   /** A pattern that matches nothing. */
   | 'pattern';
@@ -74,10 +74,14 @@ export function breakFile(
   const names: string[] = [];
   const seen = new Map<string, number>();
   const flags = mountedFlags(sf);
+  const isReadUnrun = readUnrun(sf);
 
   const lineOf = (pos: number) => sf.getLineAndCharacterOfPosition(pos).line + 1;
   const source = (node: ts.Node) => node.getText(sf);
   const starts = (node: ts.Node) => lines.has(lineOf(node.getStart(sf)));
+  /** A holder is broken on its own line, and where what it holds alone is new, on that. */
+  const startsOr = (holder: ts.Node, value: ts.Expression) =>
+    starts(holder) || (starts(unwrap(value)) && !isJsx(value));
   const touched = (node: ts.Node) => {
     for (let l = lineOf(node.getStart(sf)); l <= lineOf(node.end); l++)
       if (lines.has(l)) return true;
@@ -131,7 +135,10 @@ export function breakFile(
     const on = add('condition', node, [shortened(node, 60), 'turned round'], { other });
     wrap(node.getStart(sf), node.end, `(!!${on} !== !!(`, '))');
   };
-  const isFlag = (node: ts.Node) => flags.has(source(node).replace(/^!/, ''));
+  const isFlag = (node: ts.Node) =>
+    flags.some(
+      (f) => f.name === source(node).replace(/^!/, '') && f.from < node.pos && node.end < f.to,
+    );
   /** Many new rows with no function among them are a table: data, broken as a whole. */
   const isTable = (node: ts.Node) =>
     partsOf(node).filter(starts).length > TABLE && !partsOf(node).some(holdsFunction);
@@ -146,7 +153,8 @@ export function breakFile(
       before = 'await ';
       call = call.expression;
     } else if (ts.isVoidExpression(call)) call = call.expression;
-    if (ts.isCallExpression(call)) {
+    if (ts.isNewExpression(call)) before = 'new ';
+    if (ts.isCallExpression(call) || ts.isNewExpression(call)) {
       const callee = flat(source(call.expression));
       if (callee.length <= room) return `${before}${callee}(…)`;
     }
@@ -178,13 +186,15 @@ export function breakFile(
     inserts.push({ at, text: `if (${on}) return; `, opens: true, from: at, to: body.end, depth });
   }
 
-  /** `.finally(() => reading.delete(key))`: a call that is all a callback does is a line of its own. */
-  function breakCallback({ body }: ts.ArrowFunction): void {
+  /** `.finally(() => reading.delete(key))`: a call that is all a callback does is a line of its own.
+   * What another short function gives has a break where it has a line. */
+  function breakShort({ body }: ts.ArrowFunction, name: string): void {
     if (ts.isBlock(body) || !starts(body)) return;
     let call: ts.Expression = body;
     while (ts.isAwaitExpression(call) || ts.isVoidExpression(call)) call = call.expression;
-    if (!ts.isCallExpression(call) || isLogLine(call)) return;
-    swap(body, add('line', body, [shortened(body, 46), 'left out']), 'undefined');
+    if (name || !ts.isCallExpression(call)) return breakPart(body);
+    if (!isLogLine(call))
+      swap(body, add('line', body, [shortened(body, 46), 'left out']), 'undefined');
   }
 
   function breakBinary(node: ts.BinaryExpression): void {
@@ -221,17 +231,18 @@ export function breakFile(
     } else if (here && SUMS[op] && (op !== '+' || [left, right].some(ts.isNumericLiteral))) {
       const words = [shortened(node, 56), `with ${SUMS[op]} for ${op}`] as const;
       swap(node, add('sum', node, words), `${held(left)} ${SUMS[op]} ${held(right)}`);
-    }
+    } else if (op === '=' && !starts(node)) breakPart(right);
   }
 
   /** What `return` gives, left empty, or a plain true or false made the other. */
   function breakReturn(node: ts.ReturnStatement): void {
     const given = node.expression;
-    if (!given || !starts(node)) return;
+    if (!given || !startsOr(node, given)) return;
+    const part = starts(node) ? node : unwrap(given);
     const plain = { [K.TrueKeyword]: 'false', [K.FalseKeyword]: 'true' }[given.kind as number];
     if (plain) {
       const words = [flat(source(node)).replace(/;$/, ''), `made ${plain}`] as const;
-      swap(given, add('value', node, words), plain);
+      swap(given, add('value', part, words), plain);
     } else if (
       !isEmpty(given) &&
       !holdsNothing(given) &&
@@ -239,52 +250,92 @@ export function breakFile(
       !isWords(given)
     ) {
       const words = [cut(flat(source(node)).replace(/;$/, ''), 56), 'gives nothing'] as const;
-      swap(given, add('value', node, words), 'undefined');
+      swap(given, add('value', part, words), 'undefined');
     }
   }
 
-  function breakVariable(node: ts.VariableDeclaration): void {
+  /** A variable, or a class's field: what it holds. */
+  function breakVariable(node: ts.VariableDeclaration | ts.PropertyDeclaration): void {
     const value = node.initializer;
-    if (!value || !starts(node) || !ts.isVariableDeclarationList(node.parent)) return;
-    const { parent } = node.parent;
-    if (ts.isForStatement(parent) || ts.isForInStatement(parent) || ts.isForOfStatement(parent))
-      return;
+    if (!value || !startsOr(node, value) || isFlag(node.name)) return;
+    if (ts.isVariableDeclaration(node)) {
+      if (!ts.isVariableDeclarationList(node.parent)) return;
+      const { parent } = node.parent;
+      if (ts.isForStatement(parent) || ts.isForInStatement(parent) || ts.isForOfStatement(parent))
+        return;
+    }
     if (isNot(value)) return turnCondition(value);
-    if (
-      isEmpty(value) ||
-      ts.isStringLiteralLike(value) ||
-      ts.isRegularExpressionLiteral(value) ||
-      // Their names come from the variable: wrapped, they would have none.
-      functionOrClass(value) ||
-      hasOwnBreaks(value) ||
-      isWords(value) ||
-      flags.has(source(node.name))
-    )
-      return;
-    swap(value, add('value', node, [cut(flat(source(node.name)), 56), 'left empty']), 'undefined');
+    const part = starts(node) ? node : value;
+    const name = cut(flat(source(node.name)), 56);
+    if (isFalse(value)) return makeTrue('value', part, value, name);
+    // The name of a function or a class comes from the variable: wrapped, it would have none.
+    if (isPlain(value) || functionOrClass(value) || isDeclared(node, value)) return;
+    swap(value, add('value', part, [name, 'left empty']), 'undefined');
   }
 
   /** An object's field, or a component's prop: `value` what it is given. */
   function breakField(node: ts.PropertyAssignment | ts.JsxAttribute, value: ts.Expression): void {
-    if (!starts(node)) return;
+    if (!startsOr(node, value)) return;
     if (isNot(value)) return turnCondition(value);
-    if (
-      isEmpty(value) ||
-      ts.isStringLiteralLike(value) ||
-      ts.isRegularExpressionLiteral(value) ||
-      hasOwnBreaks(value) ||
-      isWords(value) ||
-      flags.has(source(value))
-    )
-      return;
+    const part = starts(node) ? node : value;
+    const name = flat(source(node.name));
+    if (isFalse(value)) return makeTrue('field', part, value, name);
+    if (isPlain(value) || isFlag(value)) return;
     if (ts.isPropertyAssignment(node)) {
       if (functionOrClass(value) || ts.isObjectLiteralExpression(value)) return;
-    } else if (LOOKS.test(source(node.name)) || ts.isConditionalExpression(value)) return;
-    swap(value, add('field', node, [flat(source(node.name)), 'left out']), 'undefined');
+    } else if (LOOKS.test(name) || ts.isConditionalExpression(value)) return;
+    swap(value, add('field', part, [name, 'left out']), 'undefined');
+  }
+
+  /** `...base` in an object. `...(on ? { on } : {})` has its condition. */
+  function breakSpread(node: ts.SpreadAssignment): void {
+    const value = unwrap(node.expression);
+    if (!starts(node) || ts.isConditionalExpression(value) || hasOwnBreaks(value)) return;
+    swap(node.expression, add('field', node, [shortened(node, 56), 'left out']), '{}');
+  }
+
+  /** What a parameter or a name is by itself: the `3` of `depth = 3`, as that of `depth ?? 3`. */
+  function breakDefault(node: ts.ParameterDeclaration | ts.BindingElement): void {
+    const value = node.initializer;
+    if (!value || !starts(value)) return;
+    const code = shortened(node, 56);
+    if (isFalse(value)) return makeTrue('fallback', value, value, code);
+    if (isPlain(value) || holdsNothing(value) || functionOrClass(value)) return;
+    swap(value, add('fallback', value, [code, 'without its default']), 'undefined');
+  }
+
+  /** A part of something longer, on a line of its own: an argument, a side of a `?:`, what a short
+   * function gives, or what an older statement now puts somewhere. */
+  function breakPart(part: ts.Expression): void {
+    if (!starts(part) || !/(?:^|\n)[ \t]*(?:[?:][ \t]*)?$/.test(text.slice(0, part.getStart(sf))))
+      return;
+    if (isReadUnrun(part)) return;
+    if (isNot(part)) return turnCondition(part);
+    if (isFalse(part)) return makeTrue('value', part, part, 'false');
+    const value = unwrap(part);
+    if (
+      isPlain(part) ||
+      isFlag(part) ||
+      functionOrClass(part) ||
+      isJsx(part) ||
+      ts.isObjectLiteralExpression(value) ||
+      ts.isArrayLiteralExpression(value) ||
+      ts.isConditionalExpression(value) ||
+      ts.isSpreadElement(part) ||
+      STYLES.test(source(part))
+    )
+      return;
+    swap(part, add('value', part, [shortened(part, 56), 'left empty']), 'undefined');
+  }
+
+  /** A plain `false` made true. Where a type says which it is, the compiler refuses it. */
+  function makeTrue(kind: BreakKind, part: ts.Node, value: ts.Node, code: string): void {
+    const other = `${text.slice(part.getStart(sf), value.getStart(sf))}true${text.slice(value.end, part.end)}`;
+    swap(value, add(kind, part, [code, 'made true'], { other }), 'true');
   }
 
   function breakShorthand(node: ts.ShorthandPropertyAssignment): void {
-    if (!starts(node) || node.objectAssignmentInitializer || flags.has(node.name.text)) return;
+    if (!starts(node) || node.objectAssignmentInitializer || isFlag(node.name)) return;
     const on = add('field', node, [node.name.text, 'left out']);
     const text = `: (${on} ? undefined : ${node.name.text})`;
     inserts.push({ at: node.end, text, opens: false, from: node.end, to: node.end, depth });
@@ -297,6 +348,15 @@ export function breakFile(
       const on = add('item', item, [shortened(item, 56), 'left out'], { other: '...[]' });
       wrap(item.getStart(sf), item.end, `...(${on} ? [] : [`, '])');
     }
+  }
+
+  /** `{items.map((i) => <li>…</li>)}` in a page: the list is logic, words are not. */
+  function breakList({ expression }: ts.JsxExpression): void {
+    const list = expression && unwrap(expression);
+    if (!list || !starts(list) || !ts.isCallExpression(list)) return;
+    if (!list.arguments.some(functionOrClass)) return;
+    const { expression: callee } = list;
+    swap(list, add('item', list, [`${cut(flat(source(callee)), 46)}(…)`, 'left out']), 'null');
   }
 
   function breakPattern(node: ts.RegularExpressionLiteral): void {
@@ -328,27 +388,34 @@ export function breakFile(
   function breakNode(node: ts.Node): void {
     if (ts.isIfStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node))
       turnCondition(node.expression);
-    else if (ts.isConditionalExpression(node)) turnCondition(node.condition);
+    else if (ts.isConditionalExpression(node)) {
+      turnCondition(node.condition);
+      breakPart(node.whenTrue);
+      breakPart(node.whenFalse);
+    } else if (ts.isCallExpression(node) || ts.isNewExpression(node))
+      node.arguments?.forEach(breakPart);
     else if (ts.isBinaryExpression(node)) breakBinary(node);
     else if (ts.isReturnStatement(node)) breakReturn(node);
-    else if (ts.isVariableDeclaration(node)) breakVariable(node);
+    else if (ts.isVariableDeclaration(node) || ts.isPropertyDeclaration(node)) breakVariable(node);
+    else if (ts.isParameter(node) || ts.isBindingElement(node)) breakDefault(node);
     else if (ts.isPropertyAssignment(node)) breakField(node, node.initializer);
+    else if (ts.isSpreadAssignment(node)) breakSpread(node);
     else if (ts.isShorthandPropertyAssignment(node)) breakShorthand(node);
     else if (ts.isArrayLiteralExpression(node)) breakItems(node);
     else if (ts.isRegularExpressionLiteral(node)) breakPattern(node);
     else if (ts.isJsxAttribute(node) && node.initializer && ts.isJsxExpression(node.initializer)) {
       if (node.initializer.expression) breakField(node, node.initializer.expression);
-    }
+    } else if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent)) breakList(node);
   }
 
   const visit = (node: ts.Node): void => {
-    if (isLeftAlone(node) || isTable(node)) return;
+    if (isLeftAlone(node) || isReadUnrun(node) || isTable(node)) return;
     const name = isFunction(node) ? functionName(node, sf) : '';
     if (name) names.push(name);
     depth++;
     if (touched(node)) {
       if (name) breakFunction(node as ts.FunctionLikeDeclaration, name);
-      else if (ts.isArrowFunction(node)) breakCallback(node);
+      if (ts.isArrowFunction(node)) breakShort(node, name);
       const dropped = isStatement(node) && breakLine(node);
       breakNode(node);
       for (const child of read(node)) visit(child);
@@ -422,6 +489,11 @@ const operator = (node: ts.BinaryExpression) => ts.tokenToString(node.operatorTo
 
 /** A prop that is only how it looks, or words. */
 const LOOKS = /^(?:className|class|style|key|title)$/;
+/** What is in one of these is looks too: `className={on ? 'on' : ''}`. */
+const STYLES = /^(?:className|class|style|sx|css|tw)$/;
+/** What makes a style or a class name, by the name it begins with: `styled.div({…})`, `clsx(…)`. */
+const STYLED =
+  /^(?:css|keyframes|styled|cva|tv|tw|cx|cn|clsx|classNames|classnames|twMerge|StyleSheet|stylex|makeStyles|createStyles|createGlobalStyle|globalStyle)$/;
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
 const cut = (text: string, room: number) =>
@@ -437,8 +509,8 @@ function scriptKind(path: string): ts.ScriptKind {
   return /\.[cm]?ts$/.test(path) ? ts.ScriptKind.TS : ts.ScriptKind.JSX;
 }
 
-/** Types, imports, enums and decorators: no logic there, or read before anything runs; log lines;
- * and what a hook only watches. */
+/** Types, imports, enums and decorators: no logic there, or read before anything runs; styles; log
+ * lines; and what a hook only watches. */
 function isLeftAlone(node: ts.Node): boolean {
   return (
     ts.isTypeNode(node) ||
@@ -450,11 +522,100 @@ function isLeftAlone(node: ts.Node): boolean {
     ts.isEnumDeclaration(node) ||
     ts.isDecorator(node) ||
     isWatched(node) ||
+    isStyles(node) ||
+    (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) && STYLES.test(node.name.text)) ||
     (ts.canHaveModifiers(node) &&
       (ts.getModifiers(node) ?? []).some((m) => m.kind === K.DeclareKeyword)) ||
     (ts.isExpressionStatement(node) && isLogLine(node.expression))
   );
 }
+
+/** Settings that Next and Astro read in the file of a page, where they know plain values only. */
+const SETTINGS =
+  /^(?:dynamic|dynamicParams|revalidate|fetchCache|runtime|preferredRegion|maxDuration|experimental_ppr|prerender)$/;
+const CONFIG =
+  /[{,\s](?:matcher|bodyParser|externalResolver|responseLimit|regions|runtime|maxDuration)\s*:/;
+
+/**
+ * What is read in the file and never run, or the project would not build: what a bundler is given
+ * (`import.meta.glob(…)`, `new Worker(new URL('./job.ts', import.meta.url), …)`), the settings and
+ * the fonts of Next, and what Angular's decorators name.
+ */
+function readUnrun(sf: ts.SourceFile): (node: ts.Node) => boolean {
+  const imported = (from: RegExp) =>
+    sf.statements.filter(
+      (s): s is ts.ImportDeclaration =>
+        ts.isImportDeclaration(s) &&
+        ts.isStringLiteral(s.moduleSpecifier) &&
+        from.test(s.moduleSpecifier.text),
+    );
+  const fonts = new Set(imported(/^@?next\/font\//).flatMap(namesOf));
+  const angular = imported(/^@angular\//).length > 0;
+  const named = angular ? namedByDecorators(sf) : new Set<string>();
+
+  /** One of the file's own `const`s, not a function's. */
+  const isRead = ({ name, initializer, parent }: ts.VariableDeclaration): boolean => {
+    const { parent: statement } = parent;
+    if (!initializer || !ts.isVariableStatement(statement) || statement.parent !== sf) return false;
+    const value = unwrap(initializer);
+    const own = name.getText(sf);
+    if (named.has(own) || (ts.isCallExpression(value) && fonts.has(textOf(value.expression))))
+      return true;
+    // A list of what components import.
+    if (angular && ts.isArrayLiteralExpression(value) && value.elements.length > 0)
+      if (value.elements.every(ts.isIdentifier)) return true;
+    return (
+      (statement.modifiers ?? []).some((m) => m.kind === K.ExportKeyword) &&
+      (SETTINGS.test(own) || (own === 'config' && CONFIG.test(value.getText(sf)))) &&
+      isLiteral(value)
+    );
+  };
+  return (node) => {
+    if (ts.isVariableDeclaration(node)) return isRead(node);
+    const call = node.parent as ts.Node | undefined;
+    if (!call || !(ts.isCallExpression(call) || ts.isNewExpression(call))) return false;
+    if (call.expression === node) return false;
+    return (
+      isFileBeside(call) ||
+      (ts.isNewExpression(call) && isFileBeside(call.arguments?.[0])) ||
+      /^(?:import$|import\.meta\.|require\b)/.test(call.expression.getText(sf))
+    );
+  };
+}
+/** `new URL('./job.ts', import.meta.url)`. */
+const isFileBeside = (node: ts.Node | undefined) =>
+  node !== undefined &&
+  ts.isNewExpression(node) &&
+  textOf(node.expression) === 'URL' &&
+  node.arguments?.at(-1)?.getText() === 'import.meta.url';
+const namesOf = ({ importClause }: ts.ImportDeclaration): string[] => {
+  const { name, namedBindings } = importClause ?? {};
+  const others = namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements : [];
+  return [...(name ? [name.text] : []), ...others.map((o) => o.name.text)];
+};
+function namedByDecorators(sf: ts.SourceFile): Set<string> {
+  const names = new Set<string>();
+  const visit = (node: ts.Node, inside: boolean): void => {
+    if (inside && ts.isIdentifier(node)) names.add(node.text);
+    ts.forEachChild(node, (child) => visit(child, inside || ts.isDecorator(node)));
+  };
+  visit(sf, false);
+  return names;
+}
+/** A value written out whole: numbers, strings, and lists and objects of them. */
+const isLiteral = (node: ts.Expression): boolean => {
+  const value = unwrap(node);
+  if (ts.isArrayLiteralExpression(value)) return value.elements.every(isLiteral);
+  if (ts.isObjectLiteralExpression(value))
+    return value.properties.every((p) => ts.isPropertyAssignment(p) && isLiteral(p.initializer));
+  return (
+    ts.isStringLiteralLike(value) ||
+    ts.isNumericLiteral(value) ||
+    value.kind === K.TrueKeyword ||
+    value.kind === K.FalseKeyword ||
+    value.kind === K.NullKeyword
+  );
+};
 
 /** `useEffect(…, [a, b])`: one of these left out is the linter's to say. */
 function isWatched(node: ts.Node): boolean {
@@ -496,8 +657,13 @@ function read(node: ts.Node): ts.Node[] {
 
 const LOG_METHODS = new Set(['log', 'debug', 'info', 'warn', 'trace']);
 const LOGGERS = /^(?:console|log|logger|performance)$/i;
+/** What only a logger says: `log.end()` ends one, and is no line in it. */
+const LOG_WORDS =
+  /^(?:error|fatal|critical|notice|success|verbose|silly|http|table|dir|assert|(?:group|time|count|mark|measure|clearM)\w*)$/;
+const TELLS = /toast|notif|message|snack|alert|dialog|modal/i;
 
-/** `console.log(…)`, `ctx.log?.warn(…)`, `performance.mark(…)`: said to nobody who could check it. */
+/** `console.log(…)`, `ctx.log?.warn(…)`, `performance.mark(…)`: said to nobody who could check it.
+ * `toast.info(…)` is said to the person. */
 function isLogLine(node: ts.Expression): boolean {
   let call = node;
   while (ts.isAwaitExpression(call) || ts.isVoidExpression(call)) call = call.expression;
@@ -508,7 +674,9 @@ function isLogLine(node: ts.Expression): boolean {
     : ts.isIdentifier(expression)
       ? expression.text
       : '';
-  return LOG_METHODS.has(name.text) || LOGGERS.test(on);
+  return LOG_METHODS.has(name.text)
+    ? !TELLS.test(on)
+    : LOGGERS.test(on) && LOG_WORDS.test(name.text);
 }
 
 const isStatement = (node: ts.Node): node is ts.Statement =>
@@ -532,6 +700,36 @@ const isNot = (node: ts.Expression) =>
 const hasOwnBreaks = (node: ts.Expression) =>
   ts.isBinaryExpression(node) &&
   Boolean(COMPARED[operator(node)] ?? LIMITS[operator(node)] ?? LOGIC[operator(node)]);
+
+/** Empty, a plain string, words or a style, or broken where it stands. */
+const isPlain = (node: ts.Expression) =>
+  isEmpty(node) ||
+  ts.isStringLiteralLike(node) ||
+  ts.isRegularExpressionLiteral(node) ||
+  hasOwnBreaks(node) ||
+  isWords(node) ||
+  isStyles(node);
+const isFalse = (node: ts.Expression) => unwrap(node).kind === K.FalseKeyword;
+/** `` css`…` ``, `styled(Box)({…})`. */
+function isStyles(node: ts.Node): boolean {
+  if (!ts.isCallExpression(node) && !ts.isTaggedTemplateExpression(node)) return false;
+  let root: ts.Expression = node;
+  for (;;) {
+    if (ts.isTaggedTemplateExpression(root)) root = root.tag;
+    else if (ts.isCallExpression(root) || ts.isPropertyAccessExpression(root))
+      root = root.expression;
+    else return STYLED.test(textOf(root));
+  }
+}
+
+/** Angular reads `input(12)` or `viewChild(List)` where it stands in a class: wrapped, it is none. */
+const DECLARES =
+  /^(?:input|model|output|outputFromObservable|viewChild|viewChildren|contentChild|contentChildren)$/;
+const isDeclared = (node: ts.Node, value: ts.Expression) => {
+  if (!ts.isPropertyDeclaration(node) || !ts.isCallExpression(value)) return false;
+  const { expression: callee } = value;
+  return DECLARES.test(textOf(ts.isPropertyAccessExpression(callee) ? callee.expression : callee));
+};
 
 /** An empty list or object: given back empty, it is nothing to those who read it. */
 const holdsNothing = (node: ts.Expression) => {
@@ -628,10 +826,11 @@ function functionName(node: ts.FunctionLikeDeclaration, sf: ts.SourceFile): stri
 
 /**
  * The flags that only say whether a component still stands: `let current = true`, made false by the
- * function its block gives back. No test sees one left out: what it stops, nothing shows.
+ * function its block gives back. No test sees one left out: what it stops, nothing shows. Each with
+ * its block: another variable of the file may have the same name.
  */
-function mountedFlags(sf: ts.SourceFile): Set<string> {
-  const flags = new Set<string>();
+function mountedFlags(sf: ts.SourceFile): { name: string; from: number; to: number }[] {
+  const flags: { name: string; from: number; to: number }[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isBlock(node)) {
       const back = node.statements.find(ts.isReturnStatement)?.expression;
@@ -643,7 +842,7 @@ function mountedFlags(sf: ts.SourceFile): Set<string> {
               initializer?.kind === K.TrueKeyword &&
               new RegExp(`\\b${name.text.replace(/\$/g, '\\$')} = false\\b`).test(back.getText(sf))
             )
-              flags.add(name.text);
+              flags.push({ name: name.text, from: node.pos, to: node.end });
       }
     }
     ts.forEachChild(node, visit);

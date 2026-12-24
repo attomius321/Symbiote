@@ -82,6 +82,7 @@ export function checkPlaces(
   for (const file of files) {
     const source = parseCode(file.path, file.text);
     const lineOf = (at: number) => source.getLineAndCharacterOfPosition(at).line + 1;
+    const codeAt = codeLines(source, lineOf);
     const left: Left[] = [];
     const held: (Lines & { b: CodeBreak; refused: boolean })[] = [];
     for (const b of file.breaks) {
@@ -91,18 +92,29 @@ export function checkPlaces(
       const to = b.kind === 'function' ? from : last;
       if (end && end.state !== 'held')
         left.push({ ...b, open: end.state === 'open', tests: end.tests, from, to, last });
-      // A function that does nothing is noticed for all it does: it says nothing of each line.
-      else if (end && b.kind !== 'function')
+      // A function that does nothing is noticed for all it does: it says nothing of each line, but
+      // where it has one.
+      else if (end && (b.kind !== 'function' || from === last))
         held.push({ b, from, to, refused: end.refused === true });
     }
     // Nobody notices when such a function does nothing: what the compiler refuses in it is as open.
     const unnoticed = left.filter((b) => b.kind === 'function');
     const loose = held.filter((h) => h.refused && unnoticed.some((f) => holds(f, h.b)));
     const toCheck = linesOf(file.lines, [...left, ...loose]);
-    const all = linesOf(file.lines, [...left, ...held]).size;
+    // Held by a break on it, or round it. Of a page's tags, words and what is shown between them, a
+    // test that sees an empty page says nothing: there only a break of its own does.
+    const noticed = [...file.lines].filter(
+      (line) =>
+        !toCheck.has(line) &&
+        held.some(
+          ({ b, from, to }) =>
+            line === from ||
+            (line > from && line <= to && (codeAt.get(line) ?? Infinity) < b.at[0]),
+        ),
+    ).length;
     lines.check += toCheck.size;
-    lines.held += all - toCheck.size;
-    lines.quiet += file.lines.size - all;
+    lines.held += noticed;
+    lines.quiet += file.lines.size - toCheck.size - noticed;
     const groups = grouped(left);
     if (groups.length > FEW && ends.size > 0 && file.breaks.every((b) => unrun(ends.get(b.id)))) {
       const passing = silent || absent.get(file.path)?.length ? 'passing ' : '';
@@ -144,6 +156,46 @@ interface Lines {
 /** Those of the changed lines that some of the spans stand on. */
 const linesOf = (changed: ReadonlySet<number>, spans: readonly Lines[]): Set<number> =>
   new Set([...changed].filter((line) => spans.some((s) => line >= s.from && line <= s.to)));
+
+/** The lines on which code starts, not a bracket, a tag, words or a type alone: each with where the
+ * page's element round that code starts, or -1. */
+function codeLines(source: ts.SourceFile, lineOf: (at: number) => number): Map<number, number> {
+  const lines = new Map<number, number>();
+  const visit = (node: ts.Node, element: number): void => {
+    if (ts.isTypeNode(node) || ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
+      return;
+    if (ts.isJsxText(node) || ts.isJsxClosingElement(node)) return;
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node))
+      element = node.getStart(source);
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      visit(node.attributes, element);
+      return;
+    }
+    let leaf = true;
+    ts.forEachChild(node, (child) => {
+      leaf = false;
+      visit(child, element);
+    });
+    if (!leaf || EMPTY.has(node.kind) || isPunctuation(node)) return;
+    const line = lineOf(node.getStart(source));
+    lines.set(line, Math.min(lines.get(line) ?? Infinity, element));
+  };
+  visit(source, -1);
+  return lines;
+}
+/** `=>`, `?`, `:`. */
+const isPunctuation = ({ kind }: ts.Node) =>
+  kind >= ts.SyntaxKind.FirstPunctuation && kind <= ts.SyntaxKind.LastPunctuation;
+/** What has nothing in it, and is no code. */
+const EMPTY = new Set([
+  ts.SyntaxKind.Block,
+  ts.SyntaxKind.EmptyStatement,
+  ts.SyntaxKind.EndOfFileToken,
+  ts.SyntaxKind.JsxAttributes,
+  ts.SyntaxKind.JsxExpression,
+  ts.SyntaxKind.JsxOpeningFragment,
+  ts.SyntaxKind.JsxClosingFragment,
+]);
 
 /** How many of the lines to check each group stands for: a line is the smallest one's round it. */
 function sharesOf(toCheck: ReadonlySet<number>, groups: readonly Left[][]): number[] {

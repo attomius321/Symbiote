@@ -47,6 +47,8 @@ export function clean(path: string) {
 `,
         'src/away.ts': BEFORE['src/moved.ts'].replace('* 2', '* 3'),
         'src/look.css': `.a { color: blue; }\n.b { color: red; }\n`,
+        'src/look.css.ts': 'export const card = style({ margin: 4 });\n',
+        'src/card.stories.tsx': 'export const Card = () => <p />;\n',
         'src/data.json': '{\n}\n',
         'src/types.d.ts': 'declare const x: number;\n',
         'vite.config.ts': `import './src/new';\n`,
@@ -70,7 +72,7 @@ export function clean(path: string) {
       ['src/away.ts', [2]],
       ['src/new.ts', [1, 2, 3, 4, 5, 6, 7]],
     ]);
-    expect([...change.tests]).toEqual(['test/moved.test.ts']);
+    expect([...change.tests]).toEqual(['src/card.stories.tsx', 'test/moved.test.ts']);
     expect(change.fresh).toEqual([{ name: 'is new', path: 'test/moved.test.ts', line: 5, end: 5 }]);
     expect(change.expectations.map((e) => e.parts.map((p) => `${p.kind} ${p.text}`))).toEqual([
       ['old 4', 'new 6'],
@@ -90,6 +92,7 @@ export function clean(path: string) {
         { path: 'package.json', lines: 1 },
         { path: 'src/data.json', lines: 2 },
         { path: 'src/look.css', lines: 2 },
+        { path: 'src/look.css.ts', lines: 1 },
         { path: 'vite.config.ts', lines: 1 },
       ],
     });

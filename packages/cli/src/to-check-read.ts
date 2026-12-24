@@ -38,7 +38,8 @@ export interface ChangeRead {
   read: (path: string) => string | undefined;
 }
 
-const CODE = /(?<!\.d)\.[cm]?[jt]sx?$/;
+/** Types alone are no code, and `card.css.ts` is a sheet of styles. */
+const CODE = /(?<!\.d|\.css)\.[cm]?[jt]sx?$/;
 const CONFIG = /(^|\/)(\.[^/]*|[^/]*\.config)\.[cm]?[jt]s$/;
 /** Words, and what programs write: nothing for a person to check here. */
 const NOT_CODE =

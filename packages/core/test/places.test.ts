@@ -118,6 +118,33 @@ describe('checkPlaces (V120, decisions 1295 and 1304)', () => {
     expect(places.map((p) => p.lines)).toEqual([2]);
   });
 
+  it('counts no words, tags or brackets as held by what is round them', () => {
+    const text = `export function Panel({ items }: Props) {
+  // A comment.
+  return (
+    <section>
+      <h2>Some words</h2>
+      {items.map((i) => (
+        <li key={i.id}>{i.name}</li>
+      ))}
+      <Save
+        onSave={save}
+      />
+    </section>
+  );
+}`;
+    const { lines } = check(text, () => null, { path: 'src/a.tsx' });
+    // `return (`, the list, and what the button does.
+    expect(lines).toEqual({ check: 0, held: 3, quiet: 11 });
+    // In a longer value what is no page counts: a path given, not the bracket after it.
+    const call = 'const all = read(\n  at.path,\n);\nconst one = () => two();';
+    expect(check(call, (b) => (b.code === 'at.path' ? open() : null)).lines).toEqual({
+      check: 1,
+      held: 2,
+      quiet: 1,
+    });
+  });
+
   it('has each line to check in one place', () => {
     const steps = Array.from({ length: 30 }, (_, i) => `  step${i}(x);`);
     const long = ['function long(x: number) {', ...steps, '}'].join('\n');

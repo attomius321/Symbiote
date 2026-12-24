@@ -79,10 +79,10 @@ describe('symbiote to-check (V120)', () => {
     const { code, stdout, stderr } = await symbiote(args, { env, onCheck });
     expect(stderr).toMatch(/^Copying the project…\nRunning the unit tests…\nBreaking the code…/);
     expect(code).toBe(0);
-    expect(stdout).toContain('4 lines to check, 1 held by tests, 3 words, types and looks');
+    expect(stdout).toContain('4 lines to check, 2 held by tests, 2 words, types and looks');
     expect(stdout).toContain('- line 4, total: `sum > 100` with >= for >, 2 tests ran');
     expect(told[0]).toEqual({ step: 'copy' });
-    expect(told).toContainEqual({ step: 'breaks', count: { done: 0, of: 9 } });
+    expect(told).toContainEqual({ step: 'breaks', count: { done: 0, of: 10 } });
 
     const { id } = await openRepo(repo.root);
     const kept = await toCheckStore(join(cache, 'state', id)).read(made.base, made.head);
