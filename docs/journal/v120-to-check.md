@@ -179,9 +179,22 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   otherwise. Now such a loop ends at 2 GB, and the check ends its own largest run while 1 GB is
   left. A test then showed the other half of the fault: a break that no test notices was called
   held, because its run had been ended twice. What fails while memory runs out is no answer now.
-- **The check found gaps in its own code.** I ran it on a commit of this branch, `32511b33`. Of 47
-  lines 5 were to check, and 3 of those were gaps in tests that I had written an hour before. It ran
-  every browser test too, and one of To Check's own failed. The engine had learned to break
-  defaults, and the small shop in that spec has one that none of its tests held.
+- **The check found gaps in its own code, and faults behind them.** I ran it on a commit of this
+  branch, `32511b33`. Of 47 lines 5 were to check, and 3 of those were gaps in tests that I had
+  written an hour before. It ran every browser test too, and one of To Check's own failed. The
+  engine had learned to break defaults, and the small shop in that spec has one that none of its
+  tests held. Then I ran it on all of the branch's own logic, the engine's and the page's: 500 of
+  3,527 lines were to check, in 195 places. A test for each rule, or simpler code, brought that to
+  80 of 4,033 lines in 72 places. Most of those are fallbacks that only the types want. Nine rules
+  were wrong, and showed it as I wrote their tests:
+  - the right side of an operator on a line of its own was never broken;
+  - a smaller or a moved ring of imports was told as a new one;
+  - a package of the project's own was told as new;
+  - `await import('node:fs')` and `ws` reached files and the network unseen;
+  - `isHTTPError` and `new NetworkError` were told as network calls;
+  - `oxlint-disable` switched a check off unseen;
+  - a project without unit tests got an error that said nothing;
+  - a partial clone was fetched file by file;
+  - a copy that stands above its original in one file was not told.
 - **The whole browser suite found what the new specs could not**: Escape left no field on the Git
   page any more, because the key's listener had moved into the review's own keys.

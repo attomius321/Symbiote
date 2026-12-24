@@ -199,6 +199,20 @@ describe('a change being checked (V120)', () => {
     });
   });
 
+  it('is done with its review once you approved it, before its merge begins', () => {
+    const day = at('day');
+    const review = { branch, verdict: { event: 'approve' } } as NormalLiveIn['reviews'][number];
+    const m = {
+      ...day,
+      normal: null,
+      reviews: [...day.reviews.filter((r) => r.branch !== branch), review],
+    };
+    expect(normalGroupWords(m, branch)).toMatchObject({
+      status: { word: 'Approved', tone: 'ok' },
+      stations: { review: { state: 'done', fact: 'Approved' }, merge: { state: 'todo' } },
+    });
+  });
+
   it('keeps every other wire: its own, the other groups’, and those of no group', () => {
     const drawn = (input: NormalLiveIn) =>
       normalWiresDrawn(input).map((w) => `${w.kind} ${w.group ?? '-'}`);
