@@ -196,7 +196,7 @@ during a merge, the entry is merged again from the start when Symbiote runs next
 | What | Where |
 |---|---|
 | The service: queue, merge, check, land | `packages/cli/src/merges.ts` (the queue's runner and the operations); the steps in `merge-run.ts` (merge, check), `merge-resolve.ts`, `merge-land.ts`, `merge-targets.ts`; settings and the project's check in `merge-config.ts` |
-| The queue file and its lock | `<cache>/state/<repo-id>/merges.json`, `merges.lock` (`packages/cli/src/merge-queue.ts`) |
+| The queue file and its lock | `<cache>/state/<repo-id>/merges.json`, `merges.lock` (`packages/cli/src/merge-queue.ts`; the lock is `pid-lock.ts`, To Check's too) |
 | Each entry's log, one JSON object a line | `<cache>/state/<repo-id>/merges/<id>.jsonl` (`packages/cli/src/merge-log.ts`) |
 | The merge worktree | `<cache>/worktrees/<repo-id>/merge` |
 | The merger agent's prompt and answer parsing | `packages/cli/src/merge-agent.ts` |
