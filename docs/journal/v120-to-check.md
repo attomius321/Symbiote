@@ -168,6 +168,10 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
   test that waits for what is not here would have kept its card on "Checking" for ever. My first
   limit threw away what all other tests had said. Now the file that hangs is left out and named, and
   the others run on. A check that Symbiote started is over after 3 hours.
+- **To stop a program is not to stop what follows it.** Told to stop, a check ended the project's
+  type check at once, took that for a failure, built the project and checked the types again. It
+  ended 25 s later. A new commit stops the check of the one before, so that would have been seen
+  often. In a copy that is stopped nothing starts any more, and it takes less than a second.
 - **A break can take the whole machine, and no fixture shows it.** I ran the check on this branch's
   own logic, breaks side by side. Four of them made a loop that never ends and takes memory at every
   turn. They held 9 GB, the machine crawled for five minutes, and Linux ended four programs that had

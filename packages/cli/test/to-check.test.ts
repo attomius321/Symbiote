@@ -870,6 +870,31 @@ export function tip() {
     });
     await expect(ended).rejects.toThrow(/abort/i);
   }, 30_000);
+
+  it.runIf(bwrap)(
+    'begins nothing more once it is told to: no build for types that did not end',
+    async () => {
+      const [stop, folder] = [new AbortController(), join(tempDir(), 'box')];
+      const begun = join(folder, 'runs/project/home/begun');
+      const scripts = {
+        test: 'vitest run',
+        typecheck: 'echo types >> "$HOME/begun"; sleep 60',
+        build: 'echo build >> "$HOME/begun"',
+      };
+      const manifest = JSON.stringify({
+        type: 'module',
+        scripts,
+        devDependencies: { vitest: '*' },
+      });
+      const options = { signal: stop.signal, folder, ...(bwrap ? { bwrap } : {}) };
+      const ended = check({ ...BASE, 'package.json': manifest }, HEAD, options);
+      await expect.poll(() => existsSync(begun), { timeout: 20_000 }).toBe(true);
+      stop.abort();
+      await expect(ended).rejects.toThrow(/abort/i);
+      expect(readFileSync(begun, 'utf8')).toBe('types\n');
+    },
+    30_000,
+  );
 });
 
 describe('the copy a check leaves', () => {

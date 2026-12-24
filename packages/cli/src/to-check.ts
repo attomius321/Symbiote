@@ -109,7 +109,9 @@ export async function toCheck(request: ToCheckRequest): Promise<ToCheckResult> {
     if (isLame(checked.ran, request)) forgetPackages(box);
     return answer(checked);
   } catch (error) {
-    if (!signal?.aborted && !(error instanceof NoCheck)) forgetPackages(box);
+    // Whatever failed as it was stopped: that it was, is all there is to say.
+    signal?.throwIfAborted();
+    if (!(error instanceof NoCheck)) forgetPackages(box);
     throw error;
   } finally {
     signal?.removeEventListener('abort', stop);

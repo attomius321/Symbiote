@@ -101,7 +101,7 @@ export interface Box {
   isShort: MemoryGuard['isShort'];
   /** How many programs were ended for want of memory since it was opened. */
   shortages: MemoryGuard['shortages'];
-  /** Stops everything it started. */
+  /** Stops everything it started, for good: what goes on where a run failed would begin another. */
   stop: () => void;
 }
 
@@ -135,6 +135,7 @@ export async function openBox(
     '[user]\n\tname = Symbiote\n\temail = symbiote@localhost\n[init]\n\tdefaultBranch = main\n',
   );
   const live = new Set<BoxRun>();
+  let isStopped = false;
   const guard = memoryGuard(live, memory);
   /** By a run's name, its own files, and the folders in the copy that it shares all the same. */
   const owners = new Map<string, { files: string; shared: readonly string[] }>();
@@ -324,6 +325,7 @@ export async function openBox(
     },
     out: (name) => own(name, 'out'),
     start: (name, argv, options) => {
+      if (isStopped) throw new SymbioteError('The check was stopped.');
       const path = withOwnCommands(copy, options.cwd, env.PATH);
       const tells = bwrap ? { tellsAt: TELLS_AT } : {};
       const asked = { cwd: options.cwd, path, ...tells };
@@ -341,6 +343,7 @@ export async function openBox(
     isShort: guard.isShort,
     shortages: guard.shortages,
     stop: () => {
+      isStopped = true;
       for (const run of live) run.kill();
     },
   };

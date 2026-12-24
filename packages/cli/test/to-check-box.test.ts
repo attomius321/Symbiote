@@ -593,8 +593,9 @@ describe('a run in the box', () => {
       const script = `sleep 300 & echo $! > pid; echo started; wait`;
       const run = b.start('one', ['sh', '-c', script], { cwd: b.copy });
       await expect.poll(() => run.output()).toBe('started\n');
-      run.kill();
+      b.stop();
       expect((await run.done).code).toBeNull();
+      expect(() => b.start('one', ['true'], { cwd: b.copy })).toThrow('stopped');
       if (use) return; // Its processes have numbers of their own.
       const pid = Number(readFileSync(join(b.copy, 'pid'), 'utf8'));
       await expect
