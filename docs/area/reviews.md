@@ -642,13 +642,13 @@ These no longer hold:
   a page it writes what it reached to the console, which the door in the server takes out (V120).
 - **A page or a server may stand for several tests**, and would tell of a break to the first only. A
   page tells again after 0.7 s (longer than `networkidle` waits), a program after each request.
-- **A development server loads a file with the first request that needs it.** A limit at the top of a
-  route's file ran in that test alone, and the next test, which holds it, was not tried (V120).
+- **A development server loads a file with the first request that needs it.** A limit at the top of
+  a route's file ran in that test alone, and the next test, which holds it, was not tried (V120).
 - **Not all of Vitest's tests run in Node.** Those in a browser, or in Cloudflare's `workerd`, note
   nothing: they are left out and counted (`apart`), or every line would be "no test runs it".
 - **With its breaks off, a rewritten project must behave as it did.** Its tests are the proof: break
-  every line at once, turn nothing on, and run them. A page that Symbiote did not open sent its notes
-  to a server that knows nothing of them, and vite's tests for "no 404" failed (V120).
+  every line at once, turn nothing on, and run them. A page that Symbiote did not open sent its
+  notes to a server that knows nothing of them, and vite's tests for "no 404" failed (V120).
 - **A browser test's failure is often its own.** Of the failures seen under breaks, some came with
   nothing broken too. `heard` in `to-check-browser.ts` asks for a pass without the break and a
   second failure at the same line.
