@@ -134,6 +134,26 @@ ${tests}}
     expect(change.facts.unread).toEqual([]);
   });
 
+  it('says which new exports nothing uses, and which only tests do', async () => {
+    const names = ['nobody', 'tested', 'paged', 'generated', 'shown', 'told', 'a$b'];
+    const { facts } = await read({
+      'src/names.ts': names.map((name) => `export const ${name} = 1;\n`).join(''),
+      'src/use.ts': `import './names.js';\n`,
+      'test/names.test.ts': `import { a$b, tested } from '../src/names';\nit('is', () => { a$b(tested); });\n`,
+      'src/App.vue': `<script setup>import { paged } from './names';</script>\n`,
+      'src/generated/routes.ts': `import { generated } from '../names';\n`,
+      'src/row.stories.tsx': `import { shown } from './names';\n`,
+      // Words about it are no use of it.
+      'docs/names.md': 'Take `told`.\n',
+    });
+    expect(facts.unused).toEqual([
+      { path: 'src/names.ts', line: 1, code: 'nobody' },
+      { path: 'src/names.ts', line: 2, code: 'tested', tests: true },
+      { path: 'src/names.ts', line: 6, code: 'told' },
+      { path: 'src/names.ts', line: 7, code: 'a$b', tests: true },
+    ]);
+  });
+
   it('reads what tests share and compare with, and names what it does not read', async () => {
     const snap = (value: string) => `exports[\`is a row 1\`] = \`"${value}"\`;\n`;
     const picture = (byte: number) =>

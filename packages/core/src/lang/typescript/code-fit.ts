@@ -15,6 +15,8 @@ export interface CodeTree {
   changed: ReadonlySet<string>;
   /** The workspace's packages: a name, and the file it stands for. */
   packages: ReadonlyMap<string, string>;
+  /** Where a moved file was. */
+  moved: ReadonlyMap<string, string>;
 }
 
 /** Shorter functions look alike without being copies. */
@@ -48,10 +50,10 @@ function functionsOf(path: string, text: string): OwnFunction[] {
       const { parent } = node;
       const holder = ts.isVariableDeclaration(parent) ? parent.name : node.name;
       const name = holder?.getText(source);
-      const words = name && !ts.isConstructorDeclaration(node) ? wordsOf(node.body, source) : [];
+      const words = name ? wordsOf(node.body, source) : [];
       if (name && words.length >= LEAST) {
-        const runs = new Set<string>();
-        for (let i = 0; i + RUN <= words.length; i++) runs.add(words.slice(i, i + RUN).join(' '));
+        const starts = words.slice(RUN - 1);
+        const runs = new Set(starts.map((_, i) => words.slice(i, i + RUN).join(' ')));
         const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
         found.push({ path, name, line, words: words.length, runs, body: words.join(' ') });
       }
@@ -96,7 +98,7 @@ function copies({ head, base, changed }: CodeTree): CheckFacts['copies'] {
         for (const i of holding.get(run) ?? []) shared.set(i, (shared.get(i) ?? 0) + 1);
       for (const [i, n] of shared) {
         const f = fresh[i];
-        if (!f || same(f, other) || holds(f, other) || holds(other, f)) continue;
+        if (!f || holds(f, other) || holds(other, f)) continue;
         if (other.words < f.words * 0.6 || other.words > f.words * 1.7) continue;
         const share = n / Math.min(f.runs.size, other.runs.size);
         if (share >= ALIKE && share > (best[i]?.share ?? 0)) best[i] = { share, of: other };
@@ -113,8 +115,7 @@ function copies({ head, base, changed }: CodeTree): CheckFacts['copies'] {
   });
 }
 
-const same = (a: OwnFunction, b: OwnFunction) => a.path === b.path && a.line === b.line;
-/** One stands inside the other. */
+/** One stands inside the other, or is it. */
 const holds = (a: OwnFunction, b: OwnFunction) =>
   a.path === b.path && a.line <= b.line && a.body.includes(b.body);
 
@@ -177,64 +178,56 @@ function exportsOf(path: string, text: string): { name: string; line: number }[]
 }
 
 /** Files that import each other in a ring, where they did not before; types apart. */
-function newCycles({ head, base, changed, packages }: CodeTree): string[][] {
+function newCycles({ head, base, changed, packages, moved }: CodeTree): string[][] {
   const old = new Map([...head].filter(([path]) => !changed.has(path)).concat([...base]));
-  const known = new Set(rings(old, packages).map((ring) => ring.join('\n')));
-  return rings(head, packages).filter(
-    (ring) => !known.has(ring.join('\n')) && ring.some((path) => changed.has(path)),
-  );
-}
-
-function rings(
-  files: ReadonlyMap<string, string>,
-  packages: ReadonlyMap<string, string>,
-): string[][] {
-  const links = new Map<string, string[]>();
-  for (const [path, text] of files)
-    links.set(
-      path,
-      importsOf(text).flatMap((to) => {
-        const file = resolveImport(files, path, to) ?? packages.get(to);
-        return file && file !== path && files.has(file) ? [file] : [];
-      }),
-    );
-  return stronglyConnected(links);
-}
-
-/** Tarjan's strongly connected components of two files or more, each sorted; without recursion. */
-function stronglyConnected(links: ReadonlyMap<string, readonly string[]>): string[][] {
-  const index = new Map<string, number>();
-  const low = new Map<string, number>();
-  const stack: string[] = [];
-  const on = new Set<string>();
-  const found: string[][] = [];
-  const at = (map: Map<string, number>, key: string) => map.get(key) ?? 0;
-  for (const root of links.keys()) {
-    if (index.has(root)) continue;
-    const walk: { node: string; next: number }[] = [{ node: root, next: 0 }];
-    for (let step = walk.at(-1); step; step = walk.at(-1)) {
-      const { node } = step;
-      if (step.next === 0) {
-        index.set(node, index.size);
-        low.set(node, at(index, node));
-        stack.push(node);
-        on.add(node);
-      }
-      const to = links.get(node)?.[step.next++];
-      if (to !== undefined) {
-        if (!index.has(to)) walk.push({ node: to, next: 0 });
-        else if (on.has(to)) low.set(node, Math.min(at(low, node), at(index, to)));
-        continue;
-      }
-      walk.pop();
-      const parent = walk.at(-1)?.node;
-      if (parent) low.set(parent, Math.min(at(low, parent), at(low, node)));
-      if (at(low, node) !== at(index, node)) continue;
-      const ring = stack.splice(stack.lastIndexOf(node));
-      for (const path of ring) on.delete(path);
-      if (ring.length > 1) found.push(ring.sort());
-    }
+  const [was, is] = [linksOf(old, packages), linksOf(head, packages)];
+  const pathThen = (path: string) => moved.get(path) ?? path;
+  const found = new Map<string, string[]>();
+  for (const path of changed) {
+    const ring = ringOf(path, is);
+    const before = new Set(ringOf(pathThen(path), was));
+    // A part of a ring that was there is no new one.
+    if (ring.length > 1 && !ring.every((p) => before.has(pathThen(p))))
+      found.set(ring.join('\n'), ring);
   }
+  return [...found.values()];
+}
+
+/** What each file imports, and what imports it. */
+interface Links {
+  to: ReadonlyMap<string, readonly string[]>;
+  from: ReadonlyMap<string, readonly string[]>;
+}
+
+function linksOf(files: ReadonlyMap<string, string>, packages: ReadonlyMap<string, string>): Links {
+  const to = new Map<string, string[]>();
+  const from = new Map<string, string[]>();
+  for (const [path, text] of files) {
+    const imported = importsOf(text).flatMap(
+      (name) => resolveImport(files, path, name) ?? packages.get(name) ?? [],
+    );
+    to.set(path, imported);
+    for (const file of imported) from.set(file, [...(from.get(file) ?? []), path]);
+  }
+  return { to, from };
+}
+
+/** The files that a file reaches by its imports and that reach it by theirs, itself among them; none
+ * where it is in no ring. */
+function ringOf(path: string, { to, from }: Links): string[] {
+  const back = reached(path, from);
+  return [...reached(path, to)].filter((file) => back.has(file)).sort();
+}
+
+function reached(start: string, links: ReadonlyMap<string, readonly string[]>): Set<string> {
+  const found = new Set<string>();
+  const left = [start];
+  for (let at = left.pop(); at !== undefined; at = left.pop())
+    for (const next of links.get(at) ?? [])
+      if (!found.has(next)) {
+        found.add(next);
+        left.push(next);
+      }
   return found;
 }
 
@@ -260,26 +253,28 @@ function resolveImport(
   to: string,
 ): string | undefined {
   if (!to.startsWith('.')) return undefined;
-  const path = posix.join(posix.dirname(from), to);
-  const bare = path.replace(/\.[cm]?jsx?$/, '');
-  for (const stem of new Set([path, bare, posix.join(path, 'index')]))
-    for (const ending of ENDINGS) if (files.has(stem + ending)) return stem + ending;
-  return undefined;
+  const stem = posix.join(posix.dirname(from), to).replace(/\.[cm]?jsx?$/, '');
+  return [stem, posix.join(stem, 'index')]
+    .flatMap((path) => ENDINGS.map((ending) => path + ending))
+    .find((path) => files.has(path));
 }
 
-/** Packages some `package.json` of the head asks for and none did before, by name. */
+/** Packages some `package.json` of the head asks for and none did before, by name; not the project's
+ * own. */
 export function newPackages(base: readonly string[], head: readonly string[]): string[] {
-  const before = new Set(base.flatMap(packagesOf));
-  return [...new Set(head.flatMap(packagesOf))].filter((name) => !before.has(name)).sort();
+  const [before, now] = [base.map(manifestOf), head.map(manifestOf)];
+  const known = new Set([...before.flatMap(askedBy), ...now.map((manifest) => manifest.name)]);
+  return [...new Set(now.flatMap(askedBy))].filter((name) => !known.has(name)).sort();
 }
 
 const ASKED = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+const askedBy = (manifest: Record<string, unknown>) =>
+  ASKED.flatMap((key) => Object.keys(manifest[key] ?? {}));
 
-function packagesOf(manifest: string): string[] {
+function manifestOf(text: string): Record<string, unknown> {
   try {
-    const read = JSON.parse(manifest) as Record<string, unknown> | null;
-    return ASKED.flatMap((key) => Object.keys(read?.[key] ?? {}));
+    return (JSON.parse(text) as Record<string, unknown> | null) ?? {};
   } catch {
-    return [];
+    return {};
   }
 }

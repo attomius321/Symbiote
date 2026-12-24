@@ -60,7 +60,7 @@ function configOf(root: string, path: string): string | undefined {
       .flatMap((c) => (isSolutionStyle(readJson(c)) ? referencedConfigs(c) : [c]))
       .find((c) => parsed(c)?.fileNames.some((name) => name === file));
     if (found) return found;
-    if (folder === root || dirname(folder) === folder) return undefined;
+    if (folder === root) return undefined;
   }
 }
 
@@ -68,16 +68,9 @@ function parsed(config: string): ts.ParsedCommandLine | undefined {
   try {
     return ts.getParsedCommandLineOfConfigFile(
       config,
-      {
-        noEmit: true,
-        // Symbiote may have built the project with the breaks in it: it tells a build not to check.
-        noCheck: false,
-        composite: false,
-        incremental: false,
-        declaration: false,
-        declarationMap: false,
-        ignoreDeprecations: '6.0',
-      },
+      // Symbiote may have built the project with the breaks in it: it tells a build not to check. And
+      // what a file gives away in its declarations takes long, and is asked when it is built.
+      { noCheck: false, composite: false, declaration: false },
       { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => undefined },
     );
   } catch {
@@ -97,8 +90,6 @@ function openProject(
     ...read.options,
     paths: { ...workspace, ...configPaths(config) },
   };
-  delete options.rootDir;
-  delete options.outDir;
   const library = new Project({ useInMemoryFileSystem: true }).getModuleResolutionHost();
   const files = (path: string) => (path.startsWith(LIBRARY) ? library : ts.sys);
   const versions = new Map([...texts.keys()].map((file) => [file, 1]));

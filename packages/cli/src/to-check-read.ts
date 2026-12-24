@@ -144,6 +144,7 @@ export async function readChange(
       [...now].filter(([path]) => MANIFEST.test(path)),
       after,
     ),
+    moved: from,
   });
   const breakable = (path: string) =>
     isProduct(path) && !CONFIG.test(path) && !ignored(path) && now.has(path);
@@ -166,6 +167,7 @@ export async function readChange(
       helpers: compared.helpers,
       data: [...changed].filter((p) => isOtherData(p) && !ABOUT.test(p) && !skipped(p)).sort(),
       ...fit,
+      unused: await usedNowhere(repo, head, fit.unused, (p) => isTest(p) && !NO_TESTS.test(p)),
       packages: newPackages(manifests(was), manifests(now)),
       ...newReaches(list(product(was)), list(product(now, changed))),
       unread: byPath
@@ -182,6 +184,25 @@ export async function readChange(
     files: [...after.keys()],
     read: (path) => now.get(path),
   };
+}
+
+/** Those of some exports whose name stands in no other file, whatever its language, or in tests alone.
+ * Words about one are no use of it. */
+async function usedNowhere(
+  { root }: GitRepo,
+  head: string,
+  exports: CheckFacts['unused'],
+  isTest: (path: string) => boolean,
+): Promise<CheckFacts['unused']> {
+  if (exports.length === 0) return [];
+  const names = exports.flatMap(({ code }) => ['-e', code]);
+  const out = await git(root, ['grep', '-IowFz', ...names, head, '--', ':!*.md']);
+  const users = out.split('\n').map((line) => line.slice(head.length + 1).split('\0'));
+  return exports.flatMap((site) => {
+    const others = users.filter(([path, name]) => name === site.code && path !== site.path);
+    if (!others.every(([path = '']) => isTest(path))) return [];
+    return [{ ...site, ...(others.length > 0 ? { tests: true as const } : {}) }];
+  });
 }
 
 /** A file's code alone, each line where it was: tests of its own say nothing of the product. */

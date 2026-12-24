@@ -97,7 +97,7 @@ function facts({ facts, tests }: ToCheckResult): string[] {
     ...named(facts.helpers, 'A test helper changed', 'test helpers changed'),
     ...(facts.data.length > 0 ? [`Test data changed: ${firstOf(facts.data)}`] : []),
     ...facts.copies.map((c) => `A copy of ${codeAt(c.of)}: ${codeAt(c)}`),
-    ...facts.unused.map((u) => `Nothing uses ${codeAt(u)}`),
+    ...facts.unused.map((u) => `${u.tests ? 'Only tests use' : 'Nothing uses'} ${codeAt(u)}`),
     ...facts.cycles.map((files) => `These files import each other now: ${files.join(', ')}`),
     ...facts.packages.map((name) => `A new package: ${name}`),
     ...facts.reaches.map((r) => `${reached[r.kind]}: ${codeAt(r)}`),

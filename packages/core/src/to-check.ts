@@ -221,8 +221,8 @@ export interface CheckFacts {
   data: string[];
   /** New functions that are another one's copy. */
   copies: (CodeSite & { of: CodeSite })[];
-  /** New exports that nothing uses. */
-  unused: CodeSite[];
+  /** New exports that nothing uses; `tests`: but for tests. */
+  unused: (CodeSite & { tests?: true })[];
   /** New rings of files that import each other. */
   cycles: string[][];
   /** Packages the change adds, by the name in `package.json`. */

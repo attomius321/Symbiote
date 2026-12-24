@@ -120,7 +120,14 @@ export function checkFacts({ facts, tests }: ToCheckResult): CheckFact[] {
               tip: `A copy of ${of.code}, ${fileName(of.path)} line ${of.line}`,
             })),
           ),
-          ...found((n) => `${plural(n, 'export')} that nothing uses`, facts.unused.map(codeSite)),
+          ...found(
+            (n) => `${plural(n, 'export')} that nothing uses`,
+            facts.unused.filter((site) => !site.tests).map(codeSite),
+          ),
+          ...found(
+            (n) => `${plural(n, 'export')} that only tests use`,
+            facts.unused.filter((site) => site.tests).map(codeSite),
+          ),
         ]),
     ...(facts.packages.length + facts.cycles.length === 0
       ? [{ tone: 'ok' as const, words: 'No new package or import cycle' }]

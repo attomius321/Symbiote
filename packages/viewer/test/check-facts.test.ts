@@ -47,7 +47,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
           ],
           data: ['e2e/look.spec.ts-snapshots/cart.png'],
           copies: [{ ...at('sumOf()', 20), of: at('sum()', 5, 'src/sum.ts') }],
-          unused: [at('label', 8), at('title', 9)],
+          unused: [at('label', 8), { ...at('sorted', 10), tests: true }, at('title', 9)],
           cycles: [['src/a.ts', 'src/b.ts']],
           packages: ['left-pad', 'is-odd'],
           reaches: [
@@ -79,6 +79,7 @@ describe('what Symbiote checked, in words (V120, decision 1307)', () => {
       'idle: 1 file of test data changed',
       'idle: 1 function copied from another',
       'idle: 2 exports that nothing uses',
+      'idle: 1 export that only tests use',
       'idle: New packages: left-pad, is-odd',
       'idle: 1 new import cycle',
       'idle: New code deletes files',

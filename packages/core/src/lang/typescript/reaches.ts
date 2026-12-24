@@ -5,26 +5,26 @@ import { parseCode } from './breaks.js';
 
 type Reach = CheckFacts['reaches'][number]['kind'];
 
-/** What a module's functions do, by name; `*`: every one of them. */
-const MODULES: Record<string, Partial<Record<Reach, RegExp | '*'>>> = {
-  fs: { deletes: /^(?:rm|unlink|rmdir|truncate)(?:Sync)?$/ },
-  'fs-extra': { deletes: /^(?:rm|unlink|rmdir|truncate|remove|emptyDir)(?:Sync)?$/ },
-  rimraf: { deletes: '*' },
-  del: { deletes: '*' },
-  child_process: { runs: /^(?:spawn|exec|execFile)(?:Sync)?$|^fork$/ },
-  execa: { runs: '*' },
-  'cross-spawn': { runs: '*' },
-  http: { network: /^(?:request|get|createServer)$/ },
-  https: { network: /^(?:request|get|createServer)$/ },
-  net: { network: /^(?:connect|createConnection|createServer)$/ },
-  tls: { network: /^(?:connect|createServer)$/ },
-  dgram: { network: /^createSocket$/ },
-  axios: { network: '*' },
-  got: { network: '*' },
-  ky: { network: '*' },
-  undici: { network: '*' },
-  'node-fetch': { network: '*' },
-};
+/** The names of what serves or connects, in Node's own modules. */
+const SOCKETS =
+  /^(?:request|get|connect|createConnection|createServer|createSecureServer|createSocket)$/;
+/** Every function and class of a module, but for its errors and what asks for one: `isAxiosError`. */
+const ALL = /^(?!is[A-Z]|\w*Error$)/;
+
+/** What the functions and classes of some modules do, by their names there. */
+const DOES: [modules: string, kind: Reach, names: RegExp][] = [
+  ['fs', 'deletes', /^(?:rm|unlink|rmdir|truncate)(?:Sync)?$/],
+  ['fs-extra', 'deletes', /^(?:rm|unlink|rmdir|truncate|remove|emptyDir)(?:Sync)?$/],
+  ['rimraf del', 'deletes', ALL],
+  ['child_process', 'runs', /^(?:(?:spawn|exec|execFile)(?:Sync)?|fork)$/],
+  ['zx', 'runs', /^(?:\$|spawn(?:Sync)?)$/],
+  ['execa cross-spawn tinyexec nano-spawn', 'runs', ALL],
+  ['http https http2 net tls dgram', 'network', SOCKETS],
+  ['axios got ky undici node-fetch cross-fetch ofetch ws', 'network', ALL],
+];
+const MODULES = new Map(
+  DOES.flatMap(([modules, ...does]) => modules.split(' ').map((name) => [name, does] as const)),
+);
 const CONNECTS = new Set(['WebSocket', 'EventSource', 'XMLHttpRequest']);
 const GLOBALS = new Set(['globalThis', 'window', 'self']);
 
@@ -81,111 +81,98 @@ function reachesOf({ path, text }: Source): CheckFacts['reaches'] {
 type Names = ReadonlyMap<string, { module: string; name?: string } | null>;
 
 function kindOf(node: ts.Node, names: Names): Reach | undefined {
-  if (ts.isNewExpression(node))
-    return ts.isIdentifier(node.expression) &&
-      CONNECTS.has(node.expression.text) &&
-      !names.has(node.expression.text)
-      ? 'network'
-      : undefined;
-  if (!ts.isCallExpression(node)) return undefined;
+  const isNew = ts.isNewExpression(node);
+  if (!isNew && !ts.isCallExpression(node) && !ts.isTaggedTemplateExpression(node))
+    return undefined;
   const chain: string[] = [];
-  let on: ts.Expression = node.expression;
+  let on: ts.Expression = ts.isTaggedTemplateExpression(node) ? node.tag : node.expression;
   for (; ts.isPropertyAccessExpression(on); on = on.expression) chain.unshift(on.name.text);
   if (!ts.isIdentifier(on)) return undefined;
   const origin = names.get(on.text);
   if (origin === undefined) {
-    const last = chain.at(-1) ?? '';
-    if (on.text === 'process' && /^(?:kill|exit|abort)$/.test(last)) return 'ends';
-    if (on.text === 'navigator' && last === 'sendBeacon') return 'network';
-    if (on.text === 'fetch' && chain.length === 0) return 'network';
-    return GLOBALS.has(on.text) && last === 'fetch' && chain.length === 1 ? 'network' : undefined;
+    if (isNew) return CONNECTS.has(on.text) ? 'network' : undefined;
+    const [first = '', ...more] = GLOBALS.has(on.text) ? chain : [on.text, ...chain];
+    const called = [first, ...more].join('.');
+    if (/^process\.(?:kill|exit|abort)$/.test(called)) return 'ends';
+    return /^(?:fetch|navigator\.sendBeacon)$/.test(called) ? 'network' : undefined;
   }
-  if (origin === null) return undefined;
-  const does = MODULES[origin.module];
+  const [kind, does] = MODULES.get(origin?.module ?? '') ?? [];
   // A module's own name first: `import { spawn as start }`; else the last word of `fs.promises.rm`.
-  const called = chain.at(-1) ?? origin.name ?? '';
-  for (const [kind, which] of Object.entries(does ?? {}) as [Reach, RegExp | '*'][])
-    if (which === '*' || which.test(called)) return kind;
-  return undefined;
+  return does?.test(chain.at(-1) ?? origin?.name ?? '') ? kind : undefined;
 }
 
 /** The names a file imports or declares, whatever the block: a shadowed one is never a global. */
 function importedNames(source: ts.SourceFile): Names {
   const names = new Map<string, { module: string; name?: string } | null>();
-  const module = (specifier: ts.Expression) =>
-    ts.isStringLiteralLike(specifier)
-      ? specifier.text.replace(/^node:/, '').replace(/^fs\/promises$/, 'fs')
-      : '';
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node)) {
-      const from = module(node.moduleSpecifier);
-      const { name, namedBindings } = node.importClause ?? {};
-      if (name) names.set(name.text, { module: from });
-      if (namedBindings && ts.isNamespaceImport(namedBindings))
-        names.set(namedBindings.name.text, { module: from });
-      else if (namedBindings)
-        for (const e of namedBindings.elements)
-          names.set(e.name.text, { module: from, name: (e.propertyName ?? e.name).text });
-      return;
-    }
-    if (
-      (ts.isVariableDeclaration(node) ||
-        ts.isParameter(node) ||
-        ts.isFunctionDeclaration(node) ||
-        ts.isBindingElement(node)) &&
-      node.name &&
-      ts.isIdentifier(node.name)
-    )
-      names.set(node.name.text, requiredFrom(node, module));
+      const module = moduleOf(node.moduleSpecifier);
+      const { name, namedBindings: bound } = node.importClause ?? {};
+      if (name) names.set(name.text, { module });
+      if (bound && ts.isNamespaceImport(bound)) names.set(bound.name.text, { module });
+      else
+        for (const e of bound?.elements ?? [])
+          names.set(e.name.text, { module, name: (e.propertyName ?? e.name).text });
+    } else if (isNamed(node)) names.set(node.name.text, requiredFrom(node));
     ts.forEachChild(node, visit);
   };
   visit(source);
   return names;
 }
 
-/** `const fs = require('fs')`, `const { rm } = require('fs')`: as an import; else the file's own. */
-function requiredFrom(
-  node: ts.Node,
-  module: (specifier: ts.Expression) => string,
-): { module: string; name?: string } | null {
-  const holder = ts.isBindingElement(node) ? node.parent.parent : node;
-  const call = ts.isVariableDeclaration(holder) ? holder.initializer : undefined;
-  if (!call || !ts.isCallExpression(call) || call.expression.getText() !== 'require') return null;
-  const [specifier] = call.arguments;
-  if (!specifier) return null;
-  const name = ts.isBindingElement(node) ? (node.propertyName ?? node.name).getText() : undefined;
-  return { module: module(specifier), ...(name ? { name } : {}) };
+/** What gives a name to something in a file, but for its imports. */
+const isNamed = (node: ts.Node): node is ts.NamedDeclaration & { name: ts.Identifier } =>
+  (ts.isVariableDeclaration(node) ||
+    ts.isParameter(node) ||
+    ts.isFunctionDeclaration(node) ||
+    ts.isClassDeclaration(node) ||
+    ts.isBindingElement(node)) &&
+  node.name !== undefined &&
+  ts.isIdentifier(node.name);
+
+/** `node:fs/promises` is `fs`. */
+const moduleOf = (specifier: ts.Expression) =>
+  ts.isStringLiteralLike(specifier)
+    ? specifier.text.replace(/^node:/, '').replace(/^fs\/promises$/, 'fs')
+    : '';
+
+/** `const fs = require('fs')`, `const { rm } = await import('fs')`: as an import; else the file's own. */
+function requiredFrom(node: ts.Node): { module: string; name?: string } | null {
+  const part = ts.isBindingElement(node) ? node : undefined;
+  const holder = part ? part.parent.parent : node;
+  let given = ts.isVariableDeclaration(holder) ? holder.initializer : undefined;
+  if (given && ts.isAwaitExpression(given)) given = given.expression;
+  if (!given || !ts.isCallExpression(given)) return null;
+  const [specifier] = given.arguments;
+  if (!specifier || !/^(?:require|import)$/.test(given.expression.getText())) return null;
+  const name = part && (part.propertyName ?? part.name).getText();
+  return { module: moduleOf(specifier), ...(name ? { name } : {}) };
 }
 
-const SILENCED = /@ts-(?:ignore|expect-error|nocheck)\b|\beslint-disable\b|\bbiome-ignore\b/;
+/** A comment's line that switches a check off, not one that speaks of it. */
+const SILENCED =
+  /^[\s/*]*(?:@ts-(?:ignore|expect-error|nocheck)|(?:es|ox)lint-disable|biome-ignore|tslint:disable)\b/m;
 
 /** Lines whose comment switches a type or lint check off. */
 function silencedOf({ path, text }: Source): CodeSite[] {
-  if (!SILENCED.test(text)) return [];
   const source = parseCode(path, text);
   const lines = text.split('\n');
-  const found = new Map<number, CodeSite>();
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, source.languageVariant, text);
-  // Comments stand between the tokens of the tree: a scan alone would lose its way in a template.
-  const seen = new Set<number>();
+  const found = new Set<number>();
   const visit = (node: ts.Node): void => {
-    if (node.pos < node.getStart(source) && !seen.has(node.pos)) {
-      seen.add(node.pos);
-      scanner.setTextPos(node.pos);
-      while (scanner.getTextPos() < node.getStart(source)) {
-        const kind = scanner.scan();
-        const comment =
-          kind === ts.SyntaxKind.SingleLineCommentTrivia ||
-          kind === ts.SyntaxKind.MultiLineCommentTrivia;
-        if (comment && SILENCED.test(scanner.getTokenText())) {
-          const line = source.getLineAndCharacterOfPosition(scanner.getTokenStart()).line + 1;
-          found.set(line, { path, line, code: cut(flat(lines[line - 1] ?? '')) });
-        }
-        if (kind === ts.SyntaxKind.EndOfFileToken) break;
-      }
-    }
-    for (const child of node.getChildren(source)) visit(child);
+    const children = node.getChildren(source).filter((child) => !ts.isJSDoc(child));
+    if (children.length > 0) return children.forEach(visit);
+    // `//` in a page's text is a text.
+    if (ts.isJsxText(node)) return;
+    for (const { pos, end } of commentsBefore(node, text))
+      if (SILENCED.test(text.slice(pos, end)))
+        found.add(source.getLineAndCharacterOfPosition(pos).line);
   };
   visit(source);
-  return [...found.values()].sort((a, b) => a.line - b.line);
+  return [...found].map((at) => ({ path, line: at + 1, code: cut(flat(lines[at] ?? '')) }));
 }
+
+/** The comments between a word of the code and the one before it. */
+const commentsBefore = ({ pos }: ts.Node, text: string) => [
+  ...(ts.getTrailingCommentRanges(text, pos) ?? []),
+  ...(ts.getLeadingCommentRanges(text, pos) ?? []),
+];

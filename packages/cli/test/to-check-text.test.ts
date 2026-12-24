@@ -254,7 +254,7 @@ Symbiote checked
           helpers: [test('a cart › PRICES', 2), { ...test('beforeEach', 7), gone: true }],
           data: ['test/cart.json'],
           copies: [{ ...at('sum()', 1), of: { path: 'src/b.ts', line: 5, code: 'add()' } }],
-          unused: [at('label', 8)],
+          unused: [at('label', 8), { ...at('sorted', 11), tests: true }],
           cycles: [['src/a.ts', 'src/b.ts']],
           packages: ['left-pad'],
           reaches: [{ ...at('rm(folder)', 9), kind: 'deletes' }],
@@ -288,6 +288,7 @@ Symbiote checked
 - Test data changed: test/cart.json
 - A copy of \`add()\` (src/b.ts:5): \`sum()\` (src/a.ts:1)
 - Nothing uses \`label\` (src/a.ts:8)
+- Only tests use \`sorted\` (src/a.ts:11)
 - These files import each other now: src/a.ts, src/b.ts
 - A new package: left-pad
 - New code deletes files: \`rm(folder)\` (src/a.ts:9)

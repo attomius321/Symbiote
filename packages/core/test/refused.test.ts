@@ -4,18 +4,29 @@ import { describe, expect, it } from 'vitest';
 import { breakFile, refusedBreaks } from '../src/index.js';
 import { tempDir } from './helpers/git-repo.js';
 
-/** The breaks of `path` that the compiler refuses, in a folder holding `files`. */
-function refused(files: Record<string, string>, path: string): string[] {
-  const root = tempDir();
+/** The breaks of `paths` that the compiler refuses, in a folder holding `files`; `asked`: of these
+ * alone, by their words. */
+function refused(
+  files: Record<string, string>,
+  paths: string | string[],
+  { root = tempDir(), asked }: { root?: string; asked?: (words: string) => boolean } = {},
+): string[] {
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, name)), { recursive: true });
     writeFileSync(join(root, name), text);
   }
-  const text = files[path] ?? '';
-  const lines = new Set(text.split('\n').map((_, i) => i + 1));
-  const { breaks } = breakFile(path, text, lines);
-  const found = refusedBreaks(root, [{ path, text, lines, breaks }]);
-  return breaks.filter((b) => found.has(b.id)).map((b) => `${b.code} ${b.said}`);
+  let first = 1;
+  const broken = [paths].flat().map((path) => {
+    const text = files[path] ?? '';
+    const lines = new Set(text.split('\n').map((_, i) => i + 1));
+    const { breaks } = breakFile(path, text, lines, { first });
+    first += breaks.length;
+    return { path, text, lines, breaks };
+  });
+  const all = broken.flatMap((file) => file.breaks);
+  const words = new Map(all.map((b) => [b.id, `${b.code} ${b.said}`]));
+  const found = refusedBreaks(root, broken, (id) => !asked || asked(words.get(id) ?? ''));
+  return all.filter((b) => found.has(b.id)).map((b) => words.get(b.id) ?? '');
 }
 const strict = JSON.stringify({
   compilerOptions: { strict: true, target: 'ES2022', module: 'NodeNext', types: [] },
@@ -96,6 +107,88 @@ export function idOf(name: string) {
 }`,
     };
     expect(refused(files, 'packages/app/src/a.ts')).toEqual(['found === null turned round']);
+  });
+
+  it('answers for each file, and has each whole again for the next', () => {
+    const files = {
+      'tsconfig.json': strict,
+      'src/a.ts': `export const first = (a?: string) => a || 'x';`,
+      'src/b.ts': `import { first } from './a.js';
+export function size(b?: string) {
+  const c = first(b);
+  if (!c) return 0;
+  return c.length;
+}
+export const long = (b?: string) => (b ? b.length : 0);`,
+      'src/c.ts': `export const wide = (c?: string) => (c ? c.length : 0);`,
+    };
+    // With `|| 'x'` left out in the first, the second's `!c` would be refused turned round.
+    const paths = ['src/a.ts', 'src/b.ts', 'src/c.ts'];
+    expect(refused(files, paths)).toEqual(['b turned round', 'c turned round']);
+    expect(refused(files, paths, { asked: (words) => words.startsWith('c') })).toEqual([
+      'c turned round',
+    ]);
+  });
+
+  it('goes by the project’s own options: how strict it is, its short paths, its packages', () => {
+    const text = `import { box } from '@/box';
+import { lid } from 'lids';
+export const size = () => (box ? box.length : 0);
+export const cover = () => (lid ? lid.length : 0);`;
+    const files = (options: object) => ({
+      'tsconfig.json': JSON.stringify({
+        compilerOptions: { target: 'ES2022', module: 'ESNext', types: [], ...options },
+        include: ['src'],
+      }),
+      'src/a.ts': text,
+      'src/box.ts': 'export declare const box: string | null;',
+      'node_modules/lids/package.json': JSON.stringify({ name: 'lids', types: './own.d.ts' }),
+      'node_modules/lids/own.d.ts': 'export declare const lid: string | null;',
+    });
+    const paths = { '@/*': ['./src/*'] };
+    const both = ['box turned round', 'lid turned round'];
+    const module = { moduleResolution: 'bundler' };
+    expect(refused(files({ strict: true, paths, ...module }), 'src/a.ts')).toEqual(both);
+    expect(refused(files({ strict: false, paths, ...module }), 'src/a.ts')).toEqual([]);
+    // One that a built project needs changes no answer.
+    const built = { composite: true, declarationMap: true, rootDir: './src', outDir: './dist' };
+    expect(refused(files({ strict: true, paths, ...module, ...built }), 'src/a.ts')).toEqual(both);
+  });
+
+  it('does not take what is left unused for a refusal', () => {
+    const text = `import { left, right } from './both.js';
+import { made } from './made.js';
+type Own = { n: number };
+export function open(a?: number, b?: object) {
+  const one = made(), { x, y } = made();
+  if (a && one) return 1;
+  if (a && x > y) return 2;
+  if (a && left() > right()) return 3;
+  if (a && (b as Own).n > 9) return 4;
+  return 0;
+}`;
+    const files = {
+      'tsconfig.json': strict.replace('"strict":true', '"strict":true,"noUnusedLocals":true'),
+      'src/a.ts': text,
+      'src/both.ts': 'export const left = () => 1;\nexport const right = () => 2;',
+      'src/made.ts': 'export const made = () => ({ x: 1, y: 2 });',
+    };
+    expect(strict).toContain('"strict":true');
+    const isLeftOut = (words: string) => words.startsWith('&&');
+    expect(refused(files, 'src/a.ts', { asked: isLeftOut })).toEqual([]);
+    // One that is not there is another matter.
+    const wrong = { ...files, 'src/a.ts': 'export const f = (a?: string) => (a ? a.length : 0);' };
+    expect(refused(wrong, 'src/a.ts')).toEqual(['a turned round']);
+  });
+
+  it('looks for no configuration above the project', () => {
+    const above = tempDir();
+    writeFileSync(join(above, 'tsconfig.json'), strict.replace('"src"', '"in/src"'));
+    const text = 'export const size = (list?: string[]) => (list ? list.length : 0);';
+    expect(refused({ 'src/a.ts': text }, 'src/a.ts', { root: join(above, 'in') })).toEqual([]);
+    expect(refused({ 'in/src/a.ts': text }, 'in/src/a.ts', { root: above })).toEqual([
+      'list turned round',
+    ]);
   });
 
   it('says nothing of a file that no config holds', () => {
