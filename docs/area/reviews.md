@@ -613,6 +613,9 @@ These no longer hold:
 - **ts-morph's compiler has no library files on disk.** Its `lib.*.d.ts` are read from its own
   memory (`refused.ts`), and the project's `typescript` is never loaded in Symbiote's process: it is
   the change's code as much as the rest.
+- **The copy's `tsconfig` files may say `noCheck`**, once Symbiote has built the project with its
+  breaks. Whoever asks the compiler after that has to say `noCheck: false` (`refused.ts`), or it
+  refuses nothing, and lines that no slip can write are "to check" (V120).
 - **A browser test's failure is often its own.** Of the failures seen under breaks, some came with
   nothing broken too. `heard` in `to-check-browser.ts` asks for a pass without the break and a
   second failure at the same line.

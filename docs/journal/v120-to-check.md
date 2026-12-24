@@ -102,6 +102,10 @@ in its [As built](../plan/v120-to-check.md#as-built-v120).
 - **Some tests read the code, not only run it.** A guard that looks for a word in every source file
   found Symbiote's switches there and failed. So what fails runs once more on the change as it is
   written, before anything says that a test fails.
+- **A difference of three lines was a fault, not chance.** TanStack Virtual's `c36f274` had 9 lines
+  to check, and 12 in a later build. That build builds a project before its tests when they want it,
+  and tells TypeScript not to check meanwhile. The compiler, asked afterwards what it refuses, read
+  that too and refused nothing. Every test passed; only the older answer showed it.
 - **"No test runs it" is a claim about all tests.** It was said where the tests that run the code
   want a database, or a browser that is not here. What a test imports says which files it may use,
   also when it did not run.
