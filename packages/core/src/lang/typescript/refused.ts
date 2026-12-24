@@ -70,6 +70,8 @@ function parsed(config: string): ts.ParsedCommandLine | undefined {
       config,
       {
         noEmit: true,
+        // Symbiote may have built the project with the breaks in it: it tells a build not to check.
+        noCheck: false,
         composite: false,
         incremental: false,
         declaration: false,

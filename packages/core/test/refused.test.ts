@@ -53,6 +53,18 @@ export function longest(names: string[]): number {
     ]);
   });
 
+  it('asks a compiler that was told to build without checking', () => {
+    const text = 'export const size = (list?: string[]) => (list ? list.length : 0);';
+    const { compilerOptions, include } = JSON.parse(strict) as Record<string, object>;
+    const unchecked = JSON.stringify({
+      compilerOptions: { noCheck: true, ...compilerOptions },
+      include,
+    });
+    expect(refused({ 'tsconfig.json': unchecked, 'src/a.ts': text }, 'src/a.ts')).toEqual([
+      'list turned round',
+    ]);
+  });
+
   it('counts only what a break adds to the errors a file has already', () => {
     const text = `const wrong: number = 'text';
 export const size = (list?: string[]) => (list ? list.length : 0);`;

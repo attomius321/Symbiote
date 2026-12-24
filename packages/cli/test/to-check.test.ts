@@ -339,6 +339,32 @@ export default {
     expect(result.tests.map((t) => t.failsOnOld)).toEqual([true]);
   }, 60_000);
 
+  it('asks the compiler also where it built the project, which it does without checking', async () => {
+    const strict = { strict: true, target: 'es2022', module: 'preserve', types: [] };
+    const files = {
+      'package.json': JSON.stringify({
+        ...(JSON.parse(MANIFEST) as object),
+        scripts: { test: 'vitest run', build: 'mkdir -p dist && cp src/none.ts dist/none.ts' },
+      }),
+      '.gitignore': 'node_modules\ndist\n',
+      'tsconfig.json': JSON.stringify({ compilerOptions: strict, include: ['src'] }),
+      'test/none.test.ts': `import { expect, it } from 'vitest';
+import { isNone } from '../dist/none';
+it('knows an empty list', () => { expect([isNone([]), isNone(['a'])]).toEqual([true, false]); });
+`,
+      'src/none.ts': "export const isNone = (names?: string[]): boolean => names?.join() === '';\n",
+    };
+    const checks = 'names !== undefined && names.length === 0';
+    const { result } = await check(files, {
+      ...files,
+      'src/none.ts': `export const isNone = (names?: string[]): boolean => ${checks};\n`,
+    });
+    expect(result.facts.unit).toEqual({ tests: 1, failed: [] });
+    // No test has no list, and without that half it does not compile.
+    expect(result.places).toEqual([]);
+    expect(result.lines).toEqual({ check: 0, held: 1, quiet: 0 });
+  }, 60_000);
+
   it('builds first when a test fails for want of it: it may start what the project builds', async () => {
     const cli = (...lines: string[]) => ({
       'src/cli.mjs': ['const [a, b] = process.argv.slice(2).map(Number);', ...lines, ''].join('\n'),
