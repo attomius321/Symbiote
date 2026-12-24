@@ -76,6 +76,7 @@ export const label = (sum: number) => (sum === 0 ? 'free' : String(sum));
 `;
 const TESTED = `${PROJECT['test/cart.test.ts']}it('takes the discount off over 100', () => {
   expect(total([100, 50], 10)).toBe(140);
+  expect(total([101])).toBe(101);
 });
 `;
 const LIMIT = `${TESTED}it('takes nothing off at 100', () => {

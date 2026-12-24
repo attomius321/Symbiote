@@ -251,6 +251,16 @@ it('says free', () => { expect(label(0)).toBe('free'); });
     ]);
   }, 60_000);
 
+  it('says that some tests had no say, also where none of them uses the file', async () => {
+    const asks = `import { it } from 'vitest';
+it('asks a database', () => { throw new Error('no database'); });
+`;
+    const { result } = await check({ ...BASE, 'test/db.test.ts': asks }, HEAD);
+    expect(result.facts.unit).toMatchObject({ tests: 3, failed: [{ name: 'asks a database' }] });
+    const heard = result.places.map(({ silent, absent }) => ({ silent, absent }));
+    expect(new Set(heard.map((h) => JSON.stringify(h)))).toEqual(new Set(['{"silent":true}']));
+  }, 60_000);
+
   it('runs each Vitest that the project’s test script runs', async () => {
     const scripts = {
       test: 'vitest run && npm run test:limits && npm run test:none',
