@@ -20,7 +20,7 @@ export interface TestCase extends TestPlace {
 /** `expect(subject).not.toBe(value)`, as words. */
 export interface Expectation {
   subject: readonly Word[];
-  /** `TABLE` for the cases of an `it.each(…)`. */
+  /** `TABLE` for the cases of an `it.each(…)`; empty for what stands in a file of snapshots. */
   matcher: string;
   value: readonly Word[];
 }
@@ -222,7 +222,8 @@ function skipIn(statement: ts.Statement, { parameters }: Body): TestCase['off'] 
   return !given[0] || ts.isStringLiteralLike(given[0]) ? 'always' : 'sometimes';
 }
 
-/** Each `expect(…)` of a test, each `assert.equal(…)`, and each `expectRows(page, 3)`. */
+/** Each `expect(…)` of a test, each `assert.equal(…)`, and each check of the project's own, such as
+ * `expectRows(page, 3)`. */
 function expectations(body: ts.Node, source: ts.SourceFile): Expectation[] {
   const found: Expectation[] = [];
   const visit = (node: ts.Node): void => {
@@ -246,23 +247,27 @@ function matcherOf(node: ts.Node) {
   const matchers: string[] = [];
   for (; ts.isPropertyAccessExpression(on); on = on.expression) matchers.unshift(on.name.text);
   const matcher = matchers.join(' ');
-  if (ts.isIdentifier(on) && given.length > 0) {
-    if (matcher === '' && on.text === 'assert')
-      return { subject: undefined, matcher: 'assert', given };
+  if (ts.isCallExpression(node) && ts.isIdentifier(on)) {
+    const [subject, ...rest] = given;
+    if (on.text === 'assert')
+      return matcher === ''
+        ? { subject: undefined, matcher: 'assert', given }
+        : { subject, matcher, given: rest };
     // One of the project's own.
-    if (matcher === '' && /^(?:assert|expect)[A-Z]/.test(on.text) && on.text !== TYPES)
-      return { subject: given[0], matcher: on.text, given: given.slice(1) };
-    if (matcher !== '' && on.text === 'assert')
-      return { subject: given[0], matcher, given: given.slice(1) };
+    if (matcher === '' && /^(?:assert|expect)[A-Z]/.test(on.text))
+      return { subject, matcher: on.text, given: rest };
+    // How many of them a test makes.
+    if (on.text === 'expect' && /^(?:hasA|a)ssertions$/.test(matcher))
+      return { subject: undefined, matcher, given };
   }
-  if (matcher === '' || !ts.isCallExpression(on)) return undefined;
+  if (!ts.isCallExpression(on)) return undefined;
   // `expect(…)`, `expect.soft(…)`.
   const { expression: callee } = on;
   const root = ts.isPropertyAccessExpression(callee) ? callee.expression : callee;
-  if (!ts.isIdentifier(root) || (root.text !== 'expect' && root.text !== TYPES)) return undefined;
-  return { subject: on.arguments[0], matcher, given: given.filter(isValue) };
+  if (!ts.isIdentifier(root) || !/^expect(?:TypeOf)?$/.test(root.text)) return undefined;
+  const [subject] = [...on.arguments, ...(on.typeArguments ?? [])];
+  return { subject, matcher, given: given.filter(isValue) };
 }
-const TYPES = 'expectTypeOf';
 
 /** Not how long to wait for it: `{ timeout: 9_000 }`, or a constant after the value. */
 const isValue = (node: ts.Node, i: number) =>
@@ -279,7 +284,7 @@ export const isSnapshot = (path: string) =>
 export function snapshotCases(path: string, text: string): TestCase[] {
   const one = (name: string, line: number, value: string): TestCase => {
     const words = value.split('\n');
-    const expects = [{ subject: [], matcher: 'toMatchSnapshot', value: textWords(value) }];
+    const expects = [{ subject: [], matcher: '', value: textWords(value) }];
     return { name, path, line, end: line + words.length - 1, only: false, words, expects };
   };
   if (!path.endsWith('.snap')) return [one(path.slice(path.lastIndexOf('/') + 1), 1, text)];

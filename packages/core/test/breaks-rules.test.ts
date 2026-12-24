@@ -398,6 +398,16 @@ effect(() => {
       'line: put({ live, on: live, a: a && live }, live) left out',
       ...['half: a && left out', 'line: draw( live, ) left out'],
     ]);
+    // What is given back does something else with it, or puts another out.
+    for (const back of ['check(live === false)', 'live = other', 'on = false'])
+      expect(
+        said(`effect(() => {
+  let live = true;
+  if (live) go();
+  return () => { ${back}; };
+});`),
+        back,
+      ).toContain('condition: live turned round');
     // It is true for another reason, or nothing puts it out.
     for (const first of ['let live = ready();', 'let on = true;'])
       expect(inside(first)).toEqual(
@@ -523,6 +533,10 @@ const run = given ?? (() => go());`).filter((name) => name !== ''),
       expect(rest.size, lines[gone]).toBeLessThan(12);
       for (const [as, key] of rest) expect([as, key]).toEqual([as, whole.get(as)]);
     }
+    // Of two that differ in their words alone, the second is not the first once that one is gone.
+    const without = keys(lines.join('\n').replace('a(n = 3)', 'a(n)'));
+    const [kept] = [...without].filter(([as]) => as.startsWith('fallback,'));
+    expect(kept).toEqual(['fallback,a,?? 3,left out', whole.get('fallback,a,?? 3,left out')]);
     const same = breaksOf('function a() {\n  go();\n  go();\n  go();\n}').map((b) => b.key);
     expect(new Set(same).size).toBe(4);
     const there = [...keys(lines.join('\n'), 'src/b.ts').values()];

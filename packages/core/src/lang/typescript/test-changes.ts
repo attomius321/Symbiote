@@ -200,7 +200,7 @@ function changedExpectations(
     .sort((a, b) => b.tests.length - a.tests.length)
     .map(({ gone, parts, tests: held }) => ({
       ...(gone ? { gone } : {}),
-      parts: shortened(atOnce(parts)),
+      parts: shortened(overSigns(atOnce(parts))),
       tests: held,
     }));
 }
@@ -280,8 +280,8 @@ function changeOf(e: Expectation, f: Expectation): Change[] {
     const rest: Part = { kind: 'same', words: says(f) };
     return [{ parts: together([...parts, rest]), key: `of ${keyOf(parts)}` }];
   }
-  // A value of a few words says little without what it is of.
-  const isShort = e.subject.length > 0 && Math.max(e.value.length, f.value.length) <= FEW;
+  // A value of a few words says little without what it is of. A table's are cases of a test.
+  const isShort = e.matcher !== TABLE && Math.max(e.value.length, f.value.length) <= FEW;
   const parts =
     isShort && isSame(e.subject, f.subject)
       ? difference(whole(e), whole(f))
@@ -409,25 +409,44 @@ function atOnce(parts: readonly Part[]): readonly Part[] {
   ];
 }
 
+/** Two differences with signs alone between them are said as one: `[-a.b-]{+c.d+}`. */
+const overSigns = (parts: readonly Part[]): Part[] =>
+  together(
+    parts.flatMap((part, i): Part[] => {
+      const isEnd = i === 0 || i === parts.length - 1;
+      const isWord = ({ text }: Word) => /[\p{L}\p{N}]/u.test(text);
+      return part.kind !== 'same' || isEnd || part.words.some(isWord)
+        ? [part]
+        : [
+            { kind: 'old', words: part.was ?? part.words },
+            { kind: 'new', words: part.words },
+          ];
+    }),
+  );
+
 /** Words shown on each side of a difference, and at each end of a long one. */
 const [ROUND, LONG] = [9, 20];
 
 /** The parts as text: what is the same cut to the words near a difference, a long one in its middle. */
 function shortened(parts: readonly Part[]): ChangedExpectation['parts'] {
-  return withSpaces(parts).map(({ kind, words }, i) => {
+  return withSpaces(parts).map(({ kind, words, after }, i) => {
     const most = kind === 'same' ? ROUND : LONG;
     const start = joined(words.slice(0, most));
-    const end = joined(words.slice(-most)).replace(/^[\s,]+/, '');
+    const end = joined(words.slice(-most)).replace(/^[\s,]+/, '') + after;
     if (kind === 'same' && i === 0) return { kind, text: words.length > most ? `… ${end}` : end };
     if (kind === 'same' && i === parts.length - 1)
       return { kind, text: words.length > most ? `${start} …` : start };
-    return { kind, text: words.length > 2 * most ? `${start} … ${end}` : joined(words) };
+    return { kind, text: words.length > 2 * most ? `${start} … ${end}` : joined(words) + after };
   });
 }
 
 /** The white space before a difference, given to what stands before it: it did not change. */
-function withSpaces(parts: readonly Part[]): Part[] {
-  const out = parts.map(({ kind, words }) => ({ kind, words: words.map((w) => ({ ...w })) }));
+function withSpaces(parts: readonly Part[]): (Part & { after: string })[] {
+  const out = parts.map(({ kind, words }) => ({
+    kind,
+    words: words.map((w) => ({ ...w })),
+    after: '',
+  }));
   out.forEach((part, i) => {
     const before = out[i - 1];
     if (part.kind === 'same' || (before && before.kind !== 'same')) return;
@@ -436,7 +455,7 @@ function withSpaces(parts: readonly Part[]): Part[] {
     const firsts = both.flatMap((p) => p.words.slice(0, 1));
     if (!firsts.every((w) => w.space)) return;
     for (const w of firsts) w.space = false;
-    before?.words.push({ text: '', space: true });
+    if (before) before.after = ' ';
   });
   return out;
 }

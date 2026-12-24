@@ -37,6 +37,8 @@ interface OwnFunction {
   path: string;
   name: string;
   line: number;
+  /** Where it stands in its file. */
+  at: { pos: number; end: number };
   words: number;
   runs: Set<string>;
   body: string;
@@ -55,7 +57,8 @@ function functionsOf(path: string, text: string): OwnFunction[] {
         const starts = words.slice(RUN - 1);
         const runs = new Set(starts.map((_, i) => words.slice(i, i + RUN).join(' ')));
         const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-        found.push({ path, name, line, words: words.length, runs, body: words.join(' ') });
+        const at = { pos: node.pos, end: node.end };
+        found.push({ path, name, line, at, words: words.length, runs, body: words.join(' ') });
       }
     }
     ts.forEachChild(node, visit);
@@ -117,7 +120,7 @@ function copies({ head, base, changed }: CodeTree): CheckFacts['copies'] {
 
 /** One stands inside the other, or is it. */
 const holds = (a: OwnFunction, b: OwnFunction) =>
-  a.path === b.path && a.line <= b.line && a.body.includes(b.body);
+  a.path === b.path && a.at.pos <= b.at.pos && b.at.end <= a.at.end;
 
 /** What imports a module, for something of it; and what takes it whole. */
 const IMPORTS = /\b(?:from|import)\s*['"]([^'"]+)['"]/g;

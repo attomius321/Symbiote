@@ -45,6 +45,31 @@ function f(spawn: () => void) { spawn(); }`);
     ).toEqual([]);
     // A second one is new.
     expect(reach(`${code}\nrm(dir);`, code).reaches.map((r) => r.line)).toEqual([3]);
+    // The new one is told, wherever it stands beside the older.
+    const old = `${code}\n// @ts-ignore\ngo();`;
+    const { reaches: told, silenced } = reach(
+      `import { rm } from 'node:fs/promises';\nfetch(url);\n// @ts-nocheck\nrm(dir);\n// @ts-ignore\ngo();`,
+      old,
+    );
+    expect(told).toEqual([{ path: 'src/a.ts', line: 2, code: 'fetch(url)', kind: 'network' }]);
+    expect(silenced).toEqual([{ path: 'src/a.ts', line: 3, code: '// @ts-nocheck' }]);
+  });
+
+  it('knows a name of the file’s own by whatever gives it', () => {
+    for (const own of [
+      'function get(fetch) { fetch(url); }',
+      'function fetch(to) {}\nfetch(url);',
+      'const fetch = own;\nfetch(url);',
+      'const { fetch } = own;\nfetch(url);',
+      'const [fetch] = own;\nfetch(url);',
+      'const { get: fetch } = own;\nfetch(url);',
+      // Another call that gives a file's name is no `require`.
+      `const rm = mock('fs');\nrm(file);`,
+      `const { rm } = await load('fs');\nrm(file);`,
+    ])
+      expect(kinds(own), own).toEqual([]);
+    // One that is taken apart has no name itself.
+    expect(kinds('const { get } = own;\nfetch(url);')).toEqual(['network']);
   });
 
   /** What a line of code does, `code` being its file. */
@@ -204,6 +229,10 @@ switch (a) {
 }
 // eslint-disable-line`),
     ).toEqual([3, 4, 7, 9, 11]);
+    // A text of the page alone on its line.
+    expect(lines('const page = (\n  <p>\n    <b>// @ts-ignore is a text</b>\n  </p>\n);')).toEqual(
+      [],
+    );
     // One that is only spoken of switches nothing off.
     expect(lines('// Never without a @ts-ignore here.\ncall(); // no eslint-disable')).toEqual([]);
     // A comment of several lines is one; two on a line are one line.
@@ -281,6 +310,24 @@ describe('codeFit: copies (V120, decision 1307)', () => {
     expect(copies({}, { 'src/a.ts': LONG('one'), 'src/b.ts': LONG('two') })).toEqual([
       'one src/a.ts:1 of two src/b.ts',
     ]);
+  });
+
+  it('finds a copy in the same file, and none in what stands inside another', () => {
+    const base = { 'src/a.ts': LONG('slugs') };
+    const names = LONG('names', 'return out.slice(0, 9);');
+    expect(copies(base, { 'src/a.ts': `${LONG('slugs')}\n${names}` })).toEqual([
+      'names src/a.ts:11 of slugs src/a.ts',
+    ]);
+    // The same code within a longer one, before it or after it.
+    const block = LONG('x').replace(/^[^{]*/, '');
+    const longer = `export function longer(rows: Row[]) {\n  if (rows.length > 0) ${block}\n}`;
+    const first = `${longer}\n${LONG('slugs')}`;
+    expect(copies(base, { 'src/a.ts': first })).toEqual(['longer src/a.ts:1 of slugs src/a.ts']);
+    const last = `${LONG('slugs')}\n${longer}`;
+    expect(copies(base, { 'src/a.ts': last })).toEqual(['longer src/a.ts:11 of slugs src/a.ts']);
+    // A new function round an older one that stands in it is no copy of it.
+    const round = `export function round() {\n${LONG('slugs').replace('export ', '')}\nreturn slugs;\n}`;
+    expect(copies(base, { 'src/a.ts': round })).toEqual([]);
   });
 
   it('says nothing of a short one, of one that is a part, and of one that only looks alike', () => {

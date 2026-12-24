@@ -305,7 +305,7 @@ it('three', () => { expect(c).toEqual({ line: 'Ask', mode: '${word}' }); });`;
       'two toBe [-OLD-]{+NEW+}',
       `3, '[-why-]{+how+}'`,
       '… => { expect(x).toBe([-5-]{+6+}); }',
-      '[-six-]{+seven+}',
+      'assert [-six-]{+seven+}',
     ]);
   });
 
@@ -316,7 +316,7 @@ it('three', () => { expect(c).toEqual({ line: 'Ask', mode: '${word}' }); });`;
       'page expectRows [-3-]{+2+}',
     ]);
     expect(row('assertOpen(door)', 'open(door)')).toEqual(['[-door assertOpen-]']);
-    expect(row('assert(n === 3)', 'assert(n === 4)')).toEqual(['n === [-3-]{+4+}']);
+    expect(row('assert(n === 3)', 'assert(n === 4)')).toEqual(['assert n === [-3-]{+4+}']);
     expect(row('assertion(3); expected(1)', 'assertion(4); expected(2)')).toEqual([]);
     const types = (type: string) => `expectTypeOf(n).toEqualTypeOf<${type}>()`;
     expect(row(types('number'), types('string'))).toEqual(['n toEqualTypeOf [-number-]{+string+}']);
@@ -400,7 +400,7 @@ it('three', () => { expect(c).toEqual({ line: 'Ask', mode: '${word}' }); });`;
     const each = (cases: string, on = 'it') =>
       `${on}.each(${cases})('adds %i', (a, b) => { expect(add(a)).toBe(b); });`;
     expect(said(compare(each('[[1, 2], [2, 3]]'), each('[[1, 2], [2, 4]]')).expectations)).toEqual([
-      '… 1, 2], [2, [-3-]{+4+}]]',
+      '… [1, 2], [2, [-3-]{+4+}]]',
     ]);
     expect(
       compare(each('[[1, 2], [2, 3]]'), each('[[1, 2], [2, 3], [3, 4]]')).expectations,
@@ -422,10 +422,10 @@ it('three', () => { expect(c).toEqual({ line: 'Ask', mode: '${word}' }); });`;
     // A loop round tests has one too.
     const loop = (value: number, head = 'for (const [a, b] of [[1, 2], [2, VALUE]])') =>
       `${head.replace('VALUE', `${value}`)} { it('adds', () => { expect(add(a)).toBe(b); }); }`;
-    expect(said(compare(loop(3), loop(4)).expectations)).toEqual(['… 1, 2], [2, [-3-]{+4+}]]']);
+    expect(said(compare(loop(3), loop(4)).expectations)).toEqual(['… [1, 2], [2, [-3-]{+4+}]]']);
     const each2 = (value: number) =>
       `[[1, 2], [2, ${value}]].forEach(([a, b]) => { it('adds', () => { expect(add(a)).toBe(b); }); });`;
-    expect(said(compare(each2(3), each2(4)).expectations)).toEqual(['… 1, 2], [2, [-3-]{+4+}]]']);
+    expect(said(compare(each2(3), each2(4)).expectations)).toEqual(['… [1, 2], [2, [-3-]{+4+}]]']);
     // What a condition says is no case.
     expect(
       compare(`it.skipIf(isCI)('a', () => {});`, `it.skipIf(isMac)('a', () => {});`).expectations,
@@ -579,7 +579,7 @@ if (import.meta.vitest) {
     expect(row('/a\\/*one/', '/a\\/*two/')).toBe('/a\\/*[-one-]{+two+}/');
     const page = (word: string) => file(one(`<b>It's one // ${word}</b>`), 'test/a.test.tsx');
     expect(said(compareTests([page('day')], [page('week')]).expectations)).toEqual([
-      "… b>It's one // [-day-]{+week+}</b>",
+      "<b>It's one // [-day-]{+week+}</b>",
     ]);
     expect(row("'für Grüße'", "'für Gruß'")).toBe("x toBe 'für [-Grüße-]{+Gruß+}'");
     expect(row("'\u{1F600} a'", "'\u{1F601} a'")).toBe("x toBe '[-\u{1F600}-]{+\u{1F601}+} a'");
