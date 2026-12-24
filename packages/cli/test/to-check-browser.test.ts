@@ -155,6 +155,30 @@ describe('playwrightConfig', () => {
     rmSync(folder, { recursive: true });
   });
 
+  it('puts the break in the browser’s name, whatever that is, and in one left open', async () => {
+    const folder = tempDir();
+    writeFileSync(
+      join(folder, 'own.config.mjs'),
+      `const userAgent = undefined;
+const projects = [{ name: 'page' }, { name: 'open', use: { userAgent } }, { name: 'phone', use: { userAgent: 'Phone' } }];
+export default { use: { userAgent }, projects };
+`,
+    );
+    vi.stubEnv('SYMBIOTE_BREAK', '12');
+    vi.stubEnv('TEST_PARALLEL_INDEX', '3');
+    const path = join(folder, 'planted-names.mjs');
+    writeFileSync(path, playwrightConfig('own.config.mjs'));
+    const { default: config } = (await import(pathToFileURL(path).href)) as {
+      default: { use: { userAgent: string }; projects: { use: { userAgent: string } }[] };
+    };
+    vi.unstubAllEnvs();
+    const names = [config, ...config.projects].map(({ use }) => use.userAgent);
+    expect(names.map((name) => name.replace(/^Mozilla.*Safari\S+/, 'Chrome'))).toEqual([
+      ...['Chrome Break/12 Worker/3', 'Chrome Break/12 Worker/3', 'Chrome Break/12 Worker/3'],
+      'Phone Break/12 Worker/3',
+    ]);
+  });
+
   it('starts the app’s server every time, and builds the app once', async () => {
     const folder = tempDir();
     const command = async (own: string, built: boolean) => {

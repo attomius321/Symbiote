@@ -155,7 +155,7 @@ const apart = env.SYMBIOTE_BREAK_EACH ? { fullyParallel: true } : {};
 const said = \` Break/\${env.SYMBIOTE_BREAK ?? '0'} Worker/\${env.TEST_PARALLEL_INDEX ?? '-'}\`;
 const chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
 const named = (of) => (typeof of?.userAgent !== 'string' || of.userAgent.endsWith(said) ? of : { ...of, userAgent: of.userAgent + said });
-const use = (of) => ({ ...named({ userAgent: found.use?.userAgent ?? chrome, ...of }), trace: 'off', screenshot: 'off', video: 'off' });
+const use = (of) => ({ ...named({ ...of, userAgent: of?.userAgent ?? found.use?.userAgent ?? chrome }), trace: 'off', screenshot: 'off', video: 'off' });
 const naming = (tests) => {
   const { extend, use } = tests;
   tests.use = (options) => use(named(options));
