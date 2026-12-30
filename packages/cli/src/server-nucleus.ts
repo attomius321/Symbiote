@@ -160,6 +160,12 @@ export function serverNucleus(
         answer(res, () => agent.terminal(request)),
       );
     }
+    // Claude Code itself, for its question about a folder new to it (NU11).
+    if (url.pathname === `${api}/trust`) {
+      return written(req, res, parsePageAgentTerminal, (request) =>
+        answer(res, () => agent.trust(request)),
+      );
+    }
     // What Nucleus did (NU2): its activity file's newest megabyte.
     const { activity, exportActivity } = agent;
     if (url.pathname === `${api}/activity` && activity) return read(req, res, () => activity());

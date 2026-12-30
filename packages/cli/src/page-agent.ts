@@ -72,6 +72,11 @@ export interface PageAgent {
   renew(): Promise<PageAgentState>;
   /** Opens the conversation in a terminal (V21): `claude attach`, or Codex's TUI on its thread. */
   terminal(request: PageAgentTerminalRequest): Promise<WorkspaceTerminalOpened>;
+  /**
+   * Claude Code itself in the folder it does not trust yet (NU11, decision 1348), for the person to
+   * answer its own question there: Symbiote reads the answer, and gives none.
+   */
+  trust(request: PageAgentTerminalRequest): Promise<WorkspaceTerminalOpened>;
   /** Each agent's levels and the project's (`nucleus.effort`); Codex's start its daemon. */
   efforts(): Promise<AgentLevels>;
   /** Sets the project's level in its config (null removes it), one Nucleus's default agent lists. */
@@ -121,6 +126,8 @@ export interface PageAgentOptions {
   terminals?: Terminals;
   /** Whether Hive mode is on (V82): a spec with `hiveName` is called so meanwhile (decision 687). */
   hive?: () => Promise<boolean>;
+  /** The folder Claude Code does not trust (`claude-trust.ts`); null when it does, or not known. */
+  trust?: () => Promise<string | null>;
   /**
    * Nucleus's key (SC1, decision 931): set as `SYMBIOTE_NUCLEUS_KEY` in its MCP server's
    * environment alone, so its bridge's calls are Nucleus's; none, and they are an agent's.
@@ -147,6 +154,7 @@ export function pageAgent(
     bridge,
     terminals,
     hive,
+    trust = () => Promise.resolve(null),
     nucleusKey,
   }: PageAgentOptions,
 ): PageAgent {
@@ -232,6 +240,7 @@ export function pageAgent(
     gate,
     node,
     terminals,
+    trust,
     name,
     called,
     symbioteServer,
@@ -467,6 +476,29 @@ export function pageAgent(
       await rm(recordPath(where), { force: true });
       if (record?.former) await dropFormer(where);
       return state();
+    },
+
+    async trust({ cols, rows }) {
+      const folder = await trust();
+      if (!folder) throw new PageAgentRefused('Claude Code trusts this folder already', 409);
+      const agent = await claude();
+      if (!agent) throw new PageAgentRefused('Claude Code is not installed', 409);
+      if (!terminals) throw new PageAgentRefused('no terminals here', 409);
+      try {
+        return {
+          id: await terminals.open({
+            command: agent.command,
+            args: [],
+            cwd: folder,
+            cols,
+            rows,
+            env,
+          }),
+        };
+      } catch (error) {
+        if (error instanceof TerminalRefused) throw new PageAgentRefused(error.message, 409);
+        throw error;
+      }
     },
 
     efforts,

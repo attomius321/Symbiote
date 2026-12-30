@@ -40,7 +40,9 @@ export type Route =
   /** A merge in Symbiote's queue (V26), at `/?merge=<branch>`. */
   | { page: 'merge'; branch: string }
   /** New Workspace (V30a), at `/start`: at the default branch's tip, or at the commit `at`. */
-  | { page: 'start'; at?: string };
+  | { page: 'start'; at?: string }
+  /** Set Up Project (NU11), at `/setup`: a new repository's first commit, `origin` and push. */
+  | { page: 'setup' };
 
 export const OVERVIEW_PAGE = '/overview';
 export const GIT_PAGE = '/git';
@@ -57,6 +59,7 @@ export const LIVE_PAGE = '/live';
 /** History (V77): not `/history`, Git's address until V66, still moved to `/git`. */
 export const WORKSPACE_HISTORY_PAGE = '/workspace-history';
 export const START_PAGE = '/start';
+export const SETUP_PAGE = '/setup';
 
 /**
  * A window's title (N1a): what it shows, then where, then Symbiote — the name the taskbar, Alt+Tab
@@ -102,6 +105,8 @@ export function routeTitle(
       return pageTitle(`Merge ${route.branch}`, repo);
     case 'start':
       return pageTitle('New Workspace', repo);
+    case 'setup':
+      return pageTitle('Set Up Project', repo);
   }
 }
 
@@ -215,6 +220,8 @@ export function hrefOf(route: Route): string {
       return `/?merge=${encodeURIComponent(route.branch)}`;
     case 'start':
       return route.at ? `${START_PAGE}?at=${encodeURIComponent(route.at)}` : START_PAGE;
+    case 'setup':
+      return SETUP_PAGE;
   }
 }
 
@@ -231,6 +238,7 @@ export function routeOf(pathname: string, search: string): { route: Route; moved
   if (pathname === SCOUT_PAGE) return { route: { page: 'nucleus' }, moved: NUCLEUS_PAGE };
   if (pathname === SKILLS_PAGE) return { route: { page: 'skills' } };
   if (pathname === LIVE_PAGE) return { route: { page: 'live' } };
+  if (pathname === SETUP_PAGE) return { route: { page: 'setup' } };
   const params = new URLSearchParams(search);
   if (pathname === SETTINGS_PAGE) {
     const prompt = params.get('prompt');
@@ -287,6 +295,7 @@ export function inShell(url: URL): boolean {
     url.pathname === LIVE_PAGE ||
     url.pathname === WORKSPACE_HISTORY_PAGE ||
     url.pathname === START_PAGE ||
+    url.pathname === SETUP_PAGE ||
     url.pathname === '/' ||
     OLD_WORKSPACES.has(url.pathname)
   );
@@ -334,6 +343,7 @@ const PAGE_NAMES: Record<Route['page'], string> = {
   workspace: 'Workspace',
   merge: 'Merge',
   start: 'New Workspace',
+  setup: 'Set Up Project',
 };
 
 /**

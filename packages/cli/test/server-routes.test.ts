@@ -172,6 +172,7 @@ const PAGE_AGENT = [
   '/open',
   '/new',
   '/terminal',
+  '/trust',
   '/activity',
   '/activity/export',
   '/efforts',

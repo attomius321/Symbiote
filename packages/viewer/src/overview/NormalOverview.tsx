@@ -49,6 +49,8 @@ import { Feed } from './parts.js';
 import { SideLine } from './SideLine.js';
 import { useCheckoutWords } from './useCheckoutWords.js';
 import { useDay } from './useDay.js';
+import { NoCommits } from '../setup/NoCommits.js';
+import { useUnborn } from '../setup/useUnborn.js';
 
 const workspaceHref = (branch: string) => `/?branch=${encodeURIComponent(branch)}`;
 const mergeHref = (branch: string) => `/?merge=${encodeURIComponent(branch)}`;
@@ -76,6 +78,7 @@ export function NormalOverview() {
   // Nothing was started here, or all of it is finished: how to begin; and beside it nothing, unless
   // something went on today.
   const none = list !== null && workspaces.length === 0 && merging.length === 0;
+  const unborn = useUnborn();
   const quiet = none && mergedToday.length === 0 && feed.length === 0;
 
   return (
@@ -114,6 +117,8 @@ export function NormalOverview() {
         <section className="pane" aria-label="Waiting for you">
           {list === null ? (
             <Reading>Reading the workspaces…</Reading>
+          ) : none && unborn ? (
+            <NoCommits>A workspace starts from a commit, and there is none.</NoCommits>
           ) : none ? (
             <Nothing
               icon={<BranchIcon />}

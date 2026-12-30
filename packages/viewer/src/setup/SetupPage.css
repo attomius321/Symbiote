@@ -1,0 +1,96 @@
+/* Set Up Project (NU11): on New Workspace's layout (`workspaces/StartPage.css`); here its files, what
+   stays out of them, and what was done. */
+.setup-message {
+  margin-top: 0;
+}
+
+.setup-page .start-form > section {
+  margin-top: 22px;
+}
+
+.setup-files > .group-title > .end {
+  margin: 0 14px 0 auto;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 400;
+}
+
+.setup-files .group {
+  padding: 6px 14px;
+}
+
+.setup-files ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-none {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--muted);
+}
+
+.setup-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.setup-path > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.setup-left .group-end {
+  font-size: var(--size-caption);
+}
+
+.setup-next {
+  margin-top: -6px;
+}
+
+.setup-author pre {
+  margin: 8px 0 0 22px;
+  font-family: var(--mono);
+  font-size: var(--size-caption);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.setup-did > h2 {
+  margin: 0 0 8px;
+  font-size: var(--size-heading);
+  font-weight: 600;
+  line-height: calc(var(--size-heading) + 6px);
+}
+
+.setup-did > p {
+  max-width: 560px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: calc(var(--size-body) + 7px);
+}
+
+.setup-steps {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.setup-steps > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setup-steps .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

@@ -218,11 +218,13 @@ const service = async (
     codex = null,
     terminals,
     hive,
+    trust,
   }: {
     claude?: ClaudeCode | null;
     codex?: Codex | null;
     terminals?: Terminals;
     hive?: () => Promise<boolean>;
+    trust?: () => Promise<string | null>;
   } = {},
 ) =>
   nucleus(await openRepo(repo.root), cache, {
@@ -236,6 +238,7 @@ const service = async (
     nucleusKey: NUCLEUS_KEY,
     ...(terminals ? { terminals } : {}),
     ...(hive ? { hive } : {}),
+    ...(trust ? { trust } : {}),
   });
 
 const record = (repo: TestRepo) => join(repo.root, 'symbiote', 'nucleus.json');
@@ -245,6 +248,41 @@ const READ_ONLY = {
   tools: ['Read', 'Grep', 'Glob', 'Bash', 'WebSearch', 'WebFetch'],
   permissionMode: 'dontAsk',
 } as const;
+
+describe('a folder Claude Code does not trust yet (NU11, decision 1348)', () => {
+  it('says so, and opens Claude Code itself there for the person to answer', async () => {
+    const repo = fresh();
+    const { claude, startPageAgent } = fakeClaude(repo.root);
+    const { terminals, opening } = fakeTerminals();
+    let folder: string | null = repo.root;
+    const s = await service(repo, { claude, terminals, trust: () => Promise.resolve(folder) });
+    expect(await s.state()).toMatchObject({ conversation: null, untrusted: repo.root });
+    expect(await s.trust({ cols: 90, rows: 30 })).toEqual({ id: 't1' });
+    // Claude Code as the person runs it: no gate, no prompt, no option that answers for them.
+    expect(opening).toMatchObject([
+      { command: '/usr/bin/claude', args: [], cwd: repo.root, cols: 90, rows: 30 },
+    ]);
+    expect(startPageAgent).not.toHaveBeenCalled();
+    // Answered: nothing of it is said, and no such terminal opens again.
+    folder = null;
+    expect(await s.state()).not.toHaveProperty('untrusted');
+    await expect(s.trust({ cols: 90, rows: 30 })).rejects.toThrow(
+      'Claude Code trusts this folder already',
+    );
+  });
+
+  it('is nothing to a conversation that runs, nor to Codex', async () => {
+    const repo = fresh();
+    const { claude } = fakeClaude(repo.root);
+    const { terminals } = fakeTerminals();
+    const trust = () => Promise.resolve(repo.root);
+    const running = await service(repo, { claude, terminals, trust });
+    await running.open({});
+    expect(await running.state()).not.toHaveProperty('untrusted');
+    const other = await service(fresh(), { codex: fakeCodex(null).codex, terminals, trust });
+    expect(await other.state()).not.toHaveProperty('untrusted');
+  });
+});
 
 describe('claudeCode().startPageAgent (V35, decision 236)', () => {
   it('starts a background session with read tools, Bash only through the gate, nothing asked', async () => {

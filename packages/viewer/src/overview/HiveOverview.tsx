@@ -47,6 +47,8 @@ import {
 } from './hive-overview.js';
 import { Since } from '../workspaces/Since.js';
 import { Feed } from './parts.js';
+import { NoCommits } from '../setup/NoCommits.js';
+import { useUnborn } from '../setup/useUnborn.js';
 import { useDay } from './useDay.js';
 import { dollars, medianWords, resetsWords, windowName } from './words.js';
 
@@ -106,6 +108,7 @@ export function HiveOverview() {
     () => landedRows(day, workspaces).filter((row) => isToday(row.at, today)),
     [day, workspaces, today],
   );
+  const unborn = useUnborn();
   const figures = hiveFigures(workspaces, day, today);
   const feed = hiveFeed(day, workspaces, today);
   const by = landing?.by === 'request' ? 'through a pull request' : 'through the merge queue';
@@ -122,33 +125,39 @@ export function HiveOverview() {
               label="Turn Off Hive…"
               onError={(text) => text && shell?.notify({ text, error: true })}
             />
-            <button
-              type="button"
-              className="button"
-              {...tip('Give Hive a goal: it drives the workspace to landed', { keys: 'n' })}
-              onClick={() => shell?.startWorkspace()}
-            >
-              New Goal
-            </button>
+            {!unborn && (
+              <button
+                type="button"
+                className="button"
+                {...tip('Give Hive a goal: it drives the workspace to landed', { keys: 'n' })}
+                onClick={() => shell?.startWorkspace()}
+              >
+                New Goal
+              </button>
+            )}
           </>
         }
         end={<InspectorButton state={side} />}
       />
       <div className="panes">
         <section className="pane" aria-label="Hive’s work">
-          <div className="hive-pane">
-            {stopped.slice(0, STOPPED_SHOWN).map((row) => (
-              <StoppedCard key={row.branch} row={row} />
-            ))}
-            {stopped.length > STOPPED_SHOWN && (
-              <p className="overview-more">
-                And {plural(stopped.length - STOPPED_SHOWN, 'more stopped workspace')} in the
-                sidebar
-              </p>
-            )}
-            <Flight rows={flight} />
-            <Landed rows={landed} read={day !== null} />
-          </div>
+          {unborn ? (
+            <NoCommits>Hive starts a goal from a commit, and there is none.</NoCommits>
+          ) : (
+            <div className="hive-pane">
+              {stopped.slice(0, STOPPED_SHOWN).map((row) => (
+                <StoppedCard key={row.branch} row={row} />
+              ))}
+              {stopped.length > STOPPED_SHOWN && (
+                <p className="overview-more">
+                  And {plural(stopped.length - STOPPED_SHOWN, 'more stopped workspace')} in the
+                  sidebar
+                </p>
+              )}
+              <Flight rows={flight} />
+              <Landed rows={landed} read={day !== null} />
+            </div>
+          )}
         </section>
         <Inspector state={side} label="The day" className="overview-side" min={300}>
           <Today figures={figures} read={day !== null} />

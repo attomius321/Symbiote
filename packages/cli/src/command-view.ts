@@ -256,6 +256,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     env: ctx.env,
     terminals,
     hive: () => hive.on(),
+    trust: () => trust.untrusted(),
     nucleusKey: keys.nucleus,
   });
   /** The `symbiote/` folder that holds the issues' records, beside Hive's switch (HV9b). */
@@ -478,6 +479,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
         codex: codexOf,
         env: ctx.env,
         terminals,
+        trust: () => trust.untrusted(),
         library,
       }),
       usage,

@@ -22,6 +22,8 @@ import {
   type Colour,
 } from './codemap.js';
 import { ALL_FILES, Details, spotOfNode, type Spot } from './Details.js';
+import { NoCommits } from '../setup/NoCommits.js';
+import { useUnborn } from '../setup/useUnborn.js';
 import { TreemapView } from './TreemapView.js';
 import type { Tile } from './treemap.js';
 
@@ -41,6 +43,7 @@ const COLOURS: readonly { value: Colour; label: string }[] = [
  */
 export function MonitorPage({ path = '' }: { path?: string | undefined }) {
   const shell = useShell();
+  const unborn = useUnborn();
   const [map, setMap] = useState<CodeMap | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Counts up with each Try Again. */
@@ -258,7 +261,9 @@ export function MonitorPage({ path = '' }: { path?: string | undefined }) {
           </>
         ) : (
           <div className="pane">
-            {error ? (
+            {error && unborn ? (
+              <NoCommits>The Monitor shows the files of the commit checked out.</NoCommits>
+            ) : error ? (
               <Unread
                 icon={<MonitorIcon />}
                 title="The files cannot be read"

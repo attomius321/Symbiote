@@ -130,6 +130,7 @@ GET /api/nucleus/ask → 405 method not allowed
 GET /api/nucleus/open → 405 method not allowed
 GET /api/nucleus/new → 405 method not allowed
 GET /api/nucleus/terminal → 405 method not allowed
+GET /api/nucleus/trust → 405 method not allowed
 GET /api/nucleus/activity → 200 {"fake":"activity"}
 GET /api/nucleus/activity/export → 200 # Activity
 GET /api/nucleus/efforts → 200 {"fake":"efforts"}
@@ -142,6 +143,7 @@ GET /api/scribe/ask → 405 method not allowed
 GET /api/scribe/open → 405 method not allowed
 GET /api/scribe/new → 405 method not allowed
 GET /api/scribe/terminal → 405 method not allowed
+GET /api/scribe/trust → 405 method not allowed
 GET /api/scribe/activity → 200 {"fake":"activity"}
 GET /api/scribe/activity/export → 200 # Activity
 GET /api/scribe/efforts → 200 {"fake":"efforts"}
@@ -321,6 +323,7 @@ POST /api/nucleus/ask → 400 text: the question
 POST /api/nucleus/open → 200 {"fake":"open"}
 POST /api/nucleus/new → 200 {"fake":"renew"}
 POST /api/nucleus/terminal → 400 cols, rows: whole numbers, 2 to 1000
+POST /api/nucleus/trust → 400 cols, rows: whole numbers, 2 to 1000
 POST /api/nucleus/activity → 405 method not allowed
 POST /api/nucleus/activity/export → 405 method not allowed
 POST /api/nucleus/efforts → 405 method not allowed
@@ -333,6 +336,7 @@ POST /api/scribe/ask → 400 text: the question
 POST /api/scribe/open → 200 {"fake":"open"}
 POST /api/scribe/new → 200 {"fake":"renew"}
 POST /api/scribe/terminal → 400 cols, rows: whole numbers, 2 to 1000
+POST /api/scribe/trust → 400 cols, rows: whole numbers, 2 to 1000
 POST /api/scribe/activity → 405 method not allowed
 POST /api/scribe/activity/export → 405 method not allowed
 POST /api/scribe/efforts → 405 method not allowed

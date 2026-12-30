@@ -12,6 +12,7 @@ import { Resizer } from '../ui/Resizer.js';
 import { tip } from '../ui/tip.js';
 import { ONE_PANE, useMedia } from '../ui/useMedia.js';
 import { loadWidths, saveWidth } from '../ui/widths.js';
+import { SetUpLink } from '../setup/NoCommits.js';
 import { useWorkspaces } from '../workspaces/useWorkspaces.js';
 import { workspaceNext } from '../workspaces/workspace-next.js';
 import { mergeOf } from '../workspaces/workspace-words.js';
@@ -263,7 +264,11 @@ export function IssuesPage({
         {head(undefined, false)}
         <div className="panes">
           <section className="pane issues-problem" aria-label="Issues">
-            <Nothing icon={<IssuesIcon />} title={problemTitle(problem)}>
+            <Nothing
+              icon={<IssuesIcon />}
+              title={problemTitle(problem)}
+              {...(problem.kind === 'no-origin' ? { action: <SetUpLink /> } : {})}
+            >
               {why && <p>{why}</p>}
               <p>
                 The Issues page reads the issues of the GitHub or GitLab repository that origin

@@ -28,6 +28,7 @@ import { SkillsPage } from '../skills/SkillsPage.js';
 import { MonitorPage } from '../monitor/MonitorPage.js';
 import { LiveRoute } from '../live/LiveRoute.js';
 import { IssuesPage } from '../issues/IssuesPage.js';
+import { SetupPage } from '../setup/SetupPage.js';
 import { StartPage } from '../workspaces/StartPage.js';
 import { WorkspaceHistory } from '../workspaces/WorkspaceHistory.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
@@ -274,6 +275,7 @@ export function Shell({ repo }: { repo?: string | undefined }) {
           {route.page === 'start' && (
             <StartPage at={route.at} onStarted={started} onLeave={goBack} />
           )}
+          {route.page === 'setup' && <SetupPage onLeave={goBack} />}
         </main>
         <WindowTitle route={route} repo={repo} />
         <TransitionNotices route={route} notify={notify} />

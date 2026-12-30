@@ -524,3 +524,27 @@ test("Scout's address opens Nucleus; Scout's conversation is read until New Conv
   expect(JSON.parse(readFileSync(record(), 'utf8'))).toMatchObject({ agent: 'claude' });
   expect(git('status', '--porcelain')).toBe('');
 });
+
+test('a folder new to Claude Code: its own question first, then Nucleus starts by itself (NU11)', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  symbiote.untrusted();
+  await page.goto(`${symbiote.url}nucleus`);
+  await expect(
+    nucleusPage(page).getByRole('heading', { name: 'Claude Code Is New to This Folder' }),
+  ).toBeVisible();
+  await expect(nucleusPage(page).locator('.pane')).toContainText(symbiote.repo);
+  // Nothing was started, so nothing failed.
+  expect(nucleusCalls()).toEqual([]);
+  await nucleusPage(page).getByRole('button', { name: 'Open Claude Code Here' }).click();
+  await expect(screen(page)).toContainText('Do you trust the files in this folder?', POLL);
+  // Left unanswered, it can be opened again.
+  await keys(page).press('Escape');
+  await nucleusPage(page).getByRole('button', { name: 'Open Again' }).click();
+  await expect(screen(page)).toContainText('Do you trust the files in this folder?', POLL);
+  expect(nucleusCalls()).toEqual([]);
+  await keys(page).press('Enter');
+  await expect(screen(page)).toContainText('Fake Claude Code · fake0', POLL);
+  expect(nucleusCalls()).toHaveLength(1);
+});

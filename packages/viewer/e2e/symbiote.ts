@@ -498,15 +498,34 @@ export async function serveCommits(extraEnv: Record<string, string> = {}): Promi
   };
 }
 
-/** A repository no commit is in yet, one file in it: `symbiote view` without revisions (V119). */
-export async function serveNewRepository(): Promise<Running> {
+/**
+ * A repository no commit is in yet, one file in it unless `files` are given: `symbiote view` without
+ * revisions (V119). GitHub is nowhere unless `env` names a fake one: no spec reaches the person's.
+ */
+export async function serveNewRepository({
+  files = { 'first.ts': 'export const first = 1;\n' },
+  env = {},
+}: { files?: Record<string, string>; env?: NodeJS.ProcessEnv } = {}): Promise<
+  Running & { repo: string }
+> {
   const repo = mkdtempSync(join(tmpdir(), 'symbiote-e2e-'));
   git(repo, 'init', '-q', '-b', 'main');
-  writeFileSync(join(repo, 'first.ts'), 'export const first = 1;\n');
+  git(repo, 'config', 'user.name', 'Symbiote Test');
+  git(repo, 'config', 'user.email', 'test@example.com');
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  }
   const cache = mkdtempSync(join(tmpdir(), 'symbiote-e2e-cache-'));
-  const { url, child } = await startSymbiote(['view'], repo, { SYMBIOTE_CACHE_DIR: cache });
+  const { url, child } = await startSymbiote(['view'], repo, {
+    SYMBIOTE_CACHE_DIR: cache,
+    GITHUB_API_URL: 'http://127.0.0.1:9',
+    GITHUB_TOKEN: 'ghp_fake',
+    ...env,
+  });
   return {
     url,
+    repo,
     stop() {
       child.kill('SIGINT');
       rmSync(repo, { recursive: true, force: true });
@@ -807,6 +826,11 @@ export interface RunningWorkspaces extends Running, Opens {
   stops(): string[];
   /** From now on the fake refuses to start, with Claude Code's trust message. */
   distrust(): void;
+  /**
+   * The checkout is new to Claude Code (NU11): its config names no folder trusted and `--bg` is
+   * refused, until its question, which `claude` alone asks in a terminal, is answered with Enter.
+   */
+  untrusted(): void;
   /**
    * From now on each new session takes `ms` to start, as Claude Code's `--bg` does under load:
    * listed only once it has started (fix/e2e-flakes).
@@ -1191,6 +1215,21 @@ if (args[0] === '--bg' && args[1] === '--resume') {
     process.stdout.write('\\r\\nSession ' + id + ' has exited\\r\\n');
     process.exit(0);
   }, 200);
+} else if (args.length === 0) {
+  // NU11: Claude Code as the person runs it, asking first whether they trust the folder.
+  process.stdout.write('Do you trust the files in this folder?\\r\\n' + process.cwd() + '\\r\\n> 1. Yes, proceed\\r\\n');
+  process.stdin.setRawMode(true);
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (data) => {
+    if (data === '\\x1b') process.exit(0);
+    if (data !== '\\r') return;
+    const file = join(process.env.CLAUDE_CONFIG_DIR, '.claude.json');
+    const config = JSON.parse(readFileSync(file, 'utf8'));
+    config.projects = { ...config.projects, [process.cwd()]: { hasTrustDialogAccepted: true } };
+    writeFileSync(file, JSON.stringify(config));
+    require('node:fs').rmSync(join(dir, 'distrust'), { force: true });
+    process.stdout.write('Welcome to Claude Code\\r\\n');
+  });
 } else {
   process.exit(2);
 }
@@ -1649,6 +1688,12 @@ export async function serveWorkspaces({
         .split('\n')
         .filter((line) => line !== '')
         .map((line) => JSON.parse(line) as FakeClaudeCall);
+    },
+    untrusted() {
+      writeFileSync(join(fake, 'distrust'), '');
+      const file = join(claudeConfig, '.claude.json');
+      const kept = JSON.parse(readFileSync(file, 'utf8')) as object;
+      writeFileSync(file, JSON.stringify({ ...kept, projects: {} }));
     },
     distrust() {
       writeFileSync(join(fake, 'distrust'), '');

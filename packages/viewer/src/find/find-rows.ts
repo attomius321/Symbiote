@@ -40,7 +40,7 @@ export type FindSign =
   | RowTone
   | 'stopped'
   | 'paused'
-  | Exclude<Route['page'], 'workspace' | 'merge'>
+  | Exclude<Route['page'], 'workspace' | 'merge' | 'setup'>
   | Inside
   | 'setting'
   | 'search'
