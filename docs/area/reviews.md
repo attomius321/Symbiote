@@ -477,7 +477,7 @@ Since V118 the Graph page says what a change is for (1247–1252). A band above 
 until V119 (`SummaryCard.tsx`, its words in `diff/summary.ts`), gives what the branch does (a
 workspace's brief as the review page reads it, else `symbiote pr`'s pull request description, else
 the commits' subjects; both from a relative `./api/about`), what it touches (counted from the graph,
-its tests apart), and what to check first (the list's first error or warning, a click picking it;
+its tests apart, by the files git lists: a `test(…)` is no symbol, 1339), and what to check first (the list's first error or warning, a click picking it;
 else the notes in one line). It folds to one line, kept in the browser
 (`symbiote.viewer.summary-card`). The canvas draws only the repository's own code: an untraced call
 (`unknown`) or a package export (`external`) is never a card, whatever **Unchanged code** says; the
@@ -603,6 +603,8 @@ when a later decision or a fix changed it.
 | 1327–1330 | Tests that had no say are named at each place, and a test that only reads Symbiote's switches has not failed. A type check that found nothing and failed did not run. Runs side by side have files of their own | V120 |
 | 1331 | No install of the check deletes a browser of the person's | V120 |
 | 1301–1302 | By itself once a normal-mode agent is done with commits, on a press for any other branch, never for a pull request or in Hive mode; the card says **Checking**, then **Ready for review** | V120 |
+| 1338 | On a GitHub pull request of one's own the panel sends only a comment: **Approve** and **Request changes** are off, and a line says why | [V119](../plan/v119-mac-glass.md) |
+| 1339 | The band counts the test files that git lists as changed, not those with a changed symbol (refines 1247) | [V118](../plan/v118-review-graph-plain.md) |
 | 1303 | A branch's review opens on To Check once its check is done, else on Files (replaces 431's default for branch reviews) | V120 |
 | 1304–1306, 1318 | One place at a time: **It’s Right**, **Ask for a Test**, **Comment…**. The first two are marks, a comment is a draft. Over 15 places a row a file. A function that nobody notices counts with all its changed code | V120 |
 | 1307, 1336–1337 | "Symbiote checked": facts it saw itself, what is wrong first, never the agent's claims. Every older test whose words changed is named, and so are what tests share or import, and the settings they run under. Nothing uses an export only where its name stands in no other file | V120 |

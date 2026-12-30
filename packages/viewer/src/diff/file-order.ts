@@ -6,7 +6,7 @@ import { isTestFile, settled } from '../graph/flow.js';
 export type FileKind = 'code' | 'tests' | 'other';
 
 /** Code Symbiote reads, its stylesheets and templates: the spike's pattern (G7), and its kin. */
-const CODE = /\.(?:[cm]?[jt]sx?|css|scss|less|html)$/i;
+export const CODE = /\.(?:[cm]?[jt]sx?|css|scss|less|html)$/i;
 
 /** A file's kind by its path: tests before code, so a test's `.ts` is a test. */
 export function fileKind(path: string): FileKind {

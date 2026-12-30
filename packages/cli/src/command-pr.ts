@@ -120,6 +120,11 @@ export async function pr(argv: string[], ctx: CliContext): Promise<number> {
     `${sign}${request.number} ${request.title} (${request.state}, by ${request.author})\n`,
   );
 
+  const reportOnly =
+    values.summary || values.json || values['fail-on'] !== undefined || post !== undefined;
+  // Asked while the change is read: after it, the page opened 0.4 s later.
+  const own = reportOnly ? undefined : isOwn(forge, request);
+
   // Bring both commits in; if the API's commit is gone (force-push), use the fetched ref.
   const local = `refs/symbiote/${forge.kind}/${number}`;
   await fetchRefs(repo, values.remote, [
@@ -184,8 +189,6 @@ export async function pr(argv: string[], ctx: CliContext): Promise<number> {
     await postFindings(forge, reviewed, graph, lines, post as Severity, ctx);
   }
 
-  const reportOnly =
-    values.summary || values.json || values['fail-on'] !== undefined || post !== undefined;
   if (reportOnly) return report(analysis, graph, values, ctx);
   if (values.out !== undefined)
     await writeFile(resolve(ctx.cwd, values.out), `${JSON.stringify(graph, null, 2)}\n`);
@@ -196,9 +199,24 @@ export async function pr(argv: string[], ctx: CliContext): Promise<number> {
     values,
     ctx,
     PR_HELP,
-    { forge: forge.kind, submit: (review) => forge.submitReview(reviewed, review) },
+    {
+      forge: forge.kind,
+      ...((await own) ? { own: true } : {}),
+      submit: (review) => forge.submitReview(reviewed, review),
+    },
     { title: request.title, description: request.description ?? '' },
   );
+}
+
+/**
+ * Whether the reviewer opened the request themselves (decision 1338): GitHub takes only comments
+ * from its author, and an agent opens its requests with the person's account. Where GitHub does not
+ * say whose the token is, no: it then answers the review itself.
+ */
+async function isOwn(forge: Forge, request: ChangeRequest): Promise<boolean> {
+  if (forge.kind !== 'github' || !forge.token) return false;
+  const account = await forge.tokenAccount().catch(() => null);
+  return account?.login.toLowerCase() === request.author.toLowerCase();
 }
 
 /** Posts the findings no earlier run posted (`postGraphFindings`), saying what it did. */

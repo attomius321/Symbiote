@@ -96,13 +96,13 @@ describe('what it touches (V118, decision 1247)', () => {
   it('counts the feature by kind, in its projects, its tests apart, and names its entries', () => {
     const feature = merge('84dbc159');
     const t = touches(feature);
-    expect(t.tests).toEqual({ symbols: 4, files: 2 });
+    expect(t.tests).toBe(4);
     expect(t.projects).toEqual(['@symbiote/cli', '@symbiote/core', '@symbiote/viewer']);
     expect(t.entries.names.length).toBeLessThanOrEqual(4);
     const [first, second] = touchesWords(t);
-    // Those four are helpers of two spec files: files are counted, never "4 tests".
+    // Files are counted, never "4 tests"; two of the four have no changed symbol (decision 1339).
     expect(first).toMatch(
-      /^It changes \d+ functions?, .* in @symbiote\/cli, @symbiote\/core and @symbiote\/viewer, and tests in 2 files\.$/,
+      /^It changes \d+ functions?, .* in @symbiote\/cli, @symbiote\/core and @symbiote\/viewer, and tests in 4 files\.$/,
     );
     // Short words on the card (V119); who calls it is their tooltip.
     expect(second).toMatch(/^\d+ unchanged places call or use it\.$/);
@@ -124,6 +124,7 @@ describe('what it touches (V118, decision 1247)', () => {
     });
     const graph = {
       ...merge('4dd6caef'),
+      files: [{ status: 'modified', path: 'e2e/a.spec.ts' }],
       nodes: [
         node('e2e/a.spec.ts#one', 'function', 'added'),
         node('e2e/a.spec.ts#two', 'function', 'added'),
@@ -144,6 +145,25 @@ describe('what it touches (V118, decision 1247)', () => {
     };
     expect(touchesWords(touches(withCode))[0]).toBe(
       'It changes 1 function in 1 file, and tests in 1 file.',
+    );
+  });
+
+  // The first real pull request (2026-12-30): what a test expects changed, inside `test(…)`, which is
+  // no symbol's code, and the band said "no code Symbiote reads".
+  it('counts a test file by its change, not by the symbols changed in it (decision 1339)', () => {
+    const changed = (...paths: string[]) =>
+      touchesWords(
+        touches({
+          ...merge('4dd6caef'),
+          files: paths.map((path) => ({ status: 'modified', path })),
+          nodes: [],
+          edges: [],
+        }),
+      )[0];
+    expect(changed('test/totals.test.ts')).toBe('It changes tests in 1 file, and no other code.');
+    // What a test reads is no test: a snapshot, a picture.
+    expect(changed('test/__snapshots__/a.json', 'test/a.png', 'README.md')).toBe(
+      'It changes no code Symbiote reads.',
     );
   });
 });

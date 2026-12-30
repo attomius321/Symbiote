@@ -83,6 +83,11 @@
   margin-top: 2px;
 }
 
+/* One the forge would refuse (decision 1338). */
+.verdict:has(:disabled) {
+  color: var(--muted);
+}
+
 .verdict-name {
   font-size: var(--size-body);
   font-weight: 500;

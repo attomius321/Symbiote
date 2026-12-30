@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { keepPageKey } from './page-key.js';
 import { finishPanel, finishReview, showSide } from './review-page.js';
 import { graphPage, servePullRequest, type RunningPullRequest } from './symbiote.js';
@@ -92,6 +92,34 @@ test('a summary typed just before a reload is kept: its save goes as the page go
   await expect
     .poll(() => page.evaluate(() => fetch('./api/state/drafts').then((r) => r.text())))
     .toContain('"body":""');
+});
+
+// GitHub answers 422 to any other verdict of a request's own author (decision 1338). An agent opens
+// its requests with the person's account, so most of what they review here is their own.
+test('takes only a comment on a request of one’s own, and says why', async ({ page }) => {
+  const why = 'This pull request is yours: GitHub takes only comments from its author.';
+  const verdicts = ['Comment', 'Approve', 'Request changes'];
+  const enabled = async (panel: Locator) =>
+    Promise.all(verdicts.map((name) => panel.getByRole('radio', { name }).isEnabled()));
+  // Somebody else's, or not known whose: every verdict.
+  const other = await finishPanel(page);
+  expect(await enabled(other)).toEqual([true, true, true]);
+  await expect(other).not.toContainText(why);
+
+  const own = await servePullRequest('detectors', [], {}, 'Ada');
+  try {
+    await page.goto(graphPage(own.url));
+    const panel = await finishPanel(page);
+    expect(await enabled(panel)).toEqual([true, false, false]);
+    await expect(panel.getByRole('radio', { name: 'Approve' })).toHaveAccessibleDescription(why);
+    await finishReview(page, 'Comment', 'Two things to look at again.');
+    await expect(panel.locator('.posted')).toContainText('Review posted');
+    expect(own.requests.filter((r) => r.method === 'POST').map((r) => r.body)).toMatchObject([
+      { event: 'COMMENT', body: 'Two things to look at again.' },
+    ]);
+  } finally {
+    own.stop();
+  }
 });
 
 // What opens unfolds from what was clicked (V119): the point it grows from is its button's middle.

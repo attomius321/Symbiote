@@ -154,7 +154,7 @@ export function serverSites(
         review: branchReview
           ? { forge: 'local' }
           : site?.review
-            ? { forge: site.review.forge }
+            ? { forge: site.review.forge, ...(site.review.own ? { own: true } : {}) }
             : null,
         state: branchReview
           ? true

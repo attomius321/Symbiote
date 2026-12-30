@@ -162,6 +162,7 @@ changed symbols.
 | 1250 | A test file's changed symbols | **A test file with two or more changed symbols is one card with its top-level code, folded as V105's stylesheet (979–980); other top-level code reads "tests in X" or "X, top level"** | 575 test symbols in 92 files on the 26 merges; the small fix's 9 of 13 |
 | 1251 | What does a card's findings count count? | **What the Findings tab lists: a settled signature change only in the tab's fold** (amends 835's count) | 18 of 26 merges disagreed |
 | 1252 | The detail panel's order (supersedes 841) | **Head (with a line to its findings), its code (or signature and members when none is shown), findings, comments and Mark reviewed, links, signature, members; 80 rows before Show all** | The person: the code first; findings within one click whatever the code's length |
+| 1339 | Which test files does the band count (fix/pull-request-trial)? | **Those that git lists as changed, where they are code; not those with a changed symbol** (refines 1247) | A `test(…)` is no symbol. On the spike's three merges the band said 1, 2 and 3 files of 2, 4 and 5, and a change to tests alone read "It changes no code Symbiote reads." |
 
 **Not in V118 (later)**: the walk and its trail, plain templates for what changed, findings as
 plain sentences in core's messages, doc comments on cards, the stories list (the spike's steps 2

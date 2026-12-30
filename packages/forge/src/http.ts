@@ -110,6 +110,27 @@ function nextLink(header: string | null): string | undefined {
   return undefined;
 }
 
+/**
+ * A refusal in the forge's own words, not its JSON: each of GitHub's `errors`, which say what its
+ * `message` leaves out ("Unprocessable Entity"), else the `message` (GitLab's too) or `error`.
+ * An error that is no sentence (a field and a code) or an answer that is no JSON stays as it came.
+ */
+function refusal(text: string): string {
+  const whole = text.slice(0, ANSWER);
+  try {
+    const { message, error, errors } = JSON.parse(text) as Record<string, unknown>;
+    const said = Array.isArray(errors) && errors.length > 0 ? errors : [message ?? error];
+    const words = said.map((e) =>
+      typeof e === 'string' ? e : (e as { message?: unknown } | undefined)?.message,
+    );
+    return words.every((word) => typeof word === 'string')
+      ? words.join('; ').slice(0, ANSWER)
+      : whole;
+  } catch {
+    return whole;
+  }
+}
+
 /** The fetch, its failures in words. A 304 is the caller's. */
 async function call(
   url: string,
@@ -154,15 +175,19 @@ async function call(
     const text = await response.text();
     throw new ForgeError(
       `${new URL(url).host} answered ${status} for ${new URL(url).pathname}: ` +
-        `not found, or no access with the current token (${tokenHint})${text ? ` — ${text.slice(0, 200)}` : ''}`,
+        `not found, or no access with the current token (${tokenHint})${text ? ` — ${refusal(text)}` : ''}`,
       status,
       text.slice(0, ANSWER),
     );
   }
   if (status === 304) return response;
   if (!response.ok) {
-    const text = (await response.text()).slice(0, ANSWER);
-    throw new ForgeError(`${new URL(url).host} answered ${status}: ${text}`, status, text);
+    const text = await response.text();
+    throw new ForgeError(
+      `${new URL(url).host} answered ${status}: ${refusal(text)}`,
+      status,
+      text.slice(0, ANSWER),
+    );
   }
   return response;
 }

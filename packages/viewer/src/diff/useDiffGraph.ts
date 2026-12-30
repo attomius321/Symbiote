@@ -32,7 +32,8 @@ export type State =
     }
   /**
    * `sources`: opened through `symbiote view`, so `/api/source` exists. `forge`: opened through
-   * `symbiote pr`, which posts reviews there. `commits`: a diff of `symbiote view`, which lists
+   * `symbiote pr`, which posts reviews there. `own`: the request is the reviewer's own, and the
+   * forge takes only comments (decision 1338). `commits`: a diff of `symbiote view`, which lists
    * commits.
    * `open`: the server opens files in VS Code (`/api/open`). `files`: it gives the change's files
    * with their lines and each file's diff (`/api/files`, `/api/file`; V60).
@@ -42,6 +43,7 @@ export type State =
       graph: Graph;
       sources: boolean;
       forge: Forge | null;
+      own?: true;
       store: Store;
       commits: boolean;
       open: boolean;
@@ -58,7 +60,7 @@ type Forge = 'github' | 'gitlab' | 'local';
 
 interface Capabilities {
   sources: boolean;
-  review: { forge: Forge } | null;
+  review: { forge: Forge; own?: true } | null;
   /** `/api/state` keeps reviewed marks and drafts in the CLI's cache. */
   state?: boolean;
   /** `symbiote view`: History, and diffs analyzed when picked. */
@@ -153,6 +155,7 @@ export function useDiffGraph() {
             graph,
             sources: served,
             forge: capabilities?.review?.forge ?? null,
+            ...(capabilities?.review?.own ? { own: true } : {}),
             store: kept ?? browserStore(graph),
             commits: !!capabilities?.commits,
             open: !!capabilities?.open,
