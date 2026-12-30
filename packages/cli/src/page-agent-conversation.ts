@@ -99,6 +99,7 @@ export function pageAgentConversation(
     root,
     spec,
     terminals,
+    trust,
     write,
   }: Pick<
     PageAgentContext,
@@ -115,6 +116,7 @@ export function pageAgentConversation(
     | 'root'
     | 'spec'
     | 'terminals'
+    | 'trust'
     | 'write'
   >,
   {
@@ -205,7 +207,15 @@ export function pageAgentConversation(
     }));
     const terminal = await terminals?.available();
     const conversation = record ? await conversationOf(record, where) : null;
-    return { checkout: root, agents, conversation, ...(terminal ? { terminal } : {}) };
+    const none = conversation === null || conversation.state === 'gone';
+    const untrusted = none && agents[0]?.kind === 'claude' ? await trust() : null;
+    return {
+      checkout: root,
+      agents,
+      conversation,
+      ...(terminal ? { terminal } : {}),
+      ...(untrusted ? { untrusted } : {}),
+    };
   }
 
   /**

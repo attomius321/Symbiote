@@ -67,6 +67,10 @@ GET /api/git/commit → 404 not found
 GET /api/status → 404 not found
 GET /api/refs → 404 not found
 GET /api/checkout → 404 not found
+GET /setup → 404 not found
+GET /api/setup → 404 not found
+GET /api/setup/github → 404 not found
+GET /api/setup/nope → 404 not found
 GET /api/workspaces/findings → 404 not found
 GET /api/diffs → 404 not found
 GET /api/diffs/stop → 404 not found
@@ -126,6 +130,7 @@ GET /api/nucleus/ask → 404 not found
 GET /api/nucleus/open → 404 not found
 GET /api/nucleus/new → 404 not found
 GET /api/nucleus/terminal → 404 not found
+GET /api/nucleus/trust → 404 not found
 GET /api/nucleus/activity → 404 not found
 GET /api/nucleus/activity/export → 404 not found
 GET /api/nucleus/efforts → 404 not found
@@ -138,6 +143,7 @@ GET /api/scribe/ask → 404 not found
 GET /api/scribe/open → 404 not found
 GET /api/scribe/new → 404 not found
 GET /api/scribe/terminal → 404 not found
+GET /api/scribe/trust → 404 not found
 GET /api/scribe/activity → 404 not found
 GET /api/scribe/activity/export → 404 not found
 GET /api/scribe/efforts → 404 not found
@@ -254,6 +260,10 @@ POST /api/git/commit → 405 method not allowed
 POST /api/status → 405 method not allowed
 POST /api/refs → 405 method not allowed
 POST /api/checkout → 405 method not allowed
+POST /setup → 405 method not allowed
+POST /api/setup → 405 method not allowed
+POST /api/setup/github → 405 method not allowed
+POST /api/setup/nope → 405 method not allowed
 POST /api/workspaces/findings → 405 method not allowed
 POST /api/diffs → 405 method not allowed
 POST /api/diffs/stop → 405 method not allowed
@@ -313,6 +323,7 @@ POST /api/nucleus/ask → 405 method not allowed
 POST /api/nucleus/open → 405 method not allowed
 POST /api/nucleus/new → 405 method not allowed
 POST /api/nucleus/terminal → 405 method not allowed
+POST /api/nucleus/trust → 405 method not allowed
 POST /api/nucleus/activity → 405 method not allowed
 POST /api/nucleus/activity/export → 405 method not allowed
 POST /api/nucleus/efforts → 405 method not allowed
@@ -325,6 +336,7 @@ POST /api/scribe/ask → 405 method not allowed
 POST /api/scribe/open → 405 method not allowed
 POST /api/scribe/new → 405 method not allowed
 POST /api/scribe/terminal → 405 method not allowed
+POST /api/scribe/trust → 405 method not allowed
 POST /api/scribe/activity → 405 method not allowed
 POST /api/scribe/activity/export → 405 method not allowed
 POST /api/scribe/efforts → 405 method not allowed

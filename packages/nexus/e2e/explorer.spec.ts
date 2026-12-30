@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -64,6 +64,7 @@ test.describe('The projects window: selecting a folder (NX6)', () => {
     await field(page).press('Enter');
     const question = page.getByRole('alertdialog', { name: 'Make notes a git repository?' });
     await expect(question).toContainText('Symbiote runs git init in ~/projects/notes');
+    await expect(question).toContainText('Its Overview then offers its first commit');
     await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(question).toHaveCount(0);
@@ -78,6 +79,7 @@ test.describe('The projects window: selecting a folder (NX6)', () => {
     await question.getByRole('button', { name: 'Run git init' }).click();
     await expect(tab(page, /notes/)).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
     await expect(overviewOf(page, 'notes')).toBeVisible();
+    expect(readFileSync(join(notes, '.git', 'HEAD'), 'utf8')).toBe('ref: refs/heads/main\n');
     expect(readdirSync(notes)).toEqual(['.git']);
     expect(() =>
       execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: notes, stdio: 'pipe' }),

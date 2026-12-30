@@ -57,6 +57,8 @@ import { SuggestButton, Suggestion, useSuggestion } from './StartSuggest.js';
 import { suggestBlocked } from './suggest.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
+import { NoCommits } from '../setup/NoCommits.js';
+import { useUnborn } from '../setup/useUnborn.js';
 import { StartBrief } from './StartBrief.js';
 import { StartSource } from './StartSource.js';
 import { whatHappensNext } from './start-next.js';
@@ -146,6 +148,7 @@ export function StartPage({
   }, [round]);
 
   const hive = useHive();
+  const unborn = useUnborn();
   if (loaded && (at || loaded.options.branches.length > 0)) {
     return <StartForm {...loaded} at={at} onStarted={onStarted} onLeave={onLeave} />;
   }
@@ -172,6 +175,8 @@ export function StartPage({
                 setRound((n) => n + 1);
               }}
             />
+          ) : loaded && unborn ? (
+            <NoCommits>A workspace starts from a commit, and there is none.</NoCommits>
           ) : loaded ? (
             <Nothing icon={<BranchIcon />} title="No Branch to Start From">
               <p>Start the workspace from a commit: New Workspace Here, in its menu in Git.</p>

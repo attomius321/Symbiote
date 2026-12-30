@@ -4,6 +4,7 @@ import { normalMoment, serveNormalMoment } from './normal-live-data.js';
 import { cutRings } from './rings.js';
 import {
   serveCheckedBranch,
+  serveNewRepository,
   serveWorkspaces,
   type Running,
   type RunningWorkspaces,
@@ -57,6 +58,23 @@ async function visit(page: Page, name: string, path: string, ready: string) {
   await expect(page.locator(ready).first()).toBeVisible(POLL);
   await expectTargets(page, name);
 }
+
+test('a repository without a commit: Set Up and the pages that lead to it (NU11)', async ({
+  page,
+}) => {
+  checked = await serveNewRepository();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [name, path, ready] of [
+    ['Set Up', 'setup', '.setup-page .start-form'],
+    ['the Overview', 'overview', '.nothing a.button'],
+    ['Git', 'git', '.nothing a.button'],
+    ['Issues', 'issues', '.nothing a.button'],
+  ] as const) {
+    await page.goto(`${checked.url}${path}`);
+    await expect(page.locator(ready).first()).toBeVisible(POLL);
+    await expectTargets(page, name);
+  }
+});
 
 for (const size of ['default', 'compact', 'large'] as const) {
   test(`every page's targets are 24 px or spaced (WCAG 2.2, 2.5.8), the text ${size}`, async ({

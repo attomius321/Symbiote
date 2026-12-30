@@ -18,6 +18,9 @@ export default defineConfig({
       '@symbiote/nexus/appearance': fileURLToPath(
         new URL('./packages/nexus/src/appearance.ts', import.meta.url),
       ),
+      '@symbiote/nexus/init': fileURLToPath(
+        new URL('./packages/nexus/src/init.ts', import.meta.url),
+      ),
       '@symbiote/nexus/registry': fileURLToPath(
         new URL('./packages/nexus/src/registry.ts', import.meta.url),
       ),

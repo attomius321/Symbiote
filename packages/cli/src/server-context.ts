@@ -26,6 +26,7 @@ import type { Side } from './server-requests.js';
 import type { OpenRequest, OpenResult } from './editor.js';
 import type { Workspaces } from './workspace-context.js';
 import type { StateStore } from './state.js';
+import type { RepoSetup } from './repo-setup.js';
 import type { WorkspaceDayService } from './workspace-day.js';
 import type { MarkMerged } from './mark-merged.js';
 import type { Merger } from './merges.js';
@@ -105,6 +106,8 @@ export interface RepositoryOptions {
   files?: ChangeFiles;
   /** Git's page (V66): a commit's details, the changes, git's writes (`/api/git/…`). */
   git?: GitPage;
+  /** A new project's first commit and GitHub repository (NU11): `/setup`, `/api/setup…`. */
+  setup?: RepoSetup;
   /** Where a diff's review state is kept; without it the viewer keeps state in the browser. */
   state?: (graph: Graph) => StateStore;
   /** Branch reviews (V15): `/api/reviews`, and each review under `/review/<branch>/`. */

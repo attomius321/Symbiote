@@ -67,6 +67,20 @@
                     <span id="opening-name"></span>
                   </p>
                 </div>
+                <div class="nothing" id="plain" hidden>
+                  <h2 id="plain-title"></h2>
+                  <p class="start-why" role="status">
+                    Symbiote works on a repository. Run <code>git init</code> to make this folder
+                    one: it adds a .git folder and nothing else. Symbiote then offers its first
+                    commit.
+                  </p>
+                  <div class="start-actions">
+                    <button type="button" class="button secondary" data-choose>
+                      Open a Repository…
+                    </button>
+                    <button type="button" class="button" id="init">Run git init</button>
+                  </div>
+                </div>
                 <div class="nothing" id="failed" hidden>
                   <svg class="icon sign sign-error" viewBox="0 0 20 20" aria-hidden="true">
                     <circle class="ground" cx="10" cy="10" r="8" />

@@ -38,6 +38,10 @@ export function readRecorded(file: string): Recorded | null {
   return { node, cli, ...(typeof path === 'string' ? { path } : {}) };
 }
 
+/** Whether `symbiote view` ended for want of a repository, which the start page offers to make (NU11). */
+export const isPlainFolder = (error: string): boolean =>
+  error.startsWith('not inside a git working tree');
+
 /** Why `symbiote view` ended before serving: its last `symbiote:` line, else how it ended. */
 export function serverError(stderr: string, code: number | null): string {
   const lines = stderr.split('\n').filter((line) => line.trim() !== '');
@@ -57,17 +61,23 @@ export function startServer(
   repo: string,
   recorded: Recorded,
   env: NodeJS.ProcessEnv,
+  /** The person said yes to make the folder a repository first (NU11). */
+  { init = false }: { init?: boolean } = {},
 ): Promise<{ url: string; child: ChildProcess; stderr: () => string } | { error: string }> {
   if (!existsSync(repo)) return Promise.resolve({ error: `no such folder: ${repo}` });
-  const child = spawn(recorded.node, [recorded.cli, 'view', '--no-open'], {
-    cwd: repo,
-    env: {
-      ...env,
-      ...(recorded.path === undefined ? {} : { PATH: recorded.path }),
-      SYMBIOTE_STDIN_STOPS: '1',
+  const child = spawn(
+    recorded.node,
+    [recorded.cli, 'view', '--no-open', ...(init ? ['--init'] : [])],
+    {
+      cwd: repo,
+      env: {
+        ...env,
+        ...(recorded.path === undefined ? {} : { PATH: recorded.path }),
+        SYMBIOTE_STDIN_STOPS: '1',
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
     },
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  );
   return new Promise((resolve) => {
     // Read to the end: a pipe nobody reads would stop the server when it fills.
     let out = '';

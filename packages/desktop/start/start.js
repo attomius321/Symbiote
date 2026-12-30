@@ -9,6 +9,8 @@ const params = new URLSearchParams(window.location.search);
 const opening = params.get('opening');
 const repo = params.get('repo');
 const why = params.get('error') ?? params.get('ended');
+/** A folder that is no git repository, which `git init` can make one (NU11). */
+const plain = params.get('plain');
 
 const root = document.documentElement;
 const byId = (id) => document.getElementById(id);
@@ -40,6 +42,10 @@ if (opening) {
     again.hidden = false;
     again.addEventListener('click', () => api.open(repo));
   }
+} else if (plain) {
+  byId('plain-title').textContent = `${folderName(plain)} is no git repository yet`;
+  byId('plain').hidden = false;
+  byId('init').addEventListener('click', () => api.open(plain, true));
 } else byId('none').hidden = false;
 
 const mac = api.platform === 'darwin';

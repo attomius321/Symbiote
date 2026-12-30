@@ -175,5 +175,20 @@ export interface Forge {
   labelSetter(number: number, label: string): Promise<LabelSetter | null>;
 }
 
+/** A repository to make in the person's own account (NU11). */
+export interface NewRepository {
+  name: string;
+  visibility: 'private' | 'public';
+}
+
+/** One GitHub made: `owner/name`, its page, and the two addresses git reaches it by. */
+export interface MadeRepository {
+  project: string;
+  url: string;
+  ssh: string;
+  https: string;
+  visibility: 'private' | 'public';
+}
+
 /** What a forge adapter reads from the environment: tokens and API URL overrides. */
 export type Env = Readonly<Record<string, string | undefined>>;

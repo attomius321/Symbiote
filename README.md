@@ -49,7 +49,8 @@ installed the window, the app opens in it, and closing the window stops `symbiot
 the app opens in your browser, and Ctrl+C in the terminal stops it. To use the browser although you
 have the window, add `--browser`. Agents you started keep running either way: you find them again
 when you next run `symbiote view`. To start Symbiote without a terminal, pick **Symbiote** in your
-desktop's app list, then choose a repository on the page that opens.
+desktop's app list, then choose a repository on the page that opens. A folder that is no repository
+yet can become one there: see [Start a new project](#start-a-new-project).
 
 Two limits apply to the window:
 
@@ -74,11 +75,28 @@ You need a git repository with a branch checked out that changes some TypeScript
 
 To print the same comparison in your terminal, run `symbiote diff main`.
 
+### Start a new project
+
+Symbiote works on a git repository with at least one commit. From a folder that has neither:
+
+1. In the folder, run `symbiote view --init`. It runs `git init`, which adds a `.git` folder and
+   nothing else, and opens the app. The [projects window](#several-symbiotes-in-one-window) and
+   Symbiote's own window do the same with **Run git init**, when you open a plain folder there.
+2. On the **Overview**, click **Set Up Project**. The page lists the files of the first commit. It
+   leaves out installed packages, and files that may hold a secret, such as `.env`.
+3. To have the project on GitHub too, turn on **Make a repository**. It is private unless you pick
+   **Public**.
+4. Click the blue button. The words under the GitHub settings say what it will do.
+
+You can also ask Nucleus to do it. See [Set up a new
+project](docs/guide/pages.md#set-up-a-new-project).
+
 ### Start your first workspace
 
 A *workspace* is one task for one agent, on a branch of its own. You need Claude Code or Codex.
 Claude Code starts only in a repository you have trusted. If you have never run `claude` in this
-repository, run it there once and accept its trust prompt.
+repository, run it there once and accept its trust prompt. The **Nucleus** page (`a`) can open it
+there for you.
 
 1. In the repository, run `symbiote view`, then press `n`. The **New Workspace** page opens, with
    **Feature** picked as the kind of work.
@@ -310,8 +328,9 @@ Symbiote itself uses the network for four things:
 - **GitHub or GitLab.** The Issues page, `symbiote pr`, CI and Hive call its API. They read issues
   and pull or merge requests, and post the reviews you submit. In CI, they post the findings. Hive
   also comments on the issues it works from, refuses or has a question about. If you choose so, it
-  opens pull or merge requests.
-- **git's own fetches and pushes.** The Git page fetches, pulls and pushes when you click.
+  opens pull or merge requests. **Set Up Project** makes a GitHub repository when you ask for one.
+- **git's own fetches and pushes.** The Git page fetches, pulls and pushes when you click. **Set Up
+  Project** pushes the first commit to `origin`, as it says before you click.
   `symbiote pr` fetches the request's commits. Hive pushes what it lands. A merge of yours is pushed
   only if you set `merge.push` to `true` in `symbiote/config.json`. If you keep a [skill
   library](docs/reference/configuration.md#the-skill-library), a folder of skills for all your

@@ -22,7 +22,7 @@ import { openLog, watchUncaught } from '@symbiote/log';
 import { dotColor, onWaiting, readWaiting, withDot } from './badge.js';
 import { frameOf, frameOptions } from './frame.js';
 import { hardwareGlFails } from './gpu.js';
-import { readRecorded, startServer, withRecent } from './launcher.js';
+import { isPlainFolder, readRecorded, startServer, withRecent } from './launcher.js';
 import { ownPictures, readLook } from './look.js';
 import { holdMaximize, holdsMaximize, type Hold } from './maximize.js';
 import {
@@ -163,9 +163,9 @@ function openServer(url: string, title: string): void {
 /**
  * A repository in a window, its server started by the app: the window that shows it already,
  * else `into` (a start page's) or a new one. Until the server serves, the start page says so;
- * if it does not, the start page says why.
+ * if it does not, the start page says why. `init`: the person said yes to `git init` in it (NU11).
  */
-function openRepo(repo: string, into?: BrowserWindow): void {
+function openRepo(repo: string, into?: BrowserWindow, init = false): void {
   const open = [...windows.values()].find((shown) => shown.repo === repo);
   if (open) {
     focus(open.window);
@@ -184,14 +184,17 @@ function openRepo(repo: string, into?: BrowserWindow): void {
     });
     return;
   }
-  void startServer(repo, recorded, process.env).then((started) => {
+  void startServer(repo, recorded, process.env, { init }).then((started) => {
     if (window.isDestroyed()) {
       if ('child' in started) started.child.kill('SIGTERM');
       return;
     }
     if ('error' in started) {
       delete entry.repo;
-      showStart(window, { error: started.error, repo });
+      showStart(
+        window,
+        isPlainFolder(started.error) ? { plain: repo } : { error: started.error, repo },
+      );
       return;
     }
     entry.server = started.child;
@@ -217,11 +220,12 @@ function openRepo(repo: string, into?: BrowserWindow): void {
 
 /**
  * The start page: open a repository, the recent ones; `opening`, the one whose server starts; why
- * `repo` did not open (`error`) or how its server `ended`.
+ * `repo` did not open (`error`) or how its server `ended`; `plain`, a folder that is no repository,
+ * which `git init` can make one (NU11).
  */
 function showStart(
   window: BrowserWindow,
-  query: { opening?: string; repo?: string; error?: string; ended?: string },
+  query: { opening?: string; repo?: string; error?: string; ended?: string; plain?: string },
 ) {
   const entry = windows.get(window.webContents);
   if (entry) {
@@ -522,10 +526,10 @@ function listen(): void {
     }
     event.returnValue = recentRepos();
   });
-  ipcMain.on('symbiote:start:open', (event, repo: unknown) => {
+  ipcMain.on('symbiote:start:open', (event, repo: unknown, init: unknown) => {
     const window = shownFor(event)?.window;
     if (window && fromStart(event) && typeof repo === 'string' && repo.startsWith('/')) {
-      openRepo(repo, window);
+      openRepo(repo, window, init === true);
     }
   });
   ipcMain.on('symbiote:start:choose', (event) => {

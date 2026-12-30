@@ -10,6 +10,8 @@ import { layoutLanes } from './lanes.js';
 import { CommitIcon } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
 import { Nothing } from '../ui/Nothing.js';
+import { NoCommits } from '../setup/NoCommits.js';
+import { useUnborn } from '../setup/useUnborn.js';
 import { WorkingRow, WORKING } from './WorkingRow.js';
 import { useGitMenus } from './GitMenus.js';
 import { useShownFile } from './useShownFile.js';
@@ -74,6 +76,7 @@ export function CommitList({
   shape: HistoryShape | null;
 }) {
   const now = Date.now();
+  const unborn = useUnborn();
   const picked = new Set(picks.map((p) => p.sha));
   const shown: number[] = [];
   for (let row = firstShown; row <= lastShown; row++) shown.push(row);
@@ -90,9 +93,13 @@ export function CommitList({
         />
       )}
       {rows === 0 ? (
-        <Nothing icon={<CommitIcon />} title="No Commits Yet">
-          <p>The first one, on any branch, shows here.</p>
-        </Nothing>
+        unborn ? (
+          <NoCommits beside>The first one, on any branch, shows here.</NoCommits>
+        ) : (
+          <Nothing icon={<CommitIcon />} title="No Commits Yet">
+            <p>The first one, on any branch, shows here.</p>
+          </Nothing>
+        )
       ) : (
         <ol
           className="commit-list"

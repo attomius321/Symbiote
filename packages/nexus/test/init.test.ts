@@ -1,14 +1,29 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tempDir } from '../../core/test/helpers/git-repo.js';
 import { repositoryRoot } from '../src/folders.js';
-import { opener, type OpenerOptions } from '../src/init.js';
+import { gitInit, opener, type OpenerOptions } from '../src/init.js';
 import type { Running } from '../src/registry.js';
 import type { StartAnswer } from '../src/start.js';
 
 const dir = tempDir();
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+beforeAll(() => {
+  vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+  rmSync(dir, { recursive: true, force: true });
+});
 
 const home = join(dir, 'home');
 const drive = join(dir, 'mnt', 'c');
@@ -184,7 +199,19 @@ describe('opener (NX6, decisions 927, 928)', () => {
     expect(readdirSync(real)).toEqual(['.git']);
     expect(existsSync(join(real, '.git', 'HEAD'))).toBe(true);
     expect(readdirSync(join(real, '.git', 'refs', 'heads'))).toEqual([]);
+    // Its branch is `main`, unless the person's git names another (NU11, decision 1350).
+    expect(readFileSync(join(real, '.git', 'HEAD'), 'utf8')).toBe('ref: refs/heads/main\n');
     // Now a repository: opened, not offered again.
     expect(await open(real, false)).toMatchObject({ symbiote: { root: real } });
+  });
+
+  it("keeps the first branch the person's git names (NU11, decision 1350)", async () => {
+    const own = join(home, 'own');
+    mkdirSync(own);
+    writeFileSync(join(dir, 'gitconfig'), '[init]\n\tdefaultBranch = trunk\n');
+    vi.stubEnv('GIT_CONFIG_GLOBAL', join(dir, 'gitconfig'));
+    expect(await gitInit(own)).toBeNull();
+    vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
+    expect(readFileSync(join(own, '.git', 'HEAD'), 'utf8')).toBe('ref: refs/heads/trunk\n');
   });
 });

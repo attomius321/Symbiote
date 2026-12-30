@@ -22,12 +22,14 @@ export function mcpOverview(
 ) {
   const reads: Record<string, McpRead> = {
     async overview() {
-      const [status, list, queue, issues] = await Promise.all([
+      const [status, list, queue, issues, missing] = await Promise.all([
         services.status(),
         services.workspaces?.list(),
         services.merges?.list(),
         // Hive's issue queue while the label watch is on (decision 1155); a read that fails, none.
         services.issueQueue?.answer().catch(() => null),
+        // A new project (NU11): what it lacks before a workspace can start.
+        services.setup?.missing().catch(() => null),
       ]);
       const workspaces = list?.workspaces ?? [];
       const merges = (queue?.merges ?? []).filter((e) => e.state !== 'landed');
@@ -57,6 +59,14 @@ export function mcpOverview(
           changed: status.changed,
           ...(status.operation ? { operation: status.operation } : {}),
         },
+        ...(missing?.commit
+          ? {
+              setup: {
+                missing: ['a first commit', ...(missing.origin ? ['origin'] : [])],
+                tool: 'set_up_repository',
+              },
+            }
+          : {}),
         needsYou: [
           ...workspaces
             .filter((w) => !w.merged && WORKSPACE_NEEDS.has(w.agent.state))

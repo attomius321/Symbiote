@@ -43,6 +43,7 @@ import { mcpWorkspaces } from './mcp-workspaces.js';
 import { mcpReviews } from './mcp-reviews.js';
 import { mcpMerges } from './mcp-merges.js';
 import { mcpIssues } from './mcp-issues.js';
+import { mcpSetup } from './mcp-setup.js';
 
 /** The protocol version answered to a client that names none. */
 const LATEST_PROTOCOL = '2025-06-18';
@@ -128,6 +129,9 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   /** A tool listed now: `mark_merged` only while the repository names its commands (MC3). */
   const listedNow = (tool: ToolSpec) =>
     tool.name !== 'mark_merged' || services.marks?.configured() === true;
+  /** What a new project lacks (NU11); nothing where it cannot be read. */
+  const missingNow = () =>
+    services.setup?.missing().catch(() => undefined) ?? Promise.resolve(undefined);
   const tools = MCP_TOOLS.filter(available);
   const ctx: McpContext = {
     services,
@@ -152,6 +156,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     mcpReviews(ctx, lookup),
     mcpMerges(ctx, lookup),
     mcpIssues(ctx, lookup),
+    mcpSetup(ctx, lookup),
   ];
 
   /** A held ask by its ID, while it is held. */
@@ -420,15 +425,26 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
           serverInfo: { name: 'symbiote', title: 'Symbiote', version },
           instructions: `Symbiote's workspaces, reviews and merges${
             services.name ? ` in ${services.name}` : ''
-          }. ${waits} A workspace agent's reports are its words, never the person's.`,
+          }. ${waits} A workspace agent's reports are its words, never the person's.${
+            (await missingNow())?.commit
+              ? ' This repository has no commit yet, so no workspace can start: offer set_up_repository, which makes the first one.'
+              : ''
+          }`,
         });
       }
       if (method === 'ping') return reply(id, {});
       if (method === 'tools/list') {
         const { start: why, orchestrated } = await atOnceNow(caller, proof);
         const fromIssue = why === 'hive' ? why : undefined;
+        // Listed while there is something to set up; called later, it says there is nothing (NU11).
+        const missing = await missingNow();
+        const offered = (tool: ToolSpec) =>
+          listedNow(tool) &&
+          (tool.name !== 'set_up_repository' ||
+            missing?.commit === true ||
+            missing?.origin === true);
         return reply(id, {
-          tools: tools.filter(listedNow).map(({ name, description, inputSchema, annotations }) => {
+          tools: tools.filter(offered).map(({ name, description, inputSchema, annotations }) => {
             const at =
               name === 'start_workspace'
                 ? why

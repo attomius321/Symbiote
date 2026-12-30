@@ -139,6 +139,8 @@ export interface PageAgentContext {
   gate: string;
   node: string;
   terminals: Terminals | undefined;
+  /** The folder Claude Code does not trust yet (NU11); null when it does, or not known. */
+  trust: () => Promise<string | null>;
   name: string;
   /** What it is called now: `hiveName` while Hive mode is on (decision 687), else `name`. */
   called: () => Promise<string>;

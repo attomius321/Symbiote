@@ -64,6 +64,12 @@ export interface PageAgentState {
    * question box. Absent where Symbiote runs no terminals.
    */
   terminal?: TerminalAvailability;
+  /**
+   * The folder Claude Code does not trust yet (NU11, decision 1349): it starts nothing there until
+   * the person answers its own question, in a terminal that `POST …/trust` opens. Only while there is
+   * no conversation, and Claude Code is the agent one would start on.
+   */
+  untrusted?: string;
 }
 
 /** `POST /api/nucleus/ask`: a question; it starts a conversation, or continues the one there is. */

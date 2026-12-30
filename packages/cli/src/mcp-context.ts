@@ -9,6 +9,7 @@ import type { IssueClassifier } from './issue-classifier.js';
 import type { IssueQueueService } from './issue-queue.js';
 import type { MarkMerged } from './mark-merged.js';
 import type { Merger } from './merges.js';
+import type { RepoSetup } from './repo-setup.js';
 import type { BranchReviews } from './reviews.js';
 import type { UsageService } from './usage.js';
 import type { PageAgent } from './page-agent.js';
@@ -65,6 +66,8 @@ export interface McpServices {
   issueQueue?: Pick<IssueQueueService, 'answer'>;
   /** Merged work marked in the docs (MC3, decision 990), where the repository sets `merged`. */
   marks?: Pick<MarkMerged, 'configured' | 'preview' | 'mark'>;
+  /** A new project's first commit and GitHub repository (NU11): `set_up_repository`. */
+  setup?: RepoSetup;
   monitor?: { map(): Promise<CodeMap> };
   /** Nucleus (NU2): its activity, taken out (V84). */
   nucleus?: Pick<PageAgent, 'exportActivity'>;
@@ -133,6 +136,11 @@ export type Prepared = (
    * and the call is proven; a tool without one always asks.
    */
   atOnce?: () => Promise<AtOnce>;
+  /**
+   * The state its words were made from (NU11, decision 1344): a late yes does nothing once the
+   * call, prepared again, holds another. Absent: checked again and done as it is then (994).
+   */
+  holds?: string;
 };
 
 /** An ask held for the person (decision 361): waiting, then lapsed, being done or done (MC3). */
@@ -146,6 +154,8 @@ export interface Held {
   again: () => Promise<Prepared>;
   recording: Recording | null;
   same: string;
+  /** The state the person was asked about (`Prepared.holds`). */
+  holds?: string;
   /** Once lapsed: when it goes. */
   keep?: ReturnType<typeof setTimeout>;
 }

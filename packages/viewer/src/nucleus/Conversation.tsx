@@ -5,7 +5,7 @@ import type { AgentLevels, PageAgentConversation, PageAgentState } from '@symbio
 import { useShell } from '../shell/shell-context.js';
 import { Capsule } from '../ui/Capsule.js';
 import { getJson, postJson } from '../ui/http.js';
-import { SpinIcon, TerminalIcon } from '../ui/icons.js';
+import { ShieldIcon, SpinIcon, TerminalIcon } from '../ui/icons.js';
 import { Nothing, Reading } from '../ui/Nothing.js';
 import type { LiveActivity } from '../workspaces/activity/live.js';
 import { CAPSULE_SIGNS } from '../workspaces/AgentCapsule.js';
@@ -40,6 +40,8 @@ export interface PageAgent {
   none: boolean;
   /** One is being opened, or ended for the next. */
   busy: boolean;
+  /** The folder Claude Code does not trust yet (NU11): none opens before the person says it does. */
+  untrusted: string | undefined;
   /** Why none opened; null while one runs. */
   error: string | null;
   /** What it runs on, in words: "with Claude Code on Sonnet 5.5 at high effort". */
@@ -54,7 +56,8 @@ export interface PageAgent {
  * A page agent's conversation, Nucleus's page and Scribe's pane alike (V78, decision 569): with
  * terminals and no conversation (or a gone one), one is opened at once with nothing asked, on
  * Settings' model and level; New Conversation ends it, and the next opens the same way. A failed
- * open says why, and is tried again only on Try Again. Nothing on the page picks the agent, the
+ * open says why, and is tried again only on Try Again. In a folder new to Claude Code it waits until the
+ * person has answered Claude Code's own question (NU11). Nothing on the page picks the agent, the
  * model or the level: Settings does.
  */
 export function usePageAgent(api: string, read: PageAgentState | null): PageAgent {
@@ -119,7 +122,9 @@ export function usePageAgent(api: string, read: PageAgentState | null): PageAgen
   };
 
   // With terminals and no conversation, one is opened at once, with no question.
-  const open = read !== null && terminals && !none && !live && !busy && !opening && !failure;
+  const untrusted = live ? undefined : read?.untrusted;
+  const open =
+    read !== null && terminals && !none && !live && !untrusted && !busy && !opening && !failure;
   useEffect(() => {
     if (!open) return;
     setOpening(true);
@@ -134,6 +139,7 @@ export function usePageAgent(api: string, read: PageAgentState | null): PageAgen
     terminals,
     none,
     busy,
+    untrusted,
     error: live ? null : (failure?.why ?? null),
     on: kind ? runsOn(kind, live ? conversation : null, models) : '',
     renew: () => void act('new'),
@@ -267,6 +273,9 @@ export function PageAgentBody({
       />
     );
   }
+  if (agent.untrusted) {
+    return <TrustFirst name={name} api={api} folder={agent.untrusted} />;
+  }
   if (agent.error) {
     return (
       <Nothing
@@ -331,5 +340,50 @@ function ConversationTerminal({
         )}
       </div>
     </div>
+  );
+}
+
+/** How often the agent's state is read while the person answers Claude Code: its answer is a file's. */
+const TRUST_MS = 2_000;
+
+/**
+ * A folder new to Claude Code (NU11, decision 1349): it starts no agent there before the person
+ * trusts it, and asks them itself, in its own terminal, which this opens. Symbiote answers nothing for
+ * them (828) and writes nothing of Claude Code's (1097): it reads that it was answered, and then the
+ * agent starts by itself.
+ */
+function TrustFirst({ name, api, folder }: { name: string; api: string; folder: string }) {
+  const [asked, setAsked] = useState(false);
+  const [ended, setEnded] = useState<string | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    const timer = setInterval(() => void readWorkspacesAgain(), TRUST_MS);
+    return () => clearInterval(timer);
+  }, [asked]);
+  if (asked) {
+    return (
+      <div className="term-halves">
+        <div className="term-half">
+          {!ended && <AgentTerminal url={`${api}/trust`} onEnded={setEnded} />}
+          {ended && <TerminalEnd why={ended} onAgain={() => setEnded(null)} />}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <Nothing
+      icon={<ShieldIcon />}
+      title="Claude Code Is New to This Folder"
+      action={
+        <button type="button" className="button" onClick={() => setAsked(true)}>
+          Open Claude Code Here
+        </button>
+      }
+    >
+      <p>
+        It asks you once whether you trust <code>{folder}</code>. {name} starts by itself after you
+        say yes.
+      </p>
+    </Nothing>
   );
 }
