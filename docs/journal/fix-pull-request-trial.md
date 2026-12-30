@@ -24,16 +24,25 @@ codes with mistakes put in on purpose. Reviews were sent to it from Symbiote's p
   1 of 2 on the trial, and 1, 2 and 3 of 2, 4 and 5 on the three merges kept with V118's spike. A
   change to tests alone read "It changes no code Symbiote reads." It now counts the files git lists
   (decision 1339, in [V118's plan](../plan/v118-review-graph-plain.md)).
-- **A request that a workflow opens is the bot's**, so the person may approve it. The repository has
-  to let Actions open requests, and what the bot does starts no other workflow: the Action first
-  runs at the next push.
+- **A request that a workflow opens is the bot's**, by GitHub's docs, so the person may approve it. The
+  repository has to let Actions open requests, and what the bot does starts no other workflow: the
+  Action first runs at the next push. Not seen yet: see Not done.
 
 **Verification**:
 - Each test failed first: the refusals and the owner in `forges.test.ts` and `pr.test.ts`, the count
   in `summary.test.ts`, the panel in `pr.spec.ts` on `main`'s build.
 - Opening the trial's request, three times each: 3.60 s on `main`, 3.52 s with the fix.
-- `pnpm check`'s parts pass, but for one of 5,340 unit tests in the whole run:
+- `pnpm check`'s parts pass, all 5,340 unit tests among them. In a run before, one failed:
   `hive-request-merged-mid-rounds.test.ts` read its stand-in's log while a line was being written.
   Alone it passed 4 of 4.
-- `pnpm build`, and all 707 of the viewer's browser tests, on the Chromium this machine has (1248, not
-  Playwright's own 1255). The panel was looked at in dark and light.
+- `pnpm build`, and the browser tests, the viewer's 707 and the nexus's 41, on the Chromium this
+  machine has (1248, not Playwright's own 1255). The panel was looked at in dark and light.
+
+**Not done**:
+- The Action has not run on GitHub. From 16:32 UTC that day its jobs waited there and none began, this
+  repository's CI among them, while seven other projects' began within 18 s. The Action's script, run
+  here on the trial's request without posting, failed as it should on the error it found, and wrote the
+  summary and the graph.
+- So nobody has yet reviewed a request that the bot opened, with the Action's comments on it.
+- Seen, not changed: the Action's comment on a removed function does not say where it is still used,
+  and its review does not say that `symbiote pr <n>` opens the change.
