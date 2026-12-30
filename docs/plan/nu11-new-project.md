@@ -2,8 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/nu11-new-project.md)
 
-**Status:** built (2026-12-30), on branch `milestone/nu11-new-project` (from `main` at `ec2d6587`),
-waiting for the person's OK to merge.
+**Status:** merged into `main` on 2026-12-30; built (2026-12-30), on branch `milestone/nu11-new-project` (from `main` at `ec2d6587`).
 
 **Problem** (the person: "on a new folder, nothing works, because the app expect a git..we need a
 way to set up a new git project from the app, if the folder is not already a git repo. Nucleus

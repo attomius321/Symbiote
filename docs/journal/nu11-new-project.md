@@ -58,3 +58,5 @@ The service, Nucleus's `set_up_repository`, the page and the links to it, Claude
 
 **Not done**: what the plan leaves for later. Starting a workspace in a folder Claude Code does not
 trust still asks for `claude` in a terminal; Nucleus's page opens it.
+
+Merged into main (2026-12-30).
