@@ -116,6 +116,7 @@ passed ([what is left to build](journal/chore-hive-issue-loop-gaps.md)).
 | [Chore](plan/chore-repository-address.md) | The repository's address in the README, the Action and the GitLab template | resolved by the rename (2026-11-08), nothing to build | | |
 | [Chore](plan/chore-action-in-ci.md) | The Action's script and the GitLab template run in CI | planned | | |
 | [Chore](plan/chore-ci-versions.md) | The Action and the GitLab template take Symbiote's pnpm and Node versions, and a pinned ref | planned | | |
+| Fix | What the first real pull request showed: only a comment on a request of one's own, a forge's refusal in its words, every changed test file counted | ready for review | 1338–1339 | [journal](journal/fix-pull-request-trial.md) |
 
 ### The graph and its diff
 
