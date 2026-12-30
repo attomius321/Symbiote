@@ -9,6 +9,7 @@ import {
   serveAgentBranch,
   serveCheckedBranch,
   serveLongHistory,
+  serveNewRepository,
   serveWorkspaces,
   type Running,
 } from './symbiote.js';
@@ -262,6 +263,18 @@ test('the pages: the whole main area, one toolbar, panes from edge to edge', asy
     }),
   );
   await expectPage(page, 'History', 'workspace-history', ['.history-list', '.history-workspace']);
+});
+
+test('a repository without a commit: Set Up, and the pages that lead to it (NU11)', async ({
+  page,
+}) => {
+  symbiote = await serveNewRepository();
+  await expectPage(page, 'Set Up', 'setup', ['.pane', '.inspector']);
+  await expectPage(page, 'the Overview, no commit', 'overview', ['.pane']);
+  await expectPage(page, 'New Workspace, no commit', 'start', ['.pane']);
+  await expectPage(page, 'Git, no commit', 'git', ['.branches']);
+  await expectPage(page, 'the Monitor, no commit', 'monitor', ['.pane']);
+  await expectPage(page, 'Issues, no origin', 'issues', ['.issues-problem']);
 });
 
 test("Settings' sections: the same frame, the way back over the list", async ({ page }) => {

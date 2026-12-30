@@ -107,7 +107,9 @@ if (window.location.protocol === 'file:') {
     ...(ipcRenderer.sendSync('symbiote:start:look') as object),
     recent: (): unknown => ipcRenderer.sendSync('symbiote:start:recent'),
     forget: (repo: string): unknown => ipcRenderer.sendSync('symbiote:start:forget', repo),
-    open: (repo: string) => ipcRenderer.send('symbiote:start:open', repo),
+    // `init`: the person said yes to `git init` in it (NU11).
+    open: (repo: string, init?: boolean) =>
+      ipcRenderer.send('symbiote:start:open', repo, init === true),
     choose: () => ipcRenderer.send('symbiote:start:choose'),
     ...ownFrame,
   });

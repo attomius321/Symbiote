@@ -11,6 +11,7 @@ import {
   serveCheckedBranch,
   serveCommits,
   serveFixture,
+  serveNewRepository,
   servePullRequest,
   serveWorkspaces,
   showGraph,
@@ -107,6 +108,24 @@ for (const theme of THEMES) {
       ['Settings, Hive', 'settings?prompt=hive', '.pane .group'],
       ['Live', 'live', '.page.live'],
       ['History', 'workspace-history', '.history-none'],
+    ] as const) {
+      await page.goto(`${symbiote.url}${path}`);
+      await expect(page.locator(ready).first()).toBeVisible(POLL);
+      await expectLegible(page, name, theme);
+    }
+  });
+
+  test(`a repository without a commit: Set Up and the pages that lead to it, ${theme}`, async ({
+    page,
+  }) => {
+    symbiote = await serveNewRepository({
+      files: { 'src/index.ts': 'export const one = 1;\n', '.env': 'TOKEN=1\n' },
+    });
+    await open(page, theme);
+    for (const [name, path, ready] of [
+      ['Set Up', 'setup', '.setup-page .inspector'],
+      ['the Overview', 'overview', '.nothing a.button'],
+      ['Issues', 'issues', '.nothing a.button'],
     ] as const) {
       await page.goto(`${symbiote.url}${path}`);
       await expect(page.locator(ready).first()).toBeVisible(POLL);

@@ -435,6 +435,11 @@
   margin-right: -8px;
 }
 
+/* At the list's edge, which clips what stands round it. */
+.git-file-action:focus-visible {
+  outline-offset: -3px;
+}
+
 .git-file-action .icon {
   width: 15px;
   height: 15px;

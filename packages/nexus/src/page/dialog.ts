@@ -26,7 +26,7 @@ export function confirmInit(row: Row, state: { known: PageState['known'] }): Pro
     detail: [
       'Symbiote runs ',
       el('code', {}, 'git init'),
-      ` in ${where}, which adds a .git folder and nothing else. Make its first commit on its Git page, then start workspaces.`,
+      ` in ${where}, which adds a .git folder and nothing else. Its Overview then offers its first commit and a repository on GitHub.`,
     ],
     stay: 'Cancel',
     go: 'Run git init',

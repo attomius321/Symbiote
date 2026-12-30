@@ -179,7 +179,7 @@ export function SetupPage({ onLeave }: { onLeave: () => void }) {
         ) : !step ? (
           <div className="pane">
             <Nothing
-              icon={<DoneIcon />}
+              icon={<CommitIcon />}
               title={`${setup.name} Is Set Up`}
               action={
                 <button type="button" className="button" onClick={() => shell?.startWorkspace()}>
@@ -231,7 +231,7 @@ export function SetupPage({ onLeave }: { onLeave: () => void }) {
                       {done.commit && 'Workspaces can start from it. '}
                       {setup.origin
                         ? `Pushed to origin, ${branch} has a copy away from this computer.`
-                        : 'It keeps a copy away from this computer, and Issues and pull requests come with it.'}
+                        : 'A repository on GitHub keeps a copy away from this computer, and Issues and pull requests come with it.'}
                     </p>
                   </div>
                 )}

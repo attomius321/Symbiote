@@ -12,6 +12,10 @@
       "types": "./dist/appearance.d.ts",
       "default": "./dist/appearance.js"
     },
+    "./init": {
+      "types": "./dist/init.d.ts",
+      "default": "./dist/init.js"
+    },
     "./registry": {
       "types": "./dist/registry.d.ts",
       "default": "./dist/registry.js"

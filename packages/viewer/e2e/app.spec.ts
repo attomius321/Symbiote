@@ -1,5 +1,13 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Readable } from 'node:stream';
@@ -717,11 +725,13 @@ test.describe('from the launcher', () => {
     SYMBIOTE_USAGE: 'off',
   });
 
-  async function fromLauncher(): Promise<{ app: ElectronApplication; page: Page }> {
+  async function fromLauncher(
+    env: Record<string, string> = {},
+  ): Promise<{ app: ElectronApplication; page: Page }> {
     const app = await _electron.launch({
       executablePath: electron as string,
       args: [desktop],
-      env: launcherEnv(),
+      env: { ...launcherEnv(), ...env },
     });
     running.push(app);
     const page = await app.firstWindow();
@@ -794,9 +804,8 @@ test.describe('from the launcher', () => {
       );
       await page.getByRole('button', { name: 'Open a Repository…' }).click();
       await expect(
-        page.getByRole('heading', { name: `${basename(notes)} did not open` }),
+        page.getByRole('heading', { name: `${basename(notes)} is no git repository yet` }),
       ).toBeVisible();
-      await expect(page.getByRole('status')).toHaveText(`Not inside a git working tree: ${notes}`);
       await page.getByRole('button', { name: 'Open a Repository…' }).click();
       await served(page);
       const state = JSON.parse(
@@ -810,8 +819,53 @@ test.describe('from the launcher', () => {
     }
   });
 
+  test('the start page makes a plain folder a repository, once asked, and opens it (NU11)', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'symbiote-home-'));
+    const outside = mkdtempSync(join(tmpdir(), 'symbiote-outside-'));
+    const notes = join(home, 'notes');
+    mkdirSync(notes);
+    installed();
+    const { app, page } = await fromLauncher({ HOME: home });
+    try {
+      await app.evaluate(
+        ({ dialog }, chosen) => {
+          dialog.showOpenDialog = () =>
+            Promise.resolve({ canceled: false, filePaths: [chosen.shift() ?? ''] });
+        },
+        [outside, notes],
+      );
+      const init = page.getByRole('button', { name: 'Run git init' });
+      await page.getByRole('button', { name: 'Open a Repository…' }).click();
+      await expect(init).toBeVisible();
+      expect(readdirSync(outside)).toEqual([]);
+      // Refused as the projects window refuses it: nothing written, and why.
+      await init.click();
+      await expect(page.getByRole('heading', { name: / did not open$/ })).toBeVisible();
+      await expect(page.getByRole('status')).toContainText('Only a folder in your home');
+      expect(readdirSync(outside)).toEqual([]);
+
+      await page.getByRole('button', { name: 'Open a Repository…' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'notes is no git repository yet' }),
+      ).toBeVisible();
+      await expect(page.getByRole('status')).toContainText(
+        'it adds a .git folder and nothing else',
+      );
+      expect(readdirSync(notes)).toEqual([]);
+      await init.click();
+      await served(page);
+      expect(readdirSync(notes)).toEqual(['.git']);
+      await expect(page.getByRole('link', { name: 'Set Up Project' })).toBeVisible();
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   test('the start page opens one that did not open, or stopped, again (V119)', async () => {
     const late = mkdtempSync(join(tmpdir(), 'symbiote-late-'));
+    // Gone as it is opened, there again as it is tried again.
+    rmSync(late, { recursive: true });
     installed();
     const { app, page } = await fromLauncher();
     try {
@@ -822,7 +876,7 @@ test.describe('from the launcher', () => {
       await expect(page.getByRole('heading', { name: 'No repository is open' })).toBeVisible();
       await page.keyboard.press('Control+o');
       await expect(page.getByRole('heading', { name: / did not open$/ })).toBeVisible();
-      execFileSync('git', ['init', '-q'], { cwd: late });
+      execFileSync('git', ['init', '-q', late]);
       await page.getByRole('button', { name: 'Try Again' }).click();
       await served(page);
 

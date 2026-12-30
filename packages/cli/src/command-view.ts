@@ -15,12 +15,14 @@ import {
   openRepo,
   readFileAtRevision,
   streamHistory,
+  SymbioteError,
   workingState,
   type MergeEntry,
 } from '@symbiote/core';
 import { pruneLogs, silentLog, type Logger } from '@symbiote/log';
 import { appearanceIn } from '@symbiote/nexus/appearance';
 import { announce, withdraw } from '@symbiote/nexus/registry';
+import { initHere, noRepository } from './view-init.js';
 import { codeMaps } from '@symbiote/monitor';
 import { Diffs, pairKey } from './diffs.js';
 import { Histories, slowListingHint } from './history.js';
@@ -113,6 +115,8 @@ Options:
   --port <n>           Port to listen on (default: any free port)
   --browser            Open the browser, not Symbiote's window
   --no-open            Open neither
+  --init               Make the folder a git repository first (git init) when it is in none;
+                       the page then offers its first commit
   --no-merge-base      Compare against base directly
   --since <rev>        Mark each changed symbol new, updated or the same as in an earlier
                        head of this change (before a push or rebase)
@@ -135,7 +139,15 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
   const { keys, env } = runKeys(given.env);
   const ctx: CliContext = { ...given, env };
   const { values, positionals } = parse(
-    { args: argv, allowPositionals: true, options: { ...ANALYSIS_OPTIONS, ...SERVE_OPTIONS } },
+    {
+      args: argv,
+      allowPositionals: true,
+      options: {
+        ...ANALYSIS_OPTIONS,
+        ...SERVE_OPTIONS,
+        init: { type: 'boolean', default: false },
+      },
+    },
     VIEW_HELP,
   );
   if (values.help) {
@@ -147,11 +159,17 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
   if (positionals.length === 0 && values.since !== undefined) {
     throw new UsageError('--since needs <base>', VIEW_HELP);
   }
+  if (values.init && (await initHere(ctx.cwd, { env }))) {
+    ctx.stdout(`Made ${ctx.cwd} a git repository\n`);
+  }
   // With revisions, that pair is analyzed before serving, as `symbiote diff` would.
   const first =
     positionals.length > 0 ? await analyze({ positionals, values }, ctx, VIEW_HELP) : undefined;
 
-  const repo = await openRepo(ctx.cwd);
+  const repo = await openRepo(ctx.cwd).catch((error: unknown) => {
+    if (error instanceof SymbioteError) throw new SymbioteError(noRepository(ctx.cwd));
+    throw error;
+  });
   const cacheDir = defaultCacheDir(ctx.env);
   const log = ctx.log ?? silentLog();
   // The days past the 14 kept (LG1): removed by each `symbiote view` as it starts.

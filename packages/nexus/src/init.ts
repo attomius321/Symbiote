@@ -5,7 +5,7 @@
 import { execFile } from 'node:child_process';
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
-import { checkoutOf, within } from './folders.js';
+import { checkoutOf, windowsDrives, within } from './folders.js';
 import type { StartAnswer } from './start.js';
 
 /** What opening a folder answers: its Symbiote, `git init` offered, or why not. */
@@ -29,39 +29,56 @@ export interface OpenerOptions {
   init?: (folder: string) => Promise<string | null>;
 }
 
+/** The folders no repository is made of, or outside of which none is. */
+export type Guards = Pick<OpenerOptions, 'home' | 'cache' | 'config' | 'drives'>;
+
+/**
+ * The guards' folders as real paths, as the folder asked is judged: a home reached through a link
+ * (`/home` → `/data/home`) still holds its folders.
+ */
+async function realGuards({ home, cache, config, drives }: Guards): Promise<Guards> {
+  const real = (path: string) => realpath(path).catch(() => resolve(path));
+  return {
+    home: await real(home),
+    cache: await real(cache),
+    config: await real(config),
+    drives: await Promise.all(drives.map(real)),
+  };
+}
+
+/** Why `path` (a real path, not a repository) may not be made one; null when it may. */
+function refusal(path: string, { home, cache, config, drives }: Guards): string | null {
+  if (path === '/') return 'The top folder (/) cannot be made a repository';
+  if (path === home) return 'Your home folder cannot be made a repository: pick a folder in it';
+  if (drives.includes(path)) {
+    return `The drive ${path} cannot be made a repository: pick a folder on it`;
+  }
+  if (within(path, cache)) return `Symbiote’s cache folder cannot be made a repository: ${path}`;
+  if (within(path, config)) {
+    return `Symbiote’s settings folder cannot be made a repository: ${path}`;
+  }
+  if (!within(path, home) && !drives.some((drive) => within(path, drive))) {
+    return `Only a folder in your home or on a Windows drive can be made a repository: ${path} is neither`;
+  }
+  return null;
+}
+
+/** Why `folder` may not be made a repository, for `symbiote view --init` (NU11); null when it may. */
+export async function initRefusal(
+  folder: string,
+  guards: Omit<Guards, 'drives'>,
+): Promise<string | null> {
+  const drives = windowsDrives().map((drive) => drive.path);
+  return refusal(await realpath(folder), await realGuards({ ...guards, drives }));
+}
+
 /** Opens `folder`; `init`: the person said yes to `git init` in it. */
 export type Opener = (folder: string, init: boolean) => Promise<OpenAnswer>;
 
 export function opener(options: OpenerOptions): Opener {
   const { repositoryOf, start } = options;
   const init = options.init ?? gitInit;
-  // The guards' folders as real paths, as the folder asked is judged: a home reached through a
-  // link (`/home` → `/data/home`) still holds its folders.
-  const real = (path: string) => realpath(path).catch(() => resolve(path));
-  const guarded = Promise.all([
-    real(options.home),
-    real(options.cache),
-    real(options.config),
-    Promise.all(options.drives.map(real)),
-  ]).then(([home, cache, config, drives]) => ({ home, cache, config, drives }));
-
-  /** Why `path` (a real path, not a repository) may not be made one; null when it may. */
-  async function refusal(path: string): Promise<string | null> {
-    const { home, cache, config, drives } = await guarded;
-    if (path === '/') return 'The top folder (/) cannot be made a repository';
-    if (path === home) return 'Your home folder cannot be made a repository: pick a folder in it';
-    if (drives.includes(path)) {
-      return `The drive ${path} cannot be made a repository: pick a folder on it`;
-    }
-    if (within(path, cache)) return `Symbiote’s cache folder cannot be made a repository: ${path}`;
-    if (within(path, config)) {
-      return `Symbiote’s settings folder cannot be made a repository: ${path}`;
-    }
-    if (!within(path, home) && !drives.some((drive) => within(path, drive))) {
-      return `Only a folder in your home or on a Windows drive can be made a repository: ${path} is neither`;
-    }
-    return null;
-  }
+  const guarded = realGuards(options);
 
   return async (folder, yes) => {
     if (!isAbsolute(folder)) return { status: 400, error: `Not an absolute path: ${folder}` };
@@ -83,7 +100,7 @@ export function opener(options: OpenerOptions): Opener {
     // A `.git` git does not take (a listing marks it a repository): started, so the CLI says why;
     // `git init` is never run over it.
     if (await checkoutOf(path)) return start(asked);
-    const why = await refusal(path);
+    const why = refusal(path, await guarded);
     if (why) return { status: 422, error: why };
     if (root !== null) {
       return {
@@ -98,11 +115,27 @@ export function opener(options: OpenerOptions): Opener {
   };
 }
 
-/** `git init` in `folder`, quietly, within 10 s: null once done, else git's own words. */
-export function gitInit(folder: string): Promise<string | null> {
+/** What `git` says in `folder` within 10 s; its own words when it fails. */
+function run(folder: string, args: string[]): Promise<{ out: string } | { failed: string }> {
   return new Promise((done) => {
-    execFile('git', ['init', '--quiet'], { cwd: folder, timeout: 10_000 }, (error, _out, err) =>
-      done(error ? err.trim() || error.message : null),
+    execFile('git', args, { cwd: folder, timeout: 10_000 }, (error, out, err) =>
+      done(error ? { failed: err.trim() || error.message } : { out }),
     );
   });
+}
+
+/**
+ * `git init` in `folder`, quietly: null once done, else git's own words. Its first branch is the one
+ * the person's git names (`init.defaultBranch`), else `main`: git's own is `master`, which a new
+ * GitHub repository is not (NU11, decision 1349).
+ */
+export async function gitInit(folder: string): Promise<string | null> {
+  const named = await run(folder, ['config', '--get', 'init.defaultBranch']);
+  const own = 'out' in named && named.out.trim() !== '';
+  const made = await run(folder, [
+    ...(own ? [] : ['-c', 'init.defaultBranch=main']),
+    'init',
+    '--quiet',
+  ]);
+  return 'failed' in made ? made.failed : null;
 }

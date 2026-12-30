@@ -2,7 +2,14 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { readRecorded, readyUrl, serverError, startServer, withRecent } from '../src/launcher.js';
+import {
+  isPlainFolder,
+  readRecorded,
+  readyUrl,
+  serverError,
+  startServer,
+  withRecent,
+} from '../src/launcher.js';
 
 // A real path: macOS links /var to /private/var, and a process's cwd is the real one.
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'symbiote-launcher-')));
@@ -131,6 +138,25 @@ process.exit(1);`,
     expect(await startServer(repo, { node: process.execPath, cli }, {})).toEqual({
       error: `not inside a git working tree: ${repo}`,
     });
+  });
+
+  it('has symbiote view make the folder a repository once the person said so (NU11)', async () => {
+    const cli = fakeCli(
+      'inits',
+      `require('node:fs').writeFileSync('argv.json', JSON.stringify(process.argv.slice(2)));
+process.exit(1);`,
+    );
+    await startServer(repo, { node: process.execPath, cli }, {}, { init: true });
+    expect(JSON.parse(readFileSync(join(repo, 'argv.json'), 'utf8'))).toEqual([
+      'view',
+      '--no-open',
+      '--init',
+    ]);
+  });
+
+  it('tells a folder that is no repository from any other refusal (NU11)', () => {
+    expect(isPlainFolder('not inside a git working tree: /home/a/notes')).toBe(true);
+    expect(isPlainFolder('no such folder: /home/a/notes')).toBe(false);
   });
 
   it('says when the folder is gone', async () => {
