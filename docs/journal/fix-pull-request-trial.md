@@ -46,3 +46,5 @@ codes with mistakes put in on purpose. Reviews were sent to it from Symbiote's p
 - So nobody has yet reviewed a request that the bot opened, with the Action's comments on it.
 - Seen, not changed: the Action's comment on a removed function does not say where it is still used,
   and its review does not say that `symbiote pr <n>` opens the change.
+
+Merged into main (2026-12-30).
